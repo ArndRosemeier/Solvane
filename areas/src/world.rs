@@ -230,6 +230,9 @@ pub struct Place {
     palette: Option<String>,
     #[serde(default)]
     street_style: Option<StreetStyle>,
+    /// An open spiral of inward-facing terraces around the market.
+    #[serde(default)]
+    pub coiled: bool,
     /// Maximum number of public courts and of short street pairs on free frontage.
     #[serde(default)]
     pub street_courts: u8,

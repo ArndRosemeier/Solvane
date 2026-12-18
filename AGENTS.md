@@ -33,6 +33,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Query several terrain levels at one location | Engine `TerrainColumn::new(&land, x, z)` over `Land::density` | `the_same_column_keeps_the_hollow_and_the_land_above_it` |
 | Select the patch and dungeon sources | `land::game_continent` → `Warren::for_continent` | `drafts_never_inherit_veridias_dungeons`, `game_land_gets_its_dungeons_only_from_the_loaded_continent` |
 | Resolve town and district architecture | `WorldMap::town_recipe` → `town_site` | `town_and_quarter_share_a_validated_palette`, `town_sites_use_the_same_style_for_the_whole_map` |
+| Wind an open town around its market | `coiled` in the town recipe → `architecture::coil::plan` → `TownBuilding::bend` before foundations, entrances and occupancy | `coiled_streets_need_the_whole_site`, `solkara_builds_both_kinds_of_crested_front` |
 | Add an inhabited island | `WorldMap::shorelines` → `WorldMap::landmass` and `Host::validate_passages` | `the_coast_mask_includes_islands_and_keeps_the_channel_open`, `inhabited_islands_need_a_public_round_trip`, `public_passages_clear_the_real_stations` |
 | Walk or restore a Concord span | `Concord::find` and `Concord::deck` via `MapTowns` | `concord_deck_rises_without_lifting_swimmers`, `cinderwick_working_port_and_concord_approach` |
 | Place a neutral public keeper | `Person::station` → `townsfolk::station_spot` → `Host::validate_passages` | `public_keepers_need_a_neutral_post_at_a_working_home_node`, `public_passages_clear_the_real_stations` |
@@ -53,6 +54,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Build a walkable canopy | `map.json` canopy and approach landmark → `Grove::survey` → `District::prepare` on the town worker. Use `District::floor` for raised paths. Keep the 3D lanes shared by `Routes::steer` and the atlas baker. | `canopy_towns_keep_the_upper_floor_and_release_the_river` |
 | Place services in a raised district | `map.json` venues → `Place::venue_position` for people, map pins and arrivals. Use `venue:<id>` in quests. `gate::venue_stops` derives the travel list. | `canopy_towns_keep_the_upper_floor_and_release_the_river`, `recruit_posts_fit_the_real_towns_and_leave_room_for_guards` |
 | Stream a town landmark | `MapTowns::prepare` → `landmarks::Art::spawn_some` and `TownMaterials::bind_spring` for contained pools | `landmark_solids_feed_both_sight_and_movement`, `spring_water_reuses_its_material_and_leaves_no_spray` |
+| Connect a cascade to two pools | `Waterfall::join_pool` and `Art::falls` → `TownMaterials::install_fall` after the water is present | `ember_both_processions_and_the_practice_mark_stay_open` |
 | Fit web anchors at a cave | `Dress::pose` and `webs::Anchors::accept` | `web_pins_turn_with_the_mesh_and_fail_as_one`, `every_web_hollow_has_anchored_silk` |
 | Clear the camera at a cave exit | `camera::eye` | `cave_exit_keeps_the_eye_below_the_overhang`, `both_player_cameras_use_the_swept_eye` |
 | Carve a river or size a bridge | `Continent::bake_rivers` and `RiverNear::profile` | `rapids_keep_their_grade_and_fixed_levels`, `watch_road_stays_dry_through_the_rapids` |

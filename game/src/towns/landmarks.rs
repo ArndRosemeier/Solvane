@@ -64,10 +64,34 @@ fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::Poin
 #[derive(Default)]
 pub(super) struct TownMaterials {
     spring: Option<engine::texture::WaterMaterialId>,
-    canopy: super::canopy::Materials,
+    glass: Option<CustomMaterialId>,
+    falls: Option<engine_waterfalls::WaterfallMaterial>,
 }
 
 impl TownMaterials {
+    pub(super) fn install_fall(
+        &mut self,
+        world: &mut World,
+        here: &mut Here,
+        fall: engine_waterfalls::PreparedFall,
+    ) -> EngineResult<()> {
+        let material = match &self.falls {
+            Some(m) => m,
+            None => self.falls.insert(engine_waterfalls::WaterfallMaterial::register(world)?),
+        };
+        here.falls.push(material.install(world, fall)?);
+        Ok(())
+    }
+
+    pub(super) fn glass(&mut self, world: &mut World) -> EngineResult<CustomMaterialId> {
+        if let Some(id) = self.glass {
+            return Ok(id);
+        }
+        let id = world.add_material(engine_canopy::glass())?;
+        self.glass = Some(id);
+        Ok(id)
+    }
+
     fn bind_spring(&mut self, world: &mut World, id: EntityId) -> EngineResult<()> {
         let material = match self.spring {
             Some(m) => m,
@@ -107,8 +131,9 @@ pub(crate) struct Art {
     // Mutate only via Art::emitter and Art::spawn_some.
     effects: Vec<ParticleEmitter>,
     fixtures: Vec<(Lamp, Exposure)>,
-    // Mutate only via Art::spring and Art::spawn_some: the falls' veil (if
-    // any), its spray, and the pools as Engine still water.
+    // Install each GPU cascade after its pools. Active handles live in Here.
+    falls: Vec<engine_waterfalls::PreparedFall>,
+    // Still water and optional short trickles below the GPU drop minimum.
     springs: Vec<(Option<PreparedMesh>, Place, Vec<ParticleEmitter>, Vec<StillWater>)>,
     leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
     solids: Vec<(Place, Vec3)>,
@@ -476,7 +501,7 @@ impl Art {
         limit: usize,
     ) -> EngineResult<bool> {
         if let Some(build) = &mut self.canopy {
-            if !build.spawn_some(world, here, &mut materials.canopy)? {
+            if !build.spawn_some(world, here, materials)? {
                 return Ok(false);
             }
             self.canopy = None;
@@ -501,7 +526,7 @@ impl Art {
             return Ok(false);
         }
         if !self.glass.is_empty() {
-            let material = materials.canopy.glass(world)?;
+            let material = materials.glass(world)?;
             for _ in 0..4 {
                 let Some((mesh, at)) = self.glass.pop() else { break };
                 let id = world.place_prepared(mesh, at)?;
@@ -541,6 +566,10 @@ impl Art {
             for emitter in spray {
                 here.effects.add(world, emitter, 240.)?;
             }
+            return Ok(false);
+        }
+        if let Some(fall) = self.falls.pop() {
+            materials.install_fall(world, here, fall)?;
             return Ok(false);
         }
         if let Some(home) = self.homes.pop() {

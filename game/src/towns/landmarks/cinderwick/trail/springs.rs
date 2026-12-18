@@ -148,40 +148,38 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
     Ok(())
 }
 
-/// One travertine terrace: the rock bowl into `rock`, its outlet's falling
-/// veil into `water` (the spring material), and the pool itself as Engine
-/// still water in world space into `still`, held by the bowl's own floor.
-#[allow(clippy::too_many_arguments)]
-pub(in crate::towns::landmarks) fn pool(
+fn axis(a: f32) -> Vec3 { v(a.cos(), 0., a.sin()) }
+
+fn profile(top: Vec3, r: f32, a: f32) -> (f32, f32) {
+    let seed = top.x;
+    let lobes = 0.105 * (3. * a + seed).cos()
+        + 0.064 * (a * 5. - seed).sin()
+        + 0.038 * (a * 11. + seed).sin();
+    let flutes = 0.026 * (a * 27. + seed).cos();
+    (r * (1. + lobes + flutes), flutes)
+}
+
+/// Shape the stone and return the still water and local spill point together.
+/// The width of the weir follows the stream that will go through it.
+pub(in crate::towns::landmarks) fn bowl(
     rock: &mut Mesh,
-    water: &mut Mesh,
-    spray: &mut Vec<ParticleEmitter>,
-    still: &mut Vec<StillWater>,
     origin: Vec3,
     top: Vec3,
     r: f32,
     floor: f32,
-    down: Option<Vec3>,
-) -> EngineResult<()> {
+    outlet: Option<Vec3>,
+    half_width: f32,
+) -> EngineResult<(StillWater, Option<Vec3>)> {
     const N: usize = 96;
-    let axis = |a: f32| v(a.cos(), 0., a.sin());
     let step = TAU / N as f32;
-    let radius = |a: f32| {
-        let seed = top.x;
-        let lobes = 0.105 * (3. * a + seed).cos()
-            + 0.064 * (a * 5. - seed).sin()
-            + 0.038 * (a * 11. + seed).sin();
-        let flutes = 0.026 * (a * 27. + seed).cos();
-        (r * (1. + lobes + flutes), flutes)
-    };
-    let outlet = down.map(|lower| (lower - top).with_y(0.).normalize());
+    let radius = |a| profile(top, r, a);
     let rim = |a: f32| {
         let n = axis(a);
         let (reach, flutes) = radius(a);
         let p = top + n * reach;
         // Cut a weir through the crest. The sheet can leave at pool height.
         let notch = outlet.map_or(0., |out| {
-            (1. - ((n - out).length() * r - 0.32).max(0.) / 0.22).max(0.)
+            (1. - ((n - out).length() * r - half_width).max(0.) / 0.22).max(0.)
         });
         let lip = (0.157 + 0.042 * (a * 9.).cos() + flutes) * (1. - notch) - 0.047 * notch;
         // Keep the flared base behind the falling water, even on the short drop.
@@ -254,12 +252,30 @@ pub(in crate::towns::landmarks) fn pool(
         let right = bottom(q[8])?;
         rock.add_triangle(bed, right, left)?;
     }
-    still.push(bowl_water(origin, top, r, |a| rim(a))?);
+    let lip = outlet.map(|out| top + out * (radius(out.z.atan2(out.x)).0 + 0.16));
+    Ok((bowl_water(origin, top, r, rim)?, lip))
+}
 
-    if let (Some(lower), Some(out)) = (down, outlet) {
+// Cinderwick's short trickles are below the waterfall renderer's 1 m minimum.
+#[allow(clippy::too_many_arguments)]
+fn pool(
+    rock: &mut Mesh,
+    water: &mut Mesh,
+    spray: &mut Vec<ParticleEmitter>,
+    still: &mut Vec<StillWater>,
+    origin: Vec3,
+    top: Vec3,
+    r: f32,
+    floor: f32,
+    down: Option<Vec3>,
+) -> EngineResult<()> {
+    let outlet = down.map(|lower| (lower - top).with_y(0.).normalize());
+    let (pool, lip) = bowl(rock, origin, top, r, floor, outlet, 0.32)?;
+    still.push(pool);
+    if let (Some(lower), Some(out), Some(lip)) = (down, outlet, lip) {
+        let radius = |a| profile(top, r, a);
         let across = v(-out.z, 0., out.x);
         let angle = out.z.atan2(out.x);
-        let lip = top + out * (radius(angle).0 + 0.16);
         let toe = top.lerp(lower, 0.765).with_y(lower.y - 0.026);
         let fall = Fall::between(lip, toe);
         // Share the flight with the entrained droplets. Narrow the veil as

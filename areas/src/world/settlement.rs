@@ -218,6 +218,7 @@ impl Architecture<'_> {
 #[derive(Debug)]
 pub struct TownRecipe<'a> {
     pub size: f64,
+    pub coiled: bool,
     pub farmland: bool,
     pub style: Architecture<'a>,
     pub quarters: Vec<(&'a Quarter, Architecture<'a>)>,
@@ -274,6 +275,24 @@ impl WorldMap {
             {
                 return Err(AreaError(format!(
                     "{}: outpost requires its own 20 m pad",
+                    place.id
+                )));
+            }
+            if place.coiled
+                && !recipe.as_ref().is_some_and(|t| {
+                    t.quarters.is_empty()
+                        && t.style.street() == StreetStyle::Terrace
+                        && !t.farmland
+                        && place.wall.is_none()
+                        && place.harbour.is_none()
+                        && place.hold.is_none()
+                        && place.local_work.is_none()
+                        && place.street_courts == 0
+                        && place.cross_lanes == 0
+                })
+            {
+                return Err(AreaError(format!(
+                    "{}: coiled streets need an open terrace town with no other layout",
                     place.id
                 )));
             }
@@ -374,6 +393,7 @@ impl WorldMap {
         }
         Ok(Some(TownRecipe {
             size,
+            coiled: p.coiled,
             farmland: p.farmland.unwrap_or(true),
             style,
             quarters,
@@ -449,6 +469,20 @@ mod tests {
         assert!(map.check_towns().is_err());
         map.places[0].footprint_m = Some(20.);
         map.check_towns().unwrap();
+    }
+
+    #[test]
+    fn coiled_streets_need_the_whole_site() {
+        let mut map = sample();
+        let p = &mut map.places[0];
+        p.coiled = true;
+        p.street_style = Some(StreetStyle::Terrace);
+        p.farmland = Some(false);
+        assert!(map.check_towns().is_err());
+        map.places[0].districts.clear();
+        map.check_towns().unwrap();
+        map.places[0].cross_lanes = 1;
+        assert!(map.check_towns().is_err());
     }
 
     #[test]

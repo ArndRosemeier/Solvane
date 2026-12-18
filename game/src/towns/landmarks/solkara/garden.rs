@@ -1,11 +1,11 @@
 //! Mineral springs on the sea side of the stair, and a second run of
 //! baths beside the east fork. The water circuit belongs to the model.
 use super::*;
+use engine_waterfalls::Waterfall;
 
 pub(super) fn baths(s: &mut Site<'_>) -> EngineResult<()> {
     let mut stone = Mesh::new();
-    let mut water = Mesh::new();
-    let mut spray = Vec::new();
+
     let mut still = Vec::new();
     // Build upstream so every lip clears both the bank and its outlet.
     for chain in [
@@ -13,6 +13,7 @@ pub(super) fn baths(s: &mut Site<'_>) -> EngineResult<()> {
         [(24., 96., 3.6), (30., 100., 3.4), (36., 103., 3.3)],
     ] {
         let mut lower: Option<Vec3> = None;
+        let mut basins = Vec::new();
         for (x, z, r) in chain {
             let at = s.ground(x, z);
             let mut bottom = at.y;
@@ -27,21 +28,63 @@ pub(super) fn baths(s: &mut Site<'_>) -> EngineResult<()> {
                 level = level.max(q.y + 1.67);
             }
             let top = at.with_y(level);
-            cinderwick::pool(&mut stone, &mut water, &mut spray, &mut still, s.at.position, top, r, bottom, lower)?;
+            let direction = lower.map(|q| (q - top).with_y(0.).normalize());
+            let width = if r > 3.35 { 1.42 } else { 1.15 };
+            let (pool, lip) = cinderwick::bowl(
+                &mut stone,
+                s.at.position,
+                top,
+                r,
+                bottom,
+                direction,
+                width * 0.5,
+            )?;
+            let fall = lip.zip(lower).map(|(lip, q)| {
+                // Aim inside the near bank, leaving room downstream for the wake.
+                let run = (top.lerp(q, 0.76) - lip).with_y(0.);
+                let drop_m = top.y - q.y;
+                Waterfall {
+                    lip: s.at.position + lip,
+                    direction: Vec2::new(run.x, run.z),
+                    width,
+                    drop_m,
+                    speed: run.length() / (2. * drop_m / 9.81).sqrt(),
+                    seed: x.to_bits() ^ z.to_bits().rotate_left(11),
+                }
+            });
+            basins.push((pool, fall));
             for k in 0..4 {
                 let c = s.at.position + top.with_y((bottom + level) * 0.5);
                 let pose = Place::new(c.x, c.y, c.z).with_yaw_deg(k as f32 * 45.);
-                s.art.solid(pose, v(r * 0.92, (level - bottom) * 0.5, r * 0.38));
+                s.art
+                    .solid(pose, v(r * 0.92, (level - bottom) * 0.5, r * 0.38));
             }
             if r > 3.4 || r < 3.34 {
                 s.art.steam.push(s.at.position + top);
             }
             lower = Some(top);
         }
+        let mut chain = basins.into_iter().peekable();
+        while let Some((pool, outgoing)) = chain.next() {
+            let incoming = chain.peek().and_then(|(_, fall)| *fall);
+            still.push(Waterfall::join_pool(
+                pool,
+                incoming.as_slice(),
+                outgoing.as_slice(),
+                |_| (Vec2::ZERO, 0.),
+            )?);
+            if let Some(fall) = outgoing {
+                s.art.falls.push(fall.prepare()?);
+            }
+        }
     }
     texture_layer(NaturalLayer::Limestone).apply_scaled(&mut stone, 1.19)?;
-    stone.set_growth(Growth { moss: 0.165, lichen: 0.06, stains: 0.58 })?;
-    s.art.spring(water, s.at, spray, still);
+    stone.set_growth(Growth {
+        moss: 0.165,
+        lichen: 0.06,
+        stains: 0.58,
+    })?;
+    s.art.spring(Mesh::new(), s.at, Vec::new(), still);
     s.art.add(stone, s.at);
 
     for (i, (x, z, height)) in [

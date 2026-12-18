@@ -2976,7 +2976,7 @@
    "ground": "pad",
    "size": "town",
    "street_style": "terrace", "culture": "coastal",
-   "palette": "ember",
+   "palette": "ember", "coiled": true,
    "farmland": false
   },
   {"id": "drowned_temple", "name": "The Drowned Temple", "kind": "landmark", "region": "solkara_the_ember_terraces", "at": [-1325, 4260], "footprint_m": 12, "ground": "offshore"},

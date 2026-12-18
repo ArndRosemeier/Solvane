@@ -257,6 +257,10 @@ mod tests {
         let mut art = Art::default();
         build(&land, &mut art).unwrap();
         assert_eq!(art.springs.len(), 1);
+        let (veil, _, spray, pools) = &art.springs[0];
+        assert!(veil.is_none() && spray.is_empty());
+        assert_eq!(pools.len(), 6);
+        assert_eq!(art.falls.len(), 4);
         assert!(art.steam.len() >= 3);
         assert_eq!(art.outposts.len(), 3);
         let cover = crate::space::TownCover::new(art.cover().collect());
