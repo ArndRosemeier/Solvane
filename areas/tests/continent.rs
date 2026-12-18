@@ -931,6 +931,12 @@ fn the_suncoast_tunnels_take_a_rider_where_made_and_a_walker_where_natural() {
         for end in [way.line[0], way.line[way.line.len() - 1]] {
             assert!(c.roof_top(end[0], end[1]).is_none(), "no daylight at the way's end {end:?}");
         }
+        // The roof counts from the mouth on, the same from wherever one
+        // looks, and the day fades in under it (Arnd, 2026-12-18: a lit
+        // stretch that ended in black and moved off as he walked in).
+        let step = |p: &[f32; 2]| (c.rock_at(p[0], p[1]).is_some(), c.roof_top(p[0], p[1]));
+        let unroofed = way.line.iter().filter(|p| matches!(step(p), (true, None))).count();
+        assert_eq!(unroofed, 0, "steps under rock that the lighting takes for open, on the way at {:?}", way.line[0]);
     }
     // Under a bed that only juts from a wall one stands in daylight.
     let d = &c.districts[0];
@@ -945,6 +951,107 @@ fn the_suncoast_tunnels_take_a_rider_where_made_and_a_walker_where_natural() {
     }
     assert!(under_juts > 500, "only {under_juts} points under jutting beds");
     assert!(dark * 10 < under_juts, "{dark} of {under_juts} points under jutting beds are shut from the sky");
+}
+
+/// The far land is drawn on a 4 m lattice (Engine `far_rock`, the outer
+/// voxels too): rock is where a lattice point lies in it, and what joins
+/// two points is the lattice's edge between them. Sampled so, no rock of
+/// the Suncoast stands free: a bed thinner than the lattice, or one that
+/// juts less than a cell, came out as flakes along the rim (Arnd,
+/// 2026-12-18: "current version still has floaters").
+#[test]
+#[ignore = "slow: samples the Suncoast district's rock on the far land's lattice"]
+fn no_rock_of_the_suncoast_flakes_on_the_far_lattice() {
+    use std::collections::HashMap;
+    const STEP: f32 = 4.0;
+    let c = veridia();
+    let d = c
+        .districts
+        .iter()
+        .find(|d| c.map.regions[d.region].id == "suncoast_downs")
+        .expect("the Suncoast has a district");
+    let (i0, k0) = ((d.bbox[0] / STEP).floor() as i32, (d.bbox[1] / STEP).floor() as i32);
+    let (nx, nz) = (
+        ((d.bbox[2] - d.bbox[0]) / STEP) as i32 + 2,
+        ((d.bbox[3] - d.bbox[1]) / STEP) as i32 + 2,
+    );
+    // Per lattice column: the land's top, and the lattice rows of rock over it.
+    let mut top = vec![0.0f32; (nx * nz) as usize];
+    let mut rows: HashMap<(i32, i32), Vec<(i32, bool)>> = HashMap::new();
+    for k in 0..nz {
+        for i in 0..nx {
+            let (x, z) = ((i0 + i) as f32 * STEP, (k0 + k) as f32 * STEP);
+            let h = c.height(x, z);
+            top[(k * nx + i) as usize] = h;
+            let Some((rock, rise)) = c.rock_at(x, z) else {
+                continue;
+            };
+            let base = h - rise;
+            let mut col = vec![];
+            for s in rock.spans() {
+                let from = ((base + s[0]).max(h) / STEP).floor() as i32 + 1;
+                let to = ((base + s[1]) / STEP).ceil() as i32 - 1;
+                col.extend((from..=to).map(|n| (n, false)));
+            }
+            col.sort_unstable();
+            col.dedup();
+            if !col.is_empty() {
+                rows.insert((i, k), col);
+            }
+        }
+    }
+    let samples: usize = rows.values().map(Vec::len).sum();
+    assert!(samples > 5_000, "only {samples} lattice points of rock over the land");
+    let land = |i: i32, k: i32| {
+        (i >= 0 && k >= 0 && i < nx && k < nz).then(|| top[(k * nx + i) as usize])
+    };
+    const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    // Held by the land: the lattice point under it or beside it is in the ground.
+    let mut open = vec![];
+    for (&(i, k), col) in rows.iter_mut() {
+        let own = land(i, k).expect("inside");
+        for (n, held) in col.iter_mut() {
+            let y = *n as f32 * STEP;
+            let beside = AROUND.iter().any(|(a, b)| land(i + a, k + b).is_some_and(|h| h >= y));
+            if y - STEP <= own || beside {
+                *held = true;
+                open.push((i, k, *n));
+            }
+        }
+    }
+    // Held by rock that is held, along the lattice's edges.
+    while let Some((i, k, n)) = open.pop() {
+        let next = AROUND.iter().map(|(a, b)| (i + a, k + b, n)).chain([(i, k, n + 1), (i, k, n - 1)]);
+        for (i, k, n) in next {
+            if let Some(at) = rows.get_mut(&(i, k)).and_then(|col| col.iter_mut().find(|r| r.0 == n)) {
+                if !at.1 {
+                    at.1 = true;
+                    open.push((i, k, n));
+                }
+            }
+        }
+    }
+    let mut adrift = vec![];
+    for (&(i, k), col) in &rows {
+        for &(n, held) in col {
+            if !held {
+                adrift.push(((i0 + i) as f32 * STEP, (k0 + k) as f32 * STEP, n as f32 * STEP));
+            }
+        }
+    }
+    adrift.sort_by(|a, b| a.partial_cmp(b).expect("finite"));
+    if std::env::var("ADRIFT_LIST").is_ok() {
+        println!("{samples} lattice points of rock");
+        for a in &adrift {
+            println!("flake {:.0} {:.0} {:.0}", a.0, a.1, a.2);
+        }
+    }
+    assert!(
+        adrift.is_empty(),
+        "{} of {samples} lattice points of rock stand free, the first at {:?}",
+        adrift.len(),
+        adrift.first()
+    );
 }
 
 /// No rock of the Suncoast's district hangs in the air by itself: every

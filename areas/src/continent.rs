@@ -41,6 +41,9 @@ pub fn max_grade(class: &str) -> f32 {
     }
 }
 
+/// How far the day reaches in under a tunnel's roof, in four steps of
+/// this many metres ([`Continent::roof_top`]).
+const MOUTH_STEP_M: f32 = 6.0;
 /// How far from the patch's edge the land outside eases into the patch's own.
 const PATCH_EASE_M: f32 = 400.0;
 /// The lip round a lake: how far out it reaches and how high over the water.
@@ -1050,6 +1053,16 @@ impl Continent {
         self.estate = thornwall::Estate::survey(self);
         self.groves = canopy::Grove::survey(self);
         self.holds = holds::Hold::survey(self);
+        // The beds that jut are held by the land as it is now, with the
+        // coast, the rivers and the roads cut into it.
+        let laid: Vec<_> = self
+            .districts
+            .iter()
+            .map(|d| d.juts_on(&|x, z| self.height(x, z) - d.sample(x, z).rise))
+            .collect();
+        for (d, juts) in self.districts.iter_mut().zip(laid) {
+            d.set_juts(juts);
+        }
         self.rock_peaks = self
             .districts
             .iter()
@@ -2196,32 +2209,73 @@ impl Continent {
     }
 
     /// The top of the rock that shuts the sky out over a point, as a world
-    /// height: a tunnel's roof or a natural bridge, with rock or higher
-    /// land a good way off on every side. `None` in the open, and under a
-    /// bed that merely juts from a wall (the ground there is lit from the
-    /// side). For the lighting (`Land::land_top`) and the belt lantern.
+    /// height, for the lighting (`Land::land_top`): what lies 8 m or more
+    /// under it is in the dark, what lies less than 4 m under it in the day.
+    ///
+    /// A tunnel's roof counts from its mouth on, and the day fades in under
+    /// it: the top rises from 4 m over the floor, where the open is
+    /// [`MOUTH_STEP_M`] away, to the roof's own top where none is within
+    /// four times that. The same from wherever one looks (Arnd, 2026-12-18:
+    /// a lit stretch 30 m long that ended in black, where the roof only
+    /// counted once it was shut in all round). A bed that merely juts from
+    /// a wall, and the lips that close over a cleft, count as no roof: the
+    /// ground under one is lit from the side. `None` there and in the open.
     pub fn roof_top(&self, x: f32, z: f32) -> Option<f32> {
-        const AWAY_M: f32 = 24.0;
         let (rock, rise) = self.rock_at(x, z)?;
-        let base = self.height(x, z) - rise;
+        let h = self.height(x, z);
+        let base = h - rise;
         let under = base + rock.spans().iter().map(|s| s[0]).fold(f32::MAX, f32::min);
-        let diagonal = AWAY_M * std::f32::consts::FRAC_1_SQRT_2;
-        let shut = [
-            (AWAY_M, 0.0),
-            (-AWAY_M, 0.0),
-            (0.0, AWAY_M),
-            (0.0, -AWAY_M),
-            (diagonal, diagonal),
-            (diagonal, -diagonal),
-            (-diagonal, diagonal),
-            (-diagonal, -diagonal),
-        ]
-        .iter()
-        .all(|(dx, dz)| {
-            let (px, pz) = (x + dx, z + dz);
-            self.rock_at(px, pz).is_some() || self.height(px, pz) > under
-        });
-        shut.then(|| base + rock.top())
+        let top = base + rock.top();
+        let shut = |away: f32| {
+            let diagonal = away * std::f32::consts::FRAC_1_SQRT_2;
+            [
+                (away, 0.0),
+                (-away, 0.0),
+                (0.0, away),
+                (0.0, -away),
+                (diagonal, diagonal),
+                (diagonal, -diagonal),
+                (-diagonal, diagonal),
+                (-diagonal, -diagonal),
+            ]
+            .iter()
+            .all(|(dx, dz)| {
+                let (px, pz) = (x + dx, z + dz);
+                self.rock_at(px, pz).is_some() || self.height(px, pz) > under
+            })
+        };
+        // (Under a jutting bed in a corner of the walls every way out can
+        // look shut, and the place stood black on the wall by day: Arnd's
+        // picture of 2026-12-18. Only a passage has a roof.)
+        if !self.on_passage(x, z, 1.0) {
+            return None;
+        }
+        let rings = (1..=4).take_while(|k| shut(*k as f32 * MOUTH_STEP_M)).count();
+        if rings == 4 {
+            return Some(top);
+        }
+        // In the dark the roof's underside too lies 8 m under the top.
+        let dark = (under + 8.0).min(top);
+        Some(h + 4.0 + (dark - h - 4.0).max(0.0) * rings as f32 / 4.0)
+    }
+
+    /// Is there rock over a walker's head here or a few steps on: a
+    /// tunnel's roof, a side room's, a bed that juts from a wall? For the
+    /// belt lantern, which is rather lit once too often than left out in
+    /// the dark (Arnd, 2026-12-18: "if in doubt, switch lantern on").
+    pub fn rock_overhead(&self, x: f32, y: f32, z: f32) -> bool {
+        const STEPS_M: f32 = 5.0;
+        let over = |px: f32, pz: f32| {
+            self.rock_at(px, pz).is_some_and(|(rock, rise)| {
+                let base = self.height(px, pz) - rise;
+                rock.spans().iter().any(|s| base + s[1] > y + 2.0)
+            })
+        };
+        over(x, z)
+            || over(x + STEPS_M, z)
+            || over(x - STEPS_M, z)
+            || over(x, z + STEPS_M)
+            || over(x, z - STEPS_M)
     }
 
     /// Is this point in a tunnel people cut (or within `margin` metres of

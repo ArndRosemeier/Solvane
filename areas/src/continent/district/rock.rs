@@ -18,11 +18,14 @@ const PEAK_STEP_M: f32 = 8.0;
 
 /// A scarp lower than this has no overhangs, metres.
 const LEAST_SCARP_M: f32 = 22.0;
-/// Jutting beds are looked for every this many cells of their grid.
-const SEARCH_CELLS: usize = 5;
+/// Jutting beds are looked for at every this many points of the lattice.
+const SEARCH_POINTS: usize = 2;
 /// A span thinner than this is left out, metres: thinner rock breaks into
 /// flakes on the far land's coarse lattice (4 m).
 const LEAST_SPAN_M: f32 = 5.0;
+/// Of a bed cut to the levels the lattice holds, a slice thinner than this
+/// is left out between the lattice's points, metres.
+const LEAST_SLICE_M: f32 = 1.5;
 
 /// The rock over a point: spans of height, in metres above the land the
 /// district stands on (the land's height less [`super::DistrictSample::rise`]).
@@ -36,8 +39,13 @@ pub struct Rock {
 
 impl Rock {
     fn push(&mut self, low: f32, high: f32) {
+        self.push_over(low, high, LEAST_SPAN_M);
+    }
+
+    /// A span over the land, if at least `least` metres of it are.
+    fn push_over(&mut self, low: f32, high: f32, least: f32) {
         let low = low.max(self.floor);
-        if high - low >= LEAST_SPAN_M && self.n < self.spans.len() {
+        if high - low >= least && self.n < self.spans.len() {
             self.spans[self.n] = [low, high];
             self.n += 1;
         }
@@ -66,6 +74,13 @@ impl Rock {
         self.spans().iter().map(|s| s[1]).fold(f32::MIN, f32::max)
     }
 }
+
+/// The beds that jut, per cell of their grid: spans of height over the
+/// district's base ([`District::lay_juts`]).
+pub(in crate::continent) type Juts = HashMap<(i32, i32), Box<[[f32; 2]]>>;
+/// Per lattice point, the world heights where rock stands in for the land
+/// ([`District::keep_held`]).
+type Roots = HashMap<(i32, i32), Vec<[f32; 2]>>;
 
 impl District {
     /// Does this district hang rock over the land at all?
@@ -152,7 +167,7 @@ impl District {
     /// passage, and the beds that jut there, each joined to the land,
     /// straight or through other rock.
     pub fn rock(&self, x: f32, z: f32) -> Option<Rock> {
-        let juts = self.juts.get(&self.jut_cell(x, z));
+        let juts = self.juts.get(&Self::jut_cell(x, z));
         let roof = self.passage_at([x, z]).filter(|o| o.over < o.wall());
         if juts.is_none() && roof.is_none() {
             return None;
@@ -173,22 +188,26 @@ impl District {
                 rock.push(low, whole.rise);
             }
         }
+        // (Cut to the land, whatever is left of a bed stands on it.)
         for s in juts.into_iter().flat_map(|j| j.iter()) {
-            rock.push(s[0], s[1]);
+            rock.push_over(s[0], s[1], 0.5);
         }
         (!rock.is_empty()).then_some(rock)
     }
 
-    fn jut_cell(&self, x: f32, z: f32) -> (i32, i32) {
-        (
-            ((x - self.bbox[0]) / Self::JUT_CELL_M).floor() as i32,
-            ((z - self.bbox[1]) / Self::JUT_CELL_M).floor() as i32,
-        )
+    /// The cell of the jutting beds' grid a point lies in: cells stand
+    /// round the grid's points, so every point of the far land's lattice is
+    /// the middle of one.
+    fn jut_cell(x: f32, z: f32) -> (i32, i32) {
+        ((x / Self::JUT_CELL_M).round() as i32, (z / Self::JUT_CELL_M).round() as i32)
     }
 
     /// The beds that jut are laid on a grid of this many metres, once, and
     /// are the same all over a cell: [`Self::lay_juts`].
     pub const JUT_CELL_M: f32 = 2.0;
+    /// The far land's lattice, in cells of the grid: the world's 4 m
+    /// lattice the Engine draws the far rock and the outer voxels on.
+    const LATTICE_CELLS: i32 = 2;
 
     /// Lay the beds that jut out of the walls (asked once, when the
     /// district is laid, after its passages are cut).
@@ -196,88 +215,133 @@ impl District {
     /// Each point's rule ([`Self::juts_at`]) knows nothing of its
     /// neighbours: an overhang ends at a corner, at a passage's cut, where
     /// the edge breaks, and what lay beyond could be left standing free in
-    /// the air (Arnd, 2026-12-18: beds floating in the sky). So the rule is
-    /// asked on a grid, and only what is held stays: a span that starts on
-    /// its own ground, or that the land beside it reaches into, and
-    /// whatever such rock holds in turn. Nothing else is ever handed out.
-    pub(super) fn lay_juts(&mut self, land: &dyn Fn(f32, f32) -> f32) {
-        self.juts.clear();
+    /// the air (Arnd, 2026-12-18: beds floating in the sky). And the far
+    /// land is drawn on a lattice of 4 m, where rock is what a lattice
+    /// point lies in and what joins two points is the edge between them: a
+    /// bed that was held through a neck thinner than that came out as
+    /// flakes along the rim (Arnd, the same day: "still has floaters").
+    ///
+    /// So the rule is asked at the lattice's points, and of the rock there
+    /// only what is held stays: a point with the land right under or
+    /// beside it, and whatever such rock holds in turn along the lattice.
+    /// The beds keep their own shape between the points, cut to the levels
+    /// that stayed. Nothing else is ever handed out.
+    ///
+    /// `land` is the land the district stands on, without its own rise, as
+    /// it is in the end: the continent lays the beds again once its coast,
+    /// rivers and roads have cut what they cut
+    /// ([`super::super::Continent`]'s survey), so what holds a bed here is
+    /// what holds it in the world.
+    pub(in crate::continent) fn lay_juts(&mut self, land: &dyn Fn(f32, f32) -> f32) {
+        self.juts = self.juts_on(land);
+    }
+
+    pub(in crate::continent) fn set_juts(&mut self, juts: Juts) {
+        self.juts = juts;
+    }
+
+    /// [`Self::lay_juts`], without laying them.
+    pub(in crate::continent) fn juts_on(&self, land: &dyn Fn(f32, f32) -> f32) -> Juts {
         if self.spec.overhang_m <= 0.0 {
-            return;
+            return Juts::new();
         }
-        let cell = Self::JUT_CELL_M;
-        let at = |k: (i32, i32)| {
-            [
-                self.bbox[0] + (k.0 as f32 + 0.5) * cell,
-                self.bbox[1] + (k.1 as f32 + 0.5) * cell,
-            ]
-        };
-        let nx = ((self.bbox[2] - self.bbox[0]) / cell).ceil() as i32;
-        let nz = ((self.bbox[3] - self.bbox[1]) / cell).ceil() as i32;
-        type Cells = HashMap<(i32, i32), Vec<([f32; 2], bool)>>;
-        // (Heights are compared as they stand in the world: the land under
-        // the district slopes, and a bed's top does not follow it.)
-        let look = |k: (i32, i32)| -> Vec<([f32; 2], bool)> {
-            let [x, z] = at(k);
-            let juts = self.juts_at(x, z);
-            if juts.is_empty() {
-                return vec![];
-            }
-            let base = land(x, z);
-            juts.spans().iter().map(|s| ([base + s[0], base + s[1]], false)).collect()
-        };
-        // Where anything juts at all: looked for every few cells (a jutting
-        // bed is a band many metres wide and long), then all round a find.
-        let mut cells: Cells = HashMap::new();
-        let mut finds = vec![];
-        for j in (0..nz).step_by(SEARCH_CELLS) {
-            for i in (0..nx).step_by(SEARCH_CELLS) {
-                let spans = look((i, j));
-                if !spans.is_empty() {
-                    cells.insert((i, j), spans);
-                    finds.push((i, j));
-                }
-            }
-        }
-        while let Some((i, j)) = finds.pop() {
-            for (a, b) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
-                let k = (i + a, j + b);
-                if k.0 < 0 || k.1 < 0 || k.0 >= nx || k.1 >= nz || cells.contains_key(&k) {
-                    continue;
-                }
-                let spans = look(k);
-                if !spans.is_empty() {
-                    finds.push(k);
-                }
-                cells.insert(k, spans);
-            }
-        }
-        const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        let step = Self::JUT_CELL_M * Self::LATTICE_CELLS as f32;
+        let at = |k: (i32, i32)| [k.0 as f32 * step, k.1 as f32 * step];
+        let (i0, k0) = ((self.bbox[0] / step).floor() as i32, (self.bbox[1] / step).floor() as i32);
+        let (i1, k1) = ((self.bbox[2] / step).ceil() as i32, (self.bbox[3] / step).ceil() as i32);
+        // The land's top at a lattice point, the district's rise with it.
         let mut tops: HashMap<(i32, i32), f32> = HashMap::new();
-        let mut rise = |k: (i32, i32)| {
+        let mut top = |k: (i32, i32)| {
             *tops.entry(k).or_insert_with(|| {
                 let [x, z] = at(k);
                 land(x, z) + self.sample(x, z).rise
             })
         };
-        // Held by the land.
-        let mut open = vec![];
-        let keys: Vec<(i32, i32)> = cells.keys().copied().collect();
-        for k in &keys {
-            if cells[k].is_empty() {
-                continue;
+        // The lattice rows of rock over the land at a point: (row, held).
+        type Rows = HashMap<(i32, i32), Vec<(i32, bool)>>;
+        let mut look = |k: (i32, i32)| -> Vec<(i32, bool)> {
+            let [x, z] = at(k);
+            let juts = self.juts_at(x, z);
+            if juts.is_empty() {
+                return vec![];
             }
-            let own = rise(*k);
-            let beside = AROUND.map(|(a, b)| rise((k.0 + a, k.1 + b)));
-            for (s, span) in cells.get_mut(k).expect("listed").iter_mut().enumerate() {
-                let low = span.0[0];
-                if low <= own + 0.5 || beside.iter().any(|r| *r >= low + 1.0) {
-                    span.1 = true;
-                    open.push((*k, s));
+            let (base, own) = (land(x, z), top(k));
+            let mut rows = vec![];
+            for s in juts.spans() {
+                let from = ((base + s[0]).max(own) / step).floor() as i32 + 1;
+                let to = ((base + s[1]) / step).ceil() as i32 - 1;
+                rows.extend((from..=to).map(|n| (n, false)));
+            }
+            rows.sort_unstable();
+            rows.dedup();
+            rows
+        };
+        // Where anything juts at all: looked for every other point (a
+        // jutting bed is a band many metres wide and long), then all round
+        // a find.
+        let mut rows: Rows = HashMap::new();
+        let mut finds = vec![];
+        for k in (k0..=k1).step_by(SEARCH_POINTS) {
+            for i in (i0..=i1).step_by(SEARCH_POINTS) {
+                let found = look((i, k));
+                if !found.is_empty() {
+                    finds.push((i, k));
                 }
+                rows.insert((i, k), found);
             }
         }
-        // Held by rock that is held.
+        while let Some((i, k)) = finds.pop() {
+            for (a, b) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
+                let n = (i + a, k + b);
+                if rows.contains_key(&n) {
+                    continue;
+                }
+                let found = look(n);
+                if !found.is_empty() {
+                    finds.push(n);
+                }
+                rows.insert(n, found);
+            }
+        }
+        rows.retain(|_, r| !r.is_empty());
+        let roots = self.keep_held(&mut rows, &mut top, step);
+        let mut juts = self.cut_to_held(&rows, &roots, land, step);
+        self.drop_loose(&mut juts, land);
+        juts
+    }
+
+    /// Take out what is left loose from close by: a corner of a bed that
+    /// the lattice held and that touches the rest in no cell of the grid.
+    /// What stays starts on its own ground, or has the land beside it
+    /// reach into it, or overlaps such rock in the cell next to it.
+    fn drop_loose(&self, juts: &mut Juts, land: &dyn Fn(f32, f32) -> f32) {
+        const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        let at = |k: (i32, i32)| (k.0 as f32 * Self::JUT_CELL_M, k.1 as f32 * Self::JUT_CELL_M);
+        let top = |k: (i32, i32)| {
+            let (x, z) = at(k);
+            land(x, z) + self.sample(x, z).rise
+        };
+        // Per cell: the spans as they stand in the world, and whether held.
+        let mut cells: HashMap<(i32, i32), Vec<([f32; 2], bool)>> = HashMap::new();
+        let mut open = vec![];
+        for (&k, spans) in juts.iter() {
+            let (x, z) = at(k);
+            let (base, own) = (land(x, z), top(k));
+            let beside = AROUND.map(|(a, b)| top((k.0 + a, k.1 + b)));
+            let spans: Vec<([f32; 2], bool)> = spans
+                .iter()
+                .enumerate()
+                .map(|(s, span)| {
+                    let low = base + span[0];
+                    let held = low <= own + 0.5 || beside.iter().any(|h| *h >= low + 0.5);
+                    if held {
+                        open.push((k, s));
+                    }
+                    ([low, base + span[1]], held)
+                })
+                .collect();
+            cells.insert(k, spans);
+        }
         while let Some((k, s)) = open.pop() {
             let [low, high] = cells[&k][s].0;
             for (a, b) in AROUND {
@@ -286,22 +350,138 @@ impl District {
                     continue;
                 };
                 for (t, span) in spans.iter_mut().enumerate() {
-                    if !span.1 && span.0[0].max(low) + 1.0 <= span.0[1].min(high) {
+                    if !span.1 && span.0[0].max(low) + 0.5 <= span.0[1].min(high) {
                         span.1 = true;
                         open.push((n, t));
                     }
                 }
             }
         }
-        for (k, spans) in cells {
-            let [x, z] = at(k);
-            let base = land(x, z);
-            let held: Box<[[f32; 2]]> =
-                spans.iter().filter(|s| s.1).map(|s| [s.0[0] - base, s.0[1] - base]).collect();
-            if !held.is_empty() {
-                self.juts.insert(k, held);
+        juts.retain(|k, spans| {
+            let held = &cells[k];
+            if held.iter().any(|s| !s.1) {
+                let mut at = held.iter();
+                *spans = spans.iter().copied().filter(|_| at.next().is_some_and(|s| s.1)).collect();
+            }
+            !spans.is_empty()
+        });
+    }
+
+    /// Mark the rock that is held. By the land: the lattice point under it
+    /// or beside it is in the ground. By rock that is held: along the
+    /// lattice's edges.
+    ///
+    /// Returns the roots: per lattice point, the heights at which rock
+    /// stands in for the land there, so that a bed the lattice joins to the
+    /// land also meets it from close by. (Between two lattice points the
+    /// land's face and the bed's own end can lie a metre or two apart: a
+    /// slot of air that the lattice never sees and a walker does.) Under a
+    /// bed that the ground holds from below, down to that ground; beside
+    /// one that the wall holds, the bed's level on into the wall.
+    fn keep_held(
+        &self,
+        rows: &mut HashMap<(i32, i32), Vec<(i32, bool)>>,
+        top: &mut dyn FnMut((i32, i32)) -> f32,
+        step: f32,
+    ) -> Roots {
+        const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        let mut open = vec![];
+        let mut roots = Roots::new();
+        for (&k, col) in rows.iter_mut() {
+            let own = top(k);
+            let beside = AROUND.map(|(a, b)| ((k.0 + a, k.1 + b), top((k.0 + a, k.1 + b))));
+            for (n, held) in col.iter_mut() {
+                let y = *n as f32 * step;
+                let level = [y - 0.5 * step, y + 0.5 * step];
+                if y - step <= own {
+                    *held = true;
+                    roots.entry(k).or_default().push([own - 1.0, level[1]]);
+                }
+                for (at, _) in beside.iter().filter(|(_, h)| *h >= y) {
+                    *held = true;
+                    roots.entry(*at).or_default().push(level);
+                }
+                if *held {
+                    open.push((k, *n));
+                }
             }
         }
+        while let Some((k, n)) = open.pop() {
+            let level = AROUND.iter().map(|(a, b)| ((k.0 + a, k.1 + b), n));
+            for (k, n) in level.chain([(k, n + 1), (k, n - 1)]) {
+                let Some(row) = rows.get_mut(&k).and_then(|col| col.iter_mut().find(|r| r.0 == n))
+                else {
+                    continue;
+                };
+                if !row.1 {
+                    row.1 = true;
+                    open.push((k, n));
+                }
+            }
+        }
+        roots
+    }
+
+    /// Lay the beds in the grid's cells round each lattice point that
+    /// holds rock, in their own shape there, cut to the levels that stayed
+    /// (a level reaches half a lattice step up and down from its row).
+    fn cut_to_held(
+        &self,
+        rows: &HashMap<(i32, i32), Vec<(i32, bool)>>,
+        roots: &Roots,
+        land: &dyn Fn(f32, f32) -> f32,
+        step: f32,
+    ) -> Juts {
+        let mut juts = Juts::new();
+        let cells = Self::LATTICE_CELLS;
+        let none = vec![];
+        for &k in rows.keys().chain(roots.keys().filter(|k| !rows.contains_key(k))) {
+            let levels: Vec<[f32; 2]> = rows
+                .get(&k)
+                .unwrap_or(&none)
+                .iter()
+                .filter(|r| r.1)
+                .map(|r| [(r.0 as f32 - 0.5) * step, (r.0 as f32 + 0.5) * step])
+                .collect();
+            let roots = roots.get(&k).map_or(&[][..], |r| &r[..]);
+            if levels.is_empty() && roots.is_empty() {
+                continue;
+            }
+            for (a, b) in (0..cells * cells).map(|c| (c % cells, c / cells)) {
+                // The cells from half a step before the point to half a step after.
+                let cell = (k.0 * cells + a - cells / 2, k.1 * cells + b - cells / 2);
+                let at_point = (k.0 * cells, k.1 * cells);
+                let (x, z) = (cell.0 as f32 * Self::JUT_CELL_M, cell.1 as f32 * Self::JUT_CELL_M);
+                let base = land(x, z);
+                let mut held: Vec<[f32; 2]> =
+                    roots.iter().map(|r| [r[0] - base, r[1] - base]).collect();
+                let rule = if levels.is_empty() { Rock::default() } else { self.juts_at(x, z) };
+                for s in rule.spans() {
+                    for l in &levels {
+                        let (low, high) = ((base + s[0]).max(l[0]), (base + s[1]).min(l[1]));
+                        // (A sliver of a level is less than the near voxels
+                        // can draw; at the lattice's own point it stays,
+                        // being what the far land joins there.)
+                        if high - low >= LEAST_SLICE_M || (high > low && cell == at_point) {
+                            held.push([low - base, high - base]);
+                        }
+                    }
+                }
+                // Levels that follow one another are one span again.
+                held.sort_by(|a, b| a[0].total_cmp(&b[0]));
+                held.dedup_by(|next, last| {
+                    let joined = next[0] <= last[1] + 0.01;
+                    if joined {
+                        last[1] = last[1].max(next[1]);
+                    }
+                    joined
+                });
+                if !held.is_empty() {
+                    juts.insert(cell, held.into_boxed_slice());
+                }
+            }
+        }
+        juts
     }
 
     /// The beds that would jut over a point by the rule alone, before

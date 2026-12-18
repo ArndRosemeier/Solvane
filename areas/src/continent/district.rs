@@ -384,7 +384,7 @@ pub struct District {
     ramps: Vec<Passage>,
     /// The beds that jut out of the walls, per cell of
     /// [`District::JUT_CELL_M`]: spans of height over the district's base.
-    juts: HashMap<(i32, i32), Box<[[f32; 2]]>>,
+    juts: rock::Juts,
     tiers: Vec<Tier>,
     /// The land under the district, smoothed, on a coarse lattice: what the
     /// plateaus' rise is measured from.
@@ -425,6 +425,7 @@ impl District {
                 feet: &|p| feet.at(p),
                 travelled: &|p| travelled(c, p),
                 land: &|x, z| c.shape(x, z),
+                juts_now: false,
             },
         )
     }
@@ -472,7 +473,7 @@ impl District {
             passages: vec![],
             cuts: vec![],
             ramps: vec![],
-            juts: HashMap::new(),
+            juts: rock::Juts::new(),
             tiers: vec![],
             datum_raster,
             datum,
@@ -493,7 +494,9 @@ impl District {
         d.cuts = d.open_mouths();
         d.passages = passage::trace(&d.frame, spec, &slabs, &located, ground.travelled, &|p| d.roofs(p));
         d.lay_ramps();
-        d.lay_juts(ground.land);
+        if ground.juts_now {
+            d.lay_juts(ground.land);
+        }
         d.find_mouths();
         (!d.tiers.is_empty()).then_some(d)
     }
@@ -915,6 +918,9 @@ struct Ground<'a> {
     travelled: &'a dyn Fn(P2) -> f32,
     /// The land's height so far.
     land: &'a dyn Fn(f32, f32) -> f32,
+    /// Lay the beds that jut on this land at once: a district that stands
+    /// by itself. A continent's lays them later, on its finished land.
+    juts_now: bool,
 }
 
 /// How far a point is from the nearest road or settlement, metres: what
@@ -1460,6 +1466,7 @@ mod tests {
                 feet: &|p| (p[1] - ROAD_Z).abs() < 6.0 || far(p, CAMP) < 40.0,
                 travelled: &|p| (p[1] - ROAD_Z).abs(),
                 land: &|x, _| 50.0 + 0.01 * x,
+                juts_now: true,
             },
         )
         .expect("blocks find room on open land")
@@ -1634,7 +1641,12 @@ mod tests {
             };
             let land = d.sample(x, z).rise;
             for s in rock.spans() {
-                assert!(s[1] - s[0] >= 4.0, "a flake of rock at {x} {z}: {s:?}");
+                // (What the land cuts into stands on it, however little is
+                // left; free rock is cut to the lattice's levels, never to
+                // a sliver. That none of it flakes on the far lattice is
+                // the real map's test.)
+                let stands = s[0] <= land + 0.6;
+                assert!(stands || s[1] - s[0] >= 1.4, "a flake of rock at {x} {z}: {s:?}");
                 assert!(s[0] >= land - 0.5, "rock buried in the land at {x} {z}: {s:?} over {land}");
                 hung += 1;
                 // Over a floor one can ride under it (a natural passage is
