@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.615 (2026-12-18)
+
+- The loading tunnel now shows the game itself: fourteen of its pictures are screenshots of real places (Valenport, Sylvaris, Khaz-Dûrn, Grom-Vash, Brambleford, Vael-Root, Nyx-Vael, Cinderwick, the Blood Steppe, the Fens, the Concord Span, Deep Kennel, the Blighted Abbey and Thornwall), repainted only in their light. The paintings of things the game does not have yet are gone. The Pale Crown, the heartland, the Moon-Sundering and the ten peoples stay.
+
 ## 0.614 (2026-12-18)
 
 - The website now opens with a griffin flying across the Pale Crown. Explore fourteen in-game screenshots, listen to city themes and compare the light at Ironspine Gate from day to dusk.
