@@ -132,6 +132,36 @@ fn yaw_off_roads(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
     watch_yaw(&mut bearings, (seed % 360) as f32)
 }
 
+fn keep_dungeon_approaches_clear(continent: &Continent, keep: &mut Vec<KeepOut>) {
+    // Keep habitat reshaping, pools and dressings clear of cuts and roofs.
+    for w in &continent.dungeons {
+        if !w.is_walk_in() {
+            continue;
+        }
+        // The land above a deep network remains usable. Only its
+        // surveyed openings and their approaches reach the surface.
+        if !w.file().entrances.is_empty() {
+            keep.extend(w.mouths().map(|m| KeepOut {
+                id: m.id.to_owned(),
+                at: [m.at[0], m.at[2]],
+                radius_m: 86.,
+            }));
+            continue;
+        }
+        let (lo, hi) = w.bounds();
+        let [x, _, z] = w.file().site.yard.at;
+        let size = (hi[0] - x)
+            .abs()
+            .max((lo[0] - x).abs())
+            .hypot((hi[2] - z).abs().max((lo[2] - z).abs()));
+        keep.push(KeepOut {
+            id: w.id().to_owned(),
+            at: [x, z],
+            radius_m: size.max(76.) + 10.,
+        });
+    }
+}
+
 /// Put the watch on the open side of a junction (local -X).
 pub(crate) fn watch_yaw(bearings: &mut [f32], fallback: f32) -> f32 {
     widest_gap(bearings).map_or(fallback, |gap| (gap + 90.).rem_euclid(360.))
@@ -171,23 +201,7 @@ pub fn camps(
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
     let mut keep = story_keep_outs(data, &map_id)?;
-    // Keep habitat reshaping, pools and dressings clear of cuts and roofs.
-    keep.extend(continent.dungeons.iter().filter_map(|w| {
-        if !w.is_walk_in() {
-            return None;
-        }
-        let (lo, hi) = w.bounds();
-        let [x, _, z] = w.file().site.yard.at;
-        let size = (hi[0] - x)
-            .abs()
-            .max((lo[0] - x).abs())
-            .hypot((hi[2] - z).abs().max((lo[2] - z).abs()));
-        Some(KeepOut {
-            id: w.id().to_owned(),
-            at: [x, z],
-            radius_m: size.max(76.) + 10.,
-        })
-    }));
+    keep_dungeon_approaches_clear(continent, &mut keep);
     // At war when either lists the other among its enemies.
     let enemies = |a: &str, b: &str| {
         rules

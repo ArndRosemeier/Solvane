@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.591 (2026-12-18)
+
+- Opened the Hollow Sun beneath the downs west of Brambleford. Two entrances lead to 29 chambers across five wings, starting at level 5 and descending to Solenne the Unsetting at level 25.
+- Ask Ludo Tongs at the smithy about brass. Four optional errands, five discoveries and five named foes with their own relics give reasons to return.
+- Each gate has its own map pin. Inside, the minimap names the wing and shows its level range. Large caves now look up nearby passages through a spatial index.
+
 ## 0.590 (2026-12-18)
 
 - Engine 0.415 keeps distant arches open and road paint off exposed rock. The optional Suncoast calibration takes a route under a fractured limestone arch, checking the road surface and roof in the same terrain column.

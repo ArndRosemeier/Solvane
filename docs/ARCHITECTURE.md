@@ -31,6 +31,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 | Plant across a dungeon entrance | `Land::excavated` | `excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof` |
 | Place and route walkers on Keep and abbey stairs | `Site::stair_floor` and `Cloister::crypt_floor` feed `BuiltCover::stepped` and `Host::route_steer` | `both_descents_land_on_the_same_ossuary`, `both_flights_end_at_the_same_restore_height`, `a_guest_routes_around_a_wall_but_respects_wait` |
 | Wake a perched mob | `CreatureModels::mob_graph` and `Awakening::show` | `sentry_wakes_once_yields_to_combat_and_resets_only_at_home` |
+| Give one cave several walk-in entrances | `Warren::mouths` for terrain, foliage, map pins and travel. `Warren::wing_label` uses the 3D carve underfoot. | `the_two_gates_lead_into_one_connected_network`, `indexing_preserves_the_carve_at_piece_and_cell_boundaries`, `walk_the_hollow_sun` |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Unlock a dungeon gate, pull a sluice or claim a cache | `Intent::Interact` → `Host::interact` | `bars_admit_sight_but_reject_reach_and_open_only_from_inside`, `a_split_party_can_finish_after_the_seal_finder_disconnects`, `a_sluice_survives_rejoin_without_rearming_its_cache` |
 | Check cover at spell release | `Fight::finish_cast` and `Ability::caster_pulse` | `malrik_can_be_dodged_behind_the_table_without_an_immediate_recast`, `bell_checks_each_player_at_the_toll` |

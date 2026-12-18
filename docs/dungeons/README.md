@@ -4,6 +4,28 @@
 
 The two proposals are snapshots. Check the world and encounter data before adopting names, levels, locations or drops. In particular, the starter routes changed in [0.383](https://github.com/ArndRosemeier/Solvane/pull/436).
 
+## The Hollow Sun
+
+An observatory cut into the downs west of Brambleford. Ask Ludo Tongs at the smithy about **brass** for a short first trip. The first gear should be obtainable at level 5, with a way out before meeting a veteran. His later errands are optional. A group can go straight to the Watch Gate or the depths.
+
+| Wing | Levels | Landmark and route | Named encounter |
+| --- | --- | --- | --- |
+| The Pickers’ Arcade | 5–9 | Amber gate at (-160, -1050). Keep west for the apprentice sun or turn north into the scrap loft. | Nix the Sunpicker, 8 |
+| Court of the Second Hour | 10–13 | Turquoise gate at (-160, -1300). The crossing links the first two districts. | Meret of the Last Watch, 13 |
+| The Water Clock | 13–17 | Enter by the crossing or the caged dawn. Follow the cistern or the sluice. | Nineweight, 17 |
+| The Burnt Ephemeris | 18–21 | Enter via the sluice or the toll. The chart room and scriptorium lead to the last light. | Archivist Ved, 21 |
+| Engine of the Eclipse | 22–25 | Follow the short link from Umbra to Corona or circle through Nightfall. The processional arches lead west to the black sun. | Solenne the Unsetting, 25 |
+
+The 40 passages include two daylight cuts. The other 38 connect 29 chambers in ten independent loops. Combined passage centrelines measure about 3.5 km, including the spans to chamber centres. This is the whole network, much longer than a direct run.
+
+### Authoring more entrances
+
+Declare `entrances` in the dungeon file. Each entry names a daylight tunnel and a display name. Run the first flat segment inward from 3 m behind the threshold. Start with at least 5 m of level floor. The first threshold coincides with the site's yard and keeps the dungeon ID. Later thresholds use the tunnel IDs as permanent keys for map discovery and travel. Leave at least 128 m between thresholds so the terrain shoulders do not overlap.
+
+Keep layout and wing membership in `data/dungeons/`, encounters in `data/encounters.json`, and the set of chamber fittings and camera views in `data/looks/dungeons/`. In long level arcades the first and last spans belong to their rooms. Only internal spans receive ribs. Rotate fittings with `yaw_deg` to leave the approach paths open. The [calibration notes](../../calibration/hollow_sun/reference/README.md) cover visual review.
+
+Run `cargo test -p solvane_game --lib dungeon::observatory:: -- --include-ignored` for camp and relic coverage, both approaches, every metre along the tunnels, and clearance against the actual placed props.
+
 ## Old Mariner's Barrow
 
 Both proposals bring the player to a ship burial in the Suncoast Downs between the starter caves and Gnollcrag. The tomb is a short solo expedition for levels 6-9. The field and interior share a site. See the [four concept views](../../calibration/old_mariners_barrow/concept/README.md) and [paint-over](../../calibration/old_mariners_barrow/reference/README.md).

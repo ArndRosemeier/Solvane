@@ -1,0 +1,120 @@
+//! Every open approach has a single survey point. Ground, vegetation,
+//! discovery and travel all use that point, even at a side entrance.
+use super::{PieceKind, Warren, WarrenError, WarrenFile};
+use serde::Deserialize;
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Entrance {
+    /// A named daylight passage, starting 3 m inside its apron.
+    pub tunnel: String,
+    pub name: String,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Mouth<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub at: [f32; 3],
+    pub axis: [f32; 2],
+}
+
+impl Mouth<'_> {
+    pub fn yaw(self) -> f32 {
+        self.axis[0].atan2(self.axis[1]).to_degrees()
+    }
+    pub(super) fn near(self, x: f32, z: f32, r: f32) -> bool {
+        (x - self.at[0]).powi(2) + (z - self.at[2]).powi(2) < r * r
+    }
+    pub(super) fn local(self, x: f32, z: f32) -> (f32, f32) {
+        let [a, _, b] = self.at;
+        let [s, c] = self.axis;
+        ((x - a) * c - (z - b) * s, (x - a) * s + (z - b) * c)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct Approach {
+    at: [f32; 3],
+    axis: [f32; 2],
+}
+
+pub(super) fn survey(file: &WarrenFile) -> Result<Vec<Approach>, WarrenError> {
+    let mut mouths = Vec::new();
+    for e in &file.entrances {
+        let bad = || {
+            WarrenError(format!(
+                "{}: invalid walk-in entrance {}",
+                file.id, e.tunnel
+            ))
+        };
+        let p = file
+            .pieces
+            .iter()
+            .find(|p| p.id == e.tunnel)
+            .ok_or_else(bad)?;
+        let PieceKind::Tunnel {
+            points,
+            daylight: true,
+            ..
+        } = &p.kind
+        else {
+            return Err(bad());
+        };
+        let [[x, y, z], [a, b, c], ..] = points[..] else {
+            return Err(bad());
+        };
+        let d = (a - x).hypot(c - z);
+        if d < 5. || b != y || e.name.trim().is_empty() || !file.gates.is_empty() {
+            return Err(bad());
+        }
+        let axis = [(a - x) / d, (c - z) / d];
+        let at = [x - 3. * axis[0], y, z - 3. * axis[1]];
+        if mouths.is_empty() && at != file.site.yard.at
+            || mouths
+                .iter()
+                .any(|m: &Approach| (m.at[0] - at[0]).hypot(m.at[2] - at[2]) < 128.)
+        {
+            return Err(bad());
+        }
+        mouths.push(Approach { at, axis });
+    }
+    Ok(mouths)
+}
+
+impl Warren {
+    pub fn is_walk_in(&self) -> bool {
+        !self.approaches.is_empty() || self.hollow.is_some() || self.delve.is_some()
+    }
+
+    /// The original pin keeps its save key. Other mouths are discovered independently.
+    pub fn mouths(&self) -> impl Iterator<Item = Mouth<'_>> {
+        let generated = self
+            .hollow
+            .as_ref()
+            .map(|h| h.axis)
+            .or_else(|| self.delve.as_ref().map(|d| d.axis));
+        let single = generated.map(|axis| Mouth {
+            id: self.id(),
+            name: &self.file.name,
+            at: self.file.site.yard.at,
+            axis,
+        });
+        single.into_iter().chain(
+            self.approaches
+                .iter()
+                .zip(&self.file.entrances)
+                .enumerate()
+                .map(|(i, (m, e))| Mouth {
+                    id: if i == 0 { self.id() } else { &e.tunnel },
+                    name: &e.name,
+                    at: m.at,
+                    axis: m.axis,
+                }),
+        )
+    }
+
+    pub fn hollow_exclusion(&self, x: f32, z: f32) -> bool {
+        self.mouths().any(|m| m.near(x, z, 76.))
+    }
+}

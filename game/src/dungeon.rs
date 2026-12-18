@@ -12,6 +12,7 @@ use std::path::Path;
 
 pub mod delves;
 mod hollow;
+mod observatory;
 pub(crate) use hollow::in_route;
 mod fittings;
 mod linen;
@@ -39,6 +40,8 @@ pub struct DungeonLooks {
     pub note: String,
     /// Calibration cameras: absolute eye and look points.
     pub views: BTreeMap<String, View>,
+    #[serde(default)]
+    pub observatory: Vec<observatory::Setting>,
     /// The light of its torches, braziers and fires.
     pub lights: Lights,
     /// How far the eye may open up inside, in stops: low, so the dark
@@ -427,6 +430,107 @@ struct PreparedCave {
     waters: Vec<StillWater>,
 }
 
+type Fixture<'a> = (&'a String, Vec3, f32, f32, f32, bool);
+
+fn cave_lights<'a>(
+    spots: &[LightSpot],
+    looks: &'a DungeonLooks,
+    rings: &mut Vec<(PreparedMesh, Place)>,
+    lamps: &mut Vec<Lamp>,
+    fires: &mut Vec<(&'static str, Vec3)>,
+) -> EngineResult<Vec<Fixture<'a>>> {
+    let (lights, dress) = (&looks.lights, &looks.dressing);
+    let mut fixtures = vec![];
+    for (k, s) in spots.iter().enumerate() {
+        let LightSpot {
+            yaw_deg,
+            kind,
+            size,
+            ..
+        } = *s;
+        let p = Vec3::from_array(s.foot());
+        let flicker = 0.35 + (k % 5) as f32 * 0.05;
+        match kind {
+            LightKind::Torch => {
+                // A torch on a pole at the wall's foot, leaning into the tunnel.
+                fixtures.push((&dress.torch, p, yaw_deg, size, flicker, k % 3 == 0));
+            }
+            LightKind::Brazier => {
+                fixtures.push((
+                    &dress.brazier,
+                    p,
+                    k as f32 * 47.0,
+                    size,
+                    flicker,
+                    k % 3 == 0,
+                ));
+            }
+            LightKind::Fire => {
+                let mut ring =
+                    Shape::cylinder((0.0, 0.08, 0.0), Vec3::Y, 0.7, 0.16, 12, rgb(90, 86, 80))?;
+                let mut embers = Shape::cylinder(
+                    (0.0, 0.0, 0.0),
+                    Vec3::Y,
+                    0.5,
+                    0.05,
+                    10,
+                    rgb(255, 120, 40),
+                )?;
+                embers.set_surface_material(glow(3.0));
+                ring.append_translated(&embers, Vec3::new(0.0, 0.17, 0.0))?;
+                rings.push((ring.prepare(), Place::new(p.x, p.y, p.z)));
+                fires.push(("campfire", p + Vec3::Y * 0.5));
+                let lamp = lights
+                    .fire
+                    .lamp(p + Vec3::Y * 0.9, flicker, size)
+                    .shadows(true);
+                lamps.push(lamp);
+            }
+        }
+    }
+    Ok(fixtures)
+}
+
+fn litter_clearance(
+    warren: &Warren,
+    dress: &Dressing,
+    stands: &BTreeMap<&str, Vec<Place>>,
+    solids: &[(Place, Vec3)],
+    spots: &[LightSpot],
+    anchors: &webs::Anchors,
+) -> Vec<(Vec3, f32)> {
+    // The floor's litter, clear of every prop, fire and light set on it.
+    let mut keep_clear: Vec<(Vec3, f32)> = vec![];
+    for (name, places) in stands {
+        let look = &dress.props[*name];
+        let r = look.solid.map_or(0.6, |h| h[0].max(h[2]) * 1.3);
+        for p in places {
+            keep_clear.push((p.position, r * p.scale.max(0.1) + 0.3));
+        }
+    }
+    for (place, half) in solids {
+        keep_clear.push((place.position, half.x.max(half.z) + 0.3));
+    }
+    for s in spots {
+        let r = match s.kind {
+            LightKind::Torch => 0.5,
+            LightKind::Brazier => 1.0 * s.size,
+            LightKind::Fire => 1.3,
+        };
+        keep_clear.push((Vec3::from_array(s.foot()), r));
+    }
+    for b in &warren.file().bridges {
+        for end in [b.from, b.to] {
+            keep_clear.push((Vec3::from_array(end), b.width_m));
+        }
+    }
+    anchors.reserve(&mut keep_clear);
+    if let Some(plan) = warren.delve() {
+        delves::reserve_deck(plan, &mut keep_clear);
+    }
+    keep_clear
+}
+
 impl DressingBatch {
     pub fn prepare(
         &mut self,
@@ -465,54 +569,7 @@ impl DressingBatch {
         let mut flames: Vec<Place> = vec![];
         let mut coals: Vec<Place> = vec![];
         let spots = warren.light_spots_without_braziers(suppressed_braziers);
-        let mut fixtures = vec![];
-        for (k, s) in spots.iter().enumerate() {
-            let LightSpot {
-                yaw_deg,
-                kind,
-                size,
-                ..
-            } = *s;
-            let p = Vec3::from_array(s.foot());
-            let flicker = 0.35 + (k % 5) as f32 * 0.05;
-            match kind {
-                LightKind::Torch => {
-                    // A torch on a pole at the wall's foot, leaning into the tunnel.
-                    fixtures.push((&dress.torch, p, yaw_deg, size, flicker, k % 3 == 0));
-                }
-                LightKind::Brazier => {
-                    fixtures.push((
-                        &dress.brazier,
-                        p,
-                        k as f32 * 47.0,
-                        size,
-                        flicker,
-                        k % 3 == 0,
-                    ));
-                }
-                LightKind::Fire => {
-                    let mut ring =
-                        Shape::cylinder((0.0, 0.08, 0.0), Vec3::Y, 0.7, 0.16, 12, rgb(90, 86, 80))?;
-                    let mut embers = Shape::cylinder(
-                        (0.0, 0.0, 0.0),
-                        Vec3::Y,
-                        0.5,
-                        0.05,
-                        10,
-                        rgb(255, 120, 40),
-                    )?;
-                    embers.set_surface_material(glow(3.0));
-                    ring.append_translated(&embers, Vec3::new(0.0, 0.17, 0.0))?;
-                    rings.push((ring.prepare(), Place::new(p.x, p.y, p.z)));
-                    fires.push(("campfire", p + Vec3::Y * 0.5));
-                    let lamp = lights
-                        .fire
-                        .lamp(p + Vec3::Y * 0.9, flicker, size)
-                        .shadows(true);
-                    lamps.push(lamp);
-                }
-            }
-        }
+        let mut fixtures = cave_lights(&spots, looks, &mut rings, &mut lamps, &mut fires)?;
         // Timber frames across the tunnels, as wide as the tunnel and no
         // higher than it; the posts' feet a little in the floor.
         if let Some(frame) = &dress.frame {
@@ -572,35 +629,10 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
-        // The floor's litter, clear of every prop, fire and light set on it.
-        let mut keep_clear: Vec<(Vec3, f32)> = vec![];
-        for (name, places) in &stands {
-            let look = &dress.props[*name];
-            let r = look.solid.map_or(0.6, |h| h[0].max(h[2]) * 1.3);
-            for p in places {
-                keep_clear.push((p.position, r * p.scale.max(0.1) + 0.3));
-            }
+        if !looks.observatory.is_empty() {
+            observatory::prepare(warren, &looks.observatory, &mut glows, &mut lamps, &mut solids)?;
         }
-        for (place, half) in &solids {
-            keep_clear.push((place.position, half.x.max(half.z) + 0.3));
-        }
-        for s in &spots {
-            let r = match s.kind {
-                LightKind::Torch => 0.5,
-                LightKind::Brazier => 1.0 * s.size,
-                LightKind::Fire => 1.3,
-            };
-            keep_clear.push((Vec3::from_array(s.foot()), r));
-        }
-        for b in &warren.file().bridges {
-            for end in [b.from, b.to] {
-                keep_clear.push((Vec3::from_array(end), b.width_m));
-            }
-        }
-        anchors.reserve(&mut keep_clear);
-        if let Some(plan) = warren.delve() {
-            delves::reserve_deck(plan, &mut keep_clear);
-        }
+        let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;
         // (Small and not too hot: close by, a brighter one burns out to white.)
         if !flames.is_empty() {

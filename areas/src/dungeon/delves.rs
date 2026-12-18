@@ -745,20 +745,6 @@ impl Warren {
         self.delve.as_ref()
     }
 
-    /// True for walk-in generated underground dungeons (starter hollows and
-    /// mid-level delves) that share the cut-brow entrance and exclusion rules.
-    pub fn is_walk_in(&self) -> bool {
-        self.hollow.is_some() || self.delve.is_some()
-    }
-
-    /// Entrance forward axis `(sin(yaw), cos(yaw))` for walk-in dungeons.
-    pub(super) fn walk_in_axis(&self) -> Option<[f32; 2]> {
-        self.hollow
-            .as_ref()
-            .map(|h| h.axis)
-            .or_else(|| self.delve.as_ref().map(|d| d.axis))
-    }
-
     /// Load and build every delve against its own terrain.
     pub(super) fn delves(path: &Path, land: &Continent) -> Result<Vec<Self>, WarrenError> {
         let book = DelveBook::read(path)?;
@@ -1044,6 +1030,7 @@ fn carved_warren(
         pools,
         gates: vec![],
         wings: vec![],
+        entrances: vec![],
         bridges: vec![],
     })
 }

@@ -2401,34 +2401,15 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
     }
 
-    fn all_warrens_flat() -> Vec<Arc<Warren>> {
-        let data = data_dir();
-        let mut warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons"))
+    fn hollow_fixture(data: &Path) -> (WondersFile, Vec<Arc<Warren>>) {
+        let hollows: Vec<_> = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0)
             .unwrap()
             .into_iter()
             .map(Arc::new)
             .collect();
-        let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
-        warrens.extend(hollows.into_iter().map(Arc::new));
-        let delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();
-        warrens.extend(delves.into_iter().map(Arc::new));
-        warrens
-    }
-
-    fn hollow_places_only(file: &WondersFile) -> WondersFile {
-        let mut copy = file.clone();
-        copy.places.retain(|p| {
-            !matches!(
-                p.dungeon.as_str(),
-                "gnollcrag_warrens"
-                    | "amber_weir_cistern"
-                    | "korrath_basalt_sump"
-                    | "ash_censer_reliquary"
-                    | "drowned_dynamo"
-                    | "the_sunken_lens"
-            )
-        });
-        copy
+        let mut file = WondersFile::load(data).unwrap();
+        file.places.retain(|p| hollows.iter().any(|w| w.id() == p.dungeon));
+        (file, hollows)
     }
 
     /// Every wonder of the file
@@ -2438,9 +2419,9 @@ mod tests {
         let data = data_dir();
         let props_root = default_props_dir();
         let file = WondersFile::load(&data).unwrap();
-        assert_eq!(file.places.len(), 20, "3 Gnollcrag + 12 Starter Hollows + 5 Mid-Level Delves");
+        assert_eq!(file.places.len(), AUTHORED + HOLLOWS + DELVES);
         assert_eq!(file.built_sites.len(), 6);
-        assert_eq!(file.total_places(), 26);
+        assert_eq!(file.total_places(), 31);
 
         // Validate phantom_stars WGSL compiles through Engine's naga validator.
         phantom_stars_material().check().unwrap();
@@ -2472,19 +2453,38 @@ mod tests {
 
     }
 
-    // Split from the props and sounds check above: with flooded pools (0.555) the two
-    // together passed 100 ms.
+    const AUTHORED: usize = 8;
+    const HOLLOWS: usize = 12;
+    const DELVES: usize = 5;
+
+    // Each source builds its own floors and flood grids. Keep these
+    // separate as the number of caves grows. Together they must cover
+    // every entry of the book, including a failure for an unknown cave.
     #[test]
-    fn wonders_sit_in_open_air_in_their_dungeons() {
+    fn authored_wonders_sit_in_open_air() {
+        check_open_air(Warren::load_all(&data_dir().join("dungeons")).unwrap(), AUTHORED);
+    }
+
+    #[test]
+    fn hollow_wonders_sit_in_open_air() {
+        let path = data_dir().join("world/veridia/hollows.json");
+        check_open_air(Warren::hollows_flat(&path, 55.).unwrap(), HOLLOWS);
+    }
+
+    #[test]
+    fn delve_wonders_sit_in_open_air() {
+        let path = data_dir().join("world/veridia/delves.json");
+        check_open_air(Warren::delves_flat(&path, 55.).unwrap(), DELVES);
+    }
+
+    fn check_open_air(warrens: Vec<Warren>, expected: usize) {
         let file = WondersFile::load(&data_dir()).unwrap();
-        // Verify every place's chamber exists and its centre sits in open air across
-        // Gnollcrag + all starter hollows.
-        let warrens = all_warrens_flat();
+        let mut checked = 0;
         for pl in &file.places {
-            let w = warrens
-                .iter()
-                .find(|w| w.id() == pl.dungeon)
-                .unwrap_or_else(|| panic!("missing warren {}", pl.dungeon));
+            let Some(w) = warrens.iter().find(|w| w.id() == pl.dungeon) else {
+                continue;
+            };
+            checked += 1;
             let room = Room::find(w, &pl.chamber).unwrap();
             let mid = room.map([0.0, 0.0]);
             let floor = room
@@ -2493,6 +2493,7 @@ mod tests {
             let centre = Vec3::new(mid.x, floor + 1.6, mid.z);
             assert!(air_in(w, centre, 0.2), "{} centre in rock", pl.id);
         }
+        assert_eq!(checked, expected, "missing or uncharted dungeon");
     }
 
     fn resolve_sites(file: &WondersFile, warrens: &[Arc<Warren>]) -> Vec<Site> {
@@ -2551,13 +2552,7 @@ mod tests {
     #[test]
     fn hollow_wonders_respect_wall_occlusion_and_discover_inside_chamber() {
         let data = data_dir();
-        let file = hollow_places_only(&WondersFile::load(&data).unwrap());
-        let hollows: Vec<Arc<Warren>> =
-            Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0)
-                .unwrap()
-                .into_iter()
-                .map(Arc::new)
-                .collect();
+        let (file, hollows) = hollow_fixture(&data);
         assert_eq!(file.places.len(), hollows.len());
         for h in &hollows {
             assert_eq!(file.places.iter().filter(|p| p.dungeon == h.id()).count(), 1);
@@ -2818,6 +2813,7 @@ mod tests {
                 ("the_ash_vault".to_string(), "room_3".to_string()),
                 ("amber_weir_cistern".to_string(), "room_4".to_string()),
                 ("ash_censer_reliquary".to_string(), "room_6".to_string()),
+                ("hollow_sun".to_string(), "false_dawn".to_string()),
             ])
         );
 
@@ -2864,13 +2860,7 @@ mod tests {
     #[test]
     fn distant_wonder_lights_and_vents_sleep_beyond_range() {
         let data = data_dir();
-        let file = hollow_places_only(&WondersFile::load(&data).unwrap());
-        let hollows: Vec<Arc<Warren>> =
-            Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0)
-                .unwrap()
-                .into_iter()
-                .map(Arc::new)
-                .collect();
+        let (file, hollows) = hollow_fixture(&data);
         let sites = resolve_sites(&file, &hollows);
         let vent_site = sites
             .iter()

@@ -980,3 +980,31 @@ fn the_fjord_and_jungle_stories_work_through_local_desks() {
         assert!(log.done.contains(&id), "could not turn in {id}");
     }
 }
+
+#[test]
+fn the_hollow_sun_can_be_visited_in_stages_or_joined_at_the_watch() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    let smith = "ludo_tongs";
+    assert!(b.can_take(&log, "the_second_hour", 10).is_ok());
+    assert!(b.can_take(&log, "a_proper_sunset", 22).is_ok());
+    for (level, word, target) in [
+        (5, "brass", "brass_picker"),
+        (8, "nix", "nix_sunpicker"),
+        (13, "watch", "meret_last_watch"),
+        (25, "sun", "solenne_unsetting"),
+    ] {
+        let offer = b.say(r, &mut log, smith, word, &me(level)).unwrap();
+        let id = offer.offer.unwrap();
+        b.accept(&mut log, &id, level).unwrap();
+        if word == "brass" {
+            assert!(b.drops(&log, "goblin_scavenger", &|_| 0).is_empty());
+            assert_eq!(b.drops(&log, target, &|_| 0).len(), 1);
+            b.on_items(&mut log, &|_| 1);
+        } else {
+            b.on_kill(&mut log, target);
+        }
+        b.hail(r, &mut log, smith, &me(level)).unwrap();
+        assert!(log.done.contains(&id));
+    }
+}

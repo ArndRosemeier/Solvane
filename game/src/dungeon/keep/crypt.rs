@@ -160,6 +160,7 @@ impl Site {
             pools: vec![],
             gates: vec![],
             wings: vec![],
+            entrances: vec![],
             bridges: vec![],
         })
         .map_err(crate::dungeon::bad)

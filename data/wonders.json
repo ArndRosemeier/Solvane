@@ -164,6 +164,7 @@
         { "part": "sound", "emitter": "wonder_vent", "height_m": 1.2 }
       ]
     },
+    "unsetting_sun": {"name": "The Unsetting Sun", "about": "The black disc moves against the light. The gold hands count the same instant, over and over.", "xp": 380, "found_m": 22, "parts": [{"part": "wall_murals", "color": [225, 174, 90], "count": 6, "size_m": 4.5, "height_m": 4.5, "emission": 2.2, "lamp_color": [249, 164, 92]}, {"part": "wisps", "color": [255, 168, 67], "count": 6, "lamps": 2, "size_m": 0.28, "reach": [0.35, 0.12, 0.28], "height_m": 6.5, "lead_to": [-0.44, 0.34]}, {"part": "motes", "color": [255, 178, 78], "rate": 11.0, "spread": [0.62, 0.39, 0.62], "height_m": 4.2, "velocity": [0.0, 0.26, 0.0], "size_m": 0.026, "lifetime_s": 7.0, "glow": 2.6}, {"part": "sound", "emitter": "wonder_bell", "height_m": 3.5}]},
     "astrolabe_nave": {
       "name": "Pale astrolabe nave",
       "about": "Silver Concord star-charts burn faintly along the apse walls above a sheet of obsidian-still water holding an inverted sky of phantom stars, veiled in cold mist that answers every footstep with the hush of a distant bell.",
@@ -235,6 +236,11 @@
       "suppress_braziers": true,
       "about": "The assayers followed a seam of silver to this flooded gallery. The silver turned out to be sunlight."
     },
+    {"id": "hollow_sun_false_dawn", "name": "The Apprentice Sun", "kind": "concord_murals", "dungeon": "hollow_sun", "chamber": "false_dawn", "seed": 1850, "about": "A child scratched a second, smaller circle beneath the master’s measurements. Both suns have the same tooth missing. Someone has marked the western gallery with the price of brass."},
+    {"id": "hollow_sun_crossing", "name": "The Singing Junction", "kind": "singing_seam", "dungeon": "hollow_sun", "chamber": "crossing", "seed": 1851, "about": "One note rings in the blue stone. A second answers from the north, where daylight comes in through the Watch Gate. South, the pickers have hung spoons in the cracks. West, I can hear water."},
+    {"id": "hollow_sun_cistern", "name": "The Drowned Minute", "kind": "wisp_water", "dungeon": "hollow_sun", "chamber": "cistern", "seed": 1852, "about": "A light touches the water at every chime. I counted sixty small rings before the first one reached the edge. For a moment I could see a stair going up in the reflection."},
+    {"id": "hollow_sun_last_light", "name": "The Scorched Almanac", "kind": "living_veins", "dungeon": "hollow_sun", "chamber": "last_light", "seed": 1853, "about": "The last page of the calendar is burnt into the stone. Summer ends here. Beyond the northern passage someone has tried to draw the next day in charcoal, again and again."},
+    {"id": "hollow_sun_black_sun", "name": "The Unsetting Sun", "kind": "unsetting_sun", "dungeon": "hollow_sun", "chamber": "black_sun", "seed": 1854, "about": "A golden disc passed behind the black one and stopped. The heat of that last summer still falls on my face. At the foot of the machine someone has left a little wooden stool, just high enough for a child to reach the handles."},
     { "id": "gnollcrag_drifting_lights", "name": "The Drifting Lights", "kind": "glow_jellies", "dungeon": "gnollcrag_warrens", "chamber": "ooze_grotto", "seed": 11 },
     { "id": "gnollcrag_veined_shrine", "name": "The Veined Shrine", "kind": "living_veins", "dungeon": "gnollcrag_warrens", "chamber": "watch_shrine", "seed": 23 },
     { "id": "gnollcrag_cistern_stars", "name": "The Cistern of Stars", "kind": "wisp_water", "dungeon": "gnollcrag_warrens", "chamber": "cistern_vault", "seed": 37 },

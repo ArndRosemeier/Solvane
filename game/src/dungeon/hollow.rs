@@ -139,6 +139,7 @@ impl Recipe {
         Ok(DungeonLooks {
             note: w.file().name.clone(),
             views: BTreeMap::new(),
+            observatory: Vec::new(),
             lights: self.lights,
             eye_brighter_stops: self.eye_brighter_stops,
             eye_compensation_stops: self.eye_compensation_stops,

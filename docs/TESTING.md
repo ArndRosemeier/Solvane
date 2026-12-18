@@ -12,6 +12,10 @@ the rules for runs on Arnd's PCs. Everything here is read from the code (`game/s
 `game/src/bot.rs`, `game/src/*_check.rs`, `game/src/intent.rs`, `game/src/host.rs`); when the
 code and this page differ, the code wins: fix this page.
 
+## The Hollow Sun
+
+Set `WARREN_ID=hollow_sun` for the `gnollcrag` calibration. Leave the variable unset to visit Gnollcrag. See [camera views](../calibration/hollow_sun/reference/README.md) for a tour. In game, the two travel destinations are **The Hollow Sun · Pickers’ Gate** and **The Hollow Sun · Watch Gate**. Try the first as a level 5 player and check both directions at the junction with the northern wing. The wing name should only appear in the actual tunnel or chamber.
+
 ## The high streets of the Emerald Reach
 
 Use a fresh test save. In GM Gate, choose **Towns → Sylvaris, Crown Crossing** or

@@ -1,6 +1,11 @@
 {
   "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height. A model with a `figure` is a body made of its element (the fire, air and water summons: `data/looks/summons.json`, game/src/element_body.rs): its file is never drawn, it only lends its clip timings.",
   "models": {
+    "named-nix_sunpicker": {"walk_mps": 0.45, "run_mps": 1.881, "life": {"sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep"}, "glb": "creature_goblin_scavenger", "scale": 1.25, "tint": [253, 177, 71]},
+    "named-meret_last_watch": {"walk_mps": 0.91, "run_mps": 3.806, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton", "scale": 1.34, "tint": [114, 204, 217]},
+    "named-nineweight": {"glb": "creature_earth_elemental", "walk_mps": 0.762, "run_mps": 3.01, "scale": 1.58, "tint": [219, 156, 76], "hit_at": 0.44},
+    "named-archivist_ved": {"walk_mps": 0.9, "run_mps": 2.6, "clips": {"idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death"}, "glb": "creature_spectral_wraith", "scale": 1.42, "tint": [100, 196, 231]},
+    "named-solenne_unsetting": {"walk_mps": 0.91, "run_mps": 3.806, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton", "scale": 1.68, "tint": [247, 183, 76]},
     "named-letter_opener": {"walk_mps": 1.0, "run_mps": 7.0, "file": "wildmesh3d/lynx.glb", "height_m": 0.6, "clips": {"idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "hunting_success", "death": "dead_reaction_lft_01"}, "tint": [190, 170, 119], "scale": 1.3},
     "named-vellum_widow": {"walk_mps": 0.873, "run_mps": 2.519, "glb": "creature_forest_spider", "tint": [199, 176, 139], "scale": 1.3},
     "lamp_wolf": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.058, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [175, 184, 199]},
@@ -286,6 +291,11 @@
     "deep-den-rare": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.507, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [246, 192, 143]}
   },
   "creatures": {
+    "nix_sunpicker": {"models": ["named-nix_sunpicker"]},
+    "meret_last_watch": {"models": ["named-meret_last_watch"]},
+    "nineweight": {"models": ["named-nineweight"]},
+    "archivist_ved": {"models": ["named-archivist_ved"]},
+    "solenne_unsetting": {"models": ["named-solenne_unsetting"]},
     "letter_opener": {"models": ["named-letter_opener"]},
     "vellum_widow": {"models": ["named-vellum_widow"]},
     "lamp_wolf": {"models": ["lamp_wolf"]},
@@ -398,6 +408,7 @@
     "vane_man_at_arms": { "models": ["creature_risen_skeleton_bog"] },
     "bog_stained_skeleton": { "models": ["creature_risen_skeleton_bog"] },
     "sun_bleached_skeleton": { "models": ["creature_risen_skeleton_bleached"] },
+    "brass_picker": {"models": ["creature_goblin_scavenger"]},
     "goblin_scavenger": { "models": ["creature_goblin_scavenger"] },
     "goblin_scrap_crew": { "models": ["creature_goblin_scavenger"] },
     "restless_bones": { "models": ["creature_risen_skeleton", "creature_risen_skeleton_bog", "creature_risen_skeleton_bleached"] },

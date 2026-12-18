@@ -80,6 +80,36 @@
     }
   },
   "maps": {
+    "hollow_sun": {
+      "camps": [
+        {"id": "sun_coin_steps", "name": "Coin Steps", "at": [-245, -1050], "y": 30, "mobs": [{"creature": "brass_picker", "level": 5, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_false_dawn", "name": "False Dawn", "at": [-324, -1050], "y": 28, "mobs": [{"creature": "kiln_spark", "level": 6, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_scrap_loft", "name": "Scrap Loft", "at": [-245, -1127], "y": 32, "mobs": [{"creature": "shaft_rat", "level": 5, "at": [0, 0], "yaw_deg": 82}, {"creature": "shaft_rat", "level": 6, "at": [3.7, -2.5], "yaw_deg": 110}]},
+        {"id": "sun_lampblack", "name": "Lampblack", "at": [-324, -1127], "y": 28, "mobs": [{"creature": "brass_picker", "level": 7, "at": [0, 0], "yaw_deg": 82}, {"creature": "kiln_spark", "level": 6, "at": [-2.6, 2.7], "yaw_deg": 106}]},
+        {"id": "sun_tinker_court", "name": "Tinker Court", "at": [-413, -1050], "y": 26, "mobs": [{"creature": "nix_sunpicker", "level": 8, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_caged_dawn", "name": "Caged Dawn", "at": [-413, -1127], "y": 25, "mobs": [{"creature": "lumen_slime", "level": 9, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_vespers", "name": "Vespers", "at": [-245, -1300], "y": 41, "mobs": [{"creature": "lens_ward", "level": 10, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_glass_watch", "name": "Glass Watch", "at": [-324, -1300], "y": 36, "mobs": [{"creature": "ivory_skeleton", "level": 11, "at": [0, 0], "yaw_deg": 82}, {"creature": "lens_ward", "level": 12, "at": [-2.6, -2.7], "yaw_deg": 58}]},
+        {"id": "sun_broken_lens", "name": "Broken Lens", "at": [-249, -1384], "y": 43, "mobs": [{"creature": "lumen_slime", "level": 10, "at": [0, 0], "yaw_deg": 82}, {"creature": "lens_ward", "level": 10, "at": [3.7, -2.5], "yaw_deg": 110}]},
+        {"id": "sun_watch_captain", "name": "Watch Captain", "at": [-335, -1384], "y": 37, "mobs": [{"creature": "meret_last_watch", "level": 13, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_wash", "name": "Wash", "at": [-242, -1213], "y": 30, "mobs": [{"creature": "vat_slime", "level": 11, "at": [0, 0], "yaw_deg": 82}, {"creature": "vat_slime", "level": 11, "at": [-2.6, 2.7], "yaw_deg": 106}]},
+        {"id": "sun_water_clock", "name": "Water Clock", "at": [-413, -1213], "y": 21, "mobs": [{"creature": "mist_wraith", "level": 13, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_brass_wheel", "name": "Brass Wheel", "at": [-495, -1301], "y": 19, "mobs": [{"creature": "stone_gargoyle", "level": 15, "at": [0, 0], "yaw_deg": 82}, {"creature": "ivory_skeleton", "level": 14, "at": [-2.6, -2.7], "yaw_deg": 58}]},
+        {"id": "sun_sluice", "name": "Sluice", "at": [-496, -1213], "y": 20, "mobs": [{"creature": "ivory_skeleton", "level": 14, "at": [0, 0], "yaw_deg": 82}, {"creature": "ivory_skeleton", "level": 15, "at": [3.7, -2.5], "yaw_deg": 110}]},
+        {"id": "sun_debtors", "name": "Debtors", "at": [-498, -1124], "y": 20, "mobs": [{"creature": "stone_basilisk", "level": 16, "at": [0, 0], "yaw_deg": 82}, {"creature": "mist_wraith", "level": 15, "at": [-2.6, 2.7], "yaw_deg": 106}]},
+        {"id": "sun_toll", "name": "Toll", "at": [-516, -1041], "y": 18, "mobs": [{"creature": "nineweight", "level": 17, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_chart_room", "name": "Chart Room", "at": [-577, -1213], "y": 13, "mobs": [{"creature": "haunted_tome", "level": 18, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_shadows", "name": "Shadows", "at": [-581, -1124], "y": 10, "mobs": [{"creature": "weeping_banshee", "level": 19, "at": [0, 0], "yaw_deg": 82}, {"creature": "haunted_tome", "level": 18, "at": [-2.6, -2.7], "yaw_deg": 58}]},
+        {"id": "sun_scriptorium", "name": "Scriptorium", "at": [-665, -1124], "y": 5, "mobs": [{"creature": "haunted_tome", "level": 20, "at": [0, 0], "yaw_deg": 82}, {"creature": "haunted_tome", "level": 19, "at": [-2.6, 2.7], "yaw_deg": 106}]},
+        {"id": "sun_ink_vault", "name": "Ink Vault", "at": [-665, -1044], "y": 5, "mobs": [{"creature": "archivist_ved", "level": 21, "at": [0, 0], "yaw_deg": 82}]},
+        {"id": "sun_ash_stacks", "name": "Ash Stacks", "at": [-593, -1044], "y": 9, "mobs": [{"creature": "stone_gargoyle", "level": 20, "at": [0, 0], "yaw_deg": 82}, {"creature": "stone_gargoyle", "level": 19, "at": [-2.6, -2.7], "yaw_deg": 58}]},
+        {"id": "sun_umbra", "name": "Umbra", "at": [-665, -1307], "y": -2, "mobs": [{"creature": "ash_hound", "level": 22, "at": [0, 0], "yaw_deg": 82}, {"creature": "ash_hound", "level": 22, "at": [-2.6, 2.7], "yaw_deg": 106}]},
+        {"id": "sun_nightfall", "name": "Nightfall", "at": [-574, -1310], "y": 6, "mobs": [{"creature": "crypt_skeleton", "level": 22, "at": [0, 0], "yaw_deg": 82}, {"creature": "crypt_skeleton", "level": 22, "at": [3.7, -2.5], "yaw_deg": 110}]},
+        {"id": "sun_equinox", "name": "Equinox", "at": [-574, -1404], "y": -2, "mobs": [{"creature": "blood_wraith", "level": 23, "at": [0, 0], "yaw_deg": 82}, {"creature": "crypt_skeleton", "level": 23, "at": [-2.6, -2.7], "yaw_deg": 58}]},
+        {"id": "sun_corona", "name": "Corona", "at": [-665, -1404], "y": -12, "mobs": [{"creature": "crypt_skeleton", "level": 24, "at": [0, 0], "yaw_deg": 82}, {"creature": "blood_wraith", "level": 23, "at": [-2.6, 2.7], "yaw_deg": 106}, {"creature": "crypt_skeleton", "level": 23, "at": [-2.6, -2.7], "yaw_deg": 58}]},
+        {"id": "sun_black_sun", "name": "Black Sun", "at": [-766, -1404], "y": -12, "mobs": [{"creature": "solenne_unsetting", "level": 25, "at": [0, 0], "yaw_deg": 82}]}
+      ]
+    },
     "suncoast_patch": {
       "camps": [
         {

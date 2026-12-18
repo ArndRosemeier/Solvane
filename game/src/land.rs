@@ -834,6 +834,13 @@ fn checked_dungeons(
                 "{id}: empty or duplicate dungeon id '{}'", w.id()
             )));
         }
+        for entry in w.mouths().skip(1) {
+            if entry.id.is_empty() || has_place(entry.id) || !ids.insert(entry.id) {
+                return Err(EngineError::InvalidValue(format!(
+                    "{id}: empty or duplicate side entrance id '{}'", entry.id
+                )));
+            }
+        }
         let place = &w.file().place;
         if !has_place(place) {
             return Err(EngineError::InvalidValue(format!(

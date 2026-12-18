@@ -735,8 +735,7 @@ pub fn story_parts(
             // A real threshold replaces the decorative mound and its sealed
             // doorway together. Keep the original indices of all other parts.
             if part.kind == "barrow" && continent.dungeons.iter().any(|w| {
-                let [x, _, z] = w.file().site.yard.at;
-                w.is_walk_in() && (x - at[0]).hypot(z - at[1]) <= part.radius_m
+                w.mouths().any(|m| (m.at[0] - at[0]).hypot(m.at[2] - at[1]) <= part.radius_m)
             }) {
                 continue;
             }

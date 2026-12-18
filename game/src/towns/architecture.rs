@@ -13,7 +13,7 @@ use solvane_areas::{
 
 mod commons;
 mod crown;
-pub(crate) use crown::{panel, rib};
+pub(crate) use crown::{panel, rib, sheet};
 mod facade;
 mod frontage;
 mod overhangs;
@@ -221,9 +221,8 @@ pub(crate) struct Batch {
 impl Batch {
     /// A cut of hide can be seen from either side. Use the same material for
     /// the rooftop shelter and the street canopy, including its hanging edge.
-    fn hide_panel(&mut self, [a, b, c, d]: [Vec3; 4], tint: Color) -> EngineResult<()> {
-        crown::panel(&mut self.hide, [a, b, c], tint)?;
-        crown::panel(&mut self.hide, [a, c, d], tint)
+    fn hide_panel(&mut self, points: [Vec3; 4], tint: Color) -> EngineResult<()> {
+        sheet(&mut self.hide, points, tint)
     }
 
     /// Pineward's existing corner branches already carry the loft. Fit

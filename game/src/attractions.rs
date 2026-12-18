@@ -60,12 +60,12 @@ impl Near<'_> {
 pub fn hollow_map_places(dungeons: &[Arc<Warren>]) -> Vec<MapPlace> {
     dungeons
         .iter()
-        .filter(|w| w.is_walk_in())
-        .map(|w| {
-            let [x, _, z] = w.file().site.yard.at;
+        .flat_map(|w| w.mouths())
+        .map(|m| {
+            let [x, _, z] = m.at;
             MapPlace {
-                id: w.id().to_string(),
-                name: w.file().name.clone(),
+                id: m.id.to_owned(),
+                name: m.name.to_owned(),
                 kind: "dungeon".into(),
                 size: None,
                 at: [x, z],
@@ -81,16 +81,14 @@ impl Attractions {
     /// place the chart knows of. Map dungeons not yet built are left out:
     /// a pointer must lead somewhere.
     pub fn new(dungeons: &[Arc<Warren>], places: &[MapPlace]) -> Attractions {
-        let mut ids: HashSet<String> = dungeons
-            .iter()
-            .map(|w| {
-                if w.is_walk_in() {
-                    w.id().to_string()
-                } else {
-                    w.file().place.clone()
-                }
-            })
-            .collect();
+        let mut ids = HashSet::new();
+        for w in dungeons {
+            if w.is_walk_in() {
+                ids.extend(w.mouths().map(|m| m.id.to_owned()));
+            } else {
+                ids.insert(w.file().place.clone());
+            }
+        }
         ids.extend(
             places
                 .iter()

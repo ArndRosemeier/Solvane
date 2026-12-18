@@ -1,3 +1,4 @@
+//! Set WARREN_ID=hollow_sun for the observatory, or leave it unset for Gnollcrag.
 //! Calibration scene: the Gnollcrag Warrens, the alpha's dungeon, carved into
 //! the continent's streamed voxel ground (`data/dungeons/gnollcrag_warrens.json`)
 //! with its lights and dressing (`solvane_game::dungeon`), shot from the
@@ -41,6 +42,7 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
 
 fn main() -> EngineResult<()> {
     let data = root().join("../../data");
+    let id = setting("WARREN_ID").unwrap_or_else(|| ID.into());
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
     let warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons"))
         .map_err(bad)?
@@ -49,14 +51,14 @@ fn main() -> EngineResult<()> {
         .collect();
     let warren = warrens
         .iter()
-        .find(|w| w.id() == ID)
+        .find(|w| w.id() == id)
         .cloned()
-        .ok_or_else(|| bad("no gnollcrag_warrens"))?;
+        .ok_or_else(|| bad(format!("unknown warren {id}")))?;
     let c = Arc::new(
         solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?
             .with_dungeons(warrens),
     );
-    let looks = DungeonLooks::load(&data.join("looks/dungeons"), ID)?;
+    let looks = DungeonLooks::load(&data.join("looks/dungeons"), &id)?;
     let props = DungeonProps::load(&looks, &root().join("../../game/assets/props"))?;
     let all: Vec<(String, (Vec3, Vec3))> = looks
         .views
@@ -104,14 +106,11 @@ fn main() -> EngineResult<()> {
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
     Engine::run_with_settings(
-        "Solvane calibration: Gnollcrag Warrens",
+        "Solvane calibration: authored warrens",
         settings,
         move |world, frame| {
             if frame.first {
                 world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
-                world.set_eye_adaptation(Some(
-                    EyeAdaptation::default().range(1.0, looks.eye_brighter_stops)?,
-                ));
                 world.set_light_shafts(4.0)?;
                 world.set_view_distance(6000.0)?;
                 world.set_camera_lens(FOV_Y, 0.1);
@@ -175,6 +174,14 @@ fn main() -> EngineResult<()> {
             if name != shown_view {
                 // Deep caves are many voxel chunks a column: give the stream
                 // time (a software renderer is slow), and say how long it took.
+                let eye_adaptation = EyeAdaptation::default();
+                let underground = c.height(eye.x, eye.z) - eye.y > 6.;
+                world.set_eye_adaptation(Some(if underground {
+                    let eye = eye_adaptation.range(1.0, looks.eye_brighter_stops)?;
+                    eye.compensation(eye.compensation_stops() + looks.eye_compensation_stops)?
+                } else {
+                    eye_adaptation
+                }));
                 let t0 = std::time::Instant::now();
                 let ready = world.prepare_stream(300.0);
                 world.report(

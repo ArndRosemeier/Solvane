@@ -4109,7 +4109,8 @@ impl PlayLoop {
                 party: &party,
                 foes: &foes,
                 region: host.region_of(who),
-                site: player.and_then(|p| p.site.as_deref()),
+                site: carved.and_then(|(w, _)| w.wing_label((feet + Vec3::Y).to_array()))
+                    .or_else(|| player.and_then(|p| p.site.as_deref())),
                 hour,
                 day: day as u32 + 1,
             };

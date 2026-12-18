@@ -19,6 +19,9 @@
 //! Engine-free, like the rest of the crate.
 
 mod catalog;
+mod lookup;
+mod mouths;
+pub use mouths::{Entrance, Mouth};
 mod cyclic;
 mod delves;
 mod flood;
@@ -81,6 +84,8 @@ pub struct WarrenFile {
     pub note: String,
     pub seed: u64,
     pub site: Site,
+    #[serde(default)]
+    pub entrances: Vec<Entrance>,
     pub pieces: Vec<PieceDef>,
     #[serde(default)]
     pub pools: Vec<Pool>,
@@ -379,6 +384,8 @@ struct Dig {
 /// A dungeon carved into the ground.
 #[derive(Clone, Debug)]
 pub struct Warren {
+    approaches: Vec<mouths::Approach>,
+    lookup: lookup::Lookup,
     hollow: Option<Hollow>,
     delve: Option<DelvePlan>,
     pub file: WarrenFile,
@@ -456,6 +463,8 @@ impl Warren {
             return Err(WarrenError(format!("{}: no pieces", file.id)));
         }
         Ok(Self {
+            approaches: mouths::survey(&file)?,
+            lookup: lookup::Lookup::build(&file, &pieces, min, max),
             hollow: None,
             delve: None,
             file,
@@ -494,13 +503,7 @@ impl Warren {
         if p[1] < self.min[1] || p[1] > self.max[1] {
             return -100.0;
         }
-        let mut best = -100.0f32;
-        for pc in &self.pieces {
-            if (0..3).any(|k| p[k] < pc.min[k] || p[k] > pc.max[k]) {
-                continue;
-            }
-            best = best.max(open_in(pc, p, self.file.seed));
-        }
+        let mut best = self.piece_air(p);
         // At a gate's ends the rock is cut to the doorway's own outline.
         for g in &self.file.gates {
             for end in [&g.outside, &g.inside] {
@@ -586,8 +589,8 @@ impl Warren {
     /// The site's shaping of the ground height (gorge and yard), applied
     /// after the roads.
     pub fn shape_height(&self, x: f32, z: f32, h: f32) -> f32 {
-        if let Some(axis) = self.walk_in_axis() {
-            return self.brow(axis, x, z, h);
+        if self.is_walk_in() {
+            return self.mouths().fold(h, |ground, m| self.brow(m, x, z, ground));
         }
         let s = &self.file.site;
         let (y0, g0) = (s.yard.at, s.gorge.from);
@@ -628,8 +631,8 @@ impl Warren {
     /// Keep loose rock out of a generated entrance even if no gate is fitted.
     /// The flat core of the apron follows the actual cut for both walk-in types.
     pub fn entrance_lane(&self, x: f32, z: f32) -> bool {
-        if let Some(axis) = self.walk_in_axis() {
-            return self.apron(axis, x, z) >= 0.99;
+        if self.is_walk_in() {
+            return self.mouths().any(|m| self.apron(m, x, z) >= 0.99);
         }
         self.covers(x, z)
             && self.file.gates.iter().any(|g| {
@@ -641,8 +644,8 @@ impl Warren {
     /// at (x, z): 1 on it, easing to 0 a few metres up its walls. Keep trees
     /// and grass off it, lay trodden earth on it.
     pub fn site_floor(&self, x: f32, z: f32) -> f32 {
-        if let Some(axis) = self.walk_in_axis() {
-            return self.apron(axis, x, z);
+        if self.is_walk_in() {
+            return self.mouths().map(|m| self.apron(m, x, z)).fold(0., f32::max);
         }
         let s = &self.file.site;
         let (y0, g0) = (s.yard.at, s.gorge.from);
@@ -975,17 +978,24 @@ impl Warren {
     /// yard and every piece of it, underground too.
     pub fn arrival_site(&self) -> crate::Site {
         let yard = self.file.site.yard.at;
-        let mut points = vec![[yard[0], yard[2]]];
-        for d in &self.file.pieces {
-            match &d.kind {
-                PieceKind::Tunnel { points: p, .. } | PieceKind::Cut { points: p, .. } => {
-                    points.extend(p.iter().map(|q| [q[0], q[2]]));
-                }
-                PieceKind::Chamber { at, .. } | PieceKind::Shaft { at, .. } => {
-                    points.push([at[0], at[2]]);
+        // A 2D site must not announce an entire underground district to
+        // people crossing the hills above it. Actual wings use 3D queries.
+        let points = if !self.approaches.is_empty() {
+            self.mouths().map(|m| [m.at[0], m.at[2]]).collect()
+        } else {
+            let mut points = vec![[yard[0], yard[2]]];
+            for d in &self.file.pieces {
+                match &d.kind {
+                    PieceKind::Tunnel { points: p, .. } | PieceKind::Cut { points: p, .. } => {
+                        points.extend(p.iter().map(|q| [q[0], q[2]]));
+                    }
+                    PieceKind::Chamber { at, .. } | PieceKind::Shaft { at, .. } => {
+                        points.push([at[0], at[2]]);
+                    }
                 }
             }
-        }
+            points
+        };
         crate::Site {
             name: self.file.name.clone(),
             kind: crate::SiteKind::Spot,

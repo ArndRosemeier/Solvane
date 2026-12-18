@@ -217,6 +217,9 @@ impl Land {
             let e = land.estate().ok_or("Thornwall Estate does not end its lane")?;
             return built(e.world([0.0, 0.0]), e.yaw());
         }
+        if let Some(m) = land.dungeons.iter().flat_map(|w| w.mouths()).find(|m| m.id == id) {
+            return self.before([m.at[0], m.at[2]], None, back_m.unwrap_or(BEFORE_YARD_M), m.yaw());
+        }
         let w = (land.dungeons.iter())
             .find(|w| w.id() == id)
             .ok_or_else(|| format!("no dungeon `{id}` (warrens, hollows.json, delves.json)"))?;
@@ -225,11 +228,7 @@ impl Land {
             let at = [g.outside.at[0], g.outside.at[2]];
             return self.before(at, None, back_m.unwrap_or(BEFORE_MOUTH_M), yaw);
         }
-        let yaw = (w.hollow().map(|h| h.yaw_deg))
-            .or(w.delve().map(|d| d.yaw_deg))
-            .ok_or_else(|| format!("{id} has no mouth and no facing"))?;
-        let yard = w.file().site.yard.at;
-        self.before([yard[0], yard[2]], None, back_m.unwrap_or(BEFORE_YARD_M), yaw)
+        Err(format!("{id} has no mouth and no facing"))
     }
 
     /// Before pocket `id` (`pockets.json`), outside its rim: from the
@@ -494,6 +493,14 @@ pub fn with_found(mut list: Destinations, continent: &Continent) -> Destinations
     }
     let mut found: Vec<_> = venue_stops(&continent.map).collect();
     for w in &continent.dungeons {
+        for m in w.mouths().filter(|_| !w.file().entrances.is_empty()) {
+            found.push(Destination {
+                id: m.id.to_string(),
+                name: m.name.to_string(),
+                group: "delves".into(),
+                spot: Spot { entrance: Some(m.id.to_string()), ..Spot::default() },
+            });
+        }
         let kind = match (w.hollow(), w.delve()) {
             (Some(h), _) => format!("hollow {}", h.level),
             (_, Some(d)) => format!("delve {}-{}", d.levels[0], d.levels[1]),

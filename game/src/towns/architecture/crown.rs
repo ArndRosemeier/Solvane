@@ -40,6 +40,11 @@ fn facet(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()
     mesh.add_triangle(c, b, a)
 }
 
+pub(crate) fn sheet(mesh: &mut Mesh, [a, b, c, d]: [Vec3; 4], tint: Color) -> EngineResult<()> {
+    panel(mesh, [a, b, c], tint)?;
+    panel(mesh, [a, c, d], tint)
+}
+
 // Two-sided roof panels have a different normal on each side.
 pub(crate) fn panel(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()> {
     for side in [[a, b, c], [a, c, b]] {

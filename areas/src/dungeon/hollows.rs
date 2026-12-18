@@ -564,29 +564,14 @@ impl Warren {
             .collect()
     }
 
-    /// Keep outdoor camps and their wander paths off the cut and raised rock.
-    pub fn hollow_exclusion(&self, x: f32, z: f32) -> bool {
-        self.is_walk_in() && self.near_yard(x, z, 76.)
-    }
-    fn near_yard(&self, x: f32, z: f32, r: f32) -> bool {
-        let [a, _, b] = self.file.site.yard.at;
-        (x - a).powi(2) + (z - b).powi(2) < r * r
-    }
-
-    fn local(&self, axis: [f32; 2], x: f32, z: f32) -> (f32, f32) {
-        let [a, _, b] = self.file.site.yard.at;
-        let [s, c] = axis;
-        ((x - a) * c - (z - b) * s, (x - a) * s + (z - b) * c)
-    }
-
     // The path slopes down into a small cut. Carry a rocky brow above
     // the first few metres, then hand the roof back to the natural hill.
-    pub(super) fn brow(&self, axis: [f32; 2], x: f32, z: f32, ground: f32) -> f32 {
-        if !self.near_yard(x, z, 64.) {
+    pub(super) fn brow(&self, mouth: super::Mouth<'_>, x: f32, z: f32, ground: f32) -> f32 {
+        if !mouth.near(x, z, 64.) {
             return ground;
         }
-        let (u, v) = self.local(axis, x, z);
-        let y = self.file.site.yard.at[1];
+        let (u, v) = mouth.local(x, z);
+        let y = mouth.at[1];
         let lateral = u.abs();
         let crag = fbm2(self.file.seed ^ 0xad, x * 0.095, z * 0.095, 3);
         let lip = v + crag * 1.25 + (lateral - 3.).max(0.) * 0.55;
@@ -601,11 +586,11 @@ impl Warren {
         let ridge = y + 16.8 + crag * 1.6 - (v - 13.).max(0.) * 0.26;
         cut + (ridge - cut).max(0.) * bank * weight
     }
-    pub(super) fn apron(&self, axis: [f32; 2], x: f32, z: f32) -> f32 {
-        if !self.near_yard(x, z, 32.) {
+    pub(super) fn apron(&self, mouth: super::Mouth<'_>, x: f32, z: f32) -> f32 {
+        if !mouth.near(x, z, 32.) {
             return 0.;
         }
-        let (u, v) = self.local(axis, x, z);
+        let (u, v) = mouth.local(x, z);
         1. - smoothstep(4., 8., u.hypot(v - v.clamp(-22., 6.)))
     }
 }
@@ -727,6 +712,7 @@ impl SiteSpec {
             pieces,
             note: String::new(),
             wings: vec![],
+            entrances: vec![],
             gates: vec![],
             bridges: vec![],
             pools: vec![],
@@ -780,7 +766,7 @@ pub fn survey(
                     .places
                     .iter()
                     .any(|p| (x - p.at[0]).hypot(z - p.at[1]) < p.footprint_m.unwrap_or(20.) + 120.)
-                || placed.iter().any(|w| w.near_yard(x, z, 280.))
+                || placed.iter().any(|w| w.mouths().any(|m| m.near(x, z, 280.)))
                 || avoid
                     .iter()
                     .any(|p| (x - p.at[0]).hypot(z - p.at[1]) < p.radius_m + 145.)

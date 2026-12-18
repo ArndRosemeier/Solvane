@@ -1153,7 +1153,7 @@
       "body": "m",
       "town": "brambleford",
       "post": "smithy:2",
-      "hail": "If it's the [oven], I'm doing it now. If it's the horseshoes, I did them yesterday. Have you come about the [hedge], the [furrow], what's [trampled] or the [harvest]?",
+      "hail": "If it's the [oven], I'm doing it now. If it's the horseshoes, I did them yesterday. Have you come about the [hedge], the [furrow], what's [trampled] or the [harvest]? Or was it the [brass] from the Hollow Sun? Ask me about the [watch] if you’re going deeper.",
       "topics": {
         "oven": {
           "say": "Fenna Crust keeps the common oven. Look for the gold cloak in the market. Tell her there's a trick to that door."
@@ -1171,6 +1171,26 @@
         },
         "harvest": {
           "say": "Ask Fenna Crust about that in the market when you reach level 4."
+        },
+        "brass": {
+          "say": "Retrieve a missing gear from the Pickers’ Gate of the Hollow Sun.",
+          "offer": "brass_for_the_oven",
+          "after": "Still opens at noon, but it shuts again. Did you meet [Nix]? Have you heard the [watch]?"
+        },
+        "nix": {
+          "say": "Defeat Nix in Tinker Court beyond the little sun.",
+          "offer": "a_short_day",
+          "after": "The pickers have lost their foreman. The [watch] is still at its post."
+        },
+        "watch": {
+          "say": "Find Meret of the Last Watch inside the northern gate.",
+          "offer": "the_second_hour",
+          "after": "When you can cross the Water Clock and the Burnt Ephemeris, ask me about the [sun]."
+        },
+        "sun": {
+          "say": "Defeat Solenne the Unsetting in the Engine of the Eclipse.",
+          "offer": "a_proper_sunset",
+          "after": "Some nights I take a chair out to the lane and listen to all that quiet."
         }
       }
     },
@@ -4048,6 +4068,115 @@
       "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
       "done": "There it goes. One cart, two children, three sheep and a very embarrassed boar. Your pie's on the sill, {name}. Heading out? I'll give you the road to the [Rangers].",
       "emblem": "letter"
+    },
+    {
+      "id": "brass_for_the_oven",
+      "title": "A Piece of the Sun",
+      "level": 5,
+      "size": "small",
+      "giver": "ludo_tongs",
+      "requires": {
+        "level": 5
+      },
+      "summary": "Retrieve a missing gear from the Pickers’ Gate of the Hollow Sun.",
+      "offer": "Fenna’s oven door has started opening at noon. I bought the hinge from a picker. It’s half a clock! Follow Shire Lane south-west for half a kilometre, then head west across the grass to the amber lights. Leave the turquoise gate to the watch.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "brass_picker"
+          ],
+          "item": "Noon Gear",
+          "chance": 1.0,
+          "count": 1,
+          "text": "Loot a Noon Gear from a brass picker in the first hall. Pickers’ Gate is 760 m west and 300 m south of Brambleford. The turquoise Watch Gate is 250 m farther north and much more dangerous."
+        }
+      ],
+      "back": "Return to Ludo Tongs at the Brambleford smithy.",
+      "done": "Look at the stamp. Someone taught a child to cut this tooth. There’s a second sun in the next hall, and a picker called [Nix] beyond it.",
+      "emblem": "eye",
+      "equipment": false
+    },
+    {
+      "id": "a_short_day",
+      "title": "A Short Day",
+      "level": 8,
+      "size": "big",
+      "giver": "ludo_tongs",
+      "requires": {
+        "level": 7,
+        "done": [
+          "brass_for_the_oven"
+        ]
+      },
+      "summary": "Defeat Nix in Tinker Court beyond the little sun.",
+      "offer": "Nix is cutting teeth out of the little sun to make hinges. My oven I can fix. If he gets his hands on the big one we’ll be eating breakfast all day.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "nix_sunpicker"
+          ],
+          "count": 1,
+          "text": "Take Pickers’ Gate 760 m west and 300 m south of Brambleford. Keep west past the small sun into Tinker Court. Bring help for Nix the Sunpicker."
+        }
+      ],
+      "back": "Return to Ludo Tongs at the Brambleford smithy.",
+      "done": "The door’s stopped singing. Listen, though. That’s the [watch] changing, up at the blue gate.",
+      "emblem": "eye",
+      "equipment": true
+    },
+    {
+      "id": "the_second_hour",
+      "title": "The Second Hour",
+      "level": 13,
+      "size": "big",
+      "giver": "ludo_tongs",
+      "requires": {
+        "level": 10
+      },
+      "summary": "Find Meret of the Last Watch inside the northern gate.",
+      "offer": "Every hour, a dead woman calls the roll. There’s a pause just where my gran’s name ought to go. I want that watch stood down. Take the turquoise gate west of here. Bring friends.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "meret_last_watch"
+          ],
+          "count": 1,
+          "text": "Enter Watch Gate 760 m west and 50 m south of Brambleford. Search the Court of the Second Hour for Meret. The Water Clock beyond leads much deeper."
+        }
+      ],
+      "back": "Return to Ludo Tongs at the Brambleford smithy.",
+      "done": "No names this hour. Just a single stroke, like the end of a shift. Gran used to say that if the clock ever stopped we’d have to put the [sun] to bed.",
+      "emblem": "eye",
+      "equipment": true
+    },
+    {
+      "id": "a_proper_sunset",
+      "title": "A Proper Sunset",
+      "level": 25,
+      "size": "big",
+      "giver": "ludo_tongs",
+      "requires": {
+        "level": 22
+      },
+      "summary": "Defeat Solenne the Unsetting in the Engine of the Eclipse.",
+      "offer": "They kept the longest day for so long that everyone who wound the sun is dead. Solenne still turns the handle. Go down there with good company and give them a night to sleep.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "solenne_unsetting"
+          ],
+          "count": 1,
+          "text": "Take Watch Gate west of Brambleford. Cross the Water Clock and the Burnt Ephemeris. Follow the great arches in the last wing to Solenne beneath the black sun."
+        }
+      ],
+      "back": "Return to Ludo Tongs at the Brambleford smithy.",
+      "done": "The oven’s cold. First time in years I’ve had to light it myself. Stay a moment, will you? I want to watch the sun go down.",
+      "emblem": "eye",
+      "equipment": true
     },
     {
       "id": "jar_watch",
