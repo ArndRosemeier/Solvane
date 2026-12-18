@@ -37,6 +37,10 @@
       "warp_m": 9.0,
       "near_road_m": 280.0,
       "far_share": 0.25,
+      "home_m": [
+        450.0,
+        950.0
+      ],
       "note": "Barley fields: cells of a turned grid that become dry, golden ground where the land is gentle."
     },
     "verge": {

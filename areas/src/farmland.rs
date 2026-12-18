@@ -17,6 +17,8 @@ use crate::recipes::FarmSpec;
 
 /// The grass strip round a field, metres.
 const MARGIN_M: f32 = 1.8;
+/// A way from a home to its field is checked this often along it, metres.
+const FARM_WAY_STEP_M: f32 = 35.0;
 /// Fields keep this far from a road's edge, metres.
 const ROAD_CLEAR_M: f32 = 6.0;
 
@@ -49,8 +51,16 @@ pub struct FarmBound {
     pub region: usize,
 }
 
+/// How much of its fields land keeps this far from a farming settlement's
+/// edge, 0..1: all within the first distance of `reach`, none past the second.
+/// The continent and the hand-built patch share it, so their fields agree.
+pub fn home_nearness(reach: [f32; 2], edge_m: f32) -> f32 {
+    1.0 - smoothstep(reach[0], reach[1], edge_m)
+}
+
 impl Continent {
-    fn farm(&self, r: usize) -> Option<&FarmSpec> {
+    /// A region's farmland recipe, if its people farm.
+    pub fn farm(&self, r: usize) -> Option<&FarmSpec> {
         self.recipes.recipes.get(r)?.as_ref()?.farmland.as_ref()
     }
 
@@ -116,10 +126,12 @@ impl Continent {
         if self.region_index(x, z) != r || self.outside_patch(x, z) < 80.0 {
             return false;
         }
-        // Farms keep near the roads.
+        // Someone lives near enough to work it, and of their land the fields
+        // keep near the roads.
+        let home = self.home_share(r, f, x, z);
         let road_d = self.road_at(x, z).map_or(f32::MAX, |rd| rd.distance);
         let near = 1.0 - smoothstep(f.near_road_m * 0.6, f.near_road_m, road_d);
-        if roll >= f.share * (f.far_share + (1.0 - f.far_share) * near) {
+        if roll >= f.share * home * (f.far_share + (1.0 - f.far_share) * near) {
             return false;
         }
         let h = self.height(x, z);
@@ -149,6 +161,40 @@ impl Continent {
         [(0.0, 0.0), (a, b), (-a, b), (a, -b), (-a, -b)]
             .iter()
             .all(|(dx, dz)| self.slope(x + dx, z + dz) <= f.max_slope)
+    }
+
+    /// How much of its fields the land at a point keeps, 0..1, by how far it
+    /// lies from the nearest settlement that farms and can walk there. Nobody
+    /// near: no field, whatever road passes.
+    pub fn home_share(&self, r: usize, f: &FarmSpec, x: f32, z: f32) -> f32 {
+        let mut share: f32 = 0.0;
+        for p in self.map.places.iter().filter(|p| p.farms()) {
+            let d = (p.at[0] - x).hypot(p.at[1] - z) - p.footprint_m.unwrap_or(0.0);
+            if d >= f.home_m[1] {
+                continue;
+            }
+            let here = home_nearness(f.home_m, d);
+            if here > share && self.farm_way(r, p.at, [x, z]) {
+                share = here;
+            }
+        }
+        share
+    }
+
+    /// Can a cart go from a home to a field? Not through a lake or the sea,
+    /// over a river where no road bridges it, or up a cliff.
+    fn farm_way(&self, r: usize, home: [f32; 2], field: [f32; 2]) -> bool {
+        let (dx, dz) = (field[0] - home[0], field[1] - home[1]);
+        let steps = (dx.hypot(dz) / FARM_WAY_STEP_M).ceil().max(1.0) as usize;
+        (1..steps).all(|k| {
+            let t = k as f32 / steps as f32;
+            let (x, z) = (home[0] + dx * t, home[1] + dz * t);
+            let bridged = self.road_at(x, z).is_some_and(|rd| rd.distance < 30.0);
+            let river = self.river_at(x, z).is_some_and(|rv| rv.distance < rv.width_m * 0.5);
+            let wet = self.water_level(x, z).is_some() || self.height(x, z) < 0.5;
+            let cliff = self.landform_at(r, x, z).is_some_and(|l| l.cliff > 0.3);
+            !cliff && (bridged || !(river || wet))
+        })
     }
 
     /// No cliff, scree or raised block reaches into the cell: a field lies

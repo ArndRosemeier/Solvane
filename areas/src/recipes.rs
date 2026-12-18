@@ -294,6 +294,10 @@ pub struct FarmSpec {
     pub near_road_m: f32,
     /// ... and this part of it further out.
     pub far_share: f32,
+    /// Fields lie where someone lives to work them: in full within the first
+    /// distance of a farming settlement's edge, none past the second, metres.
+    /// A road alone grows no field.
+    pub home_m: [f32; 2],
     /// How thick the ripe grain stands in a field, 0..1 (0: a hay meadow
     /// or pasture: the field set with grass).
     #[serde(default)]

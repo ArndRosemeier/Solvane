@@ -105,6 +105,10 @@ pub struct Fields {
     /// falling to `far_share` of it further out.
     pub near_road_m: f32,
     pub far_share: f32,
+    /// Fields lie where someone lives to work them: in full within the first
+    /// distance of a home's edge (`MapFile::homes`), none past the second,
+    /// metres. The same numbers as the continent's recipe for this land.
+    pub home_m: [f32; 2],
     /// How thick the ripe grain stands in a field (0 none .. 1 full).
     #[serde(default = "full")]
     pub grain: f32,
@@ -537,6 +541,21 @@ pub struct MapFile {
     /// whatever the dice and the slope say.
     #[serde(default)]
     pub fields_at: Vec<[f32; 2]>,
+    /// The settlements whose people work this map's fields: farming places
+    /// of the continent's map, by id, with where they stand. No home in
+    /// reach, no field, a hand touch included.
+    #[serde(default)]
+    pub homes: Vec<Home>,
+}
+
+/// A settlement of the continent that farms land on a map ([`MapFile::homes`]).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Home {
+    /// The place's id on the continent's map.
+    pub place: String,
+    pub at: [f32; 2],
+    pub footprint_m: f32,
 }
 
 /// A player's starting spot: x and z (on the ground), and the facing.
