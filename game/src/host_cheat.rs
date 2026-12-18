@@ -8,10 +8,9 @@ use solvane_rules::fight::Cause;
 
 impl Host {
     pub(super) fn cheat(&mut self, who: PlayerId, cheat: Cheat) {
-        let Some(p) = self.players.get(&who) else {
+        let Some(unit) = self.players.get(&who).map(|p| p.unit) else {
             return;
         };
-        let unit = p.unit;
         let said = match cheat {
             Cheat::AggroOff(on) => {
                 self.fight.set_aggro_off(unit, on);
@@ -79,6 +78,7 @@ impl Host {
                 }
                 _ => "No living target to kill".to_string(),
             },
+            Cheat::VeteranTarget => self.cheat_veteran(unit),
             Cheat::PutAt { feet, yaw_deg } => {
                 self.put_player(who, feet, yaw_deg);
                 self.emit(Event::PutAt { who, to: feet });

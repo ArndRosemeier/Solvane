@@ -2472,9 +2472,9 @@ impl PlayLoop {
             Self::spawn_mob_body(world, mob_bodies, u, creature_models, m, map_towns, host, humanoids)?;
             // A visible mob can outlive a level change or a co-op rejoin.
             let body = mob_bodies.get_mut(&u).expect("spawned above");
-            let con = Con::between(rules, viewer_level, m.level);
+            let (con, grow) = (Con::between(rules, viewer_level, m.level), m.body_scale(rules));
             if body.con != Some(con) {
-                let height_m = creature_models.models[&body.model].height_m;
+                let height_m = creature_models.models[&body.model].height_m * grow;
                 let label = crate::bodies::mob_label(rules, m, con, height_m);
                 world.set_label(body.entity, label)?;
                 body.con = Some(con);
@@ -2510,7 +2510,7 @@ impl PlayLoop {
                 .stride
                 .advance(f - mb.feet, play_dt, o.velocity, o.teleport.is_some());
             mb.feet = f;
-            let scale = creature_models.models[&mb.model].scale;
+            let scale = creature_models.models[&mb.model].scale * grow;
             world.set_place(
                 mb.entity,
                 Place::new(f.x, f.y, f.z)
@@ -2559,7 +2559,7 @@ impl PlayLoop {
                 cm.model.clone(),
                 Place::new(at.x, at.y, at.z)
                     .with_yaw_deg(m.yaw_deg)
-                    .with_scale(cm.scale),
+                    .with_scale(cm.scale * m.body_scale(host.rules())),
             )?;
             let graph = creature_models.mob_graph(&model, m, host.fight().unit(u));
             world.set_anim_graph(e, graph)?;

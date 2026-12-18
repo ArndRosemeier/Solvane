@@ -60,6 +60,8 @@ pub struct Rules {
     pub augments: crate::augments::AugmentsFile,
     /// Town services (`services.json`, see `crate::services`).
     pub services: crate::services::ServicesFile,
+    /// Veterans of the world's camps (`veterans.json`, see `crate::veterans`).
+    pub veterans: crate::veterans::VeteransFile,
 }
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
@@ -100,6 +102,7 @@ impl Rules {
         let gm: GmFile = read_json(&dir.join("gm.json"))?;
         let augments: crate::augments::AugmentsFile = read_json(&dir.join("augments.json"))?;
         let services: crate::services::ServicesFile = read_json(&dir.join("services.json"))?;
+        let veterans: crate::veterans::VeteransFile = read_json(&dir.join("veterans.json"))?;
 
         let class_dir = dir.join("classes");
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&class_dir)
@@ -155,6 +158,7 @@ impl Rules {
             gm,
             augments,
             services,
+            veterans,
         };
         rules.validate()?;
         rules.validate_items()?;
@@ -167,6 +171,7 @@ impl Rules {
         rules.validate_bestiary()?;
         rules.validate_endgame_ui()?;
         rules.validate_augments()?;
+        rules.validate_veterans()?;
         rules.check_trades()?;
         Ok(rules)
     }

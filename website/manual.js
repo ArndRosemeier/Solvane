@@ -207,7 +207,8 @@ page("travel",2,"Maps & exploration","Beyond the gates","veridia","Read the map,
     <p>Hover over town tokens for buildings and gold pins for quests. Use the journal ${key("journal")} to review objectives. Open ${key("wonders")} for discoveries. At night, toggle your belt lantern with ${key("lantern")}.</p>
     <p>Brass pointers on the rim lead toward nearby places worth exploring. In mapped interiors the minimap switches to a floor plan. Gold outlines walls, ochre marks open ground and blue marks pools.</p>`],
   ["rings","Hunt near town",()=>`<p>Wandering groups grow tougher away from the starting settlements. Here are the bands used to place them. Patrols can cross these boundaries, so always check your target.</p>
-    ${rows(D.bands.map(b=>["Level "+levels(b.levels),"Groups up to "+b.most+" · "+pct(b.singles)+" solo","To "+b.to_m+" m"]))}`],
+    ${rows(D.bands.map(b=>["Level "+levels(b.levels),"Groups up to "+b.most+" · "+pct(b.singles)+" solo","To "+b.to_m+" m"]))}
+    <h3>Veterans</h3><p>About ${pct(D.veterans.chance)} of the creatures in the wild camps come back as a veteran each time they return. A veteran has its own name, edged in silver, and stands a little taller. It roams around its camp alone. It is much tougher than its kin and worth more experience. It always carries a keepsake named after it, and its other loot is better too.</p>`],
   ["atlas","Hollows & delves",()=>`<p>Use a town as your base. Each destination below is associated with that settlement. Follow your minimap to the entrance and note the route back. Levels describe the site, not an entry requirement.</p>
   <div class="actions">${picker("region","Near a settlement",[["","All settlements"],...sites.map(t=>[t,t])])}</div><div id="destinations"></div>`]
 ]);

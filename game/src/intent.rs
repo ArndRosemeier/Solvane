@@ -149,6 +149,9 @@ pub enum Cheat {
     Die,
     /// The current target dies at once (no XP: nobody killed it).
     KillTarget,
+    /// The current target (an ordinary mob of a camp with a ring) becomes a
+    /// veteran, out on its round (to try veterans without waiting for one).
+    VeteranTarget,
     /// Puts the player at `feet`, facing `yaw_deg` (the game waits for the
     /// ground there to load).
     PutAt { feet: [f32; 3], yaw_deg: f32 },

@@ -106,6 +106,9 @@ pub struct MobNet {
     /// What it is doing in its camp (sitting, sleeping, on watch).
     #[serde(default, skip_serializing_if = "LifeAct::is_idle")]
     pub act: LifeAct,
+    /// A veteran: the seed the guest makes its name and sheet from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub veteran: Option<u64>,
 }
 
 /// How a unit came into the world, so a guest makes the same one (in unit
@@ -278,6 +281,7 @@ fn mob_net(m: &Mob) -> MobNet {
         },
         wild: m.wild,
         act: m.act,
+        veteran: m.veteran,
     }
 }
 
@@ -736,6 +740,7 @@ impl Host {
                         )?;
                     }
                 }
+                self.mirror_veteran(id, mob.veteran)?;
                 if let Some(m) = self.mobs.get_mut(&id) {
                     apply_mob(m, mob);
                     if let Some(s) = seen.get(&id) {
@@ -855,6 +860,8 @@ impl Host {
             if let (true, Some(way)) = (made_over, m.wild) {
                 self.wild_unit(Some(m.unit), &m.creature, m.level, m.home, m.home_yaw, way)?;
             }
+            // A mob back as a veteran, or back as its ordinary self.
+            self.mirror_veteran(m.unit, m.veteran)?;
         }
         for (u, m) in &t.units {
             // My own place is mine: the host's copy of it is a moment old.
