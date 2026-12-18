@@ -62,7 +62,8 @@ pub struct ItemId(pub u64);
 /// Stackable goods: trophies (pelts, fangs, scrap), potions, materials.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Goods {
-    /// What it is (`trophy_gnoll`); equal ids stack.
+    /// What it is (`trophy_gnoll`). Equal goods stack, and so do all trophies of one family
+    /// (`Goods::stacks_with`).
     pub id: String,
     pub name: String,
     /// Stack class (`economy.json` → `inventory.stack`: trophy, consumable, material, ammo,
@@ -72,6 +73,46 @@ pub struct Goods {
     pub value: u64,
     /// Stone, for one.
     pub weight: f32,
+}
+
+/// The mob family of a trophy id: `trophy_<family>` (`Rules::trophy`), or the older
+/// `trophy_<family>_<value>` that saves made before 0.592 still hold.
+pub fn trophy_family(id: &str) -> Option<&str> {
+    let rest = id.strip_prefix("trophy_")?;
+    let family = match rest.rsplit_once('_') {
+        Some((f, v)) if !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()) => f,
+        _ => rest,
+    };
+    (!family.is_empty()).then_some(family)
+}
+
+impl Goods {
+    /// The family of a kill trophy; `None` for other goods.
+    pub fn trophy_family(&self) -> Option<&str> {
+        (self.kind == "trophy")
+            .then(|| trophy_family(&self.id))
+            .flatten()
+    }
+
+    /// Whether `other` goes onto the same stack: equal goods, or two trophies of one family
+    /// whatever the level of the mob that left them (a level-3 wolf's pelt and a level-9
+    /// wolf's pelt are both a Pelt).
+    fn stacks_with(&self, other: &Goods) -> bool {
+        match (self.trophy_family(), other.trophy_family()) {
+            (Some(a), Some(b)) => a == b,
+            _ => self == other,
+        }
+    }
+
+    /// Adds `n` of `other` to the `count` already here: a trophy's value for one becomes the
+    /// mean of the two, so the stack is worth what its pieces were worth.
+    fn absorb(&mut self, count: u32, other: &Goods, n: u32) {
+        if self.value != other.value {
+            let total = self.value as u128 * count as u128 + other.value as u128 * n as u128;
+            let pieces = (count + n).max(1) as u128;
+            self.value = ((total + pieces / 2) / pieces) as u64;
+        }
+    }
 }
 
 /// A bag: worn in a bag slot it adds cells.
@@ -126,7 +167,17 @@ impl Thing {
         }
     }
     fn stacks_with(&self, other: &Thing) -> bool {
-        matches!((self, other), (Thing::Goods(a), Thing::Goods(b)) if a == b)
+        matches!((self, other), (Thing::Goods(a), Thing::Goods(b)) if a.stacks_with(b))
+    }
+}
+
+impl Stack {
+    /// Puts `n` of `thing` (which stacks with this) onto this stack.
+    fn absorb(&mut self, thing: &Thing, n: u32) {
+        if let (Thing::Goods(mine), Thing::Goods(theirs)) = (&mut self.thing, thing) {
+            mine.absorb(self.count, theirs, n);
+        }
+        self.count += n;
     }
 }
 
@@ -998,7 +1049,7 @@ impl Inventory {
             if let Some(s) = p {
                 if s.thing.stacks_with(&thing) && s.count < max {
                     let n = left.min(max - s.count);
-                    s.count += n;
+                    s.absorb(&thing, n);
                     left -= n;
                     first.get_or_insert(s.id);
                 }
@@ -1049,7 +1100,7 @@ impl Inventory {
                 if n == 0 {
                     return Err(Refusal::NoRoom);
                 }
-                self.place(to)?.as_mut().expect("b").count += n;
+                self.place(to)?.as_mut().expect("b").absorb(&a.thing, n);
                 return self.remove(from, n);
             }
         }
@@ -1111,7 +1162,8 @@ impl Inventory {
 
 impl Rules {
     /// A kill's trophy as goods (a pelt, a fang, gear-scrap): named by the mob family
-    /// (`loot.json` → `mob_families.<family>.trophy`), worth `value` copper; equal ones stack.
+    /// (`loot.json` → `mob_families.<family>.trophy`), worth `value` copper. One family's
+    /// trophies share one id, so they stack whatever they are worth.
     pub fn trophy(&self, family: &str, value: u64) -> Goods {
         let name = self
             .loot
@@ -1121,7 +1173,7 @@ impl Rules {
             .filter(|n| !n.is_empty())
             .unwrap_or_else(|| "Trophy".into());
         Goods {
-            id: format!("trophy_{family}_{value}"),
+            id: format!("trophy_{family}"),
             name,
             kind: "trophy".into(),
             value,

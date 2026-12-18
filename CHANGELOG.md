@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.592 (2026-12-18)
+
+- Pelts, fangs and other trophies of one kind now stack, whatever the level of the beast that left them. A stack is worth what its pieces were worth, and pelts already in your bags join it.
+- Renamed "Small pelt" to "Small Pelt".
+
 ## 0.591 (2026-12-18)
 
 - Opened the Hollow Sun beneath the downs west of Brambleford. Two entrances lead to 29 chambers across five wings, starting at level 5 and descending to Solenne the Unsetting at level 25.

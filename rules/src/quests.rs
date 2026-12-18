@@ -311,15 +311,7 @@ impl Step {
             return false;
         }
         match &self.trophy {
-            // A family's trophies are `trophy_<family>_<value>` (`Rules::trophy`).
-            Some(f) => {
-                g.kind == "trophy"
-                    && g.id
-                        .strip_prefix("trophy_")
-                        .and_then(|r| r.strip_prefix(f.as_str()))
-                        .and_then(|r| r.strip_prefix('_'))
-                        .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
-            }
+            Some(f) => g.trophy_family() == Some(f.as_str()),
             None => self.quest_thing().is_some_and(|t| t.id == g.id),
         }
     }
