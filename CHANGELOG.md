@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.601 (2026-12-18)
+
+- The World tab in Cheats now teleports directly to either entrance of the Hollow Sun and the four relic expeditions. Each jump faces the entrance and closes the menu.
+
 ## 0.600 (2026-12-18)
 
 - The Frost-Thane now faces the entrance with the carved crown on stone piers behind him. The lintel leaves room for his head and weapon. Skadi keeps her own hall of blue standards.

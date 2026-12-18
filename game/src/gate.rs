@@ -29,6 +29,7 @@ use engine::settlement::town::{dist_to_poly, BuildingKind, StreetKind, TownPlan}
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::destinations::{Destinations, Spot};
+use solvane_areas::dungeon::{Mouth, Warren};
 use solvane_rules::data::TravelNetwork;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::mpsc::{channel, Receiver};
@@ -478,6 +479,15 @@ pub(crate) fn venue_stops(map: &solvane_areas::world::WorldMap)
     })
 }
 
+/// Named walk-in entrances shared by the Gate and the World tab's direct jumps.
+/// Generated hollows and delves have their own level-labelled Gate entries.
+pub(crate) fn authored_entrances(dungeons: &[Arc<Warren>]) -> impl Iterator<Item = Mouth<'_>> {
+    dungeons
+        .iter()
+        .filter(|w| !w.file().entrances.is_empty())
+        .flat_map(|w| w.mouths())
+}
+
 /// `list` with a line for every hollow and delve (at its entrance) and
 /// every pocket of `continent`, under [`FOUND_GROUPS`]; lines the file
 /// already has (by id) stay as written.
@@ -492,15 +502,15 @@ pub fn with_found(mut list: Destinations, continent: &Continent) -> Destinations
         }
     }
     let mut found: Vec<_> = venue_stops(&continent.map).collect();
+    for m in authored_entrances(&continent.dungeons) {
+        found.push(Destination {
+            id: m.id.to_string(),
+            name: m.name.to_string(),
+            group: "delves".into(),
+            spot: Spot { entrance: Some(m.id.to_string()), ..Spot::default() },
+        });
+    }
     for w in &continent.dungeons {
-        for m in w.mouths().filter(|_| !w.file().entrances.is_empty()) {
-            found.push(Destination {
-                id: m.id.to_string(),
-                name: m.name.to_string(),
-                group: "delves".into(),
-                spot: Spot { entrance: Some(m.id.to_string()), ..Spot::default() },
-            });
-        }
         let kind = match (w.hollow(), w.delve()) {
             (Some(h), _) => format!("hollow {}", h.level),
             (_, Some(d)) => format!("delve {}-{}", d.levels[0], d.levels[1]),
@@ -548,6 +558,10 @@ impl Gate {
             group: 0,
             page: 0,
         }
+    }
+
+    pub fn land(&self) -> &Land {
+        &self.land
     }
 
     pub fn destinations(&self) -> &Destinations {
@@ -947,6 +961,26 @@ mod tests {
             "only {} m under crossing",
             deck - ground
         );
+    }
+
+    #[test]
+    #[ignore = "slow: builds the continent and samples both approaches"]
+    fn hollow_sun_shortcuts_face_their_own_gate_on_dry_ground() {
+        let land = land();
+        let mut gates = Vec::new();
+        for m in authored_entrances(&land.continent.dungeons) {
+            if matches!(m.id, "hollow_sun" | "sun_watch_gate") {
+                let end = land.entrance(m.id, None).unwrap();
+                let [x, y, z] = end.at;
+                let yaw = end.yaw_deg.to_radians();
+                assert!((x + yaw.sin() * BEFORE_YARD_M - m.at[0]).abs() < 0.01);
+                assert!((z + yaw.cos() * BEFORE_YARD_M - m.at[2]).abs() < 0.01);
+                assert!(land.continent.water_level(x, z).is_none_or(|level| level <= y));
+                println!("{}: {:?} yaw {}", m.name, end.at, end.yaw_deg);
+                gates.push(m.id);
+            }
+        }
+        assert_eq!(gates, ["hollow_sun", "sun_watch_gate"]);
     }
 
     /// Every destination and every start resolves to open ground (plans

@@ -6,7 +6,7 @@
 //! Four pages: **Player** (Aggro Off, god mode, the GM powers on the bar,
 //! the Gate, Windstride, heal, kill the target, die, set the level, spawn a
 //! mob, learn the augments, give a named item, respawn the slain mobs),
-//! **World** (time of day, weather, teleport to coordinates, reveal the map,
+//! **World** (time of day, weather, teleport by coordinates or entrance, reveal the map,
 //! the stats overlay), **Library** (named items, mobs and abilities, from
 //! the rules as loaded: `library.rs`) and **Logs** (the game's console lines, the message
 //! feed, this session's `hitch.log`, and the frame and video memory
@@ -70,6 +70,8 @@ pub struct CheatView<'a> {
     pub library: &'a crate::library::Library,
     /// The Gate's key, by name ("G").
     pub gate_key: &'a str,
+    /// The same entrance surveys and ground checks the GM Gate uses.
+    pub land: &'a crate::gate::Land,
     /// Solo or hosting: the world clock and weather are this machine's.
     pub owns_world: bool,
 }
@@ -89,6 +91,7 @@ pub struct CheatUi {
     /// The frame and memory overlay is on.
     pub stats: bool,
     page: usize,
+    entrance_page: usize,
     log: usize,
     /// Lines back from the newest.
     back: usize,
@@ -121,6 +124,7 @@ impl CheatUi {
             open: false,
             stats: false,
             page: 0,
+            entrance_page: 0,
             log: 0,
             back: 0,
             level: 1.0,
@@ -481,7 +485,7 @@ impl CheatUi {
         if ui
             .button(
                 "cheat_reveal",
-                row(left, 5.2, 410.0),
+                row(left, 5.0, 410.0),
                 "Reveal the whole map",
                 ButtonKind::Normal,
                 true,
@@ -495,7 +499,7 @@ impl CheatUi {
         if ui
             .button(
                 "cheat_stats",
-                row(right, 5.2, 410.0),
+                row(right, 5.0, 410.0),
                 &stats_label,
                 switch(self.stats),
                 true,
@@ -504,6 +508,49 @@ impl CheatUi {
         {
             self.stats = !self.stats;
             *pick = Some(CheatPick::Stats(self.stats));
+        }
+        let header = Rect::from_min_size(pos2(left, top + 342.0), vec2(860.0, 36.0));
+        self.entrance_shortcuts(ui, v.land, header, pick);
+    }
+
+    /// Jump directly, even before the Gate has finished planning distant towns.
+    fn entrance_shortcuts(
+        &mut self,
+        ui: &SkinUi<'_>,
+        land: &crate::gate::Land,
+        header: Rect,
+        pick: &mut Option<CheatPick>,
+    ) {
+        const PAGE: usize = 6;
+        let entrances = || crate::gate::authored_entrances(&land.continent.dungeons);
+        let pages = entrances().count().div_ceil(PAGE);
+        if pages == 0 {
+            return;
+        }
+        self.entrance_page %= pages;
+        ui.label(header.left_center(), Align2::LEFT_CENTER, "Teleport to a dungeon entrance", "caption");
+        if pages > 1 {
+            let next = Rect::from_min_size(header.min + vec2(650.0, 3.0), vec2(210.0, 30.0));
+            let label = format!("More ({}/{pages})", self.entrance_page + 1);
+            if ui.button("cheat_more_entrances", next, &label, ButtonKind::Normal, true).clicked {
+                self.entrance_page = (self.entrance_page + 1) % pages;
+            }
+        }
+        for (i, m) in entrances().skip(self.entrance_page * PAGE).take(PAGE).enumerate() {
+            let offset = vec2((i % 2) as f32 * 450.0, (i / 2) as f32 * 46.0);
+            let rect = Rect::from_min_size(header.left_bottom() + offset, vec2(410.0, 40.0));
+            if ui.button(("cheat_entrance", m.id), rect, m.name, ButtonKind::Normal, true).clicked {
+                match land.entrance(m.id, None) {
+                    Ok(end) => {
+                        *pick = Some(CheatPick::Cheat(Cheat::PutAt {
+                            feet: end.at,
+                            yaw_deg: end.yaw_deg,
+                        }));
+                        self.open = false;
+                    }
+                    Err(why) => self.said = format!("{}: {why}", m.name),
+                }
+            }
         }
     }
 

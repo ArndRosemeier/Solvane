@@ -5122,6 +5122,7 @@ impl PlayLoop {
             let gate_key = top_bar::key_name(keys.get(Action::Gate));
             let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
             let v = CheatView {
+                land: self.gate.land(),
                 gm: me_now.is_some_and(|p| p.kit.gm),
                 aggro_off: guest_aggro_off || my_unit.is_some_and(|u| host.fight().aggro_off(u)),
                 god: guest_god || my_unit.is_some_and(|u| host.fight().unhurt(u)),
@@ -5143,6 +5144,10 @@ impl PlayLoop {
             let yaw = me_now.map_or(0.0, |p| p.yaw_deg);
             match pick {
                 Some(CheatPick::Cheat(c)) => {
+                    if let Cheat::PutAt { .. } = c {
+                        // A named jump faces the entrance even after orbiting the camera.
+                        self.cam.orbit = 0.0;
+                    }
                     if session.guest() {
                         match c {
                             Cheat::AggroOff(on) => guest_aggro_off = on,
