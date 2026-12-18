@@ -23,7 +23,7 @@ mod cuts;
 mod passage;
 mod rock;
 use passage::{Opening, Passage};
-pub use passage::{Kind as PassageKind, Way};
+pub use passage::{Floor as PassageFloor, Kind as PassageKind, Way};
 pub use rock::{Rock, RockPeaks};
 
 use super::bedrock::plane;

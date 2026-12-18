@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.627 (2026-12-18)
+
+- Tunnels are no longer bare inside. Broken chalk lies along the walls of a natural tunnel and its side rooms (small pieces of their own, new), blocks and slabs where a chamber has room for them, and a heap round every hole in its roof, with ferns where the sky looks in and in the gully before a mouth. A made tunnel is kept swept, with only a line of rubble at the foot of its walls.
+- The way through a tunnel stays open. Nothing that lies on its floor reaches into the middle a walker takes, nor into a side room's doorway, and a squeeze holds nothing at all. The blocks that stand out of a natural tunnel's own walls leave that lane too: by the recipe they could stand about 1.4 m out of either wall, where a passage is 3 m wide at its narrowest. And no large block of the talus lies across the way before a mouth any more (two did before the mouth of the natural tunnel at -540, 630 in 0.625).
+- For shots: `CONT_LANTERN=1` gives the continent scene's camera the player's lantern, so a tunnel can be looked at as a player sees it (`lantern::light` is the one light for both).
+
 ## 0.626 (2026-12-18)
 
 - Fixed co-op disconnecting immediately after the invite code appeared. The host now sends the initial world once, compressed, and keeps subsequent updates in order while it is being prepared. Host and friends must update together.

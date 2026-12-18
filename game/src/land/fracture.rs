@@ -110,11 +110,21 @@ pub(super) fn foot_stone(pick: usize, stone: Stone) -> &'static str {
     kinds[pick % 2]
 }
 
+/// The small broken stone a tunnel's floor is strewn with, in the region's
+/// stone (chalk has pieces of its own; the others lie as small blocks).
+pub(super) fn rubble_stone(pick: usize, stone: Stone) -> &'static str {
+    match stone {
+        Stone::Chalk => "chalk_rubble",
+        _ => foot_stone(pick, stone),
+    }
+}
+
 #[test]
 fn loose_stone_is_predominantly_broken() {
     for stone in [Stone::Granite, Stone::Sandstone, Stone::Chalk] {
         let rounded = (0..16).filter(|&i| loose_stone(i, stone).ends_with("boulder"));
         assert_eq!(rounded.count(), usize::from(stone != Stone::Chalk), "{stone:?}");
         assert!((0..2).all(|i| !foot_stone(i, stone).ends_with("boulder")));
+        assert!((0..2).all(|i| !rubble_stone(i, stone).ends_with("boulder")));
     }
 }

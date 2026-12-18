@@ -224,3 +224,59 @@ fn a_face_that_stands_out_lifts_no_rock_over_the_rim() {
     assert!(beds > 100, "only {beds} columns under rock by the wall");
     assert!(lifted_if_measured_from_the_face > 100, "the test no longer bites");
 }
+
+/// What the scatter lays on a tunnel's floor: stone by the walls of every
+/// passage, and nothing that reaches into the way a walker (or, in a made
+/// tunnel, a rider) takes through it or into a side room.
+#[test]
+#[ignore = "slow: builds Veridia and asks the planting rules across every tunnel"]
+fn every_tunnel_keeps_its_middle_clear_and_has_stone_by_its_walls() {
+    use solvane_areas::continent::PassageKind;
+    use tunnel_floor::{Lies, LANE_M, ROAD_M};
+    let land = veridia();
+    let c = land.continent.as_ref().unwrap();
+    let lies = |rule: &OpenRule, p: Vec2| land.planting_site(c, rule, p.x, p.y, None).is_some();
+    let mut ways = 0;
+    for way in c.districts.iter().flat_map(|d| d.ways()) {
+        ways += 1;
+        let clear = if way.kind == PassageKind::Made { ROAD_M } else { LANE_M };
+        let line: Vec<Vec2> = way.line.iter().map(|p| Vec2::from(*p)).collect();
+        let necks = way.rooms.iter().map(|r| (Vec2::from(r.0), Vec2::from(r.1), r.2));
+        let stretches = line
+            .windows(2)
+            .zip(way.wide_m.windows(2))
+            .map(|(w, wide)| (w[0], w[1], wide[0].max(wide[1]) * 0.5));
+        let mut stone = 0;
+        for (a, b, half) in stretches.chain(necks) {
+            let across = (b - a).normalize_or_zero().perp();
+            for k in 0..=6 {
+                let mid = a.lerp(b, k as f32 / 6.0);
+                for rule in [&RUBBLE, &FALLEN] {
+                    let reach = Lies::of(rule.salt).unwrap().reach();
+                    for j in -10..=10 {
+                        let p = mid + across * ((clear + reach) * 0.98 * j as f32 / 10.0);
+                        assert!(!lies(rule, p), "{:?} in the way at {p} ({:?})", rule.salt, way.kind);
+                    }
+                }
+                // The blocks of the walls leave the lane between them.
+                for side in [-1.0, 1.0] {
+                    let p = mid + across * (side * (half + 1.0));
+                    if let (Some(face), Some((_, room))) = (land.cliff_face(p.x, p.y), c.passage_room(p.x, p.y, 4.0)) {
+                        assert!(room - face.depth_m >= clear.min(LANE_M), "blocks {} m out of the wall at {p}, {room} m to a side", face.depth_m);
+                    }
+                }
+                // A talus block beside the way may not lie across it.
+                // (Of a rock that reaches 6 m, the middle lies at least that
+                // far from the floor: 4 m off is too near.)
+                let room = c.passage_floor(mid.x, mid.y).map_or(half, |f| f.half_m - f.off_m);
+                let beside = mid + across * (room + 4.0);
+                assert!(bars_a_way(c, &TALUS, beside.x, beside.y, 6.0), "a block across the way at {beside}");
+                assert!(!bars_a_way(c, &FALLEN, beside.x, beside.y, 6.0));
+                let wide = (half * 4.0) as i32;
+                stone += (-wide..=wide).filter(|j| lies(&RUBBLE, mid + across * (*j as f32 * 0.25))).count();
+            }
+        }
+        assert!(stone >= 20, "only {stone} places for fallen stone in the passage at {:?}", way.line[0]);
+    }
+    assert!(ways >= 3, "{ways} passages");
+}

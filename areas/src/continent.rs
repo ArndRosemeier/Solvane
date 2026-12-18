@@ -2208,6 +2208,15 @@ impl Continent {
             .any(|d| in_box(&d.bbox, x, z) && d.on_passage(x, z, margin))
     }
 
+    /// The floor of a way through a district's blocks under this point (a
+    /// tunnel, a side room, a mouth's gully): none beside it.
+    pub fn passage_floor(&self, x: f32, z: f32) -> Option<PassageFloor> {
+        self.districts
+            .iter()
+            .filter(|d| in_box(&d.bbox, x, z))
+            .find_map(|d| d.passage_floor(x, z))
+    }
+
     /// The top of the rock that shuts the sky out over a point, as a world
     /// height, for the lighting (`Land::land_top`): what lies 8 m or more
     /// under it is in the dark, what lies less than 4 m under it in the day.
@@ -2276,6 +2285,16 @@ impl Continent {
             || over(x - STEPS_M, z)
             || over(x, z + STEPS_M)
             || over(x, z - STEPS_M)
+    }
+
+    /// The way through a district's blocks that this point lies in or
+    /// within `margin` metres of: its kind, and half its floor's width
+    /// there (what its walls may stand out into).
+    pub fn passage_room(&self, x: f32, z: f32, margin: f32) -> Option<(PassageKind, f32)> {
+        self.districts
+            .iter()
+            .filter(|d| in_box(&d.bbox, x, z))
+            .find_map(|d| d.passage_room(x, z, margin))
     }
 
     /// Is this point in a tunnel people cut (or within `margin` metres of
@@ -4695,7 +4714,9 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 mod bedrock;
 pub mod canopy;
 mod district;
-pub use district::{District, DistrictSample, Edge as DistrictEdge, PassageKind, Rock, RockPeaks, Way};
+pub use district::{
+    District, DistrictSample, Edge as DistrictEdge, PassageFloor, PassageKind, Rock, RockPeaks, Way,
+};
 pub mod holds;
 pub mod thornwall;
 pub mod veyn;

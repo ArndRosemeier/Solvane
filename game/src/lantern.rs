@@ -41,6 +41,16 @@ pub fn under_a_roof(world: &World, feet: Vec3) -> bool {
         .is_some_and(|top| top - feet.y > UNDER_M)
 }
 
+/// The lantern's light at a place. Also what a shot of a dark place
+/// carries (calibration `CONT_LANTERN=1`), so that it shows a tunnel as a
+/// player with the lantern lit sees it.
+pub fn light(at: Vec3) -> Lamp {
+    let (r, g, b) = LIGHT;
+    Lamp::point(at, rgb(r, g, b), LIGHT_INTENSITY, LIGHT_RANGE_M)
+        .shadows(true)
+        .flicker(LIGHT_FLICKER)
+}
+
 pub struct BeltLantern {
     mesh: Mesh,
     shown: Option<(EntityId, LampId)>,
@@ -94,11 +104,8 @@ impl BeltLantern {
                 let e = world.spawn(self.mesh.clone());
                 // Its own frame and glass would hide its light from everything.
                 world.set_casts_shadow(e, false)?;
-                let (r, g, b) = LIGHT;
                 let lamp = world.add_lamp(
-                    Lamp::point(Vec3::ZERO, rgb(r, g, b), LIGHT_INTENSITY, LIGHT_RANGE_M)
-                        .shadows(true)
-                        .flicker(LIGHT_FLICKER)
+                    light(Vec3::ZERO)
                         // Its bearer's own body does not darken the far side,
                         // and the bearer is lit evenly all over: light only on
                         // the side facing the hip, swinging with every step,
