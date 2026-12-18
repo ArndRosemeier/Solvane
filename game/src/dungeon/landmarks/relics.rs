@@ -122,28 +122,65 @@ impl Casting {
             }
         }
         if throne {
-            for i in -4..=4 {
-                let p = X * (i as f32 * 1.28) + Y * 10.;
-                let h = 10. - (i as f32).abs() * 1.68;
-                beam(&mut self.bronze, p, p + Y * h, 1.3, iron())?;
-                beam(
-                    &mut self.light,
-                    p - Z * 0.68,
-                    p + Y * h - Z * 0.68,
-                    0.11,
-                    blue,
-                )?;
-                jewel(&mut self.bronze, p + Y * h, 0.82, gold())?;
-            }
-            beam(
-                &mut self.bronze,
-                Y * 10. - X * 11.,
-                Y * 10. + X * 11.,
-                1.,
-                gold(),
-            )?;
+            self.high_seat(blue)?;
         }
         self.lamps.push((Y * 5., blue, 4., 14.));
+        Ok(())
+    }
+
+    // Behind the king, facing down the approach. Keep the centre clear even
+    // when the tallest giant swings overhead. The two piers carry the lintel.
+    fn high_seat(&mut self, blue: Color) -> EngineResult<()> {
+        let back = Z * 13.;
+        let lintel = back + Y * 14.;
+        for k in BOTH {
+            let foot = back + X * k * 9.;
+            self.pier(foot, 14., 2.45)?;
+            let shoulder = foot + Y * 14.;
+            self.crystal(shoulder, 1.65, blue)?;
+            self.banner(shoulder - Z * 2.18 - Y * 0.9, 2.7, rgb(41, 65, 113))?;
+            for j in 0..3 {
+                let p = shoulder - Y * (4. + j as f32 * 0.86);
+                beam(
+                    &mut self.bronze,
+                    p,
+                    lintel + X * k * (5. - j as f32 * 0.86),
+                    0.43,
+                    gold(),
+                )?;
+            }
+            self.lamps.push((foot - Z * 2.8 + Y * 6., blue, 6., 12.));
+        }
+        beam(
+            &mut self.bronze,
+            lintel - X * 11.,
+            lintel + X * 11.,
+            1.,
+            gold(),
+        )?;
+        for i in -4..=4 {
+            let p = lintel + X * (i as f32 * 1.28);
+            let tip = p + Y * (8. - (i as f32).abs() * 1.36);
+            beam(&mut self.bronze, p, tip, 1.3, iron())?;
+            beam(&mut self.light, p - Z * 0.68, tip - Z * 0.68, 0.11, blue)?;
+            jewel(&mut self.bronze, tip, 0.82, gold())?;
+        }
+        let seal = back + Y * 8.6;
+        for r in [4.1, 4.65] {
+            hoop(&mut self.bronze, seal, X, Y, r, 0.21, gold())?;
+        }
+        for i in 0..24 {
+            let a = TAU * i as f32 / 24.;
+            let dir = X * a.cos() + Y * a.sin();
+            beam(
+                &mut self.light,
+                seal + dir * 4.1,
+                seal + dir * 4.65,
+                0.14,
+                blue,
+            )?;
+        }
+        beam(&mut self.bronze, seal + Y * 4.6, lintel, 0.62, gold())?;
         Ok(())
     }
 

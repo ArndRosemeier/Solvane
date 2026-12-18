@@ -109,7 +109,7 @@
         {"id": "hall_rune_anvil", "name": "Rune Anvil", "at": [4806, -6447], "y": 81, "mobs": [{"creature": "war_smith_hrungnir", "level": 54, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "hall_mead_hall", "name": "Mead Hall", "at": [4778, -6354], "y": 81, "mobs": [{"creature": "jarlkona_skadi", "level": 56, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "hall_oath_table", "name": "Oath Table", "at": [4855, -6396], "y": 82, "mobs": [{"creature": "honor_guard", "level": 55, "at": [0, -2], "yaw_deg": -90}, {"creature": "honor_guard", "level": 55, "at": [0, 2], "yaw_deg": -90}]},
-        {"id": "hall_throne", "name": "Throne", "at": [4888, -6315], "y": 84, "mobs": [{"creature": "king_torvald", "level": 58, "at": [0, 0], "yaw_deg": -90}]}
+        {"id": "hall_throne", "name": "Throne", "at": [4888, -6315], "y": 84, "mobs": [{"creature": "king_torvald", "level": 58, "at": [0, 0], "yaw_deg": -158}]}
       ]
     },
     "sky_roost_of_vaelryx": {

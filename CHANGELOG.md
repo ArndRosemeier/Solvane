@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.600 (2026-12-18)
+
+- The Frost-Thane now faces the entrance with the carved crown on stone piers behind him. The lintel leaves room for his head and weapon. Skadi keeps her own hall of blue standards.
+
 ## 0.599 (2026-12-18)
 
 - Four expeditions lead into the Ziggurat of the Shattered Fang, the Vault of the Pale Conclave, the Hall of the Frost-Thane and the Sky-Roost of Vaelryx. Ask Kett Shard, Ysolde Varre, Varr Coal or Niva Rime. Hunt the three principal foes in each site in any order. Vorak and Brakk are optional outdoor bounties.
