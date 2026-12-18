@@ -737,7 +737,7 @@ impl Bake<'_> {
         self.poly(img, &q, |_, _, edge| mix(col, mul(col, 0.45), edge), 1.0);
     }
 
-    /// Fills a convex polygon (pixel coordinates); `shade(colour under, pixel,
+    /// Fills a simple polygon (pixel coordinates); `shade(colour under, pixel,
     /// edge 0..1)` gives the colour.
     fn poly(
         &self,
@@ -782,6 +782,12 @@ impl Bake<'_> {
             })
             .sum();
         let sign = if area >= 0.0 { 1.0 } else { -1.0 };
+        // At a reentrant corner the intersection of the edge half-planes
+        // loses both wings. Measure distance to finite segments there.
+        let concave = (0..q.len()).any(|i| {
+            let (a, b, c) = (q[i], q[(i + 1) % q.len()], q[(i + 2) % q.len()]);
+            sign * ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) < 0.
+        });
         for y in miny..=maxy as usize {
             for x in minx..=maxx as usize {
                 let p = [x as f32, y as f32];
@@ -789,9 +795,16 @@ impl Bake<'_> {
                 for k in 0..q.len() {
                     let (a, b) = (q[k], q[(k + 1) % q.len()]);
                     let (ex, ey) = (b[0] - a[0], b[1] - a[1]);
+                    if concave {
+                        sd = sd.min(segment_distance(p, a, b));
+                        continue;
+                    }
                     let len = (ex * ex + ey * ey).sqrt().max(1e-6);
                     let d = sign * (ex * (p[1] - a[1]) - ey * (p[0] - a[0])) / len;
                     sd = sd.min(d);
+                }
+                if concave && !point_in(q, p[0], p[1]) {
+                    sd = -sd;
                 }
                 let cov = (sd + 0.5).clamp(0.0, 1.0) * alpha;
                 if cov <= 0.0 {
@@ -801,6 +814,22 @@ impl Bake<'_> {
                 let edge = 1.0 - smooth(0.0, 0.9, sd);
                 let c = shade(img[k], p, edge);
                 img[k] = mix(img[k], c, cov);
+            }
+        }
+    }
+
+    fn stamp_streets(&self, img: &mut Img, streets: &[engine::settlement::town::TownStreet]) {
+        let px = |p: &[f64]| self.px([p[0] as f32, p[1] as f32]);
+        for street in streets {
+            for span in street.pts.windows(4).step_by(2) {
+                self.seg_paint(
+                    img,
+                    px(span),
+                    px(&span[2..]),
+                    street.width as f32 / self.m,
+                    self.look.town.paved,
+                    0.82,
+                );
             }
         }
     }
@@ -850,6 +879,9 @@ impl Bake<'_> {
                         1.,
                     );
                 }
+            }
+            if place.coiled {
+                self.stamp_streets(img, &plan.streets);
             }
             let mut bs: Vec<_> = plan.buildings.iter().collect();
             bs.sort_by(|a, b| a.cz.total_cmp(&b.cz));
@@ -954,13 +986,9 @@ impl Bake<'_> {
             (a[1].min(b[1]) - r).max(0.0) as usize,
             ((a[1].max(b[1]) + r) as usize).min(self.h - 1),
         );
-        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-        let len2 = (dx * dx + dy * dy).max(1e-6);
         for y in y0..=y1 {
             for x in x0..=x1 {
-                let (px, py) = (x as f32 - a[0], y as f32 - a[1]);
-                let t = ((px * dx + py * dy) / len2).clamp(0.0, 1.0);
-                let d = ((px - dx * t).powi(2) + (py - dy * t).powi(2)).sqrt();
+                let d = segment_distance([x as f32, y as f32], a, b);
                 let c = (width * 0.5 - d + 0.5).clamp(0.0, 1.0) * alpha;
                 if c > 0.0 {
                     let k = y * self.w + x;
@@ -1319,6 +1347,13 @@ fn erase_tri(
             }
         }
     }
+}
+
+fn segment_distance(p: [f32; 2], a: [f32; 2], b: [f32; 2]) -> f32 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let (px, py) = (p[0] - a[0], p[1] - a[1]);
+    let t = ((px * dx + py * dy) / (dx * dx + dy * dy).max(1e-6)).clamp(0., 1.);
+    ((px - dx * t).powi(2) + (py - dy * t).powi(2)).sqrt()
 }
 
 fn point_in(poly: &[[f32; 2]], x: f32, z: f32) -> bool {

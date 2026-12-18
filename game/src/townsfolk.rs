@@ -264,7 +264,7 @@ impl<'a> Footprint<'a> {
         let b = self.building;
         let (dx, dz) = (x - b.cx, z - b.cz);
         let u = dx * self.u[0] + dz * self.u[1];
-        let v = dx * b.vx + dz * b.vz;
+        let v = b.crescent().inverse(u, dx * b.vx + dz * b.vz);
         let overlaps =
             |u0, u1, v0, v1| u >= u0 - 0.8 && u <= u1 + 0.8 && v >= v0 - 0.8 && v <= v1 + 0.8;
         let e = &self.entrance;

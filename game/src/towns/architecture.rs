@@ -11,6 +11,7 @@ use solvane_areas::{
     world::{Construction, Entrance, RoofCraft, StreetStyle as Street, TownRecipe},
 };
 
+mod coil;
 mod commons;
 mod crown;
 pub(crate) use crown::{panel, rib, sheet};
@@ -77,19 +78,23 @@ impl CopperRoof {
 
 /// Indexed exactly like Engine's Style::people, including its exceptions
 /// for civic buildings. Never classify a plot a second time by bearing.
-pub(super) struct Styles(Vec<Construction>);
+pub(super) struct Styles {
+    crafts: Vec<Construction>,
+    pub(super) coiled: bool,
+}
 
 impl Styles {
     pub(super) fn new(recipe: &TownRecipe<'_>) -> Self {
-        Self(
-            std::iter::once(recipe.style.construction())
+        Self {
+            coiled: recipe.coiled,
+            crafts: std::iter::once(recipe.style.construction())
                 .chain(recipe.quarters.iter().map(|(_, a)| a.construction()))
                 .collect(),
-        )
+        }
     }
 
     fn style(&self, b: &TownBuilding) -> Street {
-        let style = self.0[b.style.people].street;
+        let style = self.crafts[b.style.people].street;
         if b.form != BuildingForm::Framed {
             return Street::Local;
         }
@@ -106,10 +111,14 @@ impl Styles {
         site: &engine::settlement::town::TownSite,
         place: &solvane_areas::world::Place,
     ) -> Vec<courts::StreetSpan> {
+        if self.coiled {
+            coil::plan(plan, site);
+            return Vec::new();
+        }
         let spans = courts::fill(
             plan,
             site,
-            self.0[0].street,
+            self.crafts[0].street,
             place.street_courts,
             place.cross_lanes,
         );
@@ -125,7 +134,7 @@ impl Styles {
     pub(super) fn shape(&self, buildings: &mut [TownBuilding]) {
         for b in buildings {
             if self.style(b) != Street::Local {
-                Profile::new(self.0[b.style.people], b, &[]).shape(b);
+                Profile::new(self.crafts[b.style.people], b, &[]).shape(b);
             }
         }
     }
@@ -137,7 +146,10 @@ impl Styles {
         work: Option<solvane_areas::world::LocalWork>,
         art: &mut Option<Art>,
     ) -> EngineResult<()> {
-        if work.is_none() && self.0.iter().all(|s| s.street == Street::Local) {
+        if self.coiled {
+            return coil::build(plan, art.get_or_insert_with(Art::default));
+        }
+        if work.is_none() && self.crafts.iter().all(|s| s.street == Street::Local) {
             return Ok(());
         }
         let [x, z] = plan.centre;
@@ -170,7 +182,7 @@ impl Styles {
                 Street::Crystal => Style::Crystal,
                 Street::Arbor => Style::Arbor,
                 _ => {
-                    let profile = Profile::new(self.0[b.style.people], b, &industrial);
+                    let profile = Profile::new(self.crafts[b.style.people], b, &industrial);
                     batch.frontage(profile, b, &shell, base, (u, v), &mut space)?;
                     batch.roofline(profile, b, &shell, base, u, v)?;
                     continue;

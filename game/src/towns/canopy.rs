@@ -4,7 +4,7 @@ use super::Here;
 use crate::nav::streets::Streets;
 use engine::{architecture::FloorIndex, prelude::*, tree::TreeLod, vegetation::great_tree};
 use engine_canopy::{city, crossing, Design};
-use engine_waterfalls::{ActiveFall, PreparedFall, WaterfallMaterial};
+use engine_waterfalls::PreparedFall;
 use solvane_areas::continent::{
     canopy::{Grove, Plan, Style},
     Continent,
@@ -186,40 +186,6 @@ pub(super) struct Build {
     pools: Vec<StillWater>,
 }
 
-#[derive(Default)]
-pub(super) struct Materials {
-    glass: Option<CustomMaterialId>,
-    falls: Option<WaterfallMaterial>,
-}
-
-impl Materials {
-    pub(super) fn glass(&mut self, world: &mut World) -> EngineResult<CustomMaterialId> {
-        if let Some(id) = self.glass {
-            return Ok(id);
-        }
-        let id = world.add_material(engine_canopy::glass())?;
-        self.glass = Some(id);
-        Ok(id)
-    }
-}
-
-#[derive(Default)]
-pub(super) struct Live {
-    solids: Option<SolidsId>,
-    falls: Vec<ActiveFall>,
-}
-
-impl Live {
-    pub fn remove(&mut self, world: &mut World) {
-        if let Some(id) = self.solids.take() {
-            world.remove_solids(id);
-        }
-        for f in self.falls.drain(..) {
-            f.remove(world);
-        }
-    }
-}
-
 impl Build {
     /// Upper railings and posts share the town's sparse sight index. Inscribe
     /// the box in each round trunk so its corners cannot block a clear shot.
@@ -258,13 +224,13 @@ impl Build {
         &mut self,
         world: &mut World,
         here: &mut Here,
-        materials: &mut Materials,
+        materials: &mut super::landmarks::TownMaterials,
     ) -> EngineResult<bool> {
         if let Some(mesh) = self.deck.take() {
             let id = world.place_prepared(mesh, self.at)?;
             here.spawned.panes.push(id);
             world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
-            here.canopy.solids = Some(world.add_solids(std::mem::take(&mut self.solids))?);
+            here.canopy_solids = Some(world.add_solids(std::mem::take(&mut self.solids))?);
         } else if let Some((mesh, p)) = self.trees.pop() {
             let id = world.spawn_lod_prepared(mesh)?;
             here.spawned.sets.push(id);
@@ -273,12 +239,7 @@ impl Build {
         } else if let Some(pool) = self.pools.pop() {
             here.still.push(world.add_still_water(pool)?);
         } else if let Some(fall) = self.falls.pop() {
-            if materials.falls.is_none() {
-                materials.falls = Some(WaterfallMaterial::register(world)?);
-            }
-            here.canopy
-                .falls
-                .push(materials.falls.as_ref().unwrap().install(world, fall)?);
+            materials.install_fall(world, here, fall)?;
         } else if !self.opaque.is_empty() {
             for _ in 0..4 {
                 let Some(m) = self.opaque.pop() else { break };

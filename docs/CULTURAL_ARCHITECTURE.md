@@ -55,6 +55,26 @@ street in greyscale. A traveller should still be able to give directions.
 These are design targets. A skyline study establishes only part of a street.
 Upper walks need proper landings and navigation before they can carry players.
 
+## The Ember Coil at Solkara
+
+Set `"coiled": true` on an open `terrace` settlement with its own pad and
+`"farmland": false`. Use a single culture, without a wall, harbour, hold,
+local work, cross lanes or extra courts. Leave this off for the ordinary
+stepped frontages at Verdant Landing.
+
+* Keep the pilot court and the incoming roads. Set the sanctuary opposite
+  the southern arrival. Start the spiral with the temple and trades, then
+  wind the homes around them. Leave a full walking lane across every turn.
+* Bend the occupied space into a crescent. Use the same sweep on the
+  working yard, wings, vaults, arcade and bronze edges. The threshold is
+  straight. Use `TownBuilding::bend` before sampling foundations. Use
+  `crescent().map` for attached geometry and `inverse` for occupancy.
+* A roof is a stack of flared scales with a bronze leading edge. From
+  above, every tip points along the spiral. From the street, follow the
+  line of shade. Only the sanctuary bears the paired horns and sun.
+* Inspect the real site with the ignored Solkara tests. Check road and
+  threshold clearance again when changing pad size or household count.
+
 ## Reading the first street studies
 
 Compare the same one-storey cottage on an 8 × 6.4 m plot. Use seed 6, a

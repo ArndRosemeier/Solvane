@@ -610,7 +610,9 @@ impl MapTowns {
         let work = self.land.map.places[self.towns[k].place].local_work;
         // Kept masonry at working ports and refuges. At the old-town default
         // pale lichen covers even the dressed stone around the entrances.
-        if matches!(work, Some(Ferry | RainGarden | Shipwrights | Hearth | HotSprings)) {
+        if self.towns[k].architecture.coiled
+            || matches!(work, Some(Ferry | RainGarden | Shipwrights | Hearth | HotSprings))
+        {
             look.age = look.age.min(0.10);
         }
         let height = |x: f64, z: f64| self.land.height(x as f32, z as f32) as f64;
@@ -747,6 +749,7 @@ pub fn open_buildings(plan: &TownPlan) -> impl Iterator<Item = &TownBuilding> {
 /// A point of a building's own frame in the world: `a` along its front,
 /// `y` over its ground floor, `b` into the house from its middle.
 pub fn in_building(b: &TownBuilding, a: f64, y: f64, into: f64) -> Vec3 {
+    let into = b.crescent().map(a, into);
     let (ux, uz) = (b.angle.cos(), b.angle.sin());
     Vec3::new(
         (b.cx + ux * a + b.vx * into) as f32,
@@ -942,7 +945,8 @@ enum Stage {
 /// 2026-12-11: Valenport filled its 8 GB and every frame waited).
 #[derive(Default)]
 struct Here {
-    canopy: canopy::Live,
+    canopy_solids: Option<engine::prelude::SolidsId>,
+    falls: Vec<engine_waterfalls::ActiveFall>,
     // Mutate only via NearTowns::publish. Released with the town's other handles.
     doors: Vec<DoorSite>,
     spawned: SpawnedTown,
@@ -990,7 +994,12 @@ impl Here {
                 return false;
             }
         }
-        self.canopy.remove(world);
+        if let Some(id) = self.canopy_solids.take() {
+            world.remove_solids(id);
+        }
+        for fall in self.falls.drain(..) {
+            fall.remove(world);
+        }
         self.effects.remove(world);
         for (_, room) in std::mem::take(&mut self.spawned.rooms) {
             world.remove_room(room);
@@ -2053,6 +2062,108 @@ mod tests {
         );
         assert!(basalt > 0 && sunstone > 0);
         assert!(basalt + sunstone > houses.len() / 2);
+        check_ember_coil(&town.plan);
+        check_thresholds(&town.plan);
+    }
+
+    fn check_thresholds(plan: &engine::settlement::town::TownPlan) {
+        use engine::settlement::{interior::enterable, solids::town_solids};
+        let solids = town_solids(plan, true);
+        eprintln!(
+            "{} solids {} fixtures {} open buildings",
+            solids.len(),
+            plan.fixtures.len(),
+            plan.buildings.iter().filter(|b| enterable(b)).count()
+        );
+        // Walk a player-width corridor across each sill from the street.
+        for b in plan.buildings.iter().filter(|b| enterable(b)) {
+            for j in -5..=2 {
+                let v = -b.hv + j as f64 * 0.2;
+                let x = b.cx + v * b.vx;
+                let z = b.cz + v * b.vz;
+                for q in &solids {
+                    let [cx, cy, cz] = q.center;
+                    if (b.floor_y + 1. - cy).abs() >= q.half[1] {
+                        continue;
+                    }
+                    let (s, c) = q.yaw_deg.to_radians().sin_cos();
+                    let a = ((x - cx) * c - (z - cz) * s).abs();
+                    let d = ((x - cx) * s + (z - cz) * c).abs();
+                    assert!(
+                        a > q.half[0] + 0.28 || d > q.half[2] + 0.28,
+                        "door {} blocked at {j} by {q:?}",
+                        b.id
+                    );
+                }
+            }
+        }
+    }
+
+    fn check_ember_coil(plan: &engine::settlement::town::TownPlan) {
+        use engine::settlement::{
+            geom2::point_in_poly,
+            town::{dist_to_line, dist_to_poly, StreetKind},
+        };
+        let lanes: Vec<_> = plan
+            .streets
+            .iter()
+            .filter(|s| s.kind == StreetKind::Lane)
+            .collect();
+        assert_eq!(lanes.len(), 1);
+        assert_eq!(
+            plan.streets
+                .iter()
+                .filter(|s| s.kind == StreetKind::Road)
+                .count(),
+            4
+        );
+        let lane = &lanes[0].pts;
+        assert_eq!(lane[..2], plan.centre);
+        let [x, z] = plan.centre;
+        let mut last = 0.;
+        let mut arc = 0.;
+        for pair in lane[2..].windows(4).step_by(2) {
+            let (a, b) = (pair[0] - x, pair[1] - z);
+            let (c, d) = (pair[2] - x, pair[3] - z);
+            assert!(a.hypot(b) > last);
+            last = a.hypot(b);
+            arc += (a * d - b * c).atan2(a * c + b * d);
+        }
+        assert!(arc > 3. * std::f64::consts::TAU);
+        for b in &plan.buildings {
+            let [dx, dz, _] = b.door;
+            assert!(b.poly.len() > 8 && b.crescent().map(b.hu, -b.hv) < -b.hv - 0.9);
+            assert_eq!(b.crescent().map(0., -b.hv), -b.hv);
+            assert!(
+                dist_to_line(lane, dx, dz) < 7.,
+                "door {} off the spiral",
+                b.id
+            );
+            assert!(b.floor_y - b.door_ground_y < 1., "high threshold {}", b.id);
+            for s in &plan.streets {
+                for p in b.poly.chunks_exact(2) {
+                    assert!(
+                        dist_to_line(&s.pts, p[0], p[1]) > s.width * 0.5,
+                        "street intersects {}",
+                        b.id
+                    );
+                }
+            }
+            for other in plan.buildings.iter().filter(|other| other.id != b.id) {
+                for p in b.poly.chunks_exact(2) {
+                    assert!(!point_in_poly(&other.poly, p[0], p[1]));
+                    assert!(
+                        dist_to_poly(&other.poly, p[0], p[1]) > 1.,
+                        "tight gap {} / {}",
+                        b.id,
+                        other.id
+                    );
+                }
+            }
+            for f in &plan.fixtures {
+                assert!((f.x - dx).hypot(f.z - dz) > 1.2, "blocked door {}", b.id);
+            }
+        }
     }
 
     #[test]

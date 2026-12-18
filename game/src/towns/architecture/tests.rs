@@ -6,7 +6,7 @@ use engine::settlement::{
 use solvane_areas::world::WorldMap;
 
 fn preset(styles: Vec<Street>) -> Styles {
-    Styles(styles.into_iter().map(Construction::from).collect())
+    Styles { crafts: styles.into_iter().map(Construction::from).collect(), coiled: false }
 }
 
 #[test]
@@ -20,6 +20,8 @@ fn lower_streets_and_mixed_quarters_follow_their_builders() {
         let p = map.places.iter().find(|p| p.id == id).unwrap();
         Styles::new(&map.town_recipe(p).unwrap().unwrap())
     };
+    assert!(at("solkara").coiled);
+    assert!(!at("verdant_landing").coiled);
     use Street::*;
     for (id, style) in [
         ("sylvaris", Crystal),
@@ -35,10 +37,10 @@ fn lower_streets_and_mixed_quarters_follow_their_builders() {
         ("verdant_landing", Terrace),
         ("aunties_acre", Quay),
     ] {
-        assert_eq!(at(id).0, [style.into()], "{id}");
+        assert_eq!(at(id).crafts, [style.into()], "{id}");
     }
     assert_eq!(
-        at("valenport").0,
+        at("valenport").crafts,
         [Local, StoneHall, Crystal].map(Construction::from)
     );
 }
@@ -57,7 +59,7 @@ fn future_hamlets_and_private_plots_need_no_capital() {
         let p = &map.places[0];
         let recipe = map.town_recipe(p).unwrap().unwrap();
         assert_eq!(
-            Styles::new(&recipe).0,
+            Styles::new(&recipe).crafts,
             [style, Street::Local].map(Construction::from)
         );
         assert_eq!(
@@ -573,7 +575,7 @@ fn the_same_hide_fits_a_quay_shop_and_an_orc_home() -> EngineResult<()> {
             roof: RoofCraft::Hide,
             entrance: Entrance::Arcade,
         };
-        Styles(vec![mixed]).shape(std::slice::from_mut(&mut other));
+        Styles { crafts: vec![mixed], coiled: false }.shape(std::slice::from_mut(&mut other));
         let homes = preset(vec![Street::WarTent]);
         homes.shape(std::slice::from_mut(&mut b));
         assert_eq!((b.roof, b.cover), (RoofKind::Gable, RoofCover::Shingle));
@@ -749,7 +751,7 @@ fn cinderwick_service_walks_leave_headroom_over_the_lane() -> EngineResult<()> {
         }
         candidates += 1;
         let base = Vec3::new((b.cx - x) as f32, b.floor_y as f32, (b.cz - z) as f32);
-        let profile = Profile::new(styles.0[b.style.people], b, &art.industrial_roofs);
+        let profile = Profile::new(styles.crafts[b.style.people], b, &art.industrial_roofs);
         Batch::default().frontage(profile, b, &house_shape(b), base, plot_axes(b), &mut space)?;
     }
     let bays = space.count() - services;
