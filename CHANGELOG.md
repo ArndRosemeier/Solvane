@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.597 (2026-12-18)
+
+- Veterans roam the wild. Each time a creature of the world's camps returns, about one in fifty comes back as a veteran: tougher, worth more experience, a little taller, with its own name edged in silver ("Old Scarjaw", "Krenna Laughing-Death", "Sir Osric of Saltmarch"). About fifty are out across Veridia at any time, at every level.
+- A veteran leaves its camp and walks a round of the land nearby, and fights alone. A veteran in a patrol walks on with it.
+- Every veteran leaves a keepsake named after it, such as "Orrin's Short Sword" or "Old Greymuzzle's Torc", uncommon or better and fit for your class, and its other loot is better too. Names and keepsakes are generated (data/veterans.json), never authored one by one.
+- Cheat menu: "Make the target a veteran" to try one at once.
+
 ## 0.596 (2026-12-18)
 
 - Eighteen quests take adventurers from the four mainland delves to the upper floor of Thornwall and out onto the Eastern Bloodsteppe. Vek Six-Cups has work beyond Grom-Vash. Ask about the wind.
