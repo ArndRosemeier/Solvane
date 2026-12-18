@@ -10,6 +10,8 @@
 //!   and the run reports the frame-time spread per region. It ends at the goal.
 //! - `tour`: `CONT_STOPS` (6) stops spread along that way, `CONT_STOP_FRAMES`
 //!   (15) frames each, for shots of every stretch in one verify run.
+//! - `window`: six views through a chalk arch on the Suncoast road.
+//! - `window_ride`: stream continuously through the same breach at CONT_SPEED.
 //! - `place`: from `CONT_FROM`'s road, looking at the place (`CONT_TO`).
 //! - `CONT_EYE` / `CONT_LOOK` = "x,z,height above ground": any camera.
 //!
@@ -67,6 +69,83 @@ fn along(way: &[[f32; 2]], s: f32) -> [f32; 2] {
 
 fn bad(e: impl std::fmt::Display) -> EngineError {
     EngineError::InvalidValue(e.to_string())
+}
+
+// The camera follows the same bearing as the breach. Use elevated
+// viewpoints for the distant silhouette, then rider height for clearance.
+const WINDOW_XZ: [f32; 2] = [-767., -241.];
+const BEARING: f32 = 0.205;
+fn window_camera(frame: u64, ground: impl Fn([f32; 2]) -> f32) -> (Vec3, Vec3) {
+    let stops = [
+        (-1120., -95., 154., 0., 56.),
+        (-419., 62., 32., 0., 60.),
+        (-187., 0., 2.4, 0., 62.),
+        (-81., -6., 2.4, 0., 31.),
+        (-12., 3., 2.4, 33., 40.),
+        (212., 4., 2.4, 0., 49.),
+    ];
+    let i =
+        (((frame - 1) as f32 / num("CONT_STOP_FRAMES", 12.).max(1.)) as usize).min(stops.len() - 1);
+    let (dist, offset, height, ahead, aim) = stops[i];
+    let dir = Vec2::from_angle(BEARING);
+    let origin = Vec2::from_array(WINDOW_XZ);
+    let p = origin + dir * dist + dir.perp() * offset;
+    let look = origin + dir * ahead;
+    (
+        Vec3::new(p.x, ground(p.to_array()).max(0.) + height, p.y),
+        Vec3::new(look.x, ground(WINDOW_XZ) + aim, look.y),
+    )
+}
+
+const RIDE_LENGTH: f32 = 640.;
+fn ride_camera(flown: f32, ground: impl Fn([f32; 2]) -> f32) -> (Vec3, Vec3) {
+    let dir = Vec2::from_angle(BEARING);
+    let at = |s: f32, h: f32| {
+        let v = Vec2::from_array(WINDOW_XZ) + dir * (s - 402.);
+        Vec3::new(v.x, ground(v.to_array()).max(0.) + h, v.y)
+    };
+    (at(flown, 2.4), at(flown + 64., 15.))
+}
+
+/// Probe the actual streamed voxels once they surround the lower path.
+fn check_window(world: &mut World, centre: Vec3, grade: impl Fn([f32; 2]) -> f32) {
+    let terrain = world.voxel_terrain().expect("prepared land");
+    let eye = centre + Vec3::Y * 2.4;
+    let ground = terrain.raycast(eye, -Vec3::Y, 8.);
+    let ceiling = terrain.raycast(eye, Vec3::Y, 150.);
+    let top = terrain.raycast(centre + Vec3::Y * 170., -Vec3::Y, 170.);
+    let passage = (-35..=35).all(|i| {
+        let v = Vec2::from_angle(BEARING) * i as f32;
+        !terrain.is_solid(centre + Vec3::new(v.x, 20., v.y))
+    });
+    // Sample both wheel tracks and the centre of the six-metre causeway
+    // every metre. A clear line through the middle could miss a blocked
+    // verge. Compare the observed support against the original grade.
+    let axis = Vec2::from_angle(BEARING);
+    let route = (-104..=104).all(|s| {
+        [-2.8, 0., 2.8].into_iter().all(|side| {
+            let at = Vec2::from_array(WINDOW_XZ) + axis * s as f32 + axis.perp() * side;
+            let y = grade(at.to_array());
+            let feet = Vec3::new(at.x, y, at.y);
+            let floor = terrain.raycast(feet + Vec3::Y * 4., -Vec3::Y, 5.);
+            floor.is_some_and(|p| (p.y - y).abs() < 0.4)
+        })
+    });
+    let valid = match (ground, ceiling, top) {
+        (Some(g), Some(c), Some(t)) => {
+            world.report("window_floor_m", g.y);
+            world.report("window_ceiling_m", c.y);
+            world.report("window_top_m", t.y);
+            (g.y - centre.y).abs() < 1. && c.y > g.y + 35. && t.y > c.y + 8.
+        }
+        _ => false,
+    };
+    world.check("road, roof and upper path in the same voxel column", valid);
+    world.check("the window stays open through the headland", passage);
+    world.check(
+        "road grade and four metres of clearance across the causeway",
+        route,
+    );
 }
 
 fn main() -> EngineResult<()> {
@@ -259,6 +338,12 @@ fn main() -> EngineResult<()> {
                 .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
                 .with_pockets(pockets_plan.clone())
                 .with_habitat_pockets(habitat_plan.clone());
+                if matches!(view.as_str(), "window" | "window_ride") {
+                    let [x, z] = WINDOW_XZ;
+                    let centre = Vec3::new(x, c.height(x, z), z);
+                    let window = solvane_game::land::ChalkWindow::new(centre, BEARING, 1., 873);
+                    loader = loader.with_chalk_window(window);
+                }
                 if view == "habitat_tour" {
                     loader = loader.with_content_distance(420.0);
                 }
@@ -297,6 +382,13 @@ fn main() -> EngineResult<()> {
             last = Instant::now();
             let ground = |p: [f32; 2]| c.height(p[0], p[1]);
             let (eye, look) = match view.as_str() {
+                "window" => window_camera(frame_no, ground),
+                "window_ride" => {
+                    if !frame.first {
+                        flown += speed.max(1.) * frame.dt;
+                    }
+                    ride_camera(flown, ground)
+                }
                 "fly" | "tour" => {
                     if view == "tour" {
                         // CONT_STOPS stops spread along the way, CONT_STOP_FRAMES frames each.
@@ -496,9 +588,17 @@ fn main() -> EngineResult<()> {
                 towns_drawn += 1;
             }
             world.report("towns_drawn", towns_drawn);
-            if last_eye.is_none_or(|l| (l - eye).length() > 200.0) {
+            let jump = if view == "window" { 1. } else { 200. };
+            if last_eye.is_none_or(|l| (l - eye).length() > jump) {
                 let wait_s = if view == "habitat_tour" { 120.0 } else { 50.0 };
                 world.prepare_stream(wait_s);
+                if view == "window" {
+                    let [x, z] = WINDOW_XZ;
+                    let centre = Vec3::new(x, c.height(x, z), z);
+                    if (eye - centre).length() < 25. {
+                        check_window(world, centre, ground);
+                    }
+                }
             }
             last_eye = Some(eye);
 
@@ -515,7 +615,9 @@ fn main() -> EngineResult<()> {
             world.report("region", &region);
             world.report("flown_m", flown);
             world.check("camera above the ground", eye.y > ground([eye.x, eye.z]));
-            if view == "fly" && flown >= length {
+            if (view == "fly" && flown >= length)
+                || (view == "window_ride" && flown >= RIDE_LENGTH)
+            {
                 for (r, v) in per_region.iter_mut() {
                     v.sort_by(f32::total_cmp);
                     let pick = |q: f32| v[((v.len() - 1) as f32 * q) as usize];

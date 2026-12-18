@@ -7,6 +7,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 | Task | Use | Guard |
 | --- | --- | --- |
 | Place remote scenery for a town | `Art::outpost` during landmark preparation | `cinderwick_trail_keeps_the_pins_and_return_lane_open`, `outer_isle_on_foot_from_the_first_ring_to_the_last_shift` |
+| Add a rock span above ground | `LandLoader::with_chalk_window` → `Land::density` and `Land::solid_above` | `a_rotated_window_keeps_its_opening_and_its_bounds`, `CONT_VIEW=window` |
 | Query several terrain levels at one location | Engine `TerrainColumn::new(&land, x, z)` over `Land::density` | `the_same_column_keeps_the_hollow_and_the_land_above_it` |
 | Select the patch and dungeon sources | `land::game_continent` → `Warren::for_continent` | `drafts_never_inherit_veridias_dungeons`, `game_land_gets_its_dungeons_only_from_the_loaded_continent` |
 | Resolve town and district architecture | `WorldMap::town_recipe` → `town_site` | `town_and_quarter_share_a_validated_palette`, `town_sites_use_the_same_style_for_the_whole_map` |
@@ -58,8 +59,17 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 
 ## Generated terrain at several levels
 
+The [Suncoast chalk window](../calibration/chalk_window/README.md)
+exercises the same rock across near voxels and distant tiles. An optional
+placement supplies a bound and a signed density contribution. The exposed
+material uses bedded limestone from the palette with the local cliff layer
+as a fallback. A seeded triangular lattice keeps each fracture planar until
+it meets a joint. Tree and shrub roots use `TerrainColumn` to check the
+upper surface and its neighbours before placing any model on a worker.
+Calibration opts in explicitly.
+
 `Land::height` gives the original ground. A generator can keep using this
-for its broad shape. `Land::density` combines that ground with carved air.
+for its broad shape. `Land::density` adds any rock and then carves air from the combined solid.
 Use `height_with` for one generated surface, or `TerrainColumn` to reuse
 the same base sample for a floor, ceiling and roof. Always bound the search.
 Missing support stays absent. A crossing alone does not establish walkability.

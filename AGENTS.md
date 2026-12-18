@@ -21,6 +21,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Task | Use | Guard |
 | --- | --- | --- |
 | Place remote scenery for a town | `Art::outpost` during landmark preparation | `cinderwick_trail_keeps_the_pins_and_return_lane_open`, `outer_isle_on_foot_from_the_first_ring_to_the_last_shift` |
+| Add a rock span above ground | `LandLoader::with_chalk_window` → `Land::density` and `Land::solid_above` | `a_rotated_window_keeps_its_opening_and_its_bounds`, `CONT_VIEW=window` |
 | Query several terrain levels at one location | Engine `TerrainColumn::new(&land, x, z)` over `Land::density` | `the_same_column_keeps_the_hollow_and_the_land_above_it` |
 | Select the patch and dungeon sources | `land::game_continent` → `Warren::for_continent` | `drafts_never_inherit_veridias_dungeons`, `game_land_gets_its_dungeons_only_from_the_loaded_continent` |
 | Resolve town and district architecture | `WorldMap::town_recipe` → `town_site` | `town_and_quarter_share_a_validated_palette`, `town_sites_use_the_same_style_for_the_whole_map` |
