@@ -3205,7 +3205,9 @@ dependencies = [
 name = "solvane_coop"
 version = "0.1.0"
 dependencies = [
+ "data-encoding",
  "gamehub",
+ "miniz_oxide 0.8.9",
  "serde",
  "serde_json",
  "solvane_rules",

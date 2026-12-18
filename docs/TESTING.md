@@ -360,6 +360,11 @@ the defaults and writes nothing). Co-op with a real server: `SOLVANE_COOP=host`,
 `join:<code>`, `join-file:<path>` (`SOLVANE_COOP_CODE_FILE`), and `SOLVANE_HUB_URL`/`SOLVANE_HUB_KEY`
 for a local server.
 
+`cargo test -p solvane_game --test coop a_full_world -- --ignored --nocapture`
+checks the opening frame, a late join and five following ticks with 4096 mobs.
+By default it uses the in-memory relay. Set `SOLVANE_TEST_LIVE_HUB=1` for a
+private room on the configured relay with disposable characters and no saves.
+
 ## Steering a character your own way
 
 There are three levels; pick the smallest that does the job.
