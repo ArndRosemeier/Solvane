@@ -191,3 +191,36 @@ fn distant_woods_follow_the_same_clearings_and_species_as_real_trees() {
     }
     assert!(woods > 0 && clearings > 0 && pasture > 0, "{woods} {clearings} {pasture}");
 }
+
+/// Where a cliff's blocks stand out of the wall, the Engine hands the
+/// voxels the face's height. A bed measured from that climbed over its
+/// wall's rim by as much as the face stands out: teeth and slivers on every
+/// rim of the Suncoast (Arnd's night screenshot, 2026-12-18).
+#[test]
+#[ignore = "slow: builds Veridia and probes the rock over a Suncoast wall"]
+fn a_face_that_stands_out_lifts_no_rock_over_the_rim() {
+    let land = veridia();
+    let c = land.continent.as_ref().unwrap();
+    const OUT: f32 = 6.;
+    let (mut beds, mut lifted_if_measured_from_the_face) = (0, 0);
+    for iz in 1080..1120 {
+        for ix in 190..260 {
+            let (x, z) = (ix as f32, iz as f32);
+            let Some((rock, rise)) = c.rock_at(x, z) else {
+                continue;
+            };
+            beds += 1;
+            let ground = land.height(x, z);
+            let top = rock.spans().iter().fold(0f32, |a, s| a.max(s[1])) + ground - rise;
+            for step in 0..((top + OUT + 4. - ground) as usize) {
+                let p = Vec3::new(x, ground + OUT + 0.5 + step as f32, z);
+                let plain = land.density(p, ground) > 0.;
+                let faced = land.density_on_face(p, ground, ground + OUT) > 0.;
+                assert_eq!(faced, plain, "the face moved the rock at {p}");
+                lifted_if_measured_from_the_face += usize::from(land.density(p, ground + OUT) > 0. && !plain);
+            }
+        }
+    }
+    assert!(beds > 100, "only {beds} columns under rock by the wall");
+    assert!(lifted_if_measured_from_the_face > 100, "the test no longer bites");
+}

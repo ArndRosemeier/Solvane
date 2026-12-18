@@ -3537,7 +3537,14 @@ impl WorldGenerator for Land {
     }
 
     fn density(&self, p: Vec3, ground: f32) -> f32 {
-        let d = ground - p.y;
+        self.density_on_face(p, ground, ground)
+    }
+
+    /// The land stands at `face` (a cliff's blocks pushed out of the wall);
+    /// rock in the air is measured from the ground itself, or a bed would
+    /// climb over its wall's rim by as much as the face stands out.
+    fn density_on_face(&self, p: Vec3, ground: f32, face: f32) -> f32 {
+        let d = face - p.y;
         let d = self.window.as_ref().map_or(d, |w| w.add(p, d));
         // A district's jutting beds and roofed clefts stand over the land.
         let d = match self.continent.as_ref().and_then(|c| c.rock_at(p.x, p.z)) {
