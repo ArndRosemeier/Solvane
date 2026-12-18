@@ -445,6 +445,19 @@ fn veridias_objectives_have_real_places_and_encounters() {
         .collect();
     // Outside hand-built encounters each starter region supplies actual
     // camp recipes. A creature in another region won't satisfy this check.
+    // A guaranteed keeper can be at the giver's town or at a town the
+    // quest explicitly takes us to on the way. Random substitutes never count.
+    // These sites exist independently of a region's optional camp recipes.
+    let mut keepers = std::collections::BTreeSet::new();
+    for (kind, foe) in [("hollows", "guardian"), ("delves", "climax")] {
+        let sites = world_data(&format!("world/veridia/{kind}.json"));
+        for site in sites["sites"].as_array().unwrap() {
+            let town = site["town"].as_str().unwrap();
+            let theme = site["theme"].as_str().unwrap();
+            let target = encounters[kind][theme][foe].as_str().unwrap();
+            keepers.insert((town.to_owned(), target.to_owned()));
+        }
+    }
     let mut local = std::collections::BTreeMap::new();
     for q in &b.file.quests {
         for id in q.steps.iter().flat_map(|step| &step.targets) {
@@ -452,6 +465,12 @@ fn veridias_objectives_have_real_places_and_encounters() {
                 continue;
             }
             let town = &b.person(&q.giver).unwrap().town;
+            let prior = q.steps.iter().take_while(|s| !s.targets.contains(id))
+                .filter_map(|s| s.place.as_ref());
+            if std::iter::once(town).chain(prior)
+                .any(|place| keepers.contains(&(place.clone(), id.clone()))) {
+                continue;
+            }
             let nearby = local.entry(town).or_insert_with(|| {
                 let at = places.iter().find(|p| p["id"] == *town).unwrap();
                 let region = at["region"].as_str().unwrap();
@@ -474,17 +493,6 @@ fn veridias_objectives_have_real_places_and_encounters() {
                     let recipe = world_data(&format!("areas/camps/{name}.json"));
                     for m in recipe["mobs"].as_array().unwrap() {
                         ids.insert(m["creature"].as_str().unwrap().to_owned());
-                    }
-                }
-                // Only count guaranteed keepers at sites belonging to this town.
-                // A rare named substitute or a pack roll could strand a quest.
-                for (kind, foe) in [("hollows", "guardian"), ("delves", "climax")] {
-                    let sites = world_data(&format!("world/veridia/{kind}.json"));
-                    for site in sites["sites"].as_array().unwrap() {
-                        if site["town"] == *town {
-                            let theme = site["theme"].as_str().unwrap();
-                            ids.insert(encounters[kind][theme][foe].as_str().unwrap().to_owned());
-                        }
                     }
                 }
                 ids
@@ -1051,5 +1059,104 @@ fn quest_gear_matches_the_class_and_quest_even_for_late_returns() {
                 assert!(r.can_use(class, r.base(&item.base).unwrap()).unwrap());
             }
         }
+    }
+}
+
+#[test]
+fn both_testimonies_lead_to_different_walks_and_only_the_chosen_one() {
+    let b = book();
+    for (word, vote, open, locked) in [
+        (
+            "court",
+            "the_long_speech",
+            "the_courts_sightline",
+            "the_first_apprentice",
+        ),
+        (
+            "pilots",
+            "the_public_frame",
+            "the_first_apprentice",
+            "the_courts_sightline",
+        ),
+    ] {
+        let mut log = QuestLog::default();
+        log.done.insert("a_witness_in_brass".into());
+        b.accept(&mut log, vote, 6).unwrap();
+        let reply = b.hail(rules(), &mut log, "rath_pilot", &me(6)).unwrap();
+        assert!(reply.keywords.iter().any(|k| k == word));
+        b.say(rules(), &mut log, "rath_pilot", word, &me(6))
+            .unwrap();
+        assert!(log.done.contains(vote));
+        assert!(b.can_take(&log, locked, 6).is_err());
+        b.accept(&mut log, open, 6).unwrap();
+        for step in &b.quest(open).unwrap().steps {
+            assert!(!b
+                .on_reach(&mut log, step.place.as_deref().unwrap())
+                .is_empty());
+        }
+        assert!(b.quest_pin(&log, 6, "irrai_gold"));
+        b.hail(rules(), &mut log, "irrai_gold", &me(6)).unwrap();
+        assert!(log.done.contains(open));
+        assert!(b.can_take(&log, locked, 6).is_err());
+    }
+}
+
+#[test]
+fn thornwall_and_the_caravan_road_can_be_completed_in_order() {
+    use solvane_rules::quests::StepKind;
+    let b = book();
+    let mut log = QuestLog::default();
+    for id in [
+        "the_empty_coach",
+        "room_on_the_box",
+        "the_portrait_sitter",
+        "where_the_dust_turns",
+        "water_between_stones",
+        "the_buried_river",
+        "the_winter_line",
+        "a_whistle_of_bone",
+        "a_rider_under_water",
+        "the_green_breath",
+        "the_first_crack",
+        "steam_in_the_snow",
+        "the_high_water_mark",
+        "under_a_second_sky",
+    ] {
+        let q = b.quest(id).unwrap();
+        let speaker = me(q.level);
+        let keyword = b
+            .person(&q.giver)
+            .unwrap()
+            .topics
+            .iter()
+            .find(|(_, topic)| topic.offer.as_deref() == Some(id))
+            .unwrap()
+            .0;
+        let offer = b
+            .say(rules(), &mut log, &q.giver, keyword, &speaker)
+            .unwrap();
+        assert_eq!(offer.offer.as_deref(), Some(id));
+        b.accept(&mut log, id, q.level).unwrap();
+        for step in &q.steps {
+            match step.kind {
+                StepKind::Explore => {
+                    assert!(!b
+                        .on_reach(&mut log, step.place.as_deref().unwrap())
+                        .is_empty());
+                }
+                StepKind::Kill => {
+                    for _ in 0..step.count {
+                        assert!(!b.on_kill(&mut log, &step.targets[0]).is_empty());
+                    }
+                }
+                StepKind::Talk => {
+                    b.hail(rules(), &mut log, step.to.as_deref().unwrap(), &speaker)
+                        .unwrap();
+                }
+                _ => panic!("unhandled route for {id}"),
+            }
+        }
+        b.hail(rules(), &mut log, &q.giver, &speaker).unwrap();
+        assert!(log.done.contains(id), "{id}");
     }
 }
