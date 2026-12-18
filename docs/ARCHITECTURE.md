@@ -91,7 +91,24 @@ What comes of it, and who reads it:
 - **Rock in the air** (`Continent::rock_at`, `rock_peak`): hard beds jut over
   weak ones, a narrow cleft's lips may close into a roof, and passages run
   through blocks at the level of the land. `Land::density` adds it and
-  `Land::solid_above` bounds it, so near voxels and far tiles agree.
+  `Land::solid_above` bounds it, so near voxels and far tiles agree. A
+  point's own rule knows nothing of its neighbours, so the beds that jut
+  are laid once on a 2 m grid (`District::lay_juts`) and only what is held
+  stays: by the land under or beside it, or by rock that is held. Nothing
+  floats.
+- **Ways through** (`district/passage.rs`, recipe `passages`, `passages_made`):
+  natural passages follow the joints, change width, open into chambers and
+  have side rooms and holes in the roof. Made ones are straight, one arched
+  section, and get worked portals (`game/src/land/tunnel_mouths.rs`).
+  `Continent::roof_top` tells `Land::land_top` where a roof shuts the sky
+  out, so a tunnel is dark by day, and `lantern::under_a_roof` lights the
+  belt lantern there.
+- **Ways out and up** (`district/cuts.rs`): the wall a cleft splits runs
+  across the cleft's end, so each mouth is cut open to the land
+  (`open_mouths`). The district is then walked on a grid from its border,
+  and the tops no walker comes to get ravines that climb from a wall's foot
+  (or from a bench) to the top at a horse's grade (`lay_ramps`, recipe
+  `ways_up`), the largest top first. Small tops stay shut: stacks to climb.
 - **Broken faces** (`game/src/land/scarps.rs`): courses of flat-faced blocks
   bedded into every sheer run, in the wall's own texture set, one solid mesh
   per tile. Rock is planes and edges, never moulded.

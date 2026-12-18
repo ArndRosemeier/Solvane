@@ -19,9 +19,11 @@
 
 use std::collections::HashMap;
 
+mod cuts;
 mod passage;
 mod rock;
-use passage::Passage;
+use passage::{Opening, Passage};
+pub use passage::{Kind as PassageKind, Way};
 pub use rock::{Rock, RockPeaks};
 
 use super::bedrock::plane;
@@ -292,8 +294,6 @@ pub struct DistrictSample {
 /// What the rasters say of a point ([`District::column`]): how far it is
 /// to what must stay clear, and each tier there.
 struct Column {
-    /// The point in the layout the slabs are laid in.
-    at: P2,
     clear: f32,
     n: usize,
     tiers: [TierAt; 2],
@@ -376,6 +376,15 @@ pub struct District {
     clear: Vec<f32>,
     /// The ways through its blocks.
     passages: Vec<Passage>,
+    /// Where a cleft runs out through the foot of the wall it splits: open
+    /// cuts to the land outside ([`District::open_mouths`]).
+    cuts: Vec<Passage>,
+    /// The ways up: ravines that climb from a wall's foot to its top
+    /// ([`District::lay_ramps`]). A station's height is its floor's.
+    ramps: Vec<Passage>,
+    /// The beds that jut out of the walls, per cell of
+    /// [`District::JUT_CELL_M`]: spans of height over the district's base.
+    juts: HashMap<(i32, i32), Box<[[f32; 2]]>>,
     tiers: Vec<Tier>,
     /// The land under the district, smoothed, on a coarse lattice: what the
     /// plateaus' rise is measured from.
@@ -414,6 +423,7 @@ impl District {
                 bbox,
                 blocked: &|p| blocked.at(p),
                 feet: &|p| feet.at(p),
+                travelled: &|p| travelled(c, p),
                 land: &|x, z| c.shape(x, z),
             },
         )
@@ -460,6 +470,9 @@ impl District {
             raster: Raster::new(layout, CELL_M),
             clear: vec![],
             passages: vec![],
+            cuts: vec![],
+            ramps: vec![],
+            juts: HashMap::new(),
             tiers: vec![],
             datum_raster,
             datum,
@@ -477,7 +490,11 @@ impl District {
             let t = d.rasterise(&slabs, &located, &levels, edges, drop_m, &on);
             d.tiers.push(t);
         }
-        d.passages = passage::trace(&d.frame, spec, &slabs, &located, &|p| d.roofs(p));
+        d.cuts = d.open_mouths();
+        d.passages = passage::trace(&d.frame, spec, &slabs, &located, ground.travelled, &|p| d.roofs(p));
+        d.lay_ramps();
+        d.lay_juts(ground.land);
+        d.find_mouths();
         (!d.tiers.is_empty()).then_some(d)
     }
 
@@ -633,7 +650,6 @@ impl District {
             0.0
         };
         let mut col = Column {
-            at: [bx, bz],
             clear,
             n: 0,
             tiers: [TierAt::default(); 2],
@@ -666,17 +682,25 @@ impl District {
         let Some(col) = self.column(x, z) else {
             return DistrictSample::default();
         };
-        self.pierce(&col, self.uncut(&col, x, z))
+        self.pierce([x, z], self.uncut(&col, x, z))
     }
 
-    /// `whole` with the passages cut through it: a passage cuts the land
-    /// down to its base, sheer through rock, a V through the talus.
-    fn pierce(&self, col: &Column, whole: DistrictSample) -> DistrictSample {
-        let Some((p, off)) = self.passage_at(col.at).filter(|_| whole.rise > 0.0) else {
+    /// `whole` with the passages and the clefts' mouths cut through it: the
+    /// land is cut down to its base, sheer through rock, a V through the
+    /// talus.
+    fn pierce(&self, at: P2, whole: DistrictSample) -> DistrictSample {
+        let whole = self.climb(at, whole);
+        let cut = self.cut_at(at);
+        let through = self.passage_at(at);
+        let nearest = match (cut, through) {
+            (Some(a), Some(b)) => Some(if a.over < b.over { a } else { b }),
+            (a, b) => a.or(b),
+        };
+        let Some(o) = nearest.filter(|_| whole.rise > 0.0) else {
             return whole;
         };
-        let wall = passage::WALL_M + whole.rise * 0.8 * whole.talus;
-        let open = smoothstep(p.half_m, p.half_m + wall, off);
+        let wall = o.wall() + whole.rise * 0.8 * whole.talus;
+        let open = smoothstep(0.0, wall, o.over);
         if open >= 1.0 {
             return whole;
         }
@@ -689,13 +713,13 @@ impl District {
         }
     }
 
-    /// The passage a layout point lies in or beside, and how far the point
-    /// is from its middle line.
-    fn passage_at(&self, q: P2) -> Option<(&Passage, f32)> {
+    /// The passage a world point lies in or beside: of all of them, the one
+    /// whose floor it is nearest to.
+    fn passage_at(&self, q: P2) -> Option<Opening> {
         self.passages
             .iter()
-            .map(|p| (p, p.off(q)))
-            .find(|(p, off)| *off < p.half_m + passage::WALL_M + 60.0)
+            .filter_map(|p| p.at(q))
+            .min_by(|a, b| a.over.total_cmp(&b.over))
     }
 
     /// The district at a point as its blocks stand, before any passage is
@@ -887,8 +911,29 @@ struct Ground<'a> {
     blocked: &'a dyn Fn(P2) -> bool,
     /// What a scarp's foot must stay off.
     feet: &'a dyn Fn(P2) -> bool,
+    /// How far a point is from where people travel, metres.
+    travelled: &'a dyn Fn(P2) -> f32,
     /// The land's height so far.
     land: &'a dyn Fn(f32, f32) -> f32,
+}
+
+/// How far a point is from the nearest road or settlement, metres: what
+/// people cut through rock for.
+fn travelled(c: &Continent, p: P2) -> f32 {
+    let road = c
+        .map
+        .roads
+        .iter()
+        .map(|r| crate::world::polyline_distance(&r.line, p, false))
+        .fold(f32::MAX, f32::min);
+    let town = c
+        .map
+        .places
+        .iter()
+        .filter(|place| place.kind == "settlement")
+        .map(|place| (place.at[0] - p[0]).hypot(place.at[1] - p[1]))
+        .fold(f32::MAX, f32::min);
+    road.min(town)
 }
 
 /// Where the district may not stand.
@@ -1397,9 +1442,13 @@ mod tests {
     }
 
     fn laid(seed: u64) -> District {
+        laid_with(seed, &suncoast())
+    }
+
+    fn laid_with(seed: u64, spec: &DistrictSpec) -> District {
         District::lay(
             0,
-            &suncoast(),
+            spec,
             &Ground {
                 seed,
                 bbox: [-520.0, -520.0, 520.0, 520.0],
@@ -1409,6 +1458,7 @@ mod tests {
                         || p[0].abs().max(p[1].abs()) > 470.0
                 },
                 feet: &|p| (p[1] - ROAD_Z).abs() < 6.0 || far(p, CAMP) < 40.0,
+                travelled: &|p| (p[1] - ROAD_Z).abs(),
                 land: &|x, _| 50.0 + 0.01 * x,
             },
         )
@@ -1539,6 +1589,41 @@ mod tests {
 
     #[test]
     #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
+    fn a_way_up_climbs_from_a_walls_foot_to_its_top_at_a_horses_grade() {
+        let mut spec = suncoast();
+        // Tops that stand behind walls all round: no toe on this ground.
+        (spec.ways_up, spec.toe_m) = (6, [30.0, 40.0]);
+        let d = laid_with(7, &spec);
+        let ways = d.ways_up();
+        assert!(!ways.is_empty(), "no way up was cut");
+        for line in &ways {
+            let (mut last, mut least) = (f32::NAN, f32::MAX);
+            for w in line.windows(2) {
+                for k in 0..4 {
+                    let t = k as f32 / 4.0;
+                    let p = [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
+                    let rise = d.sample(p[0], p[1]).rise;
+                    // Never steeper than the floor is cut (3 m between samples).
+                    assert!(!(rise - last > cuts::GRADE * 3.0 + 0.8), "a step of {:.1} m at {p:?}", rise - last);
+                    // Open to the sky all the way.
+                    assert!(d.rock(p[0], p[1]).is_none(), "rock over the way up at {p:?}");
+                    (last, least) = (rise, least.min(rise));
+                }
+            }
+            let foot = line[0];
+            assert!(d.sample(foot[0], foot[1]).rise < least + 4.0, "the way starts in the air at {foot:?}");
+            // It comes out on a top: the land as the blocks left it.
+            let out = line.iter().rev().take(3).any(|p| {
+                let col = d.column(p[0], p[1]).expect("a way lies in the district");
+                let (cut, whole) = (d.sample(p[0], p[1]), d.uncut(&col, p[0], p[1]));
+                cut.edge_m > 0.0 && cut.rise >= 6.0 && whole.rise - cut.rise < 0.5
+            });
+            assert!(out, "the way from {foot:?} ends short of a top");
+        }
+    }
+
+    #[test]
+    #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn rock_hangs_in_the_air_over_the_land_and_never_over_the_road() {
         let d = laid(7);
         let (mut hung, mut roofed) = (0, 0);
@@ -1552,9 +1637,12 @@ mod tests {
                 assert!(s[1] - s[0] >= 4.0, "a flake of rock at {x} {z}: {s:?}");
                 assert!(s[0] >= land - 0.5, "rock buried in the land at {x} {z}: {s:?} over {land}");
                 hung += 1;
-                // Over a floor one can ride under it.
+                // Over a floor one can ride under it (a natural passage is
+                // a walker's, and low at its sides: its own test).
                 if land < 0.5 {
-                    assert!(s[0] >= 4.0, "a roof {:.1} m over the floor at {x} {z}", s[0]);
+                    let natural = d.passage_kind_at(x, z, 6.0) == Some(PassageKind::Natural);
+                    let least = if natural { 1.8 } else { 4.0 };
+                    assert!(s[0] >= least, "a roof {:.1} m over the floor at {x} {z}", s[0]);
                     roofed += 1;
                 }
             }
@@ -1568,27 +1656,73 @@ mod tests {
     #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn a_passage_runs_through_a_block_at_the_level_of_the_land() {
         let d = laid(7);
-        let ways = d.passages();
+        let ways = d.ways();
         assert!(!ways.is_empty(), "no passage through any block");
-        for (line, wide) in ways {
+        for way in ways {
             let (mut roofed, mut steps) = (0, 0);
-            let mut last = None;
-            for [x, z] in line {
+            for (k, [x, z]) in way.line.iter().copied().enumerate() {
                 let s = d.sample(x, z);
                 assert!(s.rise < 0.6, "{:.1} m of rock in the way at {x} {z}", s.rise);
                 if let Some(rock) = d.rock(x, z) {
                     let low = rock.spans().iter().map(|s| s[0]).fold(f32::MAX, f32::min);
-                    assert!(low > 7.0, "headroom {low:.1} m at {x} {z}");
+                    assert!(low >= way.high_m[k] - 0.5, "headroom {low:.1} m at {x} {z}");
                     roofed += 1;
                 }
-                last = Some(s.rise);
                 steps += 1;
             }
-            assert!(wide >= 9.0 && last.is_some());
             assert!(
-                roofed * 3 > steps,
+                roofed * 3 > steps && roofed >= 6,
                 "only {roofed} of {steps} steps of the passage are under rock"
             );
+            assert_eq!(way.mouths.len(), 2, "a passage has a mouth at each end");
         }
+    }
+
+    #[test]
+    #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
+    fn a_made_passage_is_one_straight_section_and_a_natural_one_never_the_same() {
+        // The same ways through, once all cut by people and once all natural.
+        let of_kind = |made: u32| {
+            let mut spec = suncoast();
+            (spec.passages, spec.passages_made, spec.roof_m) = (6, made, 10.0);
+            laid_with(7, &spec)
+        };
+        let (cut, d) = (of_kind(6), of_kind(0));
+        // (Where no straight way fits, a district asked for made ones only
+        // still has its natural ones.)
+        let made: Vec<Way> = cut.ways().into_iter().filter(|w| w.kind == PassageKind::Made).collect();
+        let natural = d.ways();
+        assert!(!made.is_empty() && !natural.is_empty(), "{} made, {} natural", made.len(), natural.len());
+        assert!(natural.iter().all(|w| w.kind == PassageKind::Natural));
+        for w in &made {
+            let (a, b) = (w.line[0], w.line[w.line.len() - 1]);
+            for (k, p) in w.line.iter().enumerate() {
+                let off = crate::world::seg_dist(*p, a, b).0;
+                assert!(off < 0.05, "a made passage bends {off:.2} m off its line");
+                assert_eq!(w.wide_m[k], w.wide_m[0]);
+                assert_eq!(w.high_m[k], w.high_m[0]);
+            }
+            // A cart gets through.
+            assert!(w.wide_m[0] >= 7.0 && w.high_m[0] >= 7.0);
+            assert!(w.rooms.is_empty() && w.shafts.is_empty());
+        }
+        let mut rooms = 0;
+        for w in &natural {
+            let (a, b) = (w.line[0], w.line[w.line.len() - 1]);
+            let (narrow, wide) = w.wide_m.iter().fold((f32::MAX, 0.0f32), |(lo, hi), x| (lo.min(*x), hi.max(*x)));
+            assert!(wide > 1.8 * narrow, "a natural passage {narrow:.1} to {wide:.1} m wide");
+            // A walker gets through the tightest squeeze.
+            assert!(narrow >= 3.0 && w.high_m.iter().all(|h| *h >= 3.0));
+            let bend = w.line.iter().map(|p| crate::world::seg_dist(*p, a, b).0).fold(0.0, f32::max);
+            assert!(bend > 4.0, "a natural passage as straight as a made one");
+            for (neck, room, r) in &w.rooms {
+                rooms += 1;
+                assert!(*r >= 4.0);
+                // A side room is a room in the rock: floor cut level, rock over it.
+                assert!(d.sample(room[0], room[1]).rise < 0.6, "a side room full of rock");
+                assert!(d.on_passage(neck[0], neck[1], 0.0));
+            }
+        }
+        assert!(rooms > 0, "no natural passage has a side room");
     }
 }

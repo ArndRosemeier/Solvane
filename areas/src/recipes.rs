@@ -142,6 +142,19 @@ pub struct DistrictSpec {
     pub passages: u32,
     #[serde(default = "district_passage_m")]
     pub passage_m: [f32; 2],
+    /// How many of the passages were made by people: cut straight, with
+    /// one arched section, where the ways through lie nearest to roads
+    /// and places. The rest are natural.
+    #[serde(default)]
+    pub passages_made: u32,
+    /// How many ravines climb from a wall's foot to the top of its block:
+    /// the ways onto the plateaus for a walker and a horse.
+    #[serde(default)]
+    pub ways_up: u32,
+    /// The least rock over a passage worth the name, metres (the middle
+    /// one of its roofed stretch): thinner, it is a slab over a gully.
+    #[serde(default = "district_roof_m")]
+    pub roof_m: f32,
     /// Clear ground each side of a road, metres: the least (a defile) and
     /// the most (a vale); it wanders between them along the road.
     pub road_clear_m: [f32; 2],
@@ -155,6 +168,10 @@ pub struct DistrictSpec {
 
 fn district_passage_m() -> [f32; 2] {
     [40.0, 260.0]
+}
+
+fn district_roof_m() -> f32 {
+    10.0
 }
 
 fn district_patch_clear() -> f32 {
