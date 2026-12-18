@@ -69,6 +69,8 @@ const PAINTINGS: [(&str, [u8; 3]); 18] = [
 
 /// The stone of the walls and floor, tiling (`game/assets/loading/stone.webp`).
 const STONE: &str = "../assets/loading/stone.webp";
+/// The flagstones of the floor, tiling (`game/assets/loading/floor.webp`).
+const FLAGS: &str = "../assets/loading/floor.webp";
 
 /// The files the view draws, for the start-up check.
 pub fn missing_files(root: &Path) -> Vec<PathBuf> {
@@ -76,7 +78,7 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
     PAINTINGS
         .iter()
         .map(|(p, _)| *p)
-        .chain([STONE])
+        .chain([STONE, FLAGS])
         .map(|p| ui.join(p))
         .filter(|p| !p.is_file())
         .collect()
@@ -573,6 +575,7 @@ pub fn warm(ui: &UiFrame, skin: &UiSkin, time: f32) {
             let _ = s.image_texture(p, 256.0, false);
         }
         let _ = s.image_texture(STONE, 256.0, true);
+        let _ = s.image_texture(FLAGS, 256.0, true);
     });
 }
 
@@ -641,7 +644,7 @@ pub fn screen(skin: &UiSkin, text: impl Into<String>) -> LoadingScreen {
         .skin(&skin)
         .clear(rgb(16, 14, 44))
         .images(&pics, false)
-        .images(&[STONE], true)
+        .images(&[STONE, FLAGS], true)
 }
 
 /// Paints one frame of the screen (on its own thread, or on the main one
@@ -889,19 +892,10 @@ fn draw(
     };
     glow(clear);
 
-    // Mist along the floor, drifting toward the viewer with the flight.
-    for i in 0..140u32 {
-        let z = 40.0 - ((hash(i * 3 + 1) * 40.0 + travel * 1.1).rem_euclid(40.0));
-        if z < 0.8 || z > view.far || z < near0 {
-            continue;
-        }
-        let x = (hash(i * 3 + 2) * 2.0 - 1.0) * (HALF_W - 0.2);
-        let p = view.at(Vec3::new(x, FLOOR + 0.1 + hash(i * 3 + 9) * 0.35, z));
-        let r = view.focal * (0.7 + hash(i * 3 + 5) * 0.9) / z;
-        let near = (z / 2.0).min(1.0) * (1.0 - view.fog(z) * 0.5);
-        painter.circle_filled(p, r, light(96, 84, 200, alpha * 0.06 * near));
-        painter.circle_filled(p, r * 0.55, light(150, 140, 240, alpha * 0.06 * near));
-    }
+    floor_mist(painter, &view, travel, near0, alpha);
+    // Thick rolling banks of it down the middle of the passage, melting
+    // into the light at the end.
+    mist_bank(painter, &view, travel, t, near0, alpha * clear);
     // A bank of it in front, over the floor near the eye.
     let base = screen.bottom();
     for k in 0..10 {
@@ -1057,6 +1051,111 @@ enum Item<'a> {
     Rib(i64, f32),
 }
 
+/// A soft blot of light: bright at `c`, fading to nothing at the ellipse
+/// `rx` x `ry` (screen points) round it.
+fn soft_blot(painter: &Pen, c: Pos2, rx: f32, ry: f32, color: Color32) {
+    const N: u32 = 18;
+    let mut m = Mesh::default();
+    m.vertices.push(Vertex {
+        pos: c,
+        uv: WHITE_UV,
+        color,
+    });
+    for i in 0..N {
+        let a = i as f32 / N as f32 * std::f32::consts::TAU;
+        for (k, col) in [
+            (0.45, color.gamma_multiply(0.55)),
+            (1.0, Color32::TRANSPARENT),
+        ] {
+            m.vertices.push(Vertex {
+                pos: c + vec2(a.cos() * rx * k, a.sin() * ry * k),
+                uv: WHITE_UV,
+                color: col,
+            });
+        }
+    }
+    for i in 0..N {
+        let (a, b) = (1 + i * 2, 1 + ((i + 1) % N) * 2);
+        m.add_triangle(0, a, b);
+        m.add_triangle(a, a + 1, b + 1);
+        m.add_triangle(a, b + 1, b);
+    }
+    painter.add(Shape::mesh(m));
+}
+
+/// Mist along the floor, drifting toward the viewer with the flight.
+fn floor_mist(painter: &Pen, view: &View, travel: f32, near0: f32, alpha: f32) {
+    for i in 0..140u32 {
+        let z = 40.0 - ((hash(i * 3 + 1) * 40.0 + travel * 1.1).rem_euclid(40.0));
+        if z < 0.8 || z > view.far || z < near0 {
+            continue;
+        }
+        let x = (hash(i * 3 + 2) * 2.0 - 1.0) * (HALF_W - 0.2);
+        let p = view.at(Vec3::new(x, FLOOR + 0.1 + hash(i * 3 + 9) * 0.35, z));
+        let r = view.focal * (0.7 + hash(i * 3 + 5) * 0.9) / z;
+        let near = (z / 2.0).min(1.0) * (1.0 - view.fog(z) * 0.5);
+        painter.circle_filled(p, r, light(96, 84, 200, alpha * 0.06 * near));
+        painter.circle_filled(p, r * 0.55, light(150, 140, 240, alpha * 0.06 * near));
+    }
+}
+
+/// Banks of violet mist rolling along the floor toward the viewer, thick
+/// down the middle and paling into the end's light far off.
+fn mist_bank(painter: &Pen, view: &View, travel: f32, t: f32, near0: f32, alpha: f32) {
+    if alpha <= 0.0 {
+        return;
+    }
+    const SPAN: f32 = 36.0;
+    // Far to near, so nearer banks lie over farther ones.
+    let mut puffs: Vec<(f32, u32)> = (0..48u32)
+        .map(|i| {
+            let drift = travel * 0.9 + t * 0.35;
+            let z = SPAN + 2.0 - (hash(i * 7 + 401) * SPAN + drift).rem_euclid(SPAN);
+            (z, i)
+        })
+        .filter(|&(z, _)| z > 2.0 && z > near0 && z < view.far)
+        .collect();
+    puffs.sort_by(|a, b| b.0.total_cmp(&a.0));
+    for (z, i) in puffs {
+        let sway = (t * (0.2 + hash(i * 7 + 403) * 0.3) + i as f32).sin() * 0.25;
+        let x = (hash(i * 7 + 402) * 2.0 - 1.0) * (HALF_W - 0.6) * 0.8 + sway;
+        let y = FLOOR + 0.3 + hash(i * 7 + 404) * 0.5;
+        let at = view.at(Vec3::new(x, y, z));
+        let k = view.focal / z;
+        let rx = k * (0.8 + hash(i * 7 + 405) * 0.8);
+        let ry = k * (0.45 + hash(i * 7 + 406) * 0.4);
+        let f = view.fog(z);
+        // Fades in from the eye, thickest in the middle distance.
+        let near = ((z - 1.5) / 2.5).clamp(0.0, 1.0);
+        let col = mix3((165.0, 140.0, 245.0), FOG, f * 0.8);
+        // A body that hides some of the floor, so the banks read as shapes.
+        let a = (alpha * 0.55 * near).clamp(0.0, 1.0);
+        let body = scale3(col, a);
+        soft_blot(
+            painter,
+            at,
+            rx,
+            ry,
+            Color32::from_rgba_premultiplied(
+                body.0 as u8,
+                body.1 as u8,
+                body.2 as u8,
+                (a * 255.0) as u8,
+            ),
+        );
+        // Its crown catches the light from the end.
+        let crown = view.at(Vec3::new(x, y + 0.22, z));
+        let pale = mix3((190.0, 175.0, 255.0), FOG, f * 0.6);
+        soft_blot(
+            painter,
+            crown,
+            rx * 0.6,
+            ry * 0.5,
+            lightf(pale, alpha * 0.3 * near),
+        );
+    }
+}
+
 /// The light a point of wall gets: a little from the night, coloured light
 /// from the paintings near it, pale light from the glass arches.
 fn wall_light(p: Vec3, panels: &[&Panel], bays: &[(i64, f32)]) -> (f32, f32, f32) {
@@ -1072,7 +1171,7 @@ fn wall_light(p: Vec3, panels: &[&Panel], bays: &[(i64, f32)]) -> (f32, f32, f32
         let k = if p.y <= FLOOR + 0.01 {
             // A pool of its light on the floor before it.
             let off = HALF_W - p.x * pn.side;
-            (-(d.z * d.z) / 3.0 - (off * off) / 2.0).exp() * 0.9
+            (-(d.z * d.z) / 3.0 - (off * off) / 2.0).exp() * 1.4
         } else {
             (-(d.z * d.z) / 3.4 - (d.y * d.y) / 2.6).exp() * same
         };
@@ -1149,7 +1248,14 @@ fn walls(
     // through the rings as the eye flies on, so rings far apart let it swim.
     let zs = depth_steps(near0, view.far, view.focal, f32::INFINITY);
     let stone = skin_ui.image_texture(STONE, width, true);
+    let flags = skin_ui.image_texture(FLAGS, width, true);
     let mut mesh = Mesh::with_texture(stone.map(|s| s.0).unwrap_or_default());
+    let mut floor_mesh = Mesh::with_texture(flags.map(|s| s.0).unwrap_or_default());
+    // The wet shine of the flagstones: the end's light and the paintings'
+    // colours lying on them.
+    // Laid on the same flagstones, so the joints stay dark and the stones shine.
+    let mut sheen = Mesh::with_texture(flags.map(|s| s.0).unwrap_or_default());
+    let wet = if flags.is_some() { 2.4 } else { 1.0 };
     let mut haze = Mesh::default();
     const TILE: f32 = 2.4;
     for (zi, &z) in zs.iter().enumerate() {
@@ -1167,19 +1273,40 @@ fn walls(
             let floor = i >= prof.floor_from;
             // Stone right beside the eye stays dark (it would fill the edges).
             let near = ((z - 0.3) / 3.0).clamp(0.4, 1.0);
-            let c = scale3(
-                wall_light(w, &near_panels, &near_bays),
-                if floor { 0.8 * near } else { near },
-            );
-            let tex = if stone.is_some() {
+            let lit = wall_light(w, &near_panels, &near_bays);
+            let c = if floor {
+                // Warm, damp stone underfoot.
+                let k = 0.8 * near;
+                (lit.0 * k * 1.15, lit.1 * k, lit.2 * k * 0.82)
+            } else {
+                scale3(lit, near)
+            };
+            let textured = if floor {
+                flags.is_some()
+            } else {
+                stone.is_some()
+            };
+            let tex = if textured {
                 scale3(c, (1.0 - f) / 255.0 * 1.25)
             } else {
                 scale3((59.0, 75.0, 86.0), (1.0 - f) * c.0 / 255.0)
             };
-            mesh.vertices.push(Vertex {
+            let color = solid((tex.0 * 255.0, tex.1 * 255.0, tex.2 * 255.0), alpha);
+            let uv = if floor {
+                pos2(p.x / TILE, (z + travel) / TILE)
+            } else {
+                pos2(s / TILE, (z + travel) / TILE)
+            };
+            mesh.vertices.push(Vertex { pos: at, uv, color });
+            floor_mesh.vertices.push(Vertex { pos: at, uv, color });
+            sheen.vertices.push(Vertex {
                 pos: at,
-                uv: pos2(s / TILE, (z + travel) / TILE),
-                color: solid((tex.0 * 255.0, tex.1 * 255.0, tex.2 * 255.0), alpha),
+                uv,
+                color: if floor {
+                    floor_sheen(w, lit, f, alpha * wet)
+                } else {
+                    Color32::TRANSPARENT
+                },
             });
             haze.vertices.push(Vertex {
                 pos: at,
@@ -1193,15 +1320,40 @@ fn walls(
                     (zi as u32 - 1) * n + i as u32,
                 );
                 let (c2, d) = (zi as u32 * n + i as u32 - 1, zi as u32 * n + i as u32);
-                for m in [&mut mesh, &mut haze] {
-                    m.add_triangle(a, b, d);
-                    m.add_triangle(a, d, c2);
+                let on_floor = i > prof.floor_from;
+                let surface = if on_floor { &mut floor_mesh } else { &mut mesh };
+                surface.add_triangle(a, b, d);
+                surface.add_triangle(a, d, c2);
+                haze.add_triangle(a, b, d);
+                haze.add_triangle(a, d, c2);
+                if on_floor {
+                    sheen.add_triangle(a, b, d);
+                    sheen.add_triangle(a, d, c2);
                 }
             }
         }
     }
     painter.add(Shape::mesh(mesh));
+    painter.add(Shape::mesh(floor_mesh));
+    painter.add(Shape::mesh(sheen));
     painter.add(Shape::mesh(haze));
+}
+
+/// The shine on the damp flagstones at `w` (on the floor): the light at the
+/// end lying down the middle of the floor, brighter farther off where the
+/// stone is seen at a grazing angle, and the paintings' light (`lit`) as a
+/// warm gloss.
+fn floor_sheen(w: Vec3, lit: (f32, f32, f32), fog: f32, alpha: f32) -> Color32 {
+    let graze = (w.z / (w.z + 10.0)).powf(1.4);
+    let middle = (-(w.x * w.x) / 0.9).exp();
+    let end = 0.16 * graze * middle * (1.0 - fog * 0.6);
+    let gloss = 0.4 * (1.0 - fog);
+    let c = (
+        255.0 * end + lit.0 * gloss * 1.2,
+        232.0 * end + lit.1 * gloss,
+        205.0 * end + lit.2 * gloss * 0.7,
+    );
+    lightf(c, alpha)
 }
 
 /// The top of a painting's outline at `u` (0..1 along it): straight sides
@@ -1515,6 +1667,107 @@ fn panel(
     ));
 }
 
+/// The face of an arch, across its band from the outer edge to the inner:
+/// bronze with a lit outer bevel, a flat middle for the runes and a dark
+/// inner bevel; or moon-glass in facets that catch the light unevenly.
+#[allow(clippy::too_many_arguments)]
+fn rib_face(
+    view: &View,
+    arch: &[(Vec2, f32, Vec2)],
+    k: i64,
+    front: f32,
+    f: f32,
+    alpha: f32,
+    gk: f32,
+    glass: bool,
+) -> Mesh {
+    // Where the band's strips meet (share of RIB_IN in from the outer edge).
+    const CUTS: [f32; 4] = [0.0, 0.2, 0.8, 1.0];
+    let bronze = [
+        (128.0, 92.0, 54.0),
+        (58.0, 40.0, 28.0),
+        (58.0, 40.0, 28.0),
+        (26.0, 18.0, 13.0),
+    ];
+    if glass {
+        return glass_face(view, arch, k, front, f, alpha * gk);
+    }
+    let mut m = Mesh::default();
+    for (i, &(p, _, n)) in arch.iter().enumerate() {
+        // Hammered metal: each run of the band a little lighter or darker.
+        let beat = 0.85 + 0.3 * hash(i as u32 * 31 + k as u32 * 7);
+        for (j, cut) in CUTS.iter().enumerate() {
+            let q = p + n * RIB_IN * cut;
+            let (r, g, b) = bronze[j];
+            let color = solid(mix3((r * beat, g * beat, b * beat), FOG, f), alpha);
+            m.vertices.push(Vertex {
+                pos: view.at(Vec3::new(q.x, q.y, front)),
+                uv: WHITE_UV,
+                color,
+            });
+        }
+        if i > 0 {
+            let (a, b) = ((i as u32 - 1) * 4, i as u32 * 4);
+            for j in 0..3 {
+                m.add_triangle(a + j, a + j + 1, b + j + 1);
+                m.add_triangle(a + j, b + j + 1, b + j);
+            }
+        }
+    }
+    m
+}
+
+/// The face of a moon-glass arch, cut like crystal: every facet (a run of
+/// the band between two points of the arch, in one of three strips) is lit
+/// on its own, so the band breaks into bright and dark planes.
+fn glass_face(
+    view: &View,
+    arch: &[(Vec2, f32, Vec2)],
+    k: i64,
+    front: f32,
+    f: f32,
+    alpha: f32,
+) -> Mesh {
+    const CUTS: [f32; 4] = [0.0, 0.3, 0.7, 1.0];
+    let mut m = Mesh::default();
+    let at = |p: Vec2, n: Vec2, cut: f32| {
+        let q = p + n * RIB_IN * cut;
+        view.at(Vec3::new(q.x, q.y, front))
+    };
+    for i in 1..arch.len() {
+        let (p0, _, n0) = arch[i - 1];
+        let (p1, _, n1) = arch[i];
+        for j in 0..3 {
+            let h = hash(i as u32 * 31 + j as u32 * 7 + k as u32 * 131);
+            // The middle strip holds the glow; the bevels catch it unevenly.
+            let base = if j == 1 { 0.75 } else { 0.25 };
+            let spark = if h > 0.86 { 1.6 } else { 0.35 + 0.9 * h };
+            let tone = if (i + j) % 3 == 0 {
+                (200.0, 225.0, 255.0)
+            } else {
+                (150.0, 160.0, 250.0)
+            };
+            let color = lightf(tone, alpha * base * spark * (1.0 - f * 0.7));
+            let b = m.vertices.len() as u32;
+            for pos in [
+                at(p0, n0, CUTS[j]),
+                at(p1, n1, CUTS[j]),
+                at(p1, n1, CUTS[j + 1]),
+                at(p0, n0, CUTS[j + 1]),
+            ] {
+                m.vertices.push(Vertex {
+                    pos,
+                    uv: WHITE_UV,
+                    color,
+                });
+            }
+            m.add_triangle(b, b + 1, b + 2);
+            m.add_triangle(b, b + 2, b + 3);
+        }
+    }
+    m
+}
+
 /// One arch: bronze with golden runes on even bays, moon-glass on odd ones.
 fn rib(painter: &Pen, view: &View, prof: &Profile, k: i64, z: f32, alpha: f32, t: f32) {
     let arch: Vec<(Vec2, f32, Vec2)> = prof.pts[..=prof.floor_from].to_vec();
@@ -1534,51 +1787,31 @@ fn rib(painter: &Pen, view: &View, prof: &Profile, k: i64, z: f32, alpha: f32, t
     };
     // The underside (between front and back, at the inner edge), then the face.
     let mut soffit = Mesh::default();
-    let mut face = Mesh::default();
     // Glass close by covers much of the screen: it glows less there.
     let gk = ((front - 1.0) / 5.0).clamp(0.3, 1.0);
-    let (under_col, face_col) = if glass {
-        (
-            lightf((110.0, 122.0, 220.0), alpha * 0.4 * gk * (1.0 - f)),
-            lightf((165.0, 178.0, 250.0), alpha * 0.6 * gk * (1.0 - f * 0.7)),
-        )
+    let under_col = if glass {
+        lightf((110.0, 122.0, 220.0), alpha * 0.55 * gk * (1.0 - f))
     } else {
-        (
-            solid(mix3((30.0, 21.0, 18.0), FOG, f), alpha),
-            solid(mix3((52.0, 36.0, 26.0), FOG, f), alpha),
-        )
+        solid(mix3((30.0, 21.0, 18.0), FOG, f), alpha)
     };
     for (i, &(p, _, n)) in arch.iter().enumerate() {
-        soffit.vertices.push(Vertex {
-            pos: inner(p, n, front),
-            uv: WHITE_UV,
-            color: under_col,
-        });
-        soffit.vertices.push(Vertex {
-            pos: inner(p, n, back),
-            uv: WHITE_UV,
-            color: under_col,
-        });
-        face.vertices.push(Vertex {
-            pos: outer(p, front),
-            uv: WHITE_UV,
-            color: face_col,
-        });
-        face.vertices.push(Vertex {
-            pos: inner(p, n, front),
-            uv: WHITE_UV,
-            color: face_col,
-        });
+        for zz in [front, back] {
+            soffit.vertices.push(Vertex {
+                pos: inner(p, n, zz),
+                uv: WHITE_UV,
+                color: under_col,
+            });
+        }
         if i > 0 {
             let b = (i as u32 - 1) * 2;
-            for m in [&mut soffit, &mut face] {
-                m.add_triangle(b, b + 1, b + 3);
-                m.add_triangle(b, b + 3, b + 2);
-            }
+            soffit.add_triangle(b, b + 1, b + 3);
+            soffit.add_triangle(b, b + 3, b + 2);
         }
     }
     painter.add(Shape::mesh(soffit));
-    painter.add(Shape::mesh(face));
+    painter.add(Shape::mesh(rib_face(
+        view, &arch, k, front, f, alpha, gk, glass,
+    )));
     let k_px = view.focal / front;
     let outer_line: Vec<Pos2> = arch.iter().map(|&(p, _, _)| outer(p, front)).collect();
     let inner_line: Vec<Pos2> = arch.iter().map(|&(p, _, n)| inner(p, n, front)).collect();
@@ -1594,8 +1827,16 @@ fn rib(painter: &Pen, view: &View, prof: &Profile, k: i64, z: f32, alpha: f32, t
             Stroke::new(0.45 * k_px, light(120, 140, 255, alpha * 0.10 * (1.0 - f))),
         ));
         painter.add(Shape::line(
-            mid_line,
+            mid_line.clone(),
             Stroke::new(0.25 * k_px, light(150, 170, 255, alpha * 0.12 * (1.0 - f))),
+        ));
+        // The glow inside the crystal: a bright core along its middle.
+        painter.add(Shape::line(
+            mid_line,
+            Stroke::new(
+                (0.06 * k_px).max(1.0),
+                light(200, 215, 255, alpha * 0.45 * gk * (1.0 - f * 0.7)),
+            ),
         ));
         painter.add(Shape::line(
             inner_line,
@@ -1640,6 +1881,18 @@ fn rib(painter: &Pen, view: &View, prof: &Profile, k: i64, z: f32, alpha: f32, t
     painter.add(Shape::line(
         inner_line,
         Stroke::new((0.022 * k_px).max(1.0), rim),
+    ));
+    // The outer bevel's ridge catches the light.
+    let ridge: Vec<Pos2> = arch
+        .iter()
+        .map(|&(p, _, n)| inner(p, n * 0.2, front))
+        .collect();
+    painter.add(Shape::line(
+        ridge,
+        Stroke::new(
+            (0.008 * k_px).max(0.8),
+            light(255, 214, 150, alpha * 0.8 * (1.0 - f)),
+        ),
     ));
     let shine = 0.75 + 0.25 * (t * 2.0 + k as f32).sin();
     let glyph = RIB_IN * 0.3;
