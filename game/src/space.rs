@@ -6,6 +6,8 @@
 //! units blocks spells; near a dungeon a line of sight must stay in the open
 //! air or in the warren's carved air (`Warren::open`), so rock between two
 //! caves blocks it. Prepared towns add Engine's static collision boxes.
+//! Cover hides a unit only when it blocks both lines between two units:
+//! eye to eye and low to low, so a beast under a stair stays in the fight.
 //! Other scenery and moving objects are outside this test.
 
 use crate::towns::MapTowns;
@@ -20,6 +22,9 @@ use std::sync::Arc;
 
 /// Eye height above the feet, metres.
 const EYE_M: f32 = 1.5;
+/// The low sight line above the feet, metres: a small beast's head, or the
+/// body below a railing that hides the eyes.
+const LOW_M: f32 = 0.5;
 /// Sight passes when the ground stays this far below the line.
 const CLEAR_M: f32 = 0.3;
 /// Steps along a line of sight near a dungeon (metres).
@@ -93,6 +98,14 @@ pub(crate) fn eye(feet: Pos) -> Vec3 {
     Vec3::from_array(feet) + Vec3::Y * EYE_M
 }
 
+/// Whether static cover hides `b` from `a`: it must block the eye line and
+/// the low line. Testing the eyes alone left a wolf pup under a stair, its
+/// eye height inside the railing, unable to bite or be hit while in reach.
+pub(crate) fn cover_hides(a: Pos, b: Pos, blocks: impl Fn(Vec3, Vec3) -> bool) -> bool {
+    let low = |feet: Pos| Vec3::from_array(feet) + Vec3::Y * LOW_M;
+    blocks(eye(a), eye(b)) && blocks(low(a), low(b))
+}
+
 /// MapTowns belongs to the stream and can outlive an individual Host.
 struct Settled {
     land: LandSpace,
@@ -109,7 +122,7 @@ impl Space for Settled {
     }
 
     fn sees(&self, a: Pos, b: Pos) -> bool {
-        !self.towns.blocks_sight(eye(a), eye(b)) && self.land.sees(a, b)
+        !cover_hides(a, b, |p, q| self.towns.blocks_sight(p, q)) && self.land.sees(a, b)
     }
 }
 
@@ -247,6 +260,17 @@ mod tests {
             !cover.blocks(eye([2., 0., -8.]), eye([2., 0., -1.])),
             "wall beyond target"
         );
+    }
+
+    #[test]
+    fn cover_hides_only_what_it_hides_from_the_eyes_and_below_them() {
+        let cover = |bottom: f64, top: f64| {
+            TownCover::new(vec![panel([0., (bottom + top) * 0.5, 0.], [3., (top - bottom) * 0.5, 0.05], 0.)])
+        };
+        let hidden = |c: &TownCover| cover_hides([0., 0., -2.], [0., 0., 2.], |p, q| c.blocks(p, q));
+        assert!(hidden(&cover(0., 3.)), "a wall");
+        assert!(!hidden(&cover(0., 1.)), "a low wall: the eyes see over it");
+        assert!(!hidden(&cover(0.9, 1.9)), "a railing at eye height: the body shows below");
     }
 
     #[test]

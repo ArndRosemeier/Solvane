@@ -427,7 +427,7 @@ impl Art {
         Ok(())
     }
 
-    fn boxes(solids: &[(Place, Vec3)]) -> impl Iterator<Item = SolidBox> + '_ {
+    pub(crate) fn boxes(solids: &[(Place, Vec3)]) -> impl Iterator<Item = SolidBox> + '_ {
         solids.iter().map(|(p, h)| SolidBox {
             center: p.position.to_array().map(f64::from),
             half: h.to_array().map(f64::from),
