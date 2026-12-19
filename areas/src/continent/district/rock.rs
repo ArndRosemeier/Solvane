@@ -659,12 +659,15 @@ impl District {
                 let base = land(x, z);
                 // A root stands in for the land where the wall's face has
                 // fallen back from the lattice's point; where the land
-                // stands in it, the land is what there is.
+                // stands in it, the land is what there is. (What is left
+                // of a root is then a skin on the land, and none: on a
+                // steep face it stood out of the cell's lower side as a
+                // flake a metre thick.)
                 let own = base + self.sample(x, z).rise;
                 let mut held: Vec<[f32; 2]> = roots
                     .iter()
                     .map(|r| [r[0], if own >= r[0] { r[1].min(own) } else { r[1] }])
-                    .filter(|r| r[1] > r[0])
+                    .filter(|r| r[1] - r[0] >= LEAST_SLICE_M)
                     .map(|r| [r[0] - base, r[1] - base])
                     .collect();
                 let rule = if levels.is_empty() { Rock::default() } else { self.juts_at(x, z) };

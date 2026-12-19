@@ -42,6 +42,10 @@ pub enum Kind {
     Made,
 }
 
+/// Land that falls steeper than this along a way is a cliff of its own: no
+/// passage leads over it.
+const LAND_CLIFF: f32 = 1.0;
+
 /// A passage's section at one place on its line, in world metres.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Station {
@@ -210,6 +214,17 @@ impl Passage {
             shafts: self.shafts.clone(),
             mouths: self.mouths.clone(),
         }
+    }
+
+    /// Does the land itself carry the way from end to end? Not where it
+    /// drops over a cliff of its own on the way (the coast's fall to the
+    /// sea before a mouth): `land` is the land without the district.
+    pub(super) fn keeps_off_cliffs(&self, land: &dyn Fn(f32, f32) -> f32) -> bool {
+        self.line.windows(2).all(|w| {
+            let (a, b) = (w[0].at, w[1].at);
+            let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1.0);
+            (land(b[0], b[1]) - land(a[0], a[1])).abs() <= LAND_CLIFF * len
+        })
     }
 
     /// The floor under a world point: none beside it. Of all the middle
