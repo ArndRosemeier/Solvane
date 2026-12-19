@@ -18,8 +18,12 @@ of where they have been.
 - **Every treasure chest awards at least one genuinely enchanted item, even at level 1.**
   Keep ordinary early creature drops and the safety of starter hunts intact.
 - One shared effects format and execution path supports any number of composable effects.
-  Equipment can supply passives, triggers and usable powers. A spell, augment, creature,
+  Equipment supplies passives and automatic responses. A spell, augment, creature,
   consumable or piece of gear can reuse the same underlying action.
+- **Equipping and removing gear are the only deliberate controls for item magic.**
+  No dedicated activation button, inventory use action, cast or hotbar slot. An item that
+  turns its wearer into a halfling does so immediately while worn. Take it off and the
+  previous appearance returns. Put it back on and the halfling returns.
 - Most enchantments can fit several items. Give each equipment type a small number of
   distinctive possibilities. Restrict the recipe to the gear that makes sense for it.
 - Loot should visibly change the wearer. Preserve material detail and regional identity.
@@ -64,7 +68,7 @@ and an ordered list of shared actions. Multiple actions of the same kind must su
 Keep stable source identities so removing one ring leaves the other ring's effects intact.
 
 **Trigger and condition ideas.** Reuse existing combat events for hits, critical hits,
-being struck, blocks, kills, casts and low health. Consider item use, a grounded step,
+being struck, blocks, kills, casts and low health. Consider a grounded step,
 a jump, entering water, taking a fall, gathering, opening a chest or discovering a place.
 Being in a cave, outdoors, at night, stationary or below a health threshold can qualify a
 rule. Only evaluate a condition when its inputs change or its trigger fires. A utility
@@ -80,13 +84,18 @@ item must still work outside combat.
 
 - Normalize existing effect records and legacy single aspects on load. Preserve execution
   order, target selection, costs, trigger behaviour and seeded identities. Use the same
-  evaluator for ordered actions. Activated powers enter through `Fight::use_ability`.
+  evaluator for ordered actions. Existing active abilities stay on `Fight::use_ability`.
   Passives contribute through existing gear aggregation. Triggers reuse the shared
   resolution path. Keep movement, inventory and rendering in their existing owners.
 - Extend [aspect eligibility](../rules/src/items.rs) beyond `SlotGroup` to exact slots
   and item families. Feet are a subset of armour. Shields are a subset of off-hand items.
   Use one eligibility check in generation, crafting, validation and previews. Keep signature
   aspects out of random pools. Reject incompatible authored combinations at load time.
+- Derive persistent effects from the current effective loadout. Reconcile on equipment
+  changes, login and resync. Keep the underlying character intact. Define precedence for
+  overlapping disguises and remove only the departing source. Test a halfling disguise
+  over an existing illusion, then remove each in either order. Equipping must never
+  generate a free instant heal, attack, resource refill or cooldown reset.
 - Bound event chains, prevent self-trigger loops, define duplicate stacking and keep cooldowns
   across quick swaps. Test equip, unequip, breakage, death, save/load and guest reconnect.
   An arbitrary-length list does not imply an unlimited power budget.
@@ -156,7 +165,7 @@ The library below is a backlog. These examples do not commit the game to every t
 | Shield | Mirror Ward for reflection, Unyielding for knockback resistance |
 | Belt | Bottomless Pouches for carrying capacity |
 | Weapon | Treasure Seeker, Soul Harvest for healing on kills |
-| Ring or necklace | Second Chance against a fatal blow, Deepbreath for underwater travel |
+| Ring or necklace | Halfling disguise while worn, Second Chance against a fatal blow, Deepbreath for underwater travel |
 
 ## 4. Treasure in the world
 
