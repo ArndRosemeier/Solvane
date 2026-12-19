@@ -199,6 +199,7 @@ unsafe impl GlobalAlloc for Guarded {
             refused(layout.size());
         } else {
             granted(layout.size());
+            crate::heap_profile::granted(p, layout.size());
         }
         p
     }
@@ -210,24 +211,29 @@ unsafe impl GlobalAlloc for Guarded {
             refused(layout.size());
         } else {
             granted(layout.size());
+            crate::heap_profile::granted(p, layout.size());
         }
         p
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         // SAFETY: as above.
+        crate::heap_profile::releasing(ptr, layout.size());
         unsafe { System.dealloc(ptr, layout) }
         HEAP.fetch_sub(layout.size() as u64, Ordering::Relaxed);
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
         // SAFETY: as above.
+        crate::heap_profile::releasing(ptr, layout.size());
         let p = unsafe { System.realloc(ptr, layout, new_size) };
         if p.is_null() {
+            crate::heap_profile::granted(ptr, layout.size());
             refused(new_size);
         } else {
             HEAP.fetch_sub(layout.size() as u64, Ordering::Relaxed);
             granted(new_size);
+            crate::heap_profile::granted(p, new_size);
         }
         p
     }
@@ -518,6 +524,7 @@ pub fn census_now_and_then(world: &engine::prelude::World, now: f32, dt: f32) {
 
 fn start_clock() {
     let _ = os::uptime_s();
+    crate::heap_profile::start();
     let mib: u64 = engine::env::number("SOLVANE_BIG_ALLOC_MIB").unwrap_or(0);
     BIG.store(mib << 20, Ordering::Relaxed);
 }
