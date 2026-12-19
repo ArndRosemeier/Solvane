@@ -75,7 +75,7 @@ class ManualDataTests(unittest.TestCase):
             root = Path(tmp)
             (root / "VERSION").write_text("test\n", encoding="utf-8")
             for name in (
-                "character", "progression", "session", "death", "races", "ui", "augments",
+                "character", "progression", "session", "death", "races", "ui", "augments", "loot",
                 "looks/peoples", "services", "world/veridia/hollows", "world/veridia/delves",
                 "world/veridia/starter_rings", "world/veridia/knowledge", "economy",
                 "world/veridia/starts", "world/veridia/map", "world/veridia/quests",
@@ -114,6 +114,12 @@ class ManualDataTests(unittest.TestCase):
             self.assertEqual(spell["cooldown"], 17)
             self.assertNotIn("333", spell["cost"])
             self.assertEqual(spell["effects"], ["Fire damage", "Interrupt"])
+
+    def test_treasure_guide_lists_the_eligible_finds(self):
+        names = {a["name"] for a in read(ROOT / "data/loot.json")["aspects"]
+                 if a.get("treasure_weight")}
+        self.assertEqual({a["name"] for a in self.book["treasure"]}, names)
+        self.assertTrue(all(a["description"].strip() for a in self.book["treasure"]))
 
     def test_player_descriptions_exclude_working_notes(self):
         def check(value):
