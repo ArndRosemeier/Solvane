@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.647 (2026-12-19)
+
+- Engine 0.438: less video memory lost inside the driver's memory blocks. Big buffers and textures get memory of their own, upload staging stays apart from lasting blocks, and gaps are filled best-fit; in Engine's village the blocks hold 772 MiB for 710 MiB of buffers and textures (1067 MiB before). Engine's `gpu memory` line (ENGINE_FRAME_STATS=1) now says how much the blocks hold.
+
 ## 0.646 (2026-12-19)
 
 - Distant camps and dungeons now stay completely asleep until a player comes near (Phase 1 of the on-demand player-bubble mob policy, #705):
