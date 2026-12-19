@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.655 (2026-12-19)
+
+- The target frame is simpler: no compass over it (the minimap has one), no astrolabe arc with its needle, and under the name only the level and the rank ("level 8 · Veteran"), not the creature kind.
+- A small brass pointer on the rim of the target's portrait points to where the target is, from the way you face: up for straight ahead, right for to your right, down for behind you (Engine 0.441 `Target::toward_deg`).
+
 ## 0.653 (2026-12-19)
 
 - The cheat menu's teleport to map x, z (and every other put-down far away: the map's Ctrl+click, getting up at home) now waits until the land there is built, then stands the player on top of the rock should the land's height have put the feet inside it. Teleporting no longer drops you through the world.

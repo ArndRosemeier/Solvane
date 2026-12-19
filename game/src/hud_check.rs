@@ -40,7 +40,7 @@ pub struct HudCheck {
     /// What the HUD had at some point.
     pub saw_party: bool,
     pub saw_target: bool,
-    pub saw_arm_swing: bool,
+    pub saw_pointer_turn: bool,
     pub saw_in_combat: bool,
     pub saw_debuffs: bool,
 }
@@ -153,7 +153,7 @@ impl HudCheck {
             self.saw_in_combat |= v.in_combat;
             if let Some(t) = &v.target {
                 self.saw_target |= self.foes.contains(&t.unit);
-                self.saw_arm_swing |= t.arm_deg.abs() > 1.0;
+                self.saw_pointer_turn |= t.toward_deg.is_some_and(|d| d.abs() > 1.0);
                 self.saw_debuffs |= t.debuffs.iter().any(|d| d.dot);
             }
         }
@@ -162,8 +162,8 @@ impl HudCheck {
             world.check("the HUD shows the three companions", self.saw_party);
             world.check("the HUD targeted a Redjaw", self.saw_target);
             world.check(
-                "the target arm swung away from upright while tabbing",
-                self.saw_arm_swing,
+                "the target's pointer turned away from straight ahead",
+                self.saw_pointer_turn,
             );
             world.check("the HUD went into combat", self.saw_in_combat);
         }
