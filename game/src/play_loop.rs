@@ -64,6 +64,8 @@ pub(super) struct PlayLoop {
     pub(super) coop_code: Option<String>,
     /// Host a game and Join game, opened from the game menu.
     pub(super) coop_menu: solvane_game::coop_menu::CoopMenu,
+    /// Always on: every rules tick of this world goes through it.
+    pub(super) game_server: solvane_game::game_server::GameServer,
     pub(super) coop_demo: bool,
     pub(super) creature_models: CreatureModels,
     pub(super) crossed: u32,
@@ -1261,7 +1263,7 @@ impl PlayLoop {
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
         let PlayLoop { aug_demo, bars_demo, ref mut bot, ref camp_ground, ref mut camp_shot, climb_demo, clock_s,
-            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo,
+            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo, ref mut game_server,
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
             items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
             recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
@@ -1276,7 +1278,7 @@ impl PlayLoop {
         }
         for _ in 0..sim_steps {
             world.begin_sim_step();
-            host.tick();
+            game_server.tick(host, clock_s);
             for (id, name) in host.take_fallen_companions() {
                 let delay = rules.session.party.companion_return_s;
                 roster.fallen(&name, played_s, delay);

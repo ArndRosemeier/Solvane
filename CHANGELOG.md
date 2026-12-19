@@ -2,11 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.661 (2026-12-19)
+## 0.662 (2026-12-19)
 
 - Find enchanted gear in wilderness chests, from guarded camps to secluded caves, and alongside relics in delves. One claim per world. A full pack leaves the chest intact.
 - Seven new enchantments include Emberstride's fiery footsteps, Springheel's higher jumps, a blade that brightens near unopened treasure and a ring that lends a halfling's guise while worn. Automatic effects can now resolve several actions on a single trigger.
 - Added six Deep Iron weapon and shield models, Falcon and Bastion shoulders for all twenty body bases, paired garment dyes and subtle shifting weapon colours.
+
+## 0.661 (2026-12-19)
+
+- The game server is always on: every rules tick of a world now goes through it, also alone (one player, nothing sent; no extra cost). Today's co-op still runs beside it until guests move over.
+- Players can reach a server directly over UDP (`server/src/transport/udp.rs`): reliable messages in order through loss, and position updates in datagrams under 1,100 bytes so they cross the internet whole. Acks name datagrams, so a lost one is resent exactly. For gamehub's server there is a small introducer (gamehub repo, 8491/udp) that tells two games each other's address; it carries no game traffic.
 
 ## 0.660 (2026-12-19)
 
