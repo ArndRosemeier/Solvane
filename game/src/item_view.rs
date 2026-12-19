@@ -279,14 +279,11 @@ pub fn item_lines(
             }
         }
     }
-    if let Some(a) = &item.aspect {
-        let name = rules
-            .loot
-            .aspects
-            .iter()
-            .find(|x| &x.id == a)
-            .map_or(a.as_str(), |x| x.name.as_str());
-        out.push((format!("Aspect: {name}"), "good"));
+    if let Some(aspect) = rules.item_aspect(item) {
+        out.push((format!("Aspect: {}", aspect.name), "good"));
+        if !aspect.description.is_empty() {
+            out.push((aspect.description.clone(), "good"));
+        }
     }
     if item.magic {
         out.push(("Silvered: bites spirits and outsiders".into(), "quiet"));

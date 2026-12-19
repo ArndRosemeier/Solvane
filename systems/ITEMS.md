@@ -4,7 +4,7 @@ How a player's things work in the playable game: what the rules own, what the ga
 to check it, and what is still open. The numbers (budgets, rarities, loot tables) are in
 [LOOT.md](LOOT.md) and `data/`; this file is about the seams.
 
-See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for future item effects, appearances and chest rewards.
+See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current and planned item effects, appearances and chest rewards.
 
 ## Rules (`rules` crate, Engine-free)
 

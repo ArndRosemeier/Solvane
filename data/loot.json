@@ -1547,7 +1547,64 @@
       ]
     }
   ],
+  "treasure_rarity": {"uncommon": 75, "rare": 22, "exquisite": 3},
   "aspects": [
+    {
+      "id": "emberstride", "name": "Emberstride", "tradition": "primal_sap",
+      "description": "Run faster and leave fiery footprints.",
+      "tags": ["emberstride", "fire", "cinder"], "treasure_weight": 15, "only": ["feet"],
+      "motion": {"run_multiplier": 1.15, "fire_steps": true},
+      "status": {"id": "aspect_emberstride", "toggle": true, "tags": ["aspect"]}
+    },
+    {
+      "id": "springheel", "name": "Springheel", "tradition": "martial",
+      "description": "Spring heels launch you higher.",
+      "tags": ["springheel", "goblin"], "treasure_weight": 15, "only": ["feet"],
+      "motion": {"jump_multiplier": 1.35},
+      "status": {"id": "aspect_springheel", "toggle": true, "tags": ["aspect"]}
+    },
+    {
+      "id": "treasure_seeker", "name": "Treasure Seeker", "tradition": "ley_arcana",
+      "description": "Glows near treasure. Raises critical chance.",
+      "tags": ["treasure_seeker", "under_roots", "star_ash"], "treasure_weight": 18, "slots": ["weapon"],
+      "kinds": ["sword", "dagger", "rapier", "scimitar"],
+      "status": {"id": "aspect_treasure_seeker", "toggle": true, "tags": ["aspect"], "mods": [{"stat": "crit_chance", "value": 0.01}]}
+    },
+    {
+      "id": "halfling_disguise", "name": "Borrowed Stature", "tradition": "ley_arcana",
+      "description": "Wear the guise of a halfling.",
+      "tags": ["halfling_disguise", "sylvan"], "treasure_weight": 7, "only": ["ring"],
+      "disguise": "halfling",
+      "status": {"id": "aspect_halfling_disguise", "toggle": true, "tags": ["aspect"]}
+    },
+    {
+      "id": "cinderward", "name": "Cinderward", "tradition": "martial",
+      "description": "Blocking can burn foes and heal you.",
+      "tags": ["fire", "ironspine"], "treasure_weight": 10, "only": ["off_hand"], "kinds": ["shield"],
+      "status": {"id": "aspect_cinderward", "toggle": true, "tags": ["aspect"], "procs": [
+        {"trigger": "on_block", "icd": 12, "effects": [
+          {"damage": {"amount": {"weapon": 0.26}, "type": "fire"}},
+          {"heal": {"amount": {"max_hp_pct": 0.018}}}
+        ]}
+      ]}
+    },
+    {
+      "id": "twin_fangs", "name": "Twin Fangs", "tradition": "primal_sap",
+      "description": "Hits can deal fire and poison damage.",
+      "tags": ["fire", "poison", "serpent"], "treasure_weight": 15, "only": ["hands"],
+      "status": {"id": "aspect_twin_fangs", "toggle": true, "tags": ["aspect"], "procs": [
+        {"trigger": "on_hit", "chance": 0.25, "icd": 10, "effects": [
+          {"damage": {"amount": {"weapon": 0.18}, "type": "fire"}},
+          {"damage": {"amount": {"weapon": 0.18}, "type": "poison"}}
+        ]}
+      ]}
+    },
+    {
+      "id": "hearthbound", "name": "Hearthbound", "tradition": "divine_grace",
+      "description": "Recover health faster while resting.",
+      "tags": ["concord", "frost"], "treasure_weight": 20, "only": ["chest", "waist", "legs", "cloak", "head"],
+      "status": {"id": "aspect_hearthbound", "toggle": true, "tags": ["aspect"], "mods": [{"stat": "hp_regen_pct", "value": 0.08}]}
+    },
     {"id": "shed_skin", "name": "Shed Skin", "tradition": "primal_sap", "tags": ["poison"], "signature": true, "status": {"id": "aspect_shed_skin", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_hit", "icd": 9, "effects": {"damage": {"amount": {"weapon": 0.57}, "type": "poison"}}}]}},
     {"id": "rift_plate", "name": "Scar Tissue", "tradition": "martial", "tags": ["rift"], "signature": true, "status": {"id": "aspect_rift_plate", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_struck", "icd": 19, "effects": {"heal": {"amount": {"max_hp_pct": 0.054}}}}]}},
     {"id": "caldera", "name": "Caldera", "tradition": "martial", "tags": ["fire"], "signature": true, "status": {"id": "aspect_caldera", "toggle": true, "tags": ["aspect"], "procs": [{"trigger": "on_struck", "icd": 11, "effects": {"damage": {"amount": {"spell": 0.74}, "type": "fire"}}}]}},

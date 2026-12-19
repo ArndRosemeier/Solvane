@@ -47,7 +47,7 @@
       "minor_share": 0.0,
       "aspect_chance": 0.0,
       "socket": false,
-      "emissive_cap": 0.0,
+      "emissive_cap": 0.085,
       "value": 2.5,
       "tempering": 0
     },

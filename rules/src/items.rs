@@ -513,6 +513,20 @@ pub struct AspectDef {
     pub status: StatusDef,
     #[serde(default)]
     pub slots: Option<Vec<SlotGroup>>,
+    /// Exact paperdoll slots and base kinds narrow the group filter.
+    #[serde(default)]
+    pub only: Option<Vec<Slot>>,
+    #[serde(default)]
+    pub kinds: Option<Vec<String>>,
+    /// Positive entries belong exclusively to discovery chests.
+    #[serde(default)]
+    pub treasure_weight: Option<f32>,
+    #[serde(default)]
+    pub motion: Option<crate::gear::GearMotion>,
+    #[serde(default)]
+    pub disguise: Option<String>,
+    #[serde(default)]
+    pub description: String,
     /// Lore aspect of a seeded item; never rolled at random.
     #[serde(default)]
     pub signature: bool,
@@ -595,6 +609,7 @@ pub struct LootFile {
     pub affix_families: Vec<AffixFamily>,
     pub affixes: Vec<AffixDef>,
     pub aspects: Vec<AspectDef>,
+    pub treasure_rarity: BTreeMap<Rarity, f32>,
     pub regions: Vec<RegionDef>,
     pub seeded_items: Vec<SeededDef>,
 }

@@ -1,5 +1,26 @@
 {
   "about": "What items look like (alpha plan: item base + tier -> model + material row). Held items: an AssetGenerator model per base (`<model>_t<tier>.glb`: weapons `weapon_*` from AssetGenerator tools/weapons/kit.py, bard instruments `instrument_*` from tools/weapons/instruments.py) carrying grip marks (grip, grip2, sheath, tip, nock, strap, mouth, chin; see AssetGenerator assetkit/marks.py); `props` are held things with no item base (inn bards' instruments); tiers without a built model use the nearest built one. Armour: Actors garments on the character per weight and slot, coloured by the tier's material (items.json `tiers`); garments under the chest piece come first. Empty slots wear `base_outfit`. Icons: one per base (ui/icons/items/<base>.webp) and one per ability (ui/icons/abilities/<class>/<id>.webp), prompts in tools/icons/. Read by game/src/items_look.rs.",
+  "enchantments": {
+    "note": "The rolled seed selects a matched dye and edging. An aspect can bind the colours to its tradition. Seeker replaces decorative light on the local weapon.",
+    "dyes": [
+      ["#37536E", "#DBB677"], ["#38615B", "#ABCEC1"],
+      ["#703646", "#D5A06D"], ["#524466", "#DAC5AA"],
+      ["#755841", "#E0BF82"], ["#354254", "#98BDD4"],
+      ["#4E5841", "#CBBD87"], ["#6A4D64", "#CEA7AE"]
+    ],
+    "by_tag": {
+      "fire": ["#743827", "#EBA05C"], "emberstride": ["#622F26", "#FFB061"],
+      "frost": ["#477399", "#C9F0F6"], "poison": ["#364F38", "#BCD97B"],
+      "springheel": ["#544334", "#DCAA62"], "shadow": ["#392C4B", "#A998CC"],
+      "water": ["#245565", "#87BFC0"], "holy": ["#A99672", "#F5D99A"]
+    },
+    "treasure_radius_m": 42.0,
+    "treasure_colour": [89, 205, 239],
+    "sheen_colours": [[98, 147, 205], [185, 112, 149]],
+    "sheen_period_s": 22.0,
+    "sheen_strength": 0.045,
+    "seeker_strength": 0.15
+  },
   "held": {
     "dir": "assets/items",
     "file": "{model}_t{tier}.glb",
@@ -9,19 +30,23 @@
     ],
     "bases": {
       "sword_1h": {
-        "model": "weapon_short_sword"
+        "model": "weapon_short_sword",
+        "extra_tiers": [3]
       },
       "longsword_1h": {
-        "model": "weapon_longsword"
+        "model": "weapon_longsword",
+        "extra_tiers": [3]
       },
       "axe_1h": {
-        "model": "weapon_hand_axe"
+        "model": "weapon_hand_axe",
+        "extra_tiers": [3]
       },
       "mace_1h": {
         "model": "weapon_mace"
       },
       "hammer_1h": {
-        "model": "weapon_warhammer"
+        "model": "weapon_warhammer",
+        "extra_tiers": [3]
       },
       "dagger": {
         "model": "weapon_dirk"
@@ -45,7 +70,8 @@
         "model": "weapon_tonfa"
       },
       "greatsword": {
-        "model": "weapon_greatsword"
+        "model": "weapon_greatsword",
+        "extra_tiers": [3]
       },
       "greataxe": {
         "model": "weapon_greataxe"
@@ -96,7 +122,8 @@
         "model": "weapon_buckler"
       },
       "kite_shield": {
-        "model": "weapon_kite_shield"
+        "model": "weapon_kite_shield",
+        "extra_tiers": [3]
       },
       "tower_shield": {
         "model": "weapon_tower_shield"
@@ -162,6 +189,11 @@
       },
       "leather": {
         "finish": "hide",
+        "tier_slots": {
+          "2": {
+            "shoulders": ["med-falcon-pauldrons"]
+          }
+        },
         "slots": {
           "head": [
             "leather-helmet"
@@ -222,6 +254,11 @@
       },
       "plate": {
         "finish": "metal",
+        "tier_slots": {
+          "2": {
+            "shoulders": ["med-bastion-pauldrons"]
+          }
+        },
         "slots": {
           "head": [
             "knight-helmet"

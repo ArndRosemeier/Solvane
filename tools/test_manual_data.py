@@ -5,9 +5,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 if __package__:
-    from .manual_data import manual_data
+    from .manual_data import _status, manual_data
 else:
-    from manual_data import manual_data
+    from manual_data import _status, manual_data
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +21,14 @@ class ManualDataTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.book = manual_data(ROOT)
+
+    def test_triggered_effects_keep_order_and_repeated_kinds(self):
+        hit = {"damage": {"type": "fire"}}
+        proc = {"trigger": "on_struck", "effects": hit}
+        status = {"id": "test", "procs": [proc]}
+        self.assertEqual(_status(status), "When struck · Fire damage")
+        proc["effects"] = [hit, {"heal": {}}, hit]
+        self.assertEqual(_status(status), "When struck · Fire damage, Heal, Fire damage")
 
     def test_reference_matches_all_classes_and_abilities(self):
         classes = {row["id"]: row for row in self.book["classes"]}

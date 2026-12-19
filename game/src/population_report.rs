@@ -141,3 +141,56 @@ fn wilderness_census() {
     eprintln!("{} groups including {dens} sheltered groups. Mob slots by setting {totals:?} and by region {regions:?}",ids.len());
     assert!(dens > 0 && totals.windows(2).all(|p| p[1] > p[0]));
 }
+
+#[test]
+#[ignore = "slow: surveys real terrain and fixed camps twice for deterministic treasure"]
+fn wilderness_treasure() {
+    use solvane_areas::overland_cells::sheltered_floor;
+    use solvane_game::dungeon::delves::treasure::survey;
+
+    let rules = Box::leak(Box::new(Rules::load(root().join("../data")).unwrap()));
+    let land = prepare_land(rules, None, &Coop::Solo).unwrap();
+    let c = &land.continent;
+    let plans = solvane_game::camps::world_plans(&land.camps, c);
+    let generate = || {
+        survey(
+            c,
+            &land.overland_guidelines,
+            &land.camps,
+            &plans,
+            rules,
+            &root().join("../data/world/treasure.json"),
+        )
+        .unwrap()
+    };
+    let caches = generate();
+    let repeat = generate();
+    assert_eq!(repeat.len(), caches.len());
+    let mut ids = BTreeSet::new();
+    let mut kinds = BTreeMap::new();
+    for (a, b) in caches.iter().zip(&repeat) {
+        assert_eq!(a.id, b.id);
+        assert!(ids.insert(&a.id));
+        assert_eq!(a.at, b.at);
+        assert_eq!(a.reward, b.reward);
+        assert!(a.reward.gear().unwrap().aspect.is_some());
+        let kind = a.id.split('/').nth(2).unwrap();
+        let [x, y, z] = a.at;
+        assert_eq!(y, c.height(x, z));
+        assert!(c.water_level(x, z).is_none_or(|w| w < y));
+        if matches!(kind, "cave" | "tunnel") {
+            assert!(sheltered_floor(c, [x, z]));
+        }
+        let count = kinds.entry(kind).or_insert(0);
+        if *count == 0 {
+            eprintln!("{kind} sample {:?} {}", a.at, a.reward.name());
+        }
+        *count += 1;
+    }
+    eprintln!("{} wilderness chests {kinds:?}", caches.len());
+    assert!(kinds.contains_key("camp"));
+    assert!(kinds.contains_key("cave"));
+    assert!(kinds
+        .keys()
+        .any(|k| !matches!(*k, "camp" | "cave" | "tunnel")));
+}

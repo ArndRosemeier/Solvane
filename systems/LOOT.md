@@ -2,7 +2,7 @@
 
 Systems pass 2 (0.009). This fills the loot gaps from [`GAPS.md`](./GAPS.md) (LOT-01..14). **The numbers live in `data/items.json` and `data/loot.json`; this page explains them.** Where this page and a data file disagree, the data file wins; where the bible and a data file disagree, the data file wins and the bible gets corrected.
 
-For planned exploration rewards, slot restrictions and shared effects, see [Treasure and enchanted equipment](TREASURE_PLAN.md).
+For exploration rewards, slot restrictions and shared effects, see [Treasure and enchanted equipment](TREASURE_PLAN.md).
 
 ## Where the numbers are
 

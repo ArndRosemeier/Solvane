@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.661 (2026-12-19)
+
+- Find enchanted gear in wilderness chests, from guarded camps to secluded caves, and alongside relics in delves. One claim per world. A full pack leaves the chest intact.
+- Seven new enchantments include Emberstride's fiery footsteps, Springheel's higher jumps, a blade that brightens near unopened treasure and a ring that lends a halfling's guise while worn. Automatic effects can now resolve several actions on a single trigger.
+- Added six Deep Iron weapon and shield models, Falcon and Bastion shoulders for all twenty body bases, paired garment dyes and subtle shifting weapon colours.
+
 ## 0.660 (2026-12-19)
 
 - Documented the [treasure and enchanted equipment plan](systems/TREASURE_PLAN.md). No gameplay changes.

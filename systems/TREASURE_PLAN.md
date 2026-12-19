@@ -1,9 +1,28 @@
 # Treasure and enchanted equipment
 
-**Design plan · baseline 0.658 · implementation pending.** Start with [phase 1](#delivery-order).
-Update the checklist with the implementing PR and evidence as each phase lands.
-[Items](ITEMS.md) and [Loot](LOOT.md) describe the existing systems. Game data owns
-the numbers. The examples below describe proposed items.
+**First playable version · 0.662.** [Items](ITEMS.md) and [Loot](LOOT.md) describe
+the underlying systems. Game data owns the numbers.
+
+- [Treasure rolls](../rules/src/loot/treasure.rs) reserve an aspect and a compatible
+  base even at level one. [Seven recipes](../data/loot.json) are exclusive to treasure.
+  A piece still carries one aspect. A trigger can apply any number of ordered effects,
+  including repeated kinds, through the combat evaluator. Old single records still load.
+- [Site selection](../game/src/dungeon/delves/treasure.rs) uses existing occupants,
+  real camp plans, sheltered passages and habitat pockets. [Tune the weights](../data/world/treasure.json).
+  A [claim](../game/src/host_cache.rs) is atomic and shared once per world. Relics
+  keep their scripted reward alongside gear. Keys and quest items stay separate.
+- Borrowed Stature covers spell illusions while the ring is intact and worn. Spell
+  time continues underneath. Removing the ring reveals any remaining spell or the
+  original character. The disguise affects looks and faction recognition. The
+  character keeps their original collision size, ancestry and stats.
+- [Paired dyes and weapon colours](../data/looks/items.json) follow the item.
+  The local Treasure Seeker checks nearby eligible caches. Emberstride leaves
+  [cosmetic footprints](../game/src/footfall_fx.rs). Springheel changes jumps.
+  The mechanical spring animation, multiple aspects per item, a broader regional
+  library and live multiplayer playtesting remain open.
+
+The rest of this page describes the design target. Unchecked milestones include
+features already implemented that still need wider verification.
 
 A player notices a blade taking on a blue sheen near a waterfall. The glow strengthens
 on the wet ledge behind it. A strongbox holds a pair of brass spring boots. On the way
@@ -34,7 +53,7 @@ of where they have been.
 
 ## Delivery order
 
-- [ ] **1. Shared effects and eligibility.** Load existing abilities, augments, items and
+- [x] **1. Shared effects and eligibility.** Load existing abilities, augments, items and
   saves. Prove a multi-effect enchantment, repeated effect kinds and a feet-only recipe.
   Start with Emberstride and Springheel as the first two footwear designs.
 - [ ] **2. Equipment appearance.** Carry one rolled appearance from inventory to the
@@ -55,9 +74,9 @@ Follow [ability execution](../docs/ARCHITECTURE.md#ability-execution).
 Today [Effects](../rules/src/data.rs) has single fields for some kinds such as damage
 and heal. [Item](../rules/src/loot.rs) has one optional aspect. [Gear](../rules/src/gear.rs)
 turns an aspect's status into a passive whose triggered effects already reach
-[the fight evaluator](../rules/src/fight.rs). The existing `Proc` has a trigger, chance, internal cooldown, condition and one
-effects record. `Fight::land_part` already iterates the base ability and its augments.
-Generalize that ordered execution so a single trigger can deliver multiple records.
+[the fight evaluator](../rules/src/fight.rs). Each `Proc` has a trigger, chance, internal cooldown, condition and an ordered
+list of effects. `Fight::land_part` already iterates the base ability and its augments.
+Keep the same ordered execution when adding new trigger types.
 Pay once and roll the trigger once for the whole sequence. Preserve the existing
 caster/area split and switch-off behaviour.
 
@@ -108,8 +127,8 @@ item must still work outside combat.
 
 ## 2. Make finds visible
 
-[Outfit selection](../game/src/outfit.rs) currently uses base and level, then looks up
-garments and tier colour. [Finishes](../game/src/outfit/finish.rs) already support cloth,
+[Outfit selection](../game/src/outfit.rs) uses base and level for garments and tier colour,
+then seed, rarity and aspect for the dye and edging. [Finishes](../game/src/outfit/finish.rs) already support cloth,
 leather, plate, mail and edging. Reuse the existing brightness-preserving recolouring,
 [garment layers](../docs/GARMENTS.md) and [held-item looks](../data/looks/items.json).
 Include the resolved appearance in outfit change detection and cache keys. Swapping two

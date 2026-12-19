@@ -248,3 +248,50 @@ fn a_player_ends_their_own_buff_but_not_a_foes_debuff() {
     assert!(!f.has_tag(me, "invisible") && f.has_tag(me, "curse"));
     assert!(!f.cancel_buff(me, "invisibility"), "already gone");
 }
+
+#[test]
+fn one_item_trigger_fires_repeated_effects_in_order_and_spends_one_cooldown() {
+    let mut f = world();
+    f.enable_events();
+    let user = f.add_unit(player("warrior", 10), Side::Players, 0.);
+    let target = f.add_unit(mob("humanoid", 10), Side::Mobs, 1.);
+    let mut status = rules()
+        .loot
+        .aspects
+        .iter()
+        .find(|a| a.id == "twin_fangs")
+        .unwrap()
+        .status
+        .clone();
+    let trigger = &mut status.procs[0];
+    trigger.chance = 1.;
+    for record in &mut trigger.effects {
+        record.damage.as_mut().unwrap().unresistable = true;
+    }
+    let ctx = Ctx {
+        spell: false,
+        threat_mult: 1.,
+        depth: 0,
+        periodic: false,
+        auto: false,
+    };
+    f.give_status(user, &status);
+    // Both hits could themselves trigger OnHit. The original proc's timer
+    // must already be running, including when a second swing lands now.
+    f.fire_procs(user, target, Trigger::OnHit, ctx);
+    f.fire_procs(user, target, Trigger::OnHit, ctx);
+    let landed: Vec<_> = f
+        .take_events()
+        .into_iter()
+        .filter_map(|event| match event {
+            FightEvent::Hit {
+                dtype,
+                cause: Cause::Status(id),
+                ..
+            } if id == status.id => Some(dtype),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(landed, [DamageType::Fire, DamageType::Poison]);
+    assert_eq!(f.unit(user).metrics.procs[&status.id], 1);
+}

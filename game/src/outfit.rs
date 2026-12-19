@@ -62,43 +62,106 @@ struct Garment {
 pub struct Wear {
     pub id: String,
     pub colour: Option<String>,
+    pub trim: Option<String>,
 }
 
-// These are the only changing inputs to the garment lookup. Losing a
-// durability point only changes the outfit when the piece actually breaks.
-fn wearable(inv: &Inventory) -> impl Iterator<Item = (&str, u32)> {
+impl Wear {
+    pub fn plain(id: String, colour: Option<String>) -> Self {
+        Self {
+            id,
+            colour,
+            trim: None,
+        }
+    }
+}
+
+// A seed or aspect can change both dyes even at the same item level.
+// Borrow on unchanged frames. Cache only the small keys on a change.
+#[derive(PartialEq, Eq)]
+struct LookKey<S> {
+    base: S,
+    level: u32,
+    seed: u64,
+    rarity: solvane_rules::data::Rarity,
+    aspect: Option<S>,
+}
+
+impl<S> LookKey<S> {
+    fn map<T>(self, f: impl Fn(S) -> T) -> LookKey<T> {
+        LookKey {
+            base: f(self.base),
+            level: self.level,
+            seed: self.seed,
+            rarity: self.rarity,
+            aspect: self.aspect.map(f),
+        }
+    }
+}
+
+fn wearable(inv: &Inventory, broken_at: f32) -> impl Iterator<Item = &solvane_rules::Item> {
     inv.worn_iter()
-        .filter(|w| w.durability > 0.)
-        .map(|w| (w.item.base.as_str(), w.item.ilvl))
+        .filter(move |w| w.durability > broken_at)
+        .map(|w| w.item)
 }
 
 #[derive(Default)]
 struct OutfitRequest {
-    gear: Option<Vec<(String, u32)>>,
+    gear: Option<Vec<LookKey<String>>>,
     want: Vec<Wear>,
 }
 
 impl OutfitRequest {
     fn update(&mut self, rules: &Rules, looks: &ItemLooks, inv: &Inventory) {
+        let keys = || {
+            wearable(inv, rules.items.durability.broken_at).map(|it| LookKey {
+                base: it.base.as_str(),
+                level: it.ilvl,
+                seed: it.seed,
+                rarity: it.rarity,
+                aspect: it.aspect.as_deref(),
+            })
+        };
         if self.gear.as_ref().is_some_and(|gear| {
-            wearable(inv).eq(gear.iter().map(|(base, level)| (base.as_str(), *level)))
+            keys().eq(gear.iter().map(|k| LookKey {
+                base: k.base.as_str(),
+                level: k.level,
+                seed: k.seed,
+                rarity: k.rarity,
+                aspect: k.aspect.as_deref(),
+            }))
         }) {
             return;
         }
-        self.gear = Some(
-            wearable(inv)
-                .map(|(id, level)| (id.to_owned(), level))
-                .collect(),
-        );
+        self.gear = Some(keys().map(|k| k.map(str::to_owned)).collect());
         self.want = outfit(rules, looks, inv);
     }
+}
+
+fn dyes<'a>(
+    rules: &Rules,
+    looks: &'a ItemLooks,
+    item: &solvane_rules::Item,
+) -> Option<&'a [String; 2]> {
+    if item.rarity == solvane_rules::data::Rarity::Common && item.aspect.is_none() {
+        return None;
+    }
+    let palette = &looks.enchantments;
+    rules
+        .aspect_tags(item)
+        .find_map(|tag| palette.by_tag.get(tag))
+        .or_else(|| {
+            palette
+                .dyes
+                .get((item.seed % palette.dyes.len().max(1) as u64) as usize)
+        })
 }
 
 /// The garments `inv`'s worn items put on, the base outfit under the parts they leave bare.
 pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     let mut covered: BTreeSet<String> = BTreeSet::new();
     let mut out: Vec<Wear> = vec![];
-    for (id, ilvl) in wearable(inv) {
+    for item in wearable(inv, rules.items.durability.broken_at) {
+        let (id, ilvl) = (&item.base, item.ilvl);
         let Ok(base) = rules.base(id) else {
             continue;
         };
@@ -111,10 +174,12 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
         let tier = rules.tier_for(ilvl).tier;
         if let Some((garments, colour)) = looks.armour(&weight, &slot, tier) {
             covered.insert(slot);
+            let dyes = dyes(rules, looks, item);
             for g in garments {
                 out.push(Wear {
+                    trim: dyes.map(|d| d[1].clone()),
                     id: g.clone(),
-                    colour: Some(colour.to_string()),
+                    colour: Some(dyes.map_or(colour, |d| &d[0]).to_string()),
                 });
             }
         }
@@ -129,6 +194,7 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     for g in &looks.armour.base_outfit {
         if part(g).is_none_or(|p| !covered.contains(p)) {
             out.push(Wear {
+                trim: None,
                 id: g.clone(),
                 colour: None,
             });
@@ -592,7 +658,25 @@ impl Closet {
                 // The grey texture is stored stretched to its brightest texel (8 bits
                 // keep the pattern); the vertex colour carries that scale back.
                 let peak = m.albedo.as_mut().map_or(1.0, grey);
-                for c in &mut m.colors {
+                let trim = w.trim.as_deref().and_then(srgb_hex);
+                let mut low = f32::INFINITY;
+                let mut high = f32::NEG_INFINITY;
+                if trim.is_some() {
+                    for &index in m.indices.iter() {
+                        let y = m.positions[index as usize].y;
+                        low = low.min(y);
+                        high = high.max(y);
+                    }
+                }
+                for (i, c) in m.colors.iter_mut().enumerate() {
+                    let t = if let Some(edge) = trim {
+                        // Dye the rolled hems on the fitted rest pose. Vertex
+                        // colours follow skinning and need no extra texture.
+                        let v = (m.positions[i].y - low) / (high - low).max(0.001);
+                        t.lerp(edge, (1.0 - v.min(1.0 - v) / 0.095).clamp(0., 1.))
+                    } else {
+                        t
+                    };
                     let k = luminance(Vec3::new(c.x, c.y, c.z)) * peak / mean;
                     let rgb = (t * k).min(Vec3::splat(4.0));
                     *c = Vec4::new(rgb.x, rgb.y, rgb.z, c.w);
@@ -647,6 +731,43 @@ mod tests {
             let mut faces = original.to_vec();
             trim_overlaps(&mut faces, &original, 5, &masks);
             assert_eq!(faces, [1, 2, 3, 2, 3, 4]);
+        }
+    }
+
+    #[test]
+    #[ignore = "loads the rules and starter kit"]
+    fn same_tier_swaps_refresh_the_dye_and_trim() {
+        use solvane_rules::{data::Rarity, inventory::Thing, ItemOp, ItemSpec};
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let mut inv = starting_inventory(&rules, "wizard", 1, PlayerId(0), 1).unwrap();
+        let mut request = OutfitRequest::default();
+        let spec = ItemSpec {
+            base: "cloth_chest".into(),
+            rarity: Rarity::Uncommon,
+            ilvl: 1,
+            region: None,
+            lineage: None,
+            quality: None,
+            crafted: false,
+            class: None,
+        };
+        for seed in [0, 1, 0] {
+            let mut item = rules.build_item(&spec, seed).unwrap();
+            item.aspect = None;
+            let take = ItemOp::Take {
+                thing: Thing::Gear(Box::new(item)),
+                count: 1,
+            };
+            let id = inv.apply(&rules, take).unwrap().added.unwrap();
+            let from = inv.find(id).unwrap();
+            inv.apply(&rules, ItemOp::Equip { from }).unwrap();
+            request.update(&rules, &looks, &inv);
+            let [colour, trim] = &looks.enchantments.dyes[seed as usize];
+            assert!(request
+                .want
+                .iter()
+                .any(|g| g.colour.as_ref() == Some(colour) && g.trim.as_ref() == Some(trim)));
         }
     }
 
@@ -990,34 +1111,34 @@ mod tests {
     }
 
     /// The kits every base must wear without clipping: the base outfit, and each
-    /// armour weight's full set (all slots, tier 1) over the underwear.
-    fn kits(looks: &ItemLooks) -> Vec<(String, Vec<Wear>)> {
+    /// armour weight's full set at every change of silhouette over the underwear.
+    fn kits(looks: &ItemLooks) -> Vec<(String, u32, Vec<Wear>)> {
         let mut out = vec![(
             "base outfit".to_string(),
+            1,
             looks
                 .armour
                 .base_outfit
                 .iter()
                 .map(|g| Wear {
+                    trim: None,
                     id: g.clone(),
                     colour: None,
                 })
                 .collect(),
         )];
         for (name, weight) in &looks.armour.weights {
-            let mut wear: Vec<Wear> = vec![Wear {
-                id: "briefs".into(),
-                colour: None,
-            }];
-            for g in weight.slots.values().flatten() {
-                wear.push(Wear {
-                    id: g.clone(),
-                    colour: None,
-                });
+            for tier in std::iter::once(1).chain(weight.tier_slots.keys().copied()) {
+                let mut wear = vec![Wear::plain("briefs".into(), None)];
+                for slot in weight.slots.keys() {
+                    for g in weight.garments(slot, tier).unwrap() {
+                        wear.push(Wear::plain(g.clone(), None));
+                    }
+                }
+                wear.sort();
+                wear.dedup();
+                out.push((name.clone(), tier, wear));
             }
-            wear.sort();
-            wear.dedup();
-            out.push((name.clone(), wear));
         }
         out
     }
@@ -1167,7 +1288,7 @@ mod tests {
     fn the_base_outfit_stays_over_the_skin_while_standing() {
         let bases = crate::character::Base::all(&game()).unwrap();
         let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
-        let (_, wear) = &kits(&looks)[0];
+        let (_, _, wear) = &kits(&looks)[0];
         let (r, tears) = clipping_of(&bases["human-f"], wear, &["idle"], 2);
         if std::env::var_os("SPOTS").is_some() {
             let body = AnimatedModel::load_with(
@@ -1224,12 +1345,12 @@ mod tests {
             }
             let body = Arc::new(base.model().unwrap());
             let mut wardrobe = Wardrobe::new(&base.garments(), body.clone());
-            for (kit, wear) in kits(&looks) {
+            for (kit, tier, wear) in kits(&looks) {
                 let (model, layers) = wardrobe.dress_layered(&wear).unwrap();
                 let gap = leg_gap(&body, &model, &layers, f32::MIN);
-                println!("{id:12} {kit:12} legs gap {gap:6.2} cm²");
+                println!("{id:12} {kit:12} tier {tier} legs gap {gap:6.2} cm²");
                 if gap > LIMIT_CM2 {
-                    bad.push(format!("{id} in {kit}: {gap:.1} cm² of leg shows through"));
+                    bad.push(format!("{id} in {kit} tier {tier}: {gap:.1} cm² of leg shows through"));
                 }
             }
         }
@@ -1262,7 +1383,10 @@ mod tests {
             {
                 continue;
             }
-            for (kit, wear) in kits(&looks) {
+            // All silhouettes of a weight have to meet the same existing
+            // ceiling. Tighten only to the worst result across its tiers.
+            let mut worst = BTreeMap::<String, [usize; 2]>::new();
+            for (kit, tier, wear) in kits(&looks) {
                 let (r, tears) = clipping_of(base, &wear, &["idle", "walk", "jog"], 6);
                 let torn = tears
                     .torn
@@ -1271,19 +1395,24 @@ mod tests {
                     .collect::<Vec<_>>()
                     .join(", ");
                 println!(
-                    "{id:12} {kit:12} {r}; tears {} {torn} worst {:.2} at {:?}",
+                    "{id:12} {kit:12} tier {tier} {r}; tears {} {torn} worst {:.2} at {:?}",
                     tears.total(),
                     tears.worst,
                     tears.at
                 );
                 total += r.total() + tears.total();
+                let counts = worst.entry(kit).or_default();
+                counts[0] = counts[0].max(r.total());
+                counts[1] = counts[1].max(tears.total());
+            }
+            for (kit, now) in worst {
                 let key = format!("{id} {kit}");
-                let now = [r.total(), tears.total()];
                 let allowed = baseline.get(&key).copied().unwrap_or([0, 0]);
                 if now[0] > allowed[0] || now[1] > allowed[1] {
                     bad.push(format!(
-                        "{id} in {kit}: {r}; {} edges torn ({torn}); allowed {} through, {} torn",
-                        tears.total(),
+                        "{key}: {} through, {} torn, allowed {} through, {} torn",
+                        now[0],
+                        now[1],
                         allowed[0],
                         allowed[1]
                     ));

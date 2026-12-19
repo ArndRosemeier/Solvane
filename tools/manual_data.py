@@ -76,6 +76,10 @@ def _status(status):
 
 def _effects(effects):
     """Readable effect tags, without estimating level- or gear-scaled outcomes."""
+    if isinstance(effects, list):
+        for part in effects:
+            yield from _effects(part)
+        return
     for kind, value in effects.items():
         if value is False or value is None:
             continue

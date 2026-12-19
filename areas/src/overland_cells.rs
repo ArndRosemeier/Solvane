@@ -216,6 +216,17 @@ use std::sync::Arc;
 mod homes;
 use homes::{Claim, Survey};
 
+/// Static passage sites used both by lazy inhabitants and by treasure on
+/// the land worker. Population settings can change only the inhabitants.
+pub fn passage_homes(c: &Continent) -> impl Iterator<Item = (P2, &'static str)> {
+    homes::passages(c).into_values().flatten().map(|d| (d.at, d.kind))
+}
+
+/// A dry, non-shaft floor with a roof and room for a standing occupant.
+pub fn sheltered_floor(c: &Continent, p: P2) -> bool {
+    homes::sheltered(c, p)
+}
+
 /// One cache per streamed world. Only raw, independent claims are cached.
 /// Evaluating a neighbour never recurses, and eviction cannot change a winner.
 pub struct CellPlanner {

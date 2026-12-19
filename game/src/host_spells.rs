@@ -12,6 +12,20 @@ use solvane_rules::data::{Effects, Rarity};
 use solvane_rules::inventory::{ItemOp, Thing};
 use solvane_rules::{FightEvent, UnitId};
 
+impl super::Avatar {
+    /// Equipment temporarily covers spell illusions. The spell clock keeps
+    /// running underneath and neither can overwrite the character's race.
+    /// Worn order breaks ties, including two rings. This is derived on both
+    /// sides from the replicated gear, including after a save or reconnect.
+    pub fn disguise<'a>(&'a self, rules: &'a solvane_rules::Rules) -> Option<&'a str> {
+        self.inventory
+            .worn_iter()
+            .filter(|w| w.durability > rules.items.durability.broken_at)
+            .find_map(|w| rules.item_aspect(w.item)?.disguise.as_deref())
+            .or(self.kit.illusion.as_deref())
+    }
+}
+
 /// Status ids or tags that hide a player from every mob.
 pub const HIDING: [&str; 4] = ["stealth", "hidden", "camouflage", "invisible"];
 
@@ -488,6 +502,66 @@ mod tests {
             h.tick();
         }
         assert_eq!(h.player(me).unwrap().swim.breath_used_s, 0.0);
+    }
+
+    #[test]
+    fn worn_disguise_covers_a_spell_until_removed_or_broken() {
+        use solvane_rules::inventory::Loc;
+        let mut h = host();
+        let me = h
+            .join_as("Ava", Kit::new("enchanter", "human", 34), [0.; 3], 0.)
+            .unwrap();
+        let p = h.players.get_mut(&me).unwrap();
+        let mut ring = rules()
+            .build_item(
+                &solvane_rules::ItemSpec {
+                    base: "band".into(),
+                    rarity: Rarity::Uncommon,
+                    ilvl: 5,
+                    region: None,
+                    lineage: None,
+                    quality: None,
+                    crafted: false,
+                    class: None,
+                },
+                42,
+            )
+            .unwrap();
+        ring.aspect = Some("halfling_disguise".into());
+        let id = p
+            .inventory
+            .apply(
+                rules(),
+                ItemOp::Take {
+                    thing: Thing::Gear(Box::new(ring)),
+                    count: 1,
+                },
+            )
+            .unwrap()
+            .added
+            .unwrap();
+        assert_eq!(p.disguise(rules()), None);
+        let equip = |p: &mut super::super::Avatar| {
+            let from = p.inventory.find(id).unwrap();
+            p.inventory.apply(rules(), ItemOp::Equip { from }).unwrap();
+            let Loc::Worn(slot) = p.inventory.find(id).unwrap() else {
+                panic!("ring")
+            };
+            assert_eq!(p.disguise(rules()), Some("halfling"));
+            slot
+        };
+        p.kit.illusion = Some("orc".into());
+        let slot = equip(p);
+        p.inventory
+            .apply(rules(), ItemOp::Unequip { slot })
+            .unwrap();
+        assert_eq!(p.disguise(rules()), Some("orc"));
+        let slot = equip(p);
+        p.kit.illusion = None;
+        assert_eq!(p.disguise(rules()), Some("halfling"));
+        p.inventory.set_durability(Loc::Worn(slot), 0.);
+        assert_eq!(p.disguise(rules()), None);
+        assert_eq!(p.kit.race, "human");
     }
 
     #[test]
