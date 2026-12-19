@@ -46,6 +46,7 @@ pub mod combat_hud;
 pub mod field_guide;
 pub mod companion_ui;
 pub mod coop;
+pub mod coop_menu;
 pub mod doors;
 pub mod dungeon;
 pub mod dungeon_props;

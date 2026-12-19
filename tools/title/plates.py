@@ -25,7 +25,7 @@ LETTERING_PROMPT = (
     "the letters. Solid white letters on black only, no glow, no texture, no frame, no other decoration.")
 W, H = 1024, 256
 ITEMS = {"continue": "Continue", "characters": "Characters", "new": "New Character",
-         "join": "Join a Friend", "quit": "Quit"}
+         "quit": "Quit"}
 # Plates added later, each from a sheet of its own with one line, painted by the same model with
 # `lettering.png` as the reference picture (seed 2, aspect 3:2) and SINGLE_PROMPT.
 SINGLES = {"settings": Path(__file__).with_name("lettering_settings.png")}

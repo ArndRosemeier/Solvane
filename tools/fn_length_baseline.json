@@ -41,7 +41,6 @@
   "game/src/exchange_ui.rs::TradeUi::draw_exchange": 164,
   "game/src/field_guide.rs::FieldGuide::draw": 211,
   "game/src/front.rs::State::create_screen": 254,
-  "game/src/front.rs::State::list_screen": 188,
   "game/src/front/appearance.rs::State::appearance": 216,
   "game/src/fx.rs::SpellFx::on_event": 151,
   "game/src/habitat_pockets.rs::PreparedHabitatModels::prepare": 208,

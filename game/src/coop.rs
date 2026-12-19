@@ -173,6 +173,12 @@ impl HostSide {
         self.code.as_deref()
     }
 
+    /// The name the world is listed under, and the most players it takes.
+    pub fn listed(&self) -> (&str, u8) {
+        let o = self.hub.options();
+        (&o.room_name, o.max_players)
+    }
+
     /// The friends in the world now.
     pub fn guests(&self) -> Vec<(Seat, String)> {
         self.hub.guests()
@@ -508,6 +514,7 @@ pub fn host_options(
 ) -> HostOptions {
     let mut o = HostOptions::from_rules(&rules.session, build, world);
     o.room_name = format!("{name}'s {world}");
+    o.host = name.to_string();
     o
 }
 

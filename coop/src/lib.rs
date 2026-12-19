@@ -146,6 +146,9 @@ pub struct RoomMeta {
     pub world: String,
     /// Free seats left.
     pub open: u8,
+    /// The host's character, shown in the list of open games.
+    #[serde(default)]
+    pub host: String,
 }
 
 /// A Solvane room in the lobby.
@@ -154,6 +157,9 @@ pub struct Listing {
     pub code: String,
     pub name: String,
     pub meta: RoomMeta,
+    /// Players in the world now, and how many it takes.
+    pub players: u32,
+    pub max_players: u32,
     /// Whether this build can join it.
     pub compatible: bool,
 }
@@ -167,6 +173,8 @@ pub fn listings(lobby: &[RoomInfo], build: &str) -> Vec<Listing> {
             (meta.game == GAME).then(|| Listing {
                 code: r.id.clone(),
                 name: r.name.clone(),
+                players: r.players,
+                max_players: r.max_players,
                 compatible: meta.proto == PROTOCOL && meta.build == build,
                 meta,
             })
@@ -190,6 +198,8 @@ pub struct HostOptions {
     pub leave_warning: f32,
     pub build: String,
     pub world: String,
+    /// The host's character, shown in the list of open games.
+    pub host: String,
 }
 
 impl HostOptions {
@@ -206,6 +216,7 @@ impl HostOptions {
             leave_warning: session.host_leaves.warning,
             build: build.to_string(),
             world: world.to_string(),
+            host: String::new(),
         }
     }
 }
@@ -286,6 +297,7 @@ impl<G: Game, T: Transport> Host<G, T> {
             build: options.build.clone(),
             world: options.world.clone(),
             open,
+            host: options.host.clone(),
         })
         .expect("room meta encodes")
     }
@@ -293,6 +305,11 @@ impl<G: Game, T: Transport> Host<G, T> {
     /// The room code to give friends, once open.
     pub fn code(&self) -> Option<&str> {
         self.code.as_deref()
+    }
+
+    /// How the room was opened (its name, the most players).
+    pub fn options(&self) -> &HostOptions {
+        &self.options
     }
 
     /// The guests now in the world, by seat.

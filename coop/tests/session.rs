@@ -94,7 +94,9 @@ fn rules_session() -> solvane_rules::world_rules::Session {
 }
 
 fn options() -> HostOptions {
-    HostOptions::from_rules(&rules_session(), "0.030", "Suncoast Downs")
+    let mut o = HostOptions::from_rules(&rules_session(), "0.030", "Suncoast Downs");
+    o.host = "Host".into();
+    o
 }
 
 fn hero(name: &str) -> Character {
@@ -480,6 +482,9 @@ fn the_lobby_lists_solvane_worlds() {
         worlds[0].compatible
             && worlds[0].meta.world == "Suncoast Downs"
             && worlds[0].meta.open == 3
+            && worlds[0].meta.host == "Host"
+            && worlds[0].players == 1
+            && worlds[0].max_players == 4
     );
     assert!(!listings(watcher.lobby(), "0.031")[0].compatible);
 }
