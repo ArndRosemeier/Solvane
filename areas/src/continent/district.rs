@@ -17,7 +17,7 @@
 //! level, and per tier (the caps, and the benches under them) a raster of
 //! the distance to its edge. [`District::sample`] is then a few lookups.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 mod cuts;
 mod passage;
@@ -50,6 +50,12 @@ const BENDS: [(f32, f32); 2] = [(70.0, 520.0), (30.0, 170.0)];
 const BEND_M: f32 = 70.0;
 /// Half the level floor left in a cleft, metres.
 const FLOOR_M: f32 = 3.5;
+/// The narrowest cleft, metres from wall to wall, whatever a recipe's
+/// `cleft_m` and a joint's own lot come to: room for the level floor. In
+/// less, the walls' feet meet and the blocks that stand out of them shut
+/// the slot (seen on the Bloodsteppe, 2026-12-19: a camera on the floor of
+/// a slot 3.5 m wide between walls of 45 m stood inside rock).
+const LEAST_CLEFT_M: f32 = 2.0 * FLOOR_M;
 /// A hard bed's face leans back this much per metre of height.
 const BATTER: f32 = 0.07;
 /// A weak bed weathers back to this slope, and leaves a ledge this wide.
@@ -385,6 +391,9 @@ pub struct District {
     /// The beds that jut out of the walls, per cell of
     /// [`District::JUT_CELL_M`]: spans of height over the district's base.
     juts: rock::Juts,
+    /// The cells of that grid where a passage's roof is held by nothing
+    /// and so is none ([`District::loose_roofs_on`]).
+    loose_roofs: HashSet<(i32, i32)>,
     tiers: Vec<Tier>,
     /// The land under the district, smoothed, on a coarse lattice: what the
     /// plateaus' rise is measured from.
@@ -398,6 +407,10 @@ pub struct District {
     cap_raster: Raster,
     cap: Vec<f32>,
 }
+
+/// An apron whose mean grade is over the first is turning to wall, and
+/// over the second it is one (loose rock lies at about 0.7).
+const STANDS: [f32; 2] = [1.0, 1.8];
 
 /// A top's own unevenness over a few metres never counts as a remnant.
 const THIN_SLACK_M: f32 = 1.5;
@@ -488,6 +501,7 @@ impl District {
             cuts: vec![],
             ramps: vec![],
             juts: rock::Juts::new(),
+            loose_roofs: HashSet::new(),
             tiers: vec![],
             datum_raster,
             datum,
@@ -517,6 +531,7 @@ impl District {
         d.cap = d.thin_cap();
         if ground.juts_now {
             d.lay_juts(ground.land);
+            d.set_loose_roofs(d.loose_roofs_on(ground.land));
         }
         d.find_mouths();
         (!d.tiers.is_empty()).then_some(d)
@@ -745,19 +760,20 @@ impl District {
     /// ([`take_down_lone`]).
     fn thin_cap(&self) -> Vec<f32> {
         let r = &self.cap_raster;
-        let rise: Vec<f32> = (0..r.nx * r.nz)
+        let (rise, roofed): (Vec<f32>, Vec<bool>) = (0..r.nx * r.nz)
             .map(|k| {
                 // The rock's top as the sky sees it: a tunnel's roof, not
                 // its floor.
                 let [x, z] = r.at(k);
                 let Some(col) = self.column(x, z) else {
-                    return 0.0;
+                    return (0.0, false);
                 };
                 let whole = self.uncut(&col, x, z);
                 let land = self.pierce([x, z], whole).rise;
-                self.roof_span([x, z], whole).map_or(land, |roof| land.max(roof[1]))
+                let roof = self.roof_span([x, z], whole).map(|roof| roof[1]).filter(|top| *top > land);
+                (roof.unwrap_or(land), roof.is_some())
             })
-            .collect();
+            .unzip();
         let worn = around(r, &rise, f32::min);
         let opened = around(r, &worn, f32::max);
         let mut cap = around(r, &opened, f32::max);
@@ -769,7 +785,7 @@ impl District {
                 .zip(&cap)
                 .map(|(v, c)| if *v > c + THIN_SLACK_M { *c } else { *v })
                 .collect();
-            if take_down_lone(r, &stands, &mut cap) == 0 {
+            if take_down_lone(r, &stands, &mut cap) + take_down_bars(r, &stands, &roofed, &mut cap) == 0 {
                 break;
             }
         }
@@ -818,10 +834,14 @@ impl District {
             return whole;
         }
         let rock = whole.talus < 0.05;
+        // The ground is painted by the column, and a cut wall's lowest
+        // metres stand in the columns of its floor: by a wall of rock the
+        // floor is bare rock, or the wall would wear the floor's rubble.
+        let foot = if rock { 1.0 - smoothstep(FOOT_M * 0.4, FOOT_M, -o.over) } else { 0.0 };
         DistrictSample {
             rise: whole.rise * open,
-            cliff: if rock && open > 0.02 { 1.0 } else { whole.cliff * open },
-            talus: if rock && open > 0.02 { 0.0 } else { 1.0 },
+            cliff: if rock && open > 0.02 { 1.0 } else { (whole.cliff * open).max(foot) },
+            talus: if rock && open > 0.02 { 0.0 } else { 1.0 - foot },
             ..whole
         }
     }
@@ -936,7 +956,11 @@ impl District {
         let fan = noise2(self.frame.seed ^ 0x7A1, x / 19.0, z / 33.0);
         let scree = ((1.0 - q) * 1.5 - 0.4 + 0.65 * fan).clamp(0.0, 1.0);
         let rise = (full - face) * (1.0 - q).powf(1.7);
-        Scarp::new(rise, foot, scree * (1.0 - foot), lee * (1.0 - foot))
+        // Drawn into a narrow room, an apron stands steeper than loose
+        // rock lies: it is the wall's own foot, and painted as rubble it
+        // is a wall of rubble.
+        let wall = 0.8 * smoothstep(STANDS[0], STANDS[1], (full - face) / run);
+        Scarp::new(rise, foot.max(wall), scree * (1.0 - foot) * (1.0 - wall / 0.8), lee * (1.0 - foot))
     }
 
     /// The beds between `from` and `from + height` metres down the column:
@@ -1138,7 +1162,7 @@ impl<'a> Blocked<'a> {
         let (share, shore, patch_clear) = if self.tight {
             (0.5, 3.0, FOOT_CLEAR_M)
         } else {
-            (0.62, 8.0, spec.patch_clear_m)
+            (0.62, spec.shore_clear_m, spec.patch_clear_m)
         };
         if c.grid.sample(self.weight, x, z) < share || c.grid.sample(&c.coast, x, z) < shore {
             return true;
@@ -1221,6 +1245,31 @@ fn take_down_lone(r: &Raster, stands: &[f32], cap: &mut [f32]) -> usize {
         if to < cap[k] {
             cap[k] = to;
             lowered += 1;
+        }
+    }
+    lowered
+}
+
+/// Lower `cap` at every node of a passage's roof that stands more than
+/// [`LONE_M`] over both its neighbours across, or both along: a roof one
+/// node wide spans nothing, it is a bar left over an open cut (the end of
+/// a roof where its passage turns in the gully before its mouth). Such a
+/// tongue goes node by node from its tip. How many were lowered.
+fn take_down_bars(r: &Raster, stands: &[f32], roofed: &[bool], cap: &mut [f32]) -> usize {
+    let (nx, nz) = (r.nx, r.nz);
+    let mut lowered = 0;
+    for j in 1..nz.saturating_sub(1) {
+        for i in 1..nx.saturating_sub(1) {
+            let k = j * nx + i;
+            if !roofed[k] {
+                continue;
+            }
+            let beside = [stands[k - 1].max(stands[k + 1]), stands[k - nx].max(stands[k + nx])];
+            let to = beside.into_iter().filter(|b| *b < stands[k] - LONE_M).fold(f32::MAX, f32::min);
+            if to < cap[k] {
+                cap[k] = to;
+                lowered += 1;
+            }
         }
     }
     lowered
@@ -1538,10 +1587,11 @@ fn tier_edges(
             let wide = spec.cleft_m[0]
                 + (spec.cleft_m[1] - spec.cleft_m[0]) * unit(hash3(f.seed ^ 0xC1EF, lo, hi));
             let local = 0.75 + 0.5 * unit(hash3(f.seed ^ 0xC1F0, j.a as i64, j.b as i64));
-            (wide * local * 0.5, [level(a), level(b)])
+            ((wide * local).max(LEAST_CLEFT_M) * 0.5, [level(a), level(b)])
         } else if a.stack || b.stack {
             let lot = unit(hash3(f.seed ^ 0xC1F1, j.a as i64, j.b as i64));
-            (spec.cleft_m[0] * (0.6 + 0.8 * lot) * 0.5, [level(a), level(b)])
+            let wide = spec.cleft_m[0] * (0.6 + 0.8 * lot);
+            (wide.max(LEAST_CLEFT_M) * 0.5, [level(a), level(b)])
         } else {
             continue;
         };

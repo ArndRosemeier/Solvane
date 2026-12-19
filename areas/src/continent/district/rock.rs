@@ -10,7 +10,7 @@ use super::passage::{Passage, Station, Way, LEAST_ROOF_M};
 use super::{bed_run, District, OPEN_GAP};
 use crate::noise::{noise2, smoothstep};
 use crate::world::P2;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// The survey's cells and the spacing of its samples, metres.
 const PEAK_CELL_M: f32 = 32.0;
@@ -130,6 +130,17 @@ impl District {
         if roofs.len() * 3 < p.line.len() || roofs.len() < 6 {
             return false;
         }
+        // Both ends come out under the sky, not under a neighbouring block
+        // or a remnant (where blocks stand close, as fins do).
+        let open = |s: &Station| {
+            self.column(s.at[0], s.at[1]).is_none_or(|col| {
+                let whole = self.uncut(&col, s.at[0], s.at[1]);
+                whole.talus >= 0.05 || whole.rise - s.height_m < LEAST_ROOF_M
+            })
+        };
+        if !p.line.first().is_some_and(open) || !p.line.last().is_some_and(open) {
+            return false;
+        }
         roofs.sort_by(f32::total_cmp);
         roofs[roofs.len() / 2] >= self.spec.roof_m
     }
@@ -179,8 +190,11 @@ impl District {
     /// passage, and the beds that jut there, each joined to the land,
     /// straight or through other rock.
     pub fn rock(&self, x: f32, z: f32) -> Option<Rock> {
-        let juts = self.juts.get(&Self::jut_cell(x, z));
-        let roof = self.passage_at([x, z]).filter(|o| o.over < o.wall());
+        let cell = Self::jut_cell(x, z);
+        let juts = self.juts.get(&cell);
+        let roof = self
+            .passage_at([x, z])
+            .filter(|o| o.over < o.wall() && !self.loose_roofs.contains(&cell));
         if juts.is_none() && roof.is_none() {
             return None;
         }
@@ -200,6 +214,92 @@ impl District {
             rock.push_over(s[0], s[1], 0.5);
         }
         (!rock.is_empty()).then_some(rock)
+    }
+
+    /// The roof of a passage over a point as [`Self::rock`] lays it, loose
+    /// or held: `[low, high]` above the district's base.
+    fn roof_over(&self, x: f32, z: f32) -> Option<[f32; 2]> {
+        self.passage_at([x, z]).filter(|o| o.over < o.wall())?;
+        let col = self.column(x, z)?;
+        let whole = self.uncut(&col, x, z);
+        let floor = self.capped(x, z, self.pierce([x, z], whole).rise);
+        let [low, high] = self.roof_span([x, z], whole)?;
+        let (low, high) = (low.max(floor), self.capped(x, z, high));
+        (high - low >= LEAST_SPAN_M).then_some([low, high])
+    }
+
+    /// The cells of the beds' grid where a passage's roof is loose: no land
+    /// beside it reaches into it, and no roof that is held; or it is a
+    /// sliver, over a corner of the cell and not over its middle.
+    ///
+    /// A roof is the block over a way, column by column, and a column knows
+    /// nothing of its neighbours. Where a way runs along a slot as wide as
+    /// itself it bites the ragged edges of the walls: a tooth of a wall is
+    /// cut away below the ceiling and what is left of it above hung over
+    /// the way with air on all four sides (the Bloodsteppe's made tunnel,
+    /// 2026-12-19). Such a column is no roof: the way is open to the sky
+    /// there. `land` as for [`Self::lay_juts`].
+    pub(in crate::continent) fn loose_roofs_on(
+        &self,
+        land: &dyn Fn(f32, f32) -> f32,
+    ) -> HashSet<(i32, i32)> {
+        const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        let at = |k: (i32, i32)| (k.0 as f32 * Self::JUT_CELL_M, k.1 as f32 * Self::JUT_CELL_M);
+        // Per cell under a roof: its span in the world, and whether held.
+        let mut roofs: HashMap<(i32, i32), ([f32; 2], bool)> = HashMap::new();
+        let mut slivers = vec![];
+        const CORNER_M: f32 = 0.45 * District::JUT_CELL_M;
+        const CORNERS: [(f32, f32); 4] =
+            [(CORNER_M, CORNER_M), (-CORNER_M, CORNER_M), (CORNER_M, -CORNER_M), (-CORNER_M, -CORNER_M)];
+        for p in &self.passages {
+            let b = p.bbox();
+            let (i0, k0) = Self::jut_cell(b[0], b[1]);
+            let (i1, k1) = Self::jut_cell(b[2], b[3]);
+            for k in k0..=k1 {
+                for i in i0..=i1 {
+                    let (x, z) = at((i, k));
+                    if roofs.contains_key(&(i, k)) || p.at([x, z]).is_none() {
+                        continue;
+                    }
+                    if let Some([low, high]) = self.roof_over(x, z) {
+                        let base = land(x, z);
+                        roofs.insert((i, k), ([base + low, base + high], false));
+                    } else if CORNERS.iter().any(|(a, b)| self.roof_over(x + a, z + b).is_some()) {
+                        // A sliver: a roof over less than the cell's middle.
+                        slivers.push((i, k));
+                    }
+                }
+            }
+        }
+        let top = |k: (i32, i32)| {
+            let (x, z) = at(k);
+            land(x, z) + self.sample(x, z).rise
+        };
+        let mut open = vec![];
+        for (k, (span, held)) in roofs.iter_mut() {
+            if AROUND.iter().any(|(a, b)| top((k.0 + a, k.1 + b)) >= span[0] + 0.5) {
+                *held = true;
+                open.push(*k);
+            }
+        }
+        while let Some(k) = open.pop() {
+            let [low, high] = roofs[&k].0;
+            for (a, b) in AROUND {
+                let n = (k.0 + a, k.1 + b);
+                if let Some((span, held)) = roofs.get_mut(&n) {
+                    if !*held && span[0].max(low) + 0.5 <= span[1].min(high) {
+                        *held = true;
+                        open.push(n);
+                    }
+                }
+            }
+        }
+        let loose = roofs.into_iter().filter(|(_, (_, held))| !held).map(|(k, _)| k);
+        loose.chain(slivers).collect()
+    }
+
+    pub(in crate::continent) fn set_loose_roofs(&mut self, loose: HashSet<(i32, i32)>) {
+        self.loose_roofs = loose;
     }
 
     /// The rims of the gorges whose middle a point lies on, to `within`
@@ -692,7 +792,13 @@ impl District {
                 // passage, cut and roofed as one.)
                 let open = (reach.0 * (thick / 20.0).min(1.2)).min(reach.1);
                 let jut = match (i, lips) {
-                    (0, Some(share)) => open.min(LIPS_REACH * t.gap) * share,
+                    (0, Some(share)) => {
+                        // A slot keeps a strip of sky, and a lip shorter
+                        // than a cell of the lattice is none: narrow slots
+                        // stand between plain walls.
+                        let most = (LIPS_REACH * t.gap).min(t.gap - LEAST_SKY_M * 0.5);
+                        if most >= Self::JUT_CELL_M { open.min(most) * share } else { 0.0 }
+                    }
                     (_, Some(_)) => 0.0,
                     _ => open,
                 };
@@ -715,6 +821,8 @@ impl District {
 /// The most the top bed's lips reach over a cleft, as a share of the way
 /// to its middle: the rest is sky.
 const LIPS_REACH: f32 = 0.6;
+/// The strip of sky lips leave over the narrowest gorge they hang in, metres.
+const LEAST_SKY_M: f32 = 5.0;
 
 /// Where a district has rock over the land, coarsely: per cell the height
 /// of the highest such rock, for the stream's `solid_above`.

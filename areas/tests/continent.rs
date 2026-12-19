@@ -3,7 +3,7 @@
 //! their grades and stay dry, and the Suncoast patch is set in unchanged.
 //! Baked at 32 m, so the whole file runs in well under a second.
 
-use solvane_areas::continent::{max_grade, Continent, COAST_FALL_M, MOUTH_GRADE};
+use solvane_areas::continent::{max_grade, Continent, District, COAST_FALL_M, MOUTH_GRADE};
 use solvane_areas::world::{inside, polyline_distance, WorldMap};
 use solvane_areas::Area;
 use std::path::PathBuf;
@@ -927,7 +927,11 @@ fn level_rock_of_a_district_is_turf_and_its_lips_are_bare() {
                 if near(6.0).iter().any(|s| *s < -8.0) {
                     assert!(share > 0.99, "a lip at {x:.0}, {z:.0} is {share:.2} bare");
                     lips += 1;
-                } else if near(8.0).iter().all(|s| s.abs() < 1.0) && !c.on_passage(x, z, 2.0) {
+                } else if [8.0, 6.0, 3.0].iter().flat_map(|e| near(*e)).all(|s| s.abs() < 1.0)
+                    && !c.on_passage(x, z, 2.0)
+                {
+                    // (Three rings: a slot 4 m wide, 6 m off, lies between
+                    // the points of one ring, and its lip is rightly bare.)
                     level += 1;
                     bare += share;
                     most = most.max(share);
@@ -950,11 +954,14 @@ fn level_rock_of_a_district_is_turf_and_its_lips_are_bare() {
 #[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn the_suncoast_district_buries_no_road_place_or_patch() {
     let c = veridia();
-    let d = c
-        .districts
-        .iter()
-        .find(|d| c.map.regions[d.region].id == "suncoast_downs")
-        .expect("the Suncoast has a district");
+    assert!(c.districts.iter().any(|d| c.map.regions[d.region].id == "suncoast_downs"));
+    for d in &c.districts {
+        a_district_buries_nothing(c, d);
+    }
+}
+
+/// (Every region's district: the first was the Suncoast's, hence the names.)
+fn a_district_buries_nothing(c: &Continent, d: &District) {
     let inside = |p: [f32; 2]| {
         p[0] > d.bbox[0] && p[0] < d.bbox[2] && p[1] > d.bbox[1] && p[1] < d.bbox[3]
     };
@@ -1010,7 +1017,9 @@ fn the_suncoast_district_buries_no_road_place_or_patch() {
             );
         }
     }
-    assert!(tall > 80.0, "the tallest scarp is {tall:.0} m");
+    // Its scarps stand to a good part of the height its recipe asks for.
+    let asked = c.recipes.recipes[d.region].as_ref().and_then(|r| r.district.as_ref()).expect("its recipe").rise_m[1];
+    assert!(tall > asked * 0.64, "the tallest scarp is {tall:.0} m of {asked:.0}");
 }
 
 /// The Suncoast's tunnels can be used: a made one takes a rider (no step
@@ -1027,12 +1036,15 @@ fn the_suncoast_tunnels_take_a_rider_where_made_and_a_walker_where_natural() {
     for way in ways {
         let rider = way.kind == PassageKind::Made;
         let (least_wide, least_high) = if rider { (7.0, 6.5) } else { (3.0, 2.8) };
+        // A rider's floor has no step in it; a walker takes what the ways
+        // up and the gorge mouths ask of him.
+        let grade = if rider { 0.35 } else { 0.6 };
         let mut roofed = 0.0;
         for (k, w) in way.line.windows(2).enumerate() {
             let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
             let (a, b) = (c.height(w[0][0], w[0][1]), c.height(w[1][0], w[1][1]));
             assert!(
-                (b - a).abs() <= 0.35 * len,
+                (b - a).abs() <= grade * len,
                 "a step of {:.1} m in {len:.0} m at {:?}",
                 b - a,
                 w[1]
@@ -1095,13 +1107,8 @@ impl RockLattice {
     const STEP: f32 = 4.0;
     const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
-    fn of_the_suncoast(c: &Continent) -> RockLattice {
+    fn of(c: &Continent, d: &District) -> RockLattice {
         let step = Self::STEP;
-        let d = c
-            .districts
-            .iter()
-            .find(|d| c.map.regions[d.region].id == "suncoast_downs")
-            .expect("the Suncoast has a district");
         let origin = ((d.bbox[0] / step).floor() as i32, (d.bbox[1] / step).floor() as i32);
         let size = (
             ((d.bbox[2] - d.bbox[0]) / step) as i32 + 2,
@@ -1187,15 +1194,16 @@ impl RockLattice {
         }
     }
 
-    /// What lies on held rock is held: up each column, and along its own
-    /// level from there.
+    /// What lies on held rock is held, and what hangs from it (the low
+    /// point of a chamber's roof is one body with the roof over it): up
+    /// and down each column, and along its own level from there.
     fn stack(&mut self) {
         loop {
             let mut on = vec![];
             for (&(i, k), col) in &self.rows {
                 for w in col.windows(2) {
-                    if w[0].1 && !w[1].1 && w[1].0 == w[0].0 + 1 {
-                        on.push((i, k, w[1].0));
+                    if w[1].0 == w[0].0 + 1 && w[0].1 != w[1].1 {
+                        on.push((i, k, if w[0].1 { w[1].0 } else { w[0].0 }));
                     }
                 }
             }
@@ -1235,7 +1243,13 @@ impl RockLattice {
 #[ignore = "slow: samples the Suncoast district's rock on the far land's lattice"]
 fn no_rock_of_the_suncoast_flakes_on_the_far_lattice() {
     let c = veridia();
-    let mut lattice = RockLattice::of_the_suncoast(&c);
+    for d in &c.districts {
+        no_rock_flakes(c, d);
+    }
+}
+
+fn no_rock_flakes(c: &Continent, d: &District) {
+    let mut lattice = RockLattice::of(c, d);
     let samples = lattice.samples();
     // Held by the land: the lattice point under it or beside it is in the
     // ground. Held by rock that is held: along the lattice's edges.
@@ -1271,7 +1285,13 @@ fn no_rock_of_the_suncoast_flakes_on_the_far_lattice() {
 #[ignore = "slow: samples the Suncoast district's rock on the far land's lattice"]
 fn no_rock_of_the_suncoast_is_a_needle_a_post_or_a_bar() {
     let c = veridia();
-    let mut lattice = RockLattice::of_the_suncoast(&c);
+    for d in &c.districts {
+        no_rock_is_a_needle(c, d);
+    }
+}
+
+fn no_rock_is_a_needle(c: &Continent, d: &District) {
+    let mut lattice = RockLattice::of(c, d);
     let samples = lattice.samples();
     lattice.hold(true, |l, i, k, n| {
         let y = n as f32 * RockLattice::STEP;
@@ -1336,8 +1356,13 @@ fn no_rock_of_the_suncoast_is_a_needle_a_post_or_a_bar() {
 #[ignore = "slow: samples the Suncoast district's land and rock on the far land's lattice"]
 fn nothing_of_the_suncoast_stands_as_a_blade_or_a_needle() {
     let c = veridia();
-    let d = c.districts.first().expect("the Suncoast's district");
-    let lattice = RockLattice::of_the_suncoast(&c);
+    for d in &c.districts {
+        nothing_stands_as_a_blade(c, d);
+    }
+}
+
+fn nothing_stands_as_a_blade(c: &Continent, d: &District) {
+    let lattice = RockLattice::of(c, d);
     let step = RockLattice::STEP;
     let at = |i: i32, k: i32| ((lattice.origin.0 + i) as f32 * step, (lattice.origin.1 + k) as f32 * step);
     // Thin across (x) or along (z): both neighbours there lie 3 m lower.
@@ -1396,13 +1421,13 @@ fn nothing_of_the_suncoast_stands_as_a_blade_or_a_needle() {
 #[test]
 #[ignore = "slow: surveys the Suncoast district's rock on a 2 m grid"]
 fn no_rock_of_the_suncoast_floats() {
-    use solvane_areas::continent::District;
     let c = veridia();
-    let d = c
-        .districts
-        .iter()
-        .find(|d| c.map.regions[d.region].id == "suncoast_downs")
-        .expect("the Suncoast has a district");
+    for d in &c.districts {
+        no_rock_floats(c, d);
+    }
+}
+
+fn no_rock_floats(c: &Continent, d: &District) {
     // The cells the district's jutting beds are laid in.
     const STEP: f32 = District::JUT_CELL_M;
     let nx = ((d.bbox[2] - d.bbox[0]) / STEP) as usize;
@@ -1538,36 +1563,41 @@ fn the_suncoast_gorges_open_onto_the_land_and_ways_lead_up_to_the_tops() {
 /// benches for 50 m: the gorges were gone from the view from the air (the
 /// round of views of 2026-12-19). A way under rock is a passage.
 #[test]
-#[ignore = "slow: samples the Suncoast district's rock every 2 m"]
+#[ignore = "slow: samples every district's rock every 2 m"]
 fn the_sky_stays_open_over_the_middle_of_every_suncoast_gorge() {
     let c = veridia();
-    let d = &c.districts[0];
-    let [x0, z0, x1, z1] = d.bbox;
-    let (mut middles, mut roofed) = (0, vec![]);
-    let mut z = z0;
-    while z < z1 {
-        let mut x = x0;
-        while x < x1 {
-            let rims = d.gorge_rims(x, z, 1.5);
-            if !rims.is_empty() && !c.on_passage(x, z, 4.0) {
-                middles += 1;
-                let lowest = rims.iter().copied().fold(f32::MAX, f32::min);
-                let over = c.rock_at(x, z).is_some_and(|(r, _)| {
-                    r.spans().iter().any(|s| s[1] <= lowest || rims.iter().any(|rim| s[0] < *rim && s[1] > rim - 3.0))
-                });
-                if over {
-                    roofed.push((x, z));
+    for d in &c.districts {
+        let [x0, z0, x1, z1] = d.bbox;
+        let (mut middles, mut roofed) = (0, vec![]);
+        let mut z = z0;
+        while z < z1 {
+            let mut x = x0;
+            while x < x1 {
+                let rims = d.gorge_rims(x, z, 1.5);
+                if !rims.is_empty() && !c.on_passage(x, z, 4.0) {
+                    middles += 1;
+                    let lowest = rims.iter().copied().fold(f32::MAX, f32::min);
+                    // (A bed that lies on the land is the land: where a
+                    // slot ends on a wall, its middle runs onto the rim.)
+                    let over = c.rock_at(x, z).is_some_and(|(r, rise)| {
+                        r.spans().iter().filter(|s| s[0] > rise + 1.0).any(|s| {
+                            s[1] <= lowest || rims.iter().any(|rim| s[0] < *rim && s[1] > rim - 3.0)
+                        })
+                    });
+                    if over {
+                        roofed.push((x, z));
+                    }
                 }
+                x += 2.0;
             }
-            x += 2.0;
+            z += 2.0;
         }
-        z += 2.0;
+        assert!(middles > 500, "only {middles} points on the middle of a gorge: the check looks at too little");
+        assert!(
+            roofed.is_empty(),
+            "rock lies over the middle of a gorge at {} of {middles} points, the first at {:?}",
+            roofed.len(),
+            roofed.first()
+        );
     }
-    assert!(middles > 500, "only {middles} points on the middle of a gorge: the check looks at too little");
-    assert!(
-        roofed.is_empty(),
-        "rock lies over the middle of a gorge at {} of {middles} points, the first at {:?}",
-        roofed.len(),
-        roofed.first()
-    );
 }

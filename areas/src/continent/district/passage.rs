@@ -168,6 +168,11 @@ impl Passage {
         Passage::new(Kind::Natural, line, vec![], vec![])
     }
 
+    /// The box that holds every point this passage opens or roofs.
+    pub fn bbox(&self) -> [f32; 4] {
+        self.bbox
+    }
+
     /// The passage at a world point, if the point is anywhere near it: of
     /// all its stretches and rooms, the one the point lies deepest in.
     pub fn at(&self, q: P2) -> Option<Opening> {

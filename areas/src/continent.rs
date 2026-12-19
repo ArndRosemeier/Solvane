@@ -1072,6 +1072,15 @@ impl Continent {
         for (d, juts) in self.districts.iter_mut().zip(laid) {
             d.set_juts(juts);
         }
+        // And a passage's roof by the land beside it.
+        let loose: Vec<_> = self
+            .districts
+            .iter()
+            .map(|d| d.loose_roofs_on(&|x, z| self.height(x, z) - d.sample(x, z).rise))
+            .collect();
+        for (d, loose) in self.districts.iter_mut().zip(loose) {
+            d.set_loose_roofs(loose);
+        }
         self.rock_peaks = self
             .districts
             .iter()

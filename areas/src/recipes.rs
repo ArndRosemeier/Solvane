@@ -116,7 +116,8 @@ pub struct DistrictSpec {
     /// How steep the talus lies, rise per metre.
     pub talus: f32,
     /// Width of the clefts between split blocks, metres (half each side of
-    /// the joint).
+    /// the joint). A joint's own lot widens or narrows it; none comes out
+    /// under 7 m, the level floor a cleft keeps.
     pub cleft_m: [f32; 2],
     /// Of the slabs on a block's rim: the shares that fell, that stand
     /// lower as a bench, and that stand detached behind a narrow cleft.
@@ -165,6 +166,15 @@ pub struct DistrictSpec {
     /// Clear ground round the hand-built map, metres.
     #[serde(default = "district_patch_clear")]
     pub patch_clear_m: f32,
+    /// Clear ground between the shore and a scarp's foot, metres. Small
+    /// (the usual): the blocks stand in the sea as sea cliffs. Large: they
+    /// keep to the level land behind the coast's fall.
+    #[serde(default = "district_shore_clear")]
+    pub shore_clear_m: f32,
+}
+
+fn district_shore_clear() -> f32 {
+    8.0
 }
 
 fn district_passage_m() -> [f32; 2] {

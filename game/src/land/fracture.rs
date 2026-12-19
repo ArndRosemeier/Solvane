@@ -123,12 +123,20 @@ pub(super) fn largest(kind: &str) -> f32 {
 const CHALK_LARGEST: f32 = 1.5;
 
 /// The small broken stone a tunnel's floor is strewn with, in the region's
-/// stone (chalk has pieces of its own; the others lie as small blocks).
+/// stone (bedded rock has pieces of its own; granite lies as small blocks).
 pub(super) fn rubble_stone(pick: usize, stone: Stone) -> &'static str {
     match stone {
         Stone::Chalk => "chalk_rubble",
-        _ => foot_stone(pick, stone),
+        Stone::Sandstone => "sand_rubble",
+        Stone::Granite => foot_stone(pick, stone),
     }
+}
+
+/// Is a kind of loose stone a piece of its region's own walls, made in
+/// their set (`land::add_fallen`)? Its colour is the wall's, and a region's
+/// tint is for the grey shapes.
+pub(super) fn of_the_wall(kind: &str) -> bool {
+    ["chalk_", "sand_"].iter().any(|stone| kind.starts_with(stone)) && !kind.ends_with("boulder")
 }
 
 #[test]
@@ -148,5 +156,8 @@ fn loose_stone_is_predominantly_broken() {
         assert_eq!(rounded.count(), usize::from(stone != Stone::Chalk), "{stone:?}");
         assert!((0..2).all(|i| !foot_stone(i, stone).ends_with("boulder")));
         assert!((0..2).all(|i| !rubble_stone(i, stone).ends_with("boulder")));
+        // Only the bedded rocks break from their own walls, never as a boulder.
+        let own = (0..16).filter(|&i| of_the_wall(loose_stone(i, stone))).count();
+        assert_eq!(own, [0, 15, 16][stone as usize], "{stone:?}");
     }
 }
