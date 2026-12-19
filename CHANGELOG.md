@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.653 (2026-12-19)
+
+- The cheat menu's teleport to map x, z (and every other put-down far away: the map's Ctrl+click, getting up at home) now waits until the land there is built, then stands the player on top of the rock should the land's height have put the feet inside it. Teleporting no longer drops you through the world.
+- A player who falls through the floor anywhere is put back half a metre above the ground over that spot.
+
 ## 0.652 (2026-12-19)
 
 - High cave roofs and rock overhangs keep out rain, storm fog, wind and Star-Ash. Thunder carries underground without lighting up the cave.
