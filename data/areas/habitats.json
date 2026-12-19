@@ -57,6 +57,8 @@
   "rat_pack": {
     "note": "Wharf rats in old walls, thickets and wet places near the city.",
     "homes": {
+      "tunnel": 1.0,
+      "cave": 1.0,
       "wall_stub": 1.0,
       "thicket": 0.7,
       "pond": 0.6,
@@ -99,6 +101,7 @@
   "wolf_pack": {
     "note": "Grey timber wolves den under fallen trees and in thickets and run their rounds along wood edges, near the boars and deer they hunt.",
     "homes": {
+      "cave": 1.0,
       "fallen_giant": 1.0,
       "glade": 0.8,
       "thicket": 0.7,
@@ -148,6 +151,8 @@
   "hyena_pack": {
     "note": "Hyenas den in gullies and washes and range over the scrub.",
     "homes": {
+      "tunnel": 1.0,
+      "cave": 1.0,
       "gully": 1.0,
       "dry_wash": 0.8,
       "boulder_field": 0.6,
@@ -224,6 +229,8 @@
   "puma_prowling": {
     "note": "A puma lies up on outcrops and in gullies.",
     "homes": {
+      "tunnel": 1.0,
+      "cave": 1.0,
       "outcrop": 1.0,
       "tor": 0.8,
       "gully": 0.7,
@@ -249,6 +256,7 @@
   "bear_roaming": {
     "note": "A brown bear lies up under fallen trees and in boulder fields and wanders to water.",
     "homes": {
+      "cave": 1.0,
       "fallen_giant": 1.0,
       "boulder_field": 0.8,
       "glade": 0.6,
@@ -325,6 +333,8 @@
   "redjaw_prowl": {
     "note": "Redjaw scouts slip between copses and thickets.",
     "homes": {
+      "cave": 0.8,
+      "tunnel": 1.0,
       "copse": 1.0,
       "thicket": 0.8,
       "wall_stub": 0.6,
@@ -393,6 +403,8 @@
   "barrow_skeletons": {
     "note": "Ivory watchman skeletons standing guard at the Suncoast barrows and old wall stubs after dusk.",
     "homes": {
+      "tunnel": 1.0,
+      "cave": 1.0,
       "barrow": 1.0,
       "wall_stub": 0.7,
       "cairn": 0.5
@@ -627,6 +639,7 @@
   "stone_basilisk": {
     "note": "A stone basilisk alone among the boulders of the Bloodsteppe, out by day (Bone-Cairn Ridge).",
     "homes": {
+      "cave": 1.0,
       "boulder_field": 1.0,
       "outcrop": 0.6,
       "cairn": 0.5
@@ -777,6 +790,7 @@
   "forest_spider_lair": {
     "note": "Forest spiders web the gaps round fallen giants and glade edges.",
     "homes": {
+      "cave": 1.0,
       "fallen_giant": 1.0,
       "glade": 0.6,
       "wood": 0.4
@@ -821,6 +835,7 @@
   "cave_crickets": {
     "note": "Crickets crawl out of boulder fields after dark.",
     "homes": {
+      "cave": 1.0,
       "boulder_field": 1.0,
       "outcrop": 0.7
     },
@@ -910,6 +925,7 @@
   "mist_wraiths": {
     "note": "Mist-wraiths rise by ponds and banks at night.",
     "homes": {
+      "marsh_bank": 1.0,
       "pond": 0.8,
       "meadow": 0.4
     },
@@ -933,6 +949,7 @@
   "murkwatcher_pond": {
     "note": "A murkwatcher hangs over a still pond at dusk and night.",
     "homes": {
+      "marsh_bank": 1.0,
       "pond": 1.0
     },
     "water_m": 15,
@@ -1001,6 +1018,7 @@
   "murk_slime_pool": {
     "note": "Murk slimes lie in fen pools.",
     "homes": {
+      "marsh_bank": 1.0,
       "pond": 1.0
     },
     "water_m": 10,
@@ -1129,6 +1147,7 @@
   "rabid_wolf": {
     "note": "A lone rabid wolf off the roads at night.",
     "homes": {
+      "cave": 0.8,
       "meadow": 0.6,
       "wood_edge": 0.7,
       "copse": 0.5
@@ -1199,6 +1218,7 @@
   "alligator_pond": {
     "note": "An alligator in a reedy pond.",
     "homes": {
+      "marsh_bank": 1.0,
       "pond": 1.0
     },
     "water_m": 10,
@@ -1288,6 +1308,8 @@
   "cliff_bandit_lurkers": {
     "note": "Lurkers wait in cover a little off the road.",
     "homes": {
+      "cave": 0.8,
+      "tunnel": 1.0,
       "thicket": 1.0,
       "copse": 0.8,
       "wall_stub": 0.7,
@@ -1525,6 +1547,7 @@
   "marsh_lights": {
     "note": "Marsh-lights drift over fen pools and sunken walls at night.",
     "homes": {
+      "marsh_bank": 1.0,
       "pond": 1.0,
       "wall_stub": 0.5,
       "barrow": 0.4

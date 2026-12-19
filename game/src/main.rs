@@ -30,10 +30,13 @@ mod harbour_check;
 mod keep_check;
 mod hollow_check;
 mod play_loop;
+#[cfg(test)]
+mod population_report;
 use engine::prelude::*;
 use solvane_game::dungeon::{keep, thornwall, veyn};
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
+use solvane_areas::overland_cells::Population;
 use solvane_areas::destinations::{Destinations, Starts};
 use solvane_game::bard_music::{BardMusic, Heard};
 use solvane_game::bodies::{self, Con, CreatureModels, PlayerRig};
@@ -1216,7 +1219,7 @@ fn main() -> EngineResult<()> {
                 world.check("the world is empty after the reset", world.entity_count() == 0);
                 match back {
                     Back::Menu(notice) => returning = Some(back_to_menu(world, &mut front, notice, &options_skin, rules)?),
-                    Back::Play(c, how, text) => switching = Some(switch_world(world, *c, how, &text, &options_skin, rules)?),
+                    Back::Play(c, how, text) => switching = Some(switch_world(world, *c, how, &text, &options_skin, rules, prefs.borrow().opts.population)?),
                 }
             }
             return Ok(());
@@ -1497,10 +1500,10 @@ fn back_to_menu(world: &mut World, front: &mut Option<Front>, notice: Option<Str
 
 /// Into another world after the world reset (Join game, Leave game): the
 /// saved character's play is made on a worker under the loading screen.
-fn switch_world(world: &mut World, character: CharacterSave, how: Coop, text: &str, skin: &UiSkin, rules: &'static Rules) -> EngineResult<engine::parallel::Job<EngineResult<PlayPrep>>> {
+fn switch_world(world: &mut World, character: CharacterSave, how: Coop, text: &str, skin: &UiSkin, rules: &'static Rules, population: Population) -> EngineResult<engine::parallel::Job<EngineResult<PlayPrep>>> {
     solvane_game::gnote!("solvane: {text} (world reset {})", world.generation());
     world.show_loading(solvane_game::loading::screen(skin, text));
-    Ok(engine::parallel::Job::start("play load", move || prepare_play(rules, Some(character), false, how))?)
+    Ok(engine::parallel::Job::start("play load", move || prepare_play(rules, Some(character), false, how, population))?)
 }
 
 /// SOLVANE_COOP and SOLVANE_PLAY: open or join a world, and go straight into it with a saved or the default character.
@@ -1642,7 +1645,11 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
             // room; the plates wait under it.
             let settings_open = prefs.borrow().ui.open;
             t.set_listening(!settings_open);
+            t.sync_population(prefs.borrow().opts.population);
             let out = t.frame(world, frame, &light)?;
+            if let Some(value) = t.take_population() {
+                prefs.borrow_mut().set_population(value);
+            }
             if settings_open {
                 if options_shot.as_deref() == Some("all") {
                     let pages = solvane_game::options_ui::PAGES;
@@ -1666,7 +1673,7 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
                 }
                 TitleOut::Continue => match f.newest() {
                     Some(c) => {
-                        *entering = Some(WorldEntry::start(rules, c, front_demo, Coop::Solo)?);
+                        *entering = Some(WorldEntry::start(rules, c, front_demo, Coop::Solo, prefs.borrow().opts.population)?);
                         None
                     }
                     None => Some(Open::Create),
@@ -1698,7 +1705,7 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
         FrontOut::Stay => {}
         FrontOut::Quit => world.request_exit(),
         FrontOut::Play(c) => {
-            *entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Solo)?);
+            *entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Solo, prefs.borrow().opts.population)?);
         }
     }
     Ok(())
@@ -1815,6 +1822,7 @@ impl WorldEntry {
         character: CharacterSave,
         front_demo: bool,
         how: Coop,
+        population: Population,
     ) -> EngineResult<Self> {
         let text = match &how {
             Coop::Join(code) => format!("{} joins the world {code}...", character.name),
@@ -1822,7 +1830,7 @@ impl WorldEntry {
         };
         startup_mark("title and front end");
         let job = engine::parallel::Job::start("play load", move || {
-            prepare_play(rules, Some(character), front_demo, how)
+            prepare_play(rules, Some(character), front_demo, how, population)
         })?;
         Ok(Self {
             text,
@@ -1842,7 +1850,8 @@ fn start_play(
     travel: Option<TravelSong>,
     to_menu: ToMenu,
 ) -> EngineResult<Play> {
-    prepare_play(rules, character, front_demo, coop)?(prefs, travel, to_menu)
+    let population = prefs.borrow().opts.population;
+    prepare_play(rules, character, front_demo, coop, population)?(prefs, travel, to_menu)
 }
 
 /// All host variants install the same physical mechanisms before restoring progress.
@@ -1869,6 +1878,35 @@ impl WorldSites {
     }
 }
 
+fn stand_in_host(
+    rules: &'static Rules,
+    map_towns: &Arc<solvane_game::towns::MapTowns>,
+    area: &Arc<solvane_areas::Area>,
+    continent: &Arc<Continent>,
+    world_map: &Arc<solvane_areas::world::WorldMap>,
+    sites: &[solvane_areas::Site],
+) -> Box<dyn Fn() -> Host + Send> {
+    Box::new({
+        let map_towns = map_towns.clone();
+        let area = area.clone();
+        let continent = continent.clone();
+        let world_map = world_map.clone();
+        let sites = sites.to_vec();
+        move || {
+            Host::new(
+                rules,
+                LandSpace {
+                    area: area.clone(),
+                    continent: Some(continent.clone()),
+                }.with_towns(map_towns.clone()),
+                area.region_name(),
+                sites.clone(),
+            )
+            .with_world_map(world_map.clone())
+        }
+    })
+}
+
 /// Everything the play reads and builds before its first frame: the
 /// continent, the world's life, the start town's plan, the creature models,
 /// the saves. Arnd (2026-12-07): no hitches; a character entering from the
@@ -1880,6 +1918,7 @@ fn prepare_play(
     character: Option<CharacterSave>,
     front_demo: bool,
     coop: Coop,
+    population: Population,
 ) -> EngineResult<PlayPrep> {
     let Land { continent, map_id, joining, area, veyn_rules, thornwall_rules, camps, humanoid_spec,
         life_field, overland_guidelines, guest_demo, looks, passage_demo, forest_start, continent_id, encounters,
@@ -1893,6 +1932,9 @@ fn prepare_play(
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, dressing_job,
         far_life, mut overland, land_job, portal_stone, wonders, wonders_job, } =
         prepare_life(&world_sites.keep, &thornwall_rules, &continent, camps, &humanoid_spec, &life_field, &overland_guidelines, rules, &coop, guest_demo, &dungeon_looks, loader, &map_towns, joining, &mut host, looks, &area)?;
+    if let Some(stream) = &mut overland {
+        stream.set_population(population);
+    }
     let Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo,
         gate_demo, demo, approach, demo_spell, demo_to, faction_opened, gate_sink, hud_demo,
         inn_elapsed, inn_step, land_gap_told, portal_from_behind, quest_demo, walk_step, watch_demo,
@@ -1935,25 +1977,7 @@ fn prepare_play(
 
     let CoopStart { relay, make, } =
         start_coop(&host, &quest_book, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
-    let stand_in: Box<dyn Fn() -> Host + Send> = Box::new({
-        let map_towns = map_towns.clone();
-        let area = area.clone();
-        let continent = continent.clone();
-        let world_map = world_map.clone();
-        let sites = sites.clone();
-        move || {
-            Host::new(
-                rules,
-                LandSpace {
-                    area: area.clone(),
-                    continent: Some(continent.clone()),
-                }.with_towns(map_towns.clone()),
-                area.region_name(),
-                sites.clone(),
-            )
-            .with_world_map(world_map.clone())
-        }
-    });
+    let stand_in = stand_in_host(rules, &map_towns, &area, &continent, &world_map, &sites);
     let PartyAndHud { my_name, local_friend, continuing, bard_music, body, cam, code_file,
         companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless,
         hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over,
@@ -2260,15 +2284,19 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
 fn build_overland_guidelines(
     camps: &[solvane_game::encounters::Camp],
     rules: &Rules,
-    life_data: solvane_areas::life::LifeData,
+    mut life_data: solvane_areas::life::LifeData,
     field: &solvane_areas::life::LevelField,
 ) -> Arc<solvane_areas::overland_cells::OverlandGuidelines> {
+    // Most packs inherit allegiance from the bestiary. Compare them on
+    // the same terms as fixed camps, keeping any explicit recipe override.
+    let allegiance = |id: &str| rules.creature(id).ok().and_then(|d| d.faction.clone());
+    for recipe in life_data.recipes.values_mut().filter(|r| r.is_overland()) {
+        if recipe.faction.is_none() {
+            recipe.faction = recipe.mobs.iter().find_map(|m| allegiance(&m.creature));
+        }
+    }
     let fixed_mask = solvane_areas::overland_cells::FixedCampMask::new(camps.iter().map(|c| {
-        let faction = c
-            .mobs
-            .first()
-            .and_then(|m| rules.creature(&m.creature).ok())
-            .and_then(|d| d.faction.clone());
+        let faction = c.mobs.iter().find_map(|m| allegiance(&m.creature));
         solvane_areas::overland_cells::FixedPin {
             at: c.at,
             is_site: c.site.is_some(),

@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.658 (2026-12-19)
+
+- Drag the little moon beneath the title menu or press minus and plus to set mob density from 1× to 10×. The game remembers your choice. In co-op the host sets the density. The default aims for ten times the roaming population. The starter hunts, dungeon encounters and fixed camps stay the same.
+- Roaming packs now favour local habitats, including sheltered cave chambers, old tunnels and the banks of marsh pools. Neighbours across map cells respect one another’s territory. Arriving on top of a pack defers it until everyone is clear. Live planning runs on a worker, with full combat bodies limited to the nearby wilderness.
+- The selected title plate stays on its brass ring even at low frame rates.
+
 ## 0.657 (2026-12-19)
 
 - The target frame sits higher now that the compass is gone: its portrait hangs just under the top bar of window buttons (centre at 96 instead of 150 design units), and its debuff row moves up with it.

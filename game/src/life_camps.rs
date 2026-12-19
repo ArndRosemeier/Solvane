@@ -330,7 +330,9 @@ pub fn camp_from_planned(
         .habitats
         .get(&p.recipe)
         .is_some_and(|h| h.way == "perch");
-    let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch);
+    // A veteran ring sampled outdoors could take cave residents through rock.
+    let sheltered = matches!(p.pocket.as_deref(), Some("cave" | "tunnel"));
+    let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered);
     let mut camp = camp_of_oriented(p, yaw);
     if is_perch {
         assign_perches_compiled(continent, &mut camp);

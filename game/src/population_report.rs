@@ -1,0 +1,143 @@
+//! Offline census using the exact terrain, fixed masks and cell planner of
+//! a solo host. Set SOLVANE_POPULATION_REPORT to also write a CSV of homes.
+use super::{prepare_land, root, Coop, Population, Rules};
+use solvane_areas::life::rules::{FACTION_GAP_M, GROUP_GAP_M};
+use solvane_areas::overland_cells::{overland_cell, CellPlanner};
+use solvane_game::ambient::CritterLand;
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::{BufWriter, Write};
+
+#[test]
+#[ignore = "slow: builds the continent and surveys every streaming cell"]
+fn wilderness_census() {
+    let rules = Box::leak(Box::new(Rules::load(root().join("../data")).unwrap()));
+    let land = prepare_land(rules, None, &Coop::Solo).unwrap();
+    let guide = land.overland_guidelines;
+    let c = land.continent;
+    let habitat = CritterLand {
+        area: land.area,
+        continent: c.clone(),
+    };
+    let levels = |id: &str| rules.creature(id).ok().map(|m| m.levels);
+    let enemies = |a: &str, b: &str| {
+        rules
+            .faction(a)
+            .is_ok_and(|f| f.enemies.iter().any(|e| e == b))
+    };
+    let rings = &guide.life().starters;
+    for town in rings.towns.keys() {
+        let mut index = 0;
+        for band in &rings.bands {
+            for _ in 0..band.count {
+                let id = format!("{town}_start_{index}");
+                let group = land
+                    .camps
+                    .iter()
+                    .find(|c| c.id == id)
+                    .unwrap_or_else(|| panic!("missing {id}"));
+                assert!(!group.mobs.is_empty() && group.mobs.len() <= band.most as usize);
+                assert!(
+                    group
+                        .mobs
+                        .iter()
+                        .all(|m| (band.levels[0]..=band.levels[1]).contains(&m.level)),
+                    "{id}"
+                );
+                index += 1;
+            }
+        }
+        eprintln!("{town} has {index} starter groups");
+    }
+
+    let mut csv = std::env::var_os("SOLVANE_POPULATION_REPORT")
+        .map(|path| BufWriter::new(std::fs::File::create(path).unwrap()));
+    if let Some(out) = &mut csv {
+        writeln!(
+            out,
+            "id,x,z,region,home,recipe,level,mobs,first_setting,noon,midnight"
+        )
+        .unwrap();
+    }
+    let mut planner = CellPlanner::new(guide.clone(), &c);
+    let [x, z, r, b] = c.map.bounds;
+    let (left, top) = overland_cell(x, z);
+    let (right, bottom) = overland_cell(r, b);
+    let mut ids = BTreeSet::new();
+    let mut homes = Vec::new();
+    let mut regions = BTreeMap::new();
+    let mut totals = [0usize; Population::MAX as usize];
+    let mut dens = 0;
+    for cz in top..=bottom {
+        for cx in left..=right {
+            for h in planner.eval_cell(cx, cz, &c, &habitat, &levels, &enemies) {
+                assert_eq!(overland_cell(h.at[0], h.at[1]), (cx, cz));
+                assert!(ids.insert(h.id.clone()));
+                let band = rings.bands.last().map_or(0., |b| b.to_m);
+                assert!(!guide.field().crosses_starter(h.at, h.at, 0., band));
+                let kind = h.pocket.as_deref().unwrap_or("open");
+                if matches!(kind, "cave" | "tunnel") {
+                    assert!(h.patrol.is_none());
+                    for m in &h.mobs {
+                        let (x, z) = (h.at[0] + m.at[0], h.at[1] + m.at[1]);
+                        assert!(c.passage_floor(x, z).is_some() && c.rock_at(x, z).is_some());
+                    }
+                    dens += 1;
+                }
+                homes.push((h.at, &guide.life().recipes[&h.recipe]));
+                let count = h.mobs.len();
+                *regions.entry(h.region.clone()).or_insert(0usize) += count;
+                let first = (1..=Population::MAX)
+                    .find(|&n| Population::from(n).includes(h.seed))
+                    .unwrap();
+                for total in &mut totals[first as usize - 1..] {
+                    *total += count;
+                }
+                if let Some(out) = &mut csv {
+                    use solvane_areas::places::out_at;
+                    writeln!(
+                        out,
+                        "{},{},{},{},{kind},{},{},{count},{first},{},{}",
+                        h.id,
+                        h.at[0],
+                        h.at[1],
+                        h.region,
+                        h.recipe,
+                        h.level,
+                        out_at(&h.active, 12.),
+                        out_at(&h.active, 0.)
+                    )
+                    .unwrap();
+                }
+            }
+        }
+    }
+    // Check the final population independently of the cell index. This
+    // also catches omissions where two homes straddle a region boundary.
+    for (i, &(at, recipe)) in homes.iter().enumerate() {
+        let territory =
+            guide.life().habitats[&recipe.id].territory_m / (Population::MAX as f32).sqrt();
+        for &(other, neighbour) in &homes[..i] {
+            let d = solvane_areas::world::dist(at, other);
+            assert!(d >= GROUP_GAP_M, "overlap at {at:?} and {other:?}");
+            if recipe.id == neighbour.id {
+                assert!(d >= territory, "{} territory at {at:?}", recipe.id);
+            }
+            if d < FACTION_GAP_M {
+                if let (Some(a), Some(b)) = (&recipe.faction, &neighbour.faction) {
+                    assert!(!enemies(a, b) && !enemies(b, a), "{a} and {b} near {at:?}");
+                }
+            }
+        }
+    }
+    let centers: Vec<_> = homes.iter().map(|(at, _)| *at).collect();
+    let spread = solvane_areas::places::spacing_spread(&centers);
+    assert!(
+        spread > 0.25,
+        "uniform wilderness spacing (spread={spread:.3})"
+    );
+    if let Some(out) = &mut csv {
+        out.flush().unwrap();
+    }
+    eprintln!("{} groups including {dens} sheltered groups. Mob slots by setting {totals:?} and by region {regions:?}",ids.len());
+    assert!(dens > 0 && totals.windows(2).all(|p| p[1] > p[0]));
+}
