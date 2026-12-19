@@ -250,7 +250,7 @@ pub struct NetTick {
     pub clock_s: Option<f64>,
 }
 
-fn avatar_net(p: &Avatar) -> AvatarNet {
+pub(super) fn avatar_net(p: &Avatar) -> AvatarNet {
     AvatarNet {
         name: p.name.clone(),
         kit: p.kit.clone(),
@@ -269,7 +269,7 @@ fn avatar_net(p: &Avatar) -> AvatarNet {
     }
 }
 
-fn mob_net(host: &Host, m: &Mob) -> MobNet {
+pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
     MobNet {
         unit: m.unit,
         creature: m.creature.clone(),
@@ -696,7 +696,7 @@ impl Host {
     }
 
     /// How unit `u` came into the world.
-    fn born_of(&self, u: UnitId) -> Born {
+    pub(super) fn born_of(&self, u: UnitId) -> Born {
         if let Some(m) = self.mobs.get(&u) {
             return Born::Mob {
                 mob: mob_net(self, m),

@@ -11,18 +11,46 @@ use toy::{Event, Intent, Toy, World};
 
 const BUILD: &str = "0.630";
 
-fn server(world: World, players: usize) -> Server<World, ServerEnd> {
-    let mut s = Settings::new(BUILD);
-    s.max_players = players;
-    Server::new(world, memory::network(), s)
+/// The world and the server that ticks it, as the game holds them.
+struct Bench {
+    sim: World,
+    server: Server<World, ServerEnd>,
 }
 
-fn join(s: &Server<World, ServerEnd>, name: &str) -> View<Toy, ClientEnd> {
+impl Bench {
+    fn tick(&mut self) -> solvane_server::TickStats {
+        self.server.tick(&mut self.sim)
+    }
+}
+
+impl std::ops::Deref for Bench {
+    type Target = Server<World, ServerEnd>;
+    fn deref(&self) -> &Self::Target {
+        &self.server
+    }
+}
+
+impl std::ops::DerefMut for Bench {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.server
+    }
+}
+
+fn server(world: World, players: usize) -> Bench {
+    let mut s = Settings::new(BUILD);
+    s.max_players = players;
+    Bench {
+        sim: world,
+        server: Server::new(memory::network(), s),
+    }
+}
+
+fn join(s: &Bench, name: &str) -> View<Toy, ClientEnd> {
     View::join(s.net.connect(), BUILD, name, name.to_string())
 }
 
 /// Ticks the server `n` times, the views taking in each tick.
-fn run(s: &mut Server<World, ServerEnd>, views: &mut [&mut View<Toy, ClientEnd>], n: usize) {
+fn run(s: &mut Bench, views: &mut [&mut View<Toy, ClientEnd>], n: usize) {
     let dt = 1.0 / s.settings().hz;
     for _ in 0..n {
         s.tick();
@@ -46,7 +74,7 @@ fn a_player_sees_only_their_circle_and_units_come_and_go_with_it() {
     };
     let me = a.you.expect("own unit");
     let far = s.settings().rates.far_m;
-    let seen = |s: &Server<World, ServerEnd>, a: &View<Toy, ClientEnd>| {
+    let seen = |s: &Bench, a: &View<Toy, ClientEnd>| {
         let at = s.sim.viewer_pos(client);
         let should: Vec<UnitId> = s
             .sim
@@ -96,6 +124,11 @@ fn events_state_and_private_data_reach_only_whom_they_concern() {
     c.act(Intent::Ring);
     run(&mut s, &mut [&mut a, &mut b, &mut c], 1);
     assert_eq!(a.take_events(), [Event::Bell]);
+    assert_eq!(
+        (a.shared(), c.shared()),
+        (Some(&1), Some(&1)),
+        "shared by all, near or far"
+    );
 }
 
 #[test]
@@ -227,4 +260,25 @@ fn load_table() {
             t.elapsed().as_secs_f64()
         );
     }
+}
+
+#[test]
+fn an_id_given_to_another_mob_shows_the_new_mob_not_the_old_one() {
+    let mut s = server(World::new(1, 10.0, 0.0, 2), 4);
+    let mut a = join(&s, "Arn");
+    run(&mut s, &mut [&mut a], 2);
+    let mob = *s.sim.bodies.keys().next().unwrap();
+    s.sim.bodies.get_mut(&mob).unwrap().hp = 40;
+    run(&mut s, &mut [&mut a], 1);
+    assert_eq!(a.unit(mob).unwrap().state.hp, 40);
+    // In one tick the camp sleeps and another wakes 30 m off with that id.
+    s.sim.recycle(mob, "wolf", [30.0, 0.0, 0.0]);
+    run(&mut s, &mut [&mut a], 1);
+    let u = a.unit(mob).expect("the new mob is shown");
+    assert_eq!(u.info.name, "wolf");
+    assert_eq!(u.state.hp, 100);
+    assert!(
+        flat(u.motion.shown().0, [30.0, 0.0, 0.0]) < 0.1,
+        "no glide from the old place"
+    );
 }

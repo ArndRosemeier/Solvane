@@ -3228,6 +3228,7 @@ dependencies = [
  "solvane_areas",
  "solvane_coop",
  "solvane_rules",
+ "solvane_server",
  "solvane_song",
 ]
 

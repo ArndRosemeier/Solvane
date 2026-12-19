@@ -47,6 +47,10 @@ pub trait Game {
     /// What only its own player sees: bags, coin, quests, the character to save.
     /// Sent whenever it differs from what that player has.
     type Private: Wire + Clone + PartialEq;
+    /// What every player shares about the world beyond its units: the clock,
+    /// the difficulty, which doors and gates stand open. Sent to each player
+    /// whenever it differs from what they have.
+    type Shared: Wire + Clone + PartialEq;
 }
 
 /// Who an event is for.
@@ -60,32 +64,55 @@ pub enum Reach {
     Unit(UnitId),
     /// Those within sight of this place (a door, a sound).
     Place([f32; 3]),
+    /// No player: something only the world's own screen needs (a hosting
+    /// player's own business, who is no client).
+    Nobody,
+}
+
+/// One unit in the world this tick.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Live {
+    pub unit: UnitId,
+    /// Which life of this id: a world that reuses ids (a camp put back to
+    /// sleep gives its slots to the next camp to wake) counts up here, and
+    /// players who see the id then lose the old body and get the new one.
+    pub life: u32,
+    pub motion: Motion,
 }
 
 /// The world the server ticks: Solvane's host, without anything that draws.
-pub trait Simulation: Game {
+/// The server does not own it: the game keeps its world and lends it to each
+/// [`crate::Server::tick`], so the same `Host` the screen draws is the one the
+/// server sends from.
+pub trait Simulation {
+    /// The messages this world speaks.
+    type G: Game;
     /// A player arrives with `character`; their unit appears in the world.
     /// An error refuses them, with words they are shown.
     fn join(
         &mut self,
         client: ClientId,
         name: &str,
-        character: Self::Character,
+        character: <Self::G as Game>::Character,
     ) -> Result<(), String>;
     /// A player has gone (left, dropped or refused later).
     fn leave(&mut self, client: ClientId);
     /// A player's intent, applied as the host's own are today.
-    fn intent(&mut self, client: ClientId, intent: Self::Intent);
+    fn intent(&mut self, client: ClientId, intent: <Self::G as Game>::Intent);
     /// One tick of `dt` seconds.
     fn step(&mut self, dt: f32);
-    /// Every unit and its motion now (the order does not matter).
-    fn units(&self, out: &mut Vec<(UnitId, Motion)>);
-    fn info(&self, unit: UnitId) -> Self::Info;
-    fn state(&self, unit: UnitId) -> Self::State;
+    /// Every unit now, its life and its motion (the order does not matter).
+    /// A unit that is not in the world (a camp asleep, a slot parked) is
+    /// left out.
+    fn units(&self, out: &mut Vec<Live>);
+    fn info(&self, unit: UnitId) -> <Self::G as Game>::Info;
+    fn state(&self, unit: UnitId) -> <Self::G as Game>::State;
     /// The player's own unit and where it stands (the middle of what they see).
     fn viewer(&self, client: ClientId) -> Option<(UnitId, [f32; 3])>;
     /// What happened this tick, and who it is for.
-    fn take_events(&mut self, out: &mut Vec<(Reach, Self::Event)>);
+    fn take_events(&mut self, out: &mut Vec<(Reach, <Self::G as Game>::Event)>);
     /// What only this player sees, if anything.
-    fn private(&self, client: ClientId) -> Option<Self::Private>;
+    fn private(&self, client: ClientId) -> Option<<Self::G as Game>::Private>;
+    /// The world's shared state now.
+    fn shared(&self) -> <Self::G as Game>::Shared;
 }

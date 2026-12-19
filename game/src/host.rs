@@ -51,6 +51,8 @@ mod life;
 mod named;
 #[path = "host_net.rs"]
 mod net;
+#[path = "host_server.rs"]
+pub mod server;
 #[path = "host_patrol.rs"]
 mod patrol;
 #[path = "host_portal.rs"]

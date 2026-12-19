@@ -6,7 +6,7 @@
 //! It owns no thread and no clock: the caller ticks it (the game's server
 //! thread, or a test). It knows nothing of the game beyond [`Simulation`].
 
-use crate::game::{ClientId, Reach, Simulation, UnitId};
+use crate::game::{ClientId, Game, Live, Reach, Simulation, UnitId};
 use crate::interest::{flat, Band, Grid, Rates};
 use crate::motion::{Drift, Motion};
 use crate::protocol::{self, anchor, Down, Positions, Up, PROTO};
@@ -41,6 +41,8 @@ impl Settings {
 /// What the server remembers of one unit in one player's view: what the
 /// player has, so only differences are sent.
 struct Seen<St> {
+    /// The unit's life when it entered this view.
+    life: u32,
     /// What the client surely has (an Enter, or an update it confirmed),
     /// and when it was sent.
     sure: (Motion, f64),
@@ -66,18 +68,19 @@ pub(crate) fn acked(tick: u64, mask: u64, sent: u64) -> bool {
     sent == tick || (sent < tick && tick - sent <= 64 && mask & (1 << (tick - sent - 1)) != 0)
 }
 
-struct Player<S: Simulation> {
+struct Player<S: Game> {
     joined: bool,
     you: Option<UnitId>,
     seen: BTreeMap<UnitId, Seen<S::State>>,
     next_near: f64,
     next_far: f64,
     private: Option<S::Private>,
+    shared: Option<S::Shared>,
     /// Messages waiting for this tick's packet.
     out: Vec<Down<S>>,
 }
 
-impl<S: Simulation> Player<S> {
+impl<S: Game> Player<S> {
     fn new() -> Self {
         Player {
             joined: false,
@@ -86,6 +89,7 @@ impl<S: Simulation> Player<S> {
             next_near: 0.0,
             next_far: 0.0,
             private: None,
+            shared: None,
             out: vec![],
         }
     }
@@ -101,21 +105,19 @@ pub struct TickStats {
     pub datagrams: u64,
 }
 
-pub struct Server<S: Simulation, T: Transport> {
-    pub sim: S,
+pub struct Server<S: Game, T: Transport> {
     pub net: T,
     settings: Settings,
     tick: u64,
     time_s: f64,
     players: BTreeMap<ClientId, Player<S>>,
-    units: Vec<(UnitId, Motion)>,
+    units: Vec<Live>,
     events: Vec<(Reach, S::Event)>,
 }
 
-impl<S: Simulation, T: Transport> Server<S, T> {
-    pub fn new(sim: S, net: T, settings: Settings) -> Self {
+impl<S: Game, T: Transport> Server<S, T> {
+    pub fn new(net: T, settings: Settings) -> Self {
         Server {
-            sim,
             net,
             settings,
             tick: 0,
@@ -148,24 +150,31 @@ impl<S: Simulation, T: Transport> Server<S, T> {
     }
 
     /// One tick: hear the players, step the world, send each player their share.
-    pub fn tick(&mut self) -> TickStats {
+    pub fn tick(&mut self, sim: &mut impl Simulation<G = S>) -> TickStats {
         let dt = 1.0 / self.settings.hz;
         self.tick += 1;
         self.time_s += f64::from(dt);
-        self.hear();
-        self.sim.step(dt);
+        self.hear(sim);
+        sim.step(dt);
         self.units.clear();
-        self.sim.units(&mut self.units);
+        sim.units(&mut self.units);
         self.events.clear();
-        self.sim.take_events(&mut self.events);
-        let grid = Grid::new(64.0, self.units.iter().map(|u| u.1.pos));
+        sim.take_events(&mut self.events);
+        let shared = sim.shared();
+        for p in self.players.values_mut().filter(|p| p.joined) {
+            if p.shared.as_ref() != Some(&shared) {
+                p.shared = Some(shared.clone());
+                p.out.push(Down::Shared(shared.clone()));
+            }
+        }
+        let grid = Grid::new(64.0, self.units.iter().map(|u| u.motion.pos));
         let mut stats = TickStats {
             units: self.units.len(),
             ..Default::default()
         };
         let ids: Vec<ClientId> = self.players.keys().copied().collect();
         for id in ids {
-            let (r, d) = self.send_to(id, &grid);
+            let (r, d) = self.send_to(sim, id, &grid);
             stats.reliable += r;
             stats.datagrams += d;
             stats.players += usize::from(self.players.get(&id).is_some_and(|p| p.joined));
@@ -173,22 +182,24 @@ impl<S: Simulation, T: Transport> Server<S, T> {
         stats
     }
 
-    fn hear(&mut self) {
+    fn hear(&mut self, sim: &mut impl Simulation<G = S>) {
         for inc in self.net.poll() {
             match inc {
                 Incoming::Connected(id) => {
                     self.players.insert(id, Player::new());
                 }
-                Incoming::Gone(id) => self.drop_player(id, false),
+                Incoming::Gone(id) => self.drop_player(sim, id, false),
                 Incoming::Message(id, bytes) => match Up::<S>::from_bytes(&bytes) {
-                    Ok(up) => self.on_message(id, up),
-                    Err(_) => self.refuse(id, "The server could not read what your game sent."),
+                    Ok(up) => self.on_message(sim, id, up),
+                    Err(_) => {
+                        self.refuse(sim, id, "The server could not read what your game sent.")
+                    }
                 },
             }
         }
     }
 
-    fn on_message(&mut self, id: ClientId, up: Up<S>) {
+    fn on_message(&mut self, sim: &mut impl Simulation<G = S>, id: ClientId, up: Up<S>) {
         let Some(joined) = self.players.get(&id).map(|p| p.joined) else {
             return;
         };
@@ -205,12 +216,12 @@ impl<S: Simulation, T: Transport> Server<S, T> {
                         "This world runs version {}; your game is version {}.",
                         self.settings.build, build
                     );
-                    return self.refuse(id, &why);
+                    return self.refuse(sim, id, &why);
                 }
                 if self.players().count() >= self.settings.max_players {
-                    return self.refuse(id, "This world is full.");
+                    return self.refuse(sim, id, "This world is full.");
                 }
-                match self.sim.join(id, &name, character) {
+                match sim.join(id, &name, character) {
                     Ok(()) => {
                         let p = self.players.get_mut(&id).expect("checked above");
                         p.joined = true;
@@ -219,12 +230,12 @@ impl<S: Simulation, T: Transport> Server<S, T> {
                             hz: self.settings.hz,
                         });
                     }
-                    Err(why) => self.refuse(id, &why),
+                    Err(why) => self.refuse(sim, id, &why),
                 }
             }
-            Up::Intent(i) if joined => self.sim.intent(id, i),
+            Up::Intent(i) if joined => sim.intent(id, i),
             Up::Intent(_) => {}
-            Up::Bye => self.drop_player(id, true),
+            Up::Bye => self.drop_player(sim, id, true),
             Up::Ack { tick, mask } => {
                 let p = self.players.get_mut(&id).expect("checked above");
                 for s in p.seen.values_mut() {
@@ -238,7 +249,7 @@ impl<S: Simulation, T: Transport> Server<S, T> {
         }
     }
 
-    fn refuse(&mut self, id: ClientId, why: &str) {
+    fn refuse(&mut self, sim: &mut impl Simulation<G = S>, id: ClientId, why: &str) {
         let packet = protocol::reliable_packet::<S>(
             self.tick,
             &[Down::Refused {
@@ -246,13 +257,13 @@ impl<S: Simulation, T: Transport> Server<S, T> {
             }],
         );
         self.net.send(id, packet);
-        self.drop_player(id, true);
+        self.drop_player(sim, id, true);
     }
 
-    fn drop_player(&mut self, id: ClientId, close: bool) {
+    fn drop_player(&mut self, sim: &mut impl Simulation<G = S>, id: ClientId, close: bool) {
         if let Some(p) = self.players.remove(&id) {
             if p.joined {
-                self.sim.leave(id);
+                sim.leave(id);
             }
             if close {
                 self.net.close(id);
@@ -261,11 +272,11 @@ impl<S: Simulation, T: Transport> Server<S, T> {
     }
 
     /// One player's share of this tick. Returns the bytes sent (reliable, datagrams).
-    fn send_to(&mut self, id: ClientId, grid: &Grid) -> (u64, u64) {
+    fn send_to(&mut self, sim: &impl Simulation<G = S>, id: ClientId, grid: &Grid) -> (u64, u64) {
         let Some(p) = self.players.get_mut(&id) else {
             return (0, 0);
         };
-        let viewer = if p.joined { self.sim.viewer(id) } else { None };
+        let viewer = if p.joined { sim.viewer(id) } else { None };
         let mut datagram = None;
         if let Some((me, at)) = viewer {
             if p.you != Some(me) {
@@ -275,18 +286,16 @@ impl<S: Simulation, T: Transport> Server<S, T> {
             let rates = self.settings.rates;
             let mut now: BTreeMap<UnitId, (usize, Band)> = BTreeMap::new();
             grid.around(at, rates.far_m + rates.keep_m, |i| {
-                let (u, m) = self.units[i as usize];
+                let Live {
+                    unit: u, motion: m, ..
+                } = self.units[i as usize];
                 if let Some(b) = rates.band(flat(m.pos, at), p.seen.contains_key(&u)) {
                     now.insert(u, (i as usize, b));
                 }
             });
-            view_changes(&self.sim, &self.units, p, &now, self.time_s);
+            view_changes(sim, &self.units, p, &now, self.time_s);
             deliver_events(&self.events, p, id, me, at, rates.far_m);
-            if let Some(mine) = self
-                .sim
-                .private(id)
-                .filter(|v| p.private.as_ref() != Some(v))
-            {
+            if let Some(mine) = sim.private(id).filter(|v| p.private.as_ref() != Some(v)) {
                 p.private = Some(mine.clone());
                 p.out.push(Down::Private(mine));
             }
@@ -339,7 +348,7 @@ impl<S: Simulation, T: Transport> Server<S, T> {
             if *u == me || !due {
                 continue;
             }
-            let m = self.units[i].1;
+            let m = self.units[i].motion;
             let Some(s) = p.seen.get_mut(u) else { continue };
             let (guess, at) = s.guess(time, drift.lost_after_s);
             if drift.needs_update(&guess, (time - at) as f32, &m) {
@@ -352,9 +361,9 @@ impl<S: Simulation, T: Transport> Server<S, T> {
 }
 
 /// Units coming into the view (all they are), leaving it, and changed state.
-fn view_changes<S: Simulation>(
-    sim: &S,
-    units: &[(UnitId, Motion)],
+fn view_changes<S: Game>(
+    sim: &impl Simulation<G = S>,
+    units: &[Live],
     p: &mut Player<S>,
     now: &BTreeMap<UnitId, (usize, Band)>,
     time: f64,
@@ -371,9 +380,15 @@ fn view_changes<S: Simulation>(
     }
     for (&unit, &(i, _)) in now {
         let state = sim.state(unit);
+        let life = units[i].life;
+        if p.seen.get(&unit).is_some_and(|s| s.life != life) {
+            // The id came back as another unit: the old body goes first.
+            p.seen.remove(&unit);
+            p.out.push(Down::Leave { unit });
+        }
         match p.seen.get_mut(&unit) {
             None => {
-                let motion = units[i].1;
+                let motion = units[i].motion;
                 p.out.push(Down::Enter {
                     unit,
                     info: sim.info(unit),
@@ -383,6 +398,7 @@ fn view_changes<S: Simulation>(
                 p.seen.insert(
                     unit,
                     Seen {
+                        life,
                         sure: (motion, time),
                         open: None,
                         state,
@@ -399,7 +415,7 @@ fn view_changes<S: Simulation>(
 }
 
 /// This tick's events that reach one player.
-fn deliver_events<S: Simulation>(
+fn deliver_events<S: Game>(
     events: &[(Reach, S::Event)],
     p: &mut Player<S>,
     id: ClientId,
@@ -413,6 +429,7 @@ fn deliver_events<S: Simulation>(
             Reach::Client(c) => c == id,
             Reach::Unit(u) => u == me || p.seen.contains_key(&u),
             Reach::Place(pos) => flat(pos, at) <= far_m,
+            Reach::Nobody => false,
         };
         if theirs {
             p.out.push(Down::Event(e.clone()));
