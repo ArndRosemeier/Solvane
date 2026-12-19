@@ -24,6 +24,7 @@ mod mouths;
 pub use mouths::{Entrance, Mouth};
 mod cyclic;
 mod delves;
+mod excavation;
 mod flood;
 mod hollows;
 pub mod layout;
@@ -86,6 +87,7 @@ pub struct WarrenFile {
     pub site: Site,
     #[serde(default)]
     pub entrances: Vec<Entrance>,
+    #[serde(deserialize_with = "excavation::pieces")]
     pub pieces: Vec<PieceDef>,
     #[serde(default)]
     pub pools: Vec<Pool>,
@@ -955,13 +957,19 @@ impl Warren {
                             && (e.at[1] - c[1]).abs() < 4.0
                     })
                 });
+                if near_gate {
+                    continue;
+                }
                 // Both posts in rock a little outside the tunnel's width.
                 let r = width_m * 0.5 + 0.6;
                 let posts_in_rock = [-1.0f32, 1.0].iter().all(|side| {
                     self.open([c[0] - uz * side * r, c[1] + 1.2, c[2] + ux * side * r]) <= 0.0
                 });
-                let floor = self.floor_below([c[0], c[1] + 1.5, c[2]], 4.0);
-                if let (false, true, Some(floor)) = (near_gate, posts_in_rock, floor) {
+                // Reject openings before the much costlier vertical search.
+                if !posts_in_rock {
+                    continue;
+                }
+                if let Some(floor) = self.floor_below([c[0], c[1] + 1.5, c[2]], 4.0) {
                     out.push(FrameSpot {
                         at: [c[0], floor, c[2]],
                         yaw_deg: ux.atan2(uz).to_degrees(),

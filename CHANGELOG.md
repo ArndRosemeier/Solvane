@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.644 (2026-12-19)
+
+- The Hollow Sun now winds back beneath Brambleford’s downs. Look down on the Water Clock from the watch gallery, follow the flooded cistern or slip under the burnt archives. Both gates and all five champions remain. Smaller delves can grow winding side galleries too.
+
 ## 0.643 (2026-12-19)
 
 - Uses less video memory, which helps cards with 4 to 8 GB most (Engine 0.437):
