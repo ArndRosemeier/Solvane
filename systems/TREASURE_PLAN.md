@@ -1,6 +1,6 @@
 # Treasure and enchanted equipment
 
-**First playable version · 0.662.** [Items](ITEMS.md) and [Loot](LOOT.md) describe
+**First playable version · 0.663.** [Items](ITEMS.md) and [Loot](LOOT.md) describe
 the underlying systems. Game data owns the numbers.
 
 - [Treasure rolls](../rules/src/loot/treasure.rs) reserve an aspect and a compatible
