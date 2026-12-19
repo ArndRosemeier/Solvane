@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.629 (2026-12-19)
+
+- Playing together starts in the world. Press Escape with your character in the world: **Host a game** asks for a name and lists your game on the co-op server; **Join game** shows every open game with its name, who hosts it and how many are in, and joins the one you pick with the character you are playing (it is saved first, and the friend's world loads with it). A full game or one on another version says so instead of offering Join. **Leave game** takes a guest home to their own world. Joining and leaving wait until you are out of combat.
+- The invite codes are gone: no more Invite friends in the game menu, and no Join a Friend on the title or the character list.
+
 ## 0.628 (2026-12-19)
 
 - The game needs far less memory. Two PCs with 32 GB crashed with "memory allocation failed": at Valenport the game reserved 24 to 27 GB of system memory (the Rust heap alone 14.7 GB). Meshes no longer stay in RAM once the graphics card has them (bodies are made in the frame a mesh is spawned), and Engine 0.426 keeps each mesh point's surface in 4 bytes instead of 84. Measured at Valenport on the desktop: 18.1 GB reserved (was 25.6), heap 7.5 GB (was 14.7), loading as fast as before.

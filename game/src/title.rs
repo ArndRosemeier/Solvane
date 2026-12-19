@@ -27,8 +27,6 @@ pub enum TitleOut {
     /// The character list.
     Characters,
     NewCharacter,
-    /// The character list with "Join a friend" open.
-    Join,
     /// The Settings screen over the room (the title stays).
     Settings,
     Quit,
@@ -40,7 +38,6 @@ enum Item {
     Continue,
     Characters,
     New,
-    Join,
     Settings,
     Quit,
 }
@@ -51,7 +48,6 @@ impl Item {
             Item::Continue => "Continue",
             Item::Characters => "Characters",
             Item::New => "New Character",
-            Item::Join => "Join a Friend",
             Item::Settings => "Settings",
             Item::Quit => "Quit",
         }
@@ -61,7 +57,6 @@ impl Item {
             Item::Continue => TitleOut::Continue,
             Item::Characters => TitleOut::Characters,
             Item::New => TitleOut::NewCharacter,
-            Item::Join => TitleOut::Join,
             Item::Settings => TitleOut::Settings,
             Item::Quit => TitleOut::Quit,
         }
@@ -962,7 +957,7 @@ impl Title {
         if has_saves {
             items.extend([Item::Continue, Item::Characters]);
         }
-        items.extend([Item::New, Item::Join, Item::Settings, Item::Quit]);
+        items.extend([Item::New, Item::Settings, Item::Quit]);
         let moons: Vec<MoonSpec> = light
             .moons
             .iter()
@@ -980,7 +975,6 @@ impl Title {
                 Item::Continue => "continue",
                 Item::Characters => "characters",
                 Item::New => "new",
-                Item::Join => "join",
                 Item::Settings => "settings",
                 Item::Quit => "quit",
             };

@@ -59,6 +59,8 @@ pub(super) struct PlayLoop {
     pub(super) continuing: Vec<CharacterSave>,
     pub(super) controls: Controls,
     pub(super) coop_code: Option<String>,
+    /// Host a game and Join game, opened from the game menu.
+    pub(super) coop_menu: solvane_game::coop_menu::CoopMenu,
     pub(super) coop_demo: bool,
     pub(super) creature_models: CreatureModels,
     pub(super) crossed: u32,
@@ -5580,7 +5582,7 @@ impl PlayLoop {
         move_player_out: &mut MovePlayerOut,
     ) -> EngineResult<()> {
         let PlayLoop { ref mut add_local, ref mut character, ref mut charting, clock_s,
-            ref mut combat_hud, mut companion, ref mut companion_ui, ref mut coop_code, demo,
+            ref mut combat_hud, mut companion, ref mut companion_ui, ref mut coop_code, ref mut coop_menu, demo,
             mut entered_at, ref mut folk, mut front_check, front_demo, ref mut host,
             ref mut hud_pick, in_process, ref mut local_friend, ref mut map_id, ref mut menu_skin,
             ref mut my_name, ref mut options, mut paused, ref mut peer, played_s, ref mut prefs,
@@ -5602,8 +5604,8 @@ impl PlayLoop {
             let autosave = matches!(request, Some(MenuPick::Save));
             // A pick from the HUD (parting with a companion) takes the menu's path.
             let request = request.or(hud_pick.take());
-            let GameMenu { mut save_now, mut leave, } =
-                Self::game_menu(world, frame, &mut paused, &request, session, &mut companion, host, in_process, coop_code, roster, menu_skin, now, folk, played_s, prefs, &mut settings_from_bar, saved_at, rules, peer, relay, local_friend, my_name, writer, map_id, companion_ui, combat_hud, add_local, options)?;
+            let GameMenu { mut save_now, mut leave, switch } =
+                Self::game_menu(world, frame, &mut paused, &request, session, &mut companion, host, in_process, coop_code, coop_menu, roster, menu_skin, now, folk, played_s, prefs, &mut settings_from_bar, saved_at, rules, peer, relay, local_friend, my_name, writer, map_id, companion_ui, combat_hud, add_local, options)?;
             // SOLVANE_DEMO=front: save once the world has run a few seconds.
             if front_demo && now > 8.0 && front_check == 0 {
                 save_now = true;
@@ -5700,7 +5702,11 @@ impl PlayLoop {
             match leave {
                 // Back to the menu: the game drops this play, resets the
                 // world and opens the title room again (main's ToMenu).
-                Some(true) => to_menu.ask(None),
+                Some(true) => match (switch, character.as_ref()) {
+                    // Join game, Leave game: on in another world with the character just saved.
+                    (Some((how, text)), Some(c)) => to_menu.switch(c.clone(), how, text),
+                    _ => to_menu.ask(None),
+                },
                 Some(false) => world.request_exit(),
                 None => {}
             }
@@ -5718,26 +5724,20 @@ impl PlayLoop {
     }
 
     /// The game menu while paused or picked from the HUD: what the player chose, whether to save and whether to leave.
-    fn game_menu(world: &mut World, frame: &Frame, paused: &mut bool, request: &Option<MenuPick>, session: &mut Session, companion: &mut bool, host: &mut Host, in_process: bool, coop_code: &mut Option<String>, roster: &mut companions::Roster, menu_skin: &UiSkin, now: f32, folk: &Folk, played_s: f64, prefs: &Rc<RefCell<Prefs>>, settings_from_bar: &mut bool, saved_at: Option<f32>, rules: &'static Rules, peer: &mut Option<Peer>, relay: &mut net::Relay, local_friend: &mut Option<(CharacterSave, Host)>, my_name: &String, writer: &mut checkpoint::Writer, map_id: &String, companion_ui: &mut solvane_game::companion_ui::CompanionUi, combat_hud: &mut CombatHud, add_local: &Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>, options: &Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send>) -> EngineResult<GameMenu> {
+    fn game_menu(world: &mut World, frame: &Frame, paused: &mut bool, request: &Option<MenuPick>, session: &mut Session, companion: &mut bool, host: &mut Host, in_process: bool, coop_code: &mut Option<String>, coop_menu: &mut solvane_game::coop_menu::CoopMenu, roster: &mut companions::Roster, menu_skin: &UiSkin, now: f32, folk: &Folk, played_s: f64, prefs: &Rc<RefCell<Prefs>>, settings_from_bar: &mut bool, saved_at: Option<f32>, rules: &'static Rules, peer: &mut Option<Peer>, relay: &mut net::Relay, local_friend: &mut Option<(CharacterSave, Host)>, my_name: &String, writer: &mut checkpoint::Writer, map_id: &String, companion_ui: &mut solvane_game::companion_ui::CompanionUi, combat_hud: &mut CombatHud, add_local: &Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>, options: &Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send>) -> EngineResult<GameMenu> {
         let mut save_now = false;
         let mut leave = None;
+        let mut switch = None;
         if *paused || request.is_some() {
-            let line = match &session {
-                Session::Solo => None,
-                Session::Hosting(_) if *companion => Some(format!("Local party  ·  {} travelling", host.players().count())),
-                Session::Hosting(hs) => Some(match hs.code() {
-                    Some(c) => format!("Friends join with the code {c}"),
-                    None => "Opening the world to friends...".to_string(),
-                }),
-                Session::Guest(_) => Some("You are a guest in a friend's world".to_string()),
-            };
-            let invite = matches!(session, Session::Solo);
-            let local_ready = (invite && in_process) || (*companion && coop_code.is_some());
+            let line = coop_line(session, *companion, host);
+            let local_ready = (matches!(session, Session::Solo) && in_process) || (*companion && coop_code.is_some());
             // Settings open over the menu; Done (or Escape) comes back to it.
             let pick = if request.is_some() {
                 request
             } else if roster.open {
                 &roster.draw(frame, &menu_skin, now, &host, folk.givers(), played_s)
+            } else if coop_menu.is_open() {
+                &coop_menu.draw(frame, menu_skin, now, version(), rules.session.party.max_players).map(coop_pick)
             } else if prefs.borrow().ui.open {
                 prefs.borrow_mut().screen(world, frame, &menu_skin)?;
                 // Opened from the top bar or its key: done goes back to play.
@@ -5753,8 +5753,7 @@ impl PlayLoop {
                     now,
                     host.calm(),
                     saved_at,
-                    invite,
-                    line.as_deref(),
+                    &line,
                     rules,
                     &host,
                 )
@@ -5823,19 +5822,14 @@ impl PlayLoop {
                     }
                 }
                 Some(MenuPick::Settings) => prefs.borrow_mut().ui.show(),
-                Some(MenuPick::Invite) => {
-                    match HubConfig::load(&root()) {
-                        Ok(cfg) => {
-                            *session = Session::Hosting(Box::new(HostSide::open(
-                                cfg.connect(&my_name),
-                                options(&my_name),
-                                host,
-                            )));
-                            combat_hud.say("Opening your world to friends...".into(), "gold");
-                        }
-                        Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), "bad"),
+                Some(p @ (MenuPick::HostGame | MenuPick::JoinGame | MenuPick::LeaveGame
+                    | MenuPick::Hosted(_) | MenuPick::Joined { .. })) => {
+                    switch = coop_choice(p, coop_menu, session, host, my_name, &**options, combat_hud, paused);
+                    // Into another world: save first, then leave this one.
+                    if switch.is_some() {
+                        save_now = true;
+                        leave = Some(true);
                     }
-                    *paused = false;
                 }
                 Some(MenuPick::Resume) => *paused = false,
                 Some(MenuPick::Save) => save_now = true,
@@ -5850,7 +5844,7 @@ impl PlayLoop {
                 None => {}
             }
         }
-        Ok(GameMenu { save_now, leave })
+        Ok(GameMenu { save_now, leave, switch })
     }
 
     /// SOLVANE_DEMO=front: the second play checks that the made character saved and loads back the same.
@@ -5895,6 +5889,44 @@ impl PlayLoop {
 struct GameMenu {
     save_now: bool,
     leave: Option<bool>,
+    /// Join game, Leave game: the world to play on in, and the loading screen's line.
+    switch: Option<(Coop, String)>,
+}
+
+/// A pick in a co-op window, as the game menu's.
+fn coop_pick(p: solvane_game::coop_menu::CoopPick) -> MenuPick {
+    use solvane_game::coop_menu::CoopPick;
+    match p {
+        CoopPick::Host(name) => MenuPick::Hosted(name),
+        CoopPick::Join { code, name } => MenuPick::Joined { code, name },
+    }
+}
+
+/// Host a game, Join game and Leave game: open their windows, open this world
+/// under the chosen name, or say which world to play on in next (the play
+/// saves and leaves first).
+#[allow(clippy::too_many_arguments)]
+fn coop_choice(p: &MenuPick, coop_menu: &mut solvane_game::coop_menu::CoopMenu, session: &mut Session, host: &mut Host, my_name: &str, options: &dyn Fn(&str) -> solvane_coop::HostOptions, combat_hud: &mut CombatHud, paused: &mut bool) -> Option<(Coop, String)> {
+    match p {
+        MenuPick::HostGame => coop_menu.open_host(my_name),
+        MenuPick::JoinGame => coop_menu.open_join(HubConfig::load(&root()).map(|c| c.connect(my_name))),
+        MenuPick::Hosted(name) => {
+            match HubConfig::load(&root()) {
+                Ok(cfg) => {
+                    let mut o = options(my_name);
+                    o.room_name = name.clone();
+                    *session = Session::Hosting(Box::new(HostSide::open(cfg.connect(my_name), o, host)));
+                    combat_hud.say(format!("Opening {name} to others..."), "gold");
+                }
+                Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), "bad"),
+            }
+            *paused = false;
+        }
+        MenuPick::Joined { code, name } => return Some((Coop::Join(code.clone()), format!("{my_name} joins {name}..."))),
+        MenuPick::LeaveGame => return Some((Coop::Solo, format!("{my_name} goes home..."))),
+        _ => {}
+    }
+    None
 }
 
 /// What a foot or a hoof comes down on: the town, the land and the camera
