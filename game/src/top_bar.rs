@@ -164,8 +164,8 @@ impl TopBar {
 }
 
 /// Where the buttons go on a screen `width` design units wide (900 high):
-/// right of the portrait (it ends near x 190) and left of the compass (it
-/// spans 150 either side of the centre), along the top edge.
+/// right of the portrait (it ends near x 190) and left of the middle, along
+/// the top edge (the target frame hangs under it, `combat_hud::TARGET_Y`).
 pub fn layout(n: usize, width: f32) -> MenuBarLayout {
     let compass_left = width * 0.5 - 172.0;
     MenuBarLayout::fit(
