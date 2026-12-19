@@ -52,14 +52,17 @@ shaded picture, `target/continent/veridia.ppm`; `calibration/continent` flies it
   of `races.json` needs one, and it must be a settlement the game builds as a town.
 - `destinations.json`: the GM gate's list, the places that are **ready to test**, under headings.
   **Add a line when something new can be looked at on main** (a town, an open house, a dungeon room,
-  a camp, a herd, a landmark) and take it out when it is gone. A line is `id`, `name`, `group` and
+  a camp, a herd, a landmark) and take it out when it is gone. The game adds some by itself
+  (`gate.rs` `with_found`): every built dungeon's `entrances` and its boss rooms, every hollow,
+  delve and pocket, and every map place no line names yet; a line here wins over a found one of
+  the same id (or, for a room, the same camp). A line is `id`, `name`, `group` and
   `where`, a `Spot`:
 
 | `where` | Stands |
 | --- | --- |
 | `{"place": "<town>", "spot": "market"}` | Where a road comes into the town's market, looking at it. Other spots: `gate` (on a road outside the wall, looking back at the gate), `inn`, `temple`, `smithy`, `bakery`, `hall` (7 m before that open house's door, facing it). |
 | `{"place": "<place id>", "back_m": 40}` | 40 m before any other place of the map, looking at it. |
-| `{"camp": "<camp id>", "back_m": 30}` | Before a mob camp of `encounters.json`. |
+| `{"camp": "<camp id>", "back_m": 30}` | Before a mob camp of `encounters.json` (with no `yaw_deg`: from the first side with a floor). |
 | `{"wildlife": "<kind>", "place": "<place id>"}` | Before the nearest group of that kind of `wildlife.json` within 1.5 km of the place (or of `at`). |
 | `{"at": [x, z], "y": 12.5}` | A bare point; `y` only under the land (a cave floor). |
 
