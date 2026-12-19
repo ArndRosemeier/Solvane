@@ -295,16 +295,23 @@ impl LandLoader {
                     c.districts.iter().map(|d| (d.region, d.bbox)).collect();
                 Some(district_rocks(&boxes, &p.roles).into_iter().try_fold(
                     layers,
-                    |layers, (layer, [x0, z0, x1, z1])| {
+                    |layers, (layer, turf, [x0, z0, x1, z1])| {
                         // A tunnel through a district's rock shows that rock
                         // inside, and what stands out of the land or over
                         // it there is that rock too. Only there: a cave
                         // under another land keeps its own cave rock (Arnd,
                         // 2026-12-19: the gnolls' warren and the delves had
                         // turned to chalk).
-                        layers
+                        let layers = layers
                             .with_rock_of_the_land(layer)?
-                            .with_exposed_rock_within(layer, Vec2::new(x0, z0), Vec2::new(x1, z1))
+                            .with_exposed_rock_within(layer, Vec2::new(x0, z0), Vec2::new(x1, z1))?;
+                        // Where that rock lies level under the open sky (a
+                        // tunnel's roof across a plateau, a ledge) it grows
+                        // the turf of the district's land, not a bare strip.
+                        if turf == layer {
+                            return Ok(layers);
+                        }
+                        layers.with_rock_cap(layer, turf)
                     },
                 )?)
             }
@@ -1690,6 +1697,10 @@ const CHALK_SET: (&str, f32) = ("chalk_cliff", 8.0);
 
 /// Chalk breaks along its beds into flat-faced blocks and slabs and never
 /// wears round (recipe `stone` "chalk"): the blocks of the scarps, fallen.
+/// Fallen pieces of each kind: enough that a slope of them is not one
+/// block over and over.
+const FALLEN_KINDS: u64 = 6;
+
 fn add_chalk(out: &mut ModelSets) -> EngineResult<()> {
     let chalk = crate::material_assets::layer(textures_dir().join(CHALK_SET.0), CHALK_SET.1)?;
     use scarps::Fallen;
@@ -1699,7 +1710,7 @@ fn add_chalk(out: &mut ModelSets) -> EngineResult<()> {
         ("chalk_rubble", Fallen::Rubble, 110.0),
     ] {
         let mut set = vec![];
-        for k in 0..3 {
+        for k in 0..FALLEN_KINDS {
             let (mut mesh, foot, height) = scarps::fallen(kind, k + 11)?;
             chalk.apply_triplanar(&mut mesh)?;
             mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(163.));
@@ -1860,6 +1871,10 @@ const BRUSH: OpenRule = OpenRule {
     clear: 2.5,
     sink: 0.0,
 };
+/// The rules that lay loose stone: theirs is the stone of the land it broke
+/// from (`Continent::stone_region`), not one dealt out between regions.
+const STONE_RULES: [u32; 5] = [ROCK.salt, TALUS.salt, FOOT.salt, RUBBLE.salt, FALLEN.salt];
+
 /// Standing stones: tall weathered monoliths in loose groups (recipe `monoliths`).
 const MONOLITH: OpenRule = OpenRule {
     salt: 8,
@@ -2081,7 +2096,7 @@ impl Land {
         };
         // The colour a region lays on its rocks.
         let tint = |x: f32, z: f32| -> Option<Color> {
-            let region = c.scatter_region(x, z);
+            let region = c.stone_region(x, z);
             let hex = c
                 .recipes
                 .recipes
@@ -2152,7 +2167,8 @@ impl Land {
                         .with_roll_deg(lean)
                         .with_stretch(Vec3::new(s * 0.75, s * 3.6, s * 0.65))
                 } else if rule.sink > 0.0 {
-                    let s = self.models.fitted(model, rule, p.scale * 1.4);
+                    let size = (p.scale * 1.4).min(fracture::largest(kind));
+                    let s = self.models.fitted(model, rule, size);
                     if bars_a_way(c, rule, p.position.x, p.position.z, self.models.reach(model) * s) {
                         continue;
                     }
@@ -2256,10 +2272,11 @@ impl Land {
         z: f32,
         ground: Option<(f32, f32)>,
     ) -> Option<(f32, &'c str)> {
-        let region = if matches!(rule.salt, 1..=3) {
-            tree_region(c, x, z)
-        } else {
-            c.scatter_region(x, z)
+        let region = match rule.salt {
+            1..=3 => tree_region(c, x, z),
+            // Stone is of the land it broke from.
+            salt if STONE_RULES.contains(&salt) => c.stone_region(x, z),
+            _ => c.scatter_region(x, z),
         };
         self.regional_share(c, region, rule, x, z, ground)
     }
@@ -4844,17 +4861,22 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
     forest.max(grove * 0.7)
 }
 
-/// The rock each district's faces, overhangs and tunnels are drawn in, with
-/// the box it holds in (min x, min z, max x, max z): its own region's cliff.
-/// Never one rock for the whole world: outside its district a rock would
-/// turn every cave of the continent into that district's stone.
+/// The rock each district's faces, overhangs and tunnels are drawn in, the
+/// turf that grows on that rock where it lies level under the sky, and the
+/// box they hold in (min x, min z, max x, max z): its own region's cliff
+/// and the ground of its open land (a region's `top` is the bare cap of
+/// its buttes, on the Suncoast chalk again). Never one rock for the whole world: outside its district a
+/// rock would turn every cave of the continent into that district's stone.
 fn district_rocks(
     districts: &[(usize, [f32; 4])],
     roles: &[Option<[usize; recipes::ROLES]>],
-) -> Vec<(usize, [f32; 4])> {
+) -> Vec<(usize, usize, [f32; 4])> {
     districts
         .iter()
-        .filter_map(|&(region, bbox)| Some((roles.get(region)?.as_ref()?[recipes::CLIFF], bbox)))
+        .filter_map(|&(region, bbox)| {
+            let roles = roles.get(region)?.as_ref()?;
+            Some((roles[recipes::CLIFF], roles[recipes::FLOOR], bbox))
+        })
         .collect()
 }
 
@@ -4947,15 +4969,17 @@ mod tests {
     fn a_districts_rock_stays_in_its_own_district() {
         let mut chalk = [0; recipes::ROLES];
         chalk[recipes::CLIFF] = 4;
+        chalk[recipes::FLOOR] = 2;
         let mut sandstone = [0; recipes::ROLES];
         sandstone[recipes::CLIFF] = 9;
+        sandstone[recipes::FLOOR] = 7;
         let roles = [Some(chalk), None, Some(sandstone)];
         let west = [-1700.0, 0.0, 0.0, 1500.0];
         let east = [3200.0, -1400.0, 4800.0, 0.0];
         // Each district's rock in its own box; a region without paint has none.
         assert_eq!(
             district_rocks(&[(0, west), (2, east), (1, east), (7, west)], &roles),
-            vec![(4, west), (9, east)]
+            vec![(4, 2, west), (9, 7, east)]
         );
         // And no rock for the whole world: it made chalk of every cave.
         let source = include_str!("land.rs");
@@ -4965,6 +4989,7 @@ mod tests {
             .and_then(|rest| rest.split("(layers, ..) => layers").next())
             .expect("the game's arm of rock_layers");
         assert!(arm.contains("with_exposed_rock_within(") && !arm.contains("with_exposed_rock("));
+        assert!(arm.contains("with_rock_cap(layer, turf)"));
     }
 
     #[test]

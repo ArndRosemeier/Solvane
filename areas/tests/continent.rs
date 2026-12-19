@@ -821,6 +821,128 @@ fn every_bridge_rests_on_its_banks() {
     }
 }
 
+/// A district's wall is painted in its own rock where another region with
+/// a cliff set of its own blends in, never in a mix of both; off the
+/// district the regions' cliff sets blend as they did.
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
+    use solvane_areas::recipes::{Palette, RegionRecipes, CLIFF};
+    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let c = veridia();
+    let recipes = RegionRecipes::load(&data, "veridia", &c.map, |_| {
+        Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
+    })
+    .expect("recipes");
+    let patch = Area::load(&data.join("areas"), "suncoast_patch").expect("patch");
+    let p = patch.biome.ground.paint.as_ref().expect("painted");
+    let first = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank].map(|s| s.clone());
+    let palette = Palette::new(first, &recipes).expect("palette");
+    let cliff_of = |r: usize| palette.roles.get(r).copied().flatten().map(|idx| idx[CLIFF]);
+    let (mut walls, mut blends) = (0, 0);
+    let d = &c.districts[0];
+    let own = cliff_of(d.region).expect("the district's region has a cliff set");
+    let [x0, z0, x1, z1] = d.bbox;
+    let mut x = x0;
+    while x < x1 {
+        let mut z = z0;
+        while z < z1 {
+            let others: Vec<usize> = c
+                .regions_at(x, z)
+                .iter()
+                .filter(|(r, w)| *r != d.region && *w > 0.2)
+                .filter_map(|(r, _)| cliff_of(*r))
+                .filter(|&i| i != own)
+                .collect();
+            if !others.is_empty() && c.slope(x, z) > 1.2 {
+                let w = c.paint(x, z, &palette.roles);
+                let s = d.sample(x, z);
+                if s.rise > 0.5 || s.shelter > 0.0 {
+                    assert!(others.iter().all(|&i| w[i] <= 0.0), "another rock in the district's wall at {x:.0}, {z:.0}");
+                    walls += usize::from(w[own] > 0.3);
+                } else {
+                    blends += usize::from(others.iter().any(|&i| w[i] > 0.02));
+                }
+            }
+            z += 5.0;
+        }
+        x += 5.0;
+    }
+    assert!(walls > 30, "only {walls} steep points of the district where another rock blends in");
+    assert!(blends > 30, "only {blends} steep points off the district that keep the neighbour's rock");
+}
+
+/// On a district's blocks and under its scarps the stone is the district's
+/// own, however the regions blend there; away from it the stone is dealt
+/// out between the regions as before.
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn a_districts_stone_is_its_own_wherever_regions_blend() {
+    let c = veridia();
+    for d in &c.districts {
+        let [x0, z0, x1, z1] = d.bbox;
+        let (mut own, mut blended, mut dealt) = (0, 0, 0);
+        let (mut x, step) = (x0 + 5.0, 23.0);
+        while x < x1 {
+            let mut z = z0 + 5.0;
+            while z < z1 {
+                let s = d.sample(x, z);
+                let others = c.regions_at(x, z).iter().any(|(r, w)| *r != d.region && *w > 0.02);
+                if s.rise > 0.5 || s.shelter > 0.0 {
+                    assert_eq!(c.stone_region(x, z), d.region, "at {x:.0}, {z:.0}");
+                    own += 1;
+                    blended += usize::from(others);
+                } else {
+                    assert_eq!(c.stone_region(x, z), c.scatter_region(x, z));
+                    dealt += 1;
+                }
+                z += step;
+            }
+            x += step;
+        }
+        assert!(own > 1000 && dealt > 1000, "{own} of the district, {dealt} dealt out");
+        assert!(blended > 50, "only {blended} points where another region blends in");
+    }
+}
+
+/// Level rock of a district away from its walls is turf with patches of
+/// chalk; at a wall's lip the rock is bare. (A way up and a bench were
+/// level bands of white, seen from a top.)
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn level_rock_of_a_district_is_turf_and_its_lips_are_bare() {
+    let c = veridia();
+    for d in &c.districts {
+        let [x0, z0, x1, z1] = d.bbox;
+        let (mut level, mut bare, mut most, mut lips) = (0, 0.0, 0.0f32, 0);
+        let (mut x, step) = (x0 + 3.0, 9.0);
+        while x < x1 {
+            let mut z = z0 + 3.0;
+            while z < z1 {
+                let h = c.height(x, z);
+                let near = |e: f32| {
+                    [(e, 0.0), (-e, 0.0), (0.0, e), (0.0, -e)].map(|(dx, dz)| c.height(x + dx, z + dz) - h)
+                };
+                let share = c.bare_share(x, z, h);
+                if near(6.0).iter().any(|s| *s < -8.0) {
+                    assert!(share > 0.99, "a lip at {x:.0}, {z:.0} is {share:.2} bare");
+                    lips += 1;
+                } else if near(8.0).iter().all(|s| s.abs() < 1.0) && !c.on_passage(x, z, 2.0) {
+                    level += 1;
+                    bare += share;
+                    most = most.max(share);
+                }
+                z += step;
+            }
+            x += step;
+        }
+        assert!(lips > 200 && level > 2000, "{lips} lips, {level} level points");
+        let mean = bare / level as f32;
+        assert!(mean < 0.25, "level rock is {mean:.2} bare on average");
+        assert!(most <= 0.7 + 1e-3, "level rock is {most:.2} bare somewhere");
+    }
+}
+
 /// The Suncoast's district of chalk blocks (issue 656) stands on the real
 /// map without burying anything that was there: roads, places, the
 /// hand-built patch, rivers.
