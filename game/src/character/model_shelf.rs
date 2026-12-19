@@ -60,6 +60,7 @@ pub(super) fn load(path: &Path, root: &Path) -> EngineResult<AnimatedModel> {
     for mesh in &mut model.meshes {
         mesh.limit_texture_size(CHARACTER_MAP_MAX);
     }
+    model.pack();
     Ok(shelf().put(path.to_path_buf(), model, Instant::now()))
 }
 

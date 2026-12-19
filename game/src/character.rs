@@ -437,7 +437,7 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
     // The renderer shares textures by their bytes' hash. Work the hashes out
     // here (recoloured garments are new bytes; the townsfolk are dressed on a
     // thread), so the first drawing does not read megabytes on the main thread.
-    model.pack_textures();
+    model.pack();
     model.prepare();
     Ok(())
 }

@@ -601,7 +601,7 @@ impl Closet {
             finish::apply(&mut model.meshes[l.mesh], w, &self.dir)?;
         }
         // The shared maps' hashes, here and not on the main thread.
-        model.pack_textures();
+        model.pack();
         model.prepare();
         Ok((model, layers))
     }
