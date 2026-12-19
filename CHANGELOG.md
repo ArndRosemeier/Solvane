@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.662 (2026-12-19)
+
+- Support spells reach your friends as the world bible says. Spirit of the Wolf, Sap Regeneration, Ironbark Thorns, Aegis Ward, Purify Affliction, Clarity, Mirror-Skin Rune, Alacrity and Torpor are cast on a friend (another player, a companion or a pet), or on yourself when no friend is targeted. Symbol of Aegolism, Oath-Keeper's Aegis, Primal Focus, Battlefield Banner, Wave of Aurelia, Ward of Courage and Purge Blight now take in your whole group nearby. Before, these spells only reached the caster, as they did in the 1v1 simulator. Alacrity no longer needs a pet.
+- Consecrated Ground and Sanctuary of the Dawn heal the group nearby. Before, their healing pulses went to the caster's target, so they healed the mob being fought. Heartwood Awakening's healing now goes to the whole group nearby, not only the druid. A heal now never lands on a foe, and a song never puts its harm (Chant of Flame's scorch) on a friend the bard has targeted.
+- Tests check that every spell for a friend lands on another player, a companion and a pet, and that every group gift and song reaches friends within 30 m and no one farther away or hostile. The camp-sleep test moved to the slow suite (130-160 ms).
+
 ## 0.661 (2026-12-19)
 
 - The game server is always on: every rules tick of a world now goes through it, also alone (one player, nothing sent; no extra cost). Today's co-op still runs beside it until guests move over.
