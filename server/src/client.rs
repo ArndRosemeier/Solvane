@@ -177,8 +177,8 @@ impl<G: Game, L: Link> View<G, L> {
     }
 
     fn datagram(&mut self, b: &[u8]) -> Result<(), WireError> {
-        let (tick, list) = protocol::read_positions(b)?;
-        self.note(tick);
+        let (number, tick, list) = protocol::read_positions(b)?;
+        self.note(number);
         for (unit, m) in list {
             if let Some(u) = self.units.get_mut(&unit).filter(|u| tick >= u.last_tick) {
                 u.motion.update(m);
