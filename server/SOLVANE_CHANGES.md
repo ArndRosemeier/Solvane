@@ -42,9 +42,46 @@ states hardly change and its mobs don't fight, so a real fight costs more
 (state and events); the shape of the curve is the point: the bytes per player
 do not grow with the number of players.
 
+## Since 0.631: mobs that wake and sleep (Solvane 0.646 to 0.658)
+
+Camps now sleep while no player is near and wake as one comes; a sleeping
+camp holds no unit at all, and its slots go back to a pool (`Host::free_units`,
+`Fight::park_unit`, `Fight::recycle_unit`) for the next camp to wake. Overland
+packs stream per 128 m cell (`host_spawner.rs`), and the density slider
+multiplies the roaming population up to 10x. What that means for the server:
+
+- **Recycled ids.** One `UnitId` can be a gnoll now and a wolf a second later.
+  `Simulation::units` gives each unit a `life` (`Live`); `Host` counts it up
+  in `recycle_unit` (a per-slot counter beside `Fight::units`). The server
+  sends `Leave` and a fresh `Enter` when the life differs (tested in
+  `an_id_given_to_another_mob_shows_the_new_mob_not_the_old_one`).
+- **Parked slots are not units.** `units` lists only what is in the world:
+  awake mobs, players, pets. A sleeping camp costs the server nothing, which
+  is what makes the 10x density affordable on the wire too.
+- **The guest's mirror fits the circle.** Today a guest mirrors every unit in
+  id order (`Born::Parked` fills the gaps). With the server it holds only what
+  is in its circle: an `Enter` recycles the slot into that unit (the code is
+  there: `recycle_mirror_camp_mob`), a `Leave` parks it (`park_mirror_mob`).
+- **Far silhouettes stay on each player's side.** `far_life.rs` draws distant
+  camps from the camp specs every install has; only which camps are cleared
+  (`Host::dead_timers`) comes from the server, in the shared state.
+- **Shared state.** The world's clock, difficulty, density, open fixtures,
+  sluice, pyre deadlines and door signals (today in `WorldSnap` and `NetTick`
+  beside the units) go in `Game::Shared`, sent to every player when it
+  changes.
+
 ## Changes, in the order they can be made
 
 ### 1. A `Simulation` over `Host`
+
+**Done (0.659):** `game/src/host_server.rs`, `HostWorld` (the game lends its
+`Host` to `Server::tick` each rules tick; the server owns no world), with
+`Born` as info, `UnitNet` (fight state without position, camp life, gear,
+corpse) as state, `Stamped` events, `SeatNet` private, `WorldNet` shared.
+Serde inside `Wire` for now. Test: `game/tests/server_world.rs`. Fight events
+are routed by an exhaustive match (`fight_unit`); the other host events still
+find their player through their `who` field (`player_of`) and want the same
+exhaustive match.
 
 `Host` (game/src/host*.rs, about 21,000 lines) already runs the whole world.
 It becomes the server's `Simulation`:

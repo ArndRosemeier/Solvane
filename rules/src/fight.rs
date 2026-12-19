@@ -741,6 +741,9 @@ pub struct Fight<'r> {
     alive_units: std::collections::BTreeSet<UnitId>,
     /// Player-side unit slots (players and player pets), kept small for `calm`.
     player_units: Vec<UnitId>,
+    /// How often each slot was given to a new unit ([`Fight::life`]); missing
+    /// entries are 0. Mutate only via `recycle_unit`.
+    lives: Vec<u32>,
 }
 
 impl<'r> Fight<'r> {
@@ -794,6 +797,7 @@ impl<'r> Fight<'r> {
             feuds: Default::default(),
             combat_refs: Default::default(),
             alive_units: Default::default(),
+            lives: Vec::new(),
             player_units: Vec::new(),
         }
     }
@@ -1084,9 +1088,20 @@ impl<'r> Fight<'r> {
         self.units[id] = Unit::parked();
     }
 
+    /// Which life of slot `id` this is: 0 for the unit first made there, one
+    /// more each time [`Fight::recycle_unit`] gives the slot to another unit.
+    /// A game server tells players to drop the old body when it changes.
+    pub fn life(&self, id: UnitId) -> u32 {
+        self.lives.get(id).copied().unwrap_or(0)
+    }
+
     /// Reuses a parked unit slot as a fresh living unit with `sheet`, `side`
     /// and `pos`, re-applying its passives and emitting `FightEvent::Revived`.
     pub fn recycle_unit(&mut self, id: UnitId, sheet: Sheet, side: Side, pos: Pos) {
+        if self.lives.len() <= id {
+            self.lives.resize(id + 1, 0);
+        }
+        self.lives[id] = self.lives[id].wrapping_add(1);
         self.disengage(id);
         self.combat_refs.remove(&id);
         self.units[id] = Unit::fresh(sheet, side, pos, self.engage_new);

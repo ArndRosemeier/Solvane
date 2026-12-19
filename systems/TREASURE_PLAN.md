@@ -94,10 +94,10 @@ item must still work outside combat.
 - Derive persistent effects from the current effective loadout. Reconcile on equipment
   changes, login and resync. Keep the underlying character intact. Define precedence for
   overlapping disguises and remove only the departing source. Test a halfling disguise
-  over an existing illusion, then remove each in either order. Equipping must never
-  generate a free instant heal, attack, resource refill or cooldown reset.
-- Bound event chains, prevent self-trigger loops, define duplicate stacking and keep cooldowns
-  across quick swaps. Test equip, unequip, breakage, death, save/load and guest reconnect.
+  over an existing illusion, then remove each in either order. For instant effects use the existing
+  regeneration penalty. Do not introduce a separate gear-swap penalty or lockout.
+- Bound event chains, prevent self-trigger loops, define duplicate stacking and respect existing
+  cooldowns. Test equip, unequip, breakage, death, save/load and guest reconnect.
   An arbitrary-length list does not imply an unlimited power budget.
 - Drive cosmetic footprints from existing alternating foot contacts. Any damaging trail
   is a separate, explicitly budgeted gameplay effect with host-owned positions, duration,
