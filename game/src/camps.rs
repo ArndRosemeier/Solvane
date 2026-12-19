@@ -13,7 +13,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::encounters::{Camp, CampSite, CreatureLooks, Patrol};
+use crate::encounters::{Camp, CampSite, CreatureLooks};
 use crate::habitat_pockets::HABITAT_PROP_FILES;
 use crate::host::{Host, LifeLook, Mob, Spot};
 use crate::nav::WalkMap;
@@ -833,14 +833,23 @@ pub fn spots(plan: &CampPlan) -> Vec<Spot> {
         .collect()
 }
 
-/// What mob `m`'s model can do in a camp (`looks/creatures.json` `life`).
-pub fn life_look(looks: &CreatureLooks, m: &Mob) -> Result<LifeLook, String> {
-    let models = looks.models_of(&m.creature).map_err(|e| e.to_string())?;
-    let model = &looks.models[&models[m.variant % models.len()]];
+/// What `(creature, variant)`'s model can do in a camp (`looks/creatures.json` `life`).
+pub fn life_look_for(
+    looks: &CreatureLooks,
+    creature: &str,
+    variant: usize,
+) -> Result<LifeLook, String> {
+    let models = looks.models_of(creature).map_err(|e| e.to_string())?;
+    let model = &looks.models[&models[variant % models.len()]];
     Ok(LifeLook {
         can: model.life.keys().copied().collect(),
         walk_mps: model.walk_mps * model.scale,
     })
+}
+
+/// What mob `m`'s model can do in a camp (`looks/creatures.json` `life`).
+pub fn life_look(looks: &CreatureLooks, m: &Mob) -> Result<LifeLook, String> {
+    life_look_for(looks, &m.creature, m.variant)
 }
 
 /// One ordered list for the renderer, trodden ground, collision and navigation.
@@ -891,8 +900,9 @@ pub fn float_props(plan: &mut CampPlan, water: &dyn Fn(f32, f32) -> Option<f32>)
 }
 
 /// Puts `camps` in the host's world, settles the mobs of every camp that
-/// is a place on its spots, sets the patrols on their way and lets the
-/// camps that may sleep (`Camp::sleeps`) sleep while nobody is near.
+/// is a place on its spots, sets the patrols on their way and registers
+/// sleepy camps (`Camp::sleeps`) lazily without allocating units until a
+/// player enters their bubble.
 pub fn spawn(
     host: &mut Host,
     camps: Vec<Camp>,
@@ -901,39 +911,39 @@ pub fn spawn(
     floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
 ) -> Result<(), String> {
     let ground = |x: f64, z: f64| height(x as f32, z as f32) as f64;
-    let plans: Vec<Option<CampPlan>> = camps.iter().map(|c| plan(c, &ground)).collect();
-    let first = host.camps().len();
-    let patrols: Vec<Option<Patrol>> = camps.iter().map(|c| c.patrol.clone()).collect();
-    let camp_perches: Vec<Vec<solvane_areas::pockets::PerchPoint>> =
-        camps.iter().map(|c| c.perches.clone()).collect();
-    let sleepy: Vec<usize> = (camps.iter().enumerate())
-        .filter(|(_, c)| c.sleeps)
-        .map(|(i, _)| first + i)
-        .collect();
-    host.spawn_camps(camps, &floor)?;
-    for (i, p) in plans.iter().enumerate() {
-        if let Some(p) = p {
-            host.settle_camp(first + i, spots(p), |m| life_look(looks, m))?;
-        } else if !camp_perches[i].is_empty() {
-            host.register_perch_spots(first + i, &camp_perches[i]);
+    let mut any_sleepy = false;
+    for camp in camps {
+        let p = plan(&camp, &ground);
+        if camp.sleeps {
+            any_sleepy = true;
+            let mob_looks: Vec<LifeLook> = camp
+                .mobs
+                .iter()
+                .enumerate()
+                .map(|(v, m)| life_look_for(looks, &m.creature, v))
+                .collect::<Result<_, _>>()?;
+            let site_spots = p.as_ref().map(spots);
+            host.register_sleepy_camp(camp, site_spots, mob_looks, &floor)?;
+        } else {
+            let c = host.camps().len();
+            let patrol = camp.patrol.clone();
+            let perches = camp.perches.clone();
+            host.spawn_camps(vec![camp], &floor)?;
+            if let Some(p) = &p {
+                host.settle_camp(c, spots(p), |m| life_look(looks, m))?;
+            } else if !perches.is_empty() {
+                host.register_perch_spots(c, &perches);
+            }
+            if let Some(patrol) = &patrol {
+                host.start_patrol(c, patrol, &floor, |m| life_look(looks, m))?;
+            }
+            host.start_veterans(c, |m| life_look(looks, m).map(|l| l.walk_mps))?;
         }
     }
-    for (i, p) in patrols.iter().enumerate() {
-        if let Some(p) = p {
-            host.start_patrol(
-                first + i,
-                p,
-                &floor,
-                |m| life_look(looks, m),
-            )?;
-        }
+    // Wake any sleepy camp if a player is already standing inside its bubble.
+    if any_sleepy {
+        host.let_camps_sleep(std::iter::empty());
     }
-    // Now and then one of them is a veteran, out on its round.
-    for i in 0..plans.len() {
-        host.start_veterans(first + i, |m| life_look(looks, m).map(|l| l.walk_mps))?;
-    }
-    // The world plan's camps sleep until a player comes near.
-    host.let_camps_sleep(sleepy);
     Ok(())
 }
 

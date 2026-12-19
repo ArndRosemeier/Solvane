@@ -61,6 +61,8 @@ mod quests;
 mod save;
 #[path = "host_sleep.rs"]
 pub mod sleep;
+#[path = "host_spawner.rs"]
+pub(crate) mod spawner;
 #[path = "host_swim.rs"]
 mod swim;
 #[path = "host_xp.rs"]
@@ -976,6 +978,23 @@ pub struct Host {
     /// Camps that sleep while no player is near, and whether they sleep
     /// now (host_sleep.rs); the mobs put away with them.
     sleepy: BTreeMap<usize, bool>,
+    /// Sleepy camps currently awake. Mutate only via Host::set_camp_asleep / keep_awake.
+    awake_camps: std::collections::BTreeSet<usize>,
+    /// Grounded lazy camp recipes (`Camp::sleeps == true`). Mutate only via host_spawner.rs.
+    camp_specs: BTreeMap<usize, spawner::CampSpec>,
+    /// 128 m spatial index of sleepy camps. Mutate only via host_spawner.rs.
+    camp_cells: BTreeMap<(i32, i32), Vec<usize>>,
+    /// Materialized mobs per camp index for O(camp_size) camp queries.
+    camp_mobs: BTreeMap<usize, Vec<UnitId>>,
+    /// Recycled parked `Fight` unit slots ready for lazy camp materialization.
+    /// Mutate only via host_spawner.rs.
+    free_units: Vec<UnitId>,
+    /// Unit slots currently parked in `fight.units()` (host free pool or mirrored).
+    parked_slots: std::collections::BTreeSet<UnitId>,
+    /// Tombstone respawn timestamps `(camp_idx, slot) -> host time` preserved
+    /// while a camp is dematerialized or loaded from a world save.
+    /// Mutate only via host_spawner.rs and host_save.rs.
+    dead_timers: BTreeMap<(usize, usize), f32>,
     dozing: std::collections::BTreeSet<UnitId>,
     /// Mobs currently present in the world (`!m.gone`: living or lying as a
     /// corpse). Exact 1-to-1 sync with `mobs.values().filter(|m| !m.gone)`.
@@ -1067,6 +1086,13 @@ impl Host {
             trading: trade::Trading::default(),
             quest_places: vec![],
             sleepy: BTreeMap::new(),
+            awake_camps: Default::default(),
+            camp_specs: BTreeMap::new(),
+            camp_cells: BTreeMap::new(),
+            camp_mobs: BTreeMap::new(),
+            free_units: Vec::new(),
+            parked_slots: Default::default(),
+            dead_timers: BTreeMap::new(),
             dozing: Default::default(),
             awake_mobs: Default::default(),
             named: BTreeMap::new(),
@@ -1332,19 +1358,13 @@ impl Host {
         Ok(())
     }
 
-    /// One mob of bestiary `creature` at `level`, standing at `home`.
-    pub fn spawn_mob(
-        &mut self,
+    /// Builds a mob's combat sheet, display name, rank, faction and boss flag.
+    pub(super) fn build_mob_sheet(
+        &self,
         creature: &str,
         level: u32,
-        home: [f32; 3],
-        yaw_deg: f32,
-        camp: usize,
-        variant: usize,
-    ) -> Result<UnitId, String> {
-        // A boss (bestiary `bosses`) has its own sheet: abilities, hit
-        // points, its level.
-        let (sheet, name, rank, faction, boss) = if let Ok(b) = self.rules.boss(creature) {
+    ) -> Result<(solvane_rules::Sheet, String, Rank, Option<String>, bool), String> {
+        let (mut sheet, name, rank, faction, boss) = if let Ok(b) = self.rules.boss(creature) {
             let sheet = self
                 .rules
                 .boss_sheet(creature, self.fight.difficulty().key())
@@ -1365,11 +1385,24 @@ impl Host {
                 false,
             )
         };
-        let level = sheet.level;
-        let mut sheet = sheet;
         if let Some(f) = &faction {
             sheet.tags.push(format!("faction_{f}"));
         }
+        Ok((sheet, name, rank, faction, boss))
+    }
+
+    /// One mob of bestiary `creature` at `level`, standing at `home`.
+    pub fn spawn_mob(
+        &mut self,
+        creature: &str,
+        level: u32,
+        home: [f32; 3],
+        yaw_deg: f32,
+        camp: usize,
+        variant: usize,
+    ) -> Result<UnitId, String> {
+        let (sheet, name, rank, faction, boss) = self.build_mob_sheet(creature, level)?;
+        let level = sheet.level;
         let team = self.team_of(faction.as_deref());
         let unit = self.fight.add_unit_at(sheet, Side::Mobs, home);
         self.fight.set_team(unit, team);
@@ -1402,6 +1435,9 @@ impl Host {
                 veteran: None,
             },
         );
+        if camp != usize::MAX {
+            self.camp_mobs.entry(camp).or_default().push(unit);
+        }
         self.sync_mob_awake(unit);
         self.bind_fixture_actor(creature, unit);
         self.emit(Event::MobSpawned { unit });
@@ -2536,6 +2572,7 @@ impl Host {
         let r = &self.rules.ai.respawn;
         let mut back = vec![];
         let mut faded = vec![];
+        let mut lazy_faded = vec![];
         let mut gone_now = vec![];
         for m in self.mobs.values_mut() {
             if let Some(t) = m.dead_since {
@@ -2558,6 +2595,8 @@ impl Host {
                     };
                     if self.named.contains_key(&m.unit) {
                         faded.push((m.unit, t));
+                    } else if self.camp_specs.contains_key(&m.camp) {
+                        lazy_faded.push((m.unit, t));
                     }
                     let s = Stamped {
                         tick: self.tick,
@@ -2579,13 +2618,25 @@ impl Host {
         for (unit, died) in faded {
             self.named_gone(unit, died);
         }
+        for (unit, died) in lazy_faded {
+            self.lazy_named_faded(unit, died);
+        }
+        back.retain(|u| self.mobs.contains_key(u));
         let back: Vec<UnitId> = back.into_iter().map(|u| self.named_turn(u)).collect();
         for unit in back {
+            if self.lazy_placeholder_turn(unit) {
+                continue;
+            }
             // Whatever it was, it may come back as a veteran (or not).
             self.veteran_turn(unit);
+            let camp = self.mobs[&unit].camp;
             // One whose camp sleeps comes back when the camp wakes.
-            if self.camp_asleep(self.mobs[&unit].camp) {
-                self.doze(unit, now);
+            if self.camp_asleep(camp) {
+                if self.is_lazy_camp(camp) {
+                    self.dematerialize_unit(camp, unit, false);
+                } else {
+                    self.doze(unit, now);
+                }
                 continue;
             }
             let home = self.mobs[&unit].home;
@@ -2602,6 +2653,7 @@ impl Host {
             self.respawned.push(unit);
             self.emit(Event::MobSpawned { unit });
         }
+        self.tick_dead_timers(now);
         if !self.mirror {
             self.death_tick(now);
         }

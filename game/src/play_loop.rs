@@ -2479,16 +2479,21 @@ impl PlayLoop {
             }
         }
         for &u in mob_units.iter() {
-            let Some(m) = host.mob(u) else { continue };
-            if m.gone {
-                if let Some(mut b) = mob_bodies.remove(&u) {
-                    for h in b.held {
-                        world.despawn(h);
-                    }
-                    b.fx.remove(world);
-                    world.despawn(b.entity);
-                }
+            let Some(m) = host.mob(u) else {
+                Self::despawn_mob_body(world, mob_bodies, u);
                 continue;
+            };
+            if m.gone {
+                Self::despawn_mob_body(world, mob_bodies, u);
+                continue;
+            }
+            if mob_bodies.get(&u).is_some_and(|b| {
+                b.identity.0 != m.camp
+                    || b.identity.1 != m.variant
+                    || b.identity.2 != m.creature
+                    || b.identity.3 != m.veteran
+            }) {
+                Self::despawn_mob_body(world, mob_bodies, u);
             }
             // A humanoid waits for its faction's looks to be dressed.
             let fresh = !mob_bodies.contains_key(&u);
@@ -2572,6 +2577,16 @@ impl PlayLoop {
         Ok(MobsOut { mobs_held, viewer_level })
     }
 
+    fn despawn_mob_body(world: &mut World, mob_bodies: &mut BTreeMap<UnitId, MobBody>, u: UnitId) {
+        if let Some(mut b) = mob_bodies.remove(&u) {
+            for h in b.held {
+                world.despawn(h);
+            }
+            b.fx.remove(world);
+            world.despawn(b.entity);
+        }
+    }
+
     /// Make a mob's body the first time it is seen: its model, label and place on the ground.
     fn spawn_mob_body(world: &mut World, mob_bodies: &mut BTreeMap<UnitId, MobBody>, u: usize, creature_models: &CreatureModels, m: &solvane_game::host::Mob, map_towns: &Arc<solvane_game::towns::MapTowns>, host: &Host, humanoids: &solvane_game::humanoids::Humanoids) -> EngineResult<()> {
         if let std::collections::btree_map::Entry::Vacant(slot) = mob_bodies.entry(u) {
@@ -2597,6 +2612,7 @@ impl PlayLoop {
                 con: None,
                 entity: e,
                 model,
+                identity: (m.camp, m.variant, m.creature.clone(), m.veteran),
                 feet: at,
                 stride: MobStride::default(),
                 held,
@@ -3678,14 +3694,18 @@ impl PlayLoop {
                 .map(|m| Vec2::new(m.feet[0], m.feet[2]))
                 .collect();
             // Asleep and far, the middle of its far bodies.
-            let far_at: Vec<Vec2> = host
-                .mobs()
-                .filter(|m| Some(m.camp) == ci && far_life.shows(m.unit))
-                .map(|m| {
-                    let p = solvane_game::far_life::spot(&host, m.unit).0;
-                    Vec2::new(p[0], p[2])
+            let far_at: Vec<Vec2> = ci
+                .map(|c| {
+                    far_life
+                        .camp_slots(c)
+                        .into_iter()
+                        .map(|variant| {
+                            let p = solvane_game::far_life::spot_slot(&host, c, variant).0;
+                            Vec2::new(p[0], p[2])
+                        })
+                        .collect()
                 })
-                .collect();
+                .unwrap_or_default();
             let camp = if !living.is_empty() && !placed {
                 living.iter().copied().sum::<Vec2>() / living.len() as f32
             } else if !far_at.is_empty() && !placed {
@@ -3707,10 +3727,7 @@ impl PlayLoop {
                 && player_off > solvane_game::host::sleep::WAKE_M + 20.0
                 && player_off < solvane_game::far_life::FAR_M - 50.0
             {
-                let far = host
-                    .mobs()
-                    .filter(|m| Some(m.camp) == ci && far_life.shows(m.unit))
-                    .count();
+                let far = ci.map_or(0, |c| far_life.camp_slots(c).len());
                 world.report("far bodies of the shot camp", far as u32);
                 world.check("the far camp shows far bodies", far > 0);
             }

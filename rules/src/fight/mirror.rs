@@ -389,6 +389,11 @@ impl Fight<'_> {
         if track {
             self.combat_refs.insert(id);
         }
+        if m.dead {
+            self.alive_units.remove(&id);
+        } else {
+            self.alive_units.insert(id);
+        }
         Ok(())
     }
 }

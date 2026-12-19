@@ -20,7 +20,7 @@ use solvane_rules::fight::UnitId;
 pub const WAKE_ROLL_S: f32 = 1800.0;
 
 /// A number in 0..1 from `a` and `b`, the same every time.
-fn roll(a: u64, b: u64) -> f32 {
+pub(super) fn roll(a: u64, b: u64) -> f32 {
     let mut x = a
         .wrapping_mul(0x9E37_79B9_7F4A_7C15)
         .wrapping_add(b.wrapping_mul(0xBF58_476D_1CE4_E5B9));
@@ -31,20 +31,24 @@ fn roll(a: u64, b: u64) -> f32 {
 }
 
 /// A stable number for camp `id` (its name in the world's plan).
-fn camp_seed(id: &str) -> u64 {
+pub(super) fn camp_seed(id: &str) -> u64 {
     id.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
         (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
     })
 }
 
 impl Host {
-    fn named_chance(&self, placeholder: UnitId) -> f32 {
+    pub(super) fn named_chance_for(&self, underground: bool) -> f32 {
         let named = &self.rules.ai.respawn.named;
-        if self.mobs[&placeholder].underground {
+        if underground {
             named.dungeon_chance
         } else {
             named.placeholder_chance
         }
+    }
+
+    fn named_chance(&self, placeholder: UnitId) -> f32 {
+        self.named_chance_for(self.mobs[&placeholder].underground)
     }
 
     /// Makes mob `named` of camp `camp` (its index in the camp's mobs) the
@@ -89,14 +93,43 @@ impl Host {
         self.held.contains(&unit)
     }
 
-    /// Named mobs that are up now (alive or lying dead), by name.
+    /// Named mobs that are up now (alive, lying dead, or waiting to wake
+    /// as the active half of a sleeping camp), by name.
     pub fn named_up(&self) -> Vec<&str> {
-        self.named
+        let mut out: Vec<&str> = self
+            .named
             .keys()
             .filter(|n| !self.held.contains(n))
             .filter_map(|n| self.mobs.get(n))
             .map(|m| m.name.as_str())
-            .collect()
+            .collect();
+        let now = self.time_s();
+        for (&c, spec) in &self.camp_specs {
+            let Some(camp) = self.camps.get(c) else {
+                continue;
+            };
+            for pair in &spec.named_pairs {
+                if !pair.active_is_named {
+                    continue;
+                }
+                if self
+                    .dead_timers
+                    .get(&(c, pair.placeholder_slot))
+                    .is_some_and(|&t| t > now)
+                {
+                    continue;
+                }
+                let Some(cm) = camp.mobs.get(pair.named_slot) else {
+                    continue;
+                };
+                if let Ok(b) = self.rules.boss(&cm.creature) {
+                    out.push(b.name.as_str());
+                } else if let Ok(cr) = self.rules.creature(&cm.creature) {
+                    out.push(cr.name.as_str());
+                }
+            }
+        }
+        out
     }
 
     /// Puts mob `unit` away as the half of its pair that is not up.

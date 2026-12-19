@@ -43,9 +43,15 @@ pub struct PatrolWalk {
     pub pause_until: f32,
     /// The pace of its slowest walker (m/s).
     pub walk_mps: f32,
-    /// Its mobs and their places in the file (metres right, behind).
+    /// Persistent formation offsets by camp slot (`variant`, `(right, behind)`).
+    /// Survives sleep/dematerialization so far bodies and re-materialization
+    /// place each walker at its exact file position with zero allocated units.
+    pub slots: Vec<(usize, [f32; 2])>,
+    /// Camp slots whose model can look round (`watch` clip) while standing.
+    pub watcher_slots: Vec<usize>,
+    /// Materialized mobs and their places in the file (metres right, behind).
     pub file: Vec<(UnitId, [f32; 2])>,
-    /// Those that can look round (a `watch` clip) while it stands.
+    /// Materialized units that can look round (a `watch` clip) while it stands.
     pub watchers: Vec<UnitId>,
     pub rolls: u32,
     /// How fast each mob's place moved over the last rules step (m/s, map
@@ -68,6 +74,11 @@ impl PatrolWalk {
         ]
     }
 
+    /// Formation offset of camp slot `variant` in this patrol's file.
+    pub fn slot_offset(&self, variant: usize) -> Option<[f32; 2]> {
+        self.slots.iter().find(|(v, _)| *v == variant).map(|(_, s)| *s)
+    }
+
     /// Stopped at a point.
     pub fn standing(&self, now: f32) -> bool {
         now < self.pause_until
@@ -75,6 +86,96 @@ impl PatrolWalk {
 }
 
 impl Host {
+    /// Grounds a patrol's route points.
+    fn patrol_route(
+        &self,
+        camp: usize,
+        patrol: &Patrol,
+        floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
+    ) -> Result<Vec<[f32; 3]>, String> {
+        let at = self.camps[camp].at;
+        patrol
+            .route
+            .iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let (x, z) = (at[0] + p[0], at[1] + p[1]);
+                let near = patrol.floors.as_ref().map(|f| f[i]);
+                Ok([x, floor(x, z, near)?, z])
+            })
+            .collect()
+    }
+
+    /// Registers a lazy patrol spec for sleepy camp `camp` without spawning any units.
+    pub(super) fn register_patrol_spec(
+        &mut self,
+        camp: usize,
+        patrol: &Patrol,
+        floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
+        looks: &[LifeLook],
+    ) -> Result<(), String> {
+        let route = self.patrol_route(camp, patrol, floor)?;
+        let mut slots = Vec::new();
+        let mut watcher_slots = Vec::new();
+        let mut walk_mps = f32::MAX;
+        for (variant, cm) in self.camps[camp].mobs.iter().enumerate() {
+            let l = &looks[variant];
+            walk_mps = walk_mps.min(l.walk_mps);
+            if l.can.contains(&LifeAct::Watch) {
+                watcher_slots.push(variant);
+            }
+            slots.push((variant, cm.at));
+        }
+        if slots.is_empty() {
+            return Err(format!("patrol {}: nobody walks it", self.camps[camp].id));
+        }
+        let walk = PatrolWalk {
+            yaw_deg: yaw_of(route[0], route[1]),
+            at: route[0],
+            route,
+            pause_s: patrol.pause_s,
+            to: 1,
+            back: false,
+            pause_until: 0.0,
+            walk_mps,
+            slots,
+            watcher_slots,
+            file: Vec::new(),
+            watchers: Vec::new(),
+            rolls: (camp as u32).wrapping_mul(7919),
+            place_vel: BTreeMap::new(),
+        };
+        self.patrols.insert(camp, walk);
+        Ok(())
+    }
+
+    /// Binds a materialized unit of `camp` slot `variant` into its patrol file.
+    pub(super) fn patrol_bind_unit(
+        &mut self,
+        camp: usize,
+        variant: usize,
+        unit: UnitId,
+    ) -> Option<([f32; 3], f32)> {
+        let walk = self.patrols.get_mut(&camp)?;
+        let offset = walk.slot_offset(variant)?;
+        walk.file.retain(|(u, _)| *u != unit);
+        walk.file.push((unit, offset));
+        if walk.watcher_slots.contains(&variant) && !walk.watchers.contains(&unit) {
+            walk.watchers.push(unit);
+        }
+        Some((walk.place_of(offset), walk.yaw_deg))
+    }
+
+    /// Unbinds a dematerialized unit from its patrol file while keeping the
+    /// patrol's route position, facing, and variant slots intact.
+    pub(super) fn patrol_unbind_unit(&mut self, camp: usize, unit: UnitId) {
+        if let Some(walk) = self.patrols.get_mut(&camp) {
+            walk.file.retain(|(u, _)| *u != unit);
+            walk.watchers.retain(|u| *u != unit);
+            walk.place_vel.remove(&unit);
+        }
+    }
+
     /// Sets camp `camp` on its way along `patrol`; `floor(x, z, near_y)` is
     /// the ground (under the ground: the floor nearest `near_y`), `look`
     /// what each mob's model can do and how fast it walks.
@@ -85,19 +186,11 @@ impl Host {
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
         look: impl Fn(&super::Mob) -> Result<LifeLook, String>,
     ) -> Result<(), String> {
-        let at = self.camps[camp].at;
-        let route = patrol
-            .route
-            .iter()
-            .enumerate()
-            .map(|(i, p)| {
-                let (x, z) = (at[0] + p[0], at[1] + p[1]);
-                let near = patrol.floors.as_ref().map(|f| f[i]);
-                Ok([x, floor(x, z, near)?, z])
-            })
-            .collect::<Result<Vec<_>, String>>()?;
+        let route = self.patrol_route(camp, patrol, floor)?;
         let mut members: Vec<&super::Mob> = self.mobs.values().filter(|m| m.camp == camp).collect();
         members.sort_by_key(|m| m.variant);
+        let mut slots = Vec::new();
+        let mut watcher_slots = Vec::new();
         let mut file = Vec::new();
         let mut watchers = Vec::new();
         let mut walk_mps = f32::MAX;
@@ -105,9 +198,11 @@ impl Host {
             let l = look(m)?;
             walk_mps = walk_mps.min(l.walk_mps);
             if l.can.contains(&LifeAct::Watch) {
+                watcher_slots.push(m.variant);
                 watchers.push(m.unit);
             }
             let slot = self.camps[camp].mobs[m.variant].at;
+            slots.push((m.variant, slot));
             file.push((m.unit, slot));
         }
         if file.is_empty() {
@@ -122,6 +217,8 @@ impl Host {
             back: false,
             pause_until: 0.0,
             walk_mps,
+            slots,
+            watcher_slots,
             file,
             watchers,
             rolls: 0,
@@ -159,9 +256,15 @@ impl Host {
             .collect();
         for camp in camps {
             let mut p = self.patrols.remove(&camp).expect("listed above");
+            if p.file.is_empty() {
+                self.patrols.insert(camp, p);
+                continue;
+            }
             // It waits while one of its own fights, walks back, or lags.
             let held = p.file.iter().any(|(unit, slot)| {
-                let m = &self.mobs[unit];
+                let Some(m) = self.mobs.get(unit) else {
+                    return false;
+                };
                 let u = self.fight.unit(*unit);
                 u.alive()
                     && !m.gone
@@ -199,6 +302,9 @@ impl Host {
                         for f in &mut p.file {
                             f.1 = [-f.1[0], -f.1[1]];
                         }
+                        for s in &mut p.slots {
+                            s.1 = [-s.1[0], -s.1[1]];
+                        }
                         p.yaw_deg = yaw;
                     }
                     // The file wheels round a corner at a walk, then goes on.
@@ -219,7 +325,9 @@ impl Host {
                 let place = p.place_of(slot);
                 let u = self.fight.unit(unit);
                 let busy = !u.alive() || u.engaged();
-                let m = self.mobs.get_mut(&unit).expect("a mob of the patrol");
+                let Some(m) = self.mobs.get_mut(&unit) else {
+                    continue;
+                };
                 if m.returning || busy || m.gone {
                     m.act = LifeAct::Idle;
                     // Home moves with the file only while it is in it.

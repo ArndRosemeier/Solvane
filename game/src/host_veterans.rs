@@ -52,11 +52,26 @@ impl Roam {
 }
 
 impl Host {
+    /// Stable hash key for veteran rolls: for lazy sleepy camps, derived from
+    /// `(camp.id, variant)` so recycling `UnitId` slots never changes whether
+    /// a slot rolls as a veteran; for eager camps, keeps `unit as u64`.
+    fn veteran_key(&self, unit: UnitId) -> u64 {
+        if let Some(m) = self.mobs.get(&unit) {
+            if self.camp_specs.contains_key(&m.camp) {
+                if let Some(camp) = self.camps.get(m.camp) {
+                    return super::spawner::camp_slot_seed(&camp.id, m.variant);
+                }
+            }
+        }
+        unit as u64
+    }
+
     /// A number in 0..1 for unit `unit`'s `n`th roll of `salt`.
     fn veteran_roll(&self, unit: UnitId, n: u64, salt: u64) -> f32 {
+        let key = self.veteran_key(unit);
         engine::rng::unit_of_u64(engine::rng::mix64(
             self.seed
-                ^ (unit as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                ^ key.wrapping_mul(0x9E37_79B9_7F4A_7C15)
                 ^ n.wrapping_mul(0xBF58_476D_1CE4_E5B9)
                 ^ salt,
         ))
@@ -72,7 +87,9 @@ impl Host {
         let Some(camp) = self.camps.get(m.camp) else {
             return false;
         };
-        let paired = self.named.contains_key(&unit) || self.named.values().any(|p| *p == unit);
+        let paired = self.named.contains_key(&unit)
+            || self.named.values().any(|p| *p == unit)
+            || self.is_lazy_named_slot(m.camp, m.variant);
         // A ring round its camp to roam, or a patrol it walks with.
         let ring = camp.roam.len() >= self.rules.veterans.roam.min_points
             || self.patrols.contains_key(&m.camp);
@@ -136,14 +153,15 @@ impl Host {
     }
 
     /// Mob `unit` comes into the world: a veteran by the `n`th roll's luck.
-    fn roll_veteran(&mut self, unit: UnitId, n: u64) -> Result<(), String> {
+    pub(super) fn roll_veteran(&mut self, unit: UnitId, n: u64) -> Result<(), String> {
         if !self.can_be_veteran(unit) {
             return Ok(());
         }
         if self.veteran_roll(unit, n, 0x7E7E) >= self.rules.veterans.chance {
             return Ok(());
         }
-        let seed = engine::rng::mix64(self.seed ^ ((unit as u64) << 20) ^ n.wrapping_add(1));
+        let key = self.veteran_key(unit);
+        let seed = engine::rng::mix64(self.seed ^ key.rotate_left(20) ^ n.wrapping_add(1));
         self.make_veteran(unit, seed)
     }
 

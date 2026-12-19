@@ -82,6 +82,10 @@ fn is_still(c: &super::Climbing) -> bool {
     !c.holding()
 }
 
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
 /// A mob as a guest needs it besides its fight state.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MobNet {
@@ -109,6 +113,10 @@ pub struct MobNet {
     /// A veteran: the seed the guest makes its name and sheet from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub veteran: Option<u64>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub underground: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub watch: bool,
 }
 
 /// How a unit came into the world, so a guest makes the same one (in unit
@@ -131,6 +139,8 @@ pub enum Born {
         owner: UnitId,
         kind: String,
     },
+    /// A mob unit slot currently parked in the free pool (empty placeholder).
+    Parked,
 }
 
 /// Where a body stands, which way it faces and how fast it moves: x, y, z,
@@ -259,7 +269,7 @@ fn avatar_net(p: &Avatar) -> AvatarNet {
     }
 }
 
-fn mob_net(m: &Mob) -> MobNet {
+fn mob_net(host: &Host, m: &Mob) -> MobNet {
     MobNet {
         unit: m.unit,
         creature: m.creature.clone(),
@@ -282,10 +292,48 @@ fn mob_net(m: &Mob) -> MobNet {
         wild: m.wild,
         act: m.act,
         veteran: m.veteran,
+        underground: m.underground,
+        watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
     }
 }
 
-/// `respawn_at` of a parked wild unit on the wire.
+/// Wire sentinel emitted when a lazy camp mob is dematerialized and parked
+/// back into the free-slot pool (empty `creature`, `gone: true`, `PARKED`).
+fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
+    MobNet {
+        unit,
+        creature: String::new(),
+        level: 0,
+        camp: usize::MAX,
+        variant: 0,
+        home: [0.0; 3],
+        home_yaw: 0.0,
+        dead_since: Some(now),
+        gone: true,
+        returning: false,
+        respawn_at: PARKED,
+        wild: None,
+        act: LifeAct::Idle,
+        veteran: None,
+        underground: false,
+        watch: false,
+    }
+}
+
+fn is_parked_camp_mob(m: &MobNet) -> bool {
+    m.gone && m.respawn_at == PARKED && m.wild.is_none() && m.creature.is_empty()
+}
+
+fn mob_identity_changed(old: &MobNet, cur: &Mob) -> bool {
+    old.creature != cur.creature
+        || old.level != cur.level
+        || old.camp != cur.camp
+        || old.variant != cur.variant
+        || old.wild != cur.wild
+        || old.underground != cur.underground
+}
+
+/// `respawn_at` of a parked unit on the wire.
 const PARKED: f32 = -1.0;
 
 /// A sent copy is due again: far units every `FAR_EVERY` ticks.
@@ -339,11 +387,25 @@ impl Publisher {
             .filter_map(|u| host.seen_of(u).map(|s| (u, s)))
             .collect();
         self.born = n;
-        self.units = units.iter().cloned().map(Some).collect();
+        self.units = (0..n)
+            .map(|u| {
+                if host.parked_slots.contains(&u) {
+                    None
+                } else {
+                    Some(units[u].clone())
+                }
+            })
+            .collect();
         self.seen = seen.iter().copied().collect();
-        self.mobs = host.mobs.values().map(|m| (m.unit, mob_net(m))).collect();
+        self.mobs = host
+            .mobs
+            .values()
+            .map(|m| (m.unit, mob_net(host, m)))
+            .collect();
         self.awake_last.clone_from(&host.awake_mobs);
-        self.non_mobs = (0..n).filter(|u| !host.mobs.contains_key(u)).collect();
+        self.non_mobs = (0..n)
+            .filter(|u| !host.mobs.contains_key(u) && !host.parked_slots.contains(u))
+            .collect();
         self.pending_units.clear();
         self.players = host
             .players
@@ -416,7 +478,7 @@ impl Publisher {
 
     /// Units whose state may have changed this tick: players, pets, awake mobs,
     /// newly born units, transitions to gone, pending far-sleep flushes, and
-    /// mobs named in this tick's events. Unchanged dozing mobs cost O(0).
+    /// mobs named in this tick's events. Unchanged sleeping/parked slots cost O(0).
     fn active_units(&self, host: &Host, old_born: usize, events: &[Stamped]) -> BTreeSet<UnitId> {
         let n = host.fight.units().len();
         let mut check = BTreeSet::new();
@@ -485,15 +547,17 @@ impl Publisher {
         let Some(m) = host.mobs.get(&u) else {
             return;
         };
-        let net = mob_net(m);
+        let net = mob_net(host, m);
         if let Some(last) = self.mobs.get_mut(&m.unit) {
             // A patrol's home moves even while the mob sleeps. Only
             // births and snapshots need it. `apply_mob` ignores it,
             // and the body's actual position and yaw travel in `seen`.
-            last.home = net.home;
-            last.home_yaw = net.home_yaw;
-            if *last == net {
-                return;
+            if !mob_identity_changed(last, m) {
+                last.home = net.home;
+                last.home_yaw = net.home_yaw;
+                if *last == net {
+                    return;
+                }
             }
         }
         self.mobs.insert(m.unit, net.clone());
@@ -544,7 +608,7 @@ impl Publisher {
         let old_born = self.born;
         for u in old_born..n {
             t.born.push(host.born_of(u));
-            if !host.mobs.contains_key(&u) {
+            if !host.mobs.contains_key(&u) && !host.parked_slots.contains(&u) {
                 self.non_mobs.insert(u);
             }
         }
@@ -555,9 +619,24 @@ impl Publisher {
         let due_far = host.tick.is_multiple_of(FAR_EVERY);
         let check = self.active_units(host, old_born, events);
         for &u in &check {
+            if host.parked_slots.contains(&u) {
+                if self.mobs.remove(&u).is_some() && u < old_born {
+                    t.mobs.push(parked_mob_net(u, host.time_s()));
+                }
+                self.units[u] = None;
+                self.seen.remove(&u);
+                self.pending_units.remove(&u);
+                continue;
+            }
+            if self
+                .mobs
+                .get(&u)
+                .is_some_and(|old| host.mobs.get(&u).is_some_and(|cur| mob_identity_changed(old, cur)))
+            {
+                self.units[u] = None;
+                self.seen.remove(&u);
+            }
             self.publish_unit(host, u, &players, near_r, due_far, &mut t);
-        }
-        for &u in &check {
             self.publish_mob(host, u, old_born, &mut t);
         }
         self.awake_last.clone_from(&host.awake_mobs);
@@ -619,7 +698,9 @@ impl Host {
     /// How unit `u` came into the world.
     fn born_of(&self, u: UnitId) -> Born {
         if let Some(m) = self.mobs.get(&u) {
-            return Born::Mob { mob: mob_net(m) };
+            return Born::Mob {
+                mob: mob_net(self, m),
+            };
         }
         if let Some((w, p)) = self.players.iter().find(|(_, p)| p.unit == u) {
             return Born::Player {
@@ -631,6 +712,9 @@ impl Host {
             return Born::Departed {
                 avatar: Box::new(a.clone()),
             };
+        }
+        if self.parked_slots.contains(&u) {
+            return Born::Parked;
         }
         let unit = self.fight.unit(u);
         match (unit.owner(), unit.pet_kind()) {
@@ -727,7 +811,9 @@ impl Host {
             ));
         }
         for (u, m) in snap.units.iter().enumerate() {
-            h.fight.apply_mirror(u, m)?;
+            if !h.parked_slots.contains(&u) {
+                h.fight.apply_mirror(u, m)?;
+            }
         }
         h.corpses = snap.corpses.iter().cloned().collect();
         h.restore_sluice(snap.sluice);
@@ -806,6 +892,17 @@ impl Host {
                             mob.camp,
                             mob.variant,
                         )?;
+                        if mob.watch {
+                            if let Some(f) = self.mobs.get(&id).and_then(|m| m.faction.clone()) {
+                                let team = self.watch_team(&f);
+                                self.fight.set_team(id, team);
+                            }
+                        }
+                        if mob.underground {
+                            if let Some(m) = self.mobs.get_mut(&id) {
+                                m.underground = true;
+                            }
+                        }
                     }
                 }
                 self.mirror_veteran(id, mob.veteran)?;
@@ -838,6 +935,10 @@ impl Host {
                 }
                 self.fight.add_pet_mirror(*owner, kind)?;
             }
+            Born::Parked => {
+                let unit = self.fight.add_parked_unit();
+                self.parked_slots.insert(unit);
+            }
         }
         // Nothing the copy does on its own is news: the host's events say it.
         self.events.truncate(events);
@@ -851,6 +952,112 @@ impl Host {
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);
         Ok(unit)
+    }
+
+    fn park_mirror_mob(&mut self, unit: UnitId) {
+        self.unbind_fixture_actor(unit);
+        if let Some(old) = self.mobs.remove(&unit) {
+            if let Some(list) = self.camp_mobs.get_mut(&old.camp) {
+                list.retain(|&id| id != unit);
+                if list.is_empty() {
+                    self.camp_mobs.remove(&old.camp);
+                }
+            }
+        }
+        self.corpses.remove(&unit);
+        self.fight.park_unit(unit);
+        self.parked_slots.insert(unit);
+        self.sync_mob_awake(unit);
+    }
+
+    fn recycle_mirror_camp_mob(&mut self, m: &MobNet) -> Result<(), String> {
+        let u = m.unit;
+        let (sheet, name, rank, faction, boss) = self.build_mob_sheet(&m.creature, m.level)?;
+        let level = sheet.level;
+        let team = if m.watch {
+            faction
+                .as_deref()
+                .map(|f| self.watch_team(f))
+                .unwrap_or(0)
+        } else {
+            self.team_of(faction.as_deref())
+        };
+        self.parked_slots.remove(&u);
+        self.fight.recycle_unit(u, sheet, Side::Mobs, m.home);
+        self.fight.set_team(u, team);
+        self.mobs.insert(
+            u,
+            Mob {
+                creature: m.creature.clone(),
+                name,
+                level,
+                rank,
+                boss,
+                underground: m.underground,
+                unit: u,
+                camp: m.camp,
+                variant: m.variant,
+                home: m.home,
+                home_yaw: m.home_yaw,
+                feet: m.home,
+                yaw_deg: m.home_yaw,
+                returning: m.returning,
+                dead_since: m.dead_since,
+                gone: m.gone,
+                respawn_at: m.respawn_at,
+                hurt_at: -1e9,
+                speed_mps: 0.0,
+                wild: None,
+                act: m.act,
+                life: None,
+                faction,
+                veteran: None,
+            },
+        );
+        if m.camp != usize::MAX {
+            self.camp_mobs.entry(m.camp).or_default().push(u);
+        }
+        self.bind_fixture_actor(&m.creature, u);
+        self.sync_mob_awake(u);
+        Ok(())
+    }
+
+    /// Applies parking or slot recycling for one `MobNet` delta on a guest.
+    fn apply_mob_makeover(&mut self, m: &MobNet) -> Result<(), String> {
+        if is_parked_camp_mob(m) {
+            self.park_mirror_mob(m.unit);
+            return Ok(());
+        }
+        let needs_remake = match self.mobs.get(&m.unit) {
+            None => true,
+            Some(mm) => mob_identity_changed(m, mm),
+        };
+        if needs_remake {
+            self.unbind_fixture_actor(m.unit);
+            if let Some(old) = self.mobs.get(&m.unit) {
+                let old_camp = old.camp;
+                if let Some(list) = self.camp_mobs.get_mut(&old_camp) {
+                    list.retain(|&id| id != m.unit);
+                    if list.is_empty() {
+                        self.camp_mobs.remove(&old_camp);
+                    }
+                }
+            }
+            self.parked_slots.remove(&m.unit);
+            match m.wild {
+                Some(way) => {
+                    let ev = self.events.len();
+                    let rec = self.recent.len();
+                    self.wild_unit(Some(m.unit), &m.creature, m.level, m.home, m.home_yaw, way)?;
+                    self.events.truncate(ev);
+                    self.recent.truncate(rec);
+                }
+                None => {
+                    self.recycle_mirror_camp_mob(m)?;
+                }
+            }
+        }
+        self.mirror_veteran(m.unit, m.veteran)
     }
 
     fn apply_movement_changes(&mut self, t: &NetTick, me: PlayerId) {
@@ -924,18 +1131,10 @@ impl Host {
                 self.departed.insert(p.unit, avatar_net(&p));
             }
         }
-        // A parked wild unit made over into another animal (before its
-        // fight state, which is the new animal's).
+        // Parked / recycled camp and wild slots are made over before applying
+        // their fresh fight mirrors.
         for m in &t.mobs {
-            let made_over = self
-                .mobs
-                .get(&m.unit)
-                .is_some_and(|mm| mm.creature != m.creature || mm.level != m.level);
-            if let (true, Some(way)) = (made_over, m.wild) {
-                self.wild_unit(Some(m.unit), &m.creature, m.level, m.home, m.home_yaw, way)?;
-            }
-            // A mob back as a veteran, or back as its ordinary self.
-            self.mirror_veteran(m.unit, m.veteran)?;
+            self.apply_mob_makeover(m)?;
         }
         for (u, m) in &t.units {
             // My own place is mine: the host's copy of it is a moment old.
@@ -1223,17 +1422,18 @@ mod tests {
         }
 
         // Move near camp 0 (within WAKE_M=220, outside near_radius=120 to also test far wake/sleep).
+        // First wake grows 2 new units (sent in `tick.born`).
         host.put_player(me, [0.0, 0.0, 0.0], 0.0);
         host.tick();
         assert_eq!(host.awake_mobs().len(), 2);
         let ev = host.take_net_events();
         let tick = publisher.tick(&host, &ev, 0.0);
-        assert_eq!(tick.mobs.len(), 2, "waking camp publishes immediately");
+        assert_eq!(tick.born.len(), 2, "first lazy wake births 2 units");
         guest.apply_tick(&tick, me).unwrap();
         assert_eq!(guest.awake_mobs(), host.awake_mobs());
 
-        // Move far away on a non-FAR_EVERY tick: camp sleeps, MobNet sends immediately,
-        // and pending_units flushes UnitMirror on the next FAR_EVERY tick.
+        // Move far away on a non-FAR_EVERY tick: camp dematerializes and parks
+        // its slots immediately via `tick.mobs`.
         if host.tick.is_multiple_of(FAR_EVERY) {
             host.tick();
             let ev = host.take_net_events();
@@ -1242,17 +1442,121 @@ mod tests {
         }
         let u0 = *host.awake_mobs().iter().next().unwrap();
         host.put_player(me, [600.0, 0.0, 0.0], 0.0);
-        for _ in 0..FAR_EVERY {
-            host.tick();
-            let ev = host.take_net_events();
-            let tick = publisher.tick(&host, &ev, 0.0);
-            guest.apply_tick(&tick, me).unwrap();
-        }
+        host.tick();
+        let ev = host.take_net_events();
+        let tick = publisher.tick(&host, &ev, 0.0);
+        assert_eq!(tick.mobs.len(), 2, "dematerializing camp parks 2 slots immediately");
+        guest.apply_tick(&tick, me).unwrap();
         assert!(host.awake_mobs().is_empty());
         assert_eq!(guest.awake_mobs(), host.awake_mobs());
-        assert!(
-            !guest.fight().unit(u0).alive(),
-            "far sleep UnitMirror must flush to guest by next FAR_EVERY tick"
-        );
+        assert!(!guest.fight().unit(u0).alive(), "parked unit is dead on guest");
+        assert!(guest.mob(u0).is_none(), "parked slot leaves guest.mobs");
+
+        // Second wake recycles the exact same 2 slots (0 new born, 2 remade MobNets).
+        host.put_player(me, [0.0, 0.0, 0.0], 0.0);
+        host.tick();
+        let ev = host.take_net_events();
+        let tick = publisher.tick(&host, &ev, 0.0);
+        assert!(tick.born.is_empty(), "second wake recycles existing slots");
+        assert_eq!(tick.mobs.len(), 2, "recycled camp publishes immediately");
+        guest.apply_tick(&tick, me).unwrap();
+        assert_eq!(guest.awake_mobs(), host.awake_mobs());
+        assert!(guest.fight().unit(u0).alive());
+    }
+
+    #[test]
+    fn coop_slot_recycling_makeover_and_late_join_snapshot() {
+        use crate::camps;
+        use crate::encounters::{Camp, CreatureLooks};
+        static LOOKS: std::sync::OnceLock<CreatureLooks> = std::sync::OnceLock::new();
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let rules = crate::dungeon::host_rules();
+        let looks = LOOKS.get_or_init(|| {
+            CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
+        });
+
+        let mut camp_a: Camp = serde_json::from_str(
+            r#"{ "id": "camp_a", "name": "Camp A", "at": [0.0, 0.0],
+                 "mobs": [ { "creature": "redjaw_scout", "level": 3 } ] }"#,
+        )
+        .unwrap();
+        camp_a.sleeps = true;
+        let mut camp_b: Camp = serde_json::from_str(
+            r#"{ "id": "camp_b", "name": "Camp B", "at": [1000.0, 0.0],
+                 "mobs": [ { "creature": "razorback_boar", "level": 9 } ] }"#,
+        )
+        .unwrap();
+        camp_b.sleeps = true;
+
+        let mut host = Host::new(rules, OpenGround, "Downs", vec![]);
+        camps::spawn(
+            &mut host,
+            vec![camp_a, camp_b],
+            looks,
+            |_, _| 0.0,
+            |_, _, _| Ok(0.0),
+        )
+        .unwrap();
+        let me = host.join("Ava", [50.0, 0.0, 0.0], 0.0);
+        host.enable_net_events();
+        host.tick();
+
+        let u = host.mobs().next().unwrap().unit;
+        assert_eq!(host.mob(u).unwrap().creature, "redjaw_scout");
+        assert_eq!(host.mob(u).unwrap().level, 3);
+
+        // Sync initial guest while Camp A is awake.
+        let mut publisher = Publisher::new();
+        let snap1 = publisher.snapshot(&host, 0.0);
+        let mut guest =
+            Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap1, me).unwrap();
+        assert_eq!(guest.mob(u).unwrap().creature, "redjaw_scout");
+        assert_eq!(guest.mob(u).unwrap().level, 3);
+
+        // Dematerialize Camp A (move to 500 m) -> guest parks slot `u`.
+        host.put_player(me, [500.0, 0.0, 0.0], 0.0);
+        host.tick();
+        let ev = host.take_net_events();
+        let t1 = publisher.tick(&host, &ev, 0.0);
+        guest.apply_tick(&t1, me).unwrap();
+        assert!(host.mobs().next().is_none());
+        assert!(guest.mobs().next().is_none());
+        assert!(guest.awake_mobs().is_empty());
+
+        // Late-joining guest while slot `u` is parked gets Born::Parked cleanly!
+        let snap_parked = Publisher::new().snapshot(&host, 0.0);
+        assert!(matches!(snap_parked.born[u], Born::Parked));
+        let parked_guest =
+            Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap_parked, me)
+                .unwrap();
+        assert_eq!(parked_guest.mobs().count(), 0);
+        assert_eq!(parked_guest.fight().units().len(), host.fight().units().len());
+
+        // Materialize Camp B (razorback_boar Lv 9) reusing the EXACT same UnitId `u`!
+        host.put_player(me, [1050.0, 0.0, 0.0], 0.0);
+        host.tick();
+        let u_b = host.mobs().next().unwrap().unit;
+        assert_eq!(u_b, u, "Camp B must recycle Camp A's exact UnitId");
+        let ev = host.take_net_events();
+        let t2 = publisher.tick(&host, &ev, 0.0);
+        guest.apply_tick(&t2, me).unwrap();
+
+        let hm = host.mob(u).unwrap();
+        let gm = guest.mob(u).unwrap();
+        assert_eq!((gm.creature.as_str(), gm.level, gm.camp), ("razorback_boar", 9, 1));
+        assert_eq!(gm.name, hm.name);
+        assert_eq!(guest.awake_mobs(), host.awake_mobs());
+        assert_eq!(guest.fight().unit(u).sheet().name, host.fight().unit(u).sheet().name);
+        assert!((guest.fight().unit(u).hp() - host.fight().unit(u).hp()).abs() < 0.2);
+        assert_eq!(guest.fight().unit(u).pos(), host.fight().unit(u).pos());
+
+        // Fresh late-joining guest snapshot matches after slot makeover!
+        let snap2 = Publisher::new().snapshot(&host, 0.0);
+        let late =
+            Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap2, me).unwrap();
+        let lm = late.mob(u).unwrap();
+        assert_eq!((lm.creature.as_str(), lm.level, lm.camp), ("razorback_boar", 9, 1));
+        assert_eq!(late.awake_mobs(), host.awake_mobs());
+        assert!((late.fight().unit(u).hp() - host.fight().unit(u).hp()).abs() < 0.2);
     }
 }

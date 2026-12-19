@@ -449,6 +449,84 @@ impl Recovery {
 }
 
 impl Unit {
+    fn fresh(sheet: Sheet, side: Side, pos: Pos, engaged: bool) -> Self {
+        let mut pools = BTreeMap::new();
+        for p in &sheet.pools {
+            let max = sheet.pool_max[&p.resource];
+            pools.insert(p.resource, if p.starts_full { max } else { 0.0 });
+        }
+        let hp = sheet.max_hp;
+        Unit {
+            sheet,
+            side,
+            team: 0,
+            hp,
+            pools,
+            pos,
+            statuses: Vec::new(),
+            ready_at: BTreeMap::new(),
+            meditating: false,
+            sat_at: pos,
+            locked_until: 0.0,
+            cast: None,
+            swing_ready: 0.0,
+            target: None,
+            threat: Default::default(),
+            owner: None,
+            orders: Default::default(),
+            pet: None,
+            pet_kind: None,
+            charmed: None,
+            alive: true,
+            events: BTreeMap::new(),
+            idle_until: 0.0,
+            dr: BTreeMap::new(),
+            interrupted: (0.0, 0),
+            engaged,
+            controlled: false,
+            swings: Swings::On,
+            aggro_off: false,
+            unhurt: false,
+            metrics: Metrics::default(),
+        }
+    }
+
+    fn parked() -> Self {
+        Unit {
+            sheet: Sheet::parked(),
+            side: Side::Mobs,
+            team: 0,
+            hp: 0.0,
+            pools: BTreeMap::new(),
+            pos: [0.0; 3],
+            statuses: Vec::new(),
+            ready_at: BTreeMap::new(),
+            meditating: false,
+            sat_at: [0.0; 3],
+            locked_until: 0.0,
+            cast: None,
+            swing_ready: 0.0,
+            target: None,
+            threat: Default::default(),
+            owner: None,
+            orders: Default::default(),
+            pet: None,
+            pet_kind: None,
+            charmed: None,
+            alive: false,
+            events: BTreeMap::new(),
+            idle_until: 0.0,
+            dr: BTreeMap::new(),
+            interrupted: (0.0, 0),
+            engaged: false,
+            controlled: false,
+            swings: Swings::Off,
+            aggro_off: false,
+            unhurt: false,
+            metrics: Metrics::default(),
+        }
+    }
+
     pub fn sheet(&self) -> &Sheet {
         &self.sheet
     }
@@ -519,6 +597,10 @@ impl Unit {
     /// Threat this unit holds against `other`.
     pub fn threat_on(&self, other: UnitId) -> f32 {
         self.threat.on(other)
+    }
+    /// Whether this unit holds any threat against anyone.
+    pub fn has_threat(&self) -> bool {
+        self.threat.top() > 0.0
     }
     /// The same opponents keep an owner in combat and allow a pet to assist.
     fn holds_threat(&self, owner: UnitId, pet: Option<UnitId>) -> bool {
@@ -652,6 +734,13 @@ pub struct Fight<'r> {
     /// Units that may hold threat or a mob target; keeps `disengage`/`lay_dead`
     /// O(active fighters) instead of scanning every sleeping/dead unit.
     combat_refs: std::collections::BTreeSet<UnitId>,
+    /// Living units in this fight; keeps `step`/`calm` O(active units) instead
+    /// of scanning dead or parked slots.
+    /// Mutate only via unit lifecycle seams (`add_unit_at`, `revive`,
+    /// `recycle_unit`, `mark_dead`, `park_unit`, `apply_mirror`).
+    alive_units: std::collections::BTreeSet<UnitId>,
+    /// Player-side unit slots (players and player pets), kept small for `calm`.
+    player_units: Vec<UnitId>,
 }
 
 impl<'r> Fight<'r> {
@@ -670,7 +759,7 @@ impl<'r> Fight<'r> {
             .power(crate::sheet::Side::Mob, mode.key())
             .expect("validated combat difficulty");
         for u in &mut self.units {
-            if u.side == Side::Mobs {
+            if u.side == Side::Mobs && !u.sheet.name.is_empty() {
                 let ratio = power.hp / u.sheet.power.hp;
                 u.hp *= ratio;
                 u.sheet.max_hp *= ratio;
@@ -704,6 +793,8 @@ impl<'r> Fight<'r> {
             bounds: None,
             feuds: Default::default(),
             combat_refs: Default::default(),
+            alive_units: Default::default(),
+            player_units: Vec::new(),
         }
     }
 
@@ -929,16 +1020,22 @@ impl<'r> Fight<'r> {
     /// holds threat on them or targets them. Returns who left.
     pub fn calm(&mut self) -> Vec<UnitId> {
         let mut out = vec![];
-        for id in 0..self.units.len() {
+        let mut candidates = self.player_units.clone();
+        for &id in &self.alive_units {
+            if self.units[id].charmed.is_some() {
+                candidates.push(id);
+            }
+        }
+        for id in candidates {
             let u = &self.units[id];
             if !u.engaged || u.side != Side::Players {
                 continue;
             }
             let pet = self.pet_of(id);
-            let held = self
-                .units
-                .iter()
-                .any(|m| m.side != u.side && m.holds_threat(id, pet));
+            let held = self.alive_units.iter().any(|&mid| {
+                let m = &self.units[mid];
+                m.side != u.side && m.holds_threat(id, pet)
+            });
             // A pet stays in combat while its owner does.
             let owner_fights = u.owner.is_some_and(|o| self.units[o].engaged);
             // Nobody fights back an unnoticed unit: it stays in combat while
@@ -966,6 +1063,7 @@ impl<'r> Fight<'r> {
         u.hp = (max * hp_share.clamp(0.01, 1.0)).max(1.0);
         u.cast = None;
         u.statuses.clear();
+        self.alive_units.insert(id);
         self.emit(|_| FightEvent::Revived { unit: id });
     }
 
@@ -976,9 +1074,42 @@ impl<'r> Fight<'r> {
         self.mark_dead(id);
     }
 
+    /// Parks a dematerialized unit slot in the free pool: lays it dead and
+    /// replaces its sheet and transient maps with minimal empty placeholders
+    /// so sleeping slots retain negligible RAM.
+    pub fn park_unit(&mut self, id: UnitId) {
+        self.lay_dead(id);
+        self.combat_refs.remove(&id);
+        self.alive_units.remove(&id);
+        self.units[id] = Unit::parked();
+    }
+
+    /// Reuses a parked unit slot as a fresh living unit with `sheet`, `side`
+    /// and `pos`, re-applying its passives and emitting `FightEvent::Revived`.
+    pub fn recycle_unit(&mut self, id: UnitId, sheet: Sheet, side: Side, pos: Pos) {
+        self.disengage(id);
+        self.combat_refs.remove(&id);
+        self.units[id] = Unit::fresh(sheet, side, pos, self.engage_new);
+        if side == Side::Players && !self.player_units.contains(&id) {
+            self.player_units.push(id);
+        }
+        self.alive_units.insert(id);
+        self.apply_passives(id);
+        self.emit(|_| FightEvent::Revived { unit: id });
+    }
+
+    /// Appends an already-parked empty slot (for co-op snapshot restoration
+    /// when host unit indices have parked gaps in the free pool).
+    pub fn add_parked_unit(&mut self) -> UnitId {
+        let id = self.units.len();
+        self.units.push(Unit::parked());
+        id
+    }
+
     // Keep a fallen foe's threat until the host awards kill credit. Its
     // summon, on the other hand, must leave combat immediately.
     fn mark_dead(&mut self, id: UnitId) {
+        self.alive_units.remove(&id);
         if let Some(pet) = self.units[id].pet.take() {
             self.dismiss_pet(pet);
         }
@@ -1017,8 +1148,8 @@ impl<'r> Fight<'r> {
 
     fn clamp_positions(&mut self) {
         if let Some((lo, hi)) = self.bounds {
-            for u in &mut self.units {
-                u.pos[0] = u.pos[0].clamp(lo, hi);
+            for &id in &self.alive_units {
+                self.units[id].pos[0] = self.units[id].pos[0].clamp(lo, hi);
             }
         }
     }
@@ -1050,7 +1181,8 @@ impl<'r> Fight<'r> {
     }
     /// Anyone is in combat.
     pub fn engaged(&self) -> bool {
-        self.units.iter().any(|u| u.engaged)
+        self.alive_units.iter().any(|&id| self.units[id].engaged)
+            || self.player_units.iter().any(|&id| self.units[id].engaged)
     }
 
     fn say(&mut self, msg: impl FnOnce() -> String) {
@@ -1067,45 +1199,11 @@ impl<'r> Fight<'r> {
     /// A unit at a place in the fight's space.
     pub fn add_unit_at(&mut self, sheet: Sheet, side: Side, pos: Pos) -> UnitId {
         let id = self.units.len();
-        let mut pools = BTreeMap::new();
-        for p in &sheet.pools {
-            let max = sheet.pool_max[&p.resource];
-            pools.insert(p.resource, if p.starts_full { max } else { 0.0 });
+        self.units.push(Unit::fresh(sheet, side, pos, self.engage_new));
+        if side == Side::Players {
+            self.player_units.push(id);
         }
-        let hp = sheet.max_hp;
-        self.units.push(Unit {
-            sheet,
-            side,
-            team: 0,
-            hp,
-            pools,
-            pos,
-            statuses: Vec::new(),
-            ready_at: BTreeMap::new(),
-            meditating: false,
-            sat_at: pos,
-            locked_until: 0.0,
-            cast: None,
-            swing_ready: 0.0,
-            target: None,
-            threat: Default::default(),
-            owner: None,
-            orders: Default::default(),
-            pet: None,
-            pet_kind: None,
-            charmed: None,
-            alive: true,
-            events: BTreeMap::new(),
-            idle_until: 0.0,
-            dr: BTreeMap::new(),
-            interrupted: (0.0, 0),
-            engaged: self.engage_new,
-            controlled: false,
-            swings: Swings::On,
-            aggro_off: false,
-            unhurt: false,
-            metrics: Metrics::default(),
-        });
+        self.alive_units.insert(id);
         // Passives (item aspects, augments) are toggles the unit puts on itself
         // through the one effects seam.
         self.apply_passives(id);
@@ -3388,8 +3486,8 @@ impl<'r> Fight<'r> {
     pub fn step(&mut self) {
         let before = self.events.is_some().then(|| self.status_sets());
         self.t += self.dt;
-        let n = self.units.len();
-        for id in 0..n {
+        let active: Vec<UnitId> = self.alive_units.iter().copied().collect();
+        for &id in &active {
             if !self.units[id].alive {
                 continue;
             }
@@ -3397,7 +3495,7 @@ impl<'r> Fight<'r> {
             self.tick_statuses(id);
             self.regen(id);
         }
-        for id in 0..n {
+        for &id in &active {
             if !self.units[id].alive {
                 continue;
             }
@@ -3419,11 +3517,20 @@ impl<'r> Fight<'r> {
     }
 
     fn status_sets(&self) -> Vec<(UnitId, Vec<String>)> {
-        self.units
+        self.alive_units
             .iter()
-            .enumerate()
-            .filter(|(_, u)| !u.statuses.is_empty())
-            .map(|(id, u)| (id, u.statuses.iter().map(|s| s.def.id.clone()).collect()))
+            .copied()
+            .filter(|&id| !self.units[id].statuses.is_empty())
+            .map(|id| {
+                (
+                    id,
+                    self.units[id]
+                        .statuses
+                        .iter()
+                        .map(|s| s.def.id.clone())
+                        .collect(),
+                )
+            })
             .collect()
     }
 

@@ -109,6 +109,77 @@ impl Host {
         self.camp_spots.get(camp).map_or(&[], |s| s.as_slice())
     }
 
+    /// Settles one mob `unit` onto a free spot in `camp` by its `role` and `look`.
+    pub(super) fn settle_mob_in_camp(
+        &mut self,
+        camp: usize,
+        unit: UnitId,
+        role: String,
+        l: LifeLook,
+    ) -> Result<(), String> {
+        let id = self.camps[camp].id.clone();
+        if !self.rules.ai.camp_life.roles.contains_key(&role) {
+            return Err(format!(
+                "camp {id}: ai.json camp_life has no role {role} ({})",
+                self.mobs[&unit].creature
+            ));
+        }
+        let now = self.time_s();
+        let night = self.rules.ai.camp_life.is_night(self.hour);
+        let mut life = Life {
+            role,
+            can: l.can,
+            walk_mps: l.walk_mps,
+            spot: usize::MAX,
+            walking: false,
+            act: LifeAct::Idle,
+            act_until: now,
+            leave_at: now,
+            night,
+            rolls: 0,
+            progress: None,
+            retry_at: 0.,
+        };
+        let Some(s) = self.pick_spot(camp, unit, &mut life, night) else {
+            return Err(format!(
+                "camp {id}: no free spot for {} ({}) by {}",
+                self.mobs[&unit].creature,
+                life.role,
+                if night { "night" } else { "day" }
+            ));
+        };
+        // It has been there a while already: everyone moves on at a
+        // different time.
+        let stay = self.rules.ai.camp_life.stay_s[&self.camp_spots[camp][s].kind];
+        life.leave_at = now + stay[0] + (stay[1] - stay[0]) * self.life_roll(unit, &mut life);
+        life.leave_at -= stay[0] * self.life_roll(unit, &mut life);
+        self.camp_spots[camp][s].by = Some(unit);
+        life.spot = s;
+        let (at, yaw) = (
+            self.camp_spots[camp][s].at,
+            self.camp_spots[camp][s].yaw_deg,
+        );
+        self.fight.set_pos(unit, at);
+        let m = self.mobs.get_mut(&unit).expect("mob exists");
+        m.home = at;
+        m.home_yaw = yaw;
+        m.feet = at;
+        m.yaw_deg = yaw;
+        m.life = Some(life);
+        Ok(())
+    }
+
+    /// Releases any camp spot held by `unit` in `camp` (called on dematerialize).
+    pub(super) fn release_camp_spot(&mut self, camp: usize, unit: UnitId) {
+        if let Some(spots) = self.camp_spots.get_mut(camp) {
+            for s in spots {
+                if s.by == Some(unit) {
+                    s.by = None;
+                }
+            }
+        }
+    }
+
     /// Makes camp `camp` a place to live in: `spots` are made for its
     /// people, `look` says what each one's model can do. Every mob of the
     /// camp takes a spot (by its role, `encounters.json`) and stands there;
@@ -130,8 +201,6 @@ impl Host {
             self.camp_spots.resize(camp + 1, vec![]);
         }
         self.camp_spots[camp] = spots;
-        let now = self.time_s();
-        let night = self.rules.ai.camp_life.is_night(self.hour);
         let units: Vec<UnitId> = self
             .mobs
             .values()
@@ -144,53 +213,8 @@ impl Host {
                 .get(m.variant)
                 .ok_or_else(|| format!("camp {id}: {} is not one of its mobs", m.creature))?
                 .clone();
-            if !self.rules.ai.camp_life.roles.contains_key(&role) {
-                return Err(format!(
-                    "camp {id}: ai.json camp_life has no role {role} ({})",
-                    m.creature
-                ));
-            }
             let l = look(m)?;
-            let mut life = Life {
-                role,
-                can: l.can,
-                walk_mps: l.walk_mps,
-                spot: usize::MAX,
-                walking: false,
-                act: LifeAct::Idle,
-                act_until: now,
-                leave_at: now,
-                night,
-                rolls: 0,
-                progress: None,
-                retry_at: 0.,
-            };
-            let Some(s) = self.pick_spot(camp, unit, &mut life, night) else {
-                return Err(format!(
-                    "camp {id}: no free spot for {} ({}) by {}",
-                    self.mobs[&unit].creature,
-                    life.role,
-                    if night { "night" } else { "day" }
-                ));
-            };
-            // It has been there a while already: everyone moves on at a
-            // different time.
-            let stay = self.rules.ai.camp_life.stay_s[&self.camp_spots[camp][s].kind];
-            life.leave_at = now + stay[0] + (stay[1] - stay[0]) * self.life_roll(unit, &mut life);
-            life.leave_at -= stay[0] * self.life_roll(unit, &mut life);
-            self.camp_spots[camp][s].by = Some(unit);
-            life.spot = s;
-            let (at, yaw) = (
-                self.camp_spots[camp][s].at,
-                self.camp_spots[camp][s].yaw_deg,
-            );
-            self.fight.set_pos(unit, at);
-            let m = self.mobs.get_mut(&unit).expect("listed above");
-            m.home = at;
-            m.home_yaw = yaw;
-            m.feet = at;
-            m.yaw_deg = yaw;
-            m.life = Some(life);
+            self.settle_mob_in_camp(camp, unit, role, l)?;
         }
         Ok(())
     }
@@ -332,12 +356,15 @@ impl Host {
     /// Whether someone else of the camp sits close enough to talk to.
     fn has_company(&self, camp: usize, unit: UnitId, at: [f32; 3]) -> bool {
         let cl = &self.rules.ai.camp_life;
-        self.awake_mobs
+        let Some(units) = self.camp_mobs.get(&camp) else {
+            return false;
+        };
+        units
             .iter()
             .filter_map(|u| self.mobs.get(u))
             .any(|o| {
                 o.unit != unit
-                    && o.camp == camp
+                    && !o.gone
                     && o.dead_since.is_none()
                     && !o.returning
                     && !self.fight.unit(o.unit).engaged()

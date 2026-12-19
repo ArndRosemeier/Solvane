@@ -572,11 +572,11 @@ pub(super) struct Mechanisms {
     hazard_ticks: u64,
     /// Mutate only via Host::install_votives.
     votives: Option<[Pos; 2]>,
-    /// Mutate only via Host::bind_fixture_actor. The same units revive on respawn.
+    /// Mutate only via Host::bind_fixture_actor and Host::unbind_fixture_actor.
     votive_actors: [Option<solvane_rules::UnitId>; 3],
-    /// Mutate only via Host::bind_fixture_actor.
+    /// Mutate only via Host::bind_fixture_actor and Host::unbind_fixture_actor.
     mist_keeper: Option<solvane_rules::UnitId>,
-    /// Mutate only via Host::bind_fixture_actor.
+    /// Mutate only via Host::bind_fixture_actor and Host::unbind_fixture_actor.
     abbot: Option<solvane_rules::UnitId>,
 }
 
@@ -615,8 +615,8 @@ fn carried_key(inv: &Inventory, key: &str) -> Option<Loc> {
 }
 
 impl Host {
-    // Initial spawn and a guest's snapshot both use this binding. No world
-    // scan when a bed changes phase or an attendant falls.
+    // Initial spawn, lazy materialization and guest mirrors all use this binding.
+    // No world scan when a bed changes phase or an attendant falls.
     pub(super) fn bind_fixture_actor(&mut self, creature: &str, unit: solvane_rules::UnitId) {
         if creature == MIST.keeper {
             self.mechanisms.mist_keeper = Some(unit);
@@ -626,6 +626,22 @@ impl Host {
             self.mechanisms.votive_actors[0] = Some(unit);
         } else if let Some(i) = VOTIVE.attendants.iter().position(|id| id == creature) {
             self.mechanisms.votive_actors[1 + i] = Some(unit);
+        }
+    }
+
+    /// Releases any fixture actor binding held by `unit` before its slot is
+    /// parked or recycled into a different creature.
+    pub(super) fn unbind_fixture_actor(&mut self, unit: solvane_rules::UnitId) {
+        if self.mechanisms.mist_keeper == Some(unit) {
+            self.mechanisms.mist_keeper = None;
+        }
+        if self.mechanisms.abbot == Some(unit) {
+            self.mechanisms.abbot = None;
+        }
+        for slot in &mut self.mechanisms.votive_actors {
+            if *slot == Some(unit) {
+                *slot = None;
+            }
         }
     }
 

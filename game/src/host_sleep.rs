@@ -22,7 +22,7 @@ pub const SLEEP_M: f32 = 300.0;
 /// player is this near (m): far enough not to see it vanish.
 pub const OFF_HOURS_M: f32 = 150.0;
 
-const WATCH_WAKE: f32 = 145.;
+pub(super) const WATCH_WAKE: f32 = 145.;
 const WATCH_SLEEP: f32 = 195.;
 /// Vertical distance weight for camps with an explicit floor height (`camp.y`).
 /// Riding 50 m directly above a deep dungeon chamber leaves it asleep
@@ -40,11 +40,35 @@ fn camp_dist(player: [f32; 3], at: [f32; 3], has_y: bool) -> f32 {
 }
 
 impl Host {
+    /// Canonical updater for `self.sleepy` and `self.awake_camps`.
+    pub(super) fn set_camp_asleep(&mut self, camp: usize, asleep: bool) {
+        self.sleepy.insert(camp, asleep);
+        if asleep {
+            self.awake_camps.remove(&camp);
+        } else {
+            self.awake_camps.insert(camp);
+        }
+    }
+
     /// Camps `camps` (indexes into the host's camps) sleep while no player
     /// is near; they start asleep.
     pub fn let_camps_sleep(&mut self, camps: impl IntoIterator<Item = usize>) {
         for c in camps {
-            self.sleepy.insert(c, false);
+            if let Some(camp) = self.camps.get(c) {
+                let cells = if camp.watch.is_some() {
+                    let at = camp.at;
+                    camp.mobs
+                        .iter()
+                        .map(|m| super::spawner::camp_cell(at[0] + m.at[0], at[1] + m.at[1]))
+                        .collect()
+                } else if let Some(p) = self.patrols.get(&c) {
+                    vec![super::spawner::camp_cell(p.at[0], p.at[2])]
+                } else {
+                    vec![super::spawner::camp_cell(camp.at[0], camp.at[1])]
+                };
+                self.index_camp_cells(c, cells);
+            }
+            self.set_camp_asleep(c, false);
         }
         self.sleep_tick();
     }
@@ -55,6 +79,7 @@ impl Host {
         if self.sleepy.contains_key(&camp) {
             self.wake_camp(camp);
             self.sleepy.remove(&camp);
+            self.awake_camps.remove(&camp);
         }
     }
 
@@ -70,10 +95,7 @@ impl Host {
 
     /// How many of the camps that may sleep are awake now, of how many.
     pub fn camps_awake(&self) -> (usize, usize) {
-        (
-            self.sleepy.values().filter(|a| !**a).count(),
-            self.sleepy.len(),
-        )
+        (self.awake_camps.len(), self.sleepy.len())
     }
 
     /// Whether mob `unit` is put away with its sleeping camp.
@@ -82,7 +104,10 @@ impl Host {
     }
 
     /// Wakes the camps a player came near and puts to sleep those nobody
-    /// is near any more.
+    /// is near any more, checking only awake camps and 128 m cells within
+    /// [`WAKE_M`] of living players. Dematerializations always run before
+    /// materializations so freed `UnitId` slots are immediately recycled even
+    /// on a single-tick teleport.
     pub(super) fn sleep_tick(&mut self) {
         if self.sleepy.is_empty() {
             return;
@@ -93,8 +118,14 @@ impl Host {
             .filter(|p| p.dead_since.is_none())
             .map(|p| p.feet)
             .collect();
-        let camps: Vec<(usize, bool)> = self.sleepy.iter().map(|(c, a)| (*c, *a)).collect();
-        for (c, asleep) in camps {
+        let candidates = self.camps_in_bubble(&players, WAKE_M);
+        let mut to_sleep = Vec::new();
+        let mut to_watch = Vec::new();
+        let mut to_wake = Vec::new();
+        for c in candidates {
+            let Some(&asleep) = self.sleepy.get(&c) else {
+                continue;
+            };
             let Some(camp) = self.camps.get(c) else {
                 continue;
             };
@@ -123,26 +154,91 @@ impl Host {
                 // Keep one persistent camp and its save IDs. Each post can
                 // sleep independently, even with a player at another gate.
                 if !asleep || near < WATCH_WAKE {
-                    self.watch_posts(c, &players, near);
+                    to_watch.push((c, near));
                 }
                 continue;
             }
             if asleep && near < WAKE_M && out {
-                self.wake_camp(c);
+                to_wake.push(c);
             } else if !asleep
                 && (near > SLEEP_M || (!out && near > OFF_HOURS_M))
                 && self.camp_at_rest(c)
             {
-                self.put_camp_to_sleep(c);
+                to_sleep.push(c);
             }
         }
+        for c in to_sleep {
+            self.put_camp_to_sleep(c);
+        }
+        for (c, near) in to_watch {
+            if self.is_lazy_camp(c) {
+                self.watch_posts_lazy(c, &players);
+            } else {
+                self.watch_posts(c, &players, near);
+            }
+        }
+        for c in to_wake {
+            self.wake_camp(c);
+        }
+    }
+
+    fn watch_posts_lazy(&mut self, c: usize, players: &[[f32; 3]]) {
+        let now = self.time_s();
+        self.dead_timers
+            .retain(|&(ci, _), &mut due| ci != c || due > now);
+        let Some(homes) = self.camp_specs.get(&c).map(|s| s.homes.clone()) else {
+            return;
+        };
+        let mut wake_slots = Vec::new();
+        let mut sleep_units = Vec::new();
+        for (variant, home) in homes.into_iter().enumerate() {
+            let d = players
+                .iter()
+                .map(|p| flat(*p, home))
+                .fold(f32::INFINITY, f32::min);
+            let existing = self.camp_mobs.get(&c).and_then(|units| {
+                units
+                    .iter()
+                    .copied()
+                    .find(|u| self.mobs.get(u).is_some_and(|m| m.variant == variant))
+            });
+            match existing {
+                None if d < WATCH_WAKE && !self.camp_slot_dead(c, variant) => {
+                    wake_slots.push(variant);
+                }
+                Some(u) if d > WATCH_SLEEP && !self.corpses.contains_key(&u) => {
+                    let rest = self.mobs.get(&u).is_some_and(|m| {
+                        m.dead_since.is_some()
+                            || (!m.returning
+                                && !self.fight.unit(u).engaged()
+                                && !self.fight.unit(u).has_threat())
+                    });
+                    if rest {
+                        sleep_units.push(u);
+                    }
+                }
+                _ => {}
+            }
+        }
+        for u in sleep_units {
+            self.dematerialize_unit(c, u, true);
+        }
+        for variant in wake_slots {
+            self.materialize_slot(c, variant);
+        }
+        let any_awake = self.camp_mobs.get(&c).is_some_and(|v| !v.is_empty());
+        self.set_camp_asleep(c, !any_awake);
     }
 
     fn watch_posts(&mut self, c: usize, players: &[[f32; 3]], nearest: f32) {
         let now = self.time_s();
         let mut awake = nearest < WATCH_WAKE;
         let mut changes = Vec::new();
-        for m in self.mobs.values().filter(|m| m.camp == c) {
+        let units = self.camp_mobs.get(&c).cloned().unwrap_or_default();
+        for u in units {
+            let Some(m) = self.mobs.get(&u) else {
+                continue;
+            };
             let d = players
                 .iter()
                 .map(|p| flat(*p, m.home))
@@ -167,37 +263,57 @@ impl Host {
                 self.doze(unit, now);
             }
         }
-        self.sleepy.insert(c, !awake);
+        self.set_camp_asleep(c, !awake);
     }
 
-    /// None of camp `c`'s living mobs is fighting or walking back.
+    /// None of camp `c`'s mobs is fighting, returning, holding threat, or
+    /// carrying an active lootable corpse.
     fn camp_at_rest(&self, c: usize) -> bool {
-        self.awake_mobs
-            .iter()
-            .filter_map(|u| self.mobs.get(u))
-            .filter(|m| m.camp == c && m.dead_since.is_none())
-            .all(|m| !m.returning && !self.fight.unit(m.unit).engaged())
+        let Some(units) = self.camp_mobs.get(&c) else {
+            return true;
+        };
+        units.iter().all(|&u| {
+            let Some(m) = self.mobs.get(&u) else {
+                return true;
+            };
+            if self.corpses.contains_key(&u) {
+                return false;
+            }
+            if m.dead_since.is_some() {
+                return true;
+            }
+            let fu = self.fight.unit(u);
+            !m.returning && !fu.engaged() && !fu.has_threat()
+        })
     }
 
     fn put_camp_to_sleep(&mut self, c: usize) {
+        if self.is_lazy_camp(c) {
+            self.dematerialize_camp(c);
+            self.set_camp_asleep(c, true);
+            return;
+        }
         let now = self.time_s();
         let units: Vec<UnitId> = self
-            .awake_mobs
-            .iter()
+            .camp_mobs
+            .get(&c)
+            .into_iter()
+            .flatten()
             .copied()
             .filter(|u| {
                 self.mobs
                     .get(u)
-                    .is_some_and(|m| m.camp == c && m.dead_since.is_none())
+                    .is_some_and(|m| !m.gone && m.dead_since.is_none())
             })
             .collect();
         for unit in units {
             self.doze(unit, now);
         }
-        self.sleepy.insert(c, true);
+        self.set_camp_asleep(c, true);
     }
 
-    /// Puts mob `unit` away until its camp wakes.
+    /// Puts mob `unit` away until its camp wakes (for eager camps handed to
+    /// `let_camps_sleep`).
     pub(super) fn doze(&mut self, unit: UnitId, now: f32) {
         let Some(m) = self.mobs.get_mut(&unit) else {
             return;
@@ -222,17 +338,24 @@ impl Host {
     }
 
     fn wake_camp(&mut self, c: usize) {
+        if self.is_lazy_camp(c) {
+            self.materialize_camp(c);
+            self.set_camp_asleep(c, false);
+            return;
+        }
         self.named_wake(c);
         let units: Vec<UnitId> = self
-            .dozing
-            .iter()
+            .camp_mobs
+            .get(&c)
+            .into_iter()
+            .flatten()
             .copied()
-            .filter(|u| self.mobs.get(u).is_some_and(|m| m.camp == c))
+            .filter(|u| self.dozing.contains(u))
             .collect();
         for unit in units {
             self.wake_unit(unit);
         }
-        self.sleepy.insert(c, false);
+        self.set_camp_asleep(c, false);
     }
 
     fn wake_unit(&mut self, unit: UnitId) {
@@ -263,7 +386,6 @@ mod tests {
     use crate::camps;
     use crate::encounters::{Camp, CreatureLooks};
     use solvane_rules::save::WorldSave;
-    use solvane_rules::world_rules::LifeAct;
     use solvane_rules::{Rules, UnitId};
     use std::collections::BTreeSet;
     use std::path::PathBuf;
@@ -364,6 +486,11 @@ mod tests {
         // Restore dead mobs from a world save keeps awake_mobs synced.
         h.put_player(me, [50.0, 0.0, 0.0], 0.0);
         h.tick();
+        let slot0_unit = h
+            .mobs()
+            .find(|m| m.camp == 0 && m.variant == 0)
+            .unwrap()
+            .unit;
         let mut save = WorldSave::new("test", "test", 0);
         save.dead.push(solvane_rules::save::DeadMob {
             camp: "pack".into(),
@@ -372,7 +499,7 @@ mod tests {
         });
         assert_eq!(h.restore_world(&save), 1);
         assert_awake_sync(&h);
-        assert!(!h.awake_mobs().contains(&u0));
+        assert!(!h.awake_mobs().contains(&slot0_unit));
     }
 
     #[test]
@@ -446,41 +573,240 @@ mod tests {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         camps::spawn(&mut h, vec![site, patrol], looks(), |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
         assert!(h.camp_asleep(0) && h.camp_asleep(1));
+        assert_eq!(h.mobs().count(), 0, "asleep camps hold zero Mob entries");
+        assert!(h.fight().units().is_empty(), "asleep camps hold zero Fight units");
 
-        let site_unit = h.mobs().find(|m| m.camp == 0).unwrap().unit;
-        let patrol_unit = h.mobs().find(|m| m.camp == 1).unwrap().unit;
-        let life_before = h.mob(site_unit).unwrap().life.clone();
         let patrol_before = h.patrol(1).unwrap().at;
-
         for _ in 0..100 {
             h.tick();
         }
-        assert_eq!(
-            h.mob(site_unit).unwrap().life,
-            life_before,
-            "sleeping camp life must not be cloned or rewritten"
-        );
-        assert_eq!(h.mob(site_unit).unwrap().act, LifeAct::Idle);
+        assert_eq!(h.mobs().count(), 0);
         assert_eq!(
             h.patrol(1).unwrap().at,
             patrol_before,
             "sleeping patrol must stay completely static"
         );
         assert_eq!(
-            crate::far_life::spot(&h, patrol_unit).2,
+            crate::far_life::spot_slot(&h, 1, 0).2,
             0.0,
             "sleeping patrol far body must report zero speed"
         );
 
-        // Player arrives within WAKE_M (outside aggro radius): both wake and resume.
+        // Player arrives within WAKE_M (outside aggro radius): both materialize and resume.
         h.join("Ava", [80.0, 0.0, 0.0], 0.0);
         for _ in 0..20 {
             h.tick();
         }
         assert!(!h.camp_asleep(0) && !h.camp_asleep(1));
+        assert_eq!(h.mobs().count(), 2);
+        let site_mob = h.mobs().find(|m| m.camp == 0).unwrap();
+        assert!(site_mob.life.is_some(), "woken site camp settles its life");
         assert!(
             super::super::flat(h.patrol(1).unwrap().at, patrol_before) > 0.5,
             "woken patrol resumes walking"
         );
+    }
+
+    #[test]
+    fn lazy_camps_allocate_zero_units_upfront_and_dematerialize_cleanly() {
+        let mut base: Camp = serde_json::from_str(
+            r#"{ "id": "wild", "name": "Wild", "at": [0.0, 0.0],
+                 "mobs": [ { "creature": "grey_timber_wolf", "level": 5 },
+                           { "creature": "grey_timber_wolf", "level": 5, "at": [2.0, 0.0] } ] }"#,
+        )
+        .unwrap();
+        base.sleeps = true;
+        let all: Vec<Camp> = (0..500)
+            .map(|i| {
+                let mut c = base.clone();
+                c.id = format!("wild_{i}");
+                c.at = [(i as f32) * 400.0, 0.0];
+                c
+            })
+            .collect();
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        camps::spawn(&mut h, all, looks(), |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
+        assert_eq!(h.camps().len(), 500);
+        assert_eq!(h.fight().units().len(), 0, "0 Fight::units before any player arrives");
+        assert_eq!(h.mobs().count(), 0, "0 Host::mobs before any player arrives");
+
+        // Player arrives far from all camps -> still 0 mobs.
+        let me = h.join("Ava", [-1000.0, 0.0, 0.0], 0.0);
+        h.tick();
+        assert_eq!(h.mobs().count(), 0);
+        assert_eq!(h.fight().units().len(), 1, "only the player unit exists");
+
+        // Walk near camp 10 (at x = 4000) -> only camp 10 materializes.
+        h.put_player(me, [4050.0, 0.0, 0.0], 0.0);
+        h.tick();
+        assert_eq!(h.mobs().count(), 2);
+        assert!(h.mobs().all(|m| m.camp == 10));
+        assert_eq!(h.camps_awake(), (1, 500));
+
+        // Walk away from all 500 camps -> camp 10 dematerializes back to 0 live Host::mobs.
+        h.put_player(me, [-1000.0, 0.0, 0.0], 0.0);
+        h.tick();
+        assert_eq!(h.mobs().count(), 0);
+        assert_eq!(h.camps_awake(), (0, 500));
+        assert_awake_sync(&h);
+    }
+
+    #[test]
+    fn sequential_camps_recycle_exact_unit_slots_with_clean_combat_state() {
+        let mut all = Vec::new();
+        for (id, x, creature, lvl) in [
+            ("camp_a", 0.0, "redjaw_scout", 3),
+            ("camp_b", 1000.0, "grey_timber_wolf", 6),
+            ("camp_c", 2000.0, "razorback_boar", 9),
+        ] {
+            let mut c: Camp = serde_json::from_str(&format!(
+                r#"{{ "id": "{id}", "name": "{id}", "at": [{x}, 0.0],
+                     "mobs": [ {{ "creature": "{creature}", "level": {lvl} }},
+                               {{ "creature": "{creature}", "level": {lvl}, "at": [2.0, 0.0] }} ] }}"#
+            ))
+            .unwrap();
+            c.sleeps = true;
+            all.push(c);
+        }
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        camps::spawn(&mut h, all, looks(), |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
+        let me = h.join("Ava", [-1000.0, 0.0, 0.0], 0.0);
+
+        for (camp_idx, x, expected_creature, expected_lvl) in [
+            (0usize, 50.0f32, "redjaw_scout", 3u32),
+            (1, 1050.0, "grey_timber_wolf", 6),
+            (2, 2050.0, "razorback_boar", 9),
+        ] {
+            h.put_player(me, [x, 0.0, 0.0], 0.0);
+            h.tick();
+            assert_eq!(h.mobs().count(), 2);
+            // 1 player + at most 2 recycled mob slots = 3 total Fight units!
+            assert!(
+                h.fight().units().len() <= 3,
+                "Fight::units grew past peak concurrent mobs: {}",
+                h.fight().units().len()
+            );
+            for m in h.mobs() {
+                assert_eq!(m.camp, camp_idx);
+                assert_eq!(m.creature, expected_creature);
+                assert_eq!(m.level, expected_lvl);
+                let fu = h.fight().unit(m.unit);
+                assert!(fu.alive());
+                assert!(!fu.engaged());
+                assert!(!fu.has_threat());
+                assert!((fu.hp() - fu.sheet().max_hp).abs() < 1e-3);
+            }
+            // Leave camp so it dematerializes back to the free pool.
+            h.put_player(me, [x + 500.0, 0.0, 0.0], 0.0);
+            h.tick();
+            assert_eq!(h.mobs().count(), 0);
+        }
+    }
+
+    #[test]
+    fn tombstone_respawn_timers_survive_dematerialize_save_and_restore() {
+        let make_host = || {
+            let mut c: Camp = serde_json::from_str(
+                r#"{ "id": "wolf_den", "name": "Wolf den", "at": [0.0, 0.0],
+                     "mobs": [ { "creature": "grey_timber_wolf", "level": 5 },
+                               { "creature": "grey_timber_wolf", "level": 5, "at": [2.0, 0.0] } ] }"#,
+            )
+            .unwrap();
+            c.sleeps = true;
+            let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+            camps::spawn(&mut h, vec![c], looks(), |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
+            h
+        };
+
+        let mut h = make_host();
+        let me = h.join("Ava", [50.0, 0.0, 0.0], 0.0);
+        h.tick();
+        assert_eq!(h.mobs().count(), 2);
+
+        // Kill slot 0 and remove any lootable corpse so camp can dematerialize immediately.
+        let u0 = h.mobs().find(|m| m.variant == 0).unwrap().unit;
+        let hp = h.fight().unit(u0).hp();
+        h.fight_mut_for_test()
+            .harm(u0, hp + 10.0, solvane_rules::Cause::Swing);
+        h.tick();
+        h.corpses.remove(&u0);
+
+        // Walk away: camp dematerializes and records slot 0's tombstone timer.
+        h.put_player(me, [500.0, 0.0, 0.0], 0.0);
+        h.tick();
+        assert_eq!(h.mobs().count(), 0);
+        assert!(h.camp_slot_dead(0, 0), "slot 0 tombstone must be recorded");
+        assert!(!h.camp_slot_dead(0, 1));
+
+        // Save while 0 mobs are materialized: WorldSave still contains slot 0!
+        let save = h.world_save(WorldSave::new("t", "t", 0), 0.0, 0, "t");
+        assert_eq!(save.dead.len(), 1);
+        assert_eq!(save.dead[0].camp, "wolf_den");
+        assert_eq!(save.dead[0].slot, 0);
+        assert!(save.dead[0].respawn_in_s > 10.0);
+
+        // Load into a fresh Host (0 camps materialized) and restore_world.
+        let mut h2 = make_host();
+        assert_eq!(h2.mobs().count(), 0);
+        assert_eq!(h2.restore_world(&save), 1);
+        assert_eq!(h2.mobs().count(), 0, "restore_world does not materialize asleep camps");
+
+        // Walk near camp BEFORE respawn expires -> only slot 1 spawns!
+        let me2 = h2.join("Ava", [50.0, 0.0, 0.0], 0.0);
+        h2.tick();
+        assert_eq!(h2.mobs().count(), 1, "dead slot 0 must stay dead on wake");
+        assert_eq!(h2.mobs().next().unwrap().variant, 1);
+
+        // Advance host time past slot 0's tombstone timer -> slot 0 materializes alive!
+        let due = h2.dead_timers[&(0, 0)];
+        h2.tick = ((due + 1.0) * super::super::TICK_HZ).ceil() as u64;
+        h2.tick();
+        assert_eq!(h2.mobs().count(), 2, "expired tombstone must materialize alive");
+        assert!(h2.mobs().all(|m| !m.gone && h2.fight().unit(m.unit).alive()));
+        let _ = me2;
+    }
+
+    #[test]
+    fn fixture_actor_unbinds_and_rebinds_across_sleep_and_slot_recycling() {
+        let mut keeper_camp: Camp = serde_json::from_str(
+            r#"{ "id": "abbey_boss", "name": "Abbey", "at": [0.0, 0.0],
+                 "mobs": [ { "creature": "abbot_veyn", "level": 35 } ] }"#,
+        )
+        .unwrap();
+        keeper_camp.sleeps = true;
+        let mut other_camp: Camp = serde_json::from_str(
+            r#"{ "id": "wolf_camp", "name": "Wolves", "at": [1000.0, 0.0],
+                 "mobs": [ { "creature": "grey_timber_wolf", "level": 5 } ] }"#,
+        )
+        .unwrap();
+        other_camp.sleeps = true;
+
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        camps::spawn(
+            &mut h,
+            vec![keeper_camp, other_camp],
+            looks(),
+            |_, _| 0.0,
+            |_, _, _| Ok(0.0),
+        )
+        .unwrap();
+        let me = h.join("Ava", [50.0, 0.0, 0.0], 0.0);
+        h.tick();
+        let abbot_u1 = h.mobs().find(|m| m.creature == "abbot_veyn").unwrap().unit;
+
+        // Leave abbey -> abbot dematerializes and unbinds cleanly; walk to wolves -> same slot recycled.
+        h.put_player(me, [1050.0, 0.0, 0.0], 0.0);
+        h.tick();
+        let wolf_u = h.mobs().find(|m| m.creature == "grey_timber_wolf").unwrap().unit;
+        assert_eq!(wolf_u, abbot_u1, "wolf reused the abbot's parked slot");
+        // Verify ticking mechanisms does not treat the wolf as the abbot or panic.
+        h.tick();
+
+        // Return to abbey -> abbot re-materializes and re-binds cleanly.
+        h.put_player(me, [50.0, 0.0, 0.0], 0.0);
+        h.tick();
+        let abbot_u2 = h.mobs().find(|m| m.creature == "abbot_veyn").unwrap().unit;
+        assert_eq!(abbot_u2, abbot_u1);
+        assert!(h.fight().unit(abbot_u2).alive());
     }
 }
