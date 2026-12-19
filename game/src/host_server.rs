@@ -1,0 +1,368 @@
+//! The host as the world of the game server (`solvane_server`): what the
+//! server ticks and sends from. The game keeps its `Host`, and lends it to
+//! the server once a rules tick through a [`HostWorld`], so the world the
+//! screen draws and the world players are sent are one and the same.
+//!
+//! What goes where (see `server/SOLVANE_CHANGES.md`):
+//! - a unit's [`Born`] recipe when it comes into a player's circle, its
+//!   [`UnitNet`] (fight state without the position, camp life, gear, corpse)
+//!   when that changes, and its motion as positions;
+//! - the host's events, each to whom it concerns ([`reach`]);
+//! - [`WorldNet`], what every player shares (clock, doors, fixtures);
+//! - each player's seat, privately.
+
+use super::mechanisms::DoorSignal;
+use super::net::{avatar_net, mob_net, AvatarNet, Born, MobNet};
+use super::portal::Doorway;
+use super::{Corpse, Event, Host, Stamped};
+use crate::intent::{Intent, PlayerId};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use solvane_rules::fight::mirror::UnitMirror;
+use solvane_rules::fight::FightEvent;
+use solvane_rules::save::CharacterSave;
+use solvane_rules::sluice::Cycle;
+use solvane_rules::UnitId;
+use solvane_server::{
+    ClientId, Game, Live, Motion, Reach, Reader, Simulation, Wire, WireError, Writer,
+};
+
+/// The server's name for a unit: the same number as the fight's.
+use solvane_server::UnitId as Wired;
+
+fn wired(u: UnitId) -> Wired {
+    Wired(u32::try_from(u).expect("fewer than 4 billion units"))
+}
+
+fn unwired(u: Wired) -> UnitId {
+    u.0 as UnitId
+}
+use std::collections::BTreeMap;
+
+/// The longest message one value may take on the wire (a full character).
+const MAX_JSON: usize = 4 << 20;
+
+fn put_json<T: Serialize>(w: &mut Writer, v: &T) {
+    let bytes = serde_json::to_vec(v).expect("the game's own data serialises");
+    w.bytes(&bytes);
+}
+
+fn take_json<T: DeserializeOwned>(r: &mut Reader) -> Result<T, WireError> {
+    let bytes = r.bytes(MAX_JSON)?;
+    serde_json::from_slice(bytes).map_err(|_| WireError("bad game data"))
+}
+
+/// Wire impls through serde for now: positions, the bulk of the traffic, are
+/// packed by the server itself; these go only on change. Binary later.
+macro_rules! json_wire {
+    ($($t:ty),*) => {$(
+        impl Wire for $t {
+            fn put(&self, w: &mut Writer) {
+                put_json(w, self);
+            }
+            fn take(r: &mut Reader) -> Result<Self, WireError> {
+                take_json(r)
+            }
+        }
+    )*};
+}
+
+/// The character a player brings.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Brought(pub CharacterSave);
+
+/// What changes now and then on a unit and those who see it need.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct UnitNet {
+    /// Fight state, with the position left at zero: positions travel apart.
+    pub fight: UnitMirror,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mob: Option<MobNet>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<Box<AvatarNet>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpses: Option<Vec<Corpse>>,
+}
+
+/// What every player shares about the world beyond its units.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WorldNet {
+    pub difficulty: solvane_rules::data::Challenge,
+    /// The world clock in whole seconds (the sky needs no more).
+    pub clock_s: i64,
+    pub doorways: Vec<Doorway>,
+    pub opened_fixtures: Vec<String>,
+    pub sluice: Cycle,
+    pub pyre_deadlines: BTreeMap<String, u64>,
+    door_signals: Vec<DoorSignal>,
+}
+
+/// A player's own seat: which `PlayerId` they are in the host's world.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SeatNet(pub PlayerId);
+
+json_wire!(Brought, Intent, Born, UnitNet, Stamped, WorldNet, SeatNet);
+
+/// The messages Solvane's server speaks.
+pub struct Solvane;
+
+impl Game for Solvane {
+    type Character = Brought;
+    type Intent = Intent;
+    type Info = Born;
+    type State = UnitNet;
+    type Event = Stamped;
+    type Private = SeatNet;
+    type Shared = WorldNet;
+}
+
+/// Which seat each connected player has. The player at the screen of a
+/// hosting game is `PlayerId(0)` and no client; clients get 1, 2, ...
+#[derive(Debug, Default)]
+pub struct Seats {
+    by_client: BTreeMap<ClientId, PlayerId>,
+}
+
+impl Seats {
+    pub fn of(&self, client: ClientId) -> Option<PlayerId> {
+        self.by_client.get(&client).copied()
+    }
+
+    pub fn client_of(&self, who: PlayerId) -> Option<ClientId> {
+        self.by_client
+            .iter()
+            .find(|(_, w)| **w == who)
+            .map(|(c, _)| *c)
+    }
+
+    /// The lowest seat no one holds, from 1 (0 is the host's own player).
+    fn free(&self, host: &Host) -> PlayerId {
+        (1..)
+            .map(PlayerId)
+            .find(|w| host.player(*w).is_none() && !self.by_client.values().any(|v| v == w))
+            .expect("seats are many")
+    }
+
+    pub fn len(&self) -> usize {
+        self.by_client.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.by_client.is_empty()
+    }
+}
+
+/// Where a joining player stands, given the world as it is.
+pub type Arrive<'a> = &'a dyn Fn(&Host, PlayerId) -> ([f32; 3], f32);
+/// Moves mobs on the land for `dt` seconds after a rules tick (the standalone
+/// server; inside the game the play loop moves them on Engine's land).
+pub type Mover<'a> = &'a mut dyn FnMut(&mut Host, f32);
+
+/// The host lent to the server for one tick.
+pub struct HostWorld<'a> {
+    pub host: &'a mut Host,
+    pub seats: &'a mut Seats,
+    /// The world clock (seconds of world time), for the shared state.
+    pub clock_s: f64,
+    pub arrive: Arrive<'a>,
+    pub mover: Option<Mover<'a>>,
+}
+
+impl HostWorld<'_> {
+    fn unit_net(&self, u: UnitId) -> UnitNet {
+        let host = &*self.host;
+        let mut fight = host.fight.mirror(u);
+        fight.pos = Default::default();
+        UnitNet {
+            fight,
+            mob: host.mobs.get(&u).map(|m| mob_net(host, m)),
+            avatar: host
+                .players
+                .values()
+                .find(|p| p.unit == u)
+                .map(|p| Box::new(avatar_net(p))),
+            corpses: host.corpses.get(&u).cloned(),
+        }
+    }
+
+    /// The unit of `who`, if they play.
+    fn unit_of(&self, who: PlayerId) -> Option<UnitId> {
+        self.host.player(who).map(|p| p.unit)
+    }
+
+    /// Who an event concerns. A fight event goes to those who see the unit it
+    /// happened to; a player's own business (bags, refusals, quests) to that
+    /// player; what everyone hears to everyone.
+    fn reach(&self, e: &Event) -> Reach {
+        let client = |who: PlayerId| match self.seats.client_of(who) {
+            Some(c) => Reach::Client(c),
+            // The host's own player is no client: nobody else needs it.
+            None => Reach::Nobody,
+        };
+        let seen = |who: PlayerId| match self.unit_of(who) {
+            Some(u) => Reach::Unit(wired(u)),
+            None => client(who),
+        };
+        match e {
+            Event::Fight(f) => match fight_unit(f) {
+                Some(u) => Reach::Unit(wired(u)),
+                None => Reach::Everyone,
+            },
+            Event::PartyChat { .. } | Event::Joined { .. } | Event::PlayerLeft { .. } => {
+                Reach::Everyone
+            }
+            Event::Jumped { who } | Event::Landed { who, .. } | Event::Slipped { who } => {
+                seen(*who)
+            }
+            other => match player_of(other) {
+                Some(who) => client(who),
+                None => Reach::Everyone,
+            },
+        }
+    }
+}
+
+/// The unit a fight event happened to: those who see it get the event. A
+/// new kind of event must name its unit here (no `_` arm on purpose).
+fn fight_unit(e: &FightEvent) -> Option<UnitId> {
+    use FightEvent as F;
+    Some(match e {
+        F::Engaged { unit, .. }
+        | F::Disengaged { unit, .. }
+        | F::CastStarted { unit, .. }
+        | F::CastStopped { unit, .. }
+        | F::Used { unit, .. }
+        | F::Swing { unit, .. }
+        | F::StatusOn { unit, .. }
+        | F::StatusOff { unit, .. }
+        | F::Interrupted { unit, .. }
+        | F::Moved { unit, .. }
+        | F::Died { unit, .. }
+        | F::Revived { unit, .. } => *unit,
+        F::Hit { target, .. } | F::Missed { target, .. } | F::Healed { target, .. } => *target,
+    })
+}
+
+/// The player an event is about, from its `who` field.
+fn player_of(e: &Event) -> Option<PlayerId> {
+    serde_json::to_value(e)
+        .ok()
+        .and_then(|v| first_key(&v, "who"))
+        .and_then(|n| u8::try_from(n).ok())
+        .map(PlayerId)
+}
+
+/// The first number under `key` in an externally or internally tagged enum.
+fn first_key(v: &serde_json::Value, key: &str) -> Option<u64> {
+    match v {
+        serde_json::Value::Object(m) => m
+            .get(key)
+            .and_then(|x| x.as_u64())
+            .or_else(|| m.values().find_map(|x| first_key(x, key))),
+        _ => None,
+    }
+}
+
+impl Simulation for HostWorld<'_> {
+    type G = Solvane;
+
+    fn join(&mut self, client: ClientId, name: &str, character: Brought) -> Result<(), String> {
+        let who = self.seats.free(self.host);
+        let (feet, yaw) = (self.arrive)(self.host, who);
+        let mut save = character.0;
+        if !name.trim().is_empty() && save.name.trim().is_empty() {
+            save.name = name.to_string();
+        }
+        self.host.join_saved_as(who, &save, feet, yaw)?;
+        self.seats.by_client.insert(client, who);
+        Ok(())
+    }
+
+    fn leave(&mut self, client: ClientId) {
+        if let Some(who) = self.seats.by_client.remove(&client) {
+            self.host.leave(who);
+        }
+    }
+
+    fn intent(&mut self, client: ClientId, intent: Intent) {
+        if let Some(who) = self.seats.of(client) {
+            self.host.apply_intent(who, intent);
+        }
+    }
+
+    fn step(&mut self, dt: f32) {
+        self.host.tick();
+        if let Some(mover) = self.mover.as_mut() {
+            mover(self.host, dt);
+        }
+    }
+
+    fn units(&self, out: &mut Vec<Live>) {
+        let host = &*self.host;
+        let life = |u| host.fight.life(u);
+        for m in host.mobs.values().filter(|m| !m.gone) {
+            let speed = if m.dead_since.is_some() {
+                0.0
+            } else {
+                m.speed_mps
+            };
+            out.push(Live {
+                unit: wired(m.unit),
+                life: life(m.unit),
+                motion: Motion {
+                    pos: m.feet,
+                    yaw_deg: m.yaw_deg,
+                    heading_deg: m.yaw_deg,
+                    speed,
+                },
+            });
+        }
+        for p in host.players.values() {
+            out.push(Live {
+                unit: wired(p.unit),
+                life: life(p.unit),
+                motion: Motion {
+                    pos: p.feet,
+                    yaw_deg: p.yaw_deg,
+                    heading_deg: p.yaw_deg,
+                    speed: p.speed_mps,
+                },
+            });
+        }
+    }
+
+    fn info(&self, unit: Wired) -> Born {
+        self.host.born_of(unwired(unit))
+    }
+
+    fn state(&self, unit: Wired) -> UnitNet {
+        self.unit_net(unwired(unit))
+    }
+
+    fn viewer(&self, client: ClientId) -> Option<(Wired, [f32; 3])> {
+        let p = self.host.player(self.seats.of(client)?)?;
+        Some((wired(p.unit), p.feet))
+    }
+
+    fn take_events(&mut self, out: &mut Vec<(Reach, Stamped)>) {
+        for e in self.host.take_net_events() {
+            out.push((self.reach(&e.event), e));
+        }
+    }
+
+    fn private(&self, client: ClientId) -> Option<SeatNet> {
+        self.seats.of(client).map(SeatNet)
+    }
+
+    fn shared(&self) -> WorldNet {
+        let host = &*self.host;
+        WorldNet {
+            difficulty: host.fight.difficulty(),
+            clock_s: self.clock_s.floor() as i64,
+            doorways: host.doorways().to_vec(),
+            opened_fixtures: host.opened_fixtures().to_vec(),
+            sluice: host.sluice(),
+            pyre_deadlines: host.pyre_deadlines().clone(),
+            door_signals: host.door_signals().to_vec(),
+        }
+    }
+}

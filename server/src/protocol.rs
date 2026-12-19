@@ -63,6 +63,7 @@ pub enum Down<G: Game> {
     },
     Event(G::Event),
     Private(G::Private),
+    Shared(G::Shared),
 }
 
 impl<G: Game> Up<G> {
@@ -165,6 +166,10 @@ impl<G: Game> Down<G> {
                 w.u8(8);
                 p.put(w);
             }
+            Down::Shared(s) => {
+                w.u8(9);
+                s.put(w);
+            }
         }
     }
 
@@ -191,6 +196,7 @@ impl<G: Game> Down<G> {
             },
             7 => Down::Event(r.take()?),
             8 => Down::Private(r.take()?),
+            9 => Down::Shared(r.take()?),
             _ => return Err(WireError("unknown message")),
         })
     }

@@ -37,6 +37,7 @@ pub struct View<G: Game, L: Link> {
     units: BTreeMap<UnitId, Unit<G>>,
     events: Vec<G::Event>,
     private: Option<G::Private>,
+    shared: Option<G::Shared>,
     tick: u64,
     /// The datagrams taken in, as an ack carries them, and whether one
     /// arrived since the last ack.
@@ -61,6 +62,7 @@ impl<G: Game, L: Link> View<G, L> {
             units: BTreeMap::new(),
             events: vec![],
             private: None,
+            shared: None,
             tick: 0,
             heard: None,
             ack_due: false,
@@ -143,6 +145,7 @@ impl<G: Game, L: Link> View<G, L> {
                 }
                 Down::Event(e) => self.events.push(e),
                 Down::Private(p) => self.private = Some(p),
+                Down::Shared(s) => self.shared = Some(s),
             }
         }
         Ok(())
@@ -209,6 +212,10 @@ impl<G: Game, L: Link> View<G, L> {
         std::mem::take(&mut self.events)
     }
 
+    pub fn shared(&self) -> Option<&G::Shared> {
+        self.shared.as_ref()
+    }
+
     pub fn private(&self) -> Option<&G::Private> {
         self.private.as_ref()
     }
@@ -233,6 +240,7 @@ mod tests {
         type State = String;
         type Event = String;
         type Private = String;
+        type Shared = String;
     }
 
     #[test]

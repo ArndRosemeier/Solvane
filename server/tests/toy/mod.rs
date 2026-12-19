@@ -2,7 +2,7 @@
 //! players who walk by intent and hit each other, coin as private data.
 
 use solvane_server::{
-    ClientId, Game, Motion, Reach, Reader, Simulation, UnitId, Wire, WireError, Writer,
+    ClientId, Game, Live, Motion, Reach, Reader, Simulation, UnitId, Wire, WireError, Writer,
 };
 use std::collections::BTreeMap;
 
@@ -113,6 +113,8 @@ impl Game for World {
     type State = State;
     type Event = Event;
     type Private = u32;
+    /// How often the bell has rung.
+    type Shared = u32;
 }
 
 /// splitmix64: the same world from the same seed.
@@ -138,6 +140,8 @@ pub struct Body {
     /// Seconds until a mob changes what it does.
     pub timer: f32,
     pub player: Option<ClientId>,
+    /// Counts up when the id is given to another mob.
+    pub life: u32,
 }
 
 pub struct World {
@@ -149,6 +153,7 @@ pub struct World {
     /// Where players appear, and the share of the time a mob walks (0 to 1).
     pub spawn: [f32; 3],
     pub busy: f32,
+    pub bells: u32,
 }
 
 impl World {
@@ -162,6 +167,7 @@ impl World {
             next: 0,
             spawn: [0.0; 3],
             busy,
+            bells: 0,
         };
         for i in 0..mobs {
             let pos = [
@@ -180,6 +186,7 @@ impl World {
                 },
                 timer,
                 player: None,
+                life: 0,
             });
         }
         w
@@ -197,6 +204,16 @@ impl World {
         self.bodies[&u].motion
     }
 
+    /// Gives a mob's id to another mob somewhere else, as a camp that goes
+    /// to sleep hands its slots to the next camp to wake.
+    pub fn recycle(&mut self, u: UnitId, name: &str, pos: [f32; 3]) {
+        let b = self.bodies.get_mut(&u).unwrap();
+        b.life += 1;
+        b.info.name = name.to_string();
+        b.hp = 100;
+        b.motion = Motion::standing(pos, 0.0);
+    }
+
     /// Where a player's unit stands.
     pub fn viewer_pos(&self, c: ClientId) -> [f32; 3] {
         self.bodies[&self.players[&c].0].motion.pos
@@ -210,6 +227,8 @@ impl World {
 }
 
 impl Simulation for World {
+    type G = World;
+
     fn join(&mut self, client: ClientId, name: &str, character: String) -> Result<(), String> {
         if character == "banned" {
             return Err("Not you.".into());
@@ -223,6 +242,7 @@ impl Simulation for World {
             },
             timer: f32::INFINITY,
             player: Some(client),
+            life: 0,
         });
         self.players.insert(client, (u, 10));
         Ok(())
@@ -253,7 +273,10 @@ impl Simulation for World {
                     self.players.get_mut(&client).unwrap().1 += 1;
                 }
             }
-            Intent::Ring => self.events.push((Reach::Everyone, Event::Bell)),
+            Intent::Ring => {
+                self.bells += 1;
+                self.events.push((Reach::Everyone, Event::Bell));
+            }
         }
     }
 
@@ -278,8 +301,12 @@ impl Simulation for World {
         }
     }
 
-    fn units(&self, out: &mut Vec<(UnitId, Motion)>) {
-        out.extend(self.bodies.iter().map(|(u, b)| (*u, b.motion)));
+    fn units(&self, out: &mut Vec<Live>) {
+        out.extend(self.bodies.iter().map(|(u, b)| Live {
+            unit: *u,
+            life: b.life,
+            motion: b.motion,
+        }));
     }
 
     fn info(&self, unit: UnitId) -> Info {
@@ -299,6 +326,10 @@ impl Simulation for World {
 
     fn take_events(&mut self, out: &mut Vec<(Reach, Event)>) {
         out.append(&mut self.events);
+    }
+
+    fn shared(&self) -> u32 {
+        self.bells
     }
 
     fn private(&self, client: ClientId) -> Option<u32> {

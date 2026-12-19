@@ -25,7 +25,7 @@ pub mod transport;
 pub mod wire;
 
 pub use client::{Standing, View};
-pub use game::{ClientId, Game, Reach, Simulation, UnitId};
+pub use game::{ClientId, Game, Live, Reach, Simulation, UnitId};
 pub use interest::Rates;
 pub use motion::{Drift, Motion};
 pub use server::{Server, Settings, TickStats};
