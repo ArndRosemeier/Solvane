@@ -903,6 +903,7 @@ fn darken(model: &mut AnimatedModel, tint: [u8; 3]) {
             *c = (c.truncate() * k).extend(c.w);
         }
     }
+    model.pack();
 }
 
 /// One creature model, loaded once and shared by every mob that wears it.

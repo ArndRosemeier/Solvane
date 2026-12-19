@@ -122,7 +122,7 @@ mod tests {
                 .map(|name| AnimationClip {
                     name: name.into(),
                     duration: 1.4,
-                    channels: vec![Default::default(); 3],
+                    channels: vec![Default::default(); 3].into(),
                 })
                 .collect(),
             morph_targets: vec![],

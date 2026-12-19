@@ -13,7 +13,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 - **Player manual:** after editing game data run `python3 -B tools/build_manual.py` and include
   any changed `website/manual-data.js`. `tools/check.py` checks it. See `website/README.md` for packaging.
 - **Engine:** Solvane is pinned to a rev of [ArndRosemeier/Engine](https://github.com/ArndRosemeier/Engine)
-  (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core` patches, bumped together).
+  (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core`/`gpu-alloc` patches, bumped together).
   When Engine lacks something, add it to Engine as a general feature, not a Solvane workaround.
 
 ## Canonical spine
@@ -75,6 +75,8 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Check cover at spell release | `Fight::finish_cast` and `Ability::caster_pulse` | `malrik_can_be_dodged_behind_the_table_without_an_immediate_recast`, `bell_checks_each_player_at_the_toll` |
 | Animate a door | `Doors::request` then `Doors::update` for manual entry, `Travel::step` for latches, `doors::hinged` for both pivots | `hinge_stays_put_and_a_second_walker_holds_the_door`, `opening_travels_but_rejoining_never_replays_it` |
 | Reach a named person on the same floor | `interaction_distance` | `the_tree_house_shop_cannot_be_used_from_below` |
+| Read a character, creature or garment file (once for everyone; a finished copy goes out of RAM with `AnimatedModel::pack`) | `character::model_shelf::load` | `a_file_is_shared_while_used_and_goes_when_idle` |
+| Read or change who a unit is angry at | `fight::threat::Threat` (`set`, `add`, `clear`) | `threat_keeps_only_those_it_is_held_against` |
 | Fit the player's exposed tunic | `Wardrobe::fitted` and `Closet::dress_layered` | `every_player_export_has_a_non_inverting_fit`, `starter_leggings_stay_covered` |
 | Compare worn gear with a reward or bag item | `Inventory::is_upgrade` | `upgrade_marker_obeys_budget_and_eligibility` |
 | Apply a player action | `Host::apply_intent` | `running_forward_goes_where_the_player_faces` |

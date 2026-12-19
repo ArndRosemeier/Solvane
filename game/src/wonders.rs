@@ -35,6 +35,9 @@ use std::sync::Arc;
 /// this distance of the camera focus (matching Engine's `LivingLights::wake_m`).
 pub const WAKE_M: f32 = 70.0;
 const SLEEP_M: f32 = 75.0;
+/// How far glowing veins are drawn beyond their own reach: across the
+/// largest chamber and up the gallery that leads to it.
+const VEINS_M: f32 = 120.0;
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -973,11 +976,14 @@ fn veins(colors: &[[u8; 3]; 2], width_m: &f32, length_m: &f32, glow: &f32, count
         let surface = |p: Vec3| rock_near(w, p);
         let up = Vec3::new(r() - 0.5, 1.0, r() - 0.5);
         if let Ok(m) = grow_veins(hit, up, &look, seed + v as u64, &surface) {
-            out.meshes.push((
-                m,
-                vec![Place::new(0.0, 0.0, 0.0)],
-                MeshLook::Vein(look),
-            ));
+            // Round its own middle, so it can leave the card when far.
+            let (lo, hi) = m.bounds().expect("veins have points");
+            let mid = (lo + hi) * 0.5;
+            let mut mesh = Mesh::new();
+            mesh.append_translated(&m, -mid)
+                .map_err(|e| format!("wonders: {}: {e}", pl.id))?;
+            let at = vec![Place::new(mid.x, mid.y, mid.z)];
+            out.meshes.push((mesh, at, MeshLook::Vein(look)));
             grown += 1;
         }
     }
@@ -2110,9 +2116,15 @@ impl Wonders {
                             m
                         }
                     };
-                    let e = world.spawn(mesh);
-                    world.set_casts_shadow(e, false)?;
-                    world.set_custom_material(e, mat)?;
+                    let reach = mesh
+                        .bounds()
+                        .map_or(0.0, |(lo, hi)| (hi - lo).length() * 0.5);
+                    let set =
+                        world.spawn_lod_at(vec![LodLevel::new(mesh, reach + VEINS_M)], &places)?;
+                    for e in world.lod_levels(set)? {
+                        world.set_casts_shadow(e, false)?;
+                        world.set_custom_material(e, mat)?;
+                    }
                 }
                 MeshLook::PhantomStars => {
                     let mat = match stars_mat {

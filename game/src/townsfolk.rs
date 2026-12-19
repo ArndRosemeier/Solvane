@@ -1219,7 +1219,7 @@ mod tests {
                 clips: vec![AnimationClip {
                     name: clip,
                     duration: 1.0,
-                    channels: vec![Default::default()],
+                    channels: vec![Default::default()].into(),
                 }],
                 morph_targets: vec![],
                 colliders: vec![],

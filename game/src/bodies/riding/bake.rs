@@ -1,6 +1,7 @@
 //! Build ordinary local-space tracks on the body worker. No IK in the frame loop.
 use super::*;
 use engine::anim::write_joint_matrices;
+use engine::shared::Shared;
 pub(super) type Local = (Vec3, Quat, Vec3);
 
 pub(super) struct Pose {
@@ -61,7 +62,7 @@ pub(super) fn clip(
     frames: &[Vec<Local>],
     m: &AnimatedModel,
 ) -> AnimationClip {
-    let times: Vec<_> = (0..frames.len())
+    let times: Shared<f32> = (0..frames.len())
         .map(|i| duration * i as f32 / (frames.len() - 1) as f32)
         .collect();
     let channels = m

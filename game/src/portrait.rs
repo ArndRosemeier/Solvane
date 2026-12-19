@@ -368,6 +368,7 @@ fn fold_scalp(model: &mut AnimatedModel) {
     let Some(map) = &head.albedo else {
         return;
     };
+    let texels = map.rgba.texels();
     for ((c, uv), amount) in head.colors.iter_mut().zip(&head.uvs).zip(coverage) {
         if amount <= 0.0 {
             continue;
@@ -378,7 +379,7 @@ fn fold_scalp(model: &mut AnimatedModel) {
         let texel = |t: f32, n: u32| (t.clamp(0.0, 1.0) * (n - 1) as f32).round() as u32;
         let k = ((texel(uv[1], map.height) * map.width + texel(uv[0], map.width)) * 4) as usize;
         let colour = Vec3::from_array(std::array::from_fn(|i| {
-            (map.rgba[k + i] as f32 / 255.0).powf(2.2).max(0.025)
+            (texels[k + i] as f32 / 255.0).powf(2.2).max(0.025)
         }));
         *c = c
             .truncate()
@@ -599,19 +600,19 @@ mod tests {
         use engine::glam::Vec4;
         use engine::MaterialMaps;
         let make_mesh = |material: &str, pos: Vec3, nrm: Vec3, uv: [f32; 2], color: Vec4| SkinMesh {
-            positions: vec![pos],
-            normals: vec![nrm],
-            colors: vec![color],
-            uvs: vec![uv],
-            joints: vec![[0; 4]],
-            weights: vec![[1.0, 0.0, 0.0, 0.0]],
-            indices: vec![],
+            positions: vec![pos].into(),
+            normals: vec![nrm].into(),
+            colors: vec![color].into(),
+            uvs: vec![uv].into(),
+            joints: vec![[0; 4]].into(),
+            weights: vec![[1.0, 0.0, 0.0, 0.0]].into(),
+            indices: vec![].into(),
             double_sided: false,
             albedo: None,
             maps: MaterialMaps::default(),
             morphs: vec![],
             material: material.into(),
-            push: vec![],
+            push: vec![].into(),
         };
         let mut head = make_mesh("head", Vec3::new(0.0, 1.7, 0.0), Vec3::Y, [0.5, 0.5], Vec4::ONE);
         head.albedo = Some(AlbedoMap {
@@ -631,7 +632,7 @@ mod tests {
         scalp.normals.insert(0, Vec3::Z);
         scalp.uvs.insert(0, [0.5, 0.5]);
         scalp.colors.insert(0, Vec4::ONE);
-        scalp.indices = vec![1, 1, 1];
+        scalp.indices = vec![1, 1, 1].into();
         let eye_l = make_mesh("eyeL", Vec3::new(-0.03, 1.65, 0.08), Vec3::Z, [0.5, 0.5], Vec4::ONE);
         let eye_r = make_mesh("eyeR", Vec3::new(0.03, 1.65, 0.08), Vec3::Z, [0.5, 0.5], Vec4::ONE);
         let mut hair_orm = make_mesh("hair", Vec3::new(0.0, 1.72, 0.0), Vec3::Y, [0.5, 0.5], Vec4::ONE);

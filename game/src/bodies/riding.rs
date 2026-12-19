@@ -184,7 +184,7 @@ impl Saddle {
                 let axis = rest_q.normalize().inverse() * Vec3::X;
                 let center = gait.back.iter().map(|p| p.y).sum::<f32>() / gait.back.len() as f32;
                 channels[spine].rotation = Some(QuatTrack {
-                    times: gait.times.clone(),
+                    times: gait.times.clone().into(),
                     values: gait
                         .back
                         .iter()
@@ -200,7 +200,7 @@ impl Saddle {
                 });
             }
             channels[pelvis].translation = Some(Vec3Track {
-                times: gait.times.clone(),
+                times: gait.times.clone().into(),
                 values: gait
                     .back
                     .iter()
@@ -217,7 +217,7 @@ impl Saddle {
             m.clips.push(AnimationClip {
                 name: name.into(),
                 duration: gait.duration,
-                channels,
+                channels: channels.into(),
             });
         }
         stirrup::hold_reins(m, &horse.gaits, scale)?;
@@ -266,8 +266,8 @@ fn riding_pose(m: &AnimatedModel) -> EngineResult<Vec<JointChannels>> {
             let parent = global * m.bind_local[i].1.inverse();
             let local = (parent.inverse() * inherited.inverse() * delta * global).normalize();
             channels[i].rotation = Some(QuatTrack {
-                times: vec![0.],
-                values: vec![local],
+                times: vec![0.].into(),
+                values: vec![local].into(),
             });
             inherited = delta;
         }

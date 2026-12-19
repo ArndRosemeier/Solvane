@@ -78,7 +78,7 @@ fn clip(index: usize) -> AnimationClip {
                         times: (0..=KEYS)
                             .map(|k| PERIOD * k as f32 / KEYS as f32)
                             .collect(),
-                        values: Vec::with_capacity(KEYS + 1),
+                        values: Vec::with_capacity(KEYS + 1).into(),
                     });
                 track.values.push(parent.conjugate() * q);
                 parent = q;
@@ -88,7 +88,7 @@ fn clip(index: usize) -> AnimationClip {
     AnimationClip {
         name: format!("draft_{index}"),
         duration: PERIOD,
-        channels,
+        channels: channels.into(),
     }
 }
 
@@ -121,13 +121,13 @@ fn linen(color: Dye) -> AlbedoMap {
 
 fn model(dye: Dye) -> AnimatedModel {
     let mut mesh = SkinMesh {
-        positions: vec![],
-        normals: vec![],
-        colors: vec![],
-        uvs: vec![],
-        joints: vec![],
-        weights: vec![],
-        indices: vec![],
+        positions: Default::default(),
+        normals: Default::default(),
+        colors: Default::default(),
+        uvs: Default::default(),
+        joints: Default::default(),
+        weights: Default::default(),
+        indices: Default::default(),
         double_sided: true,
         albedo: Some(linen(dye)),
         maps: MaterialMaps {
@@ -137,7 +137,7 @@ fn model(dye: Dye) -> AnimatedModel {
         },
         material: "quarantine_linen".into(),
         morphs: vec![],
-        push: vec![],
+        push: Default::default(),
     };
     let n = 2 * LINKS;
     let mut skeleton = Skeleton {

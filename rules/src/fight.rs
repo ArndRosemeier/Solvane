@@ -42,6 +42,7 @@ mod recovery;
 mod recovery_tests;
 pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as RecoverySource};
 mod pet_orders;
+mod threat;
 pub use pet_orders::{PetCommand, PetStance};
 
 #[cfg(test)]
@@ -298,7 +299,7 @@ pub struct Unit {
     swing_ready: f32,
     target: Option<UnitId>,
     /// Threat this unit holds against each other unit (mobs use it).
-    threat: Vec<f32>,
+    threat: threat::Threat,
     owner: Option<UnitId>,
     /// Mutate only via Fight::command_pet (guests mirror the host).
     orders: pet_orders::PetOrders,
@@ -517,7 +518,7 @@ impl Unit {
     }
     /// Threat this unit holds against `other`.
     pub fn threat_on(&self, other: UnitId) -> f32 {
-        self.threat.get(other).copied().unwrap_or(0.0)
+        self.threat.on(other)
     }
     /// The same opponents keep an owner in combat and allow a pet to assist.
     fn holds_threat(&self, owner: UnitId, pet: Option<UnitId>) -> bool {
@@ -825,8 +826,8 @@ impl<'r> Fight<'r> {
             self.join_combat(u);
             return;
         }
-        if self.units[mob].threat[who] <= 0.0 {
-            self.units[mob].threat[who] = 1.0;
+        if self.units[mob].threat.on(who) <= 0.0 {
+            self.units[mob].threat.set(who, 1.0);
         }
         if !self.units[mob].controlled
             && self.units[mob].target.is_none_or(|t| !self.units[t].alive)
@@ -859,7 +860,7 @@ impl<'r> Fight<'r> {
         if u.controlled && u.side == Side::Players {
             u.swings = Swings::Off;
         }
-        u.threat.iter_mut().for_each(|t| *t = 0.0);
+        u.threat.clear();
         if u.side == Side::Mobs || u.owner.is_some() {
             u.target = None;
         }
@@ -868,8 +869,8 @@ impl<'r> Fight<'r> {
             self.emit(|_| FightEvent::CastStopped { unit: id, ability });
         }
         for o in 0..self.units.len() {
-            if o != id && self.units[o].threat.len() > id {
-                self.units[o].threat[id] = 0.0;
+            if o != id {
+                self.units[o].threat.set(id, 0.0);
                 if self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
                     self.units[o].target = None;
                 }
@@ -1081,7 +1082,7 @@ impl<'r> Fight<'r> {
             cast: None,
             swing_ready: 0.0,
             target: None,
-            threat: Vec::new(),
+            threat: Default::default(),
             owner: None,
             orders: Default::default(),
             pet: None,
@@ -1099,9 +1100,6 @@ impl<'r> Fight<'r> {
             unhurt: false,
             metrics: Metrics::default(),
         });
-        for u in &mut self.units {
-            u.threat.resize(id + 1, 0.0);
-        }
         // Passives (item aspects, augments) are toggles the unit puts on itself
         // through the one effects seam.
         self.apply_passives(id);
@@ -1241,7 +1239,7 @@ impl<'r> Fight<'r> {
                     && self.units[p].target == Some(m)
                     && self.units[p].owner.is_none()
                 {
-                    self.units[m].threat[p] += 1.0;
+                    self.units[m].threat.add(p, 1.0);
                     self.units[m].target = Some(p);
                 }
             }
@@ -2356,19 +2354,16 @@ impl<'r> Fight<'r> {
             return;
         }
         if th.flat != 0.0 {
-            self.units[target].threat[user] += th.flat;
+            self.units[target].threat.add(user, th.flat);
         }
         if th.taunt {
-            let top = self.units[target]
-                .threat
-                .iter()
-                .cloned()
-                .fold(0.0, f32::max);
-            self.units[target].threat[user] = top * 1.1 + 1.0;
+            let threat = &mut self.units[target].threat;
+            threat.set(user, threat.top() * 1.1 + 1.0);
             self.set_target(target, user);
         }
         if th.drop_pct > 0.0 {
-            self.units[target].threat[user] *= 1.0 - th.drop_pct;
+            let threat = &mut self.units[target].threat;
+            threat.set(user, threat.on(user) * (1.0 - th.drop_pct));
         }
     }
 
@@ -3212,7 +3207,8 @@ impl<'r> Fight<'r> {
             * ctx.threat_mult
             * (1.0 + self.stat(user, Stat::ThreatPct)).max(0.0);
         if !self.unnoticed(user) {
-            self.units[target].threat[user] += dealt * self.rules.combat.threat_damage * tmult;
+            let threat = dealt * self.rules.combat.threat_damage * tmult;
+            self.units[target].threat.add(user, threat);
         }
         if self.units[target].target.is_none()
             && self.units[target].engaged
@@ -3294,9 +3290,9 @@ impl<'r> Fight<'r> {
             for m in 0..self.units.len() {
                 if self.foes(m, user)
                     && self.units[m].alive
-                    && self.units[m].threat.get(rec).is_some_and(|t| *t > 0.0)
+                    && self.units[m].threat.on(rec) > 0.0
                 {
-                    self.units[m].threat[user] += th;
+                    self.units[m].threat.add(user, th);
                 }
             }
         }
@@ -3649,8 +3645,6 @@ impl<'r> Fight<'r> {
         self.units[id]
             .threat
             .iter()
-            .copied()
-            .enumerate()
             .filter(move |&(t, th)| th > 0.0 && self.can_target_foe(id, t))
     }
 
@@ -3660,7 +3654,7 @@ impl<'r> Fight<'r> {
 
     fn forget_opponent(&mut self, id: UnitId, other: UnitId) -> bool {
         let u = &mut self.units[id];
-        u.threat[other] = 0.0;
+        u.threat.set(other, 0.0);
         if u.target != Some(other) {
             return false;
         }
@@ -3723,7 +3717,7 @@ impl<'r> Fight<'r> {
                 } else {
                     c.threat_flip_ranged
                 };
-                if bt > u.threat[c0] * flip || u.threat[c0] <= 0.0 {
+                if bt > u.threat.on(c0) * flip || u.threat.on(c0) <= 0.0 {
                     Some(b)
                 } else {
                     Some(c0)
@@ -3741,7 +3735,7 @@ impl<'r> Fight<'r> {
                             && !self.unnoticed(*o)
                     });
                     if let Some(p) = p {
-                        self.units[id].threat[p] = 1.0;
+                        self.units[id].threat.set(p, 1.0);
                     }
                     p
                 } else {
