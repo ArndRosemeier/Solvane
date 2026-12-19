@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.648 (2026-12-19)
+
+- Engine 0.439: the floor of a gorge throws up no sunlight. Undersides of ledges, jutting beds and wall blocks high in a gorge glowed yellow from about 30 m on, lit from below as if the floor under them lay in the sun. Ground in the land's own shade now throws up only the sky's share of that light. Seen in the Suncoast gorge at -439, 952 from the floor and from the wall; the sunlit south wall, a Bloodsteppe slot and the Gnollcrag kennel look as before (the kennel pixel for pixel). Cloud software renderer only.
+
 ## 0.647 (2026-12-19)
 
 - Engine 0.438: less video memory lost inside the driver's memory blocks. Big buffers and textures get memory of their own, upload staging stays apart from lasting blocks, and gaps are filled best-fit; in Engine's village the blocks hold 772 MiB for 710 MiB of buffers and textures (1067 MiB before). Engine's `gpu memory` line (ENGINE_FRAME_STATS=1) now says how much the blocks hold.
