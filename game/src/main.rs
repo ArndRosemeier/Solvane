@@ -1510,6 +1510,10 @@ fn first_frame(world: &mut World, mute: bool) -> EngineResult<()> {
     }
     // Escape is the game's: it clears the target or opens the game menu.
     world.set_escape_quits(false);
+    // Meshes leave RAM once the graphics card has them (bodies are added
+    // in the frame a mesh is spawned, before that). A town kept 8 GB of
+    // copies, and player PCs with 32 GB ran out of memory (2026-12-18).
+    world.set_cpu_meshes(CpuMeshes::Release);
     // "What's new" lists Solvane's own changes first, Engine's below.
     world.set_game_changelog("Solvane", include_str!("../../CHANGELOG.md"));
     // The guard on the main thread: every frame of 25 ms or more is
