@@ -59,6 +59,8 @@ mod portal;
 mod quests;
 #[path = "host_save.rs"]
 mod save;
+#[path = "host_overland.rs"]
+pub mod overland;
 #[path = "host_sleep.rs"]
 pub mod sleep;
 #[path = "host_spawner.rs"]
@@ -982,6 +984,15 @@ pub struct Host {
     awake_camps: std::collections::BTreeSet<usize>,
     /// Grounded lazy camp recipes (`Camp::sleeps == true`). Mutate only via host_spawner.rs.
     camp_specs: BTreeMap<usize, spawner::CampSpec>,
+    /// Live camp id -> index in `camps`. Mutate only via host_spawner.rs and spawn_camps.
+    camp_ids: BTreeMap<String, usize>,
+    /// Generation per slot in `camps`, bumped on eviction/reuse so FarLife drops stale slots.
+    /// Mutate only via host_spawner.rs and spawn_camps.
+    camp_gens: Vec<u64>,
+    /// Recycled camp indices freed by `Host::evict_sleepy_camp`. Mutate only via host_spawner.rs.
+    free_camps: Vec<usize>,
+    /// Camp indices currently evicted/empty in `self.camps`. Mutate only via host_spawner.rs.
+    evicted_camps: std::collections::BTreeSet<usize>,
     /// 128 m spatial index of sleepy camps. Mutate only via host_spawner.rs.
     camp_cells: BTreeMap<(i32, i32), Vec<usize>>,
     /// Materialized mobs per camp index for O(camp_size) camp queries.
@@ -991,10 +1002,10 @@ pub struct Host {
     free_units: Vec<UnitId>,
     /// Unit slots currently parked in `fight.units()` (host free pool or mirrored).
     parked_slots: std::collections::BTreeSet<UnitId>,
-    /// Tombstone respawn timestamps `(camp_idx, slot) -> host time` preserved
-    /// while a camp is dematerialized or loaded from a world save.
+    /// Tombstone respawn timestamps `(camp_id, slot) -> host time` preserved
+    /// while a camp is dematerialized, evicted, or loaded from a world save.
     /// Mutate only via host_spawner.rs and host_save.rs.
-    dead_timers: BTreeMap<(usize, usize), f32>,
+    dead_timers: BTreeMap<(String, usize), f32>,
     dozing: std::collections::BTreeSet<UnitId>,
     /// Mobs currently present in the world (`!m.gone`: living or lying as a
     /// corpse). Exact 1-to-1 sync with `mobs.values().filter(|m| !m.gone)`.
@@ -1088,6 +1099,10 @@ impl Host {
             sleepy: BTreeMap::new(),
             awake_camps: Default::default(),
             camp_specs: BTreeMap::new(),
+            camp_ids: BTreeMap::new(),
+            camp_gens: Vec::new(),
+            free_camps: Vec::new(),
+            evicted_camps: Default::default(),
             camp_cells: BTreeMap::new(),
             camp_mobs: BTreeMap::new(),
             free_units: Vec::new(),
@@ -1204,6 +1219,21 @@ impl Host {
 
     pub fn camps(&self) -> &[Camp] {
         &self.camps
+    }
+
+    /// Number of currently live (non-evicted) camps registered on the host.
+    pub fn camps_active_count(&self) -> usize {
+        self.camps.len().saturating_sub(self.evicted_camps.len())
+    }
+
+    /// Whether camp slot `c` currently holds a live (non-evicted) camp.
+    pub fn camp_live(&self, c: usize) -> bool {
+        c < self.camps.len() && !self.evicted_camps.contains(&c)
+    }
+
+    /// Generation counter for camp slot `c` (bumped on eviction and reuse).
+    pub fn camp_gen(&self, c: usize) -> u64 {
+        self.camp_gens.get(c).copied().unwrap_or(0)
     }
 
     /// The rules tick (20 per second).
@@ -1350,6 +1380,8 @@ impl Host {
             let pairs = camp.named.clone();
             let mut camp = camp;
             self.ground_roam(&mut camp, &floor);
+            self.camp_ids.insert(camp.id.clone(), c);
+            self.camp_gens.push(0);
             self.camps.push(camp);
             for [n, p] in pairs {
                 self.pair_named(c, n, p)?;

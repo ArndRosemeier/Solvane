@@ -31,7 +31,7 @@ const LOOK_S: f32 = 0.5;
 pub struct FarLife {
     ready: mpsc::Receiver<(String, FarModel)>,
     crowds: BTreeMap<String, CrowdId>,
-    shown: BTreeMap<(usize, usize), (CrowdId, CrowdAgentId, f32)>,
+    shown: BTreeMap<(usize, usize), (u64, CrowdId, CrowdAgentId, f32)>,
     next_look: f32,
 }
 
@@ -115,6 +115,18 @@ impl FarLife {
             let crowd = world.add_crowd(cm.model.clone(), profile)?;
             self.crowds.insert(id, crowd);
         }
+        // Immediately drop any far body whose camp slot was evicted or reused.
+        let stale: Vec<(usize, usize)> = self
+            .shown
+            .iter()
+            .filter(|&(&(c, _), &(gen, ..))| !host.camp_live(c) || host.camp_gen(c) != gen)
+            .map(|(&k, _)| k)
+            .collect();
+        for k in stale {
+            if let Some((_, c, a, _)) = self.shown.remove(&k) {
+                world.remove_crowd_agent(c, a);
+            }
+        }
         // Which slots of asleep groups are near enough and out now — directly
         // from camp specs with zero Mob or Fight::Unit allocated.
         if time >= self.next_look {
@@ -124,7 +136,7 @@ impl FarLife {
             let now = host.time_s();
             for (c, camp) in host.camps().iter().enumerate() {
                 // Far bodies use surface height. Never lift sleepers through a cave roof.
-                if camp.y.is_some() || !camp.sleeps || !camp.out(hour, now) {
+                if !host.camp_live(c) || camp.y.is_some() || !camp.sleeps || !camp.out(hour, now) {
                     continue;
                 }
                 if !host.camp_asleep(c) && camp.watch.is_none() {
@@ -147,12 +159,13 @@ impl FarLife {
                 .copied()
                 .collect();
             for k in gone {
-                if let Some((c, a, _)) = self.shown.remove(&k) {
+                if let Some((_, c, a, _)) = self.shown.remove(&k) {
                     world.remove_crowd_agent(c, a);
                 }
             }
             for (c, variant) in want {
-                if self.shown.contains_key(&(c, variant)) {
+                let gen = host.camp_gen(c);
+                if self.shown.get(&(c, variant)).is_some_and(|e| e.0 == gen) {
                     continue;
                 }
                 let Some(cm) = host.camps().get(c).and_then(|camp| camp.mobs.get(variant)) else {
@@ -166,12 +179,12 @@ impl FarLife {
                 };
                 let scale = models.models[id].scale;
                 let agent = world.add_crowd_agent(crowd, Place::new(0.0, -1000.0, 0.0))?;
-                self.shown.insert((c, variant), (crowd, agent, scale));
+                self.shown.insert((c, variant), (gen, crowd, agent, scale));
             }
         }
         // Every frame: where each stands.
         let wake = crate::host::sleep::WAKE_M;
-        for (&(c, variant), &(crowd, agent, scale)) in &self.shown {
+        for (&(c, variant), &(_, crowd, agent, scale)) in &self.shown {
             let (at, yaw, speed) = spot_slot(host, c, variant);
             let y = continent.height(at[0], at[2]);
             let d = (at[0] - eye[0]).hypot(at[2] - eye[2]);
