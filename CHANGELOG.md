@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.640 (2026-12-19)
+
+- Walking and running across streamed terrain should feel smoother. Engine 0.434 prepares collision shapes ahead of the player and reuses terrain samples where neighbouring tiles meet. Digging still changes the ground immediately.
+
 ## 0.639 (2026-12-19)
 
 - **The Eastern Bloodsteppe gets rock country of its own: fins and slots of red sandstone** (issue 656, the reuse of the Suncoast's district in a contrasting region). The same generator with another recipe: flat-lying beds split along one joint family into long thin walls that stand in ranks, 25 to 70 m high, with slots 7 to 15 m wide between them, seven natural tunnels and one made one, ways up, and ranks that break down into towers at their ends. Four clusters stand on the steppe, clear of the roads, the oasis, the Way Spire, the pockets and the Sump of Korrath.
