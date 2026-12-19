@@ -1,0 +1,13 @@
+[package]
+name = "solvane_server"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Solvane's game server: one world, each player sent only what is near them, packed small"
+
+[lints]
+workspace = true
+
+# Standard library only, on purpose: the server must build without Engine,
+# without a renderer and without the co-op relay (see SOLVANE_CHANGES.md).
+[dependencies]
