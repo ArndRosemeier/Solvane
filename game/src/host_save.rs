@@ -212,7 +212,7 @@ impl Host {
                     };
                     (next.variant, left)
                 };
-                if !seen.insert((m.camp, slot)) {
+                if !seen.insert((camp.id.clone(), slot)) {
                     return None;
                 }
                 Some(DeadMob {
@@ -222,17 +222,15 @@ impl Host {
                 })
             })
             .collect();
-        for (&(c, slot), &respawn_at) in &self.dead_timers {
-            if respawn_at <= t || !seen.insert((c, slot)) {
+        for ((camp_id, slot), &respawn_at) in &self.dead_timers {
+            if respawn_at <= t || !seen.insert((camp_id.clone(), *slot)) {
                 continue;
             }
-            if let Some(camp) = self.camps.get(c) {
-                dead.push(DeadMob {
-                    camp: camp.id.clone(),
-                    slot,
-                    respawn_in_s: (respawn_at - t).max(1.0),
-                });
-            }
+            dead.push(DeadMob {
+                camp: camp_id.clone(),
+                slot: *slot,
+                respawn_in_s: (respawn_at - t).max(1.0),
+            });
         }
         base.dead = dead;
         base.sold_off = self.sold_off();
@@ -257,7 +255,17 @@ impl Host {
         let t = self.time_s();
         let mut n = 0;
         for d in &w.dead {
-            let Some(c) = self.camps.iter().position(|camp| camp.id == d.camp) else {
+            let Some(&c) = self.camp_ids.get(&d.camp) else {
+                // Overland guideline cell camps stream in lazily; retain their
+                // unexpired tombstones so returning players see them stay dead.
+                if d.camp
+                    .starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX)
+                    && d.respawn_in_s > 0.0
+                {
+                    self.dead_timers
+                        .insert((d.camp.clone(), d.slot), t + d.respawn_in_s);
+                    n += 1;
+                }
                 continue;
             };
             if self.is_lazy_camp(c) {
@@ -294,6 +302,7 @@ impl Host {
         if saved_slot >= self.camps[c].mobs.len() {
             return false;
         }
+        let camp_id = self.camps[c].id.clone();
         let slot = self.lazy_named_placeholder(c, saved_slot).unwrap_or(saved_slot);
         let named_twin = self.lazy_placeholder_named(c, slot);
         if let Some(spec) = self.camp_specs.get_mut(&c) {
@@ -315,7 +324,7 @@ impl Host {
         });
         if let Some(twin_u) = live_twin {
             self.dematerialize_unit(c, twin_u, false);
-            self.dead_timers.insert((c, slot), t + left);
+            self.dead_timers.insert((camp_id, slot), t + left);
             return true;
         }
         let live_slot = self.camp_mobs.get(&c).and_then(|units| {
@@ -334,7 +343,7 @@ impl Host {
             }
             self.sync_mob_awake(u);
         } else {
-            self.dead_timers.insert((c, slot), t + left);
+            self.dead_timers.insert((camp_id, slot), t + left);
         }
         true
     }

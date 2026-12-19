@@ -182,19 +182,43 @@ pub(crate) fn widest_gap(bearings: &mut [f32]) -> Option<f32> {
 }
 
 /// The planned camps of the land's map, as the game's camps, the habitat
-/// pockets, and the level field they were planned on.
+/// pockets, and the level field they were planned on (both fixed special
+/// places and all open-land packs/patrols; used by offline surveys & tests).
 pub fn camps(
     data: &Path,
     land: &CritterLand,
     rules: &Rules,
     looks: &CreatureLooks,
 ) -> Result<WorldLife, String> {
+    camps_scoped(data, land, rules, looks, true).map(|(world, _)| world)
+}
+
+/// Fixed special places only (story pockets, `at_places`, starter rings,
+/// reserved named-rare hosts, terrain-coupled camp sites, and clashing road
+/// patrols), plus the loaded [`LifeData`] so live play can stream stateless
+/// overland packs/patrols on-demand via `OverlandGuidelines`.
+pub fn fixed_camps(
+    data: &Path,
+    land: &CritterLand,
+    rules: &Rules,
+    looks: &CreatureLooks,
+) -> Result<(WorldLife, LifeData), String> {
+    camps_scoped(data, land, rules, looks, false)
+}
+
+fn camps_scoped(
+    data: &Path,
+    land: &CritterLand,
+    rules: &Rules,
+    looks: &CreatureLooks,
+    include_overland: bool,
+) -> Result<(WorldLife, LifeData), String> {
     let continent = &land.continent;
     let mut life = LifeData::load(data, &continent.map).map_err(|e| e.to_string())?;
     let map_id = continent.map.id.to_lowercase();
     let rares = load_rares(data, &map_id)?;
     for rare in &rares {
-        if !rare.existing_host {
+        if !rare.existing_host || !include_overland {
             life.reserve_rare_home(&rare.region, &rare.recipe);
         }
     }
@@ -208,9 +232,13 @@ pub fn camps(
             .faction(a)
             .is_ok_and(|f| f.enemies.iter().any(|e| e == b))
     };
-    let plan = plan_camps(
-        continent, &life, &field, land, &levels, &enemies, &keep, SEED,
-    )
+    let plan = if include_overland {
+        plan_camps(continent, &life, &field, land, &levels, &enemies, &keep, SEED)
+    } else {
+        solvane_areas::life::plan_fixed_camps(
+            continent, &life, &field, land, &levels, &enemies, &keep, SEED,
+        )
+    }
     .map_err(|e| e.to_string())?;
     for c in &plan.camps {
         if let Some(f) = &c.faction {
@@ -278,13 +306,61 @@ pub fn camps(
     for c in &camps {
         check_camp(c, rules, looks).map_err(|e| format!("planned {e}"))?;
     }
-    Ok(WorldLife {
+    let world_life = WorldLife {
         camps,
         pockets: plan.pockets,
         clashes: plan.clashes,
-        kinds: life.kinds,
+        kinds: life.kinds.clone(),
         field,
-    })
+    };
+    Ok((world_life, life))
+}
+
+/// Converts a single on-demand overland [`PlannedCamp`] into a runtime sleepy
+/// [`Camp`], using the continent's already-compiled habitat & story pockets for
+/// perches and building its veteran roam ring.
+pub fn camp_from_planned(
+    p: PlannedCamp,
+    continent: &Continent,
+    life: &LifeData,
+    rules: &Rules,
+) -> Camp {
+    let yaw = yaw_toward_road(continent, p.at, p.seed);
+    let is_perch = life
+        .habitats
+        .get(&p.recipe)
+        .is_some_and(|h| h.way == "perch");
+    let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch);
+    let mut camp = camp_of_oriented(p, yaw);
+    if is_perch {
+        assign_perches_compiled(continent, &mut camp);
+    }
+    if walks {
+        camp.roam = roam_ring(continent, camp.at, seed, &rules.veterans.roam);
+    }
+    camp.sleeps = true;
+    camp
+}
+
+fn assign_perches_compiled(continent: &Continent, camp: &mut Camp) {
+    let height = |x: f32, z: f32| continent.height(x, z);
+    let mut perches = Vec::new();
+    if let Some(sp) = &continent.pockets {
+        perches.extend(sp.perches_near(camp.at, 32.0, &height));
+    }
+    if let Some(hp) = &continent.habitat_pockets {
+        perches.extend(hp.perches_near(camp.at, 36.0, &height));
+    }
+    if perches.is_empty() {
+        return;
+    }
+    for (i, m) in camp.mobs.iter_mut().enumerate() {
+        let p = perches[i % perches.len()];
+        m.at = [p.at[0] - camp.at[0], p.at[2] - camp.at[1]];
+        m.yaw_deg = p.yaw_deg;
+        m.perch_y = Some(p.at[1]);
+    }
+    camp.perches = perches;
 }
 
 /// The ring a veteran of the camp at `at` roams (`veterans.json` roam):

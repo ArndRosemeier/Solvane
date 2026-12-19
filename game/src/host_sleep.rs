@@ -184,8 +184,11 @@ impl Host {
 
     fn watch_posts_lazy(&mut self, c: usize, players: &[[f32; 3]]) {
         let now = self.time_s();
+        let Some(camp_id) = self.camps.get(c).map(|camp| camp.id.clone()) else {
+            return;
+        };
         self.dead_timers
-            .retain(|&(ci, _), &mut due| ci != c || due > now);
+            .retain(|(cid, _), &mut due| cid != &camp_id || due > now);
         let Some(homes) = self.camp_specs.get(&c).map(|s| s.homes.clone()) else {
             return;
         };
@@ -758,7 +761,7 @@ mod tests {
         assert_eq!(h2.mobs().next().unwrap().variant, 1);
 
         // Advance host time past slot 0's tombstone timer -> slot 0 materializes alive!
-        let due = h2.dead_timers[&(0, 0)];
+        let due = h2.dead_timers[&("wolf_den".into(), 0)];
         h2.tick = ((due + 1.0) * super::super::TICK_HZ).ceil() as u64;
         h2.tick();
         assert_eq!(h2.mobs().count(), 2, "expired tombstone must materialize alive");

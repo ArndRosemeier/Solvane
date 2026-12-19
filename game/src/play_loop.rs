@@ -186,6 +186,7 @@ pub(super) struct PlayLoop {
     pub(super) outdoor_shadows: Option<usize>,
     pub(super) outfit_looks: Option<solvane_game::items_look::ItemLooks>,
     pub(super) over: Option<String>,
+    pub(super) overland: Option<solvane_game::host::overland::OverlandStreamer>,
     pub(super) party_ui: solvane_game::party_ui::PartyUi,
     pub(super) passage_demo: bool,
     pub(super) passage_duration: Option<f32>,
@@ -1256,14 +1257,19 @@ impl PlayLoop {
         frame: &Frame,
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
-        let PlayLoop { aug_demo, bars_demo, ref mut bot, ref mut camp_shot, climb_demo, clock_s,
+        let PlayLoop { aug_demo, bars_demo, ref mut bot, ref camp_ground, ref mut camp_shot, climb_demo, clock_s,
             ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo,
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
-            items_demo, ref mut keep_walk, ref mut peer, played_s, portal_demo, quest_demo,
+            items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
             recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
             solids_demo, spell_demo, ref mut spells, summon_demo, ref mut summoning, swim_demo,
             trade_demo, veil_demo, watch_demo, who, .. } = *self;
         let IntentsOut { sim_steps, .. } = *intents_out;
+        if sim_steps > 0 {
+            if let Some(ov) = overland.as_mut() {
+                let _ = ov.sync(host, &**camp_ground, solvane_game::host::overland::MAX_CELLS_PER_TICK);
+            }
+        }
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();

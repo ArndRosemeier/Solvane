@@ -1238,3 +1238,43 @@ fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
         assert!(singles >= 2, "{foe} needs independent pulls near {site}");
     }
 }
+
+#[test]
+#[ignore = "slow: plans Veridia fixed special places vs full continent"]
+fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
+    let full = plan();
+    let (fixed, life_data) = life_camps::fixed_camps(&data(), land(), rules(), &looks()).unwrap();
+    let rares = life_camps::load_rares(&data(), "veridia").unwrap();
+    let fixed_named: usize = fixed.camps.iter().map(|c| c.named.len()).sum();
+    assert_eq!(fixed_named, rares.len(), "every named rare must have a fixed host");
+    let full_sites = full.camps.iter().filter(|c| c.site.is_some()).count();
+    let fixed_sites = fixed.camps.iter().filter(|c| c.site.is_some()).count();
+    assert!(
+        fixed_sites >= full_sites,
+        "all terrain-coupled camp sites must stay fixed ({fixed_sites} < {full_sites})"
+    );
+    assert!(!fixed.clashes.is_empty(), "road patrol clashes must stay fixed");
+    let full_mobs: usize = full.camps.iter().map(|c| c.mobs.len()).sum();
+    let fixed_mobs: usize = fixed.camps.iter().map(|c| c.mobs.len()).sum();
+    eprintln!(
+        "VERIDIA_STARTUP_METRICS: full_camps={} ({full_mobs} mobs) -> fixed_camps={} ({fixed_mobs} mobs), sites={fixed_sites}, rares={fixed_named}, clashes={}, overland_creatures={}",
+        full.camps.len(),
+        fixed.camps.len(),
+        fixed.clashes.len(),
+        solvane_areas::overland_cells::OverlandGuidelines::new(
+            life_camps::SEED,
+            life_data,
+            fixed.field.clone(),
+            Default::default(),
+        )
+        .overland_creatures(&land().continent.map)
+        .len()
+    );
+    assert!(
+        fixed.camps.len() * 2 < full.camps.len(),
+        "fixed_camps ({}) must skip the majority of whole-continent overland packs ({})",
+        fixed.camps.len(),
+        full.camps.len()
+    );
+}
+
