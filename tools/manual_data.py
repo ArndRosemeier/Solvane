@@ -76,6 +76,10 @@ def _status(status):
 
 def _effects(effects):
     """Readable effect tags, without estimating level- or gear-scaled outcomes."""
+    if isinstance(effects, list):
+        for part in effects:
+            yield from _effects(part)
+        return
     for kind, value in effects.items():
         if value is False or value is None:
             continue
@@ -255,6 +259,11 @@ def manual_data(root: Path) -> dict:
     book["bands"] = read(world + "starter_rings")["bands"]
     book["veterans"] = _fields(read("veterans"), "chance", "size")
     book["sight"] = read(world + "knowledge")["chart"]["sight_m"]
+    book["treasure"] = [
+        {"name": a["name"], "description": a["description"],
+         "gear": a.get("kinds") or a.get("only") or a.get("slots") or []}
+        for a in read("loot")["aspects"] if a.get("treasure_weight")
+    ]
     book["bank"] = {k: v for k, v in read("economy")["bank"].items() if k.endswith("slots")}
     book["home_stone"] = _fields(read("world")["bind"]["home_stone"], "open_s", "rest_s")
     book["autosave"] = session["save"]["autosave_seconds"]

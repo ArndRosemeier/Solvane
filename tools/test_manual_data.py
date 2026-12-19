@@ -5,9 +5,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 if __package__:
-    from .manual_data import manual_data
+    from .manual_data import _status, manual_data
 else:
-    from manual_data import manual_data
+    from manual_data import _status, manual_data
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +21,14 @@ class ManualDataTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.book = manual_data(ROOT)
+
+    def test_triggered_effects_keep_order_and_repeated_kinds(self):
+        hit = {"damage": {"type": "fire"}}
+        proc = {"trigger": "on_struck", "effects": hit}
+        status = {"id": "test", "procs": [proc]}
+        self.assertEqual(_status(status), "When struck · Fire damage")
+        proc["effects"] = [hit, {"heal": {}}, hit]
+        self.assertEqual(_status(status), "When struck · Fire damage, Heal, Fire damage")
 
     def test_reference_matches_all_classes_and_abilities(self):
         classes = {row["id"]: row for row in self.book["classes"]}
@@ -67,7 +75,7 @@ class ManualDataTests(unittest.TestCase):
             root = Path(tmp)
             (root / "VERSION").write_text("test\n", encoding="utf-8")
             for name in (
-                "character", "progression", "session", "death", "races", "ui", "augments",
+                "character", "progression", "session", "death", "races", "ui", "augments", "loot",
                 "looks/peoples", "services", "world/veridia/hollows", "world/veridia/delves",
                 "world/veridia/starter_rings", "world/veridia/knowledge", "economy",
                 "world/veridia/starts", "world/veridia/map", "world/veridia/quests",
@@ -106,6 +114,12 @@ class ManualDataTests(unittest.TestCase):
             self.assertEqual(spell["cooldown"], 17)
             self.assertNotIn("333", spell["cost"])
             self.assertEqual(spell["effects"], ["Fire damage", "Interrupt"])
+
+    def test_treasure_guide_lists_the_eligible_finds(self):
+        names = {a["name"] for a in read(ROOT / "data/loot.json")["aspects"]
+                 if a.get("treasure_weight")}
+        self.assertEqual({a["name"] for a in self.book["treasure"]}, names)
+        self.assertTrue(all(a["description"].strip() for a in self.book["treasure"]))
 
     def test_player_descriptions_exclude_working_notes(self):
         def check(value):

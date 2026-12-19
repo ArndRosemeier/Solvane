@@ -4,6 +4,9 @@
 
 use super::*;
 
+#[path = "footfall_fx.rs"]
+mod footfall_fx;
+
 pub(super) struct PlayLoop {
     pub(super) add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>,
     pub(super) air_follow: Option<solvane_game::look::AirFollow>,
@@ -3400,7 +3403,10 @@ impl PlayLoop {
                 let ground = ground.under(world, sounds, at);
                 sounds.hoof(world, at, ground, &e.state)?;
             }
-            if e.name == "footstep" && state.grounded && e.entity == me {
+            if e.name == bodies::RUN_STEP && !paused {
+                footfall_fx::contact(world, host, bodies, e.entity, feet)?;
+            }
+            if matches!(e.name.as_str(), bodies::WALK_STEP | bodies::RUN_STEP) && state.grounded && e.entity == me {
                 steps += 1;
                 let ground = ground.under(world, sounds, feet);
                 let armour = {
@@ -3469,8 +3475,8 @@ impl PlayLoop {
         // A Racial Illusion began or faded: the other people's body (or
         // the player's own again), made on a thread, takes over whole.
         if let Some(ib) = illusion_body.as_mut() {
-            let want = host.player(who).and_then(|p| p.kit.illusion.clone());
-            if let Some(made) = ib.update(want.as_deref())? {
+            let want = host.player(who).and_then(|p| p.disguise(rules));
+            if let Some(made) = ib.update(want)? {
                 rig.clear_mount(world);
                 *rig = made.rig;
                 drawn_scale = made.scale;

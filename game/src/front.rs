@@ -246,6 +246,7 @@ fn dressed_base(base: &Base, outfit: &[String]) -> EngineResult<AnimatedModel> {
     let wear: Vec<Wear> = outfit
         .iter()
         .map(|id| Wear {
+            trim: None,
             id: id.clone(),
             colour: None,
         })

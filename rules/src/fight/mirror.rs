@@ -156,7 +156,9 @@ fn collect_status(s: &StatusDef, out: &mut BTreeMap<String, Arc<StatusDef>>) {
     }
     out.insert(s.id.clone(), Arc::new(s.clone()));
     for p in &s.procs {
-        collect_effects(&p.effects, out);
+        for fx in &p.effects {
+            collect_effects(fx, out);
+        }
     }
     if let Some(crate::data::Periodic::Pulse { effects, .. }) = &s.periodic {
         collect_effects(effects, out);

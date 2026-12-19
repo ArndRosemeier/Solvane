@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.663 (2026-12-19)
+
+- Find enchanted gear in wilderness chests, from guarded camps to secluded caves, and alongside relics in delves. One claim per world. A full pack leaves the chest intact.
+- Seven new enchantments include Emberstride's fiery footsteps, Springheel's higher jumps, a blade that brightens near unopened treasure and a ring that lends a halfling's guise while worn. Automatic effects can now resolve several actions on a single trigger.
+- Added six Deep Iron weapon and shield models, Falcon and Bastion shoulders for all twenty body bases, paired garment dyes and subtle shifting weapon colours.
+
 ## 0.662 (2026-12-19)
 
 - Support spells reach your friends as the world bible says. Spirit of the Wolf, Sap Regeneration, Ironbark Thorns, Aegis Ward, Purify Affliction, Clarity, Mirror-Skin Rune, Alacrity and Torpor are cast on a friend (another player, a companion or a pet), or on yourself when no friend is targeted. Symbol of Aegolism, Oath-Keeper's Aegis, Primal Focus, Battlefield Banner, Wave of Aurelia, Ward of Courage and Purge Blight now take in your whole group nearby. Before, these spells only reached the caster, as they did in the 1v1 simulator. Alacrity no longer needs a pet.

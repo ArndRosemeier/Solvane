@@ -3489,7 +3489,9 @@ impl<'r> Fight<'r> {
                 auto: false,
                 threat_mult: 1.0,
             };
-            self.apply_effects(holder, target, &p.effects, sub);
+            for fx in &p.effects {
+                self.apply_effects(holder, target, fx, sub);
+            }
             if self.events.is_some() {
                 self.cause = outer;
             }

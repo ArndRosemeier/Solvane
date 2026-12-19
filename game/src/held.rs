@@ -13,6 +13,8 @@
 //! brought to its grip yet: both need per-bone pose edits after the animation,
 //! which Engine does not offer (open work, see systems/ITEMS.md).
 
+mod glimmer;
+
 use crate::clips::{Hold, StyleHolds};
 use crate::host::{Avatar, Host};
 use crate::items_look::ItemLooks;
@@ -155,6 +157,7 @@ pub fn place_of(m: Mat4) -> Place {
 
 /// What the player holds now, kept in step with their inventory.
 pub struct Held {
+    glimmer: glimmer::Glimmer,
     root: PathBuf,
     looks: ItemLooks,
     cache: BTreeMap<String, Arc<HeldModel>>,
@@ -164,7 +167,7 @@ pub struct Held {
     /// Models that could not be read (said once), so nobody reads them again.
     unreadable: BTreeSet<String>,
     /// (paperdoll index, item id) -> spawned parts. Mutate only via Held::sync.
-    shown: Vec<(u8, ItemId, Vec<EntityId>)>,
+    shown: Vec<(u8, ItemId, bool, Vec<EntityId>)>,
 }
 
 /// Reads a held item's model and its marks (file work: not for the main thread).
@@ -198,6 +201,7 @@ impl Held {
     /// `root` is the game folder (`game/`), where `items.json`'s paths start.
     pub fn new(root: &Path, looks: ItemLooks) -> Self {
         Held {
+            glimmer: Default::default(),
             root: root.to_path_buf(),
             looks,
             cache: BTreeMap::new(),
@@ -205,6 +209,12 @@ impl Held {
             unreadable: BTreeSet::new(),
             shown: vec![],
         }
+    }
+
+    /// Only the local player's hand is a proximity sensor.
+    pub fn local(mut self) -> Self {
+        self.glimmer.local = true;
+        self
     }
 
     /// Is `file`'s model here, or known to be unreadable? If not, a thread
@@ -247,7 +257,7 @@ impl Held {
 
     /// Takes everything out of the hands (the body goes away).
     pub fn clear(self, world: &mut World) {
-        for (_, _, parts) in self.shown {
+        for (_, _, _, parts) in self.shown {
             for p in parts {
                 world.despawn(p);
             }
@@ -272,8 +282,10 @@ impl Held {
         holds: Option<&StyleHolds>,
     ) -> EngineResult<()> {
         self.sync_parts(world, body, model, host, player, holds)?;
+        self.glimmer
+            .animate(world, host, player, &self.looks.enchantments)?;
         let veiled = player.ride.in_saddle() || world.body_fx().veils(body);
-        for p in self.shown.iter().flat_map(|(_, _, parts)| parts) {
+        for p in self.shown.iter().flat_map(|(_, _, _, parts)| parts) {
             if world.is_unseen(*p) != veiled {
                 world.set_unseen(*p, veiled)?;
             }
@@ -293,16 +305,24 @@ impl Held {
         let rules = host.rules();
         let inv = &player.inventory;
         let ranged = host.fight().unit(player.unit).sheet().ranged_weapon;
-        let want = displayed_items(ranged, |i| inv.worn_at(i).map(|s| s.id));
-        if want
-            .clone()
-            .eq(self.shown.iter().map(|(i, id, _)| (*i, *id)))
+        let want = displayed_items(ranged, |i| inv.worn_at(i).map(|s| s.id)).map(|(i, id)| {
+            (
+                i,
+                id,
+                inv.worn_at(i)
+                    .is_some_and(|s| s.durability > rules.items.durability.broken_at),
+            )
+        });
+        if want.clone().eq(self
+            .shown
+            .iter()
+            .map(|(i, id, active, _)| (*i, *id, *active)))
         {
             return Ok(());
         }
         // The models first: until all are read, the hands keep what they hold.
         let mut all_here = true;
-        for (i, _) in want.clone() {
+        for (i, _, _) in want.clone() {
             let Some(item) = inv.worn_at(i).and_then(|s| s.thing.gear()) else {
                 continue;
             };
@@ -314,14 +334,15 @@ impl Held {
         if !all_here {
             return Ok(());
         }
-        for (_, _, parts) in self.shown.drain(..) {
+        for (_, _, _, parts) in self.shown.drain(..) {
             for p in parts {
                 world.despawn(p);
             }
         }
         let none = StyleHolds::default();
         let holds = holds.unwrap_or(&none);
-        for (i, id) in want {
+        self.glimmer.seeking = false;
+        for (i, id, active) in want {
             let Some(item) = inv.worn_at(i).and_then(|s| s.thing.gear()) else {
                 continue;
             };
@@ -351,11 +372,16 @@ impl Held {
             };
             let mut parts = vec![];
             for mesh in &m.parts {
-                let e = world.spawn(mesh.clone());
+                let mut part = mesh.clone();
+                if active {
+                    self.glimmer
+                        .finish(rules, &self.looks.enchantments, item, &mut part);
+                }
+                let e = world.spawn(part);
                 world.attach_to_bone(e, body, &format!("hand_{side}"), place_of(local))?;
                 parts.push(e);
             }
-            self.shown.push((i, id, parts));
+            self.shown.push((i, id, active, parts));
         }
         Ok(())
     }
@@ -380,7 +406,10 @@ mod tests {
         assert!(displayed_items(false, main).eq([(MAIN_HAND, ItemId(3))]));
         assert_eq!(displayed_items(false, |_| None).count(), 0);
         // Both views must delegate to Held without choosing equipment themselves.
-        for view in [concat!(include_str!("main.rs"), include_str!("play_loop.rs")), include_str!("remote.rs")] {
+        for view in [
+            concat!(include_str!("main.rs"), include_str!("play_loop.rs")),
+            include_str!("remote.rs"),
+        ] {
             assert!(view.contains("Held::new("));
             assert!(!view.contains("paperdoll_index(Slot::Ranged)"));
         }

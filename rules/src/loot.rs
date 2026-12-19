@@ -13,6 +13,8 @@ use crate::sheet::rarity_key;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod treasure;
+
 /// Components eligible for this player. In-range party members receive both.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DropShare {
@@ -846,7 +848,7 @@ impl Rules {
         // Aspect.
         let aspect = match seeded {
             Some(s) => Some(s.signature.clone()),
-            None if rng.chance(r.aspect_chance) => self.pick_aspect(sd.group, &biases, rng),
+            None if rng.chance(r.aspect_chance) => self.pick_aspect(b, &biases, rng),
             None => None,
         };
 
@@ -996,7 +998,7 @@ impl Rules {
 
     fn pick_aspect(
         &self,
-        group: SlotGroup,
+        base: &BaseDef,
         biases: &[&RegionDef],
         rng: &mut Rng,
     ) -> Option<String> {
@@ -1004,20 +1006,8 @@ impl Rules {
             .loot
             .aspects
             .iter()
-            .filter(|a| !a.signature)
-            .filter(|a| a.slots.as_ref().is_none_or(|s| s.contains(&group)))
-            .map(|a| {
-                let mut w = 1.0f32;
-                for bias in biases {
-                    let m = a
-                        .tags
-                        .iter()
-                        .filter_map(|t| bias.aspect_mult.get(t))
-                        .fold(1.0f32, |m, v| m.max(*v));
-                    w *= m;
-                }
-                (a, w)
-            })
+            .filter(|a| !a.signature && a.treasure_weight.is_none() && self.aspect_allowed(a, base))
+            .map(|a| (a, a.regional_weight(biases)))
             .collect();
         pick(rng, &opts).map(|i| opts[i].0.id.clone())
     }

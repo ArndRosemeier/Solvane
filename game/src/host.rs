@@ -806,6 +806,28 @@ pub struct Avatar {
 }
 
 impl Avatar {
+    /// One source for travel orders and their contact effects. A dismount
+    /// restores the bonuses on the next step without rebuilding the sheet.
+    pub fn footwear_motion(&self, rules: &Rules) -> solvane_rules::gear::GearMotion {
+        if self.dead_since.is_some()
+            || self.ride.in_saddle()
+            || self.swim.swimming
+            || self.climb.holding()
+            || self.grip.slipping
+        {
+            return Default::default();
+        }
+        let mut motion = rules.gear_motion(&self.inventory);
+        if self.walk {
+            motion.run_multiplier = 1.;
+        }
+        if !self.grounded {
+            motion.jump_multiplier = 1.;
+        }
+        motion.fire_steps &= self.grounded && !self.walk && self.speed_mps > 0.;
+        motion
+    }
+
     /// Where a following or freshly restored pet stands beside its owner.
     fn pet_place(&self) -> [f32; 3] {
         let [x, y, z] = self.feet;
@@ -2103,7 +2125,8 @@ impl Host {
             v = [v[0] / len, 0.0, v[2] / len];
         }
         // Backing up is slower than running forward; slows and haste count.
-        let run = speeds.run_mps * riding::multiplier(self.rules, &self.fight, p);
+        let boots = p.footwear_motion(self.rules);
+        let run = speeds.run_mps * riding::multiplier(self.rules, &self.fight, p) * boots.run_multiplier;
         let swimming = p.swim.swimming;
         let run = if swimming {
             run * swim::swim_share(self.rules, &p.kit.race)
@@ -2144,7 +2167,7 @@ impl Host {
         if jump {
             self.emit(Event::Jumped { who });
             return Some(MoveOrder {
-                jump_mps: Some(speeds.jump_mps),
+                jump_mps: Some(speeds.jump_mps * boots.jump_multiplier),
                 ..order
             });
         }
@@ -3351,6 +3374,94 @@ mod tests {
         h.apply_intent(who, Intent::Cheat(Cheat::Die));
         assert_eq!(h.fight.pet_of(owner), None);
         assert!(!h.fight.unit(pet).alive());
+    }
+
+    #[test]
+    fn footwear_changes_only_the_wearers_run_and_ground_jump() {
+        use solvane_rules::inventory::{paperdoll_index, ItemOp, Loc, Thing};
+        use solvane_rules::items::Slot;
+        use solvane_rules::loot::ItemSpec;
+
+        let mut h = host();
+        let me = h.join("Ava", [0.; 3], 0.);
+        let other = h.join("Bram", [5., 0., 0.], 0.);
+        let equip = |h: &mut Host, id: &str| {
+            let spec = ItemSpec {
+                base: "plate_feet".into(),
+                rarity: solvane_rules::data::Rarity::Uncommon,
+                ilvl: 5,
+                region: None,
+                lineage: None,
+                quality: None,
+                crafted: false,
+                class: None,
+            };
+            let mut item = rules().build_item(&spec, 921).unwrap();
+            item.aspect = Some(id.into());
+            let inv = &mut h.player_mut_for_test(me).inventory;
+            inv.apply(
+                rules(),
+                ItemOp::Take {
+                    thing: Thing::Gear(Box::new(item)),
+                    count: 1,
+                },
+            )
+            .unwrap();
+            let from = inv
+                .cells()
+                .into_iter()
+                .find(|(_, stack)| {
+                    stack
+                        .and_then(|s| s.thing.gear())
+                        .and_then(|i| i.aspect.as_deref())
+                        == Some(id)
+                })
+                .unwrap()
+                .0;
+            h.apply_intent(me, Intent::Item(ItemOp::Equip { from }));
+        };
+
+        let speeds = h.speeds();
+        for who in [me, other] {
+            h.apply_intent(who, Intent::AutoRun(true));
+        }
+        equip(&mut h, "emberstride");
+        let run = h.move_order(me).unwrap().velocity[2];
+        assert!(run > speeds.run_mps);
+        assert_eq!(h.move_order(other).unwrap().velocity[2], speeds.run_mps);
+        h.player_mut_for_test(me).speed_mps = run;
+        assert!(h.player(me).unwrap().footwear_motion(rules()).fire_steps);
+        h.apply_intent(me, Intent::Walk(true));
+        assert_eq!(h.move_order(me).unwrap().velocity[2], speeds.walk_mps);
+        assert!(!h.player(me).unwrap().footwear_motion(rules()).fire_steps);
+        h.apply_intent(me, Intent::Walk(false));
+        let p = h.player_mut_for_test(me);
+        p.swim.swimming = true;
+        assert_eq!(p.footwear_motion(rules()), Default::default());
+        p.swim.swimming = false;
+        p.ride.mounted = true;
+        assert_eq!(p.footwear_motion(rules()), Default::default());
+        p.ride.mounted = false;
+        p.speed_mps = 0.;
+
+        equip(&mut h, "springheel");
+        h.apply_intent(me, Intent::Jump);
+        let order = h.move_order(me).unwrap();
+        assert_eq!(order.velocity[2], speeds.run_mps);
+        assert!(order.jump_mps.unwrap() > speeds.jump_mps);
+        assert_eq!(h.move_order(me).unwrap().jump_mps, None);
+        h.player_mut_for_test(me).grounded = false;
+        h.apply_intent(me, Intent::Jump);
+        assert_eq!(h.move_order(me).unwrap().jump_mps, None);
+        let p = h.player_mut_for_test(me);
+        p.climb.climbing = true;
+        assert_eq!(p.footwear_motion(rules()), Default::default());
+        p.climb.climbing = false;
+        p.grounded = true;
+        p.inventory
+            .set_durability(Loc::Worn(paperdoll_index(Slot::Feet)), 0.);
+        h.apply_intent(me, Intent::Jump);
+        assert_eq!(h.move_order(me).unwrap().jump_mps, Some(speeds.jump_mps));
     }
 
     #[test]
