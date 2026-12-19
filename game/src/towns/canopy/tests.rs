@@ -21,7 +21,7 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
         crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
     let gate = crate::gate::Land::new(land.clone(), towns.clone(), &encounters);
     let list = solvane_areas::destinations::Destinations::load(&data, "veridia").unwrap();
-    let list = crate::gate::with_found(list, &land);
+    let list = crate::gate::with_found(list, &land, &encounters, &rules.bestiary.bosses);
     let mut world = World::new();
     let mut stream = NearTowns::new(towns.clone());
     let count = world.entity_count();

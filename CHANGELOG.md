@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.648 (2026-12-19)
+## 0.649 (2026-12-19)
 
 - Engine 0.439: the floor of a gorge throws up no sunlight. Undersides of ledges, jutting beds and wall blocks high in a gorge glowed yellow from about 30 m on, lit from below as if the floor under them lay in the sun. Ground in the land's own shade now throws up only the sky's share of that light. Seen in the Suncoast gorge at -439, 952 from the floor and from the wall; the sunlit south wall, a Bloodsteppe slot and the Gnollcrag kennel look as before (the kennel pixel for pixel). Cloud software renderer only.
+
+## 0.648 (2026-12-19)
+
+- Every built place is on the Gate's list and in the cheat menu (Arnd: "the new Hollow Sun dungeon is missing, maybe more"). Under **Dungeons** the Gate now lists every built dungeon's ways in (the Hollow Sun's two gates, the Frost-Thane, Sky-Roost, Pale Conclave and Ziggurat, until now hidden among the hollows) and a line into the room of every boss (26, such as "Hollow Sun: Solenne"), each beside its dungeon's other lines. The 39 map places that no line named (Valenport Way-Spire, the Red-Briar Bandit Fort, Griffin Crags, the Suncoast landmarks and more) join Towns, Spires and circles or Land and landmarks by themselves, so what is built shows up the day it is built (`gate.rs` `with_found`). The cheat menu's World page jumps to any of the Dungeons lines (**Teleport into a dungeon**, with Back and More). A place in the water now stands on the nearest shore, and a camp with no facing on the first side with a floor.
 
 ## 0.647 (2026-12-19)
 

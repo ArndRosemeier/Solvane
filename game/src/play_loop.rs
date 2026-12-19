@@ -5166,7 +5166,7 @@ impl PlayLoop {
             let gate_key = top_bar::key_name(keys.get(Action::Gate));
             let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
             let v = CheatView {
-                land: self.gate.land(),
+                gate: &self.gate,
                 gm: me_now.is_some_and(|p| p.kit.gm),
                 aggro_off: guest_aggro_off || my_unit.is_some_and(|u| host.fight().aggro_off(u)),
                 god: guest_god || my_unit.is_some_and(|u| host.fight().unhurt(u)),

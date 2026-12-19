@@ -29,7 +29,7 @@ use engine::settlement::town::{dist_to_poly, BuildingKind, StreetKind, TownPlan}
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::destinations::{Destinations, Spot};
-use solvane_areas::dungeon::{Mouth, Warren};
+use solvane_rules::bestiary::BossDef;
 use solvane_rules::data::TravelNetwork;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::mpsc::{channel, Receiver};
@@ -327,7 +327,21 @@ impl Land {
         if let Some(id) = &spot.camp {
             let (at, y) =
                 (self.camps.get(id)).ok_or_else(|| format!("no camp `{id}` in encounters.json"))?;
-            return (self.before(*at, *y, spot.back_m.unwrap_or(30.0), yaw)).map(Stand::At);
+            let back = spot.back_m.unwrap_or(30.0);
+            // With no facing given, the first side with a floor (a boss's
+            // room under the land is not as long one way as the other).
+            let sides: &[f32] = match spot.yaw_deg {
+                Some(_) => &[yaw],
+                None => &[180.0, 0.0, 90.0, 270.0],
+            };
+            let mut why = String::new();
+            for side in sides {
+                match self.before(*at, *y, back, *side) {
+                    Ok(end) => return Ok(Stand::At(end)),
+                    Err(e) => why = e,
+                }
+            }
+            return Err(why);
         }
         if let Some(id) = &spot.entrance {
             return self.entrance(id, spot.back_m).map(Stand::At);
@@ -353,11 +367,19 @@ impl Land {
                 Some(_) => &[yaw],
                 None => &[180.0, 0.0, 90.0, 270.0],
             };
+            // With no distance given either, farther out for a place in the
+            // water (a wreck, a drowned temple) until the shore is reached.
+            let reach: &[f32] = match spot.back_m {
+                Some(_) => &[1.0],
+                None => &[1.0, 2.0, 4.0, 8.0],
+            };
             let mut why = String::new();
-            for side in sides {
-                match self.before(place.at, None, back, *side) {
-                    Ok(end) => return Ok(Stand::At(end)),
-                    Err(e) => why = e,
+            for k in reach {
+                for side in sides {
+                    match self.before(place.at, None, back * k, *side) {
+                        Ok(end) => return Ok(Stand::At(end)),
+                        Err(e) => why = e,
+                    }
                 }
             }
             return Err(why);
@@ -479,19 +501,19 @@ pub(crate) fn venue_stops(map: &solvane_areas::world::WorldMap)
     })
 }
 
-/// Named walk-in entrances shared by the Gate and the World tab's direct jumps.
-/// Generated hollows and delves have their own level-labelled Gate entries.
-pub(crate) fn authored_entrances(dungeons: &[Arc<Warren>]) -> impl Iterator<Item = Mouth<'_>> {
-    dungeons
-        .iter()
-        .filter(|w| !w.file().entrances.is_empty())
-        .flat_map(|w| w.mouths())
-}
-
 /// `list` with a line for every hollow and delve (at its entrance) and
-/// every pocket of `continent`, under [`FOUND_GROUPS`]; lines the file
-/// already has (by id) stay as written.
-pub fn with_found(mut list: Destinations, continent: &Continent) -> Destinations {
+/// every pocket of `continent`, under [`FOUND_GROUPS`]; every built
+/// dungeon's ways in and the rooms of its bosses (`bosses`, by the camps
+/// of `encounters` that hold them) under "Dungeons", beside the file's
+/// lines for the same dungeon; and every place of the map no line names
+/// yet, under its kind's heading. Lines the file already has (by id, or a
+/// room by its camp) stay as written.
+pub fn with_found(
+    mut list: Destinations,
+    continent: &Continent,
+    encounters: &EncountersFile,
+    bosses: &[BossDef],
+) -> Destinations {
     use solvane_areas::destinations::{Destination, Group};
     for (id, name) in FOUND_GROUPS {
         if !list.groups.iter().any(|g| g.id == id) {
@@ -501,15 +523,23 @@ pub fn with_found(mut list: Destinations, continent: &Continent) -> Destinations
             });
         }
     }
-    let mut found: Vec<_> = venue_stops(&continent.map).collect();
-    for m in authored_entrances(&continent.dungeons) {
-        found.push(Destination {
-            id: m.id.to_string(),
-            name: m.name.to_string(),
-            group: "delves".into(),
-            spot: Spot { entrance: Some(m.id.to_string()), ..Spot::default() },
-        });
+    for (dungeon, d) in dungeon_lines(continent, encounters, bosses) {
+        let known = |l: &Destination| {
+            l.id == d.id || (d.spot.camp.is_some() && l.spot.camp == d.spot.camp)
+        };
+        if list.destinations.iter().any(known) {
+            continue;
+        }
+        // Beside the dungeon's own lines (the file's or found), else last.
+        let of = |l: &Destination| {
+            l.group == "dungeons" && dungeon_of(&l.spot, continent, encounters) == Some(dungeon)
+        };
+        match list.destinations.iter().rposition(of) {
+            Some(i) => list.destinations.insert(i + 1, d),
+            None => list.destinations.push(d),
+        }
     }
+    let mut found: Vec<_> = venue_stops(&continent.map).collect();
     for w in &continent.dungeons {
         let kind = match (w.hollow(), w.delve()) {
             (Some(h), _) => format!("hollow {}", h.level),
@@ -542,7 +572,133 @@ pub fn with_found(mut list: Destinations, continent: &Continent) -> Destinations
             list.destinations.push(d);
         }
     }
+    let places = place_lines(&continent.map, &list);
+    list.destinations.extend(places);
     list
+}
+
+/// Every built dungeon's ways in, then the rooms where its bosses stand,
+/// each with the id of the dungeon (warren or `encounters.json` map) it
+/// belongs to.
+fn dungeon_lines<'a>(
+    continent: &'a Continent,
+    encounters: &'a EncountersFile,
+    bosses: &[BossDef],
+) -> Vec<(&'a str, solvane_areas::destinations::Destination)> {
+    use solvane_areas::destinations::Destination;
+    let mut out = Vec::new();
+    for w in continent.dungeons.iter().filter(|w| !w.file().entrances.is_empty()) {
+        for m in w.mouths() {
+            out.push((w.id(), Destination {
+                id: m.id.to_string(),
+                name: m.name.to_string(),
+                group: "dungeons".into(),
+                spot: Spot { entrance: Some(m.id.to_string()), ..Spot::default() },
+            }));
+        }
+    }
+    for (map, m) in &encounters.maps {
+        let name = short_name(dungeon_name(continent, map), " of ");
+        for c in &m.camps {
+            // A world boss camped in the dungeon's yard counts too.
+            let Some(boss) =
+                (c.mobs.iter()).find_map(|mob| bosses.iter().find(|b| b.id == mob.creature))
+            else {
+                continue;
+            };
+            out.push((map.as_str(), Destination {
+                id: c.id.clone(),
+                name: format!("{name}: {}", short_name(&boss.name, ", ")),
+                group: "dungeons".into(),
+                spot: Spot {
+                    camp: Some(c.id.clone()),
+                    back_m: Some(BEFORE_BOSS_M),
+                    ..Spot::default()
+                },
+            }));
+        }
+    }
+    out
+}
+
+/// How far before a boss's camp a found line stands (metres): inside its
+/// room, out of reach of its first swing.
+const BEFORE_BOSS_M: f32 = 6.0;
+
+/// A name short enough for a button: "Blighted Abbey of Saint Veyn" ->
+/// "Saint Veyn" (`cut` " of ": what follows), "Solenne the Unsetting" ->
+/// "Solenne" (`cut` ", ": what comes before it, " the " or " of the ").
+fn short_name<'a>(name: &'a str, cut: &str) -> &'a str {
+    let name = name.strip_prefix("The ").unwrap_or(name);
+    if cut == " of " {
+        return name.split_once(" of ").map_or(name, |(_, b)| b.strip_prefix("the ").unwrap_or(b));
+    }
+    [cut, " the ", " of the "]
+        .iter()
+        .filter_map(|c| name.find(c))
+        .min()
+        .map_or(name, |i| &name[..i])
+}
+
+/// A dungeon's name as the list shows it: the warren's, else the map
+/// place's of the same id, else the id.
+fn dungeon_name<'a>(continent: &'a Continent, id: &'a str) -> &'a str {
+    if let Some(w) = continent.dungeons.iter().find(|w| w.id() == id) {
+        return &w.file().name;
+    }
+    (continent.map.places.iter())
+        .find(|p| p.id == id)
+        .map_or(id, |p| p.name.as_str())
+}
+
+/// The dungeon (warren or `encounters.json` map id) a spot leads into.
+fn dungeon_of<'a>(spot: &Spot, continent: &'a Continent, encounters: &'a EncountersFile) -> Option<&'a str> {
+    if let Some(camp) = &spot.camp {
+        return (encounters.maps.iter())
+            .find(|(_, m)| m.camps.iter().any(|c| &c.id == camp))
+            .map(|(id, _)| id.as_str());
+    }
+    if let Some(id) = &spot.entrance {
+        return (continent.dungeons.iter())
+            .find(|w| w.id() == id || w.mouths().any(|m| m.id == id))
+            .map(|w| w.id())
+            .or_else(|| (encounters.maps.keys()).find(|k| *k == id).map(String::as_str));
+    }
+    let id = spot.place.as_ref()?;
+    (encounters.maps.keys()).find(|k| *k == id).map(String::as_str)
+}
+
+/// A line for every place of `map` that no line of `list` names (by its
+/// id or its `place`): settlements under "Towns", spires and circles
+/// under "Spires and circles", the rest under "Land and landmarks".
+/// Dungeons are left to [`dungeon_lines`] and the file.
+fn place_lines(
+    map: &solvane_areas::world::WorldMap,
+    list: &Destinations,
+) -> Vec<solvane_areas::destinations::Destination> {
+    use solvane_areas::destinations::Destination;
+    let named = |id: &str| {
+        (list.destinations.iter()).any(|l| l.id == id || l.spot.place.as_deref() == Some(id))
+    };
+    let mut out = Vec::new();
+    for p in &map.places {
+        let group = match p.kind.as_str() {
+            "dungeon" => continue,
+            "settlement" => "towns",
+            "way_spire" | "star_circle" => "travel",
+            _ => "land",
+        };
+        if named(&p.id) || !list.groups.iter().any(|g| g.id == group) {
+            continue;
+        }
+        out.push(Destination {
+            id: p.id.clone(),
+            name: p.name.clone(),
+            group: group.into(),
+            spot: Spot { place: Some(p.id.clone()), ..Spot::default() },
+        });
+    }
+    out
 }
 
 impl Gate {
@@ -806,6 +962,42 @@ mod tests {
         Land::new(continent, towns, &encounters)
     }
 
+    /// Found lines are short enough for the Gate's buttons.
+    #[test]
+    fn found_names_are_short() {
+        assert_eq!(short_name("Blighted Abbey of Saint Veyn", " of "), "Saint Veyn");
+        assert_eq!(short_name("The Hollow Sun", " of "), "Hollow Sun");
+        assert_eq!(short_name("Hall of the Frost-Thane", " of "), "Frost-Thane");
+        assert_eq!(short_name("Solenne the Unsetting", ", "), "Solenne");
+        assert_eq!(short_name("King Torvald, The Frost-Thane", ", "), "King Torvald");
+        assert_eq!(short_name("Meret of the Last Watch", ", "), "Meret");
+        assert_eq!(short_name("The Star-Ash Titan", ", "), "Star-Ash Titan");
+    }
+
+    /// Every place of the map that is no dungeon has a line, under its
+    /// kind's heading, once (Arnd, 2026-12-19: places were missing).
+    #[test]
+    fn every_place_of_the_map_has_a_line() {
+        let map = WorldMap::load(&data(), "veridia").unwrap();
+        let mut list = Destinations::load(&data(), "veridia").unwrap();
+        for v in venue_stops(&map) {
+            if !list.destinations.iter().any(|l| l.id == v.id) {
+                list.destinations.push(v);
+            }
+        }
+        let found = place_lines(&map, &list);
+        assert!(found.iter().any(|d| d.id == "valenport_way_spire" && d.group == "travel"));
+        list.destinations.extend(found);
+        for p in map.places.iter().filter(|p| p.kind != "dungeon") {
+            let named = (list.destinations.iter())
+                .any(|l| l.id == p.id || l.spot.place.as_deref() == Some(p.id.as_str()));
+            assert!(named, "{} has no line", p.id);
+        }
+        let mut ids: Vec<_> = list.destinations.iter().map(|d| &d.id).collect();
+        ids.sort();
+        assert!(ids.windows(2).all(|w| w[0] != w[1]), "an id twice");
+    }
+
     /// The camps and wild kinds the destinations name exist, and every
     /// start is a town the game builds (no plan needed: fast).
     #[test]
@@ -968,7 +1160,7 @@ mod tests {
     fn hollow_sun_shortcuts_face_their_own_gate_on_dry_ground() {
         let land = land();
         let mut gates = Vec::new();
-        for m in authored_entrances(&land.continent.dungeons) {
+        for m in land.continent.dungeons.iter().flat_map(|w| w.mouths()) {
             if matches!(m.id, "hollow_sun" | "sun_watch_gate") {
                 let end = land.entrance(m.id, None).unwrap();
                 let [x, y, z] = end.at;
@@ -983,6 +1175,36 @@ mod tests {
         assert_eq!(gates, ["hollow_sun", "sun_watch_gate"]);
     }
 
+    /// Every line the land adds to the file (the dungeons' ways in and
+    /// boss rooms, the places no line named) stands on ground; plans no
+    /// town but those places that are towns.
+    #[test]
+    #[ignore = "slow: builds the continent"]
+    fn every_found_dungeon_room_and_place_stands_on_ground() {
+        let land = land();
+        let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
+        let rules = solvane_rules::Rules::load(data()).unwrap();
+        let file = Destinations::load(&data(), "veridia").unwrap();
+        let list = with_found(file.clone(), &land.continent, &encounters, &rules.bestiary.bosses);
+        let rooms: Vec<_> = list.of_group("dungeons").map(|d| d.name.as_str()).collect();
+        println!("Dungeons: {rooms:?}");
+        for want in ["The Hollow Sun · Pickers’ Gate", "Hollow Sun: Solenne", "Gnollcrag Warrens: Fang-Caller Grizzak"] {
+            assert!(rooms.contains(&want), "no {want}");
+        }
+        let mut bad = vec![];
+        let new = (list.destinations.iter())
+            .filter(|d| !file.destinations.iter().any(|f| f.id == d.id))
+            .filter(|d| d.group == "dungeons" || d.group == "land" || d.group == "travel");
+        for d in new {
+            match land.stand(&d.spot) {
+                Ok(Stand::At(end)) => println!("{} ({}): {:?} yaw {:.0}", d.id, d.name, end.at, end.yaw_deg),
+                Ok(Stand::Herd(_)) => bad.push(format!("{}: a herd", d.id)),
+                Err(why) => bad.push(format!("{}: {why}", d.id)),
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
     /// Every destination and every start resolves to open ground (plans
     /// every town: slow). The herds need the game running; the GM gate's
     /// list shows those that fail.
@@ -990,7 +1212,15 @@ mod tests {
     #[ignore = "slow"]
     fn every_destination_and_start_is_open_ground() {
         let land = land();
-        let list = with_found(Destinations::load(&data(), "veridia").unwrap(), &land.continent);
+        let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
+        let rules = solvane_rules::Rules::load(data()).unwrap();
+        let list = with_found(
+            Destinations::load(&data(), "veridia").unwrap(),
+            &land.continent,
+            &encounters,
+            &rules.bestiary.bosses,
+        );
+        assert!(list.of_group("dungeons").any(|d| d.id == "sun_black_sun"), "the Hollow Sun's bosses");
         assert!(list.of_group("delves").count() >= 12, "8 hollows and 4 delves");
         assert!(list.of_group("pockets").count() >= 40);
         let mut bad = vec![];
