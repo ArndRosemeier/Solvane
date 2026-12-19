@@ -250,7 +250,7 @@ impl CampRecipe {
     /// A resident group uses the normal stationary-camp formation. Decide
     /// before `make` so it neither requests a long patrol route nor spawns
     /// in marching order. The shared recipe still serves roaming groups.
-    fn resident_at(&self, habitat: &Habitat, home: &Home, seed: u64) -> Option<Self> {
+    pub(crate) fn resident_at(&self, habitat: &Habitat, home: &Home, seed: u64) -> Option<Self> {
         if home.pocket.is_none()
             || self.patrol.as_ref().is_none_or(|p| p.road)
             || !Rng::new(seed ^ 0xD311).chance(habitat.resident_chance)
@@ -260,6 +260,13 @@ impl CampRecipe {
         let mut resident = self.clone();
         resident.patrol = None;
         Some(resident)
+    }
+
+    /// True for stateless open-land packs and non-road patrols streamed
+    /// on-demand per 128 m overland cell (`overland_cells.rs`), false for
+    /// terrain-coupled camp sites (`site.is_some()`) and clashing road patrols.
+    pub fn is_overland(&self) -> bool {
+        self.site.is_none() && !self.patrol.as_ref().is_some_and(|p| p.road)
     }
 }
 
@@ -1054,13 +1061,9 @@ fn story_camps(
     Ok(out)
 }
 
-/// Plans the habitat pockets and the camps of every alpha region of
-/// `continent`: camps at the map's places first, then each region's life
-/// table, group by group, where its habitat profile wants to be (see
-/// [`crate::places`]). `levels(creature)` is a creature's bestiary range
-/// (`None` if unknown: an error); `keep`: what pockets keep clear of (the
-/// story pockets); `enemies(a, b)`: factions `a` and `b` are at war (their
-/// groups keep [`rules::FACTION_GAP_M`] apart, their patrols clash).
+/// Plans the habitat pockets and ALL camps of every alpha region of
+/// `continent` (both fixed special places and open-land packs/patrols):
+/// used by offline world surveys and calibration tools.
 #[allow(clippy::too_many_arguments)]
 pub fn plan_camps(
     continent: &Continent,
@@ -1072,7 +1075,41 @@ pub fn plan_camps(
     keep: &[KeepOut],
     seed: u64,
 ) -> Result<LifePlan, AreaError> {
-    let map = &continent.map;
+    plan_camps_scoped(continent, life, field, land, levels, enemies, keep, seed, true)
+}
+
+/// Plans habitat pockets and ONLY the fixed special places of `continent`:
+/// story pockets, authored `at_places`, starter town rings & roamers,
+/// reserved named-rare host camps, terrain-coupled camp sites (`site.is_some()`),
+/// and clashing road patrols (`patrol.road`). Stateless open-land packs and
+/// non-road patrols are evaluated on-demand per 128 m cell via
+/// [`crate::overland_cells::OverlandGuidelines`].
+#[allow(clippy::too_many_arguments)]
+pub fn plan_fixed_camps(
+    continent: &Continent,
+    life: &LifeData,
+    field: &LevelField,
+    land: &dyn LifeLand,
+    levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+    enemies: &dyn Fn(&str, &str) -> bool,
+    keep: &[KeepOut],
+    seed: u64,
+) -> Result<LifePlan, AreaError> {
+    plan_camps_scoped(continent, life, field, land, levels, enemies, keep, seed, false)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn plan_camps_scoped(
+    continent: &Continent,
+    life: &LifeData,
+    field: &LevelField,
+    land: &dyn LifeLand,
+    levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+    enemies: &dyn Fn(&str, &str) -> bool,
+    keep: &[KeepOut],
+    seed: u64,
+    include_overland: bool,
+) -> Result<LifePlan, AreaError> {
     for r in life.recipes.values() {
         for m in &r.mobs {
             if levels(&m.creature).is_none() {
@@ -1089,17 +1126,48 @@ pub fn plan_camps(
         .map(|(id, r)| (id.clone(), (r.pockets.clone(), r.clump.clone())))
         .collect();
     let pockets = plan_pockets(continent, land, &life.kinds, &mixes, keep, seed)?;
-    // Resolve the same downhill turns and bends that the land will use.
-    // Pads only exist after planning and do not change pocket geometry.
     let shapes = HabitatPocketPlan::resolve(continent, &pockets, &life.kinds);
     let mut out = story_camps(continent, life, field, levels, keep, seed)?;
-    // Homes of each recipe so far (territories reach over borders).
     let mut taken: BTreeMap<String, Vec<P2>> = BTreeMap::new();
     for camp in &out {
         taken.entry(camp.recipe.clone()).or_default().push(camp.at);
     }
-    // Fixed camps get their space before a starter band chooses its spots.
-    // The band's usual gap check now sees every authored encounter.
+    place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
+    plant_starter_rings(continent, life, levels, seed, &mut out, &mut taken)?;
+    place_region_life(
+        continent,
+        life,
+        field,
+        land,
+        &pockets,
+        &shapes,
+        levels,
+        enemies,
+        seed,
+        include_overland,
+        &mut out,
+        &mut taken,
+    );
+    send_to_meet(continent, &mut out, enemies, life);
+    let clashes = clashes(&out, enemies);
+    even_out(&mut out, &clashes, levels);
+    Ok(LifePlan {
+        pockets,
+        camps: out,
+        clashes,
+    })
+}
+
+fn place_at_places(
+    continent: &Continent,
+    life: &LifeData,
+    field: &LevelField,
+    levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+    seed: u64,
+    out: &mut Vec<PlannedCamp>,
+    taken: &mut BTreeMap<String, Vec<P2>>,
+) -> Result<(), AreaError> {
+    let map = &continent.map;
     for (ri, region) in map.regions.iter().enumerate() {
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
@@ -1117,7 +1185,7 @@ pub fn plan_camps(
             let at = [place.at[0] + ap.offset_m[0], place.at[1] + ap.offset_m[1]];
             let lvl = band_level(field.regions_at(continent, at), region);
             let s = hash3(seed, ri as i64 * 7919, n as i64 + 100_000);
-            let camp = make(
+            let mut camp = make(
                 continent,
                 recipe,
                 region,
@@ -1136,9 +1204,6 @@ pub fn plan_camps(
                     region.id, recipe.id, place.id
                 ))
             })?;
-            let mut camp = camp;
-            // Saves key a dead mob by camp and slot. Newly offset encounters
-            // must never inherit an old roaming group's numeric id.
             if ap.offset_m != [0., 0.] {
                 let [dx, dz] = ap.offset_m;
                 camp.id = format!("{}_at_{}_{}_{}_{}", region.id, place.id, recipe.id, dx, dz);
@@ -1150,8 +1215,25 @@ pub fn plan_camps(
             out.push(camp);
         }
     }
-    plant_starter_rings(continent, life, levels, seed, &mut out, &mut taken)?;
-    for (ri, region) in map.regions.iter().enumerate() {
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn place_region_life(
+    continent: &Continent,
+    life: &LifeData,
+    field: &LevelField,
+    land: &dyn LifeLand,
+    pockets: &[PlacedPocket],
+    shapes: &[crate::places::ResolvedHabitatPocket],
+    levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+    enemies: &dyn Fn(&str, &str) -> bool,
+    seed: u64,
+    include_overland: bool,
+    out: &mut Vec<PlannedCamp>,
+    taken: &mut BTreeMap<String, Vec<P2>>,
+) {
+    for (ri, region) in continent.map.regions.iter().enumerate() {
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
         };
@@ -1159,7 +1241,6 @@ pub fn plan_camps(
             continue;
         }
         let mut n = rl.at_places.len();
-        // Then the open land: each group where its habitat wants to be.
         let rseed = hash3(seed, ri as i64, 0x90C);
         let (_, km2) = region_samples(continent, ri, 400, rseed);
         let mut reserved = vec![0; rl.life.len()];
@@ -1167,6 +1248,9 @@ pub fn plan_camps(
         for (li, priority) in life.turns(&region.id, &rl.life) {
             let line = &rl.life[li];
             let recipe = &life.recipes[&line.recipe];
+            if !include_overland && priority == 0 && recipe.is_overland() {
+                continue;
+            }
             let habitat = &life.habitats[&line.recipe];
             let lseed = hash3(rseed, li as i64, 0x11FE);
             let mut rng = Rng::new(lseed);
@@ -1184,8 +1268,6 @@ pub fn plan_camps(
             } else {
                 rules::PACK_SLOPE
             };
-            // In a bog a group without a site stands on any dry spot among
-            // the pools; a camp with a site still wants its dry ring.
             let ok = |p: P2| {
                 if rl.bog && recipe.site.is_none() {
                     bog_ground_ok(continent, p, slope)
@@ -1210,7 +1292,7 @@ pub fn plan_camps(
                         continent,
                         land,
                         habitat,
-                        &shapes,
+                        shapes,
                         ri,
                         quota.max(priority),
                         &rl.clump,
@@ -1227,7 +1309,6 @@ pub fn plan_camps(
                 .map(|c| c.at)
                 .collect();
             let camp_m = habitat.avoids.get("camp").copied().unwrap_or(0.0);
-            // Its own kind's homes so far, here and over the border.
             let mut same = taken.get(&recipe.id).cloned().unwrap_or_default();
             let picks = pick_homes(
                 &hs,
@@ -1287,14 +1368,6 @@ pub fn plan_camps(
             }
         }
     }
-    send_to_meet(continent, &mut out, enemies, life);
-    let clashes = clashes(&out, enemies);
-    even_out(&mut out, &clashes, levels);
-    Ok(LifePlan {
-        pockets,
-        camps: out,
-        clashes,
-    })
 }
 
 /// Places each start town's ring (`starter_rings.json`): its groups in
@@ -1710,7 +1783,7 @@ impl Reach {
 
 /// The level of a camp of `region` where the field says `level`: inside
 /// the region's band (the field blends across borders).
-fn band_level(level: f32, region: &crate::world::Region) -> u32 {
+pub(crate) fn band_level(level: f32, region: &crate::world::Region) -> u32 {
     (level.round() as u32).clamp(region.levels[0].max(1), region.levels[1].max(1))
 }
 
@@ -1772,7 +1845,7 @@ pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f3
 
 /// A spot in a bog (`RegionLife::bog`): clear of places, roads and
 /// rivers, gentle and dry itself, whatever water lies round it.
-fn bog_ground_ok(continent: &Continent, p: P2, max_slope: f32) -> bool {
+pub(crate) fn bog_ground_ok(continent: &Continent, p: P2, max_slope: f32) -> bool {
     use rules::*;
     let [x, z] = p;
     clear_of_places(continent, p, None, COAST_M)
@@ -2142,7 +2215,7 @@ fn camp_ground(continent: &Continent, p: P2, max_slope: f32) -> bool {
 }
 
 /// Every creature of the recipe can live at `lvl` give or take two.
-fn fits_level(r: &CampRecipe, lvl: u32, levels: &dyn Fn(&str) -> Option<[u32; 2]>) -> bool {
+pub(crate) fn fits_level(r: &CampRecipe, lvl: u32, levels: &dyn Fn(&str) -> Option<[u32; 2]>) -> bool {
     r.mobs.iter().all(|m| {
         let want = lvl as i32 + m.level;
         levels(&m.creature).is_some_and(|[lo, hi]| want + 2 >= lo as i32 && want - 2 <= hi as i32)
@@ -2160,7 +2233,7 @@ fn mob_level(lvl: u32, off: i32, range: [u32; 2], rng: &mut Rng) -> u32 {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn make(
+pub(crate) fn make(
     continent: &Continent,
     recipe: &CampRecipe,
     region: &crate::world::Region,

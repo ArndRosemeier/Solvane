@@ -90,6 +90,28 @@ pub struct Camp {
 }
 
 impl Camp {
+    /// Empty sentinel stored in a recycled `Host::camps` slot after eviction
+    /// (`Host::evict_sleepy_camp`). Never has mobs, sleeps, or a live id.
+    pub(crate) fn evicted() -> Self {
+        Camp {
+            id: String::new(),
+            name: String::new(),
+            at: [0.0, 0.0],
+            site: None,
+            y: None,
+            patrol: None,
+            mobs: Vec::new(),
+            sleeps: false,
+            active: Vec::new(),
+            named: Vec::new(),
+            watch: None,
+            starter: false,
+            window: None,
+            perches: Vec::new(),
+            roam: Vec::new(),
+        }
+    }
+
     /// Move an authored camp into a rotated site's frame. Only its centre
     /// translates. Formation offsets and patrol bends are relative to it.
     pub(crate) fn place_in_site(&mut self, centre: [f32; 2], yaw: f32) {

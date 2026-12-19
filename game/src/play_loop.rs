@@ -109,6 +109,8 @@ pub(super) struct PlayLoop {
     pub(super) glade_fog: solvane_game::habitat_pockets::GladeFogFollow,
     pub(super) gravestones: solvane_game::gravestone::Gravestones,
     pub(super) ground_waits: u32,
+    /// Times the player was taken out of the rock it went into ([`solvane_game::arrival::Arrival::rescue`]).
+    pub(super) out_of_rock: u32,
     pub(super) grounded_after_crossing: f32,
     pub(super) guest_aggro_off: bool,
     pub(super) guest_demo: bool,
@@ -184,6 +186,7 @@ pub(super) struct PlayLoop {
     pub(super) outdoor_shadows: Option<usize>,
     pub(super) outfit_looks: Option<solvane_game::items_look::ItemLooks>,
     pub(super) over: Option<String>,
+    pub(super) overland: Option<solvane_game::host::overland::OverlandStreamer>,
     pub(super) party_ui: solvane_game::party_ui::PartyUi,
     pub(super) passage_demo: bool,
     pub(super) passage_duration: Option<f32>,
@@ -629,13 +632,13 @@ impl PlayLoop {
         let PlayLoop { ref mut air_follow, mut art_ready, ref mut combat_hud, ref mut continent,
             ref mut enter_text, mut first, hour, ref mut kit, ref mut known, last_fight,
             ref mut light, ref mut lights_ab, ref mut map_ui, ref mut menu_skin, ref mut moons,
-            ref mut prefs, ref mut sounds, ref mut start, ref mut towns, ref mut travel,
+            ref mut prefs, ref mut sounds, feet0, ref mut towns, ref mut travel,
             ref mut weather_sys, .. } = *self;
         let go = (|| -> EngineResult<bool> {
         if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
-            let init_wx = weather_sys.sample(&continent, hour, start.at[0], start.at[1], false);
+            let init_wx = weather_sys.sample(&continent, hour, feet0 + Vec3::Y * 1.7, false);
             if let Some(mut sky) = world.physical_sky() {
                 sky.weather = init_wx.sky_weather(air_follow.is_some(), light.air);
                 world.set_physical_sky(Some(sky));
@@ -1254,14 +1257,19 @@ impl PlayLoop {
         frame: &Frame,
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
-        let PlayLoop { aug_demo, bars_demo, ref mut bot, ref mut camp_shot, climb_demo, clock_s,
+        let PlayLoop { aug_demo, bars_demo, ref mut bot, ref camp_ground, ref mut camp_shot, climb_demo, clock_s,
             ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo,
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
-            items_demo, ref mut keep_walk, ref mut peer, played_s, portal_demo, quest_demo,
+            items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
             recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
             solids_demo, spell_demo, ref mut spells, summon_demo, ref mut summoning, swim_demo,
             trade_demo, veil_demo, watch_demo, who, .. } = *self;
         let IntentsOut { sim_steps, .. } = *intents_out;
+        if sim_steps > 0 {
+            if let Some(ov) = overland.as_mut() {
+                let _ = ov.sync(host, &**camp_ground, solvane_game::host::overland::MAX_CELLS_PER_TICK);
+            }
+        }
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
@@ -1428,10 +1436,6 @@ impl PlayLoop {
             world.set_physical_sky(Some(sky));
             let eye = world.camera().eye();
             let forward = (world.camera().target() - eye).normalize_or(Vec3::Z);
-            let in_dungeon = continent.dungeon_at(eye.x, eye.z).is_some_and(|w| {
-                w.open(eye.to_array()) > 0.0 && continent.height(eye.x, eye.z) - eye.y > 4.0
-            });
-            let sheltered = cam.indoors > 0.5 || in_dungeon;
             let world_time_hours = day * 24.0 + hour;
             let wx = weather_sys.update(
                 world,
@@ -1439,7 +1443,7 @@ impl PlayLoop {
                 world_time_hours,
                 eye,
                 forward,
-                sheltered,
+                cam.indoors > 0.5,
                 air_follow.is_some(),
                 light.air,
                 frame.dt,
@@ -1773,33 +1777,14 @@ impl PlayLoop {
         let PlayLoop { ref mut arrival, ref mut cam, ref mut continent, mut crossed,
             mut crossed_at, drawn_scale, mut drawn_yaw, ref mut dungeon_looks, gate_sink,
             mut ground_waits, ref mut host, mut last_feet, ref mut lights_ab, ref mut map_towns,
-            mut outdoor_shadows, played_s, scale, ref mut session, session_start_played_s,
+            mut out_of_rock, mut outdoor_shadows, played_s, scale, ref mut session, session_start_played_s,
             ref mut sounds, mut stepped_out, ref tour, veyn_walk, who, .. } = *self;
         let Tick { me, now, ref mut parts, .. } = *t;
         // 2. Engine carries out the host's move orders: the player...
         let order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
         if let Some(to) = order.teleport {
-            // (Beside the trunk or rock, should the way end inside one.)
-            let to = world
-                .free_place(Vec3::from_array(to), land::BODY_RADIUS_M)
-                .to_array();
-            world.set_place(
-                me,
-                Place::new(to[0], to[1] + 0.05, to[2])
-                    .with_yaw_deg(order.yaw_deg)
-                    .with_scale(drawn_scale),
-            )?;
-            // Far away (got up at home after dying): its ground may not be
-            // loaded yet, and a character there would fall through the world.
-            let at = Vec3::from_array(to);
-            arrival.put(world, me, at, walker(scale))?;
-            if arrival.waiting() {
+            if put_down(world, me, arrival, to, order.yaw_deg, drawn_scale, scale)? {
                 ground_waits += 1;
-                solvane_game::gnote!(
-                    "solvane: put down at {:.0} {:.0}: waiting for the ground there",
-                    at.x,
-                    at.z
-                );
             }
         }
         // A tour's camera looks far off and the ground streams round it:
@@ -1812,6 +1797,10 @@ impl PlayLoop {
         }
         arrival.tick(world, me, frame.dt)?;
         world.report("waits for the ground after being put down", ground_waits);
+        if out_of_the_floor(world, me, arrival, drawn_yaw, drawn_scale, scale)? {
+            out_of_rock += 1;
+        }
+        world.report("taken out of the rock", out_of_rock);
         if order.let_go {
             // A slip: the hands lose the wall (host_climb.rs).
             world.let_go(me)?;
@@ -1904,6 +1893,7 @@ impl PlayLoop {
         self.crossed_at = crossed_at;
         self.drawn_yaw = drawn_yaw;
         self.ground_waits = ground_waits;
+        self.out_of_rock = out_of_rock;
         self.last_feet = last_feet;
         self.outdoor_shadows = outdoor_shadows;
         self.stepped_out = stepped_out;
@@ -5264,6 +5254,8 @@ impl PlayLoop {
                             who,
                             Intent::Cheat(Cheat::PutAt { feet, yaw_deg: yaw }),
                         );
+                        // The body waits there until the land is built (arrival.rs).
+                        cheat_ui.said = format!("To {x:.0}, {z:.0}: you stand once the land there is built");
                     }
                 }
                 Some(CheatPick::RevealMap) => {
@@ -6018,4 +6010,61 @@ impl Ground<'_> {
             }
         }
     }
+}
+
+/// A body put down at once at `to` (got up at home after dying, the cheat
+/// menu's teleport, a guest put where the host says), beside the trunk or
+/// rock should the way end inside one. Far away its ground may not be
+/// loaded yet, and a character there would fall through the world: it
+/// waits for the land, then stands on top of the rock should the feet be in
+/// it (arrival.rs). Whether it waits.
+fn put_down(
+    world: &mut World,
+    me: EntityId,
+    arrival: &mut solvane_game::arrival::Arrival,
+    to: [f32; 3],
+    yaw_deg: f32,
+    drawn_scale: f32,
+    scale: f32,
+) -> EngineResult<bool> {
+    let to = world.free_place(Vec3::from_array(to), land::BODY_RADIUS_M);
+    let place = Place::new(to.x, to.y + 0.05, to.z)
+        .with_yaw_deg(yaw_deg)
+        .with_scale(drawn_scale);
+    world.set_place(me, place)?;
+    arrival.put(world, me, place, walker(scale))?;
+    if arrival.waiting() {
+        solvane_game::gnote!(
+            "solvane: put down at {:.0} {:.0}: waiting for the land there",
+            to.x,
+            to.z
+        );
+    }
+    Ok(arrival.waiting())
+}
+
+/// A body falling in the rock of the land went through the floor: a bit
+/// above sure ground over it (Arnd, 2026-12-19). Whether it was.
+fn out_of_the_floor(
+    world: &mut World,
+    me: EntityId,
+    arrival: &mut solvane_game::arrival::Arrival,
+    yaw_deg: f32,
+    drawn_scale: f32,
+    scale: f32,
+) -> EngineResult<bool> {
+    let here = world.world_transform(me)?.w_axis.truncate();
+    let place = Place::new(here.x, here.y, here.z)
+        .with_yaw_deg(yaw_deg)
+        .with_scale(drawn_scale);
+    let rescued = arrival.rescue(world, me, place, walker(scale))?;
+    if rescued {
+        solvane_game::glog!(
+            "solvane: fell through the floor at {:.0} {:.1} {:.0}: put back on the ground over it",
+            here.x,
+            here.y,
+            here.z
+        );
+    }
+    Ok(rescued)
 }

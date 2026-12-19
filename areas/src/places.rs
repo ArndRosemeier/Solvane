@@ -601,7 +601,7 @@ fn pocket_fit(
 
 /// Weighted sampling without replacement (Efraimidis-Spirakis): every
 /// candidate gets the key `u^(1/w)`; higher keys go first.
-fn sample_order(scores: &[f32], seed: u64) -> Vec<usize> {
+pub(crate) fn sample_order(scores: &[f32], seed: u64) -> Vec<usize> {
     let mut keyed: Vec<(f32, usize)> = scores
         .iter()
         .enumerate()
@@ -1053,8 +1053,8 @@ pub struct ResolvedHabitatPocket {
 }
 
 impl ResolvedHabitatPocket {
-    /// Pick one camp centre in the actual shape. Mutate only via `homes`.
-    fn home_at(&self, rng: &mut Rng) -> P2 {
+    /// Pick one camp centre in the actual shape. Mutate only via `homes` or `overland_cells`.
+    pub(crate) fn home_at(&self, rng: &mut Rng) -> P2 {
         let a = rng.f32() * std::f32::consts::TAU;
         let t = rng.f32();
         match self.terrain {

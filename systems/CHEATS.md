@@ -50,8 +50,11 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
   clock counts (a guest's buttons are greyed).
 - **Weather**: the regions' own, or forced clear, overcast, rain, squall or star-ash (the same
   override as `SOLVANE_WEATHER`).
-- **Teleport** to map x, z: put down on the land there; the game waits for the ground to load
-  (`arrival.rs`). Off the map is refused.
+- **Teleport** to map x, z: put down on the land there. The body waits out of the physics until
+  the ground there and the land in view are built (up to `VIEW_WAIT_S`, 20 s, for the view), then
+  stands on top of the rock should the feet be in it (`arrival.rs`, `Arrival::put`). Off the map
+  is refused. Anywhere, a player falling in the rock of the land (through the floor) is put
+  0.5 m above the ground over it (`Arrival::rescue`, reported as "taken out of the rock").
 - **Teleport into a dungeon** closes the menu and puts you at the selected line of the Gate's
   **Dungeons** heading: every dungeon's ways in and its boss rooms (Back and More page through
   them). It works without the GM powers, without discovering the gates first, and before the
