@@ -1109,7 +1109,26 @@ fn startup_mark(step: &str) {
     *last = Some((first, now));
 }
 
+/// `solvane --check-install`: the player build's files are all there.
+fn check_install() -> EngineResult<()> {
+    solvane_game::manual::check().map_err(bad)?;
+    UiSkin::load(root().join("ui/skin.json"))?;
+    for dir in [land::textures_dir(), land::areas_dir(), solvane_game::pockets::props_dir()] {
+        if !dir.is_dir() {
+            return Err(bad(format!("Missing directory {}", dir.display())));
+        }
+    }
+    println!("Solvane installation verified in {}", root().display());
+    Ok(())
+}
+
+/// The system's allocator, with a report in the log when memory runs out
+/// (see `memory_watch`).
+#[global_allocator]
+static ALLOCATOR: solvane_game::memory_watch::Guarded = solvane_game::memory_watch::Guarded;
+
 fn main() -> EngineResult<()> {
+    solvane_game::memory_watch::start();
     startup_mark("begin");
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
@@ -1117,15 +1136,7 @@ fn main() -> EngineResult<()> {
     solvane_game::options::install_bindings(rules).map_err(bad)?;
     check_assets()?;
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-install")) {
-        solvane_game::manual::check().map_err(bad)?;
-        UiSkin::load(root().join("ui/skin.json"))?;
-        for dir in [land::textures_dir(), land::areas_dir(), solvane_game::pockets::props_dir()] {
-            if !dir.is_dir() {
-                return Err(bad(format!("Missing directory {}", dir.display())));
-            }
-        }
-        println!("Solvane installation verified in {}", root().display());
-        return Ok(());
+        return check_install();
     }
     startup_mark("rules and assets");
     let FrontEndSetup { front_demo, mut front, title_demo, prefs, direct, settings, options_skin,
@@ -1169,6 +1180,7 @@ fn main() -> EngineResult<()> {
         if frame.first {
             first_frame(world, mute)?;
         }
+        solvane_game::memory_watch::census_now_and_then(world, frame.time, frame.dt);
         // The player's display and graphics settings, and Ctrl+Enter's full screen kept.
         prefs.borrow_mut().keep_in_step(world)?;
         screenshots.frame(world, frame, &options_skin)?;
@@ -1499,6 +1511,10 @@ fn first_frame(world: &mut World, mute: bool) -> EngineResult<()> {
     }
     // Escape is the game's: it clears the target or opens the game menu.
     world.set_escape_quits(false);
+    // Meshes leave RAM once the graphics card has them (bodies are added
+    // in the frame a mesh is spawned, before that). A town kept 8 GB of
+    // copies, and player PCs with 32 GB ran out of memory (2026-12-18).
+    world.set_cpu_meshes(CpuMeshes::Release);
     // "What's new" lists Solvane's own changes first, Engine's below.
     world.set_game_changelog("Solvane", include_str!("../../CHANGELOG.md"));
     // The guard on the main thread: every frame of 25 ms or more is

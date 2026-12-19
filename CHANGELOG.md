@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.628 (2026-12-19)
+
+- The game needs far less memory. Two PCs with 32 GB crashed with "memory allocation failed": at Valenport the game reserved 24 to 27 GB of system memory (the Rust heap alone 14.7 GB). Meshes no longer stay in RAM once the graphics card has them (bodies are made in the frame a mesh is spawned), and Engine 0.426 keeps each mesh point's surface in 4 bytes instead of 84. Measured at Valenport on the desktop: 18.1 GB reserved (was 25.6), heap 7.5 GB (was 14.7), loading as fast as before.
+- When memory does run out, `last-run.log` now says how much the game and the system had, the world's counts and the last lines of the game log, instead of only Rust's one line. While playing, a line goes there each time the game grows past another 2 GB above 6 GB, and the cheat menu's log notes the memory every 30 s. `SOLVANE_BIG_ALLOC_MIB=<n>` prints the call stack of every allocation of n MiB or more (for hunting what fills the memory).
+
 ## 0.627 (2026-12-18)
 
 - Tunnels are no longer bare inside. Broken chalk lies along the walls of a natural tunnel and its side rooms (small pieces of their own, new), blocks and slabs where a chamber has room for them, and a heap round every hole in its roof, with ferns where the sky looks in and in the gully before a mouth. A made tunnel is kept swept, with only a line of rubble at the foot of its walls.
