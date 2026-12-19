@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.641 (2026-12-19)
+
+- The player takes longer strides with less bounce when running forward outside combat. Footsteps follow the new run's landing times. Combat movement and travel speed are unchanged.
+
 ## 0.640 (2026-12-19)
 
 - Walking and running across streamed terrain should feel smoother. Engine 0.434 prepares collision shapes ahead of the player and reuses terrain samples where neighbouring tiles meet. Digging still changes the ground immediately.
