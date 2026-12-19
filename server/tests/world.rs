@@ -282,3 +282,50 @@ fn an_id_given_to_another_mob_shows_the_new_mob_not_the_old_one() {
         "no glide from the old place"
     );
 }
+
+#[test]
+fn many_moving_units_go_in_datagrams_small_enough_to_cross_the_internet_whole() {
+    // 400 mobs all walking within the circle: about 5 KB of positions a tick.
+    let mut s = server(World::new(400, 500.0, 1.0, 9), 4);
+    s.net.lose_every = Some(5);
+    let mut a = join(&s, "Arn");
+    run(&mut s, &mut [&mut a], 60);
+    let largest = s.net.largest_datagram;
+    assert!(
+        largest > 600 && largest <= solvane_server::protocol::DATAGRAM_MAX,
+        "{largest} bytes"
+    );
+    let at = s.sim.viewer_pos(a_client(&a));
+    for (u, unit) in a.units() {
+        let truth = s.sim.truth(u);
+        if flat(truth.pos, at) <= 120.0 {
+            let err = flat(unit.motion.shown().0, truth.pos);
+            assert!(err <= 2.0, "unit {u:?} shown {err:.2} m off");
+        }
+    }
+}
+
+#[test]
+fn a_player_plays_over_udp_on_the_loopback() {
+    use solvane_server::transport::udp::{UdpLink, UdpServer};
+    let mut sim = World::new(50, 300.0, 0.5, 4);
+    let net = UdpServer::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let addr = net.local_addr().unwrap();
+    let mut server: Server<World, UdpServer> = Server::new(net, Settings::new(BUILD));
+    let link = UdpLink::connect(addr).unwrap();
+    let mut a = View::<Toy, _>::join(link, BUILD, "Arn", "Arn".to_string());
+    for _ in 0..300 {
+        server.tick(&mut sim);
+        a.poll(0.05).unwrap();
+        if matches!(a.standing, Standing::In { .. }) && a.units().count() > 10 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_micros(300));
+    }
+    assert!(
+        matches!(a.standing, Standing::In { .. }),
+        "{:?}",
+        a.standing
+    );
+    assert!(a.units().count() > 10, "the mobs in the circle arrived");
+}

@@ -16,6 +16,11 @@ pub const MAX_PACKET: usize = 1 << 20;
 /// Positions are written relative to a point on this grid near the player, metres.
 pub const ANCHOR_M: f32 = 64.0;
 
+/// A positions datagram stays under this many bytes, so it crosses the
+/// internet whole (a link carries about 1,200 bytes of UDP without cutting
+/// it up); more units go in more datagrams.
+pub const DATAGRAM_MAX: usize = 1100;
+
 /// Client to server (reliable).
 pub enum Up<G: Game> {
     Hello {
@@ -26,9 +31,10 @@ pub enum Up<G: Game> {
     },
     Intent(G::Intent),
     Bye,
-    /// The positions datagrams the client took in: the newest by tick, and
-    /// bit `i` of `mask` for tick `tick - 1 - i`. The server then knows
-    /// what the client shows, and sends again what was lost.
+    /// The positions datagrams the client took in, by their number (not the
+    /// tick: one tick may need several): the newest in `tick`, and bit `i`
+    /// of `mask` for number `tick - 1 - i`. The server then knows what the
+    /// client shows, and sends again what was lost.
     Ack {
         tick: u64,
         mask: u64,
@@ -258,8 +264,16 @@ impl Positions {
         self.count == 0
     }
 
-    pub fn finish(self, tick: u64) -> Vec<u8> {
+    /// Whether one more unit could take it past [`DATAGRAM_MAX`].
+    pub fn full(&self) -> bool {
+        self.w.len() + 48 > DATAGRAM_MAX
+    }
+
+    /// The datagram: `number` counts this player's datagrams (acks name
+    /// it), `tick` orders updates of one unit.
+    pub fn finish(self, number: u64, tick: u64) -> Vec<u8> {
         let mut w = Writer::new();
+        w.varint(number);
         w.varint(tick);
         for a in self.anchor {
             w.f32(a);
@@ -271,11 +285,15 @@ impl Positions {
     }
 }
 
-pub fn read_positions(b: &[u8]) -> Result<(u64, Vec<(UnitId, Motion)>), WireError> {
+/// A positions datagram: its number, its tick, and the units in it.
+pub type Read = (u64, u64, Vec<(UnitId, Motion)>);
+
+pub fn read_positions(b: &[u8]) -> Result<Read, WireError> {
     if b.len() > MAX_PACKET {
         return Err(WireError("packet too large"));
     }
     let mut r = Reader::new(b);
+    let number = r.varint()?;
     let tick = r.varint()?;
     let anchor = [r.f32()?, r.f32()?, r.f32()?];
     let n = r.count()?;
@@ -283,5 +301,5 @@ pub fn read_positions(b: &[u8]) -> Result<(u64, Vec<(UnitId, Motion)>), WireErro
         .map(|_| Ok((r.take()?, Motion::take_at(&mut r, anchor)?)))
         .collect::<Result<_, WireError>>()?;
     r.finish()?;
-    Ok((tick, list))
+    Ok((number, tick, list))
 }
