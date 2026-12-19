@@ -229,5 +229,83 @@
     "clear_m": 25.0,
     "max_slope": 0.18
   },
-  "cliffs": {"amount": 0.8, "bed_m": 2.6, "depth_m": 1.4, "joint_m": 5.0, "rough_m": 0.25}
+  "cliffs": {"amount": 0.8, "bed_m": 2.6, "depth_m": 1.4, "joint_m": 5.0, "rough_m": 0.25},
+  "district": {
+    "note": "Granite castles (issue 656; concept views calibration/ashen_district/concept): stacks of huge jointed blocks that stand apart over the dying birch woods, taller than wide, in level courses of about ten metres with a cap that stands out, split by clefts a cart could pass. They ring the region; the valley of the road and Ashbury's land stay open.",
+    "seed": 15,
+    "strike_deg": 22.0,
+    "joint_deg": 84.0,
+    "dip": 0.0,
+    "slab_m": [
+      30.0,
+      62.0
+    ],
+    "block_rows": 3,
+    "block_m": 230.0,
+    "cover": 0.62,
+    "fuse": [
+      0.3,
+      0.3
+    ],
+    "rise_m": [
+      18.0,
+      46.0
+    ],
+    "toe_m": [
+      16.0,
+      44.0
+    ],
+    "bench_m": 10.5,
+    "beds": [
+      [
+        10.0,
+        1
+      ],
+      [
+        1.2,
+        0
+      ],
+      [
+        10.0,
+        1
+      ],
+      [
+        1.2,
+        0
+      ],
+      [
+        9.0,
+        1
+      ],
+      [
+        1.5,
+        0
+      ]
+    ],
+    "cliff": 0.7,
+    "talus": 0.5,
+    "cleft_m": [
+      9.0,
+      24.0
+    ],
+    "fall": 0.28,
+    "lower": 0.3,
+    "detach": 0.3,
+    "outlier": 0.3,
+    "combe_m": 14.0,
+    "overhang_m": 6.0,
+    "ways_up": 6,
+    "passages": 8,
+    "passages_made": 0,
+    "roof_m": 9.0,
+    "passage_m": [
+      20.0,
+      120.0
+    ],
+    "road_clear_m": [
+      20.0,
+      70.0
+    ],
+    "place_clear_m": 40.0
+  }
 }
