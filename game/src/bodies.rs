@@ -197,8 +197,13 @@ pub fn player_rig_as(
         }
     }
     let saddle = riding::Saddle::fit(root, &mut model)?;
+    let travel_of = climb_travel(
+        &climb_hang,
+        &[&climb_up, &climb_down, &climb_left, &climb_right],
+        &[&climb_over, &climb_onto],
+    );
     let BakedClips { library, baked, started, } =
-        bake_library_clips(&pack, &mut wanted, &mut model, &mut speeds, &sit_up)?;
+        bake_library_clips(&pack, &mut wanted, &mut model, &mut speeds, &sit_up, &travel_of)?;
     let has = |c: &str| model.find_clip(c).is_some();
     let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();
     let mps = |c: &str, fallback: f32| {
@@ -336,8 +341,27 @@ struct BakedClips {
     started: std::time::Instant,
 }
 
+/// How each clip's travel is played: Engine moves a climber, so the wall
+/// clips (`hang` and `wall`) and the pull-ups (`pulls`) give up their own
+/// rise, and the wall clips hold where the hanging one holds.
+fn climb_travel(hang: &[String], wall: &[&Vec<String>], pulls: &[&Vec<String>]) -> impl Fn(&str) -> clipbake::Travel {
+    let names = |slots: &[&Vec<String>]| -> Vec<String> { slots.iter().flat_map(|v| v.iter().cloned()).collect() };
+    let (hang, wall, pulls) = (hang.to_vec(), names(wall), names(pulls));
+    move |name: &str| {
+        if hang.iter().any(|c| c == name) {
+            clipbake::Travel::Hang
+        } else if pulls.iter().any(|c| c == name) {
+            clipbake::Travel::PullUp
+        } else if wall.iter().any(|c| c == name) {
+            clipbake::Travel::Wall
+        } else {
+            clipbake::Travel::Ground
+        }
+    }
+}
+
 /// Bake the combat clips the rig wants from the encrypted library, and make the sit-down clip from the rise.
-fn bake_library_clips(pack: &PathBuf, wanted: &mut Vec<String>, model: &mut AnimatedModel, speeds: &mut BTreeMap<String, f32>, sit_up: &Vec<String>) -> EngineResult<BakedClips> {
+fn bake_library_clips(pack: &PathBuf, wanted: &mut Vec<String>, model: &mut AnimatedModel, speeds: &mut BTreeMap<String, f32>, sit_up: &Vec<String>, travel_of: &dyn Fn(&str) -> clipbake::Travel) -> EngineResult<BakedClips> {
     let started = std::time::Instant::now();
     let mut baked: usize = 0;
     // SOLVANE_CLIPS=off leaves the library out on purpose (reported as
@@ -356,7 +380,7 @@ fn bake_library_clips(pack: &PathBuf, wanted: &mut Vec<String>, model: &mut Anim
         wanted.dedup();
         let names: Vec<&str> = wanted.iter().map(String::as_str).collect();
         for (name, mps) in
-            clipbake::add_library_clips(&mut *model, &mut lib, &names, 30.0).map_err(bad)?
+            clipbake::add_library_clips_as(&mut *model, &mut lib, &names, 30.0, travel_of).map_err(bad)?
         {
             speeds.insert(name, mps);
             baked += 1;
@@ -568,7 +592,7 @@ fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco
                 .collect::<Vec<_>>()
         )));
     }
-    g = climb_states(g, missing, &on_wall, &pulls, &every, &model);
+    g = climb_states(g, missing, &on_wall, &pulls, &every, &model, mps);
     Ok(g)
 }
 
@@ -763,10 +787,20 @@ fn swim_states(mut g: AnimGraph, swims: &[(&'static str, Option<String>)], from:
 }
 
 /// Climbing: the wall's states, the pull-ups and the ways on and off, when every clip is there.
-fn climb_states(mut g: AnimGraph, missing: bool, on_wall: &[(&'static str, Option<String>)], pulls: &[(&'static str, Option<String>)], every: &[String], model: &AnimatedModel) -> AnimGraph {
+fn climb_states(mut g: AnimGraph, missing: bool, on_wall: &[(&'static str, Option<String>)], pulls: &[(&'static str, Option<String>)], every: &[String], model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32) -> AnimGraph {
     if !missing {
         for (state, clip) in on_wall {
-            g = g.state(AnimState::looped(*state, clip.clone().expect("checked")));
+            let clip = clip.clone().expect("checked");
+            // The hands keep up with the climb: the loop plays as fast as
+            // the body moves over the face (its own rise is taken out).
+            let state = match *state {
+                "hang" => AnimState::looped(*state, clip),
+                _ => {
+                    let m = mps(&clip, CLIMB_CLIP_MPS);
+                    AnimState::looped(*state, clip).match_speed("climb_mps", m)
+                }
+            };
+            g = g.state(state);
         }
         for (state, clip) in pulls {
             let clip = clip.clone().expect("checked");
@@ -866,6 +900,8 @@ impl OnWall {
 pub const MANTLE_S: f32 = 1.5;
 /// On a wall and slower than this (m/s) up and along, the body hangs.
 const CLIMB_MOVE_MPS: f32 = 0.15;
+/// A climbing clip's pace over the face when the library does not say (m/s).
+const CLIMB_CLIP_MPS: f32 = 0.6;
 
 impl PlayerRig {
     pub fn wardrobe(&self) -> Option<crate::outfit::Wardrobe> {
@@ -901,6 +937,7 @@ impl PlayerRig {
         let _ = world.set_anim_flag(body, "hold", wall.climbing || wall.mantling);
         let _ = world.set_anim_value(body, "climb_up", wall.up_mps);
         let _ = world.set_anim_value(body, "climb_side", wall.right_mps);
+        let _ = world.set_anim_value(body, "climb_mps", wall.up_mps.hypot(wall.right_mps));
         // The flags exist only when their states do.
         let _ = world.set_anim_flag(body, "fight", fight);
         let _ = world.set_anim_flag(body, "meditate", meditating);
