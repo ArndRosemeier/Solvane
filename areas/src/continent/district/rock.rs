@@ -202,6 +202,21 @@ impl District {
         (!rock.is_empty()).then_some(rock)
     }
 
+    /// The rims of the gorges whose middle a point lies on, to `within`
+    /// metres of the middle line: one level per tier that faces a wall of
+    /// its own there, above the district's base. Over a gorge the sky stays
+    /// open, so no rock belongs at or below a rim there (for checks).
+    pub fn gorge_rims(&self, x: f32, z: f32, within: f32) -> Vec<f32> {
+        let Some(col) = self.column(x, z) else {
+            return vec![];
+        };
+        col.tiers[..col.n]
+            .iter()
+            .filter(|t| t.e < 0.0 && t.gap < OPEN_GAP * 0.5 && -t.e >= t.gap - within && t.full >= LEAST_SCARP_M)
+            .map(|t| t.full)
+            .collect()
+    }
+
     /// The cell of the jutting beds' grid a point lies in: cells stand
     /// round the grid's points, so every point of the far land's lattice is
     /// the middle of one.
@@ -497,8 +512,13 @@ impl District {
                 }
                 for (a, b) in AROUND {
                     let at = (k.0 + a, k.1 + b);
-                    if top(at) >= y {
-                        roots.entry(at).or_default().push(level);
+                    // (No higher than the land it stands in: a level reaches
+                    // half a step over its row, and a root that did stood on
+                    // the rim as a box up to 2 m high, one per lattice
+                    // point, a row of bunkers along a gorge.)
+                    let wall = top(at);
+                    if wall >= y {
+                        roots.entry(at).or_default().push([level[0], level[1].min(wall)]);
                     }
                 }
             }
@@ -537,8 +557,16 @@ impl District {
                 let at_point = (k.0 * cells, k.1 * cells);
                 let (x, z) = (cell.0 as f32 * Self::JUT_CELL_M, cell.1 as f32 * Self::JUT_CELL_M);
                 let base = land(x, z);
-                let mut held: Vec<[f32; 2]> =
-                    roots.iter().map(|r| [r[0] - base, r[1] - base]).collect();
+                // A root stands in for the land where the wall's face has
+                // fallen back from the lattice's point; where the land
+                // stands in it, the land is what there is.
+                let own = base + self.sample(x, z).rise;
+                let mut held: Vec<[f32; 2]> = roots
+                    .iter()
+                    .map(|r| [r[0], if own >= r[0] { r[1].min(own) } else { r[1] }])
+                    .filter(|r| r[1] > r[0])
+                    .map(|r| [r[0] - base, r[1] - base])
+                    .collect();
                 let rule = if levels.is_empty() { Rock::default() } else { self.juts_at(x, z) };
                 for s in rule.spans() {
                     for l in &levels {
@@ -604,25 +632,37 @@ impl District {
             if t.e >= 0.0 || t.full < LEAST_SCARP_M {
                 continue;
             }
-            // Over a cleft the top bed's lips close into a roof here and
-            // there (a natural bridge); elsewhere the sky stays open.
+            // Over a cleft the top bed juts as lips here and there, and the
+            // sky stays open between them all along.
             // (A cleft is a facing wall, `t.gap` away at its middle: what is
             // kept clear beyond a foot hems a scarp in, but nothing there
-            // holds the far end of a roof.)
+            // holds the far end of a bed.)
             let lips = (t.gap < OPEN_GAP * 0.5).then(|| {
                 let close = noise2(seed ^ 0x0E4B, x / 110.0, z / 110.0);
-                t.gap * 1.25 * smoothstep(0.12, 0.3, close)
+                smoothstep(0.12, 0.3, close)
             });
-            self.juts(-t.e, t, col.room(t), (reach * here, kept), lips, x, z, &mut rock);
+            // Below the rims of a lower tier's cleft nothing of a higher
+            // wall juts: its lower beds know no facing wall of their own
+            // (the higher tier's edge may be open there) and reached right
+            // across the gorge between two benches, a roof at the benches'
+            // level 50 m long.
+            let rims = col.tiers[..col.n]
+                .iter()
+                .filter(|u| u.full < t.full - 1.0 && u.e < 0.0 && u.gap < OPEN_GAP * 0.5)
+                .map(|u| u.full)
+                .fold(f32::MIN, f32::max);
+            self.juts(-t.e, t, col.room(t), (reach * here, kept), (lips, rims), x, z, &mut rock);
         }
         rock
     }
 
     /// The spans the hard beds of one tier's scarp hang over a point `d`
     /// metres out from its top edge. A bed juts most at its top (up to
-    /// `reach` metres for a thick one, `lips` for the top bed over a cleft)
-    /// and its underside falls back to its foot. `reach` is how far a bed
-    /// 20 m thick juts here, and the most any bed may.
+    /// `reach` metres for a thick one; over a cleft only the top bed, by the
+    /// share `lips` of that and short of the cleft's middle) and its
+    /// underside falls back to its foot. `reach` is how far a bed
+    /// 20 m thick juts here, and the most any bed may. Nothing juts below
+    /// `rims`, the rims of a lower cleft the point lies in.
     #[allow(clippy::too_many_arguments)]
     fn juts(
         &self,
@@ -630,7 +670,7 @@ impl District {
         t: &super::TierAt,
         room: f32,
         reach: (f32, f32),
-        lips: Option<f32>,
+        (lips, rims): (Option<f32>, f32),
         x: f32,
         z: f32,
         rock: &mut Rock,
@@ -640,18 +680,30 @@ impl District {
         for (i, (hard, thick)) in self.beds(t.drop_m, face).enumerate() {
             let w = bed_run(hard, thick) * k;
             if hard && thick >= 10.0 {
-                // In a cleft only the top bed reaches out, and then right
-                // across: the way along the floor stays open and lit.
+                // In a cleft only the top bed reaches out: the way along
+                // the floor stays open. And it stops short of the middle,
+                // so the floor stays lit and the gorge shows from above.
+                // (The lips once met as a roof where the cleft was narrow.
+                // Such a roof ended over the gorge in the lattice's 4 m
+                // squares, the face of a slab 8 m thick and more: a row of
+                // bunkers seen from the rim above, the land's turf darker
+                // on them, and the gorge gone from the view from the air:
+                // the round of views of 2026-12-19. A way under rock is a
+                // passage, cut and roofed as one.)
+                let open = (reach.0 * (thick / 20.0).min(1.2)).min(reach.1);
                 let jut = match (i, lips) {
-                    (0, Some(lips)) if lips > 0.75 * t.gap => lips,
+                    (0, Some(share)) => open.min(LIPS_REACH * t.gap) * share,
                     (_, Some(_)) => 0.0,
-                    _ => (reach.0 * (thick / 20.0).min(1.2)).min(reach.1),
+                    _ => open,
                 };
                 let out = d - at;
                 if out > 0.0 && out < jut {
                     // How far down the bed the bulge still reaches this far out.
                     let share = 1.0 - (out / jut).powf(2.5);
-                    rock.push(t.full - depth - thick * share, t.full - depth);
+                    let (low, high) = ((t.full - depth - thick * share).max(rims), t.full - depth);
+                    if high - low >= LEAST_SLICE_M {
+                        rock.push(low, high);
+                    }
                 }
             }
             at += w;
@@ -659,6 +711,10 @@ impl District {
         }
     }
 }
+
+/// The most the top bed's lips reach over a cleft, as a share of the way
+/// to its middle: the rest is sky.
+const LIPS_REACH: f32 = 0.6;
 
 /// Where a district has rock over the land, coarsely: per cell the height
 /// of the highest such rock, for the stream's `solid_above`.

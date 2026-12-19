@@ -257,6 +257,40 @@ fn no_small_butte_stands_on_a_districts_blocks() {
     }
 }
 
+/// No tree grows on the floor of a gorge that the sun never reaches (Arnd,
+/// 2026-12-18: "its just too dark for trees there, at least big ones"):
+/// not the woods of the lee, and not the open land's groves and lone trees
+/// either, which came up there once a gorge had lost its roof.
+#[test]
+#[ignore = "slow: builds Veridia and asks the planting rules across every district"]
+fn no_tree_stands_on_a_gorge_floor_the_sun_never_reaches() {
+    let land = veridia();
+    let c = land.continent.as_ref().unwrap();
+    let mut dark = 0;
+    for d in &c.districts {
+        let [x0, z0, x1, z1] = d.bbox;
+        let (mut x, step) = (x0 + 1.0, 3.0);
+        while x < x1 {
+            let mut z = z0 + 1.0;
+            while z < z1 {
+                if c.gorge_shade(x, z) > 0.9 {
+                    dark += 1;
+                    for rule in [&FOREST, &GROVE, &LONE] {
+                        assert!(
+                            land.planting_site(c, rule, x, z, None).is_none(),
+                            "a tree of rule {} may stand in the dark at {x:.0}, {z:.0}",
+                            rule.salt
+                        );
+                    }
+                }
+                z += step;
+            }
+            x += step;
+        }
+    }
+    assert!(dark > 2000, "only {dark} points of dark gorge floor");
+}
+
 /// What the scatter lays on a tunnel's floor: stone by the walls of every
 /// passage, and nothing that reaches into the way a walker (or, in a made
 /// tunnel, a rider) takes through it or into a side room.

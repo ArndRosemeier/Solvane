@@ -1529,3 +1529,45 @@ fn the_suncoast_gorges_open_onto_the_land_and_ways_lead_up_to_the_tops() {
     }
     assert!(high >= 3, "only {high} ways climb 40 m or more");
 }
+
+/// Over a gorge the sky stays open: the top bed's lips stop short of its
+/// middle, and nothing of a higher wall juts below its rims. Lips that met
+/// were a roof whose free end stood over the gorge as a slab 8 m thick cut
+/// in the lattice's 4 m squares (a row of bunkers seen from the rim above),
+/// and a higher wall's lower bed lay right across a gorge between two
+/// benches for 50 m: the gorges were gone from the view from the air (the
+/// round of views of 2026-12-19). A way under rock is a passage.
+#[test]
+#[ignore = "slow: samples the Suncoast district's rock every 2 m"]
+fn the_sky_stays_open_over_the_middle_of_every_suncoast_gorge() {
+    let c = veridia();
+    let d = &c.districts[0];
+    let [x0, z0, x1, z1] = d.bbox;
+    let (mut middles, mut roofed) = (0, vec![]);
+    let mut z = z0;
+    while z < z1 {
+        let mut x = x0;
+        while x < x1 {
+            let rims = d.gorge_rims(x, z, 1.5);
+            if !rims.is_empty() && !c.on_passage(x, z, 4.0) {
+                middles += 1;
+                let lowest = rims.iter().copied().fold(f32::MAX, f32::min);
+                let over = c.rock_at(x, z).is_some_and(|(r, _)| {
+                    r.spans().iter().any(|s| s[1] <= lowest || rims.iter().any(|rim| s[0] < *rim && s[1] > rim - 3.0))
+                });
+                if over {
+                    roofed.push((x, z));
+                }
+            }
+            x += 2.0;
+        }
+        z += 2.0;
+    }
+    assert!(middles > 500, "only {middles} points on the middle of a gorge: the check looks at too little");
+    assert!(
+        roofed.is_empty(),
+        "rock lies over the middle of a gorge at {} of {middles} points, the first at {:?}",
+        roofed.len(),
+        roofed.first()
+    );
+}
