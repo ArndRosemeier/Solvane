@@ -502,9 +502,21 @@ mod os {
     }
 }
 
-/// Starts the clock [`refused`] reports from (call once at start, before
-/// [`watch`]).
-pub fn start_clock() {
+/// Starts the clock [`refused`] reports from and the [`watch`] (call once,
+/// first thing in `main`).
+pub fn start() {
+    start_clock();
+    watch();
+}
+
+/// [`census`] every 5 s of frame time (`now`, `dt` as the frame gives them).
+pub fn census_now_and_then(world: &engine::prelude::World, now: f32, dt: f32) {
+    if (now / 5.0).floor() != ((now - dt) / 5.0).floor() || now <= dt {
+        census(world);
+    }
+}
+
+fn start_clock() {
     let _ = os::uptime_s();
     let mib: u64 = engine::env::number("SOLVANE_BIG_ALLOC_MIB").unwrap_or(0);
     BIG.store(mib << 20, Ordering::Relaxed);
