@@ -1376,6 +1376,11 @@ mod tests {
         let mut total = 0;
         let mut lowered = false;
         let only = std::env::var("GATE_BASES").ok();
+        // Filter by silhouette for focused runs. A partial run must never
+        // lower a limit shared with another tier.
+        let filter = std::env::var("GATE_KITS").ok();
+        assert!(filter.is_none() || std::env::var_os("GATE_UPDATE").is_none());
+        let mut measured = 0;
         for (id, base) in &bases {
             if only
                 .as_deref()
@@ -1387,6 +1392,13 @@ mod tests {
             // ceiling. Tighten only to the worst result across its tiers.
             let mut worst = BTreeMap::<String, [usize; 2]>::new();
             for (kit, tier, wear) in kits(&looks) {
+                if let Some(list) = &filter {
+                    let label = format!("{kit}-t{tier}");
+                    if !list.split(',').any(|entry| entry == label) {
+                        continue;
+                    }
+                }
+                measured += 1;
                 let (r, tears) = clipping_of(base, &wear, &["idle", "walk", "jog"], 6);
                 let torn = tears
                     .torn
@@ -1427,6 +1439,7 @@ mod tests {
                 }
             }
         }
+        assert!(measured > 0, "no matching body or kit");
         println!("total {total}");
         if lowered && std::env::var_os("GATE_UPDATE").is_some() && bad.is_empty() {
             let mut text = serde_json::to_string_pretty(&baseline).unwrap();

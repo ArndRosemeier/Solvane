@@ -164,6 +164,11 @@ fn wilderness_treasure() {
         .unwrap()
     };
     let caches = generate();
+    let mut report = std::env::var_os("SOLVANE_TREASURE_REPORT")
+        .map(|path| BufWriter::new(std::fs::File::create(path).unwrap()));
+    if let Some(out) = &mut report {
+        writeln!(out, "x,z,floor_y,site,region,required_level,base,rarity,aspect").unwrap();
+    }
     let repeat = generate();
     assert_eq!(repeat.len(), caches.len());
     let mut ids = BTreeSet::new();
@@ -173,9 +178,18 @@ fn wilderness_treasure() {
         assert!(ids.insert(&a.id));
         assert_eq!(a.at, b.at);
         assert_eq!(a.reward, b.reward);
-        assert!(a.reward.gear().unwrap().aspect.is_some());
+        let gear = a.reward.gear().unwrap();
+        let aspect = rules.item_aspect(gear).unwrap();
+        assert!(aspect.treasure_weight.is_some());
         let kind = a.id.split('/').nth(2).unwrap();
         let [x, y, z] = a.at;
+        if let Some(out) = &mut report {
+            let region = &c.map.regions[c.region_index(x, z)];
+            writeln!(
+                out, "{x:.2},{z:.2},{y:.2},{kind},{},{},{},{:?},{}",
+                region.id, gear.required_level, gear.base, gear.rarity, aspect.id,
+            ).unwrap();
+        }
         assert_eq!(y, c.height(x, z));
         assert!(c.water_level(x, z).is_none_or(|w| w < y));
         if matches!(kind, "cave" | "tunnel") {
@@ -186,6 +200,9 @@ fn wilderness_treasure() {
             eprintln!("{kind} sample {:?} {}", a.at, a.reward.name());
         }
         *count += 1;
+    }
+    if let Some(mut out) = report {
+        out.flush().unwrap();
     }
     eprintln!("{} wilderness chests {kinds:?}", caches.len());
     assert!(kinds.contains_key("camp"));

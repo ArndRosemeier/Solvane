@@ -4,6 +4,15 @@ Systems pass 2 (0.009). This fills the loot gaps from [`GAPS.md`](./GAPS.md) (LO
 
 For exploration rewards, slot restrictions and shared effects, see [Treasure and enchanted equipment](TREASURE_PLAN.md).
 
+## Checking exploration treasure
+
+To rebuild placements twice and compare the results, run
+`cargo test -p solvane_game --bin solvane wilderness_treasure -- --ignored --nocapture`.
+Set `SOLVANE_TREASURE_REPORT` to an output CSV path for the exact positions, levels, bases,
+rarities and enchantments in the solo world. Keep this spoiler list out of the player manual.
+The first two columns are map X and Z. The third gives the ground height under the chest,
+which may be below a roof.
+
 ## Where the numbers are
 
 | File | Holds |

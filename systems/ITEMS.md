@@ -121,7 +121,9 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
   Loose garments use Engine cloth near the camera. The character screen dresses on a worker.
 - **Clothing checks.** With approval for slow tests and the private assets present, run
   `cargo test -p solvane_game --lib -- --ignored every_base_wears_every_kit_without_clipping --nocapture`.
-  Limit the run with `GATE_BASES=human-f,human-m`. The crossing and stretch counts compare
+  Limit the run with `GATE_BASES=human-f,human-m`. To inspect only the new shoulder variants,
+  add `GATE_KITS=leather-t2,plate-t2`. Each weight shares its clipping limit across tiers.
+  A filtered kit run cannot update the baseline. The crossing and stretch counts compare
   the simulation against `game/clipping-baseline.json`. Use `GATE_UPDATE=1` to record lower
   counts after a passing run. Add `GATE_EXPOSURE=1` to report the largest background gap
   in the original skin silhouette, in cm², with the clip, sample and camera yaw.
