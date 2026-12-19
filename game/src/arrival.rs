@@ -13,9 +13,26 @@ use engine::prelude::*;
 /// is broken, and a player falling forever would hide it.
 pub const GROUND_WAIT_S: f32 = 60.0;
 
+/// How long a body put down far away also waits for the land in view round
+/// it to be built (not only the ground under its feet) before it stands.
+/// Arnd (2026-12-19): "make the coordinate teleport wait for the world to
+/// build at the destination so that the player can actually stand".
+pub const VIEW_WAIT_S: f32 = 20.0;
+
 /// Whether the solid ground under `at` is loaded (always, without a stream).
 fn ground_loaded(world: &World, at: Vec3) -> bool {
     world.stream().is_none_or(|s| s.ground_ready_at(at))
+}
+
+/// Whether the land round the camera is built (always, without a stream).
+/// A verify run steps a fixed frame, so it builds the stream at once there,
+/// as [`Entry::poll`] does.
+fn view_built(world: &mut World) -> bool {
+    if world.is_verifying() {
+        world.prepare_stream(0.4)
+    } else {
+        world.stream().is_none_or(|s| s.is_ready())
+    }
 }
 
 fn check_wait(at: Vec3, waited_s: f32) -> EngineResult<()> {
@@ -145,8 +162,14 @@ pub struct Arrival {
 #[derive(Debug)]
 struct Waiting {
     at: Vec3,
+    /// Where it was put ([`Arrival::put`]): set again, out of the rock,
+    /// when it stands.
+    place: Option<Place>,
     character: Character,
     waited_s: f32,
+    /// Put down far off: it waits, up to [`VIEW_WAIT_S`], for the land in
+    /// view as well, and for how long it has.
+    view: Option<f32>,
     /// Held while the camera looks far off ([`Arrival::hold_for_view`]).
     for_view: bool,
 }
@@ -157,20 +180,61 @@ impl Arrival {
         self.waiting.is_some()
     }
 
-    /// A teleport onto unloaded ground leaves physics until it is safe.
+    /// A body just set at `place`. Onto unloaded ground it leaves the
+    /// physics until its ground and the land round it are built; then (or
+    /// at once, on loaded ground) it stands on top of the rock there, should
+    /// the feet be in it: the land's height at a point is not always where
+    /// the streamed rock is (a cliff's blocks stand out of the wall, a bed
+    /// juts over it), and a body started inside the rock fell through it
+    /// and on for ever (Arnd, 2026-12-19, teleporting by coordinates:
+    /// "sometimes i just fall through the world").
     pub fn put(
         &mut self,
         world: &mut World,
         me: EntityId,
-        at: Vec3,
+        place: Place,
         character: Character,
     ) -> EngineResult<()> {
+        let at = place.position;
         if ground_loaded(world, at) {
             self.waiting = None;
+            stand(world, me, place, 0.05)?;
             return attach(world, me, character);
         }
         self.hold(world, me, at, character);
+        if let Some(w) = self.waiting.as_mut() {
+            w.place = Some(place);
+            w.view = Some(0.0);
+        }
         Ok(())
+    }
+
+    /// A body falling in the rock of the land (it went through the ground:
+    /// see [`buried`]) is put on top of it, as a new character with no fall
+    /// speed. Whether it was. One that stands, climbs or swims is left: it
+    /// is held by something else (a built floor over sunk rock).
+    pub fn rescue(
+        &mut self,
+        world: &mut World,
+        me: EntityId,
+        place: Place,
+        character: Character,
+    ) -> EngineResult<bool> {
+        let falling = world
+            .character(me)
+            .is_some_and(|s| !s.grounded && !s.climbing && !s.swimming);
+        if self.waiting() || !falling || !buried(world, place.position) {
+            return Ok(false);
+        }
+        // (No room above: left, not taken out every frame.)
+        if !stand(world, me, place, RESCUE_ABOVE_M)? {
+            return Ok(false);
+        }
+        if world.is_character(me) {
+            world.remove_character(me);
+        }
+        attach(world, me, character)?;
+        Ok(true)
     }
 
     fn hold(&mut self, world: &mut World, me: EntityId, at: Vec3, character: Character) {
@@ -179,8 +243,10 @@ impl Arrival {
         }
         self.waiting = Some(Waiting {
             at,
+            place: None,
             character,
             waited_s: 0.0,
+            view: None,
             for_view: false,
         });
     }
@@ -207,9 +273,10 @@ impl Arrival {
         }
     }
 
-    /// Restore the character as soon as its ground arrives.
+    /// Restore the character as soon as its ground (and, put down far
+    /// off, the land in view) arrives.
     pub fn tick(&mut self, world: &mut World, me: EntityId, dt: f32) -> EngineResult<()> {
-        self.advance(world, me, dt, ground_loaded)
+        self.advance(world, me, dt, ground_loaded, view_built)
     }
 
     fn advance(
@@ -218,6 +285,7 @@ impl Arrival {
         me: EntityId,
         dt: f32,
         loaded: impl FnOnce(&World, Vec3) -> bool,
+        built: impl FnOnce(&mut World) -> bool,
     ) -> EngineResult<()> {
         let Some(w) = self.waiting.as_mut() else {
             return Ok(());
@@ -229,10 +297,105 @@ impl Arrival {
             w.waited_s += dt;
             return check_wait(w.at, w.waited_s);
         }
+        // A slow horizon may time out. The player's ground never may.
+        if let Some(view_s) = w.view.as_mut() {
+            if *view_s < VIEW_WAIT_S && !built(world) {
+                *view_s += dt;
+                return Ok(());
+            }
+        }
+        if let Some(place) = w.place {
+            stand(world, me, place, 0.05)?;
+        }
         attach(world, me, w.character)?;
         self.waiting = None;
         Ok(())
     }
+}
+
+/// Sets the body at `place`, or on top of the rock there should a body
+/// standing at `place` be in it ([`out_of_the_rock`]).
+fn stand(world: &mut World, me: EntityId, place: Place, above: f32) -> EngineResult<bool> {
+    let feet = out_of_the_rock(world, place.position, above);
+    let moved = feet != place.position;
+    if moved {
+        crate::gnote!(
+            "solvane: put down in the rock at {:.0} {:.1} {:.0}: stands on it {:.1} m higher",
+            feet.x,
+            place.position.y,
+            feet.z,
+            feet.y - place.position.y
+        );
+        world.set_place(me, Place { position: feet, ..place })?;
+    }
+    Ok(moved)
+}
+
+/// Whether the land's streamed rock is solid at `p` (never without it).
+fn rock(world: &World, p: Vec3) -> bool {
+    world.voxel_terrain().is_some_and(|t| t.is_solid(p))
+}
+
+/// How high over the ground a body that fell through the floor is put
+/// ([`Arrival::rescue`]): a bit above sure ground, so it lands on it
+/// (Arnd, 2026-12-19: "make falling through the floor make the player
+/// teleport up to a bit above sure ground").
+pub const RESCUE_ABOVE_M: f32 = 0.5;
+
+/// Whether a body standing at `feet` has its middle in the rock of the land,
+/// from the knees to the chest: it went through the ground (no walker
+/// stands so, however steep the wall beside it).
+pub fn buried(world: &World, feet: Vec3) -> bool {
+    [0.5, 0.9, 1.3].iter().all(|h| rock(world, feet + Vec3::Y * *h))
+}
+
+/// How far over the feet [`out_of_the_rock`] looks closely for room to
+/// stand, and how far in coarser steps (a body that fell a long way
+/// through the land).
+pub const OUT_OF_ROCK_M: f32 = 80.0;
+pub const OUT_OF_ROCK_FAR_M: f32 = 2000.0;
+
+/// Feet `above` the top of the land's rock, should a body standing at
+/// `feet` be in it (feet, middle or head): the first place above where it
+/// fits, down onto the rock under that. Unchanged where it fits, or with no
+/// room above.
+pub fn out_of_the_rock(world: &World, feet: Vec3, above: f32) -> Vec3 {
+    lift_out(feet, |p| rock(world, p), above)
+}
+
+fn lift_out(feet: Vec3, solid: impl Fn(Vec3) -> bool, above: f32) -> Vec3 {
+    const STEP: f32 = 0.25;
+    let at = |y: f32| Vec3::new(feet.x, y, feet.z);
+    let fits = |y: f32| [0.1, 0.9, 1.7].iter().all(|h| !solid(at(y + h)));
+    if fits(feet.y) {
+        return feet;
+    }
+    let mut y = feet.y;
+    while !fits(y) {
+        y += if y - feet.y < OUT_OF_ROCK_M { STEP } else { 2.0 };
+        if y - feet.y > OUT_OF_ROCK_FAR_M {
+            return feet;
+        }
+    }
+    // Down from there onto the rock: it lies between the first solid
+    // sample and the air over it.
+    let mut ground = y + 0.1;
+    while !solid(at(ground)) {
+        ground -= STEP;
+        if y - ground > OUT_OF_ROCK_M {
+            return at(y);
+        }
+    }
+    let mut air = ground + STEP;
+    for _ in 0..10 {
+        let mid = (ground + air) * 0.5;
+        if solid(at(mid)) {
+            ground = mid;
+        } else {
+            air = mid;
+        }
+    }
+    at(air + above)
 }
 
 /// How far over the feet [`out_of_the_ground`] looks for the ground.
@@ -382,7 +545,7 @@ mod tests {
         let mut arrival = Arrival::default();
         arrival.hold(&mut world, me, home, Character::default());
         for _ in 0..120 {
-            arrival.advance(&mut world, me, DT, |_, _| false).unwrap();
+            arrival.advance(&mut world, me, DT, |_, _| false, |_| true).unwrap();
             assert!(arrival.waiting());
             world.tick_physics(DT);
         }
@@ -429,12 +592,12 @@ mod tests {
         for _ in 0..3 {
             arrival.hold_for_view(&mut world, me, at, Character::default());
             arrival
-                .advance(&mut world, me, GROUND_WAIT_S, |_, _| true)
+                .advance(&mut world, me, GROUND_WAIT_S, |_, _| true, |_| true)
                 .unwrap();
             assert!(arrival.waiting() && !world.is_character(me));
         }
         arrival.release_view();
-        arrival.advance(&mut world, me, DT, |_, _| true).unwrap();
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| true).unwrap();
         assert!(!arrival.waiting() && world.is_character(me));
     }
 
@@ -448,7 +611,7 @@ mod tests {
             .put(
                 &mut world,
                 me,
-                Vec3::new(5.0, 0.0, 5.0),
+                Place::new(5.0, 0.0, 5.0),
                 Character::default(),
             )
             .unwrap();
@@ -468,9 +631,9 @@ mod tests {
             Character::default(),
         );
         arrival
-            .advance(&mut world, me, GROUND_WAIT_S - 1.0, |_, _| false)
+            .advance(&mut world, me, GROUND_WAIT_S - 1.0, |_, _| false, |_| true)
             .unwrap();
-        assert!(arrival.advance(&mut world, me, 2.0, |_, _| false).is_err());
+        assert!(arrival.advance(&mut world, me, 2.0, |_, _| false, |_| true).is_err());
     }
 
     /// A walker put `depth` into a hillside (16 degrees, like Beacon Hill
@@ -524,5 +687,103 @@ mod tests {
                 "{depth} m in: walked {moved} m, grounded {grounded}"
             );
         }
+    }
+
+    /// A column of rock up to `top`, with a roof from `roof.0` to `roof.1`.
+    fn column(top: f32, roof: Option<(f32, f32)>) -> impl Fn(Vec3) -> bool {
+        move |p: Vec3| p.y < top || roof.is_some_and(|(a, b)| p.y > a && p.y < b)
+    }
+
+    #[test]
+    fn feet_in_the_rock_are_put_on_top_of_it_and_others_are_left() {
+        // Fits: left as it is, on the ground or in the air over it.
+        for y in [10.0, 10.02, 14.0] {
+            let feet = Vec3::new(3.0, y, -2.0);
+            assert_eq!(lift_out(feet, column(10.0, None), 0.05), feet);
+        }
+        // In the rock, shallow or deep: on its top.
+        for y in [9.8, 9.0, 4.0, -30.0] {
+            let up = lift_out(Vec3::new(3.0, y, -2.0), column(10.0, None), 0.05);
+            assert!((up.y - 10.05).abs() < 0.01 && up.x == 3.0 && up.z == -2.0, "{y}: {up}");
+        }
+        // Under a roof too low to stand under: on top of the roof.
+        let up = lift_out(Vec3::new(0.0, 10.0, 0.0), column(10.0, Some((11.0, 13.0))), 0.05);
+        assert!((up.y - 13.05).abs() < 0.01, "{up}");
+        // Fallen far through it: still on its top.
+        let up = lift_out(Vec3::new(0.0, -400.0, 0.0), column(10.0, None), 0.05);
+        assert!((up.y - 10.05).abs() < 0.01, "{up}");
+        // Rock as far as it looks: left, not put into the sky.
+        let feet = Vec3::new(0.0, 0.0, 0.0);
+        assert_eq!(lift_out(feet, column(5000.0, None), 0.05), feet);
+    }
+
+    /// A world of streamed-like rock: a voxel block whose top is at 10 m.
+    fn rock_world() -> World {
+        let mut world = World::new();
+        let mut terrain = VoxelTerrain::new(engine::advanced::Volume::new(1.0));
+        terrain.generate(Vec3::new(-16.0, -16.0, -16.0), Vec3::new(16.0, 16.0, 16.0), |p| {
+            10.0 - p.y
+        });
+        world.set_voxel_terrain(Some(terrain));
+        world
+    }
+
+    /// Arnd (2026-12-19), teleporting by coordinates: "sometimes i just
+    /// fall through the world". The land's height there was under the
+    /// streamed rock, so the body started inside the rock, with no ground
+    /// under it but the rock's far side. Put out of it, it stands on top.
+    #[test]
+    fn a_player_put_inside_the_rock_stands_on_top_of_it() {
+        let mut world = rock_world();
+        let me = player(&mut world, Vec3::new(0.0, 10.05, 0.0));
+        for _ in 0..10 {
+            world.tick_physics(DT);
+        }
+        let mut arrival = Arrival::default();
+        let into = Place::new(2.0, 7.0, 1.0);
+        world.set_place(me, into).unwrap();
+        assert!(buried(&world, into.position));
+        arrival.put(&mut world, me, into, Character::default()).unwrap();
+        for _ in 0..30 {
+            world.tick_physics(DT);
+        }
+        let f = feet(&world, me);
+        assert!((f.y - 10.0).abs() < 0.2, "on top of the rock: {f}");
+        assert!(world.character(me).is_some_and(|s| s.grounded));
+        assert!(!buried(&world, f));
+
+        // One that got into the rock anyway is taken out and stands.
+        world.set_place(me, into).unwrap();
+        world.tick_physics(DT);
+        let into = Place::new(2.0, feet(&world, me).y, 1.0);
+        assert!(arrival.rescue(&mut world, me, into, Character::default()).unwrap());
+        for _ in 0..30 {
+            world.tick_physics(DT);
+        }
+        let f = feet(&world, me);
+        assert!((f.y - 10.0).abs() < 0.2, "rescued onto the rock: {f}");
+        assert!(!arrival.rescue(&mut world, me, Place::new(f.x, f.y, f.z), Character::default()).unwrap());
+    }
+
+    /// Put down far off, the body waits for the land in view as well as its
+    /// ground, but a slow horizon never holds it past [`VIEW_WAIT_S`].
+    #[test]
+    fn a_far_put_waits_for_the_land_in_view_but_not_for_ever() {
+        let mut world = World::new();
+        let me = player(&mut world, Vec3::ZERO);
+        let mut arrival = Arrival::default();
+        arrival.hold(&mut world, me, Vec3::new(900.0, 0.0, 0.0), Character::default());
+        arrival.waiting.as_mut().unwrap().view = Some(0.0);
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| false).unwrap();
+        assert!(arrival.waiting() && !world.is_character(me));
+        arrival.advance(&mut world, me, VIEW_WAIT_S, |_, _| true, |_| false).unwrap();
+        assert!(arrival.waiting());
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| false).unwrap();
+        assert!(!arrival.waiting() && world.is_character(me));
+        // Built at once: no wait past the ground.
+        arrival.hold(&mut world, me, Vec3::new(900.0, 0.0, 0.0), Character::default());
+        arrival.waiting.as_mut().unwrap().view = Some(0.0);
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| true).unwrap();
+        assert!(!arrival.waiting());
     }
 }

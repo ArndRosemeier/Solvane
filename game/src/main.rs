@@ -2070,7 +2070,7 @@ fn prepare_play(
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
         front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
-        gravestones, ground_waits, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
+        gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
         harbour_walk, headless, height_m, hide_hud, hinges, hits_seen, hollow_walk, host, hour,
         hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, illusion_body, illusion_menu,
         illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
