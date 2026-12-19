@@ -2,6 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.643 (2026-12-19)
+
+- Uses less video memory, which helps cards with 4 to 8 GB most (Engine 0.437):
+  - Shadow maps take half as much.
+  - Mesh points shrink from 48 to 36 bytes, and most meshes use smaller triangle lists.
+  - Characters take less memory too. A character no view needs gives back its posed copy until it is seen again.
+- Pictures look the same.
+
+## 0.642 (2026-12-19)
+
+- Running forward outside combat now uses Running2, with a shorter stride and less arm swing. Travel speed stays the same.
+
+## 0.641 (2026-12-19)
+
+- The player takes longer strides with less bounce when running forward outside combat. Footsteps follow the new run's landing times. Combat movement and travel speed are unchanged.
+
 ## 0.640 (2026-12-19)
 
 - Walking and running across streamed terrain should feel smoother. Engine 0.434 prepares collision shapes ahead of the player and reuses terrain samples where neighbouring tiles meet. Digging still changes the ground immediately.
