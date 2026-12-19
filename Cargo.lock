@@ -829,7 +829,7 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.427.0"
+version = "0.428.0"
 dependencies = [
  "ab_glyph",
  "ash",
@@ -3232,6 +3232,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "solvane_server"
+version = "0.1.0"
 
 [[package]]
 name = "solvane_sim"

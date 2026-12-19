@@ -1010,7 +1010,7 @@ impl CheatUi {
 }
 
 /// The frame and memory numbers: frame rate, frame time, what the world
-/// holds and the video memory (Engine's resource census; its GPU half is
+/// holds, the game's RAM and the video memory (Engine's resource census; its GPU half is
 /// counted about twice a second). For the overlay and the Logs page.
 pub fn stats_lines(world: &World, frame: &Frame) -> Vec<String> {
     let c = world.resource_census();
@@ -1026,6 +1026,7 @@ pub fn stats_lines(world: &World, frame: &Frame) -> Vec<String> {
             c.entities, c.animated, c.bodies, c.lamps, c.sound_voices
         ),
     ];
+    v.extend(ram_lines(&crate::memory_watch::Snapshot::now(), world));
     if g.vram_budget_mib > 0 {
         v.push(format!(
             "video memory: {} of {} MiB the driver allows",
@@ -1041,4 +1042,30 @@ pub fn stats_lines(world: &World, frame: &Frame) -> Vec<String> {
         g.meshes, g.batches, g.textures, g.skinned, g.geometry_pages
     ));
     v
+}
+
+/// The game's RAM: what the process holds (Windows counts video memory the
+/// driver keeps for it here too), its peak, the Rust heap, the meshes kept
+/// in RAM, and what the machine has left (RAM, and the commit limit of RAM
+/// plus page file: the game stops with "memory allocation failed" when
+/// that runs out).
+fn ram_lines(m: &crate::memory_watch::Snapshot, world: &World) -> [String; 2] {
+    const MIB: u64 = 1 << 20;
+    let meshes = (world.cpu_mesh_bytes() + world.ground_mesh_bytes()) as u64;
+    [
+        format!(
+            "RAM: game {} MiB (peak {}), Rust heap {} MiB, meshes {} MiB",
+            m.process / MIB,
+            m.peak / MIB,
+            m.heap / MIB,
+            meshes / MIB
+        ),
+        format!(
+            "RAM: {} of {} MiB free, commit {} of {} MiB free",
+            m.ram_free / MIB,
+            m.ram / MIB,
+            m.commit_free / MIB,
+            m.commit_limit / MIB
+        ),
+    ]
 }

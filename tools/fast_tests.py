@@ -22,7 +22,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-CRATES = ["solvane_rules", "solvane_sim", "solvane_coop", "solvane_areas", "solvane_game", "solvane_song"]
+CRATES = ["solvane_rules", "solvane_sim", "solvane_coop", "solvane_server", "solvane_areas", "solvane_game", "solvane_song"]
 LIMIT_S = 0.100
 # The fast build: the game's crates (rebuilt every run) and Engine with its wgpu (rebuilt whenever
 # the pin moves, nearly every merge) at opt-level 0, half the compile time.
