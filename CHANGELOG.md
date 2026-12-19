@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.635 (2026-12-19)
+
+- Another half a gigabyte less system memory: 7.5 GB at Valenport, 7 GB after a Gate trip to Oakhaven. Engine 0.430 sends the ground's texture sets to the graphics card in portions; sent in one go, the driver set aside as much RAM for them and kept it for as long as the game ran.
+
 ## 0.634 (2026-12-19)
 
 - The game takes a third of the system memory that 0.627 took, and under half of the video memory. At Valenport it reserves 8 GB of system memory (0.627: 25.6, 0.628: 18.2); a Gate trip from Valenport to Oakhaven peaks at 8 to 8.5 GB (0.627: 28.8) and needs 3.9 GB on the graphics card (was 9.0). The trip also has about a fifth fewer slow frames than in 0.627, and loading takes as long as before.
