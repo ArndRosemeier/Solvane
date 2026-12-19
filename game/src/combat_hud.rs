@@ -164,6 +164,10 @@ impl Portraits {
     }
 }
 
+/// The target frame's centre height, design units: high, its portrait (with the
+/// pointer standing out of it) just under the top bar's keys (Arnd, 2026-12-19).
+pub const TARGET_Y: f32 = 96.0;
+
 /// The experience bar: centred under the ability arc, in design units.
 const XP_BAR_Y: f32 = 884.0;
 const XP_BAR_W: f32 = 380.0;
@@ -834,7 +838,7 @@ impl CombatHud {
             let [r, g, b] = t.con.srgb();
             ui.target(
                 "target",
-                pos2(cx, 150.0),
+                pos2(cx, TARGET_Y),
                 &Target {
                     name: &t.name,
                     name_color: Some(Color32::from_rgb(r, g, b)),
@@ -870,7 +874,7 @@ impl CombatHud {
                     .collect();
                 let start = pos2(
                     cx - (row.len() as f32 - 1.0) * cfg.spacing * 0.5,
-                    150.0 + cfg.below,
+                    TARGET_Y + cfg.below,
                 );
                 if let Some(i) = ui.buffs("target-debuffs", start, cfg.spacing, &row) {
                     let d = &t.debuffs[i];
@@ -1281,6 +1285,19 @@ mod tests {
         for calm in [0., 12., 60., 99.] {
             assert!(shown(calm, &hide, "party_frames"));
         }
+    }
+
+    #[test]
+    fn the_target_frame_stays_under_the_top_bar() {
+        // How far above the frame's centre its portrait reaches, pointer
+        // included (Engine `Target`: portrait 34 below the centre, tip 62 out).
+        const TARGET_REACH_UP: f32 = 62.0 - 34.0;
+        // The bar's buttons, and their key letters under them (about 14 high).
+        let bar = crate::top_bar::layout(9, 1600.0);
+        let keys_end = bar.at(0).y + bar.radius + 3.0 + 14.0;
+        assert!(TARGET_Y - TARGET_REACH_UP > keys_end + 2.0, "{keys_end}");
+        // Its debuffs stay above the refusal line.
+        assert!(TARGET_Y + 150.0 + 30.0 < 900.0 * 0.62 - 15.0);
     }
 
     #[test]

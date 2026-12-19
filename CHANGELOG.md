@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.657 (2026-12-19)
+
+- The target frame sits higher now that the compass is gone: its portrait hangs just under the top bar of window buttons (centre at 96 instead of 150 design units), and its debuff row moves up with it.
+
 ## 0.656 (2026-12-19)
 
 - Climbing no longer throws the body above the climber. The climbing clips carried their own rise on top of the one Engine gives: each climb-up loop lifted the body 1.2 m and dropped it back, and a pull-up ended a ledge's height above the ledge before it fell into the standing pose. Wall clips now give up their travel and keep the hanging clip's height (the climb-down and shimmy clips were recorded up to a metre higher), the pull-up follows its own path along Engine's pull-up (Engine 0.442, `Climb::mantle_shares`) and ends standing on the ledge, and the climbing loops play at the climbing speed.
