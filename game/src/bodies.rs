@@ -52,6 +52,20 @@ struct Loco {
     run: bool,
 }
 
+impl Loco {
+    fn animation(&self) -> AnimState {
+        let state = AnimState::looped(self.state, self.clip.clone());
+        if self.state != "run" {
+            return state.match_speed("speed", self.mps);
+        }
+        // Engine limits speed matching to half through twice the reference.
+        // Centre that range on the running gait even for a goblin's short
+        // stride or a giant's long one. The rate still equals speed / mps.
+        let reference = self.mps.clamp(RUN_MPS, 2.0 * RUN_MPS);
+        state.speed(reference / self.mps).match_speed("speed", reference)
+    }
+}
+
 /// How a player body animates: the graph, and which triggers exist.
 pub struct PlayerRig {
     saddle: riding::Saddle,
@@ -147,6 +161,7 @@ pub fn player_rig_as(
     };
     let ready = slot("combat.idle", 1);
     let fwalk = slot("walk.forward", 1);
+    let travel = slot("run.travel", 1);
     let frun = slot("run.forward", 1);
     let walk_back = slot("walk.back", 1);
     let run_back = slot("run.back", 1);
@@ -194,7 +209,15 @@ pub fn player_rig_as(
             .unwrap_or(fallback)
     };
 
-    let locos = rig_locos(&ready, &fwalk, &frun, &walk_back, &has, &run_back, &mps, &first)?;
+    let travel = if library {
+        let clip = first(&travel).ok_or_else(|| bad("missing run.travel clip"))?;
+        let scale = character.map_or(1.0, |(base, look)| base.scale(look));
+        let stride = travel_stride(mps(&clip, 0.0), scale)?;
+        Some((clip, stride))
+    } else {
+        has("jog").then(|| ("jog".to_string(), 3.2))
+    };
+    let locos = rig_locos(travel, &ready, &fwalk, &frun, &walk_back, &has, &run_back, &mps, &first);
 
     let mut g = saddle.states(AnimGraph::new("idle").state(AnimState::looped("idle", "idle")));
     let stand_fight = first(&ready);
@@ -202,7 +225,7 @@ pub fn player_rig_as(
         g = g.state(AnimState::looped("ready", c.clone()));
     }
     for l in &locos {
-        g = g.state(AnimState::looped(l.state, l.clip.clone()).match_speed("speed", l.mps));
+        g = g.state(l.animation());
     }
     // One-shots on layers over the stance (Engine animation layers): swings
     // and abilities on "upper", so a running player keeps running while the
@@ -215,12 +238,11 @@ pub fn player_rig_as(
     let MeditationStates { meditates, g, } =
         meditation_states(&sit, &sit_up, library, g, &has, &first)?;
     let mut g = moving_states(meditates, &stand_fight, &locos, has_death, &get_up, g, &tread, &swim_on, &swim_under, library, &model, &mps, &climb_hang, &climb_up, &climb_down, &climb_left, &climb_right, &climb_over, &climb_onto, &first)?;
-    // Footsteps where each foot really plants (Engine measures it from the
-    // clip: mocap often starts mid-stride, so fixed points of the loop
-    // sounded off the feet).
+    // Footstep events share the clip's playback clock even at a different stride.
     let mut footfalls = Vec::new();
     for l in &locos {
-        let at = model.footfalls(&l.clip);
+        let clip = model.find_clip(&l.clip).expect("locomotion only uses loaded clips");
+        let at = book.footfalls(&l.clip, clip.duration, || model.footfalls(&l.clip));
         if at.is_empty() {
             return Err(EngineError::InvalidValue(format!(
                 "player body {file}: no footfalls found in the `{}` clip ({})",
@@ -352,10 +374,34 @@ fn bake_library_clips(pack: &PathBuf, wanted: &mut Vec<String>, model: &mut Anim
     Ok(BakedClips { library, baked, started })
 }
 
-/// The moving states: the model's own relaxed clips out of combat, the style's in combat, and walking backwards.
-fn rig_locos(ready: &Vec<String>, fwalk: &Vec<String>, frun: &Vec<String>, walk_back: &Vec<String>, has: &dyn Fn(&str) -> bool, run_back: &Vec<String>, mps: &dyn Fn(&str, f32) -> f32, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<Vec<Loco>> {
-    // Out of combat: the model's own relaxed clips; in combat, the style's.
+/// Retargeting already accounts for the skeleton. The entity's uniform
+/// scale changes how much ground that same stride covers once drawn.
+fn travel_stride(recorded_mps: f32, scale: f32) -> EngineResult<f32> {
+    let speed = recorded_mps * scale;
+    if speed.is_finite() && speed > 0.0 {
+        Ok(speed)
+    } else {
+        Err(bad("run.travel needs a clip recorded with forward travel"))
+    }
+}
+
+/// The travel run, relaxed walk, the style's combat clips and backward movement.
+fn rig_locos(
+    travel: Option<(String, f32)>,
+    ready: &[String],
+    fwalk: &[String],
+    frun: &[String],
+    walk_back: &[String],
+    has: &dyn Fn(&str) -> bool,
+    run_back: &[String],
+    mps: &dyn Fn(&str, f32) -> f32,
+    first: &dyn Fn(&[String]) -> Option<String>,
+) -> Vec<Loco> {
+    let calm = first(ready).map(|_| false);
     let mut locos = vec![];
+    if let Some((clip, mps)) = travel {
+        locos.push(Loco { state: "run", clip, mps, fight: calm, back: false, run: true });
+    }
     let mut add = |state: &'static str,
                    clip: Option<String>,
                    fallback_mps: f32,
@@ -374,11 +420,6 @@ fn rig_locos(ready: &Vec<String>, fwalk: &Vec<String>, frun: &Vec<String>, walk_
             });
         }
     };
-    let calm = if first(&ready).is_some() {
-        Some(false)
-    } else {
-        None
-    };
     add(
         "walk",
         has("walk").then(|| "walk".to_string()),
@@ -387,21 +428,13 @@ fn rig_locos(ready: &Vec<String>, fwalk: &Vec<String>, frun: &Vec<String>, walk_
         false,
         false,
     );
-    add(
-        "run",
-        has("jog").then(|| "jog".to_string()),
-        3.2,
-        calm,
-        false,
-        true,
-    );
     if calm.is_some() {
-        add("fwalk", first(&fwalk), 1.4, Some(true), false, false);
-        add("frun", first(&frun), 3.6, Some(true), false, true);
+        add("fwalk", first(fwalk), 1.4, Some(true), false, false);
+        add("frun", first(frun), 3.6, Some(true), false, true);
     }
-    add("walk_back", first(&walk_back), 1.3, None, true, false);
-    add("run_back", first(&run_back), 3.0, None, true, true);
-    Ok(locos)
+    add("walk_back", first(walk_back), 1.3, None, true, false);
+    add("run_back", first(run_back), 3.0, None, true, true);
+    locos
 }
 
 /// What `death_states` hands on to the rest of the setup.
@@ -1331,17 +1364,98 @@ mod tests {
     }
 
     #[test]
+    fn short_and_tall_runners_cover_the_same_ground() {
+        for mps in [2.15, 2.4, 4.32, 7.29] {
+            let mut loco = Loco {
+                state: "run", clip: "example".into(), mps,
+                fight: Some(false), back: false, run: true,
+            };
+            let state = loco.animation();
+            let (_, reference) = state.match_speed.unwrap();
+            for speed in [RUN_MPS + 0.01, 5.0] {
+                let rate = state.speed * (speed / reference).clamp(0.5, 2.0);
+                assert!((rate * mps - speed).abs() < 0.001);
+            }
+            loco.state = "frun";
+            let combat = loco.animation();
+            assert_eq!(combat.speed, 1.0);
+            assert_eq!(combat.match_speed.unwrap().1, mps);
+        }
+    }
+
+    #[test]
+    fn travel_run_uses_the_scaled_stride_and_its_own_contacts() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
+        let style = WeaponStyle::OneHandShield;
+        let run = book.slot(style, "run.travel").unwrap().pick(0);
+        assert_ne!(run, book.slot(style, "run.forward").unwrap().pick(0));
+        assert_eq!(travel_stride(4.0, 0.75).unwrap(), 3.0);
+        assert_eq!(travel_stride(4.0, 1.25).unwrap(), 5.0);
+        assert!(travel_stride(0.0, 1.0).is_err());
+        let at = book.footfalls(run, 0.8, || panic!("travel contacts should be authored"));
+        assert!((at[1] - at[0] - 0.4).abs() < 0.001);
+        assert_eq!(book.footfalls("walk", 1.0, || vec![0.1, 0.6]), [0.1, 0.6]);
+    }
+
+    #[test]
+    #[ignore = "slow: retarget the travel run onto every player skeleton"]
+    fn travel_run_lands_on_alternating_feet_without_bounding() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
+        let run = book.shared["run.travel"].pick(0);
+        let source = crate::cliplib::open(&clip_pack(root)).unwrap();
+        let mut lib = ClipLibraryClips::load(source, crate::cliplib::INDEX).unwrap();
+        for (id, base) in crate::character::Base::all(root).unwrap() {
+            let mut model = base.crowd_model().unwrap();
+            let speeds = clipbake::add_library_clips(&mut model, &mut lib, &[run], 30.).unwrap();
+            let speed = speeds[0].1;
+            assert!(speed > 0.3);
+            let ci = model.clips.iter().position(|c| c.name == run).unwrap();
+            let duration = model.clips[ci].duration;
+            let [hips, left, right] = ["pelvis", "foot_l", "foot_r"]
+                .map(|name| model.skeleton.joint_index(name).unwrap());
+            let pose = |time| {
+                let mut global = Vec::new();
+                engine::anim::write_joint_matrices(
+                    &model, ci, time, &mut Vec::new(), &mut global, &mut Vec::new(),
+                );
+                global
+            };
+            let h = base.height_m();
+            let heights = (0..40).map(|i| pose(duration * i as f32 / 40.)[hips].w_axis.y);
+            let bounce = heights.clone().fold(f32::MIN, f32::max) - heights.fold(f32::MAX, f32::min);
+            eprintln!("{id}: {speed:.2} m/s, hip travel {:.1} cm", bounce * 100.);
+            assert!(bounce < h * 0.08, "{id} rises {bounce} m");
+            let at = book.footfalls(run, duration, || model.footfalls(run));
+            for (time, foot, other) in [(at[0], left, right), (at[1], right, left)] {
+                let joints = pose(time);
+                let ankle = joints[foot].w_axis.y;
+                assert!(ankle < 0.08 * h && ankle < joints[other].w_axis.y,
+                    "{id}: foot at {ankle} m at {time} s");
+            }
+        }
+    }
+
+    #[test]
     #[ignore = "slow: loads the player's MetaHuman and bakes its clips"]
     fn every_walk_and_run_steps_once_per_foot_each_loop() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
         for style in [
             WeaponStyle::OneHand,
+            WeaponStyle::OneHandShield,
+            WeaponStyle::DualWield,
+            WeaponStyle::Staff,
             WeaponStyle::TwoHand,
             WeaponStyle::Ranged,
             WeaponStyle::Unarmed,
         ] {
             let rig = player_rig(&root, &book, style, &[]).unwrap();
+            let state = |name| rig.graph.states.iter().find(|s| s.name == name).unwrap();
+            for (name, slot) in [("run", "run.travel"), ("frun", "run.forward"), ("run_back", "run.back")] {
+                assert_eq!(state(name).clip, book.slot(style, slot).unwrap().pick(0));
+            }
             for (clip, at) in &rig.footfalls {
                 let d = rig.model.find_clip(clip).unwrap().duration;
                 eprintln!("{style:?} {clip}: {d:.3} s, footfalls {at:?}");
