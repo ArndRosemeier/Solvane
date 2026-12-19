@@ -2946,6 +2946,36 @@ mod tests {
     }
 
     #[test]
+    fn a_friends_spell_and_song_reach_a_companion_whose_own_copy_runs_faster() {
+        let mut h = host();
+        let me = h.join_as("Ava", Kit::new("druid", "elf", 20), [0.; 3], 0.).unwrap();
+        let bard = h.join_as("Cael", Kit::new("bard", "human", 20), [-4., 0., 0.], 0.).unwrap();
+        let mate = h.join_as("Bram", Kit::new("warrior", "human", 20), [6., 0., 0.], 0.).unwrap();
+        h.mark_companion(mate);
+        let unit = h.players[&mate].unit;
+        let speed = |h: &Host| riding::multiplier(h.rules, &h.fight, &h.players[&mate]);
+        let walk = speed(&h);
+        h.apply_intent(me, Intent::Target(Some(unit as u32)));
+        h.apply_intent(me, Intent::UseAbility("spirit_of_the_wolf".into()));
+        for _ in 0..(2.5 * TICK_HZ) as usize {
+            h.tick();
+        }
+        assert!(h.fight.status_remaining(unit, "spirit_of_the_wolf").is_some());
+        assert!(speed(&h) > walk * 1.4, "the companion runs faster");
+        // The companion steers itself by its own copy of the world.
+        let snap = Publisher::new().snapshot(&h, 0.);
+        let copy = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, mate).unwrap();
+        assert!(riding::multiplier(copy.rules, &copy.fight, &copy.players[&mate]) > walk * 1.4);
+
+        // A song's gift reaches the companion on the next beat.
+        h.apply_intent(bard, Intent::UseAbility("anthem_of_alacrity".into()));
+        for _ in 0..(3.5 * TICK_HZ) as usize {
+            h.tick();
+        }
+        assert!(h.fight.status_remaining(unit, "anthem_of_alacrity_song").is_some());
+    }
+
+    #[test]
     fn a_mob_left_far_behind_drops_out_of_the_target_but_an_ally_stays() {
         let mut h = host();
         let who = h.join("Ava", [0.; 3], 0.);

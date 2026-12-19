@@ -345,7 +345,6 @@ fn pet_support_needs_a_living_pet_and_mend_spares_the_caster_threat() {
                 "prismatic_convergence",
             ][..],
         ),
-        ("enchanter", &["alacrity"][..]),
     ] {
         let user = f.add_unit(player(class, "elf", 60), Side::Players, 0.);
         for &spell in spells {

@@ -202,13 +202,13 @@
           "amount": 36
         }
       ],
-      "target": "self",
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "mirror_skin_rune",
-            "on": "self",
+            "on": "target",
             "duration": 25,
             "absorb": {
               "max_hp_pct": 0.3
@@ -216,7 +216,8 @@
           }
         ]
       },
-      "mana_cost_level": 6
+      "mana_cost_level": 6,
+      "range": 30
     },
     {
       "id": "lethargic_hex",
@@ -333,13 +334,13 @@
         }
       ],
       "cast": 2.0,
-      "target": "self",
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "clarity",
-            "on": "self",
+            "on": "target",
             "duration": 1800,
             "tags": [
               "buff"
@@ -353,15 +354,11 @@
             "group": "mana_regen"
           }
         ]
-      }
+      },
+      "range": 30
     },
     {
       "id": "alacrity",
-      "requires": [
-        {
-          "if": "pet_present"
-        }
-      ],
       "name": "Alacrity (Haste)",
       "level": 24,
       "costs": [
@@ -371,13 +368,13 @@
         }
       ],
       "cast": 1.8,
-      "target": "self",
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "alacrity",
-            "on": "pet",
+            "on": "target",
             "duration": 1200,
             "tags": [
               "buff"
@@ -393,8 +390,9 @@
           }
         ]
       },
-      "description": "Hasten your companion’s melee attacks.",
-      "note": "35% at Lv 24 growing toward 45%; cast on the pet in the simulator."
+      "description": "Hasten the melee attacks of an ally or your pet.",
+      "note": "35% at Lv 24 growing toward 45%.",
+      "range": 30
     },
     {
       "id": "dire_charm",
@@ -452,7 +450,9 @@
             "id": "racial_illusion",
             "on": "self",
             "duration": 3600,
-            "tags": ["illusion"]
+            "tags": [
+              "illusion"
+            ]
           }
         ]
       },

@@ -2305,7 +2305,11 @@ impl<'r> Fight<'r> {
             }
         }
         if let Some(h) = &fx.heal {
+            // A heal never mends a foe (a pulse's heal aimed at the fight's mark).
             for rec in self.who(user, target, h.on) {
+                if self.foes(rec, user) {
+                    continue;
+                }
                 let v = self.amount(user, rec, &h.amount, true);
                 let ctx = if h.no_threat {
                     Ctx {
@@ -3655,13 +3659,18 @@ impl<'r> Fight<'r> {
                     // fight and the foe is within a song's reach: a song never
                     // pulls. Without one, only what lands on friends happens.
                     let reach = self.rules.combat.songs.range;
+                    // A friend is a pulse's mark only when the pulse does it
+                    // no harm: a song's scorch is for the foe it burns.
                     let foe = |t: UnitId| self.foes(t, id);
                     let target = self.units[id].target.filter(|&t| {
                         self.units[t].alive
-                            && (!foe(t)
-                                || (self.units[t].engaged
+                            && if foe(t) {
+                                self.units[t].engaged
                                     && self.units[id].engaged
-                                    && self.distance(id, t) <= reach))
+                                    && self.distance(id, t) <= reach
+                            } else {
+                                effects.damage.is_none()
+                            }
                     });
                     let friendly;
                     let (target, effects) = match target {
