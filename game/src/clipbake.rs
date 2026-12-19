@@ -230,6 +230,30 @@ fn root_translation(
     (armature * parent).inverse().transform_point3(model_pos)
 }
 
+/// How a clip's travel is played: the character's own move (physics) does
+/// the travelling, so the clip's travel is taken out where the move is
+/// made elsewhere.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Travel {
+    /// On the ground: the steady travel over the ground is taken out, the
+    /// hips keep their bob and sway.
+    #[default]
+    Ground,
+    /// Hanging on a wall: like [`Travel::Wall`], and its body's height is
+    /// the one every wall clip keeps.
+    Hang,
+    /// On a wall: the steady travel up, down and along is taken out (Engine
+    /// moves the climber), or every loop would rise and drop back; the body
+    /// stays as high as the hanging clip's on average (a clip recorded from
+    /// the top of its descent would otherwise hang a metre above the climber).
+    Wall,
+    /// A pull-up onto a ledge: its rise and its way over the edge are taken
+    /// out along Engine's pull-up path ([`engine::physics::Climb::mantle_shares`]),
+    /// so the character's move and the clip's add up to the clip's path and
+    /// the body ends standing on the ledge, not a ledge's height above it.
+    PullUp,
+}
+
 /// Bakes the library clips `names` (at `fps`) onto `model` as Engine clips
 /// of the same names, in place (the steady travel taken out). Clips the
 /// model already has are skipped. Returns each clip added with how fast it
@@ -241,6 +265,18 @@ pub fn add_library_clips(
     names: &[&str],
     fps: f64,
 ) -> Result<Vec<(String, f32)>, String> {
+    add_library_clips_as(model, library, names, fps, |_| Travel::Ground)
+}
+
+/// [`add_library_clips`] with each clip's [`Travel`]. A wall clip's speed is
+/// its travel over the face (up, down or along), m/s.
+pub fn add_library_clips_as(
+    model: &mut AnimatedModel,
+    library: &mut ClipLibraryClips,
+    names: &[&str],
+    fps: f64,
+    travel_of: impl Fn(&str) -> Travel,
+) -> Result<Vec<(String, f32)>, String> {
     let f = fit(model);
     let sk = &model.skeleton;
     let n = sk.joint_names.len();
@@ -248,11 +284,11 @@ pub fn add_library_clips(
     let align: actors_core::retarget::BoneFilter = Arc::new(|b: &str| {
         actors_core::retarget::is_limb_bone(b) && !(b == "foot_l" || b == "foot_r")
     });
-    let options = RetargetOptions {
-        in_place: InPlace::Drift,
-        align: Some(align),
-    };
     let mut added = vec![];
+    // The hanging clip first: the other wall clips keep the body where it does.
+    let mut names = names.to_vec();
+    names.sort_by_key(|n| travel_of(n) != Travel::Hang);
+    let mut hang: Option<f32> = None;
     for name in names {
         if model.find_clip(name).is_some() {
             continue;
@@ -260,14 +296,27 @@ pub fn add_library_clips(
         let clip = library
             .load_clip(name)
             .map_err(|e| format!("clip {name}: {e}"))?;
+        let how = travel_of(name);
+        let options = RetargetOptions {
+            // A pull-up's travel is taken out below, along its own path.
+            in_place: if how == Travel::Ground {
+                InPlace::Drift
+            } else {
+                InPlace::Off
+            },
+            align: Some(align.clone()),
+        };
         let mut rt =
             Retargeter::new(&f.fitted, clip, &options).map_err(|e| format!("clip {name}: {e}"))?;
         let travel = rt.travel();
-        let speed = (travel[0].hypot(travel[2]) / rt.duration.max(1e-3)) as f32;
+        let mut speed = (travel[0].hypot(travel[2]) / rt.duration.max(1e-3)) as f32;
+        if how != Travel::Ground {
+            speed = 0.0; // measured below, where the travel is taken out
+        }
         let baked = rt.bake(fps);
         let frames = baked.times.len();
         let mut rot: Vec<Vec<Quat>> = vec![Vec::with_capacity(frames); n];
-        let mut root_pos: Vec<Vec3> = Vec::with_capacity(frames);
+        let mut model_root: Vec<Vec3> = Vec::with_capacity(frames);
         let root_joint = f.joints[baked.root_index];
         let mut model_q = vec![Quat::IDENTITY; n];
         let mut world = vec![[0.0f64, 0.0, 0.0, 1.0]; f.joints.len()];
@@ -318,11 +367,26 @@ pub fn add_library_clips(
                     (h[2] + v[2]) as f32,
                 )
             };
-            root_pos.push(root_translation(sk, root_joint, model_pos, |p| {
-                let (t, _, scale) = model.bind_local[p];
-                Mat4::from_scale_rotation_translation(scale, rot[p][fr], t)
-            }));
+            model_root.push(model_pos);
         }
+        let stand = f.fitted.heads[baked.root_index][1] as f32;
+        if let Some(way) = take_out_travel(how, &mut model_root, stand) {
+            speed = way / rt.duration.max(1e-3) as f32;
+        }
+        let body = model_root.iter().map(|p| p.y).sum::<f32>() / frames.max(1) as f32;
+        match (how, hang) {
+            (Travel::Hang, _) => hang = Some(body),
+            (Travel::Wall, Some(at)) => model_root.iter_mut().for_each(|p| p.y += at - body),
+            _ => {}
+        }
+        let root_pos: Vec<Vec3> = (0..frames)
+            .map(|fr| {
+                root_translation(sk, root_joint, model_root[fr], |p| {
+                    let (t, _, scale) = model.bind_local[p];
+                    Mat4::from_scale_rotation_translation(scale, rot[p][fr], t)
+                })
+            })
+            .collect();
         // (One list of key times, shared by every joint.)
         let times: Shared<f32> = baked.times.clone().into();
         let mut channels: Vec<JointChannels> = rot
@@ -348,6 +412,55 @@ pub fn add_library_clips(
         added.push((name.to_string(), speed));
     }
     Ok(added)
+}
+
+/// Takes the travel out of a clip's root places (model space, one per
+/// evenly spaced frame) that the character's own move makes: on a wall
+/// the steady travel over the loop (returned, metres), on a pull-up
+/// the way from hanging to standing on the ledge (`stand`: the root's
+/// height standing), along Engine's pull-up path.
+fn take_out_travel(how: Travel, root: &mut [Vec3], stand: f32) -> Option<f32> {
+    let (Some(&first), Some(&last)) = (root.first(), root.last()) else {
+        return None;
+    };
+    let last_frame = (root.len() - 1).max(1) as f32;
+    match how {
+        Travel::Ground => None,
+        Travel::Hang | Travel::Wall => {
+            let n = root.len();
+            // Some loops close on a last key that repeats the first (the
+            // climbing clips): the travel is then up to the key before it,
+            // plus one step, and the last key stays where the first is.
+            let steps: Vec<f32> = root.windows(2).map(|w| (w[1] - w[0]).length()).collect();
+            let typical = steps[..steps.len().saturating_sub(1)].iter().sum::<f32>()
+                / steps.len().saturating_sub(1).max(1) as f32;
+            let closes = n >= 4
+                && steps[n - 2] > 4.0 * typical.max(1e-3)
+                && (last - first).length() < typical.max(1e-3);
+            let way = if closes {
+                let before = root[n - 2];
+                before - first + (before - first) / (n - 2) as f32
+            } else {
+                last - first
+            };
+            for (fr, p) in root.iter_mut().enumerate() {
+                *p -= way * fr as f32 / last_frame;
+            }
+            if closes {
+                root[n - 1] = first;
+            }
+            Some(way.length())
+        }
+        Travel::PullUp => {
+            // Where the feet end, seen from where they hung.
+            let way = Vec3::new(last.x - first.x, last.y - stand, last.z - first.z);
+            for (fr, p) in root.iter_mut().enumerate() {
+                let (rise, over) = engine::physics::Climb::mantle_shares(fr as f32 / last_frame);
+                *p -= Vec3::new(way.x * over, way.y * rise, way.z * over);
+            }
+            None
+        }
+    }
 }
 
 /// `clip` played backwards, as its own clip `name` (sitting down from a
@@ -586,5 +699,92 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn climbing_clips_leave_the_rise_to_the_climber() {
+        // A wall loop that climbs 1.2 m: its sway stays, its rise goes.
+        let mut wall: Vec<Vec3> = (0..=10)
+            .map(|i| Vec3::new(0.0, 1.0 + 0.12 * i as f32 + (i % 2) as f32 * 0.05, 0.0))
+            .collect();
+        let rise = take_out_travel(Travel::Wall, &mut wall, 0.95).unwrap();
+        assert!((rise - 1.2).abs() < 1e-4);
+        assert!(wall.iter().all(|p| (1.0..1.06).contains(&p.y)), "{wall:?}");
+        // The same loop closed by a last key that repeats the first.
+        let mut closed: Vec<Vec3> = (0..=10)
+            .map(|i| Vec3::new(0.0, 1.0 + 0.12 * (i % 10) as f32, 0.0))
+            .collect();
+        let rise = take_out_travel(Travel::Wall, &mut closed, 0.95).unwrap();
+        assert!((rise - 1.2).abs() < 1e-4, "{rise}");
+        assert!(closed.iter().all(|p| (p.y - 1.0).abs() < 1e-4), "{closed:?}");
+        // A pull-up from hanging (root 1.2 m over the hanging feet) to
+        // standing 1.8 m up and 0.6 m on: it ends over its feet, standing.
+        let mut pull: Vec<Vec3> = (0..=30)
+            .map(|i| {
+                let t = i as f32 / 30.0;
+                Vec3::new(0.0, 1.2 + 1.55 * t, 0.6 * t * t)
+            })
+            .collect();
+        take_out_travel(Travel::PullUp, &mut pull, 0.95);
+        let (start, end) = (pull[0], pull[30]);
+        assert!((start - Vec3::new(0.0, 1.2, 0.0)).length() < 1e-4, "{start}");
+        assert!((end - Vec3::new(0.0, 0.95, 0.0)).length() < 1e-4, "{end}");
+        // Ground clips keep what Actors made of them.
+        let mut walk = vec![Vec3::new(0.0, 0.9, 0.0), Vec3::new(0.0, 1.0, 0.0)];
+        assert_eq!(take_out_travel(Travel::Ground, &mut walk, 0.95), None);
+        assert_eq!(walk[1].y, 1.0);
+    }
+
+    #[test]
+    #[ignore = "slow: loads a MetaHuman base and bakes the shipped climbing clips"]
+    fn a_climber_stays_on_the_wall_and_ends_a_pull_up_standing() {
+        use crate::{bodies, character::Base, cliplib, clips::ClipBook};
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
+        let mut library = ClipLibraryClips::load(
+            cliplib::open(&bodies::clip_pack(root)).unwrap(),
+            cliplib::INDEX,
+        )
+        .unwrap();
+        let slot = |s: &str| book.shared[s].pick(0).to_string();
+        let walls: Vec<String> = ["climb.hang", "climb.up", "climb.down", "climb.left", "climb.right"]
+            .map(slot)
+            .into();
+        let pulls: Vec<String> = ["climb.over", "climb.onto"].map(slot).into();
+        let names: Vec<&str> = walls.iter().chain(&pulls).map(String::as_str).collect();
+        let (_, base) = Base::all(root).unwrap().into_iter().next().unwrap();
+        let mut model = base.crowd_model().unwrap();
+        let travel = |n: &str| {
+            if pulls.iter().any(|p| p == n) {
+                Travel::PullUp
+            } else if n == walls[0] {
+                Travel::Hang
+            } else {
+                Travel::Wall
+            }
+        };
+        add_library_clips_as(&mut model, &mut library, &names, 30., travel).unwrap();
+        let pelvis = model.skeleton.joint_index("pelvis").unwrap();
+        let height = |name: &str, share: f32| {
+            let i = model.clips.iter().position(|c| c.name == name).unwrap();
+            let mut global = Vec::new();
+            let at = model.clips[i].duration * share;
+            engine::anim::write_joint_matrices(&model, i, at, &mut Vec::new(), &mut global, &mut Vec::new());
+            global[pelvis].w_axis.y
+        };
+        // On the wall the pelvis stays within a hand's reach of where it
+        // hangs: the climber's move does the climbing, not the clip.
+        let hang = height(&walls[0], 0.0);
+        for w in &walls {
+            for k in 0..20 {
+                let y = height(w, k as f32 / 20.0);
+                assert!((y - hang).abs() < 0.6, "{w} at {k}/20: pelvis {y} m, hanging {hang} m");
+            }
+        }
+        // A pull-up starts where the wall clips hang and ends standing over
+        // the feet that Engine puts on the ledge (it climbed 1.5 m before).
+        let stand = height(&pulls[0], 1.0);
+        assert!((0.75..1.15).contains(&stand), "{} ends with the pelvis {stand} m over the feet", pulls[0]);
+        assert!((height(&pulls[0], 0.0) - hang).abs() < 0.45);
     }
 }
