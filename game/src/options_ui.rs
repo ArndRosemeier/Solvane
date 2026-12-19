@@ -546,6 +546,11 @@ impl Prefs {
         self.save();
     }
 
+    pub fn set_population(&mut self, population: solvane_areas::overland_cells::Population) {
+        self.opts.population = population;
+        self.save();
+    }
+
     pub fn set_map_peril(&mut self, enabled: bool) {
         self.opts.interface.map_peril = enabled;
         self.save();

@@ -250,11 +250,13 @@ impl CampRecipe {
     /// A resident group uses the normal stationary-camp formation. Decide
     /// before `make` so it neither requests a long patrol route nor spawns
     /// in marching order. The shared recipe still serves roaming groups.
+    pub(crate) fn tends_home(&self, habitat: &Habitat, pocket: bool, seed: u64) -> bool {
+        pocket && self.patrol.as_ref().is_some_and(|p| !p.road)
+            && Rng::new(seed ^ 0xD311).chance(habitat.resident_chance)
+    }
+
     pub(crate) fn resident_at(&self, habitat: &Habitat, home: &Home, seed: u64) -> Option<Self> {
-        if home.pocket.is_none()
-            || self.patrol.as_ref().is_none_or(|p| p.road)
-            || !Rng::new(seed ^ 0xD311).chance(habitat.resident_chance)
-        {
+        if !self.tends_home(habitat, home.pocket.is_some(), seed) {
             return None;
         }
         let mut resident = self.clone();
@@ -740,6 +742,13 @@ struct RegionField {
 }
 
 impl LevelField {
+    /// Include the entire outer hunting band even for unusually large towns.
+    pub fn crosses_starter(&self, a: P2, b: P2, margin: f32, band_m: f32) -> bool {
+        self.rings.iter().any(|r| {
+            crate::world::seg_dist(r.at, a, b).0 < r.to_m.max(r.from_m + band_m) + margin
+        })
+    }
+
     pub fn new(map: &WorldMap, life: &LifeData) -> LevelField {
         let regions = map
             .regions

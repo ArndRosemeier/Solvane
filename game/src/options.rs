@@ -29,6 +29,7 @@ pub struct Options {
     pub sound: Levels,
     pub controls: Controls,
     pub interface: Interface,
+    pub population: solvane_areas::overland_cells::Population,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -575,6 +576,15 @@ pub fn path(save_root: &Path, test_run: bool) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_options_get_full_wilderness_and_keep_the_choice_on_reload() {
+        let mut o: Options = serde_json::from_str("{}").unwrap();
+        assert_eq!(u8::from(o.population), 10);
+        o.population = 4.into();
+        let saved = serde_json::to_string(&o).unwrap();
+        assert_eq!(u8::from(serde_json::from_str::<Options>(&saved).unwrap().population), 4);
+    }
 
     #[test]
     fn interface_guidance_defaults_on_for_existing_profiles_and_persists_off() {

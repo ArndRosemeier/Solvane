@@ -5,16 +5,15 @@
 //! upfront via [`crate::life::plan_fixed_camps`]. Stateless open-land packs and
 //! non-road patrols are evaluated lazily here on a 128 m cell grid aligned with
 //! the host's spatial sleep index (`CAMP_CELL_M = 128.0`), producing stable camp
-//! IDs (`cell_<cx>_<cz>_<slot>`) and organic clumped spacing with zero startup
-//! cost for distant regions.
+//! IDs (`cell_<cx>_<cz>_<home seed>_<recipe>`). Only the small passage index
+//! is prepared up front.
 
 use crate::continent::Continent;
 use crate::life::{
-    band_level, bog_ground_ok, fits_level, ground_ok, make, rules, CampRecipe, LevelField,
-    LifeData, LifeLand, PlannedCamp, RegionLife,
+    band_level, bog_ground_ok, fits_level, make, rules, LevelField, LifeData, LifeLand, PlannedCamp,
 };
 use crate::noise::{hash3, Rng};
-use crate::places::{sample_order, Clump, Habitat, Home, ResolvedHabitatPocket, FEATURES};
+use crate::places::sample_order;
 use crate::world::{WorldMap, P2};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -43,10 +42,6 @@ pub fn overland_cell_center(cx: i32, cz: i32) -> P2 {
         (cx as f32 + 0.5) * OVERLAND_CELL_M,
         (cz as f32 + 0.5) * OVERLAND_CELL_M,
     ]
-}
-
-fn dist(a: P2, b: P2) -> f32 {
-    (a[0] - b[0]).hypot(a[1] - b[1])
 }
 
 /// One fixed camp's footprint recorded in [`FixedCampMask`] so on-demand
@@ -83,7 +78,10 @@ impl FixedCampMask {
         for dx in -r..=r {
             for dz in -r..=r {
                 if let Some(list) = self.buckets.get(&(cx + dx, cz + dz)) {
-                    if list.iter().any(|pin| pred(pin) && dist(pin.at, p) < radius_m) {
+                    if list
+                        .iter()
+                        .any(|pin| pred(pin) && dist(pin.at, p) < radius_m)
+                    {
                         return true;
                     }
                 }
@@ -115,20 +113,33 @@ impl FixedCampMask {
     }
 }
 
-/// Pure, deterministic evaluator for `128 m × 128 m` overland cells.
-/// Construct once at world startup from `LifeData`, `LevelField`, and the
-/// fixed-camp mask; evaluate any cell `(cx, cz)` on demand in sub-millisecond time.
+/// Immutable regional weights, level field and fixed exclusions for a world.
 #[derive(Clone, Debug)]
 pub struct OverlandGuidelines {
     seed: u64,
     life: LifeData,
     field: LevelField,
     fixed: FixedCampMask,
+    density: BTreeMap<String, f32>,
 }
 
 impl OverlandGuidelines {
     pub fn new(seed: u64, life: LifeData, field: LevelField, fixed: FixedCampMask) -> Self {
+        let density = life
+            .regions
+            .iter()
+            .map(|(id, region)| {
+                let weight = region
+                    .life
+                    .iter()
+                    .filter(|l| life.recipes[&l.recipe].is_overland())
+                    .map(|l| l.per_km2)
+                    .sum();
+                (id.clone(), weight)
+            })
+            .collect();
         Self {
+            density,
             seed,
             life,
             field,
@@ -169,12 +180,90 @@ impl OverlandGuidelines {
         }
         out.into_iter().collect()
     }
+}
 
-    /// Evaluates one `128 m × 128 m` overland cell `(cx, cz)` deterministically,
-    /// returning all stateless open-land packs and non-road patrols whose home
-    /// falls in this cell. Camp IDs are stable: `cell_<cx>_<cz>_<slot>`.
+/// A persisted host preference. Lower settings reveal a stable subset of the
+/// same homes, so changing the dial never renumbers a surviving camp's slots.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(from = "u8", into = "u8")]
+pub struct Population(u8);
+
+impl Population {
+    pub const MAX: u8 = 10;
+    pub fn includes(self, seed: u32) -> bool {
+        hash3(0x5167, seed as i64, 0) % (Self::MAX as u64) < self.0 as u64
+    }
+}
+impl Default for Population {
+    fn default() -> Self {
+        Self(Self::MAX)
+    }
+}
+impl From<u8> for Population {
+    fn from(v: u8) -> Self {
+        Self(v.clamp(1, Self::MAX))
+    }
+}
+impl From<Population> for u8 {
+    fn from(v: Population) -> Self {
+        v.0
+    }
+}
+
+type Cell = (i32, i32);
+use crate::world::dist;
+use std::sync::Arc;
+mod homes;
+use homes::{Claim, Survey};
+
+/// One cache per streamed world. Only raw, independent claims are cached.
+/// Evaluating a neighbour never recurses, and eviction cannot change a winner.
+pub struct CellPlanner {
+    guide: Arc<OverlandGuidelines>,
+    claims: BTreeMap<Cell, Arc<Vec<Claim>>>,
+    order: std::collections::VecDeque<Cell>,
+    passages: BTreeMap<Cell, Vec<homes::Den>>,
+    population: Population,
+}
+
+impl CellPlanner {
+    pub fn new(guide: Arc<OverlandGuidelines>, continent: &Continent) -> Self {
+        Self {
+            guide,
+            claims: BTreeMap::new(),
+            order: Default::default(),
+            passages: homes::passages(continent),
+            population: Population::default(),
+        }
+    }
+
+    pub fn set_population(&mut self, population: Population) {
+        self.population = population;
+    }
+    pub fn guidelines(&self) -> &OverlandGuidelines {
+        &self.guide
+    }
+
+    fn proposals(&mut self, cell: Cell, survey: &Survey<'_>) -> Arc<Vec<Claim>> {
+        if let Some(c) = self.claims.get(&cell) {
+            return c.clone();
+        }
+        if self.order.len() >= 1024 {
+            if let Some(old) = self.order.pop_front() {
+                self.claims.remove(&old);
+            }
+        }
+        let claims =
+            Arc::new(survey.propose(cell, self.passages.get(&cell).map_or(&[], Vec::as_slice)));
+        self.order.push_back(cell);
+        self.claims.insert(cell, claims.clone());
+        claims
+    }
+
+    /// Compare real homes (including across borders), not rolls or cell centres.
+    /// A higher ranked claim wins every pair. No dependence on travel direction.
     pub fn eval_cell(
-        &self,
+        &mut self,
         cx: i32,
         cz: i32,
         continent: &Continent,
@@ -182,416 +271,50 @@ impl OverlandGuidelines {
         levels: &dyn Fn(&str) -> Option<[u32; 2]>,
         enemies: &dyn Fn(&str, &str) -> bool,
     ) -> Vec<PlannedCamp> {
-        let x0 = cx as f32 * OVERLAND_CELL_M;
-        let z0 = cz as f32 * OVERLAND_CELL_M;
-        let probes = [
-            [x0 + 64.0, z0 + 64.0],
-            [x0 + 32.0, z0 + 32.0],
-            [x0 + 96.0, z0 + 32.0],
-            [x0 + 32.0, z0 + 96.0],
-            [x0 + 96.0, z0 + 96.0],
-        ];
-        // Tally land probes per alpha region so ocean/unpopulated cells exit immediately.
-        let mut region_counts: BTreeMap<usize, u32> = BTreeMap::new();
-        for p in probes {
-            if continent.map.on_land(p) {
-                let ri = continent.region_index(p[0], p[1]);
-                let region = &continent.map.regions[ri];
-                if region.alpha && self.life.regions.contains_key(&region.id) {
-                    *region_counts.entry(ri).or_default() += 1;
+        let guide = self.guide.clone();
+        let survey = Survey {
+            guide: &guide,
+            continent,
+            land,
+            levels,
+            enemies,
+        };
+        let here = self.proposals((cx, cz), &survey);
+        let mut out = Vec::new();
+        'home: for h in here.iter() {
+            let reach = h.reach();
+            let [x, z] = h.at;
+            let (x0, z0) = overland_cell(x - reach, z - reach);
+            let (x1, z1) = overland_cell(x + reach, z + reach);
+            for nx in x0..=x1 {
+                for nz in z0..=z1 {
+                    if (nx, nz) == (cx, cz) {
+                        continue;
+                    }
+                    if self
+                        .proposals((nx, nz), &survey)
+                        .iter()
+                        .any(|other| other.rank() > h.rank() && h.conflicts(other, enemies))
+                    {
+                        continue 'home;
+                    }
                 }
             }
-        }
-        if region_counts.is_empty() {
-            return Vec::new();
-        }
-
-        let cell_pockets = collect_cell_pockets(continent, [x0, z0], [x0 + OVERLAND_CELL_M, z0 + OVERLAND_CELL_M]);
-        let water_pockets = collect_water_pockets(
-            continent,
-            [x0 - OVERLAND_CELL_M, z0 - OVERLAND_CELL_M],
-            [x0 + 2.0 * OVERLAND_CELL_M, z0 + 2.0 * OVERLAND_CELL_M],
-        );
-
-        let mut out: Vec<PlannedCamp> = Vec::new();
-        let mut by_recipe: BTreeMap<String, Vec<P2>> = BTreeMap::new();
-        for (ri, count) in region_counts {
-            let share = count as f32 / probes.len() as f32;
-            self.eval_region_in_cell(
-                cx,
-                cz,
-                ri,
-                share,
-                continent,
-                land,
-                levels,
-                enemies,
-                &cell_pockets,
-                &water_pockets,
-                &mut out,
-                &mut by_recipe,
-            );
-        }
-        for (slot, camp) in out.iter_mut().enumerate() {
-            camp.id = format!("{OVERLAND_CAMP_PREFIX}{cx}_{cz}_{slot}");
+            if let Some(camp) = survey.materialize(h) {
+                if self.population.includes(camp.seed) {
+                    out.push(camp);
+                }
+            }
         }
         out
     }
-
-    #[allow(clippy::too_many_arguments)]
-    fn eval_region_in_cell(
-        &self,
-        cx: i32,
-        cz: i32,
-        ri: usize,
-        share: f32,
-        continent: &Continent,
-        land: &dyn LifeLand,
-        levels: &dyn Fn(&str) -> Option<[u32; 2]>,
-        enemies: &dyn Fn(&str, &str) -> bool,
-        cell_pockets: &[&ResolvedHabitatPocket],
-        water_pockets: &[P2],
-        out: &mut Vec<PlannedCamp>,
-        by_recipe: &mut BTreeMap<String, Vec<P2>>,
-    ) {
-        let region = &continent.map.regions[ri];
-        let Some(rl) = self.life.regions.get(&region.id) else {
-            return;
-        };
-        let rseed = hash3(self.seed, ri as i64, 0x90C);
-        let center = overland_cell_center(cx, cz);
-        let clump_here = rl.clump.at(rseed, center);
-
-        for (li, line) in rl.life.iter().enumerate() {
-            let Some(recipe) = self.life.recipes.get(&line.recipe) else {
-                continue;
-            };
-            if !recipe.is_overland() {
-                continue;
-            }
-            let Some(habitat) = self.life.habitats.get(&line.recipe) else {
-                continue;
-            };
-            let lseed = cell_line_seed(self.seed, cx, cz, ri, li);
-            let mut rng = Rng::new(lseed);
-            let expected = line.per_km2 * OVERLAND_CELL_KM2 * clump_here * share;
-            let want = roll_count(expected, &mut rng);
-            if want == 0 {
-                continue;
-            }
-            if self.neighbor_claims_territory(cx, cz, ri, li, line.per_km2, &rl.clump, rseed, habitat.territory_m) {
-                continue;
-            }
-            let homes = self.cell_candidates(
-                cx,
-                cz,
-                ri,
-                rl,
-                recipe,
-                habitat,
-                rseed,
-                lseed,
-                continent,
-                land,
-                levels,
-                cell_pockets,
-                water_pockets,
-            );
-            if homes.is_empty() {
-                continue;
-            }
-            self.pick_in_cell(
-                &homes,
-                want,
-                ri,
-                recipe,
-                habitat,
-                lseed,
-                continent,
-                levels,
-                enemies,
-                cell_pockets,
-                out,
-                by_recipe,
-            );
-        }
-    }
-
-    /// Order-independent cross-cell territory guard: if `territory_m` exceeds half
-    /// a cell and a higher-priority neighbor cell also rolls this same recipe,
-    /// yield so large predators stay separated across cell borders.
-    #[allow(clippy::too_many_arguments)]
-    fn neighbor_claims_territory(
-        &self,
-        cx: i32,
-        cz: i32,
-        ri: usize,
-        li: usize,
-        per_km2: f32,
-        clump: &Clump,
-        rseed: u64,
-        territory_m: f32,
-    ) -> bool {
-        if territory_m < OVERLAND_CELL_M * 0.75 {
-            return false;
-        }
-        let my_prio = cell_line_seed(self.seed ^ 0x51A7, cx, cz, ri, li);
-        let reach = ((territory_m / OVERLAND_CELL_M).ceil() as i32).min(2);
-        let my_at = overland_cell_center(cx, cz);
-        for dx in -reach..=reach {
-            for dz in -reach..=reach {
-                if dx == 0 && dz == 0 {
-                    continue;
-                }
-                let (nx, nz) = (cx + dx, cz + dz);
-                let nat = overland_cell_center(nx, nz);
-                if dist(my_at, nat) >= territory_m {
-                    continue;
-                }
-                let n_prio = cell_line_seed(self.seed ^ 0x51A7, nx, nz, ri, li);
-                if n_prio <= my_prio {
-                    continue;
-                }
-                let nseed = cell_line_seed(self.seed, nx, nz, ri, li);
-                let mut nrng = Rng::new(nseed);
-                let n_exp = per_km2 * OVERLAND_CELL_KM2 * clump.at(rseed, nat);
-                if roll_count(n_exp, &mut nrng) > 0 {
-                    return true;
-                }
-            }
-        }
-        false
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn cell_candidates(
-        &self,
-        cx: i32,
-        cz: i32,
-        ri: usize,
-        rl: &RegionLife,
-        recipe: &CampRecipe,
-        habitat: &Habitat,
-        rseed: u64,
-        lseed: u64,
-        continent: &Continent,
-        land: &dyn LifeLand,
-        levels: &dyn Fn(&str) -> Option<[u32; 2]>,
-        cell_pockets: &[&ResolvedHabitatPocket],
-        water_pockets: &[P2],
-    ) -> Vec<Home> {
-        let region = &continent.map.regions[ri];
-        let x0 = cx as f32 * OVERLAND_CELL_M;
-        let z0 = cz as f32 * OVERLAND_CELL_M;
-        let mut raw: Vec<(P2, Option<usize>, f32)> = Vec::new();
-        let mut rng = Rng::new(lseed ^ 0x40E5);
-
-        for (pi, pk) in cell_pockets.iter().enumerate() {
-            if pk.region != region.id {
-                continue;
-            }
-            if let Some(&w) = habitat.homes.get(&pk.kind) {
-                let at = pk.home_at(&mut rng);
-                let w = if pk.den && matches!(habitat.way.as_str(), "den" | "loner" | "pack") {
-                    (w * 1.3).min(1.0)
-                } else {
-                    w
-                };
-                raw.push((at, Some(pi), w));
-            }
-        }
-
-        let land_w: Vec<(&str, f32)> = FEATURES
-            .iter()
-            .filter_map(|f| habitat.homes.get(*f).map(|w| (*f, *w)))
-            .collect();
-        if !land_w.is_empty() {
-            const SAMPLES: usize = 12;
-            for _ in 0..SAMPLES {
-                let p = [x0 + rng.f32() * OVERLAND_CELL_M, z0 + rng.f32() * OVERLAND_CELL_M];
-                let Some(f) = land.habitat(p[0], p[1]) else {
-                    continue;
-                };
-                if let Some((_, w)) = land_w.iter().find(|(g, _)| *g == f) {
-                    raw.push((p, None, *w));
-                }
-            }
-        }
-
-        let slope_max = rules::PACK_SLOPE;
-        raw.into_iter()
-            .filter_map(|(p, pocket, w)| {
-                if continent.region_index(p[0], p[1]) != ri {
-                    return None;
-                }
-                let s = continent.slope(p[0], p[1]);
-                if s < habitat.slope[0] || s > habitat.slope[1] {
-                    return None;
-                }
-                let ok = if rl.bog {
-                    bog_ground_ok(continent, p, slope_max)
-                } else {
-                    ground_ok(continent, p, None, slope_max)
-                };
-                if !ok {
-                    return None;
-                }
-                let lvl = band_level(self.field.at(continent, p), region);
-                if !fits_level(recipe, lvl, levels) {
-                    return None;
-                }
-                if let Some(&road) = habitat.avoids.get("road") {
-                    if continent.road_at(p[0], p[1]).is_some_and(|r| r.distance < road) {
-                        return None;
-                    }
-                }
-                if let Some(&town) = habitat.avoids.get("town") {
-                    let near = continent.map.places.iter().any(|pl| {
-                        pl.kind == "settlement"
-                            && dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + town
-                    });
-                    if near {
-                        return None;
-                    }
-                }
-                let mut score = w * rl.clump.at(rseed, p);
-                if let Some(wm) = habitat.water_m {
-                    let near = continent
-                        .river_at(p[0], p[1])
-                        .map(|rv| rv.distance)
-                        .unwrap_or(f32::MAX)
-                        .min(continent.lake_distance(p[0], p[1]))
-                        .min(
-                            water_pockets
-                                .iter()
-                                .map(|&q| dist(q, p))
-                                .fold(f32::MAX, f32::min),
-                        );
-                    score *= if near <= wm { 1.0 } else { 0.35 };
-                }
-                (score > 0.02).then_some(Home {
-                    at: p,
-                    pocket,
-                    score: if pocket.is_some() { score * 4.0 } else { score },
-                })
-            })
-            .collect()
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn pick_in_cell(
-        &self,
-        homes: &[Home],
-        want: usize,
-        ri: usize,
-        recipe: &CampRecipe,
-        habitat: &Habitat,
-        lseed: u64,
-        continent: &Continent,
-        levels: &dyn Fn(&str) -> Option<[u32; 2]>,
-        enemies: &dyn Fn(&str, &str) -> bool,
-        cell_pockets: &[&ResolvedHabitatPocket],
-        out: &mut Vec<PlannedCamp>,
-        by_recipe: &mut BTreeMap<String, Vec<P2>>,
-    ) {
-        let region = &continent.map.regions[ri];
-        let scores: Vec<f32> = homes.iter().map(|h| h.score).collect();
-        let camp_m = habitat.avoids.get("camp").copied().unwrap_or(0.0);
-        let mut placed = 0usize;
-        for i in sample_order(&scores, lseed) {
-            if placed >= want {
-                break;
-            }
-            let p = homes[i].at;
-            if self.fixed.within_any(p, rules::GROUP_GAP_M)
-                || self.fixed.within_site(p, camp_m)
-                || out.iter().any(|c| dist(c.at, p) < rules::GROUP_GAP_M)
-                || by_recipe
-                    .get(&recipe.id)
-                    .is_some_and(|same| same.iter().any(|&q| dist(q, p) < habitat.territory_m))
-            {
-                continue;
-            }
-            if let Some(f) = &recipe.faction {
-                let near_enemy = self.fixed.within_enemy(p, f, enemies, rules::FACTION_GAP_M)
-                    || out.iter().any(|c| {
-                        c.faction
-                            .as_deref()
-                            .is_some_and(|g| enemies(f, g) || enemies(g, f))
-                            && dist(c.at, p) < rules::FACTION_GAP_M
-                    });
-                if near_enemy {
-                    continue;
-                }
-            }
-            let h = hash3(lseed, i as i64, out.len() as i64);
-            let lvl = band_level(self.field.at(continent, p), region);
-            let resident = recipe.resident_at(habitat, &homes[i], h);
-            let Some(mut camp) = make(
-                continent,
-                resident.as_ref().unwrap_or(recipe),
-                region,
-                ri,
-                out.len(),
-                p,
-                lvl,
-                h,
-                levels,
-                None,
-                None,
-            ) else {
-                continue;
-            };
-            camp.pocket = homes[i].pocket.map(|pi| cell_pockets[pi].id.clone());
-            camp.active = habitat.active.clone();
-            by_recipe.entry(recipe.id.clone()).or_default().push(camp.at);
-            out.push(camp);
-            placed += 1;
-        }
-    }
-}
-
-fn cell_line_seed(seed: u64, cx: i32, cz: i32, ri: usize, li: usize) -> u64 {
-    let cell_mix = (cx as i64).wrapping_mul(73_856_093) ^ (cz as i64).wrapping_mul(19_349_663);
-    hash3(seed, cell_mix, (ri as i64) * 1024 + (li as i64) + 0xCE11)
-}
-
-fn roll_count(expected: f32, rng: &mut Rng) -> usize {
-    if expected <= 0.0 {
-        return 0;
-    }
-    let whole = expected.floor() as usize;
-    let frac = expected - whole as f32;
-    whole + usize::from(rng.f32() < frac)
-}
-
-fn collect_cell_pockets(continent: &Continent, min: P2, max: P2) -> Vec<&ResolvedHabitatPocket> {
-    let Some(plan) = continent.habitat_pockets.as_deref() else {
-        return Vec::new();
-    };
-    plan.in_tile(min, max)
-        .into_iter()
-        .map(|idx| &plan.pockets[idx])
-        .collect()
-}
-
-fn collect_water_pockets(continent: &Continent, min: P2, max: P2) -> Vec<P2> {
-    let Some(plan) = continent.habitat_pockets.as_deref() else {
-        return Vec::new();
-    };
-    plan.in_tile(min, max)
-        .into_iter()
-        .map(|idx| &plan.pockets[idx])
-        .filter(|pk| matches!(pk.kind.as_str(), "pond" | "spring" | "waterhole"))
-        .map(|pk| pk.at)
-        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::life::{CampRecipe, Levels, LifeLine, MobRecipe};
-    use crate::places::spacing_spread;
+    use crate::life::{CampRecipe, Levels, LifeLine, MobRecipe, RegionLife};
+    use crate::places::{spacing_spread, Clump};
     use crate::world::WorldMap;
 
     struct OpenMeadow;
@@ -672,14 +395,55 @@ mod tests {
     }
 
     #[test]
+    fn lower_density_keeps_the_same_homes_across_cell_boundaries() {
+        let (c, guide) = tiny_world();
+        let guide = Arc::new(guide);
+        let mut rich = CellPlanner::new(guide.clone(), &c);
+        let mut sparse = CellPlanner::new(guide, &c);
+        sparse.set_population(3.into());
+        let levels = |_: &str| Some([1, 20]);
+        let enemies = |_: &str, _: &str| false;
+        let mut full = Vec::new();
+        let mut reduced = Vec::new();
+        for x in 3..8 {
+            for z in 3..8 {
+                full.extend(rich.eval_cell(x, z, &c, &OpenMeadow, &levels, &enemies));
+                reduced.extend(sparse.eval_cell(
+                    10 - x,
+                    10 - z,
+                    &c,
+                    &OpenMeadow,
+                    &levels,
+                    &enemies,
+                ));
+            }
+        }
+        assert!(!reduced.is_empty() && reduced.len() < full.len());
+        assert!(reduced.iter().all(|h| full.contains(h)));
+        for (i, h) in full.iter().enumerate() {
+            assert!(full[..i]
+                .iter()
+                .all(|q| dist(h.at, q.at) >= rules::GROUP_GAP_M));
+        }
+    }
+
+    #[test]
     fn eval_overland_cell_is_deterministic_respects_clearances_and_is_not_a_grid() {
         let (continent, guide) = tiny_world();
+        let mut guide = CellPlanner::new(Arc::new(guide), &continent);
+        // Compare against the original abundance. At 10× on an all-meadow
+        // fixture the minimum separation dominates nearest-neighbour spread.
+        guide.set_population(1.into());
         let levels = |id: &str| (id == "wolf").then_some([1, 20]);
         let enemies = |_: &str, _: &str| false;
 
         // Town cell (0, 0) and ocean cell (40, 40) produce zero overland camps.
-        assert!(guide.eval_cell(0, 0, &continent, &OpenMeadow, &levels, &enemies).is_empty());
-        assert!(guide.eval_cell(40, 40, &continent, &OpenMeadow, &levels, &enemies).is_empty());
+        assert!(guide
+            .eval_cell(0, 0, &continent, &OpenMeadow, &levels, &enemies)
+            .is_empty());
+        assert!(guide
+            .eval_cell(40, 40, &continent, &OpenMeadow, &levels, &enemies)
+            .is_empty());
 
         // Determinism and clearances across a 10x10 open-land block.
         let mut pts = Vec::new();
@@ -688,8 +452,8 @@ mod tests {
                 let a = guide.eval_cell(cx, cz, &continent, &OpenMeadow, &levels, &enemies);
                 let b = guide.eval_cell(cx, cz, &continent, &OpenMeadow, &levels, &enemies);
                 assert_eq!(a, b, "cell ({cx}, {cz}) must be 100% deterministic");
-                for (slot, camp) in a.iter().enumerate() {
-                    assert_eq!(camp.id, format!("cell_{cx}_{cz}_{slot}"));
+                for camp in &a {
+                    assert_eq!(overland_cell(camp.at[0], camp.at[1]), (cx, cz));
                     assert!(
                         dist(camp.at, [600.0, 600.0]) >= rules::GROUP_GAP_M,
                         "must respect fixed-camp clearance"
@@ -702,7 +466,11 @@ mod tests {
                 }
             }
         }
-        assert!(pts.len() >= 15, "expected realistic open-land density, got {}", pts.len());
+        assert!(
+            pts.len() >= 15,
+            "expected realistic open-land density, got {}",
+            pts.len()
+        );
         let spread = spacing_spread(&pts);
         assert!(
             spread > 0.25,

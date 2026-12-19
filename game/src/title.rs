@@ -14,6 +14,7 @@
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
 use std::path::Path;
+mod population;
 
 #[path = "title_passage.rs"]
 mod passage;
@@ -712,6 +713,7 @@ pub struct Title {
     lamps: Vec<engine::lamps::LampId>,
     emitters: Vec<engine::particles::EmitterId>,
     band: Option<EntityId>,
+    slide: population::Slide,
     band_yaw: f32,
     band_vel: f32,
     plates: Vec<Plate>,
@@ -1015,6 +1017,7 @@ impl Title {
             lamps: vec![],
             emitters: vec![],
             band: None,
+            slide: population::Slide::default(),
             band_yaw: 0.0,
             band_vel: 0.0,
             plates: vec![],
@@ -1086,6 +1089,7 @@ impl Title {
 
         self.build_orrery(world, brass, brass_plain)?;
         let band_id = self.build_band(world, brass, brass_plain)?;
+        self.build_slide(world, brass_plain)?;
 
         let (table_at, wood) = self.build_table(world)?;
         self.build_atlas(world, table_at)?;
@@ -2334,6 +2338,7 @@ impl Title {
         self.telescope = None;
         self.griffin = None;
         self.plates.clear();
+        self.slide = population::Slide::default();
         self.shutters.clear();
         let _ = world.set_moons(vec![]);
         let _ = world.set_light_shafts(0.0);
@@ -2637,8 +2642,7 @@ impl Title {
             p.sweep += dt;
             let target = if focus { 0.09 } else { 0.0 } * words;
             // Critically damped: it glides out and back, no bounce or wobble.
-            p.pop_vel += ((target - p.pop) * 160.0 - p.pop_vel * 25.3) * dt;
-            p.pop += p.pop_vel * dt;
+            glide(&mut p.pop, &mut p.pop_vel, target, 160.0, dt);
             world.set_place(
                 p.entity,
                 plate_seat(p.phi, p.pop).with_scale(1.0 + p.pop * 0.6),
@@ -2675,8 +2679,7 @@ impl Title {
         // The band swings the hovered (or picked) plate to the front, on a
         // spring with a little overshoot.
         let target = band_turn(self.hovered.unwrap_or(self.selected), self.plates.len());
-        self.band_vel += (target - self.band_yaw) * 30.0 * dt - self.band_vel * 11.0 * dt;
-        self.band_yaw += self.band_vel * dt;
+        glide(&mut self.band_yaw, &mut self.band_vel, target, 30.0, dt);
         if let Some(b) = self.band {
             let p = self.at(Vec3::new(HEART.x, BAND_Y, HEART.z));
             world.set_place(
@@ -2687,21 +2690,11 @@ impl Title {
         Ok(())
     }
 
-    fn menu(
-        &mut self,
-        world: &mut World,
-        frame: &Frame,
-        now: f32,
-        age: f32,
-    ) -> EngineResult<TitleOut> {
+    fn wordmark(&self, frame: &Frame, now: f32, age: f32, gone: f32) {
         let mut ui = frame.ui.skin(&self.skin, now).design_height(900.0);
         let size = ui.size();
         ui.vignette(0.8);
         // The logo engraves itself in between 3 and 4.6 s.
-        let gone = self
-            .leaving
-            .as_ref()
-            .map_or(0.0, |l| ease((now - l.since) / 0.5));
         let logo = ease((age - 3.0) / 1.6) * (1.0 - gone);
         if logo > 0.0 {
             let w = (size.x * 0.46).min(760.0);
@@ -2722,12 +2715,28 @@ impl Title {
                 "banner",
                 logo,
             );
-            ui = ui.design_height(size.y);
         }
+    }
+
+    fn menu(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        now: f32,
+        age: f32,
+    ) -> EngineResult<TitleOut> {
+        let gone = self
+            .leaving
+            .as_ref()
+            .map_or(0.0, |l| ease((now - l.since) / 0.5));
+        let words = ease((age - 3.6) / 1.4) * (1.0 - gone);
+        let on_slide = self.slide_input(world, frame, words, age)?;
+        self.wordmark(frame, now, age, gone);
+        let ui = frame.ui.skin(&self.skin, now).design_height(900.0);
+        let size = ui.size();
         // Where each plate stands on screen, to hit-test the pointer (the
         // words themselves are engraved in the glass).
-        let words = ease((age - 3.6) / 1.4) * (1.0 - gone);
-        let pointer = ui.pointer();
+        let pointer = ui.pointer().filter(|_| !on_slide);
         // The band turns the hovered plate to the front, so plates slide
         // under a still pointer: the hover (and a click) stays with the plate
         // that was pointed at until the pointer moves again.
@@ -2787,7 +2796,7 @@ impl Title {
         let mut chosen = None;
         let input = &frame.input;
         let n = self.plates.len();
-        if self.leaving.is_none() && self.listening && age >= INTRO_S && n > 0 {
+        if self.leaving.is_none() && self.listening && age >= INTRO_S && n > 0 && !self.slide.dragging {
             if input.pressed(Key::Right) || input.pressed(Key::Down) {
                 self.selected = (self.selected + 1) % n;
                 self.hovered = None;
@@ -2814,7 +2823,7 @@ impl Title {
                     }
                 }
             }
-            let click = input.mouse_clicked(MouseButton::Left);
+            let click = !on_slide && input.mouse_clicked(MouseButton::Left);
             let clicked = click && self.hovered.is_some();
             if click && self.hovered.is_none() {
                 if let Some(q) = pointer {
@@ -3250,6 +3259,17 @@ const BLACK: &str = "img/title/black.png";
 const PLATE_W: f32 = 1.22;
 const PLATE_H: f32 = 0.3;
 
+/// Exact critically damped spring step. An Euler step at 100 ms could
+/// launch the selected plate out of the room on a slow frame.
+fn glide(value: &mut f32, velocity: &mut f32, target: f32, stiffness: f32, dt: f32) {
+    let w = stiffness.sqrt();
+    let offset = *value - target;
+    let k = *velocity + w * offset;
+    let decay = (-w * dt).exp();
+    *value = target + (offset + k * dt) * decay;
+    *velocity = (*velocity - w * k * dt) * decay;
+}
+
 /// Where a plate sits on the band, `pop` metres out of it.
 fn plate_seat(phi: f32, pop: f32) -> Place {
     let t = phi.to_radians();
@@ -3306,6 +3326,16 @@ mod tests {
     /// Every plate, the ends too, turns to the front (0.190 with the
     /// Settings plate: Continue and Quit could not be reached; 0.191 only
     /// brought them near).
+    #[test]
+    fn selected_plate_stays_attached_at_ten_frames_per_second() {
+        let (mut value, mut velocity) = (0., 0.);
+        for _ in 0..60 {
+            glide(&mut value, &mut velocity, 0.09, 160., 0.1);
+            assert!((0.0..=0.09001).contains(&value));
+        }
+        assert!((value - 0.09).abs() < 0.0001);
+    }
+
     #[test]
     fn every_plate_comes_to_the_front() {
         use super::{band_turn, PLATE_STEP};

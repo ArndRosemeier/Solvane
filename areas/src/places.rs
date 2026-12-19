@@ -281,7 +281,7 @@ pub fn load_habitats(
             why.push(format!("habitat {id}: no homes"));
         }
         for (k, w) in &h.homes {
-            if !FEATURES.contains(&k.as_str()) && !kinds.kinds.contains_key(k) {
+            if !FEATURES.contains(&k.as_str()) && !matches!(k.as_str(),"cave"|"tunnel"|"marsh_bank") && !kinds.kinds.contains_key(k) {
                 why.push(format!(
                     "habitat {id}: home {k} is no pocket kind or feature"
                 ));

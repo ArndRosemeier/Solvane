@@ -10,7 +10,11 @@
 
 use super::{Host, LifeLook};
 use crate::camps::life_look_for;
-use crate::encounters::CreatureLooks;
+use crate::encounters::{Camp, CreatureLooks};
+use solvane_areas::overland_cells::{CellPlanner, Population};
+
+type Cell = (i32, i32);
+type Batch = Vec<(Cell, Vec<Camp>)>;
 use crate::life_camps::camp_from_planned;
 use solvane_areas::continent::Continent;
 use solvane_areas::life::LifeLand;
@@ -39,7 +43,9 @@ pub const MAX_CELLS_PER_TICK: usize = 6;
 
 /// Canonical host-side driver for 128 m overland guideline cell streaming.
 pub struct OverlandStreamer {
-    guidelines: Arc<OverlandGuidelines>,
+    planner: Option<CellPlanner>,
+    job: Option<engine::parallel::Job<(CellPlanner, Batch)>>,
+    deferred: Vec<(Cell, Camp)>,
     continent: Arc<Continent>,
     land: Arc<dyn LifeLand + Send + Sync>,
     looks: CreatureLooks,
@@ -56,7 +62,9 @@ impl OverlandStreamer {
         looks: CreatureLooks,
     ) -> Self {
         Self {
-            guidelines,
+            planner: Some(CellPlanner::new(guidelines, &continent)),
+            job: None,
+            deferred: Vec::new(),
             continent,
             land,
             looks,
@@ -107,6 +115,13 @@ impl OverlandStreamer {
         self.sync_with_players(host, &players, floor, max_new_cells)
     }
 
+    pub fn set_population(&mut self, value: Population) {
+        self.planner
+            .as_mut()
+            .expect("set before streaming")
+            .set_population(value);
+    }
+
     fn sync_with_players(
         &mut self,
         host: &mut Host,
@@ -118,41 +133,124 @@ impl OverlandStreamer {
             return Ok(0);
         }
         self.evict_distant_cells(host, players);
-        if max_new_cells == 0 {
-            return Ok(0);
+        let mut added = 0;
+        // A safe login must not erase a home for the entire visit. Restore it
+        // once outside the wake bubble of *every* player.
+        for i in (0..self.deferred.len()).rev() {
+            if min_dist_sq(self.deferred[i].1.at, players) > super::sleep::SLEEP_M.powi(2) {
+                let (cell, camp) = self.deferred.swap_remove(i);
+                self.register(cell, camp, host, floor)?;
+                added += 1;
+            }
         }
-        let todo = self.missing_cells_nearest_first(players, max_new_cells);
-        let mut added = 0usize;
-        for (cx, cz) in todo {
-            added += self.load_cell(host, cx, cz, players, floor)?;
+        let batch = if let Some(job) = &self.job {
+            let Some(result) = job.poll() else {
+                return Ok(added);
+            };
+            let (planner, batch) = result?;
+            self.job = None;
+            self.planner = Some(planner);
+            batch
+        } else {
+            let todo = self.missing_cells_nearest_first(players, max_new_cells);
+            if todo.is_empty() {
+                return Ok(added);
+            }
+            let mut planner = self.planner.take().expect("no outstanding job");
+            let continent = self.continent.clone();
+            let land = self.land.clone();
+            let rules = host.rules();
+            let work = move || {
+                let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
+                let enemies = |a: &str, b: &str| {
+                    rules
+                        .faction(a)
+                        .is_ok_and(|f| f.enemies.iter().any(|e| e == b))
+                };
+                let batch = todo
+                    .into_iter()
+                    .map(|(x, z)| {
+                        let planned =
+                            planner.eval_cell(x, z, &continent, land.as_ref(), &levels, &enemies);
+                        let camps = planned
+                            .into_iter()
+                            .map(|p| {
+                                camp_from_planned(p, &continent, planner.guidelines().life(), rules)
+                            })
+                            .collect();
+                        ((x, z), camps)
+                    })
+                    .collect();
+                (planner, batch)
+            };
+            // Only the loading-screen worker and synchronous tests request a full fill.
+            if max_new_cells != usize::MAX {
+                self.job = Some(
+                    engine::parallel::Job::start("overland homes", work)
+                        .map_err(|e| e.to_string())?,
+                );
+                return Ok(added);
+            }
+            let (planner, batch) = work();
+            self.planner = Some(planner);
+            batch
+        };
+        for (cell, camps) in batch {
+            // A teleport or a disconnect may have changed the union mid-job.
+            if min_dist_sq(overland_cell_center(cell.0, cell.1), players) > CELL_UNLOAD_M.powi(2) {
+                continue;
+            }
+            self.loaded.insert(cell, Vec::with_capacity(camps.len()));
+            for camp in camps {
+                if min_dist_sq(camp.at, players) < SAFE_ARRIVAL_M.powi(2) {
+                    self.deferred.push((cell, camp));
+                } else {
+                    self.register(cell, camp, host, floor)?;
+                    added += 1;
+                }
+            }
         }
         Ok(added)
     }
 
-    fn evict_distant_cells(&mut self, host: &mut Host, players: &[[f32; 3]]) {
-        let unload_sq = CELL_UNLOAD_M * CELL_UNLOAD_M;
-        let far_cells: Vec<(i32, i32)> = self
-            .loaded
-            .keys()
-            .copied()
-            .filter(|&(cx, cz)| min_dist_sq(overland_cell_center(cx, cz), players) > unload_sq)
-            .collect();
-        for cell in far_cells {
-            let Some(mut camps) = self.loaded.remove(&cell) else {
-                continue;
-            };
-            camps.retain(|&c| !host.evict_sleepy_camp(c));
-            if !camps.is_empty() {
-                self.loaded.insert(cell, camps);
-            }
-        }
+    fn register(
+        &mut self,
+        cell: Cell,
+        camp: Camp,
+        host: &mut Host,
+        floor: &dyn Fn(f32, f32, Option<f32>) -> Result<f32, String>,
+    ) -> Result<(), String> {
+        let looks: Vec<LifeLook> = camp
+            .mobs
+            .iter()
+            .enumerate()
+            .map(|(v, m)| life_look_for(&self.looks, &m.creature, v))
+            .collect::<Result<_, _>>()?;
+        let index = host.register_sleepy_camp(camp, None, looks, floor)?;
+        self.loaded
+            .get_mut(&cell)
+            .expect("registered cell")
+            .push(index);
+        Ok(())
     }
 
-    fn missing_cells_nearest_first(
-        &self,
-        players: &[[f32; 3]],
-        limit: usize,
-    ) -> Vec<(i32, i32)> {
+    fn evict_distant_cells(&mut self, host: &mut Host, players: &[[f32; 3]]) {
+        self.loaded.retain(|&(x, z), camps| {
+            if min_dist_sq(overland_cell_center(x, z), players) <= CELL_UNLOAD_M.powi(2)
+                || !camps.iter().all(|&id| host.can_evict_sleepy_camp(id))
+            {
+                return true;
+            }
+            for &id in camps.iter() {
+                host.evict_sleepy_camp(id);
+            }
+            false
+        });
+        self.deferred
+            .retain(|(cell, _)| self.loaded.contains_key(cell));
+    }
+
+    fn missing_cells_nearest_first(&self, players: &[[f32; 3]], limit: usize) -> Vec<(i32, i32)> {
         let load_sq = CELL_LOAD_M * CELL_LOAD_M;
         let r = (CELL_LOAD_M / OVERLAND_CELL_M).ceil() as i32;
         let mut seen = BTreeSet::new();
@@ -179,50 +277,6 @@ impl OverlandStreamer {
             .map(|(_, cell)| cell)
             .collect()
     }
-
-    fn load_cell(
-        &mut self,
-        host: &mut Host,
-        cx: i32,
-        cz: i32,
-        players: &[[f32; 3]],
-        floor: &dyn Fn(f32, f32, Option<f32>) -> Result<f32, String>,
-    ) -> Result<usize, String> {
-        let rules = host.rules();
-        let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
-        let enemies = |a: &str, b: &str| {
-            rules
-                .faction(a)
-                .is_ok_and(|f| f.enemies.iter().any(|e| e == b))
-        };
-        let planned = self.guidelines.eval_cell(
-            cx,
-            cz,
-            &self.continent,
-            self.land.as_ref(),
-            &levels,
-            &enemies,
-        );
-        let safe_sq = SAFE_ARRIVAL_M * SAFE_ARRIVAL_M;
-        let mut registered = Vec::with_capacity(planned.len());
-        for p in planned {
-            if min_dist_sq(p.at, players) < safe_sq {
-                continue;
-            }
-            let camp = camp_from_planned(p, &self.continent, self.guidelines.life(), rules);
-            let mob_looks: Vec<LifeLook> = camp
-                .mobs
-                .iter()
-                .enumerate()
-                .map(|(v, m)| life_look_for(&self.looks, &m.creature, v))
-                .collect::<Result<_, _>>()?;
-            let c = host.register_sleepy_camp(camp, None, mob_looks, floor)?;
-            registered.push(c);
-        }
-        let count = registered.len();
-        self.loaded.insert((cx, cz), registered);
-        Ok(count)
-    }
 }
 
 #[inline]
@@ -241,7 +295,9 @@ fn min_dist_sq(at: [f32; 2], players: &[[f32; 3]]) -> f32 {
 mod tests {
     use super::*;
     use crate::host::OpenGround;
-    use solvane_areas::life::{CampRecipe, LevelField, Levels, LifeData, LifeLine, MobRecipe, RegionLife};
+    use solvane_areas::life::{
+        CampRecipe, LevelField, Levels, LifeData, LifeLine, MobRecipe, RegionLife,
+    };
     use solvane_areas::overland_cells::FixedCampMask;
     use solvane_areas::places::Clump;
     use solvane_areas::world::WorldMap;
@@ -307,10 +363,8 @@ mod tests {
         );
         life.habitats.insert(
             "wolf_pack".into(),
-            serde_json::from_str(
-                r#"{"homes":{"meadow":1.0},"way":"pack","territory_m":50.0}"#,
-            )
-            .unwrap(),
+            serde_json::from_str(r#"{"homes":{"meadow":1.0},"way":"pack","territory_m":50.0}"#)
+                .unwrap(),
         );
         life.regions.insert(
             "downs".into(),
@@ -360,8 +414,14 @@ mod tests {
         streamer.sync(&mut host, &flat_floor, usize::MAX).unwrap();
         host.tick();
         let initial_active = host.camps_active_count();
-        assert!(initial_active > 0, "expected nearby overland camps around (0,0)");
-        assert!(host.mobs().count() > 0, "expected inner overland camps to materialize");
+        assert!(
+            initial_active > 0,
+            "expected nearby overland camps around (0,0)"
+        );
+        assert!(
+            host.mobs().count() > 0,
+            "expected inner overland camps to materialize"
+        );
         let initial_cells = streamer.loaded_cells();
 
         // Walk 2,400 m east in 600 m steps; distant cells dematerialize and evict,
@@ -401,7 +461,10 @@ mod tests {
         );
         // Origin cells must be evicted at x = 2,400 m, and cleanly re-stream on return.
         assert!(
-            !host.camps().iter().any(|c| !c.id.is_empty() && c.at[0].hypot(c.at[1]) < 300.0),
+            !host
+                .camps()
+                .iter()
+                .any(|c| !c.id.is_empty() && c.at[0].hypot(c.at[1]) < 300.0),
             "origin cells must be evicted after walking 2,400 m east"
         );
         host.put_player(me, [0.0, 0.0, 0.0], 0.0);
@@ -409,7 +472,9 @@ mod tests {
         streamer.sync(&mut host, &flat_floor, usize::MAX).unwrap();
         host.tick();
         assert!(
-            host.camps().iter().any(|c| !c.id.is_empty() && c.at[0].hypot(c.at[1]) < 300.0),
+            host.camps()
+                .iter()
+                .any(|c| !c.id.is_empty() && c.at[0].hypot(c.at[1]) < 300.0),
             "returning to origin must stream origin cells back in"
         );
     }
@@ -450,7 +515,9 @@ mod tests {
         // Save world while the overland cell is evicted; tombstone must be preserved.
         let save = host.world_save(WorldSave::new("t", "t", 0), 0.0, 0, "t");
         assert!(
-            save.dead.iter().any(|d| d.camp == camp_id && d.slot == slot),
+            save.dead
+                .iter()
+                .any(|d| d.camp == camp_id && d.slot == slot),
             "WorldSave must retain evicted overland tombstone ({camp_id}, {slot})"
         );
 
@@ -490,7 +557,9 @@ mod tests {
 
     #[test]
     fn coop_two_player_bubble_union_loads_and_evicts_independently() {
-        let (mut streamer, _) = test_streamer(24.0);
+        // Sparse fixture for two full bubbles. The traversal test above
+        // covers dense slot recycling at production rates.
+        let (mut streamer, _) = test_streamer(1.5);
         let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
         let _host_p = host.join("Host", [0.0, 0.0, 0.0], 0.0);
         let guest_p = host.join("Guest", [2000.0, 0.0, 0.0], 0.0);
@@ -500,11 +569,15 @@ mod tests {
         let near_host = |at: [f32; 2]| at[0].hypot(at[1]) < CELL_LOAD_M + 128.0;
         let near_guest = |at: [f32; 2]| (at[0] - 2000.0).hypot(at[1]) < CELL_LOAD_M + 128.0;
         assert!(
-            host.camps().iter().any(|c| !c.id.is_empty() && near_host(c.at)),
+            host.camps()
+                .iter()
+                .any(|c| !c.id.is_empty() && near_host(c.at)),
             "cells must load around host at (0, 0)"
         );
         assert!(
-            host.camps().iter().any(|c| !c.id.is_empty() && near_guest(c.at)),
+            host.camps()
+                .iter()
+                .any(|c| !c.id.is_empty() && near_guest(c.at)),
             "cells must load around guest at (2000, 0)"
         );
         let both_active = host.camps_active_count();
@@ -515,11 +588,16 @@ mod tests {
         host.tick();
         streamer.sync(&mut host, &flat_floor, usize::MAX).unwrap();
         assert!(
-            !host.camps().iter().any(|c| !c.id.is_empty() && near_guest(c.at)),
+            !host
+                .camps()
+                .iter()
+                .any(|c| !c.id.is_empty() && near_guest(c.at)),
             "cells around (2000, 0) must evict once guest leaves"
         );
         assert!(
-            host.camps().iter().any(|c| !c.id.is_empty() && near_host(c.at)),
+            host.camps()
+                .iter()
+                .any(|c| !c.id.is_empty() && near_host(c.at)),
             "host's bubble around (0, 0) must stay loaded"
         );
         assert!(host.camps_active_count() < both_active);
@@ -527,16 +605,18 @@ mod tests {
 
     #[test]
     fn safe_arrival_guard_skips_hostile_packs_on_top_of_teleporting_player() {
-        let (streamer_probe, continent) = test_streamer(48.0);
+        let (mut streamer_probe, continent) = test_streamer(3.0);
         let levels = |id: &str| rules().creature(id).ok().map(|c| c.levels);
         let enemies = |_: &str, _: &str| false;
 
-        // Find an actual overland camp coordinate that cell (4, 4) would spawn.
+        // Find a real home in the test region.
         let camp_pos = (0..10)
             .flat_map(|cx| (0..10).map(move |cz| (cx, cz)))
             .find_map(|(cx, cz)| {
                 streamer_probe
-                    .guidelines
+                    .planner
+                    .as_mut()
+                    .unwrap()
                     .eval_cell(cx, cz, &continent, &OpenMeadow, &levels, &enemies)
                     .into_iter()
                     .next()
@@ -545,9 +625,9 @@ mod tests {
             .expect("expected at least one overland camp");
 
         // Teleport a player directly onto that camp's coordinate on initial arrival.
-        let (mut streamer, _) = test_streamer(48.0);
+        let (mut streamer, _) = test_streamer(3.0);
         let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
-        let _me = host.join("Ava", [camp_pos.1[0], 0.0, camp_pos.1[1]], 0.0);
+        let me = host.join("Ava", [camp_pos.1[0], 0.0, camp_pos.1[1]], 0.0);
         streamer.sync(&mut host, &flat_floor, usize::MAX).unwrap();
         host.tick();
 
@@ -564,5 +644,34 @@ mod tests {
                 c.id
             );
         }
+
+        host.put_player(me, [camp_pos.1[0] + 350., 0., camp_pos.1[1]], 0.);
+        streamer.sync(&mut host, &flat_floor, 0).unwrap();
+        assert_eq!(
+            host.camps().iter().filter(|c| c.id == camp_pos.0).count(),
+            1
+        );
+    }
+
+    #[test]
+    #[ignore = "slow: runs the same host worker as live play and waits for it"]
+    fn worker_rechecks_the_bubble_after_a_teleport() {
+        let (mut streamer, _) = test_streamer(32.);
+        let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = host.join("Ava", [0., 0., 0.], 0.);
+        streamer
+            .sync(&mut host, &flat_floor, MAX_CELLS_PER_TICK)
+            .unwrap();
+        host.put_player(me, [2400., 0., 0.], 0.);
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while streamer.loaded_cells() == 0 {
+            streamer
+                .sync(&mut host, &flat_floor, MAX_CELLS_PER_TICK)
+                .unwrap();
+            assert!(std::time::Instant::now() < until);
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert!(streamer.loaded_camps() > 0);
+        assert!(host.camps().iter().all(|c| c.at[0] > 2000.));
     }
 }

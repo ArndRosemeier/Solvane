@@ -1267,7 +1267,8 @@ impl PlayLoop {
         let IntentsOut { sim_steps, .. } = *intents_out;
         if sim_steps > 0 {
             if let Some(ov) = overland.as_mut() {
-                let _ = ov.sync(host, &**camp_ground, solvane_game::host::overland::MAX_CELLS_PER_TICK);
+                ov.sync(host, &**camp_ground, solvane_game::host::overland::MAX_CELLS_PER_TICK)
+                    .map_err(engine::prelude::EngineError::InvalidValue)?;
             }
         }
         for _ in 0..sim_steps {

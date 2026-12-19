@@ -269,6 +269,11 @@ impl Host {
         Ok(c)
     }
 
+    pub(super) fn can_evict_sleepy_camp(&self, c: usize) -> bool {
+        self.camp_live(c) && self.is_lazy_camp(c) && self.camp_asleep(c)
+            && self.camp_mobs.get(&c).is_none_or(Vec::is_empty)
+    }
+
     /// Evicts a dematerialized lazy camp slot `c` and returns its index to
     /// `Host::free_camps` for reuse (Issue #705 Phase 3).
     ///
@@ -276,10 +281,7 @@ impl Host {
     /// Returns `false` if the camp is not live, not lazy, not asleep, or still
     /// holds any materialized mobs/corpses.
     pub fn evict_sleepy_camp(&mut self, c: usize) -> bool {
-        if !self.camp_live(c)
-            || !self.is_lazy_camp(c)
-            || !self.camp_asleep(c)
-            || self.camp_mobs.get(&c).is_some_and(|v| !v.is_empty())
+        if !self.can_evict_sleepy_camp(c)
         {
             return false;
         }

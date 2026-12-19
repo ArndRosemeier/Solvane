@@ -158,10 +158,18 @@ impl Host {
                 }
                 continue;
             }
-            if asleep && near < WAKE_M && out {
+            // The denser wilderness already has cheap sleeping silhouettes.
+            // Keep full combat bodies near players. Fixed encounters, starter
+            // hunts and dungeons keep their existing activation distances.
+            let (wake, sleep) = if camp.id.starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX) {
+                (140., 190.)
+            } else {
+                (WAKE_M, SLEEP_M)
+            };
+            if asleep && near < wake && out {
                 to_wake.push(c);
             } else if !asleep
-                && (near > SLEEP_M || (!out && near > OFF_HOURS_M))
+                && (near > sleep || (!out && near > OFF_HOURS_M))
                 && self.camp_at_rest(c)
             {
                 to_sleep.push(c);
