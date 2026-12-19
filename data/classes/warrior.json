@@ -474,7 +474,7 @@
         "statuses": [
           {
             "id": "battlefield_banner",
-            "on": "self",
+            "on": "party",
             "duration": 20,
             "mods": [
               {

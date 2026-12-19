@@ -342,7 +342,8 @@
                 "heal": {
                   "amount": {
                     "spell": 0.15
-                  }
+                  },
+                  "on": "party"
                 }
               },
               "tick": 2
@@ -371,7 +372,7 @@
         "statuses": [
           {
             "id": "oath_keepers_aegis",
-            "on": "self",
+            "on": "party",
             "duration": 1800,
             "tags": [
               "buff"
@@ -420,7 +421,7 @@
         "statuses": [
           {
             "id": "ward_of_courage",
-            "on": "self",
+            "on": "party",
             "duration": 20,
             "mods": [
               {
@@ -436,7 +437,8 @@
           "tags": [
             "fear",
             "charm"
-          ]
+          ],
+          "on": "party"
         }
       }
     },
@@ -542,12 +544,13 @@
         "heal": {
           "amount": {
             "max_hp_pct": 0.38
-          }
+          },
+          "on": "party"
         },
         "statuses": [
           {
             "id": "aurelia_halo",
-            "on": "self",
+            "on": "party",
             "duration": 6,
             "absorb": {
               "spell": 0.6
