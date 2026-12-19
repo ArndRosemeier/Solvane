@@ -15,12 +15,16 @@ use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
 mod clock;
+mod water_clock;
 mod relics;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Setting {
     chamber: String,
+    /// As for dressing, offsets are fractions of the core half extents.
+    #[serde(default)]
+    at: [f32; 2],
     form: Form,
     #[serde(default)]
     yaw_deg: f32,
@@ -33,6 +37,8 @@ enum Form {
     Forge,
     Prism,
     Dial,
+    WaterClock,
+    Rail,
     Eclipse,
     Pool,
     Sunrise,
@@ -89,7 +95,7 @@ pub(super) fn prepare(
 ) -> EngineResult<()> {
     let mut groups = BTreeMap::<Form, Vec<Place>>::new();
     for s in settings {
-        let (p, yaw) = w.chamber_spot(&s.chamber, [0., 0.]).map_err(bad)?;
+        let (p, yaw) = w.chamber_spot(&s.chamber, s.at).map_err(bad)?;
         groups
             .entry(s.form)
             .or_default()
@@ -148,6 +154,8 @@ impl Casting {
             Form::Sunrise | Form::Watch | Form::Arcade => m.gate(form)?,
             Form::Eclipse => m.orrery(1.)?,
             Form::Dial => m.orrery(0.52)?,
+            Form::WaterClock => m.water_clock()?,
+            Form::Rail => m.rail()?,
             Form::Forge => m.balance()?,
             Form::Stall => m.broken()?,
             Form::Prism | Form::Pool => m.crystals(form == Form::Pool)?,

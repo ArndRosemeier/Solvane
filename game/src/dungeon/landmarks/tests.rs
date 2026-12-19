@@ -206,37 +206,65 @@ fn walk_authored_wings() {
 fn walk(c: &solvane_areas::continent::Continent, w: &Warren) {
     let issues = w.problems(|x, z| c.height(x, z));
     assert!(issues.is_empty(), "{issues:?}");
+    check_routes(w, Some(c));
+}
+
+/// Iterate on an interior without rebuilding the entire continent. The
+/// full survey above additionally checks daylight, cover and surface grade.
+#[test]
+#[ignore = "slow: walks every metre of the dressed interior"]
+fn hollow_sun_interior() {
+    check_routes(&sun(), None);
+}
+
+fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) {
+    let height = |x, z| land.map_or(100., |c| c.height(x, z));
     let look = DungeonLooks::for_warren(&data().join("looks/dungeons"), w).unwrap();
     let mut batch = super::super::DressingBatch::default();
-    batch
-        .prepare(w, &look, &|x, z| c.height(x, z), &BTreeSet::new())
-        .unwrap();
+    batch.prepare(w, &look, &height, &BTreeSet::new()).unwrap();
     let plan = batch.pending.front().unwrap();
-    let solid_free = |p: Vec3| {
-        for (pose, half) in &plan.solids {
-            let d = pose.to_matrix().inverse().transform_point3(p).abs() - *half;
-            assert!(
-                d.x > 0.38 || d.z > 0.38 || d.y > 0.85,
-                "{p:?} blocked by {pose:?}"
-            );
+    let obstacles: Vec<_> = plan
+        .solids
+        .iter()
+        .map(|(pose, half)| (pose.position, pose.to_matrix().inverse(), *half))
+        .collect();
+    let mut blocked = BTreeSet::new();
+    let mut solid_free = |id: &str, p: Vec3| {
+        for (position, inverse, half) in &obstacles {
+            let d = inverse.transform_point3(p).abs() - *half;
+            if d.x <= 0.38 && d.z <= 0.38 && d.y <= 0.85 {
+                blocked.insert(format!("{id} blocked at {position:?}"));
+            }
         }
     };
     let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
     for camp in &book.maps[w.id()].camps {
         for mob in &camp.mobs {
             let (x, z) = (camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]);
-            let y = super::super::camp_floor(c, x, z, camp.y.unwrap()).unwrap();
-            solid_free(Vec3::new(x, y + 1., z));
+            let y = match land {
+                Some(c) => super::super::camp_floor(c, x, z, camp.y.unwrap()).unwrap(),
+                None => w.floor_below([x, camp.y.unwrap() + 2., z], 8.).unwrap(),
+            };
+            solid_free(&camp.id, Vec3::new(x, y + 1., z));
+        }
+        if let Some(patrol) = &camp.patrol {
+            let path: Vec<_> = patrol
+                .route
+                .iter()
+                .zip(patrol.floors.as_ref().unwrap())
+                .map(|(q, y)| [camp.at[0] + q[0], *y, camp.at[1] + q[1]])
+                .collect();
+            walk_line(w, &camp.id, &path, &mut solid_free);
         }
     }
-    for m in w.mouths() {
+    for m in w.mouths().filter(|_| land.is_some()) {
         let mut y = m.at[1];
         for i in -3..=25 {
             let x = m.at[0] - m.axis[0] * i as f32;
             let z = m.at[2] - m.axis[1] * i as f32;
-            let h = c.height(x, z);
+            let h = height(x, z);
             assert!((h - y).abs() < 0.7, "{}: {i} {h} {y}", m.name);
-            solid_free(Vec3::new(x, h + 1., z));
+            solid_free(&m.name, Vec3::new(x, h + 1., z));
             y = h;
         }
     }
@@ -244,27 +272,60 @@ fn walk(c: &solvane_areas::continent::Continent, w: &Warren) {
         let PieceKind::Tunnel { points, .. } = &piece.kind else {
             continue;
         };
-        let mut last = None::<f32>;
-        for segment in points.windows(2) {
-            let [a, b] = [segment[0], segment[1]].map(Vec3::from_array);
-            let steps = a.distance(b).ceil() as usize;
-            for k in 0..=steps {
-                let p = a.lerp(b, k as f32 / steps as f32);
-                let floor = w.floor_below((p + Y * 1.5).to_array(), 3.).unwrap();
-                if let Some(y) = last {
-                    assert!((floor - y).abs() < 0.72, "{} {p:?} {floor} {y}", piece.id);
-                }
-                last = Some(floor);
-                let feet = Vec3::new(p.x, floor, p.z);
-                for h in [1., 2.55] {
-                    assert!(
-                        w.open((feet + Y * h).to_array()) > 0.45,
-                        "{} {p:?}",
-                        piece.id
-                    );
-                }
-                solid_free(feet + Y);
+        walk_line(w, &piece.id, points, &mut solid_free);
+    }
+    assert!(blocked.is_empty(), "{blocked:#?}");
+}
+
+fn walk_line(w: &Warren, id: &str, points: &[[f32; 3]], solid_free: &mut impl FnMut(&str, Vec3)) {
+    let mut last = None::<f32>;
+    for segment in points.windows(2) {
+        let [a, b] = [segment[0], segment[1]].map(Vec3::from_array);
+        let steps = a.distance(b).ceil() as usize;
+        for k in 0..=steps {
+            let p = a.lerp(b, k as f32 / steps as f32);
+            let floor = w.floor_below((p + Y * 1.5).to_array(), 3.).unwrap();
+            if let Some(y) = last {
+                assert!((floor - y).abs() < 0.72, "{} {p:?} {floor} {y}", id);
             }
+            last = Some(floor);
+            let feet = Vec3::new(p.x, floor, p.z);
+            for h in [1., 2.55] {
+                assert!(w.open((feet + Y * h).to_array()) > 0.45, "{} {p:?}", id);
+            }
+            solid_free(id, feet + Y);
         }
+    }
+}
+
+#[test]
+fn the_high_walk_sees_the_clock_and_crosses_the_drain_on_solid_rock() {
+    let w = sun();
+    let (eye, _) = w.chamber_spot("high_walk", [0., 3.]).unwrap();
+    let (hub, _) = w.chamber_spot("water_clock", [0., 0.]).unwrap();
+    assert!(eye[1] - hub[1] > 16.);
+    assert!(w.clear_line(
+        [eye[0], eye[1] + 1.7, eye[2]],
+        [hub[0], hub[1] + 18., hub[2]]
+    ));
+    // The dry watch passage crosses the cistern approach here. A cut
+    // through the separating rock would turn the upper path into a pit.
+    let floor = |y| w.floor_below([-430., y, -1278.], 4.).unwrap();
+    assert!(floor(29.) - floor(10.) > 15.);
+    assert!(w.open([-430., 19., -1278.]) < 0.);
+    assert!(w.water_level(-427., -1326.).is_some());
+}
+
+#[test]
+fn the_two_suns_share_an_axis_but_have_separate_floors() {
+    let w = sun();
+    let (a, _) = w.chamber_spot("false_dawn", [0., 0.]).unwrap();
+    let (b, _) = w.chamber_spot("black_sun", [0., 0.]).unwrap();
+    assert_eq!((a[0], a[2]), (b[0], b[2]));
+    assert!(a[1] - b[1] > 50.);
+    assert!(w.open([a[0], a[1] - 5., a[2]]) < 0.);
+    for p in [a, b] {
+        let y = w.floor_below([p[0], p[1] + 1.5, p[2]], 3.).unwrap();
+        assert!((y - p[1]).abs() < 0.5);
     }
 }

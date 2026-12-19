@@ -10,13 +10,17 @@ An observatory cut into the downs west of Brambleford. Ask Ludo Tongs at the smi
 
 | Wing | Levels | Landmark and route | Named encounter |
 | --- | --- | --- | --- |
-| The Pickers’ Arcade | 5–9 | Amber gate at (-160, -1050). Keep west for the apprentice sun or turn north into the scrap loft. | Nix the Sunpicker, 8 |
+| The Pickers’ Arcade | 5–9 | Amber gate at (-160, -1050). Keep west for the apprentice sun or turn south into the scrap loft. | Nix the Sunpicker, 8 |
 | Court of the Second Hour | 10–13 | Turquoise gate at (-160, -1300). The crossing links the first two districts. | Meret of the Last Watch, 13 |
-| The Water Clock | 13–17 | Enter by the crossing or the caged dawn. Follow the cistern or the sluice. | Nineweight, 17 |
-| The Burnt Ephemeris | 18–21 | Enter via the sluice or the toll. The chart room and scriptorium lead to the last light. | Archivist Ved, 21 |
-| Engine of the Eclipse | 22–25 | Follow the short link from Umbra to Corona or circle through Nightfall. The processional arches lead west to the black sun. | Solenne the Unsetting, 25 |
+| The Water Clock | 13–17 | Look down from the High Walk or enter at floor level from the crossing or Caged Dawn. | Nineweight, 17 |
+| The Burnt Ephemeris | 18–21 | Enter via the sluice or the toll. The scriptorium leads to Last Light. The flue below the stacks leads to Nightfall. | Archivist Ved, 21 |
+| Engine of the Eclipse | 22–25 | From Nightfall, take the windlass or the longer route through Equinox to Corona. Follow the arches east to the Black Sun. | Solenne the Unsetting, 25 |
 
-The 40 passages include two daylight cuts. The other 38 connect 29 chambers in ten independent loops. Combined passage centrelines measure about 3.5 km, including the spans to chamber centres. This is the whole network, much longer than a direct run.
+The two gates lead into a single network of 46 rooms, 62 internal passages and 17 independent loops. The 64 passage centrelines total about 6.6 km including approaches to room centres. The deepest routes fold under the clock and return to the same axis as the apprentice sun.
+
+![Upper workings and deep passages at the same scale](hollow-sun.png)
+
+The two plans show sampled cave openings grouped by wing. They share the same coordinates. A and B connect the plans. See [the excavation recipe](excavation.md) to reuse the geometry in smaller delves.
 
 ### Authoring more entrances
 
