@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.648 (2026-12-19)
+
+- Every built place is on the Gate's list and in the cheat menu (Arnd: "the new Hollow Sun dungeon is missing, maybe more"). Under **Dungeons** the Gate now lists every built dungeon's ways in (the Hollow Sun's two gates, the Frost-Thane, Sky-Roost, Pale Conclave and Ziggurat, until now hidden among the hollows) and a line into the room of every boss (26, such as "Hollow Sun: Solenne"), each beside its dungeon's other lines. The 39 map places that no line named (Valenport Way-Spire, the Red-Briar Bandit Fort, Griffin Crags, the Suncoast landmarks and more) join Towns, Spires and circles or Land and landmarks by themselves, so what is built shows up the day it is built (`gate.rs` `with_found`). The cheat menu's World page jumps to any of the Dungeons lines (**Teleport into a dungeon**, with Back and More). A place in the water now stands on the nearest shore, and a camp with no facing on the first side with a floor.
+
 ## 0.647 (2026-12-19)
 
 - Engine 0.438: less video memory lost inside the driver's memory blocks. Big buffers and textures get memory of their own, upload staging stays apart from lasting blocks, and gaps are filled best-fit; in Engine's village the blocks hold 772 MiB for 710 MiB of buffers and textures (1067 MiB before). Engine's `gpu memory` line (ENGINE_FRAME_STATS=1) now says how much the blocks hold.

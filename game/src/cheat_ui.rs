@@ -70,8 +70,8 @@ pub struct CheatView<'a> {
     pub library: &'a crate::library::Library,
     /// The Gate's key, by name ("G").
     pub gate_key: &'a str,
-    /// The same entrance surveys and ground checks the GM Gate uses.
-    pub land: &'a crate::gate::Land,
+    /// The GM Gate: its Dungeons lines, and the ground checks it uses.
+    pub gate: &'a crate::gate::Gate,
     /// Solo or hosting: the world clock and weather are this machine's.
     pub owns_world: bool,
 }
@@ -510,45 +510,54 @@ impl CheatUi {
             *pick = Some(CheatPick::Stats(self.stats));
         }
         let header = Rect::from_min_size(pos2(left, top + 342.0), vec2(860.0, 36.0));
-        self.entrance_shortcuts(ui, v.land, header, pick);
+        self.dungeon_shortcuts(ui, v.gate, header, pick);
     }
 
-    /// Jump directly, even before the Gate has finished planning distant towns.
-    fn entrance_shortcuts(
+    /// Jump straight to the Gate's Dungeons lines (ways in and boss rooms),
+    /// even before the Gate has finished planning distant towns: none of
+    /// them needs a town.
+    fn dungeon_shortcuts(
         &mut self,
         ui: &SkinUi<'_>,
-        land: &crate::gate::Land,
+        gate: &crate::gate::Gate,
         header: Rect,
         pick: &mut Option<CheatPick>,
     ) {
         const PAGE: usize = 6;
-        let entrances = || crate::gate::authored_entrances(&land.continent.dungeons);
-        let pages = entrances().count().div_ceil(PAGE);
+        let lines: Vec<_> = (gate.destinations().of_group("dungeons"))
+            .filter(|d| d.spot.spot.is_none() && d.spot.wildlife.is_none())
+            .collect();
+        let pages = lines.len().div_ceil(PAGE);
         if pages == 0 {
             return;
         }
         self.entrance_page %= pages;
-        ui.label(header.left_center(), Align2::LEFT_CENTER, "Teleport to a dungeon entrance", "caption");
+        ui.label(header.left_center(), Align2::LEFT_CENTER, "Teleport into a dungeon", "caption");
         if pages > 1 {
+            let back = Rect::from_min_size(header.min + vec2(440.0, 3.0), vec2(200.0, 30.0));
+            if ui.button("cheat_back_entrances", back, "Back", ButtonKind::Normal, true).clicked {
+                self.entrance_page = (self.entrance_page + pages - 1) % pages;
+            }
             let next = Rect::from_min_size(header.min + vec2(650.0, 3.0), vec2(210.0, 30.0));
             let label = format!("More ({}/{pages})", self.entrance_page + 1);
             if ui.button("cheat_more_entrances", next, &label, ButtonKind::Normal, true).clicked {
                 self.entrance_page = (self.entrance_page + 1) % pages;
             }
         }
-        for (i, m) in entrances().skip(self.entrance_page * PAGE).take(PAGE).enumerate() {
+        for (i, d) in lines.iter().skip(self.entrance_page * PAGE).take(PAGE).enumerate() {
             let offset = vec2((i % 2) as f32 * 450.0, (i / 2) as f32 * 46.0);
             let rect = Rect::from_min_size(header.left_bottom() + offset, vec2(410.0, 40.0));
-            if ui.button(("cheat_entrance", m.id), rect, m.name, ButtonKind::Normal, true).clicked {
-                match land.entrance(m.id, None) {
-                    Ok(end) => {
+            if ui.button(("cheat_entrance", &d.id), rect, &d.name, ButtonKind::Normal, true).clicked {
+                match gate.land().stand(&d.spot) {
+                    Ok(crate::gate::Stand::At(end)) => {
                         *pick = Some(CheatPick::Cheat(Cheat::PutAt {
                             feet: end.at,
                             yaw_deg: end.yaw_deg,
                         }));
                         self.open = false;
                     }
-                    Err(why) => self.said = format!("{}: {why}", m.name),
+                    Ok(crate::gate::Stand::Herd(_)) => self.said = format!("{}: a herd", d.name),
+                    Err(why) => self.said = format!("{}: {why}", d.name),
                 }
             }
         }

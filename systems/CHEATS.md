@@ -23,11 +23,14 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
   test are lines of `destinations.json` (gm-gate notes in `SAVES.md`): towns and their gates,
   open houses, the Iron Tusk caravan and the Hanging-Tree watch-camp, the dungeons (Gnollcrag,
   Duskhollow Keep with its yard and Ossuary, Saint Veyn from Blight Road to the nave, Thornwall
-  Estate from its gate to the orangery), camps, herds, spires and circles. Two headings fill
-  themselves from the land (`gate.rs` `with_found`): **Hollows and delves** (every hollow and
-  delve, at its mouth) and **Pockets and landmarks** (every pocket of `pockets.json`, the map
-  landmarks among them, outside its rim on dry land), so a new hollow, delve or pocket is on the
-  list the day it is built.
+  Estate from its gate to the orangery), camps, herds, spires and circles. The land adds the
+  rest itself (`gate.rs` `with_found`), so whatever is built is on the list the day it is built:
+  under **Dungeons** every built dungeon's ways in (its `entrances`: the Hollow Sun's two gates,
+  the Frost-Thane, Sky-Roost, Pale Conclave and Ziggurat) and the room of every boss of its
+  camps ("Hollow Sun: Solenne", 6 m inside, beside the dungeon's other lines); **Hollows and
+  delves** (every hollow and delve, at its mouth); **Pockets and landmarks** (every pocket of
+  `pockets.json`, outside its rim on dry land); and every place of `map.json` no line names yet
+  (settlements under Towns, spires and circles under theirs, the rest under Land and landmarks).
 - **Windstride**: run speed x3 for an hour (switches the GM powers on first).
 - **Health and power full**, **Kill the target** (it dies at once; no XP, nobody killed it), **Die** (the player falls: the release panel, the gravestone and the echo penalty, `death.json`).
 - **Set level** 1..`level_cap`: the sheet is rebuilt as at a level-up (abilities of the levels
@@ -49,10 +52,10 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
   override as `SOLVANE_WEATHER`).
 - **Teleport** to map x, z: put down on the land there; the game waits for the ground to load
   (`arrival.rs`). Off the map is refused.
-- **Teleport to a dungeon entrance** closes the menu and puts you outside the selected
-  entrance, facing in. Choose **The Hollow Sun · Pickers’ Gate** for the opening wing or
-  **The Hollow Sun · Watch Gate** for the northern shortcut. These buttons use each dungeon's
-  named walk-in entrances and work without enabling GM powers or discovering the gates first.
+- **Teleport into a dungeon** closes the menu and puts you at the selected line of the Gate's
+  **Dungeons** heading: every dungeon's ways in and its boss rooms (Back and More page through
+  them). It works without the GM powers, without discovering the gates first, and before the
+  Gate has planned the far towns (no line there needs a town).
 - **Reveal the whole map**: every cell charted, every place found (kept in the character's save).
 - **Stats overlay**: the frame and memory numbers on the right edge, twice a second (hidden while the menu is open).
 
