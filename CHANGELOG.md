@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.652 (2026-12-19)
+
+- High cave roofs and rock overhangs keep out rain, storm fog, wind and Star-Ash. Thunder carries underground without lighting up the cave.
+- Engine 0.440 keeps grass colour off isolated triangles on cliff faces, including the basalt slopes of Solkara.
+
 ## 0.651 (2026-12-19)
 
 - The open country now varies across all four landmasses. Local stone, vegetation, slope and exposure shape groups of landforms, from breached rims and glacial bowls to meandering hollows and sea stacks.

@@ -2333,18 +2333,20 @@ impl Continent {
         Some(h + 4.0 + (dark - h - 4.0).max(0.0) * rings as f32 / 4.0)
     }
 
+    /// Does solid rock block the sky directly above this point? Rain needs
+    /// the actual column, even under a high ceiling or a shallow overhang.
+    pub fn rock_above(&self, x: f32, y: f32, z: f32) -> bool {
+        self.rock_at(x, z)
+            .is_some_and(|(rock, rise)| self.height(x, z) - rise + rock.top() > y)
+    }
+
     /// Is there rock over a walker's head here or a few steps on: a
     /// tunnel's roof, a side room's, a bed that juts from a wall? For the
     /// belt lantern, which is rather lit once too often than left out in
     /// the dark (Arnd, 2026-12-18: "if in doubt, switch lantern on").
     pub fn rock_overhead(&self, x: f32, y: f32, z: f32) -> bool {
         const STEPS_M: f32 = 5.0;
-        let over = |px: f32, pz: f32| {
-            self.rock_at(px, pz).is_some_and(|(rock, rise)| {
-                let base = self.height(px, pz) - rise;
-                rock.spans().iter().any(|s| base + s[1] > y + 2.0)
-            })
-        };
+        let over = |px, pz| self.rock_above(px, y + 2.0, pz);
         over(x, z)
             || over(x + STEPS_M, z)
             || over(x - STEPS_M, z)

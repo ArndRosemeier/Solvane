@@ -303,7 +303,8 @@ fn main() -> EngineResult<()> {
         settings,
         move |world, frame| {
             if frame.first {
-                let init_wx = weather_sys.sample(&c, hour, from[0], from[1], false);
+                let start = Vec3::new(from[0], c.height(from[0], from[1]) + height, from[1]);
+                let init_wx = weather_sys.sample(&c, hour, start, false);
                 world.set_moons(moons.clone())?;
                 world.set_physical_sky(Some(
                     PhysicalSky::at_hour(hour)

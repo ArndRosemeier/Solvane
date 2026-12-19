@@ -631,13 +631,13 @@ impl PlayLoop {
         let PlayLoop { ref mut air_follow, mut art_ready, ref mut combat_hud, ref mut continent,
             ref mut enter_text, mut first, hour, ref mut kit, ref mut known, last_fight,
             ref mut light, ref mut lights_ab, ref mut map_ui, ref mut menu_skin, ref mut moons,
-            ref mut prefs, ref mut sounds, ref mut start, ref mut towns, ref mut travel,
+            ref mut prefs, ref mut sounds, feet0, ref mut towns, ref mut travel,
             ref mut weather_sys, .. } = *self;
         let go = (|| -> EngineResult<bool> {
         if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
-            let init_wx = weather_sys.sample(&continent, hour, start.at[0], start.at[1], false);
+            let init_wx = weather_sys.sample(&continent, hour, feet0 + Vec3::Y * 1.7, false);
             if let Some(mut sky) = world.physical_sky() {
                 sky.weather = init_wx.sky_weather(air_follow.is_some(), light.air);
                 world.set_physical_sky(Some(sky));
@@ -1430,10 +1430,6 @@ impl PlayLoop {
             world.set_physical_sky(Some(sky));
             let eye = world.camera().eye();
             let forward = (world.camera().target() - eye).normalize_or(Vec3::Z);
-            let in_dungeon = continent.dungeon_at(eye.x, eye.z).is_some_and(|w| {
-                w.open(eye.to_array()) > 0.0 && continent.height(eye.x, eye.z) - eye.y > 4.0
-            });
-            let sheltered = cam.indoors > 0.5 || in_dungeon;
             let world_time_hours = day * 24.0 + hour;
             let wx = weather_sys.update(
                 world,
@@ -1441,7 +1437,7 @@ impl PlayLoop {
                 world_time_hours,
                 eye,
                 forward,
-                sheltered,
+                cam.indoors > 0.5,
                 air_follow.is_some(),
                 light.air,
                 frame.dt,
