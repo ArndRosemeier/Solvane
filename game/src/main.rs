@@ -855,18 +855,33 @@ enum Peer {
 }
 
 /// The play asks to go back to the menu (Save and quit to menu, a co-op
-/// session over), with a line to show there. The game then drops the play,
-/// resets the world (`World::reset`) and opens the title room again, in this
-/// same process.
+/// session over), with a line to show there, or to play on in another world
+/// (Join game, Leave game). The game then drops the play, resets the world
+/// (`World::reset`) and opens the title room again, or loads the other world
+/// with the saved character, in this same process.
 #[derive(Clone, Default)]
-struct ToMenu(Rc<RefCell<Option<Option<String>>>>);
+struct ToMenu(Rc<RefCell<Option<Back>>>);
+
+/// Where the play goes when it ends.
+enum Back {
+    /// The title room, with a line to show there.
+    Menu(Option<String>),
+    /// Straight into another world with this (saved) character: a friend's
+    /// game, or home again from one.
+    Play(Box<CharacterSave>, Coop, String),
+}
 
 impl ToMenu {
     fn ask(&self, notice: Option<String>) {
-        *self.0.borrow_mut() = Some(notice);
+        *self.0.borrow_mut() = Some(Back::Menu(notice));
     }
 
-    fn take(&self) -> Option<Option<String>> {
+    /// Play on as `character` in another world (`how`), `text` on the loading screen.
+    fn switch(&self, character: CharacterSave, how: Coop, text: String) {
+        *self.0.borrow_mut() = Some(Back::Play(Box::new(character), how, text));
+    }
+
+    fn take(&self) -> Option<Back> {
         self.0.borrow_mut().take()
     }
 }
@@ -1153,6 +1168,7 @@ fn main() -> EngineResult<()> {
     // The play asks for the menu here; `returning` is the way back.
     let to_menu = ToMenu::default();
     let mut returning: Option<Returning> = None;
+    let mut switching: Option<engine::parallel::Job<EngineResult<PlayPrep>>> = None;
     // Plays entered from the front end (two in SOLVANE_DEMO=menu).
     let mut plays = 0u32;
     // Back from the world: frames the title room has run under the loading screen.
@@ -1191,24 +1207,23 @@ fn main() -> EngineResult<()> {
             // Back to the menu, in this process: the play and everything it
             // holds go, the world starts afresh, and the title room and the
             // front end are made ready on a thread under the loading screen.
-            if let Some(notice) = to_menu.take() {
+            if let Some(back) = to_menu.take() {
                 play = None;
                 world.reset();
                 world.check("the world is empty after the reset", world.entity_count() == 0);
-                solvane_game::gnote!("solvane: back to the menu (world reset {})", world.generation());
-                world.show_loading(solvane_game::loading::screen(&options_skin, "Back to the hall..."));
-                let kept = front.take();
-                let load = engine::parallel::spawn_background("menu load", move || {
-                    let mut f = match kept {
-                        Some(f) => f,
-                        None => Front::new(&root(), rules, version())?,
-                    };
-                    f.back();
-                    let t = Title::new(&root(), &light_file()?, f.has_characters())?;
-                    Ok((t, f))
-                })
-                .map_err(|e| bad(format!("menu load thread: {e}")))?;
-                returning = Some(Returning { load, notice });
+                match back {
+                    Back::Menu(notice) => returning = Some(back_to_menu(world, &mut front, notice, &options_skin, rules)?),
+                    Back::Play(c, how, text) => switching = Some(switch_world(world, *c, how, &text, &options_skin, rules)?),
+                }
+            }
+            return Ok(());
+        }
+        // Into another world (Join game, Leave game): the play comes once it is made.
+        if let Some(job) = switching.as_mut() {
+            if let Some(result) = job.poll() {
+                switching = None;
+                let prep = result.map_err(bad)??;
+                play = Some(prep(prefs.clone(), None, to_menu.clone())?);
             }
             return Ok(());
         }
@@ -1458,6 +1473,33 @@ fn open_title(front: &mut Option<Front>, front_demo: bool, light: &LightFile, ti
     Ok(title)
 }
 
+/// Back to the menu after the world reset: the title room and the front end
+/// are made ready on a thread under the loading screen.
+fn back_to_menu(world: &mut World, front: &mut Option<Front>, notice: Option<String>, skin: &UiSkin, rules: &'static Rules) -> EngineResult<Returning> {
+    solvane_game::gnote!("solvane: back to the menu (world reset {})", world.generation());
+    world.show_loading(solvane_game::loading::screen(skin, "Back to the hall..."));
+    let kept = front.take();
+    let load = engine::parallel::spawn_background("menu load", move || {
+        let mut f = match kept {
+            Some(f) => f,
+            None => Front::new(&root(), rules, version())?,
+        };
+        f.back();
+        let t = Title::new(&root(), &light_file()?, f.has_characters())?;
+        Ok((t, f))
+    })
+    .map_err(|e| bad(format!("menu load thread: {e}")))?;
+    Ok(Returning { load, notice })
+}
+
+/// Into another world after the world reset (Join game, Leave game): the
+/// saved character's play is made on a worker under the loading screen.
+fn switch_world(world: &mut World, character: CharacterSave, how: Coop, text: &str, skin: &UiSkin, rules: &'static Rules) -> EngineResult<engine::parallel::Job<EngineResult<PlayPrep>>> {
+    solvane_game::gnote!("solvane: {text} (world reset {})", world.generation());
+    world.show_loading(solvane_game::loading::screen(skin, text));
+    Ok(engine::parallel::Job::start("play load", move || prepare_play(rules, Some(character), false, how))?)
+}
+
 /// SOLVANE_COOP and SOLVANE_PLAY: open or join a world, and go straight into it with a saved or the default character.
 fn start_direct_play(rules: &'static Rules, front: &mut Option<Front>, play: &mut Option<Play>, prefs: &Rc<RefCell<Prefs>>, to_menu: &ToMenu, direct: bool) -> EngineResult<()> {
     let coop = match setting("SOLVANE_COOP") {
@@ -1627,7 +1669,6 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
                     None => Some(Open::Create),
                 },
                 TitleOut::Characters => Some(Open::List),
-                TitleOut::Join => Some(Open::Join),
                 TitleOut::NewCharacter | TitleOut::Stay => Some(Open::Create),
             };
             match open {
@@ -1655,9 +1696,6 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
         FrontOut::Quit => world.request_exit(),
         FrontOut::Play(c) => {
             *entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Solo)?);
-        }
-        FrontOut::Join(c, code) => {
-            *entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Join(code))?);
         }
     }
     Ok(())
@@ -2023,7 +2061,7 @@ fn prepare_play(
         cave_lamps, cave_props, character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
-        creature_models, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
+        coop_menu: Default::default(), creature_models, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
         delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
@@ -4075,7 +4113,16 @@ enum MenuPick {
     Recruit,
     /// Part ways with one companion (its orders panel on the HUD).
     Part(String),
-    Invite,
+    /// Host a game: name the world and list it (opens its window).
+    HostGame,
+    /// Join game: the list of open games (opens its window).
+    JoinGame,
+    /// Leave the friend's game and play on at home.
+    LeaveGame,
+    /// Host under this name (picked in Host a game).
+    Hosted(String),
+    /// Join the game with this code (picked in Join game).
+    Joined { code: String, name: String },
     Resume,
     Manual,
     Settings,
@@ -4111,24 +4158,72 @@ fn closing_always_requests_save_and_quit_even_between_checkpoints() {
     }
 }
 
+/// What the game menu offers for playing together.
+enum CoopLine {
+    /// Playing alone: Host a game and Join game.
+    Free,
+    /// Hosting (or travelling with companions): a line or two about it.
+    Busy(Vec<String>),
+    /// A guest in a friend's game: a line, and Leave game.
+    Guest(String),
+}
+
+/// The game menu's co-op rows (`first`, `second`): Host a game and Join game
+/// when alone, otherwise a line about the session (and Leave game for a guest).
+/// `calm`: out of combat (joining and leaving a game wait for it, as saving does).
+fn coop_rows(ui: &SkinUi, coop: &CoopLine, calm: bool, first: engine::egui::Rect, second: engine::egui::Rect) -> Option<MenuPick> {
+    use engine::egui::Align2;
+    let (lines, button): (&[String], _) = match coop {
+        CoopLine::Free => (&[], vec![("gm_host", first, "Host a game", MenuPick::HostGame, true), ("gm_join", second, "Join game", MenuPick::JoinGame, calm)]),
+        CoopLine::Busy(lines) => (lines, vec![]),
+        CoopLine::Guest(line) => (std::slice::from_ref(line), vec![("gm_leave", second, "Leave game", MenuPick::LeaveGame, calm)]),
+    };
+    for (line, at) in lines.iter().zip([first, second]) {
+        ui.label(at.center(), Align2::CENTER_CENTER, line, "body");
+    }
+    let mut pick = None;
+    for (id, at, text, choice, enabled) in button {
+        if ui.button(id, at, text, ButtonKind::Normal, enabled).clicked {
+            pick = Some(choice);
+        }
+    }
+    pick
+}
+
+/// What the game menu says about playing together this moment.
+fn coop_line(session: &Session, companion: bool, host: &Host) -> CoopLine {
+    let n = host.players().count();
+    match session {
+        Session::Solo => CoopLine::Free,
+        Session::Hosting(_) if companion => CoopLine::Busy(vec![format!("Local party  ·  {n} travelling")]),
+        Session::Hosting(hs) => {
+            let (name, most) = hs.listed();
+            let state = match hs.code() {
+                Some(_) => format!("Hosting  ·  {n} of {most} players"),
+                None => "Opening your game...".to_string(),
+            };
+            CoopLine::Busy(vec![state, name.to_string()])
+        }
+        Session::Guest(_) => CoopLine::Guest("You are in a friend's game".to_string()),
+    }
+}
+
 /// The game menu (Escape): a narrow glass panel over the dimmed world.
-/// `invite`: offer to open the world to friends; `coop`: a line about the
-/// co-op session (the code friends join with).
+/// `coop`: Host a game and Join game, or what the session is.
 fn game_menu(
     frame: &Frame,
     skin: &UiSkin,
     now: f32,
     calm: bool,
     saved_at: Option<f32>,
-    invite: bool,
-    coop: Option<&str>,
+    coop: &CoopLine,
     rules: &Rules,
     host: &Host,
 ) -> Option<MenuPick> {
     use engine::egui::{pos2, vec2, Align2, Rect};
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 714.0));
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 780.0));
     // Escape or the close button resume, like the Resume button.
     let closed = ui
         .window(engine::ui_skin::Window::titled("game_menu", panel, "Paused (Esc)").modal())
@@ -4189,26 +4284,8 @@ fn game_menu(
     {
         pick = Some(MenuPick::Quit);
     }
-    if invite
-        && ui
-            .button(
-                "gm_invite",
-                b(6.0),
-                "Invite friends",
-                ButtonKind::Normal,
-                true,
-            )
-            .clicked
-    {
-        pick = Some(MenuPick::Invite);
-    }
-    if let Some(line) = coop {
-        ui.label(
-            pos2(panel.center().x, b(6.0).center().y),
-            Align2::CENTER_CENTER,
-            line,
-            "body",
-        );
+    if let Some(p) = coop_rows(&ui, coop, calm, b(6.0), b(7.0)) {
+        pick = Some(p);
     }
     let lock = if host.is_mirror() {
         Some("The host chooses difficulty")

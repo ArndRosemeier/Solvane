@@ -6,6 +6,8 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 - Dungeons have their own stone again. Since 0.610 the walls and floors of every cave of the continent (the gnolls' warren, the delves) were drawn in the Suncoast's white chalk with its flint seams, and the bones and stones on their floors were hard to tell on it (Arnd, 2026-12-19). The chalk was the one rock the whole world had for rock that stands over the land, and a tunnel rule kept it under the land everywhere. Now a district's rock holds only inside its own district (`district_rocks`, Engine `GroundLayers::with_exposed_rock_within`), and under the land it stays only where the land itself is painted as that rock: a tunnel through a chalk block is chalk inside, a cave under a meadow is cave rock.
 - Pins Engine 0.427 for both rules.
+- Playing together starts in the world. Press Escape with your character in the world: **Host a game** asks for a name and lists your game on the co-op server; **Join game** shows every open game with its name, who hosts it and how many are in, and joins the one you pick with the character you are playing (it is saved first, and the friend's world loads with it). A full game or one on another version says so instead of offering Join. **Leave game** takes a guest home to their own world. Joining and leaving wait until you are out of combat.
+- The invite codes are gone: no more Invite friends in the game menu, and no Join a Friend on the title or the character list.
 
 ## 0.628 (2026-12-19)
 
