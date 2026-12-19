@@ -15,6 +15,7 @@ pub mod continent;
 pub mod data;
 pub mod destinations;
 pub mod dungeon;
+mod excavation;
 pub mod farmland;
 pub mod life;
 pub mod litter;

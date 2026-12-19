@@ -11,9 +11,10 @@
 //! cut for a road: straight, one arched section from end to end, a floor a
 //! cart can use.
 
+mod cavities;
 use super::{unbend, Frame, Located, Slab, Stand};
 use crate::noise::{hash3, noise2, smoothstep, unit};
-use crate::recipes::DistrictSpec;
+use crate::recipes::{DistrictSpec, Formation};
 use crate::world::{seg_dist, P2};
 
 /// A natural passage's walls lean in over this much, metres.
@@ -60,9 +61,11 @@ pub(super) struct Station {
 #[derive(Clone, Debug)]
 pub(super) struct Passage {
     pub kind: Kind,
+    pub formation: Option<Formation>,
+    pub road: Option<super::OldRoad>,
     /// The way through, from the open to the open.
     pub line: Vec<Station>,
-    /// Blind side rooms: the neck where it leaves the line, and the room.
+    /// Successive sections of the blind side galleries.
     pub rooms: Vec<[Station; 2]>,
     /// Holes in the roof: centre and radius.
     pub shafts: Vec<(P2, f32)>,
@@ -76,13 +79,14 @@ pub(super) struct Passage {
 #[derive(Clone, Debug)]
 pub struct Way {
     pub kind: Kind,
+    pub formation: Option<Formation>,
     /// The middle line from the open to the open, about 6 m apart, with
     /// the width at the floor and the height at each point.
     pub line: Vec<P2>,
     pub wide_m: Vec<f32>,
     pub high_m: Vec<f32>,
-    /// Blind side rooms: where the neck leaves the line, the room's
-    /// middle and its radius.
+    /// Overlapping sections of side galleries, each with its start,
+    /// end and end radius.
     pub rooms: Vec<(P2, P2, f32)>,
     /// Holes in the roof: centre and radius.
     pub shafts: Vec<(P2, f32)>,
@@ -109,6 +113,9 @@ pub struct Floor {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Opening {
     pub kind: Kind,
+    pub formation: Option<Formation>,
+    pub side: f32,
+    pub clearance: f32,
     /// Metres outside the floor's edge.
     pub over: f32,
     /// Metres from the middle line.
@@ -131,10 +138,7 @@ impl Opening {
     /// walls in a made one.
     pub fn ceiling(&self) -> f32 {
         match self.kind {
-            Kind::Natural => {
-                let t = (self.off / (self.half_m + WALL_M)).min(1.0);
-                self.height_m * (0.55 + 0.45 * (1.0 - t * t).sqrt())
-            }
+            Kind::Natural => self.natural_roof().max(self.clearance),
             Kind::Made => {
                 let spring = self.height_m * 0.55;
                 let t = (self.off / self.half_m).min(1.0);
@@ -145,25 +149,44 @@ impl Opening {
 }
 
 impl Passage {
-    fn new(kind: Kind, line: Vec<Station>, rooms: Vec<[Station; 2]>, shafts: Vec<(P2, f32)>) -> Passage {
+    fn bounds(line: &[Station], rooms: &[[Station; 2]]) -> [f32; 4] {
         let mut bbox = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
         for s in line.iter().chain(rooms.iter().flatten()) {
             let r = s.half_m + REACH_M + WALL_M;
-            bbox = [
-                bbox[0].min(s.at[0] - r),
-                bbox[1].min(s.at[1] - r),
-                bbox[2].max(s.at[0] + r),
-                bbox[3].max(s.at[1] + r),
-            ];
+            for k in 0..2 {
+                bbox[k] = bbox[k].min(s.at[k] - r);
+                bbox[k + 2] = bbox[k + 2].max(s.at[k] + r);
+            }
         }
+        bbox
+    }
+
+    fn new(kind: Kind, line: Vec<Station>, rooms: Vec<[Station; 2]>, shafts: Vec<(P2, f32)>) -> Passage {
+        let bbox = Self::bounds(&line, &rooms);
         Passage {
             kind,
+            formation: None,
+            road: None,
             line,
             rooms,
             shafts,
             mouths: vec![],
             bbox,
         }
+    }
+
+    pub(super) fn extend_gully(&mut self, first: bool, mut extra: Vec<Station>) {
+        if extra.is_empty() {
+            return;
+        }
+        if first {
+            extra.reverse();
+            extra.append(&mut self.line);
+            self.line = extra;
+        } else {
+            self.line.append(&mut extra);
+        }
+        self.bbox = Self::bounds(&self.line, &self.rooms);
     }
 
     /// An open cut along `line`: the land is cut down to its base as for a
@@ -187,26 +210,38 @@ impl Passage {
         let stretches = self.line.windows(2).map(|w| (&w[0], &w[1]));
         let necks = self.rooms.iter().map(|r| (&r[0], &r[1]));
         let mut best: Option<Opening> = None;
+        let mut clearance: f32 = 0.;
         for (a, b) in stretches.chain(necks) {
             let (off, t) = seg_dist(q, a.at, b.at);
             let half_m = a.half_m + (b.half_m - a.half_m) * t;
             let over = off - half_m;
+            let height_m = a.height_m + (b.height_m - a.height_m) * t;
+            // Where a branch meets the spine, the higher cut must stay
+            // open even when the lower one is wider.
+            if off < 2. && self.formation.is_some() {
+                clearance = clearance.max(height_m * (1. - smoothstep(0., 2., off)));
+            }
             if best.is_none_or(|o| over < o.over) {
                 best = Some(Opening {
                     kind: self.kind,
+                    formation: self.formation,
+                    side: ((b.at[0] - a.at[0]) * (q[1] - a.at[1]) - (b.at[1] - a.at[1]) * (q[0] - a.at[0]))
+                        .signum(),
                     over,
                     off,
                     half_m,
-                    height_m: a.height_m + (b.height_m - a.height_m) * t,
+                    height_m,
+                    clearance: 0.,
                 });
             }
         }
-        best
+        best.map(|o| Opening { clearance, ..o })
     }
 
     pub fn way(&self) -> Way {
         Way {
             kind: self.kind,
+            formation: self.formation,
             line: self.line.iter().map(|s| s.at).collect(),
             wide_m: self.line.iter().map(|s| 2.0 * s.half_m).collect(),
             high_m: self.line.iter().map(|s| s.height_m).collect(),
@@ -290,21 +325,16 @@ impl Run {
         unreachable!("a run has two points or more")
     }
 
-    fn ends(&self) -> [P2; 2] {
-        [self.pts[0], self.pts[self.pts.len() - 1]]
-    }
-
     fn lot(&self, salt: u64) -> f32 {
         unit(hash3(self.lot ^ salt, 0, 0))
     }
 
-    /// A made passage: the straight line between the run's ends in the
-    /// world, one section all the way.
-    fn made(&self, seed: u64) -> Passage {
-        let [a, b] = self.ends().map(|p| unbend(seed, p));
+}
+impl Passage {
+    pub(super) fn made(a: P2, b: P2) -> Self {
         let len = (b[0] - a[0]).hypot(b[1] - a[1]);
         let n = (len / STEP_M).ceil().max(1.0) as usize;
-        let (half_m, height_m) = (3.6 + 0.6 * self.lot(0x3A01), 7.4 + 1.0 * self.lot(0x3A02));
+        let (half_m, height_m) = (4.0, 8.0);
         let line = (0..=n)
             .map(|k| {
                 let t = k as f32 / n as f32;
@@ -316,88 +346,6 @@ impl Run {
             })
             .collect();
         Passage::new(Kind::Made, line, vec![], vec![])
-    }
-
-    /// A natural passage along the run: it jogs over to the next joint
-    /// part of the way through, wanders, pinches and opens into chambers,
-    /// and has blind rooms off to the sides.
-    fn natural(&self, seed: u64) -> Passage {
-        let len = self.len();
-        let salt = seed ^ self.lot;
-        let wave = |k: u64, s: f32, over_m: f32| noise2(salt ^ k, s / over_m, 0.37);
-        // Chambers stand well inside the rock.
-        let inside = (self.out_m - self.in_m - 36.0).max(0.0);
-        let chambers: Vec<(f32, f32)> = (0..2u64)
-            .filter(|k| inside > 20.0 + 50.0 * *k as f32)
-            .map(|k| {
-                let share = (k as f32 + self.lot(0x3B10 + k)) / 2.0;
-                (self.in_m + 18.0 + inside * share, 7.0 + 6.0 * self.lot(0x3B20 + k))
-            })
-            .collect();
-        let jog_at = self.in_m + (self.out_m - self.in_m) * (0.3 + 0.4 * self.lot(0x3B01));
-        let jog = (8.0 + 8.0 * self.lot(0x3B02)) * if self.lot(0x3B03) < 0.5 { -1.0 } else { 1.0 };
-        let station = |s: f32| {
-            let rock = smoothstep(self.in_m - 6.0, self.in_m + 10.0, s)
-                * (1.0 - smoothstep(self.out_m - 10.0, self.out_m + 6.0, s));
-            let aside = jog * smoothstep(jog_at - 7.0, jog_at + 7.0, s) + 5.0 * wave(1, s, 55.0);
-            // Narrow where the noise runs low, a squeeze where it runs lowest.
-            let narrow = 0.5 + 0.5 * wave(2, s, 19.0);
-            let mut half_m = 1.7 + 3.6 * narrow * narrow;
-            let mut height_m = 3.4 + 3.0 * (0.5 + 0.5 * wave(3, s, 27.0));
-            for (at, r) in &chambers {
-                let bell = (-((s - at) / (r * 1.1)).powi(2)).exp();
-                half_m += (r - half_m).max(0.0) * bell;
-                height_m += r * 1.2 * bell;
-            }
-            // A cave's mouth is its widest and highest place but for a
-            // chamber: frost and falls have opened it.
-            for at in [self.in_m + 8.0, self.out_m - 8.0] {
-                let bell = (-((s - at) / 13.0).powi(2)).exp();
-                half_m += (6.5 - half_m).max(0.0) * bell;
-                height_m += 6.5 * bell;
-            }
-            // Through the talus it is an open gully of one width.
-            let half_m = 3.0 + (half_m - 3.0) * rock;
-            let (p, dir) = self.along(s);
-            let side = [-dir[1], dir[0]];
-            let p = [p[0] + side[0] * aside * rock, p[1] + side[1] * aside * rock];
-            (p, side, half_m, height_m)
-        };
-        let n = (len / STEP_M).ceil().max(1.0) as usize;
-        let world = |p: P2, half_m: f32, height_m: f32| Station {
-            at: unbend(seed, p),
-            half_m,
-            height_m,
-        };
-        let line: Vec<Station> = (0..=n)
-            .map(|k| {
-                let (p, _, half_m, height_m) = station(len * k as f32 / n as f32);
-                world(p, half_m, height_m)
-            })
-            .collect();
-        // Side rooms along the cross joints, clear of the chambers.
-        let mut rooms = vec![];
-        for k in 0..3u64 {
-            let s = self.in_m + 14.0 + (self.out_m - self.in_m - 28.0).max(0.0) * (k as f32 + self.lot(0x3B30 + k)) / 3.0;
-            if self.out_m - self.in_m < 50.0 + 30.0 * k as f32
-                || chambers.iter().any(|(at, r)| (s - at).abs() < r + 10.0)
-            {
-                continue;
-            }
-            let (p, side, half_m, _) = station(s);
-            let to = if self.lot(0x3B40 + k) < 0.5 { -1.0 } else { 1.0 };
-            let reach = half_m + 12.0 + 14.0 * self.lot(0x3B50 + k);
-            let room = [p[0] + side[0] * to * reach, p[1] + side[1] * to * reach];
-            let r = 4.5 + 4.0 * self.lot(0x3B60 + k);
-            rooms.push([world(p, 1.6, 3.2), world(room, r, r * 1.1 + 1.5)]);
-        }
-        // Daylight falls into the biggest chamber through a hole in its roof.
-        let shafts = chambers
-            .iter()
-            .filter(|(_, r)| *r > 9.5)
-            .map(|(at, r)| (unbend(seed, station(*at).0), r * 0.4))
-            .collect();
-        Passage::new(Kind::Natural, line, rooms, shafts)
     }
 }
 
@@ -464,52 +412,41 @@ fn runs(f: &Frame, spec: &DistrictSpec, slabs: &[Slab], located: &Located) -> Ve
     out
 }
 
-/// The passages through the standing slabs. The made ones come first: of
-/// all the ways through, the ones nearest to where people travel (`near`
-/// is how far a world point is from a road or a place). The rest are
-/// natural, wherever the lot falls. `roofed` says whether the blocks roof
-/// a passage well enough.
+/// Reserve historic alignments first. A failed crossing is never moved to
+/// an unrelated valley just to fill a quota.
 pub(super) fn trace(
     f: &Frame,
     spec: &DistrictSpec,
     slabs: &[Slab],
     located: &Located,
-    near: &dyn Fn(P2) -> f32,
-    roofed: &dyn Fn(&Passage) -> bool,
+    mut out: Vec<Passage>,
+    stone: crate::recipes::Stone,
+    roofed: &dyn Fn(&mut Passage) -> bool,
 ) -> Vec<Passage> {
     let runs = runs(f, spec, slabs, located);
-    let mut out: Vec<Passage> = vec![];
-    let take = |way: Passage, out: &mut Vec<Passage>| {
+
+    let take = |mut way: Passage, out: &mut Vec<Passage>| {
         let crowded = out.iter().any(|p| {
             way.ends().iter().any(|q| p.line_off(*q) < APART_M)
                 || p.ends().iter().any(|q| way.line_off(*q) < APART_M)
         });
-        if !crowded && roofed(&way) {
+        if !crowded && roofed(&mut way) {
             out.push(way);
         }
     };
-    let made = spec.passages_made.min(spec.passages) as usize;
-    if made > 0 {
-        let mut by_road: Vec<(f32, &Run)> = runs
-            .iter()
-            .map(|r| {
-                let [a, b] = r.ends().map(|p| unbend(f.seed, p));
-                (near(a).min(near(b)), r)
-            })
-            .collect();
-        by_road.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (_, run) in by_road {
-            if out.len() >= made {
-                break;
-            }
-            take(run.made(f.seed), &mut out);
-        }
-    }
+    use crate::recipes::{Formation::*, Stone};
+    let formations: &[Formation] = match stone {
+        Stone::Chalk => &[Solution, Sinkhole, DryRiver, Shelter, Collapse],
+        Stone::Sandstone => &[Fracture, Collapse, DryRiver, Shelter],
+        Stone::Granite => &[Fracture, Shelter, Collapse],
+    };
+    let made = out.len();
     for run in &runs {
         if out.len() >= spec.passages as usize {
             break;
         }
-        take(run.natural(f.seed), &mut out);
+        let form = formations[(out.len() - made) % formations.len()];
+        take(run.natural(f.seed, form), &mut out);
     }
     out
 }

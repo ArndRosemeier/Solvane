@@ -2005,6 +2005,10 @@ impl Continent {
             out.1 += l.dry * w;
             out.2 += wild * w;
         }
+        if let Some((wear, _)) = self.road_remains(x, z) {
+            out.0 *= 1. - wear;
+            out.2 *= 1. - wear;
+        }
         out
     }
 
@@ -2478,6 +2482,7 @@ impl Continent {
                 self.districts.push(d);
             }
         }
+        country::bake(self);
         let minis = self.mini_fields(own);
         self.mesas.extend(minis);
     }
@@ -2676,6 +2681,11 @@ impl Continent {
         };
         for p in &self.map.places {
             away_from(&mut f.bias, p.at, p.footprint_m.unwrap_or(30.0) + clear);
+        }
+        for old in self.districts.iter().flat_map(District::old_roads) {
+            for at in densify(&old.line, g.cell) {
+                away_from(&mut f.bias, at, clear + g.cell);
+            }
         }
         for (at, r) in &self.recipes.placed {
             away_from(&mut f.bias, *at, r + clear);
@@ -2893,18 +2903,7 @@ impl Continent {
         bank * (1.0 - smoothstep(0.35, 0.8, slope))
     }
 
-    /// Ground paint weights outside the authored maps, over the regions'
-    /// [`recipes::Palette`]: the Suncoast roles (turf, verge, soil, field,
-    /// road, bank) where a region has no recipe, its own sets where it has
-    /// (`roles`, from the palette), blended across borders. Sums to 1.
-    pub fn paint(
-        &self,
-        x: f32,
-        z: f32,
-        roles: &[Option<[usize; recipes::ROLES]>],
-    ) -> [f32; MAX_SETS] {
-        let h = self.height(x, z);
-        let slope = self.slope(x, z);
+    fn road_paint(&self, x: f32, z: f32) -> (f32, f32, f32) {
         // Roads, with a verge either side.
         let mut road = 0.0;
         let mut verge = 0.0;
@@ -2920,6 +2919,24 @@ impl Continent {
             road = 1.0 - smoothstep(half - 1.0, half + 0.8, r.distance);
             verge = (1.0 - smoothstep(half + 1.0, half + 3.0, r.distance)) * (1.0 - road);
         }
+        if let Some((wear, wheels)) = self.road_remains(x, z) {
+            if wear > road {
+                road = wear;
+                ruts = wheels;
+                verge *= 1. - wear;
+            }
+        }
+        (road, verge, ruts)
+    }
+
+    /// Ground paint weights outside the authored maps, over the regions'
+    /// [`recipes::Palette`]: the Suncoast roles (turf, verge, soil, field,
+    /// road, bank) where a region has no recipe, its own sets where it has
+    /// (`roles`, from the palette), blended across borders. Sums to 1.
+    pub fn paint(&self, x: f32, z: f32, roles: &[Option<[usize; recipes::ROLES]>]) -> [f32; MAX_SETS] {
+        let h = self.height(x, z);
+        let slope = self.slope(x, z);
+        let (road, verge, ruts) = self.road_paint(x, z);
         let bank = self.bank_paint(x, z, h, slope);
         // Ragged sea-cliffs and stacks: the face within a few metres is cliff
         // all the way down to the water (a coarse paint map far off would
@@ -4854,10 +4871,11 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 }
 
 mod bedrock;
+mod country;
 pub mod canopy;
 mod district;
 pub use district::{
-    District, DistrictSample, Edge as DistrictEdge, PassageFloor, PassageKind, Rock, RockPeaks, Way,
+    District, DistrictSample, Edge as DistrictEdge, OldRoad, PassageFloor, PassageKind, Rock, RockPeaks, Way,
 };
 pub mod holds;
 pub mod thornwall;

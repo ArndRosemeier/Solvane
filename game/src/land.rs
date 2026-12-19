@@ -35,6 +35,7 @@ mod foliage;
 pub(crate) mod fracture;
 mod gnollcrag;
 mod gorge;
+mod old_roads;
 pub mod outcrops;
 mod scarps;
 pub(crate) mod tunnel_floor;
@@ -2026,7 +2027,8 @@ const TALUS: OpenRule = OpenRule {
 /// 3 m off, but a talus block is larger than that. (What a tunnel's own
 /// rules lay on its floor keeps to its walls: [`tunnel_floor`].)
 fn bars_a_way(c: &Continent, rule: &OpenRule, x: f32, z: f32, reach: f32) -> bool {
-    tunnel_floor::Lies::of(rule.salt).is_none() && c.on_passage(x, z, reach)
+    tunnel_floor::Lies::of(rule.salt).is_none()
+        && (c.on_passage(x, z, reach) || c.old_track(x, z).is_some_and(|(off, _)| off < 2.5 + reach))
 }
 
 impl Land {
@@ -2471,7 +2473,10 @@ impl Land {
         }) {
             return None;
         }
-        if self.in_patch(x, z) {
+        if self.in_patch(x, z)
+            || (tunnel_floor::Lies::of(rule.salt).is_none()
+                && c.old_track(x, z).is_some_and(|(off, _)| off < 3.5))
+        {
             return None;
         }
         // No tree where the sun never reaches a gorge's floor, only what
@@ -4035,6 +4040,7 @@ impl WorldGenerator for Land {
                 self.building_clear(x, z) || self.pocket_clear(x, z) || self.habitat_clear(x, z)
             })?;
             tunnel_mouths::stream(c, tile, &self.looks)?;
+            old_roads::stream(self, c, tile)?;
             if let Some(stone) = self.wall_rock.as_deref() {
                 for grove in &c.groves {
                     gorge::stream(grove, tile, stone, &self.models)?;

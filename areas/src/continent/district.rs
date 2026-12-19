@@ -22,8 +22,10 @@ use std::collections::{HashMap, HashSet};
 mod cuts;
 mod passage;
 mod rock;
+mod roads;
 use passage::{Opening, Passage};
 pub use passage::{Floor as PassageFloor, Kind as PassageKind, Way};
+pub use roads::OldRoad;
 pub use rock::{Rock, RockPeaks};
 
 use super::bedrock::plane;
@@ -384,6 +386,7 @@ pub struct District {
     clear: Vec<f32>,
     /// The ways through its blocks.
     passages: Vec<Passage>,
+    road_bounds: [f32; 4],
     /// Where a cleft runs out through the foot of the wall it splits: open
     /// cuts to the land outside ([`District::open_mouths`]).
     cuts: Vec<Passage>,
@@ -424,6 +427,31 @@ const CAP_CELL_M: f32 = 4.0;
 const LONE_M: f32 = 2.5;
 
 impl District {
+    /// Reserve the whole rock formation, including open channels between
+    /// blocks, before raising the neighbouring hills. Follow the actual
+    /// footprint so there is still room in the district's open country.
+    pub(super) fn reserve_ground(&self, reserve: &mut impl FnMut(P2, f32)) {
+        let [x0, z0, x1, z1] = self.bbox;
+        for i in 0..=((x1 - x0) / 40.).ceil() as usize {
+            for j in 0..=((z1 - z0) / 40.).ceil() as usize {
+                let (x, z) = (x0 + i as f32 * 40., z0 + j as f32 * 40.);
+                if self.sample(x, z).rise > 0.1 {
+                    reserve([x, z], 65.);
+                }
+            }
+        }
+        for way in self.passages.iter().chain(&self.cuts).chain(&self.ramps) {
+            for s in way.line.iter().step_by(2).chain(way.rooms.iter().flatten()) {
+                reserve(s.at, s.half_m + 30.);
+            }
+        }
+        for road in self.old_roads() {
+            for p in super::densify(&road.line, 28.) {
+                reserve(p, 35.);
+            }
+        }
+    }
+
     /// Bake region `region`'s district on continent `c` (before the water
     /// and roads read the land). `weight` is the region's share of each of
     /// the continent's grid cells. `None` where no block finds room.
@@ -448,11 +476,16 @@ impl District {
             region,
             spec,
             &Ground {
+                network: Some(c),
+                stone: c.recipes.recipes[region]
+                    .as_ref()
+                    .and_then(|r| r.scatter.as_ref())
+                    .map(|s| s.stone)
+                    .unwrap_or_default(),
                 seed,
                 bbox,
                 blocked: &|p| blocked.at(p),
                 feet: &|p| feet.at(p),
-                travelled: &|p| travelled(c, p),
                 land: &|x, z| c.shape(x, z),
                 shored: &|x, z| c.shored(x, z),
                 juts_now: false,
@@ -501,6 +534,7 @@ impl District {
             raster: Raster::new(layout, CELL_M),
             clear: vec![],
             passages: vec![],
+            road_bounds: [0.; 4],
             cuts: vec![],
             ramps: vec![],
             juts: rock::Juts::new(),
@@ -529,9 +563,12 @@ impl District {
             d.tiers.push(t);
         }
         d.cuts = d.open_mouths();
-        d.passages = passage::trace(&d.frame, spec, &slabs, &located, ground.travelled, &|p| {
-            d.roofs(p) && p.keeps_off_cliffs(ground.shored)
+        let crossings = d.crossings(ground);
+        d.passages = passage::trace(&d.frame, spec, &slabs, &located, crossings, ground.stone, &|p| {
+            d.open_approaches(p) && d.roofs(p) && p.keeps_off_cliffs(ground.shored)
         });
+        let road_points: Vec<_> = d.old_roads().flat_map(|r| r.line).collect();
+        d.road_bounds = super::bbox(&road_points, 6.);
         d.lay_ramps();
         d.cap = d.thin_cap();
         if ground.juts_now {
@@ -775,7 +812,10 @@ impl District {
                 };
                 let whole = self.uncut(&col, x, z);
                 let land = self.pierce([x, z], whole).rise;
-                let roof = self.roof_span([x, z], whole).map(|roof| roof[1]).filter(|top| *top > land);
+                let roof = self
+                    .roof_span([x, z], whole)
+                    .filter(|[low, high]| high - low.max(land) >= rock::VAULT_M)
+                    .map(|roof| roof[1]);
                 (roof.unwrap_or(land), roof.is_some())
             })
             .unzip();
@@ -844,7 +884,7 @@ impl District {
         // floor is bare rock, or the wall would wear the floor's rubble.
         let foot = if rock { 1.0 - smoothstep(FOOT_M * 0.4, FOOT_M, -o.over) } else { 0.0 };
         DistrictSample {
-            rise: whole.rise * open,
+            rise: (whole.rise * open).max(o.bank().min(whole.rise)),
             cliff: if rock && open > 0.02 { 1.0 } else { (whole.cliff * open).max(foot) },
             talus: if rock && open > 0.02 { 0.0 } else { 1.0 - foot },
             ..whole
@@ -1046,6 +1086,8 @@ fn unbend(seed: u64, q: P2) -> P2 {
 
 /// What a district needs to know of the land it is laid on.
 struct Ground<'a> {
+    network: Option<&'a Continent>,
+    stone: crate::recipes::Stone,
     seed: u64,
     /// min x, min z, max x, max z of where it may stand.
     bbox: [f32; 4],
@@ -1053,8 +1095,6 @@ struct Ground<'a> {
     blocked: &'a dyn Fn(P2) -> bool,
     /// What a scarp's foot must stay off.
     feet: &'a dyn Fn(P2) -> bool,
-    /// How far a point is from where people travel, metres.
-    travelled: &'a dyn Fn(P2) -> f32,
     /// The land's height so far.
     land: &'a dyn Fn(f32, f32) -> f32,
     /// That land with the coast's fall to the sea in it: what a way must
@@ -1063,25 +1103,6 @@ struct Ground<'a> {
     /// Lay the beds that jut on this land at once: a district that stands
     /// by itself. A continent's lays them later, on its finished land.
     juts_now: bool,
-}
-
-/// How far a point is from the nearest road or settlement, metres: what
-/// people cut through rock for.
-fn travelled(c: &Continent, p: P2) -> f32 {
-    let road = c
-        .map
-        .roads
-        .iter()
-        .map(|r| crate::world::polyline_distance(&r.line, p, false))
-        .fold(f32::MAX, f32::min);
-    let town = c
-        .map
-        .places
-        .iter()
-        .filter(|place| place.kind == "settlement")
-        .map(|place| (place.at[0] - p[0]).hypot(place.at[1] - p[1]))
-        .fold(f32::MAX, f32::min);
-    road.min(town)
 }
 
 /// Where the district may not stand.
@@ -1683,6 +1704,8 @@ mod tests {
             0,
             spec,
             &Ground {
+                network: None,
+                stone: crate::recipes::Stone::Chalk,
                 seed,
                 bbox: [-520.0, -520.0, 520.0, 520.0],
                 blocked: &|p| {
@@ -1691,7 +1714,6 @@ mod tests {
                         || p[0].abs().max(p[1].abs()) > 470.0
                 },
                 feet: &|p| (p[1] - ROAD_Z).abs() < 6.0 || far(p, CAMP) < 40.0,
-                travelled: &|p| (p[1] - ROAD_Z).abs(),
                 land: &|x, _| 50.0 + 0.01 * x,
                 shored: &|x, _| 50.0 + 0.01 * x,
                 juts_now: true,
@@ -1921,18 +1943,15 @@ mod tests {
     #[test]
     #[ignore = "slow: bakes a district (about 0.5 s unoptimised)"]
     fn a_made_passage_is_one_straight_section_and_a_natural_one_never_the_same() {
-        // The same ways through, once all cut by people and once all natural.
-        let of_kind = |made: u32| {
-            let mut spec = suncoast();
-            (spec.passages, spec.passages_made, spec.roof_m) = (6, made, 10.0);
-            laid_with(7, &spec)
-        };
-        let (cut, d) = (of_kind(6), of_kind(0));
-        // (Where no straight way fits, a district asked for made ones only
-        // still has its natural ones.)
-        let made: Vec<Way> = cut.ways().into_iter().filter(|w| w.kind == PassageKind::Made).collect();
+        let mut spec = suncoast();
+        spec.passages_made = 0;
+        spec.roof_m = 10.;
+        let d = laid_with(7, &spec);
         let natural = d.ways();
-        assert!(!made.is_empty() && !natural.is_empty(), "{} made, {} natural", made.len(), natural.len());
+        assert!(!natural.is_empty());
+        spec.passages = 0;
+        let made = roads::surveyed(&laid_with(7, &spec));
+        assert!(!made.is_empty());
         assert!(natural.iter().all(|w| w.kind == PassageKind::Natural));
         for w in &made {
             let (a, b) = (w.line[0], w.line[w.line.len() - 1]);

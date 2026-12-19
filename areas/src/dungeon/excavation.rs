@@ -37,26 +37,23 @@ impl Spur {
         {
             return Err("invalid reach, bend, radius or headroom in spur".into());
         }
-        let count = (length.hypot(4. * self.bend_m) / (r * 0.92)).ceil() as usize;
+        let cuts = crate::excavation::sweep(self.end, self.bend_m, r, core[1], self.height_m);
+        let count = cuts.len();
         if count > 16 {
             return Err("spur too long for its width, use a passage".into());
         }
         let mut lobes = Vec::new();
-        for i in 1..=count {
-            let t = i as f32 / count as f32;
-            let turn = 4. * self.bend_m * t * (1. - t) / length;
-            let at = [x * t - z * turn, z * t + x * turn];
-            let radius = r * (1.22 - 0.22 * t);
+        for (i, cut) in cuts.enumerate() {
+            let (at, radius) = (cut.at, cut.radius);
             // Do not pay for domes already buried inside the main room.
-            if i < count
+            if i + 1 < count
                 && (at[0] / core[0]).hypot(at[1] / core[2]) + radius / core[0].min(core[2]) < 0.96
             {
                 continue;
             }
-            let height = self.height_m + (core[1] - self.height_m) * (1. - t) * 0.45;
             lobes.push(Lobe {
                 at,
-                size: [radius, height, radius],
+                size: [radius, cut.height, radius],
             });
         }
         Ok(lobes)

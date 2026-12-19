@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.651 (2026-12-19)
+
+- The open country now varies across all four landmasses. Local stone, vegetation, slope and exposure shape groups of landforms, from breached rims and glacial bowls to meandering hollows and sea stacks.
+- Natural caves follow the rock with asymmetric ceilings, side chambers, shafts and dry stream beds. Old roads cross the hills where they connect real destinations, with worn paving, kerbs and survey stones along their approaches.
+
 ## 0.650 (2026-12-19)
 
 - Sleepy world camps now materialize lazily into recycled combat unit slots only while a player is nearby (Phase 2 of the on-demand player-bubble mob policy, #705):
