@@ -188,27 +188,53 @@ impl Host {
     pub fn world_save(&self, mut base: WorldSave, clock_s: f64, now: u64, game: &str) -> WorldSave {
         let t = self.time_s();
         let respawn = &self.rules.ai.respawn;
-        base.dead = self
+        let mut seen = std::collections::BTreeSet::new();
+        let mut dead: Vec<DeadMob> = self
             .mobs
             .values()
-            .filter(|m| !self.dozing.contains(&m.unit) && !self.held.contains(&m.unit))
+            .filter(|m| {
+                m.wild.is_none() && !self.dozing.contains(&m.unit) && !self.held.contains(&m.unit)
+            })
             .filter_map(|m| {
                 let died = m.dead_since?;
                 let camp = self.camps.get(m.camp)?;
-                let next = &self.mobs[&self.respawn_slot(m.unit)];
-                let left = if m.gone {
-                    m.respawn_at - t
+                let (slot, left) = if let Some(p_slot) = self.lazy_named_placeholder(m.camp, m.variant) {
+                    let wait = self.slot_respawn_wait(m.camp, p_slot);
+                    let left = if m.gone { m.respawn_at - t } else { died + wait - t };
+                    (p_slot, left)
                 } else {
-                    let wait = next.respawn_wait(respawn, Some(camp));
-                    died + wait - t
+                    let next = &self.mobs[&self.respawn_slot(m.unit)];
+                    let left = if m.gone {
+                        m.respawn_at - t
+                    } else {
+                        let wait = next.respawn_wait(respawn, Some(camp));
+                        died + wait - t
+                    };
+                    (next.variant, left)
                 };
+                if !seen.insert((m.camp, slot)) {
+                    return None;
+                }
                 Some(DeadMob {
                     camp: camp.id.clone(),
-                    slot: next.variant,
+                    slot,
                     respawn_in_s: left.max(1.0),
                 })
             })
             .collect();
+        for (&(c, slot), &respawn_at) in &self.dead_timers {
+            if respawn_at <= t || !seen.insert((c, slot)) {
+                continue;
+            }
+            if let Some(camp) = self.camps.get(c) {
+                dead.push(DeadMob {
+                    camp: camp.id.clone(),
+                    slot,
+                    respawn_in_s: (respawn_at - t).max(1.0),
+                });
+            }
+        }
+        base.dead = dead;
         base.sold_off = self.sold_off();
         base.opened_fixtures = self.opened_fixtures().to_vec();
         base.sluice = self.sluice();
@@ -230,20 +256,24 @@ impl Host {
         self.restore_fixtures(&w.opened_fixtures);
         let t = self.time_s();
         let mut n = 0;
-        let units: Vec<_> = self.mobs.keys().copied().collect();
-        for u in units {
-            let m = &self.mobs[&u];
-            let Some(camp) = self.camps.get(m.camp) else {
+        for d in &w.dead {
+            let Some(c) = self.camps.iter().position(|camp| camp.id == d.camp) else {
                 continue;
             };
-            let Some(d) = w
-                .dead
-                .iter()
-                .find(|d| d.camp == camp.id && d.slot == m.variant)
-            else {
+            if self.is_lazy_camp(c) {
+                if self.restore_lazy_dead(c, d.slot, t, d.respawn_in_s) {
+                    n += 1;
+                }
+                continue;
+            }
+            let Some(u) = self.camp_mobs.get(&c).and_then(|units| {
+                units
+                    .iter()
+                    .copied()
+                    .find(|u| self.mobs.get(u).is_some_and(|m| m.variant == d.slot))
+            }) else {
                 continue;
             };
-            let left = d.respawn_in_s;
             let u = self.settle_pair(u);
             // Dead, not put away: its time runs (and it dozes when it is up
             // while its camp sleeps).
@@ -252,12 +282,61 @@ impl Host {
             if let Some(m) = self.mobs.get_mut(&u) {
                 m.dead_since = Some(t);
                 m.gone = true;
-                m.respawn_at = t + left;
+                m.respawn_at = t + d.respawn_in_s;
             }
             self.sync_mob_awake(u);
             n += 1;
         }
         n
+    }
+
+    fn restore_lazy_dead(&mut self, c: usize, saved_slot: usize, t: f32, left: f32) -> bool {
+        if saved_slot >= self.camps[c].mobs.len() {
+            return false;
+        }
+        let slot = self.lazy_named_placeholder(c, saved_slot).unwrap_or(saved_slot);
+        let named_twin = self.lazy_placeholder_named(c, slot);
+        if let Some(spec) = self.camp_specs.get_mut(&c) {
+            if let Some(pair) = spec
+                .named_pairs
+                .iter_mut()
+                .find(|p| p.placeholder_slot == slot)
+            {
+                pair.active_is_named = false;
+            }
+        }
+        let live_twin = named_twin.and_then(|ns| {
+            self.camp_mobs.get(&c).and_then(|units| {
+                units
+                    .iter()
+                    .copied()
+                    .find(|u| self.mobs.get(u).is_some_and(|m| m.variant == ns))
+            })
+        });
+        if let Some(twin_u) = live_twin {
+            self.dematerialize_unit(c, twin_u, false);
+            self.dead_timers.insert((c, slot), t + left);
+            return true;
+        }
+        let live_slot = self.camp_mobs.get(&c).and_then(|units| {
+            units
+                .iter()
+                .copied()
+                .find(|u| self.mobs.get(u).is_some_and(|m| m.variant == slot))
+        });
+        if let Some(u) = live_slot {
+            self.dozing.remove(&u);
+            self.fight.lay_dead(u);
+            if let Some(m) = self.mobs.get_mut(&u) {
+                m.dead_since = Some(t);
+                m.gone = true;
+                m.respawn_at = t + left;
+            }
+            self.sync_mob_awake(u);
+        } else {
+            self.dead_timers.insert((c, slot), t + left);
+        }
+        true
     }
 
     pub fn choose_difficulty(&mut self, mode: solvane_rules::data::Challenge) -> bool {

@@ -13,7 +13,6 @@ use crate::bodies::CreatureModels;
 use crate::host::Host;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
-use solvane_rules::fight::UnitId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc;
 use std::sync::Arc;
@@ -32,7 +31,7 @@ const LOOK_S: f32 = 0.5;
 pub struct FarLife {
     ready: mpsc::Receiver<(String, FarModel)>,
     crowds: BTreeMap<String, CrowdId>,
-    shown: BTreeMap<UnitId, (CrowdId, CrowdAgentId, f32)>,
+    shown: BTreeMap<(usize, usize), (CrowdId, CrowdAgentId, f32)>,
     next_look: f32,
 }
 
@@ -76,9 +75,17 @@ impl FarLife {
         self.shown.len()
     }
 
-    /// Whether mob `u` shows as a far body now.
-    pub fn shows(&self, u: UnitId) -> bool {
-        self.shown.contains_key(&u)
+    /// Whether slot `(camp, variant)` shows as a far body now.
+    pub fn shows_slot(&self, camp: usize, variant: usize) -> bool {
+        self.shown.contains_key(&(camp, variant))
+    }
+
+    /// Variants of `camp` currently shown as far bodies.
+    pub fn camp_slots(&self, camp: usize) -> Vec<usize> {
+        self.shown
+            .range((camp, 0)..=(camp, usize::MAX))
+            .map(|(&(_, variant), _)| variant)
+            .collect()
     }
 
     /// Far meshes handed to the world so far.
@@ -108,55 +115,64 @@ impl FarLife {
             let crowd = world.add_crowd(cm.model.clone(), profile)?;
             self.crowds.insert(id, crowd);
         }
-        // Which dozing mobs of sleeping groups are near enough and out now.
+        // Which slots of asleep groups are near enough and out now — directly
+        // from camp specs with zero Mob or Fight::Unit allocated.
         if time >= self.next_look {
             self.next_look = time + LOOK_S;
             let mut want = BTreeSet::new();
-            for m in host.mobs() {
+            let hour = host.hour();
+            let now = host.time_s();
+            for (c, camp) in host.camps().iter().enumerate() {
                 // Far bodies use surface height. Never lift sleepers through a cave roof.
-                if m.underground || m.wild.is_some() || !host.dozing(m.unit) {
+                if camp.y.is_some() || !camp.sleeps || !camp.out(hour, now) {
                     continue;
                 }
-                let camp = &host.camps()[m.camp];
-                if !camp.sleeps || !camp.out(host.hour(), host.time_s()) {
+                if !host.camp_asleep(c) && camp.watch.is_none() {
                     continue;
                 }
-                let at = spot(host, m.unit).0;
-                if (at[0] - eye[0]).hypot(at[2] - eye[2]) < FAR_M {
-                    want.insert(m.unit);
+                for variant in 0..camp.mobs.len() {
+                    if !host.camp_slot_asleep_visible(c, variant) {
+                        continue;
+                    }
+                    let at = spot_slot(host, c, variant).0;
+                    if (at[0] - eye[0]).hypot(at[2] - eye[2]) < FAR_M {
+                        want.insert((c, variant));
+                    }
                 }
             }
-            let gone: Vec<UnitId> = self
+            let gone: Vec<(usize, usize)> = self
                 .shown
                 .keys()
-                .filter(|u| !want.contains(u))
+                .filter(|k| !want.contains(k))
                 .copied()
                 .collect();
-            for u in gone {
-                if let Some((c, a, _)) = self.shown.remove(&u) {
+            for k in gone {
+                if let Some((c, a, _)) = self.shown.remove(&k) {
                     world.remove_crowd_agent(c, a);
                 }
             }
-            for u in want {
-                if self.shown.contains_key(&u) {
+            for (c, variant) in want {
+                if self.shown.contains_key(&(c, variant)) {
                     continue;
                 }
-                let Some(m) = host.mob(u) else { continue };
-                let ids = models.looks.models_of(&m.creature).map_err(bad)?;
-                let id = &ids[m.variant % ids.len()];
-                // Its far mesh is not ready yet: shown on a later look.
+                let Some(cm) = host.camps().get(c).and_then(|camp| camp.mobs.get(variant)) else {
+                    continue;
+                };
+                let ids = models.looks.models_of(&cm.creature).map_err(bad)?;
+                let id = &ids[variant % ids.len()];
+                // Its far mesh is not ready yet (or humanoid): shown on a later look.
                 let Some(&crowd) = self.crowds.get(id) else {
                     continue;
                 };
                 let scale = models.models[id].scale;
                 let agent = world.add_crowd_agent(crowd, Place::new(0.0, -1000.0, 0.0))?;
-                self.shown.insert(u, (crowd, agent, scale));
+                self.shown.insert((c, variant), (crowd, agent, scale));
             }
         }
         // Every frame: where each stands.
         let wake = crate::host::sleep::WAKE_M;
-        for (&u, &(crowd, agent, scale)) in &self.shown {
-            let (at, yaw, speed) = spot(host, u);
+        for (&(c, variant), &(crowd, agent, scale)) in &self.shown {
+            let (at, yaw, speed) = spot_slot(host, c, variant);
             let y = continent.height(at[0], at[2]);
             let d = (at[0] - eye[0]).hypot(at[2] - eye[2]);
             let grow = 1.0 + (FAR_GROW - 1.0) * ((d - wake) / (FAR_M - wake)).clamp(0.0, 1.0);
@@ -174,21 +190,21 @@ impl FarLife {
     }
 }
 
-/// Where mob `u` of a sleeping group stands, which way it faces and how
-/// fast it walks: its place in a patrol's file, else its home.
-pub fn spot(host: &Host, u: UnitId) -> ([f32; 3], f32, f32) {
-    let m = host.mob(u).expect("a mob of the host");
-    if let Some(p) = host.patrol(m.camp) {
-        if let Some((_, slot)) = p.file.iter().find(|(unit, _)| *unit == u) {
-            let speed = if host.camp_asleep(m.camp) || p.standing(host.time_s()) {
+/// Where slot `(camp, variant)` of a sleeping group stands, which way it faces
+/// and how fast it walks: its place in a patrol's file, else its grounded home.
+pub fn spot_slot(host: &Host, camp: usize, variant: usize) -> ([f32; 3], f32, f32) {
+    if let Some(p) = host.patrol(camp) {
+        if let Some(offset) = p.slot_offset(variant) {
+            let speed = if host.camp_asleep(camp) || p.standing(host.time_s()) {
                 0.0
             } else {
                 p.walk_mps
             };
-            return (p.place_of(*slot), p.yaw_deg, speed);
+            return (p.place_of(offset), p.yaw_deg, speed);
         }
     }
-    (m.home, m.home_yaw, 0.0)
+    let (home, yaw) = host.camp_slot_home(camp, variant);
+    (home, yaw, 0.0)
 }
 
 fn bad(e: impl std::fmt::Display) -> EngineError {

@@ -494,6 +494,9 @@ struct MobBody {
     con: Option<Con>,
     entity: EntityId,
     model: String,
+    /// `(camp, variant, creature, veteran)` so a `UnitId` recycled within a
+    /// single frame cleanly despawns the old visual before spawning the new one.
+    identity: (usize, usize, String, Option<u64>),
     feet: Vec3,
     stride: MobStride,
     /// What a humanoid holds (weapon meshes on its hands).

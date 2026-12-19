@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.650 (2026-12-19)
+
+- Sleepy world camps now materialize lazily into recycled combat unit slots only while a player is nearby (Phase 2 of the on-demand player-bubble mob policy, #705):
+  - Camps with `sleeps: true` register as lightweight grounded specs indexed in a 128 m spatial grid (`host_spawner.rs`) with zero `Host::Mob` or `Fight::Unit` entries allocated at startup, and truly dematerialize back into a recycled `UnitId` pool (`Fight::park_unit` / `Fight::recycle_unit`) once idle and out of reach.
+  - Tombstone respawn timers (`Host::dead_timers`) persist across dematerialization and `WorldSave` / `restore_world` even when zero camps are materialized; named rares materialize only their active half and veteran rolls seed deterministically by `(seed, camp.id, variant)`.
+  - Distant horizon silhouettes (`far_life.rs`) read asleep camp specs directly by `(camp_idx, variant)` with zero units allocated, and co-op snapshots/deltas (`host_net.rs`) replicate parked and recycled slots cleanly with bounded snapshot size.
+
 ## 0.649 (2026-12-19)
 
 - Engine 0.439: the floor of a gorge throws up no sunlight. Undersides of ledges, jutting beds and wall blocks high in a gorge glowed yellow from about 30 m on, lit from below as if the floor under them lay in the sun. Ground in the land's own shade now throws up only the sky's share of that light. Seen in the Suncoast gorge at -439, 952 from the floor and from the wall; the sunlit south wall, a Bloodsteppe slot and the Gnollcrag kennel look as before (the kennel pixel for pixel). Cloud software renderer only.

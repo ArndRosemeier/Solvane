@@ -163,6 +163,66 @@ pub struct Sheet {
     pub climb: f32,
 }
 
+impl Sheet {
+    /// Minimal empty placeholder held by a parked fight slot (`Fight::park_unit`)
+    /// so sleeping/dematerialized slots retain negligible heap memory.
+    pub fn parked() -> Self {
+        Sheet {
+            name: String::new(),
+            level: 0,
+            is_player_side: false,
+            is_mob: true,
+            tags: Vec::new(),
+            attrs: BTreeMap::new(),
+            max_hp: 1.0,
+            armor: 0.0,
+            resist: BTreeMap::new(),
+            weapon_dps: 0.0,
+            delay: 2.0,
+            weapon_type: DamageType::Blunt,
+            magic_weapon: false,
+            ranged_weapon: false,
+            attack_power: 0.0,
+            spell_power: 0.0,
+            spell_scale: 0.0,
+            crit: 0.0,
+            spell_crit: 0.0,
+            dodge: 0.0,
+            parry: 0.0,
+            block: 0.0,
+            regen_pct: 0.0,
+            pools: Vec::new(),
+            pool_max: BTreeMap::new(),
+            reach: 0.0,
+            move_speed: 0.0,
+            immune: Vec::new(),
+            weakness: BTreeMap::new(),
+            needs_magic: false,
+            abilities: Vec::new(),
+            rotation: Vec::new(),
+            behaviour: Behaviour {
+                preferred_range: 0.0,
+                kite: false,
+                kite_from_delta: None,
+            },
+            threat_mult: 1.0,
+            rank: None,
+            passives: Vec::new(),
+            power: Power::default(),
+            augments: BTreeMap::new(),
+            pet_boons: BTreeMap::new(),
+            over_power: 0.0,
+            attr_rates: Vec::new(),
+            cc_duration: 0.0,
+            cc_resist: 0.0,
+            spell_haste: 0.0,
+            weapon_skill: 1.0,
+            spellcraft: 1.0,
+            climb: 0.0,
+        }
+    }
+}
+
 impl Rules {
     /// What one attribute point above the baseline gives `class` at `level`: its
     /// profile's rates (`AttrEffects::rates`), less what the class cannot use
