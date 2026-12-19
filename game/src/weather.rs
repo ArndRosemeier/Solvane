@@ -605,6 +605,9 @@ pub struct WeatherState {
     pub night_id: i64,
     pub star_ash_intensity: f32,
     pub sheltered: bool,
+    /// Solid rock also blocks the local lightning pulse. A building may
+    /// admit flashes through its windows.
+    pub under_rock: bool,
 }
 
 impl Default for WeatherState {
@@ -623,11 +626,22 @@ impl Default for WeatherState {
             night_id: 0,
             star_ash_intensity: 0.0,
             sheltered: false,
+            under_rock: false,
         }
     }
 }
 
 impl WeatherState {
+    // The bolt remains visible in the sky and its thunder travels through
+    // rock, but the flash should not light the walls underground.
+    fn local_flash(&self, flash: Lightning) -> Lightning {
+        if self.under_rock {
+            flash.light_range(0.0)
+        } else {
+            flash
+        }
+    }
+
     /// Convert to the `SkyWeather` handed to Engine, respecting whether the
     /// physical atmosphere is active (`has_atmosphere`) so fog isn't doubled.
     pub fn sky_weather(&self, has_atmosphere: bool, fallback_air: f32) -> SkyWeather {
@@ -818,6 +832,7 @@ pub fn evaluate_weather_at<'a>(
         night_id,
         star_ash_intensity,
         sheltered,
+        under_rock: false,
     }
 }
 
@@ -1551,26 +1566,34 @@ impl WeatherSystem {
         self.peak_lightning_level
     }
 
-    /// Evaluate the weather state purely at `(world_time_hours, eye_x, eye_z)`
-    /// without mutating runtime emitters (useful for `frame.first` sky setup so
-    /// Engine opens immediately wet when starting in rain/squall).
+    /// Resolve shelter for both startup and live weather. The camera's
+    /// short roof probe handles buildings but can miss a high cavern vault.
     pub fn sample(
         &self,
         continent: &Continent,
         world_time_hours: f32,
-        eye_x: f32,
-        eye_z: f32,
-        sheltered: bool,
+        eye: Vec3,
+        indoors: bool,
     ) -> WeatherState {
-        evaluate_at(
+        let under_rock = continent.rock_above(eye.x, eye.y, eye.z)
+            || continent.dungeon_at(eye.x, eye.z).is_some_and(|w| {
+                w.open(eye.to_array()) > 0.0 && continent.height(eye.x, eye.z) - eye.y > 4.0
+            });
+        let mut state = evaluate_at(
             &self.file,
             world_time_hours,
             continent,
-            eye_x,
-            eye_z,
+            eye.x,
+            eye.z,
             self.override_kind,
-            sheltered,
-        )
+            indoors || under_rock,
+        );
+        if under_rock {
+            state.under_rock = true;
+            state.sky.fog = 0.0;
+            state.wind = 0.0;
+        }
+        state
     }
 
     /// Pure deterministic lightning & delayed speed-of-sound thunder step.
@@ -1861,20 +1884,13 @@ impl WeatherSystem {
         world_time_hours: f32,
         eye: Vec3,
         forward: Vec3,
-        sheltered: bool,
+        indoors: bool,
         has_atmosphere: bool,
         fallback_air: f32,
         dt: f32,
     ) -> EngineResult<WeatherTick> {
-        let state = evaluate_at(
-            &self.file,
-            world_time_hours,
-            continent,
-            eye.x,
-            eye.z,
-            self.override_kind,
-            sheltered,
-        );
+        let state = self.sample(continent, world_time_hours, eye, indoors);
+        let sheltered = state.sheltered;
         self.last_state = state.clone();
 
         // 1. Drive Engine's PhysicalSky weather, rain particle shelter gating,
@@ -1915,7 +1931,7 @@ impl WeatherSystem {
         );
         let strikes_fired = strikes.len();
         for strike in strikes {
-            world.trigger_lightning(strike.flash)?;
+            world.trigger_lightning(state.local_flash(strike.flash))?;
             self.lightning_strikes = self.lightning_strikes.saturating_add(1);
         }
         let thunders_played = due_thunder.len();
@@ -2783,6 +2799,58 @@ mod tests {
             played += due.len();
         }
         assert_eq!(played, 1, "queued thunder should arrive after delay_s");
+    }
+
+    #[test]
+    #[ignore = "slow: builds Veridia"]
+    fn weather_stops_under_the_suncoast_vault_and_resumes_in_the_open() {
+        let area = crate::land::game_area().unwrap();
+        let c = crate::land::game_continent(&data_dir(), area, 8.).unwrap();
+        let mut weather = WeatherSystem::new(load_weather(), None);
+        let ground = |x, z| Vec3::new(x, c.height(x, z) + 1.7, z);
+        let eye = ground(-618., 1707.);
+        let (rock, rise) = c.rock_at(eye.x, eye.z).unwrap();
+        let base = c.height(eye.x, eye.z) - rise;
+        let ceiling = rock
+            .spans()
+            .iter()
+            .map(|s| base + s[0])
+            .fold(f32::MAX, f32::min);
+        assert!(ceiling > eye.y + 9.);
+        let above = Vec3::new(eye.x, base + rock.top() + 1., eye.z);
+        for kind in [
+            WeatherOverride::Rain,
+            WeatherOverride::Squall,
+            WeatherOverride::Storm,
+        ] {
+            weather.set_override(Some(kind));
+            let inside = weather.sample(&c, 12., eye, false);
+            assert!(inside.sheltered && inside.under_rock && inside.outdoor_rain > 0.);
+            assert_eq!((inside.sky.rain, inside.sky.fog, inside.wind), (0., 0., 0.));
+            for open in [above, ground(-693., 1675.), ground(-528., 1714.)] {
+                let outside = weather.sample(&c, 12., open, false);
+                assert!(
+                    !outside.sheltered && outside.sky.rain > 0. && outside.wind > 0.,
+                    "{open:?}"
+                );
+            }
+        }
+        let cave = weather.sample(&c, 12., eye, false);
+        let hill = weather.sample(&c, 12., above, false);
+        let (strikes, _) = weather.step_lightning_and_thunder(
+            eye,
+            Vec3::Z,
+            &cave,
+            |x, z| c.height(x, z),
+            |_, _| 0.,
+            1.,
+        );
+        let flash = strikes.first().expect("forced storm").flash;
+        assert_eq!(cave.local_flash(flash).light_range_m, 0.);
+        assert!(hill.local_flash(flash).light_range_m > 0.);
+        weather.set_override(Some(WeatherOverride::StarAsh));
+        assert_eq!(weather.sample(&c, 0., eye, false).star_ash_intensity, 0.);
+        assert!(weather.sample(&c, 0., above, false).star_ash_intensity > 0.);
     }
 
     #[test]
