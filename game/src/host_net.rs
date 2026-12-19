@@ -36,7 +36,7 @@ use solvane_rules::inventory::Inventory;
 use solvane_rules::sluice::Cycle;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Rules, Side, UnitId};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A body further than this from where the host last said it is jumps there
 /// instead of running (metres).
@@ -298,6 +298,12 @@ pub struct Publisher {
     units: Vec<Option<UnitMirror>>,
     seen: BTreeMap<UnitId, Seen>,
     mobs: BTreeMap<UnitId, MobNet>,
+    /// Mobs that were awake (`!m.gone`) on the previous snapshot or tick.
+    awake_last: BTreeSet<UnitId>,
+    /// Non-mob units (players, departed players, pets).
+    non_mobs: BTreeSet<UnitId>,
+    /// Gone mobs whose final `UnitMirror` waits for the next `due_far` tick.
+    pending_units: BTreeSet<UnitId>,
     players: BTreeMap<PlayerId, AvatarNet>,
     corpses: BTreeMap<UnitId, Vec<Corpse>>,
     clock_sent: Option<u64>,
@@ -336,6 +342,9 @@ impl Publisher {
         self.units = units.iter().cloned().map(Some).collect();
         self.seen = seen.iter().copied().collect();
         self.mobs = host.mobs.values().map(|m| (m.unit, mob_net(m))).collect();
+        self.awake_last.clone_from(&host.awake_mobs);
+        self.non_mobs = (0..n).filter(|u| !host.mobs.contains_key(u)).collect();
+        self.pending_units.clear();
         self.players = host
             .players
             .iter()
@@ -367,6 +376,131 @@ impl Publisher {
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
         snap
+    }
+
+    fn publish_fixtures(&mut self, host: &Host, t: &mut NetTick) {
+        let opened = host.opened_fixtures();
+        let sluice = host.sluice();
+        let (sent, previous) = self
+            .fixtures_sent
+            .replace((opened.len(), sluice))
+            .unwrap_or_default();
+        t.opened_fixtures
+            .extend_from_slice(opened.get(sent..).unwrap_or(opened));
+        for (id, &end) in host.pyre_deadlines() {
+            if self.pyres_sent.get(id) != Some(&end) {
+                self.pyres_sent.insert(id.clone(), end);
+                t.pyre_deadlines.insert(id.clone(), end);
+            }
+        }
+        if !t.pyre_deadlines.is_empty() {
+            self.count("pyre_deadlines", &t.pyre_deadlines);
+        }
+        // Signals are appended in order and all last the same time. If our
+        // watermark has expired, every remaining signal is new.
+        let doors = host.door_signals();
+        let start = self
+            .last_door_sent
+            .and_then(|last| doors.iter().rposition(|d| *d == last))
+            .map_or(0, |i| i + 1);
+        t.door_signals.extend_from_slice(&doors[start..]);
+        self.last_door_sent = doors.last().copied();
+        if !t.door_signals.is_empty() {
+            self.count("d", &t.door_signals);
+        }
+        if sluice != previous {
+            t.sluice = Some(sluice);
+            self.count("w", &sluice);
+        }
+    }
+
+    /// Units whose state may have changed this tick: players, pets, awake mobs,
+    /// newly born units, transitions to gone, pending far-sleep flushes, and
+    /// mobs named in this tick's events. Unchanged dozing mobs cost O(0).
+    fn active_units(&self, host: &Host, old_born: usize, events: &[Stamped]) -> BTreeSet<UnitId> {
+        let n = host.fight.units().len();
+        let mut check = BTreeSet::new();
+        check.extend(self.non_mobs.iter().copied());
+        check.extend(host.awake_mobs.iter().copied());
+        check.extend(self.awake_last.iter().copied());
+        check.extend(self.pending_units.iter().copied());
+        check.extend(old_born..n);
+        for s in events {
+            match s.event {
+                Event::MobGone { unit } | Event::MobSpawned { unit } | Event::MobLeashed { unit } => {
+                    check.insert(unit);
+                }
+                _ => {}
+            }
+        }
+        check
+    }
+
+    fn publish_unit(
+        &mut self,
+        host: &Host,
+        u: UnitId,
+        players: &[[f32; 3]],
+        near_r: f32,
+        due_far: bool,
+        t: &mut NetTick,
+    ) {
+        let m = host.fight.mirror(u);
+        let near = players.iter().any(|p| flat(*p, m.pos) <= near_r);
+        let fresh = self.units[u].is_none();
+        // Mobs and players have a separate body position in `seen`.
+        // Pets move only through their mirror, so send it at the full
+        // rate, even across a teleport or a departing owner's last tick.
+        let pet = m.owner.is_some();
+        let moved_only = !pet
+            && self.units[u].as_ref().is_some_and(|o| {
+                o.pos != m.pos
+                    && UnitMirror {
+                        pos: m.pos,
+                        ..o.clone()
+                    } == m
+            });
+        let near = pet || (near && !moved_only);
+        if self.units[u].as_ref() != Some(&m) {
+            if near || due_far || fresh {
+                self.units[u] = Some(m.clone());
+                t.units.push((u, m));
+                self.pending_units.remove(&u);
+            } else if !host.awake_mobs.contains(&u) && host.mobs.contains_key(&u) {
+                self.pending_units.insert(u);
+            }
+        } else {
+            self.pending_units.remove(&u);
+        }
+        if let Some(s) = host.seen_of(u) {
+            let near = players.iter().any(|p| flat(*p, s.feet()) <= near_r);
+            if (near || due_far || fresh) && self.seen.get(&u) != Some(&s) {
+                self.seen.insert(u, s);
+                t.seen.push((u, s));
+            }
+        }
+    }
+
+    fn publish_mob(&mut self, host: &Host, u: UnitId, old_born: usize, t: &mut NetTick) {
+        let Some(m) = host.mobs.get(&u) else {
+            return;
+        };
+        let net = mob_net(m);
+        if let Some(last) = self.mobs.get_mut(&m.unit) {
+            // A patrol's home moves even while the mob sleeps. Only
+            // births and snapshots need it. `apply_mob` ignores it,
+            // and the body's actual position and yaw travel in `seen`.
+            last.home = net.home;
+            last.home_yaw = net.home_yaw;
+            if *last == net {
+                return;
+            }
+        }
+        self.mobs.insert(m.unit, net.clone());
+        // A mob born this tick comes whole in `born`.
+        if u < old_born {
+            t.mobs.push(net);
+        }
     }
 
     fn publish_players(&mut self, host: &Host, t: &mut NetTick) {
@@ -406,98 +540,27 @@ impl Publisher {
             ..NetTick::default()
         };
         let n = host.fight.units().len();
-        let opened = host.opened_fixtures();
-        let sluice = host.sluice();
-        let (sent, previous) = self
-            .fixtures_sent
-            .replace((opened.len(), sluice))
-            .unwrap_or_default();
-        t.opened_fixtures
-            .extend_from_slice(opened.get(sent..).unwrap_or(opened));
-        for (id, &end) in host.pyre_deadlines() {
-            if self.pyres_sent.get(id) != Some(&end) {
-                self.pyres_sent.insert(id.clone(), end);
-                t.pyre_deadlines.insert(id.clone(), end);
-            }
-        }
-        if !t.pyre_deadlines.is_empty() {
-            self.count("pyre_deadlines", &t.pyre_deadlines);
-        }
-        // Signals are appended in order and all last the same time. If our
-        // watermark has expired, every remaining signal is new.
-        let doors = host.door_signals();
-        let start = self
-            .last_door_sent
-            .and_then(|last| doors.iter().rposition(|d| *d == last))
-            .map_or(0, |i| i + 1);
-        t.door_signals.extend_from_slice(&doors[start..]);
-        self.last_door_sent = doors.last().copied();
-        if !t.door_signals.is_empty() {
-            self.count("d", &t.door_signals);
-        }
-        if sluice != previous {
-            t.sluice = Some(sluice);
-            self.count("w", &sluice);
-        }
-        for u in self.born..n {
+        self.publish_fixtures(host, &mut t);
+        let old_born = self.born;
+        for u in old_born..n {
             t.born.push(host.born_of(u));
+            if !host.mobs.contains_key(&u) {
+                self.non_mobs.insert(u);
+            }
         }
         self.born = n;
         self.units.resize(n, None);
         let near_r = host.rules.session.net.near_radius;
         let players: Vec<[f32; 3]> = host.players.values().map(|p| p.feet).collect();
         let due_far = host.tick.is_multiple_of(FAR_EVERY);
-        for u in 0..n {
-            let m = host.fight.mirror(u);
-            let near = players.iter().any(|p| flat(*p, m.pos) <= near_r);
-            let fresh = self.units[u].is_none();
-            // Mobs and players have a separate body position in `seen`.
-            // Pets move only through their mirror, so send it at the full
-            // rate, even across a teleport or a departing owner's last tick.
-            let pet = m.owner.is_some();
-            let moved_only = !pet
-                && self.units[u].as_ref().is_some_and(|o| {
-                    o.pos != m.pos
-                        && UnitMirror {
-                            pos: m.pos,
-                            ..o.clone()
-                        } == m
-                });
-            let near = pet || (near && !moved_only);
-            if (near || due_far || fresh) && self.units[u].as_ref() != Some(&m) {
-                self.units[u] = Some(m.clone());
-                t.units.push((u, m));
-            }
-            if let Some(s) = host.seen_of(u) {
-                let near = players.iter().any(|p| flat(*p, s.feet()) <= near_r);
-                if (near || due_far || fresh) && self.seen.get(&u) != Some(&s) {
-                    self.seen.insert(u, s);
-                    t.seen.push((u, s));
-                }
-            }
+        let check = self.active_units(host, old_born, events);
+        for &u in &check {
+            self.publish_unit(host, u, &players, near_r, due_far, &mut t);
         }
-        for m in host.mobs.values() {
-            let net = mob_net(m);
-            if let Some(last) = self.mobs.get_mut(&m.unit) {
-                // A patrol's home moves even while the mob sleeps. Only
-                // births and snapshots need it. `apply_mob` ignores it,
-                // and the body's actual position and yaw travel in `seen`.
-                last.home = net.home;
-                last.home_yaw = net.home_yaw;
-                if *last == net {
-                    continue;
-                }
-            }
-            self.mobs.insert(m.unit, net.clone());
-            // A mob born this tick comes whole in `born`.
-            if !t
-                .born
-                .iter()
-                .any(|b| matches!(b, Born::Mob { mob } if mob.unit == m.unit))
-            {
-                t.mobs.push(net);
-            }
+        for &u in &check {
+            self.publish_mob(host, u, old_born, &mut t);
         }
+        self.awake_last.clone_from(&host.awake_mobs);
         self.publish_players(host, &mut t);
         let gone: Vec<PlayerId> = self
             .players
@@ -539,7 +602,9 @@ impl Publisher {
         self.count("m", &t.mobs);
         self.count("p", &t.players);
         self.count("f", &t.forward);
-        if !t.rides.is_empty() { self.count("rides", &t.rides); }
+        if !t.rides.is_empty() {
+            self.count("rides", &t.rides);
+        }
         self.count("c", &t.corpses);
         t
     }
@@ -607,9 +672,9 @@ impl Host {
         let unit = p.unit;
         // The fight dismisses any living summon with its owner.
         self.fight.lay_dead(unit);
-        for m in self.mobs.values() {
-            if self.fight.unit(m.unit).target() == Some(unit) {
-                self.fight.clear_target(m.unit);
+        for &mob in &self.awake_mobs {
+            if self.fight.unit(mob).target() == Some(unit) {
+                self.fight.clear_target(mob);
             }
         }
         self.corpses.retain(|_, piles| {
@@ -752,6 +817,7 @@ impl Host {
                         m.speed_mps = s.speed();
                     }
                 }
+                self.sync_mob_awake(id);
             }
             Born::Player { who, avatar } => {
                 let s = seen.get(&id);
@@ -886,6 +952,7 @@ impl Host {
             if let Some(mm) = self.mobs.get_mut(&m.unit) {
                 apply_mob(mm, m);
             }
+            self.sync_mob_awake(m.unit);
         }
         for (u, s) in &t.seen {
             if let Some(m) = self.mobs.get_mut(u) {
@@ -1096,5 +1163,96 @@ mod tests {
         };
         assert_eq!(mob.home, [6.0, 0.0, 10.0]);
         assert_eq!(mob.home_yaw, 40.0);
+    }
+
+    #[test]
+    fn publisher_skips_unchanged_dozing_units_and_flushes_transitions() {
+        use crate::camps;
+        use crate::encounters::{Camp, CreatureLooks};
+        static LOOKS: std::sync::OnceLock<CreatureLooks> = std::sync::OnceLock::new();
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let rules = crate::dungeon::host_rules();
+        let looks = LOOKS.get_or_init(|| {
+            CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
+        });
+
+        let mut all_camps = Vec::new();
+        // Camp 0: near-ish camp that starts asleep and will be woken, fought, and slept.
+        let mut near: Camp = serde_json::from_str(
+            r#"{ "id": "near", "name": "Near", "at": [150.0, 0.0],
+                 "mobs": [ { "creature": "grey_timber_wolf", "level": 5 },
+                           { "creature": "grey_timber_wolf", "level": 5, "at": [2.0, 0.0] } ] }"#,
+        )
+        .unwrap();
+        near.sleeps = true;
+        all_camps.push(near);
+        // 40 far dozing camps (80 dozing mobs) that stay untouched.
+        for i in 0..40 {
+            let mut far: Camp = serde_json::from_str(&format!(
+                r#"{{ "id": "far_{i}", "name": "Far {i}", "at": [{}, 2000.0],
+                     "mobs": [ {{ "creature": "grey_timber_wolf", "level": 5 }},
+                               {{ "creature": "grey_timber_wolf", "level": 5, "at": [2.0, 0.0] }} ] }}"#,
+                i as f32 * 20.0
+            ))
+            .unwrap();
+            far.sleeps = true;
+            all_camps.push(far);
+        }
+
+        let mut host = Host::new(rules, OpenGround, "Downs", vec![]);
+        camps::spawn(&mut host, all_camps, looks, |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
+        let me = host.join("Ava", [600.0, 0.0, 0.0], 0.0);
+        host.enable_net_events();
+        host.tick();
+        assert!(host.awake_mobs().is_empty());
+
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&host, 0.0);
+        let mut guest =
+            Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        assert_eq!(guest.awake_mobs(), host.awake_mobs());
+
+        // Steady ticks with 502 dozing units: nothing resent.
+        for _ in 0..5 {
+            host.tick();
+            let ev = host.take_net_events();
+            let tick = publisher.tick(&host, &ev, 0.0);
+            assert!(tick.mobs.is_empty(), "steady sleepers must emit no mob deltas");
+            assert!(tick.units.is_empty(), "steady sleepers must emit no unit deltas");
+            guest.apply_tick(&tick, me).unwrap();
+        }
+
+        // Move near camp 0 (within WAKE_M=220, outside near_radius=120 to also test far wake/sleep).
+        host.put_player(me, [0.0, 0.0, 0.0], 0.0);
+        host.tick();
+        assert_eq!(host.awake_mobs().len(), 2);
+        let ev = host.take_net_events();
+        let tick = publisher.tick(&host, &ev, 0.0);
+        assert_eq!(tick.mobs.len(), 2, "waking camp publishes immediately");
+        guest.apply_tick(&tick, me).unwrap();
+        assert_eq!(guest.awake_mobs(), host.awake_mobs());
+
+        // Move far away on a non-FAR_EVERY tick: camp sleeps, MobNet sends immediately,
+        // and pending_units flushes UnitMirror on the next FAR_EVERY tick.
+        if host.tick.is_multiple_of(FAR_EVERY) {
+            host.tick();
+            let ev = host.take_net_events();
+            let tick = publisher.tick(&host, &ev, 0.0);
+            guest.apply_tick(&tick, me).unwrap();
+        }
+        let u0 = *host.awake_mobs().iter().next().unwrap();
+        host.put_player(me, [600.0, 0.0, 0.0], 0.0);
+        for _ in 0..FAR_EVERY {
+            host.tick();
+            let ev = host.take_net_events();
+            let tick = publisher.tick(&host, &ev, 0.0);
+            guest.apply_tick(&tick, me).unwrap();
+        }
+        assert!(host.awake_mobs().is_empty());
+        assert_eq!(guest.awake_mobs(), host.awake_mobs());
+        assert!(
+            !guest.fight().unit(u0).alive(),
+            "far sleep UnitMirror must flush to guest by next FAR_EVERY tick"
+        );
     }
 }

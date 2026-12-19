@@ -345,6 +345,7 @@ impl Fight<'_> {
         u.alive = !m.dead;
         u.engaged = m.engaged;
         u.target = m.target;
+        let track = u.side == super::Side::Mobs && m.target.is_some();
         u.swings = if m.auto_attack {
             super::Swings::On
         } else {
@@ -384,6 +385,9 @@ impl Fight<'_> {
         if u.controlled {
             u.ready_at = m.ready_at.iter().cloned().collect();
             u.locked_until = m.locked_until;
+        }
+        if track {
+            self.combat_refs.insert(id);
         }
         Ok(())
     }

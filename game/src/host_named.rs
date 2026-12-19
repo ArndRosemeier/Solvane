@@ -114,6 +114,7 @@ impl Host {
         self.dozing.remove(&unit);
         self.fight.lay_dead(unit);
         self.held.insert(unit);
+        self.sync_mob_awake(unit);
         if was_up {
             self.emit(Event::MobGone { unit });
         }

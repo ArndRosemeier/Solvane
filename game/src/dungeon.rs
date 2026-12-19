@@ -25,7 +25,7 @@ mod webs;
 mod survey;
 
 #[cfg(test)]
-fn host_rules() -> &'static solvane_rules::Rules {
+pub(crate) fn host_rules() -> &'static solvane_rules::Rules {
     static RULES: std::sync::OnceLock<solvane_rules::Rules> = std::sync::OnceLock::new();
     RULES.get_or_init(|| {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");

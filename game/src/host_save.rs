@@ -254,6 +254,7 @@ impl Host {
                 m.gone = true;
                 m.respawn_at = t + left;
             }
+            self.sync_mob_awake(u);
             n += 1;
         }
         n

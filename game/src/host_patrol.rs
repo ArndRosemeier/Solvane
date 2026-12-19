@@ -147,10 +147,16 @@ impl Host {
         self.patrols.get(&camp)
     }
 
-    /// One rules step of every patrol: on along its route, or waiting.
+    /// One rules step of every awake patrol: on along its route, or waiting.
+    /// Sleeping patrols stay still until a player comes near.
     pub(super) fn patrol_tick(&mut self, now: f32) {
         let dt = 1.0 / TICK_HZ;
-        let camps: Vec<usize> = self.patrols.keys().copied().collect();
+        let camps: Vec<usize> = self
+            .patrols
+            .keys()
+            .copied()
+            .filter(|&c| !self.camp_asleep(c))
+            .collect();
         for camp in camps {
             let mut p = self.patrols.remove(&camp).expect("listed above");
             // It waits while one of its own fights, walks back, or lags.

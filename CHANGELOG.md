@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.646 (2026-12-19)
+
+- Distant camps and dungeons now stay completely asleep until a player comes near (Phase 1 of the on-demand player-bubble mob policy, #705):
+  - Hand-authored outdoor and dungeon camps sleep while no player is within reach, with vertical gating for underground and multi-storey camps so surface travel does not wake deep chambers below.
+  - Sleeping camps, patrols, and roaming veterans perform zero AI, camp-life, body-loop, or co-op publisher upkeep while away from players, tracked through the canonical `Host::awake_mobs` index.
+  - Eliminated per-tick status-set allocations, O(n²) bounds clamping, and O(n) disengage scans over inactive units in `Fight`.
+
 ## 0.645 (2026-12-19)
 
 - **The Suncoast's chalk country stands taller and at levels of its own** (issue 656; Arnd chose "Reshape, with previews first"). The plateaus were one table capped at 125 m. Now neighbouring blocks fuse less often along the strike (`fuse` 0.35), each group stands on a foot of its own (`toe_m` 0 to 55) and may rise to 180 m, and rock comes nearer the hand-built square (`patch_clear_m` 70) and the roads (`road_clear_m` 90). From the causeway the wall stands about a third taller, with a big block behind the beacon tower; the highest land is 235 m (was 181). The gorge at -439, 952 keeps its floor, its walls rise from about 95 m to about 135 m.

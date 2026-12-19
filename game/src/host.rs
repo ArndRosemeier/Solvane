@@ -977,6 +977,10 @@ pub struct Host {
     /// now (host_sleep.rs); the mobs put away with them.
     sleepy: BTreeMap<usize, bool>,
     dozing: std::collections::BTreeSet<UnitId>,
+    /// Mobs currently present in the world (`!m.gone`: living or lying as a
+    /// corpse). Exact 1-to-1 sync with `mobs.values().filter(|m| !m.gone)`.
+    /// Mutate only via Host::sync_mob_awake.
+    awake_mobs: std::collections::BTreeSet<UnitId>,
     /// Named rares and the placeholder each stands in for (host_named.rs),
     /// and whichever of a pair is not up now.
     // Mutate only via pair_named.
@@ -1064,6 +1068,7 @@ impl Host {
             quest_places: vec![],
             sleepy: BTreeMap::new(),
             dozing: Default::default(),
+            awake_mobs: Default::default(),
             named: BTreeMap::new(),
             held: Default::default(),
             roams: BTreeMap::new(),
@@ -1150,6 +1155,21 @@ impl Host {
 
     pub fn mobs(&self) -> impl Iterator<Item = &Mob> {
         self.mobs.values()
+    }
+
+    /// Mobs currently present in the world (`!m.gone`: living or lying as a
+    /// corpse). Dozing, faded, held and parked mobs are absent.
+    pub fn awake_mobs(&self) -> &std::collections::BTreeSet<UnitId> {
+        &self.awake_mobs
+    }
+
+    /// Keeps `awake_mobs` in exact 1-to-1 sync with `mobs[unit].gone`.
+    pub(super) fn sync_mob_awake(&mut self, unit: UnitId) {
+        if self.mobs.get(&unit).is_some_and(|m| !m.gone) {
+            self.awake_mobs.insert(unit);
+        } else {
+            self.awake_mobs.remove(&unit);
+        }
     }
 
     pub fn mob(&self, unit: UnitId) -> Option<&Mob> {
@@ -1382,6 +1402,7 @@ impl Host {
                 veteran: None,
             },
         );
+        self.sync_mob_awake(unit);
         self.bind_fixture_actor(creature, unit);
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
@@ -1466,6 +1487,7 @@ impl Host {
                 veteran: None,
             },
         );
+        self.sync_mob_awake(unit);
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
     }
@@ -1508,6 +1530,7 @@ impl Host {
         m.returning = false;
         self.corpses.remove(&unit);
         self.fight.lay_dead(unit);
+        self.sync_mob_awake(unit);
         self.emit(Event::MobGone { unit });
     }
 
@@ -2363,7 +2386,8 @@ impl Host {
         // Who might notice whom, then the faction's word on it (which may
         // warn, and so needs the host).
         let mut sighted = vec![];
-        for m in self.mobs.values() {
+        for &unit in &self.awake_mobs {
+            let m = &self.mobs[&unit];
             let u = self.fight.unit(m.unit);
             if !u.alive() || u.engaged() || m.returning || m.gone || m.wild.is_some() || u.charmed()
             {
@@ -2404,7 +2428,8 @@ impl Host {
         }
         // Mutate social aggro only via Host::notice. A single underground
         // camp may span a sealed vault and the guards outside its door.
-        for m in self.mobs.values() {
+        for &unit in &self.awake_mobs {
+            let m = &self.mobs[&unit];
             let u = self.fight.unit(m.unit);
             if u.alive() && u.engaged() && !m.returning && !u.charmed() {
                 if let Some(t) = u.target() {
@@ -2425,7 +2450,8 @@ impl Host {
                 // A wild animal fights alone: its kind runs (the game sees to it).
                 continue;
             }
-            for o in self.mobs.values() {
+            for &other in &self.awake_mobs {
+                let o = &self.mobs[&other];
                 let ou = self.fight.unit(o.unit);
                 if o.unit == mob
                     || !ou.alive()
@@ -2465,7 +2491,10 @@ impl Host {
     fn leash(&mut self, now: f32) {
         let l = &self.rules.ai.leash;
         let mut give_up = vec![];
-        for m in self.mobs.values_mut() {
+        for &unit in &self.awake_mobs {
+            let Some(m) = self.mobs.get_mut(&unit) else {
+                continue;
+            };
             let u = self.fight.unit(m.unit);
             if m.returning && u.alive() {
                 let arrived = if self.camps.get(m.camp).is_some_and(|c| c.watch.is_some()) {
@@ -2507,6 +2536,7 @@ impl Host {
         let r = &self.rules.ai.respawn;
         let mut back = vec![];
         let mut faded = vec![];
+        let mut gone_now = vec![];
         for m in self.mobs.values_mut() {
             if let Some(t) = m.dead_since {
                 let fade = if self.corpses.contains_key(&m.unit) {
@@ -2517,6 +2547,7 @@ impl Host {
                 if !m.gone && now - t >= fade {
                     self.corpses.remove(&m.unit);
                     m.gone = true;
+                    gone_now.push(m.unit);
                     let base = m.respawn_wait(r, self.camps.get(m.camp));
                     // Wild animals never come back where they fell: the
                     // game deals new herds, and this unit waits to be reused.
@@ -2542,6 +2573,9 @@ impl Host {
                 }
             }
         }
+        for unit in gone_now {
+            self.sync_mob_awake(unit);
+        }
         for (unit, died) in faded {
             self.named_gone(unit, died);
         }
@@ -2564,6 +2598,7 @@ impl Host {
                 m.feet = home;
                 m.yaw_deg = m.home_yaw;
             }
+            self.sync_mob_awake(unit);
             self.respawned.push(unit);
             self.emit(Event::MobSpawned { unit });
         }

@@ -2347,7 +2347,13 @@ impl PlayLoop {
                 out.extend(camp.mobs.iter().map(|m| m.creature.clone()));
             }
         }
-        out.extend(host.mobs().filter(|m| !m.gone && close(m.feet)).map(|m| m.creature.clone()));
+        out.extend(
+            host.awake_mobs()
+                .iter()
+                .filter_map(|&u| host.mob(u))
+                .filter(|m| close(m.feet))
+                .map(|m| m.creature.clone()),
+        );
         out
     }
 
@@ -2391,10 +2397,13 @@ impl PlayLoop {
             ref map_towns, .. } = *self;
         humanoids.tick(creature_models)?;
         Self::prepare_humanoids_near(host, humanoids, Some(feet0))?;
-        // Every mob awake now gets its body in the first frame of play,
-        // however far (camps that never sleep: the highwaymen at Valenport).
-        for m in host.mobs().filter(|m| m.wild.is_none() && !m.gone) {
-            humanoids.prepare(&m.creature)?;
+        // Every mob awake now gets its body in the first frame of play.
+        for &u in host.awake_mobs() {
+            if let Some(m) = host.mob(u) {
+                if m.wild.is_none() {
+                    humanoids.prepare(&m.creature)?;
+                }
+            }
         }
         // A town's watch joins the host in the first frame of play.
         for c in Self::watches_near(folk, map_towns, feet0) {
@@ -2444,15 +2453,28 @@ impl PlayLoop {
         let mut new_bodies = solvane_game::bodies::NewBodies::for_frame(engine::env::verify_run());
         let viewer_level = host.player(who).map_or(kit.level, |p| p.kit.level);
         // Keep only ids across the mutable movement step. Wildlife has its own renderer.
+        // Iterate awake mobs plus any existing body whose mob just went gone.
         mob_units.clear();
-        mob_units.extend(host.mobs().filter(|m| m.wild.is_none()).map(|m| m.unit));
+        mob_units.extend(
+            host.awake_mobs()
+                .iter()
+                .copied()
+                .filter(|&u| host.mob(u).is_some_and(|m| m.wild.is_none())),
+        );
+        for &u in mob_bodies.keys() {
+            if !host.awake_mobs().contains(&u) {
+                mob_units.push(u);
+            }
+        }
         if engine::env::verify_run() {
             // A verify run waits for the looks of a humanoid body it is about
             // to make (`Humanoids::want`): start every faction first, so the
             // waits overlap instead of adding up.
-            for m in host.mobs() {
-                if m.wild.is_none() && !m.gone && !mob_bodies.contains_key(&m.unit) {
-                    humanoids.prepare(&m.creature)?;
+            for &u in host.awake_mobs() {
+                if let Some(m) = host.mob(u) {
+                    if m.wild.is_none() && !mob_bodies.contains_key(&u) {
+                        humanoids.prepare(&m.creature)?;
+                    }
                 }
             }
         }

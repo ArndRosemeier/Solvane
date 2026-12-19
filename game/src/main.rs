@@ -2240,6 +2240,11 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
     let thornwall_rules = thornwall_plan.rules();
     camps.extend(thornwall_rules.camps(&encounters, rules, &looks).map_err(bad)?);
     let thornwall_plan = Some(thornwall_plan);
+    // All world camps (planned and authored) sleep while no player is near;
+    // camp shots and clash demos call `host.keep_awake` for their targets.
+    for camp in &mut camps {
+        camp.sleeps = true;
+    }
     Ok(Land { continent, map_id, joining, area, veyn_rules, thornwall_rules, camps, humanoid_spec, life_field: world_life.field, guest_demo, looks, passage_demo, forest_start, continent_id, encounters, planned_clashes, pockets_plan, coop_demo, cloister, faction_demo, planned_camp_count, planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan, character })
 }
 

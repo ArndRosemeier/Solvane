@@ -44,6 +44,13 @@ pub struct Roam {
     rolls: u32,
 }
 
+impl Roam {
+    pub(super) fn reset_for_sleep(&mut self) {
+        self.progress = None;
+        self.pause_until = None;
+    }
+}
+
 impl Host {
     /// A number in 0..1 for unit `unit`'s `n`th roll of `salt`.
     fn veteran_roll(&self, unit: UnitId, n: u64, salt: u64) -> f32 {
@@ -257,12 +264,17 @@ impl Host {
         }
     }
 
-    /// One rules step of every veteran's round: on to its point, a while
+    /// One rules step of every awake veteran's round: on to its point, a while
     /// there, then on to the next.
     pub(super) fn roam_tick(&mut self, now: f32) {
         let rules = self.rules;
         let r = &rules.veterans.roam;
-        let units: Vec<UnitId> = self.roams.keys().copied().collect();
+        let units: Vec<UnitId> = self
+            .roams
+            .keys()
+            .copied()
+            .filter(|u| self.awake_mobs.contains(u))
+            .collect();
         for unit in units {
             let mut w = self.roams.remove(&unit).expect("listed above");
             let m = &self.mobs[&unit];
