@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.632 (2026-12-19)
+
+- The cheat menu's stats (World page, and Logs > Frame and memory) show the game's RAM beside the video memory: what the game holds and its peak, the Rust heap, the meshes kept in RAM, and what the machine has left of its RAM and of its commit limit (RAM plus page file, the one that ends in "memory allocation failed").
+
 ## 0.631 (2026-12-19)
 
 - A new game server, built beside today's co-op and not used by the game yet (`server/`, crate `solvane_server`, standard library only, no Engine). One world ticks in one place, and each player is sent only what is within 400 m: positions at 5 times a second near and twice a second far, only when the player's guess of where a thing is would be wrong, packed into about 12 bytes, smoothed on the player's side; lost updates are noticed and sent again. In a test world of 4,000 mobs it costs each player about 800 bytes a second whether 8 or 256 play (today's co-op: 12 to 13 KB a second in a fight). `server/SOLVANE_CHANGES.md` lists what the game must change to run on it.
