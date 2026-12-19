@@ -131,8 +131,9 @@ pub struct DistrictSpec {
     #[serde(default)]
     pub combe_m: f32,
     /// How far a thick hard bed juts out over the softer bed under it,
-    /// metres (0: no overhangs). Over a narrow cleft the top bed's lips
-    /// reach further and here and there close into a roof.
+    /// metres (0: no overhangs). Over a cleft only the top bed juts, as
+    /// lips here and there that stop short of its middle: the sky stays
+    /// open over every gorge.
     #[serde(default)]
     pub overhang_m: f32,
     /// How many passages run through the blocks from one cleft to the

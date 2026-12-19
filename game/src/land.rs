@@ -2468,6 +2468,13 @@ impl Land {
         if self.in_patch(x, z) {
             return None;
         }
+        // No tree where the sun never reaches a gorge's floor, only what
+        // lives in shade. (The woods of the lee keep out by their own rule;
+        // the open land's lone trees and groves came up there, crowding
+        // the walls' feet like everything else.)
+        if [FOREST.salt, GROVE.salt, LONE.salt].contains(&rule.salt) && c.gorge_shade(x, z) > 0.5 {
+            return None;
+        }
         let h = height.unwrap_or_else(|| c.height(x, z));
         let brush_slope = (rule.salt == BRUSH.salt).then(|| c.slope(x, z));
         let reed = rule.salt == REED.salt;
