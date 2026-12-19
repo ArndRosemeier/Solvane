@@ -1,0 +1,230 @@
+//! The server with a small world and players in the same process: what each
+//! player sees, what reaches whom, how close the shown world stays to the
+//! true one, and how many bytes it takes.
+
+mod toy;
+
+use solvane_server::interest::flat;
+use solvane_server::transport::memory::{self, ClientEnd, ServerEnd};
+use solvane_server::{Server, Settings, Standing, UnitId, View};
+use toy::{Event, Intent, Toy, World};
+
+const BUILD: &str = "0.630";
+
+fn server(world: World, players: usize) -> Server<World, ServerEnd> {
+    let mut s = Settings::new(BUILD);
+    s.max_players = players;
+    Server::new(world, memory::network(), s)
+}
+
+fn join(s: &Server<World, ServerEnd>, name: &str) -> View<Toy, ClientEnd> {
+    View::join(s.net.connect(), BUILD, name, name.to_string())
+}
+
+/// Ticks the server `n` times, the views taking in each tick.
+fn run(s: &mut Server<World, ServerEnd>, views: &mut [&mut View<Toy, ClientEnd>], n: usize) {
+    let dt = 1.0 / s.settings().hz;
+    for _ in 0..n {
+        s.tick();
+        for v in views.iter_mut() {
+            v.poll(dt).expect("good data");
+        }
+    }
+}
+
+fn mine(v: &View<Toy, ClientEnd>) -> u32 {
+    *v.private().expect("private data")
+}
+
+#[test]
+fn a_player_sees_only_their_circle_and_units_come_and_go_with_it() {
+    let mut s = server(World::new(300, 2000.0, 0.0, 7), 4);
+    let mut a = join(&s, "Arn");
+    run(&mut s, &mut [&mut a], 2);
+    let Standing::In { client, .. } = a.standing else {
+        panic!("{:?}", a.standing)
+    };
+    let me = a.you.expect("own unit");
+    let far = s.settings().rates.far_m;
+    let seen = |s: &Server<World, ServerEnd>, a: &View<Toy, ClientEnd>| {
+        let at = s.sim.viewer_pos(client);
+        let should: Vec<UnitId> = s
+            .sim
+            .bodies
+            .iter()
+            .filter(|(_, b)| flat(b.motion.pos, at) <= far)
+            .map(|(u, _)| *u)
+            .collect();
+        let has: Vec<UnitId> = a.units().map(|(u, _)| u).collect();
+        (should, has)
+    };
+    let (should, has) = seen(&s, &a);
+    assert!(has.contains(&me) && should.len() > 10 && should.len() < 300);
+    assert_eq!(should, has);
+    // Across the map: the old units leave the view and the new ones enter.
+    s.sim.put(client, [900.0, 0.0, 900.0]);
+    run(&mut s, &mut [&mut a], 1);
+    let (should, has) = seen(&s, &a);
+    assert_eq!(should, has);
+}
+
+#[test]
+fn events_state_and_private_data_reach_only_whom_they_concern() {
+    let mut s = server(World::new(0, 10.0, 0.0, 1), 4);
+    let (mut a, mut b, mut c) = (join(&s, "Arn"), join(&s, "Bea"), join(&s, "Cid"));
+    run(&mut s, &mut [&mut a, &mut b, &mut c], 2);
+    let Standing::In { client: cc, .. } = c.standing else {
+        panic!()
+    };
+    s.sim.put(cc, [5000.0, 0.0, 0.0]);
+    run(&mut s, &mut [&mut a, &mut b, &mut c], 1);
+    for v in [&mut a, &mut b, &mut c] {
+        v.take_events();
+    }
+    let bea = b.you.unwrap();
+    a.act(Intent::Hit { unit: bea });
+    run(&mut s, &mut [&mut a, &mut b, &mut c], 1);
+    let hit = Event::Hit {
+        unit: bea,
+        amount: 7,
+    };
+    assert_eq!(a.take_events(), [hit]);
+    assert_eq!(b.take_events(), [hit]);
+    assert!(c.take_events().is_empty(), "Cid is far away");
+    assert_eq!(a.unit(bea).unwrap().state.hp, 93);
+    assert_eq!((mine(&a), mine(&b)), (11, 10));
+    c.act(Intent::Ring);
+    run(&mut s, &mut [&mut a, &mut b, &mut c], 1);
+    assert_eq!(a.take_events(), [Event::Bell]);
+}
+
+#[test]
+fn another_version_a_full_world_and_a_refusal_say_why() {
+    let mut s = server(World::new(0, 10.0, 0.0, 1), 1);
+    let mut a = join(&s, "Arn");
+    let mut old = View::<Toy, _>::join(s.net.connect(), "0.500", "Old", "Old".into());
+    run(&mut s, &mut [&mut a, &mut old], 1);
+    assert!(matches!(a.standing, Standing::In { .. }));
+    assert!(
+        matches!(&old.standing, Standing::Out(w) if w.contains("version 0.630")),
+        "{:?}",
+        old.standing
+    );
+    let mut late = join(&s, "Late");
+    run(&mut s, &mut [&mut late], 1);
+    assert!(matches!(&late.standing, Standing::Out(w) if w.contains("full")));
+    let mut s = server(World::new(0, 10.0, 0.0, 1), 4);
+    let mut banned = View::<Toy, _>::join(s.net.connect(), BUILD, "X", "banned".into());
+    run(&mut s, &mut [&mut banned], 1);
+    assert_eq!(banned.standing, Standing::Out("Not you.".into()));
+    assert_eq!(s.sim.players.len(), 0);
+}
+
+#[test]
+fn what_a_player_is_shown_stays_close_to_the_world_even_when_datagrams_are_lost() {
+    let mut s = server(World::new(150, 600.0, 0.6, 3), 4);
+    s.net.lose_every = Some(4);
+    let mut a = join(&s, "Arn");
+    run(&mut s, &mut [&mut a], 200);
+    let rates = s.settings().rates;
+    let at = s.sim.viewer_pos(a_client(&a));
+    let mut near = 0;
+    for (u, unit) in a.units() {
+        let truth = s.sim.truth(u);
+        let err = flat(unit.motion.shown().0, truth.pos);
+        let d = flat(truth.pos, at);
+        // Near units: within the drift allowance plus a fifth of a second at
+        // a walk and an update lost; far ones twice that.
+        let allowed = if d <= rates.near_m { 2.0 } else { 4.0 };
+        assert!(
+            err <= allowed,
+            "unit {u:?} at {d:.0} m shown {err:.2} m off"
+        );
+        near += usize::from(d <= rates.near_m);
+    }
+    assert!(near > 3);
+}
+
+fn a_client(v: &View<Toy, ClientEnd>) -> solvane_server::ClientId {
+    match v.standing {
+        Standing::In { client, .. } => client,
+        _ => panic!("not in"),
+    }
+}
+
+#[test]
+fn a_calm_world_costs_each_player_under_two_kilobytes_a_second() {
+    // Four players spread over a 2 km square of 300 mobs, most of them
+    // standing in their camps (a third of the time on the move), 5 s.
+    let mut s = server(World::new(300, 2000.0, 0.33, 11), 4);
+    let mut views: Vec<_> = (0..4).map(|i| join(&s, &format!("P{i}"))).collect();
+    let mut refs: Vec<&mut View<Toy, ClientEnd>> = views.iter_mut().collect();
+    run(&mut s, &mut refs, 1);
+    for (i, v) in views.iter().enumerate() {
+        let c = a_client(v);
+        s.sim.put(c, [(i as f32 - 1.5) * 400.0, 0.0, 0.0]);
+    }
+    s.net.bytes.clear();
+    let mut refs: Vec<&mut View<Toy, ClientEnd>> = views.iter_mut().collect();
+    run(&mut s, &mut refs, 100);
+    for (c, (r, d)) in &s.net.bytes {
+        let per_s = (r + d) as f32 / 5.0;
+        assert!(
+            per_s < 2048.0,
+            "{c:?}: {per_s:.0} B/s ({r} reliable, {d} datagrams)"
+        );
+    }
+}
+
+/// Measures bytes and tick time for many players. Slow: run by hand with
+/// `cargo test -p solvane_server --release -- --ignored --nocapture`.
+#[test]
+#[ignore = "slow: a load table for 8 to 64 players"]
+fn load_table() {
+    // (players, share of mobs on the move, metres the players are spread over)
+    let rows = [
+        (8, 0.33, 3600.0),
+        (16, 0.33, 3600.0),
+        (32, 0.33, 3600.0),
+        (64, 0.33, 3600.0),
+        (32, 0.8, 3600.0),
+        (256, 0.33, 3600.0),
+        (64, 0.33, 100.0),
+    ];
+    for (players, busy, spread) in rows {
+        let mut s = server(World::new(4000, 4000.0, busy, 5), players);
+        let mut views: Vec<_> = (0..players).map(|i| join(&s, &format!("P{i}"))).collect();
+        let mut refs: Vec<&mut View<Toy, ClientEnd>> = views.iter_mut().collect();
+        run(&mut s, &mut refs, 1);
+        let mut rng = toy::Rng(players as u64);
+        for v in &views {
+            let pos = [
+                (rng.unit() - 0.5) * spread,
+                0.0,
+                (rng.unit() - 0.5) * spread,
+            ];
+            s.sim.put(a_client(v), pos);
+        }
+        s.net.bytes.clear();
+        let t = std::time::Instant::now();
+        let mut refs: Vec<&mut View<Toy, ClientEnd>> = views.iter_mut().collect();
+        let dt = 1.0 / s.settings().hz;
+        let mut tick_s = 0.0;
+        for _ in 0..400 {
+            let t0 = std::time::Instant::now();
+            s.tick();
+            tick_s += t0.elapsed().as_secs_f64();
+            for v in refs.iter_mut() {
+                v.poll(dt).unwrap();
+            }
+        }
+        let total: u64 = s.net.bytes.values().map(|(r, d)| r + d).sum();
+        println!(
+            "{players:>3} players over {spread:>4} m, {:.0}% of mobs on the move: {:>5.0} B/s per player, {:.2} ms per tick (whole run {:.1} s)",
+            busy * 100.0,
+            total as f64 / 20.0 / players as f64,
+            tick_s * 1000.0 / 400.0,
+            t.elapsed().as_secs_f64()
+        );
+    }
+}

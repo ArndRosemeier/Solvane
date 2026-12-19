@@ -3240,6 +3240,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvane_server"
+version = "0.1.0"
+
+[[package]]
 name = "solvane_sim"
 version = "0.1.0"
 dependencies = [
