@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.655 (2026-12-19)
+
+- The target frame is simpler: no compass over it (the minimap has one), no astrolabe arc with its needle, and under the name only the level and the rank ("level 8 · Veteran"), not the creature kind.
+- A small brass pointer on the rim of the target's portrait points to where the target is, from the way you face: up for straight ahead, right for to your right, down for behind you (Engine 0.441 `Target::toward_deg`).
+- Two new overland streaming tests that take 100-125 ms move to the slow suite (the 100 ms rule).
+
 ## 0.654 (2026-12-19)
 
 - Open-land packs and non-road patrols now stream on demand per 128 m cell instead of being pre-planned across the whole continent at startup (Phase 3 of the on-demand player-bubble mob policy, #705):
