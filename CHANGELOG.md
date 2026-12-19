@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.630 (2026-12-19)
+
+- A new game server, built beside today's co-op and not used by the game yet (`server/`, crate `solvane_server`, standard library only, no Engine). One world ticks in one place, and each player is sent only what is within 400 m: positions at 5 times a second near and twice a second far, only when the player's guess of where a thing is would be wrong, packed into about 12 bytes, smoothed on the player's side; lost updates are noticed and sent again. In a test world of 4,000 mobs it costs each player about 800 bytes a second whether 8 or 256 play (today's co-op: 12 to 13 KB a second in a fight). `server/SOLVANE_CHANGES.md` lists what the game must change to run on it.
+
 ## 0.629 (2026-12-19)
 
 - Playing together starts in the world. Press Escape with your character in the world: **Host a game** asks for a name and lists your game on the co-op server; **Join game** shows every open game with its name, who hosts it and how many are in, and joins the one you pick with the character you are playing (it is saved first, and the friend's world loads with it). A full game or one on another version says so instead of offering Join. **Leave game** takes a guest home to their own world. Joining and leaving wait until you are out of combat.
