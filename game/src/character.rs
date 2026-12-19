@@ -6,6 +6,7 @@
 //! There is no stand-in: a missing base, hair piece or garment is an error
 //! that names the file ([`missing_assets`] lists them all at start).
 
+mod model_shelf;
 mod shared_hair;
 
 use crate::bodies::{clip_pack, metahumans};
@@ -19,14 +20,10 @@ use std::path::{Path, PathBuf};
 /// Longest side of a character material map, including the creator and crowds.
 pub(crate) const CHARACTER_MAP_MAX: u32 = 512;
 
-/// Resize once on the loading worker before dressing, tinting or building
-/// crowd variants. Shared copies keep the same filtered pixels.
+/// The one way to a character, creature or garment file: read once, shared
+/// by everyone who asks ([`model_shelf`]).
 pub(crate) fn load_model(path: impl AsRef<Path>, root: &Path) -> EngineResult<AnimatedModel> {
-    let mut model = AnimatedModel::load_with(path, root, &EngineLimits::default())?;
-    for mesh in &mut model.meshes {
-        mesh.limit_texture_size(CHARACTER_MAP_MAX);
-    }
-    Ok(model)
+    model_shelf::load(path.as_ref(), root)
 }
 
 /// One face slider of a base: its morph target and how the people's faces spread on it.
@@ -376,7 +373,7 @@ fn tint_matching(
     for m in &mut model.meshes {
         if pred(&m.material) {
             if m.colors.len() != m.positions.len() {
-                m.colors = vec![Vec4::ONE; m.positions.len()];
+                m.colors = vec![Vec4::ONE; m.positions.len()].into();
             }
             for c in &mut m.colors {
                 *c = Vec4::new(c.x * k.x, c.y * k.y, c.z * k.z, c.w);
@@ -440,6 +437,7 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
     // The renderer shares textures by their bytes' hash. Work the hashes out
     // here (recoloured garments are new bytes; the townsfolk are dressed on a
     // thread), so the first drawing does not read megabytes on the main thread.
+    model.pack_textures();
     model.prepare();
     Ok(())
 }

@@ -66,7 +66,7 @@ pub(super) fn fit(mesh: &mut SkinMesh) {
     // smooth shading across UV seams. The common scale drops out on normalizing.
     let step = span.y * 0.001;
     if mesh.normals.len() != mesh.positions.len() {
-        mesh.normals = mesh.sound_normals().into_owned();
+        mesh.normals = mesh.sound_normals().into_owned().into();
     }
     for (p, n) in mesh.positions.iter_mut().zip(&mut mesh.normals) {
         let along = |axis: Vec3| shape(*p + axis * step) - shape(*p - axis * step);
@@ -90,18 +90,19 @@ mod tests {
                 Vec3::ZERO,
                 Vec3::new(0.07, 0.19, 0.28),
                 Vec3::new(0.0, 0.3, 0.12),
-            ],
-            normals: vec![Vec3::Y; 3],
-            indices: vec![0, 1, 2],
-            colors: vec![],
-            uvs: vec![],
-            joints: vec![],
-            weights: vec![],
+            ]
+            .into(),
+            normals: vec![Vec3::Y; 3].into(),
+            indices: vec![0, 1, 2].into(),
+            colors: vec![].into(),
+            uvs: vec![].into(),
+            joints: vec![].into(),
+            weights: vec![].into(),
             double_sided: true,
             albedo: None,
             maps: Default::default(),
             morphs: vec![],
-            push: vec![],
+            push: vec![].into(),
         }
     }
 

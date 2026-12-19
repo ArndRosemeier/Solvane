@@ -176,7 +176,7 @@ fn grey(a: &mut AlbedoMap) -> f32 {
         };
         (v.clamp(0.0, 1.0) * 255.0).round() as u8
     };
-    let mut px = a.rgba.to_vec();
+    let mut px = a.rgba.texels().into_owned();
     let lum = |p: &[u8]| luminance(Vec3::new(to_lin(p[0]), to_lin(p[1]), to_lin(p[2])));
     let peak = px.chunks_exact(4).map(lum).fold(0.0f32, f32::max).max(1e-4);
     for p in px.chunks_exact_mut(4) {
@@ -601,6 +601,7 @@ impl Closet {
             finish::apply(&mut model.meshes[l.mesh], w, &self.dir)?;
         }
         // The shared maps' hashes, here and not on the main thread.
+        model.pack_textures();
         model.prepare();
         Ok((model, layers))
     }
@@ -1157,7 +1158,7 @@ mod tests {
             .flatten()
             .copied()
             .collect();
-        body.meshes[b].indices = kept;
+        body.meshes[b].indices = kept.into();
         (body, layers)
     }
 

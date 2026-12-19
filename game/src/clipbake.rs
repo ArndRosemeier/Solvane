@@ -12,6 +12,7 @@ use actors_core::math::{quat_from_to, quat_mul};
 use actors_core::{ClipLibraryClips, FittedSkeleton, InPlace, RetargetOptions, Retargeter};
 use engine::anim::{AnimatedModel, AnimationClip, JointChannels, QuatTrack, Vec3Track};
 use engine::prelude::{Mat4, Quat, Vec3};
+use engine::shared::Shared;
 use std::sync::Arc;
 
 /// The bone a bone points at (the retargeter lines limbs up by it).
@@ -322,26 +323,27 @@ pub fn add_library_clips(
                 Mat4::from_scale_rotation_translation(scale, rot[p][fr], t)
             }));
         }
-        let times = baked.times.clone();
+        // (One list of key times, shared by every joint.)
+        let times: Shared<f32> = baked.times.clone().into();
         let mut channels: Vec<JointChannels> = rot
             .into_iter()
             .map(|values| JointChannels {
                 rotation: Some(QuatTrack {
                     times: times.clone(),
-                    values,
+                    values: values.into(),
                 }),
                 ..Default::default()
             })
             .collect();
         channels[root_joint].translation = Some(Vec3Track {
             times: times.clone(),
-            values: root_pos,
+            values: root_pos.into(),
         });
         let duration = times.last().copied().unwrap_or(0.0);
         model.clips.push(AnimationClip {
             name: name.to_string(),
             duration,
-            channels,
+            channels: channels.into(),
         });
         added.push((name.to_string(), speed));
     }
@@ -356,7 +358,7 @@ pub fn reversed(clip: &AnimationClip, name: &str) -> AnimationClip {
         |times: &[f32]| -> Vec<f32> { times.iter().rev().map(|t| (d - t).max(0.0)).collect() };
     let v3 = |t: &Option<Vec3Track>| {
         t.as_ref().map(|t| Vec3Track {
-            times: flip_t(&t.times),
+            times: flip_t(&t.times).into(),
             values: t.values.iter().rev().copied().collect(),
         })
     };
@@ -369,7 +371,7 @@ pub fn reversed(clip: &AnimationClip, name: &str) -> AnimationClip {
             .map(|c| JointChannels {
                 translation: v3(&c.translation),
                 rotation: c.rotation.as_ref().map(|t| QuatTrack {
-                    times: flip_t(&t.times),
+                    times: flip_t(&t.times).into(),
                     values: t.values.iter().rev().copied().collect(),
                 }),
                 scale: v3(&c.scale),
@@ -417,8 +419,8 @@ pub fn cut_at(clip: &AnimationClip, end: f32) -> AnimationClip {
         t.as_ref().map(|t| {
             let n = keep(&t.times);
             Vec3Track {
-                times: t.times[..n].to_vec(),
-                values: t.values[..n].to_vec(),
+                times: t.times[..n].to_vec().into(),
+                values: t.values[..n].to_vec().into(),
             }
         })
     };
@@ -433,8 +435,8 @@ pub fn cut_at(clip: &AnimationClip, end: f32) -> AnimationClip {
                 rotation: c.rotation.as_ref().map(|t| {
                     let n = keep(&t.times);
                     QuatTrack {
-                        times: t.times[..n].to_vec(),
-                        values: t.values[..n].to_vec(),
+                        times: t.times[..n].to_vec().into(),
+                        values: t.values[..n].to_vec().into(),
                     }
                 }),
                 scale: v3(&c.scale),
@@ -454,17 +456,19 @@ mod tests {
             duration: 4.0,
             channels: vec![JointChannels {
                 translation: Some(Vec3Track {
-                    times: vec![0.0, 0.5, 1.0, 1.5, 4.0],
+                    times: vec![0.0, 0.5, 1.0, 1.5, 4.0].into(),
                     values: vec![
                         Vec3::ZERO,
                         Vec3::Y * 0.1,
                         Vec3::Y * 0.6,
                         Vec3::Y * 0.99,
                         Vec3::Y,
-                    ],
+                    ]
+                    .into(),
                 }),
                 ..Default::default()
-            }],
+            }]
+            .into(),
         };
         let done = travel_done_at(&clip, 0.97);
         assert_eq!(done, 1.5);
@@ -485,11 +489,12 @@ mod tests {
             duration: 2.0,
             channels: vec![JointChannels {
                 translation: Some(Vec3Track {
-                    times: vec![0.0, 0.5, 2.0],
-                    values: vec![Vec3::ZERO, Vec3::Y * 0.2, Vec3::Y],
+                    times: vec![0.0, 0.5, 2.0].into(),
+                    values: vec![Vec3::ZERO, Vec3::Y * 0.2, Vec3::Y].into(),
                 }),
                 ..Default::default()
-            }],
+            }]
+            .into(),
         };
         let down = reversed(&clip, "down");
         let t = down.channels[0].translation.as_ref().unwrap();

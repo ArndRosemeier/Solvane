@@ -72,8 +72,8 @@ pub(super) fn hold_reins(m: &mut AnimatedModel, gaits: &[Gait], scale: f32) -> E
             }
             for (values, j) in rotations.into_iter().zip(arm) {
                 m.clips[k].channels[j].rotation = Some(QuatTrack {
-                    times: gait.times.clone(),
-                    values,
+                    times: gait.times.clone().into(),
+                    values: values.into(),
                 });
             }
         }
