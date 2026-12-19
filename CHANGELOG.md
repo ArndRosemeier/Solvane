@@ -6,6 +6,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 - The target frame is simpler: no compass over it (the minimap has one), no astrolabe arc with its needle, and under the name only the level and the rank ("level 8 · Veteran"), not the creature kind.
 - A small brass pointer on the rim of the target's portrait points to where the target is, from the way you face: up for straight ahead, right for to your right, down for behind you (Engine 0.441 `Target::toward_deg`).
+- Two new overland streaming tests that take 100-125 ms move to the slow suite (the 100 ms rule).
 
 ## 0.654 (2026-12-19)
 

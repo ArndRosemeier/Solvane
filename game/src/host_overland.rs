@@ -351,6 +351,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds and streams a whole host, about 100-125 ms"]
     fn overland_stream_materialize_dematerialize_evict_and_return_stays_bounded() {
         let (mut streamer, _) = test_streamer(24.0);
         let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
@@ -414,6 +415,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds and streams a whole host, about 100-125 ms"]
     fn overland_tombstone_survives_full_cell_eviction_and_world_save_restore() {
         let (mut streamer, _) = test_streamer(32.0);
         let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
