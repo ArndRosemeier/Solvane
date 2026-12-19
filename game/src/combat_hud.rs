@@ -1,15 +1,15 @@
 //! The play screen's HUD on Engine's moon-glass skin (`game/ui/skin.json`,
 //! alpha M3): the player's portrait with health and mana crescents and zeal
-//! pips, the party frames under it, the armillary compass with the places
-//! ahead, the target's astrolabe (con colour, cast bar, target of target, an
-//! arm that swings as Tab moves along the foes), buffs top right, the ability
+//! pips, the party frames under it, the target frame (con colour, level and
+//! rank, cast bar, target of target, a pointer on its portrait's rim towards
+//! it: the minimap is the compass), buffs top right, the ability
 //! arc with cooldown frost and the cast bar, the bags button, the combat log,
 //! the place name on arrival and refusals. Drawn from the view model
 //! ([`HudInput`]); answers with [`HudOut`].
 //!
 //! The idle motion is the skin's (`motion` in the skin file): slow ring
-//! ticks, moons orbiting portraits, motes off the glass, the compass sway,
-//! the pendulum arm, breathing buff auras. Nothing sweeps along the arc and
+//! ticks, moons orbiting portraits, motes off the glass, breathing buff
+//! auras. Nothing sweeps along the arc and
 //! buffs do not bob (Arnd, 2026-12-06).
 //!
 //! Icons: where `data/looks/items.json` says (`ui/icons/abilities/<class>/<id>.webp`),
@@ -20,7 +20,6 @@ use crate::numbers::{NumberKind, Numbers};
 use crate::view::{CombatView, HudView, Pace, PartyView};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
-use solvane_areas::SiteKind;
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -164,15 +163,6 @@ impl Portraits {
             .map_or(RETICLE, String::as_str)
     }
 }
-
-/// Engine yaw (0 faces +Z = south, 90 east) to a compass bearing (0 north, 90 east).
-fn bearing(yaw_deg: f32) -> f32 {
-    (180.0 - yaw_deg).rem_euclid(360.0)
-}
-
-/// Compass marks drawn with a name: the nearest big place within this many
-/// degrees of straight ahead.
-const NAME_WITHIN_DEG: f32 = 30.0;
 
 /// The experience bar: centred under the ability arc, in design units.
 const XP_BAR_Y: f32 = 884.0;
@@ -561,8 +551,6 @@ impl CombatHud {
 
         self.draw_party(show_party, input, v, &ui, &mut out);
 
-        Self::draw_compass(input, v, &ui, cx);
-
         self.draw_target(v, &ui, cx, target_image, show_tot, &debuff_icons);
 
         Self::draw_buffs(v, &buff_icons, &ui, &mut out);
@@ -838,50 +826,6 @@ impl CombatHud {
         }
     }
 
-    /// The compass, with the places ahead.
-    fn draw_compass(input: &HudInput<'_>, v: &CombatView, ui: &SkinUi<'_>, cx: f32) {
-        // The compass, with the places ahead (only the nearest big one by name).
-        if let Some(w) = input.walk {
-            let yaw = bearing(w.heading_deg);
-            // With a target the astrolabe hangs under the compass: marks only, no names.
-            let named = w
-                .marks
-                .iter()
-                .filter(|_| v.target.is_none())
-                .filter(|m| m.kind != SiteKind::Poi)
-                .map(|m| (crate::bot::angle_diff(bearing(m.bearing_deg), yaw).abs(), m))
-                .filter(|(d, _)| *d < NAME_WITHIN_DEG)
-                .min_by(|a, b| a.0.total_cmp(&b.0))
-                .map(|(_, m)| format!("{}  {:.0} m", m.label, m.distance_m));
-            let mut marks: Vec<CompassMark> = [(0.0, "N"), (90.0, "E"), (180.0, "S"), (270.0, "W")]
-                .iter()
-                .map(|(b, l)| CompassMark {
-                    bearing: *b,
-                    label: l,
-                    icon: CompassIcon::None,
-                })
-                .collect();
-            let place = ui.skin().color("brass_hi");
-            let spot = ui.skin().color("text_dim");
-            for m in &w.marks {
-                let label = named
-                    .as_deref()
-                    .filter(|n| n.starts_with(m.label.as_str()))
-                    .unwrap_or("");
-                marks.push(CompassMark {
-                    bearing: bearing(m.bearing_deg),
-                    label,
-                    icon: CompassIcon::Dot(if m.kind == SiteKind::Landmark {
-                        place
-                    } else {
-                        spot
-                    }),
-                });
-            }
-            ui.compass(pos2(cx, 58.0), 150.0, yaw, &marks);
-        }
-    }
-
     /// The target's portrait, its cast and the target of the target.
     fn draw_target(&self, v: &CombatView, ui: &SkinUi<'_>, cx: f32, target_image: Option<&str>, show_tot: bool, debuff_icons: &Vec<String>) {
         // The target.
@@ -900,7 +844,8 @@ impl CombatHud {
                     health: t.health,
                     cast: t.cast.as_ref().map(|(n, p)| (n.as_str(), *p)),
                     target_of_target: t.target_of_target.as_deref().filter(|_| show_tot),
-                    arm_deg: t.arm_deg,
+                    astrolabe: None,
+                    toward_deg: t.toward_deg,
                     dead: t.dead,
                 },
             );
@@ -1255,15 +1200,15 @@ impl CombatHud {
 /// line never lands on the place name (both show when a kill finishes a step on arrival).
 pub const BANNER_Y: f32 = 360.0;
 
-/// The line under the target's name: its level, rank word and kind, or
-/// "Slain" ("level 12 · Veteran gnoll").
+/// The line under the target's name: its level and rank word, or "Slain"
+/// ("level 12 · Veteran"). The kind is left out: the name says it.
 fn target_subtitle(t: &crate::view::TargetView) -> String {
     if t.dead {
         return "Slain".to_string();
     }
     match t.rank_word.as_str() {
-        "" => format!("level {} · {}", t.level, t.kind),
-        rank => format!("level {} · {rank} {}", t.level, t.kind),
+        "" => format!("level {}", t.level),
+        rank => format!("level {} · {rank}", t.level),
     }
 }
 
@@ -1345,15 +1290,6 @@ mod tests {
             assert!(party_row(i - 1).max.y < party_row(i).min.y);
         }
         assert!(party_row(2).max.y < 560.);
-    }
-
-    #[test]
-    fn engine_yaw_turns_into_compass_bearings() {
-        // Engine's sky: noon sun at +Z (south), sunrise at +X (east).
-        assert_eq!(bearing(180.0), 0.0, "facing -Z is north");
-        assert_eq!(bearing(90.0), 90.0, "facing +X is east");
-        assert_eq!(bearing(0.0), 180.0, "facing +Z is south");
-        assert_eq!(bearing(270.0), 270.0, "facing -X is west");
     }
 
     #[test]

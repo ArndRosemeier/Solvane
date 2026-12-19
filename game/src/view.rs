@@ -53,17 +53,11 @@ pub struct HudView {
     /// turning right lowers it, so west is 270).
     pub heading_deg: f32,
     pub pace: Pace,
-    /// Things on the compass: landmarks always, other named places within
-    /// [`COMPASS_NEAR_M`].
-    pub marks: Vec<Mark>,
     /// A place name fading in and out as the player arrives.
     pub banner: Option<Banner>,
     /// The last refusal or slip, for a short line ("You are in the air").
     pub refusal: Option<(&'static str, f32)>,
 }
-
-/// Named places closer than this show on the compass.
-pub const COMPASS_NEAR_M: f32 = 250.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pace {
@@ -72,15 +66,6 @@ pub enum Pace {
     Running,
     AutoRun,
     InTheAir,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Mark {
-    pub label: String,
-    pub kind: SiteKind,
-    /// Bearing from the player, in the same yaw as `heading_deg`.
-    pub bearing_deg: f32,
-    pub distance_m: f32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -114,24 +99,6 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
     } else {
         Pace::Running
     };
-    let (x, z) = (p.feet[0], p.feet[2]);
-    let mut marks: Vec<Mark> = host
-        .sites()
-        .iter()
-        .filter_map(|s| {
-            let (dx, dz) = (s.at[0] - x, s.at[1] - z);
-            let distance_m = s.distance(x, z);
-            let show = s.kind == SiteKind::Landmark || distance_m < COMPASS_NEAR_M;
-            (show && distance_m > 2.0).then(|| Mark {
-                label: s.name.clone(),
-                kind: s.kind,
-                bearing_deg: dx.atan2(dz).to_degrees().rem_euclid(360.0),
-                distance_m,
-            })
-        })
-        .collect();
-    marks.sort_by(|a, b| a.distance_m.total_cmp(&b.distance_m));
-
     let now = host.tick_count();
     let age = |tick: u64| (now - tick.min(now)) as f32 / TICK_HZ;
     // The newest arrival (or the region, when nothing else) that is still showing.
@@ -199,7 +166,6 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
         site: p.site.clone(),
         heading_deg: p.yaw_deg.rem_euclid(360.0),
         pace,
-        marks,
         banner,
         refusal,
     })
@@ -319,8 +285,6 @@ pub struct TargetView {
     pub look: engine::prelude::NameLook,
     /// The rank said in the subtitle ("" for none and for players).
     pub rank_word: String,
-    /// Mob family ("gnoll") or class for players.
-    pub kind: String,
     pub health: f32,
     pub cast: Option<(String, f32)>,
     pub target_of_target: Option<String>,
@@ -331,9 +295,10 @@ pub struct TargetView {
     /// a player's people (`races.json` id).
     pub creature: Option<(String, usize)>,
     pub people: Option<String>,
-    /// Where the target astrolabe's arm points (degrees from straight up):
-    /// its place among the foes Tab goes through, so tabbing swings it.
-    pub arm_deg: f32,
+    /// Which way to turn to face it: degrees clockwise from the way the
+    /// viewer faces (0 ahead, 90 to the right, 180 behind); `None` when it
+    /// stands on the viewer (oneself). The pointer on its portrait's rim.
+    pub toward_deg: Option<f32>,
     /// Debuffs and damage over time on it, the viewer's own first
     /// (`data/ui.json` `target_debuffs`).
     pub debuffs: Vec<TargetStatus>,
@@ -514,10 +479,6 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         .collect();
     let target = target_unit.map(|t| {
         let u = f.unit(t);
-        let kind = host.mob(t).map_or_else(
-            || p.kit.class.clone(),
-            |m| m.kind(host.rules()).unwrap_or_default().to_owned(),
-        );
         TargetView {
             unit: t,
             name: u.sheet().name.clone(),
@@ -529,7 +490,6 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             rank_word: host.mob(t).map_or_else(String::new, |m| {
                 host.rules().ui.rank_names.of(m.rank).word.clone()
             }),
-            kind,
             health: (u.hp() / f.max_hp(t)).clamp(0.0, 1.0),
             cast: u
                 .cast_bar(now)
@@ -546,7 +506,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
                 .player_of(t)
                 .and_then(|w| host.player(w))
                 .map(|o| o.kit.race.clone()),
-            arm_deg: arm_deg(&host.tab_order(who), t),
+            toward_deg: toward_deg(f.unit(p.unit).pos(), p.yaw_deg, u.pos()),
             debuffs: target_debuffs(host, p.unit, t),
         }
     });
@@ -598,13 +558,13 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
     })
 }
 
-/// The astrolabe arm's angle for `t` among the foes in Tab order: spread
-/// over -35..35 degrees, upright for one alone or a target outside the list.
-pub fn arm_deg(order: &[UnitId], t: UnitId) -> f32 {
-    match order.iter().position(|u| *u == t) {
-        Some(i) if order.len() > 1 => -35.0 + 70.0 * i as f32 / (order.len() - 1) as f32,
-        _ => 0.0,
-    }
+/// Which way `to` lies from `from` for a viewer facing `heading_deg`
+/// (Engine yaw: 0 faces +Z, turning right lowers it), in degrees clockwise
+/// from straight ahead, -180..180; `None` closer than a hand's breadth.
+pub fn toward_deg(from: [f32; 3], heading_deg: f32, to: [f32; 3]) -> Option<f32> {
+    let (dx, dz) = (to[0] - from[0], to[2] - from[2]);
+    let bearing = dx.atan2(dz).to_degrees();
+    (dx.hypot(dz) > 0.1).then(|| -crate::bot::angle_diff(bearing, heading_deg))
 }
 
 /// The rest of the group: every other player at the host, in join order.
@@ -1401,15 +1361,18 @@ mod tests {
     }
 
     #[test]
-    fn the_target_arm_swings_along_the_tab_order() {
-        assert_eq!(arm_deg(&[7], 7), 0.0);
-        assert_eq!(
-            arm_deg(&[3, 5], 9),
-            0.0,
-            "a target outside the list stands upright"
-        );
-        assert_eq!(arm_deg(&[3, 5, 8], 3), -35.0);
-        assert_eq!(arm_deg(&[3, 5, 8], 5), 0.0);
-        assert_eq!(arm_deg(&[3, 5, 8], 8), 35.0);
+    fn the_target_pointer_says_which_way_to_turn() {
+        let me = [0.0, 0.0, 0.0];
+        // Facing north (-Z, yaw 180): east (+X) is to the right.
+        let north = 180.0;
+        let at = |p| toward_deg(me, north, p).unwrap();
+        assert!(at([0.0, 0.0, -5.0]).abs() < 1e-3, "ahead");
+        assert!((at([5.0, 3.0, 0.0]) - 90.0).abs() < 1e-3, "east is right");
+        assert!((at([-5.0, 0.0, 0.0]) + 90.0).abs() < 1e-3, "west is left");
+        assert!((at([0.0, 0.0, 5.0]).abs() - 180.0).abs() < 1e-3, "behind");
+        // Facing east (yaw 90), north is to the left.
+        let east = toward_deg(me, 90.0, [0.0, 0.0, -5.0]).unwrap();
+        assert!((east + 90.0).abs() < 1e-3);
+        assert_eq!(toward_deg(me, north, [0.05, 2.0, 0.0]), None, "on oneself");
     }
 }
