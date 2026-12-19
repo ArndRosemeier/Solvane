@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.645 (2026-12-19)
+
+- **The Suncoast's chalk country stands taller and at levels of its own** (issue 656; Arnd chose "Reshape, with previews first"). The plateaus were one table capped at 125 m. Now neighbouring blocks fuse less often along the strike (`fuse` 0.35), each group stands on a foot of its own (`toe_m` 0 to 55) and may rise to 180 m, and rock comes nearer the hand-built square (`patch_clear_m` 70) and the roads (`road_clear_m` 90). From the causeway the wall stands about a third taller, with a big block behind the beacon tower; the highest land is 235 m (was 181). The gorge at -439, 952 keeps its floor, its walls rise from about 95 m to about 135 m.
+- What moved: eight tunnels again, two of them made. The made tunnel at -969, 1166 is gone; a new one runs from -810, 257 to -729, 350, the other from -1577, 384 to -1560, 530. Ways up lead from other feet (for example -290, 686 up to -375, 1026). In the Bloodsteppe one way up moved, near 4300, -1150.
+- A way up is kept only if a walker can take it (`walks` in `district/cuts.rs`: no step along its whole line), and keeps 30 m off the other ways as well as off the passages. One had come out beside a narrow crack in its top.
+- No passage leads over a cliff of the land itself (`Passage::keeps_off_cliffs` on `Continent::shored`): a natural tunnel had run on beyond its mouth, down the coast's fall to the sea.
+- A scarp's foot keeps 30 m off the hand-built patch (`PATCH_FOOT_M`): the talus of a tall block had laid 1.4 m of chalk on the patch's edge.
+- What is left of a bed's root after it is cut to the land is dropped when thinner than a slice: it stood out of a steep face as a flake a metre thick.
+- Known and not new: the underside of a bed that juts over a grassy gorge floor is painted as cave rock (ochre); it shows more now that the gorges are deeper. Lone buttes in the open land before the wall were tried and cannot stand there: the rules that keep rock off places, roads and the patch leave no room.
+
 ## 0.644 (2026-12-19)
 
 - The Hollow Sun now winds back beneath Brambleford’s downs. Look down on the Water Clock from the watch gallery, follow the flooded cistern or slip under the burnt archives. Both gates and all five champions remain. Smaller delves can grow winding side galleries too.

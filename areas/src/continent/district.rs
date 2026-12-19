@@ -61,9 +61,11 @@ const BATTER: f32 = 0.07;
 /// A weak bed weathers back to this slope, and leaves a ledge this wide.
 const WEAK_SLOPE: f32 = 1.1;
 const LEDGE_M: f32 = 2.6;
-/// A scarp's foot keeps this far from places, placed things and the patch,
-/// metres.
+/// A scarp's foot keeps this far from places and placed things, metres.
 const FOOT_CLEAR_M: f32 = 14.0;
+/// And this far from the hand-built patch: its edge and the strip the
+/// land round it meets it in stay as they are.
+const PATCH_FOOT_M: f32 = 30.0;
 /// Trees find shelter this far out from a scarp's foot, metres.
 const LEE_M: f32 = 34.0;
 /// A wall's foot is bare rock and rubble this far out, metres.
@@ -452,6 +454,7 @@ impl District {
                 feet: &|p| feet.at(p),
                 travelled: &|p| travelled(c, p),
                 land: &|x, z| c.shape(x, z),
+                shored: &|x, z| c.shored(x, z),
                 juts_now: false,
             },
         )
@@ -526,7 +529,9 @@ impl District {
             d.tiers.push(t);
         }
         d.cuts = d.open_mouths();
-        d.passages = passage::trace(&d.frame, spec, &slabs, &located, ground.travelled, &|p| d.roofs(p));
+        d.passages = passage::trace(&d.frame, spec, &slabs, &located, ground.travelled, &|p| {
+            d.roofs(p) && p.keeps_off_cliffs(ground.shored)
+        });
         d.lay_ramps();
         d.cap = d.thin_cap();
         if ground.juts_now {
@@ -1052,6 +1057,9 @@ struct Ground<'a> {
     travelled: &'a dyn Fn(P2) -> f32,
     /// The land's height so far.
     land: &'a dyn Fn(f32, f32) -> f32,
+    /// That land with the coast's fall to the sea in it: what a way must
+    /// not lead down.
+    shored: &'a dyn Fn(f32, f32) -> f32,
     /// Lay the beds that jut on this land at once: a district that stands
     /// by itself. A continent's lays them later, on its finished land.
     juts_now: bool,
@@ -1160,7 +1168,7 @@ impl<'a> Blocked<'a> {
             return true;
         }
         let (share, shore, patch_clear) = if self.tight {
-            (0.5, 3.0, FOOT_CLEAR_M)
+            (0.5, 3.0, PATCH_FOOT_M)
         } else {
             (0.62, spec.shore_clear_m, spec.patch_clear_m)
         };
@@ -1685,6 +1693,7 @@ mod tests {
                 feet: &|p| (p[1] - ROAD_Z).abs() < 6.0 || far(p, CAMP) < 40.0,
                 travelled: &|p| (p[1] - ROAD_Z).abs(),
                 land: &|x, _| 50.0 + 0.01 * x,
+                shored: &|x, _| 50.0 + 0.01 * x,
                 juts_now: true,
             },
         )

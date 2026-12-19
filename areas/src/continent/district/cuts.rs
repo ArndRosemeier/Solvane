@@ -15,8 +15,9 @@ use crate::world::P2;
 pub(super) const GRADE: f32 = 0.34;
 /// Its sides stand this steep, metres up per metre out.
 const SIDE: f32 = 1.5;
-/// A way up keeps this far from the passages and the clefts' mouths,
-/// metres: no floor over a tunnel's roof, no ravine into a gorge.
+/// A way up keeps this far from the passages, the clefts' mouths and the
+/// other ways up, metres: no floor over a tunnel's roof, no ravine into a
+/// gorge or into another ravine.
 const OFF_PASSAGE_M: f32 = 30.0;
 /// On the grid the district is walked on, a step steeper than this is a
 /// wall (a walker takes more, but the grid rounds a low wall off).
@@ -392,11 +393,14 @@ impl District {
         unbend(self.frame.seed, [c.foot[0] + c.inn[0] * s, c.foot[1] + c.inn[1] * s])
     }
 
-    /// Does a way up keep clear of the passages and the clefts' mouths?
+    /// Does a way up keep clear of the passages, the clefts' mouths and
+    /// the ways up cut before it? (Two ways that come out at one place cut
+    /// a notch into each other's floor.)
     fn clear_of_passages(&self, c: &Climb) -> bool {
         (0..=(c.len / 12.0) as usize + 1).all(|k| {
             let q = self.up(c, k as f32 * 12.0);
-            self.passages.iter().chain(&self.cuts).all(|p| p.line_off(q) >= OFF_PASSAGE_M)
+            let cut = self.passages.iter().chain(&self.cuts).chain(&self.ramps);
+            cut.into_iter().all(|p| p.line_off(q) >= OFF_PASSAGE_M)
         })
     }
 
@@ -411,16 +415,19 @@ impl District {
         }
         let climbs = self.climbs();
         let mut land = self.walked();
-        for _ in 0..self.spec.ways_up {
+        // The ways that were cut and could not be walked (see `walks`).
+        let mut failed = vec![false; climbs.len()];
+        while self.ramps.len() < self.spec.ways_up as usize {
             let shut = land.shut();
             let way = (0..shut.tops).find_map(|top| {
-                climbs.iter().find(|c| {
-                    shut.top_at(self.up(c, c.len + 12.0)) == Some(top)
+                climbs.iter().enumerate().find(|(i, c)| {
+                    !failed[*i]
+                        && shut.top_at(self.up(c, c.len + 12.0)) == Some(top)
                         && shut.top_at(self.up(c, 0.0)).is_none()
                         && self.clear_of_passages(c)
                 })
             });
-            let Some(c) = way else {
+            let Some((i, c)) = way else {
                 break;
             };
             let n = ((c.len + 10.0) / 12.0).ceil() as usize;
@@ -436,11 +443,34 @@ impl District {
                     }
                 })
                 .collect();
+            self.ramps.push(Passage::cut(line));
+            if !self.walks(&self.ramps[self.ramps.len() - 1]) {
+                self.ramps.pop();
+                failed[i] = true;
+                continue;
+            }
             // Where it comes out, the top is open from now on (the grid
             // is too coarse to follow a ravine's floor).
             land.open.extend(land.cell(self.up(c, c.len + 12.0)));
-            self.ramps.push(Passage::cut(line));
         }
+    }
+
+    /// Can a walker take this way, as it is cut, from end to end? Every
+    /// 3 m of it no steeper than [`WALK`]: not where it comes out at a far
+    /// rim or on the lip of a crack in its top, and the land drops beside
+    /// its last steps.
+    fn walks(&self, way: &Passage) -> bool {
+        let level = |q: P2| self.datum_at(q[0], q[1]) + self.sample(q[0], q[1]).rise;
+        way.line.windows(2).all(|w| {
+            let (a, b) = (w[0].at, w[1].at);
+            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let n = (len / 3.0).ceil().max(1.0) as usize;
+            let at = |k: usize| {
+                let t = k as f32 / n as f32;
+                level([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+            };
+            (0..n).all(|k| (at(k + 1) - at(k)).abs() <= WALK * len / n as f32)
+        })
     }
 
     /// The district's land on the grid it is walked on.
