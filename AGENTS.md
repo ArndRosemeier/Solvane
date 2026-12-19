@@ -20,6 +20,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Choose the forward travel run and time its steps | `run.travel` → `player_rig_as` and `travel_stride`, with `ClipBook::footfalls` for contacts | `travel_run_uses_the_scaled_stride_and_its_own_contacts`, `travel_run_lands_on_alternating_feet_without_bounding`, `every_walk_and_run_steps_once_per_foot_each_loop` |
 | Send the initial co-op world or a resync | `HostSide::publish` → `solvane_coop::Host::snapshot` → `snapshot::pack`, then `Guest::poll` in tick order | `one_relay_state_round_trips_and_rejects_bad_data`, `a_full_world_opens_once_and_a_late_guest_keeps_up` |
 | Place remote scenery for a town | `Art::outpost` during landmark preparation | `cinderwick_trail_keeps_the_pins_and_return_lane_open`, `outer_isle_on_foot_from_the_first_ring_to_the_last_shift` |
 | Raise a district of plateaus, gorges and tunnels | recipe `district` → `District::bake` → `Continent::shape`; rock in the air (overhangs, tunnel roofs) through `Continent::rock_at` → `Land::density_on_face` (measured from the ground, not from a face that stands out) and `solid_above` | `scarps_keep_their_feet_off_the_road_and_the_camp`, `a_passage_runs_through_a_block_at_the_level_of_the_land`, `the_suncoast_district_buries_no_road_place_or_patch`, `a_face_that_stands_out_lifts_no_rock_over_the_rim` |

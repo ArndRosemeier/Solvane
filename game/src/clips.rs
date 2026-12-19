@@ -82,6 +82,9 @@ pub struct ClipBook {
     pub required: Vec<String>,
     pub styles: BTreeMap<String, BTreeMap<String, Clips>>,
     pub shared: BTreeMap<String, Clips>,
+    /// Optional left and right touchdown times, as fractions of a loop.
+    #[serde(default)]
+    footfall_phases: BTreeMap<String, [f32; 2]>,
     pub rules: Vec<Rule>,
     #[serde(default)]
     pub abilities: BTreeMap<String, String>,
@@ -202,7 +205,13 @@ impl ClipBook {
     }
 
     fn load_path(path: &Path) -> Result<ClipBook, ClipError> {
-        crate::data_file::read_json(path).map_err(ClipError)
+        let book: ClipBook = crate::data_file::read_json(path).map_err(ClipError)?;
+        for (clip, &[a, b]) in &book.footfall_phases {
+            if !(0.0 <= a && a < b && b < 1.0) {
+                return Err(ClipError(format!("{clip}: expected two increasing footfall phases in [0, 1)")));
+            }
+        }
+        Ok(book)
     }
 
     /// The clips of a slot for a weapon style: the style's own, else the shared ones.
@@ -227,6 +236,14 @@ impl ClipBook {
     /// The clips an ability plays for a weapon style.
     pub fn ability(&self, style: WeaponStyle, a: &Ability) -> Option<&Clips> {
         self.ability_slot(a).and_then(|s| self.slot(style, s))
+    }
+
+    /// Authored contacts take precedence when a foot starts swinging back
+    /// well before it lands. Other loops use the engine's detector.
+    pub fn footfalls(&self, clip: &str, duration: f32, detect: impl FnOnce() -> Vec<f32>) -> Vec<f32> {
+        self.footfall_phases.get(clip).map_or_else(detect, |phases| {
+            phases.iter().map(|phase| phase * duration).collect()
+        })
     }
 
     /// Every clip name the book uses (for checking them against the library).

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.638 (2026-12-19)
+
+- Characters run with a lower, steadier stride outside combat. Footsteps follow the landings, and the stride adapts to character height. Travel speed and weapon-specific combat movement are unchanged.
+
 ## 0.637 (2026-12-19)
 
 - **Gorges keep their sky, and no boxes stand on the rims** (issue 656). Three faults behind the "bunkers" of the round of views. Jutting beds met over narrow gorges as roofs, whose free end stood over the gorge as a slab 8 m thick cut in 4 m squares; and a higher wall's lower bed lay right across a gorge between two benches for 50 m. Now the top bed juts over a gorge as lips that stop short of its middle, and nothing of a higher wall juts below a lower gorge's rims: every gorge shows from the air and has a slot of sky from inside. And where a bed is joined to its wall, the joint stood up to 2 m above the plateau, one 4 m square per lattice point, along every wall with an overhang: joints end at the land's surface. No tree of any rule grows on a gorge floor the sun never reaches (the open land's lone trees came up there). Guards: `the_sky_stays_open_over_the_middle_of_every_suncoast_gorge` (the old rule fails it at 170 of 877 points), `no_tree_stands_on_a_gorge_floor_the_sun_never_reaches`. Seen on the cloud's software renderer only.
