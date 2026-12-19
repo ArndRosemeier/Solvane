@@ -2,7 +2,7 @@
 //! A process shapes a group of landforms, never a repeated prop.
 use super::Site;
 use crate::{
-    noise::{noise2, smoothstep as ease},
+    noise::{noise2, smoothstep as ease, Rng},
     recipes::{RegionRecipe, Stone},
     world::{Region, P2},
 };
@@ -66,6 +66,27 @@ fn bench(x: f32, width: f32) -> f32 {
 }
 
 impl Site {
+    // Harder beds outlast their neighbours. Vary their spacing, dip and
+    // exposed length individually, keeping a shared direction of strike.
+    fn beds(&self, along: f32, across: f32, flat: bool) -> f32 {
+        let mut rng = Rng::new(self.seed ^ 0xbed5);
+        let mut crest = 0.0_f32;
+        let spacing = 1.35 / self.count;
+        let mut offset = -1.;
+        while offset < 1. {
+            let width = spacing * rng.range([0.31, 0.78]);
+            let height = rng.range([0.38, 1.]);
+            let middle = rng.range([-0.5, 0.5]);
+            let length = rng.range([0.45, 1.2]);
+            let run = along - middle;
+            let d = across - offset + run * rng.range([-0.16, 0.16]);
+            let shape = if flat { bench(d, width) } else { ridge(d, width) };
+            crest = crest.max(shape * height * ease(length, 0.15, run.abs()));
+            offset += spacing * rng.range([0.64, 1.38]);
+        }
+        crest
+    }
+
     pub(super) fn profile(&self, [dx, dz]: P2) -> f32 {
         let [a, b] = self.axis;
         let u = (a * dx + b * dz) / self.radius;
@@ -80,7 +101,6 @@ impl Site {
         let r = (x * x + y * y).sqrt() + 0.055 * crinkle;
         let n = self.count;
         let channel = y + 0.22 * (n * x).sin();
-        let folds = |t: f32| ((n * t).fract().abs() - 0.5).abs();
         let h = match self.form {
             // A promontory with a broken spine and one high shoulder.
             Headland => {
@@ -88,18 +108,19 @@ impl Site {
                     + 0.4 * ridge(y - 0.44, 0.27) * ease(0.3, -0.5, x)
             }
             Stacks => {
-                bench(y, 0.29) * bench(folds(x), 0.36) * (0.86 - 0.22 * x)
-                    + 0.35 * bench(y + 0.5, 0.22) * bench(folds(x + 0.16), 0.32)
+                bench(y, 0.29) * self.beds(y, x, true) * (0.86 - 0.22 * x)
+                    + 0.35 * bench(y + 0.5, 0.22) * self.beds(y + 0.5, x + 0.16, true)
             }
             // Bowl open on the downhill side, with a steep inner headwall.
             Cirque => ease(0.24, 0.48, r) * ease(0.85, 0.5, r) * ease(0.64, 0.08, x) - 0.25 * bench(r, 0.31),
             Spurs => {
-                (0.62 - 0.35 * x) * (1. - 1.7 * folds(y / (1.25 + 0.54 * x))) + 0.24 * ridge(x + 0.52, 0.25)
+                (0.62 - 0.35 * x) * (0.2 + self.beds(x, y / (1.15 + 0.54 * x), false))
+                    + 0.24 * ridge(x + 0.52, 0.25)
             }
             Moraine => {
                 0.62 * ridge(x + 0.45 * y * y + 0.22, 0.29) + 0.34 * ridge(x + 0.68 * y * y - 0.35, 0.2)
             }
-            Hogbacks => ridge(folds(y + 0.13 * x), 0.45) * (0.66 + 0.29 * (x * n + y).cos()),
+            Hogbacks => self.beds(x, y + 0.13 * x, false),
             Amphitheatre => ease(0.4, 0.57, r) * ease(0.55, -0.12, x) * (0.85 + 0.13 * crinkle),
             // Tributaries join the main wash on the downstream half.
             Wash => {
