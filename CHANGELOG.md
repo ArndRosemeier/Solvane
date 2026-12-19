@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.629 (2026-12-19)
+
+- Dungeons have their own stone again. Since 0.610 the walls and floors of every cave of the continent (the gnolls' warren, the delves) were drawn in the Suncoast's white chalk with its flint seams, and the bones and stones on their floors were hard to tell on it (Arnd, 2026-12-19). The chalk was the one rock the whole world had for rock that stands over the land, and a tunnel rule kept it under the land everywhere. Now a district's rock holds only inside its own district (`district_rocks`, Engine `GroundLayers::with_exposed_rock_within`), and under the land it stays only where the land itself is painted as that rock: a tunnel through a chalk block is chalk inside, a cave under a meadow is cave rock.
+- Pins Engine 0.427 for both rules.
+
 ## 0.628 (2026-12-19)
 
 - The game needs far less memory. Two PCs with 32 GB crashed with "memory allocation failed": at Valenport the game reserved 24 to 27 GB of system memory (the Rust heap alone 14.7 GB). Meshes no longer stay in RAM once the graphics card has them (bodies are made in the frame a mesh is spawned), and Engine 0.426 keeps each mesh point's surface in 4 bytes instead of 84. Measured at Valenport on the desktop: 18.1 GB reserved (was 25.6), heap 7.5 GB (was 14.7), loading as fast as before.

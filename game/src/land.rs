@@ -291,19 +291,22 @@ impl LandLoader {
                 })
             }
             (Some(layers), None, Some(c), Some(p)) => {
-                let layers = match district_rock_layer(c, p) {
-                    Some(index) => layers.with_exposed_rock(index)?,
-                    None => layers,
-                };
-                // A tunnel through a district's rock shows that rock inside.
-                let mut own: Vec<usize> = c
-                    .districts
-                    .iter()
-                    .filter_map(|d| Some(p.roles.get(d.region)?.as_ref()?[recipes::CLIFF]))
-                    .collect();
-                own.sort_unstable();
-                own.dedup();
-                Some(own.into_iter().try_fold(layers, GroundLayers::with_rock_of_the_land)?)
+                let boxes: Vec<(usize, [f32; 4])> =
+                    c.districts.iter().map(|d| (d.region, d.bbox)).collect();
+                Some(district_rocks(&boxes, &p.roles).into_iter().try_fold(
+                    layers,
+                    |layers, (layer, [x0, z0, x1, z1])| {
+                        // A tunnel through a district's rock shows that rock
+                        // inside, and what stands out of the land or over
+                        // it there is that rock too. Only there: a cave
+                        // under another land keeps its own cave rock (Arnd,
+                        // 2026-12-19: the gnolls' warren and the delves had
+                        // turned to chalk).
+                        layers
+                            .with_rock_of_the_land(layer)?
+                            .with_exposed_rock_within(layer, Vec2::new(x0, z0), Vec2::new(x1, z1))
+                    },
+                )?)
             }
             (layers, ..) => layers,
         })
@@ -4841,12 +4844,18 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
     forest.max(grove * 0.7)
 }
 
-/// The ground layer a district's overhanging rock is drawn in: its own
-/// region's cliff. The Engine has one such layer for the whole land, so the
-/// first district with overhangs names it.
-fn district_rock_layer(c: &Continent, p: &Palette) -> Option<usize> {
-    let d = c.districts.iter().find(|d| d.overhangs())?;
-    Some(p.roles.get(d.region)?.as_ref()?[recipes::CLIFF])
+/// The rock each district's faces, overhangs and tunnels are drawn in, with
+/// the box it holds in (min x, min z, max x, max z): its own region's cliff.
+/// Never one rock for the whole world: outside its district a rock would
+/// turn every cave of the continent into that district's stone.
+fn district_rocks(
+    districts: &[(usize, [f32; 4])],
+    roles: &[Option<[usize; recipes::ROLES]>],
+) -> Vec<(usize, [f32; 4])> {
+    districts
+        .iter()
+        .filter_map(|&(region, bbox)| Some((roles.get(region)?.as_ref()?[recipes::CLIFF], bbox)))
+        .collect()
 }
 
 /// A stand of one kind of tree in a hanger is about this wide, metres.
@@ -4932,6 +4941,30 @@ mod tests {
         assert_eq!(laying.of("stubble"), Tiling::Upright);
         assert_eq!(laying.of("ash_floor"), Tiling::Hex);
         assert_eq!(laying.of("river_stones"), Tiling::Hex);
+    }
+
+    #[test]
+    fn a_districts_rock_stays_in_its_own_district() {
+        let mut chalk = [0; recipes::ROLES];
+        chalk[recipes::CLIFF] = 4;
+        let mut sandstone = [0; recipes::ROLES];
+        sandstone[recipes::CLIFF] = 9;
+        let roles = [Some(chalk), None, Some(sandstone)];
+        let west = [-1700.0, 0.0, 0.0, 1500.0];
+        let east = [3200.0, -1400.0, 4800.0, 0.0];
+        // Each district's rock in its own box; a region without paint has none.
+        assert_eq!(
+            district_rocks(&[(0, west), (2, east), (1, east), (7, west)], &roles),
+            vec![(4, west), (9, east)]
+        );
+        // And no rock for the whole world: it made chalk of every cave.
+        let source = include_str!("land.rs");
+        let arm = source
+            .split("(Some(layers), None, Some(c), Some(p)) => {")
+            .nth(1)
+            .and_then(|rest| rest.split("(layers, ..) => layers").next())
+            .expect("the game's arm of rock_layers");
+        assert!(arm.contains("with_exposed_rock_within(") && !arm.contains("with_exposed_rock("));
     }
 
     #[test]
