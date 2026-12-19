@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.661 (2026-12-19)
+
+- The game server is always on: every rules tick of a world now goes through it, also alone (one player, nothing sent; no extra cost). Today's co-op still runs beside it until guests move over.
+- Players can reach a server directly over UDP (`server/src/transport/udp.rs`): reliable messages in order through loss, and position updates in datagrams under 1,100 bytes so they cross the internet whole. Acks name datagrams, so a lost one is resent exactly. For gamehub's server there is a small introducer (gamehub repo, 8491/udp) that tells two games each other's address; it carries no game traffic.
+
+## 0.660 (2026-12-19)
+
+- Documented the [treasure and enchanted equipment plan](systems/TREASURE_PLAN.md). No gameplay changes.
+
 ## 0.659 (2026-12-19)
 
 - The game server (`server/`, still beside today's co-op) is fitted to camps that wake and sleep: a unit id handed to the next camp to wake now shows the new mob on a player's screen, not the old one moving (`Fight::life` counts each slot's lives). The world's shared state (clock, difficulty, open doors and fixtures) has its own channel.
