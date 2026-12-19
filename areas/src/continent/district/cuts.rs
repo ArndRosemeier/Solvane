@@ -162,6 +162,11 @@ struct Climb {
 const LEAST_CLIMB_M: f32 = 6.0;
 /// The longest way up, metres.
 const MOST_M: f32 = 480.0;
+/// A way comes out on its top no more than this over it (a step of its
+/// search and a little), unless the top slopes away under it: the land
+/// falls no more than [`FALL_M`] in that step.
+const OVER_M: f32 = 2.0;
+const FALL_M: f32 = 2.5;
 
 /// A cleft's mouth is looked for this far out from the cleft's end, metres:
 /// no scarp with its talus runs out further.
@@ -346,15 +351,21 @@ impl District {
             // place the land lies under it (the wall stands back from its
             // edge here and there, and talus is less steep than the way).
             let (mut foot, mut s) = (-out, -out);
+            let mut before = from_m;
             let head = loop {
                 s += 3.0;
                 let Some((rise, shelf)) = look(at(s)) else {
                     break None;
                 };
+                let before = std::mem::replace(&mut before, rise);
                 let floor = from_m + GRADE * (s - foot);
                 let on_top = shelf > from_m + LEAST_CLIMB_M && rise >= shelf - 1.0;
                 if on_top && floor >= rise {
-                    break Some(s);
+                    // Out on a top well under the floor, where the land
+                    // fell away in one step, the way has left a thin block
+                    // by its far wall: no way up. (A top that slopes away
+                    // from its edge lies under the floor too, and is one.)
+                    break (floor <= rise + OVER_M || before - rise <= FALL_M).then_some(s);
                 } else if s - foot > MOST_M || rise < from_m - 1.5 {
                     // Too long a climb, or a gap under the way.
                     break None;

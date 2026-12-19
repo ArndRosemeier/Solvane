@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.639 (2026-12-19)
+
+- **The Eastern Bloodsteppe gets rock country of its own: fins and slots of red sandstone** (issue 656, the reuse of the Suncoast's district in a contrasting region). The same generator with another recipe: flat-lying beds split along one joint family into long thin walls that stand in ranks, 25 to 70 m high, with slots 7 to 15 m wide between them, seven natural tunnels and one made one, ways up, and ranks that break down into towers at their ends. Four clusters stand on the steppe, clear of the roads, the oasis, the Way Spire, the pockets and the Sump of Korrath.
+- What breaks from a sandstone wall is of that wall: flat-faced blocks, slabs and rubble in the red sandstone set (`land::add_fallen`, `FALLEN_SETS`), untinted (`fracture::of_the_wall`); the round boulder stays as the water-worn exception. Fallen chalk is made the same way as before.
+- Narrow slots stay open and keep their sky. No cleft comes out under 7 m from wall to wall, the level floor it keeps (`LEAST_CLEFT_M`): a joint's own lot had made slots of 3 m, where the walls' feet met and their blocks shut the way (a camera on such a floor stood inside rock). Lips of the top bed met over narrow slots (the lattice's cells are 2 m); a lip now leaves 5 m of sky, and where that leaves it shorter than a cell there is none (`LEAST_SKY_M`). The Suncoast's gorges are wider than both and stay as they were.
+- A passage's roof is held or it is none (`District::loose_roofs_on`, found once when the land is laid): where the Bloodsteppe's made tunnel runs along a slot as wide as itself, teeth of the walls were cut away below the ceiling and hung over the way above it. A column of roof now needs land beside it that reaches into it, or roof that is held; a sliver over a corner of a cell is none. There the way is open to the sky.
+- The real-map guards of the chalk country now run over every district (their names are kept), the open-sky guard too; the level-rock guard looks on three rings, so a narrow slot beside a point counts as the lip it is, and the open-sky guard leaves out beds that lie on the land (a slot's middle runs onto the rim where it ends on a wall).
+- A way up that would come out on a thin block by its far wall is none (`OVER_M`, `FALL_M` in `district/cuts.rs`).
+- Concept views for the district in `calibration/bloodsteppe_district/concept/`.
+
 ## 0.638 (2026-12-19)
 
 - Characters run with a lower, steadier stride outside combat. Footsteps follow the landings, and the stride adapts to character height. Travel speed and weapon-specific combat movement are unchanged.

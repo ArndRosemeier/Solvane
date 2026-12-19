@@ -1678,45 +1678,50 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
                     .collect(),
             ));
         }
-        // The same shapes in warm banded sandstone (recipe `stone`).
-        let set = build_all(&[0u32, 1, 2], |&k| {
-            rock_model_with(shape, k + 11, Some(NaturalLayer::CliffStrata))
-        })?;
-        out.push((
-            format!("sand_{name}"),
-            false,
-            set.iter().map(|r| (r.lod_levels(), footing(r))).collect(),
-        ));
+        // The water-worn exception in warm banded sandstone (recipe
+        // `stone`); what breaks from a sandstone wall is in `add_fallen`.
+        if name == "boulder" {
+            let set = build_all(&[0u32, 1, 2], |&k| {
+                rock_model_with(shape, k + 11, Some(NaturalLayer::CliffStrata))
+            })?;
+            out.push((
+                format!("sand_{name}"),
+                false,
+                set.iter().map(|r| (r.lod_levels(), footing(r))).collect(),
+            ));
+        }
     }
-    add_chalk(out)
+    add_fallen(out)
 }
 
-/// The set and scale of the chalk walls (the Suncoast's `cliff` ground):
-/// what falls from them is of the same rock.
-const CHALK_SET: (&str, f32) = ("chalk_cliff", 8.0);
+/// Bedded rock breaks along its beds and joints into flat-faced blocks and
+/// slabs and never wears round (recipe `stone` "chalk" and "sandstone"):
+/// the blocks of the scarps, fallen. Each stone's models are named after
+/// it and made in the set and at the scale of its walls (the `cliff`
+/// ground of the regions that lie in it), so what falls from a wall is of
+/// the same rock.
+const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 8.0), ("sand", "red_sandstone", 9.0)];
 
-/// Chalk breaks along its beds into flat-faced blocks and slabs and never
-/// wears round (recipe `stone` "chalk"): the blocks of the scarps, fallen.
 /// Fallen pieces of each kind: enough that a slope of them is not one
 /// block over and over.
 const FALLEN_KINDS: u64 = 6;
 
-fn add_chalk(out: &mut ModelSets) -> EngineResult<()> {
-    let chalk = crate::material_assets::layer(textures_dir().join(CHALK_SET.0), CHALK_SET.1)?;
+fn add_fallen(out: &mut ModelSets) -> EngineResult<()> {
     use scarps::Fallen;
-    for (name, kind, seen_m) in [
-        ("chalk_block", Fallen::Block, 320.0),
-        ("chalk_slab", Fallen::Slab, 320.0),
-        ("chalk_rubble", Fallen::Rubble, 110.0),
-    ] {
-        let mut set = vec![];
-        for k in 0..FALLEN_KINDS {
-            let (mut mesh, foot, height) = scarps::fallen(kind, k + 11)?;
-            chalk.apply_triplanar(&mut mesh)?;
-            mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(163.));
-            set.push((vec![LodLevel::new(mesh, seen_m)], Footing::Rock { foot, height }));
+    for (stone, set, tile_m) in FALLEN_SETS {
+        let rock = crate::material_assets::layer(textures_dir().join(set), tile_m)?;
+        for (name, kind, seen_m) in
+            [("block", Fallen::Block, 320.0), ("slab", Fallen::Slab, 320.0), ("rubble", Fallen::Rubble, 110.0)]
+        {
+            let mut models = vec![];
+            for k in 0..FALLEN_KINDS {
+                let (mut mesh, foot, height) = scarps::fallen(kind, k + 11)?;
+                rock.apply_triplanar(&mut mesh)?;
+                mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(163.));
+                models.push((vec![LodLevel::new(mesh, seen_m)], Footing::Rock { foot, height }));
+            }
+            out.push((format!("{stone}_{name}"), false, models));
         }
-        out.push((name.to_string(), false, set));
     }
     Ok(())
 }
@@ -2176,7 +2181,8 @@ impl Land {
                     let place = Place::new(at.x, at.y, at.z)
                         .with_yaw_deg(p.yaw_degrees)
                         .with_stretch(Vec3::new(s, s * 0.7, s));
-                    match tint(at.x, at.z) {
+                    // (A piece of the region's own wall has the wall's colour.)
+                    match tint(at.x, at.z).filter(|_| !fracture::of_the_wall(kind)) {
                         Some(t) => place.with_tint(t),
                         None => place,
                     }
