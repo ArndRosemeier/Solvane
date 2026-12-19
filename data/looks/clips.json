@@ -244,10 +244,11 @@
   },
   "footfall_phases": {
     "adventure running": [0.4, 0.9],
-    "mixamo running": [0.35, 0.85]
+    "mixamo running": [0.35, 0.85],
+    "mixamo running 2": [0.4, 0.9]
   },
   "shared": {
-    "run.travel": "mixamo running",
+    "run.travel": "mixamo running 2",
     "walk.left": "magic walk left",
     "walk.right": "magic walk right",
     "run.left": "magic run left",

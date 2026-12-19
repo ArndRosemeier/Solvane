@@ -12,9 +12,10 @@ Do not extract these animations or use them outside Solvane. Adobe's terms:
 The base library comes from the private PrivateAssets repo (`mixamo/clips/`, built
 from `mixamo/packs/` by Actors `tools/import-makehuman/src/import-clips.ts`, then
 `mixamo/tools/addprebuilt.mjs` adds the 19 swim and climb clips whose sources are lost: 333
-clips). The shipped pack also includes Mixamo's standalone `Running.fbx` (334 clips in all).
-When rebuilding from the base, include that clip in the Actors import as `mixamo running`
-(Travel, loop, with forward motion). Keep its own source rig. The separate
-`adventure running` clip still serves as a charge. Pack the complete library with:
+clips). The shipped pack also includes two standalone Mixamo clips (335 clips in all).
+When rebuilding from the base, import `Running.fbx` as `mixamo running` and `Running2.fbx`
+as `mixamo running 2` in Actors (Travel, loop, with forward motion). Keep their shared
+source rig. The second clip is the default travel run. The separate `adventure running`
+clip still serves as a charge. Pack the complete library with:
 
     cargo run --release -p solvane_game --example pack_clips -- <PrivateAssets>/mixamo/clips assets/mixamo/clips.pack

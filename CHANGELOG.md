@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.642 (2026-12-19)
+
+- Running forward outside combat now uses Running2, with a shorter stride and less arm swing. Travel speed stays the same.
+
 ## 0.641 (2026-12-19)
 
 - The player takes longer strides with less bounce when running forward outside combat. Footsteps follow the new run's landing times. Combat movement and travel speed are unchanged.
