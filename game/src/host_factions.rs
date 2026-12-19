@@ -248,9 +248,16 @@ impl Host {
         let sight = self.rules.ai.factions.feud_radius * WATCH_SIGHT;
         // At its post and at peace a guard stands watch (its life map's
         // `watch` stance), not in its weapon's fighting stance.
-        let units: Vec<UnitId> = (self.mobs.values())
-            .filter(|m| self.camps.get(m.camp).is_some_and(|c| c.watch.is_some()))
-            .map(|m| m.unit)
+        let units: Vec<UnitId> = self
+            .awake_mobs
+            .iter()
+            .copied()
+            .filter(|u| {
+                self.mobs
+                    .get(u)
+                    .and_then(|m| self.camps.get(m.camp))
+                    .is_some_and(|c| c.watch.is_some())
+            })
             .collect();
         for u in units {
             let busy = self.fight.unit(u).engaged() || !self.fight.unit(u).alive();
@@ -262,18 +269,24 @@ impl Host {
                 LifeAct::Idle
             };
         }
-        let guards: Vec<(UnitId, [f32; 3], TownWatch)> = (self.mobs.values())
-            .filter_map(|m| {
+        let guards: Vec<(UnitId, [f32; 3], TownWatch)> = self
+            .awake_mobs
+            .iter()
+            .filter_map(|u| {
+                let m = self.mobs.get(u)?;
                 let w = self.camps.get(m.camp)?.watch?;
-                let u = self.fight.unit(m.unit);
-                (u.alive() && !u.engaged() && !u.charmed() && !m.returning && !m.gone)
+                let fu = self.fight.unit(m.unit);
+                (fu.alive() && !fu.engaged() && !fu.charmed() && !m.returning && !m.gone)
                     .then_some((m.unit, m.feet, w))
             })
             .collect();
         let mut pulls = vec![];
         for (g, at, w) in guards {
             let inside = |p: [f32; 3]| (p[0] - w.centre[0]).hypot(p[2] - w.centre[1]) <= w.radius;
-            let foe = (self.mobs.values())
+            let foe = self
+                .awake_mobs
+                .iter()
+                .filter_map(|u| self.mobs.get(u))
                 .filter(|o| {
                     let ou = self.fight.unit(o.unit);
                     o.wild.is_none()
@@ -306,8 +319,9 @@ impl Host {
         let fa = &self.rules.ai.factions;
         let (feud_m, aid_m) = (fa.feud_radius, fa.aid_radius);
         let awake: Vec<(UnitId, u16, [f32; 3], bool)> = self
-            .mobs
-            .values()
+            .awake_mobs
+            .iter()
+            .filter_map(|u| self.mobs.get(u))
             .filter(|m| {
                 m.faction.is_some()
                     && m.wild.is_none()
@@ -349,7 +363,8 @@ impl Host {
             .map(|(w, p)| (*w, p.unit, p.feet))
             .collect();
         for (who, pu, at) in players {
-            for m in self.mobs.values() {
+            for &unit in &self.awake_mobs {
+                let m = &self.mobs[&unit];
                 let u = self.fight.unit(m.unit);
                 if m.faction.is_none()
                     || m.wild.is_some()
@@ -363,14 +378,18 @@ impl Host {
                     continue;
                 }
                 // The player's foes that are this mob's foes too.
-                let foe = self.mobs.values().find(|o| {
-                    let ou = self.fight.unit(o.unit);
-                    ou.alive()
-                        && ou.engaged()
-                        && ou.target() == Some(pu)
-                        && self.fight.foes(m.unit, o.unit)
-                        && o.unit != m.unit
-                });
+                let foe = self
+                    .awake_mobs
+                    .iter()
+                    .filter_map(|o| self.mobs.get(o))
+                    .find(|o| {
+                        let ou = self.fight.unit(o.unit);
+                        ou.alive()
+                            && ou.engaged()
+                            && ou.target() == Some(pu)
+                            && self.fight.foes(m.unit, o.unit)
+                            && o.unit != m.unit
+                    });
                 if let Some(o) = foe {
                     pulls.push((m.unit, o.unit));
                 }

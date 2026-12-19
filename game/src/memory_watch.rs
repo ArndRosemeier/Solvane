@@ -440,9 +440,9 @@ mod os {
 
     extern "C" {
         fn open(path: *const core::ffi::c_char, flags: i32, ...) -> i32;
-        fn read(fd: i32, buf: *mut u8, len: usize) -> isize;
+        fn read(fd: i32, buf: *mut core::ffi::c_void, len: usize) -> isize;
         fn close(fd: i32) -> i32;
-        fn write(fd: i32, buf: *const u8, len: usize) -> isize;
+        fn write(fd: i32, buf: *const core::ffi::c_void, len: usize) -> isize;
     }
 
     /// Reads a small /proc file into `buf` without allocating.
@@ -453,7 +453,7 @@ mod os {
             if fd < 0 {
                 return "";
             }
-            let n = read(fd, buf.as_mut_ptr(), buf.len());
+            let n = read(fd, buf.as_mut_ptr().cast(), buf.len());
             close(fd);
             n
         };
@@ -489,7 +489,7 @@ mod os {
     pub fn stderr(bytes: &[u8]) {
         // SAFETY: a write of a live slice to fd 2.
         unsafe {
-            write(2, bytes.as_ptr(), bytes.len());
+            write(2, bytes.as_ptr().cast(), bytes.len());
         }
     }
 

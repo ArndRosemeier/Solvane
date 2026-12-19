@@ -3,8 +3,8 @@
 //! past 220 m the land looked empty. Here a sleeping group that is out at
 //! this hour shows as a cheap far body out to [`FAR_M`]: one Engine crowd
 //! per creature model (a simplified mesh posed on the GPU, no AI, no
-//! fight), each mob an agent where it would stand, a patrol walking its
-//! round. When the group wakes, its real bodies take over.
+//! fight), each mob an agent where it stands (sleeping patrols wait until
+//! a player comes near). When the group wakes, its real bodies take over.
 //!
 //! The far meshes are simplified on a background thread at start (tens of
 //! milliseconds each) and handed to the world one a frame.
@@ -153,7 +153,7 @@ impl FarLife {
                 self.shown.insert(u, (crowd, agent, scale));
             }
         }
-        // Every frame: where each stands (a patrol walks on).
+        // Every frame: where each stands.
         let wake = crate::host::sleep::WAKE_M;
         for (&u, &(crowd, agent, scale)) in &self.shown {
             let (at, yaw, speed) = spot(host, u);
@@ -180,7 +180,7 @@ pub fn spot(host: &Host, u: UnitId) -> ([f32; 3], f32, f32) {
     let m = host.mob(u).expect("a mob of the host");
     if let Some(p) = host.patrol(m.camp) {
         if let Some((_, slot)) = p.file.iter().find(|(unit, _)| *unit == u) {
-            let speed = if p.standing(host.time_s()) {
+            let speed = if host.camp_asleep(m.camp) || p.standing(host.time_s()) {
                 0.0
             } else {
                 p.walk_mps

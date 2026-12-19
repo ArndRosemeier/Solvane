@@ -104,6 +104,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Describe a class at a chosen level (creation's class overview) | `class_overview::overview`, `spell_card::details` and `PetInfo` | `every_class_overview_grows_with_level_and_names_its_pets` |
 | Show a GM what the land is made of on the world map | `world_map::GmSource` (play preparation) → `gm::Surveyor` (samples the window in view on background threads) → `GmMap` (panel, washes, marks; a new wash is a `gm::Layer`, a new land flag a bit on `gm::Sample`) | `reach_stops_at_cliffs_and_finds_shut_in_tops`, `contours_follow_the_interval_and_skip_water` |
 | Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |
+| Track awake mobs and sleep distant camps | `Host::awake_mobs` (mutated only via `Host::sync_mob_awake`) and `Host::sleep_tick` (`camp_dist` vertical gating for `camp.y`) | `awake_mobs_stays_synced_across_lifecycle_and_coop`, `underground_camp_uses_vertical_gating_for_wake_and_sleep`, `sleeping_camps_skip_life_and_patrol_ticks` |
 
 For new abilities, compose existing `Effects` in data first. Keep activation,
 payment and resolution in the [shared ability path](docs/ARCHITECTURE.md#ability-execution).

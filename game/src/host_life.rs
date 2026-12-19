@@ -72,6 +72,21 @@ pub struct Life {
     retry_at: f32,
 }
 
+impl Life {
+    /// Clears transient walking state when the mob dozes with its camp.
+    pub(super) fn reset_for_sleep(&mut self, now: f32) {
+        self.walking = false;
+        self.progress = None;
+        self.retry_at = 0.0;
+        self.act_until = now;
+    }
+
+    /// Prompts a fresh act on the first life tick after waking.
+    pub(super) fn reset_for_wake(&mut self, now: f32) {
+        self.act_until = now;
+    }
+}
+
 /// Arrived: this close to the spot (m).
 const ARRIVED_M: f32 = 0.2;
 
@@ -317,21 +332,24 @@ impl Host {
     /// Whether someone else of the camp sits close enough to talk to.
     fn has_company(&self, camp: usize, unit: UnitId, at: [f32; 3]) -> bool {
         let cl = &self.rules.ai.camp_life;
-        self.mobs.values().any(|o| {
-            o.unit != unit
-                && o.camp == camp
-                && o.dead_since.is_none()
-                && !o.returning
-                && !self.fight.unit(o.unit).engaged()
-                && o.life.as_ref().is_some_and(|l| {
-                    !l.walking
-                        && matches!(
-                            self.camp_spots[camp][l.spot].kind,
-                            SpotKind::Sit | SpotKind::Cook
-                        )
-                })
-                && flat(o.feet, at) <= cl.company_m
-        })
+        self.awake_mobs
+            .iter()
+            .filter_map(|u| self.mobs.get(u))
+            .any(|o| {
+                o.unit != unit
+                    && o.camp == camp
+                    && o.dead_since.is_none()
+                    && !o.returning
+                    && !self.fight.unit(o.unit).engaged()
+                    && o.life.as_ref().is_some_and(|l| {
+                        !l.walking
+                            && matches!(
+                                self.camp_spots[camp][l.spot].kind,
+                                SpotKind::Sit | SpotKind::Cook
+                            )
+                    })
+                    && flat(o.feet, at) <= cl.company_m
+            })
     }
 
     /// What to do next at a spot of `kind`.
@@ -361,14 +379,14 @@ impl Host {
         open[open.len() - 1].0
     }
 
-    /// One tick of every camp's life.
+    /// One tick of every awake camp's life. Sleeping/gone mobs do zero work.
     pub(super) fn life_tick(&mut self, now: f32) {
         let night = self.rules.ai.camp_life.is_night(self.hour);
         let units: Vec<UnitId> = self
-            .mobs
-            .values()
-            .filter(|m| m.life.is_some())
-            .map(|m| m.unit)
+            .awake_mobs
+            .iter()
+            .copied()
+            .filter(|u| self.mobs.get(u).is_some_and(|m| m.life.is_some()))
             .collect();
         for unit in units {
             let m = &self.mobs[&unit];

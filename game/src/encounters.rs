@@ -50,8 +50,9 @@ pub struct Camp {
     #[serde(default)]
     pub patrol: Option<Patrol>,
     pub mobs: Vec<CampMob>,
-    /// A camp of the world's plan (`life_camps.rs`): it sleeps while no
-    /// player is near (`host_sleep.rs`). Hand-placed camps are always awake.
+    /// Whether this camp sleeps while no player is near (`host_sleep.rs`).
+    /// The game enables sleep for all world camps (planned and authored)
+    /// unless a demo or shot keeps a specific camp awake.
     #[serde(skip)]
     pub sleeps: bool,
     /// When a planned camp is out (its habitat's `active`: day, night,

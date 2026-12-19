@@ -649,6 +649,9 @@ pub struct Fight<'r> {
     bounds: Option<(f32, f32)>,
     /// Pairs of mob teams that fight each other (smaller team first).
     feuds: std::collections::BTreeSet<(u16, u16)>,
+    /// Units that may hold threat or a mob target; keeps `disengage`/`lay_dead`
+    /// O(active fighters) instead of scanning every sleeping/dead unit.
+    combat_refs: std::collections::BTreeSet<UnitId>,
 }
 
 impl<'r> Fight<'r> {
@@ -700,6 +703,7 @@ impl<'r> Fight<'r> {
             cause: None,
             bounds: None,
             feuds: Default::default(),
+            combat_refs: Default::default(),
         }
     }
 
@@ -828,6 +832,7 @@ impl<'r> Fight<'r> {
         }
         if self.units[mob].threat.on(who) <= 0.0 {
             self.units[mob].threat.set(who, 1.0);
+            self.combat_refs.insert(mob);
         }
         if !self.units[mob].controlled
             && self.units[mob].target.is_none_or(|t| !self.units[t].alive)
@@ -864,11 +869,12 @@ impl<'r> Fight<'r> {
         if u.side == Side::Mobs || u.owner.is_some() {
             u.target = None;
         }
+        self.combat_refs.remove(&id);
         if let Some(c) = u.cast.take() {
             let ability = c.ability.id.clone();
             self.emit(|_| FightEvent::CastStopped { unit: id, ability });
         }
-        for o in 0..self.units.len() {
+        for &o in &self.combat_refs {
             if o != id {
                 self.units[o].threat.set(id, 0.0);
                 if self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
@@ -1213,6 +1219,9 @@ impl<'r> Fight<'r> {
     pub fn set_target(&mut self, unit: UnitId, target: UnitId) {
         if self.units[unit].owner.is_none() {
             self.units[unit].target = Some(target);
+            if self.units[unit].side == Side::Mobs {
+                self.combat_refs.insert(unit);
+            }
         }
     }
 
@@ -1241,6 +1250,7 @@ impl<'r> Fight<'r> {
                 {
                     self.units[m].threat.add(p, 1.0);
                     self.units[m].target = Some(p);
+                    self.combat_refs.insert(m);
                 }
             }
         }
@@ -2355,10 +2365,12 @@ impl<'r> Fight<'r> {
         }
         if th.flat != 0.0 {
             self.units[target].threat.add(user, th.flat);
+            self.combat_refs.insert(target);
         }
         if th.taunt {
             let threat = &mut self.units[target].threat;
             threat.set(user, threat.top() * 1.1 + 1.0);
+            self.combat_refs.insert(target);
             self.set_target(target, user);
         }
         if th.drop_pct > 0.0 {
@@ -3208,7 +3220,7 @@ impl<'r> Fight<'r> {
             * (1.0 + self.stat(user, Stat::ThreatPct)).max(0.0);
         if !self.unnoticed(user) {
             let threat = dealt * self.rules.combat.threat_damage * tmult;
-            self.units[target].threat.add(user, threat);
+            self.add_threat(target, user, threat);
         }
         if self.units[target].target.is_none()
             && self.units[target].engaged
@@ -3254,6 +3266,13 @@ impl<'r> Fight<'r> {
         }
     }
 
+    fn add_threat(&mut self, target: UnitId, who: UnitId, amount: f32) {
+        self.units[target].threat.add(who, amount);
+        if amount > 0.0 {
+            self.combat_refs.insert(target);
+        }
+    }
+
     fn heal(&mut self, user: UnitId, rec: UnitId, amount: f32, ctx: Ctx, can_crit: bool) {
         if !self.units[rec].alive || amount <= 0.0 {
             return;
@@ -3287,12 +3306,13 @@ impl<'r> Fight<'r> {
         // Healing threat lands on every enemy that is fighting the healed unit.
         let th = eff * c.threat_heal * ctx.threat_mult;
         if th > 0.0 && !self.unnoticed(user) {
-            for m in 0..self.units.len() {
+            let watchers: Vec<UnitId> = self.combat_refs.iter().copied().collect();
+            for m in watchers {
                 if self.foes(m, user)
                     && self.units[m].alive
                     && self.units[m].threat.on(rec) > 0.0
                 {
-                    self.units[m].threat.add(user, th);
+                    self.add_threat(m, user, th);
                 }
             }
         }
@@ -3384,8 +3404,13 @@ impl<'r> Fight<'r> {
             self.choose_target(id);
             self.decide(id);
             self.move_unit(id);
-            self.clamp_positions();
+            if let Some((lo, hi)) = self.bounds {
+                self.units[id].pos[0] = self.units[id].pos[0].clamp(lo, hi);
+            }
             self.auto_attack(id);
+        }
+        if self.bounds.is_some() {
+            self.clamp_positions();
         }
         self.cause = None;
         if let Some(before) = before {
@@ -3393,16 +3418,18 @@ impl<'r> Fight<'r> {
         }
     }
 
-    fn status_sets(&self) -> Vec<Vec<String>> {
+    fn status_sets(&self) -> Vec<(UnitId, Vec<String>)> {
         self.units
             .iter()
-            .map(|u| u.statuses.iter().map(|s| s.def.id.clone()).collect())
+            .enumerate()
+            .filter(|(_, u)| !u.statuses.is_empty())
+            .map(|(id, u)| (id, u.statuses.iter().map(|s| s.def.id.clone()).collect()))
             .collect()
     }
 
     /// StatusOff for every status that was there before and is not now.
-    fn statuses_gone(&mut self, before: Vec<Vec<String>>) {
-        for (id, had) in before.into_iter().enumerate() {
+    fn statuses_gone(&mut self, before: Vec<(UnitId, Vec<String>)>) {
+        for (id, had) in before {
             for status in had {
                 if !self.units[id].statuses.iter().any(|s| s.def.id == status) {
                     self.emit(|_| FightEvent::StatusOff { unit: id, status });
@@ -3736,6 +3763,7 @@ impl<'r> Fight<'r> {
                     });
                     if let Some(p) = p {
                         self.units[id].threat.set(p, 1.0);
+                        self.combat_refs.insert(id);
                     }
                     p
                 } else {
@@ -3745,6 +3773,9 @@ impl<'r> Fight<'r> {
             (cur, _) => cur,
         };
         self.units[id].target = new;
+        if new.is_some() && self.units[id].side == Side::Mobs {
+            self.combat_refs.insert(id);
+        }
     }
 
     /// One rotation gate for rules actors and guests choosing an intent.
@@ -4578,5 +4609,62 @@ mod tests {
         assert_eq!(f.unit(pet).target(), Some(enemy));
         assert!(f.command_pet(owner, PetCommand::Attack));
         assert_eq!(f.unit(pet).target(), Some(guard));
+    }
+
+    #[test]
+    fn step_with_many_dead_units_tracks_status_expiry_cleanly() {
+        static R: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
+        let r = R.get_or_init(|| {
+            let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+            Rules::load(data).unwrap()
+        });
+        let mut f = Fight::new(r, 7, 0.05);
+        f.enable_events();
+        f.set_bounds(-50.0, 50.0);
+        let sheet = r.pet_sheet("earth_elemental", 1).unwrap();
+        let live = f.add_unit(sheet.clone(), Side::Players, 80.0);
+        let mut dead_sheet = sheet;
+        dead_sheet.name.clear();
+        dead_sheet.abilities.clear();
+        dead_sheet.rotation.clear();
+        dead_sheet.tags.clear();
+        for _ in 0..5_000 {
+            let u = f.add_unit(dead_sheet.clone(), Side::Mobs, 10.0);
+            f.lay_dead(u);
+        }
+        f.give_status(
+            live,
+            &StatusDef {
+                id: "short_mark".into(),
+                duration: 0.10,
+                cc: None,
+                on: Who::Caster,
+                toggle: false,
+                tags: vec![],
+                mods: vec![],
+                periodic: None,
+                absorb: None,
+                upkeep: None,
+                procs: vec![],
+                group: None,
+                max_stacks: 1,
+                break_chance_on_hit: 0.0,
+                resist: None,
+                unresistable: true,
+            },
+        );
+        let _ = f.take_events();
+        assert!(f.status_remaining(live, "short_mark").is_some());
+        f.step();
+        assert_eq!(f.unit(live).pos()[0], 50.0, "bounds clamp still applies");
+        assert!(f.status_remaining(live, "short_mark").is_some());
+        f.step();
+        f.step();
+        assert!(f.status_remaining(live, "short_mark").is_none());
+        let events = f.take_events();
+        assert!(events.iter().any(|e| matches!(
+            e,
+            FightEvent::StatusOff { unit, status } if *unit == live && status == "short_mark"
+        )));
     }
 }
