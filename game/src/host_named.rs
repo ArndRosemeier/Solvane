@@ -114,7 +114,7 @@ impl Host {
                 }
                 if self
                     .dead_timers
-                    .get(&(c, pair.placeholder_slot))
+                    .get(&(camp.id.clone(), pair.placeholder_slot))
                     .is_some_and(|&t| t > now)
                 {
                     continue;

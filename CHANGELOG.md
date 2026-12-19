@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.654 (2026-12-19)
+
+- Open-land packs and non-road patrols now stream on demand per 128 m cell instead of being pre-planned across the whole continent at startup (Phase 3 of the on-demand player-bubble mob policy, #705):
+  - Startup planning (`life_camps::fixed_camps` / `plan_fixed_camps`) now prepares only fixed special places (hand-authored encounters, dungeons, terrain-coupled camp sites, story pockets, starter rings, named-rare hosts, and clashing road patrols — reducing Veridia startup planned camps from 1,650 to 824 and planned mob slots from 3,027 to 1,132, with 0 live units allocated upfront).
+  - Stateless overland packs and patrols evaluate deterministically per 128 m cell (`areas/src/overland_cells.rs::OverlandGuidelines`, stable `cell_<cx>_<cz>_<slot>` IDs) and stream on the host via `host_overland.rs::OverlandStreamer` across the union of all living players' bubbles (`768 m` load / `960 m` hysteresis eviction, `45 m` safe-arrival guard).
+  - Evicted overland camps recycle their `Host::camps` slots (`Host::evict_sleepy_camp`, `FarLife` generation guard) while stable `(camp_id, slot)` tombstone respawn timers (`Host::dead_timers`) survive full cell eviction and `WorldSave` / `restore_world`.
+
 ## 0.653 (2026-12-19)
 
 - The cheat menu's teleport to map x, z (and every other put-down far away: the map's Ctrl+click, getting up at home) now waits until the land there is built, then stands the player on top of the rock should the land's height have put the feet inside it. Teleporting no longer drops you through the world.
