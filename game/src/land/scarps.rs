@@ -59,7 +59,9 @@ pub fn stream(
             if !tile.contains(x, z) || land.on_passage(x, z, MOUTH) {
                 continue;
             }
-            let Some(indices) = roles.get(land.scatter_region(x, z)).copied().flatten() else {
+            // A wall is one rock (`Continent::rock_region`), as its paint is.
+            let region = land.rock_region(x, z);
+            let Some(indices) = roles.get(region).copied().flatten() else {
                 continue;
             };
             if !outcrops::clear(land, x, z, &reserved) {

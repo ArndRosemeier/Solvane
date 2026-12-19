@@ -225,6 +225,38 @@ fn a_face_that_stands_out_lifts_no_rock_over_the_rim() {
     assert!(lifted_if_measured_from_the_face > 100, "the test no longer bites");
 }
 
+/// A district is the landform where it stands: none of the region's small
+/// buttes rises on its blocks. (On a bench of the Suncoast's chalk they
+/// stood in a row, flat-topped: a line of bunkers seen from the rim above.)
+/// The open downs keep theirs.
+#[test]
+#[ignore = "slow: builds Veridia with the game's landforms"]
+fn no_small_butte_stands_on_a_districts_blocks() {
+    let land = veridia();
+    let c = land.continent.as_ref().unwrap();
+    for d in &c.districts {
+        let [x0, z0, x1, z1] = d.bbox;
+        let (mut on, mut off) = (0, 0);
+        let (mut x, step) = (x0 + 2.0, 6.0);
+        while x < x1 {
+            let mut z = z0 + 2.0;
+            while z < z1 {
+                let butte = c.mini_rise_at(x, z);
+                if d.sample(x, z).rise > 0.5 {
+                    assert!(butte < 0.05, "a butte {butte:.1} m high on the blocks at {x:.0}, {z:.0}");
+                    on += 1;
+                } else if butte > 2.0 {
+                    off += 1;
+                }
+                z += step;
+            }
+            x += step;
+        }
+        assert!(on > 10_000, "only {on} points on the blocks");
+        assert!(off > 50, "only {off} points of butte left on the open land of the box");
+    }
+}
+
 /// What the scatter lays on a tunnel's floor: stone by the walls of every
 /// passage, and nothing that reaches into the way a walker (or, in a made
 /// tunnel, a rider) takes through it or into a side room.

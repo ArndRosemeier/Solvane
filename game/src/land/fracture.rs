@@ -110,12 +110,34 @@ pub(super) fn foot_stone(pick: usize, stone: Stone) -> &'static str {
     kinds[pick % 2]
 }
 
+/// The largest a loose stone of `kind` is laid, as a scale of its model.
+/// Chalk is soft and comes down in pieces: nothing of it lies about the
+/// size of a house. (Scaled like granite talus, its blocks stood 12 m wide
+/// and flat-topped along the ways up, a row of bunkers: the round of views
+/// of 2026-12-19.)
+pub(super) fn largest(kind: &str) -> f32 {
+    if kind.starts_with("chalk_") { CHALK_LARGEST } else { f32::MAX }
+}
+
+/// A chalk block is at most about 4 m across and a man and a half high.
+const CHALK_LARGEST: f32 = 1.5;
+
 /// The small broken stone a tunnel's floor is strewn with, in the region's
 /// stone (chalk has pieces of its own; the others lie as small blocks).
 pub(super) fn rubble_stone(pick: usize, stone: Stone) -> &'static str {
     match stone {
         Stone::Chalk => "chalk_rubble",
         _ => foot_stone(pick, stone),
+    }
+}
+
+#[test]
+fn no_chalk_lies_about_the_size_of_a_house() {
+    for kind in ["chalk_block", "chalk_slab", "chalk_rubble"] {
+        assert!(largest(kind) <= 1.5, "{kind}");
+    }
+    for kind in ["boulder", "block", "slab", "sand_block"] {
+        assert_eq!(largest(kind), f32::MAX, "{kind}");
     }
 }
 

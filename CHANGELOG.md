@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.636 (2026-12-19)
+
+- A round of views of the Suncoast's chalk country from other sides (the air, the sea, the village, the rims, the shore, dusk and night) and what it found.
+- A district's walls are one rock. The blocks bedded in a wall took their rock by a throw of the dice between the regions that blend there, so dark blocks of the neighbour's stone sat all over the white walls in the west and the south; a wall's paint blended two regions' cliff rocks in the same way. Blocks, paint, the loose stone at the feet and its tint are now the district's own (`Continent::rock_region`, `stone_region`, `one_rock`).
+- Level rock is turf. The top of a tunnel's roof lay as a white band across a plateau's meadow, and a bench across a gorge as a white floor: rock in the air now takes the turf of its region where it lies level under the sky (Engine 0.431, `GroundLayers::with_rock_cap`), and level rock of the land away from a wall's lip is turf with bare patches (`Continent::bare_share`). The lip of a wall and of a roof hole stays bare.
+- Loose chalk blocks are no larger than about 4 m (they were scaled like granite talus, up to 12 m) and come in six shapes, not three. The region's small buttes no longer stand on a district's blocks.
+- Seen in the cloud's software renderer only.
+
 ## 0.635 (2026-12-19)
 
 - Another half a gigabyte less system memory: 7.5 GB at Valenport, 7 GB after a Gate trip to Oakhaven. Engine 0.430 sends the ground's texture sets to the graphics card in portions; sent in one go, the driver set aside as much RAM for them and kept it for as long as the game ran.

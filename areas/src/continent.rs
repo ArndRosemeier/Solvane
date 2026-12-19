@@ -872,6 +872,15 @@ const EASE_BED_M: f32 = 6.0;
 /// A bias that clears any point of a landform.
 const CLEAR_BIAS: f32 = -1.5;
 
+/// A wall's bare rock reaches this far back from its lip onto the flat
+/// ground above, metres, and this far out from its foot.
+const LIP_REACH_M: f32 = 6.0;
+const FOOT_REACH_M: f32 = 2.5;
+
+/// How much of flat rock away from walls is bare: nearly none, and in
+/// patches up to the second.
+const FLAT_BARE: [f32; 2] = [0.06, 0.7];
+
 impl Continent {
     /// Bake the continent from its map at `cell_m` (8 m in the game, coarser
     /// in fast tests), with the authored map at the origin (the Suncoast
@@ -2097,6 +2106,39 @@ impl Continent {
         t[0].0
     }
 
+    /// The region whose stone lies or stands at a point. On a district's
+    /// blocks and under its scarps it is the district's own, whole: what
+    /// stands in a chalk wall and what fell from it is chalk. Regions blend
+    /// into each other over hundreds of metres and loose things are dealt
+    /// out between them ([`Self::scatter_region`]); dealt out like that,
+    /// dark granite blocks sat all over the white walls and round brown
+    /// boulders lay at their feet (the round of views of 2026-12-19).
+    pub fn stone_region(&self, x: f32, z: f32) -> usize {
+        self.district_region(x, z)
+            .unwrap_or_else(|| self.scatter_region(x, z))
+    }
+
+    /// The region whose rock a wall's blocks are of at a point: its
+    /// district's on a district's blocks, else the heaviest region there.
+    /// One rock, never a throw of the dice between blending regions.
+    pub fn rock_region(&self, x: f32, z: f32) -> usize {
+        self.district_region(x, z)
+            .unwrap_or_else(|| self.regions_at(x, z)[0].0)
+    }
+
+    /// The region of the district whose blocks stand at a point or whose
+    /// scarps stand over it.
+    fn district_region(&self, x: f32, z: f32) -> Option<usize> {
+        self.districts
+            .iter()
+            .filter(|d| in_box(&d.bbox, x, z))
+            .find(|d| {
+                let s = d.sample(x, z);
+                s.rise > 0.5 || s.shelter > 0.0
+            })
+            .map(|d| d.region)
+    }
+
     /// A region's landform at a point (nothing outside its field); beside
     /// a town's gate, its cliffs cut back into slopes a walker takes.
     fn landform(&self, f: &MesaField, x: f32, z: f32) -> LandformSample {
@@ -2198,6 +2240,16 @@ impl Continent {
             .iter()
             .filter_map(|p| p.peak(min, max))
             .reduce(f32::max)
+    }
+
+    /// How high a mini mesa (a small butte of the region's own) stands at a
+    /// point, metres: 0 where none does.
+    pub fn mini_rise_at(&self, x: f32, z: f32) -> f32 {
+        self.mesas
+            .iter()
+            .filter(|f| f.mini)
+            .map(|f| self.landform(f, x, z).rise)
+            .fold(0.0, f32::max)
     }
 
     /// Is this point on the floor of a way through a district's blocks (a
@@ -2323,6 +2375,28 @@ impl Continent {
             .filter(|d| in_box(&d.bbox, x, z))
             .map(|d| d.sample(x, z).shade)
             .fold(0.0, f32::max)
+    }
+
+    /// How much of a district's rock is bare at (x, z), 0..1: all of it at
+    /// a wall's lip (within [`LIP_REACH_M`] of a drop, which also holds the
+    /// cliff's paint on a coarse far paint map), at a wall's very foot and
+    /// under a passage's roof; patches of it where it lies flat under the
+    /// open sky. Turf takes the rest: a bench or the floor of a way up, a
+    /// band of level white, read from a top as poured concrete (the round
+    /// of views of 2026-12-19). 1 outside every district. `h` is the
+    /// land's height there.
+    pub fn bare_share(&self, x: f32, z: f32, h: f32) -> f32 {
+        if !self.districts.iter().any(|d| in_box(&d.bbox, x, z)) || self.on_passage(x, z, 2.0) {
+            return 1.0;
+        }
+        let around = |e: f32| {
+            [(e, 0.0), (-e, 0.0), (0.0, e), (0.0, -e)].map(|(dx, dz)| self.height(x + dx, z + dz) - h)
+        };
+        let drop = around(LIP_REACH_M).into_iter().fold(0.0, |d: f32, step| d.max(-step));
+        let rise = around(FOOT_REACH_M).into_iter().fold(0.0, f32::max);
+        let wall = smoothstep(2.5, 6.0, drop).max(smoothstep(1.5, 4.0, rise));
+        let patch = fbm2(self.map.seed ^ 0xBA2E, x / 11.0, z / 11.0, 3) * 0.5 + 0.5;
+        wall.max(FLAT_BARE[0] + (FLAT_BARE[1] - FLAT_BARE[0]) * smoothstep(0.55, 0.8, patch))
     }
 
     /// [`Self::landform_at`] and how much the cliff paint reaches over the
@@ -2532,9 +2606,37 @@ impl Continent {
     /// land and mesas; the smoothed land under it.
     fn keep_minis_clear(&self, f: &mut MesaField, spec: &recipes::MesaSpec) -> BaseLattice {
         self.minis_clear_of_places(f, spec.clear_m);
+        self.minis_off_districts(f, spec.clear_m);
         let (lattice, steep) = self.land_under_minis(f);
         self.minis_off_steep_land(f, spec, &lattice, &steep);
         lattice
+    }
+
+    /// No mini mesa stands on a district's blocks or within `clear` of
+    /// them: the district is the landform there. (On a bench of the
+    /// Suncoast's chalk the 7 m buttes stood in a row, flat-topped, a line
+    /// of bunkers seen from the rim above: the round of views of 2026-12-19.)
+    fn minis_off_districts(&self, f: &mut MesaField, clear: f32) {
+        let g = &self.grid;
+        let raised = |x: f32, z: f32| {
+            let on = |x: f32, z: f32| {
+                self.districts
+                    .iter()
+                    .any(|d| in_box(&d.bbox, x, z) && d.sample(x, z).rise > 0.5)
+            };
+            on(x, z) || [(clear, 0.0), (-clear, 0.0), (0.0, clear), (0.0, -clear)]
+                .iter()
+                .any(|(dx, dz)| on(x + dx, z + dz))
+        };
+        for (k, b) in f.bias.iter_mut().enumerate() {
+            if *b <= CLEAR_BIAS + 0.01 {
+                continue;
+            }
+            let (x, z) = (g.x0 + (k % g.nx) as f32 * g.cell, g.z0 + (k / g.nx) as f32 * g.cell);
+            if raised(x, z) {
+                *b = CLEAR_BIAS;
+            }
+        }
     }
 
     /// Lower a mini mesa field's bias round every place and placed thing.
@@ -2830,6 +2932,7 @@ impl Continent {
         let bank = bank.min(1.0 - road).min(1.0 - sea_face).min(1.0 - foot);
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
+        let mut cliffs = Vec::with_capacity(3);
         for (r, w) in self.regions_at(x, z) {
             if w <= 0.0 {
                 continue;
@@ -2848,8 +2951,8 @@ impl Continent {
                     } else {
                         0.0
                     };
-                    let cliff = lf
-                        .cliff
+                    let bare = if lf.cliff > 0.0 { self.bare_share(x, z, h) } else { 1.0 };
+                    let cliff = (lf.cliff * bare)
                         .max(face)
                         .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
                         .max(sea_face)
@@ -2912,6 +3015,7 @@ impl Continent {
                     role[recipes::ROAD] = road - rut;
                     role[recipes::RUTS] = rut;
                     role[recipes::BANK] += bank;
+                    cliffs.push((idx[recipes::CLIFF], std::mem::take(&mut role[recipes::CLIFF]) * w));
                     for (k, v) in role.iter().enumerate() {
                         out[idx[k]] += v * w;
                     }
@@ -2927,8 +3031,37 @@ impl Continent {
                 }
             }
         }
+        self.one_rock(&mut out, &cliffs, x, z, roles);
         let sum: f32 = out.iter().sum();
         out.map(|v| v / sum.max(1e-6))
+    }
+
+    /// A district's wall is one rock. Turf, scree and roads blend from
+    /// region to region over hundreds of metres, and so does the paint of
+    /// a cliff; but a district stands in its own rock (its blocks, its
+    /// beds in the air, its fallen stone), and where another region blends
+    /// in, a wall painted as 43 parts chalk and 56 parts of the
+    /// neighbour's shore rock is neither. On a district's blocks and under
+    /// its scarps the regions' cliff shares (`cliffs`: layer, weight) go
+    /// to the district's own cliff set; everywhere else each keeps its
+    /// share, as before.
+    fn one_rock(
+        &self,
+        out: &mut [f32; MAX_SETS],
+        cliffs: &[(usize, f32)],
+        x: f32,
+        z: f32,
+        roles: &[Option<[usize; recipes::ROLES]>],
+    ) {
+        let total: f32 = cliffs.iter().map(|c| c.1).sum();
+        if total <= 0.0 {
+            return;
+        }
+        let own = self.district_region(x, z).and_then(|r| roles.get(r).copied().flatten());
+        match own {
+            Some(idx) => out[idx[recipes::CLIFF]] += total,
+            None => cliffs.iter().for_each(|(layer, share)| out[*layer] += share),
+        }
     }
 
     /// The placeholder paint of a region without a recipe, in the Suncoast
