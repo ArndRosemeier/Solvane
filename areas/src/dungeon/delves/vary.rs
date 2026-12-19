@@ -7,7 +7,7 @@
 use super::{DelveFixture, DelvePassage, DelveRoom};
 use crate::dungeon::cyclic::{Beat, LinkKind, RoomSize};
 use crate::dungeon::layout::{self, PassageKind, RoomShape, Route};
-use crate::dungeon::Lobe;
+use crate::dungeon::{excavation::Spur, Lobe};
 use crate::noise::Rng;
 use std::f32::consts::TAU;
 
@@ -132,30 +132,49 @@ fn grow_lobes(
                 ) {
                     continue;
                 }
-                lobes[i].push(lobe(room, at, r, h, rng));
-                // A second, smaller dome running on beyond it: the room
-                // branches into the rock instead of ending in a round wall.
+                // Try a winding side gallery before settling for one alcove.
+                // Approve the complete sweep, never just its far end. Otherwise
+                // the elbow can tunnel around a gate or into a neighbour.
                 if rng.chance(chain) {
-                    let a2 = a + rng.range([-0.6, 0.6]);
-                    let r2 = r * rng.range([0.6, 0.8]);
-                    let d2 = d + r * rng.range([0.9, 1.2]);
-                    let h2 =
-                        (h * rng.range([0.75, 0.95])).max(crate::dungeon::MIN_HEADROOM_M + 0.2);
-                    let at2 = [
-                        room.center[0] + a2.sin() * d2,
-                        room.center[2] + a2.cos() * d2,
-                    ];
-                    if fits(
-                        rooms, lines, fixtures, &lobes, &ways[i], i, at2, r2, h2, roof_limit,
-                    ) {
-                        lobes[i].push(lobe(room, at2, r2, h2, rng));
+                    let spur = side_gallery(room, a, d, r, h, rng);
+                    if !spur.is_empty()
+                        && spur.iter().all(|l| {
+                            fits(
+                                rooms,
+                                lines,
+                                fixtures,
+                                &lobes,
+                                &ways[i],
+                                i,
+                                map_of(room, l),
+                                l.size[0],
+                                l.size[1],
+                                roof_limit,
+                            )
+                        })
+                    {
+                        lobes[i].extend(spur);
+                        break;
                     }
                 }
+                lobes[i].push(lobe(room, at, r, h, rng));
                 break;
             }
         }
     }
     lobes
+}
+
+fn side_gallery(room: &DelveRoom, angle: f32, d: f32, r: f32, h: f32, rng: &mut Rng) -> Vec<Lobe> {
+    let (s, c) = (angle - room.yaw_deg.to_radians()).sin_cos();
+    let reach = d + r * rng.range([1.0, 1.8]);
+    let spur = Spur {
+        end: [s * reach, c * reach],
+        bend_m: reach * rng.range([-0.25, 0.25]),
+        radius_m: (r * rng.range([0.65, 0.9])).max(2.6),
+        height_m: (h * rng.range([0.75, 0.95])).max(crate::dungeon::MIN_HEADROOM_M + 0.2),
+    };
+    spur.carve(room.half).unwrap_or_default()
 }
 
 /// New routes for the open passages that carry no fixture, keep their

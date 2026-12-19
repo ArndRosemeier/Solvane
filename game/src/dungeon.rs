@@ -1114,8 +1114,7 @@ mod tests {
     }
 
     /// Every dungeon's dressing names props that exist, every piece placed
-    /// in a chamber finds the chamber's floor, and the rules stand timber
-    /// frames in the tunnels (in the air, on a floor).
+    /// in a chamber finds the chamber's floor.
     #[test]
     fn dungeon_dressing_finds_its_floors() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
@@ -1133,6 +1132,14 @@ mod tests {
                     clear_of_pillars(&w, at, &format!("{} in {c}", p.prop));
                 }
             }
+        }
+    }
+
+    /// Check the timber rules even in dungeons whose current look omits frames.
+    #[test]
+    fn tunnel_frames_stand_in_carved_air() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        for w in Warren::load_all(&data.join("dungeons")).unwrap() {
             let frames = w.frame_spots();
             assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
             for f in frames {
