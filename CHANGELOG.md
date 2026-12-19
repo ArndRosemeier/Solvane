@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.659 (2026-12-19)
+
+- Documented the [treasure and enchanted equipment plan](systems/TREASURE_PLAN.md). No gameplay changes.
+
 ## 0.658 (2026-12-19)
 
 - Drag the little moon beneath the title menu or press minus and plus to set mob density from 1× to 10×. The game remembers your choice. In co-op the host sets the density. The default aims for ten times the roaming population. The starter hunts, dungeon encounters and fixed camps stay the same.
