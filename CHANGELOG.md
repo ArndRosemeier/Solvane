@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.633 (2026-12-19)
+
+- Engine 0.428: meshes take about 40 % less video memory (a vertex is 60 bytes instead of 96; the picture stays the same), which also lowers the system memory Windows counts for the game. Mesh copies kept in RAM give back their unused room, glTF models load without copying everything once per part, and the game's sounds are kept at half the size.
+
 ## 0.632 (2026-12-19)
 
 - The cheat menu's stats (World page, and Logs > Frame and memory) show the game's RAM beside the video memory: what the game holds and its peak, the Rust heap, the meshes kept in RAM, and what the machine has left of its RAM and of its commit limit (RAM plus page file, the one that ends in "memory allocation failed").
