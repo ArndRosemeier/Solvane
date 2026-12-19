@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.634 (2026-12-19)
+
+- The game takes a third of the system memory that 0.627 took, and under half of the video memory. At Valenport it reserves 8 GB of system memory (0.627: 25.6, 0.628: 18.2); a Gate trip from Valenport to Oakhaven peaks at 8 to 8.5 GB (0.627: 28.8) and needs 3.9 GB on the graphics card (was 9.0). The trip also has about a fifth fewer slow frames than in 0.627, and loading takes as long as before.
+- Where it went: Engine 0.429 packs mesh points and maps, takes off the card what nothing draws (dungeons and castles kilometres away among it) and brings it back before it is seen, and keeps copies that are seldom read in a temporary file that goes with the game (`ENGINE_SPILL=0` keeps them in RAM). A clothing or creature file is read once and shared (`character::model_shelf`) instead of once per look, and the threat lists of mobs that fight nobody take no room.
+- The picture is no longer turned down by the loading screen. Its slow frames counted for the target frame rate, so play could begin with short detail distances and without bounced light and ambient occlusion.
+
 ## 0.633 (2026-12-19)
 
 - Engine 0.428: meshes take about 40 % less video memory (a vertex is 60 bytes instead of 96; the picture stays the same), which also lowers the system memory Windows counts for the game. Mesh copies kept in RAM give back their unused room, glTF models load without copying everything once per part, and the game's sounds are kept at half the size.
