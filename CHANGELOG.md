@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.660 (2026-12-19)
+
+- Documented the [treasure and enchanted equipment plan](systems/TREASURE_PLAN.md). No gameplay changes.
+
 ## 0.659 (2026-12-19)
 
 - The game server (`server/`, still beside today's co-op) is fitted to camps that wake and sleep: a unit id handed to the next camp to wake now shows the new mob on a player's screen, not the old one moving (`Fight::life` counts each slot's lives). The world's shared state (clock, difficulty, open doors and fixtures) has its own channel.

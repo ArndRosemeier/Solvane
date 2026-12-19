@@ -2,12 +2,14 @@
 
 Systems pass 2 (0.009). This fills the loot gaps from [`GAPS.md`](./GAPS.md) (LOT-01..14). **The numbers live in `data/items.json` and `data/loot.json`; this page explains them.** Where this page and a data file disagree, the data file wins; where the bible and a data file disagree, the data file wins and the bible gets corrected.
 
+For planned exploration rewards, slot restrictions and shared effects, see [Treasure and enchanted equipment](TREASURE_PLAN.md).
+
 ## Where the numbers are
 
 | File | Holds |
 | --- | --- |
-| `data/items.json` | The item model: power budget curve, the five rarities (budget, weapon multiplier, item-level offset, implicit share, affix counts, aspect chance, socket, emissive cap, vendor value, tempering charges), the 19 paperdoll slots with budget and armour shares, item stats with their budget cost and caps, the six material tiers, weapon DPS and hands, the 91 base archetypes, which weapon kinds each class may use, tack, durability. |
-| `data/loot.json` | Drops per rank, coin, trophies per mob family, the dungeon upgrade, seeded-item odds, the 10 affix families and 52 affixes, the 15 aspects (each a combat proc), the 9 regional and lineage biases, the seeded archetypes. |
+| `data/items.json` | The item model: power budget curve, the five rarities (budget, weapon multiplier, item-level offset, implicit share, affix counts, aspect chance, socket, emissive cap, vendor value, tempering charges), the 19 paperdoll slots with budget and armour shares, item stats with their budget cost and caps, the six material tiers, weapon DPS and hands, base archetypes, which weapon kinds each class may use, tack, durability. |
+| `data/loot.json` | Drops per rank, coin, trophies per mob family, the dungeon upgrade, seeded-item odds, affix families, affixes, aspects, regional and lineage biases, and seeded archetypes. |
 
 The roller is `rules/src/loot.rs`. `Rules::roll_drop` is the only way a kill makes loot; `Rules::build_item` (through one private `assemble`) is the only place an item's numbers are made, for drops, crafted shells and seeded items alike.
 
@@ -59,6 +61,6 @@ In `rules/tests/pins.rs`, each watched failing once: same seed gives the same dr
 
 - Salvage yields, reforging rules beyond the charges and coin fee, aspect extraction and crafting (CRF-01..05): the crafting pass.
 - The full seeded pools for every named boss and the 14 relics' stage items: the content pass.
-- The Tier II "Silvered" sub-roll and the per-aspect `allowed slots` of 06 §3.9 are not used yet; every aspect can roll on any slot.
+- The Tier II "Silvered" sub-roll remains open. `pick_aspect` already filters random aspects by optional slot group. Exact slots such as feet and item families such as shields still need eligibility rules.
 - Aspect effects the simulator cannot express yet are noted on the aspect (`note`): Loom-Echo is approximated as a 40% arcane bolt, Serpent-Fang's silence, Silver-Beak's heal-on-cleanse, Pack-Howl's pet lifesteal and Jotun's knockback immunity are left out.
 - The bible's sample items carry about twice the stats the budget formula gives; they stay as illustrations, with a note pointing to `loot-sim`.
