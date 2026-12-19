@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.630 (2026-12-19)
+
+- The cheat menu's stats (World page, and Logs > Frame and memory) show the game's RAM beside the video memory: what the game holds and its peak, the Rust heap, the meshes kept in RAM, and what the machine has left of its RAM and of its commit limit (RAM plus page file, the one that ends in "memory allocation failed").
+
 ## 0.629 (2026-12-19)
 
 - Playing together starts in the world. Press Escape with your character in the world: **Host a game** asks for a name and lists your game on the co-op server; **Join game** shows every open game with its name, who hosts it and how many are in, and joins the one you pick with the character you are playing (it is saved first, and the friend's world loads with it). A full game or one on another version says so instead of offering Join. **Leave game** takes a guest home to their own world. Joining and leaving wait until you are out of combat.
