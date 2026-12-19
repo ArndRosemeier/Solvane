@@ -161,5 +161,23 @@ mod tests {
             assert!(stand[0].out.dot(stand[1].out) < -0.9, "the two portals face apart");
         }
         assert!(made >= 1, "no made tunnel on the map");
+        let routes: Vec<_> = c.districts.iter().flat_map(|d| d.old_roads()).collect();
+        assert_eq!(routes.len(), made);
+        for route in routes {
+            println!("{route:?}");
+            for segment in route.line.windows(2) {
+                let (a, b) = (Vec2::from(segment[0]), Vec2::from(segment[1]));
+                let steps = a.distance(b).ceil() as usize;
+                let mut last = c.height(a.x, a.y);
+                for i in 0..=steps {
+                    let p = a.lerp(b, i as f32 / steps as f32);
+                    let h = c.height(p.x, p.y);
+                    assert!(c.water_level(p.x, p.y).is_none(), "flooded track at {p}");
+                    assert!(c.old_track(p.x, p.y).is_some_and(|(off, _)| off < 0.01));
+                    assert!((h - last).abs() <= 0.35, "step of {} on track at {p}", h - last);
+                    last = h;
+                }
+            }
+        }
     }
 }

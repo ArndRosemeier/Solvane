@@ -23,6 +23,9 @@ const SEARCH_POINTS: usize = 2;
 /// A span thinner than this is left out, metres: thinner rock breaks into
 /// flakes on the far land's coarse lattice (4 m).
 const LEAST_SPAN_M: f32 = 5.0;
+/// Two full samples on the 4 m far lattice, even if a ceiling lands
+/// exactly on a lattice plane. A thinner vault can stand as a lone bar.
+pub(super) const VAULT_M: f32 = 8.05;
 /// Of a bed cut to the levels the lattice holds, a slice thinner than this
 /// is left out between the lattice's points, metres.
 const LEAST_SLICE_M: f32 = 1.5;
@@ -110,6 +113,64 @@ impl District {
     /// `margin` metres of.
     pub fn passage_kind_at(&self, x: f32, z: f32, margin: f32) -> Option<super::PassageKind> {
         self.passage_at([x, z]).filter(|o| o.over < margin).map(|o| o.kind)
+    }
+
+    /// The gully may end in deep scree. Carry it down the fan to
+    /// unraised ground. A buried end with daylight above it is a pit.
+    pub(super) fn open_approaches(&self, p: &mut Passage) -> bool {
+        for first in [false, true] {
+            let n = p.line.len();
+            let (i, j) = if first { (0, 1) } else { (n - 1, n - 2) };
+            let end = p.line[i];
+            let [x, z] = end.at;
+            let [a, b] = p.line[j].at;
+            let d = (x - a).hypot(z - b).max(0.1);
+            let dir = [(x - a) / d, (z - b) / d];
+            let Some(extra) = self.outlet(end, dir) else {
+                return false;
+            };
+            p.extend_gully(first, extra);
+        }
+        true
+    }
+
+    fn outlet(&self, end: Station, dir: P2) -> Option<Vec<Station>> {
+        let [x, z] = end.at;
+        let [u, v] = dir;
+        let turns: &[f32] = &[0., 0.48, -0.48, 1., -1., 1.45, -1.45];
+        let mut best = None;
+        let mut limit = 12;
+        for angle in turns {
+            let (s, c) = angle.sin_cos();
+            let at = |t: f32| [x + t * (u * c - v * s), z + t * (v * c + u * s)];
+            for k in 0..limit {
+                let t = k as f32 * 5.;
+                let [a, b] = at(t);
+                let foot = self.as_cut(a, b);
+                if foot.rise > 0.1 && foot.talus < 0.05 {
+                    break;
+                }
+                if (0..=6).all(|m| {
+                    let [a, b] = at(t + m as f32 * 2.);
+                    self.as_cut(a, b).rise < 0.1
+                }) {
+                    if k == 0 {
+                        return Some(vec![]);
+                    }
+                    best = Some(
+                        (1..=k)
+                            .map(|j| Station {
+                                at: at(5. * j as f32),
+                                ..end
+                            })
+                            .collect(),
+                    );
+                    limit = k;
+                    break;
+                }
+            }
+        }
+        best
     }
 
     /// Would the blocks roof this passage well enough? A good part of its
@@ -207,7 +268,7 @@ impl District {
         };
         // The roof of a passage: as high as the land beside it stands.
         if let Some([low, high]) = roof.and_then(|_| self.roof_span([x, z], whole)) {
-            rock.push(low, self.capped(x, z, high));
+            rock.push_over(low, self.capped(x, z, high), VAULT_M);
         }
         // (Cut to the land, whatever is left of a bed stands on it.)
         for s in juts.into_iter().flat_map(|j| j.iter()) {
@@ -225,7 +286,7 @@ impl District {
         let floor = self.capped(x, z, self.pierce([x, z], whole).rise);
         let [low, high] = self.roof_span([x, z], whole)?;
         let (low, high) = (low.max(floor), self.capped(x, z, high));
-        (high - low >= LEAST_SPAN_M).then_some([low, high])
+        (high - low >= VAULT_M).then_some([low, high])
     }
 
     /// The cells of the beds' grid where a passage's roof is loose: no land

@@ -75,6 +75,32 @@ it meets a joint. Tree and shrub roots use `TerrainColumn` to check the
 upper surface and its neighbours before placing any model on a worker.
 Calibration opts in explicitly.
 
+## Regional scenery
+
+`areas/src/continent/country.rs` surveys every biome that has a recipe. It
+runs once during the continent bake, after the fault blocks have claimed
+their ground and before the miniature mesas and watercourses. The result
+lives in the existing base heights. Movement, slopes, surface materials,
+scatter and distant terrain all use that ground.
+
+- Reserve routes, rivers, lake shores, settlements, authored sites, district
+  walls and passages first. The temporary mask feathers into free ground.
+- Survey two sizes of feature, with the largest taking priority. Decide all
+  sites and bearings before changing a height. The long direction follows
+  the fall of the ground or faces the sea. Nearby groups influence the
+  choice of profile to break up repeated silhouettes.
+- Add a landform in `country/profile.rs` by defining a cross section in
+  downhill and transverse coordinates and adding it to the relevant
+  habitats. Use rock, exposure, woodland, dryness and altitude. Leave the
+  scale, spacing, variation and protection of other features to the
+  shared bake. Avoid region IDs, fixed coordinates and per-frame work.
+- Set `SOLVANE_LAND_SURVEY=1` on a game or calibration run for the generated
+  centres, bearings, radii and nominal relief in metres. A centre describes
+  a group. Its highest point may lie well off centre. The ignored test
+  `country_is_varied_across_landmasses_and_preserves_routes` isolates the
+  sampler on several seeds. Use the continent and game tests for the final
+  ground including competing landforms.
+
 ## Districts of fault blocks
 
 A region's recipe can carry a `district` (`DistrictSpec`, see
@@ -119,9 +145,15 @@ What comes of it, and who reads it:
   goes), and lone nodes and blades of three are taken down after that. The
   land (`sample`) and the passages' roofs take the same ceiling.
 - **Ways through** (`district/passage.rs`, recipe `passages`, `passages_made`):
-  natural passages follow the joints, change width, open into chambers and
-  have side rooms and holes in the roof. Made ones are straight, one arched
-  section, and get worked portals (`game/src/land/tunnel_mouths.rs`).
+  rock type selects the available natural formations. Each changes the
+  chamber, cross section and side passage. Blind branches use the same
+  curved excavation sweep as dungeon galleries. The gullies must reach
+  open ground. For built tunnels, `district/roads.rs` surveys spurs from
+  existing roads to off-road destinations, rejecting shallow barriers,
+  wet approaches and excessive grades. Both passage settings are ceilings.
+  The selected routes supply the bore, worn ground paint, planting
+  clearance and tile-built roadside stones. Keep them out of the modern
+  road reservation or the blocks they cross will never form.
   `Continent::roof_top` tells `Land::land_top` where a roof shuts the sky
   out, so a tunnel is dark by day: from its mouth on, rising over the first
   24 m, so the day fades in the same from every camera. The belt lantern

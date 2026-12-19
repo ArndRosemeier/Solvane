@@ -67,6 +67,25 @@ pub struct RegionRecipe {
     pub district: Option<DistrictSpec>,
 }
 
+/// How a cavity opened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Formation {
+    Solution,
+    DryRiver,
+    Sinkhole,
+    Fracture,
+    Collapse,
+    Shelter,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoadUse {
+    Maintained,
+    Abandoned,
+    Forgotten,
+    Repurposed,
+}
+
 /// A region's district of fault blocks ([`RegionRecipe::district`]): one
 /// bedding and two joint families for the whole country, so every scarp,
 /// cleft and ledge in it reads as cut from the same rock. Bearings are
@@ -144,9 +163,8 @@ pub struct DistrictSpec {
     pub passages: u32,
     #[serde(default = "district_passage_m")]
     pub passage_m: [f32; 2],
-    /// How many of the passages were made by people: cut straight, with
-    /// one arched section, where the ways through lie nearest to roads
-    /// and places. The rest are natural.
+    /// Upper bound on engineered crossings. Only used where an actual
+    /// road and destination are separated by a substantial barrier.
     #[serde(default)]
     pub passages_made: u32,
     /// How many ravines climb from a wall's foot to the top of its block:
