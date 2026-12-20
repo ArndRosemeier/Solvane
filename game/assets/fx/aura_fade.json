@@ -1,0 +1,8 @@
+{
+  "name": "Fading Memories",
+  "layers": [
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 10, "silhouette": "wisp", "additive": false, "color": "#d9dde6", "end_color": "#6f7686", "alpha": [0.7, 0.0], "ring": true, "spread": [0.4, 0.5, 0.4], "velocity": [0, 0.2, 0], "jitter": [0.6, 0.25, 0.6], "size": 0.22, "size_variation": 0.15, "lifetime": 0.9, "glow": 0.6, "size_over_life": "fade_in_out", "spin": 0.5},
+    {"phase": "status", "at": "target", "fade_in": 0.25, "fade_out": 0.4, "kind": "body", "look": "veil", "color": "#cfd6e6", "amount": [0.32, 0.32], "glow": 0.25},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "rate": 2.5, "silhouette": "wisp", "additive": false, "color": "#c5cad6", "end_color": "#7c8496", "alpha": [0.55, 0.0], "ring": true, "spread": [0.35, 0.05, 0.35], "velocity": [0, 0.25, 0], "jitter": [0.12, 0.1, 0.12], "size": 0.18, "size_variation": 0.15, "lifetime": 1.1, "glow": 0.4, "size_over_life": "fade_in_out", "spin": 0.5}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Elemental Bastion (pet)",
+  "layers": [
+    {"phase": "impact", "at": "target", "offset": [0, 0.0, 0], "duration": 0.5, "fade_in": 0.04, "fade_out": 0.25, "kind": "sigil", "shape": "polygon", "sides": 6, "step": 2, "radius": [1.1, 0.75], "width": 0.02, "color": "#bfe8ff", "glow": [3.0, 0.4], "spin": 0.2},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.12, 0], "kind": "particles", "burst": 12, "silhouette": "crystal", "additive": true, "color": "#e0f6ff", "end_color": "#83afee", "alpha": [0.9, 0.2], "ring": true, "spread": [0.6, 0.03, 0.6], "velocity": [0, 1.8, 0], "jitter": [0.1, 0.4, 0.1], "size": 0.1, "size_variation": 0.15, "lifetime": 0.9, "glow": 2.0, "size_over_life": "fade_in_out", "spin": 2.2, "acceleration": [0, -0.7, 0]},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#9bd8f6", "amount": [0.3, 0.3], "glow": 0.8},
+    {"phase": "status", "at": "target", "offset": [0, 0.25, 0], "fade_in": 0.2, "fade_out": 0.2, "kind": "sigil", "shape": "polygon", "sides": 6, "step": 2, "radius": [0.75, 0.75], "width": 0.012, "color": "#a8dcff", "glow": [1.5, 1.5], "spin": 0.12},
+    {"phase": "status", "at": "target", "offset": [0, -0.25, 0], "fade_in": 0.2, "fade_out": 0.2, "kind": "sigil", "shape": "polygon", "sides": 6, "step": 2, "radius": [0.75, 0.75], "width": 0.01, "color": "#a8dcff", "glow": [1.2, 1.2], "spin": -0.12},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 3.0, "silhouette": "crystal", "additive": true, "color": "#d6f2ff", "end_color": "#7fb0ee", "alpha": [0.9, 0.2], "ring": true, "spread": [0.7, 0.5, 0.7], "velocity": [0, 0.2, 0], "jitter": [0.05, 0.1, 0.05], "size": 0.06, "size_variation": 0.15, "lifetime": 1.0, "glow": 1.8, "size_over_life": "fade_in_out", "spin": 1.5}
+  ]
+}

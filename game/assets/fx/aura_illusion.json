@@ -1,0 +1,7 @@
+{
+  "name": "Illusion",
+  "layers": [
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 14, "silhouette": "glyph", "additive": true, "color": "#f0dcff", "end_color": "#9a7aff", "alpha": [0.9, 0.2], "ring": true, "spread": [0.4, 0.6, 0.4], "velocity": [0, 0.4, 0], "jitter": [0.5, 0.3, 0.5], "size": 0.11, "size_variation": 0.15, "lifetime": 0.9, "glow": 2.0, "size_over_life": "fade_in_out", "spin": 0.5},
+    {"phase": "impact", "at": "target", "duration": 0.5, "fade_in": 0.05, "fade_out": 0.25, "kind": "volume", "look": "glow", "color": "#d8c4ff", "radius": [0.25, 0.6], "heat": [1.6, 0.4], "flow": [0, 0.5, 0], "turbulence": 0.7, "density": 0.3, "detail": 4, "flow_scale_m": 0.16}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Ironbark Thorns",
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "burst": 10, "silhouette": "leaf", "additive": false, "color": "#9cc46a", "end_color": "#5e7d3a", "alpha": [0.9, 0.0], "ring": true, "spread": [0.4, 0.1, 0.4], "velocity": [0, 1.0, 0], "jitter": [0.3, 0.3, 0.3], "size": 0.06, "size_variation": 0.15, "lifetime": 1.0, "glow": 0.0, "size_over_life": "fade_in_out", "spin": 0.5, "turbulence": 0.3, "lit": 0.9},
+    {"phase": "impact", "at": "target_feet", "duration": 0.9, "fade_out": 0.4, "kind": "roots", "count": 6, "reach": 0.4, "rise": 0.35, "thickness": 0.035, "wrap": 0.4, "grow": 0.35, "color": "#5b4630"},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#a67b4a", "amount": [0.26, 0.26], "glow": 0.55},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 2.0, "silhouette": "chunk", "additive": false, "color": "#7a5a38", "end_color": "#4f3a26", "alpha": [0.95, 0.0], "ring": true, "spread": [0.42, 0.45, 0.42], "velocity": [0, 0.05, 0], "jitter": [0.05, 0.05, 0.05], "size": 0.03, "size_variation": 0.15, "lifetime": 1.3, "glow": 0.0, "size_over_life": "fade_in_out", "spin": 0.2, "lit": 0.9},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "rate": 1.0, "silhouette": "leaf", "additive": false, "color": "#9ec86e", "end_color": "#5e7d3a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.4, 0.05, 0.4], "velocity": [0, 0.5, 0], "jitter": [0.1, 0.2, 0.1], "size": 0.045, "size_variation": 0.15, "lifetime": 1.4, "glow": 0.0, "size_over_life": "fade_in_out", "spin": 0.5, "turbulence": 0.3, "lit": 0.9}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Trueshot",
+  "layers": [
+    {"phase": "impact", "at": "target_top", "offset": [0, 0.05, 0], "duration": 0.4, "fade_in": 0.04, "fade_out": 0.2, "kind": "sigil", "shape": "polygon", "sides": 4, "step": 2, "radius": [0.5, 0.18], "width": 0.01, "color": "#e8ffb0", "glow": [2.6, 0.4], "spin": 0.25, "plane": "facing"},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#d8f59a", "amount": [0.18, 0.18], "glow": 0.7},
+    {"phase": "status", "at": "target_top", "offset": [0, -0.08, 0], "kind": "particles", "rate": 1.6, "silhouette": "glint", "additive": true, "color": "#f2ffcc", "end_color": "#a6d84a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.15, 0.04, 0.15], "velocity": [0, -0.05, 0], "jitter": [0.03, 0.03, 0.03], "size": 0.045, "size_variation": 0.15, "lifetime": 0.8, "glow": 2.0, "size_over_life": "fade_in_out", "spin": 0.5}
+  ]
+}

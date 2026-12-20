@@ -32,6 +32,21 @@ through the phase. A short wake gives moving volumes depth. Use
 `ember_flight.json` and `arrive_water.json` as examples. See the
 [motion samples](../../../calibration/elementals/reference/README.md#summoning).
 
+## Every status shows
+
+Every status an ability puts on a body has a look on it: control and damage
+over time by their tags, absorbs by `shield`, and the rest (songs, blessings,
+disciplines, forms, curses) by status id in `data/fx.json` `statuses`, else by a
+tag such as `buff`, `curse` or `pacified`. Signature art replaces the generic
+look of a tag; control still shows its own. A status mapped to an empty name
+stays quiet on purpose (a short proc marker). The fast guard
+`every_spell_and_status_shows_an_effect_that_exists` fails on a new status with
+no look. A cleanse with no status of its own flashes `cleanse` on its
+recipient. Elemental pets have no skinned body, so a look meant for a pet
+(`aura_pet_mantle`, `aura_burnout`, `aura_bastion_pet`) carries its weight in
+particles and sigils. Ground fields (`aura_sanctuary`, `aura_consecrated`) set
+`power_size` 0 so their rings keep the spell's real radius.
+
 ## Animated accents and trails
 
 The eight grayscale masks in Engine are baked with twelve poses and seven

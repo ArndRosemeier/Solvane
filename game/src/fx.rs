@@ -132,6 +132,10 @@ pub struct FxTable {
     pub heal: String,
     /// A spell at a foe that does no direct damage (curses, crowd control).
     pub hex: String,
+    /// Friendly magic that lifts afflictions and leaves no status of its
+    /// own to show (a cleanse), on its recipient.
+    #[serde(default)]
+    pub cleanse: String,
     pub afflictions: BTreeMap<DamageType, String>,
     pub regeneration: String,
     /// Optional signature art, independent of control, damage and wards.
@@ -171,7 +175,7 @@ impl FxTable {
             .chain(self.tags.iter().map(|(_, n)| n))
             .chain(self.ticks.values())
             .chain(self.moments.values())
-            .chain([&self.heal, &self.hex, &self.shield])
+            .chain([&self.heal, &self.hex, &self.shield, &self.cleanse])
             .map(|s| s.as_str())
             .filter(|s| !s.is_empty())
             .collect();
@@ -198,6 +202,7 @@ impl FxTable {
                 Delivery::Gust => &self.gust,
                 Delivery::Heal(_) => &self.heal,
                 Delivery::Hex => &self.hex,
+                Delivery::Ward if a.effects.cleanse.is_some() => &self.cleanse,
                 Delivery::Ward => return None,
             },
         };
@@ -219,6 +224,9 @@ impl FxTable {
             Some(Periodic::Heal { .. }) => Some(&self.regeneration),
             _ => None,
         };
+        // Signature art replaces the generic look of a tag (a blessing's
+        // glow); crowd control always shows its own.
+        let signature = self.statuses.get(&s.id);
         let tag = self
             .tags
             .iter()
@@ -226,13 +234,14 @@ impl FxTable {
                 if let Some(cc) = control {
                     return t == cc;
                 }
-                s.tags.contains(t)
+                signature.is_none()
+                    && s.tags.contains(t)
                     && !(periodic.is_some()
                         && matches!(t.as_str(), "dot" | "hot" | "disease" | "poison" | "bleed"))
             })
             .map(|(_, n)| n);
         [
-            self.statuses.get(&s.id),
+            signature,
             tag,
             periodic,
             s.absorb.as_ref().map(|_| &self.shield),
@@ -768,12 +777,21 @@ mod tests {
             0.0,
         );
         let mut statuses = 0;
+        let mut unseen = Vec::new();
         for (class, c) in &rules.classes {
             for a in &c.abilities {
                 if a.spell && (a.target == TargetKind::Enemy || a.effects.summon.is_some()) {
                     assert!(
                         t.spell(&fight, caster, a).is_some(),
                         "{class} {} has no effect",
+                        a.id
+                    );
+                }
+                // A cleanse with nothing of its own to show still flashes.
+                if a.spell && a.effects.cleanse.is_some() && a.effects.statuses.is_empty() {
+                    assert!(
+                        t.spell(&fight, caster, a).is_some(),
+                        "{class} {} lifts afflictions unseen",
                         a.id
                     );
                 }
@@ -785,21 +803,19 @@ mod tests {
                     if matches!(s.periodic, Some(Periodic::Heal { .. })) {
                         assert!(t.heal_tick().is_some(), "no tick pulse for healing");
                     }
-                    if ["mez", "stun", "root", "fear", "dot"]
-                        .iter()
-                        .any(|g| s.tags.iter().any(|t| t == g))
-                    {
-                        assert!(
-                            t.auras(s).next().is_some(),
-                            "{class} status {} has no aura",
-                            s.id
-                        );
+                    // Every status an ability puts on a body shows on it:
+                    // songs, disciplines and forms as much as stuns.
+                    let quiet = t.statuses.get(&s.id).is_some_and(String::is_empty);
+                    if t.auras(s).next().is_some() || quiet {
                         statuses += 1;
+                    } else {
+                        unseen.push(format!("{class} {} ({})", a.id, s.id));
                     }
                 }
             }
         }
-        assert!(statuses > 10);
+        assert!(unseen.is_empty(), "statuses with no aura: {unseen:#?}");
+        assert!(statuses > 100);
         // Later spells are stronger.
         assert_eq!(t.power(1), t.power[0]);
         assert!(t.power(60) > t.power(20) && t.power(20) > t.power(1));

@@ -1,0 +1,10 @@
+{
+  "name": "Heartwood Awakening",
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.08, 0], "duration": 0.7, "fade_in": 0.05, "fade_out": 0.25, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.4, 1.4], "width": 0.016, "color": "#9ff08a", "glow": [2.6, 0.1]},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "burst": 16, "silhouette": "leaf", "additive": true, "color": "#b4f08a", "end_color": "#4f9a3e", "alpha": [0.9, 0.2], "ring": true, "spread": [0.5, 0.1, 0.5], "velocity": [0, 1.6, 0], "jitter": [0.4, 0.5, 0.4], "size": 0.07, "size_variation": 0.15, "lifetime": 1.3, "glow": 0.8, "size_over_life": "fade_in_out", "spin": 0.5, "turbulence": 0.4},
+    {"phase": "impact", "at": "target", "duration": 0.55, "fade_in": 0.05, "fade_out": 0.25, "kind": "volume", "look": "glow", "color": "#a6f59a", "radius": [0.2, 0.5], "heat": [1.6, 0.4], "flow": [0, 0.5, 0], "turbulence": 0.7, "density": 0.3, "detail": 4, "flow_scale_m": 0.16},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "holy", "color": "#a8f08e", "amount": [0.4, 0.4], "glow": 1.1},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "rate": 3.0, "silhouette": "leaf", "additive": true, "color": "#b9f094", "end_color": "#5aa648", "alpha": [0.9, 0.2], "ring": true, "spread": [0.45, 0.05, 0.45], "velocity": [0, 0.9, 0], "jitter": [0.08, 0.2, 0.08], "size": 0.055, "size_variation": 0.15, "lifetime": 1.4, "glow": 0.6, "size_over_life": "fade_in_out", "spin": 0.5, "turbulence": 0.35}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Prismatic",
+  "layers": [
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 10, "silhouette": "crystal", "additive": true, "color": "#ffffff", "end_color": "#ff7ad9", "alpha": [0.9, 0.2], "ring": true, "spread": [0.4, 0.5, 0.4], "velocity": [0, 0.7, 0], "jitter": [0.4, 0.3, 0.4], "size": 0.08, "size_variation": 0.15, "lifetime": 0.9, "glow": 2.4, "size_over_life": "fade_in_out", "spin": 3.0},
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 8, "silhouette": "crystal", "additive": true, "color": "#ffffff", "end_color": "#6ad8ff", "alpha": [0.9, 0.2], "ring": true, "spread": [0.4, 0.5, 0.4], "velocity": [0, 0.7, 0], "jitter": [0.4, 0.3, 0.4], "size": 0.07, "size_variation": 0.15, "lifetime": 0.9, "glow": 2.4, "size_over_life": "fade_in_out", "spin": -3.0},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#d6b8ff", "amount": [0.22, 0.22], "glow": 0.85},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 3.0, "silhouette": "glint", "additive": true, "color": "#ffe0ff", "end_color": "#7ad8ff", "alpha": [0.9, 0.2], "ring": true, "spread": [0.45, 0.45, 0.45], "velocity": [0, 0.25, 0], "jitter": [0.1, 0.1, 0.1], "size": 0.06, "size_variation": 0.15, "lifetime": 0.9, "glow": 2.1, "size_over_life": "fade_in_out", "spin": 1.5}
+  ]
+}

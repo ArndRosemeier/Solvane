@@ -1,0 +1,11 @@
+{
+  "name": "Wrath of the Storm-Tusk",
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.08, 0], "duration": 0.45, "fade_in": 0.02, "fade_out": 0.2, "kind": "sigil", "shape": "star", "sides": 6, "step": 2, "radius": [0.4, 1.3], "width": 0.02, "color": "#d8f2ff", "glow": [3.6, 0.2], "spin": 0.4},
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 16, "silhouette": "spark", "additive": true, "color": "#f4fcff", "end_color": "#7ab8ff", "alpha": [0.9, 0.2], "ring": true, "spread": [0.3, 0.6, 0.3], "velocity": [0, 0.4, 0], "jitter": [2.0, 1.5, 2.0], "size": 0.04, "size_variation": 0.15, "lifetime": 0.35, "glow": 3.0, "size_over_life": "fade_in_out", "spin": 0.5},
+    {"phase": "impact", "at": "target", "duration": 0.45, "fade_in": 0.05, "fade_out": 0.25, "kind": "volume", "look": "glow", "color": "#a6d8ff", "radius": [0.2, 0.5], "heat": [2.0, 0.5], "flow": [0, 0.5, 0], "turbulence": 0.7, "density": 0.3, "detail": 4, "flow_scale_m": 0.16},
+    {"phase": "impact", "at": "target", "duration": 0.35, "fade_in": 0.02, "fade_out": 0.25, "kind": "light", "color": "#bde4ff", "intensity": [6.0, 0.0], "range": 6.0, "flicker": 0.6},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#9fd4ff", "amount": [0.3, 0.3], "glow": 1.1},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 5.0, "silhouette": "glint", "additive": true, "color": "#f0fbff", "end_color": "#6aa8ff", "alpha": [0.9, 0.2], "ring": true, "spread": [0.42, 0.5, 0.42], "velocity": [0, 0.3, 0], "jitter": [0.3, 0.5, 0.3], "size": 0.06, "size_variation": 0.15, "lifetime": 0.3, "glow": 2.5, "size_over_life": "fade_in_out", "spin": 2.0}
+  ]
+}
