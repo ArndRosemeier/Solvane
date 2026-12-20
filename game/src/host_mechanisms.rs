@@ -1243,7 +1243,19 @@ impl Host {
 
     /// Steer one step across installed built covers and closed mechanism leaves.
     pub fn route_steer(&mut self, unit: solvane_rules::UnitId, from: Pos, to: Pos) -> Pos {
-        self.routes.steer(unit, from, to, to, false)
+        self.route_steer_below(unit, from, to, false)
+    }
+
+    /// [`Self::route_steer`] for a walker that may be below the land (in a
+    /// cave), where the maps of the land's solids do not hold.
+    pub fn route_steer_below(
+        &mut self,
+        unit: solvane_rules::UnitId,
+        from: Pos,
+        to: Pos,
+        underground: bool,
+    ) -> Pos {
+        self.routes.steer(unit, from, to, to, underground)
     }
 
     /// Append-only latch log for world saves, guest deltas and visual changes.
