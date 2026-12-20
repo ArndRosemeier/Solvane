@@ -2,7 +2,9 @@
 //! material and a covered flight, with no view into a streaming town.
 //! The host owns embassy crossings. Engine owns spell and cave crossings.
 
+mod approach;
 mod flight;
+pub use flight::flight_shader;
 mod journey;
 use crate::host::{DoorEnd, DoorLook, Doorway, Event, TravelNode};
 use crate::rng::hash_unit32 as hash;
@@ -435,7 +437,9 @@ pub struct Portals {
     embassy: PreparedMesh,
     surface: PreparedMesh,
     materials: BTreeMap<String, CustomMaterialId>,
+    approach: approach::Approach,
     flight: Flight,
+    flight_shader: UiShader,
     shown: Vec<Shown>,
     /// The far end of a portal being cast (its eye point).
     channel: Option<Vec3>,
@@ -465,7 +469,9 @@ impl Portals {
         Ok(Self {
             surface,
             materials: BTreeMap::new(),
+            approach: approach::Approach::default(),
             flight: Flight::default(),
+            flight_shader: flight_shader()?,
             looks,
             embassy,
             fx,

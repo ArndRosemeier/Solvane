@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.691 (2026-12-20)
+
+- The tunnel you see through a travel gate continues around you as you enter. Its glowing ribs, filaments and sparks keep moving to the same rhythm through the crossing.
+
 ## 0.690 (2026-12-20)
 
 - Fixed: travelling through the Gate to the Hall of the Frost-Thane stopped the game with "the ground at 4614 -6410 never loaded". The land streams in round the camera, and there the camera stood behind the player across the edge of a 128 m block of ground, so part of the ground round the feet was never asked for. While a player waits to be put down, the land now loads round the feet; once the player stands, it follows the camera again. This held for any arrival (the Gate, getting up at home, the cheat teleport) where camera and feet fall on different blocks.
