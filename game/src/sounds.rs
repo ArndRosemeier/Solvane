@@ -574,6 +574,19 @@ impl SoundBook {
     /// What is wrong with the book against the rules and the files in
     /// `assets/sounds/`: unknown sets, missing files, creature families,
     /// weapons, damage types or places without a sound. Empty when sound.
+    /// The sets an ability's effects can call for, with where each is named.
+    fn effect_sounds(&self) -> Vec<(String, &str)> {
+        let sp = &self.spells;
+        let mut v: Vec<(String, &str)> = [&sp.shot.cast, &sp.shot.impact, &sp.shout_wave, &sp.feign, &sp.leap]
+            .into_iter()
+            .map(|s| ("spells".to_string(), s.as_str()))
+            .collect();
+        v.extend(sp.shot.impact_on.iter().map(|(k, s)| (format!("spells.shot.impact_on.{k}"), s.as_str())));
+        v.extend(sp.caster_pulses.iter().map(|(t, s)| (format!("spells.caster_pulses.{}", dtype_key(*t)), s.as_str())));
+        v.extend(sp.mods.iter().map(|r| (format!("spells.mods.{}", r.stat), r.look.as_str())));
+        v
+    }
+
     pub fn problems(&self, rules: &Rules, sounds_dir: Option<&Path>) -> Vec<String> {
         let mut out = Vec::new();
         let want = |place: &str, set: &str, used: &mut BTreeSet<String>, out: &mut Vec<String>| {
@@ -744,20 +757,11 @@ impl SoundBook {
         for (t, s) in &sp.tags {
             w!(format!("spells.tags.{t}"), s);
         }
-        for s in [&sp.shot.cast, &sp.shot.impact, &sp.shout_wave, &sp.feign, &sp.leap] {
-            w!("spells", s);
+        for (place, s) in self.effect_sounds() {
+            w!(place, s);
         }
-        for (k, s) in &sp.shot.impact_on {
-            if !self.surfaces.contains_key(k) {
-                out.push(format!("spells.shot.impact_on: no surface `{k}`"));
-            }
-            w!(format!("spells.shot.impact_on.{k}"), s);
-        }
-        for (t, s) in &sp.caster_pulses {
-            w!(format!("spells.caster_pulses.{}", dtype_key(*t)), s);
-        }
-        for r in &sp.mods {
-            w!(format!("spells.mods.{}", r.stat), &r.look);
+        for k in sp.shot.impact_on.keys().filter(|k| !self.surfaces.contains_key(*k)) {
+            out.push(format!("spells.shot.impact_on: no surface `{k}`"));
         }
         for g in GROUNDS {
             match self.steps.grounds.get(*g) {
@@ -974,6 +978,13 @@ impl SoundBook {
         }
         let loud = format!("{key}/loud");
         [key, loud]
+    }
+
+    /// An arrow striking, if the blow was a bow's shot: by the surface hit.
+    fn arrow(&self, cast: &dyn Cast, user: UnitId, id: &str, target: &Voice) -> Option<&str> {
+        let shot = &self.spells.shot;
+        cast.ability(user, id).filter(|a| a.shot)?;
+        Some(shot.impact_on.get(&target.surface).unwrap_or(&shot.impact))
     }
 
     // Both halves of the warning use the same school. Leave hit sounds to
@@ -1194,10 +1205,7 @@ impl SoundBook {
                         out.extend(sp.impact.get(&key).map(|s| Cue::at(s, *target).gain(0.7)))
                     }
                     Cause::Ability(id) => {
-                        let shot = cast.ability(*user, id).is_some_and(|a| a.shot);
-                        let on = sp.shot.impact_on.get(&tv.surface).unwrap_or(&sp.shot.impact);
-                        let over = shot.then_some(on.as_str());
-                        match (over, physical(*dtype)) {
+                        match (self.arrow(cast, *user, id, &tv), physical(*dtype)) {
                             (Some(s), _) => out.push(Cue::at(s, *target)),
                             (None, true) => blow(out, 1.1),
                             (None, false) => {
