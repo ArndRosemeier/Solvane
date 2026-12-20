@@ -54,6 +54,8 @@ const TRIES: u32 = 8;
 const SETTLE_S: f32 = 0.7;
 /// Seconds a new class gets (its body and weapon are made anew).
 const NEW_CLASS_S: f32 = 2.5;
+/// Seconds before the first class begins.
+const FIRST_CLASS_S: f32 = 12.0;
 /// Seconds watched after the ability went off.
 const WATCH_S: f32 = 2.6;
 /// Seconds to wait for an ability to go off at all.
@@ -70,10 +72,12 @@ const WARRIORS: [(f32, f32); 2] = [(2.0, -2.2), (2.0, 2.2)];
 /// Where the tester's pet waits (ahead, right): behind the tester, on the
 /// side away from the camera. A bone servant three times a person's height
 /// hid the dummies when it stood in front (PC run, 0.674).
-const PET_SPOT: (f32, f32) = (-1.5, 5.0);
+const PET_SPOT: (f32, f32) = (-3.0, 5.0);
 /// The camera (ahead, right, metres above the ground) and what it looks at.
-const VIEW_EYE: (f32, f32, f32) = (3.0, -11.0, 5.0);
-const VIEW_AT: (f32, f32, f32) = (5.0, 0.0, 1.0);
+/// Behind and left of the tester at about 35 degrees to the row: square
+/// from the side, the outer dummies stood one behind the other (PC run, 0.677).
+const VIEW_EYE: (f32, f32, f32) = (-4.0, -7.0, 5.5);
+const VIEW_AT: (f32, f32, f32) = (6.0, 0.0, 0.8);
 const WARRIOR_NAMES: [&str; 2] = ["Bram", "Hild"];
 
 /// What the sweep is doing.
@@ -120,6 +124,9 @@ struct Try {
 /// The whole run.
 pub struct Sweep {
     rules: &'static Rules,
+    /// Seconds the current ability's effect flies to its target, as the
+    /// game's effects say (`set_travel`); None outside the game.
+    travel_s: Option<f32>,
     classes: Vec<String>,
     only: Vec<String>,
     out: PathBuf,
@@ -195,6 +202,7 @@ impl Sweep {
             warriors: vec![],
             dummies: vec![],
             origin: [0.0; 3],
+            travel_s: None,
             yaw_deg: 0.0,
             results: vec![],
             pending_shots: vec![],
@@ -338,9 +346,14 @@ impl Sweep {
             "solvane: ability sweep: {class}, {} abilities",
             self.queue.len()
         );
-        self.phase = Phase::NewClass {
-            until: now + NEW_CLASS_S,
+        // The first class waits longer: the warriors' gear and the grass
+        // round the bench are still coming in (PC run, 0.677).
+        let wait = if self.class_i == 0 {
+            FIRST_CLASS_S
+        } else {
+            NEW_CLASS_S
         };
+        self.phase = Phase::NewClass { until: now + wait };
         Ok(())
     }
 
@@ -462,8 +475,25 @@ impl Sweep {
         host.bench_park_pet(tester, self.spot(PET_SPOT.0, PET_SPOT.1, ground));
     }
 
-    /// Where the sweep's camera stands and what it looks at: from the
-    /// tester's left, a little behind and above, so the warriors, the
+    /// The current ability, its user and how far its target is: what the
+    /// game needs to say how long its effect flies (`set_travel`).
+    pub fn aim(&self, host: &Host, tester: PlayerId) -> Option<(UnitId, Arc<Ability>, f32)> {
+        let t = self.current.as_ref()?;
+        let user = host.player(tester)?.unit;
+        let dist = t
+            .expect
+            .target
+            .map_or(0.0, |tu| host.fight().distance(user, tu));
+        Some((user, t.trial.ability.clone(), dist))
+    }
+
+    /// How long the current ability's effect flies, from the game's effects.
+    pub fn set_travel(&mut self, seconds: Option<f32>) {
+        self.travel_s = seconds;
+    }
+
+    /// Where the sweep's camera stands and what it looks at: behind and to
+    /// the left of the tester, above, so the warriors, the
     /// tester at any stand-off and all three dummies are in the picture,
     /// over low walls, with the parked pet on the far side.
     pub fn view(&self, ground: &dyn Fn(f32, f32) -> f32) -> Option<([f32; 3], [f32; 3])> {
@@ -582,6 +612,7 @@ impl Sweep {
         fired: f32,
         ground: &dyn Fn(f32, f32) -> f32,
     ) {
+        let travel_s = self.travel_s;
         let Some(t) = self.current.as_mut() else {
             return;
         };
@@ -604,8 +635,14 @@ impl Sweep {
                 .expect
                 .target
                 .map_or(0.0, |tu| unit.map_or(0.0, |u| host.fight().distance(u, tu)));
-            t.impact_shot_at = Some(now + dist / BOLT_MPS + 0.3);
-            t.after_shot_at = Some(now + 1.6);
+            // The effect's own flight when the game knows it (slow dark
+            // bolts were still flying at a 25 m/s guess), else the guess.
+            let flight = travel_s.unwrap_or(dist / BOLT_MPS);
+            // The after shot as late as the watch allows: a Feign Death was
+            // still falling at 1.6 s.
+            let after = (t.expect.watch_s - 0.2).clamp(1.6, 2.4);
+            t.impact_shot_at = Some(now + (flight + 0.3).min(after - 0.3));
+            t.after_shot_at = Some(now + after);
             self.phase = Phase::Watch { used: now };
             return;
         }
