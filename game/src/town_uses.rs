@@ -101,7 +101,11 @@ fn venues_of(place: &solvane_areas::world::Place) -> impl Iterator<Item = TownUs
     place.venues.iter().map(|v| {
         let [x, _, z] = place.venue_position(v);
         TownUse {
-            kind: v.kind.icon(),
+            kind: if crate::sylvaris::occupied(&place.id, &v.id) {
+                "dungeon"
+            } else {
+                v.kind.icon()
+            },
             name: v.name.clone(),
             town: place.id.clone(),
             at: [x, z],
@@ -183,7 +187,7 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn a_venue_is_one_working_post_and_a_destination_in_the_same_town() {
+    fn a_venue_is_a_destination_with_a_keeper_unless_it_is_hostile() {
         let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let map = WorldMap::load(&data, "veridia").unwrap();
         let rules = solvane_rules::Rules::load(&data).unwrap();
@@ -204,7 +208,12 @@ mod tests {
         }
         for place in &map.places {
             for (v, pin) in place.venues.iter().zip(venues_of(place)) {
-                assert!(used.contains(&(&place.id, v.id.as_str())), "{}", pin.name);
+                assert_eq!(
+                    used.contains(&(&place.id, v.id.as_str())),
+                    pin.kind != "dungeon",
+                    "{}",
+                    pin.name
+                );
                 let spot = format!("venue:{}", v.id);
                 assert!(
                     stops

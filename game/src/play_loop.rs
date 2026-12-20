@@ -1837,7 +1837,9 @@ impl PlayLoop {
         }
         if !arrival.waiting() {
             world.walk(me, Vec3::from_array(order.velocity))?;
-            if let Some(up) = order.jump_mps {
+            if let Some(ride) = order.ride {
+                ride.apply(world, me)?;
+            } else if let Some(up) = order.jump_mps {
                 world.jump(me, up)?;
             }
         }
@@ -1845,6 +1847,21 @@ impl PlayLoop {
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
         let mut feet = world.world_transform(me)?.w_axis.truncate();
+        let fields = host.fight().passages();
+        if fields.ceiling(feet.to_array()).is_some()
+            && host
+                .player(who)
+                .is_some_and(|p| fields.ceiling(p.feet).is_none())
+        {
+            if let Some(name) = map_towns.well_name(feet.to_array()) {
+                let hint = if fields.can_rise(feet.to_array(), host.time_s()) {
+                    "Jump to rise, hold to climb. Release to drift down. Steer onto the rim."
+                } else {
+                    "The palace opens during the Eclipse. Watch for the amber rings."
+                };
+                self.combat_hud.say(format!("{name} · {hint}"), "gold");
+            }
+        }
         // Never inside a trunk, a rock or a fence (one that streamed in
         // round the player): out beside it.
         if world.solid_blocks(feet, 0.05) {
@@ -1954,6 +1971,7 @@ impl PlayLoop {
         // (A town at the far end of a portal is seen through it: it comes in the same way.)
         let mut near_towns = vec![feet];
         near_towns.extend(doorways.far_eyes());
+        towns.tune_wells(world, host.time_s())?;
         if let Some(id) = towns.update(world, &near_towns)? {
             let a = towns.arrivals();
             solvane_game::gnote!(

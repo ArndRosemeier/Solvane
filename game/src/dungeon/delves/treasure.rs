@@ -293,7 +293,8 @@ impl DelveSetPlan {
         rules: &Rules,
         path: &Path,
     ) -> Result<(), String> {
-        let caches = survey(c, guide, camps, plans, rules, path)?;
+        let mut caches = survey(c, guide, camps, plans, rules, path)?;
+        caches.extend(crate::sylvaris::treasure(c, rules)?);
         self.fixtures
             .extend(caches.iter().map(|cache| PreparedFixture {
                 id: cache.id.clone(),
@@ -302,6 +303,70 @@ impl DelveSetPlan {
                 kind: PreparedFixtureKind::Chest,
             }));
         self.rules.treasure = caches.into();
+        self.add_shutters(c);
         Ok(())
+    }
+}
+
+// Bind the physical leaf and its host mechanism in the same pass. These use
+// the shared party progress ledger and never occupy a character's inventory.
+impl DelveSetPlan {
+    fn add_shutters(&mut self, c: &Continent) {
+        use super::{FixtureRule, SiteRules};
+        let Some(g) = c
+            .groves
+            .iter()
+            .find(|g| c.map.places[g.town].id == "sylvaris")
+        else {
+            return;
+        };
+        let origin = Vec3::from_array(g.origin);
+        let mut fixtures = Vec::new();
+        for lock in crate::sylvaris::locks() {
+            let source = origin + Vec3::from_array(lock.source);
+            let gate = origin + Vec3::from_array(lock.gate);
+            let id = format!("syl_seal_{}", lock.id);
+            let door = format!("syl_shutter_{}", lock.id);
+            let (width, height) = (6., 6.);
+            self.fixtures.push(PreparedFixture {
+                id: id.clone(),
+                at: source,
+                yaw_deg: 0.,
+                kind: PreparedFixtureKind::KeySource { lever: None },
+            });
+            self.fixtures.push(PreparedFixture {
+                id: door.clone(),
+                at: gate,
+                yaw_deg: 90.,
+                kind: PreparedFixtureKind::ProgressDoor {
+                    open_w: width,
+                    open_h: height,
+                },
+            });
+            fixtures.push(FixtureRule::KeySource {
+                id: id.clone(),
+                at: source.to_array(),
+                label: format!("Attune {}", lock.name),
+                key_name: lock.name.clone(),
+                lever: false,
+            });
+            fixtures.push(FixtureRule::ProgressDoor {
+                id: door,
+                at: gate.to_array(),
+                yaw_deg: 90.,
+                width,
+                height,
+                key_source_id: id,
+                key_name: lock.name.clone(),
+                by_lever: false,
+            });
+        }
+        self.rules.sites.push(SiteRules {
+            id: "sylvaris".into(),
+            treasure_level: 36,
+            covers: Vec::new(),
+            fixtures,
+            hazard_site: None,
+        });
     }
 }

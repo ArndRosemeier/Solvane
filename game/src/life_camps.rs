@@ -303,6 +303,7 @@ fn camps_scoped(
         })
         .collect();
     add_rares(&mut camps, &kinds, &rares, rules)?;
+    crate::sylvaris::populate(continent, &mut camps);
     for c in &camps {
         check_camp(c, rules, looks).map_err(|e| format!("planned {e}"))?;
     }

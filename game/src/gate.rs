@@ -265,8 +265,8 @@ impl Land {
             return Err(format!("{x:.0} {z:.0} is out at sea"));
         }
         let ground = match y {
-            // Under the land: the dungeon's floor there (the height is rough).
-            Some(y) => crate::dungeon::camp_floor(land, x, z, y)?,
+            // A rough height may identify an upper gallery or a carved floor.
+            Some(y) => self.towns.camp_floor(x, z, Some(y))?,
             None => land.height(x, z),
         };
         if y.is_none() && land.water_level(x, z).is_some_and(|w| w > ground + 0.3) {
@@ -540,6 +540,7 @@ pub fn with_found(
         }
     }
     let mut found: Vec<_> = venue_stops(&continent.map).collect();
+    found.extend(crate::sylvaris::well_stops(continent));
     for w in &continent.dungeons {
         let kind = match (w.hollow(), w.delve()) {
             (Some(h), _) => format!("hollow {}", h.level),

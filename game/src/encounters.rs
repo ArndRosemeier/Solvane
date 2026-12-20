@@ -90,9 +90,38 @@ pub struct Camp {
 }
 
 impl Camp {
+    /// A single fixed post. Formation and site details are optional.
+    pub(crate) fn post(
+        id: String,
+        name: String,
+        at: [f32; 2],
+        creature: String,
+        level: u32,
+    ) -> Self {
+        Self {
+            id,
+            name,
+            at,
+            sleeps: true,
+            mobs: vec![CampMob {
+                creature,
+                level,
+                at: [0.; 2],
+                yaw_deg: 0.,
+                role: folk(),
+                perch_y: None,
+            }],
+            ..Self::empty()
+        }
+    }
+
     /// Empty sentinel stored in a recycled `Host::camps` slot after eviction
     /// (`Host::evict_sleepy_camp`). Never has mobs, sleeps, or a live id.
     pub(crate) fn evicted() -> Self {
+        Self::empty()
+    }
+
+    pub(crate) fn empty() -> Self {
         Camp {
             id: String::new(),
             name: String::new(),

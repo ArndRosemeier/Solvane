@@ -1,0 +1,71 @@
+{
+  "eclipse":{"period_s":1080,"duration_s":240,"warning_s":45,"camps":["syl_queen"]},
+  "wells": [
+    {"name":"Chandelier", "rim":[-68,36,76], "outward":[-1,0], "color":[136,246,233], "petals":7, "mounting":"gallery", "resonant":true},
+    {"name":"Post Loft", "rim":[-490,0,-51], "mounting":{"loft":{"height":8}}, "outward":[-1,0], "color":[108,231,255], "petals":3},
+    {"name":"Petals", "rim":[-67,49.28,-24], "outward":[0,-1], "color":[255,141,174], "petals":5, "guard":["briar_keeper",6,9]},
+    {"name":"Silver", "rim":[72,49.28,-33], "outward":[0,-1], "color":[168,232,255], "petals":4, "guard":["spire_warden",12,15]},
+    {"name":"Thorns", "rim":[-228,51.52,35], "outward":[-1,0], "color":[113,249,155], "petals":7, "guard":["orchard_sentry",17,20]},
+    {"name":"Echoes", "rim":[147,65.84,106], "outward":[1,0], "color":[255,172,89], "petals":6, "guard":["hollow_cantor",24,27]},
+    {"name":"Stars", "rim":[238,84.08,256], "outward":[1,0], "color":[119,146,255], "petals":8, "guard":["orrery_sentinel",31,34]},
+    {"name":"Eclipse", "rim":[-120,102.64,420], "outward":[0,1], "color":[224,118,255], "petals":9, "guard":["last_royal",36,39]},
+    {"name":"Fracture", "rim":[202,102.84,374], "outward":[-1,0], "color":[238,177,255], "petals":6, "mounting":{"suspended":{"height":16}}},
+    {"name":"Zenith", "rim":[222,118.84,374], "outward":[-1,0], "color":[255,221,158], "petals":12, "mounting":{"suspended":{"height":16}}}
+  ],
+  "locks":[
+    {"id":"index","name":"Seal of Names","source":[-58,76.28,225],"gate":[163,102.84,374]},
+    {"id":"silver","name":"Mirror Seal","source":[-193,81,298],"gate":[169,102.84,374]},
+    {"id":"meridian","name":"Seal of the Meridian","source":[205,84.08,239],"gate":[175,102.84,374]},
+    {"id":"dusk","name":"Dusk Anchor","source":[-138,102.64,388],"gate":[181,102.84,374]},
+    {"id":"dawn","name":"Dawn Anchor","source":[120,101,354],"gate":[187,102.84,374]}
+  ],
+  "caches": [
+    {"id":"audience","at":[1,36,131],"yaw":180,"level":33},
+    {"id":"cutters_wages","at":[-51,49.28,7],"level":9,"yaw":270},
+    {"id":"sealed_audit","at":[61,49.28,17],"level":15,"yaw":180},
+    {"id":"nest_egg","at":[-194,51.52,50],"level":20,"yaw":180},
+    {"id":"keepers_lunch","at":[188,54.6,-38],"level":18,"yaw":0},
+    {"id":"fish_post","at":[8,-36,53],"level":26,"yaw":270},
+    {"id":"dead_letters","at":[-104,65.48,151],"level":24,"yaw":180},
+    {"id":"processional_silver","at":[115,65.84,89],"level":30,"yaw":0},
+    {"id":"gilt_psalter","at":[0,63,101],"level":29,"yaw":0},
+    {"id":"mirror_index","at":[-39,76.28,244],"level":33,"yaw":270},
+    {"id":"star_chart","at":[77,78.48,240],"level":35,"yaw":270},
+    {"id":"royal_warrant","at":[-120,102.64,370],"level":37,"yaw":0},
+    {"id":"last_measure","at":[254,134.84,379],"level":40,"yaw":270}
+  ],
+  "night":["syl_bleached_quarter","syl_procession","syl_observatory"],
+  "occupied": [
+    {"venue": "silk", "id": "syl_silk_market", "mobs": [{"creature": "briar_thorn_warden", "level": 11, "at": [0, 0]}]},
+    {"venue": "scales", "id": "syl_counting_house", "mobs": [{"creature": "caleth", "level": 16, "at": [0, 0]}]},
+    {"venue": "lens", "id": "syl_procession", "mobs": [{"creature": "hollow_cantor", "level": 27, "at": [0, 0]}, {"creature": "syl_precentor", "level": 29, "at": [0, 0]}], "named": [[1, 0]]},
+    {"venue": "bow", "id": "syl_mourning_bell", "mobs": [{"creature": "hollow_cantor", "level": 26, "at": [0, 0]}, {"creature": "syl_orin", "level": 31, "at": [0, 0]}], "named": [[1, 0]]},
+    {"venue": "foil", "id": "syl_hall_of_arms", "mobs": [{"creature": "shatter_plume", "level": 22, "at": [0, 0]}]},
+    {"venue": "wind", "id": "syl_drath_lookout", "mobs": [{"creature": "drath_diver", "level": 23, "at": [0, 0]}, {"creature": "syl_vel", "level": 24, "at": [0, 0]}], "named": [[1, 0]]},
+    {"venue": "bells", "id": "syl_the_nave", "mobs": [{"creature": "syril", "level": 32, "at": [0, 0]}]},
+    {"venue": "names", "id": "syl_archive_of_names", "mobs": [{"creature": "orrery_sentinel", "level": 32, "at": [0, 0]}]},
+    {"venue": "prism", "id": "syl_hall_of_the_arcane", "mobs": [{"creature": "refracted_curator", "level": 36, "at": [0, 0]}]},
+    {"venue": "dusk", "id": "syl_dusk_lodge", "mobs": [{"creature": "last_royal", "level": 37, "at": [0, 0]}, {"creature": "syl_lilac", "level": 38, "at": [0, 0]}], "named": [[1, 0]]}
+  ],
+  "camps": [
+    {"id": "syl_queen", "name": "Inverted Palace", "at": [0, 121], "y": 36, "mobs": [{"creature": "mirror_copy", "level": 33, "at": [-4, 2]}, {"creature": "hollow_cantor", "level": 30, "at": [4, -2]}]},
+    {"id": "syl_poachers_blind", "name": "Poachers Blind", "at": [-130, -74], "mobs": [{"creature": "ash_poacher", "level": 5, "at": [0, 0]}, {"creature": "ash_poacher", "level": 6, "at": [-5, 4]}]},
+    {"id": "syl_bleached_quarter", "name": "Bleached Quarter", "at": [-104, -21], "mobs": [{"creature": "briar_keeper", "level": 7, "at": [0, 0]}, {"creature": "syl_gutter_scribe", "level": 9, "at": [0, 0]}], "named": [[1, 0]]},
+    {"id": "syl_spilled_seed", "name": "Spilled Seed", "at": [-49, -78], "mobs": [{"creature": "briar_keeper", "level": 8, "at": [0, 0]}]},
+    {"id": "syl_lower_gardens", "name": "Lower Gardens", "at": [-86, 8], "mobs": [{"creature": "briar_keeper", "level": 9, "at": [0, 0]}, {"creature": "syl_rosethorn", "level": 10, "at": [0, 0]}], "y": 49.28, "named": [[1, 0]]},
+    {"id": "syl_audit_stairs", "name": "Audit Stairs", "at": [45, 1], "mobs": [{"creature": "spire_warden", "level": 12, "at": [0, 0]}, {"creature": "syl_clerk", "level": 13, "at": [0, 0]}], "y": 49.28, "named": [[1, 0]]},
+    {"id": "syl_ledger_walk", "name": "Ledger Walk", "at": [72, 12], "mobs": [{"creature": "spire_warden", "level": 14, "at": [0, 0]}, {"creature": "syl_tax", "level": 15, "at": [0, 0]}], "y": 49.28, "named": [[1, 0]]},
+    {"id": "syl_the_empty_perch", "name": "The Empty Perch", "at": [173, -22], "mobs": [{"creature": "orchard_sentry", "level": 17, "at": [0, 0]}, {"creature": "syl_whistle", "level": 18, "at": [0, 0]}], "y": 54.6, "named": [[1, 0]]},
+    {"id": "syl_sky_orchards", "name": "Sky Orchards", "at": [-180, 35], "mobs": [{"creature": "orchard_sentry", "level": 18, "at": [0, 0]}, {"creature": "syl_shatterwing", "level": 20, "at": [0, 0]}], "y": 51.52, "named": [[1, 0]]},
+    {"id": "syl_harvest_loft", "name": "Harvest Loft", "at": [-240, 185], "mobs": [{"creature": "orchard_sentry", "level": 20, "at": [0, 0]}], "y": 68},
+    {"id": "syl_fractured_gallery", "name": "Fractured Gallery", "at": [-86, 132], "mobs": [{"creature": "drath_diver", "level": 25, "at": [0, 0]}, {"creature": "syl_wire", "level": 27, "at": [0, 0]}], "y": 65.48, "named": [[1, 0]]},
+    {"id": "syl_pumping_hall", "name": "Pumping Hall", "at": [4, 58], "mobs": [{"creature": "vexis", "level": 28, "at": [0, 0]}], "y": -36},
+    {"id": "syl_silent_choir", "name": "Silent Choir", "at": [97, 108], "mobs": [{"creature": "hollow_cantor", "level": 29, "at": [0, 0]}], "y": 65.84},
+    {"id": "syl_processional_stair", "name": "Processional Stair", "at": [242, 115], "mobs": [{"creature": "hollow_cantor", "level": 30, "at": [0, 0]}], "y": 68.2},
+    {"id": "syl_glass_mirror_salon", "name": "Glass Mirror Salon", "at": [-211, 280], "mobs": [{"creature": "mirror_copy", "level": 34, "at": [0, 0]}, {"creature": "syl_second", "level": 35, "at": [0, 0]}], "y": 81, "named": [[1, 0]]},
+    {"id": "syl_observatory", "name": "Observatory", "at": [187, 257], "mobs": [{"creature": "orrery_sentinel", "level": 33, "at": [0, 0]}, {"creature": "syl_parallax", "level": 35, "at": [0, 0]}], "y": 84.08, "named": [[1, 0]]},
+    {"id": "syl_crown_defence", "name": "Crown Defence", "at": [-103, 388], "mobs": [{"creature": "last_royal", "level": 38, "at": [0, 0]}], "y": 102.64},
+    {"id": "syl_hollowed_spire", "name": "Hollowed Spire", "at": [100, 374], "mobs": [{"creature": "last_royal", "level": 39, "at": [0, 0]}, {"creature": "syl_pendulum", "level": 39, "at": [0, 0]}], "y": 101, "named": [[1, 0]]},
+    {"id": "syl_crown_observatory", "name": "Crown Observatory", "at": [248, 374], "mobs": [{"creature": "orelian", "level": 40, "at": [0, 0]}], "y": 134.84}
+  ]
+}

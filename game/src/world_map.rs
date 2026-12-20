@@ -747,6 +747,9 @@ const MINI_RADII_M: [f32; 3] = [140.0, 260.0, 480.0];
 const MINI_RADIUS: f32 = 88.0;
 
 fn town_icon(kind: &str) -> String {
+    if kind == "dungeon" {
+        return "img/map/dungeon.webp".into();
+    }
     format!("img/map/use/{kind}.webp")
 }
 
