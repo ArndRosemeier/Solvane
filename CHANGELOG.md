@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.672 (2026-12-20)
+
+- Full gauntlets now cover the knuckles when hands curl. The mail skirt and its padded lining move with each thigh even when cloth simulation fades out, reducing the patches of trousers visible through chain and plate armour.
+
+## 0.671 (2026-12-20)
+
+- The Windows launcher no longer stops at "Checking game files…" with "Access to the path …\Player\installing is denied" (a player's report). It unpacked the new build into a staging folder and renamed it when the check passed, and Windows refuses that rename while any program still has a file in the folder open: a virus scanner looking at the game it just saw start, or the search indexer. The launcher now unpacks each build where it stays and switches to it by its record alone. Old builds it cannot remove yet go on a later launch, and short holds on a file are waited out. The launcher test holds the new and the old game open during an update.
+
 ## 0.670 (2026-12-20)
 
 - The garment file test from 0.669 passes in the ci workflow's checkout too, which leaves the MetaHuman assets out (as the beard test does).

@@ -68,6 +68,9 @@ mixed pieces visually as well.
   tunic's). A new garment with a skirt goes into that list. Townsfolk and mobs keep their skirts
   fitted, so they cost no cloth. Cost on players: about 0.15 to 0.22 ms per nearby character per
   frame.
+- Check skirts with cloth faded out too. The gambeson and hauberk share a
+  thigh-relative flare and stride in `outfit/hem.rs` before dressing. Their
+  original leg weights cancelled each other out during a stride. Preserve the centre blend between legs when changing either layer.
 - Rigid armour (plate, greaves, vambraces, pauldrons, belts, helmets) should be bound to one joint
   each. A rigid piece that spans a bending joint (a greave over the knee) tears or lets the limb
   through. Split it at the joint (cuisse above, greave below).
@@ -80,9 +83,13 @@ mixed pieces visually as well.
   faces turned in, draw as streaks (the tunic's front seam did this).
 - No zero-area sliver triangles at seams. Clean normals at the crotch and armpits: dressing uses
   normals to decide what covers what.
-- `hidesBodyVertices` only names skin that the garment really covers in every pose. The game hides
-  skin by masks only where two garments' masks overlap, and only where each garment is still drawn
-  after dressing (Solvane 0.531): hose left out under a gambeson no longer hides the hip.
+- `hidesBodyVertices` only names skin that the garment really covers in every pose. Normally two
+  garments must cover the same face and both must still be drawn after
+  dressing. Hose left out under a gambeson no longer hides the hip.
+  The closed `gauntlet-gloves` shell is the one exception. Use its own mask
+  where the fitted glove still covers complete hand and finger triangles. Never
+  apply that rule to an open glove. Run `armour_fit_on_exported_bodies`
+  when changing gloves, mail or the skeleton.
 
 ## Checks before you merge
 
