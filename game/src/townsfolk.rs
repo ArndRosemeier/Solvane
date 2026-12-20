@@ -700,6 +700,7 @@ fn wear_of(
 ) -> Vec<Wear> {
     ids.iter()
         .map(|id| Wear {
+            trim: None,
             id: id.clone(),
             colour: own
                 .get(id)

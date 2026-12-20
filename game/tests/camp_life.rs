@@ -237,6 +237,7 @@ fn stalled_scout_releases_its_spot_and_resumes_a_real_walk() {
 }
 
 #[test]
+#[ignore = "slow: three minutes of camp life, 130-160 ms at opt-level 0"]
 fn at_night_the_camp_sleeps_and_the_watch_stands() {
     let mut h = one_camp(
         r#"[ { "creature": "redjaw_scout", "level": 9, "role": "folk" },

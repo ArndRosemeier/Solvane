@@ -202,13 +202,13 @@
           "amount": 34
         }
       ],
-      "target": "self",
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "sap_regeneration",
-            "on": "self",
+            "on": "target",
             "duration": 20,
             "tags": [
               "hot"
@@ -221,7 +221,8 @@
             }
           }
         ]
-      }
+      },
+      "range": 30
     },
     {
       "id": "moonfire",
@@ -301,13 +302,13 @@
         }
       ],
       "cast": 2.0,
-      "target": "self",
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "spirit_of_the_wolf",
-            "on": "self",
+            "on": "target",
             "duration": 1800,
             "tags": [
               "buff"
@@ -321,7 +322,8 @@
             "group": "run_speed"
           }
         ]
-      }
+      },
+      "range": 30
     },
     {
       "id": "ironbark_thorns",
@@ -333,13 +335,13 @@
           "amount": 32
         }
       ],
-      "target": "self",
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "ironbark_thorns",
-            "on": "self",
+            "on": "target",
             "duration": 600,
             "tags": [
               "buff"
@@ -365,7 +367,8 @@
             ]
           }
         ]
-      }
+      },
+      "range": 30
     },
     {
       "id": "wildshape",
@@ -572,9 +575,14 @@
               }
             ],
             "periodic": {
-              "kind": "heal",
-              "total": {
-                "spell": 3.0
+              "kind": "pulse",
+              "effects": {
+                "heal": {
+                  "amount": {
+                    "spell": 0.333
+                  },
+                  "on": "party"
+                }
               },
               "tick": 2
             },

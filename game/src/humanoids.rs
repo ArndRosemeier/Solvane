@@ -517,10 +517,7 @@ fn build(
             let mut pick = Dice(p.seed ^ 0xc0105);
             let wear: Vec<Wear> = k.wear[p.v % k.wear.len()]
                 .iter()
-                .map(|g| Wear {
-                    id: g.clone(),
-                    colour: fl.colours.get(g).and_then(|c| pick.pick(c)).cloned(),
-                })
+                .map(|g| Wear::plain(g.clone(), fl.colours.get(g).and_then(|c| pick.pick(c)).cloned()))
                 .collect();
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
             let look = crate::townsfolk::rolled_look(&base, body, p.seed, None);

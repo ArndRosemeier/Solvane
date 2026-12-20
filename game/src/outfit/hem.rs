@@ -116,6 +116,7 @@ fn every_player_export_has_a_non_inverting_fit() {
         }
     }
     let item = |id: &str| Wear {
+        trim: None,
         id: id.into(),
         colour: None,
     };
