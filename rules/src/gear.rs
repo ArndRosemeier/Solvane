@@ -58,7 +58,79 @@ impl Default for GearMotion {
     }
 }
 
+/// The id of the status that carries worn gear's combat stats.
+pub const GEAR_STATUS: &str = "worn_gear";
+/// The tag of a status that is simply part of the unit (worn gear's stats):
+/// no HUD icon, no look and no sound (`sounds.json` `quiet_tags`).
+pub const PASSIVE_TAG: &str = "passive";
+
+/// Worn gear's stats that the fight reads (healing power, regeneration,
+/// lifesteal, ... see [`ItemStat::takes_effect`]) as one quiet passive status
+/// on the sheet: they work through the effects seam like any buff.
+pub fn gear_status(stats: &BTreeMap<ItemStat, f32>) -> Option<crate::data::StatusDef> {
+    use crate::data::{StatMod, StatusDef, Who};
+    use crate::items::StatUse;
+    let mods: Vec<StatMod> = stats
+        .iter()
+        .filter_map(|(s, v)| match s.takes_effect() {
+            StatUse::Fight(stat, factor) if *v != 0.0 => Some(StatMod {
+                stat,
+                value: v * factor,
+                per_level: 0.0,
+            }),
+            _ => None,
+        })
+        .collect();
+    (!mods.is_empty()).then(|| StatusDef {
+        id: GEAR_STATUS.into(),
+        on: Who::Caster,
+        duration: 0.0,
+        toggle: true,
+        tags: vec![PASSIVE_TAG.into()],
+        mods,
+        cc: None,
+        periodic: None,
+        absorb: None,
+        upkeep: None,
+        procs: vec![],
+        group: None,
+        max_stacks: 1,
+        break_chance_on_hit: 0.0,
+        resist: None,
+        unresistable: false,
+        form: None,
+    })
+}
+
 impl Rules {
+    /// What an item does by being the kind of thing it is (its base's
+    /// `property` in `items.json`): plain items too. Worked out from the data
+    /// when worn, so every item of the base has it, old ones included.
+    pub fn item_property(&self, item: &Item) -> BTreeMap<ItemStat, f32> {
+        let mut out = BTreeMap::new();
+        let Ok(b) = self.base(&item.base) else {
+            return out;
+        };
+        if b.property.is_empty() {
+            return out;
+        }
+        let points = self.item_budget(item.ilvl, Rarity::Common, self.items.slots[&b.slot].budget)
+            * item.quality
+            * self.items.property_share;
+        for s in &b.property {
+            let def = &self.items.stats[&s.stat];
+            let mut v = points * s.share / def.cost;
+            if def.cap > 0.0 {
+                v = v.min(def.cap);
+            }
+            let m = 10f32.powi(def.decimals as i32);
+            // At least the smallest step it shows: a property never reads 0.
+            v = ((v * m).round() / m).max(1.0 / m);
+            out.insert(s.stat, v);
+        }
+        out
+    }
+
     /// Resolve once through the same eligibility check used at generation.
     pub fn item_aspect(&self, item: &Item) -> Option<&AspectDef> {
         let id = item.aspect.as_deref()?;
@@ -114,7 +186,8 @@ impl Rules {
         let mut passives = vec![];
         for it in &live {
             armor += it.armor * mult;
-            for (s, v) in &it.stats {
+            let property = self.item_property(it);
+            for (s, v) in it.stats.iter().chain(&property) {
                 match (attr_of(*s), s) {
                     (Some(a), _) => *attrs.get_mut(&a).expect("all attrs") += v * mult,
                     (None, ItemStat::Armor) => armor += v * mult,
@@ -125,6 +198,7 @@ impl Rules {
                 passives.push(a.status.clone());
             }
         }
+        passives.extend(gear_status(&stats));
         let in_slot = |s: Slot| live.iter().find(|i| i.slot == s).copied();
         let main = live
             .iter()

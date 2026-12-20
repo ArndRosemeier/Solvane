@@ -221,13 +221,14 @@ fn effect_kind(e: &Effects) -> Option<String> {
 }
 
 /// Every stat's name in the data.
-const STATS: [&str; 28] = [
+const STATS: [&str; 37] = [
     "attr", "max_hp_pct", "armor_pct", "damage_done_pct", "damage_taken_pct",
     "physical_taken_pct", "melee_haste", "spell_haste", "move_speed_pct", "resist",
     "resist_all", "crit_chance", "crit_damage", "attack_power", "spell_power",
     "healing_power", "healing_done_pct", "healing_taken_pct", "regen_pct", "hp_regen_pct",
     "sit_hp_pct", "hp_regen_combat", "dodge", "parry", "block", "threat_pct", "armor_pierce",
-    "song_upkeep_pct",
+    "song_upkeep_pct", "regen", "lifesteal", "periodic_damage_pct", "bane_damage_pct",
+    "pet_power_pct", "block_value", "poise", "stealth", "detection",
 ];
 
 fn stat_name(s: Stat) -> &'static str {
@@ -260,6 +261,15 @@ fn stat_name(s: Stat) -> &'static str {
         Stat::ThreatPct => 25,
         Stat::ArmorPierce => 26,
         Stat::SongUpkeepPct => 27,
+        Stat::Regen(_) => 28,
+        Stat::Lifesteal => 29,
+        Stat::PeriodicDamagePct => 30,
+        Stat::BaneDamagePct => 31,
+        Stat::PetPowerPct => 32,
+        Stat::BlockValue => 33,
+        Stat::Poise => 34,
+        Stat::Stealth => 35,
+        Stat::Detection => 36,
     };
     STATS[i]
 }
@@ -391,6 +401,8 @@ impl FxTable {
 
     /// Independent visual channels. Identical names share one live handle.
     fn auras(&self, s: &StatusDef) -> impl Iterator<Item = &str> {
+        // Worn gear's stats are part of the body, not a spell on it.
+        let shown = !s.tags.iter().any(|t| t == solvane_rules::gear::PASSIVE_TAG);
         let control = s.cc.map(|cc| match cc {
             Cc::Root => "root",
             Cc::Stun => "stun",
@@ -416,18 +428,22 @@ impl FxTable {
                         && matches!(t.as_str(), "dot" | "hot" | "disease" | "poison" | "bleed"))
             })
             .map(|(_, n)| n);
+        // A song is up most of the time: its tag's look stands for all of it,
+        // so its changes and procs add no look of their own (Arnd 2026-12-20:
+        // a bard glowed the whole time it played).
+        let song = s.toggle && s.tags.iter().any(|t| t == "song");
         [
             tag,
             periodic,
             self.field(s),
             s.absorb.as_ref().map(|_| &self.shield),
-            self.mod_look(s),
-            self.proc_look(s),
+            self.mod_look(s).filter(|_| !song),
+            self.proc_look(s).filter(|_| !song),
         ]
         .into_iter()
         .flatten()
         .map(String::as_str)
-        .filter(|n| !n.is_empty())
+        .filter(move |n| shown && !n.is_empty())
     }
 
     /// A timed pulse round its holder, unless it is a song (a toggle).

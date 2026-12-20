@@ -456,6 +456,14 @@ impl Rules {
             for opt in &b.implicit {
                 self.validate_shares(&what, opt)?;
             }
+            if !b.property.is_empty() {
+                self.validate_shares(&format!("{what} property"), &b.property)?;
+                if b.property.iter().any(|s| s.stat.is_attribute()) {
+                    return err(format!(
+                        "{what}: a property is what the thing does, never a plain attribute"
+                    ));
+                }
+            }
             if let Some(w) = &b.weapon {
                 if !it.hand.contains_key(&w.hand) {
                     return err(format!(
@@ -508,6 +516,12 @@ impl Rules {
             if !self.items.stats.contains_key(&s.stat) {
                 return err(format!(
                     "{what}: stat {:?} has no cost in items.json stats",
+                    s.stat
+                ));
+            }
+            if s.stat.takes_effect() == crate::items::StatUse::Unread {
+                return err(format!(
+                    "{what}: stat {:?} does nothing yet (ItemStat::takes_effect), so no item may carry it",
                     s.stat
                 ));
             }

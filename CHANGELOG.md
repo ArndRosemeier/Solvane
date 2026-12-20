@@ -2,9 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.700 (2026-12-20)
+## 0.703 (2026-12-20)
 
 - Patrols in the caves (Arnd 2026-12-20). In 11 of the 12 starter hollows a pack now walks out of its room along the tunnel it came in by, and back. In every delve up to two packs walk a passage to the next room's doorway. A walk turns before it could pull in another group, and is made only where the carve gives the whole file floor and room both ways. The Ziggurat, the Vault, the Frost-Thane's hall and the Sky Roost each get two patrols in the passages between their boss rooms. Most mobs still stand at their posts. A slow test walks every cave patrol out and back.
+
+## 0.702 (2026-12-20)
+
+- Everything you can find and wear now does something (Arnd 2026-12-20: "items that can be found and equipped with no effect at all. Reliquaries for example"). Plain low-level gear has no stat lines, so a plain ring, amulet, trinket, cloak or class focus did nothing at all. Each such kind of thing now has its own property (`items.json` base `property`, worth about what armour is to an armour piece, not taken from the rolled budget, on old items too and shown in the tooltip): a reliquary hurts the undead and the Blighted more and wards off disease, a charm brings luck (critical chance), an amulet wards off arcane and shadow magic, a torc gives health, a band more healing received, a signet poise, a woven mantle stealth, a pelt cloak cold resist and health over time; the ley compass mana per 5 s and casting speed, the elemental orb pet power, the bone reliquary damage over time and weapon lifesteal, the primal totem healing and damage over time, the quiver armour penetration, the venom satchel damage over time, the holy symbol healing and bane on the undead, the battle talisman threat and poise, the meditation beads health per 5 s and dodge; the instruments a first bonus each (lute healing, drum spell power, horn attack speed, flute run speed) for the bard thread to tune.
+- Sixteen item stats rolled on affixes but nothing read them. They now count: healing power, healing received, armour penetration, health, mana and endurance per 5 s (in a fight too; the recovery tooltip shows "Worn gear and buffs"), weapon lifesteal, damage over time, damage to the undead and Blighted, pet power (its blows and health), block value, poise (a chance to shrug off stuns and knockbacks), stealth (mobs notice you nearer, no sneaking needed) and detection (the map is charted farther round you; it reads "Charting range"). They ride on a quiet passive status, so buffs can use the same stats. Potion efficacy no longer rolls (there are no potions yet; "of the Campfire" gives healing received instead); song potency is left to the bard work. The loader refuses any stat no rule reads.
+## 0.701 (2026-12-20)
+
+- A companion with a pet now sends it into her fights (Arnd 2026-12-20). Before, the pet held back unless the companion herself was attacked, because a pet on Defensive waits while its foe is after someone else. The companion now gives it the Attack order, as a player would. She doesn't send it at an add she is about to put to sleep.
+
+## 0.700 (2026-12-20)
+
+- A bard no longer glows while it plays (Arnd 2026-12-20). Every song put a warm glow on the bard, and each song's buffs added a glow of their own (swiftness, might, resistance), so a bard glowed nearly all the time. A song is up most of the time, so it now shows only its own faint rising notes: no glow on the body, and its buffs add no look of their own. This follows the song tag, not any ability. Allies the songs reach still show the buffs they get.
 
 ## 0.699 (2026-12-20)
 

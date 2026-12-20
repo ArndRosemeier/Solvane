@@ -118,7 +118,71 @@ pub enum ItemStat {
     DetectionRating,
 }
 
+/// Where an item stat takes effect once worn. Every stat has a place:
+/// an item line no rule reads would be a line that does nothing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum StatUse {
+    /// Read straight off the worn gear when the sheet is built (`player_sheet_with`),
+    /// or by the light and climbing rules.
+    Sheet,
+    /// A combat stat on the gear's hidden passive status: the value times the factor.
+    Fight(crate::data::Stat, f32),
+    /// Waiting for its system: nothing reads it yet, so nothing may roll it
+    /// (`every_stat_an_item_can_carry_does_something`).
+    Unread,
+}
+
 impl ItemStat {
+    /// Where this stat counts when the item is worn.
+    pub fn takes_effect(self) -> StatUse {
+        use crate::data::{Resource, Stat};
+        use ItemStat as S;
+        match self {
+            S::Str
+            | S::Dex
+            | S::Res
+            | S::MaxHp
+            | S::MaxMana
+            | S::Armor
+            | S::AttackPower
+            | S::SpellPower
+            | S::MeleeHastePct
+            | S::SpellHastePct
+            | S::CritPct
+            | S::SpellCritPct
+            | S::DodgePct
+            | S::ParryPct
+            | S::BlockPct
+            | S::ResFire
+            | S::ResCold
+            | S::ResPoison
+            | S::ResDisease
+            | S::ResArcane
+            | S::ResShadow
+            | S::ThreatPct
+            | S::LightRadiusM
+            | S::MoveSpeedPct
+            | S::ClimbPct => StatUse::Sheet,
+            S::HealingPower => StatUse::Fight(Stat::HealingPower, 1.0),
+            S::HealingTakenPct => StatUse::Fight(Stat::HealingTakenPct, 0.01),
+            S::ArmorPenPct => StatUse::Fight(Stat::ArmorPierce, 0.01),
+            // "Per 5 s" on the item; the fight recovers per second.
+            S::HpRegen => StatUse::Fight(Stat::Regen(Resource::Hp), 0.2),
+            S::ManaRegen => StatUse::Fight(Stat::Regen(Resource::Mana), 0.2),
+            S::EnduranceRegen => StatUse::Fight(Stat::Regen(Resource::Endurance), 0.2),
+            S::LifestealPct => StatUse::Fight(Stat::Lifesteal, 0.01),
+            S::DotPowerPct => StatUse::Fight(Stat::PeriodicDamagePct, 0.01),
+            S::UndeadBanePct => StatUse::Fight(Stat::BaneDamagePct, 0.01),
+            S::PetPowerPct => StatUse::Fight(Stat::PetPowerPct, 0.01),
+            S::BlockValue => StatUse::Fight(Stat::BlockValue, 1.0),
+            S::PoisePct => StatUse::Fight(Stat::Poise, 0.01),
+            S::StealthRating => StatUse::Fight(Stat::Stealth, 1.0),
+            S::DetectionRating => StatUse::Fight(Stat::Detection, 1.0),
+            // Potions and bandages are not in the game yet; song potency is the bard thread's.
+            S::PotionPct | S::SongPotencyPct => StatUse::Unread,
+        }
+    }
+
     pub fn is_attribute(self) -> bool {
         matches!(self, ItemStat::Str | ItemStat::Dex | ItemStat::Res)
     }
@@ -308,6 +372,13 @@ pub struct BaseDef {
     pub weight: f32,
     /// Options for the base's own stats; one is picked per item.
     pub implicit: Vec<Vec<StatShare>>,
+    /// What the kind of thing does by itself (a reliquary hurts the undead, a
+    /// quiver's arrows pierce armour): on every item of the base, plain ones
+    /// too, worth `property_share` of a Common item's budget in its slot and
+    /// not taken from the rolled budget, the way armour is for armour pieces.
+    /// Never an attribute.
+    #[serde(default)]
+    pub property: Vec<StatShare>,
     pub material: MaterialKind,
     /// Random drops can be this base (tack comes from vendors and crafting).
     #[serde(default = "yes")]
@@ -374,8 +445,10 @@ pub struct ItemsFile {
     pub tack: TackDef,
     pub durability: Durability,
     pub class_use: BTreeMap<String, ClassUse>,
-    /// The plain gear of the first levels: no bonuses, only damage or armour.
+    /// The plain gear of the first levels: no bonuses, only damage, armour or the base's property.
     pub mundane: Mundane,
+    /// A base's `property` is worth this share of a Common item's budget in its slot.
+    pub property_share: f32,
     pub bases: Vec<BaseDef>,
 }
 

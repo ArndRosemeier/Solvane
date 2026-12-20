@@ -1035,12 +1035,14 @@ impl Rules {
         } else if a.dark && a.player_lit {
             r *= ai.light.lit_mult;
         }
-        let sneaking = a.sneaking && !(a.player_lit && ai.stealth.light_breaks);
-        if sneaking {
+        // A lit light gives the player away: no sneaking, and no stealth rating.
+        let unlit = !(a.player_lit && ai.stealth.light_breaks);
+        let sneaking = a.sneaking && unlit;
+        let edge = if unlit { (a.stealth - a.detection).max(0.0) } else { 0.0 };
+        if sneaking || edge > 0.0 {
             let s = &ai.stealth;
-            let edge = (a.stealth - a.detection).max(0.0);
-            let m = (s.sneak_mult * s.rating_scale / (s.rating_scale + edge)).max(s.min_mult);
-            r *= m;
+            let sneak = if sneaking { s.sneak_mult } else { 1.0 };
+            r *= (sneak * s.rating_scale / (s.rating_scale + edge)).max(s.min_mult);
         }
         for p in &a.perks {
             r *= ai.stealth.perks.get(p).copied().unwrap_or(1.0);

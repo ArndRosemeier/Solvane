@@ -20,6 +20,7 @@ use solvane_areas::{Site, SiteKind};
 #[cfg(test)]
 use solvane_rules::data::TargetKind;
 use solvane_rules::data::Rank;
+use solvane_rules::data::Stat;
 use solvane_rules::fight::{FightEvent, Pos, Space};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
 use solvane_rules::world_rules::{AggroInput, LifeAct};
@@ -2561,7 +2562,9 @@ impl Host {
         self.forget_far_targets();
     }
 
-    fn notice_radius(&self, m: &Mob, level: u32) -> f32 {
+    /// How near a player with `stealth` (worn gear and buffs, `Stat::Stealth`) may come
+    /// before `m` notices.
+    fn notice_radius(&self, m: &Mob, level: u32, stealth: f32) -> f32 {
         let u = self.fight.unit(m.unit);
         let input = AggroInput {
             rank: Some(m.rank),
@@ -2572,7 +2575,7 @@ impl Host {
             dark: false,
             player_lit: false,
             sneaking: false,
-            stealth: 0.0,
+            stealth,
             detection: 0.0,
             perks: vec![],
         };
@@ -2613,7 +2616,8 @@ impl Host {
                 if self.hidden_from(*pu, m.unit) {
                     continue;
                 }
-                let r = self.notice_radius(m, *level);
+                let stealth = self.fight.status_stat(*pu, Stat::Stealth);
+                let r = self.notice_radius(m, *level, stealth);
                 if r > 0.0 && self.fight.distance(m.unit, *pu) <= r && self.fight.sees(m.unit, *pu)
                 {
                     sighted.push((m.unit, m.faction.clone(), *who, *pu, r));

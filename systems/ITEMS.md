@@ -51,6 +51,30 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
   count for nothing, a fractured (Echo) player gets `death.echo_penalty` off everything.
   `player_sheet` (the modelled kit the simulator uses) is unchanged: the simulator's output stays
   byte-identical.
+- **Every stat an item carries does something** (2026-12-20): `ItemStat::takes_effect`
+  (`rules/src/items.rs`) names where each stat counts: read straight off the gear by the sheet,
+  or a combat `Stat` on the hidden passive status `worn_gear` (`gear::gear_status`), which goes
+  on and off with the sheet through the effects seam like an aspect. Those are healing power,
+  healing received, armour penetration (`armor_pierce`), health/mana/endurance per 5 s
+  (`regen` per pool, flat per second, in a fight too; the recovery gauge shows it as "Worn gear
+  and buffs"), weapon lifesteal, damage over time (`periodic_damage_pct`), damage to the undead
+  and Blighted (`bane_damage_pct`), pet power (the owner's, on its pet's blows and health), block
+  value (flat off a blocked blow), poise (chance to shrug off a stun or a knockback, at most
+  90 %), stealth (mobs notice the wearer nearer, `ai.json` stealth, no sneaking needed) and
+  detection (metres added to how far round the wearer the map is charted). A stat no rule reads
+  is `Unread` (potions, song potency) and the loader refuses it on any affix, implicit,
+  property or seeded item. Guards: `rules/src/fight/gear_stat_tests.rs`,
+  `rules/tests/worn_effects.rs`.
+- **What a kind of thing does by itself** (`items.json` base `property`, 2026-12-20): jewellery,
+  cloaks and class focus items have no armour or damage, so a plain one (Common up to the
+  `mundane` item level) used to do nothing. Their property is on every item of the base, plain
+  ones too, worth `property_share` of a Common item's budget in its slot (1.0: about what armour
+  is to an armour piece), not taken from the rolled budget, and worked out when worn
+  (`Rules::item_property`), so old items have it too and the tooltip shows it. Never an
+  attribute. Reliquary: bane on the undead and disease resist; charm: luck (crit); amulet: arcane
+  and shadow resist; torc: health; band: healing received; signet: poise; woven mantle: stealth;
+  pelt cloak: cold resist and health over time; the focus items one each for their classes
+  (instruments are the bard's to tune). Guard: `everything_that_drops_does_something_even_when_plain`.
 - **Pin:** `rules/tests/inventory.rs` rolls 24 kits per class at levels 20 and 40 and checks that
   real items give the modelled sheet (attributes within 8 %, body armour within 10 %, weapon damage
   within 6 %).
