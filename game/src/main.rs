@@ -1280,6 +1280,7 @@ fn main() -> EngineResult<()> {
     // The longest the title room's passage took to draw (ms).
     let mut way_ms = 0.0f32;
     let mut screenshots = solvane_game::screenshots::Screenshots::new(&root())?; // F10, Shift+F10
+    let mut not_playing = solvane_game::close_button::CloseButton::default();
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             first_frame(world, mute)?;
@@ -1306,6 +1307,9 @@ fn main() -> EngineResult<()> {
             }
             return Ok(());
         }
+        // Outside play nothing needs saving: the close button quits at once,
+        // also after a play that took it over went back to the menu.
+        not_playing.not_playing(world);
         // Into another world (Join game, Leave game): the play comes once it is made.
         if let Some(job) = switching.as_mut() {
             if let Some(result) = job.poll() {
@@ -2157,7 +2161,7 @@ fn prepare_play(
         bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,
         camp_eye_away, camp_fires, camp_ground, camp_plans, camp_shot, casting, cave_cursor,
         cave_lamps, cave_props, character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
-        click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, cloister, code_file,
+        click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
         coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
         delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,

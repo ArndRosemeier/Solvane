@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.704 (2026-12-20)
+
+- The window's close button quits the game again (Arnd 2026-12-20). During play it saves and quits, as before. But a play takes the button over, and going back to the menu kept it taken with nothing in the menu to answer it, so after "Save and quit to menu" the X did nothing. Outside play the button now quits at once. In play it is taken only by frames that reach the game menu, which saves; a click while the world loads or a doorway carries you waits for that save, and a second click quits at once (`solvane_game::close_button`).
+
 ## 0.703 (2026-12-20)
 
 - The Grand Athenaeum opens between the Khaz-Dûrn and Kraghold gates at Cinderwick’s Circle of Nations. Climb the spiral through three galleries of curved oil paintings and gilded inscriptions. At the desk, stand by one of Tivik’s three volumes and use Talk to read the goblin historian’s notes on each place. The letters, pictures, desk and turning orrery all live in the scene.
