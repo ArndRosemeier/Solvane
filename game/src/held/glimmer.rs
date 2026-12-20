@@ -120,7 +120,10 @@ fn seeker_works_on_real_blades_at_every_tier() {
             crafted: false,
             class: None,
         };
-        let mut item = rules.build_item(&spec, 42).unwrap();
+        let mut item = rules
+            .loot(&solvane_rules::LootSource::Exact(&spec), 42)
+            .and_then(|d| d.one())
+            .unwrap();
         item.aspect = Some(aspect.id.clone());
         for tier in 1..=3 {
             let file = looks.held_model(&base.id, tier).unwrap();

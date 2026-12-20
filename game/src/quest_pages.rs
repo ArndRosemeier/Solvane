@@ -104,7 +104,8 @@ impl QuestUi {
         at.y += 34.;
         let (h, _) = ui.ink_text(page, at, w, &self.reward_text(book, log, q), "ink_note", 0.2);
         at.y += h + 14.;
-        let Ok(items) = self.rules.quest_gear(&inv.owner.class, q) else {
+        let offer = solvane_rules::LootSource::Quest { class: &inv.owner.class, quest: q };
+        let Ok(items) = self.rules.loot(&offer, 0).map(|d| d.items) else {
             ui.label(at, Align2::LEFT_TOP, "Equipment unavailable.", "tip");
             return at.y + 38.;
         };

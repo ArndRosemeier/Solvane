@@ -269,10 +269,10 @@ fn boss_ctx() -> DropContext {
 fn pin_same_seed_same_drop() {
     let r = rules();
     let c = boss_ctx();
-    let a = r.roll_drop(&c, 42).unwrap();
-    let b = r.roll_drop(&c, 42).unwrap();
+    let a = r.loot(&solvane_rules::LootSource::Kill(&c), 42).unwrap();
+    let b = r.loot(&solvane_rules::LootSource::Kill(&c), 42).unwrap();
     assert_eq!(a, b, "same seed and context must give the same drop");
-    let other = r.roll_drop(&c, 43).unwrap();
+    let other = r.loot(&solvane_rules::LootSource::Kill(&c), 43).unwrap();
     assert_ne!(a, other, "a different seed should give a different drop");
 }
 
@@ -335,7 +335,10 @@ fn pin_gear_model_matches_rolled_items() {
                     crafted: false,
                     class: None,
                 };
-                let it = r.build_item(&spec, 7 + i as u64).unwrap();
+                let it = r
+                    .loot(&solvane_rules::LootSource::Exact(&spec), 7 + i as u64)
+                    .and_then(|d| d.one())
+                    .unwrap();
                 for l in &it.lines {
                     for (s, v) in &l.stats {
                         if s.is_attribute() {
@@ -412,7 +415,10 @@ fn pin_seeded_items_keep_their_identity() {
     let r = rules();
     for sd in &r.loot.seeded_items {
         for seed in 0..20 {
-            let it = r.roll_seeded(&sd.id, seed).unwrap();
+            let it = r
+                .loot(&solvane_rules::LootSource::Seeded { id: &sd.id }, seed)
+                .and_then(|d| d.one())
+                .unwrap();
             assert!(it.name.starts_with(&sd.name), "{}: name {}", sd.id, it.name);
             assert_eq!(it.base, sd.base);
             assert_eq!(it.rarity, sd.rarity);

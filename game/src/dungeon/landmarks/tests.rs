@@ -109,7 +109,10 @@ fn a_relic_and_a_champion_for_each_wing() {
                     .iter()
                     .find(|r| r.source == boss.id)
                     .unwrap();
-                rules.roll_seeded(&drop.id, 16).unwrap();
+                rules
+                    .loot(&solvane_rules::LootSource::Seeded { id: &drop.id }, 16)
+                    .and_then(|d| d.one())
+                    .unwrap();
                 champions.insert(label);
             }
         }
@@ -156,7 +159,10 @@ fn relic_fights_have_one_live_home_each() {
                     .seeded_pool
                     .iter()
                     .map(|id| {
-                        let item = rules.roll_seeded(id, 17).unwrap();
+                        let item = rules
+                            .loot(&solvane_rules::LootSource::Seeded { id }, 17)
+                            .and_then(|d| d.one())
+                            .unwrap();
                         assert!(item.aspect.is_some());
                         item.name
                     })

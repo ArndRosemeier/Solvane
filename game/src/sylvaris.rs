@@ -333,7 +333,14 @@ pub(crate) fn treasure(
         let tradition = land.map.region_continent(region);
         let seed = solvane_areas::noise::hash3(land.map.seed ^ 0x53594c, at.x as i64, at.z as i64);
         let item = rules
-            .treasure_gear(spec.level, seed, tradition)
+            .loot(
+                &solvane_rules::LootSource::Treasure {
+                    level: spec.level,
+                    region: tradition,
+                },
+                seed,
+            )
+            .and_then(|d| d.one())
             .map_err(|e| format!("{}: {e}", spec.id))?;
         caches.push(crate::dungeon::delves::treasure::Cache {
             id: format!("sylvaris_{}", spec.id),

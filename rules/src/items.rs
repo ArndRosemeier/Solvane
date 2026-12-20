@@ -667,7 +667,7 @@ pub struct LootFile {
     /// A trophy's vendor value as a share of the mob's coin curve.
     pub trophy_value: f32,
     pub trophy_note: String,
-    /// Bags a kill can leave ([`crate::Rules::roll_drop`]).
+    /// Bags a kill can leave ([`crate::Rules::loot`]).
     pub bags: BagLoot,
     pub seeded: SeededRules,
     /// How co-op loot is shared. Only `personal` exists.

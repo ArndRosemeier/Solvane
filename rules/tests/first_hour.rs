@@ -34,10 +34,10 @@ fn first_return_equips_an_upgrade_of_the_right_kind_for_every_class() {
     for (class, def) in &rules.classes {
         let mut inv = starting(class);
         let before = rules.worn_gear(class, &inv.worn(), false).unwrap();
-        let reward = rules.first_upgrade(&inv, 17).unwrap().unwrap();
+        let reward = rules.loot(&solvane_rules::LootSource::FirstReturn(&inv), 17).map(|d| d.items.into_iter().next()).unwrap().unwrap();
         assert_eq!(
             Some(&reward),
-            rules.first_upgrade(&inv, 17).unwrap().as_ref()
+            rules.loot(&solvane_rules::LootSource::FirstReturn(&inv), 17).map(|d| d.items.into_iter().next()).unwrap().as_ref()
         );
         assert!(inv.is_upgrade(rules, &reward), "{class}");
         let slot = if def.attribute_profile == "caster" {
@@ -75,18 +75,18 @@ fn first_return_equips_an_upgrade_of_the_right_kind_for_every_class() {
         } else {
             assert!(after.weapon_dps > before.weapon_dps, "{class}");
         }
-        let next = rules.first_upgrade(&inv, 18).unwrap().unwrap();
+        let next = rules.loot(&solvane_rules::LootSource::FirstReturn(&inv), 18).map(|d| d.items.into_iter().next()).unwrap().unwrap();
         assert_ne!(paperdoll_index(next.slot), index, "{class}");
     }
     let veteran = kit("ranger", 12);
-    assert_eq!(rules.first_upgrade(&veteran, 17).unwrap(), None);
+    assert_eq!(rules.loot(&solvane_rules::LootSource::FirstReturn(&veteran), 17).map(|d| d.items.into_iter().next()).unwrap(), None);
 }
 
 #[test]
 fn upgrade_marker_obeys_budget_and_eligibility() {
     let rules = rules();
     let inv = starting("warrior");
-    let mut prize = rules.first_upgrade(&inv, 4).unwrap().unwrap();
+    let mut prize = rules.loot(&solvane_rules::LootSource::FirstReturn(&inv), 4).map(|d| d.items.into_iter().next()).unwrap().unwrap();
     let old = inv
         .worn_at(paperdoll_index(prize.slot))
         .unwrap()

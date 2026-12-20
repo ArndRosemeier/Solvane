@@ -2,7 +2,7 @@
 //! for the same seed, for every family that has veterans.
 
 use solvane_rules::data::{Rank, Rarity};
-use solvane_rules::Rules;
+use solvane_rules::{DropContext, LootSource, Rules};
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
@@ -61,19 +61,23 @@ fn a_veteran_is_a_veteran_ranked_sheet_under_its_own_name() {
 #[test]
 fn a_keepsake_is_magic_named_for_its_owner_and_fits_the_looter() {
     let r = rules();
+    // The keepsake comes last in a veteran's kill loot.
+    let keepsake = |family: &str, owner: &str, level: u32, class: &str, seed: u64| {
+        let mut ctx = DropContext::new(level, Rank::Standard, family);
+        ctx.looter_class = Some(class.to_string());
+        ctx.veteran(family, owner);
+        let drop = r.loot(&LootSource::Kill(&ctx), seed).unwrap();
+        drop.items.last().cloned().expect("a keepsake")
+    };
     for seed in 0..12u64 {
-        let item = r
-            .veteran_keepsake("humanoid", "Brask", 14, Some("warrior"), seed)
-            .unwrap();
+        let item = keepsake("humanoid", "Brask", 14, "warrior", seed);
         assert!(item.name.starts_with("Brask's "), "{}", item.name);
         assert!(item.rarity >= Rarity::Uncommon);
         assert_eq!(item.ilvl, 14);
         let base = r.base(&item.base).unwrap();
         assert!(r.can_use("warrior", base).unwrap(), "{}", item.base);
         // A beast's keepsake is something caught in its teeth or its den.
-        let trinket = r
-            .veteran_keepsake("beast", "Old Greymuzzle", 3, Some("wizard"), seed)
-            .unwrap();
+        let trinket = keepsake("beast", "Old Greymuzzle", 3, "wizard", seed);
         assert!(
             ["amulet", "torc", "band", "signet", "charm"].contains(&trinket.base.as_str()),
             "{}",

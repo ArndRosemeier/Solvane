@@ -25,3 +25,11 @@ impl Rng {
         p >= 1.0 || (p > 0.0 && self.f32() < p)
     }
 }
+
+/// One splitmix64 finalizer: spreads the bits of `z` (bit for bit Engine's
+/// `engine::rng::mix64`, which seeds made in the game use too).
+pub fn mix64(mut z: u64) -> u64 {
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}

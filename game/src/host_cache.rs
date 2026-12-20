@@ -26,7 +26,14 @@ pub(super) fn prepare_rewards(
         });
         let gear = host
             .rules
-            .treasure_gear(site_level.unwrap_or(level), camp_seed(&m.id), id)
+            .loot(
+                &solvane_rules::LootSource::Treasure {
+                    level: site_level.unwrap_or(level),
+                    region: id,
+                },
+                camp_seed(&m.id),
+            )
+            .and_then(|d| d.one())
             .map_err(|e| format!("treasure {}: {e}", m.id))?;
         rewards.push(Thing::Gear(Box::new(gear)));
     }
