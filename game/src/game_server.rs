@@ -10,11 +10,14 @@
 //! gamehub's introducer under the lobby code, so players beyond the host's
 //! router find it; no game traffic goes through gamehub.
 //!
+//! The standalone server (`solvane-server`) is the same server with no
+//! player at a screen ([`GameServer::standalone`]): every player is a client.
+//!
 //! A guest's game runs no world of its own (its `Host` is a mirror): its
 //! ticks pass straight to the mirror.
 
 use crate::coop::{Hub, HubConfig, Notice};
-use crate::host::server::{HostWorld, Seats, Solvane};
+use crate::host::server::{Arrive, HostWorld, Mover, Seats, Solvane};
 use crate::host::Host;
 use crate::intent::PlayerId;
 use engine::parallel::Job;
@@ -78,6 +81,8 @@ pub struct GameServer {
     /// The players in the world last tick, by seat, with their names.
     present: BTreeMap<PlayerId, String>,
     notices: Vec<Notice>,
+    /// No player at a screen: the standalone server.
+    standalone: bool,
 }
 
 impl GameServer {
@@ -91,7 +96,15 @@ impl GameServer {
             hosting: None,
             present: BTreeMap::new(),
             notices: vec![],
+            standalone: false,
         }
+    }
+
+    /// The same server with no player at a screen (`solvane-server`):
+    /// every player is a client, and the lobby counts only them.
+    pub fn standalone(mut self) -> Self {
+        self.standalone = true;
+        self
     }
 
     /// Opens the world to others: the server listens on the configured UDP
@@ -153,7 +166,21 @@ impl GameServer {
     }
 
     /// One rules tick of `host`'s world (the clock in world seconds).
+    /// Players who join stand beside the host's own player; the play loop
+    /// moves the mobs on Engine's land.
     pub fn tick(&mut self, host: &mut Host, clock_s: f64) -> TickStats {
+        self.tick_with(host, clock_s, &beside_the_host, None)
+    }
+
+    /// One rules tick, with where joining players stand (`arrive`) and what
+    /// moves the mobs after it (`mover`, the standalone server's).
+    pub fn tick_with(
+        &mut self,
+        host: &mut Host,
+        clock_s: f64,
+        arrive: Arrive,
+        mover: Option<Mover>,
+    ) -> TickStats {
         if host.is_mirror() {
             host.tick();
             return TickStats::default();
@@ -162,8 +189,12 @@ impl GameServer {
             host,
             seats: &mut self.seats,
             clock_s,
-            arrive: &beside_the_host,
-            mover: None,
+            arrive,
+            // (A shorter borrow of the mover, for this tick's lending.)
+            mover: match mover {
+                Some(m) => Some(&mut *m as &mut dyn FnMut(&mut Host, f32)),
+                None => None,
+            },
             server_tick: self.server.tick_count() + 1,
         };
         let stats = self.server.tick(&mut world);
@@ -206,7 +237,7 @@ impl GameServer {
 
     /// The lobby entry and the introduction, carried on.
     fn keep_listed(&mut self) {
-        let players = 1 + self.seats.len() as u8;
+        let players = self.seats.len() as u8 + u8::from(!self.standalone);
         let Some(h) = self.hosting.as_mut() else {
             return;
         };
@@ -251,7 +282,7 @@ impl GameServer {
         std::mem::take(&mut self.notices)
     }
 
-    /// The players connected besides the one at the screen.
+    /// The players connected (besides the one at the screen, if any).
     pub fn guests(&self) -> usize {
         self.seats.len()
     }
@@ -271,7 +302,11 @@ impl GameServer {
 
 /// A player who joins stands two and a half metres behind the host's own
 /// player, facing the same way (as co-op guests do today).
-fn beside_the_host(host: &Host, _who: PlayerId) -> ([f32; 3], f32) {
+fn beside_the_host(
+    host: &Host,
+    _who: PlayerId,
+    _: &solvane_rules::save::CharacterSave,
+) -> ([f32; 3], f32) {
     match host
         .player(PlayerId(0))
         .or_else(|| host.players().next().map(|(_, p)| p))

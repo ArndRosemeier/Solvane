@@ -139,6 +139,12 @@ with the same `slide` behaviour. Two ways (plan step 3):
 
 Until then the in-process server keeps the host's `World` for movement only.
 
+The standalone server (0.665, `standalone.rs`) moves awake mobs on the
+towns' ground (`MapTowns::body_y`: town floors, dungeon storeys) with no
+solids: until the walk map exists a mob there walks through trees, rocks and
+fences, and wild animals stand still (the game's wildlife moves them, which
+the server does not run).
+
 ### 5. Out of the game crate
 
 `Host` lives in the game crate, which pulls in Engine, the renderer, egui and
@@ -180,6 +186,21 @@ The world's save (camps, open gates, cleared bosses, the chart) stays with the
 server: in its own folder when it runs as a program. Characters: today a guest
 takes theirs home. Undecided (plan, open questions): characters live on the
 server, travel with the player, or both.
+
+### 8b. The standalone server
+
+Done (0.665): `solvane-server.exe` beside `solvane.exe` in the one install
+(`src/bin/server.rs` starts `solvane --server`). The world is built by the
+game's own setup (`server_mode.rs`: `prepare_land`, `world_host`,
+`world_books`, the camps and the overland streamer, no Engine `World`) and run
+by `standalone::ServerLoop` at 20 Hz with `GameServer::standalone` (no player
+0; joining players stand where they left this map, else in their people's
+town). Its world is saved every two minutes and on `quit` in the save
+folder's `server` folder. Options: `--name`, `--port`, `--saves`.
+
+Still open: solids (section 4), wildlife movement, the setup still building a
+few things only a screen needs (dungeon props through `world_host`'s delve
+plan), the server's own difficulty and population.
 
 ### 9. Settings as data
 

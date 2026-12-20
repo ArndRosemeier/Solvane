@@ -358,7 +358,11 @@ default `%APPDATA%\Solvane`). Use a throwaway `SOLVANE_SAVES` folder for tests, 
 `SOLVANE_OPTIONS=<file>` makes a test run read and keep settings in that file (otherwise it uses
 the defaults and writes nothing). Co-op with a real server: `SOLVANE_COOP=host`,
 `join:<code>`, `join-file:<path>` (`SOLVANE_COOP_CODE_FILE`), and `SOLVANE_HUB_URL`/`SOLVANE_HUB_KEY`
-for a local server.
+for a local server. Over the game server, direct: `SOLVANE_COOP=serve`, `visit:<code>`,
+`visit-file:<path>`, `visit-addr:<ip:port>` (`SOLVANE_INTRODUCER` for another introducer).
+The standalone server: `solvane-server --name <game> --saves <scratch folder>` (or
+`solvane --server ...`); it has no window and no sound, and takes `players`, `save` and `quit`
+on its console. Give a test run a scratch `--saves`, never Arnd's.
 
 `cargo test -p solvane_game --test coop a_full_world -- --ignored --nocapture`
 checks the opening frame, a late join and five following ticks with 4096 mobs.

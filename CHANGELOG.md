@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.665 (2026-12-20)
+
+- A standalone server: `solvane-server.exe` sits beside `solvane.exe` in the install and runs a Solvane world with no window, for hosting on another machine. Players find it under Join game, as they find a friend's game. It builds the same world the game does, runs it at 20 ticks a second, streams the overland packs around its players and saves its world every two minutes and on `quit` (in the save folder's `server` folder). A character joins where it left this world, or in its people's town. Options: `--name` (the name in the list of open games), `--port` (UDP, 8492 by default), `--saves`; on its console `players`, `save` and `quit`.
+- On the server, mobs walk on the land's heights and town and dungeon floors but nothing solid stops them yet (that needs the walk map), and wild animals stand still. A hosted game in the game itself is unchanged.
+
 ## 0.664 (2026-12-20)
 
 - Host a game and Join game now play over the game server, directly between the players' machines. Host a game puts this world's server on the network (UDP port 8492, any free one when taken), lists it on gamehub and registers it with gamehub's introducer (`introducer.futuremagic.de:8491`), which tells a joining player the host's address; no game traffic goes through gamehub. Join game connects to the addresses the lobby lists and the one the introducer names, and keeps a copy of what is in the player's circle (`game/src/host_view.rs`); players and pets are seen wherever they are. When the host can't be reached, the player is told why.

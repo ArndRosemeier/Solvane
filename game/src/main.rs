@@ -22,6 +22,7 @@
 //! list of missing files (see `systems/ASSETS.md`).
 
 mod checkpoint;
+mod server_mode;
 mod companions;
 mod memory_log;
 mod pets;
@@ -1168,6 +1169,13 @@ fn main() -> EngineResult<()> {
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
+    // `solvane --server` (what `solvane-server` starts): the world without a
+    // window, open to players (server_mode.rs). It draws nothing, so it needs
+    // none of the models, garments and clips the asset check looks for.
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--server")) {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        return server_mode::run(rules, &args);
+    }
     solvane_game::options::install_bindings(rules).map_err(bad)?;
     check_assets()?;
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-install")) {
@@ -2383,65 +2391,11 @@ fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters:
         Some(map_towns.clone()),
         true,
     );
-    // Which region a player stands in, and the towns one arrives at.
-    let world_map = Arc::new(continent.map.clone());
-    // The places one arrives at: the area's, and the dungeons (by their name
-    // on the minimap while inside, not the region's).
-    let sites = {
-        let mut s = area.sites();
-        s.extend(continent.dungeons.iter().map(|w| w.arrival_site()));
-        s
-    };
-    let mut host = Host::new(
-        rules,
-        LandSpace {
-            area: area.clone(),
-            continent: Some(continent.clone()),
-        }.with_towns(map_towns.clone()),
-        area.region_name(),
-        sites.clone(),
-    )
-    .with_continent(area.map.continent.clone())
-    .with_world_map(world_map.clone());
-    let keep_plan = keep::Plan::prepare(&continent)?;
-    let keep_rules = keep_plan.rules();
-    let keep_plan = Some(keep_plan);
+    let WorldHost { host, world_map, sites, keep_plan, camp_plans, delve_plan, world_sites, portal_looks } =
+        world_host(&map_towns, continent, camps, guide, area, rules, veyn_rules, thornwall_rules)?;
     let gatehouse = None;
-    // One set of real tent, lookout and fire positions for treasure and actors.
-    let camp_plans = Arc::new(solvane_game::camps::world_plans(camps, continent));
-    let mut delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
-        &continent,
-        &root().join("assets/props"),
-    )?;
-    delve_plan.add_treasure(continent, guide, camps, &camp_plans, rules,
-        &root().join("../data/world/treasure.json")).map_err(bad)?;
-    let delve_rules = delve_plan.rules();
-    let delve_plan = Some(delve_plan);
-    let world_sites = WorldSites {
-        keep: keep_rules,
-        abbey: veyn_rules.clone(),
-        estate: thornwall_rules.clone(),
-        delves: delve_rules,
-        dial: map_towns.concord_dial(),
-    };
-    world_sites.install(&mut host).map_err(bad)?;
     let delve_set = None;
-    // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
-    let portal_looks =
-        PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
-    host.set_travel_nodes(portals::travel_nodes(
-        &continent.map,
-        rules,
-        &portal_looks,
-        |x, z| continent.height(x, z),
-    )).map_err(bad)?;
     let doorways = Portals::load(portal_looks, &root().join("assets/fx"))?;
-    // The dungeons' mouths: doorways that stand for good.
-    for w in &continent.dungeons {
-        for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
-            host.add_gate(near, far, size);
-        }
-    }
     // How each dungeon looks inside (data/looks/dungeons/<id>.json).
     let mut dungeon_looks = continent
         .dungeons
@@ -2471,6 +2425,81 @@ fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters:
         &dungeon_looks, &root().join("assets/props"),
     )?;
     Ok(Places { world_sites, camp_plans, dungeon_looks, loader, map_towns, host, starts, world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan })
+}
+
+/// The world as the rules see it, built the same way by the game and by the
+/// standalone server: the host with its towns, sites, travel nodes and
+/// dungeon gates, and the plans the rest of the setup draws on.
+struct WorldHost {
+    host: Host,
+    world_map: Arc<solvane_areas::world::WorldMap>,
+    sites: Vec<solvane_areas::Site>,
+    keep_plan: Option<solvane_game::dungeon::keep::Plan>,
+    camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
+    delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
+    world_sites: WorldSites,
+    portal_looks: PortalLooks,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Continent>, camps: &[solvane_game::encounters::Camp], guide: &solvane_areas::overland_cells::OverlandGuidelines, area: &Arc<solvane_areas::Area>, rules: &'static Rules, veyn_rules: &solvane_game::dungeon::veyn::SiteRules, thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules) -> EngineResult<WorldHost> {
+    // Which region a player stands in, and the towns one arrives at.
+    let world_map = Arc::new(continent.map.clone());
+    // The places one arrives at: the area's, and the dungeons (by their name
+    // on the minimap while inside, not the region's).
+    let sites = {
+        let mut s = area.sites();
+        s.extend(continent.dungeons.iter().map(|w| w.arrival_site()));
+        s
+    };
+    let mut host = Host::new(
+        rules,
+        LandSpace {
+            area: area.clone(),
+            continent: Some(continent.clone()),
+        }.with_towns(map_towns.clone()),
+        area.region_name(),
+        sites.clone(),
+    )
+    .with_continent(area.map.continent.clone())
+    .with_world_map(world_map.clone());
+    let keep_plan = keep::Plan::prepare(&continent)?;
+    let keep_rules = keep_plan.rules();
+    let keep_plan = Some(keep_plan);
+    // One set of real tent, lookout and fire positions for treasure and actors.
+    let camp_plans = Arc::new(solvane_game::camps::world_plans(camps, continent));
+    let mut delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
+        &continent,
+        &root().join("assets/props"),
+    )?;
+    delve_plan.add_treasure(continent, guide, camps, &camp_plans, rules,
+        &root().join("../data/world/treasure.json")).map_err(bad)?;
+    let delve_rules = delve_plan.rules();
+    let delve_plan = Some(delve_plan);
+    let world_sites = WorldSites {
+        keep: keep_rules,
+        abbey: veyn_rules.clone(),
+        estate: thornwall_rules.clone(),
+        delves: delve_rules,
+        dial: map_towns.concord_dial(),
+    };
+    world_sites.install(&mut host).map_err(bad)?;
+    // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
+    let portal_looks =
+        PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
+    host.set_travel_nodes(portals::travel_nodes(
+        &continent.map,
+        rules,
+        &portal_looks,
+        |x, z| continent.height(x, z),
+    )).map_err(bad)?;
+    // The dungeons' mouths: doorways that stand for good.
+    for w in &continent.dungeons {
+        for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
+            host.add_gate(near, far, size);
+        }
+    }
+    Ok(WorldHost { host, world_map, sites, keep_plan, camp_plans, delve_plan, world_sites, portal_looks })
 }
 
 /// What `prepare_life` hands on to the rest of the setup.
@@ -2898,26 +2927,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
     let weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
-    let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
-    host.set_quests(quest_book.clone());
-    host.validate_passages().map_err(bad)?;
-    host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
-    // Every town's market: its region's level band, and whether it is a capital.
-    host.set_markets(
-        (continent.map.places.iter())
-            .filter(|p| p.culture.is_some())
-            .filter_map(|p| {
-                let r = continent.map.regions.iter().find(|r| r.id == p.region)?;
-                Some((
-                    p.id.clone(),
-                    solvane_rules::trade::Market {
-                        levels: r.levels,
-                        capital: p.size.as_deref() == Some("capital"),
-                    },
-                ))
-            })
-            .collect(),
-    );
+    let quest_book = world_books(host, continent, rules, &world_dir)?;
     let folk = Folk::new(
         &root(),
         FolkSpec::load(&root()).map_err(bad)?,
@@ -2964,6 +2974,32 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
     Ok(WorldBooks { start, hour, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
+}
+
+/// The world's named people's quests, the passages and the towns' markets,
+/// on the host (the game and the standalone server alike).
+fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Arc<QuestBook>> {
+    let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
+    host.set_quests(quest_book.clone());
+    host.validate_passages().map_err(bad)?;
+    host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
+    // Every town's market: its region's level band, and whether it is a capital.
+    host.set_markets(
+        (continent.map.places.iter())
+            .filter(|p| p.culture.is_some())
+            .filter_map(|p| {
+                let r = continent.map.regions.iter().find(|r| r.id == p.region)?;
+                Some((
+                    p.id.clone(),
+                    solvane_rules::trade::Market {
+                        levels: r.levels,
+                        capital: p.size.as_deref() == Some("capital"),
+                    },
+                ))
+            })
+            .collect(),
+    );
+    Ok(quest_book)
 }
 
 /// What `gate_and_start` hands on to the rest of the setup.
