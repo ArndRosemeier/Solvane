@@ -67,6 +67,8 @@ pub enum Source {
     Status(String, UnitId),
     /// A song or aura pulse that reaches the unit (status id, its holder).
     Pulse(String, UnitId),
+    /// Flat points per second from worn gear and buffs (`Stat::Regen`).
+    Steady,
 }
 
 impl Gauge {
@@ -193,6 +195,7 @@ impl Fight<'_> {
             });
 
         if alive {
+            self.own_parts(id, &mut hp, pool.as_mut());
             let mut add = |r: Resource, source: Source, v: f32| {
                 if r == Resource::Hp {
                     hp.add(source, v);
@@ -200,13 +203,6 @@ impl Fight<'_> {
                     g.add(source, v);
                 }
             };
-            // The unit's own songs cost their upkeep every second.
-            for s in &u.statuses {
-                if let Some(cost) = &s.def.upkeep {
-                    let v = -self.upkeep_of(id, cost);
-                    add(cost.resource, Source::Upkeep(s.def.id.clone()), v);
-                }
-            }
             // Heal-over-time and pool statuses on the unit.
             for s in &u.statuses {
                 let stacks = s.stacks as f32;
@@ -271,6 +267,29 @@ impl Fight<'_> {
             };
         }
         RecoveryRates { hp, pool }
+    }
+
+    /// The unit's own steady parts: flat regeneration from gear and buffs
+    /// (health and the main pool), and the upkeep its songs cost every second.
+    fn own_parts(&self, id: UnitId, hp: &mut Gauge, mut pool: Option<&mut Gauge>) {
+        let main = pool.as_ref().map(|g| g.resource);
+        let mut add = |r: Resource, source: Source, v: f32| {
+            if r == Resource::Hp {
+                hp.add(source, v);
+            } else if let Some(g) = pool.as_deref_mut().filter(|g| g.resource == r) {
+                g.add(source, v);
+            }
+        };
+        add(Resource::Hp, Source::Steady, self.stat(id, Stat::Regen(Resource::Hp)).max(0.0));
+        if let Some(r) = main {
+            add(r, Source::Steady, self.stat(id, Stat::Regen(r)));
+        }
+        for s in &self.units[id].statuses {
+            if let Some(cost) = &s.def.upkeep {
+                let v = -self.upkeep_of(id, cost);
+                add(cost.resource, Source::Upkeep(s.def.id.clone()), v);
+            }
+        }
     }
 
     /// What one pulse of `fx` from `holder` gives `id`: (resource, points).

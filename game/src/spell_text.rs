@@ -320,6 +320,15 @@ impl Ctx<'_> {
             ThreatPct => ("threat".into(), false),
             ArmorPierce => ("armour ignored".into(), false),
             SongUpkeepPct => ("song upkeep".into(), false),
+            Regen(r) => (format!("{} per second", crate::augment_ui::resource_name(r)), true),
+            Lifesteal => ("of weapon damage returned as health".into(), false),
+            PeriodicDamagePct => ("damage over time".into(), false),
+            BaneDamagePct => ("damage to the undead and the Blighted".into(), false),
+            PetPowerPct => ("pet power".into(), false),
+            BlockValue => ("damage stopped by a block".into(), true),
+            Poise => ("chance to shrug off stuns and knockbacks".into(), false),
+            Stealth => ("stealth".into(), true),
+            Detection => ("metres of map charted round you".into(), true),
         };
         (n, flat)
     }

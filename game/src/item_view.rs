@@ -244,6 +244,10 @@ pub fn item_lines(
     if item.armor > 0.0 {
         out.push((format!("{:.0} armour", item.armor), "tip"));
     }
+    // What the kind of thing does by itself (items.json `property`), plain items too.
+    for (s, v) in &rules.item_property(item) {
+        out.push((stat_line(rules, *s, *v), "tip"));
+    }
     // A shield's size: how often it blocks next to a kite shield (said only when it differs).
     let size = item.block / 0.18 - 1.0;
     if item.block > 0.0 && size.abs() >= 0.05 {
@@ -325,13 +329,12 @@ pub fn item_lines(
             let dps = |i: &Item| i.weapon.as_ref().map_or(0.0, |w| w.dps);
             diffs.push(("damage per second".into(), dps(item) - dps(w), true));
             diffs.push(("armour".into(), item.armor - w.armor, false));
-            let mut keys: Vec<ItemStat> =
-                item.stats.keys().chain(w.stats.keys()).copied().collect();
+            let (mine, theirs) = (all_stats(rules, item), all_stats(rules, w));
+            let mut keys: Vec<ItemStat> = mine.keys().chain(theirs.keys()).copied().collect();
             keys.sort();
             keys.dedup();
             for k in keys {
-                let d = item.stats.get(&k).copied().unwrap_or(0.0)
-                    - w.stats.get(&k).copied().unwrap_or(0.0);
+                let d = mine.get(&k).copied().unwrap_or(0.0) - theirs.get(&k).copied().unwrap_or(0.0);
                 let (_, name) = pct_name(&rules.items.stats[&k].name);
                 diffs.push((name.to_string(), d, rules.items.stats[&k].decimals > 0));
             }
@@ -352,6 +355,15 @@ pub fn item_lines(
         }
     }
     out
+}
+
+/// An item's rolled stats and its base's property together: everything it adds when worn.
+fn all_stats(rules: &Rules, item: &Item) -> std::collections::BTreeMap<ItemStat, f32> {
+    let mut all = item.stats.clone();
+    for (s, v) in rules.item_property(item) {
+        *all.entry(s).or_insert(0.0) += v;
+    }
+    all
 }
 
 /// "  for you: +150 health, +8 attack power" for an attribute line.
