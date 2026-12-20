@@ -34,7 +34,7 @@ mod play_loop;
 #[cfg(test)]
 mod population_report;
 use engine::prelude::*;
-use solvane_game::dungeon::{keep, thornwall, veyn};
+use solvane_game::dungeon::keep;
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::overland_cells::Population;

@@ -45,7 +45,6 @@ impl WorldCamps {
         looks: &CreatureLooks,
         mark: &dyn Fn(&str),
     ) -> EngineResult<Self> {
-        let bad = EngineError::InvalidValue;
         let pockets_plan = Arc::new(PocketPlan::load(data, continent_id, &base).map_err(bad)?);
         let encounters = EncountersFile::load(&data.join("encounters.json")).map_err(bad)?;
         let mut camps = encounters.camps(&area.map.id, rules, looks).map_err(bad)?;
@@ -98,4 +97,8 @@ impl WorldCamps {
             thornwall_plan,
         })
     }
+}
+
+fn bad(e: impl std::fmt::Display) -> EngineError {
+    EngineError::InvalidValue(e.to_string())
 }
