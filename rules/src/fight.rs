@@ -3056,16 +3056,7 @@ impl<'r> Fight<'r> {
             }
             let mut land = self.land_chance(user, holder, self.status_channel(def));
             if let Some(cc) = def.cc {
-                let rules = &self.rules.combat.cc;
-                if rules.resisted.contains(&cc) {
-                    let r = (self.units[holder].sheet.cc_resist
-                        + self.attr_bonus(holder, Derived::CcResist))
-                    .clamp(0.0, rules.resist_cap);
-                    land *= 1.0 - r;
-                }
-                if cc == Cc::Stun {
-                    land *= 1.0 - self.poise(holder);
-                }
+                land *= self.cc_kept(holder, cc);
             }
             if !self.rng.chance(land) {
                 self.units[user].metrics.resisted += 1;
@@ -3351,6 +3342,25 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// A blow after a block: the block's share off, then the blocker's block value.
+    fn after_block(&self, target: UnitId, dmg: f32, blocked: bool) -> f32 {
+        if !blocked {
+            return dmg;
+        }
+        let dmg = dmg * (1.0 - self.rules.combat.block_amount);
+        (dmg - self.stat(target, Stat::BlockValue).max(0.0)).max(0.0)
+    }
+
+    /// The share of a blow's damage the user drinks back: the ability's own, plus
+    /// lifesteal from gear and buffs on weapon blows (not spells or ticks).
+    fn lifesteal(&self, user: UnitId, d: &Damage, ctx: Ctx, weapon_based: bool) -> f32 {
+        if weapon_based && !ctx.spell && !ctx.periodic {
+            d.lifesteal + self.stat(user, Stat::Lifesteal).max(0.0)
+        } else {
+            d.lifesteal
+        }
+    }
+
     /// What the user's own stats make of a blow on `target`: damage over
     /// time on ticks, bane on the undead and the Blighted, and its owner's
     /// pet power when the user is a pet.
@@ -3363,6 +3373,23 @@ impl<'r> Fight<'r> {
             m *= (1.0 + self.stat(user, Stat::BaneDamagePct)).max(0.0);
         }
         m * self.pet_power(user)
+    }
+
+    /// The share of a hostile `cc`'s land chance that gets past `holder`'s
+    /// crowd-control resistance (`combat.json` cc `resisted`) and, for a stun, its poise.
+    fn cc_kept(&self, holder: UnitId, cc: Cc) -> f32 {
+        let rules = &self.rules.combat.cc;
+        let mut kept = 1.0;
+        if rules.resisted.contains(&cc) {
+            let r = (self.units[holder].sheet.cc_resist
+                + self.attr_bonus(holder, Derived::CcResist))
+            .clamp(0.0, rules.resist_cap);
+            kept *= 1.0 - r;
+        }
+        if cc == Cc::Stun {
+            kept *= 1.0 - self.poise(holder);
+        }
+        kept
     }
 
     /// The chance `id` shrugs off a stun or stands firm against a knockback (0..0.9).
@@ -3508,10 +3535,7 @@ impl<'r> Fight<'r> {
                 self.units[user].events.insert(EV_CRIT, now);
             }
         }
-        if blocked {
-            dmg *= 1.0 - c.block_amount;
-            dmg = (dmg - self.stat(target, Stat::BlockValue).max(0.0)).max(0.0);
-        }
+        dmg = self.after_block(target, dmg, blocked);
         dmg *= self.dealt_mult(user, target, ctx);
         dmg *= self.level_mult(user, target);
         // Defence.
@@ -3519,12 +3543,7 @@ impl<'r> Fight<'r> {
         let (mut dmg, kept) = self.defend(user, target, d, dtype, dmg);
         dmg *= (1.0 + self.stat(user, Stat::DamageDonePct)).max(0.0);
         dmg *= (1.0 + self.stat(target, Stat::DamageTakenPct)).max(0.0);
-        // Lifesteal from gear and buffs drinks from weapon blows, not spells or ticks.
-        let lifesteal = if weapon_based && !ctx.spell && !ctx.periodic {
-            d.lifesteal + self.stat(user, Stat::Lifesteal).max(0.0)
-        } else {
-            d.lifesteal
-        };
+        let lifesteal = self.lifesteal(user, d, ctx, weapon_based);
         self.take_damage(user, target, dmg.max(0.0), ctx, lifesteal, crit);
         if self.events.is_some() {
             // The hit event goes before the death take_damage may have noted.

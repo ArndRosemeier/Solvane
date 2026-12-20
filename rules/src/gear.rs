@@ -58,11 +58,14 @@ impl Default for GearMotion {
     }
 }
 
-/// The id of the hidden status that carries worn gear's combat stats.
+/// The id of the status that carries worn gear's combat stats.
 pub const GEAR_STATUS: &str = "worn_gear";
+/// The tag of a status that is simply part of the unit (worn gear's stats):
+/// no HUD icon, no look and no sound (`sounds.json` `quiet_tags`).
+pub const PASSIVE_TAG: &str = "passive";
 
 /// Worn gear's stats that the fight reads (healing power, regeneration,
-/// lifesteal, ... see [`ItemStat::takes_effect`]) as one hidden passive status
+/// lifesteal, ... see [`ItemStat::takes_effect`]) as one quiet passive status
 /// on the sheet: they work through the effects seam like any buff.
 pub fn gear_status(stats: &BTreeMap<ItemStat, f32>) -> Option<crate::data::StatusDef> {
     use crate::data::{StatMod, StatusDef, Who};
@@ -83,7 +86,7 @@ pub fn gear_status(stats: &BTreeMap<ItemStat, f32>) -> Option<crate::data::Statu
         on: Who::Caster,
         duration: 0.0,
         toggle: true,
-        tags: vec!["hidden".into()],
+        tags: vec![PASSIVE_TAG.into()],
         mods,
         cc: None,
         periodic: None,

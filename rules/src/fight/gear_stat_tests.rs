@@ -39,7 +39,7 @@ fn wear(f: &mut Fight<'static>, id: UnitId, mods: &[(Stat, f32)]) {
     let def = StatusDef {
         id: crate::gear::GEAR_STATUS.into(),
         toggle: true,
-        tags: vec!["hidden".into()],
+        tags: vec![crate::gear::PASSIVE_TAG.into()],
         mods: mods
             .iter()
             .map(|&(stat, value)| StatMod {

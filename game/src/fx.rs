@@ -401,6 +401,8 @@ impl FxTable {
 
     /// Independent visual channels. Identical names share one live handle.
     fn auras(&self, s: &StatusDef) -> impl Iterator<Item = &str> {
+        // Worn gear's stats are part of the body, not a spell on it.
+        let shown = !s.tags.iter().any(|t| t == solvane_rules::gear::PASSIVE_TAG);
         let control = s.cc.map(|cc| match cc {
             Cc::Root => "root",
             Cc::Stun => "stun",
@@ -437,7 +439,7 @@ impl FxTable {
         .into_iter()
         .flatten()
         .map(String::as_str)
-        .filter(|n| !n.is_empty())
+        .filter(move |n| shown && !n.is_empty())
     }
 
     /// A timed pulse round its holder, unless it is a song (a toggle).

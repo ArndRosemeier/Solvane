@@ -61,7 +61,7 @@ fn a_plain_reliquary_puts_its_bane_on_the_wearer() {
         .iter()
         .find(|p| p.id == GEAR_STATUS)
         .expect("worn gear's fight stats are on the sheet");
-    assert!(status.tags.iter().any(|t| t == "hidden"));
+    assert!(status.tags.iter().any(|t| t == solvane_rules::gear::PASSIVE_TAG));
     assert!(status
         .mods
         .iter()
