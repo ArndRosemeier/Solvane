@@ -4,8 +4,7 @@ use super::*;
 pub(super) struct Work {
     pub(super) id: String,
     pub(super) title: String,
-    caption: String,
-    pub(super) reply: String,
+    pub(super) caption: String,
 }
 
 pub(super) fn load() -> EngineResult<Vec<Work>> {

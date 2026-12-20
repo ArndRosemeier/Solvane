@@ -12,6 +12,11 @@ pub const ARCHIVE_BEARING: f32 = TOWN_BEARING + 20.;
 pub const ARCHIVE_DISTANCE: f32 = 74.;
 const ARCHIVE_PAD: f32 = 24.;
 
+/// The projected centre for placing residents before terrain height is known.
+pub fn archive_site(map: &WorldMap) -> Option<[f32; 3]> {
+    markers(map).next().map(|_| archive([CENTRE[0], 0., CENTRE[1]]))
+}
+
 pub fn archive([x, y, z]: [f32; 3]) -> [f32; 3] {
     let (s, c) = ARCHIVE_BEARING.to_radians().sin_cos();
     [x - s * ARCHIVE_DISTANCE, y, z - c * ARCHIVE_DISTANCE]

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.713 (2026-12-20)
+
+- Tivik now sits at the Grand Athenaeum desk as a Cinderwick goblin. Use Talk to explore three volumes, hear the history of all 18 paintings and turn the matching pages on his desk.
+
 ## 0.712 (2026-12-20)
 
 - Added the [Bel-Khaz implementation plan](docs/dungeons/bel-khaz-implementation.md) and corrected the forge draft’s assumption about stacked patrols. Documentation only.

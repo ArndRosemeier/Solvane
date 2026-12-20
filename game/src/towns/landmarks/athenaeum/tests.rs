@@ -6,7 +6,7 @@ fn each_wall_has_a_different_story() {
     let mut ids = std::collections::BTreeSet::new();
     for w in works {
         assert!(ids.insert(w.id));
-        assert!(!w.reply.trim().is_empty());
+        assert!(!w.caption.trim().is_empty());
     }
     for city in crate::embassies::CITIES {
         assert!(ids.contains(city));
@@ -43,18 +43,13 @@ fn from_the_circle_to_the_crown_and_back() -> EngineResult<()> {
     for (at, h) in art.solids {
         world.add_collider_box(at, h)?;
     }
-    let at = frame(
-        Vec3::from_array(archive(centre)) + UP * 0.14,
-        ARCHIVE_BEARING.to_radians(),
-    );
+    let at = hall_frame(archive(centre));
     let pos = |q| at.to_matrix().transform_point3(q);
     let mut here = Here::default();
-    let mut keeper = art.archive.unwrap().spawn(&mut world, &mut here)?;
-    assert!(!keeper.consult(&mut world, pos(v(0., H, 3.)))?);
-    for x in [-1.69, 0., 1.69] {
-        for _ in 0..7 {
-            assert!(keeper.consult(&mut world, pos(v(x, 0., 3.)))?);
-        }
+    let mut books = art.archive.unwrap().spawn(&mut world, &mut here)?;
+    assert!(!books.consult(&mut world, "unknown")?);
+    for w in collection::load()? {
+        assert!(books.consult(&mut world, &w.title.to_lowercase())?);
     }
     let player = world.spawn(Shape::box_at((0., 0.9, 0.), (0.6, 1.8, 0.6), cream())?);
     world.set_place(player, frame(pos(v(0., 0.05, 43.)), 0.))?;
@@ -103,4 +98,45 @@ fn shelter_follows_the_glass_and_stops_at_the_door() {
     assert!(!inside(v(0., 1.7, R + 0.9)));
     assert!(!inside(v(R - 0.5, 3. * H + RISE * 0.6, 0.)));
     assert!(!inside(-UP));
+}
+
+#[test]
+fn tivik_can_discuss_every_canvas_from_the_desk() {
+    use crate::host::{interaction_distance, TALK_M};
+    use solvane_rules::quests::{QuestBook, QuestLog, Speaker};
+
+    let data = crate::game_root().join("../data");
+    let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+    let seat = archive_seat(&map).unwrap();
+    let hall = hall_frame(solvane_areas::embassies::archive_site(&map).unwrap());
+    for x in [-1.69, 0., 1.69] {
+        let visitor = hall.to_matrix().transform_point3(v(x, 0., 3.2));
+        let distance = |p: Vec3| interaction_distance(p.to_array(), seat.position.to_array());
+        assert!(distance(visitor) < TALK_M);
+        assert!(distance(visitor + UP * H) > TALK_M);
+    }
+
+    let rules = crate::dungeon::host_rules();
+    let book = QuestBook::load(data.join("world/veridia/quests.json"), rules).unwrap();
+    assert!(book.has_talk("tivik"));
+    assert_eq!(book.person("tivik").unwrap().post, "archive");
+    let who = Speaker {
+        name: "Reader".into(),
+        class: "monk".into(),
+        people: "human".into(),
+        level: 1,
+    };
+    let mut log = QuestLog::default();
+    let hail = book.hail(rules, &mut log, "tivik", &who).unwrap();
+    let works = collection::load().unwrap();
+    assert_eq!(hail.keywords.len(), 3);
+    for (volume, floor) in hail.keywords.iter().zip(works.chunks_exact(6)) {
+        let index = book.say(rules, &mut log, "tivik", volume, &who).unwrap();
+        for work in floor {
+            let key = work.title.to_lowercase();
+            assert!(index.keywords.contains(&key), "{key}");
+            let answer = book.say(rules, &mut log, "tivik", &key, &who).unwrap();
+            assert!(answer.keywords.contains(volume));
+        }
+    }
 }

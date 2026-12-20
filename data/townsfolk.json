@@ -52,7 +52,8 @@
     ]
   },
   "poses": {
-    "guard": "adventure idle"
+    "guard": "adventure idle",
+    "reader": "bench sit"
   },
   "givers": {
     "marn_black": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin", "med-mantle"], "colours": {"med-tunic": "#5a6a3a", "med-jerkin": "#3a2a1c", "med-mantle": "#deaa38"}, "hair": "#2a1a10", "pose": "idle"},
@@ -113,6 +114,12 @@
     "irrai_gold": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#75242a", "med-mantle": "#deaa38"}, "hair": "#4a3020", "pose": "idle"},
     "ell_quayside": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#e8e0c8", "med-mantle": "#287476"}, "hair": "#5b4030", "pose": "idle"},
     "darra_coil": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#e8e0c8", "med-mantle": "#287476"}, "hair": "#5b4030", "pose": "idle"},
+    "tivik": {
+      "wear": ["briefs", "med-tunic", "med-hose", "med-belt", "ankle-boots", "med-mantle"],
+      "colours": {"med-tunic": "#25595a", "med-hose": "#473a32", "med-mantle": "#ac763b"},
+      "hair": "#bdb5a3",
+      "pose": "reader"
+    },
     "rissa_brass": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#8c7a58", "med-mantle": "#e18c31"}, "hair": "#4a3020", "pose": "idle"},
     "old_tav": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-tunic": "#cdbb98", "med-mantle": "#496963"}, "hair": "#3b2618", "pose": "idle"},
     "mili_tongs": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin"], "colours": {"med-tunic": "#6b5a44", "med-jerkin": "#4a3322", "med-hose": "#463a3b"}, "hair": "#a08060", "pose": "idle"},
