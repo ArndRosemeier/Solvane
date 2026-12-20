@@ -4165,7 +4165,7 @@ struct RunState {
     art_ready: bool,
     camp_acts_seen: BTreeSet<&'static str>,
     camp_fires: Vec<Vec3>,
-    casting: Option<String>,
+    casting: solvane_game::ability_pose::AbilityPose,
     cave_cursor: usize,
     cave_lamps: usize,
     cave_props: usize,
@@ -4274,7 +4274,7 @@ fn start_run_state(start: &solvane_areas::data::Start, character: &Option<Charac
     let clash_seen = false;
     let camp_fires: Vec<Vec3> = vec![];
     let arrived = 0u32;
-    let (swing_n, flinch_n, casting) = (0usize, 0usize, None::<String>);
+    let (swing_n, flinch_n, casting) = (0usize, 0usize, solvane_game::ability_pose::AbilityPose::default());
     let (hits_seen, kills, player_died) = (0u32, 0u32, false);
     let player_kills = 0u32;
     let levels_gained = 0u32;

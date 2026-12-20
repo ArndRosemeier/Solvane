@@ -16,6 +16,7 @@
 //! shared with `calibration/patch`) and [`combat_hud`] (the HUD on the moon-glass skin);
 //! `main.rs` wires them into one per-frame closure.
 
+pub mod ability_pose;
 pub mod ability_sweep;
 pub mod ambient;
 pub mod arrival;

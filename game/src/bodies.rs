@@ -86,6 +86,8 @@ pub struct PlayerRig {
     pub close_holds: Option<crate::clips::StyleHolds>,
     /// Ability id -> its trigger.
     pub abilities: BTreeMap<String, String>,
+    /// A bow's draw, held and loosed (a bow class's rig only).
+    pub shot: Option<crate::ability_pose::ShotClips>,
     /// Flinch triggers.
     pub flinches: Vec<String>,
     pub has_death: bool,
@@ -198,6 +200,7 @@ pub fn player_rig_as(
     let climb_onto = slot("climb.onto", 1);
     let close_attacks = close_attack_clips(book, close, &mut wanted);
     let ability_clips = ability_clips_of(book, style, close, abilities, &mut wanted);
+    let shot_plan = shot_plan(book, style, close, abilities, &mut wanted);
     let saddle = riding::Saddle::fit(root, &mut model)?;
     let travel_of = climb_travel(
         &climb_hang,
@@ -238,8 +241,8 @@ pub fn player_rig_as(
     // and abilities on "upper", so a running player keeps running while the
     // arms swing; standing still the whole body takes the clip (footwork).
     // Flinches add on top of whatever plays ("flinch", additive).
-    let RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, g, } =
-        rig_overlays(&attacks, &close_attacks, g, &has, &model, &ability_clips, &flinch)?;
+    let RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, shot, g, } =
+        rig_overlays(&attacks, &close_attacks, g, &has, &model, &ability_clips, &flinch, shot_plan)?;
     let DeathStates { has_death, g, } =
         death_states(&death, g, &get_up, &first)?;
     let MeditationStates { meditates, g, } =
@@ -272,6 +275,7 @@ pub fn player_rig_as(
         close_swings,
         close_holds: close.and_then(|c| book.holds.get(crate::clips::style_key(c)).copied()),
         abilities: abilities_t,
+        shot,
         flinches,
         has_death,
         swing_hit_s: swing_hit_s.unwrap_or(0.35),
@@ -633,11 +637,75 @@ struct RigOverlays {
     abilities_t: BTreeMap<String, String>,
     flinches: Vec<String>,
     swing_hit_s: Option<f32>,
+    shot: Option<crate::ability_pose::ShotClips>,
     g: AnimGraph,
 }
 
+/// What a bow class's rig bakes for its shots: the held draw, the loosing
+/// and which of its abilities are shots.
+struct ShotPlan {
+    hold: String,
+    release: String,
+    shots: std::collections::BTreeSet<String>,
+}
+
+fn shot_plan(
+    book: &ClipBook,
+    style: WeaponStyle,
+    close: Option<WeaponStyle>,
+    abilities: &[Ability],
+    wanted: &mut Vec<String>,
+) -> Option<ShotPlan> {
+    if style != WeaponStyle::Ranged {
+        return None;
+    }
+    let hold = book.slot(style, "shot.hold")?.pick(0).to_string();
+    let release = book.slot(style, "shot.release")?.pick(0).to_string();
+    let shots = (abilities.iter())
+        .filter(|a| ability_style(style, close, a) == style && crate::fx::is_shot(a, true))
+        .map(|a| a.id.clone())
+        .collect();
+    wanted.extend([hold.clone(), release.clone()]);
+    Some(ShotPlan { hold, release, shots })
+}
+
+/// The held draw and the loosing as overlays on the upper body, timed by
+/// the draw clip of the rig's first shot.
+fn shot_overlays(
+    plan: ShotPlan,
+    mut g: AnimGraph,
+    has: &dyn Fn(&str) -> bool,
+    model: &AnimatedModel,
+    ability_clips: &BTreeMap<String, String>,
+) -> (Option<crate::ability_pose::ShotClips>, AnimGraph) {
+    if plan.shots.is_empty() || !has(&plan.hold) || !has(&plan.release) {
+        return (None, g);
+    }
+    let draw_s = (plan.shots.iter())
+        .find_map(|id| model.find_clip(ability_clips.get(id)?))
+        .map_or(0.6, |c| (c.duration * 0.8).clamp(0.2, 1.2));
+    g = g.overlay(
+        Overlay::new(UPPER, plan.hold.clone(), When::trigger("shot_hold"))
+            .play(LayerPlay::once().hold().upper_body().fade_in(0.1).fade_out(0.25))
+            .whole_body_below("speed", WHOLE_BODY_MPS),
+    );
+    g = g.overlay(
+        Overlay::new(UPPER, plan.release.clone(), When::trigger("shot_release"))
+            .play(LayerPlay::once().upper_body().fade_in(0.05).fade_out(0.25))
+            .whole_body_below("speed", WHOLE_BODY_MPS),
+    );
+    let clips = crate::ability_pose::ShotClips {
+        hold: "shot_hold".into(),
+        release: "shot_release".into(),
+        draw_s,
+        shots: plan.shots,
+    };
+    (Some(clips), g)
+}
+
 /// One-shots on layers over the stance: swings and abilities on the upper body, flinches added on top.
-fn rig_overlays(attacks: &Vec<String>, close_attacks: &[String], mut g: AnimGraph, has: &dyn Fn(&str) -> bool, model: &AnimatedModel, ability_clips: &BTreeMap<String, String>, flinch: &Vec<String>) -> EngineResult<RigOverlays> {
+#[allow(clippy::too_many_arguments)]
+fn rig_overlays(attacks: &Vec<String>, close_attacks: &[String], mut g: AnimGraph, has: &dyn Fn(&str) -> bool, model: &AnimatedModel, ability_clips: &BTreeMap<String, String>, flinch: &Vec<String>, shot_plan: Option<ShotPlan>) -> EngineResult<RigOverlays> {
     let upper = |clip: &str, trigger: &str| {
         Overlay::new(UPPER, clip, When::trigger(trigger))
             .play(LayerPlay::once().upper_body().fade_in(0.1).fade_out(0.25))
@@ -686,7 +754,11 @@ fn rig_overlays(attacks: &Vec<String>, close_attacks: &[String], mut g: AnimGrap
         );
         flinches.push(s);
     }
-    Ok(RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, g })
+    let (shot, g) = match shot_plan {
+        Some(plan) => shot_overlays(plan, g, has, model, ability_clips),
+        None => (None, g),
+    };
+    Ok(RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, shot, g })
 }
 
 /// Each ability's clip (by id), added to the clips to bake.
