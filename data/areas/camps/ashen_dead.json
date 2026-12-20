@@ -1,0 +1,29 @@
+{
+  "note": "Restless dead walk the soot-grey roadsides and birch snags of the Marches after dark.",
+  "id": "ashen_dead",
+  "name": "Ashen dead",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "roadside_skeleton",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

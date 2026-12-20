@@ -1,0 +1,28 @@
+{
+  "note": "A stone basilisk wanders the open ground and forest edges by day.",
+  "id": "basilisk_wandering",
+  "name": "Stone basilisk",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "stone_basilisk",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

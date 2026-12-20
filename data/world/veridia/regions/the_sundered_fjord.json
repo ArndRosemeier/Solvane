@@ -1,4 +1,5 @@
 {
+  "note": "Polar war bears and frost troll bands on the snowy shoulders; griffins and the odd frost drake overhead.",
   "levels": {
     "anchors": [
       {
@@ -13,5 +14,23 @@
     ]
   },
   "pockets": {},
-  "life": []
+  "pack_slope": 0.42,
+  "life": [
+    {
+      "recipe": "frost_trolls",
+      "per_km2": 20
+    },
+    {
+      "recipe": "polar_bears",
+      "per_km2": 20
+    },
+    {
+      "recipe": "crag_griffins",
+      "per_km2": 12
+    },
+    {
+      "recipe": "frost_drakes",
+      "per_km2": 8
+    }
+  ]
 }

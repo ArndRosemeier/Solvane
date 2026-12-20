@@ -1,4 +1,5 @@
 {
+  "note": "Goblin scrap crews pick over the warm basins; harpies, a manticore and a hill giant roam the uplands, young lava drakes bask by the vents.",
   "levels": {
     "anchors": [
       {
@@ -13,5 +14,34 @@
     ]
   },
   "pockets": {},
-  "life": []
+  "life": [
+    {
+      "recipe": "scrap_crews",
+      "per_km2": 8
+    },
+    {
+      "recipe": "dust_devils",
+      "per_km2": 5
+    },
+    {
+      "recipe": "bear_roaming",
+      "per_km2": 5
+    },
+    {
+      "recipe": "lava_drakes",
+      "per_km2": 6
+    },
+    {
+      "recipe": "gorge_harpies",
+      "per_km2": 8
+    },
+    {
+      "recipe": "hill_giant",
+      "per_km2": 4
+    },
+    {
+      "recipe": "manticore_prowl",
+      "per_km2": 5
+    }
+  ]
 }

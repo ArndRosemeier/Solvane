@@ -1,4 +1,5 @@
 {
+  "note": "Pumas, bears and gorge harpies on the passes; a cyclops, a manticore, a hill giant and stone basilisks roam the high ground.",
   "levels": {
     "anchors": [
       {
@@ -13,5 +14,35 @@
     ]
   },
   "pockets": {},
-  "life": []
+  "pack_slope": 0.42,
+  "life": [
+    {
+      "recipe": "gorge_harpies",
+      "per_km2": 12
+    },
+    {
+      "recipe": "basilisk_wandering",
+      "per_km2": 6
+    },
+    {
+      "recipe": "puma_prowling",
+      "per_km2": 12
+    },
+    {
+      "recipe": "bear_roaming",
+      "per_km2": 10
+    },
+    {
+      "recipe": "hill_giant",
+      "per_km2": 6
+    },
+    {
+      "recipe": "cyclops_wandering",
+      "per_km2": 6
+    },
+    {
+      "recipe": "manticore_prowl",
+      "per_km2": 8
+    }
+  ]
 }

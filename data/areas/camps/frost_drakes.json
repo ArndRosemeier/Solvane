@@ -1,0 +1,28 @@
+{
+  "note": "A frost drake hunts the wind-scoured snow above the tree line.",
+  "id": "frost_drakes",
+  "name": "Frost drake",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "frost_drake",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

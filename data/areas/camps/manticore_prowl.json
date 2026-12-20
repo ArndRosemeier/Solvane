@@ -1,0 +1,28 @@
+{
+  "note": "A manticore prowls the open uplands for prey.",
+  "id": "manticore_prowl",
+  "name": "Manticore",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "manticore",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

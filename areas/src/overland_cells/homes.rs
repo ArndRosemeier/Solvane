@@ -163,9 +163,7 @@ impl Survey<'_> {
         }
         let ri = c.region_index(x, z);
         let region = &c.map.regions[ri];
-        if !region.alpha {
-            return None;
-        }
+        // Any region with a life table lives, in the alpha or not.
         let life = &self.guide.life;
         let rl = life.regions.get(&region.id)?;
         let underground = matches!(feature, Some(("cave" | "tunnel", _, _)));
@@ -181,7 +179,7 @@ impl Survey<'_> {
         if self.protected(p, p) || self.guide.fixed.within_any(p, rules::GROUP_GAP_M) {
             return None;
         }
-        if !underground && (c.on_passage(x, z, 5.) || !bog_ground_ok(c, p, rules::PACK_SLOPE)) {
+        if !underground && (c.on_passage(x, z, 5.) || !pack_ground_ok(c, p, rl.pack_slope())) {
             return None;
         }
         let kind = match feature {
