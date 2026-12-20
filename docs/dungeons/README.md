@@ -88,3 +88,17 @@ All four sites are open without the quest. Each has a loop through two branches 
 These are encounters and ordinary commissions. The Class Relic crafting stages, faction requirements and Veil-Seal turn-ins are separate progression systems. Brakk has a mammoth rig. The [Shattered Fang creatures](../../game/assets/creatures/README.md#relic-expeditions) share a bronze crest and scale patterns. Ssketh and the priestess travel on articulated tails and the spear-guard walks on two legs. Other encounters still reuse models, including the Frost-Thane giants and the Sky-Roost drakes. The fights use the existing combat sheets. The limitations recorded in the bestiary, including simulated mirror images and missing airborne reinforcements, still apply.
 
 Run the room calibration with `WARREN_ID=ziggurat_of_the_shattered_fang GNOLL_VIEW=rift_altar cargo run -p gnollcrag`. Other final views are `astrolabe`, `throne` and `crown_rim`. The calibration shows the environment without combatants.
+
+## Build plans for the remaining signature dungeons (`neon`)
+
+Dedicated architecture, encounter, loot, and phased build plans for the three unbuilt canonical dungeons and full upgrades for the four expedition stubs:
+
+| Dungeon | Levels | Region | Current State | Build Plan |
+| --- | --- | --- | --- | --- |
+| The Sunken Forge of Bel-Khaz | 18–30 | Ironspine Highlands (Emerald Reach) | Unbuilt (`seal_of_the_forge`) | [sunken-forge-of-bel-khaz-plan-neon.md](sunken-forge-of-bel-khaz-plan-neon.md) |
+| The Root-Maw Abyss | 25–38 (+40) | Chasm of Falling Roots (Emerald Reach) | Unbuilt | [root-maw-abyss-plan-neon.md](root-maw-abyss-plan-neon.md) |
+| Cinderwick Under-Vaults | 28–40 | Cinderwick / Emerald Reef (Ashen Archipelago) | Unbuilt | [cinderwick-under-vaults-plan-neon.md](cinderwick-under-vaults-plan-neon.md) |
+| Ziggurat of the Shattered Fang | 35–48 | Veil-Scarred Basin (Ashen Archipelago) | 13-piece stub (`seal_of_the_fang`) | [ziggurat-of-the-shattered-fang-plan-neon.md](ziggurat-of-the-shattered-fang-plan-neon.md) |
+| Vault of the Pale Conclave | 42–52 | Sundered Coast (Veridia) | 13-piece stub (`seal_of_the_conclave`) | [vault-of-the-pale-conclave-plan-neon.md](vault-of-the-pale-conclave-plan-neon.md) |
+| Hall of the Frost-Thane | 48–58 | Sundered Fjord (Frozen Crown) | 13-piece stub (`seal_of_the_crown`) | [hall-of-the-frost-thane-plan-neon.md](hall-of-the-frost-thane-plan-neon.md) |
+| Sky-Roost of Vaelryx | 52–60 | Aurora Peaks & Crown-Rim (Frozen Crown) | 13-piece stub (Lv 60 Sovereign) | [sky-roost-of-vaelryx-plan-neon.md](sky-roost-of-vaelryx-plan-neon.md) |
