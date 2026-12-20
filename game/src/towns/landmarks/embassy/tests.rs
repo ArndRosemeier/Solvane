@@ -66,3 +66,32 @@ fn the_nine_embassies_fit_their_plots() {
         }
     }
 }
+
+#[test]
+fn embassy_letters_cover_every_route() {
+    let dispatches = inscriptions::letters();
+    assert_eq!(dispatches.len(), CITIES.len());
+    for city in CITIES {
+        let s = sample(city);
+        assert_eq!(s.destination_name(), s.name);
+        assert_eq!(Station { hub: false, ..s }.destination_name(), "Cinderwick");
+        assert!(!dispatches[city].trim().is_empty());
+    }
+}
+
+#[test]
+#[ignore = "slow: cast all destination names and bake all embassy scrolls"]
+fn both_shores_have_a_readable_name_and_dispatch() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+    let mut count = 0;
+    for s in solvane_areas::embassies::markers(&map) {
+        let mut art = Art::default();
+        let mut e = Embassy::new(&mut art, &s).unwrap();
+        e.destination_board().unwrap();
+        e.dispatch(V::ZERO).unwrap();
+        assert_eq!(art.parts(), 2);
+        count += 1;
+    }
+    assert_eq!(count, 2 * CITIES.len());
+}
