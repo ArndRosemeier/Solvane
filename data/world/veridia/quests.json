@@ -116,7 +116,7 @@
       "people": "elf",
       "body": "f",
       "town": "sylvaris",
-      "post": "venue:scales",
+      "post": "market",
       "hail": "Glass weights, sealed in the year of the flood. You can see at a glance if anyone has drilled one out.",
       "serves": "banker"
     },
@@ -127,7 +127,7 @@
       "people": "elf",
       "body": "m",
       "town": "sylvaris",
-      "post": "venue:foil",
+      "post": "stall:2",
       "hail": "Plant both feet on the bridge. Now hold your guard while the bridge moves.",
       "serves": "trainer",
       "hall": "arms"
@@ -139,7 +139,7 @@
       "people": "elf",
       "body": "f",
       "town": "sylvaris",
-      "post": "venue:bells",
+      "post": "inn:2",
       "hail": "Listen for the note that lingers after the bell falls still. That is where we begin.",
       "serves": "trainer",
       "hall": "faith"
@@ -151,7 +151,7 @@
       "people": "elf",
       "body": "f",
       "town": "sylvaris",
-      "post": "venue:wind",
+      "post": "house",
       "hail": "I can tell you which ship came in this morning by the mud on your boots. What can you tell me about mine?",
       "serves": "trainer",
       "hall": "roads"
@@ -163,7 +163,7 @@
       "people": "elf",
       "body": "m",
       "town": "sylvaris",
-      "post": "venue:prism",
+      "post": "hall",
       "hail": "Catch the last ray in your palm. Good. Now keep it there until sunrise.",
       "serves": "trainer",
       "hall": "arcane"
@@ -175,7 +175,7 @@
       "people": "elf",
       "body": "f",
       "town": "sylvaris",
-      "post": "venue:dusk",
+      "post": "house:2",
       "hail": "Every prism casts a shadow. The cutters throw that part away. We keep it.",
       "serves": "trainer",
       "hall": "shadow"
@@ -501,7 +501,7 @@
       "people": "elf",
       "body": "f",
       "town": "sylvaris",
-      "post": "venue:silk",
+      "post": "stall:3",
       "hail": "The east road meets the Ironspine. A split sole can cost you the pass. Did you see the wooden [fish]?",
       "trade": "outfitter",
       "topics": {
@@ -520,13 +520,18 @@
       "body": "m",
       "town": "sylvaris",
       "post": "stall",
-      "hail": "Pears from the spiral groves. Mind the wasps. Have you ever seen a ship made of [light]?",
+      "hail": "Pears from the spiral groves. Mind the wasps. Have you ever seen a ship made of [light]? I still have her [ribbon].",
       "trade": "provisioner",
       "topics": {
         "light": {
-          "say": "A ship with green sails comes into my window every morning. My sister sailed on one just like her. Take the Prism Ascent east of the market. Ask Ilva at the Lens Market what I am seeing.",
+          "say": "A ship with green sails comes into my window every morning. My sister sailed on one just like her. Ilva brought her lenses down when the tuning began. Look for her here in the market. Ask her what I am seeing.",
           "offer": "a_light_in_the_register",
           "after": "All those evenings I was shutting the shutters against the glare. Tonight I shall leave both open."
+        },
+        "ribbon": {
+          "say": "My sister used to buy silk by the armful. You can still see the end of the last bolt dangling over the Exchange. The Warden has grown right through the loom. If you can cut him loose I might find out who ordered all that mourning silk.",
+          "offer": "the_cut_end",
+          "after": "Here is the order. A black ribbon for every soul in the register. Someone asked for these three days before the tuning."
         }
       }
     },
@@ -555,9 +560,19 @@
       "people": "elf",
       "body": "f",
       "town": "sylvaris",
-      "post": "venue:lens",
-      "hail": "Hold it out over the rail. See the harbour in that drop of glass? Turn it and the ships sail upside down.",
-      "trade": "curios"
+      "post": "stall:5",
+      "hail": "Hold it up to the sun. See the harbour in that drop of glass? Turn it and the ships sail upside down. I can show you the [nest] or the [palace].",
+      "trade": "curios",
+      "topics": {
+        "nest": {
+          "say": "A bird in the Hall of Arms has lined her nest with our signal mirrors. She turns them with her beak. Every afternoon the watch reads the flash as an order to abandon the harbour. I need those mirrors back.",
+          "offer": "the_looking_bird",
+          "after": "Look at the marks on the silver. Someone taught her where to point them. I owe that bird an apology."
+        },
+        "palace": {
+          "say": "Look up through the spray. See the crowns hanging under the court? Follow the west bank south of the falls to a ring of cold blue light. Amber bands mean the Eclipse is close. When the light starts rising you can climb to the queen’s hall. Come back down the same way, even after the light fades."
+        }
+      }
     },
     {
       "id": "nair_reed",
@@ -566,7 +581,7 @@
       "people": "elf",
       "body": "m",
       "town": "sylvaris",
-      "post": "venue:bow",
+      "post": "stall:4",
       "hail": "The worst of the salt comes up with the evening mist. Let me see how your string has weathered it.",
       "trade": "bowyer"
     },
@@ -2420,8 +2435,11 @@
       "body": "f",
       "town": "sylvaris",
       "post": "harbour",
-      "hail": "Hold this corner down for me. The wind has a taste for [letters].",
+      "hail": "Hold this corner down for me. The wind has a taste for [letters]. Seen the [lights] yet? Mind the [fish] in that basket. The [copies] go upstairs. The [original] stays with me.",
       "topics": {
+        "lights": {
+          "say": "Try the little column by the post loft first. Jump again in the light, even in midair. Hold to climb, let go to sink. Steer onto the gold rim. The guards beneath each spire tell you how dangerous it is up there. Nothing can shoot through the light."
+        },
         "letters": {
           "say": "A letter for Morrow came back with its address rubbed out. I copied that name myself. The poachers took my ledger to the Glade of Fallen Leaves, due north of Sylvaris. Bring me the page before the next tide.",
           "offer": "the_rubbed_address",
@@ -2446,6 +2464,21 @@
           "say": "They say she couldn’t have reached the hearing in time. Go up the Prism Ascent yourself. Then take the southern path to the spire. The court will have to hear someone who’s actually walked it.",
           "offer": "a_chair_in_the_light",
           "after": "They offered me my old place back. I asked for two chairs. We’ll take turns writing down what the other one sees."
+        },
+        "fish": {
+          "say": "Those wooden fish carry the post. Drop one into the water and its little fins turn it towards the right sluice. Lately they all come back empty. Drath has a man behind the split falls. I want him out of my sorting room.",
+          "offer": "against_the_current",
+          "after": "One fish still had a letter. Someone sewed it into the lining of the tail. It asks us to stop singing the last line. Take that to Sael at the inn."
+        },
+        "copies": {
+          "say": "Every mirror in the archive shows a different hand holding the pen. One of them shows mine. The Curator is filing false copies under my seal. Find him before he gets to the harbour rolls.",
+          "offer": "a_stranger_in_the_glass",
+          "after": "That little hook at the end of the signature is how I wrote my name as a girl. He copied it from my first letter home."
+        },
+        "original": {
+          "say": "Here is the order Orelian keeps reading to the city. Preserve every name. It was meant for the copyists. He has made a prison out of it. Get to the Crown Observatory and stop the tuning.",
+          "offer": "the_last_address",
+          "after": "This morning a wooden fish came down with no address at all. Inside was a shopping list. Eggs, thread, two pears. I have never been so glad to go to market."
         }
       },
       "faction": "high_council_of_sylvaris"
@@ -2468,9 +2501,21 @@
       "people": "elf",
       "body": "m",
       "town": "sylvaris",
-      "post": "venue:names",
-      "hail": "I keep the old addresses. A soul can find its way by the smallest scrap.",
-      "serves": "grave_keeper"
+      "post": "inn:3",
+      "hail": "I keep the old addresses. The bank still sends me [bills] for the dead. Now even the [choir] wants my list.",
+      "serves": "grave_keeper",
+      "topics": {
+        "bills": {
+          "say": "Caleth sends me a bill for my own burial every morning. Yesterday I paid it to see what would happen. Today he sent me the interest. Stop him before the clerks run out of food money.",
+          "offer": "interest_on_the_dead",
+          "after": "The bank has sent me a copper. It seems I overpaid. I shall have it framed."
+        },
+        "choir": {
+          "say": "Listen when the choir takes a breath. You hear it? Someone is reading names into the silence. Syril has been crossing them out of the register one by one. Silence him and I can put them back.",
+          "offer": "one_breath_short",
+          "after": "My own name was the next one. Give me a moment. I seem to have made an inkblot."
+        }
+      }
     },
     {
       "id": "varda_nine",
@@ -2657,23 +2702,23 @@
       "requires": {
         "level": 1
       },
-      "summary": "Trace a ship of light from the harbour market to the Archive of Names.",
-      "offer": "A ship with green sails comes into my window every morning. My sister sailed on one just like her. Take the Prism Ascent east of the market. Ask Ilva at the Lens Market what I am seeing.",
+      "summary": "Trace a ship of light through the records rescued from the spires.",
+      "offer": "A ship with green sails comes into my window every morning. My sister sailed on one just like her. Ilva brought her lenses down when the tuning began. Look for her here in the market. Ask her what I am seeing.",
       "steps": [
         {
           "kind": "talk",
           "to": "ilva_prism",
-          "text": "Take the eastern ascent, then the southeast bridge from the Silk Exchange to Ilva in the Lens Market.",
+          "text": "Find Ilva with her lenses in the lower market at Sylvaris.",
           "reply": "Green sails? That is my harbour glass. It catches the last ship each cutter saw before leaving home. Sael keeps the names of the cutters. Ask him about the green one."
         },
         {
           "kind": "talk",
           "to": "sael_ink",
-          "text": "Cross southwest from the Lens Market to Sael at the Archive of Names.",
+          "text": "Find Sael and the rescued register outside the inn at Sylvaris.",
           "reply": "Here she is. Lorn’s sister cut that pane herself. She left a note in the margin. “Tilt it west at sunset and wave. I shall see you.”"
         }
       ],
-      "back": "Go back across the Lens Market and down the Prism Ascent to Lorn Pear at the lower market.",
+      "back": "Return to Lorn Pear at the lower market.",
       "done": "All those evenings I was shutting the shutters against the glare. Tonight I shall leave both open.",
       "emblem": "letter"
     },
@@ -5887,6 +5932,188 @@
       "done": "Hear that? That’s the kettle. Just the kettle. I think I’ll let it sing a little longer.",
       "emblem": "eye",
       "equipment": true
+    },
+    {
+      "id": "the_cut_end",
+      "title": "The Cut End",
+      "level": 11,
+      "size": "boss",
+      "equipment": true,
+      "giver": "lorn_pear",
+      "faction": "high_council_of_sylvaris",
+      "requires": {
+        "level": 7
+      },
+      "summary": "Defeat the Briar-Thorn Warden at the Silk Exchange.",
+      "offer": "My sister used to buy silk by the armful. You can still see the end of the last bolt dangling over the Exchange. The Warden has grown right through the loom. If you can cut him loose I might find out who ordered all that mourning silk.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "briar_thorn_warden"
+          ],
+          "text": "Defeat the Briar-Thorn Warden at the Silk Exchange. Follow the road east from Sylvaris. Look for the pink well below the nearer of the two market trees. Climb and step south onto the gallery."
+        }
+      ],
+      "back": "Return to Lorn Pear in the lower market at Sylvaris.",
+      "done": "Here is the order. A black ribbon for every soul in the register. Someone asked for these three days before the tuning.",
+      "emblem": "tower"
+    },
+    {
+      "id": "interest_on_the_dead",
+      "title": "Interest on the Dead",
+      "level": 16,
+      "size": "boss",
+      "equipment": true,
+      "giver": "sael_ink",
+      "faction": "high_council_of_sylvaris",
+      "requires": {
+        "level": 12
+      },
+      "summary": "Defeat Warden-Captain Caleth at the Bank of the Silver Scales.",
+      "offer": "Caleth sends me a bill for my own burial every morning. Yesterday I paid it to see what would happen. Today he sent me the interest. Stop him before the clerks run out of food money.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "caleth"
+          ],
+          "text": "Defeat Warden-Captain Caleth at the Bank of the Silver Scales. Cross to the eastern market tree and take the Silver well on its north side."
+        }
+      ],
+      "back": "Return to Sael at the inn in Sylvaris.",
+      "done": "The bank has sent me a copper. It seems I overpaid. I shall have it framed.",
+      "emblem": "tower"
+    },
+    {
+      "id": "the_looking_bird",
+      "title": "The Looking Bird",
+      "level": 22,
+      "size": "boss",
+      "equipment": true,
+      "giver": "ilva_prism",
+      "faction": "high_council_of_sylvaris",
+      "requires": {
+        "level": 18
+      },
+      "summary": "Defeat the Shatter-Plume Matriarch in the Hall of Arms.",
+      "offer": "A bird in the Hall of Arms has lined her nest with our signal mirrors. She turns them with her beak. Every afternoon the watch reads the flash as an order to abandon the harbour. I need those mirrors back.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "shatter_plume"
+          ],
+          "text": "Defeat the Shatter-Plume Matriarch in the Hall of Arms. Find the green well of Thorns on the west side of the orchard tree, between the harbour and the falls."
+        }
+      ],
+      "back": "Return to Ilva in the lower market at Sylvaris.",
+      "done": "Look at the marks on the silver. Someone taught her where to point them. I owe that bird an apology.",
+      "emblem": "tower"
+    },
+    {
+      "id": "against_the_current",
+      "title": "Against the Current",
+      "level": 28,
+      "size": "boss",
+      "equipment": true,
+      "giver": "erel_quay",
+      "faction": "high_council_of_sylvaris",
+      "requires": {
+        "level": 24
+      },
+      "summary": "Defeat Siphon-Lord Vexis in the pumping hall.",
+      "offer": "Those wooden fish carry the post. Drop one into the water and its little fins turn it towards the right sluice. Lately they all come back empty. Drath has a man behind the split falls. I want him out of my sorting room.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "vexis"
+          ],
+          "text": "Defeat Siphon-Lord Vexis in the pumping hall. Enter the plunge pool below the split falls. Look for a stair under the surface between the curtains of water and climb south."
+        }
+      ],
+      "back": "Report to Erel on the quay at Moon-Tide Harbor.",
+      "done": "One fish still had a letter. Someone sewed it into the lining of the tail. It asks us to stop singing the last line. Take that to Sael at the inn.",
+      "emblem": "tower"
+    },
+    {
+      "id": "one_breath_short",
+      "title": "One Breath Short",
+      "level": 32,
+      "size": "boss",
+      "equipment": true,
+      "giver": "sael_ink",
+      "faction": "high_council_of_sylvaris",
+      "requires": {
+        "level": 28
+      },
+      "summary": "Defeat Cantor-Prelate Syril in the Hall of Faith.",
+      "offer": "Listen when the choir takes a breath. You hear it? Someone is reading names into the silence. Syril has been crossing them out of the register one by one. Silence him and I can put them back.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "syril"
+          ],
+          "text": "Defeat Cantor-Prelate Syril in the Hall of Faith. Take the orange well of Echoes east of Crown Crossing. The nave stands on the eastern gallery."
+        }
+      ],
+      "back": "Return to Sael at the inn in Sylvaris.",
+      "done": "My own name was the next one. Give me a moment. I seem to have made an inkblot.",
+      "emblem": "tower"
+    },
+    {
+      "id": "a_stranger_in_the_glass",
+      "title": "A Stranger in the Glass",
+      "level": 36,
+      "size": "boss",
+      "equipment": true,
+      "giver": "erel_quay",
+      "faction": "high_council_of_sylvaris",
+      "requires": {
+        "level": 32
+      },
+      "summary": "Defeat the Refracted Curator in the Hall of the Arcane.",
+      "offer": "Every mirror in the archive shows a different hand holding the pen. One of them shows mine. The Curator is filing false copies under my seal. Find him before he gets to the harbour rolls.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "refracted_curator"
+          ],
+          "text": "Defeat the Refracted Curator in the Hall of the Arcane. Climb the well of Stars on the eastern edge of the city and follow the high walks west. Attune the three seals along the archive galleries on both sides of the gorge."
+        }
+      ],
+      "back": "Report to Erel on the quay at Moon-Tide Harbor.",
+      "done": "That little hook at the end of the signature is how I wrote my name as a girl. He copied it from my first letter home.",
+      "emblem": "tower"
+    },
+    {
+      "id": "the_last_address",
+      "title": "The Last Address",
+      "level": 40,
+      "size": "boss",
+      "equipment": true,
+      "giver": "erel_quay",
+      "faction": "high_council_of_sylvaris",
+      "requires": {
+        "level": 36
+      },
+      "summary": "Defeat Arch-Tuner Orelian above the Hollowed Spire.",
+      "offer": "Here is the order Orelian keeps reading to the city. Preserve every name. It was meant for the copyists. He has made a prison out of it. Get to the Crown Observatory and stop the tuning.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "orelian"
+          ],
+          "text": "Defeat Arch-Tuner Orelian above the Hollowed Spire. Attune three seals at the archive stacks, salon and observatory. Take the Eclipse well in the south. Touch the anchors on the two highest trees, cross the five shutters east of the spire and climb the spiral or the two broken wells."
+        }
+      ],
+      "back": "Report to Erel on the quay at Moon-Tide Harbor.",
+      "done": "This morning a wooden fish came down with no address at all. Inside was a shopping list. Eggs, thread, two pears. I have never been so glad to go to market.",
+      "emblem": "tower"
     }
   ]
 }

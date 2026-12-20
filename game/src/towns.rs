@@ -512,6 +512,27 @@ impl MapTowns {
         (None, goal)
     }
 
+    pub fn well_name(&self, feet: [f32; 3]) -> Option<&'static str> {
+        let p = Vec3::from_array(feet);
+        self.canopies
+            .iter()
+            .flat_map(|d| &d.city.wells)
+            .find(|w| {
+                (w.foot - p).with_y(0.).abs().max_element() <= crate::sylvaris::R
+                    && p.y >= w.foot.y - 2.
+                    && p.y <= w.lip.y + 1.35
+            })
+            .map(|w| w.name)
+    }
+
+    pub(crate) fn passages(&self) -> solvane_rules::passage::Passages {
+        self.canopies
+            .iter()
+            .find(|c| !c.city.wells.is_empty())
+            .map(|c| c.city.fields.clone())
+            .unwrap_or_default()
+    }
+
     fn canopy_floor(&self, feet: [f32; 3], loading: bool) -> Option<f32> {
         self.canopies.iter().find_map(|d| d.floor(feet, loading))
     }
@@ -532,6 +553,7 @@ impl MapTowns {
     /// underground heights still select the camp's own carved storey.
     pub fn camp_floor(&self, x: f32, z: f32, y: Option<f32>) -> Result<f32, String> {
         if let Some(y) = y {
+            if let Some(deck) = self.canopy_floor([x,y,z], true) { return Ok(deck); }
             if let Some(deck) = self.keep.and_then(|k|k.stair_floor([x,y,z])).filter(|h|(*h-y).abs()<3.) {
                 return Ok(deck);
             }
@@ -557,6 +579,15 @@ impl MapTowns {
 
     /// During a load the roofs and the physical floors are not in the world yet.
     pub fn restore_floor(&self, feet: [f32; 3]) -> f32 {
+        // A saved traveller inside a shaft can resume at that height.
+        // In particular, do not drop a transfer rider through both floors.
+        if self
+            .canopies
+            .iter()
+            .any(|d| d.city.fields.ceiling(feet).is_some())
+        {
+            return feet[1];
+        }
         let at = Vec2::new(feet[0], feet[2]);
         if self.near_pineward(at, at) {
             self.pineward();
@@ -1371,6 +1402,17 @@ impl NearTowns {
         }
         self.publish(k, here, lights);
         Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()))
+    }
+
+    pub fn tune_wells(&mut self, world: &mut World, now: f32) -> EngineResult<()> {
+        if let Some(id) = self.materials.ascension {
+            let phase = crate::sylvaris::resonance(now);
+            if self.materials.resonance != Some(phase) {
+                world.set_material_param(id, 0, [phase as f32, 0., 0., 0.])?;
+                self.materials.resonance = Some(phase);
+            }
+        }
+        Ok(())
     }
 
     /// Brings the towns within [`NEAR_M`] of any of `near` (the player,

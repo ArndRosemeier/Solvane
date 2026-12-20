@@ -65,6 +65,8 @@ fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::Poin
 pub(super) struct TownMaterials {
     spring: Option<engine::texture::WaterMaterialId>,
     glass: Option<CustomMaterialId>,
+    pub(super) resonance: Option<u8>,
+    pub(super) ascension: Option<CustomMaterialId>,
     falls: Option<engine_waterfalls::WaterfallMaterial>,
 }
 

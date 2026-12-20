@@ -22,6 +22,7 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
     let gate = crate::gate::Land::new(land.clone(), towns.clone(), &encounters);
     let list = solvane_areas::destinations::Destinations::load(&data, "veridia").unwrap();
     let list = crate::gate::with_found(list, &land, &encounters, &rules.bestiary.bosses);
+    check_well_stops(&land, &towns, &gate)?;
     let mut world = World::new();
     let mut stream = NearTowns::new(towns.clone());
     let count = world.entity_count();
@@ -94,8 +95,25 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
             }
             check_journey(&world, &towns, deck, visit, &person.id)?;
         }
-        assert_eq!(visited, place.venues.len());
-        assert!(visited >= 7);
+        if site.style == Style::Crystal {
+            assert_eq!(visited, 0, "upper venues are hostile");
+            for venue in &place.venues {
+                let key = format!("venue:{}", venue.id);
+                let stop = list
+                    .destinations
+                    .iter()
+                    .find(|d| {
+                        d.spot.place.as_ref() == Some(id) && d.spot.spot.as_ref() == Some(&key)
+                    })
+                    .unwrap();
+                let visit = Vec3::from_array(gate.start(&stop.spot).unwrap().at);
+                assert!(!world.solid_blocks(visit, 0.35), "{key} at {visit:?}");
+                check_journey(&world, &towns, deck, visit, &key)?;
+            }
+        } else {
+            assert_eq!(visited, place.venues.len());
+            assert!(visited >= 7);
+        }
         if site.style == Style::Arbor {
             // The ring below is a shorter crossing. Force a trip up each
             // spiral by choosing the actual crest instead of a nearby shop.
@@ -109,23 +127,7 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
             }
             assert_eq!(climbs, 3);
         }
-        let me = world.spawn(Shape::box_at(
-            (0., 0.9, 0.),
-            (0.6, 1.8, 0.6),
-            rgb(255, 255, 255),
-        )?);
-        world.set_place(me, Place::new(feet.x, feet.y + 0.05, feet.z))?;
-        world.add_character(me, Character::default().swims().climb(Climb::default()))?;
-        for _ in 0..45 {
-            world.walk(me, Vec3::ZERO)?;
-            world.tick_physics(1. / 60.);
-        }
-        let y = world.world_transform(me)?.w_axis.y;
-        assert!(
-            (y - feet.y).abs() < 0.22,
-            "{id} feet {feet:?} settled at {y}"
-        );
-        world.despawn(me);
+        check_settling(&mut world, feet, id)?;
         for _ in 0..10000 {
             stream.update(&mut world, &[Vec3::new(-30000., 0., -30000.)])?;
             if !stream.take_gone().is_empty() {
@@ -245,4 +247,196 @@ fn check_banks(district: &District, sites: &[city::Site], land: &Continent) {
             "floating root at {root:?}"
         );
     }
+}
+
+#[test]
+#[ignore = "slow: survey the full Emerald Reach canopy"]
+fn sylvaris_survey() -> EngineResult<()> {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
+    let site = *land
+        .groves
+        .iter()
+        .find(|g| matches!(g.style, Style::Crystal))
+        .unwrap();
+    let d = District::new(site, &land);
+    let b = d.prepare(&land)?;
+    let mut world = World::new();
+    world.add_solids(b.solids)?;
+    for mesh in [b.deck.unwrap(), b.wells.unwrap().0] {
+        let id = world.place_prepared(mesh, b.at)?;
+        world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+    }
+    let mut failed = false;
+    for w in &d.city.wells {
+        assert!(
+            w.lip.y > w.foot.y + 4.,
+            "{} from {:?} to {:?}",
+            w.name,
+            w.foot,
+            w.lip
+        );
+        for i in 0..=100 {
+            let p = w.foot.lerp(w.lip, i as f32 * 0.01);
+            if world.solid_blocks(p, 0.42)
+                || (p.y > w.foot.y + 2.1 && d.floor(p.to_array(), false).is_some())
+            {
+                eprintln!("blocked shaft at {p:?}");
+                failed = true;
+                break;
+            }
+        }
+        if let Err(e) = ride(&mut world, w) {
+            eprintln!("ride {e}");
+            failed = true;
+        }
+        if w.free_standing {
+            continue;
+        }
+        let dir = w.outward;
+        for j in -1..=1 {
+            let foot = w.lip - dir * 20. - Vec3::Y * 1.84 + w.side() * j as f32;
+            let good = (0..=50).all(|i| {
+                let t = i as f32 * 0.25;
+                let p = foot - dir * t + Vec3::Y * (1.84 * ((7. - t) / 5.).clamp(0., 1.));
+                !world.solid_blocks(p, 0.42) && (j != 0 || d.floor(p.to_array(), false).is_some())
+            });
+            assert!(good, "blocked exit {} at {j}", w.name);
+        }
+    }
+    let rules = solvane_rules::Rules::load(&data).unwrap();
+    for i in 0..=248 {
+        let t = i as f32 * 0.25;
+        let x = 144. + t - (t - 12.5).clamp(0., 10.);
+        let z = 384. - (t - 12.5).clamp(0., 10.);
+        let y = 101. + 1.84 * ((x - 145.) / 5.).clamp(0., 1.);
+        let at = d.origin() + Vec3::new(x, y, z);
+        if world.solid_blocks(at, 0.42) || d.floor(at.to_array(), false).is_none() {
+            eprintln!("blocked summit approach {at:?}");
+            failed = true;
+        }
+    }
+    for lock in crate::sylvaris::locks() {
+        for local in [lock.source, lock.gate] {
+            let p = d.origin() + Vec3::from_array(local);
+            if world.solid_blocks(p, 0.4) || d.floor(p.to_array(), false).is_none() {
+                eprintln!("bad lock {} {p:?}", lock.id);
+                failed = true;
+            }
+        }
+    }
+    for cache in crate::sylvaris::treasure(&land, &rules).unwrap() {
+        let p = Vec3::from_array(cache.at);
+        if d.floor(cache.at, false).is_none()
+            || world.solid_blocks(p, 0.42)
+            || d.city.fields.covers(cache.at)
+        {
+            eprintln!("bad cache {} {p:?}", cache.id);
+            failed = true;
+        }
+    }
+    let mut camps = Vec::new();
+    crate::sylvaris::populate(&land, &mut camps);
+    let looks = crate::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+    for c in camps {
+        crate::encounters::check_camp(&c, &rules, &looks).unwrap();
+        for m in c.mobs {
+            let x = c.at[0] + m.at[0];
+            let z = c.at[1] + m.at[1];
+            let y = c.y.unwrap_or_else(|| land.height(x, z));
+            let p = Vec3::new(x, y, z);
+            if world.solid_blocks(p, 0.4)
+                || d.city.fields.covers(p.to_array())
+                || land.height(x, z) > y + 0.25
+                || (c.y.is_some() && d.floor(p.to_array(), false).is_none())
+            {
+                eprintln!("bad camp {} {p:?}", c.id);
+                failed = true;
+            }
+        }
+    }
+    for j in 0..=96 {
+        let p = d.origin() + Vec3::new(4., -52. + j as f32 / 6., 19. + j as f32 / 3.);
+        if land.height(p.x, p.z) > p.y + 0.2 {
+            eprintln!("rock on stair {p:?}");
+            failed = true;
+            break;
+        }
+    }
+    assert!(!failed);
+    Ok(())
+}
+
+fn ride(world: &mut World, w: &crate::sylvaris::Well) -> EngineResult<()> {
+    let me = world.spawn(Shape::box_at(
+        (0., 0.9, 0.),
+        (0.6, 1.8, 0.6),
+        rgb(255, 255, 255),
+    )?);
+    let at = w.foot + Vec3::Y * 0.1;
+    world.set_place(me, Place::new(at.x, at.y, at.z))?;
+    world.add_character(me, Character::default().swims().climb(Climb::default()))?;
+    let ride = crate::transit::Ride {
+        ceiling: w.lip.y + 1.35,
+        held: true,
+        pulse: false,
+    };
+    for _ in 0..480 {
+        ride.apply(world, me)?;
+        world.tick_physics(1. / 60.);
+    }
+    let top = world.character(me).unwrap().feet;
+    for _ in 0..90 {
+        if (world.character(me).unwrap().feet - w.lip).dot(-w.outward) < 3.25 {
+            ride.apply(world, me)?;
+        }
+        world.walk(me, -w.outward * 5.)?;
+        world.tick_physics(1. / 60.);
+    }
+    let exit = world.character(me).unwrap().feet;
+    world.despawn(me);
+    if top.y < w.lip.y || (exit.y - w.lip.y).abs() > 0.25 || (exit - w.lip).dot(-w.outward) < 6. {
+        return Err(EngineError::InvalidValue(format!(
+            "top {top:?} exit {exit:?}"
+        )));
+    }
+    Ok(())
+}
+
+fn check_settling(world: &mut World, feet: Vec3, id: &str) -> EngineResult<()> {
+    let me = world.spawn(Shape::box_at(
+        (0., 0.9, 0.),
+        (0.6, 1.8, 0.6),
+        rgb(255, 255, 255),
+    )?);
+    world.set_place(me, Place::new(feet.x, feet.y + 0.05, feet.z))?;
+    world.add_character(me, Character::default().swims().climb(Climb::default()))?;
+    for _ in 0..45 {
+        world.walk(me, Vec3::ZERO)?;
+        world.tick_physics(1. / 60.);
+    }
+    let y = world.world_transform(me)?.w_axis.y;
+    assert!(
+        (y - feet.y).abs() < 0.22,
+        "{id} feet {feet:?} settled at {y}"
+    );
+    world.despawn(me);
+    Ok(())
+}
+
+fn check_well_stops(
+    land: &Continent,
+    towns: &MapTowns,
+    gate: &crate::gate::Land,
+) -> EngineResult<()> {
+    let city = crate::sylvaris::City::survey(land);
+    let stops = crate::sylvaris::well_stops(land);
+    assert_eq!(stops.len(), 10);
+    for (well, stop) in city.wells.iter().zip(stops) {
+        let start = gate.start(&stop.spot).unwrap();
+        assert_eq!(towns.well_name(start.at), Some(well.name));
+        let high = well.foot.lerp(well.lip, 0.6);
+        assert_eq!(towns.restore_floor(high.to_array()), high.y);
+    }
+    Ok(())
 }

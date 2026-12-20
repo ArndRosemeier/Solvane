@@ -83,6 +83,9 @@ pub fn same_floor(a: Pos, b: Pos) -> bool {
 /// Where a fight happens: how far apart two places are and whether one can
 /// see the other. The simulator's line needs neither (see [`Line`]).
 pub trait Space: Send + Sync {
+    fn passages(&self) -> crate::passage::Passages {
+        Default::default()
+    }
     fn distance(&self, a: Pos, b: Pos) -> f32;
     /// Floor at a walking pet's new horizontal position.
     fn ground_y(&self, pos: Pos) -> f32 {
@@ -763,6 +766,7 @@ fn ev_key(e: Event) -> u8 {
 }
 
 pub struct Fight<'r> {
+    passages: crate::passage::Passages,
     difficulty: Challenge,
     rules: &'r Rules,
     t: f32,
@@ -845,6 +849,7 @@ impl<'r> Fight<'r> {
             bounds: None,
             feuds: Default::default(),
             combat_refs: Default::default(),
+            passages: Default::default(),
             alive_units: Default::default(),
             lives: Vec::new(),
             player_units: Vec::new(),
@@ -889,7 +894,25 @@ impl<'r> Fight<'r> {
 
     /// Fight in `space` instead of on the simulator's line.
     pub fn set_space(&mut self, space: impl Space + 'r) {
+        self.passages = space.passages();
         self.space = Some(Box::new(space));
+    }
+
+    pub fn passages(&self) -> &crate::passage::Passages {
+        &self.passages
+    }
+
+    // One boundary for direct hits, late effects, pets and support spells.
+    pub fn transit_blocks(&self, a: UnitId, b: UnitId) -> bool {
+        if self.passages.is_empty() {
+            return false;
+        }
+        let (a, b) = (&self.units[a], &self.units[b]);
+        self.passages.blocks(a.pos, b.pos)
+            || [a.owner, b.owner]
+                .into_iter()
+                .flatten()
+                .any(|i| self.passages.covers(self.units[i].pos))
     }
 
     /// Record a [`FightEvent`] for everything that happens (the game; the
@@ -1379,6 +1402,7 @@ impl<'r> Fight<'r> {
         self.units.get(target).is_some_and(|u| u.alive)
             && self.foes(user, target)
             && !self.unnoticed(target)
+            && !self.transit_blocks(user, target)
     }
 
     /// A summon chooses through its orders alone, even when hit or taunted.
@@ -1631,7 +1655,11 @@ impl<'r> Fight<'r> {
     /// Unnoticed (Aggro Off: the cheat switch or `UNNOTICED_TAG`): the
     /// unit, or its owner.
     pub fn unnoticed(&self, id: UnitId) -> bool {
-        let quiet = |u: UnitId| self.units[u].aggro_off || self.has_tag(u, UNNOTICED_TAG);
+        let quiet = |u: UnitId| {
+            self.passages.covers(self.units[u].pos)
+                || self.units[u].aggro_off
+                || self.has_tag(u, UNNOTICED_TAG)
+        };
         quiet(id) || self.units[id].owner.is_some_and(quiet)
     }
 
@@ -1782,6 +1810,9 @@ impl<'r> Fight<'r> {
     }
 
     fn space_sees(&self, a: Pos, b: Pos) -> bool {
+        if self.passages.blocks(a, b) {
+            return false;
+        }
         self.space.as_ref().is_none_or(|s| s.sees(a, b))
     }
 
@@ -2164,6 +2195,9 @@ impl<'r> Fight<'r> {
                 .foe_target(user, target.or(u.target))
                 .ok_or(Refused::NoTarget)?,
         };
+        if self.transit_blocks(user, target) {
+            return Err(Refused::NoTarget);
+        }
         // The simulator's line (no space) cannot carry these out; the world can.
         if let (Some(why), None) = (&ab.sim_unsupported, &self.space) {
             return Err(Refused::Unsupported(why.clone()));
@@ -2254,6 +2288,9 @@ impl<'r> Fight<'r> {
 
     /// Pays the costs, starts the cooldown and applies the effects.
     fn finish(&mut self, user: UnitId, ab: &Arc<Ability>, target: UnitId) {
+        if self.transit_blocks(user, target) {
+            return;
+        }
         // Costs are paid when the ability lands; a cast can fail if the pool ran dry.
         // Turning a power off costs nothing.
         let off = self.switch_is_on(user, &ab.effects);
@@ -2412,6 +2449,9 @@ impl<'r> Fight<'r> {
         ctx: Ctx,
         part: Part,
     ) -> bool {
+        if self.transit_blocks(user, target) {
+            return false;
+        }
         if part != Part::Caster
             && ab.aoe.as_ref().is_some_and(|a| !a.hits_mezzed)
             && target != user
@@ -2445,6 +2485,9 @@ impl<'r> Fight<'r> {
     /// Applies one `Effects` record from `user` to `target`. Abilities, procs,
     /// songs and augments all come through here.
     fn apply_effects(&mut self, user: UnitId, target: UnitId, fx: &Effects, ctx: Ctx) {
+        if self.transit_blocks(user, target) {
+            return;
+        }
         if ctx.depth > 3 || !self.units[user].alive {
             return;
         }
@@ -2718,6 +2761,9 @@ impl<'r> Fight<'r> {
     /// Fixed damage from a persistent hazard. World hazards have no owner.
     /// A hostile field keeps its real source for targeting and combat events.
     pub fn harm_from(&mut self, source: Option<UnitId>, id: UnitId, amount: f32, cause: Cause) {
+        if self.passages.covers(self.units[id].pos) {
+            return;
+        }
         if source.is_some_and(|user| !self.can_target_foe(user, id)) {
             return;
         }
@@ -3518,6 +3564,9 @@ impl<'r> Fight<'r> {
         lifesteal: f32,
         crit: bool,
     ) {
+        if self.transit_blocks(user, target) {
+            return;
+        }
         // Absorb shields first.
         let mut i = 0;
         while dmg > 0.0 && i < self.units[target].statuses.len() {
@@ -3601,6 +3650,9 @@ impl<'r> Fight<'r> {
     }
 
     fn add_threat(&mut self, target: UnitId, who: UnitId, amount: f32) {
+        if self.transit_blocks(who, target) {
+            return;
+        }
         self.units[target].threat.add(who, amount);
         if amount > 0.0 {
             self.combat_refs.insert(target);
@@ -3608,6 +3660,9 @@ impl<'r> Fight<'r> {
     }
 
     fn heal(&mut self, user: UnitId, rec: UnitId, amount: f32, ctx: Ctx, can_crit: bool) {
+        if self.transit_blocks(user, rec) {
+            return;
+        }
         if !self.units[rec].alive || amount <= 0.0 {
             return;
         }

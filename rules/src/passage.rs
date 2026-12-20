@@ -1,0 +1,132 @@
+//! Axis-aligned transit volumes in world metres. Protection and buoyancy
+//! deliberately have different extents. A landing can be safe without lift.
+use crate::fight::Pos;
+
+#[derive(Clone, Copy, Debug)]
+pub struct Bounds {
+    pub low: Pos,
+    pub high: Pos,
+}
+
+impl Bounds {
+    pub fn contains(&self, p: Pos) -> bool {
+        (0..3).all(|i| p[i] >= self.low[i] && p[i] <= self.high[i])
+    }
+
+    /// Clip the entire segment, including grazing shots and point probes.
+    fn cuts(&self, a: Pos, b: Pos) -> bool {
+        let (mut start, mut end) = (0f32, 1f32);
+        for i in [0, 2, 1] {
+            if a[i].max(b[i]) < self.low[i] || a[i].min(b[i]) > self.high[i] {
+                return false;
+            }
+            let delta = b[i] - a[i];
+            if delta == 0. {
+                continue;
+            }
+            let t = (self.low[i] - a[i]) / delta;
+            let u = (self.high[i] - a[i]) / delta;
+            start = start.max(t.min(u));
+            end = end.min(t.max(u));
+            if start > end {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Passages {
+    extent: Option<Bounds>,
+    safe: Vec<Bounds>,
+    lifts: Vec<Bounds>,
+    entries: Vec<(Bounds, f32, f32)>,
+}
+
+impl Passages {
+    pub fn protect(&mut self, zone: Bounds) {
+        let e = self.extent.get_or_insert(zone);
+        for i in 0..3 {
+            e.low[i] = e.low[i].min(zone.low[i]);
+            e.high[i] = e.high[i].max(zone.high[i]);
+        }
+        self.safe.push(zone);
+    }
+    pub fn lift(&mut self, field: Bounds) {
+        self.protect(field);
+        self.lifts.push(field);
+    }
+    /// Only the entry changes. A rider above it keeps the usual controls,
+    /// and slow descent and protection never switch off.
+    pub fn periodic_lift(&mut self, field: Bounds, entry_top: f32, period: f32, duration: f32) {
+        self.lift(field);
+        let mut entry = field;
+        entry.high[1] = entry_top;
+        self.entries.push((entry, period, duration));
+    }
+    pub fn can_rise(&self, p: Pos, now: f32) -> bool {
+        self.entries.iter().all(|(entry, period, duration)| {
+            !entry.contains(p) || now.rem_euclid(*period) < *duration
+        })
+    }
+    pub fn is_empty(&self) -> bool {
+        self.extent.is_none()
+    }
+    pub fn covers(&self, p: Pos) -> bool {
+        self.extent.is_some_and(|e| e.contains(p)) && self.safe.iter().any(|b| b.contains(p))
+    }
+    pub fn blocks(&self, a: Pos, b: Pos) -> bool {
+        self.extent.is_some_and(|e| e.cuts(a, b)) && self.safe.iter().any(|v| v.cuts(a, b))
+    }
+    /// At a junction the higher field takes over before the lower one brakes.
+    pub fn ceiling(&self, p: Pos) -> Option<f32> {
+        if !self.extent?.contains(p) {
+            return None;
+        }
+        self.lifts
+            .iter()
+            .filter(|v| v.contains(p))
+            .map(|v| v.high[1])
+            .reduce(f32::max)
+    }
+}
+
+#[test]
+fn transit_blocks_both_ways_but_leaves_the_floor_above_open() {
+    let mut net = Passages::default();
+    net.lift(Bounds {
+        low: [-2., 0., -2.],
+        high: [2., 12., 2.],
+    });
+    let a = [-12., 1., 0.];
+    let b = [12., 8., 0.];
+    assert!(net.blocks(a, b) && net.blocks(b, a));
+    assert!(!net.blocks(a, [-3., 0., 0.]));
+    assert!(!net.blocks([-8., 13., 0.], [8., 13., 0.]));
+    assert!(net.blocks([0., -1., 0.], [0., 16., 0.]));
+    assert!(!net.blocks([-3., 1., 1.], [1., 1., 9.]));
+    net.lift(Bounds {
+        low: [-2., 11., -2.],
+        high: [2., 24., 2.],
+    });
+    assert_eq!(net.ceiling([0., 11., 0.]), Some(24.));
+}
+
+#[test]
+fn closing_the_entry_keeps_the_shaft_and_return_safe() {
+    let mut net = Passages::default();
+    net.periodic_lift(
+        Bounds {
+            low: [-2., -2., -2.],
+            high: [2., 45., 2.],
+        },
+        1.,
+        60.,
+        20.,
+    );
+    let foot = [0.; 3];
+    assert!(net.can_rise(foot, 19.) && !net.can_rise(foot, 20.) && net.can_rise(foot, 60.));
+    assert!(net.can_rise([0., 2., 0.], 21.));
+    assert!(net.covers(foot) && net.ceiling(foot) == Some(45.));
+}
