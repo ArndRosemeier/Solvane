@@ -218,10 +218,23 @@ impl Others {
         me: PlayerId,
         dt: f32,
     ) -> EngineResult<()> {
+        self.update_shown(world, rules, host, &|w| w != me, dt)
+    }
+
+    /// [`Self::update`] for the players `shown` picks (the ability dialog's
+    /// dojo draws only the player's copy of its host).
+    pub fn update_shown(
+        &mut self,
+        world: &mut World,
+        rules: &'static Rules,
+        host: &Host,
+        shown: &dyn Fn(PlayerId) -> bool,
+        dt: f32,
+    ) -> EngineResult<()> {
         let others: Vec<PlayerId> = host
             .players()
             .map(|(w, _)| w)
-            .filter(|w| *w != me)
+            .filter(|w| shown(*w))
             .collect();
         // Gone: their bodies go.
         let gone: Vec<PlayerId> = self
@@ -251,74 +264,7 @@ impl Others {
                 self.start(rules, host, *w)?;
             }
         }
-        // Finished bakes become bodies.
-        let ready: Vec<PlayerId> = self.building.keys().copied().collect();
-        for w in ready {
-            let got = match self.building.get(&w).map(|rx| rx.try_recv()) {
-                Some(Ok(r)) => r,
-                Some(Err(std::sync::mpsc::TryRecvError::Empty)) => continue,
-                _ => Err("the body thread stopped".to_string()),
-            };
-            self.building.remove(&w);
-            let b = got.map_err(|e| {
-                EngineError::InvalidValue(format!("another player's body could not be made: {e}"))
-            })?;
-            let Some((feet, yaw, _)) = host.seen_player(w) else {
-                continue;
-            };
-            let Some(p) = host.player(w) else { continue };
-            // A seat or illusion may have changed during the bake. Rebuild next frame.
-            if !b.appearance.matches(p, rules) {
-                continue;
-            }
-            let at = Vec3::from_array(feet);
-            let e = world.spawn_animated_shared(
-                b.rig.model.clone(),
-                Place::new(at.x, at.y, at.z)
-                    .with_yaw_deg(yaw)
-                    .with_scale(b.scale),
-            )?;
-            for (m, v) in &b.face {
-                world.set_morph_weight(e, m, *v)?;
-            }
-            world.set_anim_graph(e, b.rig.graph())?;
-            world.set_foot_ik(e, Some(FootIk::default()))?;
-            let style = rules
-                .class(&p.kit.class)
-                .map_err(|e| EngineError::InvalidValue(e.to_string()))?
-                .weapon
-                .style;
-            self.made += 1;
-            crate::gnote!(
-                "solvane: {} is drawn ({} clips baked in {:.1} s)",
-                p.name,
-                b.rig.baked,
-                b.rig.bake_s
-            );
-            self.bodies.insert(
-                w,
-                Other {
-                    entity: e,
-                    holds: self.book.holds.get(style_key(style)).copied(),
-                    rig: b.rig,
-                    scale: b.scale,
-                    face: b.face,
-                    expression: crate::face::Face::new(p.look.as_ref().map_or(0, |l| l.look.face_seed)),
-                    height_m: b.height_m,
-                    appearance: b.appearance,
-                    wardrobe: b.wardrobe,
-                    held: Held::new(&self.root, self.looks.clone()),
-                    feet: at,
-                    yaw,
-                    swing_n: 0,
-                    casting: None,
-                },
-            );
-            // Spread simultaneous joins across frames, as for townsfolk.
-            if !world.is_verifying() {
-                break;
-            }
-        }
+        self.adopt_ready(world, rules, host)?;
         // Each body: where the world saw it, dressed, animated.
         for (w, o) in self.bodies.iter_mut() {
             let (Some(p), Some((feet, yaw, speed))) = (host.player(*w), host.seen_player(*w))
@@ -386,6 +332,79 @@ impl Others {
             o.expression.update(world, o.entity, dt, persona, activity)?;
             let holds = o.rig.holds_now(o.holds.as_ref(), host.fight().fights_close(p.unit));
             o.held.sync(world, o.entity, &o.rig.model, host, p, holds)?;
+        }
+        Ok(())
+    }
+
+    /// Finished bakes become bodies (one a frame, all at once in a verify run).
+    fn adopt_ready(&mut self, world: &mut World, rules: &'static Rules, host: &Host) -> EngineResult<()> {
+        // Finished bakes become bodies.
+        let ready: Vec<PlayerId> = self.building.keys().copied().collect();
+        for w in ready {
+            let got = match self.building.get(&w).map(|rx| rx.try_recv()) {
+                Some(Ok(r)) => r,
+                Some(Err(std::sync::mpsc::TryRecvError::Empty)) => continue,
+                _ => Err("the body thread stopped".to_string()),
+            };
+            self.building.remove(&w);
+            let b = got.map_err(|e| {
+                EngineError::InvalidValue(format!("another player's body could not be made: {e}"))
+            })?;
+            let Some((feet, yaw, _)) = host.seen_player(w) else {
+                continue;
+            };
+            let Some(p) = host.player(w) else { continue };
+            // A seat or illusion may have changed during the bake. Rebuild next frame.
+            if !b.appearance.matches(p, rules) {
+                continue;
+            }
+            let at = Vec3::from_array(feet);
+            let e = world.spawn_animated_shared(
+                b.rig.model.clone(),
+                Place::new(at.x, at.y, at.z)
+                    .with_yaw_deg(yaw)
+                    .with_scale(b.scale),
+            )?;
+            for (m, v) in &b.face {
+                world.set_morph_weight(e, m, *v)?;
+            }
+            world.set_anim_graph(e, b.rig.graph())?;
+            world.set_foot_ik(e, Some(FootIk::default()))?;
+            let style = rules
+                .class(&p.kit.class)
+                .map_err(|e| EngineError::InvalidValue(e.to_string()))?
+                .weapon
+                .style;
+            self.made += 1;
+            crate::gnote!(
+                "solvane: {} is drawn ({} clips baked in {:.1} s)",
+                p.name,
+                b.rig.baked,
+                b.rig.bake_s
+            );
+            self.bodies.insert(
+                w,
+                Other {
+                    entity: e,
+                    holds: self.book.holds.get(style_key(style)).copied(),
+                    rig: b.rig,
+                    scale: b.scale,
+                    face: b.face,
+                    expression: crate::face::Face::new(p.look.as_ref().map_or(0, |l| l.look.face_seed)),
+                    height_m: b.height_m,
+                    appearance: b.appearance,
+                    wardrobe: b.wardrobe,
+                    held: Held::new(&self.root, self.looks.clone()),
+                    feet: at,
+                    yaw,
+                    swing_n: 0,
+                    casting: None,
+                },
+            );
+            // Spread simultaneous joins across frames, as for townsfolk.
+            if !world.is_verifying() {
+                break;
+            }
         }
         Ok(())
     }

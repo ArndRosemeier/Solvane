@@ -205,6 +205,12 @@ pub(super) struct PlayLoop {
     pub(super) pet_demo: bool,
     pub(super) pet_ui: solvane_game::pet_ui::PetUi,
     pub(super) pets: pets::Pets,
+    /// The ability dialog (right-click an ability, a new one learned) and
+    /// the dojo its pane shows.
+    pub(super) ability_dialog: solvane_game::ability_dialog::AbilityDialog,
+    pub(super) dojo: solvane_game::dojo::Dojo,
+    /// `SOLVANE_DEMO=dialog`.
+    pub(super) dialog_demo: Option<solvane_game::ability_dialog::DialogDemo>,
     pub(super) planned_camp_count: usize,
     pub(super) planned_clash_count: usize,
     pub(super) planned_pocket_count: usize,
@@ -621,6 +627,8 @@ impl PlayLoop {
             &mut loot_and_trade_out,
         )?;
         self.top_bar(world, frame, t, levels_out, move_player_out)?;
+        self.dialog_demo(world, t)?;
+        self.ability_dialog(world, frame)?;
         self.cheat_menu(world, frame, t, levels_out)?;
         self.demo_steps(world, t)?;
         self.verify_reports(world, t, move_player_out, report_motion_out)?;
@@ -1351,6 +1359,7 @@ impl PlayLoop {
                 && !recovery_demo
                 && !veil_demo
                 && sweep.is_none()
+                && self.dialog_demo.is_none()
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -2712,7 +2721,7 @@ impl PlayLoop {
         let MovePlayerOut { feet, .. } = *move_player_out;
         let MobsOut { mobs_held, .. } = *mobs_out;
         let pet_dt = if frozen { 0.0 } else { frame.dt };
-        if let Some(line) = pets.draw(world, &host, &creature_models, &map_towns, pet_dt, my_unit, spell_fx)? {
+        if let Some(line) = pets.draw(world, &host, &creature_models, &|p, h| map_towns.body_y(p, h), pet_dt, my_unit, spell_fx)? {
             combat_hud.say(line, "gold");
         }
         if let Some(script) = summoning.as_mut() {
@@ -3907,8 +3916,8 @@ impl PlayLoop {
         ability_bar_out: &mut AbilityBarOut,
         events_out: &mut EventsOut,
     ) -> EngineResult<()> {
-        let PlayLoop { mut bar_shown, ref mut cheat_ui, ref mut combat_hud, ref mut companion_ui,
-            hide_hud, ref mut host, ref mut hud_check, hud_demo, mut hud_ms, ref mut hud_pick,
+        let PlayLoop { ref mut ability_dialog, mut bar_shown, ref mut cheat_ui, ref mut combat_hud,
+            ref mut companion_ui, hide_hud, ref mut host, ref mut hud_check, hud_demo, mut hud_ms, ref mut hud_pick,
             ref mut humanoids, ref mut illusion_menu, ref mut illusion_spells, ref mut inv_ui,
             ref mut kit, ref mut map_ui, ref mut menu_skin, ref mut mob_bodies, paused,
             ref mut peer, ref mut pet_ui, ref mut pets, played_s, ref mut portal_menu,
@@ -3922,7 +3931,13 @@ impl PlayLoop {
         if let Some(v) = (!inv_ui.open && !hide_hud && !map_ui.open && !cheat_ui.open)
             .then(|| view::combat(&host, who)).flatten()
         {
-            let walk = view::hud(&host, who);
+            let mut walk = view::hud(&host, who);
+            // The ability dialog covers the place name as one arrives.
+            if ability_dialog.is_open() {
+                if let Some(w) = walk.as_mut() {
+                    w.banner = None;
+                }
+            }
             let party = view::party(&host, who);
             let target_model = v.target.as_ref().and_then(|t| {
                 mob_bodies
@@ -4010,6 +4025,9 @@ impl PlayLoop {
                 } else {
                     session.act(host, who, Intent::UseAbility(id.clone()));
                 }
+            }
+            if let Some(id) = out.ability_details.and_then(|i| bar_ids.get(i)).and_then(|o| o.as_ref()) {
+                ability_dialog.request(id.clone());
             }
             if let Some(u) = out.target {
                 session.act(host, who, Intent::Target(Some(u as u32)));
@@ -4813,8 +4831,7 @@ impl PlayLoop {
                 }
                 Ok(desk) => {
                     world.report("service offers", desk.offers.len() + desk.passages.len());
-                    let sheet = host.player(who).map(|p| host.fight().unit(p.unit).sheet().clone());
-                    if let Some(i) = service_ui.draw(frame, &desk, sheet.as_ref()) {
+                    if let Some(i) = service_ui.draw(frame, &desk) {
                         session.act(host, who, i);
                     }
                 }
@@ -5056,6 +5073,99 @@ impl PlayLoop {
             field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
         }
         parts.mark(world, "screens: loot, trade, death");
+        Ok(())
+    }
+
+    /// The ability dialog: opened by a right click on an ability (the
+    /// hotbar, the action bars, the augment book, a hall master's (i)), by
+    /// an ability learned, and for a new character once for each of its
+    /// abilities; its pane shows the dojo, where a copy of the player uses
+    /// the ability again and again.
+    fn ability_dialog(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
+        let PlayLoop { ref mut ability_dialog, ref mut aug_ui, ref mut bar_ui, ref character,
+            ref mut combat_hud, ref mut creature_models, demo, ref mut dojo, front_demo, hide_hud,
+            ref mut host, ref mut menu_skin, played_s, rules, ref mut service_ui,
+            ref mut spell_fx, who, .. } = *self;
+        for ask in [bar_ui.ask.take(), aug_ui.ask.take(), service_ui.ask.take()].into_iter().flatten() {
+            ability_dialog.request(ask);
+        }
+        let Some(p) = host.player(who) else {
+            return Ok(());
+        };
+        let sheet = host.fight().unit(p.unit).sheet();
+        // Learned ones open by themselves only in real play (not in the demos).
+        if character.is_some() && !demo && !front_demo && !hide_hud {
+            let ids: Vec<String> = sheet.abilities.iter().map(|a| a.id.clone()).collect();
+            ability_dialog.knows(&ids, played_s < 5.0);
+        }
+        let class = p.kit.class.clone();
+        let level = p.kit.level;
+        ability_dialog.next(|id| {
+            let ab = (sheet.abilities.iter().find(|a| a.id == id).map(|a| a.as_ref()))
+                .or_else(|| rules.class(&class).ok()?.abilities.iter().find(|a| a.id == id))?;
+            Some(solvane_game::ability_dialog::Shown {
+                id: id.to_string(),
+                details: solvane_game::spell_text::ability_details(rules, ab, Some(sheet)),
+                icon: combat_hud.icon(&class, id),
+                level,
+                class: class.clone(),
+            })
+        });
+        let Some(id) = ability_dialog.showing().map(str::to_string) else {
+            if dojo.showing().is_some() {
+                dojo.hide(world, rules)?;
+            }
+            return Ok(());
+        };
+        let ui = frame.ui.skin(menu_skin, frame.time).design_height(900.0);
+        let size = ui.size();
+        let (_, pane) = solvane_game::ability_dialog::AbilityDialog::layout(size);
+        let shares = [pane.min.x / size.x, pane.min.y / size.y, pane.width() / size.x, pane.height() / size.y];
+        let avatar = p.clone();
+        let (marks, status) = match dojo.show(world, rules, spell_fx, &avatar, &id) {
+            Ok(()) => {
+                let marks = dojo.frame(world, rules, creature_models, shares, (size.x, size.y), frame.dt)?;
+                let status = match dojo.rounds() {
+                    (_, Some(why)) => format!("The ability was refused: {why}"),
+                    (0, None) => "Your copy steps up to the post...".to_string(),
+                    (1, None) => "Used once, and again after a breath".to_string(),
+                    (n, None) => format!("Used {n} times, and again after a breath"),
+                };
+                (marks, status)
+            }
+            Err(e) => (vec![], format!("The dojo cannot show this ability: {e}")),
+        };
+        let out = ability_dialog.draw(&ui, rules, &status, &marks);
+        if out.pane.is_none() && ability_dialog.showing().is_none() {
+            dojo.hide(world, rules)?;
+        }
+        world.report("ability_dialog", id);
+        world.report("ability_dialog_rounds", dojo.rounds().0);
+        Ok(())
+    }
+
+    /// `SOLVANE_DEMO=dialog`: each ability in turn, a picture of each, the
+    /// run ends with a check that the dojo used every one.
+    fn dialog_demo(&mut self, world: &mut World, t: &mut Tick) -> EngineResult<()> {
+        let PlayLoop { ref mut ability_dialog, ref mut dialog_demo, ref dojo, .. } = *self;
+        let Some(d) = dialog_demo else { return Ok(()) };
+        let step = d.step(t.now, ability_dialog, dojo.rounds().0);
+        if let Some(path) = step.shot {
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)
+                    .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", dir.display())))?;
+            }
+            world.take_screenshot(Screenshot::new(&path).in_background());
+        }
+        let seen: Vec<String> = d.seen.iter().map(|(a, n)| format!("{a} {n}")).collect();
+        world.report("dialog_demo_seen", seen.join(", "));
+        if step.finished {
+            world.check(
+                "the dojo used every ability of the dialog demo",
+                d.seen.len() == d.abilities.len() && d.seen.iter().all(|(_, n)| *n > 0),
+            );
+            world.request_exit();
+        }
         Ok(())
     }
 

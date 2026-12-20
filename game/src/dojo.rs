@@ -1,0 +1,503 @@
+//! The training dojo of the ability dialog: a room of its own (a named
+//! space, high above the world) shown through the dialog's pane
+//! (`World::set_screen_view`), where a copy of the player uses the ability
+//! on training dummies again and again ([`Drill`]).
+//!
+//! It draws the drill's private host the way the game draws its own: the
+//! player's copy as another player's body ([`Others`]), the dummies as the
+//! training-dummy creature (a friend wears a blue sash), a summoned pet as a
+//! pet ([`Pets`]), the ability's effects through the shared table
+//! ([`SpellFx`] in the dojo's space) at the moment the stage says the blow
+//! lands. The numbers and health bars go back to the dialog as marks.
+//!
+//! ```ignore
+//! dojo.show(world, rules, &me_avatar, "spark_lance")?;   // on open / next
+//! let marks = dojo.frame(world, rules, &models, pane, (w, h), dt)?;
+//! dojo.hide(world);                                        // on close
+//! ```
+
+use crate::ability_dialog::Mark;
+use crate::ability_sweep::drill::Drill;
+use crate::bodies::CreatureModels;
+use crate::clips::ClipBook;
+use crate::fx::{Blows, Bodies, Body, SpellFx, Stage};
+use crate::host::{Avatar, Event, Stamped};
+use crate::intent::PlayerId;
+use crate::items_look::ItemLooks;
+use crate::pet_bodies::Pets;
+use crate::remote::Others;
+use crate::rifts::Rifts;
+use engine::egui::{pos2, Color32};
+use engine::prelude::*;
+use solvane_rules::fight::{Cause, FightEvent};
+use solvane_rules::{Rules, UnitId};
+use std::collections::BTreeMap;
+use std::path::Path;
+use crate::dojo_room::{Piece, LANTERNS, LANTERN_Y};
+use engine::parallel::Job;
+
+/// The bench's origin: the copy's first place, facing +Z. High above the
+/// world, so nothing of the land's comes near it (names over heads fade
+/// out long before).
+pub const DOJO_AT: [f32; 3] = [0.0, 2500.0, 0.0];
+/// The training dummy's model (`data/looks/creatures.json`).
+const DUMMY_MODEL: &str = "training-dummy";
+/// Seconds a number rises over a body before it is gone.
+const NUMBER_S: f32 = 1.4;
+
+/// A dummy's body: a foe as made, a friend with a sash round its middle.
+struct Dummy {
+    entity: EntityId,
+    sash: Option<EntityId>,
+    alive: bool,
+}
+
+/// A number rising over a body.
+struct Number {
+    unit: UnitId,
+    text: String,
+    color: Color32,
+    age: f32,
+}
+
+/// One ability's drill and what draws it.
+struct Run {
+    ability: String,
+    drill: Drill,
+    dummies: BTreeMap<UnitId, Dummy>,
+    numbers: Vec<Number>,
+    stage: Stage,
+    tick: u64,
+    now: f32,
+    eye: Vec3,
+    target: Vec3,
+}
+
+/// The dojo: the room and the drill shown in it.
+pub struct Dojo {
+    space: Option<SpaceId>,
+    /// The room, made on a background thread while the game loads; spawned
+    /// once it is ready and the dojo is first shown.
+    room_job: Option<Job<Result<Vec<Piece>, String>>>,
+    room: Vec<EntityId>,
+    lamps: Vec<LampId>,
+    others: Others,
+    pets: Pets,
+    fx: Option<SpellFx>,
+    rifts: Rifts,
+    run: Option<Run>,
+}
+
+impl Dojo {
+    /// What the dojo draws with: the game's clip book and item looks (for
+    /// the player's copy), and the summons and planes tables. The room's
+    /// mesh is made here (while the game loads).
+    pub fn new(root: &Path, book: ClipBook, looks: ItemLooks) -> EngineResult<Self> {
+        let bad = |e: String| EngineError::InvalidValue(e);
+        Ok(Dojo {
+            space: None,
+            room_job: Some(crate::dojo_room::start(root)?),
+            room: vec![],
+            lamps: vec![],
+            others: Others::new(root, book, looks),
+            pets: Pets::load(&root.join("../data/looks/summons.json"))?,
+            fx: None,
+            rifts: Rifts::load(&root.join("../data/planes.json")).map_err(bad)?,
+            run: None,
+        })
+    }
+
+    /// The ability drilled now.
+    pub fn showing(&self) -> Option<&str> {
+        self.run.as_ref().map(|r| r.ability.as_str())
+    }
+
+    /// Times the ability went off in this drill, and why the last try was
+    /// refused (for the dialog's line and the checks).
+    pub fn rounds(&self) -> (u32, Option<String>) {
+        self.run.as_ref().map_or((0, None), |r| {
+            (r.drill.rounds(), r.drill.refused().map(str::to_string))
+        })
+    }
+
+    /// Starts the drill of `ability` for a copy of `of` (the room is made
+    /// the first time). The copy's body stays from the last drill.
+    pub fn show(
+        &mut self,
+        world: &mut World,
+        rules: &'static Rules,
+        spells: &SpellFx,
+        of: &Avatar,
+        ability: &str,
+    ) -> EngineResult<()> {
+        if self.showing() == Some(ability) {
+            return Ok(());
+        }
+        self.end_run(world);
+        let space = match self.space {
+            Some(s) => s,
+            None => {
+                let s = world.space("dojo")?;
+                self.space = Some(s);
+                self.fx = Some(spells.for_space(s));
+                s
+            }
+        };
+        self.room_when_ready(world, space)?;
+        let drill = Drill::new(rules, of, ability, DOJO_AT).map_err(EngineError::InvalidValue)?;
+        let at = Vec3::from_array(DOJO_AT);
+        self.run = Some(Run {
+            ability: ability.to_string(),
+            drill,
+            dummies: BTreeMap::new(),
+            numbers: vec![],
+            stage: Stage::default(),
+            tick: 0,
+            now: 0.0,
+            eye: at + Vec3::new(1.6, 2.8, -5.0),
+            target: at + Vec3::new(0.0, 1.1, 5.0),
+        });
+        Ok(())
+    }
+
+    /// The dialog closed: the drill and every body in the room go (the
+    /// room stays for the next time), the window shows nothing.
+    pub fn hide(&mut self, world: &mut World, rules: &'static Rules) -> EngineResult<()> {
+        if let Some(run) = &self.run {
+            let host = run.drill.host();
+            self.others.update_shown(world, rules, host, &|_| false, 0.0)?;
+        }
+        self.end_run(world);
+        world.set_screen_view(None)
+    }
+
+    fn end_run(&mut self, world: &mut World) {
+        let Some(run) = self.run.take() else { return };
+        for (_, d) in run.dummies {
+            if let Some(s) = d.sash {
+                world.despawn(s);
+            }
+            world.despawn(d.entity);
+        }
+        if let Some(fx) = &mut self.fx {
+            self.pets.clear(world, fx);
+            fx.stop_all(world);
+        }
+        // The copy's body is kept for the next drill (same class, same
+        // look): the next host's copy takes the same seat.
+        self.run = None;
+    }
+
+    /// One frame of the drill, drawn into `pane` (`[x, y, w, h]` shares of
+    /// the window) on a UI canvas of `ui_size` design units. Returns the
+    /// numbers, names and bars over its picture.
+    pub fn frame(
+        &mut self,
+        world: &mut World,
+        rules: &'static Rules,
+        models: &CreatureModels,
+        pane: [f32; 4],
+        ui_size: (f32, f32),
+        dt: f32,
+    ) -> EngineResult<Vec<Mark>> {
+        let Some(space) = self.space else {
+            return Ok(vec![]);
+        };
+        // (A run can start before the room is ready: it comes in then.)
+        self.room_when_ready(world, space)?;
+        let (Some(run), Some(fx)) = (self.run.as_mut(), self.fx.as_mut()) else {
+            return Ok(vec![]);
+        };
+        let events = run.drill.step(dt);
+        run.now += dt;
+        let was = world.spawning_in();
+        world.in_space(space)?;
+        let drawn = draw_run(world, rules, models, run, &mut self.others, &mut self.pets, fx, &mut self.rifts, events, dt);
+        world.in_space(was)?;
+        drawn?;
+        aim(run, dt);
+        world.set_screen_view(Some(ScreenView {
+            space,
+            rect: pane,
+            eye: run.eye,
+            target: run.target,
+        }))?;
+        Ok(marks(world, run, &self.others, &self.pets, ui_size))
+    }
+
+    /// Spawns the room in the dojo's space once its background build is
+    /// done (nothing before; an error if the build failed), with the
+    /// lanterns' lamps and the garden's daylight at the doorway.
+    fn room_when_ready(&mut self, world: &mut World, space: SpaceId) -> EngineResult<()> {
+        let Some(job) = &self.room_job else {
+            return Ok(());
+        };
+        let Some(done) = job.poll() else {
+            return Ok(());
+        };
+        self.room_job = None;
+        let pieces = done
+            .and_then(|r| r)
+            .map_err(|e| EngineError::InvalidValue(format!("the dojo room: {e}")))?;
+        let at = Vec3::from_array(DOJO_AT);
+        let was = world.spawning_in();
+        world.in_space(space)?;
+        let made = (|| {
+            for p in pieces {
+                let e = world.spawn_prepared(p.mesh);
+                let o = at + p.at;
+                world.set_place(e, Place::new(o.x, o.y, o.z))?;
+                self.room.push(e);
+            }
+            for (x, z) in LANTERNS {
+                let p = at + Vec3::new(x, LANTERN_Y, z);
+                self.lamps.push(world.add_lamp(Lamp::point(p, rgb(255, 176, 104), 6.0, 10.0))?);
+            }
+            let door = at + Vec3::new(0.0, 2.2, 15.0);
+            self.lamps.push(world.add_lamp(Lamp::point(door, rgb(236, 244, 255), 9.0, 10.0))?);
+            Ok(())
+        })();
+        world.in_space(was)?;
+        made
+    }
+}
+
+/// The drill's host drawn this frame: the copy, the dummies, a pet, the
+/// effects and numbers of the blows that land now.
+#[allow(clippy::too_many_arguments)]
+fn draw_run(
+    world: &mut World,
+    rules: &'static Rules,
+    models: &CreatureModels,
+    run: &mut Run,
+    others: &mut Others,
+    pets: &mut Pets,
+    fx: &mut SpellFx,
+    rifts: &mut Rifts,
+    events: Vec<Event>,
+    dt: f32,
+) -> EngineResult<()> {
+    let host = run.drill.host();
+    let tester = run.drill.tester();
+    let me = host.player(tester).map(|p| p.unit).unwrap_or(usize::MAX);
+    others.update_shown(world, rules, host, &|w: PlayerId| w == tester, dt)?;
+    for e in &events {
+        if let Event::Fight(fe) = e {
+            others.on_fight_event(world, host, fe)?;
+            if let FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. } = fe {
+                pets.attack(world, *unit)?;
+            }
+        }
+    }
+    let floor = DOJO_AT[1];
+    pets.draw(world, host, models, &|_, _| floor, dt, me, fx)?;
+    sync_dummies(world, models, run)?;
+    let host = run.drill.host();
+    let mut bodies = Bodies::default();
+    let mut swing = BTreeMap::new();
+    pets.add_to(&mut bodies, &mut swing, models);
+    for (u, e, h) in others.units() {
+        let alive = host.fight().unit(u).alive();
+        bodies.units.insert(u, Body { entity: e, alive, height_m: h });
+    }
+    let dummy_m = models.models[DUMMY_MODEL].height_m;
+    for (u, d) in &run.dummies {
+        bodies.units.insert(*u, Body { entity: d.entity, alive: d.alive, height_m: dummy_m });
+        swing.insert(*u, models.models[DUMMY_MODEL].hit_s);
+    }
+    let stamped = events
+        .into_iter()
+        .map(|event| {
+            run.tick += 1;
+            Stamped { tick: run.tick, event }
+        })
+        .collect();
+    run.stage.push(stamped, run.now, &Blows { host, fx, rifts, bodies: &bodies, swing });
+    for e in run.stage.due(run.now) {
+        let Event::Fight(fe) = &e else { continue };
+        fx.on_event(world, fe, &bodies, host.fight(), rifts, run.now);
+        landed(world, &run.dummies, &mut run.numbers, fe)?;
+    }
+    for n in &mut run.numbers {
+        n.age += dt;
+    }
+    run.numbers.retain(|n| n.age < NUMBER_S);
+    Ok(())
+}
+
+/// A blow that landed: the dummy flinches, a number rises.
+fn landed(
+    world: &mut World,
+    dummies: &BTreeMap<UnitId, Dummy>,
+    numbers: &mut Vec<Number>,
+    fe: &FightEvent,
+) -> EngineResult<()> {
+    match fe {
+        FightEvent::Hit { target, amount, cause, .. } if *amount > 0.0 => {
+            if let Some(d) = dummies.get(target) {
+                world.anim_trigger(d.entity, "attack")?;
+            }
+            let color = match cause {
+                Cause::Swing => Color32::from_rgb(255, 236, 210),
+                _ => Color32::from_rgb(255, 190, 90),
+            };
+            numbers.push(Number { unit: *target, text: format!("{:.0}", amount), color, age: 0.0 });
+        }
+        FightEvent::Healed { target, amount, .. } if *amount > 0.0 => {
+            numbers.push(Number {
+                unit: *target,
+                text: format!("+{:.0}", amount),
+                color: Color32::from_rgb(120, 240, 140),
+                age: 0.0,
+            });
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+/// The dummies in the picture: foes as made, friends with a sash; each
+/// where the drill's host has it, fallen when it falls.
+fn sync_dummies(world: &mut World, models: &CreatureModels, run: &mut Run) -> EngineResult<()> {
+    let host = run.drill.host();
+    let cast = run.drill.cast().clone();
+    let fight = host.fight();
+    let cm = &models.models[DUMMY_MODEL];
+    let wanted: Vec<(UnitId, bool)> = (cast.foes.iter().map(|u| (*u, false)))
+        .chain(cast.friends.iter().map(|u| (*u, true)))
+        .collect();
+    for (u, friend) in wanted {
+        let unit = fight.unit(u);
+        let [x, _, z] = unit.pos();
+        // Friends face the copy; foes stand as the drill turned them.
+        let yaw = 180.0;
+        let place = Place::new(x, DOJO_AT[1], z).with_yaw_deg(yaw).with_scale(cm.scale);
+        let d = match run.dummies.entry(u) {
+            std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::btree_map::Entry::Vacant(e) => {
+                let entity = world.spawn_animated_shared(cm.model.clone(), place)?;
+                world.set_anim_graph(entity, models.graph(DUMMY_MODEL))?;
+                let sash = if friend {
+                    let s = world.spawn(sash_mesh()?);
+                    world.attach_to_bone(s, entity, "post", Place::new(0.0, 0.47, 0.0).with_roll_deg(12.0))?;
+                    Some(s)
+                } else {
+                    None
+                };
+                e.insert(Dummy { entity, sash, alive: true })
+            }
+        };
+        world.set_place(d.entity, place)?;
+        let alive = unit.alive();
+        if alive != d.alive {
+            world.set_anim_flag(d.entity, "dead", !alive)?;
+            d.alive = alive;
+        }
+    }
+    Ok(())
+}
+
+/// The camera follows the copy and keeps those it aims at in view: from
+/// behind and a little to the right, over the shoulder.
+fn aim(run: &mut Run, dt: f32) {
+    let host = run.drill.host();
+    let fight = host.fight();
+    let Some(me) = host.player(run.drill.tester()) else { return };
+    let feet = Vec3::from_array(me.feet);
+    let cast = run.drill.cast();
+    let others: Vec<Vec3> = (cast.foes.iter().chain(&cast.friends))
+        .map(|u| Vec3::from_array(fight.unit(*u).pos()))
+        .collect();
+    let middle = if others.is_empty() {
+        feet + Vec3::Z * 2.0
+    } else {
+        let sum: Vec3 = others.iter().copied().sum();
+        (feet + sum / others.len() as f32) * 0.5
+    };
+    let reach = others.iter().map(|p| p.distance(feet)).fold(3.0, f32::max);
+    let back = 3.5 + reach * 0.45;
+    let eye = Vec3::new(feet.x + 1.4, feet.y + 2.2 + reach * 0.12, feet.z - back);
+    let target = middle + Vec3::Y * 1.0;
+    let k = 1.0 - (-dt * 3.0).exp();
+    run.eye += (eye - run.eye) * k;
+    run.target += (target - run.target) * k;
+}
+
+/// Numbers, names and health bars over the picture, in design units.
+fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f32)) -> Vec<Mark> {
+    let host = run.drill.host();
+    let fight = host.fight();
+    let head = |u: UnitId| -> Option<Vec3> {
+        let e = run.dummies.get(&u).map(|d| (d.entity, 2.05)).or_else(|| others.body_of(u))?;
+        let at = world.world_transform(e.0).ok()?.w_axis.truncate();
+        Some(at + Vec3::Y * (e.1 + 0.15))
+    };
+    let mut out = vec![];
+    let cast = run.drill.cast();
+    let me = host.player(run.drill.tester()).map(|p| p.unit);
+    let pet = me.and_then(|m| fight.pet_of(m));
+    for u in cast.foes.iter().chain(&cast.friends).chain(me.iter()).chain(pet.iter()) {
+        let at = if Some(*u) == pet {
+            let p = Vec3::from_array(fight.unit(*u).pos());
+            pets.model(*u).map(|_| p + Vec3::Y * 1.8)
+        } else {
+            head(*u)
+        };
+        let Some(p) = at.and_then(|a| world.screen_view_point(a, w, h)) else { continue };
+        let max = fight.max_hp(*u).max(1.0);
+        let unit = fight.unit(*u);
+        let color = if cast.foes.contains(u) {
+            Color32::from_rgb(255, 150, 130)
+        } else {
+            Color32::from_rgb(170, 215, 255)
+        };
+        out.push(Mark {
+            at: pos2(p.x, p.y),
+            // A friend on the bench is a party member drawn as a dummy.
+            text: if run.dummies.contains_key(u) { "Training dummy".to_string() } else { unit.sheet().name.clone() },
+            color,
+            bar: Some(unit.hp() / max),
+            alpha: 1.0,
+        });
+    }
+    for n in &run.numbers {
+        let Some(top) = head(n.unit) else { continue };
+        let t = n.age / NUMBER_S;
+        let a = top + Vec3::Y * (0.35 + t * 0.8);
+        let Some(p) = world.screen_view_point(a, w, h) else { continue };
+        out.push(Mark {
+            at: pos2(p.x, p.y),
+            text: n.text.clone(),
+            color: n.color,
+            bar: None,
+            alpha: (1.0 - t).clamp(0.0, 1.0).sqrt(),
+        });
+    }
+    out
+}
+
+/// A band round the dummy's middle: the sign of a friend.
+fn sash_mesh() -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let blue = rgb(40, 90, 200);
+    let (rx, rz, half) = (0.53_f32, 0.27_f32, 0.07_f32);
+    let n = 24;
+    let mut ring = vec![];
+    for i in 0..n {
+        let a = i as f32 / n as f32 * std::f32::consts::TAU;
+        let (s, c) = a.sin_cos();
+        let lo = m.add_point(Vec3::new(c * rx, -half, s * rz))?;
+        let hi = m.add_point(Vec3::new(c * rx, half, s * rz))?;
+        m.set_point_color(lo, blue)?;
+        m.set_point_color(hi, blue)?;
+        ring.push((lo, hi));
+    }
+    for i in 0..n {
+        let (a, b) = (ring[i], ring[(i + 1) % n]);
+        // Outward, counter-clockwise seen from outside.
+        m.add_quad(a.0, a.1, b.1, b.0)?;
+    }
+    Ok(m)
+}
+
+

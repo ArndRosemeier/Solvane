@@ -275,6 +275,58 @@ impl Host {
         self.drain_fight();
     }
 
+    /// A copy of a player for the training dojo (`ability_sweep::drill`):
+    /// their class, level, gear, augments and look, standing at `feet`. Nothing
+    /// that ties them to the world comes along (a gravestone, an illusion).
+    pub fn bench_copy(
+        &mut self,
+        of: &super::Avatar,
+        feet: [f32; 3],
+        yaw_deg: f32,
+    ) -> Result<PlayerId, String> {
+        let who = PlayerId(
+            (0..=u8::MAX)
+                .find(|i| !self.players.contains_key(&PlayerId(*i)))
+                .unwrap_or(u8::MAX),
+        );
+        let mut kit = of.kit.clone();
+        kit.gravestone = None;
+        kit.gm = false;
+        let who = self.join_with(
+            who,
+            of.name.clone(),
+            kit,
+            of.inventory.clone(),
+            feet,
+            yaw_deg,
+        )?;
+        if let Some(p) = self.players.get_mut(&who) {
+            p.look = of.look.clone();
+        }
+        Ok(who)
+    }
+
+    /// `who` may use `ability` though no hall master taught it yet (an
+    /// ability shown before it is learned).
+    pub fn bench_teach(&mut self, who: PlayerId, ability: &str) -> Result<(), String> {
+        let p = self.players.get_mut(&who).ok_or("no such player")?;
+        if !p.kit.untrained.remove(ability) {
+            return Ok(());
+        }
+        let sheet = sheet_for(self.rules, &p.inventory, &p.kit, &p.name, false)?;
+        self.install_sheet(who, sheet);
+        Ok(())
+    }
+
+    /// A training dummy's place (where a reset puts it back) is now `at`.
+    pub fn bench_move_dummy(&mut self, unit: UnitId, at: [f32; 3]) {
+        if let Some(m) = self.mobs.get_mut(&unit) {
+            m.home = at;
+            m.feet = at;
+        }
+        self.fight.set_pos(unit, at);
+    }
+
     /// `who` takes up `class` at their level: that class's starting kit
     /// worn, its abilities on the sheet (and the bars), whole again.
     pub fn bench_class(&mut self, who: PlayerId, class: &str) -> Result<(), String> {

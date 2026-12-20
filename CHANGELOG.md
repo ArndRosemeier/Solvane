@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.676 (2026-12-20)
+
+- An ability dialog (Arnd 2026-12-20): everything about one ability on the left (cost, cast, range, what each effect does at your level and gear, the pet's (i) for a summon), and on the right a window into a training dojo where a copy of your character uses it again and again with a short pause between. Foes' abilities go on a training dummy, friends' on a dummy with a blue sash that is wounded first, area abilities on several, abilities with no target on nobody. Damage and heal numbers rise over the dummies. The dojo runs the real fight rules and effects in a private copy of the fight, on your screen only.
+- It opens when you right-click an ability on the hotbar, in the Action Bars window or in the augment book, from the (i) at the hall master, every time you learn an ability, and once for each ability of a new character ("Next", "Skip the rest"). In the Action Bars window a slot is now emptied by dragging it off the arc (a right-click opens the dialog).
+- Engine 0.445: characters in a screen view are drawn, at full detail.
+
 ## 0.675 (2026-12-20)
 
 - Refined the [Sylvaris design](docs/dungeons/sylvaris.md) around guarded, combat-free Ascension Wells, surviving neighbourhoods and the recurring Eclipse. This is a design document only.

@@ -80,6 +80,8 @@ pub fn orders_button(row: Rect) -> Pos2 {
 pub struct HudOut {
     /// An ability socket was clicked.
     pub ability: Option<usize>,
+    /// An ability socket was right-clicked: open the ability's dialog.
+    pub ability_details: Option<usize>,
     /// A portrait was clicked: target that unit.
     pub target: Option<UnitId>,
     /// The bags button was clicked.
@@ -622,6 +624,7 @@ impl CombatHud {
             },
         );
         out.ability = bar.clicked;
+        out.ability_details = bar.secondary_clicked;
         Self::draw_bar_ends(spread, cx, input, &ui, &mut out, v, &bar);
         Self::draw_breath_and_xp(v, cx, &ui);
 

@@ -285,6 +285,8 @@ pub struct AugmentUi {
     /// A rune clicked in the bags: the book opens on an ability it fits,
     /// with its card shown.
     pending_rune: Option<String>,
+    /// An ability right-clicked: the game opens its dialog (taken once).
+    pub ask: Option<String>,
 }
 
 /// Where things sit on the screen (design units, 900 high).
@@ -376,6 +378,7 @@ impl AugmentUi {
             details: None,
             pet_info: PetInfo::default(),
             pending_rune: None,
+            ask: None,
         })
     }
 
@@ -563,6 +566,16 @@ impl AugmentUi {
         out
     }
 
+    /// The ability list's wheel: scrolls it, and the shown scroll eases after.
+    fn scroll_list(&mut self, ui: &SkinUi, list: Rect, max_scroll: f32, dt: f32) {
+        let wheel = ui.wheel_rect("augment-list", list).wheel.y;
+        if wheel.abs() > 0.0 {
+            self.scroll = (self.scroll - wheel / 60.0).clamp(0.0, max_scroll);
+        }
+        self.scroll = self.scroll.clamp(0.0, max_scroll);
+        self.scroll_shown += (self.scroll - self.scroll_shown) * (1.0 - (-dt * 12.0).exp());
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn screen(
         &mut self,
@@ -654,12 +667,7 @@ impl AugmentUi {
             .max(1.0);
         let max_scroll = (abs.len() as f32 - visible).max(0.0);
         let list = Rect::from_min_max(pos2(0.0, lay.list_top), pos2(360.0, lay.list_bottom));
-        let wheel = ui.wheel_rect("augment-list", list).wheel.y;
-        if wheel.abs() > 0.0 {
-            self.scroll = (self.scroll - wheel / 60.0).clamp(0.0, max_scroll);
-        }
-        self.scroll = self.scroll.clamp(0.0, max_scroll);
-        self.scroll_shown += (self.scroll - self.scroll_shown) * (1.0 - (-dt * 12.0).exp());
+        self.scroll_list(ui, list, max_scroll, dt);
         for (i, a) in abs.iter().enumerate() {
             let y = lay.list_top + lay.row_h * 0.5 + (i as f32 - self.scroll_shown) * lay.row_h;
             if y < lay.list_top + 20.0 || y > lay.list_bottom - 20.0 {
@@ -677,6 +685,9 @@ impl AugmentUi {
                 .as_deref()
                 .map_or(Glyph::Text(&a.name[..1]), Glyph::Image);
             let hit = ui.medallion(("aug-ab", a.id.as_str()), at, 44.0, glyph, "", picked, true);
+            if hit.secondary_clicked {
+                self.ask = Some(a.id.clone());
+            }
             let style = if picked { "heading" } else { "body" };
             ui.label_faded(
                 at + vec2(62.0, -8.0),

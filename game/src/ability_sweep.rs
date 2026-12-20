@@ -25,6 +25,8 @@
 //! SOLVANE_DEMO=abilities SOLVANE_SWEEP_CLASSES=cleric,wizard cargo run --release -p solvane_game
 //! ```
 
+#[path = "ability_sweep/drill.rs"]
+pub mod drill;
 #[path = "ability_sweep/expect.rs"]
 mod expect;
 #[path = "ability_sweep/report.rs"]
@@ -454,59 +456,7 @@ impl Sweep {
         ex: &mut Expect,
         ground: &dyn Fn(f32, f32) -> f32,
     ) {
-        for &w in &ex.wound {
-            host.bench_wound(w, WOUNDED);
-        }
-        if let Some(w) = ex.fell {
-            host.bench_fell(w);
-            if ex.release {
-                host.bench_release(w);
-            }
-        }
-        for &u in &ex.wound_units {
-            let to = host.fight().max_hp(u) * WOUNDED;
-            host.bench_wound_unit(u, to);
-        }
-        if let Some(w) = ex.far {
-            let at = self.spot(-18.0, 0.0, ground);
-            host.put_player(w, at, self.yaw_deg);
-        }
-        if ex.release_pet {
-            host.bench_release_pet(b.tester);
-        }
-        for (unit, tags) in &ex.kinds {
-            host.bench_mark(*unit, "training_kind", tags, 30.0);
-        }
-        if let Some((unit, tags)) = &ex.cleanse {
-            host.bench_mark(*unit, expect::AFFLICTION, tags, 30.0);
-        }
-        if let Some((unit, share)) = ex.dummy_low {
-            let hp = host.fight().unit(unit).hp();
-            let to = host.fight().max_hp(unit) * share;
-            if hp > to {
-                host.bench_wound_unit(unit, to);
-            }
-        }
-        if ex.calm {
-            host.bench_calm();
-        }
-        for &d in &ex.provoke {
-            host.bench_provoke(d, b.tester);
-            if ex.threat > 0.0 {
-                host.bench_threat(d, b.tester, ex.threat);
-            }
-        }
-        if let Some(d) = ex.chant {
-            ex.chanting = host.bench_chant(d);
-        }
-        for &(u, r) in &ex.drain {
-            host.bench_pool(u, r, 0.4);
-        }
-        if ex.attune {
-            host.bench_attune_all(b.tester);
-        }
-        let target = ex.target;
-        host.apply_intent(b.tester, Intent::Target(target.map(|u| u as u32)));
+        set_scene(host, b, ex, self.spot(-18.0, 0.0, ground));
     }
 
     /// Uses the ability (the way its key does).
@@ -721,6 +671,65 @@ impl Sweep {
 }
 
 /// Whether `c` is satisfied by what the bench can set up (used by `expect`).
+/// What `ex` needs before its ability is used (wounds, a fall, a chant,
+/// something to cleanse, a kind its target must be, a fight or none), set on
+/// the bench `b`; `far` is where a friend to be called from afar stands.
+fn set_scene(host: &mut Host, b: &expect::Bench, ex: &mut Expect, far: [f32; 3]) {
+    for &w in &ex.wound {
+        host.bench_wound(w, WOUNDED);
+    }
+    if let Some(w) = ex.fell {
+        host.bench_fell(w);
+        if ex.release {
+            host.bench_release(w);
+        }
+    }
+    for &u in &ex.wound_units {
+        let to = host.fight().max_hp(u) * WOUNDED;
+        host.bench_wound_unit(u, to);
+    }
+    if let Some(w) = ex.far {
+        let yaw = host.player(b.tester).map_or(0.0, |p| p.yaw_deg);
+        host.put_player(w, far, yaw);
+    }
+    if ex.release_pet {
+        host.bench_release_pet(b.tester);
+    }
+    for (unit, tags) in &ex.kinds {
+        host.bench_mark(*unit, "training_kind", tags, 30.0);
+    }
+    if let Some((unit, tags)) = &ex.cleanse {
+        host.bench_mark(*unit, expect::AFFLICTION, tags, 30.0);
+    }
+    if let Some((unit, share)) = ex.dummy_low {
+        let hp = host.fight().unit(unit).hp();
+        let to = host.fight().max_hp(unit) * share;
+        if hp > to {
+            host.bench_wound_unit(unit, to);
+        }
+    }
+    if ex.calm {
+        host.bench_calm();
+    }
+    for &d in &ex.provoke {
+        host.bench_provoke(d, b.tester);
+        if ex.threat > 0.0 {
+            host.bench_threat(d, b.tester, ex.threat);
+        }
+    }
+    if let Some(d) = ex.chant {
+        ex.chanting = host.bench_chant(d);
+    }
+    for &(u, r) in &ex.drain {
+        host.bench_pool(u, r, 0.4);
+    }
+    if ex.attune {
+        host.bench_attune_all(b.tester);
+    }
+    let target = ex.target;
+    host.apply_intent(b.tester, Intent::Target(target.map(|u| u as u32)));
+}
+
 pub(crate) fn condition_kinds(c: &Condition, out: &mut Vec<Condition>) {
     match c {
         Condition::Any { of } => {

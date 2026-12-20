@@ -51,7 +51,7 @@ use solvane_game::coop::{self as net, GuestSide, HostSide, HubConfig, Notice};
 use solvane_game::direct::DirectGuest;
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::front::{self, Front, FrontOut, Open, Step};
-use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
+use solvane_game::fx::{Blows, Bodies, Body, SpellFx, Stage};
 use solvane_game::gate::{Gate, GatePick};
 use solvane_game::held::Held;
 use solvane_game::host::{Event, Host, Motion, TICK_HZ};
@@ -489,42 +489,6 @@ fn combat_intents(
         out.push(Intent::Target(None));
     }
     (out, held)
-}
-
-/// When blows land, for the stage: swing clips and spell flight.
-struct Blows<'a> {
-    host: &'a Host,
-    fx: &'a SpellFx,
-    rifts: &'a Rifts,
-    bodies: &'a Bodies,
-    swing: BTreeMap<UnitId, f32>,
-}
-
-impl Timing for Blows<'_> {
-    fn swing_hit_s(&self, unit: UnitId) -> f32 {
-        self.swing.get(&unit).copied().unwrap_or(0.35)
-    }
-
-    fn ability_hit_s(&self, unit: UnitId, ability: &str, distance_m: f32) -> f32 {
-        let a = self.host.fight().unit(unit).ability(ability);
-        let flight_m = a.map_or(distance_m, |a| {
-            self.rifts.flight_distance(
-                self.host.fight(),
-                unit,
-                a,
-                distance_m,
-                self.bodies.get(unit).map(|body| body.height_m),
-            )
-        });
-        if let Some(s) = a.and_then(|a| self.fx.travel_s(self.host.fight(), unit, a, flight_m)) {
-            return s.min(2.5);
-        }
-        match a {
-            Some(a) if a.target == solvane_rules::data::TargetKind::Caster => 0.0,
-            Some(a) if a.range > 6.0 || a.spell => (flight_m / BOLT_MPS).min(1.5),
-            _ => self.swing_hit_s(unit),
-        }
-    }
 }
 
 /// The stride follows net horizontal motion, so alternating slide
@@ -1068,6 +1032,7 @@ fn check_assets() -> EngineResult<()> {
     let garments = looks.armour.garment_ids();
     let mut missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
     missing.extend(solvane_game::livestock::missing_files(&root()));
+    missing.extend(solvane_game::dojo_room::missing_files(&root()));
     missing.extend(solvane_game::town_cats::missing_files(&root()));
     missing.extend(solvane_game::wildlife::missing_files(&root()));
     missing.extend(solvane_game::sounds::missing_files(&root()));
@@ -2050,7 +2015,7 @@ fn prepare_play(
         hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs,
         region_grades, region_mist, region_mists, region_waters, services_check, services_demo,
         solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo,
-        veil_check, sweep, } =
+        veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
     let WorldBooks { mut start, hour, quest_book, mut folk, world_dir, air_follow, aug_ui,
         bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
@@ -2066,7 +2031,7 @@ fn prepare_play(
     let CharacterPrep { who, base, played_s, clock_s, drawn_scale, face_weights, front_check,
         height_m, menu_skin, paused, saved_at, scale, since_save, towns, towns_arrive, writer,
         character, } =
-        prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland, &*camp_ground)?;
+        prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()).or_else(|| dialog_demo.as_ref().map(|d| solvane_game::host::Kit::new(d.class.as_str(), "human", d.level))), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland, &*camp_ground)?;
     let PlayerUi { book, style, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
         cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
         gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids,
@@ -2087,7 +2052,7 @@ fn prepare_play(
         companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless,
         hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over,
         party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx,
-        spells, stage, tour, ui_open, options, pets, soundtrack, } =
+        spells, stage, tour, ui_open, options, pets, soundtrack, ability_dialog, dojo, } =
         prepare_party_and_hud(&character, rules, in_process, demo, front_demo, &saves, &quest_book, &mut folk, &world_dir, coop_demo, &mut host, who, book, items, spell_demo, &continent, start_pitch, &start, played_s, &stand_in)?;
     let RunState { arrival, arrived, art_ready, camp_acts_seen, camp_fires, casting, cave_cursor,
         cave_lamps, cave_props, clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started,
@@ -2203,7 +2168,7 @@ fn prepare_play(
         towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
         was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, wonders,
-        wonders_job, wonders_ui, world_save, writer,
+        wonders_job, wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo,
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
@@ -2894,6 +2859,7 @@ struct LateDemos {
     trade_demo: bool,
     veil_check: Option<solvane_game::veil_check::VeilCheck>,
     sweep: Option<solvane_game::ability_sweep::Sweep>,
+    dialog_demo: Option<solvane_game::ability_dialog::DialogDemo>,
 }
 
 /// Which demo runs, second half: augments, bars, trade, services, solids, death, recovery, veil, swim, climb, the XP rate.
@@ -2936,6 +2902,8 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
     let veil_demo = veil_check.is_some();
     // SOLVANE_DEMO=abilities: every ability of every class on training dummies (ability_sweep.rs).
     let sweep = solvane_game::ability_sweep::Sweep::from_settings(host.rules()).map_err(bad)?;
+    // SOLVANE_DEMO=dialog: the ability dialog on chosen abilities, a picture of each (ability_dialog.rs).
+    let dialog_demo = solvane_game::ability_dialog::DialogDemo::from_settings().map_err(bad)?;
     // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
     let swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
@@ -2965,7 +2933,7 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
     let region_mist = solvane_game::look::MistFollow::default();
     let glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
-    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep })
+    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep, dialog_demo })
 }
 
 /// What `prepare_world_books` hands on to the rest of the setup.
@@ -3759,7 +3727,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     // Vendors' trading window (trade_ui.rs): the talk key by a vendor opens it.
     let trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;
     // Innkeepers' and grave-keepers' window (service_ui.rs): the talk key by them opens it.
-    let service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"), rules)?;
+    let service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
     let bank_book = quest_book.clone();
     let is_banker: Box<dyn Fn(&str) -> bool + Send> = Box::new(move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker")));
     Ok(PlayerUi { book, style, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
@@ -3962,6 +3930,9 @@ fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, world_sites: &WorldSites
 
 /// What `prepare_party_and_hud` hands on to the rest of the setup.
 struct PartyAndHud {
+    /// The ability dialog and its training dojo (right-click an ability).
+    ability_dialog: solvane_game::ability_dialog::AbilityDialog,
+    dojo: solvane_game::dojo::Dojo,
     my_name: String,
     local_friend: Option<(CharacterSave, Host)>,
     continuing: Vec<CharacterSave>,
@@ -4034,6 +4005,7 @@ fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rule
     let hud_pick: Option<MenuPick> = None;
     let code_file = setting("SOLVANE_COOP_CODE_FILE");
     // Other players' bodies.
+    let dojo = solvane_game::dojo::Dojo::new(&root(), book.clone(), items.clone())?;
     let others = Others::new(&root(), book.clone(), items);
     let (friends_joined, coop_code) = (0u32, None::<String>);
     // What the in-process friend of the co-op demo saw: blows and kills.
@@ -4115,7 +4087,7 @@ fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rule
                 .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
         ),
     };
-    Ok(PartyAndHud { my_name, local_friend, continuing, bard_music, body, cam, code_file, companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless, hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over, party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx, spells, stage, tour, ui_open, options, pets, soundtrack })
+    Ok(PartyAndHud { ability_dialog: Default::default(), dojo, my_name, local_friend, continuing, bard_music, body, cam, code_file, companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless, hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over, party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx, spells, stage, tour, ui_open, options, pets, soundtrack })
 }
 
 /// What `start_run_state` hands on to the rest of the setup.
