@@ -1,0 +1,29 @@
+{
+  "note": "Young lava drakes sun themselves by the warm vents.",
+  "id": "lava_drakes",
+  "name": "Young lava drakes",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "young_lava_drake",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

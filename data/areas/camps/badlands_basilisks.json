@@ -1,0 +1,14 @@
+{
+  "note": "A badlands basilisk basks on bare ash and glass flats.",
+  "id": "badlands_basilisks",
+  "name": "Badlands basilisk",
+  "mobs": [
+    {
+      "creature": "badlands_basilisk",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

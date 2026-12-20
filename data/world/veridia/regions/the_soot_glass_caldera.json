@@ -1,4 +1,5 @@
 {
+  "note": "Young lava drakes and badlands basilisks on the ash and glass; goblin scrap crews and ash hounds roam the breached ring.",
   "levels": {
     "anchors": [
       {
@@ -13,5 +14,23 @@
     ]
   },
   "pockets": {},
-  "life": []
+  "pack_slope": 0.4,
+  "life": [
+    {
+      "recipe": "scrap_crews",
+      "per_km2": 10
+    },
+    {
+      "recipe": "lava_drakes",
+      "per_km2": 14
+    },
+    {
+      "recipe": "ash_hound_pack",
+      "per_km2": 10
+    },
+    {
+      "recipe": "badlands_basilisks",
+      "per_km2": 11
+    }
+  ]
 }

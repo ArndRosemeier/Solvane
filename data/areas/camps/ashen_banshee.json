@@ -1,0 +1,14 @@
+{
+  "note": "A banshee keens among the dead white trunks.",
+  "id": "ashen_banshee",
+  "name": "Weeping banshee",
+  "mobs": [
+    {
+      "creature": "weeping_banshee",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "note": "Blighted hounds course the dying birch woods of the Ashen Marches in packs.",
+  "id": "ash_hound_pack",
+  "name": "Ash hound pack",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "ash_hound",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

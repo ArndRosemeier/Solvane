@@ -1,0 +1,14 @@
+{
+  "note": "A crystal wyrm prowls the high snow of the Crown Rim.",
+  "id": "crystal_wyrm_hunt",
+  "name": "Crystal wyrm",
+  "mobs": [
+    {
+      "creature": "crystal_wyrm",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "note": "Things from beyond the Veil crawl out of the scarred basin's ash.",
+  "id": "veil_spawn_brood",
+  "name": "Veil spawn brood",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "veil_spawn",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

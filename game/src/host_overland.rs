@@ -382,6 +382,7 @@ mod tests {
                 },
                 at_places: vec![],
                 bog: false,
+                pack_slope: None,
             },
         );
         let field = LevelField::new(&continent.map, &life);

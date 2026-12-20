@@ -1,0 +1,28 @@
+{
+  "note": "A crag griffin quarters the high open ground for prey.",
+  "id": "crag_griffins",
+  "name": "Crag griffin",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "crag_griffin",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

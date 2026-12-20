@@ -1,0 +1,29 @@
+{
+  "note": "Goblin scrap crews pick over the warm valleys for anything that ticks or burns.",
+  "id": "scrap_crews",
+  "name": "Goblin scrap crew",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "goblin_scrap_crew",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}
