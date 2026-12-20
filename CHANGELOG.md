@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.678 (2026-12-20)
+
+- The rocks under the Gnollcrag entrance bridge are stone again. The warren's ravine walls had a plain flat colour that looked like a texture that never loaded (Arnd, 2026-12-20). Rock cut open under the sky took its paint only from a region's exposed rock, and since 0.630 only the chalk district has one. Engine 0.443 dresses such rock in the cave rock instead (the bedded limestone of the warren's walls, its floor stone below). The `gnollcrag` scene has a view `ravine` that shows it.
+- Pins Engine 0.443.
+
 ## 0.676 (2026-12-20)
 
 - Opened the [Eclipsed Spires](docs/dungeons/sylvaris.md) above Sylvaris. Scout six guarded Ascension Wells, explore the pumping hall and Inverted Palace, and find the seals that lead to the Crown Observatory. The lower town keeps its services and offers seven new hunts.
