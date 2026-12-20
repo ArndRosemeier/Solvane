@@ -1,0 +1,28 @@
+{
+  "note": "A cyclops brute wanders the high pastures by day.",
+  "id": "cyclops_wandering",
+  "name": "Cyclops brute",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "cyclops_brute",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

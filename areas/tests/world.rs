@@ -239,3 +239,61 @@ fn far_shores_have_a_landing_and_a_destination_in_each_region() {
         }
     }
 }
+
+/// Every region of the one seamless world has wild life, in the alpha or
+/// not: a table whose packs take open meadow (treeless land is all meadow
+/// to the planner) and whose creatures fit every level of the region's
+/// band (bestiary levels, two either way, as `fits_level` allows).
+#[test]
+fn every_region_lives_at_every_level_of_its_band() {
+    use solvane_areas::life::LifeData;
+    let m = veridia();
+    let life = LifeData::load(&data(), &m).expect("life loads");
+    let text = std::fs::read_to_string(data().join("bestiary.json")).unwrap();
+    let bestiary: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let levels = |id: &str| {
+        bestiary["creatures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == id)
+            .map(|c| {
+                [
+                    c["levels"][0].as_i64().unwrap(),
+                    c["levels"][1].as_i64().unwrap(),
+                ]
+            })
+            .unwrap_or_else(|| panic!("{id} is not in the bestiary"))
+    };
+    for r in &m.regions {
+        let rl = life
+            .regions
+            .get(&r.id)
+            .unwrap_or_else(|| panic!("{} has no life table", r.id));
+        let lines: Vec<_> = rl
+            .life
+            .iter()
+            .map(|l| (&life.recipes[&l.recipe], &life.habitats[&l.recipe]))
+            .filter(|(recipe, _)| recipe.is_overland())
+            .collect();
+        assert!(
+            lines.iter().any(|(_, h)| h.homes.contains_key("meadow")),
+            "{}: no pack takes open meadow",
+            r.id
+        );
+        for lvl in r.levels[0].max(1)..=r.levels[1] {
+            let lvl = lvl as i64;
+            assert!(
+                lines
+                    .iter()
+                    .any(|(recipe, _)| recipe.mobs.iter().all(|mob| {
+                        let [lo, hi] = levels(&mob.creature);
+                        let want = lvl + mob.level as i64;
+                        want + 2 >= lo && want - 2 <= hi
+                    })),
+                "{}: nothing lives at level {lvl}",
+                r.id
+            );
+        }
+    }
+}
