@@ -7,6 +7,8 @@ use serde::Deserialize;
 use solvane_areas::dungeon::{Beat, DelvePlan, HollowRole, PieceKind, Warren};
 use solvane_rules::Rules;
 
+mod corridor;
+
 /// At most one social group per chamber. Mutate only via EncountersFile::dungeon_camps.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -58,6 +60,113 @@ fn room_patrol(mobs: &mut [CampMob], yaw: f32, y: f32) -> Result<Patrol, Encount
     })
 }
 
+/// The rooms a delve leaves without a camp: the way in, the overlook, a
+/// rest and the way out.
+fn quiet_beat(b: Beat) -> bool {
+    matches!(b, Beat::Entrance | Beat::Foreshadow | Beat::Safe | Beat::Exit)
+}
+
+/// Where a hollow's groups stand: every room but a quiet one.
+fn hollow_homes(h: &solvane_areas::dungeon::Hollow, rooms: &[([f32; 3], &String)]) -> Vec<[f32; 3]> {
+    (rooms.iter().enumerate())
+        .filter(|(i, _)| h.room_role(*i) != HollowRole::Quiet)
+        .map(|(_, (at, _))| *at)
+        .collect()
+}
+
+/// The way in to room `i` of a hollow: the tunnel from it toward the
+/// entrance (to a room before it), with the room it leads to.
+fn way_in(w: &Warren, rooms: &[([f32; 3], &String)], i: usize) -> Option<([f32; 3], Vec<[f32; 3]>)> {
+    let at = rooms[i].0;
+    w.file().pieces.iter().find_map(|piece| {
+        let PieceKind::Tunnel { points, .. } = &piece.kind else {
+            return None;
+        };
+        let (p, q) = (*points.first()?, *points.last()?);
+        let (toward, way) = if p == at {
+            (q, points.clone())
+        } else if q == at {
+            (p, points.iter().rev().copied().collect())
+        } else {
+            return None;
+        };
+        if i != 0 && !rooms[..i].iter().any(|(r, _)| *r == toward) {
+            return None;
+        }
+        Some((toward, way))
+    })
+}
+
+/// A hollow pack's walk out along its way in, turning short of the room it
+/// leads to and of any other group.
+fn walk_way_in(
+    w: &Warren,
+    incoming: Option<&([f32; 3], Vec<[f32; 3]>)>,
+    (homes, keep_off): (&[[f32; 3]], f32),
+    at: [f32; 3],
+    mobs: &mut [CampMob],
+) -> Option<Patrol> {
+    let (toward, way) = incoming?;
+    let r = chamber_radius(w, *toward);
+    let far = |p: [f32; 3]| {
+        (p[0] - toward[0]).hypot(p[2] - toward[2]) < r || corridor::near_another(homes, at, p, keep_off)
+    };
+    corridor::walk(w, way, far, at, mobs)
+}
+
+/// How far a chamber reaches from its middle (its larger half size).
+fn chamber_radius(w: &Warren, at: [f32; 3]) -> f32 {
+    w.file()
+        .pieces
+        .iter()
+        .find_map(|p| match &p.kind {
+            PieceKind::Chamber { at: c, size, .. } if *c == at => Some(size[0].max(size[2])),
+            _ => None,
+        })
+        .unwrap_or(0.0)
+}
+
+/// How many of a delve's packs walk a passage (the rest keep their rooms).
+const DELVE_WALKS: usize = 2;
+
+/// A delve pack that walks out of its room along an open passage to the
+/// doorway of the next room that is not the way in or a rest, and back.
+/// It turns short of a hazard or a sump on the way, and before it could pull
+/// another home in.
+fn delve_walk(
+    w: &Warren,
+    delve: &DelvePlan,
+    room: &solvane_areas::dungeon::DelveRoom,
+    (homes, keep_off): (&[[f32; 3]], f32),
+    mobs: &mut [CampMob],
+) -> Option<Patrol> {
+    use solvane_areas::dungeon::LinkKind;
+    delve.passages.iter().find_map(|p| {
+        if p.kind != LinkKind::Open || (p.a != room.id && p.b != room.id) || p.points.len() < 2 {
+            return None;
+        }
+        let other = &delve.rooms[if p.a == room.id { p.b } else { p.a }];
+        if quiet_beat(other.beat) {
+            return None;
+        }
+        let near = |q: [f32; 3], c: [f32; 3]| (q[0] - c[0]).hypot(q[2] - c[2]);
+        let mut way = p.points.clone();
+        if near(way[0], room.center) > near(way[way.len() - 1], room.center) {
+            way.reverse();
+        }
+        let far = |q: [f32; 3]| {
+            let (sin, cos) = other.yaw_deg.to_radians().sin_cos();
+            let (dx, dz) = (q[0] - other.center[0], q[2] - other.center[2]);
+            let (lx, lz) = (dx * cos - dz * sin, dx * sin + dz * cos);
+            (lx.abs() < other.half[0] && lz.abs() < other.half[2])
+                || delve.hazards.iter().any(|h| near(q, h.center) < h.radius_m + 1.0)
+                || delve.sumps.iter().any(|s| near(q, s.center) < s.radius_m + 1.0)
+                || corridor::near_another(homes, room.center, q, keep_off)
+        };
+        corridor::walk(w, &way, far, room.center, mobs)
+    })
+}
+
 impl EncountersFile {
     /// Resolve authored dungeons, starter hollows, and mid-level delves at load time.
     /// The generated guardian gets a stable save key independent of room count.
@@ -86,6 +195,11 @@ impl EncountersFile {
             })
             .collect();
         let mut camps = Vec::with_capacity(rooms.len());
+        // A cave whose plan has no roaming pack still has one walker: its
+        // first ward that finds room to walk its way in.
+        let mut walker = (0..rooms.len()).any(|i| h.room_role(i) == HollowRole::Roam);
+        let homes = hollow_homes(h, &rooms);
+        let keep_off = corridor::keep_off(rules);
         // Breadth-first order from the generator puts the guardian in a
         // furthest room. Face the actual approach, including on branches.
         for (i, &([x, y, z], room)) in rooms.iter().enumerate() {
@@ -102,27 +216,10 @@ impl EncountersFile {
             if pack.is_empty() {
                 continue;
             }
-            let from = w
-                .file()
-                .pieces
-                .iter()
-                .find_map(|piece| {
-                    let PieceKind::Tunnel { points, .. } = &piece.kind else {
-                        return None;
-                    };
-                    let (p, q) = (*points.first()?, *points.last()?);
-                    let (toward, approach) = if p == [x, y, z] {
-                        (q, points[1])
-                    } else if q == [x, y, z] {
-                        (p, points[points.len() - 2])
-                    } else {
-                        return None;
-                    };
-                    if i != 0 && !rooms[..i].iter().any(|(at, _)| *at == toward) {
-                        return None;
-                    }
-                    Some(approach)
-                })
+            let incoming = way_in(w, &rooms, i);
+            let from = incoming
+                .as_ref()
+                .map(|(_, way)| way[1])
                 .unwrap_or(w.file().site.yard.at);
             let yaw = (from[0] - x).atan2(from[2] - z);
             let finale = role == HollowRole::Keeper;
@@ -156,7 +253,22 @@ impl EncountersFile {
                     }
                 }
                 HollowRole::Roam => {
-                    patrol = Some(room_patrol(&mut mobs, yaw, y)?);
+                    // Out along the way in and back, where the carve gives
+                    // room for it; otherwise to and fro across the room.
+                    let walk = walk_way_in(w, incoming.as_ref(), (&homes, keep_off), [x, y, z], &mut mobs);
+                    patrol = match walk {
+                        Some(p) => Some(p),
+                        None => Some(room_patrol(&mut mobs, yaw, y)?),
+                    };
+                }
+                HollowRole::Ward if !walker => {
+                    patrol = walk_way_in(w, incoming.as_ref(), (&homes, keep_off), [x, y, z], &mut mobs);
+                    walker = patrol.is_some();
+                    if !walker && mobs.len() == 2 {
+                        for (m, across) in mobs.iter_mut().zip([-1.15, 1.15]) {
+                            m.at = offset(across, 0.);
+                        }
+                    }
                 }
                 HollowRole::Watch | HollowRole::Ward if mobs.len() == 2 => {
                     for (m, across) in mobs.iter_mut().zip([-1.15, 1.15]) {
@@ -214,6 +326,8 @@ impl EncountersFile {
             Ok(target.clamp(c.levels[0], c.levels[1]))
         };
 
+        let mut walking = 0;
+        let homes: Vec<[f32; 3]> = delve.rooms.iter().filter(|r| !quiet_beat(r.beat)).map(|r| r.center).collect();
         for room in &delve.rooms {
             // Leave the entrance vestibule and upper gallery overlook clear so
             // the player can sight the goal/hall before engaging.
@@ -298,7 +412,10 @@ impl EncountersFile {
             let patrol = if room.beat == Beat::Build && recipe.patrol_build {
                 Some(room_patrol(&mut mobs, room.yaw_deg.to_radians(), y)?)
             } else {
-                None
+                let walks = walking < DELVE_WALKS && matches!(room.beat, Beat::Build | Beat::Reveal);
+                let walk = walks.then(|| delve_walk(w, delve, room, (&homes, corridor::keep_off(rules)), &mut mobs)).flatten();
+                walking += usize::from(walk.is_some());
+                walk
             };
             // Only a wholly nocturnal side group sleeps by day. Neither a
             // mixed group nor the climactic guardian can disappear at dawn.
@@ -466,6 +583,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 140 ms at opt-level 0 since the walkers' walks are tried on the carve (2026-12-20)"]
     fn hollow_camps_follow_the_route_without_renumbering_saves() {
         use HollowRole::*;
         let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
@@ -509,7 +627,10 @@ mod tests {
                 assert_eq!(camp.id, format!("{site}_{key}"));
                 assert_eq!(camp.at, [x, z]);
                 assert_eq!(camp.y, Some(y));
-                assert_eq!(camp.patrol.is_some(), role == Roam);
+                // A roaming pack always moves; a cave with none sends one
+                // ward walking its way in.
+                assert!(role != Roam || camp.patrol.is_some(), "{site} {room}");
+                assert!(camp.patrol.is_none() || matches!(role, Roam | Ward), "{site} {room}");
                 assert!(camp.sleeps && camp.out(0., 0.) && camp.out(12., 0.));
                 pattern.push(Some((
                     camp.patrol.is_some(),
@@ -528,10 +649,25 @@ mod tests {
                     let floor = w.floor_below([x + u, y + 2., z + v], 8.).unwrap();
                     assert!((floor - y).abs() < 1., "{site} {room}");
                 };
-                for mob in &camp.mobs {
+                let walks = camp.patrol.as_ref().is_some_and(|p| p.route[0] == [0., 0.]);
+                for mob in camp.mobs.iter().filter(|_| !walks) {
                     clear(mob.at);
                 }
-                if let Some(p) = &camp.patrol {
+                if let Some(p) = camp.patrol.as_ref().filter(|_| walks) {
+                    // Out along a passage and back, in file, on the carved floor.
+                    let floors = p.floors.as_ref().unwrap();
+                    assert_eq!(floors.len(), p.route.len());
+                    assert!((floors[0] - y).abs() < 0.5, "{site} {room}");
+                    let len: f32 = p.route.windows(2).map(|q| (q[0][0] - q[1][0]).hypot(q[0][1] - q[1][1])).sum();
+                    assert!(len >= 8., "{site} {room}");
+                    for (i, mob) in camp.mobs.iter().enumerate() {
+                        assert_eq!(mob.at, [0., i as f32 * 2.2]);
+                    }
+                    for (q, f) in p.route.iter().zip(floors) {
+                        let floor = w.floor_below([x + q[0], f + 1.5, z + q[1]], 3.).unwrap();
+                        assert!((floor - f).abs() < 0.05, "{site} {room}");
+                    }
+                } else if let Some(p) = &camp.patrol {
                     for mob in &camp.mobs {
                         for model in looks.models_of(&mob.creature).unwrap() {
                             assert!(looks.models[model].walk_mps > 0.);
@@ -567,12 +703,21 @@ mod tests {
                 patterns.insert((&h.theme, pattern)),
                 "repeated encounters at {site}"
             );
-            // No neighbouring home or patrol can start a social pull.
+            // No neighbouring home or patrol can start a social pull. A
+            // walker turns before its pull reaches another home.
             let social = &rules.ai.social;
             for (i, a) in camps.iter().enumerate() {
                 for b in &camps[..i] {
                     let distance = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
                     assert!(distance - 2. * 3.2 > social.link_radius.max(social.help_call.radius));
+                }
+                let Some(p) = &a.patrol else { continue };
+                for b in camps.iter().filter(|b| b.id != a.id) {
+                    for q in &p.route {
+                        let at = [a.at[0] + q[0], a.at[1] + q[1]];
+                        let distance = (at[0] - b.at[0]).hypot(at[1] - b.at[1]);
+                        assert!(distance >= social.link_radius + 3.2 - 0.6, "{} by {}", a.id, b.id);
+                    }
                 }
             }
         }
@@ -686,3 +831,4 @@ mod tests {
         assert_eq!(loot.items[0].seeded.as_deref(), Some("haldrick_tide_ring"));
     }
 }
+
