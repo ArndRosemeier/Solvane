@@ -497,22 +497,19 @@
     "debuff": "spell/debuff",
     "quiet_tags": ["song", "passive", "phase"],
     "fizzle": "spell/fizzle",
-    "abilities": {
-      "tolling_bell": {"gather_as": "spirit", "cast": "ambience/bell"},
-      "provoke": {"shout": true},
-      "warlords_roar": {"shout": true, "cast": "spell/shout"},
-      "battlefield_banner": {"shout": true},
-      "voice_of_terror": {"shout": true},
-      "bull_rush": {"shout": true},
-      "flame_fletched_shot": {"cast": "combat/bow_shot", "impact": "combat/hit_arrow_flesh"},
-      "piercing_volley": {"cast": "combat/bow_shot", "impact": "combat/hit_arrow_flesh"},
-      "throat_shot": {"cast": "combat/bow_shot", "impact": "combat/hit_arrow_armour"},
-      "spirit_of_the_wolf": {"cast": "spell/haste"},
-      "wind_step": {"cast": "spell/haste"},
-      "wind_vault": {"cast": "spell/haste"},
-      "alacrity": {"cast": "spell/haste"},
-      "feign_death": {"cast": "combat/body_fall"}
-    }
+    "shot": {
+      "cast": "combat/bow_shot",
+      "impact": "combat/hit_arrow_flesh",
+      "impact_on": {"chain": "combat/hit_arrow_armour", "plate": "combat/hit_arrow_armour", "bone": "combat/hit_arrow_armour", "stone": "combat/hit_arrow_armour", "wood": "combat/hit_arrow_armour"}
+    },
+    "caster_pulses": {"spirit": "ambience/bell"},
+    "shout_wave": "spell/shout",
+    "feign": "combat/body_fall",
+    "leap": "spell/haste",
+    "mods": [
+      {"stat": "move_speed_pct", "above": 0, "look": "spell/haste"},
+      {"stat": "melee_haste", "above": 0, "look": "spell/haste"}
+    ]
   },
   "steps": {
     "grounds": {

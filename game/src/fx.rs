@@ -135,7 +135,7 @@ pub struct ModLook {
 }
 
 impl ModLook {
-    fn meets(&self, m: &StatMod) -> bool {
+    pub(crate) fn meets(&self, m: &StatMod) -> bool {
         stat_name(m.stat) == self.stat
             && self.above.is_none_or(|a| m.value > a)
             && self.below.is_none_or(|b| m.value < b)

@@ -38,8 +38,12 @@ soundtrack) and is only mixed here.
   sometimes a cry; parries, dodges, resists; a death cry and the body's fall. Spells: the
   gathering when a cast starts (a loop while it lasts), the strike by damage type, a small tick
   for damage or healing over time, a sound when a status lands (stun, root, fear, ward ...).
-  Songs make no sound here: they are the bard's music. Single abilities can have their own
-  sounds (`spells.abilities`: a shout, a bow's release).
+  Songs make no sound here: they are the bard's music. What an ability does can give it a
+  release of its own at the user, never its id (Arnd, 2026-12-20: an ability is a combination
+  of effects): a bow's string and arrow (`spells.shot`), a wave from the caster by its kind
+  (`caster_pulses`), the user's shout for a taunt, a threat skill without a blow, a charge or a
+  rally of the party (`shout_wave` when it reaches all round), playing dead (`feign`), a leap
+  away (`leap`) and the stat changes of a status it gives (`mods`, first rule met).
 - **Footsteps** by ground (grass, dirt, gravel, stone, wood, sand, mud, water, snow, leaves),
   with the creak or clink of the armour worn; jumps and landings. They are meant to be subtle
   (Arnd, 2026-12-15): soft, close foley, ten variants a ground, polished by `make.py`'s
