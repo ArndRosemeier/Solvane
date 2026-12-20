@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.705 (2026-12-20)
+## 0.706 (2026-12-20)
 
 - Every character can enter the world again. Since 0.691 the game stopped while entering with "camp syl_bridge_1: no floor near": a patrol's mobs were put on the map at their places in the patrol's file read as plain offsets, so the second sentry of a Sylvaris bridge patrol stood 2.5 m beside the bridge, in the air. A patrol's mobs now start where the patrol walks them, behind its head along the first leg (`Camp::home`), and spawning and every floor test use that one answer. A failed floor now names the mob and its place.
+
+## 0.705 (2026-12-20)
+
+- Patrols in the caves (Arnd 2026-12-20). In 11 of the 12 starter hollows a pack now walks out of its room along the tunnel it came in by, and back. In every delve up to two packs walk a passage to the next room's doorway. A walk turns before it could pull in another group, and is made only where the carve gives the whole file floor and room both ways. The Ziggurat, the Vault, the Frost-Thane's hall and the Sky Roost each get two patrols in the passages between their boss rooms. Most mobs still stand at their posts. A slow test walks every cave patrol out and back.
 
 ## 0.704 (2026-12-20)
 

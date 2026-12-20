@@ -456,6 +456,89 @@ fn cistern_rounds_keep_both_walkers_on_the_dry_ledge() {
     panic!("cistern patrol never completed the round trip");
 }
 
+/// Every starter cave and delve pack that walks a passage out of its room
+/// (Arnd, 2026-12-20: a few patrols to keep a player watching) goes out and
+/// comes back with its whole file on the carved floor, clear of the rock.
+#[test]
+#[ignore = "slow: walks every cave and delve walker out and back on the carved floor"]
+fn cave_walkers_go_out_and_back_on_the_carved_floor() {
+    use solvane_areas::dungeon::Warren;
+    use solvane_game::{host::TICK_HZ, land::BODY_RADIUS_M};
+
+    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
+    let veridia = data().join("world/veridia");
+    let mut caves = Warren::hollows_flat(&veridia.join("hollows.json"), 55.).unwrap();
+    caves.extend(Warren::delves_flat(&veridia.join("delves.json"), 55.).unwrap());
+    // And every patrol of the hand-built dungeons.
+    caves.extend(Warren::load_all(&data().join("dungeons")).unwrap());
+    let mut walkers = 0;
+    for w in &caves {
+        let generated = w.hollow().is_some() || w.delve().is_some();
+        let camps = book.dungeon_camps(w, rules(), &looks()).unwrap();
+        // A generated room's pacing (across the room, not from its middle)
+        // has its own test.
+        // A hand-built patrol out in an open gorge walks the land, not the carve.
+        let carved = |c: &Camp, p: &solvane_game::encounters::Patrol| {
+            let floors = p.floors.as_ref().unwrap();
+            (p.route.iter().zip(floors))
+                .all(|(q, f)| w.floor_below([c.at[0] + q[0], f + 2., c.at[1] + q[1]], 8.).is_some())
+        };
+        let walks = |c: &&Camp| {
+            c.patrol.as_ref().is_some_and(|p| {
+                if generated { p.route[0] == [0., 0.] } else { carved(c, p) }
+            })
+        };
+        for camp in camps.iter().filter(walks) {
+            walkers += 1;
+            // Awake without a player near.
+            let mut camp = camp.clone();
+            camp.sleeps = false;
+            let mut host = Host::new(rules(), OpenGround, w.id(), vec![]);
+            camps::spawn(
+                &mut host,
+                vec![camp.clone()],
+                &looks(),
+                |_, _| 55.,
+                // As `dungeon::camp_floor` and `dungeon::ground_under` ask the carve.
+                |x, z, y| {
+                    let y = y.unwrap();
+                    w.floor_below([x, y + 2., z], 8.).ok_or_else(|| format!("no floor at {x} {z}"))
+                },
+            )
+            .unwrap();
+            let units: Vec<_> = host.patrol(0).unwrap().file.iter().map(|f| f.0).collect();
+            let mut returning = false;
+            let mut done = false;
+            while host.time_s() < 900. && !done {
+                host.tick();
+                for _ in 0..3 {
+                    frame_on(&mut host, 1. / (3. * TICK_HZ), |unit, [x, last_y, z]| {
+                        let y = w.floor_below([x, last_y + 1.5, z], 5.).unwrap_or(last_y);
+                        assert!((y - last_y).abs() < 0.6, "{}: {unit} stepped from {last_y} to {y} at ({x}, {z})", camp.id);
+                        for up in [0.6, 1., 1.5] {
+                            assert!(
+                                w.open([x, y + up, z]) >= BODY_RADIUS_M - 0.1,
+                                "{}: {unit} meets rock at ({x}, {y}, {z}) + {up}",
+                                camp.id
+                            );
+                        }
+                        y
+                    });
+                }
+                let p = host.patrol(0).unwrap();
+                for &u in &units {
+                    let m = host.mob(u).unwrap();
+                    assert!(flat(m.feet, m.home) < 1.5, "{}: {} fell behind", camp.id, m.creature);
+                }
+                done = returning && !p.back && !p.standing(host.time_s());
+                returning |= p.back;
+            }
+            assert!(done, "{} never came back", camp.id);
+        }
+    }
+    assert!(walkers >= 30, "only {walkers} walkers");
+}
+
 /// A patrol of two scouts on a three-point round over rolling ground.
 fn one_patrol() -> Host {
     let c = camp(

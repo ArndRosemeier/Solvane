@@ -587,12 +587,15 @@ mod tests {
                 _ => Err(format!("no floor near ({x:.1}, {z:.1})")),
             }
         };
-        assert_eq!(camp.home(1), ([102.5, 0.0], Some(50.0)), "two steps behind, not beside");
+        let near = |a: &[f32], b: &[f32]| a.iter().zip(b).all(|(p, q)| (p - q).abs() < 1e-4);
+        let ([x, z], y) = camp.home(1);
+        assert!(near(&[x, z], &[102.5, 0.0]) && y == Some(50.0), "two steps behind, not beside");
         for sleeps in [true, false] {
             camp.sleeps = sleeps;
             let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
             camps::spawn(&mut h, vec![camp.clone()], looks(), |_, _| 0.0, deck).unwrap();
-            assert_eq!(h.camp_slot_home(0, 1).0, [102.5, 50.0, 0.0]);
+            let home = h.camp_slot_home(0, 1).0;
+            assert!(near(&home, &[102.5, 50.0, 0.0]), "{home:?}");
         }
     }
 

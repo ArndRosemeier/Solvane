@@ -88,7 +88,9 @@
         {"id": "ziggurat_shed_scales", "name": "Shed Scales", "at": [3974, 7020], "y": 79, "mobs": [{"creature": "high_hierophant_ssketh", "level": 43, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "ziggurat_sluice_vault", "name": "Sluice Vault", "at": [4035, 7141], "y": 68, "mobs": [{"creature": "kaelor_rift_scarred", "level": 45, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "ziggurat_split_stair", "name": "Split Stair", "at": [4048, 7063], "y": 80, "mobs": [{"creature": "veil_spawn", "level": 46, "at": [0, 0], "yaw_deg": -90}]},
-        {"id": "ziggurat_rift_altar", "name": "Rift Altar", "at": [4125, 7063], "y": 88, "mobs": [{"creature": "azzaroth", "level": 48, "at": [0, 0], "yaw_deg": -90}]}
+        {"id": "ziggurat_rift_altar", "name": "Rift Altar", "at": [4125, 7063], "y": 88, "mobs": [{"creature": "azzaroth", "level": 48, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "ziggurat_forecourt_to_shed_scales", "name": "Scale-Kin Round", "at": [3920.41, 7067.99], "y": 72.0, "patrol": {"route": [[0.0, 0.0], [34.97, -31.31]], "pause_s": [3, 8], "floors": [72.0, 79.0]}, "mobs": [{"creature": "scale_kin_spear_guard", "level": 38, "at": [0, 0.0]}, {"creature": "scale_kin_spear_guard", "level": 39, "at": [0, 3.0]}]},
+        {"id": "ziggurat_jade_locks_to_sluice_vault", "name": "Construct Walk", "at": [3983.73, 7132.21], "y": 72.0, "patrol": {"route": [[0.0, 0.0], [26.63, 4.57]], "pause_s": [3, 8], "floors": [72.0, 68.0]}, "mobs": [{"creature": "jade_serpent_construct", "level": 41, "at": [0, 0.0]}, {"creature": "jade_serpent_construct", "level": 42, "at": [0, 3.0]}]}
       ]
     },
     "vault_of_the_pale_conclave": {
@@ -98,7 +100,9 @@
         {"id": "vault_fractured_mirrors", "name": "Fractured Mirrors", "at": [-1920, 1552], "y": -14, "mobs": [{"creature": "arch_librarian_seraphine", "level": 47, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "vault_conservatory", "name": "Conservatory", "at": [-1923, 1707], "y": -14, "mobs": [{"creature": "star_ash_titan", "level": 50, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "vault_meridian", "name": "Meridian", "at": [-1846, 1630], "y": -15, "mobs": [{"creature": "star_ash_golem", "level": 49, "at": [0, -2], "yaw_deg": -90}, {"creature": "conclave_ritualist", "level": 49, "at": [0, 2], "yaw_deg": -90}]},
-        {"id": "vault_astrolabe", "name": "Astrolabe", "at": [-1762, 1630], "y": -19, "mobs": [{"creature": "magister_malveron", "level": 52, "at": [0, 0], "yaw_deg": -90}]}
+        {"id": "vault_astrolabe", "name": "Astrolabe", "at": [-1762, 1630], "y": -19, "mobs": [{"creature": "magister_malveron", "level": 52, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "vault_index_to_conservatory", "name": "Ritualist Procession", "at": [-1927.45, 1649.94], "y": -7.0, "patrol": {"route": [[0.0, 0.0], [2.35, 30.14]], "pause_s": [3, 8], "floors": [-7.0, -14]}, "mobs": [{"creature": "conclave_ritualist", "level": 45, "at": [0, 0.0]}, {"creature": "conclave_ritualist", "level": 46, "at": [0, 3.0]}]},
+        {"id": "vault_fractured_mirrors_to_meridian", "name": "Wandering Reflections", "at": [-1902.11, 1570.86], "y": -14.0, "patrol": {"route": [[0.0, 0.0], [40.97, 43.18]], "pause_s": [3, 8], "floors": [-14.0, -15.0]}, "mobs": [{"creature": "mirror_wraith", "level": 47, "at": [0, 0.0]}, {"creature": "mirror_wraith", "level": 48, "at": [0, 3.0]}]}
       ]
     },
     "hall_of_the_frost_thane": {
@@ -109,7 +113,9 @@
         {"id": "hall_rune_anvil", "name": "Rune Anvil", "at": [4806, -6447], "y": 81, "mobs": [{"creature": "war_smith_hrungnir", "level": 54, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "hall_mead_hall", "name": "Mead Hall", "at": [4778, -6354], "y": 81, "mobs": [{"creature": "jarlkona_skadi", "level": 56, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "hall_oath_table", "name": "Oath Table", "at": [4855, -6396], "y": 82, "mobs": [{"creature": "honor_guard", "level": 55, "at": [0, -2], "yaw_deg": -90}, {"creature": "honor_guard", "level": 55, "at": [0, 2], "yaw_deg": -90}]},
-        {"id": "hall_throne", "name": "Throne", "at": [4888, -6315], "y": 84, "mobs": [{"creature": "king_torvald", "level": 58, "at": [0, 0], "yaw_deg": -158}]}
+        {"id": "hall_throne", "name": "Throne", "at": [4888, -6315], "y": 84, "mobs": [{"creature": "king_torvald", "level": 58, "at": [0, 0], "yaw_deg": -158}]},
+        {"id": "hall_ramparts_to_mead_hall", "name": "Troll Watch", "at": [4713.68, -6399.59], "y": 82.0, "patrol": {"route": [[0.0, 0.0], [41.47, 29.4]], "pause_s": [3, 8], "floors": [82.0, 81.0]}, "mobs": [{"creature": "frost_troll", "level": 50, "at": [0, 0.0]}, {"creature": "frost_troll", "level": 51, "at": [0, 3.0]}]},
+        {"id": "hall_rune_anvil_to_oath_table", "name": "Honor Round", "at": [4824.71, -6427.53], "y": 81.0, "patrol": {"route": [[0.0, 0.0], [15.74, 16.39]], "pause_s": [3, 8], "floors": [81.0, 82.0]}, "mobs": [{"creature": "honor_guard", "level": 54, "at": [0, 0.0]}, {"creature": "honor_guard", "level": 55, "at": [0, 3.0]}]}
       ]
     },
     "sky_roost_of_vaelryx": {
@@ -119,7 +125,9 @@
         {"id": "sky_frozen_gold", "name": "Frozen Gold", "at": [2300, -7315], "y": 209, "mobs": [{"creature": "aurelion_cinder_wing", "level": 57, "at": [0, 0], "yaw_deg": 0}]},
         {"id": "sky_fallen_titans", "name": "Fallen Titans", "at": [2427, -7382], "y": 216, "mobs": [{"creature": "kaelithra", "level": 58, "at": [0, 0], "yaw_deg": 0}]},
         {"id": "sky_winter_eye", "name": "Winter Eye", "at": [2327, -7396], "y": 219, "mobs": [{"creature": "veil_herald", "level": 58, "at": [0, 0], "yaw_deg": 0}]},
-        {"id": "sky_crown_rim", "name": "Crown Rim", "at": [2360, -7487], "y": 229, "mobs": [{"creature": "vaelryx", "level": 60, "at": [0, 0], "yaw_deg": 0}]}
+        {"id": "sky_crown_rim", "name": "Crown Rim", "at": [2360, -7487], "y": 229, "mobs": [{"creature": "vaelryx", "level": 60, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "sky_aerie_to_frozen_gold", "name": "Drake Flight", "at": [2346.94, -7246.93], "y": 197.0, "patrol": {"route": [[0.0, 0.0], [-29.34, -42.55]], "pause_s": [3, 8], "floors": [197.0, 209]}, "mobs": [{"creature": "frost_drake", "level": 53, "at": [0, 0.0]}, {"creature": "frost_drake", "level": 54, "at": [0, 3.0]}]},
+        {"id": "sky_fallen_titans_to_winter_eye", "name": "Wyrm Walk", "at": [2396.3, -7386.3], "y": 216.0, "patrol": {"route": [[0.0, 0.0], [-49.49, -6.93]], "pause_s": [3, 8], "floors": [216.0, 219]}, "mobs": [{"creature": "crystal_wyrm", "level": 57, "at": [0, 0.0]}, {"creature": "crystal_wyrm", "level": 58, "at": [0, 3.0]}]}
       ]
     },
     "hollow_sun": {
