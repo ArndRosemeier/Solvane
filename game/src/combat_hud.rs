@@ -16,7 +16,7 @@
 //! else the mock's `ui/img/ab_<id>.webp`, else the socket stays empty.
 //! Portraits are indexed during loading from `img/portraits/`.
 
-use crate::numbers::{NumberKind, Numbers};
+use crate::numbers::{Note, NumberKind, Numbers};
 use crate::view::{CombatView, HudView, Pace, PartyView};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
@@ -439,6 +439,8 @@ impl CombatHud {
             }
             let n = s.number;
             let (style, color) = match (n.kind, n.crit) {
+                // A blow or spell that did nothing says so in pale blue.
+                _ if n.word => ("float_number", "glass"),
                 (NumberKind::Heal, crit) => {
                     (if crit { "float_crit" } else { "float_number" }, "good")
                 }
@@ -463,13 +465,29 @@ impl CombatHud {
                 style,
                 fade(color, s.alpha),
             );
+            let mut below = r.bottom() - 3.0;
             if !n.cause.is_empty() {
-                ui.label_colored(
-                    pos2(at.x, r.bottom() - 3.0),
+                let c = ui.label_colored(
+                    pos2(at.x, below),
                     Align2::CENTER_TOP,
                     &n.cause,
                     "float_cause",
                     fade(color, s.alpha * 0.9),
+                );
+                below = c.bottom() - 2.0;
+            }
+            // What resistance took off it (pale blue) or a weakness added (orange).
+            if let Some(text) = n.note.text() {
+                let tone = match n.note {
+                    Note::Vulnerable(_) => "hit",
+                    _ => "glass",
+                };
+                ui.label_colored(
+                    pos2(at.x, below),
+                    Align2::CENTER_TOP,
+                    &text,
+                    "float_cause",
+                    fade(ui.skin().color(tone), s.alpha * 0.95),
                 );
             }
             drawn += 1;

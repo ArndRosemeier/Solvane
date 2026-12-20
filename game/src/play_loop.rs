@@ -3255,13 +3255,12 @@ impl PlayLoop {
                     }
                     bard_music.on_event(fe);
                     wildlife.on_fight_event(world, fe)?;
+                    fight_number(numbers, world, &host, (&*bodies, &*wildlife), my_unit, fe);
                     match fe {
                         FightEvent::Hit {
                             target,
                             amount,
                             crit,
-                            user,
-                            cause,
                             ..
                         } => {
                             hits_seen += 1;
@@ -3272,17 +3271,6 @@ impl PlayLoop {
                                     + Vec3::Y * b.height_m * 0.7
                             });
                             ambient.startle(at, 14.0);
-                            if *user == my_unit || *target == my_unit {
-                                let own = *target == my_unit;
-                                let head = head_of(world, &host, &bodies, &wildlife, *target, own);
-                                let kind = if *target == my_unit {
-                                    NumberKind::Taken
-                                } else {
-                                    NumberKind::Dealt
-                                };
-                                let cause = cause_name(&host, cause);
-                                numbers.push(*target, own, head, *amount, &cause, kind, *crit);
-                            }
                             // A flinch for a heavy blow, added over any stance.
                             let max = host.fight().max_hp(my_unit);
                             if *target == my_unit && !dead {
@@ -3301,26 +3289,6 @@ impl PlayLoop {
                                 )?;
                                 flinch_n += 1;
                             }
-                        }
-                        FightEvent::Healed {
-                            user,
-                            target,
-                            amount,
-                            crit,
-                            cause,
-                        } if *user == my_unit || *target == my_unit => {
-                            let own = *target == my_unit;
-                            let head = head_of(world, &host, &bodies, &wildlife, *target, own);
-                            let cause = cause_name(&host, cause);
-                            numbers.push(
-                                *target,
-                                own,
-                                head,
-                                *amount,
-                                &cause,
-                                NumberKind::Heal,
-                                *crit,
-                            );
                         }
                         FightEvent::Died { unit, killer } => {
                             if *unit == my_unit {

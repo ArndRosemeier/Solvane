@@ -2,11 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.665 (2026-12-20)
+## 0.666 (2026-12-20)
 
 - The ranger no longer shoots a bow at a foe in its face (Arnd 2026-12-19). Beyond 5 m it fights with its bow as before. Within 5 m it draws the blades worn in its hands and auto-attacks with both. Predator's Flurry and the kick half of Throat-Shot / Kick work there, and bow shots are refused with "Too close to draw your bow". The blades go away again 6 m out or when a bow shot is loosed, and the bow and blades swap in its hands, with their own swings and grips (co-op guests see it too).
 - New ranger ability Hamstring Slash (level 3, 15 Focus): a blade cut that slows the foe by half for 6 s, so the ranger can step clear and take up its bow. New rangers start with a plain blade beside their bow.
 - Rules: a class weapon can have `close` arms (`weapon.close` in `classes/*.json`: style, delay, damage type, skill, `within`), and an ability can have `min_range` (refused nearer, `Refused::TooClose`). `Fight::fights_close` says when the close arms are out; the class overview names them.
+
+## 0.665 (2026-12-20)
+
+- Floating damage numbers say when resistance changed a hit. When a foe's resistance took a tenth or more off your blow, a pale blue line under the number says how much ("40 resisted"); when a weakness or a lowered resistance added a tenth or more, an orange line says so ("+20 vulnerable"). This counts only what goes beyond the usual resistance every mob of that level has, so ordinary spells on ordinary mobs show no line; a fire bolt on a fire elemental or a mace on an ooze does. The same works for hits you take. The combat log adds the same note ("Your Spark Lance hits Fire Elemental for 53 (28 resisted)").
+- A spell resisted whole, a status a foe is immune to, and a mundane blow passing through a spirit now show a word where the number would be ("Resisted", "Immune", "Needs magic"), with the name of the spell or status under it. Plain misses, dodges and parries still show nothing.
+- The threshold is `resisted_min_share` in `data/ui.json` (`damage_feedback.numbers`). The fight's hit event carries `resisted`, a missed status names itself (`status`).
 
 ## 0.664 (2026-12-20)
 

@@ -110,26 +110,6 @@ fn hand_key(s: WeaponStyle) -> &'static str {
     }
 }
 
-/// Resistances from gear: each channel's stat plus resist-all, where above 0.
-fn gear_resists(
-    stat: &impl Fn(crate::items::ItemStat) -> f32,
-    res_all: f32,
-) -> BTreeMap<ResistChannel, f32> {
-    use crate::items::ItemStat as S;
-    [
-        (S::ResFire, ResistChannel::Fire),
-        (S::ResCold, ResistChannel::Cold),
-        (S::ResPoison, ResistChannel::Poison),
-        (S::ResDisease, ResistChannel::Disease),
-        (S::ResArcane, ResistChannel::Arcane),
-        (S::ResShadow, ResistChannel::Shadow),
-    ]
-    .into_iter()
-    .filter(|(s, _)| stat(*s) + res_all > 0.0)
-    .map(|(s, ch)| (ch, stat(s) + res_all))
-    .collect()
-}
-
 /// A unit's starting numbers. Statuses change them during a fight.
 #[derive(Debug, Clone)]
 pub struct Sheet {
@@ -142,6 +122,10 @@ pub struct Sheet {
     pub max_hp: f32,
     pub armor: f32,
     pub resist: BTreeMap<ResistChannel, f32>,
+    /// The resist rating every mob of its level has in every channel (0 for
+    /// players and pets). A hit shows as resisted only what resistance takes
+    /// off beyond it: spells are tuned against the usual rating.
+    pub usual_resist: f32,
     pub weapon_dps: f32,
     pub delay: f32,
     pub weapon_type: DamageType,
@@ -219,6 +203,7 @@ impl Sheet {
             max_hp: 1.0,
             armor: 0.0,
             resist: BTreeMap::new(),
+            usual_resist: 0.0,
             weapon_dps: 0.0,
             delay: 2.0,
             weapon_type: DamageType::Blunt,
@@ -599,7 +584,7 @@ impl Rules {
         if gear.shield.is_some() {
             tags.push("shield".into());
         }
-        let resist = gear_resists(&stat, res_all);
+        let resist = player_resists(&stat, res_all);
         // Swing speed from DEX haste and gear.
         let speed = 1.0 + haste + stat(S::MeleeHastePct) / 100.0;
         Ok(Sheet {
@@ -611,6 +596,7 @@ impl Rules {
             max_hp,
             armor: gear.armor,
             resist,
+            usual_resist: 0.0,
             weapon_dps: gear.weapon_dps,
             delay: gear.delay / speed,
             weapon_type: gear.weapon_type,
@@ -768,6 +754,7 @@ impl Rules {
             max_hp: cv.hp.at(lv) * r.hp * f.hp * soft_hp,
             armor: self.armor_for(cv.mitigation, lv),
             resist,
+            usual_resist: cv.resist.at(lv),
             weapon_dps: cv.dps.at(lv) * dmg_scale,
             delay: cv.delay,
             weapon_type: f.damage_type,
@@ -838,6 +825,7 @@ impl Rules {
             max_hp: cv.hp.at(lv) * p.power * p.hp,
             armor: self.armor_for(cv.mitigation, lv),
             resist: BTreeMap::new(),
+            usual_resist: 0.0,
             weapon_dps: cv.pet_dps.at(lv) * scale,
             delay: cv.delay,
             weapon_type: p.damage_type,
@@ -989,4 +977,27 @@ impl Rules {
 pub fn apply_power(s: &mut Sheet, p: Power) {
     s.max_hp *= p.hp;
     s.power = p;
+}
+
+/// A player's resist rating per channel: the gear's, plus what the
+/// attributes give to all (channels at 0 are left out).
+fn player_resists(
+    stat: impl Fn(crate::items::ItemStat) -> f32,
+    res_all: f32,
+) -> BTreeMap<ResistChannel, f32> {
+    use crate::items::ItemStat as S;
+    let mut resist = BTreeMap::new();
+    for (s, ch) in [
+        (S::ResFire, ResistChannel::Fire),
+        (S::ResCold, ResistChannel::Cold),
+        (S::ResPoison, ResistChannel::Poison),
+        (S::ResDisease, ResistChannel::Disease),
+        (S::ResArcane, ResistChannel::Arcane),
+        (S::ResShadow, ResistChannel::Shadow),
+    ] {
+        if stat(s) + res_all > 0.0 {
+            resist.insert(ch, stat(s) + res_all);
+        }
+    }
+    resist
 }
