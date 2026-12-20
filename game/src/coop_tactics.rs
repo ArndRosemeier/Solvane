@@ -4,6 +4,7 @@ use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
 use crate::party_chat::Travel;
 use solvane_rules::data::{Ability, Cc, Periodic, Resource, TargetKind, Who};
+use solvane_rules::fight::PetCommand;
 use solvane_rules::{Fight, Pos, Side, UnitId};
 
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
@@ -283,7 +284,15 @@ impl Plan {
         if self.foe() != old.foe() && self.foe().is_some() {
             out.push(Intent::AutoAttack(true));
         }
-        if !decide || self.selection() != own.target() || own.casting() {
+        if !decide || self.selection() != own.target() {
+            return false;
+        }
+        // A pet holds back while its foe is after someone else (Defensive);
+        // a player sends it in with Attack, so a companion does the same.
+        if let Some(order) = self.pet_order(h, me) {
+            out.push(order);
+        }
+        if own.casting() {
             return false;
         }
         let ability = match self {
@@ -322,6 +331,20 @@ impl Plan {
         out.push(Intent::UseAbility(id.to_owned()));
         stationary
     }
+    /// Send a companion's pet at the foe it fights, once the host has echoed
+    /// the selection. Only plain attacks: a pet must not wake a parked add.
+    fn pet_order(self, h: &Host, me: UnitId) -> Option<Intent> {
+        let foe = self.foe()?;
+        let f = h.fight();
+        let pet = f.pet_of(me)?;
+        let (seat, _) = h.players().find(|(_, p)| p.unit == me)?;
+        (f.unit(pet).alive()
+            && f.unit(pet).target() != Some(foe)
+            && !f.pet_staying(me)
+            && h.pet_attack_check(seat).is_ok())
+        .then_some(Intent::Pet(PetCommand::Attack))
+    }
+
     /// Follow the mirror's installed cover and gate state. A nearby corner
     /// is a steering point, never a reason to stop at formation distance.
     pub(super) fn waypoint(self, h: &mut Host, seat: PlayerId, travel: &Travel) -> (Pos, f32) {
@@ -528,6 +551,41 @@ mod tests {
         assert_eq!(intents, [Intent::UseAbility("summon_elemental".into())]);
         h.apply_intent(SEAT, intents.pop().unwrap());
         assert!(h.fight().unit(me).casting());
+    }
+
+    #[test]
+    fn a_companion_sends_its_pet_at_the_foe_it_fights() {
+        let (mut h, me, lead, _) = party("magician");
+        let pet = h
+            .fight_mut_for_test()
+            .restore_pet(me, "earth_elemental")
+            .unwrap();
+        let mob = scout(&mut h, 12., 0);
+        h.apply_intent(SEAT, Intent::Target(Some(mob as u32)));
+        let mut snap = Publisher::new().snapshot(&h, 0.);
+        snap.units[lead].engaged = true;
+        snap.units[lead].target = Some(mob);
+        snap.units[mob].engaged = true;
+        snap.units[mob].target = Some(lead);
+        let travel = Travel::default();
+        let copy = mirror(&h, &snap);
+        let plan = choose(&copy, me, lead, &travel);
+        assert_eq!(plan, Plan::Attack(mob));
+        let mut intents = vec![];
+        plan.intents(plan, &copy, me, false, false, &mut intents);
+        assert!(intents.is_empty(), "only on a decision tick");
+        plan.intents(plan, &copy, me, true, true, &mut intents);
+        assert_eq!(intents, [Intent::Pet(PetCommand::Attack)]);
+        h.apply_intent(SEAT, intents.pop().unwrap());
+        h.tick();
+        assert_eq!(h.fight().unit(pet).target(), Some(mob));
+        // Once the pet is on it, no more orders.
+        let copy = mirror(&h, &Publisher::new().snapshot(&h, 0.));
+        plan.intents(plan, &copy, me, true, true, &mut intents);
+        assert!(!intents.contains(&Intent::Pet(PetCommand::Attack)));
+        // A control spell on an add never sends the pet.
+        Plan::Cast(mob, 0).intents(Plan::Cast(mob, 0), &copy, me, true, true, &mut intents);
+        assert!(!intents.contains(&Intent::Pet(PetCommand::Attack)));
     }
 
     #[test]
