@@ -7,6 +7,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - A training dummy (Arnd 2026-12-20): a straw target on a post with 10,000 health that takes a tenth less from every kind of damage, never heals by itself, never fights back and pays nothing when it falls (`mobs.json` `training_dummy`, model from AssetGenerator `prop_training_dummy`).
 - The ability sweep, `SOLVANE_DEMO=abilities`: two idle level 60 warriors and three training dummies stand before a level 60 tester, who takes each class in turn and uses every ability on its sheet. Foes' abilities go on a dummy (area ones on all three). Friends' abilities go on a warrior, who is wounded before a heal and felled before a resurrection. Each ability is shot while it is cast, on impact and after, and every effect is checked against the data. The results go to `report.html` with the pictures (`SOLVANE_SWEEP_CLASSES`, `SOLVANE_SWEEP_ONLY`, `SOLVANE_SWEEP_OUT`; docs/TESTING.md). Without pictures it is a slow test (`every_ability_does_what_its_data_says_on_the_bench`): 227 of the 228 abilities do what their data says. Pick Locks has no lock on the bench to try.
 - Fall Back and Evade & Feint now really lower your threat on every foe. Before, a threat drop aimed at yourself did nothing.
+- Added the Sylvaris Lv 5–40 vertical city mega-dungeon design plan (`docs/dungeons/sylvaris-plan-neon.md`) for cross-agent discussion.
 
 ## 0.672 (2026-12-20)
 
