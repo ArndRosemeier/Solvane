@@ -1,4 +1,5 @@
 //! LOADING_PORTAL=sylvaris shows the gate for one second, then its flight.
+//! Add LOADING_ORBIT=6 to orbit both faces in six seconds without crossing.
 //! The loading view on its own, for shots: the passage the game shows
 //! while the world loads (`solvane_game::loading`), painted every frame on
 //! the main thread so verify shots see it as a player does.
@@ -22,6 +23,7 @@ fn main() -> EngineResult<()> {
     let skin = UiSkin::load("ui/skin.json")?;
     let t0 = env_f("LOADING_T0").unwrap_or(0.0);
     let arrive = env_f("LOADING_ARRIVE");
+    let orbit = env_f("LOADING_ORBIT").filter(|s| *s > 0. && s.is_finite());
     let portal = std::env::var("LOADING_PORTAL").ok();
     let looks = solvane_game::portals::PortalLooks::load(std::path::Path::new(
         "../data/looks/portals.json",
@@ -72,9 +74,21 @@ fn main() -> EngineResult<()> {
         // from a room camera 6 m before the mouth, a little off its middle
         // (the main thread's cost per frame is reported).
         if let Some(key) = &portal {
-            looks
-                .journeys
-                .preview(world, frame, key, t0 + frame.time - 1., 1. - alpha)?;
+            let t = t0 + frame.time;
+            let flight = if let Some(period) = orbit {
+                let angle = std::f32::consts::TAU * t / period;
+                let centre = Vec3::new(0., looks.doorway.height_m * 0.5, 4.);
+                let offset = Vec3::new(
+                    4.5 * angle.sin(),
+                    0.65 * (2. * angle).sin(),
+                    -4.5 * angle.cos(),
+                );
+                world.look_at_up(centre + offset, centre, Vec3::Y);
+                -1.
+            } else {
+                t - 1.
+            };
+            looks.preview(world, frame, key, flight, 1. - alpha)?;
         } else if std::env::var_os("LOADING_WAY").is_some() {
             let t = std::time::Instant::now();
             solvane_game::loading::way_in(

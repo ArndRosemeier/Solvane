@@ -39,7 +39,7 @@ pub(super) struct Style {
     pub spark: [u8; 3],
 }
 
-impl Journeys {
+impl PortalLooks {
     /// The loading calibration uses the real portal material and flight mesh.
     pub fn preview(
         &self,
@@ -50,14 +50,15 @@ impl Journeys {
         exit: f32,
     ) -> EngineResult<()> {
         let start = *self
+            .journeys
             .styles
             .get(key)
             .ok_or_else(|| EngineError::InvalidValue(format!("Unknown journey {key}")))?;
         if frame.first {
             let mat = world.add_material(self.material(key))?;
             let id = world.place_prepared(
-                surface(2.5, 3.6)?,
-                Place::new(0., 1.8, 4.).with_yaw_deg(180.),
+                surface(self.doorway.width_m, self.doorway.height_m)?,
+                Place::new(0., self.doorway.height_m * 0.5, 4.).with_yaw_deg(180.),
             )?;
             world.set_custom_material(id, mat)?;
             world.set_casts_shadow(id, false)?;
@@ -68,6 +69,25 @@ impl Journeys {
         Ok(())
     }
 
+    pub(super) fn material(&self, key: &str) -> CustomMaterial {
+        let s = self.journeys.styles[key];
+        // Enclose even the shoulders of the superellipse (maximum radius
+        // at 45 degrees). The shader uses the same dimensions as surface().
+        let radius_sq = 2.0_f32.powf(1. - 2. / SQUARENESS);
+        let aspect = self.doorway.width_m / self.doorway.height_m;
+        let dye = |[r, g, b]: [u8; 3], w: f32| {
+            let [r, g, b] = [r, g, b].map(|v| (v as f32 / 255.).powf(2.2));
+            [r, g, b, w]
+        };
+        CustomMaterial::new("Way through", include_str!("journey.wgsl"))
+            .param(0, dye(s.ink, s.form as u8 as f32))
+            .param(1, dye(s.light, s.rays as f32))
+            .param(2, dye(s.spark, s.twist))
+            .param(3, [s.rate, aspect, radius_sq, SQUARENESS])
+    }
+}
+
+impl Journeys {
     pub(super) fn check(&self) -> Result<(), String> {
         for name in CITIES
             .into_iter()
@@ -116,19 +136,6 @@ impl Journeys {
             start
         };
         Some(Passage { start, end })
-    }
-
-    pub(super) fn material(&self, key: &str) -> CustomMaterial {
-        let s = self.styles[key];
-        let dye = |[r, g, b]: [u8; 3], w: f32| {
-            let [r, g, b] = [r, g, b].map(|v| (v as f32 / 255.).powf(2.2));
-            [r, g, b, w]
-        };
-        CustomMaterial::new("Way through", include_str!("journey.wgsl"))
-            .param(0, dye(s.ink, s.form as u8 as f32))
-            .param(1, dye(s.light, s.rays as f32))
-            .param(2, dye(s.spark, s.twist))
-            .param(3, [s.rate, 0., 0., 0.])
     }
 }
 
@@ -276,13 +283,35 @@ mod tests {
     }
 
     #[test]
-    fn recipes_are_bounded_and_share_one_valid_material() {
-        let mut book =
+    fn tunnel_encloses_the_whole_door_and_preserves_its_aspect() {
+        let mut looks =
             serde_json::from_str::<PortalLooks>(include_str!("../../../data/looks/portals.json"))
-                .unwrap()
-                .journeys;
+                .unwrap();
+        for (w, h) in [(2.5, 3.6), (1.8, 4.0), (5.0, 3.0)] {
+            looks.doorway.width_m = w;
+            looks.doorway.height_m = h;
+            let surface = looks.material("ley");
+            let [_, aspect, radius_sq, power] = surface.params[3];
+            assert!(!surface.see_through);
+            assert!((aspect * h - w).abs() < 1e-5);
+            for j in 0..EDGE_POINTS {
+                let v = edge(w, h, TAU * j as f32 / EDGE_POINTS as f32, 1.);
+                let uv = v / Vec2::new(w * 0.5, h * 0.5);
+                assert!(uv.length_squared() <= radius_sq + 1e-5);
+                let rim = uv.x.abs().powf(power) + uv.y.abs().powf(power);
+                assert!((rim - 1.).abs() < 1e-5);
+            }
+        }
+    }
+
+    #[test]
+    fn recipes_are_bounded_and_share_one_valid_material() {
+        let looks =
+            serde_json::from_str::<PortalLooks>(include_str!("../../../data/looks/portals.json"))
+                .unwrap();
+        looks.material("sylvaris").check().unwrap();
+        let mut book = looks.journeys;
         book.check().unwrap();
-        book.material("sylvaris").check().unwrap();
         assert_ne!(book.styles["khaz_durn"].form, book.styles["sylvaris"].form);
         book.styles.remove("valenport");
         assert!(book.check().is_err());

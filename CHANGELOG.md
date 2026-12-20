@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.688 (2026-12-20)
+
+- Look into a spell or embassy gate from the side and you can see down a three-dimensional tunnel. The nearer rings move across the deeper ones as you walk past. The gate still draws locally, without loading a second town.
+
 ## 0.687 (2026-12-20)
 
 - Two new kinds of effect, so an ability can change a body or the world by data alone (Arnd chose them on 2026-12-20):
