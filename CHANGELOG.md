@@ -2,6 +2,38 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.665 (2026-12-20)
+
+- The ranger no longer shoots a bow at a foe in its face (Arnd 2026-12-19). Beyond 5 m it fights with its bow as before. Within 5 m it draws the blades worn in its hands and auto-attacks with both. Predator's Flurry and the kick half of Throat-Shot / Kick work there, and bow shots are refused with "Too close to draw your bow". The blades go away again 6 m out or when a bow shot is loosed, and the bow and blades swap in its hands, with their own swings and grips (co-op guests see it too).
+- New ranger ability Hamstring Slash (level 3, 15 Focus): a blade cut that slows the foe by half for 6 s, so the ranger can step clear and take up its bow. New rangers start with a plain blade beside their bow.
+- Rules: a class weapon can have `close` arms (`weapon.close` in `classes/*.json`: style, delay, damage type, skill, `within`), and an ability can have `min_range` (refused nearer, `Refused::TooClose`). `Fight::fights_close` says when the close arms are out; the class overview names them.
+
+## 0.664 (2026-12-20)
+
+- Host a game and Join game now play over the game server, directly between the players' machines. Host a game puts this world's server on the network (UDP port 8492, any free one when taken), lists it on gamehub and registers it with gamehub's introducer (`introducer.futuremagic.de:8491`), which tells a joining player the host's address; no game traffic goes through gamehub. Join game connects to the addresses the lobby lists and the one the introducer names, and keeps a copy of what is in the player's circle (`game/src/host_view.rs`); players and pets are seen wherever they are. When the host can't be reached, the player is told why.
+- Local companions and the co-op demos still use gamehub's relay. `SOLVANE_COOP=serve`, `visit:<code>`, `visit-file:<path>` and `visit-addr:<ip:port>` start the new way from the command line.
+
+## 0.663 (2026-12-19)
+
+- Find enchanted gear in wilderness chests, from guarded camps to secluded caves, and alongside relics in delves. One claim per world. A full pack leaves the chest intact.
+- Seven new enchantments include Emberstride's fiery footsteps, Springheel's higher jumps, a blade that brightens near unopened treasure and a ring that lends a halfling's guise while worn. Automatic effects can now resolve several actions on a single trigger.
+- Added six Deep Iron weapon and shield models, Falcon and Bastion shoulders for all twenty body bases, paired garment dyes and subtle shifting weapon colours.
+
+## 0.662 (2026-12-19)
+
+- Support spells reach your friends as the world bible says. Spirit of the Wolf, Sap Regeneration, Ironbark Thorns, Aegis Ward, Purify Affliction, Clarity, Mirror-Skin Rune, Alacrity and Torpor are cast on a friend (another player, a companion or a pet), or on yourself when no friend is targeted. Symbol of Aegolism, Oath-Keeper's Aegis, Primal Focus, Battlefield Banner, Wave of Aurelia, Ward of Courage and Purge Blight now take in your whole group nearby. Before, these spells only reached the caster, as they did in the 1v1 simulator. Alacrity no longer needs a pet.
+- Consecrated Ground and Sanctuary of the Dawn heal the group nearby. Before, their healing pulses went to the caster's target, so they healed the mob being fought. Heartwood Awakening's healing now goes to the whole group nearby, not only the druid. A heal now never lands on a foe, and a song never puts its harm (Chant of Flame's scorch) on a friend the bard has targeted.
+- Tests check that every spell for a friend lands on another player, a companion and a pet, and that every group gift and song reaches friends within 30 m and no one farther away or hostile. The camp-sleep test moved to the slow suite (130-160 ms).
+
+## 0.661 (2026-12-19)
+
+- The game server is always on: every rules tick of a world now goes through it, also alone (one player, nothing sent; no extra cost). Today's co-op still runs beside it until guests move over.
+- Players can reach a server directly over UDP (`server/src/transport/udp.rs`): reliable messages in order through loss, and position updates in datagrams under 1,100 bytes so they cross the internet whole. Acks name datagrams, so a lost one is resent exactly. For gamehub's server there is a small introducer (gamehub repo, 8491/udp) that tells two games each other's address; it carries no game traffic.
+
+## 0.660 (2026-12-19)
+
+- Documented the [treasure and enchanted equipment plan](systems/TREASURE_PLAN.md). No gameplay changes.
+
 ## 0.659 (2026-12-19)
 
 - The game server (`server/`, still beside today's co-op) is fitted to camps that wake and sleep: a unit id handed to the next camp to wake now shows the new mob on a player's screen, not the old one moving (`Fight::life` counts each slot's lives). The world's shared state (clock, difficulty, open doors and fixtures) has its own channel.

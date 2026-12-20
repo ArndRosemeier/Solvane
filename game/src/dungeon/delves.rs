@@ -19,6 +19,7 @@ use std::sync::Arc;
 
 mod dynamo;
 mod ship;
+pub mod treasure;
 
 /// Keep floor dressing out of constructed decks, including the tapered ends.
 /// Bound the actual collision slabs, never a second hand-drawn footprint.
@@ -42,6 +43,7 @@ const HAZARD_SITE_MARGIN_M: f32 = 48.0;
 #[derive(Clone)]
 struct SiteRules {
     id: String,
+    treasure_level: u32,
     covers: Vec<BuiltCover>,
     fixtures: Vec<FixtureRule>,
     hazard_site: Option<([f32; 3], f32, Vec<HazardZone>)>,
@@ -101,6 +103,7 @@ enum FixtureRule {
 #[derive(Clone, Default)]
 pub struct DelveRules {
     sites: Vec<SiteRules>,
+    treasure: Arc<[treasure::Cache]>,
 }
 
 fn collider(b: &InfillBox) -> (Place, Vec3) {
@@ -193,16 +196,19 @@ impl DelveRules {
             };
             sites.push(SiteRules::from_plan(plan));
         }
-        Self { sites }
+        Self { sites, ..Self::default() }
     }
 
     pub fn install(&self, host: &mut Host) -> Result<(), String> {
+        for cache in self.treasure.iter() {
+            host.install_mechanism(cache.mechanism())?;
+        }
         for site in &self.sites {
             for cover in &site.covers {
                 host.install_built_cover(cover.clone());
             }
             for fx in &site.fixtures {
-                host.install_mechanism(fx.to_mechanism())?;
+                host.install_delve_fixture(fx.to_mechanism(), site.treasure_level)?;
             }
             if let Some((center, radius_m, zones)) = &site.hazard_site {
                 host.install_hazard_site(site.id.clone(), *center, *radius_m, zones.clone())?;
@@ -343,6 +349,7 @@ impl SiteRules {
 
         Self {
             id: plan.id.clone(),
+            treasure_level: plan.levels[0].midpoint(plan.levels[1]),
             covers,
             fixtures,
             hazard_site,
@@ -822,7 +829,10 @@ impl DelveSetPlan {
             });
         }
 
+        synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(DelveSet {
+            seen: host.opened_fixtures().len(),
+            moving: Vec::new(),
             synced,
             hazards: synced_hazards,
         })
@@ -882,6 +892,8 @@ struct SyncedHazard {
 /// and the single authoritative hazard phase clock (`host.hazard_phase`).
 pub struct DelveSet {
     synced: Vec<SyncedFixture>,
+    seen: usize,
+    moving: Vec<usize>,
     hazards: Vec<SyncedHazard>,
 }
 
@@ -935,9 +947,22 @@ impl DelveSet {
             .map(|fx| fx.id.as_str())
     }
     pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
-        for fx in &mut self.synced {
-            let open = host.mechanism_open(&fx.id);
-            if let Some(t) = fx.travel.step(open, dt, fx.seconds) {
+        // A world latch opens only once. Late joins already have the final
+        // pose. Never poll every chest against every claimed id per frame.
+        let opened = host.opened_fixtures();
+        for id in &opened[self.seen..] {
+            if let Ok(index) = self.synced.binary_search_by(|fx| fx.id.cmp(id)) {
+                self.moving.push(index);
+            }
+        }
+        self.seen = opened.len();
+        if dt > 0. {
+            for i in (0..self.moving.len()).rev() {
+                let fx = &mut self.synced[self.moving[i]];
+                let Some(t) = fx.travel.step(true, dt, fx.seconds) else {
+                    self.moving.swap_remove(i);
+                    continue;
+                };
                 for (entity, path) in &fx.parts {
                     world.set_place(*entity, path.at(t))?;
                 }

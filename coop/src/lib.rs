@@ -149,6 +149,14 @@ pub struct RoomMeta {
     /// The host's character, shown in the list of open games.
     #[serde(default)]
     pub host: String,
+    /// A game served directly (the game server, not through gamehub): the
+    /// addresses players may reach it at on the host's own network. Players
+    /// far away find it through the introducer under the room's code.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub direct: Vec<String>,
+    /// Players in a direct game, host included (gamehub sees only the host).
+    #[serde(default)]
+    pub players: u8,
 }
 
 /// A Solvane room in the lobby.
@@ -173,7 +181,11 @@ pub fn listings(lobby: &[RoomInfo], build: &str) -> Vec<Listing> {
             (meta.game == GAME).then(|| Listing {
                 code: r.id.clone(),
                 name: r.name.clone(),
-                players: r.players,
+                players: if meta.direct.is_empty() {
+                    r.players
+                } else {
+                    u32::from(meta.players)
+                },
                 max_players: r.max_players,
                 compatible: meta.proto == PROTOCOL && meta.build == build,
                 meta,
@@ -298,6 +310,8 @@ impl<G: Game, T: Transport> Host<G, T> {
             world: options.world.clone(),
             open,
             host: options.host.clone(),
+            direct: vec![],
+            players: 0,
         })
         .expect("room meta encodes")
     }
@@ -587,6 +601,118 @@ impl<G: Game, T: Transport> Host<G, T> {
     }
 
     /// Leave the room and close the connection.
+    pub fn leave(&mut self) {
+        self.hub.close();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Listed: a direct game in the lobby
+// ---------------------------------------------------------------------------
+
+/// What a listed direct game hears from gamehub.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ListedEvent {
+    /// Listed, under this code (the introducer knows the game by it too).
+    Opened { code: String },
+    /// gamehub would not list it.
+    Failed { reason: String },
+    /// The connection to gamehub ended: the game is no longer listed.
+    Lost { reason: String },
+}
+
+/// A game the game server serves directly, listed in gamehub's lobby so
+/// others find it. No game traffic goes through gamehub: players connect to
+/// the game server itself (`solvane_server`).
+pub struct Listed<T: Transport = gamehub::Socket> {
+    hub: Client<T>,
+    options: HostOptions,
+    direct: Vec<String>,
+    players: u8,
+    code: Option<String>,
+}
+
+impl<T: Transport> Listed<T> {
+    /// Lists the game, reachable on the host's network at `direct`.
+    pub fn open(mut hub: Client<T>, options: HostOptions, direct: Vec<String>) -> Self {
+        let meta = Self::meta_of(&options, &direct, 1);
+        let spec = RoomSpec::new(&options.room_name)
+            .max_players(options.max_players as u32)
+            .meta(meta);
+        let spec = if options.public { spec } else { spec.private() };
+        hub.create(spec);
+        Listed {
+            hub,
+            options,
+            direct,
+            players: 1,
+            code: None,
+        }
+    }
+
+    fn meta_of(options: &HostOptions, direct: &[String], players: u8) -> Value {
+        serde_json::to_value(RoomMeta {
+            game: GAME.into(),
+            proto: PROTOCOL,
+            build: options.build.clone(),
+            world: options.world.clone(),
+            open: options.max_players.saturating_sub(players),
+            host: options.host.clone(),
+            direct: direct.to_vec(),
+            players,
+        })
+        .expect("room meta encodes")
+    }
+
+    fn meta(&self) -> Value {
+        Self::meta_of(&self.options, &self.direct, self.players)
+    }
+
+    /// The code friends find the game by, once listed.
+    pub fn code(&self) -> Option<&str> {
+        self.code.as_deref()
+    }
+
+    pub fn options(&self) -> &HostOptions {
+        &self.options
+    }
+
+    /// Players in the world now, host included: shown in the lobby.
+    pub fn set_players(&mut self, players: u8) {
+        if players != self.players {
+            self.players = players;
+            let meta = self.meta();
+            self.hub.set_room(gamehub::RoomChanges {
+                meta: Some(meta),
+                ..Default::default()
+            });
+        }
+    }
+
+    /// What gamehub said since the last call.
+    pub fn poll(&mut self) -> Vec<ListedEvent> {
+        let mut out = vec![];
+        for e in self.hub.poll() {
+            match e {
+                Event::Joined { room, .. } if self.code.is_none() => {
+                    self.code = Some(room.id.clone());
+                    out.push(ListedEvent::Opened { code: room.id });
+                }
+                Event::Error { code, req: Some(_) } if self.code.is_none() => {
+                    out.push(ListedEvent::Failed { reason: code });
+                }
+                Event::Closed { reason } => out.push(if self.code.is_none() {
+                    ListedEvent::Failed { reason }
+                } else {
+                    ListedEvent::Lost { reason }
+                }),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    /// Takes the game off the list.
     pub fn leave(&mut self) {
         self.hub.close();
     }

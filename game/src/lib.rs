@@ -58,6 +58,8 @@ pub mod fx;
 pub mod fx_bodies;
 pub mod game_log;
 pub mod memory_watch;
+pub mod direct;
+pub mod game_server;
 pub mod gate;
 pub mod habitat_pockets;
 pub mod held;

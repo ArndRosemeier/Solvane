@@ -4,6 +4,9 @@
 
 use super::*;
 
+#[path = "footfall_fx.rs"]
+mod footfall_fx;
+
 pub(super) struct PlayLoop {
     pub(super) add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>,
     pub(super) air_follow: Option<solvane_game::look::AirFollow>,
@@ -61,6 +64,8 @@ pub(super) struct PlayLoop {
     pub(super) coop_code: Option<String>,
     /// Host a game and Join game, opened from the game menu.
     pub(super) coop_menu: solvane_game::coop_menu::CoopMenu,
+    /// Always on: every rules tick of this world goes through it.
+    pub(super) game_server: solvane_game::game_server::GameServer,
     pub(super) coop_demo: bool,
     pub(super) creature_models: CreatureModels,
     pub(super) crossed: u32,
@@ -691,6 +696,7 @@ impl PlayLoop {
         let PlayLoop { ref mut add_local, ref mut cam, mut clock_s, ref mut code_file,
             ref mut combat_hud, companion, ref mut continent, ref mut continuing,
             ref mut coop_code, mut drawn_yaw, mut feet0, mut friend_seen, mut friends_joined,
+            ref mut game_server,
             ref mut host, ref mut local_friend, ref mut make, ref mut map_towns, mut my_unit,
             ref mut outfit_looks, ref mut over, paused, ref mut peer, ref mut relay,
             ref mut roster, rules, ref mut session, ref mut start, ref mut towns, towns_arrive,
@@ -719,6 +725,13 @@ impl PlayLoop {
                     clock_s = c;
                 }
             }
+            Session::Visiting(g) => {
+                notices.extend(g.poll(host, &*make));
+                if let Some(c) = g.clock_s.take() {
+                    clock_s = c;
+                }
+            }
+            Session::Serving => notices.extend(game_server.take_notices()),
             Session::Solo => {}
         }
         match peer.as_mut() {
@@ -747,7 +760,9 @@ impl PlayLoop {
         for n in notices {
             match n {
                 Notice::Opened { code } => {
-                    if !companion {
+                    if matches!(session, Session::Serving) {
+                        combat_hud.say("Your game is listed: friends find it in Join game".into(), "gold");
+                    } else if !companion {
                         combat_hud.say(
                             format!("Friends can join your world with the code {code}"),
                             "gold",
@@ -851,8 +866,10 @@ impl PlayLoop {
                     *character = Some(new);
                 }
             }
-            if let Session::Guest(g) = session {
-                g.leave();
+            match session {
+                Session::Guest(g) => g.leave(),
+                Session::Visiting(g) => g.leave(),
+                _ => {}
             }
             if engine::env::verify_run() {
                 return Err(bad(format!("co-op: {reason}")));
@@ -1258,7 +1275,7 @@ impl PlayLoop {
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
         let PlayLoop { aug_demo, bars_demo, ref mut bot, ref camp_ground, ref mut camp_shot, climb_demo, clock_s,
-            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo,
+            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo, ref mut game_server,
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
             items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
             recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
@@ -1273,7 +1290,7 @@ impl PlayLoop {
         }
         for _ in 0..sim_steps {
             world.begin_sim_step();
-            host.tick();
+            game_server.tick(host, clock_s);
             for (id, name) in host.take_fallen_companions() {
                 let delay = rules.session.party.companion_return_s;
                 roster.fallen(&name, played_s, delay);
@@ -1357,7 +1374,7 @@ impl PlayLoop {
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
         let PlayLoop { mut clock_s, ref mut cloister, companion, ref mut coop_code,
-            ref mut delve_set, friends_joined, ref mut gatehouse, ref mut host, rules,
+            ref mut delve_set, friends_joined, ref game_server, ref mut gatehouse, ref mut host, rules,
             ref mut session, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { party, .. } = *intents_out;
@@ -1379,7 +1396,16 @@ impl PlayLoop {
                 let max = rules.session.party.max_players.saturating_sub(1);
                 format!("Co-op code {c}   {n} of {max} friends here{chat_hint}")
             }),
-            Session::Guest(_) => Some(format!("Guest in a friend's world{chat_hint}")),
+            Session::Guest(_) | Session::Visiting(_) => Some(format!("Guest in a friend's world{chat_hint}")),
+            Session::Serving => Some(match game_server.code() {
+                Some(_) => {
+                    let n = game_server.guests();
+                    let max = rules.session.party.max_players.saturating_sub(1);
+                    let name = game_server.listed_name().unwrap_or_default();
+                    format!("Hosting {name}   {n} of {max} friends here{chat_hint}")
+                }
+                None => "Opening your game...".to_string(),
+            }),
             Session::Solo => None,
         };
         if let Some(line) = coop_line {
@@ -2759,7 +2785,8 @@ impl PlayLoop {
         match session {
             // A guest says where it went; the host's other players are where they say.
             Session::Guest(g) => g.report(&host, now),
-            Session::Hosting(_) => {
+            Session::Visiting(g) => g.report(&host, now),
+            Session::Hosting(_) | Session::Serving => {
                 let guests: Vec<PlayerId> = host
                     .players()
                     .map(|(w, _)| w)
@@ -3399,7 +3426,10 @@ impl PlayLoop {
                 let ground = ground.under(world, sounds, at);
                 sounds.hoof(world, at, ground, &e.state)?;
             }
-            if e.name == "footstep" && state.grounded && e.entity == me {
+            if e.name == bodies::RUN_STEP && !paused {
+                footfall_fx::contact(world, host, bodies, e.entity, feet)?;
+            }
+            if matches!(e.name.as_str(), bodies::WALK_STEP | bodies::RUN_STEP) && state.grounded && e.entity == me {
                 steps += 1;
                 let ground = ground.under(world, sounds, feet);
                 let armour = {
@@ -3468,8 +3498,8 @@ impl PlayLoop {
         // A Racial Illusion began or faded: the other people's body (or
         // the player's own again), made on a thread, takes over whole.
         if let Some(ib) = illusion_body.as_mut() {
-            let want = host.player(who).and_then(|p| p.kit.illusion.clone());
-            if let Some(made) = ib.update(want.as_deref())? {
+            let want = host.player(who).and_then(|p| p.disguise(rules));
+            if let Some(made) = ib.update(want)? {
                 rig.clear_mount(world);
                 *rig = made.rig;
                 drawn_scale = made.scale;
@@ -5617,7 +5647,7 @@ impl PlayLoop {
     ) -> EngineResult<()> {
         let PlayLoop { ref mut add_local, ref mut character, ref mut charting, clock_s,
             ref mut combat_hud, mut companion, ref mut companion_ui, ref mut coop_code, ref mut coop_menu, demo,
-            mut entered_at, ref mut folk, mut front_check, front_demo, ref mut host,
+            mut entered_at, ref mut folk, mut front_check, front_demo, ref mut game_server, ref mut host,
             ref mut hud_pick, in_process, ref mut local_friend, ref mut map_id, ref mut menu_skin,
             ref mut my_name, ref mut options, mut paused, ref mut peer, played_s, ref mut prefs,
             ref mut relay, ref mut roster, rules, mut saved_at, ref mut saves, ref mut session,
@@ -5639,7 +5669,7 @@ impl PlayLoop {
             // A pick from the HUD (parting with a companion) takes the menu's path.
             let request = request.or(hud_pick.take());
             let GameMenu { mut save_now, mut leave, switch } =
-                Self::game_menu(world, frame, &mut paused, &request, session, &mut companion, host, in_process, coop_code, coop_menu, roster, menu_skin, now, folk, played_s, prefs, &mut settings_from_bar, saved_at, rules, peer, relay, local_friend, my_name, writer, map_id, companion_ui, combat_hud, add_local, options)?;
+                Self::game_menu(world, frame, &mut paused, &request, session, &mut companion, host, in_process, coop_code, coop_menu, game_server, roster, menu_skin, now, folk, played_s, prefs, &mut settings_from_bar, saved_at, rules, peer, relay, local_friend, my_name, writer, map_id, companion_ui, combat_hud, add_local, options)?;
             // SOLVANE_DEMO=front: save once the world has run a few seconds.
             if front_demo && now > 8.0 && front_check == 0 {
                 save_now = true;
@@ -5730,6 +5760,8 @@ impl PlayLoop {
                         hs.leave();
                     }
                     Session::Guest(g) => g.leave(),
+                    Session::Visiting(g) => g.leave(),
+                    Session::Serving => game_server.leave(),
                     Session::Solo => {}
                 }
             }
@@ -5758,12 +5790,12 @@ impl PlayLoop {
     }
 
     /// The game menu while paused or picked from the HUD: what the player chose, whether to save and whether to leave.
-    fn game_menu(world: &mut World, frame: &Frame, paused: &mut bool, request: &Option<MenuPick>, session: &mut Session, companion: &mut bool, host: &mut Host, in_process: bool, coop_code: &mut Option<String>, coop_menu: &mut solvane_game::coop_menu::CoopMenu, roster: &mut companions::Roster, menu_skin: &UiSkin, now: f32, folk: &Folk, played_s: f64, prefs: &Rc<RefCell<Prefs>>, settings_from_bar: &mut bool, saved_at: Option<f32>, rules: &'static Rules, peer: &mut Option<Peer>, relay: &mut net::Relay, local_friend: &mut Option<(CharacterSave, Host)>, my_name: &String, writer: &mut checkpoint::Writer, map_id: &String, companion_ui: &mut solvane_game::companion_ui::CompanionUi, combat_hud: &mut CombatHud, add_local: &Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>, options: &Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send>) -> EngineResult<GameMenu> {
+    fn game_menu(world: &mut World, frame: &Frame, paused: &mut bool, request: &Option<MenuPick>, session: &mut Session, companion: &mut bool, host: &mut Host, in_process: bool, coop_code: &mut Option<String>, coop_menu: &mut solvane_game::coop_menu::CoopMenu, game_server: &mut solvane_game::game_server::GameServer, roster: &mut companions::Roster, menu_skin: &UiSkin, now: f32, folk: &Folk, played_s: f64, prefs: &Rc<RefCell<Prefs>>, settings_from_bar: &mut bool, saved_at: Option<f32>, rules: &'static Rules, peer: &mut Option<Peer>, relay: &mut net::Relay, local_friend: &mut Option<(CharacterSave, Host)>, my_name: &String, writer: &mut checkpoint::Writer, map_id: &String, companion_ui: &mut solvane_game::companion_ui::CompanionUi, combat_hud: &mut CombatHud, add_local: &Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>, options: &Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send>) -> EngineResult<GameMenu> {
         let mut save_now = false;
         let mut leave = None;
         let mut switch = None;
         if *paused || request.is_some() {
-            let line = coop_line(session, *companion, host);
+            let line = coop_line(session, *companion, host, game_server);
             let local_ready = (matches!(session, Session::Solo) && in_process) || (*companion && coop_code.is_some());
             // Settings open over the menu; Done (or Escape) comes back to it.
             let pick = if request.is_some() {
@@ -5858,7 +5890,7 @@ impl PlayLoop {
                 Some(MenuPick::Settings) => prefs.borrow_mut().ui.show(),
                 Some(p @ (MenuPick::HostGame | MenuPick::JoinGame | MenuPick::LeaveGame
                     | MenuPick::Hosted(_) | MenuPick::Joined { .. })) => {
-                    switch = coop_choice(p, coop_menu, session, host, my_name, &**options, combat_hud, paused);
+                    switch = coop_choice(p, coop_menu, game_server, session, host, my_name, &**options, combat_hud, paused);
                     // Into another world: save first, then leave this one.
                     if switch.is_some() {
                         save_now = true;
@@ -5932,7 +5964,7 @@ fn coop_pick(p: solvane_game::coop_menu::CoopPick) -> MenuPick {
     use solvane_game::coop_menu::CoopPick;
     match p {
         CoopPick::Host(name) => MenuPick::Hosted(name),
-        CoopPick::Join { code, name } => MenuPick::Joined { code, name },
+        CoopPick::Join { code, name, direct } => MenuPick::Joined { code, name, direct },
     }
 }
 
@@ -5940,7 +5972,7 @@ fn coop_pick(p: solvane_game::coop_menu::CoopPick) -> MenuPick {
 /// under the chosen name, or say which world to play on in next (the play
 /// saves and leaves first).
 #[allow(clippy::too_many_arguments)]
-fn coop_choice(p: &MenuPick, coop_menu: &mut solvane_game::coop_menu::CoopMenu, session: &mut Session, host: &mut Host, my_name: &str, options: &dyn Fn(&str) -> solvane_coop::HostOptions, combat_hud: &mut CombatHud, paused: &mut bool) -> Option<(Coop, String)> {
+fn coop_choice(p: &MenuPick, coop_menu: &mut solvane_game::coop_menu::CoopMenu, game_server: &mut solvane_game::game_server::GameServer, session: &mut Session, host: &mut Host, my_name: &str, options: &dyn Fn(&str) -> solvane_coop::HostOptions, combat_hud: &mut CombatHud, paused: &mut bool) -> Option<(Coop, String)> {
     match p {
         MenuPick::HostGame => coop_menu.open_host(my_name),
         MenuPick::JoinGame => coop_menu.open_join(HubConfig::load(&root()).map(|c| c.connect(my_name))),
@@ -5949,14 +5981,19 @@ fn coop_choice(p: &MenuPick, coop_menu: &mut solvane_game::coop_menu::CoopMenu, 
                 Ok(cfg) => {
                     let mut o = options(my_name);
                     o.room_name = name.clone();
-                    *session = Session::Hosting(Box::new(HostSide::open(cfg.connect(my_name), o, host)));
-                    combat_hud.say(format!("Opening {name} to others..."), "gold");
+                    match game_server.open(host, &cfg, cfg.connect(my_name), o) {
+                        Ok(()) => {
+                            *session = Session::Serving;
+                            combat_hud.say(format!("Opening {name} to others..."), "gold");
+                        }
+                        Err(e) => combat_hud.say(format!("Could not open your game: {e}"), "bad"),
+                    }
                 }
                 Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), "bad"),
             }
             *paused = false;
         }
-        MenuPick::Joined { code, name } => return Some((Coop::Join(code.clone()), format!("{my_name} joins {name}..."))),
+        MenuPick::Joined { code, name, direct } => return Some((Coop::Visit { code: code.clone(), direct: direct.clone() }, format!("{my_name} joins {name}..."))),
         MenuPick::LeaveGame => return Some((Coop::Solo, format!("{my_name} goes home..."))),
         _ => {}
     }

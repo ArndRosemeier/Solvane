@@ -93,7 +93,14 @@ pub struct WorldNet {
     pub opened_fixtures: Vec<String>,
     pub sluice: Cycle,
     pub pyre_deadlines: BTreeMap<String, u64>,
-    door_signals: Vec<DoorSignal>,
+    pub(super) door_signals: Vec<DoorSignal>,
+    /// The host's tick less the server's: both go up by one each tick, so a
+    /// player finds the host's tick from the server's without it being sent.
+    pub tick_offset: i64,
+    /// The fight's clock at server tick 0, and its step (the fight's clock
+    /// is `fight_at_zero_s + server tick * fight_dt`).
+    pub fight_at_zero_s: f32,
+    pub fight_dt: f32,
 }
 
 /// A player's own seat: which `PlayerId` they are in the host's world.
@@ -142,6 +149,11 @@ impl Seats {
             .expect("seats are many")
     }
 
+    /// The seats held now.
+    pub fn seated(&self) -> impl Iterator<Item = PlayerId> + '_ {
+        self.by_client.values().copied()
+    }
+
     pub fn len(&self) -> usize {
         self.by_client.len()
     }
@@ -165,6 +177,8 @@ pub struct HostWorld<'a> {
     pub clock_s: f64,
     pub arrive: Arrive<'a>,
     pub mover: Option<Mover<'a>>,
+    /// The server tick this lending is for (the server's count once it ticked).
+    pub server_tick: u64,
 }
 
 impl HostWorld<'_> {
@@ -314,8 +328,10 @@ impl Simulation for HostWorld<'_> {
                     heading_deg: m.yaw_deg,
                     speed,
                 },
+                wide: false,
             });
         }
+        // Players and their pets: every player sees their party wherever it is.
         for p in host.players.values() {
             out.push(Live {
                 unit: wired(p.unit),
@@ -326,6 +342,22 @@ impl Simulation for HostWorld<'_> {
                     heading_deg: p.yaw_deg,
                     speed: p.speed_mps,
                 },
+                wide: true,
+            });
+        }
+        // Every living pet (a mob's too: it has no body of its own to walk).
+        for (u, unit) in host.fight.units().iter().enumerate() {
+            let Some(owner) = unit
+                .owner()
+                .filter(|_| unit.alive() && unit.pet_kind().is_some())
+            else {
+                continue;
+            };
+            out.push(Live {
+                unit: wired(u),
+                life: life(u),
+                motion: Motion::standing(unit.pos(), 0.0),
+                wide: host.players.values().any(|p| p.unit == owner),
             });
         }
     }
@@ -363,6 +395,14 @@ impl Simulation for HostWorld<'_> {
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),
             door_signals: host.door_signals().to_vec(),
+            tick_offset: host.tick as i64 - self.server_tick as i64,
+            // Rounded: the fight adds its step up in f32, so the exact
+            // difference wanders, and a changed value is sent to everyone.
+            fight_at_zero_s: ((host.fight.time() - self.server_tick as f32 * host.fight.dt())
+                * 20.0)
+                .round()
+                / 20.0,
+            fight_dt: host.fight.dt(),
         }
     }
 }

@@ -188,11 +188,23 @@ server, travel with the player, or both.
 
 ### 10. Transport
 
-`transport::Transport` and `Link` are the seam. Today only `memory` exists
-(for the in-process server and the tests). Next: QUIC over UDP (reliable
-streams plus datagrams), then gamehub as the directory and introducer, with
-hole punching, and no game traffic on it. `Up::Ack` and positions go as
-datagrams; everything else on one ordered stream.
+Done (0.661, 0.664). `transport::Transport` and `Link` are the seam:
+`memory` (in-process, tests) and `udp` (std UDP, no QUIC: a reliable ordered
+stream with acks and resends, and datagrams for positions under 1,100 bytes).
+gamehub lists a hosted game (`solvane_coop::Listed`: name, host, the
+addresses on the host's network) and its introducer
+(`introducer.futuremagic.de:8491`, gamehub `src/introducer.ts`) tells host
+and player each other's address under the lobby code (`transport::introduce`,
+`UdpServer::introduce`, `UdpLink::find`); no game traffic touches gamehub.
+Host a game opens `GameServer` on the network; Join game connects a
+`DirectGuest`, whose world copy is kept from its `View` by `host::view`
+(`world_snap` once, `Host::apply_view` a frame). Players and pets are `wide`:
+seen by everyone wherever they are.
+
+Still open: a host behind a router that drops unasked packets (symmetric NAT,
+some carrier-grade NAT) cannot be reached and no relay stands in; the player
+is told why. IPv4 only. The co-op demos and local companions still use
+gamehub's relay (`coop.rs`), to be moved next.
 
 ### 11. The main thread
 

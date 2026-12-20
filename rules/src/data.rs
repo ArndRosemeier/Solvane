@@ -492,7 +492,24 @@ pub struct Proc {
     #[serde(default)]
     pub when: Option<Condition>,
     /// Applied by the holder; `target` is whoever the event involved.
-    pub effects: Box<Effects>,
+    #[serde(deserialize_with = "effect_sequence")]
+    pub effects: Vec<Effects>,
+}
+
+/// A single existing record and a list share the same in-memory representation.
+/// Each trigger pays for one roll and cooldown, even for repeated effect kinds.
+fn effect_sequence<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Effects>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Records {
+        Many(Vec<Effects>),
+        One(Box<Effects>),
+    }
+    match Records::deserialize(d)? {
+        Records::One(record) => Ok(vec![*record]),
+        Records::Many(records) if !records.is_empty() => Ok(records),
+        Records::Many(_) => Err(serde::de::Error::custom("proc needs at least one effect")),
+    }
 }
 
 /// A buff, debuff, damage or healing over time, crowd control, toggle, song,

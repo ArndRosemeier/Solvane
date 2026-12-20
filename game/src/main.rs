@@ -47,6 +47,7 @@ use solvane_game::clips::style_key;
 use solvane_game::clips::ClipBook;
 use solvane_game::combat_hud::{CombatHud, HudInput};
 use solvane_game::coop::{self as net, GuestSide, HostSide, HubConfig, Notice};
+use solvane_game::direct::DirectGuest;
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::front::{self, Front, FrontOut, Open, Step};
 use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
@@ -825,15 +826,27 @@ type Play = Box<dyn FnMut(&mut World, &Frame) -> EngineResult<()>>;
 #[derive(Clone, Debug, PartialEq)]
 enum Coop {
     Solo,
+    /// Opened at once over gamehub's relay (the co-op demos' recipe).
     Host,
+    /// A friend's world over gamehub's relay, by code (the co-op demos' recipe).
     Join(String),
+    /// Opened at once over the game server (`SOLVANE_COOP=serve`).
+    Serve,
+    /// A friend's world over its game server: the lobby code, and the
+    /// addresses it gave on the host's own network (Join game).
+    Visit { code: String, direct: Vec<String> },
 }
 
 /// The co-op session in play (alpha M6, `coop.rs`).
 enum Session {
     Solo,
+    /// Over gamehub's relay: local companions and the co-op demos.
     Hosting(Box<HostSide>),
     Guest(Box<GuestSide>),
+    /// This world open to others over the game server (`PlayLoop::game_server`).
+    Serving,
+    /// In a friend's world over its game server.
+    Visiting(Box<DirectGuest>),
 }
 
 impl Session {
@@ -842,13 +855,14 @@ impl Session {
     }
 
     fn guest(&self) -> bool {
-        matches!(self, Session::Guest(_))
+        matches!(self, Session::Guest(_) | Session::Visiting(_))
     }
 
     /// What this screen's player wants: applied by the host, or sent to it.
     fn act(&mut self, host: &mut Host, who: PlayerId, intent: Intent) {
         match self {
             Session::Guest(g) => g.act(host, intent),
+            Session::Visiting(g) => g.act(host, intent),
             _ => host.apply_intent(who, intent),
         }
     }
@@ -976,7 +990,7 @@ fn check_assets() -> EngineResult<()> {
         .map_err(bad)?;
     let mut garments: BTreeSet<String> = looks.armour.base_outfit.iter().cloned().collect();
     for w in looks.armour.weights.values() {
-        garments.extend(w.slots.values().flatten().cloned());
+        garments.extend(w.all_garments().cloned());
     }
     let garments: Vec<String> = garments.into_iter().collect();
     let mut missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
@@ -1511,12 +1525,16 @@ fn start_direct_play(rules: &'static Rules, front: &mut Option<Front>, play: &mu
     let coop = match setting("SOLVANE_COOP") {
         None => Coop::Solo,
         Some(v) if v == "host" => Coop::Host,
+        Some(v) if v == "serve" => Coop::Serve,
         Some(v) => match v.split_once(':') {
             Some(("join", code)) => Coop::Join(code.trim().to_string()),
             Some(("join-file", path)) => Coop::Join(wait_for_code(path)?),
+            Some(("visit", code)) => Coop::Visit { code: code.trim().to_string(), direct: vec![] },
+            Some(("visit-file", path)) => Coop::Visit { code: wait_for_code(path)?, direct: vec![] },
+            Some(("visit-addr", addr)) => Coop::Visit { code: String::new(), direct: vec![addr.trim().to_string()] },
             _ => {
                 return Err(bad(format!(
-                    "SOLVANE_COOP={v}: use host, join:<code> or join-file:<path>"
+                    "SOLVANE_COOP={v}: use host, join:<code>, join-file:<path>, serve, visit:<code>, visit-file:<path> or visit-addr:<ip:port>"
                 )))
             }
         },
@@ -1825,7 +1843,7 @@ impl WorldEntry {
         population: Population,
     ) -> EngineResult<Self> {
         let text = match &how {
-            Coop::Join(code) => format!("{} joins the world {code}...", character.name),
+            Coop::Join(code) | Coop::Visit { code, .. } => format!("{} joins the world {code}...", character.name),
             _ => enter_text(&character.name),
         };
         startup_mark("title and front end");
@@ -1925,13 +1943,13 @@ fn prepare_play(
         planned_clashes, pockets_plan, coop_demo, cloister, faction_demo, planned_camp_count,
         planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan, character, } =
         prepare_land(rules, character, &coop)?;
-    let Places { world_sites, dungeon_looks, loader, map_towns, mut host, starts,
+    let Places { world_sites, camp_plans, dungeon_looks, loader, map_towns, mut host, starts,
         world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan, } =
-        prepare_places(&continent, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
+        prepare_places(&continent, &camps, &overland_guidelines, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
     let Life { wonders_file, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, dressing_job,
         far_life, mut overland, land_job, portal_stone, wonders, wonders_job, } =
-        prepare_life(&world_sites.keep, &thornwall_rules, &continent, camps, &humanoid_spec, &life_field, &overland_guidelines, rules, &coop, guest_demo, &dungeon_looks, loader, &map_towns, joining, &mut host, looks, &area)?;
+        prepare_life(&world_sites.keep, &thornwall_rules, &continent, camp_plans, camps, &humanoid_spec, &life_field, &overland_guidelines, rules, &coop, guest_demo, &dungeon_looks, loader, &map_towns, joining, &mut host, looks, &area)?;
     if let Some(stream) = &mut overland {
         stream.set_population(population);
     }
@@ -2056,30 +2074,9 @@ fn prepare_play(
             &mut host,
         )))
     } else {
-        match &coop {
-            Coop::Solo => Session::Solo,
-            Coop::Host => {
-                let cfg = HubConfig::load(&root()).map_err(bad)?;
-                Session::Hosting(Box::new(HostSide::open(
-                    cfg.connect(&my_name),
-                    options(&my_name),
-                    &mut host,
-                )))
-            }
-            Coop::Join(code) => {
-                let cfg = HubConfig::load(&root()).map_err(bad)?;
-                let c = character
-                    .clone()
-                    .ok_or_else(|| bad("joining a friend needs a made character"))?;
-                Session::Guest(Box::new(GuestSide::join(
-                    cfg.connect(&my_name),
-                    code,
-                    version(),
-                    c,
-                )))
-            }
-        }
+        coop_session(&coop, &character, &my_name, &mut host, &*options)?
     };
+    let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
     let mut play = play_loop::PlayLoop {
         add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
         aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
@@ -2088,7 +2085,7 @@ fn prepare_play(
         cave_lamps, cave_props, character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
-        coop_menu: Default::default(), creature_models, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
+        coop_menu: Default::default(), game_server, creature_models, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
         delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
@@ -2123,6 +2120,38 @@ fn prepare_play(
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
+}
+
+/// The session for how the world was entered (outside the co-op demos).
+fn coop_session(coop: &Coop, character: &Option<CharacterSave>, my_name: &str, host: &mut Host, options: &dyn Fn(&str) -> solvane_coop::HostOptions) -> EngineResult<Session> {
+    let made = || character.clone().ok_or_else(|| bad("joining a friend needs a made character"));
+    Ok(match coop {
+        Coop::Solo => Session::Solo,
+        Coop::Host => {
+            let cfg = HubConfig::load(&root()).map_err(bad)?;
+            Session::Hosting(Box::new(HostSide::open(cfg.connect(my_name), options(my_name), host)))
+        }
+        Coop::Join(code) => {
+            let cfg = HubConfig::load(&root()).map_err(bad)?;
+            Session::Guest(Box::new(GuestSide::join(cfg.connect(my_name), code, version(), made()?)))
+        }
+        // Opened with the play's game server (`game_server_for`).
+        Coop::Serve => Session::Serving,
+        Coop::Visit { code, direct } => {
+            let cfg = HubConfig::load(&root()).map_err(bad)?;
+            Session::Visiting(Box::new(DirectGuest::find(&cfg, code, direct, version(), made()?).map_err(bad)?))
+        }
+    })
+}
+
+/// The play's game server, open to others when the session serves.
+fn game_server_for(session: &Session, host: &mut Host, my_name: &str, options: &dyn Fn(&str) -> solvane_coop::HostOptions, rules: &'static Rules) -> EngineResult<solvane_game::game_server::GameServer> {
+    let mut gs = solvane_game::game_server::GameServer::new(version(), rules.session.party.max_players as usize);
+    if matches!(session, Session::Serving) {
+        let cfg = HubConfig::load(&root()).map_err(bad)?;
+        gs.open(host, &cfg, cfg.connect(my_name), options(my_name)).map_err(bad)?;
+    }
+    Ok(gs)
 }
 
 /// What `prepare_land` hands on to the rest of the setup.
@@ -2193,7 +2222,7 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
         character
     };
     // A guest's world is the host's: it arrives over the wire.
-    let joining = matches!(coop, Coop::Join(_)) || guest_demo;
+    let joining = matches!(coop, Coop::Join(_) | Coop::Visit { .. }) || guest_demo;
     let area = land::game_area()?;
     // The continent the patch is set into (world plan W1): the land beyond it.
     let map_id = land::patch_continent(&area)?.to_owned();
@@ -2313,6 +2342,7 @@ fn build_overland_guidelines(
 
 /// What `prepare_places` hands on to the rest of the setup.
 struct Places {
+    camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
     world_sites: WorldSites,
     dungeon_looks: Vec<solvane_game::dungeon::DungeonLooks>,
     loader: solvane_game::land::LandLoader,
@@ -2330,7 +2360,7 @@ struct Places {
 }
 
 /// The map's towns, regions and arrival places, travel nodes, dungeon mouths and their looks.
-fn prepare_places(continent: &Arc<Continent>, map_id: &String, character: &Option<CharacterSave>, joining: bool, area: &Arc<solvane_areas::Area>, rules: &'static Rules, veyn_rules: &solvane_game::dungeon::veyn::SiteRules, thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules) -> EngineResult<Places> {
+fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters::Camp], guide: &solvane_areas::overland_cells::OverlandGuidelines, map_id: &String, character: &Option<CharacterSave>, joining: bool, area: &Arc<solvane_areas::Area>, rules: &'static Rules, veyn_rules: &solvane_game::dungeon::veyn::SiteRules, thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules) -> EngineResult<Places> {
     // The map's towns (planned when first needed, drawn when the player comes
     // near). The start town is planned on a thread from here on, while the
     // creature models load: the start spot needs its plan, and planning a
@@ -2377,10 +2407,14 @@ fn prepare_places(continent: &Arc<Continent>, map_id: &String, character: &Optio
     let keep_rules = keep_plan.rules();
     let keep_plan = Some(keep_plan);
     let gatehouse = None;
-    let delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
+    // One set of real tent, lookout and fire positions for treasure and actors.
+    let camp_plans = Arc::new(solvane_game::camps::world_plans(camps, continent));
+    let mut delve_plan = solvane_game::dungeon::delves::DelveSetPlan::prepare(
         &continent,
         &root().join("assets/props"),
     )?;
+    delve_plan.add_treasure(continent, guide, camps, &camp_plans, rules,
+        &root().join("../data/world/treasure.json")).map_err(bad)?;
     let delve_rules = delve_plan.rules();
     let delve_plan = Some(delve_plan);
     let world_sites = WorldSites {
@@ -2436,7 +2470,7 @@ fn prepare_places(continent: &Arc<Continent>, map_id: &String, character: &Optio
     let dungeon_props = solvane_game::dungeon::DungeonProps::load_all(
         &dungeon_looks, &root().join("assets/props"),
     )?;
-    Ok(Places { world_sites, dungeon_looks, loader, map_towns, host, starts, world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan })
+    Ok(Places { world_sites, camp_plans, dungeon_looks, loader, map_towns, host, starts, world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan })
 }
 
 /// What `prepare_life` hands on to the rest of the setup.
@@ -2465,7 +2499,7 @@ struct Life {
 
 /// The wonders, camps and their floors, the home stone, creature rigs, far sleepers, critters and wildlife.
 #[allow(clippy::too_many_arguments)]
-fn prepare_life(keep_rules: &solvane_game::dungeon::keep::SiteRules, thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules, continent: &Arc<Continent>, camps: Vec<solvane_game::encounters::Camp>, humanoid_spec: &solvane_game::humanoids::HumanoidSpec, life_field: &solvane_areas::life::LevelField, overland_guidelines: &Arc<solvane_areas::overland_cells::OverlandGuidelines>, rules: &'static Rules, coop: &Coop, guest_demo: bool, dungeon_looks: &Vec<solvane_game::dungeon::DungeonLooks>, land_loader: land::LandLoader, map_towns: &Arc<solvane_game::towns::MapTowns>, joining: bool, host: &mut Host, looks: CreatureLooks, area: &Arc<solvane_areas::Area>) -> EngineResult<Life> {
+fn prepare_life(keep_rules: &solvane_game::dungeon::keep::SiteRules, thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules, continent: &Arc<Continent>, camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>, camps: Vec<solvane_game::encounters::Camp>, humanoid_spec: &solvane_game::humanoids::HumanoidSpec, life_field: &solvane_areas::life::LevelField, overland_guidelines: &Arc<solvane_areas::overland_cells::OverlandGuidelines>, rules: &'static Rules, coop: &Coop, guest_demo: bool, dungeon_looks: &Vec<solvane_game::dungeon::DungeonLooks>, land_loader: land::LandLoader, map_towns: &Arc<solvane_game::towns::MapTowns>, joining: bool, host: &mut Host, looks: CreatureLooks, area: &Arc<solvane_areas::Area>) -> EngineResult<Life> {
     // The wonders (data/wonders.json): jellies, veins, wisps, glow-worms,
     // built on a worker while the land loads, handed over behind the
     // loading screen with the dungeons (wonders.rs).
@@ -2513,9 +2547,6 @@ fn prepare_life(keep_rules: &solvane_game::dungeon::keep::SiteRules, thornwall_r
     // ... and with their floor under the land, for the Gate's camp spots.
     let camp_floors: Vec<(String, [f32; 2], Option<f32>)> =
         camps.iter().map(|c| (c.id.clone(), c.at, c.y)).collect();
-    // Camps that are places (fire, lean-tos, tents, watch posts): planned on the
-    // shaped land here, built in the world once LandLoader finishes.
-    let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &continent));
     // Floor probes, geometry and packing run beside the land job. The
     // renderer receives only the completed plans, in stable map order.
     let dressing_job = {
@@ -3588,7 +3619,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     let item_looks = Some(items.clone());
     combat_hud.index_icons(&items, rules);
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
-    let in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
+    let in_hand = item_looks.clone().map(|l| Held::new(&root(), l).local());
     let hinges = solvane_game::doors::Doors::new()?;
     let belt_lantern = solvane_game::lantern::BeltLantern::new()?;
     let lights_ab = light_ab()?;
@@ -3798,8 +3829,9 @@ fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, world_sites: &WorldSites
                 // A guest quotes the same desks from local data. Only the host accepts payment.
                 h.set_travel_nodes(map_nodes.clone())?;
                 h.set_quests(people.clone());
+                let mut h = h.with_world_map(world_map.clone());
                 world_sites.install(&mut h)?;
-                Ok(h.with_world_map(world_map.clone()))
+                Ok(h)
             })
         }
     });
@@ -4220,7 +4252,7 @@ enum MenuPick {
     /// Host under this name (picked in Host a game).
     Hosted(String),
     /// Join the game with this code (picked in Join game).
-    Joined { code: String, name: String },
+    Joined { code: String, name: String, direct: Vec<String> },
     Resume,
     Manual,
     Settings,
@@ -4289,7 +4321,7 @@ fn coop_rows(ui: &SkinUi, coop: &CoopLine, calm: bool, first: engine::egui::Rect
 }
 
 /// What the game menu says about playing together this moment.
-fn coop_line(session: &Session, companion: bool, host: &Host) -> CoopLine {
+fn coop_line(session: &Session, companion: bool, host: &Host, game_server: &solvane_game::game_server::GameServer) -> CoopLine {
     let n = host.players().count();
     match session {
         Session::Solo => CoopLine::Free,
@@ -4302,8 +4334,20 @@ fn coop_line(session: &Session, companion: bool, host: &Host) -> CoopLine {
             };
             CoopLine::Busy(vec![state, name.to_string()])
         }
-        Session::Guest(_) => CoopLine::Guest("You are in a friend's game".to_string()),
+        Session::Guest(_) | Session::Visiting(_) => CoopLine::Guest("You are in a friend's game".to_string()),
+        Session::Serving => {
+            let state = match game_server.code() {
+                Some(_) => format!("Hosting  ·  {n} of {} players", rules_max(host)),
+                None => "Opening your game...".to_string(),
+            };
+            CoopLine::Busy(vec![state, game_server.listed_name().unwrap_or_default().to_string()])
+        }
     }
+}
+
+/// The most players a world takes, host included.
+fn rules_max(host: &Host) -> u32 {
+    host.rules().session.party.max_players
 }
 
 /// The game menu (Escape): a narrow glass panel over the dimmed world.

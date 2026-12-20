@@ -306,6 +306,7 @@ impl Simulation for World {
             unit: *u,
             life: b.life,
             motion: b.motion,
+            wide: false,
         }));
     }
 

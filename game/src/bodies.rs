@@ -66,6 +66,10 @@ impl Loco {
     }
 }
 
+/// Authored contacts drive both step sounds and worn equipment effects.
+pub const WALK_STEP: &str = "footstep";
+pub const RUN_STEP: &str = "run_step";
+
 /// How a player body animates: the graph, and which triggers exist.
 pub struct PlayerRig {
     saddle: riding::Saddle,
@@ -253,7 +257,7 @@ pub fn player_rig_as(
             )));
         }
         for t in &at {
-            g = g.event(l.clip.clone(), *t, "footstep");
+            g = g.event(l.clip.clone(), *t, if l.run { RUN_STEP } else { WALK_STEP });
         }
         footfalls.push((l.clip.clone(), at));
     }

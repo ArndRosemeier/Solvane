@@ -5,11 +5,11 @@ use crate::continent::PassageKind;
 
 #[derive(Clone)]
 pub(super) struct Den {
-    at: P2,
-    kind: &'static str,
+    pub(super) at: P2,
+    pub(super) kind: &'static str,
 }
 
-fn sheltered(c: &Continent, [x, z]: P2) -> bool {
+pub(super) fn sheltered(c: &Continent, [x, z]: P2) -> bool {
     c.passage_floor(x, z)
         .is_some_and(|p| !p.shaft && p.half_m > 1.5)
         && c.rock_at(x, z)

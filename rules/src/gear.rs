@@ -5,7 +5,7 @@
 
 use crate::data::{Attr, DamageType, Rarity, WeaponStyle, ATTRS};
 use crate::inventory::{paperdoll_index, Inventory};
-use crate::items::{ItemStat, Slot};
+use crate::items::{AspectDef, ItemStat, Slot};
 use crate::load::{LoadError, Rules};
 use crate::loot::{Item, ItemSpec};
 use crate::rng::Rng;
@@ -39,7 +39,50 @@ fn attr_of(s: ItemStat) -> Option<Attr> {
     })
 }
 
+/// Automatic movement changes from the worn footwear, sampled by the host.
+#[derive(serde::Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct GearMotion {
+    pub run_multiplier: f32,
+    pub jump_multiplier: f32,
+    pub fire_steps: bool,
+}
+
+impl Default for GearMotion {
+    fn default() -> Self {
+        Self {
+            run_multiplier: 1.0,
+            jump_multiplier: 1.0,
+            fire_steps: false,
+        }
+    }
+}
+
 impl Rules {
+    /// Resolve once through the same eligibility check used at generation.
+    pub fn item_aspect(&self, item: &Item) -> Option<&AspectDef> {
+        let id = item.aspect.as_deref()?;
+        let aspect = self.loot.aspects.iter().find(|a| a.id == id)?;
+        let base = self.base(&item.base).ok()?;
+        (item.slot == base.slot && self.aspect_allowed(aspect, base)).then_some(aspect)
+    }
+
+    pub fn aspect_tags<'a>(&'a self, item: &Item) -> impl Iterator<Item = &'a str> {
+        self.item_aspect(item)
+            .into_iter()
+            .flat_map(|aspect| aspect.tags.iter().map(String::as_str))
+    }
+
+    pub fn gear_motion(&self, inventory: &Inventory) -> GearMotion {
+        inventory
+            .worn_at(paperdoll_index(Slot::Feet))
+            .filter(|s| s.durability > self.items.durability.broken_at)
+            .and_then(|s| s.thing.gear())
+            .and_then(|item| self.item_aspect(item))
+            .and_then(|a| a.motion)
+            .unwrap_or_default()
+    }
+
     /// What `worn` adds to a sheet of `class`. Broken items (durability at
     /// `broken_at`) add nothing; `fractured` (the death echo, `death.json`) scales everything
     /// worn by `1 - echo_penalty`. Bare hands hit like a Common weapon of level 1.
@@ -78,10 +121,8 @@ impl Rules {
                     (None, _) => *stats.entry(*s).or_insert(0.0) += v * mult,
                 }
             }
-            if let Some(id) = &it.aspect {
-                if let Some(a) = self.loot.aspects.iter().find(|a| &a.id == id) {
-                    passives.push(a.status.clone());
-                }
+            if let Some(a) = self.item_aspect(it) {
+                passives.push(a.status.clone());
             }
         }
         let in_slot = |s: Slot| live.iter().find(|i| i.slot == s).copied();

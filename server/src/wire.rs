@@ -84,6 +84,11 @@ impl Writer {
     }
 
     /// Bytes with their length in front.
+    /// Bytes as they are, no length before them (the rest of a packet).
+    pub fn raw(&mut self, v: &[u8]) {
+        self.buf.extend_from_slice(v);
+    }
+
     pub fn bytes(&mut self, v: &[u8]) {
         self.varint(v.len() as u64);
         self.buf.extend_from_slice(v);
@@ -123,6 +128,18 @@ pub struct Reader<'a> {
 impl<'a> Reader<'a> {
     pub fn new(b: &'a [u8]) -> Self {
         Reader { b, at: 0 }
+    }
+
+    /// Everything not read yet, which is then read.
+    pub fn rest(&mut self) -> &'a [u8] {
+        let r = &self.b[self.at..];
+        self.at = self.b.len();
+        r
+    }
+
+    /// How many bytes have been read.
+    pub fn read(&self) -> usize {
+        self.at
     }
 
     /// Whether every byte was read.

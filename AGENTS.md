@@ -16,6 +16,9 @@ shaders with looks as data. This file adds what is particular to Solvane.
   (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core`/`gpu-alloc` patches, bumped together).
   When Engine lacks something, add it to Engine as a general feature, not a Solvane workaround.
 
+Before extending loot, equipment magic, gear appearance or treasure placement, read
+[the treasure plan](systems/TREASURE_PLAN.md). It distinguishes planned work from current behaviour.
+
 ## Canonical spine
 
 | Task | Use | Guard |
@@ -88,6 +91,8 @@ shaders with looks as data. This file adds what is particular to Solvane.
 | Read or change faction standing | `Host::standing_of`, `Host::change_standing` | `faction_updates_stay_in_the_host_and_keep_the_wire_format` |
 | Interpret an addressed travel request | `Travel::hear` on the guest | `party_chat_bounds_and_addresses` |
 | Apply kill credit and roll creature drops | `Host::reward_kill` → `Rules::roll_drop` via `Rules::equipment_roll` | `only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain`, `equipment_rolls_stay_private_to_the_kill_roller`, `ironmaw_personal_claims_survive_guest_sync_and_reload` |
+| Place and claim exploration treasure | `dungeon::delves::treasure::survey` on the land worker, `Rules::treasure_gear`, existing fixture latches and `host_cache::claim`. Tune `data/world/treasure.json` and `data/loot.json`. | `wilderness_treasure`, `relic_cache_is_atomic_shared_and_sensed_only_until_claimed` |
+| Add equipment magic | `Rules::item_aspect` checks the base. Use ordered `Proc.effects` for automatic combat actions, `Avatar::disguise` for the visible people and `Rules::gear_motion` for boots. Keep effects derived from equipped gear. | `one_item_trigger_fires_repeated_effects_in_order_and_spends_one_cooldown`, `worn_disguise_covers_a_spell_until_removed_or_broken`, `footwear_changes_only_the_wearers_run_and_ground_jump` |
 | Record a first boss pickup | `Host::loot` | `ironmaw_full_bag_does_not_spend_a_guarantee_or_steal_another_pile` |
 | Find and order your living summon | `Fight::pet_of`, `Intent::Pet` → `Fight::command_pet` | `pet_orders_are_owned_and_checked_before_the_guest_sees_them` |
 | Launch a spell from a tear | Rifts::open binds the cast to its source | rift_origin_is_shared_by_the_lens_and_spell |

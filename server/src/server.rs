@@ -46,7 +46,7 @@ struct Seen<St> {
     /// What the client surely has (an Enter, or an update it confirmed),
     /// and when it was sent.
     sure: (Motion, f64),
-    /// The newest update the client has not confirmed: its tick, what was
+    /// The newest update the client has not confirmed: its datagram, what was
     /// sent and when.
     open: Option<(u64, Motion, f64)>,
     state: St,
@@ -74,6 +74,8 @@ struct Player<S: Game> {
     seen: BTreeMap<UnitId, Seen<S::State>>,
     next_near: f64,
     next_far: f64,
+    /// The number the next positions datagram carries.
+    next_datagram: u64,
     private: Option<S::Private>,
     shared: Option<S::Shared>,
     /// Messages waiting for this tick's packet.
@@ -88,6 +90,7 @@ impl<S: Game> Player<S> {
             seen: BTreeMap::new(),
             next_near: 0.0,
             next_far: 0.0,
+            next_datagram: 1,
             private: None,
             shared: None,
             out: vec![],
@@ -156,6 +159,11 @@ impl<S: Game, T: Transport> Server<S, T> {
         self.time_s += f64::from(dt);
         self.hear(sim);
         sim.step(dt);
+        if self.players.is_empty() {
+            // Nobody to send to (a game played alone): the world steps, and
+            // that is all this tick costs.
+            return TickStats::default();
+        }
         self.units.clear();
         sim.units(&mut self.units);
         self.events.clear();
@@ -277,7 +285,7 @@ impl<S: Game, T: Transport> Server<S, T> {
             return (0, 0);
         };
         let viewer = if p.joined { sim.viewer(id) } else { None };
-        let mut datagram = None;
+        let mut datagrams = vec![];
         if let Some((me, at)) = viewer {
             if p.you != Some(me) {
                 p.you = Some(me);
@@ -293,13 +301,20 @@ impl<S: Game, T: Transport> Server<S, T> {
                     now.insert(u, (i as usize, b));
                 }
             });
+            // The wide units wherever they are: far ones at the far rate.
+            for (i, l) in self.units.iter().enumerate().filter(|(_, l)| l.wide) {
+                let band = rates
+                    .band(flat(l.motion.pos, at), true)
+                    .unwrap_or(Band::Far);
+                now.entry(l.unit).or_insert((i, band));
+            }
             view_changes(sim, &self.units, p, &now, self.time_s);
             deliver_events(&self.events, p, id, me, at, rates.far_m);
             if let Some(mine) = sim.private(id).filter(|v| p.private.as_ref() != Some(v)) {
                 p.private = Some(mine.clone());
                 p.out.push(Down::Private(mine));
             }
-            datagram = self.positions(id, me, at, &now);
+            datagrams = self.positions(id, me, at, &now);
         }
         let p = self.players.get_mut(&id).expect("present above");
         let mut sent = (0, 0);
@@ -309,8 +324,8 @@ impl<S: Game, T: Transport> Server<S, T> {
             sent.0 = packet.len() as u64;
             self.net.send(id, packet);
         }
-        if let Some(d) = datagram {
-            sent.1 = d.len() as u64;
+        for d in datagrams {
+            sent.1 += d.len() as u64;
             self.net.datagram(id, d);
         }
         sent
@@ -325,11 +340,13 @@ impl<S: Game, T: Transport> Server<S, T> {
         me: UnitId,
         at: [f32; 3],
         now: &BTreeMap<UnitId, (usize, Band)>,
-    ) -> Option<Vec<u8>> {
+    ) -> Vec<Vec<u8>> {
         let rates = self.settings.rates;
         let drift = self.settings.drift;
         let time = self.time_s;
-        let p = self.players.get_mut(&id)?;
+        let Some(p) = self.players.get_mut(&id) else {
+            return vec![];
+        };
         let near = time + 1e-9 >= p.next_near;
         let far = time + 1e-9 >= p.next_far;
         if near {
@@ -338,8 +355,9 @@ impl<S: Game, T: Transport> Server<S, T> {
         if far {
             p.next_far = time + rates.period(Band::Far);
         }
-        let mut out = Positions::new(anchor(at));
         let a = anchor(at);
+        let mut out = Positions::new(a);
+        let mut done = vec![];
         for (u, &(i, band)) in now {
             let due = match band {
                 Band::Near => near,
@@ -352,11 +370,20 @@ impl<S: Game, T: Transport> Server<S, T> {
             let Some(s) = p.seen.get_mut(u) else { continue };
             let (guess, at) = s.guess(time, drift.lost_after_s);
             if drift.needs_update(&guess, (time - at) as f32, &m) {
+                if out.full() {
+                    let full = std::mem::replace(&mut out, Positions::new(a));
+                    done.push(full.finish(p.next_datagram, self.tick));
+                    p.next_datagram += 1;
+                }
                 out.add(*u, &m);
-                s.open = Some((self.tick, m.as_sent(a), time));
+                s.open = Some((p.next_datagram, m.as_sent(a), time));
             }
         }
-        (!out.is_empty()).then(|| out.finish(self.tick))
+        if !out.is_empty() {
+            done.push(out.finish(p.next_datagram, self.tick));
+            p.next_datagram += 1;
+        }
+        done
     }
 }
 

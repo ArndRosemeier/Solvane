@@ -298,20 +298,21 @@
           "amount": 42
         }
       ],
-      "target": "self",
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "aegis_ward",
-            "on": "self",
+            "on": "target",
             "duration": 15,
             "absorb": {
               "spell": 2.0
             }
           }
         ]
-      }
+      },
+      "range": 30
     },
     {
       "id": "pacify",
@@ -367,7 +368,7 @@
           "amount": 30
         }
       ],
-      "target": "self",
+      "target": "ally",
       "spell": true,
       "effects": {
         "cleanse": {
@@ -378,7 +379,8 @@
             "petrify"
           ]
         }
-      }
+      },
+      "range": 30
     },
     {
       "id": "symbol_of_aegolism",
@@ -397,7 +399,7 @@
         "statuses": [
           {
             "id": "symbol_of_aegolism",
-            "on": "self",
+            "on": "party",
             "duration": 1800,
             "tags": [
               "buff"
@@ -552,7 +554,8 @@
                 "heal": {
                   "amount": {
                     "spell": 0.8
-                  }
+                  },
+                  "on": "party"
                 }
               },
               "tick": 2

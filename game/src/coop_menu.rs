@@ -23,8 +23,13 @@ const ROWS: usize = 6;
 pub enum CoopPick {
     /// Open this world to others under this name.
     Host(String),
-    /// Join the game with this code (its name for the loading screen).
-    Join { code: String, name: String },
+    /// Join the game with this code (its name for the loading screen, the
+    /// addresses it gave on the host's own network).
+    Join {
+        code: String,
+        name: String,
+        direct: Vec<String>,
+    },
 }
 
 enum Screen {
@@ -264,6 +269,7 @@ fn game_rows(ui: &SkinUi, rect: Rect, games: &[Listing], build: &str) -> Option<
                     pick = Some(CoopPick::Join {
                         code: g.code.clone(),
                         name: g.name.clone(),
+                        direct: g.meta.direct.clone(),
                     });
                 }
             }
@@ -296,6 +302,8 @@ mod tests {
                 world: "Veridia".into(),
                 open,
                 host: "Arn".into(),
+                direct: vec![],
+                players: 0,
             },
             players,
             max_players: 4,

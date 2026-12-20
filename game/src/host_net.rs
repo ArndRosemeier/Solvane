@@ -149,7 +149,7 @@ pub enum Born {
 pub struct Seen(pub [f32; 5]);
 
 impl Seen {
-    fn new(feet: [f32; 3], yaw: f32, speed: f32) -> Self {
+    pub(super) fn new(feet: [f32; 3], yaw: f32, speed: f32) -> Self {
         let q = |v: f32, s: f32| (v / s).round() * s;
         Seen([
             q(feet[0], 0.01),
@@ -194,7 +194,7 @@ pub struct WorldSnap {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub pyre_deadlines: BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    door_signals: Vec<DoorSignal>,
+    pub(super) door_signals: Vec<DoorSignal>,
     /// The world clock (seconds of world time), for the sky.
     pub clock_s: f64,
 }
@@ -244,7 +244,7 @@ pub struct NetTick {
     pub pyre_deadlines: BTreeMap<String, u64>,
     /// New clicks only. Every seat expires these on the host clock.
     #[serde(rename = "d", default, skip_serializing_if = "Vec::is_empty")]
-    door_signals: Vec<DoorSignal>,
+    pub(super) door_signals: Vec<DoorSignal>,
     /// The world clock, about once a second.
     #[serde(rename = "k", default, skip_serializing_if = "Option::is_none")]
     pub clock_s: Option<f64>,
@@ -863,7 +863,7 @@ impl Host {
     }
 
     /// Adds the unit `b` describes; it must get the next unit id.
-    fn add_born(&mut self, b: &Born, seen: &BTreeMap<UnitId, Seen>) -> Result<(), String> {
+    pub(super) fn add_born(&mut self, b: &Born, seen: &BTreeMap<UnitId, Seen>) -> Result<(), String> {
         let id = self.fight.units().len();
         let events = self.events.len();
         let recent = self.recent.len();
@@ -954,7 +954,7 @@ impl Host {
         Ok(unit)
     }
 
-    fn park_mirror_mob(&mut self, unit: UnitId) {
+    pub(super) fn park_mirror_mob(&mut self, unit: UnitId) {
         self.unbind_fixture_actor(unit);
         if let Some(old) = self.mobs.remove(&unit) {
             if let Some(list) = self.camp_mobs.get_mut(&old.camp) {
@@ -1023,7 +1023,7 @@ impl Host {
     }
 
     /// Applies parking or slot recycling for one `MobNet` delta on a guest.
-    fn apply_mob_makeover(&mut self, m: &MobNet) -> Result<(), String> {
+    pub(super) fn apply_mob_makeover(&mut self, m: &MobNet) -> Result<(), String> {
         if is_parked_camp_mob(m) {
             self.park_mirror_mob(m.unit);
             return Ok(());

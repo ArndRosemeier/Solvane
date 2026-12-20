@@ -423,7 +423,7 @@
         "statuses": [
           {
             "id": "primal_focus",
-            "on": "self",
+            "on": "party",
             "duration": 1800,
             "tags": [
               "buff"
@@ -444,7 +444,7 @@
           }
         ]
       },
-      "description": "Strengthen your melee blows and strike more often.",
+      "description": "Strengthen the melee blows of your group nearby and let them strike more often.",
       "note": "+15% STR/STA/AGI (before 0.063) approximated as flat +24 STR."
     },
     {
@@ -465,7 +465,8 @@
             "poison",
             "disease",
             "ash_choke"
-          ]
+          ],
+          "on": "party"
         }
       }
     },
@@ -480,13 +481,13 @@
         }
       ],
       "cast": 1.8,
-      "target": "self",
+      "target": "ally",
       "spell": true,
       "effects": {
         "statuses": [
           {
             "id": "torpor",
-            "on": "self",
+            "on": "target",
             "duration": 12,
             "tags": [
               "hot"
@@ -505,7 +506,8 @@
             }
           }
         ]
-      }
+      },
+      "range": 30
     },
     {
       "id": "wrath_of_the_storm_tusk",

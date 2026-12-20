@@ -13,6 +13,9 @@ use solvane_rules::inventory::{Inventory, ItemOp, Loc, Thing};
 use solvane_rules::sluice::Cycle;
 use std::{collections::BTreeMap, sync::Arc};
 
+#[path = "host_cache.rs"]
+mod cache;
+
 /// Static wall index and walk raster. Prepare on the same worker as the geometry.
 #[derive(Clone)]
 pub struct BuiltCover {
@@ -130,7 +133,7 @@ enum Action {
     Cache {
         after_drain: bool,
         label: &'static str,
-        reward: Box<Thing>,
+        rewards: Vec<Thing>,
     },
 }
 
@@ -296,7 +299,7 @@ impl Mechanism {
             action: Action::Cache {
                 after_drain: false,
                 label: "Open chest",
-                reward: Box::new(reward),
+                rewards: vec![reward],
             },
         }
     }
@@ -308,7 +311,7 @@ impl Mechanism {
             action: Action::Cache {
                 after_drain: false,
                 label: "Open reliquary",
-                reward: Box::new(reward),
+                rewards: vec![reward],
             },
         }
     }
@@ -559,6 +562,7 @@ pub(super) struct Mechanisms {
     /// Mutate only via Host::open_door and Host::sync_doors, in arrival order.
     doors: Vec<DoorSignal>,
     by_id: BTreeMap<String, Mechanism>,
+    handles: cache::HandleIndex,
     opened: Vec<String>,
     sluice: Cycle,
     /// Mutate only via Host::interact, restore_pyres and sync_pyres.
@@ -585,6 +589,7 @@ impl Mechanisms {
         Self {
             doors: vec![],
             by_id: BTreeMap::new(),
+            handles: cache::HandleIndex::default(),
             opened: vec![],
             sluice: Cycle::default(),
             pyre_deadlines: BTreeMap::new(),
@@ -1147,10 +1152,10 @@ impl Host {
             action: Action::Cache {
                 after_drain: true,
                 label: "Open reliquary",
-                reward: Box::new(reward),
+                rewards: vec![reward],
             },
         };
-        self.register_fixtures([handle, cache])
+        self.register_fixtures([handle, cache], None)
     }
 
     /// The local water projection can read a copy but never move host time.
@@ -1174,14 +1179,23 @@ impl Host {
     }
 
     pub fn install_mechanism(&mut self, m: Mechanism) -> Result<(), String> {
-        self.register_fixtures([m])
+        self.register_fixtures([m], None)
+    }
+
+    /// The dungeon's level takes precedence over the country above it.
+    pub(crate) fn install_delve_fixture(&mut self, m: Mechanism, level: u32) -> Result<(), String> {
+        self.register_fixtures([m], Some(level))
     }
 
     /// Validate the entire installation before publishing any handle.
     fn register_fixtures<const N: usize>(
         &mut self,
-        fixtures: [Mechanism; N],
+        mut fixtures: [Mechanism; N],
+        treasure_level: Option<u32>,
     ) -> Result<(), String> {
+        for m in &mut fixtures {
+            cache::prepare_rewards(self, m, treasure_level)?;
+        }
         let installed = &mut self.mechanisms.by_id;
         for (i, m) in fixtures.iter().enumerate() {
             if !m.valid()
@@ -1206,6 +1220,7 @@ impl Host {
         }
         let refresh = fixtures.iter().any(|m| m.leaf().is_some());
         for m in fixtures {
+            self.mechanisms.handles.insert(&m);
             installed.insert(m.id.clone(), m);
         }
         if refresh {
@@ -1228,7 +1243,8 @@ impl Host {
         self.routes.steer(unit, from, to, to, false)
     }
 
-    pub(super) fn opened_fixtures(&self) -> &[String] {
+    /// Append-only latch log for world saves, guest deltas and visual changes.
+    pub(crate) fn opened_fixtures(&self) -> &[String] {
         &self.mechanisms.opened
     }
 
@@ -1237,7 +1253,8 @@ impl Host {
         for id in ids {
             if !self.mechanism_open(id) {
                 self.mechanisms.opened.push(id.clone());
-                changed = true;
+                // Caches and other non-door fixtures cannot alter any route.
+                changed |= self.mechanisms.by_id.get(id).is_some_and(|m| m.leaf().is_some());
             }
         }
         if changed {
@@ -1250,9 +1267,9 @@ impl Host {
     pub(super) fn refresh_mechanisms(&mut self) {
         let mut closed = vec![];
         let mut opaque = vec![];
-        for (id, m) in &self.mechanisms.by_id {
+        for m in self.mechanisms.leaves() {
             let permanent = matches!(m.action, Action::Grate(_));
-            if !permanent && self.mechanism_open(id) {
+            if !permanent && self.mechanism_open(&m.id) {
                 continue;
             }
             if let Some(l) = m.leaf() {
@@ -1413,8 +1430,7 @@ impl Host {
     /// The nearest keyed lock `who` can reach that is still shut (Pick Locks).
     pub(super) fn lock_near(&self, who: PlayerId) -> Option<String> {
         self.mechanisms
-            .by_id
-            .values()
+            .leaves()
             .filter(|m| matches!(m.action, Action::Unlock(..)))
             .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m.id.clone())))
             .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -1428,11 +1444,11 @@ impl Host {
     }
 
     pub fn near_mechanism(&self, who: PlayerId) -> Option<&str> {
-        self.mechanisms
-            .by_id
-            .values()
+        let feet = self.players.get(&who)?.feet;
+        // A door handle lies just to one side of the leaf's centre.
+        self.mechanisms.near(feet, super::LOOT_RANGE_M + Mechanism::HALF_DEPTH + 0.05)
             .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m.id.as_str())))
-            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1)))
             .map(|(_, id)| id)
     }
 
@@ -1486,7 +1502,7 @@ impl Host {
         let Some(p) = self.players.get(&who) else {
             return false;
         };
-        self.mechanisms.by_id.values().any(|m| match &m.action {
+        self.mechanisms.leaves().any(|m| match &m.action {
             Action::Raise(l, _) if !self.mechanism_open(&m.id) => {
                 let side = l.side(p.feet);
                 let d = interaction_distance(p.feet, l.at);
@@ -1571,13 +1587,11 @@ impl Host {
                     return self.emit(Event::ItemRefused { who, why });
                 }
             }
-            Action::Cache { reward, .. } => {
-                if let Err(why) =
-                    super::items::take_loot(self.rules, &mut p.inventory, *reward.clone(), 1)
-                {
-                    return self.emit(Event::ItemRefused { who, why });
+            Action::Cache { rewards, .. } => {
+                match cache::claim(self.rules, &mut p.inventory, rewards) {
+                    Ok(names) => took = Some(names),
+                    Err(why) => return self.emit(Event::ItemRefused { who, why }),
                 }
-                took = Some(reward.name().to_owned());
             }
         }
         self.restore_fixtures(&[id.to_owned()]);
@@ -1854,12 +1868,7 @@ mod tests {
         assert!(!h.mechanism_open(BAR));
     }
 
-    #[test]
-    fn a_full_pack_leaves_a_world_cache_unclaimed() {
-        let mut h = host();
-        let a = h.join("Ada", [0.; 3], 0.);
-        h.install_mechanism(Mechanism::chest("box", [1., 0., 0.], goods("prism")))
-            .unwrap();
+    fn fill_pack(h: &mut Host, a: PlayerId) -> Loc {
         let inv = &mut h.players.get_mut(&a).unwrap().inventory;
         for i in 0..=inv.cells().len() {
             if super::super::items::take_loot(h.rules, inv, goods(&format!("filler{i}")), 1)
@@ -1868,7 +1877,63 @@ mod tests {
                 break;
             }
         }
-        let from = carried_key(inv, "filler0").expect("a spare slot");
+        carried_key(inv, "filler0").expect("a spare slot")
+    }
+
+    #[test]
+    fn relic_cache_is_atomic_shared_and_sensed_only_until_claimed() {
+        let chest = || {
+            let Thing::Goods(mut item) = goods("prism") else {
+                unreachable!()
+            };
+            item.kind = "relic".into();
+            Mechanism::chest("box", [-0.5, 0., 0.], Thing::Goods(item))
+        };
+        let mut h = host();
+        h.install_mechanism(chest()).unwrap();
+        let feet = [0.5, 0., 0.];
+        let a = h.join("Ada", feet, 0.);
+        let b = h.join("Bea", feet, 0.);
+        assert_eq!(h.near_mechanism(a), Some("box"));
+        assert_eq!(h.treasure_distance(feet, 1.), Some(1.));
+        assert_eq!(h.treasure_distance([0.5, 20., 0.], 2.), None);
+        let from = fill_pack(&mut h, a);
+        h.apply_intent(a, Intent::Item(ItemOp::Destroy { from }));
+        let before = h.players[&a].inventory.clone();
+        h.apply_intent(a, Intent::Interact("box".into()));
+        assert_eq!(h.players[&a].inventory, before);
+        assert!(!h.mechanism_open("box"));
+        let mut net = Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, b).unwrap();
+        guest.install_mechanism(chest()).unwrap();
+        assert_eq!(guest.treasure_distance(feet, 1.), Some(1.));
+        h.apply_intent(b, Intent::Interact("box".into()));
+        h.apply_intent(a, Intent::Interact("box".into()));
+        guest.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
+        assert_eq!(guest.treasure_distance(feet, 1.), None);
+        assert_eq!(h.players[&a].inventory, before);
+        assert!(h.mechanism_open("box"));
+        let inv = &h.players[&b].inventory;
+        assert!(carried_key(inv, "prism").is_some());
+        assert!(inv.cells().into_iter().any(|(_, slot)| slot
+            .and_then(|s| s.thing.gear()).is_some_and(|i| i.aspect.is_some())));
+        assert_eq!(h.treasure_distance(feet, 50.), None);
+        let saved = h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test");
+        let mut resumed = host();
+        resumed.restore_world(&WorldSave::from_json(&saved.to_json(), "test").unwrap());
+        resumed.install_mechanism(chest()).unwrap();
+        assert_eq!(resumed.treasure_distance(feet, 50.), None);
+    }
+
+    #[test]
+    fn a_full_pack_leaves_a_world_cache_unclaimed() {
+        let mut h = host();
+        let a = h.join("Ada", [0.; 3], 0.);
+        h.install_mechanism(Mechanism::chest("box", [1., 0., 0.], goods("prism")))
+            .unwrap();
+        let from = fill_pack(&mut h, a);
         h.apply_intent(a, Intent::Interact("box".into()));
         assert!(!h.mechanism_open("box"));
         h.apply_intent(a, Intent::Item(ItemOp::Destroy { from }));

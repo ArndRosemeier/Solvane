@@ -492,6 +492,7 @@ impl Rules {
                 return err(format!("items.json: class_use has no `{c}`"));
             }
         }
+        self.validate_treasure()?;
         self.validate_drop_tables()?;
         self.validate_affixes(&base_ids)
     }
@@ -636,6 +637,7 @@ impl Rules {
             if !aspect_ids.insert(a.id.as_str()) {
                 return err(format!("loot.json: duplicate aspect `{}`", a.id));
             }
+            self.validate_aspect(a)?;
             aspect_tags.extend(a.tags.iter().map(|t| t.as_str()));
             if !a.status.toggle {
                 return err(format!(
@@ -686,6 +688,9 @@ impl Rules {
             };
             if !a.signature {
                 return err(format!("{what}: aspect `{}` is not marked signature", a.id));
+            }
+            if !self.aspect_allowed(a, self.base(&sd.base)?) {
+                return err(format!("{what}: aspect `{}` does not fit its base", a.id));
             }
             self.validate_shares(&what, &sd.locked)?;
             let normal = it.rarities[&sd.rarity].affixes[0];
@@ -1297,7 +1302,9 @@ fn walk_status<'a>(s: &'a StatusDef, out: &mut Vec<&'a StatusDef>) {
         walk_statuses(effects, out);
     }
     for pr in &s.procs {
-        walk_statuses(&pr.effects, out);
+        for record in &pr.effects {
+            walk_statuses(record, out);
+        }
     }
 }
 
@@ -1355,7 +1362,9 @@ pub(crate) fn check_effects(
             check_effects(what, id, effects, pets)?;
         }
         for pr in &s.procs {
-            check_effects(what, id, &pr.effects, pets)?;
+            for record in &pr.effects {
+                check_effects(what, id, record, pets)?;
+            }
         }
     }
     Ok(())
