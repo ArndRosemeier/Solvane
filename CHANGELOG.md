@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.670 (2026-12-20)
+
+- The garment file test from 0.669 passes in the ci workflow's checkout too, which leaves the MetaHuman assets out (as the beard test does).
+
+## 0.669 (2026-12-20)
+
+- The game starts again. 0.663 gave leather and plate new tier-two shoulders for the 20 people bases but not for the default player, so the start check stopped every run (demos and verify too) with "4 asset files are missing". `tools/items/shoulders.py` now shapes both styles for the player as well, and a fast test fails when any garment in `data/looks/items.json` lacks a file for the player or a base.
+
+## 0.668 (2026-12-20)
+
+- Four new armour looks. Starweaver robes carry a crescent crown, Briar leathers have swept leaves, Tideguard mail has overlapping scales, and Sunward plate has a ridged helm and broad shields. Mix pieces freely. Each set has five two-tone colour schemes from tier two onward. Enchanted pieces get the new shapes even at tier one and keep their rolled or aspect colours.
+- The wardrobe fits and colours the raised work on its background thread. One extra skinned mesh per dressed character, with no extra texture maps. Plain starter gear keeps its original style. Raised the leather and knight helmet brims to uncover the eyes.
+
 ## 0.667 (2026-12-20)
 
 - The ranger no longer shoots a bow at a foe in its face (Arnd 2026-12-19). Beyond 5 m it fights with its bow as before. Within 5 m it draws the blades worn in its hands and auto-attacks with both. Predator's Flurry and the kick half of Throat-Shot / Kick work there, and bow shots are refused with "Too close to draw your bow". The blades go away again 6 m out or when a bow shot is loosed, and the bow and blades swap in its hands, with their own swings and grips (co-op guests see it too).

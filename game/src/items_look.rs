@@ -94,9 +94,42 @@ pub struct Armour {
     pub tier_colours_note: String,
 }
 
+impl Armour {
+    /// Every garment any outfit can put on (the base outfit and every tier of
+    /// every weight), sorted and once each: the files the start check asks for.
+    pub fn garment_ids(&self) -> Vec<String> {
+        let mut ids: Vec<String> = self.base_outfit.clone();
+        for w in self.weights.values() {
+            ids.extend(w.all_garments().cloned());
+        }
+        ids.sort();
+        ids.dedup();
+        ids
+    }
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Regalia {
+    pub style: Style,
+    /// First keyed tier unlocks this cut. Main dye, then raised edging.
+    pub colours: BTreeMap<u32, [String; 2]>,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum Style {
+    Starweaver,
+    Briar,
+    Tideguard,
+    Sunward,
+}
+
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Weight {
+    #[serde(default)]
+    pub regalia: Option<Regalia>,
     /// The material whose tier colour the garments take.
     pub finish: String,
     /// Slot (head, shoulders, ...) -> Actors garment ids, inner first.
@@ -224,6 +257,19 @@ mod tests {
                 .all_garments()
                 .any(|g| g == style));
         }
+    }
+
+    #[test]
+    fn every_garment_is_fitted_to_the_player_and_every_base() {
+        // The start check refuses to run the game when one is missing
+        // (Solvane 0.663 named new shoulders for the bases only).
+        if !crate::bodies::metahumans(&game()).is_dir() {
+            // The ci workflow's sparse checkout leaves assets/metahuman/ out.
+            return;
+        }
+        let ids = looks().armour.garment_ids();
+        let missing = crate::character::missing_assets(&game(), &ids, false);
+        assert!(missing.is_empty(), "missing: {missing:?}");
     }
 
     #[test]
