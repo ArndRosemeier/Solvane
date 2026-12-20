@@ -1325,15 +1325,23 @@ pub fn walk_body(
     if got == want {
         return (got, false);
     }
-    // Got less than a third of the way: to the side (always the same side,
-    // so it does not dither before a trunk).
+    // Got less than a third of the way: to the side (the same side first,
+    // so it does not dither before a trunk; the other only when that one is
+    // shut too, by a wall beside a pillar).
     if (got - feet).length() < len * 0.3 {
-        let (s, c) = 70f32.to_radians().sin_cos();
-        let aside = Vec3::new(step.x * c + step.z * s, 0.0, -step.x * s + step.z * c);
-        let round = world.slide(feet, feet + aside, radius);
-        if (round - feet).length() > (got - feet).length() {
-            return (round, true);
+        let mut best = got;
+        for deg in [70f32, -70.0] {
+            let (s, c) = deg.to_radians().sin_cos();
+            let aside = Vec3::new(step.x * c + step.z * s, 0.0, -step.x * s + step.z * c);
+            let round = world.slide(feet, feet + aside, radius);
+            if (round - feet).length() > (best - feet).length() {
+                best = round;
+            }
+            if (best - feet).length() >= len * 0.3 {
+                break;
+            }
         }
+        return (best, true);
     }
     (got, true)
 }

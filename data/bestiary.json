@@ -732,7 +732,7 @@
     {"id": "spire_warden", "name": "Spire-Warden", "levels": [12, 16], "family": "construct", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "orchard_sentry", "name": "Orchard sentry", "levels": [17, 22], "family": "griffin", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "drath_diver", "name": "House Drath diver", "levels": [22, 27], "family": "humanoid", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
-    {"id": "hollow_cantor", "name": "Hollowed cantor", "levels": [24, 32], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
+    {"id": "hollow_cantor", "name": "Hollowed cantor", "levels": [22, 32], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires", "the_ashen_marches", "the_chasm_of_falling_roots"]},
     {"id": "orrery_sentinel", "name": "Orrery sentinel", "levels": [31, 35], "family": "construct", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "mirror_copy", "name": "Errant reflection", "levels": [31, 36], "family": "spectral", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "last_royal", "name": "Last royal guard", "levels": [36, 39], "family": "humanoid", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
@@ -834,7 +834,10 @@
       "where": [
         "gnollcrag_warrens",
         "oakhaven_the_pineward_march",
-        "suncoast_downs"
+        "suncoast_downs",
+        "khaz_durn_the_ironspine_gate",
+        "the_whispering_deepwood",
+        "kraghold_the_south_rim_fjord"
       ],
       "note": "Mangy, dark and foaming; alone or in twos, off the roads at night on the Downs, and in the Pineward and the warrens (spec: rabid wolf)."
     },
@@ -1024,7 +1027,10 @@
         "suncoast_downs",
         "oakhaven_the_pineward_march",
         "the_amber_riverlands",
-        "kraghold_the_south_rim_fjord"
+        "kraghold_the_south_rim_fjord",
+        "khaz_durn_the_ironspine_gate",
+        "the_whispering_deepwood",
+        "vael_root_the_golden_canopy"
       ],
       "note": "Packs of 3–5; flankers hamstring."
     },
@@ -1034,14 +1040,18 @@
       "family": "ursine",
       "levels": [
         6,
-        18
+        30
       ],
       "rank": "standard",
       "where": [
         "oakhaven_the_pineward_march",
         "the_amber_riverlands",
         "the_whispering_deepwood",
-        "kraghold_the_south_rim_fjord"
+        "kraghold_the_south_rim_fjord",
+        "khaz_durn_the_ironspine_gate",
+        "the_chasm_of_falling_roots",
+        "the_ironspine_highlands",
+        "the_steam_vent_valleys"
       ]
     },
     {
@@ -1058,7 +1068,9 @@
         "grom_vash_the_red_crags",
         "the_whispering_deepwood",
         "the_verdant_rim_jungles",
-        "sylvaris_the_alabaster_spires"
+        "sylvaris_the_alabaster_spires",
+        "khaz_durn_the_ironspine_gate",
+        "vael_root_the_golden_canopy"
       ]
     },
     {
@@ -1071,7 +1083,8 @@
       ],
       "rank": "standard",
       "where": [
-        "grom_vash_the_red_crags"
+        "grom_vash_the_red_crags",
+        "khaz_durn_the_ironspine_gate"
       ],
       "note": "Sounders of the Red Crags' scrub (bible 03: warthogs)."
     },
@@ -1081,14 +1094,17 @@
       "family": "feline",
       "levels": [
         8,
-        20
+        30
       ],
       "rank": "standard",
       "where": [
         "the_amber_riverlands",
         "the_eastern_bloodsteppe",
         "the_ironspine_highlands",
-        "the_verdant_rim_jungles"
+        "the_verdant_rim_jungles",
+        "the_chasm_of_falling_roots",
+        "the_emerald_reef_sea_cliffs",
+        "the_whispering_deepwood"
       ]
     },
     {
@@ -1103,7 +1119,9 @@
       "where": [
         "oakhaven_the_pineward_march",
         "brambleford_vale",
-        "sylvaris_the_alabaster_spires"
+        "sylvaris_the_alabaster_spires",
+        "khaz_durn_the_ironspine_gate",
+        "vael_root_the_golden_canopy"
       ],
       "note": "A lone hunter of the pine woods and the vale's edges."
     },
@@ -1147,7 +1165,8 @@
       "where": [
         "the_amber_riverlands",
         "duskhollow_fen",
-        "the_verdant_rim_jungles"
+        "the_verdant_rim_jungles",
+        "the_emerald_reef_sea_cliffs"
       ],
       "note": "Reedy ponds of the Amber Riverlands (Lv 10-15) and the fen and jungle waters further on."
     },
@@ -1190,7 +1209,10 @@
       "rank": "standard",
       "where": [
         "the_sundered_coast_shattered_shoals",
-        "the_glacial_spine_rune_road"
+        "the_glacial_spine_rune_road",
+        "the_emerald_reef_sea_cliffs",
+        "the_sundered_fjord",
+        "the_veil_scarred_basin"
       ]
     },
     {
@@ -1199,12 +1221,16 @@
       "family": "harpy",
       "levels": [
         16,
-        30
+        42
       ],
       "rank": "standard",
       "where": [
         "the_eastern_bloodsteppe",
-        "the_ironspine_highlands"
+        "the_ironspine_highlands",
+        "the_chasm_of_falling_roots",
+        "the_emerald_reef_sea_cliffs",
+        "the_steam_vent_valleys",
+        "the_sundered_coast_shattered_shoals"
       ]
     },
     {
@@ -1354,7 +1380,7 @@
         26
       ],
       "rank": "standard",
-      "where": ["duskhollow_keep", "duskhollow_fen", "thornwall_estate"],
+      "where": ["duskhollow_keep", "duskhollow_fen", "thornwall_estate", "the_ashen_marches", "the_chasm_of_falling_roots"],
       "faction": "ossuary_court"
     },
     {
@@ -1393,7 +1419,9 @@
       ],
       "rank": "standard",
       "where": [
-        "sunken_forge_of_bel_khaz"
+        "sunken_forge_of_bel_khaz",
+        "the_soot_glass_caldera",
+        "the_steam_vent_valleys"
       ]
     },
     {
@@ -1432,7 +1460,9 @@
       ],
       "rank": "standard",
       "where": [
-        "sunken_forge_of_bel_khaz"
+        "sunken_forge_of_bel_khaz",
+        "the_soot_glass_caldera",
+        "the_steam_vent_valleys"
       ]
     },
     {
@@ -1504,7 +1534,8 @@
       "rank": "standard",
       "where": [
         "blighted_abbey_of_saint_veyn",
-        "the_ashen_marches"
+        "the_ashen_marches",
+        "the_soot_glass_caldera"
       ]
     },
     {
@@ -1688,12 +1719,14 @@
       "name": "Scale-Kin spear-guard",
       "family": "humanoid",
       "levels": [
-        35,
+        28,
         44
       ],
       "rank": "standard",
       "where": [
-        "ziggurat_of_the_shattered_fang"
+        "ziggurat_of_the_shattered_fang",
+        "the_emerald_reef_sea_cliffs",
+        "the_sundered_coast_shattered_shoals"
       ],
       "faction": "shattered_fang_cult"
     },
@@ -1755,12 +1788,13 @@
       "name": "Veil-spawn",
       "family": "outsider",
       "levels": [
-        42,
+        34,
         48
       ],
       "rank": "standard",
       "where": [
-        "ziggurat_of_the_shattered_fang"
+        "ziggurat_of_the_shattered_fang",
+        "the_veil_scarred_basin"
       ]
     },
     {
@@ -1811,12 +1845,14 @@
       "name": "Star-ash golem",
       "family": "construct",
       "levels": [
-        46,
+        38,
         52
       ],
       "rank": "standard",
       "where": [
-        "vault_of_the_pale_conclave"
+        "vault_of_the_pale_conclave",
+        "the_glacial_spine_rune_road",
+        "the_veil_scarred_basin"
       ]
     },
     {
@@ -1866,12 +1902,15 @@
       "name": "Dire polar war-bear",
       "family": "ursine",
       "levels": [
-        48,
+        40,
         56
       ],
       "rank": "standard",
       "where": [
-        "hall_of_the_frost_thane"
+        "hall_of_the_frost_thane",
+        "the_aurora_peaks_crown_rim",
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord"
       ]
     },
     {
@@ -1879,12 +1918,14 @@
       "name": "Frost-troll thrall",
       "family": "humanoid",
       "levels": [
-        48,
+        46,
         54
       ],
       "rank": "standard",
       "where": [
-        "hall_of_the_frost_thane"
+        "hall_of_the_frost_thane",
+        "the_aurora_peaks_crown_rim",
+        "the_sundered_fjord"
       ]
     },
     {
@@ -1924,7 +1965,8 @@
       "rank": "standard",
       "where": [
         "sky_roost_of_vaelryx",
-        "the_aurora_peaks_crown_rim"
+        "the_aurora_peaks_crown_rim",
+        "the_sundered_fjord"
       ],
       "faction": "scalebound_broods"
     },
@@ -1952,7 +1994,8 @@
       ],
       "rank": "standard",
       "where": [
-        "sky_roost_of_vaelryx"
+        "sky_roost_of_vaelryx",
+        "the_aurora_peaks_crown_rim"
       ],
       "faction": "scalebound_broods"
     },
@@ -2565,7 +2608,8 @@
       "rank": "standard",
       "where": [
         "the_eastern_bloodsteppe",
-        "the_verdant_rim_jungles"
+        "the_verdant_rim_jungles",
+        "the_ironspine_highlands"
       ],
       "note": "A loner of the boulder fields and Bone-Cairn Ridge, out by day."
     },
@@ -2579,7 +2623,9 @@
       ],
       "rank": "standard",
       "where": [
-        "the_eastern_bloodsteppe"
+        "the_eastern_bloodsteppe",
+        "the_ironspine_highlands",
+        "the_steam_vent_valleys"
       ],
       "note": "Perches on mesa ledges and drops on prey at dusk."
     },
@@ -2593,7 +2639,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_eastern_bloodsteppe"
+        "the_eastern_bloodsteppe",
+        "the_ironspine_highlands"
       ],
       "note": "A 4 m loner of the cairns, out by day."
     },
@@ -2607,7 +2654,9 @@
       ],
       "rank": "standard",
       "where": [
-        "the_amber_riverlands"
+        "the_amber_riverlands",
+        "the_ironspine_highlands",
+        "the_steam_vent_valleys"
       ],
       "note": "Roams the Giant's Path and the tors by day with a torn-up tree; 5 m tall."
     },
@@ -2722,7 +2771,8 @@
       ],
       "rank": "standard",
       "where": [
-        "brambleford_vale"
+        "brambleford_vale",
+        "vael_root_the_golden_canopy"
       ],
       "note": "Knee-high thorn fey of glades and thickets, out at dusk."
     },
@@ -2793,7 +2843,9 @@
       "rank": "standard",
       "where": [
         "oakhaven_the_pineward_march",
-        "sylvaris_the_alabaster_spires"
+        "sylvaris_the_alabaster_spires",
+        "the_whispering_deepwood",
+        "vael_root_the_golden_canopy"
       ],
       "note": "Waits by fallen giants and glade edges with webs strung between the trees (bible c06)."
     },
@@ -2807,7 +2859,9 @@
       ],
       "rank": "standard",
       "where": [
-        "oakhaven_the_pineward_march"
+        "oakhaven_the_pineward_march",
+        "the_whispering_deepwood",
+        "the_verdant_rim_jungles"
       ],
       "night_only": true,
       "note": "The forest spider's red, deadlier kin; hunts Spider Hollow and Pale-Rot Hollow at night."
@@ -2875,7 +2929,7 @@
       "family": "spectral",
       "levels": [12, 24],
       "rank": "standard",
-      "where": ["the_amber_riverlands", "duskhollow_fen"],
+      "where": ["the_amber_riverlands", "duskhollow_fen", "the_ashen_marches", "cinderwick_the_brass_quays"],
       "night_only": true,
       "note": "Rises from the river banks and the Mist Ferry at night and drifts in the fog (bible c10)."
     },
@@ -3037,7 +3091,8 @@
       "rank": "standard",
       "where": [
         "oakhaven_the_pineward_march",
-        "kraghold_the_south_rim_fjord"
+        "kraghold_the_south_rim_fjord",
+        "vael_root_the_golden_canopy"
       ],
       "note": "A lone black bear foraging glades and thickets by day; smaller and shyer than the highland brown bear."
     },
@@ -3094,7 +3149,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_eastern_bloodsteppe"
+        "the_eastern_bloodsteppe",
+        "the_steam_vent_valleys"
       ],
       "note": "An air elemental of the Dust-Devil Pan and the dry washes: a 3.5 m column of red sand and stones that drifts by day (pockets spec 6)."
     },

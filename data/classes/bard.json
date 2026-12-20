@@ -18,7 +18,7 @@
       "regen_rest_pct": 0.0332
     }
   ],
-  "attribute_profile": "melee",
+  "attribute_profile": "hybrid",
   "attributes": {
     "str": 22,
     "dex": 16,
@@ -99,7 +99,7 @@
             },
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.007
+              "pct_of_base": 0.007
             }
           }
         ],
@@ -110,7 +110,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.04
+          "pct_of_base": 0.04
         }
       ]
     },
@@ -141,7 +141,7 @@
             },
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.0056
+              "pct_of_base": 0.0056
             }
           }
         ],
@@ -152,7 +152,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.04
+          "pct_of_base": 0.04
         }
       ]
     },
@@ -163,7 +163,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.03
+          "pct_of_base": 0.03
         }
       ],
       "effects": {
@@ -198,7 +198,7 @@
             "group": "run_speed",
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.0056
+              "pct_of_base": 0.0056
             },
             "periodic": {
               "kind": "pulse",
@@ -226,7 +226,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.04
+          "pct_of_base": 0.04
         }
       ]
     },
@@ -276,7 +276,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.006
+          "pct_of_base": 0.006
         }
       ]
     },
@@ -305,7 +305,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.05
+          "pct_of_base": 0.05
         }
       ]
     },
@@ -316,7 +316,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.05
+          "pct_of_base": 0.05
         }
       ],
       "range": 25,
@@ -371,7 +371,7 @@
             "group": "haste_song",
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.0056
+              "pct_of_base": 0.0056
             },
             "periodic": {
               "kind": "pulse",
@@ -407,7 +407,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.04
+          "pct_of_base": 0.04
         }
       ]
     },
@@ -420,7 +420,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.05
+          "pct_of_base": 0.05
         }
       ],
       "target": "self",
@@ -452,7 +452,7 @@
             },
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.0042
+              "pct_of_base": 0.0042
             }
           }
         ],
@@ -484,7 +484,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.1
+          "pct_of_base": 0.1
         }
       ],
       "spell": true,
@@ -518,7 +518,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.12
+          "pct_of_base": 0.12
         }
       ],
       "range": 20,
@@ -550,7 +550,7 @@
             ],
             "upkeep": {
               "resource": "mana",
-              "pct_of_max": 0.0056
+              "pct_of_base": 0.0056
             },
             "periodic": {
               "kind": "pulse",
@@ -577,7 +577,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.04
+          "pct_of_base": 0.04
         }
       ]
     },
@@ -608,7 +608,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.06
+          "pct_of_base": 0.06
         }
       ]
     },
@@ -619,7 +619,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.15
+          "pct_of_base": 0.15
         }
       ],
       "target": "self",

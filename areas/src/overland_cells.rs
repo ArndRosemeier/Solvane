@@ -10,7 +10,8 @@
 
 use crate::continent::Continent;
 use crate::life::{
-    band_level, bog_ground_ok, fits_level, make, rules, LevelField, LifeData, LifeLand, PlannedCamp,
+    band_level, fits_level, make, pack_ground_ok, rules, LevelField, LifeData, LifeLand,
+    PlannedCamp,
 };
 use crate::noise::{hash3, Rng};
 use crate::places::sample_order;
@@ -160,9 +161,6 @@ impl OverlandGuidelines {
     pub fn overland_creatures(&self, map: &WorldMap) -> Vec<String> {
         let mut out = BTreeSet::new();
         for region in &map.regions {
-            if !region.alpha {
-                continue;
-            }
             let Some(rl) = self.life.regions.get(&region.id) else {
                 continue;
             };
@@ -504,6 +502,7 @@ mod tests {
                 clump: Clump::default(),
                 at_places: vec![],
                 bog: false,
+                pack_slope: None,
             },
         );
         let field = LevelField::new(&continent.map, &life);

@@ -803,6 +803,30 @@ pub struct Cost {
     /// As a fraction of the pool's maximum.
     #[serde(default)]
     pub pct_of_max: f32,
+    /// As a fraction of the class's reference pool at the user's level: what
+    /// a player of the class has in the usual gear for its level, before its
+    /// people's points (`Rules::reference_pool`; the Bard's songs). It grows
+    /// with level but not with the mana a player adds, so more mana buys
+    /// more (Arnd, 2026-12-20). Class abilities only; resolved through
+    /// `Combat::cost_at` and the upkeep of a status.
+    #[serde(default)]
+    pub pct_of_base: f32,
+    /// The reference pool by level `pct_of_base` is measured against, bound
+    /// when the rules load.
+    #[serde(skip)]
+    pub(crate) base_pool: Option<BasePool>,
+}
+
+/// A class's reference pool by level (index 0 is level 1).
+#[derive(Clone, Debug, PartialEq)]
+pub struct BasePool(pub std::sync::Arc<[f32]>);
+
+impl BasePool {
+    /// At `level`, held at the last level past the cap.
+    pub fn at(&self, level: u32) -> f32 {
+        let i = (level.max(1) as usize - 1).min(self.0.len() - 1);
+        self.0[i]
+    }
 }
 
 impl Combat {
@@ -825,6 +849,8 @@ impl Combat {
             let reference = ab.mana_cost_level.unwrap_or(ab.level).max(1);
             scaled.amount *= self.mana_scale(level, reference);
         }
+        scaled.amount += scaled.base_amount(level);
+        scaled.pct_of_base = 0.0;
         scaled
     }
 }
@@ -835,12 +861,24 @@ impl Cost {
         self.amount + self.pct_of_max * max
     }
 
+    /// The `pct_of_base` share as a flat amount at `level`. The loader binds
+    /// every class pool such a cost is measured against.
+    pub fn base_amount(&self, level: u32) -> f32 {
+        if self.pct_of_base == 0.0 {
+            return 0.0;
+        }
+        let pool = (self.base_pool.as_ref())
+            .expect("a pct_of_base cost is bound to its class pool when the rules load");
+        self.pct_of_base * pool.at(level)
+    }
+
     pub(crate) fn scale_by(&mut self, factor: f32) {
         self.amount *= factor;
         if let Some(first) = &mut self.starter_amount {
             *first *= factor;
         }
         self.pct_of_max *= factor;
+        self.pct_of_base *= factor;
     }
 }
 

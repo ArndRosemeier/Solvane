@@ -134,3 +134,52 @@ fn time_to_full_follows_the_curve_with_songs_on_top() {
     let high = rate.seconds_left_with(-3., 80., 100.);
     assert!(high.is_finite() && high > 0.);
 }
+
+#[test]
+fn a_bards_songs_cost_the_same_however_much_mana_it_has() {
+    // Arnd (2026-12-20): a song priced as a share of the live maximum made
+    // more mana worthless. Songs are priced against the class pool at the
+    // bard's level, so mana from gear is surplus that buys more songs.
+    let gear = GearSpec {
+        ilvl: 20,
+        rarity: Rarity::Uncommon,
+    };
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let plain = rules()
+        .player_sheet("bard", "human", 20, gear, "normal")
+        .unwrap();
+    let mut rich = plain.clone();
+    *rich.pool_max.get_mut(&Resource::Mana).unwrap() += 200.0;
+    let a = f.add_unit(plain, Side::Players, 0.0);
+    let b = f.add_unit(rich, Side::Players, 2.0);
+    assert!(f.pool_max(b, Resource::Mana) > f.pool_max(a, Resource::Mana) + 199.0);
+
+    let chant = f
+        .unit(a)
+        .ability("chant_of_flame")
+        .unwrap()
+        .as_ref()
+        .clone();
+    let cost = &chant.costs[0];
+    let upkeep = chant.effects.statuses[0].upkeep.clone().unwrap();
+    // What a level 20 bard has in the usual gear for its level.
+    let base = r.reference_pool("bard", Resource::Mana, 20).unwrap();
+    assert!(base > 60.0 + 4.0 * 19.0, "Resonance gives a bard mana");
+    for p in [a, b] {
+        let (paid, upkept) = (f.cost_value(p, &chant, cost), f.upkeep_of(p, &upkeep));
+        assert!(
+            (paid - cost.pct_of_base * base).abs() < 1e-3,
+            "{p:?} pays {paid}"
+        );
+        assert!(
+            (upkept - upkeep.pct_of_base * base).abs() < 1e-4,
+            "{p:?} upkeep {upkept}"
+        );
+    }
+    // The spell text prices it the same way.
+    assert_eq!(
+        rules().combat.cost_at(&chant, cost, 20).amount,
+        f.cost_value(a, &chant, cost)
+    );
+}

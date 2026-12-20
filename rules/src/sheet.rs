@@ -446,6 +446,51 @@ impl Rules {
     /// The simulator's gear model as a [`GearSum`]: a full kit at one iLvl and rarity; the
     /// rarity's `attribute_share` of its budget becomes primary attributes split by the
     /// class's gear weights; armour and weapon follow the class's armour weight and style.
+    /// The pool of `resource` a player of `class` has at `level` in the usual
+    /// gear for its level (the model kit, Uncommon at its level), before its
+    /// people's points: what `pct_of_base` costs are measured against, so a
+    /// player with that much pays the listed share and more mana buys more.
+    pub fn reference_pool(&self, class: &str, resource: Resource, level: u32) -> Result<f32, LoadError> {
+        let cl = self.class(class)?;
+        let Some(p) = cl.pools.iter().find(|p| p.resource == resource) else {
+            return Err(LoadError(format!("class `{class}` has no {resource:?} pool")));
+        };
+        let lv = level.max(1) as f32;
+        let mut pool = p.max + p.max_per_level * (lv - 1.0);
+        if resource == Resource::Mana {
+            let spec = GearSpec { ilvl: level, rarity: Rarity::Uncommon };
+            let gear = self.model_gear(class, level, spec)?;
+            let baseline = self.combat.attributes.baseline;
+            for (a, d, rate) in self.class_attr_rates(class, level)? {
+                if d == Derived::MaxMana {
+                    let points = cl.attributes[&a] + cl.attribute_growth[&a] * (lv - 1.0) + gear.attrs[&a];
+                    pool += (points - baseline).max(0.0) * rate;
+                }
+            }
+        }
+        Ok(pool)
+    }
+
+    /// Binds every `pct_of_base` cost of every class to its reference pool
+    /// by level (`reference_pool`). Done once, as the rules load.
+    pub(crate) fn bind_base_pools(&mut self) -> Result<(), LoadError> {
+        let cap = self.progression.level_cap.max(1);
+        let mut tables = BTreeMap::new();
+        for cl in self.classes.values() {
+            let mut pools = BTreeMap::new();
+            for p in &cl.pools {
+                let by_level: Result<Vec<f32>, LoadError> =
+                    (1..=cap).map(|l| self.reference_pool(&cl.id, p.resource, l)).collect();
+                pools.insert(p.resource, BasePool(by_level?.into()));
+            }
+            tables.insert(cl.id.clone(), pools);
+        }
+        for (id, cl) in self.classes.iter_mut() {
+            crate::load::bind_class_pools(cl, &tables[id])?;
+        }
+        Ok(())
+    }
+
     pub fn model_gear(
         &self,
         class: &str,

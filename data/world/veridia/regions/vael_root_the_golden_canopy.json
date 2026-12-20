@@ -1,4 +1,5 @@
 {
+  "note": "Wolves, lynxes, sprites and forest spiders in the golden groves; bears and boars by the bluffs.",
   "levels": {
     "anchors": [
       {
@@ -13,5 +14,31 @@
     ]
   },
   "pockets": {},
-  "life": []
+  "pack_slope": 0.4,
+  "life": [
+    {
+      "recipe": "boar_sounder",
+      "per_km2": 10
+    },
+    {
+      "recipe": "sprite_ring",
+      "per_km2": 10
+    },
+    {
+      "recipe": "forest_spider_lair",
+      "per_km2": 7
+    },
+    {
+      "recipe": "wolf_pack",
+      "per_km2": 10
+    },
+    {
+      "recipe": "lynx_hunting",
+      "per_km2": 7
+    },
+    {
+      "recipe": "black_bear_foraging",
+      "per_km2": 6
+    }
+  ]
 }

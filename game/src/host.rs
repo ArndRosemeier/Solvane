@@ -2389,8 +2389,13 @@ impl Host {
     /// it routes round the hedgerow, wall or rocks it bumped into instead of
     /// pressing against them? Out on the land only, and once per stretch.
     pub fn wants_land_map(&self, unit: UnitId, feet: [f32; 3]) -> bool {
-        self.mobs.get(&unit).is_some_and(|m| !m.underground)
-            && self.routes.needs_land(feet, self.time_s())
+        self.mobs.get(&unit).is_some_and(|m| !m.underground) && self.wants_land_map_at(feet)
+    }
+
+    /// [`Self::wants_land_map`] for any walker held at `feet` out on the land
+    /// (a companion's own copy of the world asks this for its body).
+    pub fn wants_land_map_at(&self, feet: [f32; 3]) -> bool {
+        self.routes.needs_land(feet, self.time_s())
     }
 
     /// A map of the land's solids for mobs to route on (see [`Self::wants_land_map`]).

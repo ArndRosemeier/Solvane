@@ -1,4 +1,5 @@
 {
+  "note": "Warthogs and wolves on the open pasture below the Ironspine; bears, lynxes and boars along the woods.",
   "levels": {
     "anchors": [
       {
@@ -13,5 +14,31 @@
     ]
   },
   "pockets": {},
-  "life": []
+  "pack_slope": 0.38,
+  "life": [
+    {
+      "recipe": "warthog_sounder",
+      "per_km2": 13
+    },
+    {
+      "recipe": "boar_sounder",
+      "per_km2": 8
+    },
+    {
+      "recipe": "wolf_pack",
+      "per_km2": 9
+    },
+    {
+      "recipe": "rabid_wolf",
+      "per_km2": 9
+    },
+    {
+      "recipe": "lynx_hunting",
+      "per_km2": 6
+    },
+    {
+      "recipe": "bear_roaming",
+      "per_km2": 6
+    }
+  ]
 }

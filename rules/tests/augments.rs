@@ -457,7 +457,7 @@ fn toggle_augments_strengthen_songs_and_their_upkeep() {
         before.mods.len() + 1,
         "bracing joins the song"
     );
-    let up = |s: &solvane_rules::data::StatusDef| s.upkeep.as_ref().unwrap().pct_of_max;
+    let up = |s: &solvane_rules::data::StatusDef| s.upkeep.as_ref().unwrap().pct_of_base;
     assert!(up(&after) > up(&before) * 1.25, "the upkeep pays the price");
     let rune = mythic_list(&r, &["resonant".into()], &["resonant"]);
     let (strong, _) = r.augmented("bard", anthem, &rune, main).unwrap();

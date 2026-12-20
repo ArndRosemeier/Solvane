@@ -345,9 +345,17 @@ impl Plan {
         .then_some(Intent::Pet(PetCommand::Attack))
     }
 
-    /// Follow the mirror's installed cover and gate state. A nearby corner
-    /// is a steering point, never a reason to stop at formation distance.
-    pub(super) fn waypoint(self, h: &mut Host, seat: PlayerId, travel: &Travel) -> (Pos, f32) {
+    /// Follow the mirror's installed cover and gate state, and the maps of
+    /// the land's solids made where the seat was held (none below the land).
+    /// A nearby corner is a steering point, never a reason to stop at
+    /// formation distance.
+    pub(super) fn waypoint(
+        self,
+        h: &mut Host,
+        seat: PlayerId,
+        travel: &Travel,
+        underground: bool,
+    ) -> (Pos, f32) {
         let (goal, near) = self.goal(h, seat, travel);
         let p = h.player(seat).unwrap();
         let from = p.feet;
@@ -355,7 +363,7 @@ impl Plan {
         if from == goal {
             return (goal, near);
         }
-        let corner = h.route_steer(unit, from, goal);
+        let corner = h.route_steer_below(unit, from, goal, underground);
         if corner == goal {
             (goal, near)
         } else {
@@ -497,7 +505,7 @@ mod tests {
         let mut travel = Travel::default();
         let mut goal = [0.; 3];
         for _ in 0..10 {
-            goal = Plan::Follow.waypoint(&mut guest, SEAT, &travel).0;
+            goal = Plan::Follow.waypoint(&mut guest, SEAT, &travel, false).0;
             if goal[0].abs() > 2. {
                 break;
             }
@@ -505,9 +513,56 @@ mod tests {
         assert!(goal[0].abs() > 2., "straight into the wall: {goal:?}");
         travel.hear("Ava", "Ava, wait here").unwrap();
         assert_eq!(
-            Plan::Follow.waypoint(&mut guest, SEAT, &travel).0,
+            Plan::Follow.waypoint(&mut guest, SEAT, &travel, false).0,
             guest.player(SEAT).unwrap().feet
         );
+    }
+
+    /// A companion stuck behind an easy pillar (Arnd, 2026-12-20). Held by
+    /// it out on the land, its copy of the world gets a map of the land's
+    /// solids, as a mob would, and it walks round to its place beside the
+    /// leader. A pillar standing on that place sends it to the leader.
+    #[test]
+    fn a_companion_held_by_a_pillar_walks_round_it_to_the_leader() {
+        use crate::nav::{WalkMap, LAND_MAP_HALF_M};
+        use engine::solids::Solid;
+        let (mut h, _, _, _) = party("wizard");
+        h.put_player(PlayerId(0), [0., 0., 6.], 0.);
+        h.put_player(SEAT, [-2., 0., -3.], 0.);
+        let mut guest = mirror(&h, &Publisher::new().snapshot(&h, 0.));
+        let travel = Travel::default();
+        let place = [-2., 0., 3.5];
+        let pillar = [Solid::post([-2., 0., 0.5], 0.7, 4.)];
+        // Blind: straight on into the pillar.
+        let at = guest.player(SEAT).unwrap().feet;
+        assert_eq!(Plan::Follow.waypoint(&mut guest, SEAT, &travel, false).0, place);
+        assert!(guest.wants_land_map_at(at));
+        let map = WalkMap::land(&pillar, [at[0], at[2]], LAND_MAP_HALF_M, |_, _| 0.);
+        guest.add_land_map(std::sync::Arc::new(map));
+        assert!(!guest.wants_land_map_at(at), "one map for the stretch");
+        // Below the land (in a cave under it) the land's map does not hold.
+        assert_eq!(Plan::Follow.waypoint(&mut guest, SEAT, &travel, true).0, place);
+        let r = crate::land::BODY_RADIUS_M;
+        let mut at = at;
+        for _ in 0..200 {
+            let to = Plan::Follow.waypoint(&mut guest, SEAT, &travel, false).0;
+            let (dx, dz) = (to[0] - at[0], to[2] - at[2]);
+            let d = dx.hypot(dz);
+            if (at[0] - place[0]).hypot(at[2] - place[2]) < 0.3 {
+                break;
+            }
+            at = if d > 0.1 { [at[0] + dx / d * 0.1, 0., at[2] + dz / d * 0.1] } else { to };
+            let c = engine::glam::Vec2::new(at[0], at[2]);
+            assert!(pillar[0].push_out(c, r).is_none(), "walked into the pillar at {at:?}");
+            guest.put_player(SEAT, at, 0.);
+        }
+        assert!((at[0] - place[0]).hypot(at[2] - place[2]) < 0.3, "stuck at {at:?}");
+        // Not into a pillar on its own place: beside the leader instead.
+        let on_place = [Solid::post(place, 0.7, 4.)];
+        let map = WalkMap::land(&on_place, [0., 0.], LAND_MAP_HALF_M, |_, _| 0.);
+        guest.add_land_map(std::sync::Arc::new(map));
+        guest.put_player(SEAT, [-2., 0., -3.], 0.);
+        assert_eq!(Plan::Follow.goal(&guest, SEAT, &travel).0, [0., 0., 6.]);
     }
 
     #[test]
