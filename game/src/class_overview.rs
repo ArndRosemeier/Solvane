@@ -105,6 +105,26 @@ fn armour_name(a: ArmorWeight) -> &'static str {
     }
 }
 
+/// How a class fights with its weapon: style and swing time, and a bow
+/// class's blades for a foe at close quarters (the Ranger).
+fn weapon_line(cl: &solvane_rules::data::ClassDef, s: &Sheet) -> String {
+    let num = spell_text::num;
+    let mut line = format!(
+        "{}, one blow every {} s",
+        style_name(cl.weapon.style),
+        num((s.delay * 100.0).round() / 100.0)
+    );
+    if let (Some(c), Some(arms)) = (&cl.weapon.close, &s.close) {
+        line.push_str(&format!(
+            "; within {} m {}, one blow every {} s",
+            num(c.within),
+            style_name(c.style),
+            num((arms.delay * 100.0).round() / 100.0)
+        ));
+    }
+    line
+}
+
 fn style_name(s: WeaponStyle) -> &'static str {
     match s {
         WeaponStyle::OneHand => "one-handed",
@@ -189,21 +209,7 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
         }
         fight.push(Line::Row(capital(name), v));
     }
-    let mut weapon = format!(
-        "{}, one blow every {} s",
-        style_name(cl.weapon.style),
-        num((s.delay * 100.0).round() / 100.0)
-    );
-    // A bow class's blades for a foe at close quarters (the Ranger).
-    if let (Some(c), Some(arms)) = (&cl.weapon.close, &s.close) {
-        weapon.push_str(&format!(
-            "; within {} m {}, one blow every {} s",
-            num(c.within),
-            style_name(c.style),
-            num((arms.delay * 100.0).round() / 100.0)
-        ));
-    }
-    fight.push(Line::Row("Weapon".into(), weapon));
+    fight.push(Line::Row("Weapon".into(), weapon_line(cl, &s)));
     fight.push(Line::Text(
         format!(
             "Health {:.0} at level 1, +{} a level, plus what Strength gives",
