@@ -29,7 +29,7 @@ Every Dwarven dungeon in fantasy is "brown caves with lava." Bel-Khaz should fee
 
 ## 3. Four Stacked Vertical Wings (Lv 18 → Lv 30)
 
-Built as a deep carved `Warren` lined with `holds/forge.rs`-style dwarven masonry, catwalks (`Walkway` + `FloorIndex`), and `StillWater` meltwater/slag basins. Stacked tiers separated by `>= 50 m` (or gated by `VERTICAL_WEIGHT = 4.5` in `host_sleep.rs`) let only the active foundry level materialize in `Host`.
+Built as a deep carved `Warren` lined with `holds/forge.rs`-style dwarven masonry, catwalks (`Walkway` + `FloorIndex`), and `StillWater` meltwater/slag basins. The proposed depths allow several floors to wake together. See [stacked spaces and population](bel-khaz-implementation.md#stacked-spaces-and-population) for the current distance rule and the proposed visibility and access checks.
 
 | # | Wing | Depth (`y` rel. to mouth) | Levels | Layout, Mechanics & Boss |
 |---|---|---|---|---|
