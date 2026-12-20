@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.707 (2026-12-20)
+
+- Added dedicated build plans (`docs/dungeons/*-plan-neon.md`, indexed in `docs/dungeons/README.md`) for the seven remaining canonical signature open dungeons: The Sunken Forge of Bel-Khaz (18–30), The Root-Maw Abyss (25–38), Cinderwick Under-Vaults (28–40), Ziggurat of the Shattered Fang (35–48), Vault of the Pale Conclave (42–52), Hall of the Frost-Thane (48–58), and Sky-Roost of Vaelryx (52–60).
+
 ## 0.706 (2026-12-20)
 
 - Every character can enter the world again. Since 0.691 the game stopped while entering with "camp syl_bridge_1: no floor near": a patrol's mobs were put on the map at their places in the patrol's file read as plain offsets, so the second sentry of a Sylvaris bridge patrol stood 2.5 m beside the bridge, in the air. A patrol's mobs now start where the patrol walks them, behind its head along the first leg (`Camp::home`), and spawning and every floor test use that one answer. A failed floor now names the mob and its place.
