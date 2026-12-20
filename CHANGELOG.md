@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.700 (2026-12-20)
+
+- Patrols in the caves (Arnd 2026-12-20). In 11 of the 12 starter hollows a pack now walks out of its room along the tunnel it came in by, and back. In every delve up to two packs walk a passage to the next room's doorway. A walk turns before it could pull in another group, and is made only where the carve gives the whole file floor and room both ways. The Ziggurat, the Vault, the Frost-Thane's hall and the Sky Roost each get two patrols in the passages between their boss rooms. Most mobs still stand at their posts. A slow test walks every cave patrol out and back.
+
 ## 0.699 (2026-12-20)
 
 - Resonance now gives bards mana and spell power (Arnd 2026-12-20). The bard used the melee attribute profile, so Resonance only raised its resistances. It now uses the hybrid profile, like the Paladin: each point of Resonance gives mana, spell power, resistance and crowd-control resistance. Songs are priced against the mana a bard has in the usual gear for its level (`Rules::reference_pool`; a level 20 bard has 369, a level 60 bard 1860). A human bard in that gear pays the share it always paid and keeps about two songs up in a fight. An elf, or a bard with better Resonance or mana gear, holds more; an orc holds fewer. Chant of Flame and Hymn of Restoration gain the new spell power (about 8% at level 20, 10% at level 60). A level 20 Chant of Flame costs 14.8 mana to start and 2.6 a second.

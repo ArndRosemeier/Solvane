@@ -4,6 +4,17 @@
 
 The two proposals are snapshots. Check the world and encounter data before adopting names, levels, locations or drops. In particular, the starter routes changed in [0.383](https://github.com/ArndRosemeier/Solvane/pull/436).
 
+## Patrols
+
+Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few patrols keep a place lively and make players watch where they go.
+
+- **Starter hollows.** A hollow's roaming pack walks out of its room along the tunnel it came in by, and back. A hollow whose plan has no roaming pack sends its first ward walking instead. 11 of the 12 hollows now have a walker. The odd one is Silkroot Grotto, whose tunnels give no room for one.
+- **Delves.** Up to two packs per delve (`DELVE_WALKS`) walk an open passage to the doorway of the next room and back. The entrance, the overlook, rest rooms and the exit stay clear, and a walk turns short of a hazard or a sump.
+- **The walk** (`encounters/hollows/corridor.rs`). The walkers go in single file, 2.2 m apart. A walk is made only where the carve gives floor, head room and room for the body at every step (tried every 0.8 m), both ways and for each walker. It turns before its pull could reach another group (`link_radius` + 3.2 m), so every pull is still one the player chooses. A shorter walk (under 8 m) stays a post.
+- **The four boss dungeons** (Ziggurat, Vault, the Frost-Thane's hall and the Sky Roost). Each has two patrols in `data/encounters.json`. Each pair walks the middle of a passage between two boss rooms and turns before either chamber.
+
+The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_life.rs`) sends every one of them out and back on the carved floor.
+
 ## Sylvaris · The Eclipsed Spires
 
 [Refined city design](sylvaris.md) · [Neon’s original proposal](sylvaris-plan-neon.md)
