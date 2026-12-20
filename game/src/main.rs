@@ -2311,14 +2311,6 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
     // dungeons carved into it (data/dungeons: the Gnollcrag Warrens).
     let base_continent = land::game_continent(&root().join("../data"), area.clone(), 8.0)?;
     startup_mark("continent");
-    let pockets_plan = Arc::new(
-        solvane_areas::pockets::PocketPlan::load(
-            &root().join("../data"),
-            &continent_id,
-            &base_continent,
-        )
-        .map_err(bad)?,
-    );
     let mut looks =
         CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
     // Humanoid mobs (bandits, raiders, patrols): MetaHuman people dressed
@@ -2326,58 +2318,25 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
     let humanoid_spec =
         solvane_game::humanoids::HumanoidSpec::load(&root().join("../data")).map_err(bad)?;
     humanoid_spec.register(&mut looks);
-    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
-    let mut camps = encounters
-        .camps(&area.map.id, rules, &looks)
-        .map_err(bad)?;
-    if continent_id == "veridia" && base_continent.map.places.iter().any(|p| p.id == keep::SITE) {
-        camps.extend(encounters.camps(keep::SITE, rules, &looks).map_err(bad)?);
-    }
-    // Every dungeon's camps (encounters.json maps by dungeon id).
-    for w in &base_continent.dungeons {
-        camps.extend(encounters.dungeon_camps(w, rules, &looks).map_err(bad)?);
-    }
-    // The world's life (W4): plan habitat pockets and camps on the un-shaped
-    // continent first, then compile HabitatPocketPlan + camp pads and attach
-    // it so Host, travel nodes, camps, LandLoader, Ambient, and Wildlife all
-    // share the exact same shaped Continent.
-    let unshaped = Arc::new(base_continent.with_pockets(pockets_plan.clone()));
-    let (world_life, life_data) = {
-        let life_land = solvane_game::ambient::CritterLand {
-            area: area.clone(),
-            continent: unshaped.clone(),
-        };
-        solvane_game::life_camps::fixed_camps(&root().join("../data"), &life_land, rules, &looks)
-            .map_err(bad)?
-    };
-    startup_mark("world life");
-    let planned_camp_count = world_life.camps.len();
-    let planned_pocket_count = world_life.pockets.len();
-    let planned_clash_count = world_life.clashes.len();
-    let planned_clashes = world_life.clashes.clone();
-    camps.extend(world_life.camps);
+    // Every camp and the land shaped round the world's life (world_camps.rs,
+    // the same assembly the floor survey checks).
     // (Humanoids are dressed when their faction first wakes, not loaded here.)
-    let camp_pads = solvane_game::life_camps::camp_pads(&camps);
-    let unshaped = Arc::try_unwrap(unshaped)
-        .ok()
-        .expect("sole owner of continent before attaching habitat pockets");
-    let habitat_plan = Arc::new(solvane_areas::places::HabitatPocketPlan::compile(
-        &unshaped,
-        &world_life.pockets,
-        &world_life.kinds,
-        &camp_pads,
-    ));
-    let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan));
-    let veyn_plan = veyn::Plan::prepare(&continent)?;
+    let solvane_game::world_camps::WorldCamps {
+        continent, encounters, mut camps, pockets_plan, life_data, life_field, clashes,
+        planned_camps: planned_camp_count, planned_pockets: planned_pocket_count,
+        veyn_plan, thornwall_plan,
+    } = solvane_game::world_camps::WorldCamps::prepare(
+        &root().join("../data"), area.clone(), base_continent, &continent_id, rules, &looks,
+        &startup_mark,
+    )?;
+    let planned_clash_count = clashes.len();
+    let planned_clashes = clashes;
     let veyn_rules = veyn_plan.rules();
-    camps.extend(veyn_rules.patrol(&encounters, rules, &looks).map_err(bad)?);
     let veyn_plan = Some(veyn_plan);
     let cloister = None;
-    let thornwall_plan = thornwall::Plan::prepare(&continent)?;
     let thornwall_rules = thornwall_plan.rules();
-    camps.extend(thornwall_rules.camps(&encounters, rules, &looks).map_err(bad)?);
     let thornwall_plan = Some(thornwall_plan);
-    let overland_guidelines = build_overland_guidelines(&camps, rules, life_data, &world_life.field);
+    let overland_guidelines = build_overland_guidelines(&camps, rules, life_data, &life_field);
     solvane_game::gnote!(
         "solvane: prepared {} fixed camps ({planned_camp_count} planned fixed, {planned_pocket_count} habitat pockets); overland cells stream on demand",
         camps.len()
@@ -2387,7 +2346,7 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
     for camp in &mut camps {
         camp.sleeps = true;
     }
-    Ok(Land { continent, map_id, joining, area, veyn_rules, thornwall_rules, camps, humanoid_spec, life_field: world_life.field, overland_guidelines, guest_demo, looks, passage_demo, forest_start, continent_id, encounters, planned_clashes, pockets_plan, coop_demo, cloister, faction_demo, planned_camp_count, planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan, character })
+    Ok(Land { continent, map_id, joining, area, veyn_rules, thornwall_rules, camps, humanoid_spec, life_field, overland_guidelines, guest_demo, looks, passage_demo, forest_start, continent_id, encounters, planned_clashes, pockets_plan, coop_demo, cloister, faction_demo, planned_camp_count, planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan, character })
 }
 
 fn build_overland_guidelines(

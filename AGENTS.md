@@ -73,6 +73,7 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 | Fit web anchors at a cave | `Dress::pose` and `webs::Anchors::accept` | `web_pins_turn_with_the_mesh_and_fail_as_one`, `every_web_hollow_has_anchored_silk` |
 | Clear the camera at a cave exit | `camera::eye` | `cave_exit_keeps_the_eye_below_the_overhang`, `both_player_cameras_use_the_swept_eye` |
 | Carve a river or size a bridge | `Continent::bake_rivers` and `RiverNear::profile` | `rapids_keep_their_grade_and_fixed_levels`, `watch_road_stays_dry_through_the_rapids` |
+| Put every camp's mobs on their floors at the start (one bad camp stops every game) | `WorldCamps::prepare` (the one camp list) → `Camp::home` (a patrol's mobs in their file) → `MapTowns::camp_floor` in `Host::spawn_camps` and `register_sleepy_camp` | `a_patrol_on_a_narrow_deck_starts_in_its_file`, `every_camp_of_the_game_stands_on_a_floor` (slow: run it after adding or moving camps, patrols or what they stand on) |
 | Place and animate camp walkers | `CampPlan::fit_spots`, `Host::life_tick`, `MobStride::advance` | `stalled_scout_releases_its_spot_and_resumes_a_real_walk`, `mob_stride_rejects_jitter_and_pushes_but_tracks_walk_and_run` |
 | Plant across a dungeon entrance | `Land::excavated` | `excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof` |
 | Open a Thornwall building | `thornwall::houses::layout` → `interior_mesh` and Engine’s `append_open_building_solids` | `the_estate_can_be_entered_and_left_on_foot` |
