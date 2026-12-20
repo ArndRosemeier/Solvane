@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.695 (2026-12-20)
+
+- The windows of Oakhaven's open houses no longer flicker (Arnd saw it at the smithy). The panes inside flipped between their daylight green and a white shimmer every few frames: the shimmer of enchanted gear and the treasure seeker's cue had taken the two glow channels of the town windows. Every glow channel the game drives is now in one table (`game/src/glow.rs`), the gear has channels of its own, and a test stops two users from sharing one.
+
 ## 0.694 (2026-12-20)
 
 - Raised gold lettering over each embassy gate names the destination. On the left-hand desk as you enter you can read a letter from that city. Both use Engine 0.447’s new world lettering.

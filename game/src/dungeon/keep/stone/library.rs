@@ -13,7 +13,7 @@ const EDGE: f32 = 55.;
 const RUN: f32 = 10.;
 const HEIGHT: f32 = 18.5;
 pub(in crate::dungeon::keep) const MOUTH: Vec3 = Vec3::new(0., 9., 54.);
-pub(in crate::dungeon::keep) const TOLL: u8 = 11;
+pub(in crate::dungeon::keep) const TOLL: u8 = crate::glow::KEEP_TOLL;
 
 fn stairs() -> [crypt::Flight; 2] {
     [-7.5, 7.5].map(|x| crypt::Flight {
