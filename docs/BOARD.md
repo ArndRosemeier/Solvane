@@ -12,7 +12,6 @@ Clothing references · [Results](clothing/Clothing-results.md) · [Earlier revie
 
 | Row | Issue | Owner and state | Scope and next action |
 | --- | --- | --- | --- |
-| 740 | [Solvane #740](https://github.com/ArndRosemeier/Solvane/issues/740) | Local Astra + globe, travel, houses · 567bbfb4 · codex/circle-{of-nations,globe,travel,houses} | Embassy quarter, gates, map, title globe. VERSION, changelog. Cloud checks. |
 | 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638444008) | Cloud Codex · [PR #357](https://github.com/ArndRosemeier/Engine/pull/357) | Capture PR at `e4a145a` (0.295), CI green. [Three returns](https://github.com/ArndRosemeier/Solvane/issues/244#issuecomment-7638272009) on `f93a92c` showed full renderer syncs. Keep the original capture for the combined comparison. |
 | 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | On hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
 | 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638812257) | Cloud Codex · [PR #359](https://github.com/ArndRosemeier/Engine/pull/359) | Ground cache reuse, fewer detail sets sorted, restored close-ups. `0bea25f` passed CI. Paths released. [Benchmark branch](https://github.com/ArndRosemeier/Engine/compare/f93a92c...8defe2b) for later comparison only. |
