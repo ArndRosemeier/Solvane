@@ -310,12 +310,7 @@ impl Rules {
                     ));
                 }
             }
-            if cl.skills.get(&cl.weapon.skill).copied().unwrap_or(0.0) <= 0.0 {
-                return err(format!(
-                    "{what}: weapon.skill `{}` must be a skill the class has",
-                    cl.weapon.skill
-                ));
-            }
+            check_weapon(&what, cl)?;
             let casts = cl.abilities.iter().any(|a| a.spell);
             if casts && cl.skills["spellcraft"] <= 0.0 {
                 return err(format!("{what}: casts spells but has no spellcraft"));
@@ -1196,6 +1191,30 @@ pub const ALL_DAMAGE_TYPES: [DamageType; 15] = [
     DamageType::Spirit,
 ];
 
+/// A class's weapon: a skill the class has, and close arms only on a bow
+/// class, in a hand style, with a skill it has.
+fn check_weapon(what: &str, cl: &ClassDef) -> Result<(), LoadError> {
+    let has = |skill: &str| cl.skills.get(skill).copied().unwrap_or(0.0) > 0.0;
+    if !has(&cl.weapon.skill) {
+        return err(format!(
+            "{what}: weapon.skill `{}` must be a skill the class has",
+            cl.weapon.skill
+        ));
+    }
+    if let Some(close) = &cl.weapon.close {
+        if cl.weapon.style != WeaponStyle::Ranged
+            || close.style == WeaponStyle::Ranged
+            || !(close.within > 0.0 && close.delay > 0.0)
+            || !has(&close.skill)
+        {
+            return err(format!(
+                "{what}: weapon.close is for a bow class: a hand style, a skill it has, a positive delay and within"
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn check_kit(
     what: &str,
     abilities: &[Ability],
@@ -1210,6 +1229,12 @@ pub(crate) fn check_kit(
         if a.cast < 0.0 || a.cooldown < 0.0 || a.range < 0.0 {
             return err(format!(
                 "{what}: ability `{}` has a negative cast, cooldown or range",
+                a.id
+            ));
+        }
+        if a.min_range < 0.0 || (a.min_range > 0.0 && (a.target != TargetKind::Enemy || a.range <= a.min_range)) {
+            return err(format!(
+                "{what}: ability `{}`: min_range needs an enemy target and a range beyond it",
                 a.id
             ));
         }

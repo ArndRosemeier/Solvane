@@ -2968,11 +2968,12 @@ impl PlayLoop {
         }
         for e in &events {
             let Event::Fight(fe) = &e.event else { continue };
-            others.on_fight_event(world, fe)?;
+            others.on_fight_event(world, &host, fe)?;
             match fe {
                 FightEvent::Swing { unit, .. } if *unit == my_unit => {
-                    if !rig.swings.is_empty() && speed < 0.9 {
-                        world.anim_trigger(me, &rig.swings[swing_n % rig.swings.len()])?;
+                    let swings = rig.swings_now(host.fight().fights_close(my_unit));
+                    if !swings.is_empty() && speed < 0.9 {
+                        world.anim_trigger(me, &swings[swing_n % swings.len()])?;
                         swing_n += 1;
                     }
                 }
@@ -3518,7 +3519,8 @@ impl PlayLoop {
             world.report("belt_lantern", belt_lantern.lit());
         }
         if let (Some(h), Some(player)) = (in_hand.as_mut(), host.player(who)) {
-            h.sync(world, me, &rig.model, &host, player, style_holds.as_ref())?;
+            let holds = rig.holds_now(style_holds.as_ref(), host.fight().fights_close(player.unit));
+            h.sync(world, me, &rig.model, &host, player, holds)?;
         }
         // SOLVANE_VIEW=turn,pitch holds the camera turned and tilted (sky shots).
         if let Some((turn, pitch)) = shot_view {

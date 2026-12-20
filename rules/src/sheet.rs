@@ -13,6 +13,23 @@ pub struct GearSpec {
     pub rarity: Rarity,
 }
 
+/// A bow class's weapons at close quarters (the Ranger's twin blades): within
+/// `within` metres of its foe it swings these instead of shooting
+/// ([`crate::data::WeaponDef::close`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CloseArms {
+    pub within: f32,
+    pub weapon_dps: f32,
+    pub delay: f32,
+    pub weapon_type: DamageType,
+    pub magic_weapon: bool,
+    /// The weapon skill they count under (`progression.json` skills).
+    pub skill: String,
+    /// Multiplier on every hit with them: the class's skill for `skill`
+    /// (1 in a [`GearSum`]; the sheet fills it in).
+    pub skill_mult: f32,
+}
+
 /// What a player's gear adds to the sheet: the simulator's model kit
 /// ([`Rules::model_gear`]) or the items really worn ([`Rules::worn_gear`]).
 #[derive(Debug, Clone, PartialEq)]
@@ -28,6 +45,8 @@ pub struct GearSum {
     pub ranged_weapon: bool,
     /// The weapon skill the weapon in use counts under (`progression.json` skills).
     pub weapon_skill: String,
+    /// A bow class's other weapons, for a foe at close quarters.
+    pub close: Option<CloseArms>,
     /// A shield is worn: its size against a kite shield (1.0), which scales the class's block.
     pub shield: Option<f32>,
     /// Average item level (Heroic Over-Power reads it).
@@ -91,6 +110,26 @@ fn hand_key(s: WeaponStyle) -> &'static str {
     }
 }
 
+/// Resistances from gear: each channel's stat plus resist-all, where above 0.
+fn gear_resists(
+    stat: &impl Fn(crate::items::ItemStat) -> f32,
+    res_all: f32,
+) -> BTreeMap<ResistChannel, f32> {
+    use crate::items::ItemStat as S;
+    [
+        (S::ResFire, ResistChannel::Fire),
+        (S::ResCold, ResistChannel::Cold),
+        (S::ResPoison, ResistChannel::Poison),
+        (S::ResDisease, ResistChannel::Disease),
+        (S::ResArcane, ResistChannel::Arcane),
+        (S::ResShadow, ResistChannel::Shadow),
+    ]
+    .into_iter()
+    .filter(|(s, _)| stat(*s) + res_all > 0.0)
+    .map(|(s, ch)| (ch, stat(s) + res_all))
+    .collect()
+}
+
 /// A unit's starting numbers. Statuses change them during a fight.
 #[derive(Debug, Clone)]
 pub struct Sheet {
@@ -109,6 +148,9 @@ pub struct Sheet {
     /// Its weapon counts as magic (silvered, enchanted, conjured, natural attacks of spirits).
     pub magic_weapon: bool,
     pub ranged_weapon: bool,
+    /// A bow class's weapons for a foe at close quarters ([`CloseArms`]);
+    /// the fields above are its bow.
+    pub close: Option<CloseArms>,
     pub attack_power: f32,
     pub spell_power: f32,
     /// Mobs and pets: multiplies the level's spell reference.
@@ -182,6 +224,7 @@ impl Sheet {
             weapon_type: DamageType::Blunt,
             magic_weapon: false,
             ranged_weapon: false,
+            close: None,
             attack_power: 0.0,
             spell_power: 0.0,
             spell_scale: 0.0,
@@ -449,6 +492,18 @@ impl Rules {
             magic_weapon: gear.ilvl >= 15 && gear.rarity != Rarity::Common,
             ranged_weapon: matches!(cl.weapon.style, WeaponStyle::Ranged),
             weapon_skill: cl.weapon.skill.clone(),
+            close: match &cl.weapon.close {
+                Some(c) => Some(CloseArms {
+                    within: c.within,
+                    weapon_dps: self.weapon_dps(gear.ilvl, gear.rarity, c.style)?,
+                    delay: c.delay,
+                    weapon_type: c.damage_type,
+                    magic_weapon: gear.ilvl >= 15 && gear.rarity != Rarity::Common,
+                    skill: c.skill.clone(),
+                    skill_mult: 1.0,
+                }),
+                None => None,
+            },
             shield: matches!(cl.weapon.style, WeaponStyle::OneHandShield).then_some(1.0),
             ilvl: gear.ilvl,
             stats: BTreeMap::new(),
@@ -544,19 +599,9 @@ impl Rules {
         if gear.shield.is_some() {
             tags.push("shield".into());
         }
-        let mut resist = BTreeMap::new();
-        for (s, ch) in [
-            (S::ResFire, ResistChannel::Fire),
-            (S::ResCold, ResistChannel::Cold),
-            (S::ResPoison, ResistChannel::Poison),
-            (S::ResDisease, ResistChannel::Disease),
-            (S::ResArcane, ResistChannel::Arcane),
-            (S::ResShadow, ResistChannel::Shadow),
-        ] {
-            if stat(s) + res_all > 0.0 {
-                resist.insert(ch, stat(s) + res_all);
-            }
-        }
+        let resist = gear_resists(&stat, res_all);
+        // Swing speed from DEX haste and gear.
+        let speed = 1.0 + haste + stat(S::MeleeHastePct) / 100.0;
         Ok(Sheet {
             name: format!("{} {} L{}", rc.name, cl.name, level),
             level,
@@ -567,10 +612,11 @@ impl Rules {
             armor: gear.armor,
             resist,
             weapon_dps: gear.weapon_dps,
-            delay: gear.delay / (1.0 + haste + stat(S::MeleeHastePct) / 100.0),
+            delay: gear.delay / speed,
             weapon_type: gear.weapon_type,
             magic_weapon: gear.magic_weapon,
             ranged_weapon: gear.ranged_weapon,
+            close: self.close_on_sheet(class, race, gear, speed)?,
             attack_power,
             spell_power,
             spell_scale: 1.0,
@@ -635,6 +681,25 @@ impl Rules {
             apply_power(&mut s, self.power(Side::Player, difficulty)?);
             Ok(s)
         })
+    }
+
+    /// A bow class's close arms on its sheet: swung `speed` times faster,
+    /// hitting by the class's skill with them.
+    fn close_on_sheet(
+        &self,
+        class: &str,
+        race: &str,
+        gear: &GearSum,
+        speed: f32,
+    ) -> Result<Option<CloseArms>, LoadError> {
+        let Some(c) = &gear.close else {
+            return Ok(None);
+        };
+        Ok(Some(CloseArms {
+            delay: c.delay / speed,
+            skill_mult: self.skill(class, race, &c.skill)?,
+            ..c.clone()
+        }))
     }
 
     /// The flat multipliers for one side on a difficulty: `combat.json`
@@ -708,6 +773,7 @@ impl Rules {
             weapon_type: f.damage_type,
             magic_weapon: true,
             ranged_weapon: f.ranged,
+            close: None,
             attack_power: 0.0,
             spell_power: 0.0,
             // A mob's 1.0 spell is one of its melee hits, so casters keep pace with fighters.
@@ -777,6 +843,7 @@ impl Rules {
             weapon_type: p.damage_type,
             magic_weapon: true,
             ranged_weapon: false,
+            close: None,
             attack_power: 0.0,
             spell_power: 0.0,
             spell_scale: cv.pet_dps.at(lv) * cv.delay * scale / self.combat.spell_reference.at(lv),

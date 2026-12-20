@@ -6,7 +6,14 @@
     "style": "ranged",
     "delay": 3.0,
     "damage_type": "pierce",
-    "skill": "archery"
+    "skill": "archery",
+    "close": {
+      "style": "dual_wield",
+      "delay": 2.4,
+      "damage_type": "slash",
+      "skill": "slash",
+      "within": 5
+    }
   },
   "pools": [
     {
@@ -76,6 +83,7 @@
       ],
       "cast": 1.0,
       "range": 32,
+      "min_range": 5,
       "cast_while_moving": true,
       "effects": {
         "damage": {
@@ -117,7 +125,8 @@
             "amount": 15
           }
         ]
-      }
+      },
+      "description": "Loose a burning arrow. Your bow cannot be drawn on a foe within 5 m."
     },
     {
       "id": "quick_shot",
@@ -130,6 +139,7 @@
         }
       ],
       "range": 30,
+      "min_range": 5,
       "effects": {
         "damage": {
           "amount": {
@@ -232,7 +242,7 @@
           }
         }
       },
-      "description": "Close the distance and recover health with a flurry of melee strikes.",
+      "description": "Cut into a foe that reached you with a flurry of blade strikes and recover health.",
       "note": "Restores 8% HP only on a snared or bleeding target; modelled as 4% always."
     },
     {
@@ -258,7 +268,45 @@
           }
         ],
         "interrupt": true
-      }
+      },
+      "description": "Silence a caster and break its spell: an arrow to the throat from afar, a kick up close."
+    },
+    {
+      "id": "hamstring_slash",
+      "name": "Hamstring Slash",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 15
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.1
+          },
+          "type": "slash"
+        },
+        "statuses": [
+          {
+            "id": "hamstrung",
+            "duration": 6,
+            "tags": [
+              "snare"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.5
+              }
+            ],
+            "group": "snare"
+          }
+        ]
+      },
+      "description": "Slash a foe's legs with your blades to slow it, then step clear and take up your bow again.",
+      "note": "The ranger's low-level answer to a foe in its face (Arnd 2026-12-19: no bow in melee)."
     },
     {
       "id": "master_tracking",
@@ -425,6 +473,7 @@
       ],
       "cast": 1.4,
       "range": 28,
+      "min_range": 5,
       "effects": {
         "damage": {
           "amount": {
@@ -653,6 +702,19 @@
       "ability": "piercing_volley"
     },
     {
+      "ability": "hamstring_slash",
+      "when": [
+        {
+          "if": "distance_below",
+          "m": 4
+        },
+        {
+          "if": "target_lacks",
+          "tag": "snare"
+        }
+      ]
+    },
+    {
       "ability": "predators_flurry",
       "when": [
         {
@@ -862,8 +924,8 @@
       ]
     }
   ],
-  "description": "Open with your bow. Switch to close strikes when an enemy reaches you.",
-  "note": "Fights from the bow; twin blades (Predator's Flurry) only in melee. Weapon damage of melee abilities uses the bow's numbers.",
+  "description": "Open with your bow and kite. A foe within 5 m meets your twin blades instead: slow it, leap clear and shoot again.",
+  "note": "Bow beyond 5 m; within 5 m the twin blades worn in the hands (weapon.close, Arnd 2026-12-19): auto-attack and melee abilities use them, bow abilities (min_range) are refused.",
   "utilities": [
     {
       "id": "camouflage",

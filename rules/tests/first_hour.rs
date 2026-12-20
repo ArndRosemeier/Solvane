@@ -142,6 +142,12 @@ fn starter_spenders() -> [Spender; 6] {
     ]
 }
 
+/// Where a class opens a fight from: arm's length, or for a bow class with
+/// close arms (the Ranger) beyond them, where its bow can be drawn.
+fn opening_distance(class: &str) -> f32 {
+    rules().class(class).unwrap().weapon.close.as_ref().map_or(1., |c| c.within + 3.)
+}
+
 /// Use real starting equipment, the bar's normal learning order and the actual
 /// cast checks. An enemy selected at the first pull must still allow a self heal.
 #[test]
@@ -189,7 +195,7 @@ fn the_first_bar_has_a_usable_signature_and_an_attack_for_every_class() {
 
         let mut fight = Fight::new(rules, 7, rules.combat.tick);
         let player = fight.add_unit(sheet, Side::Players, 0.);
-        let foe = fight.add_unit(mob.clone(), Side::Mobs, 1.);
+        let foe = fight.add_unit(mob.clone(), Side::Mobs, opening_distance(class));
         fight.set_controlled(player, true);
         fight.set_target(player, foe);
         for (ability, state) in fight.ability_states(player) {
@@ -228,7 +234,7 @@ fn the_six_starter_spenders_can_be_earned_and_used() {
         let m = f.add_unit(
             r.mob_sheet("gnoll", Rank::Standard, 1, "normal").unwrap(),
             Side::Mobs,
-            1.,
+            opening_distance(class),
         );
         for id in [p, m] {
             f.set_controlled(id, true);

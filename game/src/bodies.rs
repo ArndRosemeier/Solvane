@@ -76,6 +76,10 @@ pub struct PlayerRig {
     graph: AnimGraph,
     /// Trigger names of the swing variants, in order.
     pub swings: Vec<String>,
+    /// A bow class's swings with its close arms (the Ranger's blades), and
+    /// how those arms are held; empty and None for everyone else.
+    pub close_swings: Vec<String>,
+    pub close_holds: Option<crate::clips::StyleHolds>,
     /// Ability id -> its trigger.
     pub abilities: BTreeMap<String, String>,
     /// Flinch triggers.
@@ -123,17 +127,20 @@ pub fn player_rig(
     style: WeaponStyle,
     abilities: &[Ability],
 ) -> EngineResult<PlayerRig> {
-    player_rig_as(root, book, style, abilities, None)
+    player_rig_as(root, book, style, None, abilities, None)
 }
 
 /// [`player_rig`] for a made character: its people's base body
 /// ([`crate::character::Base`]) dressed in its look (hair and tints; the face
 /// sliders and height go on the entity). No stand-in: a model that is missing
 /// or does not load is an error that names it.
+/// `close` is a bow class's close-arms style (the Ranger's twin blades):
+/// its swings and its melee abilities are baked from that style.
 pub fn player_rig_as(
     root: &Path,
     book: &ClipBook,
     style: WeaponStyle,
+    close: Option<WeaponStyle>,
     abilities: &[Ability],
     character: Option<(&crate::character::Base, &solvane_rules::save::Look)>,
 ) -> EngineResult<PlayerRig> {
@@ -185,17 +192,8 @@ pub fn player_rig_as(
     let climb_right = slot("climb.right", 1);
     let climb_over = slot("climb.over", 1);
     let climb_onto = slot("climb.onto", 1);
-    let mut ability_clips: BTreeMap<String, String> = BTreeMap::new();
-    for a in abilities {
-        if let Some(c) = book
-            .ability(style, a)
-            .map(|c| c.pick(0).to_string())
-            .filter(|c| !c.starts_with("pack:"))
-        {
-            wanted.push(c.clone());
-            ability_clips.insert(a.id.clone(), c);
-        }
-    }
+    let close_attacks = close_attack_clips(book, close, &mut wanted);
+    let ability_clips = ability_clips_of(book, style, close, abilities, &mut wanted);
     let saddle = riding::Saddle::fit(root, &mut model)?;
     let travel_of = climb_travel(
         &climb_hang,
@@ -236,8 +234,8 @@ pub fn player_rig_as(
     // and abilities on "upper", so a running player keeps running while the
     // arms swing; standing still the whole body takes the clip (footwork).
     // Flinches add on top of whatever plays ("flinch", additive).
-    let RigOverlays { swings, abilities_t, flinches, swing_hit_s, g, } =
-        rig_overlays(&attacks, g, &has, &model, &ability_clips, &flinch)?;
+    let RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, g, } =
+        rig_overlays(&attacks, &close_attacks, g, &has, &model, &ability_clips, &flinch)?;
     let DeathStates { has_death, g, } =
         death_states(&death, g, &get_up, &first)?;
     let MeditationStates { meditates, g, } =
@@ -267,6 +265,8 @@ pub fn player_rig_as(
         kind,
         graph: g,
         swings,
+        close_swings,
+        close_holds: close.and_then(|c| book.holds.get(crate::clips::style_key(c)).copied()),
         abilities: abilities_t,
         flinches,
         has_death,
@@ -277,6 +277,32 @@ pub fn player_rig_as(
         footfalls,
         file,
     })
+}
+
+impl PlayerRig {
+    /// The swing triggers to play now: the close arms' while a bow class
+    /// fights at close quarters ([`solvane_rules::Fight::fights_close`]).
+    pub fn swings_now(&self, close: bool) -> &[String] {
+        if close && !self.close_swings.is_empty() {
+            &self.close_swings
+        } else {
+            &self.swings
+        }
+    }
+
+    /// How the hands hold what they hold now: the close arms' grip at close
+    /// quarters, else `own` (the class weapon style's).
+    pub fn holds_now<'a>(
+        &'a self,
+        own: Option<&'a crate::clips::StyleHolds>,
+        close: bool,
+    ) -> Option<&'a crate::clips::StyleHolds> {
+        if close && self.close_holds.is_some() {
+            self.close_holds.as_ref()
+        } else {
+            own
+        }
+    }
 }
 
 /// What `load_player_model` hands on to the rest of the setup.
@@ -599,6 +625,7 @@ fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco
 /// What `rig_overlays` hands on to the rest of the setup.
 struct RigOverlays {
     swings: Vec<String>,
+    close_swings: Vec<String>,
     abilities_t: BTreeMap<String, String>,
     flinches: Vec<String>,
     swing_hit_s: Option<f32>,
@@ -606,7 +633,7 @@ struct RigOverlays {
 }
 
 /// One-shots on layers over the stance: swings and abilities on the upper body, flinches added on top.
-fn rig_overlays(attacks: &Vec<String>, mut g: AnimGraph, has: &dyn Fn(&str) -> bool, model: &AnimatedModel, ability_clips: &BTreeMap<String, String>, flinch: &Vec<String>) -> EngineResult<RigOverlays> {
+fn rig_overlays(attacks: &Vec<String>, close_attacks: &[String], mut g: AnimGraph, has: &dyn Fn(&str) -> bool, model: &AnimatedModel, ability_clips: &BTreeMap<String, String>, flinch: &Vec<String>) -> EngineResult<RigOverlays> {
     let upper = |clip: &str, trigger: &str| {
         Overlay::new(UPPER, clip, When::trigger(trigger))
             .play(LayerPlay::once().upper_body().fade_in(0.1).fade_out(0.25))
@@ -632,6 +659,12 @@ fn rig_overlays(attacks: &Vec<String>, mut g: AnimGraph, has: &dyn Fn(&str) -> b
             .find_clip(&clip)
             .map(|c| (c.duration * 0.42).clamp(0.15, 0.6))
     });
+    let mut close_swings = vec![];
+    for (i, c) in close_attacks.iter().filter(|c| has(c)).enumerate() {
+        let s = format!("close_swing_{i}");
+        g = g.overlay(upper(c, &s));
+        close_swings.push(s);
+    }
     let mut abilities_t = BTreeMap::new();
     for (id, c) in ability_clips {
         if has(c) {
@@ -649,7 +682,49 @@ fn rig_overlays(attacks: &Vec<String>, mut g: AnimGraph, has: &dyn Fn(&str) -> b
         );
         flinches.push(s);
     }
-    Ok(RigOverlays { swings, abilities_t, flinches, swing_hit_s, g })
+    Ok(RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, g })
+}
+
+/// Each ability's clip (by id), added to the clips to bake.
+fn ability_clips_of(
+    book: &ClipBook,
+    style: WeaponStyle,
+    close: Option<WeaponStyle>,
+    abilities: &[Ability],
+    wanted: &mut Vec<String>,
+) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for a in abilities {
+        if let Some(c) = book
+            .ability(ability_style(style, close, a), a)
+            .map(|c| c.pick(0).to_string())
+            .filter(|c| !c.starts_with("pack:"))
+        {
+            wanted.push(c.clone());
+            out.insert(a.id.clone(), c);
+        }
+    }
+    out
+}
+
+/// A bow class's swing clips with its close arms (none without them),
+/// added to the clips to bake.
+fn close_attack_clips(book: &ClipBook, close: Option<WeaponStyle>, wanted: &mut Vec<String>) -> Vec<String> {
+    let Some(clips) = close.and_then(|c| book.slot(c, "attack")) else {
+        return vec![];
+    };
+    let v: Vec<String> = clips.all().iter().filter(|c| !c.starts_with("pack:")).take(5).cloned().collect();
+    wanted.extend(v.iter().cloned());
+    v
+}
+
+/// The style an ability's clip comes from: a bow class's close-arms style
+/// for its melee strikes on a foe (no range of their own), else its own.
+pub fn ability_style(style: WeaponStyle, close: Option<WeaponStyle>, a: &Ability) -> WeaponStyle {
+    match close {
+        Some(c) if a.range == 0.0 && a.target == solvane_rules::data::TargetKind::Enemy => c,
+        _ => style,
+    }
 }
 
 /// Locomotion: from every state but death into each moving state, and back to standing.

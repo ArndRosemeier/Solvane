@@ -811,6 +811,11 @@ pub struct Ability {
     /// Metres. 0 means the user's melee reach.
     #[serde(default)]
     pub range: f32,
+    /// Metres: the target must be at least this far (a bow cannot be drawn
+    /// on a foe at arm's length). 0 for none. Weapon damage of such an
+    /// ability always comes from the class weapon, never its close arms.
+    #[serde(default)]
+    pub min_range: f32,
     #[serde(default)]
     pub target: TargetKind,
     #[serde(default)]
@@ -902,6 +907,25 @@ pub struct WeaponDef {
     pub damage_type: DamageType,
     /// The weapon skill of the class weapon (`progression.json` skills).
     pub skill: String,
+    /// A bow class's weapons for a foe at close quarters (the Ranger's
+    /// twin blades, Arnd 2026-12-19): within `within` metres it fights with
+    /// them instead of its bow.
+    #[serde(default)]
+    pub close: Option<CloseArmsDef>,
+}
+
+/// What a bow class fights with up close ([`WeaponDef::close`]).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CloseArmsDef {
+    /// How it holds them (`dual_wield` for the Ranger).
+    pub style: WeaponStyle,
+    pub delay: f32,
+    pub damage_type: DamageType,
+    /// The weapon skill they count under (`progression.json` skills).
+    pub skill: String,
+    /// Metres: a foe this near is fought with these arms.
+    pub within: f32,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

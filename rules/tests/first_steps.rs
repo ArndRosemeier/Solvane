@@ -23,23 +23,27 @@ fn new_character(class: &str) -> Inventory {
 }
 
 /// Watched red: `Inventory::starting` (the full Uncommon kit) in its place.
+/// A bow class with close arms (the Ranger) also has a blade for a foe up close.
 #[test]
 fn a_new_character_has_only_a_plain_weapon() {
     let r = rules();
-    for class in r.classes.keys() {
+    for (class, def) in &r.classes {
         let inv = new_character(class);
         let worn = inv.worn();
-        assert_eq!(worn.len(), 1, "{class} wears {}", worn.len());
-        let it = worn[0].item;
-        assert!(it.weapon.is_some(), "{class}: {} is no weapon", it.name);
-        assert_eq!(it.rarity, Rarity::Common, "{class}");
-        assert!(
-            it.stats.is_empty(),
-            "{class}: {} has {:?}",
-            it.name,
-            it.stats
-        );
-        assert!(!it.magic, "{class}");
+        let weapons = 1 + usize::from(def.weapon.close.is_some());
+        assert_eq!(worn.len(), weapons, "{class} wears {}", worn.len());
+        for w in &worn {
+            let it = w.item;
+            assert!(it.weapon.is_some(), "{class}: {} is no weapon", it.name);
+            assert_eq!(it.rarity, Rarity::Common, "{class}");
+            assert!(
+                it.stats.is_empty(),
+                "{class}: {} has {:?}",
+                it.name,
+                it.stats
+            );
+            assert!(!it.magic, "{class}");
+        }
     }
 }
 
