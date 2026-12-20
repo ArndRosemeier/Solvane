@@ -663,7 +663,7 @@ impl Controls {
         if input.pressed(k(Action::Jump)) {
             out.push(Intent::Jump);
         }
-        // In deep water: Space rises, C dives (the host uses it only afloat).
+        // Held rise is shared by swimming and Ascension Wells.
         let rise = f32::from(input.down(k(Action::Jump))) - f32::from(input.down(k(Action::Dive)));
         if rise != self.rise {
             out.push(Intent::Rise(rise));
@@ -2059,7 +2059,7 @@ fn prepare_play(
     let GateAndStart { way_in, spots, gate, gate_floor } =
         gate_and_start(&continent, &map_towns, &encounters, &camp_floors, &continent_id, &starts, rules, &mut start)?;
     let ShotStarts { mut start_floor, camp_shot, camp_eye_away, } =
-        shot_starts(&camp_sites, &mut start, &planned_clashes, &mut host, pet_demo, spell_demo, &continent, inn_demo, &way_in, &wildlife, gate_floor)?;
+        shot_starts(&map_towns, &camp_sites, &mut start, &planned_clashes, &mut host, pet_demo, spell_demo, inn_demo, &way_in, &wildlife, gate_floor)?;
     let StartPlace { feet0, saves, world_save, hollow_walk, keep_walk, start_pitch, harbour_walk,
         veyn_walk, } =
         place_start(&character, &map_id, joining, &starts, &spots, &mut start, &area, &continent, &mut start_floor, &map_towns, rules)?;
@@ -3203,7 +3203,7 @@ struct ShotStarts {
 }
 
 /// Starts for shots: by a camp (SOLVANE_CAMP), at a spot (SOLVANE_AT), by a wild group (SOLVANE_WILD).
-fn shot_starts(camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::data::Start, planned_clashes: &Vec<solvane_areas::life::Clash>, host: &mut Host, pet_demo: bool, spell_demo: bool, continent: &Arc<Continent>, inn_demo: bool, way_in: &Option<solvane_game::towns::WayIn>, wildlife: &Wildlife, gate_floor: Option<f32>) -> EngineResult<ShotStarts> {
+fn shot_starts(map_towns: &solvane_game::towns::MapTowns, camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::data::Start, planned_clashes: &Vec<solvane_areas::life::Clash>, host: &mut Host, pet_demo: bool, spell_demo: bool, inn_demo: bool, way_in: &Option<solvane_game::towns::WayIn>, wildlife: &Wildlife, gate_floor: Option<f32>) -> EngineResult<ShotStarts> {
     // SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>]: a shot of that
     // mob camp (encounters.json) from `metres` off on that compass bearing
     // (yaw degrees: 0 from the south, 90 from the east), `height` above the
@@ -3288,7 +3288,7 @@ fn shot_starts(camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::
                 start.at = [x, z];
                 start.yaw_deg = yaw;
                 start_floor = Some(
-                    solvane_game::dungeon::camp_floor(&continent, x, z, y)
+                    map_towns.camp_floor(x, z, Some(y))
                         .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?,
                 );
             }

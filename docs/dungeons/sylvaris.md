@@ -1,10 +1,48 @@
 # Sylvaris · The Eclipsed Spires
 
-**Design for discussion and implementation planning** · Emerald Reach · Levels 5–40 · Solo and 2–4 player co-op
+**Playable first pass and design targets** · Emerald Reach · Levels 5–40 · Solo and 2–4 player co-op
 
-This refines [Neon’s original proposal](sylvaris-plan-neon.md) after the design discussion. Use this document for the direction of the city and the rules of the Ascension Wells. The original remains a useful inventory of locations, quests and encounter ideas. Neither document describes a shipped dungeon.
+This refines [Neon’s original proposal](sylvaris-plan-neon.md) after the design discussion. Use this document for the direction of the city and the rules of the Ascension Wells. The original remains a useful inventory of locations, quests and encounter ideas. The status below describes the first playable implementation. The design chapters and unchecked acceptance list describe the wider target.
 
 [First visit](#the-first-visit) · [Ascension Wells](#ascension-wells) · [Routes](#a-city-of-return-journeys) · [Districts](#seven-districts) · [Eclipse](#the-eclipse) · [People and rewards](#people-and-rewards) · [Building it](#building-it) · [Acceptance](#acceptance)
+
+## Playing the first pass
+
+Start at Moon-Tide Harbor. Ask Erel about **lights** and try the Post Loft just east of the quay. Tap Jump repeatedly or hold it to rise. Release to sink, and steer onto the rim when you reach the top. The glow protects a traveller from both sides of a fight. The guard posts outside it are ordinary encounters. Inspect the guards before you approach. No level or kill check controls a ride.
+
+In the cheat menu, open **Dungeons** and look for **Sylvaris**. Each well has its own stop, facing its upper exit. For ordinary play, follow the road east from the lower market to the first pair of towers. The numbered pairs below are the two guards' levels. Coordinates use world X and Z.
+
+| Stop | Foot | Guards | Route |
+| --- | --- | --- | --- |
+| Post Loft | 6802, 829 | Clear | Short practice climb at the harbour |
+| Petals | 7225, 836 | 6 and 9 | South to the Silk Exchange |
+| Silver | 7364, 827 | 12 and 15 | South to the bank |
+| Thorns | 7044, 915 | 17 and 20 | East to the Hall of Arms |
+| Echoes | 7459, 986 | 24 and 27 | West to the choir |
+| Stars | 7550, 1136 | 31 and 34 | West to the archives |
+| Eclipse | 7172, 1320 | 36 and 39 | North to the Dusk Lodge, open in every phase |
+| Fracture and Zenith | 7494 and 7514, 1254 | Protected transfer | Two flights above the shutters, both heading east |
+| Chandelier | 7224, 956 | Timed entrance | East to the Inverted Palace beneath the court |
+
+**Above and below the river.** Enter the plunge pool below the split falls and find the submerged stair between the curtains of water. It climbs south to Vexis and the pumping hall. On the west bank the Chandelier well admits riders for the first four minutes of each eighteen-minute host cycle. Amber bands warn of the next opening 45 seconds ahead. When the current subsides the gallery stays in place. The descent stays open, and riders above the entry can keep climbing. The palace floor stays upright.
+
+**The summit.** Attune the Seal of Names in the stacks, the Mirror Seal in the salon and the Seal of the Meridian at the observatory. Visit the Dusk and Dawn anchors on the two highest terraces. The five shutters stand east of the Hollowed Spire. Beyond them take the spiral around the pendulum or the two offset wells to Orelian. Seals use the party’s shared progress record. The thirteen caches use the ordinary magical treasure rules.
+
+**People.** All ten occupied venues keep their map and inspection locations. Their former keepers work in the lower town, including the trainers and Aevan Light. The original postal quests retain their IDs. Lorn, Sael, Ilva and Erel offer seven optional hunts. Each pays independently, so a returning visitor can pick up the story in a later district. The [survey](../../data/world/veridia/sylvaris.json) supplies the well positions, guard levels, event timing, camps, seals and caches. Heights there are relative to the grove origin, except that the loft rises from the local ground and the suspended wells rise from their own bases.
+
+**Rare hunts.** Two named enemies per district can turn up in place of ordinary residents. The Gutter-Scribe, the Precentor and Parallax have night posts. No quest requires a rare roll. Their signature pieces share three passive effects. Answering Light heals on a hit taken, Twin Echo adds two astral strikes after a critical hit, and Roseglass wounds and slows enemies. The item definitions and cooldowns live in [loot.json](../../data/loot.json).
+
+| District | First hunt | Second hunt |
+| --- | --- | --- |
+| Bleached Quarter | Gutter-Scribe · Register of Rain | Rosethorn · Gloves of the First Cutting |
+| Prism Ascent | Nine-Quills · The Auditor’s Quill | Gilded Tax Collector · The Widow’s Exception |
+| Sky-Orchards | The Long Whistle · Mantle of Pinions | Shatter-Wing · Talonsteps |
+| Gorge | Vel · Veil of the Third Watch | Drath Wire-Cut · The Winch Key |
+| Crossing | Precentor · Reed of the Deep Choir | Orin · Orin’s Vigil |
+| Archives | Second Reflection · Unsilvered Eye | Parallax · Shoulders of the Spheres |
+| Spire | Lilac Envoy · The Unopened Letter | Pendulum-Keeper · The Final Measure |
+
+**Still to build or verify.** This pass uses existing creature models and ability effects. The specific staged boss mechanics below, the two-lever timed sluice, Drath branches, new gear effects, additional interiors, moving bridge fragments, performer routines and sound cues remain design targets. Test split-party play, reconnects, safe walking routes and live combat balance in game before marking the acceptance list complete.
 
 ## The first visit
 
