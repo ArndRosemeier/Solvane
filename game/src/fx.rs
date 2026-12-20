@@ -647,6 +647,7 @@ impl SpellFx {
             effects: self.effects.clone(),
             casting: BTreeMap::new(),
             auras: BTreeMap::new(),
+            spreads: BTreeMap::new(),
             played: 0,
             space: Some(space),
         }
@@ -684,6 +685,7 @@ impl SpellFx {
         for (_, h) in std::mem::take(&mut self.auras) {
             world.stop_fx(h);
         }
+        self.spreads.clear();
     }
 
     /// `play` in this set's space.
