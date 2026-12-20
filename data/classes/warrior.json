@@ -471,6 +471,10 @@
       ],
       "target": "self",
       "effects": {
+        "object": {
+          "kind": "war_banner",
+          "duration": 20
+        },
         "statuses": [
           {
             "id": "battlefield_banner",

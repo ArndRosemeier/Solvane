@@ -1176,6 +1176,16 @@ impl Folk {
         self.givers.iter().map(|g| g.town.as_str()).collect()
     }
 
+    /// Dressing runs on workers, but sync_models places only one resident
+    /// per frame. A landing can be shown when every nearby post is visible.
+    pub fn ready_near(&self, feet: Vec3) -> bool {
+        !self.dressing() && self.givers.iter().all(|post| {
+            post.entity.is_some()
+                || self.absent.contains(&post.id)
+                || view_distance([post.feet.x, post.feet.z], &[feet]) > WAKE_M
+        })
+    }
+
     /// True while a people's persons are being dressed.
     pub fn dressing(&self) -> bool {
         !self.building.is_empty()
@@ -1250,6 +1260,8 @@ mod tests {
             folk.tick(world, views, pressure, &|_, _| 0.).unwrap();
             assert_eq!(folk.givers().len(), count);
             assert_eq!(world.resource_census().animated, expected);
+            assert!(folk.ready_near(road));
+            assert_eq!(folk.ready_near(centre), expected == count);
             for (i, g) in folk.givers().iter().enumerate() {
                 assert_eq!(g.entity.is_some(), i < expected);
                 if let Some(e) = g.entity {

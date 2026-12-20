@@ -165,7 +165,7 @@ impl BeltLantern {
         // An invisible or hidden bearer's lantern goes unseen with them, as
         // what they hold does (`held::Held::sync`); its light still shines,
         // so the bearer can see where they go.
-        let veiled = world.body_fx().veils(body);
+        let veiled = world.body_fx().veils(body) || world.is_unseen(body);
         if world.is_unseen(e) != veiled {
             world.set_unseen(e, veiled)?;
         }

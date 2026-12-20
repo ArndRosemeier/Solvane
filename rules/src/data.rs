@@ -560,6 +560,11 @@ pub struct StatusDef {
     /// Makes the land chance ignore the target's resist (still rolls level).
     #[serde(default)]
     pub unresistable: bool,
+    /// The holder takes on the body of this creature (`looks/creatures.json`)
+    /// while the status lasts: a druid's bear form. Only the drawn body
+    /// changes; what the form does is in the status's other parts.
+    #[serde(default)]
+    pub form: Option<String>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -684,6 +689,32 @@ pub struct Effects {
     /// never sold, banked or traded and fades when they leave the world
     /// (Conjure Armaments; the world carries it out).
     pub conjure_weapon: Option<crate::data::Rarity>,
+    /// Plants a thing where the ability is used, for a while: a war banner,
+    /// a totem (`looks/objects.json` names its model). It is a sight only;
+    /// what it does is in the ability's other effects.
+    pub object: Option<ObjectFx>,
+}
+
+/// A thing an ability plants in the world for a while.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ObjectFx {
+    /// What it is (`looks/objects.json`).
+    pub kind: String,
+    /// Seconds it stands.
+    pub duration: f32,
+    /// Where it stands: at the user's feet, or at the feet of the unit the
+    /// ability is aimed at.
+    #[serde(default)]
+    pub at: ObjectAt,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ObjectAt {
+    #[default]
+    User,
+    Target,
 }
 
 /// A resurrection: a fallen player within `range` metres who has not yet

@@ -1,22 +1,15 @@
-//! Portals in Engine: the see-through doorways the portal spells open, and
-//! the Way-Spire and Star-Circle monuments they lead to.
-//!
-//! The host decides (`host::Doorway`, events `PortalChannel`, `DoorOpened`,
-//! `DoorClosed`); this draws it. A doorway is two Engine openings made one
-//! portal (`World::create_portal`): you see the far end through it and walk
-//! through onto it (`World::travel`, in main.rs). While a portal is cast
-//! and while the camera is near an open doorway, the other end is a far view
-//! (`World::set_far_views`): the ground, the trees and their detail stream
-//! in there, a few hundred metres round it, not the whole distance.
-//!
-//! The doorway piece knows nothing about spells: a dungeon entrance is the
-//! same `Doorway` with `until: None`. Looks are data:
-//! `data/looks/portals.json`.
+//! Dungeon gates retain their live view. A long journey uses one local
+//! material and a covered flight, with no view into a streaming town.
+//! The host owns embassy crossings. Engine owns spell and cave crossings.
 
+mod flight;
+mod journey;
 use crate::host::{DoorEnd, DoorLook, Doorway, Event, TravelNode};
 use crate::rng::hash_unit32 as hash;
 use engine::glam::Vec2;
 use engine::prelude::*;
+use journey::Flight;
+pub use journey::REVEAL_S;
 use serde::Deserialize;
 use solvane_areas::world::WorldMap;
 use solvane_rules::data::TravelNetwork;
@@ -35,6 +28,7 @@ const EDGE_POINTS: usize = 72;
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct PortalLooks {
+    pub journeys: journey::Journeys,
     pub doorway: DoorwaySize,
     pub looks: Looks,
     pub nodes: NodeLooks,
@@ -160,7 +154,9 @@ pub struct CircleLook {
 
 impl PortalLooks {
     pub fn load(path: &Path) -> Result<Self, String> {
-        crate::data_file::read_json(path)
+        let looks: Self = crate::data_file::read_json(path)?;
+        looks.journeys.check()?;
+        Ok(looks)
     }
 }
 
@@ -169,13 +165,16 @@ fn col(c: [u8; 3]) -> Color {
 }
 
 fn mix(a: [u8; 3], b: [u8; 3], t: f32) -> Color {
+    col(blend(a, b, t))
+}
+
+fn blend(a: [u8; 3], b: [u8; 3], t: f32) -> [u8; 3] {
     let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t.clamp(0.0, 1.0)).round() as u8;
-    rgb(m(a[0], b[0]), m(a[1], b[1]), m(a[2], b[2]))
+    [m(a[0], b[0]), m(a[1], b[1]), m(a[2], b[2])]
 }
 
 /// The map's Way-Spires and Star-Circles as travel nodes: each with its
-/// arrival doorway `door_m` south of it, facing it (concept lesson: the
-/// caster sees the landmark framed in the portal).
+/// arrival doorway `door_m` south of it, facing the landmark.
 pub fn travel_nodes(
     map: &WorldMap,
     rules: &Rules,
@@ -398,6 +397,8 @@ fn grove_rim(look: &GroveLook, w: f32, h: f32, seed: u32) -> EngineResult<Mesh> 
 
 /// One end of a doorway in Engine.
 struct EndShown {
+    surface: Option<EntityId>,
+    obscured: bool,
     opening: EntityId,
     /// The opening's other face (a doorway that stands free: Engine's
     /// openings have one face each).
@@ -432,6 +433,9 @@ pub struct Portals {
     fx: BTreeMap<&'static str, Fx>,
     close: Sound,
     embassy: PreparedMesh,
+    surface: PreparedMesh,
+    materials: BTreeMap<String, CustomMaterialId>,
+    flight: Flight,
     shown: Vec<Shown>,
     /// The far end of a portal being cast (its eye point).
     channel: Option<Vec3>,
@@ -457,7 +461,11 @@ impl Portals {
         let close = Sound::load(fx_dir.join(&looks.doorway.close_sound))?;
         let gate = &looks.doorway;
         let embassy = opening_mesh(gate.width_m, gate.height_m, &gate.far.ley)?.prepare();
+        let surface = journey::surface(gate.width_m, gate.height_m)?;
         Ok(Self {
+            surface,
+            materials: BTreeMap::new(),
+            flight: Flight::default(),
             looks,
             embassy,
             fx,
@@ -527,7 +535,7 @@ impl Portals {
             self.channel,
             self.shown
                 .iter()
-                .filter(|s| s.door.look != DoorLook::Embassy || !s.aside[0])
+                .filter(|s| s.door.look == DoorLook::Cave)
                 .map(|s| [&s.door.near, &s.door.far]),
         );
         if eyes != self.far_views {
@@ -586,6 +594,22 @@ impl Portals {
         let embassy = d.look == DoorLook::Embassy;
         let seed = d.id.wrapping_mul(2_654_435_761);
         let far = size.far.of(d.look).clone();
+        let material = match self.looks.journeys.recipe(d) {
+            Some(key) => Some(if let Some(&m) = self.materials.get(key) {
+                m
+            } else {
+                let m = world.add_material(self.looks.material(key))?;
+                self.materials.insert(key.to_owned(), m);
+                m
+            }),
+            None if d.look == DoorLook::Cave => None,
+            None => {
+                return Err(EngineError::InvalidValue(format!(
+                    "Uncharted embassy at {:?}",
+                    d.far.at
+                )))
+            }
+        };
         let mut ends = vec![];
         for end in [&d.near, &d.far] {
             // A dungeon's gate sits in rock cut to its outline at the
@@ -626,7 +650,17 @@ impl Portals {
                 .fx
                 .get(d.look.key())
                 .and_then(|fx| world.play_fx(fx, FxPlay::points(at, at).power(1.0)).ok());
+            let surface = if let Some(mat) = material {
+                let id = world.place_prepared(self.surface.clone(), place)?;
+                world.set_custom_material(id, mat)?;
+                world.set_casts_shadow(id, false)?;
+                Some(id)
+            } else {
+                None
+            };
             ends.push(EndShown {
+                surface,
+                obscured: false,
                 opening,
                 back,
                 rim,
@@ -648,7 +682,7 @@ impl Portals {
                 PortalSettings::TELEPORTING
             },
         )?;
-        if embassy {
+        if material.is_some() {
             world.set_portal_enabled(portal, false)?;
         }
         // Not crossable until it has opened; a dungeon's mouth stands open
@@ -659,6 +693,7 @@ impl Portals {
             (Some(a), Some(b)) => {
                 let back = world.create_portal(a, b, PortalSettings::TELEPORTING)?;
                 world.set_portal_teleport(back, standing)?;
+                world.set_portal_enabled(back, false)?;
                 Some(back)
             }
             _ => None,
@@ -712,6 +747,11 @@ impl Portals {
                     .with_yaw_deg(end.yaw)
                     .with_scale(scale);
                 world.set_place(end.opening, place)?;
+                if let Some(id) = end.surface {
+                    if !end.obscured {
+                        world.set_place(id, place)?;
+                    }
+                }
                 if let Some(b) = end.back {
                     world.set_place(b, place.with_yaw_deg(end.yaw + 180.0))?;
                 }
@@ -760,6 +800,9 @@ impl Portals {
             }
             for end in s.ends {
                 world.despawn(end.opening);
+                if let Some(id) = end.surface {
+                    world.despawn(id);
+                }
                 if let Some(b) = end.back {
                     world.despawn(b);
                 }
@@ -786,19 +829,30 @@ impl Portals {
     /// instead of the player. That face steps aside until the camera has
     /// come through too.
     ///
-    /// Also where doorways are drawn from: their far side only while the
-    /// player (not the camera, whose zoom would change it) is within
-    /// `doorway.view_m` (Arnd, 2026-12-17), rifts included.
+    /// Only live views use the player's distance cutoff. A local tunnel
+    /// surface is visible at ordinary mesh distances.
     pub fn clear_view(&mut self, world: &mut World, chest: Vec3) -> EngineResult<()> {
         world.set_portal_view_distance(Some(self.looks.doorway.view_m))?;
         world.set_portal_view_from(Some(chest))?;
         let eye = world.camera().eye();
-        let preview = embassy_preview(
-            chest,
-            self.looks.doorway.view_m,
-            self.shown.iter().map(|s| &s.door),
-        );
         for s in &mut self.shown {
+            if s.door.look != DoorLook::Cave {
+                for end in &mut s.ends {
+                    let blocked = view_through(end.mid, end.yaw, s.size, eye, chest).is_some();
+                    if blocked != end.obscured {
+                        if let Some(id) = end.surface {
+                            let mut place =
+                                Place::new(end.mid.x, end.mid.y, end.mid.z).with_yaw_deg(end.yaw);
+                            if blocked {
+                                place = place.with_scale(0.0001);
+                            }
+                            world.set_place(id, place)?;
+                        }
+                        end.obscured = blocked;
+                    }
+                }
+                continue;
+            }
             // The side of the doorway the eye is on, when the player is
             // seen through it.
             let eye_in_front =
@@ -806,8 +860,7 @@ impl Portals {
             let portals = [(Some(s.portal), true), (s.back, false)];
             for (k, (portal, front)) in portals.into_iter().enumerate() {
                 let Some(portal) = portal else { continue };
-                let aside = eye_in_front == Some(front)
-                    || (s.door.look == DoorLook::Embassy && preview != Some(s.door.id));
+                let aside = eye_in_front == Some(front);
                 if aside != s.aside[k] {
                     world.set_portal_enabled(portal, !aside)?;
                     s.aside[k] = aside;
@@ -816,27 +869,6 @@ impl Portals {
         }
         Ok(())
     }
-}
-
-/// Only one embassy can lend an eye, even on a plaza with several doors
-/// within Engine's prefetch distance. Use the same selection for terrain.
-fn embassy_preview<'a>(
-    chest: Vec3,
-    reach: f32,
-    doors: impl Iterator<Item = &'a Doorway>,
-) -> Option<u32> {
-    doors
-        .filter(|door| door.look == DoorLook::Embassy)
-        .flat_map(|door| [door.near, door.far].map(|end| (door.id, end)))
-        .filter_map(|(id, end)| {
-            let at = Vec3::from_array(end.at) + Vec3::Y;
-            let (sin, cos) = end.yaw_deg.to_radians().sin_cos();
-            let delta = chest - at;
-            let d = delta.length_squared();
-            (d <= reach * reach && delta.dot(Vec3::new(sin, 0., cos)) >= 0.).then_some((id, d))
-        })
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(id, _)| id)
 }
 
 /// Whether the line from `eye` to `target` goes through a doorway (its
@@ -1399,24 +1431,60 @@ mod tests {
     }
 
     #[test]
-    fn only_the_nearest_embassy_previews_from_the_front_within_ten_metres() {
-        let doors = [0., 4.].map(|x| Doorway {
-            id: x as u32 + 1,
-            look: DoorLook::Embassy,
-            near: end(x),
-            far: end(x + 500.),
-            by: None,
-            to: None,
-            until: None,
-            size: Some([2.5, 3.6]),
-        });
-        let preview = |x, z| embassy_preview(Vec3::new(x, 1., z), 10., doors.iter());
-        assert_eq!(preview(0., 10.), Some(1));
-        assert_eq!(preview(0., 10.1), None);
-        assert_eq!(preview(0., -0.1), None);
-        assert_eq!(preview(3., 1.), Some(5));
-        assert_eq!(preview(500., 1.), Some(1));
+    #[ignore = "slow: load both spell sounds and build three complete portal scenes"]
+    fn only_caves_show_the_far_side_and_spells_cross_from_either_face() {
+        let game = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let looks = PortalLooks::load(&game.join("../data/looks/portals.json")).unwrap();
+        for (look, direction) in [
+            (DoorLook::Ley, 1.),
+            (DoorLook::Grove, -1.),
+            (DoorLook::Cave, 1.),
+        ] {
+            let cave = look == DoorLook::Cave;
+            let mut world = World::new();
+            let mut gates = Portals::load(looks.clone(), &game.join("assets/fx")).unwrap();
+            let door = Doorway {
+                id: 1,
+                near: end(0.),
+                far: end(500.),
+                by: None,
+                to: None,
+                until: (!cave).then_some(50.),
+                size: None,
+                look,
+            };
+            gates
+                .on_event(&mut world, &Event::DoorOpened(door), 0.)
+                .unwrap();
+            gates.update(&mut world, 2.).unwrap();
+            assert_eq!(gates.far_eyes().count(), usize::from(cave));
+            let mut chest = Vec3::new(0., 1., 0.15 * direction);
+            let mut yaw = 0.;
+            assert!(!gates
+                .travel(&mut world, &mut chest, &mut yaw, false)
+                .unwrap());
+            chest.z *= -1.;
+            assert!(gates
+                .travel(&mut world, &mut chest, &mut yaw, false)
+                .unwrap());
+            assert!((chest.x - 500.).abs() < 0.1);
+            assert!(world.portals().iter().all(|p| p.is_enabled() == cave));
+            assert_eq!(gates.travelling(), !cave);
+            assert_eq!(world.loading_shown(), !cave);
+            if !cave {
+                for _ in 0..3 {
+                    assert!(!gates.landed(&mut world, chest, true, 0.016));
+                }
+                assert!(!world.loading_shown());
+                assert!(gates.travelling());
+                assert!(gates.landed(&mut world, chest, true, 0.6));
+                assert!(!gates.travelling());
+            }
+        }
+    }
 
+    #[test]
+    fn only_the_host_can_authorize_an_embassy_step() {
         // Guest, render and game loop never choose a travel destination or
         // open a permanent pair. Only host motion can authorize that step.
         let game = include_str!("play_loop.rs");

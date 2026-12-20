@@ -51,6 +51,14 @@ one ability would be a special case at the level that keeps them all alike.
   in the list that one of its changes meets, so put the stronger looks first)
   and its procs (`procs`: trigger and kind of effect). A rule with an empty look
   keeps that kind quiet on purpose.
+- **Area**: an area ability's look lands on the unit aimed at and spreads from
+  there to every other unit its hits, heals or statuses reach (`SpellFx::spread_on`).
+- **A blow from afar**: a skill with magic damage aimed at a foe twice arm's
+  reach away or more that doesn't move its user flies like a bolt (`fx::is_lance`).
+- **Forms and objects**: a status with a `form` draws its holder as that
+  creature while it lasts (`game/src/forms.rs`); an ability with an `object`
+  plants that thing for its duration (`game/src/objects.rs`,
+  `data/looks/objects.json`). Both are named by the data alone.
 
 When an ability needs a look the table cannot give it, change its effects (give
 it a `school`, or add a rule for a kind of effect), never its id. The fast guard

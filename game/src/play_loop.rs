@@ -68,6 +68,10 @@ pub(super) struct PlayLoop {
     pub(super) game_server: solvane_game::game_server::GameServer,
     pub(super) coop_demo: bool,
     pub(super) creature_models: CreatureModels,
+    /// Creature bodies standing in for units in a form (`StatusDef::form`).
+    pub(super) forms: solvane_game::forms::Forms,
+    /// What abilities planted, standing for a while (`Effects::object`).
+    pub(super) objects: solvane_game::objects::Objects,
     pub(super) crossed: u32,
     pub(super) crossed_at: Option<f32>,
     pub(super) death_check: Option<solvane_game::death_check::DeathCheck>,
@@ -430,7 +434,17 @@ impl PlayLoop {
     /// One frame of play: each step in its own method below, in order.
     pub(super) fn frame(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
         let mut parts = Parts::start();
-        if world.loading_shown() {
+        let covered;
+        let frame = if self.doorways.travelling() {
+            covered = Frame {
+                input: Input::default(),
+                ..frame.clone()
+            };
+            &covered
+        } else {
+            frame
+        };
+        if world.loading_shown() && !self.doorways.travelling() {
             self.dress_humanoids_ahead()?;
         }
         if !self.start_frame(world, frame, &mut parts)? {
@@ -458,7 +472,25 @@ impl PlayLoop {
         let mut t = Tick { me, now: frame.time, parts };
         let mut moved = self.move_world(world, frame, &mut t)?;
         self.show_and_report(world, frame, &mut t, &mut moved)?;
+        if self.doorways.travelling() {
+            self.check_destination(world, frame, moved.move_player_out.feet);
+        }
         Ok(())
+    }
+
+    /// Keep town handover, terrain and actors streaming behind the flight.
+    /// The player's collision alone can be ready long before the plaza.
+    fn check_destination(&mut self, world: &mut World, frame: &Frame, feet: Vec3) {
+        let ready = !self.arrival.waiting()
+            && self.towns.ready_near(feet)
+            && self.folk.ready_near(feet)
+            && !(self.humanoids.busy() && self.humanoids_awaited_at(feet));
+        if self.doorways.landed(world, feet, ready, frame.dt) {
+            // The demo's walk-on checks time from when control comes back.
+            self.crossed_at = Some(frame.time);
+            self.session
+                .act(&mut self.host, self.who, Intent::PortalArrived);
+        }
     }
 
     /// The first half of a frame of play: input and rules, the player, the
@@ -1156,7 +1188,7 @@ impl PlayLoop {
         frame: &Frame,
         parts: &mut Parts,
     ) -> EngineResult<bool> {
-        let humanoids_awaited = self.humanoids_awaited();
+        let humanoids_awaited = self.entry.is_some() && self.humanoids_awaited_at(self.feet0);
         let PlayLoop { art_ready, body, ref mut entry, ref mut face_weights, ref mut host,
             ref mut outfit_looks, ref mut rig, rules, ref mut sounds, ref mut wardrobe, who, .. } = *self;
         if let (Some(loading), Some(b)) = (entry.as_mut(), body) {
@@ -1813,10 +1845,10 @@ impl PlayLoop {
         frame: &Frame,
         t: &mut Tick,
     ) -> EngineResult<MovePlayerOut> {
-        let PlayLoop { ref mut arrival, ref mut cam, ref mut continent, mut crossed,
-            mut crossed_at, drawn_scale, mut drawn_yaw, ref mut dungeon_looks, gate_sink,
-            mut ground_waits, ref mut host, mut last_feet, ref mut lights_ab, ref mut map_towns,
-            mut out_of_rock, mut outdoor_shadows, played_s, scale, ref mut session, session_start_played_s,
+        let PlayLoop { ref mut arrival, ref mut cam, mut crossed,
+            mut crossed_at, drawn_scale, mut drawn_yaw, gate_sink,
+            mut ground_waits, ref mut host, mut last_feet, ref mut map_towns,
+            mut out_of_rock, played_s, scale, ref mut session, session_start_played_s,
             ref mut sounds, mut stepped_out, ref tour, veyn_walk, who, .. } = *self;
         let Tick { me, now, ref mut parts, .. } = *t;
         // 2. Engine carries out the host's move orders: the player...
@@ -1824,6 +1856,9 @@ impl PlayLoop {
         let embassy = order.teleport.and_then(|to| host.embassy_facing(to));
         if let Some(to) = order.teleport {
             if let Some(yaw_deg) = embassy {
+                if let Some((door, returning)) = host.embassy_arrival(to) {
+                    self.doorways.board(world, door, returning);
+                }
                 order.yaw_deg = yaw_deg;
                 drawn_yaw = yaw_deg;
                 cam.yaw = yaw_deg;
@@ -1851,7 +1886,9 @@ impl PlayLoop {
             // A slip: the hands lose the wall (host_climb.rs).
             world.let_go(me)?;
         }
-        if !arrival.waiting() {
+        if !arrival.waiting() && self.doorways.travelling() {
+            world.walk(me, Vec3::ZERO)?;
+        } else if !arrival.waiting() {
             world.walk(me, Vec3::from_array(order.velocity))?;
             if let Some(ride) = order.ride {
                 ride.apply(world, me)?;
@@ -1863,20 +1900,8 @@ impl PlayLoop {
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
         let mut feet = world.world_transform(me)?.w_axis.truncate();
-        let fields = host.fight().passages();
-        if fields.ceiling(feet.to_array()).is_some()
-            && host
-                .player(who)
-                .is_some_and(|p| fields.ceiling(p.feet).is_none())
-        {
-            if let Some(name) = map_towns.well_name(feet.to_array()) {
-                let hint = if fields.can_rise(feet.to_array(), host.time_s()) {
-                    "Jump to rise, hold to climb. Release to drift down. Steer onto the rim."
-                } else {
-                    "The palace opens during the Eclipse. Watch for the amber rings."
-                };
-                self.combat_hud.say(format!("{name} · {hint}"), "gold");
-            }
+        if let Some(hint) = well_hint(host, who, map_towns, feet) {
+            self.combat_hud.say(hint, "gold");
         }
         // Never inside a trunk, a rock or a fence (one that streamed in
         // round the player): out beside it.
@@ -1892,7 +1917,12 @@ impl PlayLoop {
         // Refresh Engine's previous position on a host jump, too. Never
         // treat the long jump itself as a step through another opening.
         let travel = (!arrival.waiting() || order.teleport.is_some())
-            && world.travel(&mut chest, &mut turned).is_some() && order.teleport.is_none();
+            && self.doorways.travel(
+                world,
+                &mut chest,
+                &mut turned,
+                order.teleport.is_some() || self.doorways.travelling(),
+            )?;
         if travel {
             let turn = angle_diff(turned, drawn_yaw);
             let moving = Quat::from_rotation_y(turn.to_radians()) * Vec3::from_array(order.velocity);
@@ -1904,7 +1934,22 @@ impl PlayLoop {
                 feet,
                 map_towns.ground_under(feet.to_array()),
             );
-            world.walk(me, moving)?;
+            if self.doorways.travelling() {
+                if put_down(
+                    world,
+                    me,
+                    arrival,
+                    feet.to_array(),
+                    turned,
+                    drawn_scale,
+                    scale,
+                )? {
+                    ground_waits += 1;
+                }
+                feet = world.world_transform(me)?.w_axis.truncate();
+            } else {
+                world.walk(me, moving)?;
+            }
             drawn_yaw = turned;
             cam.yaw += turn;
             session.act(host, who, Intent::Face { yaw_deg: order.yaw_deg + turn });
@@ -1916,30 +1961,7 @@ impl PlayLoop {
             sounds.portal_step(world, feet + Vec3::Y)?;
             solvane_game::gnote!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
         }
-        // Inside a dungeon the eye opens up less than outside (its looks
-        // file), so the dark between two fires stays dark.
-        let carved_at = (continent.dungeons.iter()).position(|w| w.open((feet + Vec3::Y).to_array()) > 0.);
-        let carved = carved_at.map(|i| (&continent.dungeons[i], &dungeon_looks[i]));
-        let inside = carved
-            .filter(|_| continent.height(feet.x, feet.z) - feet.y > 6.0)
-            .map(|(w, looks)| (w.is_walk_in(), (looks.eye_brighter_stops, looks.eye_compensation_stops)));
-        // A belt lantern and one local fire suffice in a small enclosed cave.
-        // Do not pay for distant town lamp shadows through the roof.
-        if matches!(inside, Some((true, _))) {
-            if outdoor_shadows.is_none() {
-                let budget = world.lamp_shadow_budget();
-                outdoor_shadows = Some(budget);
-                world.set_lamp_shadow_budget(budget.min(2));
-            }
-        } else if let Some(budget) = outdoor_shadows.take() {
-            world.set_lamp_shadow_budget(budget);
-        }
-        if let (Some((_, (cap, settle))), Some(eye)) = (inside, world.eye_adaptation()) {
-            let (darker, brighter) = eye.range_stops();
-            let eye = eye.range(-darker, brighter.min(cap))?;
-            let dark = if lights_ab.dark_eye { -1.0 } else { eye.compensation_stops() + settle };
-            world.set_eye_adaptation(Some(eye.compensation(dark)?));
-        }
+        let carved_at = self.arrival_lighting(world, feet)?;
         parts.mark(world, "moving");
         self.crossed = crossed;
         self.crossed_at = crossed_at;
@@ -1947,9 +1969,36 @@ impl PlayLoop {
         self.ground_waits = ground_waits;
         self.out_of_rock = out_of_rock;
         self.last_feet = last_feet;
-        self.outdoor_shadows = outdoor_shadows;
         self.stepped_out = stepped_out;
         Ok(MovePlayerOut { feet, carved_at, order })
+    }
+
+    fn arrival_lighting(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<usize>> {
+        // Inside a dungeon the eye opens up less than outside (its looks
+        // file), so the dark between two fires stays dark.
+        let carved_at = (self.continent.dungeons.iter()).position(|w| w.open((feet + Vec3::Y).to_array()) > 0.);
+        let carved = carved_at.map(|i| (&self.continent.dungeons[i], &self.dungeon_looks[i]));
+        let inside = carved
+            .filter(|_| self.continent.height(feet.x, feet.z) - feet.y > 6.0)
+            .map(|(w, looks)| (w.is_walk_in(), (looks.eye_brighter_stops, looks.eye_compensation_stops)));
+        // A belt lantern and one local fire suffice in a small enclosed cave.
+        // Do not pay for distant town lamp shadows through the roof.
+        if matches!(inside, Some((true, _))) {
+            if self.outdoor_shadows.is_none() {
+                let budget = world.lamp_shadow_budget();
+                self.outdoor_shadows = Some(budget);
+                world.set_lamp_shadow_budget(budget.min(2));
+            }
+        } else if let Some(budget) = self.outdoor_shadows.take() {
+            world.set_lamp_shadow_budget(budget);
+        }
+        if let (Some((_, (cap, settle))), Some(eye)) = (inside, world.eye_adaptation()) {
+            let (darker, brighter) = eye.range_stops();
+            let eye = eye.range(-darker, brighter.min(cap))?;
+            let dark = if self.lights_ab.dark_eye { -1.0 } else { eye.compensation_stops() + settle };
+            world.set_eye_adaptation(Some(eye.compensation(dark)?));
+        }
+        Ok(carved_at)
     }
 
     /// Towns near the player (and seen through doorways) come and go; doors.
@@ -1973,7 +2022,7 @@ impl PlayLoop {
             actors: folk.givers().iter().filter(|g| g.entity.is_some()).count(),
         });
         parts.mark(world, "memory sample");
-        // (A town at the far end of a portal is seen through it: it comes in the same way.)
+        // Live cave views and active spell casts can request a second town.
         let mut near_towns = vec![feet];
         near_towns.extend(doorways.far_eyes());
         towns.tune_wells(world, host.time_s())?;
@@ -2359,7 +2408,11 @@ impl PlayLoop {
         humanoids.tick(creature_models)?;
         // Humanoid camps a player draws near are dressed on a thread well
         // before they wake (220 m), so waking them costs the frame nothing.
-        if frame.first || (frame.time * 2.0).floor() != ((frame.time - frame.dt) * 2.0).floor() {
+        if self.crossed_at == Some(frame.time) {
+            Self::prepare_humanoids_near(host, humanoids, Some(feet))?;
+        } else if frame.first
+            || (frame.time * 2.0).floor() != ((frame.time - frame.dt) * 2.0).floor()
+        {
             Self::prepare_humanoids_near(host, humanoids, None)?;
         }
         if world.is_verifying() {
@@ -2418,13 +2471,13 @@ impl PlayLoop {
     /// frame of play). A game waits only for those round the arrival spot
     /// and the start town's watch; far camps that never sleep (the
     /// highwaymen, 26 to 39 s to dress) come in later, out of sight.
-    fn humanoids_awaited(&self) -> bool {
+    fn humanoids_awaited_at(&self, at: Vec3) -> bool {
         if engine::env::verify_run() {
             return self.humanoids.busy();
         }
-        Self::creatures_near(&self.host, Some(self.feet0))
+        Self::creatures_near(&self.host, Some(at))
             .iter()
-            .chain(&Self::watches_near(&self.folk, &self.map_towns, self.feet0))
+            .chain(&Self::watches_near(&self.folk, &self.map_towns, at))
             .any(|c| self.humanoids.pending(c))
     }
 
@@ -2920,7 +2973,9 @@ impl PlayLoop {
         rig.drive(
             world,
             me,
-            if state.grounded {
+            if self.doorways.travelling() {
+                0.0
+            } else if state.grounded {
                 speed
             } else {
                 speed.max(0.5)
@@ -3243,7 +3298,8 @@ impl PlayLoop {
         clicks_out: &mut ClicksOut,
     ) -> EngineResult<()> {
         let PlayLoop { ref mut ambient, mut arrived, ref mut bard_music, ref mut cheat_ui,
-            ref mut combat_hud, ref mut face, mut fight_s, mut fight_started, mut flinch_n,
+            ref mut combat_hud, ref creature_models, ref mut face, mut fight_s, mut fight_started,
+            mut flinch_n, ref mut forms, ref mut objects,
             mut hits_seen, ref mut host, mut kills, mut levels_gained, my_unit, ref mut numbers,
             ref mut others, mut player_died, mut player_kills, ref mut rifts, ref mut rig,
             ref mut sounds, ref mut spell_fx, ref mut spells, ref mut stage, who,
@@ -3253,6 +3309,8 @@ impl PlayLoop {
         let ReportMotionOut { dead, .. } = *report_motion_out;
         let BodiesOut { ref mut bodies, .. } = *bodies_out;
         let ClicksOut { ref mut heard_at, .. } = *clicks_out;
+        forms.update(world, bodies, host.fight(), creature_models, now)?;
+        objects.update(world, now);
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
                 combat_hud.say(line, tone.style());
@@ -3273,6 +3331,8 @@ impl PlayLoop {
                 Event::Fight(fe) => {
                     let played = spell_fx.played;
                     spell_fx.on_event(world, fe, &bodies, host.fight(), rifts, now);
+                    forms.on_event(world, fe)?;
+                    objects.on_event(world, fe, bodies, host.fight(), now)?;
                     if let Some(review) = spells {
                         review.event(world, fe, spell_fx.played > played);
                     }
@@ -4472,7 +4532,7 @@ impl PlayLoop {
         let Tick { me, now, ref mut parts, .. } = *t;
         let MovePlayerOut { ref mut order, feet, .. } = *move_player_out;
         let ReportMotionOut { state, .. } = *report_motion_out;
-        if portal_demo {
+        if portal_demo && !doorways.travelling() {
             Self::portal_demo_walk(world, host, demo_to, gate_demo, &mut portal_step, portal_menu, now, demo_spell, portal_from_behind, order, feet, continent, me, session, who, passage_demo, &mut passage_duration, crossed, crossed_at)?;
             Self::portal_demo_after(world, crossed, &state, &mut grounded_after_crossing, frame, &mut came_out, feet, &mut on_from_door_m, continent, host, demo_to, crossed_at, now, doorways, portal_from_behind, gate_demo, passage_demo, gate, slot_ids, portal_step)?;
         }
@@ -6152,6 +6212,30 @@ impl Ground<'_> {
             }
         }
     }
+}
+
+fn well_hint(
+    host: &Host,
+    who: PlayerId,
+    map_towns: &solvane_game::towns::MapTowns,
+    feet: Vec3,
+) -> Option<String> {
+    let fields = host.fight().passages();
+    if fields.ceiling(feet.to_array()).is_some()
+        && host
+            .player(who)
+            .is_some_and(|p| fields.ceiling(p.feet).is_none())
+    {
+        if let Some(name) = map_towns.well_name(feet.to_array()) {
+            let hint = if fields.can_rise(feet.to_array(), host.time_s()) {
+                "Jump to rise, hold to climb. Release to drift down. Steer onto the rim."
+            } else {
+                "The palace opens during the Eclipse. Watch for the amber rings."
+            };
+            return Some(format!("{name} · {hint}"));
+        }
+    }
+    None
 }
 
 /// Leave a spell or cave doorway a step clear of its plane, still moving

@@ -1,0 +1,21 @@
+{
+  "note": "How each thing an ability plants looks (Effects.object, game/src/objects.rs): its model under game/assets/props, its scale, and where it stands from the feet of whoever plants it (metres to their right and ahead). An ability names only the kind; this table never names an ability.",
+  "objects": {
+    "war_banner": {
+      "file": "camps/prop_sun_banner.glb",
+      "scale": 1.0,
+      "offset": [
+        -1.1,
+        -0.4
+      ]
+    },
+    "thunder_totem": {
+      "file": "pockets/prop_antler_totem.glb",
+      "scale": 1.0,
+      "offset": [
+        0.0,
+        1.4
+      ]
+    }
+  }
+}

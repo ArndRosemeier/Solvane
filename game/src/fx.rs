@@ -70,6 +70,13 @@ pub(crate) enum Delivery<'a> {
     Ward,
 }
 
+fn lance(fight: &Fight, user: UnitId, a: &Ability) -> bool {
+    fight
+        .units()
+        .get(user)
+        .is_some_and(|u| is_lance(a, u.sheet().reach))
+}
+
 impl Delivery<'_> {
     pub(crate) fn element(self) -> Option<DamageType> {
         match self {
@@ -86,6 +93,38 @@ impl Delivery<'_> {
 /// whatever it does on landing.
 pub fn is_shot(a: &Ability, bow: bool) -> bool {
     bow && !a.spell && a.target == TargetKind::Enemy && a.range > 0.0
+}
+
+/// A magical blow struck from afar without a bow and without going to the
+/// foe (a sonic lance): it flies as its damage type, like a bolt. Its reach
+/// is at least twice arm's length (`clips.json` asks for the same,
+/// `range_min`). A weapon's own damage (slash, pierce, blunt) is no lance.
+pub fn is_lance(a: &Ability, reach_m: f32) -> bool {
+    let magic = |t: DamageType| {
+        !matches!(
+            t,
+            DamageType::Slash | DamageType::Pierce | DamageType::Blunt
+        )
+    };
+    !a.spell
+        && a.target == TargetKind::Enemy
+        && a.effects.damage.as_ref().is_some_and(|d| magic(d.dtype))
+        && a.range >= 2.0 * reach_m
+        && a.effects
+            .movement
+            .as_ref()
+            .is_none_or(|m| m.self_move <= 0.0)
+}
+
+/// Whom an ability's look lands on: the caster for its own wards, pulses
+/// and summons, its pet for a heal on the pet, else the unit aimed at.
+fn main_target(fight: &Fight, user: UnitId, a: &Ability, aimed: UnitId) -> UnitId {
+    match delivery(fight, user, a) {
+        Delivery::Heal(Who::Pet) => fight.pet_of(user).unwrap_or(user),
+        Delivery::Heal(Who::Caster | Who::Allies | Who::Party) | Delivery::Summon(_) => user,
+        _ if a.target == TargetKind::Caster || a.caster_pulse().is_some() => user,
+        _ => aimed,
+    }
 }
 
 pub(crate) fn delivery<'a>(fight: &Fight, user: UnitId, a: &'a Ability) -> Delivery<'a> {
@@ -329,7 +368,7 @@ impl FxTable {
         let name = match delivery(fight, user, a) {
             Delivery::Shot(t) => self.shots.get(&t).or_else(|| self.damage.get(&t))?,
             // A blow in hand shows on the weapon, not as a spell.
-            _ if !a.spell => return None,
+            _ if !a.spell && !lance(fight, user, a) => return None,
             Delivery::Summon(kind) => self.summons.get(kind)?,
             Delivery::Pulse(t) => self.caster_pulses.get(&t?)?,
             Delivery::Damage(t, pet) => {
@@ -548,6 +587,22 @@ pub fn viewer_m(world: &World, p: Vec3) -> f32 {
 }
 
 /// The spell effects: the table, the loaded effects and what is playing.
+/// How long after an area ability its recipients may still show up (their
+/// blows are held until the look lands).
+const SPREAD_S: f32 = 4.0;
+
+/// An area ability's look on its way to everyone it reaches.
+struct Spread {
+    /// Where the look first lands; it spreads out from there.
+    from: UnitId,
+    look: String,
+    power: f32,
+    /// The statuses it gives, to know its recipients by.
+    statuses: Vec<String>,
+    until: f32,
+    reached: std::collections::BTreeSet<UnitId>,
+}
+
 pub struct SpellFx {
     pub table: FxTable,
     effects: BTreeMap<String, Fx>,
@@ -555,6 +610,9 @@ pub struct SpellFx {
     casting: BTreeMap<(UnitId, String), FxHandle>,
     /// One instance per (unit, visual), retired on expiry or unit removal.
     auras: BTreeMap<(UnitId, String), FxHandle>,
+    /// Area abilities just used, by (user, ability): their look spreads to
+    /// each recipient.
+    spreads: BTreeMap<(UnitId, String), Spread>,
     /// Effects started (for verify reports).
     pub played: u32,
     /// The named space they play in (the dojo's); none: the world's.
@@ -575,6 +633,7 @@ impl SpellFx {
             effects,
             casting: BTreeMap::new(),
             auras: BTreeMap::new(),
+            spreads: BTreeMap::new(),
             played: 0,
             space: None,
         })
@@ -708,6 +767,145 @@ impl SpellFx {
         }
     }
 
+    /// A cast begins or an ability goes off: its look flies from the user.
+    fn on_use(
+        &mut self,
+        world: &mut World,
+        event: &FightEvent,
+        bodies: &Bodies,
+        fight: &Fight,
+        rifts: &mut Rifts,
+        now: f32,
+    ) {
+        let (FightEvent::CastStarted {
+            unit,
+            ability: id,
+            target,
+            ..
+        }
+        | FightEvent::Used {
+            unit,
+            ability: id,
+            target,
+            ..
+        }) = event
+        else {
+            return;
+        };
+        let between = |from: Body, to: Body| {
+            FxPlay::between(from.entity, to.entity).height(from.height_m.max(0.3))
+        };
+        if matches!(event, FightEvent::Used { .. }) {
+            self.note_area(fight, *unit, id, *target, now);
+        }
+        let seconds = if let FightEvent::CastStarted { seconds, .. } = event {
+            *seconds
+        } else {
+            rifts.finish(*unit, Some(id), now, true);
+            // A cast already playing launches by itself.
+            if self.casting.remove(&(*unit, id.clone())).is_some() {
+                return;
+            }
+            0.0
+        };
+        let (Some(a), Some(from)) = (
+            fight.units().get(*unit).and_then(|u| u.ability(id)),
+            bodies.get(*unit),
+        ) else {
+            return;
+        };
+        // A pulse can be triggered by an enemy who then leaves sight.
+        // Its target layers stay on the caster, even without that body.
+        let to = bodies.get(main_target(fight, *unit, a, *target));
+        // Wards have no flight timeline but still open their plane.
+        // Instants emit only Used. They need the same launch point.
+        let play = between(from, to.unwrap_or(from))
+            .cast_time(seconds)
+            .power(self.table.power(a.level));
+        let play = rifts.open(world, fight, *unit, a, now, play);
+        let (Some(_), Some(name)) = (to, self.table.spell(fight, *unit, a).map(str::to_string))
+        else {
+            return;
+        };
+        if let Some(h) = self.play(world, &name, play) {
+            if seconds > 0.0 {
+                if let Some(old) = self.casting.insert((*unit, id.clone()), h) {
+                    world.stop_fx(old);
+                }
+            }
+        }
+    }
+
+    /// An area ability went off: its look will spread from where it lands
+    /// to everyone else it reaches, as their hits, heals and statuses come.
+    fn note_area(&mut self, fight: &Fight, user: UnitId, id: &str, target: UnitId, now: f32) {
+        self.spreads.retain(|_, s| s.until > now);
+        let Some(a) = fight.units().get(user).and_then(|u| u.ability(id)) else {
+            return;
+        };
+        let Some(look) = a.aoe.as_ref().and(self.table.spell(fight, user, a)) else {
+            return;
+        };
+        let spread = Spread {
+            from: main_target(fight, user, a, target),
+            look: look.to_string(),
+            power: self.table.power(a.level),
+            statuses: a.effects.statuses.iter().map(|s| s.id.clone()).collect(),
+            until: now + SPREAD_S,
+            reached: Default::default(),
+        };
+        self.spreads.insert((user, id.to_string()), spread);
+    }
+
+    /// Plays an area ability's look on one more of the units it reached.
+    /// True if `event` was such a recipient (its own small cue is then not
+    /// needed).
+    fn spread_on(&mut self, world: &mut World, event: &FightEvent, bodies: &Bodies) -> bool {
+        let (user, recipient, cause) = match event {
+            FightEvent::Hit {
+                user,
+                target,
+                cause,
+                ..
+            }
+            | FightEvent::Healed {
+                user,
+                target,
+                cause,
+                ..
+            } => (*user, *target, Some(cause)),
+            FightEvent::StatusOn { unit, from, .. } => (*from, *unit, None),
+            _ => return false,
+        };
+        let found = self.spreads.iter_mut().find(|((u, id), s)| {
+            *u == user
+                && match (cause, event) {
+                    (Some(Cause::Ability(c)), _) => c == id,
+                    (None, FightEvent::StatusOn { status, .. }) => s.statuses.contains(status),
+                    _ => false,
+                }
+        });
+        let Some((_, s)) = found else {
+            return false;
+        };
+        // The user's own share (a status on the caster) is no recipient.
+        if recipient == s.from || recipient == user {
+            return false;
+        }
+        if !s.reached.insert(recipient) {
+            return true;
+        }
+        let (Some(from), Some(to)) = (bodies.get(s.from), bodies.get(recipient)) else {
+            return true;
+        };
+        let play = FxPlay::between(from.entity, to.entity)
+            .height(to.height_m.max(0.3))
+            .power(s.power);
+        let look = s.look.clone();
+        self.play(world, &look, play);
+        true
+    }
+
     /// Effects for one staged event.
     pub fn on_event(
         &mut self,
@@ -718,65 +916,9 @@ impl SpellFx {
         rifts: &mut Rifts,
         now: f32,
     ) {
-        let between = |from: Body, to: Body| {
-            FxPlay::between(from.entity, to.entity).height(from.height_m.max(0.3))
-        };
         match event {
-            FightEvent::CastStarted {
-                unit,
-                ability: id,
-                target,
-                ..
-            }
-            | FightEvent::Used {
-                unit,
-                ability: id,
-                target,
-                ..
-            } => {
-                let seconds = if let FightEvent::CastStarted { seconds, .. } = event {
-                    *seconds
-                } else {
-                    rifts.finish(*unit, Some(id), now, true);
-                    // A cast already playing launches by itself.
-                    if self.casting.remove(&(*unit, id.clone())).is_some() {
-                        return;
-                    }
-                    0.0
-                };
-                let (Some(a), Some(from)) = (
-                    fight.units().get(*unit).and_then(|u| u.ability(id)),
-                    bodies.get(*unit),
-                ) else {
-                    return;
-                };
-                // A pulse can be triggered by an enemy who then leaves sight.
-                // Its target layers stay on the caster, even without that body.
-                let to = match delivery(fight, *unit, a) {
-                    Delivery::Heal(Who::Pet) => fight.pet_of(*unit).and_then(|pet| bodies.get(pet)),
-                    Delivery::Heal(Who::Caster | Who::Allies | Who::Party)
-                    | Delivery::Summon(_) => Some(from),
-                    _ if a.target == TargetKind::Caster || a.caster_pulse().is_some() => Some(from),
-                    _ => bodies.get(*target),
-                };
-                // Wards have no flight timeline but still open their plane.
-                // Instants emit only Used. They need the same launch point.
-                let play = between(from, to.unwrap_or(from))
-                    .cast_time(seconds)
-                    .power(self.table.power(a.level));
-                let play = rifts.open(world, fight, *unit, a, now, play);
-                let (Some(_), Some(name)) =
-                    (to, self.table.spell(fight, *unit, a).map(str::to_string))
-                else {
-                    return;
-                };
-                if let Some(h) = self.play(world, &name, play) {
-                    if seconds > 0.0 {
-                        if let Some(old) = self.casting.insert((*unit, id.clone()), h) {
-                            world.stop_fx(old);
-                        }
-                    }
-                }
+            FightEvent::CastStarted { .. } | FightEvent::Used { .. } => {
+                self.on_use(world, event, bodies, fight, rifts, now);
             }
             FightEvent::CastStopped { unit, ability: id }
             | FightEvent::Interrupted {
@@ -788,6 +930,7 @@ impl SpellFx {
                 }
             }
             FightEvent::StatusOn { unit, status, .. } => {
+                self.spread_on(world, event, bodies);
                 self.aura_on(world, *unit, status, bodies, fight);
             }
             // The stage already held this hit until contact. Mobs and
@@ -812,6 +955,9 @@ impl SpellFx {
                 }
             }
             FightEvent::Hit { .. } | FightEvent::Healed { .. } => {
+                if self.spread_on(world, event, bodies) {
+                    return;
+                }
                 if let Some((target, name)) = self.table.pulse(fight, event) {
                     if let Some(body) = bodies.get(target) {
                         let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
@@ -1201,6 +1347,115 @@ mod tests {
         assert!(f.end_tagged(foe, &["burning"]));
         assert_eq!(visible(&f, foe), ["aura_chill".into()].into());
         assert_eq!(visible(&f, caster), ["aura_ward".into()].into());
+    }
+
+    fn class_sheet(rules: &Rules, class: &str) -> solvane_rules::sheet::Sheet {
+        use solvane_rules::{data::Rarity, sheet::GearSpec};
+        let gear = GearSpec {
+            ilvl: 60,
+            rarity: Rarity::Uncommon,
+        };
+        let people = rules.races.keys().next().unwrap().clone();
+        rules
+            .player_sheet(class, &people, 60, gear, "normal")
+            .unwrap()
+    }
+
+    #[test]
+    fn an_area_spell_spreads_its_look_to_everyone_it_reaches_but_its_caster() {
+        use solvane_rules::Side;
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let mut sheet = class_sheet(&rules, "druid");
+        // Renamed, so nothing hangs on its id.
+        let a = sheet
+            .abilities
+            .iter_mut()
+            .find(|a| a.id == "harmony_of_the_wild")
+            .unwrap();
+        let a = std::sync::Arc::make_mut(a);
+        a.id = "unlisted_area".into();
+        let status = a.effects.statuses[0].id.clone();
+        let mut f = Fight::new(&rules, 1, 0.05);
+        let caster = f.add_unit(sheet, Side::Players, 0.);
+        let foes: Vec<UnitId> = (0..3)
+            .map(|i| {
+                let s = rules.pet_sheet("earth_elemental", 30).unwrap();
+                f.add_unit(s, Side::Mobs, 9. + i as f32)
+            })
+            .collect();
+        let mut world = World::new();
+        let mut bodies = Bodies::default();
+        for u in std::iter::once(caster).chain(foes.iter().copied()) {
+            let mesh = Shape::box_at((0., 0.9, 0.), (0.6, 1.8, 0.6), rgb(200, 200, 200)).unwrap();
+            let body = Body {
+                entity: world.spawn(mesh),
+                alive: true,
+                height_m: 1.8,
+            };
+            bodies.units.insert(u, body);
+        }
+        let mut fx =
+            SpellFx::load(&game().join("../data/fx.json"), &game().join("assets/fx")).unwrap();
+        let mut rifts = Rifts::load(&game().join("../data/planes.json")).unwrap();
+        let mut send = |fx: &mut SpellFx, world: &mut World, e: FightEvent| {
+            fx.on_event(world, &e, &bodies, &f, &mut rifts, 1.0);
+        };
+        let used = FightEvent::Used {
+            unit: caster,
+            ability: "unlisted_area".into(),
+            target: foes[0],
+            distance: 9.,
+        };
+        send(&mut fx, &mut world, used);
+        assert_eq!(fx.played, 1, "the look flies to the foe aimed at");
+        let on = |unit| FightEvent::StatusOn {
+            unit,
+            status: status.clone(),
+            from: caster,
+        };
+        // The fight holds no status, so no aura plays: only the spread.
+        for (unit, played) in [
+            (foes[0], 1),
+            (foes[1], 2),
+            (foes[2], 3),
+            (foes[1], 3),
+            (caster, 3),
+        ] {
+            send(&mut fx, &mut world, on(unit));
+            assert_eq!(fx.played, played, "status on {unit:?}");
+        }
+    }
+
+    #[test]
+    fn a_magic_blow_from_afar_flies_like_a_bolt_and_a_blade_in_hand_does_not() {
+        use solvane_rules::Side;
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let mut f = Fight::new(&rules, 1, 0.05);
+        let bard = f.add_unit(class_sheet(&rules, "bard"), Side::Players, 0.);
+        let t = table();
+        let reach = f.unit(bard).sheet().reach;
+        let book = crate::clips::ClipBook::load(game().join("../data/looks/clips.json")).unwrap();
+        let mut lances = 0;
+        for class in rules.classes.keys() {
+            for a in rules.class_spells(class) {
+                if !is_lance(a, reach) {
+                    continue;
+                }
+                lances += 1;
+                let mut a = a.clone();
+                a.id = "unlisted".into();
+                assert!(
+                    t.spell(&f, bard, &a).is_some(),
+                    "{class}: a lance shows no look"
+                );
+                assert_eq!(book.ability_slot(&a), Some("cast.bolt"), "{class}");
+                // Thrown at arm's reach, the same blow is struck in hand.
+                a.range = reach;
+                assert!(!is_lance(&a, reach));
+                assert_eq!(t.spell(&f, bard, &a), None, "{class}");
+            }
+        }
+        assert!(lances > 0, "no class has a magic blow from afar to check");
     }
 
     #[test]

@@ -387,6 +387,7 @@
           {
             "id": "frost_bear",
             "on": "self",
+            "form": "polar_war_bear",
             "toggle": true,
             "mods": [
               {

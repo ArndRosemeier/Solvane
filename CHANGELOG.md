@@ -2,11 +2,33 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.685 (2026-12-20)
+## 0.689 (2026-12-20)
 
 - An ability dialog (Arnd 2026-12-20): everything about one ability on the left (cost, cast, range, what each effect does at your level and gear, the pet's (i) for a summon), and on the right a window into a training dojo where a copy of your character uses it again and again with a short pause between. Foes' abilities go on a training dummy, friends' on a dummy with a blue sash that is wounded first, area abilities on several, abilities with no target on nobody. Damage and heal numbers rise over the dummies. The dojo runs the real fight rules and effects in a private copy of the fight, on your screen only.
 - It opens when you right-click an ability on the hotbar, in the Action Bars window or in the augment book, from the (i) at the hall master, every time you learn an ability, and once for each ability of a new character ("Next", "Skip the rest"). In the Action Bars window a slot is now emptied by dragging it off the arc (a right-click opens the dialog).
 - Engine 0.445: characters in a screen view are drawn, at full detail.
+## 0.688 (2026-12-20)
+
+- Look into a spell or embassy gate from the side and you can see down a three-dimensional tunnel. The nearer rings move across the deeper ones as you walk past. The gate still draws locally, without loading a second town.
+
+## 0.687 (2026-12-20)
+
+- Two new kinds of effect, so an ability can change a body or the world by data alone (Arnd chose them on 2026-12-20):
+  - A status can give its holder a creature's body while it lasts (`form`). The own body goes unseen with what it holds, and the creature stands in its place, walking, running and striking as the holder does; it works for players, companions and mobs alike. Wildshape: Frost-Bear now turns the druid into a white war bear (the ability sweep found no bear).
+  - An ability can plant a thing for a while (`object`, models in `data/looks/objects.json`). Battlefield Banner plants a war banner beside the warrior for its 20 seconds, Thunder-Totem Slam a totem before the shaman for 8.
+
+## 0.686 (2026-12-20)
+
+- An area spell's look reaches everyone it lands on (the ability sweep saw Harmony of the Wild burst on one dummy only). It lands on the foe aimed at and spreads from there to each other unit its hits, heals or statuses reach, never back to its caster; this follows from the area alone, for every area ability.
+- Lightning flickers: a strike now re-strikes twice and crackles on the body for about half a second (Storm Spark and the other lightning looked like a blink and were missed).
+- A root snare grips harder: thicker, taller roots that wrap the legs, and more leaves (Wind-Vault's trap read as a few tiny leaves).
+- A magic blow struck from afar without moving to the foe (a sonic lance, Resonant Thrust) flies as its kind of magic and is thrown with a casting motion, not thrust at the air from 10 m.
+
+## 0.685 (2026-12-20)
+
+- You can see the nine embassy gates from across the hall. Each city has its own moving pattern. Step through and it becomes a tunnel that opens onto the far side once the ground, nearby buildings and people are in place. The return takes on Cinderwick’s colours.
+- Spell gates use the same passage. Travellers stop walking and have protection through the reveal. Dungeon mouths keep their live view.
+
 ## 0.684 (2026-12-20)
 
 - A ranger's bow shots are drawn and loosed from the bow (the ability sweep saw the bow never drawn and Throat Shot as a kick from 10 m). A skill aimed at a foe beyond reach by someone with a bow in hand is a shot, whatever it does on landing: the arrow is drawn, the string held while the cast runs and loosed when the shot goes off (or put down if the cast is stopped), an arrow flies and the bow's string and the arrow's strike are heard. Throat Shot is such a shot now. The same for the other players' bodies in co-op.
