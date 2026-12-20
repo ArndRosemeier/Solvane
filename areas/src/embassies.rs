@@ -7,6 +7,16 @@ const CENTRE: [f32; 2] = [-1650., 3351.];
 pub const TOWN_BEARING: f32 = 31.5;
 const RADIUS: f32 = 40.;
 const APRON: f32 = 52.;
+/// The archive looks down the gap between the fifth and sixth pavilions.
+pub const ARCHIVE_BEARING: f32 = TOWN_BEARING + 20.;
+pub const ARCHIVE_DISTANCE: f32 = 74.;
+const ARCHIVE_PAD: f32 = 24.;
+
+pub fn archive([x, y, z]: [f32; 3]) -> [f32; 3] {
+    let (s, c) = ARCHIVE_BEARING.to_radians().sin_cos();
+    [x - s * ARCHIVE_DISTANCE, y, z - c * ARCHIVE_DISTANCE]
+}
+
 const HOUSE: f32 = 13.;
 const SILL: f32 = 0.12;
 
@@ -124,20 +134,30 @@ impl Foundations {
             } else {
                 (station.at(), HOUSE)
             };
-            pads.push((at, r, land.height(at[0], at[1])));
+            let h = land.height(at[0], at[1]);
+            pads.push((at, r, h));
+            if station.hub {
+                let [x, _, z] = archive([at[0], h, at[1]]);
+                pads.push(([x, z], ARCHIVE_PAD, h));
+            }
         }
         Self(pads)
     }
     pub(crate) fn grade(&self, x: f32, z: f32, h: f32) -> f32 {
+        let mut graded = h;
+        let mut closest = 1.;
         for &([a, b], r, y) in &self.0 {
             let d2 = (x - a) * (x - a) + (z - b) * (z - b);
             let ease = if r == APRON { 3.5 } else { 6. };
             if d2 < (r + ease) * (r + ease) {
                 let k = ((d2.sqrt() - r) / ease).max(0.);
-                return y + (h - y) * k * k * (3. - 2. * k);
+                if k < closest {
+                    closest = k;
+                    graded = y + (h - y) * k * k * (3. - 2. * k);
+                }
             }
         }
-        h
+        graded
     }
     pub(crate) fn clear(&self, x: f32, z: f32, extra: f32) -> bool {
         self.0.iter().any(|&([a, b], r, _)| {

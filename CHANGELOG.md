@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.703 (2026-12-20)
+
+- The Grand Athenaeum opens between the Khaz-Dûrn and Kraghold gates at Cinderwick’s Circle of Nations. Climb the spiral through three galleries of curved oil paintings and gilded inscriptions. At the desk, stand by one of Tivik’s three volumes and use Talk to read the goblin historian’s notes on each place. The letters, pictures, desk and turning orrery all live in the scene.
+
 ## 0.702 (2026-12-20)
 
 - Everything you can find and wear now does something (Arnd 2026-12-20: "items that can be found and equipped with no effect at all. Reliquaries for example"). Plain low-level gear has no stat lines, so a plain ring, amulet, trinket, cloak or class focus did nothing at all. Each such kind of thing now has its own property (`items.json` base `property`, worth about what armour is to an armour piece, not taken from the rolled budget, on old items too and shown in the tooltip): a reliquary hurts the undead and the Blighted more and wards off disease, a charm brings luck (critical chance), an amulet wards off arcane and shadow magic, a torc gives health, a band more healing received, a signet poise, a woven mantle stealth, a pelt cloak cold resist and health over time; the ley compass mana per 5 s and casting speed, the elemental orb pet power, the bone reliquary damage over time and weapon lifesteal, the primal totem healing and damage over time, the quiver armour penetration, the venom satchel damage over time, the holy symbol healing and bane on the undead, the battle talisman threat and poise, the meditation beads health per 5 s and dodge; the instruments a first bonus each (lute healing, drum spell power, horn attack speed, flute run speed) for the bard thread to tune.

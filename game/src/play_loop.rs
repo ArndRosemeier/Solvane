@@ -1727,11 +1727,13 @@ impl PlayLoop {
             // A fixed mechanism takes priority over a player trade or pocket inscription.
             let nearby_door = talk_near.is_none().then(|| hinges.request(world, me, me_xz, None)).flatten();
             let fixture = talk_near.is_none() && (nearby_door.is_some() || host.near_mechanism(who).is_some());
-            if fixture && !inv_ui.open && !map_ui.open && !quest_ui.open()
+            let use_fixture = talk_near.is_none() && !inv_ui.open && !map_ui.open && !quest_ui.open()
                 && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
                 && service_ui.open().is_none() && host.exchange(who).is_none()
-                && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
-            {
+                && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input();
+            let consulted = use_fixture && !fixture && self.towns.consult_archive(world, me_xz)?;
+            let fixture = fixture || consulted;
+            if use_fixture && fixture && !consulted {
                 if let Some(intent) = nearby_door.or_else(|| host.near_mechanism(who).map(|id| Intent::Interact(id.into()))) {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                         solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
@@ -2863,7 +2865,8 @@ impl PlayLoop {
             state.swimming = false;
             state.head_under = false;
         }
-        let sheltered = move_player_out.carved_at.is_some() || world.room_at(feet + Vec3::Y).is_some();
+        let sheltered = move_player_out.carved_at.is_some() || world.room_at(feet + Vec3::Y).is_some()
+            || solvane_game::towns::under_dome(&self.continent, feet + Vec3::Y);
         if host.player(who).is_some_and(|p| p.sheltered != sheltered) {
             session.act(host, who, Intent::Shelter(sheltered));
         }
