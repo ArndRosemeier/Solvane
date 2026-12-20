@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.669 (2026-12-20)
+
+- The game starts again. 0.663 gave leather and plate new tier-two shoulders for the 20 people bases but not for the default player, so the start check stopped every run (demos and verify too) with "4 asset files are missing". `tools/items/shoulders.py` now shapes both styles for the player as well, and a fast test fails when any garment in `data/looks/items.json` lacks a file for the player or a base.
+
 ## 0.668 (2026-12-20)
 
 - Four new armour looks. Starweaver robes carry a crescent crown, Briar leathers have swept leaves, Tideguard mail has overlapping scales, and Sunward plate has a ridged helm and broad shields. Mix pieces freely. Each set has five two-tone colour schemes from tier two onward. Enchanted pieces get the new shapes even at tier one and keep their rolled or aspect colours.

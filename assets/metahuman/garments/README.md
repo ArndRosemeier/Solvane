@@ -22,4 +22,7 @@ Per garment id (the Actors pack name used in Solvane `data/looks/items.json`):
     mesh (`bodyVertexCount` of them), then face, eyes, teeth, lashes and hair cards.
   - `joints`: the joints it is skinned to.
 
-The set: Solvane's base outfit and every garment of the cloth, leather, chain and plate tiers (21 files).
+The set: Solvane's base outfit and every garment of the cloth, leather, chain and plate tiers (23 garments).
+The tier-two shoulders `med-falcon-pauldrons` and `med-bastion-pauldrons` are not exported: `tools/items/shoulders.py`
+shapes them from `med-pauldrons`, here and for every people base (`--check` tells whether they are current). The fast
+test `every_garment_is_fitted_to_the_player_and_every_base` fails when a garment in `data/looks/items.json` lacks a file.

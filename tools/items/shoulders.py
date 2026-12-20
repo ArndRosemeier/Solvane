@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT / 'tools' / 'beards'))
 from gltf_io import load_glb, read_accessor
 
 PEOPLES = ROOT / 'assets' / 'metahuman' / 'peoples'
+# The default player (actors-player.glb) wears its own fitted copies.
+PLAYER = ROOT / 'assets' / 'metahuman'
 SOURCE = 'med-pauldrons'
 STYLES = {'leather': 'med-falcon-pauldrons', 'plate': 'med-bastion-pauldrons'}
 SIZE = 256
@@ -59,6 +61,14 @@ def unwrap(vertices, faces):
     system = np.diag(weights.sum(axis=1)) - weights
     system[order] = np.eye(len(pts))[order]
     return np.linalg.solve(system, coords)[index]
+
+
+def bodies():
+    """Every body with its own fitted garments: the 20 people bases and the
+    default player. The game refuses to start if any of them lacks a style."""
+    bases = [b for b in sorted(PEOPLES.iterdir()) if b.is_dir()]
+    assert len(bases) == 20
+    return bases + [PLAYER]
 
 
 def reference():
@@ -230,8 +240,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    bases = [b for b in sorted(PEOPLES.iterdir()) if b.is_dir()]
-    assert len(bases) == 20
+    bases = bodies()
     ref = reference()
     for weight, name in STYLES.items():
         metal = weight == 'plate'
