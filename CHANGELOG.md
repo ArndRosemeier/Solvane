@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.700 (2026-12-20)
+
+- A bard no longer glows while it plays (Arnd 2026-12-20). Every song put a warm glow on the bard, and each song's buffs added a glow of their own (swiftness, might, resistance), so a bard glowed nearly all the time. A song is up most of the time, so it now shows only its own faint rising notes: no glow on the body, and its buffs add no look of their own. This follows the song tag, not any ability. Allies the songs reach still show the buffs they get.
+
 ## 0.699 (2026-12-20)
 
 - Resonance now gives bards mana and spell power (Arnd 2026-12-20). The bard used the melee attribute profile, so Resonance only raised its resistances. It now uses the hybrid profile, like the Paladin: each point of Resonance gives mana, spell power, resistance and crowd-control resistance. Songs are priced against the mana a bard has in the usual gear for its level (`Rules::reference_pool`; a level 20 bard has 369, a level 60 bard 1860). A human bard in that gear pays the share it always paid and keeps about two songs up in a fight. An elf, or a bard with better Resonance or mana gear, holds more; an orc holds fewer. Chant of Flame and Hymn of Restoration gain the new spell power (about 8% at level 20, 10% at level 60). A level 20 Chant of Flame costs 14.8 mana to start and 2.6 a second.
