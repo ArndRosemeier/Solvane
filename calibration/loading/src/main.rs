@@ -1,3 +1,4 @@
+//! LOADING_PORTAL=sylvaris shows the gate for one second, then its flight.
 //! The loading view on its own, for shots: the passage the game shows
 //! while the world loads (`solvane_game::loading`), painted every frame on
 //! the main thread so verify shots see it as a player does.
@@ -21,6 +22,11 @@ fn main() -> EngineResult<()> {
     let skin = UiSkin::load("ui/skin.json")?;
     let t0 = env_f("LOADING_T0").unwrap_or(0.0);
     let arrive = env_f("LOADING_ARRIVE");
+    let portal = std::env::var("LOADING_PORTAL").ok();
+    let looks = solvane_game::portals::PortalLooks::load(std::path::Path::new(
+        "../data/looks/portals.json",
+    ))
+    .map_err(EngineError::InvalidValue)?;
     let settings = Settings::default().window(1376, 768).vsync(false);
     let (mut way_max, mut way_sum, mut way_n) = (0.0f32, 0.0f32, 0.0f32);
     Engine::run_with_settings("loading view", settings, move |world, frame| {
@@ -53,14 +59,23 @@ fn main() -> EngineResult<()> {
         }
         world.look_first_person(Vec3::new(0.0, 1.8, 0.0), 0.0, -2.0);
         let p = (frame.time / 8.0).min(1.0);
+        let fade = if portal.is_some() {
+            solvane_game::portals::REVEAL_S
+        } else {
+            solvane_game::loading::FADE_S
+        };
         let alpha = match arrive {
-            Some(at) => 1.0 - ((frame.time - at) / solvane_game::loading::FADE_S).clamp(0.0, 1.0),
+            Some(at) => 1.0 - ((frame.time - at) / fade).clamp(0.0, 1.0),
             None => 1.0,
         };
         // LOADING_WAY=1: the passage as the title room's mouth shows it,
         // from a room camera 6 m before the mouth, a little off its middle
         // (the main thread's cost per frame is reported).
-        if std::env::var_os("LOADING_WAY").is_some() {
+        if let Some(key) = &portal {
+            looks
+                .journeys
+                .preview(world, frame, key, t0 + frame.time - 1., 1. - alpha)?;
+        } else if std::env::var_os("LOADING_WAY").is_some() {
             let t = std::time::Instant::now();
             solvane_game::loading::way_in(
                 &frame.ui,
