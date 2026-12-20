@@ -298,6 +298,10 @@ pub(crate) fn populate(land: &Continent, camps: &mut Vec<Camp>) {
         if let Some(y) = &mut camp.y {
             *y += origin.y;
         }
+        // A patrol on the decks gives a floor per point in canopy metres too.
+        if let Some(floors) = camp.patrol.as_mut().and_then(|p| p.floors.as_mut()) {
+            floors.iter_mut().for_each(|f| *f += origin.y);
+        }
         let e = &plan().eclipse;
         if plan().night.contains(&camp.id) {
             camp.active.push("night".into());
@@ -448,6 +452,14 @@ fn a_wells_guards_speak_for_its_foot_and_its_top() {
             let at = Vec2::new(c.at[0] + m.at[0], c.at[1] + m.at[1]);
             let y = c.y.map(|y| Vec3::new(at.x, y, at.y));
             residents.push((c.id.clone(), y, at, m.level));
+            // A patrol speaks for every bend of its way.
+            let Some(patrol) = &c.patrol else { continue };
+            for (i, bend) in patrol.route.iter().enumerate() {
+                let at = Vec2::new(c.at[0] + bend[0], c.at[1] + bend[1]);
+                let floor = patrol.floors.as_ref().map(|f| f[i]);
+                let y = floor.map(|y| Vec3::new(at.x, y, at.y));
+                residents.push((c.id.clone(), y, at, m.level));
+            }
         }
     }
     for o in &plan().occupied {

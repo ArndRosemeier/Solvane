@@ -12,7 +12,7 @@ pub struct Journeys {
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
-// Stable numeric tags shared with journey.wgsl.
+// Stable numeric tags shared with tunnel.wgsl.
 #[repr(u8)]
 pub(super) enum Form {
     Prism = 0,
@@ -40,11 +40,12 @@ pub(super) struct Style {
 }
 
 impl PortalLooks {
-    /// The loading calibration uses the real portal material and flight mesh.
+    /// The loading calibration uses the same camera and shader as the live gate.
     pub fn preview(
         &self,
         world: &mut World,
         frame: &Frame,
+        shader: &UiShader,
         key: &str,
         t: f32,
         exit: f32,
@@ -63,27 +64,32 @@ impl PortalLooks {
             world.set_custom_material(id, mat)?;
             world.set_casts_shadow(id, false)?;
         }
-        if t >= 0. {
-            super::flight::paint(&frame.ui, Passage { start, end: start }, t, exit);
+        let coverage = approach::coverage(t);
+        if coverage > 0. {
+            let centre = Vec3::new(0., self.doorway.height_m * 0.5, 4.);
+            let entry = flight::Entry::new(world.camera(), centre, 180., self.doorway.width_m);
+            flight::View::new(shader, entry, &self.doorway, Passage { start, end: start }).paint(
+                &frame.ui,
+                frame.time,
+                t.max(0.),
+                exit,
+                coverage,
+            );
         }
         Ok(())
     }
 
     pub(super) fn material(&self, key: &str) -> CustomMaterial {
-        let s = self.journeys.styles[key];
-        // Enclose even the shoulders of the superellipse (maximum radius
-        // at 45 degrees). The shader uses the same dimensions as surface().
-        let radius_sq = 2.0_f32.powf(1. - 2. / SQUARENESS);
-        let aspect = self.doorway.width_m / self.doorway.height_m;
-        let dye = |[r, g, b]: [u8; 3], w: f32| {
-            let [r, g, b] = [r, g, b].map(|v| (v as f32 / 255.).powf(2.2));
-            [r, g, b, w]
-        };
-        CustomMaterial::new("Way through", include_str!("journey.wgsl"))
-            .param(0, dye(s.ink, s.form as u8 as f32))
-            .param(1, dye(s.light, s.rays as f32))
-            .param(2, dye(s.spark, s.twist))
-            .param(3, [s.rate, aspect, radius_sq, SQUARENESS])
+        let mut mat = CustomMaterial::new(
+            "Way through",
+            concat!(
+                include_str!("tunnel.wgsl"),
+                "\n",
+                include_str!("journey.wgsl")
+            ),
+        );
+        mat.params = self.journeys.styles[key].params(&self.doorway);
+        mat
     }
 }
 
@@ -180,8 +186,8 @@ pub(super) enum Flight {
 pub const REVEAL_S: f32 = 0.52;
 
 impl Flight {
-    pub(super) fn start(&mut self, world: &mut World, p: Passage) {
-        world.show_loading(super::flight::screen(p));
+    fn start(&mut self, world: &mut World, view: flight::View) {
+        world.show_loading(view.screen());
         world.set_loading_upload_budget(Some(std::time::Duration::from_millis(32)));
         *self = Self::Covered {
             settled: 0,
@@ -310,6 +316,7 @@ mod tests {
             serde_json::from_str::<PortalLooks>(include_str!("../../../data/looks/portals.json"))
                 .unwrap();
         looks.material("sylvaris").check().unwrap();
+        flight_shader().unwrap();
         let mut book = looks.journeys;
         book.check().unwrap();
         assert_ne!(book.styles["khaz_durn"].form, book.styles["sylvaris"].form);
@@ -325,7 +332,15 @@ impl Portals {
 
     pub fn board(&mut self, world: &mut World, door: &Doorway, returning: bool) {
         if let Some(p) = self.looks.journeys.passage(door, returning) {
-            self.flight.start(world, p);
+            let size = &self.looks.doorway;
+            let source = if returning { door.far } else { door.near };
+            let centre =
+                Vec3::from_array(source.at) + Vec3::Y * (0.5 * size.height_m - size.sunk_m);
+            let entry = flight::Entry::new(world.camera(), centre, source.yaw_deg, size.width_m);
+            self.flight.start(
+                world,
+                flight::View::new(&self.flight_shader, entry, size, p),
+            );
         }
     }
 
@@ -360,11 +375,11 @@ impl Portals {
         if !crossed || reset {
             return Ok(false);
         }
-        if let Some(p) = self.shown.iter().find_map(|s| {
+        if let Some((door, returning)) = self.shown.iter().find_map(|s| {
             let returning = s.door.spell_step(from.to_array(), chest.to_array())?;
-            self.looks.journeys.passage(&s.door, returning)
+            Some((s.door.clone(), returning))
         }) {
-            self.flight.start(world, p);
+            self.board(world, &door, returning);
         }
         Ok(true)
     }
