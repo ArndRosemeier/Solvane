@@ -21,6 +21,13 @@ pub(super) fn load() -> EngineResult<Vec<Work>> {
     Ok(works)
 }
 
+/// Reach of a work's oil, plaque and title: the far side of the rotunda,
+/// two floors up, so a whole work is always seen together.
+pub(super) const WORK_REACH: f32 = 75.;
+
+/// The hall's daylight and each work's lamp light the oils and plaques. The
+/// glow is only a trace, so they never shine brighter than the wall
+/// beside them (emission counts three times the surface's own colour).
 fn finish(mesh: &mut Mesh, emission: f32) {
     mesh.set_surface_material(SurfaceMaterial {
         roughness: 0.87,
@@ -40,7 +47,7 @@ fn painting(id: &str) -> EngineResult<Mesh> {
         .curved(R - 0.18)
         .panel(Color::WHITE)?;
     m.set_albedo_rgba(pixels.width(), pixels.height(), pixels.into_raw())?;
-    finish(&mut m, 0.44);
+    finish(&mut m, 0.1);
     Ok(m)
 }
 
@@ -48,7 +55,8 @@ impl Hall<'_> {
     pub(super) fn hang(&mut self, work: &Work, a: f32, y: f32) -> EngineResult<()> {
         let angle = a + 1.39 / R;
         let pos = self.place(frame(p(angle, R - 0.18, y + 2.88), angle + PI));
-        self.art.levels(vec![(painting(&work.id)?, 75.)], pos);
+        self.art
+            .levels(vec![(painting(&work.id)?, WORK_REACH)], pos);
         self.frame_art(angle, y + 2.88, 6.76, 4.44)?;
         let b = a - 3.72 / R;
         let at = |h: f32| frame(p(b, R - 0.18, y + h), b + PI);
@@ -58,18 +66,20 @@ impl Hall<'_> {
             plate
                 .paragraph()
                 .painted(&work.caption, rgb(51, 26, 10), rgb(250, 220, 172))?;
-        finish(&mut text, 0.24);
-        self.art.levels(vec![(text, 21.)], self.place(at(1.82)));
+        finish(&mut text, 0.05);
+        self.art
+            .levels(vec![(text, WORK_REACH)], self.place(at(1.82)));
         let head = Inscription::new(SignFont::Roman, 2.45, 0.52).curved(R - 0.18);
         let mut name = head.raised(&work.title, 0.034, brass())?;
-        finish(&mut name, 0.38);
-        self.art.levels(vec![(name, 31.)], self.place(at(3.43)));
+        finish(&mut name, 0.08);
+        self.art
+            .levels(vec![(name, WORK_REACH)], self.place(at(3.43)));
         self.art.levels(
             vec![(
                 Inscription::new(SignFont::Roman, 2.77, 0.86)
                     .curved(R - 0.12)
                     .panel(deep())?,
-                55.,
+                WORK_REACH,
             )],
             self.place(frame(p(b, R - 0.12, y + 3.43), b + PI)),
         );
