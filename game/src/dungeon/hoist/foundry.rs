@@ -64,22 +64,27 @@ impl Foundry {
         f.floor(-20., -13., -35.6, 6., 16.)?;
         f.floor(-20., -13., -16., 6., 16.)?;
         f.floor(-20., -13., 0., 6., 12.)?;
+        for y in [-16., -35.6] {
+            f.rail(v(-19.8, y, 7.6), v(-19.8, y, 15.9))?;
+            f.rail(v(-19.8, y, 15.9), v(-13., y, 15.9))?;
+        }
         f.rail(v(-19.8, 0., 7.), v(-19.8, 0., 12.))?;
         f.rail(v(-19.8, 0., 12.), v(-13., 0., 12.))?;
         for i in 0..7 {
-            let at = X * (-39. - i as f32 * 3.6);
+            let x = -39. - i as f32 * 3.6;
+            let at = X * x + Y * ((x + 40.).min(0.) * 0.25);
             for s in BOTH {
                 let b = at + Z * 3.8 * s;
-                f.alloy.add_box(b + Y * 3., v(0.35, 6.6, 0.42), iron())?;
+                f.alloy.add_box(b + Y * 2.45, v(0.35, 5.7, 0.42), iron())?;
                 beam(
                     &mut f.alloy,
                     b + Y * 4.,
-                    b + Y * 6. - Z * s * 2.,
+                    b + Y * 5. - Z * s * 2.,
                     0.4,
                     copper(),
                 )?;
             }
-            f.alloy.add_box(at + Y * 6., v(0.45, 0.45, 8.), iron())?;
+            f.alloy.add_box(at + Y * 5., v(0.45, 0.45, 8.), iron())?;
         }
         Ok(f)
     }

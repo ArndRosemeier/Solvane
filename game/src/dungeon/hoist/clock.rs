@@ -49,16 +49,25 @@ impl Run {
         let side = if seat % 2 == 1 { -1. } else { 1. };
         let row = (seat.saturating_sub(1) / 2).min(2) as f32;
         let offset = if p.x.abs() < 2.45 && p.z.abs() < R + 2. && (-30.0..=15.).contains(&p.y) {
-            v(-1.2 + 1.15 * row, p.y, p.z + side * 0.68)
+            v(
+                -1.2 + 1.15 * row,
+                p.y,
+                p.z + if p.z.abs() > R + 0.6 {
+                    -p.z.signum() * 0.9
+                } else {
+                    side * 0.68
+                },
+            )
         } else if self.inside(leader)
             && p.x < -2.45
             && p.z.abs() < 7.6
             && LEVELS.iter().any(|y| (p.y - y).abs() < 0.5)
         {
+            let width = if p.x < -20. { 3.3 } else { 7. };
             v(
-                (p.x - 1. - row).max(-20.),
+                (p.x - 1. - row).max(-38.),
                 p.y,
-                (p.z + side * 0.8).clamp(-7., 7.),
+                (p.z + side * 0.8).clamp(-width, width),
             )
         } else if p.z > 8. && p.z < 16. && self.inside(leader) {
             v(p.x, p.y, (p.z + side * 0.48).clamp(8.5, 15.5))
@@ -72,14 +81,20 @@ pub(crate) fn update(host: &mut Host) {
     let tick = host.tick_count();
     for i in 0..host.hoists.len() {
         let (o, d) = &host.hoists[i];
+        let current = host.hoist_runs.iter().position(|run| run.at(*o));
         let mut active = false;
         let mut blocked = false;
         for (_, p) in host.population_players() {
             let q = Vec3::from_array(p.feet) - *o;
             active |= q.length_squared() < 155. * 155.;
-            blocked |= crossing(q);
+            if crossing(q) {
+                if let Some(k) = current {
+                    blocked |= d
+                        .sample(host.hoist_runs[k].elapsed(tick - 1, d))
+                        .occupied(q);
+                }
+            }
         }
-        let current = host.hoist_runs.iter().position(|run| run.at(*o));
         match (active, current) {
             (true, None) => host.hoist_runs.push(Run {
                 origin: o.to_array(),

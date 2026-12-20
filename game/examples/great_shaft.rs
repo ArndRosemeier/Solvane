@@ -14,15 +14,28 @@ fn main() -> EngineResult<()> {
         .quality(Quality::High)
         .vsync(false);
     let mut n = 0;
+    let tour = std::env::var_os("SOLVANE_SHAFT_TOUR").is_some();
+    let mut time = 0.;
     Engine::run_with_settings("Great Shaft", settings, move |world, frame| {
         if frame.first {
             world.set_sun((-0.35, 0.68, 0.9), 0.18);
             world.set_camera_lens(68., 0.04);
             shaft.draw_now(world)?;
         }
-        let name = ["gantry", "threshold", "inspection", "crusher", "turn"][(n / 6) % 5];
+        let dt = if tour { frame.dt } else { 0.08 };
+        time += dt;
+        let name = if tour {
+            match time % 16. {
+                t if t < 3. => "crusher",
+                t if t < 7.5 => "gantry",
+                t if t < 12.5 => "inspection",
+                _ => "crusher",
+            }
+        } else {
+            ["gantry", "threshold", "inspection", "crusher", "turn"][(n / 6) % 5]
+        };
         let camera = &look.views[name];
-        shaft.advance(world, 0.08, false)?;
+        shaft.advance(world, dt, false)?;
         world.look_at_up(
             Vec3::from_array(camera.eye),
             Vec3::from_array(camera.look),

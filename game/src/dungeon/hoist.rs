@@ -22,6 +22,7 @@ mod tests;
 pub const PITCH: f32 = 16.;
 const R: f32 = PITCH / PI;
 const CAGES: usize = 6;
+const FREIGHT: usize = 2;
 const LOOP: f32 = PITCH * CAGES as f32;
 const LEVELS: [f32; 2] = [0., -PITCH];
 
@@ -109,6 +110,15 @@ pub struct Phase {
 impl Phase {
     pub fn at(self, i: usize) -> Vec3 {
         path(self.distance + i as f32 * PITCH)
+    }
+    fn admits(self, p: Vec3) -> bool {
+        (0..CAGES).any(|i| i != FREIGHT && self.at(i).distance_squared(p) < 0.00001)
+    }
+    fn occupied(self, p: Vec3) -> bool {
+        crossing(p)
+            && LEVELS
+                .iter()
+                .any(|&y| (p.y - y).abs() < 3.25 && self.admits(v(0., y, R * p.z.signum())))
     }
     pub fn docked(self, p: Vec3) -> bool {
         LEVELS.iter().any(|&y| (p.y - y).abs() < 0.002) && (p.z.abs() - R).abs() < 0.002
@@ -214,7 +224,11 @@ impl Shaft {
         let delta = (goal - self.elapsed).rem_euclid(cycle);
         if delta > 0.00001 && delta < cycle * 0.5 && dt > 0. {
             let step = delta.min((dt + (delta - 0.05).max(0.) * 0.2).min(0.1));
-            self.advance(world, step, here.is_some_and(|p| crossing(p - self.origin)))?;
+            self.advance(
+                world,
+                step,
+                here.is_some_and(|p| self.drive.sample(self.elapsed).occupied(p - self.origin)),
+            )?;
         }
         Ok(())
     }

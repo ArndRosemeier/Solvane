@@ -92,6 +92,7 @@
   },
   "eye_brighter_stops": 1.3,
   "eye_compensation_stops": -0.4,
+  "landmarks": [{"chamber": "reclaim", "form": "forge", "yaw_deg": -90}],
   "dressing": {
     "props": {
       "torch": {

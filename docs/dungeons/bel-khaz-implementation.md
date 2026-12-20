@@ -1,6 +1,24 @@
 # Bel-Khaz · From the first moving deck to the Magma-Heart
 
-**Status · moving deck proven headlessly.** The next step is to survey the forge section in Solvane. The shaft, cages and landings are still proposed. Bring them together in a playable two-stop circuit before committing the four wings to a shaft layout.
+**Status · two-stop prototype in Veridia.** Follow the Ore Trace east from Root Descent or choose **Dungeons → Bel-Khaz · Ore Gantry**. From the yard at (9680, 119, −140) climb the freight tunnel. Amber descends. Blue ascends. An ore tub occupies one of six cages. Wait for the gates to rise, walk in and stay aboard through either return turn. The dry stair starts on the right as you enter. Before reaching the gantry, turn left down the slag chute to find two scavengers working the Salvage Scales. The four wings, their crews and encounters remain proposed.
+
+### Built section
+
+| Feature | Elevation in metres |
+| --- | ---: |
+| Vault crown | 158 |
+| Top of cage travel | 142.09 |
+| Ore gantry | 129 |
+| Workers’ half landing | 121 |
+| Crusher gallery | 113 |
+| Bottom of cage travel | 99.91 |
+| Sump floor | 93 |
+
+The two runs are 10.19 m apart across the shaft. Each full circle around a sprocket measures two station intervals. Approach from the west. The wheel stands to the east, the meltwater enters from the north and the stair folds back on the south. The lower stair reaches a service landing by the sump.
+
+[Calibration and references](../../calibration/great_shaft/README.md) · [Excavation](../../data/dungeons/sunken_forge_of_bel_khaz.json) · [Timing and cameras](../../data/looks/dungeons/sunken_forge_of_bel_khaz.json) · [Machine](../../game/src/dungeon/hoist.rs)
+
+The host sends clock changes on activation, brake, release and retirement. The client prepares the machine on a worker on approach. Companions following the leader use formation offsets in the shaft. Saves inside the machine area return to rock on the approach. A blocked crossing can hold the machine indefinitely. Swept timeout recovery, persistent passenger reservations, combat on the rides and the lower unlock are follow-up work. The intake and tailrace end at the shaft wall. Extending them into the source and cooling beds belongs to the wing pass.
 
 Read the [vertical design](verticality.md), [forge draft](sunken-forge-of-bel-khaz-plan-neon.md) and [Ironspine story](../../world_bible/concepts/final/emerald_reach.md). The draft supplies ideas and provisional dimensions. The game data owns IDs, levels, abilities and rewards. File names described as *proposed* below are places to add code.
 

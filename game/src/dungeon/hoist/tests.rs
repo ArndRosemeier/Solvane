@@ -160,3 +160,61 @@ fn dry_route() {
     }
     assert!((w.character(r).unwrap().feet.y - site.origin.y).abs() < 0.15);
 }
+
+#[test]
+#[ignore = "slow: load host rules and mirror a late join, hold, release and retirement"]
+fn shared_brake() {
+    use crate::host::{Motion, OpenGround, Publisher};
+    let site = setup();
+    let rules = super::super::host_rules();
+    let mut host = Host::new(rules, OpenGround, "Forge", vec![]);
+    site.register(&mut host);
+    host.tick();
+    assert!(host.hoist_runs.is_empty());
+    let step = |p: Vec3| Motion {
+        feet: (p + site.origin).to_array(),
+        grounded: true,
+        ..Default::default()
+    };
+    let door = v(-2.66, 0., -R);
+    let me = host.join("Ash", step(door).feet, 0.);
+    for _ in 0..180 {
+        host.tick();
+    }
+    let stopped = host.hoist_runs[0].elapsed(host.tick_count(), &site.drive);
+    assert!((stopped - 6.65).abs() < 0.051);
+    let mut net = Publisher::new();
+    let snap = net.snapshot(&host, 0.);
+    let mut guest =
+        Host::from_snapshot(rules, OpenGround, "Forge", vec![], None, &snap, me).unwrap();
+    assert_eq!(guest.hoist_runs, host.hoist_runs);
+    host.tick();
+    assert!(net.tick(&host, &[], 0.).hoist_runs.is_none());
+    host.report_motion(me, step(path(0.)));
+    host.tick();
+    let delta = net.tick(&host, &[], 0.);
+    guest.apply_tick(&delta, me).unwrap();
+    assert_eq!(guest.hoist_runs, host.hoist_runs);
+    assert!(delta.hoist_runs.is_some());
+    let run = guest.hoist_runs[0];
+    assert!(run.escort(step(path(0.)).feet, 1).is_some());
+    assert!(!run.inside(run.retreat()));
+    host.report_motion(me, step(-Vec3::X * 200.));
+    host.tick();
+    guest.apply_tick(&net.tick(&host, &[], 0.), me).unwrap();
+    assert!(guest.hoist_runs.is_empty());
+}
+
+#[test]
+fn freight_never_opens_or_holds_the_brake() {
+    let mut site = setup();
+    for k in 0..CAGES {
+        let phase = site.drive.sample(k as f32 * site.drive.period() + 2.);
+        let at = phase.at(FREIGHT);
+        assert!(!phase.admits(at));
+        assert!(!phase.occupied(at - 2.8 * Vec3::X));
+    }
+    site.drive.gate_s = 0.;
+    let w = Warren::load(&crate::game_root().join("../data/dungeons"), ID).unwrap();
+    assert!(site.drive.origin(&w).is_err());
+}

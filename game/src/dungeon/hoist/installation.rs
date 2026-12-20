@@ -2,7 +2,7 @@ use super::*;
 use engine_waterfalls::{ActiveFall, PreparedFall};
 use foundry::{brass, hot, metal, shine, Foundry};
 use machinery::*;
-const FREIGHT: usize = 2;
+
 type Solid = (Place, Vec3);
 pub(super) struct Parts {
     hall: Vec<PreparedMesh>,
@@ -153,8 +153,6 @@ enum Part {
 }
 impl Part {
     fn pose(&self, o: Vec3, s: Phase, angle: f32) -> Place {
-        let open =
-            |p: Vec3| (0..CAGES).any(|i| i != FREIGHT && s.at(i).distance_squared(p) < 0.00001);
         let gate = |p: Vec3, x: f32, lift: f32| place(o + p + v(x, 0.82 + 3.03 * lift, 0.));
         match *self {
             Self::Basket(i, offset) => place(o + s.at(i) + offset),
@@ -167,12 +165,17 @@ impl Part {
                     0.
                 },
             ),
-            Self::Barrier(p) => gate(p, -2.85, if open(p) { s.lift } else { 0. }),
-            Self::Plate(p) => {
-                place(o + p + v(-2.87 + if open(p) { s.plate * 0.39 } else { 0. }, -0.06, 0.))
-            }
+            Self::Barrier(p) => gate(p, -2.85, if s.admits(p) { s.lift } else { 0. }),
+            Self::Plate(p) => place(
+                o + p
+                    + v(
+                        -2.87 + if s.admits(p) { s.plate * 0.39 } else { 0. },
+                        -0.06,
+                        0.,
+                    ),
+            ),
             Self::Signal(p) => place(o + p + v(-3.1, 3.89, 0.))
-                .with_scale(if s.warning && open(p) { 1. } else { 0.001 }),
+                .with_scale(if s.warning && s.admits(p) { 1. } else { 0.001 }),
             Self::Chain(side) => {
                 place(o + v(3.21, -20. + (side * s.distance).rem_euclid(1.6), R * side))
             }
