@@ -173,7 +173,7 @@ impl Survey<'_> {
     ) -> Option<Claim> {
         let c = self.continent;
         let [x, z] = p;
-        if !c.map.on_land(p) || c.embassy_clearance(x, z, 42.) {
+        if !c.map.on_land(p) || c.embassy_clearance(x, z, crate::life::rules::EMBASSY_M) {
             return None;
         }
         let ri = c.region_index(x, z);
