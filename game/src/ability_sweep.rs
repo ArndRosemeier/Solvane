@@ -22,7 +22,7 @@
 //! same sweep on a bare host, without pictures, as a slow test.
 //!
 //! ```text
-//! SOLVANE_DEMO=abilities SOLVANE_SWEEP_CLASSES=cleric,wizard cargo run --release -p solvane_game
+//! SOLVANE_DEMO=abilities SOLVANE_SWEEP_CLASSES=cleric,wizard cargo run --release -p solvane_game --bin solvane
 //! ```
 
 #[path = "ability_sweep/expect.rs"]
@@ -46,7 +46,10 @@ pub const LEVEL: u32 = 60;
 /// The tester's people.
 pub const PEOPLE: &str = "human";
 /// Tries of one ability before its result stands (a resisted status, a miss).
-const TRIES: u32 = 3;
+/// An even-level weapon blow misses one time in eight (`combat.json` hit
+/// 0.88), so three tries let a sound ability fail about once a sweep (Bash
+/// did on the PC run, 0.674); eight make a run of misses one in a few million.
+const TRIES: u32 = 8;
 /// Seconds the bench gives a new scene to settle before the ability is used.
 const SETTLE_S: f32 = 0.7;
 /// Seconds a new class gets (its body and weapon are made anew).
@@ -64,6 +67,13 @@ const BOLT_MPS: f32 = 25.0;
 /// and to the right.
 const DUMMIES: [(f32, f32); 3] = [(9.0, 0.0), (10.0, -2.6), (10.0, 2.6)];
 const WARRIORS: [(f32, f32); 2] = [(2.0, -2.2), (2.0, 2.2)];
+/// Where the tester's pet waits (ahead, right): behind the tester, on the
+/// side away from the camera. A bone servant three times a person's height
+/// hid the dummies when it stood in front (PC run, 0.674).
+const PET_SPOT: (f32, f32) = (-1.5, 5.0);
+/// The camera (ahead, right, metres above the ground) and what it looks at.
+const VIEW_EYE: (f32, f32, f32) = (3.0, -11.0, 5.0);
+const VIEW_AT: (f32, f32, f32) = (5.0, 0.0, 1.0);
 const WARRIOR_NAMES: [&str; 2] = ["Bram", "Hild"];
 
 /// What the sweep is doing.
@@ -293,6 +303,9 @@ impl Sweep {
             host.set_home(w, self.spot(-40.0, *s * 4.0, ground));
             self.warriors.push(w);
         }
+        // The tester's home is far behind too, so a Gate home shows the
+        // tester leave the bench (a home under the feet showed nothing).
+        host.set_home(tester, self.spot(-40.0, 0.0, ground));
         for (a, s) in DUMMIES {
             let at = self.spot(a, s, ground);
             let d = host.spawn_training_dummy(at, self.yaw_deg + 180.0, LEVEL)?;
@@ -443,6 +456,23 @@ impl Sweep {
         }
         host.bench_ready(tester, &ab.id);
         host.apply_intent(tester, Intent::AutoAttack(false));
+        // What the last ability left must not stand in the next one's
+        // pictures: an open doorway, and a pet in front of the dummies.
+        host.bench_close_doors();
+        host.bench_park_pet(tester, self.spot(PET_SPOT.0, PET_SPOT.1, ground));
+    }
+
+    /// Where the sweep's camera stands and what it looks at: from the
+    /// tester's left, a little behind and above, so the warriors, the
+    /// tester at any stand-off and all three dummies are in the picture,
+    /// over low walls, with the parked pet on the far side.
+    pub fn view(&self, ground: &dyn Fn(f32, f32) -> f32) -> Option<([f32; 3], [f32; 3])> {
+        if self.dummies.is_empty() {
+            return None;
+        }
+        let [ex, ey, ez] = self.spot(VIEW_EYE.0, VIEW_EYE.1, ground);
+        let [tx, ty, tz] = self.spot(VIEW_AT.0, VIEW_AT.1, ground);
+        Some(([ex, ey.max(ty) + VIEW_EYE.2, ez], [tx, ty + VIEW_AT.2, tz]))
     }
 
     /// What the ability needs before it is used: wounds, a fall, a chant,

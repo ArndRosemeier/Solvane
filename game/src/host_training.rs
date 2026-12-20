@@ -82,10 +82,31 @@ impl Host {
         if self.players[&who].dead_since.is_some() {
             self.bench_raise(who);
         }
+        // A gravestone the last ability left (Summon Remains) goes back.
+        self.recover_stone(who, solvane_rules::death::Recover::WalkBack, 0.0);
         self.fight.clear_statuses(unit);
         self.fight.clear_cooldowns(unit);
         self.fight.refill(unit);
         self.bench_pools(who, ability);
+    }
+
+    /// Every doorway open for a time (portal spells, home stones) closes now.
+    pub fn bench_close_doors(&mut self) {
+        self.shut_timed_doors();
+    }
+
+    /// `who`'s pet, if any, is told to stay and stands at `at`.
+    pub fn bench_park_pet(&mut self, who: PlayerId, at: [f32; 3]) {
+        let Some(unit) = self.players.get(&who).map(|p| p.unit) else {
+            return;
+        };
+        let Some(pet) = self.fight.pet_of(unit) else {
+            return;
+        };
+        self.fight
+            .command_pet(unit, solvane_rules::fight::PetCommand::Stay);
+        self.fight.set_pos(pet, at);
+        self.drain_fight();
     }
 
     /// The pools that fill in a fight (focus, zeal, charges) hold what
