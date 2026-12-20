@@ -1,5 +1,7 @@
-//! Axis-aligned transit volumes in world metres. Protection and buoyancy
-//! deliberately have different extents. A landing can be safe without lift.
+//! Transit volumes in world metres. Protection and buoyancy deliberately
+//! have different extents. A landing can be safe without lift. Protection
+//! is an axis-aligned box. A lift is an upright octagonal shaft inscribed
+//! in its bounds, its flat sides facing the axes, like the wells' veils.
 use crate::fight::Pos;
 
 #[derive(Clone, Copy, Debug)]
@@ -11,6 +13,19 @@ pub struct Bounds {
 impl Bounds {
     pub fn contains(&self, p: Pos) -> bool {
         (0..3).all(|i| p[i] >= self.low[i] && p[i] <= self.high[i])
+    }
+
+    /// Inside the upright octagon inscribed in the box: flat sides on the
+    /// box's faces, the four vertical corners cut off at 45 degrees.
+    pub fn holds_octagon(&self, p: Pos) -> bool {
+        if !self.contains(p) {
+            return false;
+        }
+        let along = |i: usize| {
+            let half = (self.high[i] - self.low[i]) * 0.5;
+            (p[i] - (self.low[i] + half)).abs() / half.max(f32::EPSILON)
+        };
+        along(0) + along(2) <= std::f32::consts::SQRT_2
     }
 
     /// Clip the entire segment, including grazing shots and point probes.
@@ -67,7 +82,7 @@ impl Passages {
     }
     pub fn can_rise(&self, p: Pos, now: f32) -> bool {
         self.entries.iter().all(|(entry, period, duration)| {
-            !entry.contains(p) || now.rem_euclid(*period) < *duration
+            !entry.holds_octagon(p) || now.rem_euclid(*period) < *duration
         })
     }
     pub fn is_empty(&self) -> bool {
@@ -86,7 +101,7 @@ impl Passages {
         }
         self.lifts
             .iter()
-            .filter(|v| v.contains(p))
+            .filter(|v| v.holds_octagon(p))
             .map(|v| v.high[1])
             .reduce(f32::max)
     }
@@ -111,6 +126,19 @@ fn transit_blocks_both_ways_but_leaves_the_floor_above_open() {
         high: [2., 24., 2.],
     });
     assert_eq!(net.ceiling([0., 11., 0.]), Some(24.));
+}
+
+#[test]
+fn a_lift_is_an_octagon_inside_its_bounds() {
+    let mut net = Passages::default();
+    net.lift(Bounds {
+        low: [-2., 0., -2.],
+        high: [2., 12., 2.],
+    });
+    assert_eq!(net.ceiling([1.9, 1., 0.]), Some(12.));
+    assert_eq!(net.ceiling([1.3, 1., 1.3]), Some(12.));
+    assert_eq!(net.ceiling([1.9, 1., 1.9]), None);
+    assert!(net.covers([1.9, 1., 1.9]));
 }
 
 #[test]

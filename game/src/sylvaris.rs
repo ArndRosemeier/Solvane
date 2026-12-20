@@ -153,12 +153,22 @@ impl Well {
     pub fn side(&self) -> Vec3 {
         Vec3::Y.cross(self.outward)
     }
-    fn field(&self, net: &mut Passages) {
+    /// The box round the octagonal shaft, from just below the foot to
+    /// just above the lip. The lift is the octagon inscribed in it.
+    fn bounds(&self) -> Bounds {
         let half = Vec3::new(R, 0., R);
-        let field = Bounds {
+        Bounds {
             low: (self.foot - half - Vec3::Y * 2.).to_array(),
             high: (self.lip + half + Vec3::Y * 1.35).to_array(),
-        };
+        }
+    }
+    /// Inside the octagonal column of light.
+    pub fn holds(&self, p: Vec3) -> bool {
+        self.bounds().holds_octagon(p.to_array())
+    }
+    fn field(&self, net: &mut Passages) {
+        let half = Vec3::new(R, 0., R);
+        let field = self.bounds();
         if self.resonant {
             let e = &plan().eclipse;
             net.periodic_lift(field, self.foot.y + 1.0, e.period_s, e.duration_s);
@@ -230,6 +240,28 @@ impl City {
         }
         city
     }
+}
+
+/// How far round a guarded well's foot the wild keeps out, so that only the
+/// guards (and the city's own people) tell a visitor what waits above.
+pub(crate) const WILD_CLEAR_M: f32 = 90.;
+
+/// Whether `[x, z]` is within [`WILD_CLEAR_M`] of the foot of a guarded
+/// well. Cheap: plan positions only, no height or survey.
+pub(crate) fn near_a_well_foot(land: &Continent, x: f32, z: f32) -> bool {
+    let Some(g) = land
+        .groves
+        .iter()
+        .find(|g| land.map.places[g.town].id == "sylvaris")
+    else {
+        return false;
+    };
+    plan().wells.iter().filter(|w| w.guard.is_some()).any(|w| {
+        let reach = if w.mounting == Mounting::Promenade { REACH } else { 0. };
+        let fx = g.origin[0] + w.rim[0] + w.outward[0] * reach;
+        let fz = g.origin[2] + w.rim[2] + w.outward[1] * reach;
+        (x - fx).hypot(z - fz) < WILD_CLEAR_M
+    })
 }
 
 pub(crate) fn locks() -> &'static [Lock] {
@@ -391,4 +423,54 @@ fn the_guard_ladder_stays_legible_and_the_hunts_stay_optional() {
         }
     }
     assert_eq!(rares.len(), 14);
+}
+
+/// Arnd (2026-12-20): the guards at a well's foot tell what waits above. No
+/// one near the foot or within reach of the top lies outside their band.
+#[test]
+fn a_wells_guards_speak_for_its_foot_and_its_top() {
+    use engine::glam::Vec3Swizzles;
+    let map: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/world/veridia/map.json")).unwrap();
+    let town = (map["places"].as_array().unwrap().iter())
+        .find(|p| p["id"] == "sylvaris")
+        .unwrap();
+    let venue = |id: &str| -> Vec3 {
+        let v = (town["venues"].as_array().unwrap().iter())
+            .find(|v| v["id"] == id)
+            .unwrap();
+        Vec3::from_array(serde_json::from_value(v["at"].clone()).unwrap())
+    };
+    // Every resident in canopy metres; a camp without a height is on the ground.
+    let mut residents: Vec<(String, Option<Vec3>, Vec2, u32)> = Vec::new();
+    for c in &plan().camps {
+        for m in &c.mobs {
+            let at = Vec2::new(c.at[0] + m.at[0], c.at[1] + m.at[1]);
+            let y = c.y.map(|y| Vec3::new(at.x, y, at.y));
+            residents.push((c.id.clone(), y, at, m.level));
+        }
+    }
+    for o in &plan().occupied {
+        let v = venue(&o.venue);
+        for m in &o.mobs {
+            residents.push((o.id.clone(), Some(v), v.xz(), m.level));
+        }
+    }
+    for w in plan().wells.iter().filter(|w| w.guard.is_some()) {
+        let (_, low, high) = w.guard.clone().unwrap();
+        assert!(w.mounting == Mounting::Promenade, "{}", w.name);
+        let dir = Vec3::new(w.outward[0], 0., w.outward[1]);
+        let lip = Vec3::from_array(w.rim) + dir * REACH + Vec3::Y * RISE;
+        for (id, high_up, at, level) in &residents {
+            let near = match high_up {
+                Some(p) => (p.y - lip.y).abs() < 8. && at.distance(lip.xz()) < 75.,
+                None => at.distance(lip.xz()) < 60.,
+            };
+            assert!(
+                !near || (low..=high).contains(level),
+                "{id} at level {level} by the {} well, whose guards are {low} to {high}",
+                w.name
+            );
+        }
+    }
 }
