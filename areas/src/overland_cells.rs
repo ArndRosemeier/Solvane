@@ -182,31 +182,28 @@ impl OverlandGuidelines {
     }
 }
 
-/// A persisted host preference. Lower settings reveal a stable subset of the
-/// same homes, so changing the dial never renumbers a surviving camp's slots.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(from = "u8", into = "u8")]
-pub struct Population(u8);
+/// The host chooses how much of the wilderness is occupied. Story sites and
+/// starter hunts are fixed. Normal preserves the original full survey.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Population {
+    Low,
+    #[default]
+    Normal,
+    High,
+}
 
 impl Population {
-    pub const MAX: u8 = 10;
-    pub fn includes(self, seed: u32) -> bool {
-        hash3(0x5167, seed as i64, 0) % (Self::MAX as u64) < self.0 as u64
+    pub const ALL: [Self; 3] = [Self::Low, Self::Normal, Self::High];
+
+    pub fn keeps_normal_home(self, seed: u32) -> bool {
+        self != Self::Low || hash3(0x5167, seed as i64, 0) % 3 == 0
     }
-}
-impl Default for Population {
-    fn default() -> Self {
-        Self(Self::MAX)
-    }
-}
-impl From<u8> for Population {
-    fn from(v: u8) -> Self {
-        Self(v.clamp(1, Self::MAX))
-    }
-}
-impl From<Population> for u8 {
-    fn from(v: Population) -> Self {
-        v.0
+
+    /// The authored territory predates the full survey. Hold its radius
+    /// constant at all three settings so no home moves when the dial turns.
+    pub fn territory(metres: f32) -> f32 {
+        metres / 10.0_f32.sqrt()
     }
 }
 
@@ -219,7 +216,10 @@ use homes::{Claim, Survey};
 /// Static passage sites used both by lazy inhabitants and by treasure on
 /// the land worker. Population settings can change only the inhabitants.
 pub fn passage_homes(c: &Continent) -> impl Iterator<Item = (P2, &'static str)> {
-    homes::passages(c).into_values().flatten().map(|d| (d.at, d.kind))
+    homes::passages(c)
+        .into_values()
+        .flatten()
+        .map(|d| (d.at, d.kind))
 }
 
 /// A dry, non-shaft floor with a roof and room for a standing occupant.
@@ -227,7 +227,7 @@ pub fn sheltered_floor(c: &Continent, p: P2) -> bool {
     homes::sheltered(c, p)
 }
 
-/// One cache per streamed world. Only raw, independent claims are cached.
+/// Keep the normal survey and the bounded High neighbourhood cache per streamed world.
 /// Evaluating a neighbour never recurses, and eviction cannot change a winner.
 pub struct CellPlanner {
     guide: Arc<OverlandGuidelines>,
@@ -235,6 +235,8 @@ pub struct CellPlanner {
     order: std::collections::VecDeque<Cell>,
     passages: BTreeMap<Cell, Vec<homes::Den>>,
     population: Population,
+    high: BTreeMap<Cell, Vec<PlannedCamp>>,
+    high_order: std::collections::VecDeque<Cell>,
 }
 
 impl CellPlanner {
@@ -245,6 +247,8 @@ impl CellPlanner {
             order: Default::default(),
             passages: homes::passages(continent),
             population: Population::default(),
+            high: BTreeMap::new(),
+            high_order: Default::default(),
         }
     }
 
@@ -290,34 +294,141 @@ impl CellPlanner {
             levels,
             enemies,
         };
-        let here = self.proposals((cx, cz), &survey);
-        let mut out = Vec::new();
-        'home: for h in here.iter() {
-            let reach = h.reach();
-            let [x, z] = h.at;
-            let (x0, z0) = overland_cell(x - reach, z - reach);
-            let (x1, z1) = overland_cell(x + reach, z + reach);
-            for nx in x0..=x1 {
-                for nz in z0..=z1 {
-                    if (nx, nz) == (cx, cz) {
-                        continue;
-                    }
-                    if self
-                        .proposals((nx, nz), &survey)
-                        .iter()
-                        .any(|other| other.rank() > h.rank() && h.conflicts(other, enemies))
-                    {
-                        continue 'home;
+        let cell = (cx, cz);
+        if self.population != Population::High {
+            return self.resolved(cell, &survey, None);
+        }
+        // A single cell is often empty or full. Share the extra half of the
+        // normal mob slots across a neighbourhood so a crowded cell can
+        // contribute its share in a nearby clearing. Cache only on High.
+        if !self.high.contains_key(&cell) {
+            self.fill_neighbourhood(cell, &survey);
+        }
+        self.high[&cell].clone()
+    }
+
+    fn fill_neighbourhood(&mut self, (x, z): Cell, survey: &Survey<'_>) {
+        const SIDE: i32 = 3;
+        let x = x.div_euclid(SIDE) * SIDE;
+        let z = z.div_euclid(SIDE) * SIDE;
+        if self.high_order.len() >= 1024 / (SIDE * SIDE) as usize {
+            if let Some((a, b)) = self.high_order.pop_front() {
+                for i in a..a + SIDE {
+                    for j in b..b + SIDE {
+                        self.high.remove(&(i, j));
                     }
                 }
             }
+        }
+        self.high_order.push_back((x, z));
+        let mut occupied = Vec::new();
+        let mut slots = 0;
+        for i in x..x + SIDE {
+            for j in z..z + SIDE {
+                let base = self.resolved((i, j), survey, Some(&mut occupied));
+                slots += base.iter().map(|h| h.mobs.len()).sum::<usize>();
+                self.high.insert((i, j), base);
+            }
+        }
+
+        // Every additional pack costs twice its slots. Use a weighted coin
+        // for the last indivisible pack. Never grow the size of a fight.
+        let seed = hash3(self.guide.seed ^ 0xD1A1, x as i64, z as i64);
+        let mut rng = Rng::new(seed);
+        let width = OVERLAND_CELL_M * SIDE as f32;
+        let origin = [x as f32 * OVERLAND_CELL_M, z as f32 * OVERLAND_CELL_M];
+        let outside = |i, j| i < x || i >= x + SIDE || j < z || j >= z + SIDE;
+        // Cheap point rejects are common on crowded ground. Bound the more
+        // expensive terrain and habitat probes separately on difficult land.
+        let mut probes = SIDE * SIDE * 24;
+        for i in 0..(SIDE * SIDE * 192) {
+            if slots == 0 || probes == 0 {
+                break;
+            }
+            let [u, v] = [rng.f32() * width, rng.f32() * width];
+            let margin = u.min(v).min(width - u).min(width - v);
+            let at = [origin[0] + u, origin[1] + v];
+            if margin < rules::GROUP_GAP_M * 0.5
+                || occupied
+                    .iter()
+                    .any(|q| crate::world::dist2(at, q.at) < rules::GROUP_GAP_M.powi(2))
+            {
+                continue;
+            }
+            probes -= 1;
+            let Some(h) = survey.supplement(at, hash3(seed, i as i64, 4)) else {
+                continue;
+            };
+            // Adjacent neighbourhoods each reserve half of the required gap
+            // for new homes. Check existing neighbours at their actual positions.
+            if margin < h.reach() * 0.5
+                || occupied.iter().any(|q| h.conflicts(q, survey.enemies))
+                || self.blocked(&h, survey, outside, false)
+            {
+                continue;
+            }
+            let Some(camp) = survey.materialize(&h) else {
+                continue;
+            };
+            let cost = camp.mobs.len() * 2;
+            if slots < cost && !rng.chance(slots as f32 / cost as f32) {
+                break;
+            }
+            slots = slots.saturating_sub(cost);
+            occupied.push(h);
+            self.high
+                .get_mut(&overland_cell(at[0], at[1]))
+                .unwrap()
+                .push(camp);
+        }
+    }
+
+    fn resolved(
+        &mut self,
+        cell: Cell,
+        survey: &Survey<'_>,
+        mut occupied: Option<&mut Vec<Claim>>,
+    ) -> Vec<PlannedCamp> {
+        let mut out = Vec::new();
+        for h in self.proposals(cell, survey).iter() {
+            if self.blocked(h, survey, |i, j| (i, j) != cell, true) {
+                continue;
+            }
             if let Some(camp) = survey.materialize(h) {
-                if self.population.includes(camp.seed) {
+                if self.population.keeps_normal_home(camp.seed) {
+                    if let Some(claims) = &mut occupied {
+                        claims.push(h.clone());
+                    }
                     out.push(camp);
                 }
             }
         }
         out
+    }
+
+    fn blocked(
+        &mut self,
+        h: &Claim,
+        survey: &Survey<'_>,
+        check: impl Fn(i32, i32) -> bool,
+        ranked: bool,
+    ) -> bool {
+        let reach = h.reach();
+        let [x, z] = h.at;
+        let (x0, z0) = overland_cell(x - reach, z - reach);
+        let (x1, z1) = overland_cell(x + reach, z + reach);
+        for nx in x0..=x1 {
+            for nz in z0..=z1 {
+                if check(nx, nz)
+                    && self.proposals((nx, nz), survey).iter().any(|other| {
+                        (!ranked || other.rank() > h.rank()) && h.conflicts(other, survey.enemies)
+                    })
+                {
+                    return true;
+                }
+            }
+        }
+        false
     }
 }
 
@@ -406,33 +517,40 @@ mod tests {
     }
 
     #[test]
-    fn lower_density_keeps_the_same_homes_across_cell_boundaries() {
+    fn presets_keep_homes_across_cell_boundaries() {
         let (c, guide) = tiny_world();
-        let guide = Arc::new(guide);
-        let mut rich = CellPlanner::new(guide.clone(), &c);
-        let mut sparse = CellPlanner::new(guide, &c);
-        sparse.set_population(3.into());
+        let mut planner = CellPlanner::new(Arc::new(guide), &c);
         let levels = |_: &str| Some([1, 20]);
         let enemies = |_: &str, _: &str| false;
-        let mut full = Vec::new();
-        let mut reduced = Vec::new();
-        for x in 3..8 {
-            for z in 3..8 {
-                full.extend(rich.eval_cell(x, z, &c, &OpenMeadow, &levels, &enemies));
-                reduced.extend(sparse.eval_cell(
-                    10 - x,
-                    10 - z,
-                    &c,
-                    &OpenMeadow,
-                    &levels,
-                    &enemies,
-                ));
+        let mut survey = |setting, reverse: bool| {
+            planner.set_population(setting);
+            let mut camps = Vec::new();
+            for x in 3..12 {
+                for z in 3..12 {
+                    let (i, j) = if reverse { (14 - x, 14 - z) } else { (x, z) };
+                    camps.extend(planner.eval_cell(i, j, &c, &OpenMeadow, &levels, &enemies));
+                }
             }
-        }
-        assert!(!reduced.is_empty() && reduced.len() < full.len());
+            camps
+        };
+        let full = survey(Population::Normal, false);
+        let reduced = survey(Population::Low, true);
+        let busy = survey(Population::High, true);
+        assert_eq!(full, survey(Population::Normal, false));
+        let slots = |camps: &[PlannedCamp]| camps.iter().map(|c| c.mobs.len()).sum::<usize>();
+        eprintln!(
+            "slots {} {} {}",
+            slots(&reduced),
+            slots(&full),
+            slots(&busy)
+        );
         assert!(reduced.iter().all(|h| full.contains(h)));
-        for (i, h) in full.iter().enumerate() {
-            assert!(full[..i]
+        assert!(full.iter().all(|h| busy.contains(h)));
+        assert!((0.28..0.39).contains(&(slots(&reduced) as f32 / slots(&full) as f32)));
+        let ratio = slots(&busy) as f32 / slots(&full) as f32;
+        assert!((1.45..1.55).contains(&ratio), "high ratio {ratio}");
+        for (i, h) in busy.iter().enumerate() {
+            assert!(busy[..i]
                 .iter()
                 .all(|q| dist(h.at, q.at) >= rules::GROUP_GAP_M));
         }
@@ -442,9 +560,7 @@ mod tests {
     fn eval_overland_cell_is_deterministic_respects_clearances_and_is_not_a_grid() {
         let (continent, guide) = tiny_world();
         let mut guide = CellPlanner::new(Arc::new(guide), &continent);
-        // Compare against the original abundance. At 10× on an all-meadow
-        // fixture the minimum separation dominates nearest-neighbour spread.
-        guide.set_population(1.into());
+        guide.set_population(Population::Low);
         let levels = |id: &str| (id == "wolf").then_some([1, 20]);
         let enemies = |_: &str, _: &str| false;
 

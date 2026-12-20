@@ -29,7 +29,27 @@ pub struct Options {
     pub sound: Levels,
     pub controls: Controls,
     pub interface: Interface,
+    #[serde(deserialize_with = "population")]
     pub population: solvane_areas::overland_cells::Population,
+}
+
+// Before the three-stop switch, settings were tenths of today's Normal.
+// Map them to the closest stop. A legacy full wilderness stays Normal.
+fn population<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<solvane_areas::overland_cells::Population, D::Error> {
+    use solvane_areas::overland_cells::Population;
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Saved {
+        Stop(Population),
+        Tenths(u8),
+    }
+    Ok(match Saved::deserialize(d)? {
+        Saved::Stop(value) => value,
+        Saved::Tenths(0..=6) => Population::Low,
+        Saved::Tenths(_) => Population::Normal,
+    })
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -578,12 +598,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn old_options_get_full_wilderness_and_keep_the_choice_on_reload() {
+    fn wilderness_presets_read_legacy_options_and_round_trip() {
+        use solvane_areas::overland_cells::Population;
         let mut o: Options = serde_json::from_str("{}").unwrap();
-        assert_eq!(u8::from(o.population), 10);
-        o.population = 4.into();
-        let saved = serde_json::to_string(&o).unwrap();
-        assert_eq!(u8::from(serde_json::from_str::<Options>(&saved).unwrap().population), 4);
+        assert_eq!(o.population, Population::Normal);
+        for (old, value) in [(1, Population::Low), (6, Population::Low), (7, Population::Normal), (10, Population::Normal)] {
+            let legacy = serde_json::json!({"population": old});
+            assert_eq!(serde_json::from_value::<Options>(legacy).unwrap().population, value);
+        }
+        for value in Population::ALL {
+            o.population = value;
+            let saved = serde_json::to_string(&o).unwrap();
+            assert_eq!(serde_json::from_str::<Options>(&saved).unwrap().population, value);
+        }
     }
 
     #[test]
