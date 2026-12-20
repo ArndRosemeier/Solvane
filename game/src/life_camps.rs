@@ -393,7 +393,9 @@ pub fn roam_ring(
             let t = i as f32 / 4.0;
             dry(at[0] + (x - at[0]) * t, at[1] + (z - at[1]) * t)
         });
-        if way_dry && (continent.height(x, z) - ground).abs() <= r.max_rise_m {
+        let off_the_circle =
+            !continent.embassy_clearance(x, z, solvane_areas::life::rules::EMBASSY_M);
+        if way_dry && off_the_circle && (continent.height(x, z) - ground).abs() <= r.max_rise_m {
             ring.push([x, 0.0, z]);
         }
     }

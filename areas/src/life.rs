@@ -949,6 +949,10 @@ pub mod rules {
     pub const TOWN_M: f32 = 120.0;
     /// From the edge of any other place of the map (dungeons, landmarks).
     pub const PLACE_M: f32 = 60.0;
+    /// Beyond the pads of the Circle of Nations, its embassies and the
+    /// Athenaeum (Arnd, 2026-12-20: keep mobs away from them): no camp
+    /// stands and no walk passes nearer.
+    pub const EMBASSY_M: f32 = 42.0;
     /// From a road's middle and a river's.
     pub const ROAD_M: f32 = 45.0;
     pub const RIVER_M: f32 = 40.0;
@@ -1840,6 +1844,9 @@ fn clear_of_places(
         OnPatch::ClearOfSights => !continent.near_patch_sight(x, z, PLACE_M),
     };
     if !off_patch || continent.dungeons.iter().any(|d| d.hollow_exclusion(x, z)) {
+        return false;
+    }
+    if continent.embassy_clearance(x, z, EMBASSY_M) {
         return false;
     }
     for pl in map.places.iter().filter(|pl| Some(pl.id.as_str()) != home) {
