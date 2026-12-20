@@ -3639,7 +3639,8 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
             (who, p.unit, p.kit.clone(), slots)
         }
     };
-    let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
+    let weapon = rules.class(&kit.class).map_err(bad)?.weapon.clone();
+    let style = weapon.style;
     let my_hall = rules.hall_of(&kit.class).map(|(id, _)| id);
     // Portal spells ask where to go before they are cast.
     // (The GM gate is one: its places are the destinations ready to test.)
@@ -3701,6 +3702,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
         &root(),
         &book,
         style,
+        weapon.close.as_ref().map(|c| c.style),
         &abilities,
         base.as_ref().zip(character.as_ref().map(|c| &c.look)),
     )?;
@@ -3715,7 +3717,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
         solvane_game::illusion_body::IllusionBody::new(
             root(),
             book.clone(),
-            style,
+            &weapon,
             abilities.clone(),
             c.people.clone(),
             c.look.clone(),

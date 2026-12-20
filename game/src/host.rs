@@ -313,6 +313,8 @@ pub enum Refused {
     UnknownPeople,
     /// The bags of whoever would get a conjured thing are full.
     BagsFull,
+    /// A bow ability on a foe at arm's length (the ranger's blades are for that).
+    TooClose,
 }
 
 impl Refused {
@@ -332,6 +334,7 @@ impl Refused {
             Refused::ChooseLook => "Choose a people to look like",
             Refused::UnknownPeople => "There is no such people",
             Refused::BagsFull => "Their bags have no room for it",
+            Refused::TooClose => "Too close to draw your bow",
             Refused::NoPet => "You need a living pet",
             Refused::NoOne => "There is no one by that name here",
             Refused::NoFallen => "There is no fallen ally near to raise",
@@ -368,6 +371,7 @@ impl Refused {
             R::Cooldown => Refused::NotReady,
             R::Cost => Refused::NoPower,
             R::Range => Refused::OutOfRange,
+            R::TooClose => Refused::TooClose,
             R::Sight => Refused::CantSee,
             R::Silenced => Refused::Silenced,
             R::NoPet => Refused::NoPet,

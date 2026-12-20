@@ -282,13 +282,19 @@ mod tests {
         let mut missing = Vec::new();
         for class in rules.classes.values() {
             let style = class.weapon.style;
+            let close = class.weapon.close.as_ref().map(|c| c.style);
             for slot in &book.required {
                 if book.slot(style, slot).is_none() {
                     missing.push(format!("{} ({}): slot {slot}", class.id, style_key(style)));
                 }
             }
+            // A bow class's blades swing with their own style's clips.
+            if close.is_some_and(|c| book.slot(c, "attack").is_none()) {
+                missing.push(format!("{}: its close arms have no attack clips", class.id));
+            }
             // Every class can be a game master: the GM's powers need a clip in its style too.
             for a in class.abilities.iter().chain(&rules.gm.abilities) {
+                let style = crate::bodies::ability_style(style, close, a);
                 match book.ability_slot(a) {
                     None => missing.push(format!("{}: ability {} matches no rule", class.id, a.id)),
                     Some(s) if book.slot(style, s).is_none() => missing.push(format!(

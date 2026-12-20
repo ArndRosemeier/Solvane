@@ -37,6 +37,9 @@ pub struct UnitMirror {
     pub auto_attack: bool,
     #[serde(rename = "med", default, skip_serializing_if = "is_false")]
     pub meditating: bool,
+    /// A bow class fights at close quarters with its blades ([`super::Fight::fights_close`]).
+    #[serde(rename = "cq", default, skip_serializing_if = "is_false")]
+    pub close: bool,
     #[serde(rename = "o", default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<UnitId>,
     #[serde(rename = "pet", default, skip_serializing_if = "Option::is_none")]
@@ -180,6 +183,7 @@ impl Fight<'_> {
             target: u.target,
             auto_attack: u.auto_attacking(),
             meditating: u.meditating,
+            close: u.close,
             owner: u.owner,
             pet: u.pet,
             charmed: u.charmed.is_some(),
@@ -357,6 +361,7 @@ impl Fight<'_> {
             u.sat_at = u.pos;
         }
         u.meditating = m.meditating;
+        u.close = m.close;
         u.owner = m.owner;
         u.pet = m.pet;
         let owner_side = m

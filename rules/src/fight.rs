@@ -35,6 +35,24 @@ pub const UNNOTICED_TAG: &str = "unnoticed";
 /// How far a sitting unit may drift (m) before it counts as moving: a body
 /// standing on a slope settles by a little every frame.
 const SIT_DRIFT_M: f32 = 0.12;
+/// How far a bow reaches with auto-attack.
+const BOW_REACH_M: f32 = 30.0;
+/// How far past its close-arms distance a foe must get before a bow class
+/// puts its blades away, so they do not flicker at the edge.
+const CLOSE_SLACK_M: f32 = 1.0;
+
+/// The weapons a unit fights with right now ([`Fight::arms`]).
+#[derive(Clone, Copy, Debug)]
+struct Arms {
+    dps: f32,
+    delay: f32,
+    dtype: DamageType,
+    magic: bool,
+    /// Multiplier on every hit: the class's skill with these weapons.
+    skill: f32,
+    /// How far auto-attack reaches with them.
+    reach: f32,
+}
 
 pub mod mirror;
 mod recovery;
@@ -49,6 +67,8 @@ pub use pet_orders::{PetCommand, PetStance};
 mod pet_tests;
 #[cfg(test)]
 mod world_only_tests;
+#[cfg(test)]
+mod close_arms_tests;
 
 pub type UnitId = usize;
 
@@ -339,6 +359,10 @@ pub struct Unit {
     /// no damage (god mode).
     aggro_off: bool,
     unhurt: bool,
+    /// A bow class fights its foe at close quarters with its close arms
+    /// ([`crate::sheet::CloseArms`]). Mutate only via `Fight::update_close`
+    /// and a bow ability's use (guests mirror the host).
+    close: bool,
     pub metrics: Metrics,
 }
 
@@ -508,6 +532,7 @@ impl Unit {
             swings: Swings::On,
             aggro_off: false,
             unhurt: false,
+            close: false,
             metrics: Metrics::default(),
         }
     }
@@ -544,6 +569,7 @@ impl Unit {
             swings: Swings::Off,
             aggro_off: false,
             unhurt: false,
+            close: false,
             metrics: Metrics::default(),
         }
     }
@@ -683,6 +709,8 @@ pub enum Refused {
     Sight,
     /// A form (Wildshape) forbids spells.
     Form,
+    /// The target is nearer than the ability's `min_range` (a bow at arm's length).
+    TooClose,
     Unsupported(String),
 }
 
@@ -1757,10 +1785,59 @@ impl<'r> Fight<'r> {
 
     /// One average weapon hit, attack power and weapon skill included, before multipliers.
     pub fn avg_weapon_hit(&self, id: UnitId) -> f32 {
+        let a = self.arms(id);
+        (a.dps + self.attack_power(id) / self.rules.combat.ap_per_dps) * a.delay * a.skill
+    }
+
+    /// The weapons `id` fights with right now: a bow class's close arms at
+    /// close quarters ([`Fight::fights_close`]), else its sheet's weapon.
+    fn arms(&self, id: UnitId) -> Arms {
         let u = &self.units[id];
-        (u.sheet.weapon_dps + self.attack_power(id) / self.rules.combat.ap_per_dps)
-            * u.sheet.delay
-            * u.sheet.weapon_skill
+        match u.sheet.close.as_ref().filter(|_| u.close) {
+            Some(c) => Arms {
+                dps: c.weapon_dps,
+                delay: c.delay,
+                dtype: c.weapon_type,
+                magic: c.magic_weapon,
+                skill: c.skill_mult,
+                reach: u.sheet.reach,
+            },
+            None => Arms {
+                dps: u.sheet.weapon_dps,
+                delay: u.sheet.delay,
+                dtype: u.sheet.weapon_type,
+                magic: u.sheet.magic_weapon,
+                skill: u.sheet.weapon_skill,
+                reach: if u.sheet.ranged_weapon {
+                    BOW_REACH_M
+                } else {
+                    u.sheet.reach
+                },
+            },
+        }
+    }
+
+    /// True while a bow class fights its foe with its close arms (the
+    /// Ranger's blades): from when the foe comes within `within` metres
+    /// until it is `CLOSE_SLACK_M` beyond, or the bow is used again.
+    pub fn fights_close(&self, id: UnitId) -> bool {
+        self.units[id].close
+    }
+
+    /// Draws a bow class's close arms when its foe comes near and puts them
+    /// away when it is clear again; a bow being drawn keeps the bow.
+    fn update_close(&mut self, id: UnitId) {
+        let Some(within) = self.units[id].sheet.close.as_ref().map(|c| c.within) else {
+            return;
+        };
+        let drawing = (self.units[id].cast.as_ref()).is_some_and(|c| c.ability.min_range > 0.0);
+        let d = self.selected_foe(id).map(|t| self.distance(id, t));
+        let close = &mut self.units[id].close;
+        *close = match d {
+            None => false,
+            Some(d) if *close => d <= within + CLOSE_SLACK_M,
+            Some(d) => d <= within && !drawing,
+        };
     }
 
     fn amount(&self, user: UnitId, receiver: UnitId, a: &Amount, heal: bool) -> f32 {
@@ -1942,6 +2019,10 @@ impl<'r> Fight<'r> {
         let ab = self.units[user].ability(ability).cloned().ok_or(Refused::Unknown)?;
         let target = self.can_use(user, &ab, target, &mut None)?;
         self.units[user].meditating = false;
+        if ab.min_range > 0.0 {
+            // Taking up the bow again: the blades go away.
+            self.units[user].close = false;
+        }
         self.units[user]
             .metrics
             .uses
@@ -2072,6 +2153,9 @@ impl<'r> Fight<'r> {
             };
             if !in_range {
                 return Err(Refused::Range);
+            }
+            if ab.min_range > 0.0 && self.distance(user, target) < ab.min_range - 0.05 {
+                return Err(Refused::TooClose);
             }
             if !*visible.get_or_insert_with(|| self.sees(user, target)) {
                 return Err(Refused::Sight);
@@ -3137,7 +3221,7 @@ impl<'r> Fight<'r> {
         // Spectral foes ignore mundane weapons (04 §4.7 pillar 4).
         if self.units[target].sheet.needs_magic
             && weapon_based
-            && !self.units[user].sheet.magic_weapon
+            && !self.arms(user).magic
             && !ctx.spell
         {
             self.units[user].metrics.misses += 1;
@@ -3579,6 +3663,7 @@ impl<'r> Fight<'r> {
                 continue;
             }
             self.choose_target(id);
+            self.update_close(id);
             self.decide(id);
             self.move_unit(id);
             if let Some((lo, hi)) = self.bounds {
@@ -4188,11 +4273,7 @@ impl<'r> Fight<'r> {
             && u.swings == Swings::On
             && u.cast.is_none()
         {
-            let reach = if u.sheet.ranged_weapon {
-                30.0
-            } else {
-                u.sheet.reach
-            };
+            let reach = self.arms(id).reach;
             if self.distance(id, t) <= reach + 0.05 && self.sees(id, t) {
                 self.aggro(t, id);
             }
@@ -4213,19 +4294,14 @@ impl<'r> Fight<'r> {
         if self.units[id].swing_ready > self.t {
             return;
         }
-        let u = &self.units[id];
-        let range = if u.sheet.ranged_weapon {
-            30.0
-        } else {
-            u.sheet.reach
-        };
-        if self.distance(id, t) > range + 0.05 {
+        let arms = self.arms(id);
+        if self.distance(id, t) > arms.reach + 0.05 {
             return;
         }
         if !self.sees(id, t) {
             return;
         }
-        let delay = u.sheet.delay / (1.0 + self.haste(id, Stat::MeleeHaste));
+        let delay = arms.delay / (1.0 + self.haste(id, Stat::MeleeHaste));
         self.units[id].swing_ready = self.t + delay.max(0.2);
         self.units[id].metrics.swings += 1;
         self.emit(|_| FightEvent::Swing {
@@ -4238,7 +4314,7 @@ impl<'r> Fight<'r> {
                 weapon: 1.0,
                 ..Default::default()
             },
-            dtype: self.units[id].sheet.weapon_type,
+            dtype: arms.dtype,
             use_pet_damage_type: false,
             hits: 1,
             unresistable: false,

@@ -304,7 +304,9 @@ impl Held {
     ) -> EngineResult<()> {
         let rules = host.rules();
         let inv = &player.inventory;
-        let ranged = host.fight().unit(player.unit).sheet().ranged_weapon;
+        // A bow class at close quarters holds its blades (the Ranger).
+        let ranged = host.fight().unit(player.unit).sheet().ranged_weapon
+            && !host.fight().fights_close(player.unit);
         let want = displayed_items(ranged, |i| inv.worn_at(i).map(|s| s.id)).map(|(i, id)| {
             (
                 i,

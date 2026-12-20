@@ -463,7 +463,8 @@ impl Inventory {
     }
 
     /// A new character's things: only its plain starting weapon
-    /// (`Rules::starting_weapon`), worn.
+    /// (`Rules::starting_weapon`), and a ranger's blade beside its bow
+    /// (`Rules::starting_close_weapon`), worn.
     pub fn new_character(
         rules: &Rules,
         owner: Owner,
@@ -471,14 +472,17 @@ impl Inventory {
         seed: u64,
     ) -> Result<Self, LoadError> {
         let mut inv = Inventory::new(rules, owner, id_base);
-        let (slot, item) = rules.starting_weapon(&inv.owner.class, seed)?;
-        let id = inv.new_id();
-        inv.worn[paperdoll_index(slot) as usize] = Some(Stack {
-            id,
-            thing: Thing::Gear(Box::new(item)),
-            count: 1,
-            durability: rules.items.durability.max,
-        });
+        let first = rules.starting_weapon(&inv.owner.class, seed)?;
+        let blade = rules.starting_close_weapon(&inv.owner.class, seed)?;
+        for (slot, item) in std::iter::once(first).chain(blade) {
+            let id = inv.new_id();
+            inv.worn[paperdoll_index(slot) as usize] = Some(Stack {
+                id,
+                thing: Thing::Gear(Box::new(item)),
+                count: 1,
+                durability: rules.items.durability.max,
+            });
+        }
         Ok(inv)
     }
 

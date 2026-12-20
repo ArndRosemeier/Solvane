@@ -154,6 +154,7 @@ impl Others {
             .class(&p.kit.class)
             .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
         let style = class.weapon.style;
+        let close = class.weapon.close.as_ref().map(|c| c.style);
         let mut look = p.look.clone();
         let disguise = p.disguise(rules);
         if let (Some(l), Some(people)) = (&mut look, disguise) {
@@ -181,7 +182,7 @@ impl Others {
                     (l, _) => l,
                 };
                 let character = base.as_ref().zip(look.as_ref().map(|l| &l.look));
-                let rig = player_rig_as(&root, &book, style, &class.abilities, character)?;
+                let rig = player_rig_as(&root, &book, style, close, &class.abilities, character)?;
                 let (scale, face, height_m) = match (&base, &look) {
                     (Some(b), Some(l)) => (
                         b.scale(&l.look),
@@ -383,8 +384,8 @@ impl Others {
             };
             let persona = p.look.as_ref().map(|l| l.look.persona).unwrap_or_default();
             o.expression.update(world, o.entity, dt, persona, activity)?;
-            o.held
-                .sync(world, o.entity, &o.rig.model, host, p, o.holds.as_ref())?;
+            let holds = o.rig.holds_now(o.holds.as_ref(), host.fight().fights_close(p.unit));
+            o.held.sync(world, o.entity, &o.rig.model, host, p, holds)?;
         }
         Ok(())
     }
@@ -403,7 +404,8 @@ impl Others {
 
     /// Swings and casts of other players start their clips at once (as the
     /// game does for its own player).
-    pub fn on_fight_event(&mut self, world: &mut World, fe: &FightEvent) -> EngineResult<()> {
+    /// `host` says who fights at close quarters (a ranger's blade swings).
+    pub fn on_fight_event(&mut self, world: &mut World, host: &Host, fe: &FightEvent) -> EngineResult<()> {
         let unit = match fe {
             FightEvent::Swing { unit, .. }
             | FightEvent::CastStarted { unit, .. }
@@ -416,7 +418,8 @@ impl Others {
         };
         match fe {
             FightEvent::Swing { .. } if !o.rig.swings.is_empty() => {
-                world.anim_trigger(o.entity, &o.rig.swings[o.swing_n % o.rig.swings.len()])?;
+                let swings = o.rig.swings_now(host.fight().fights_close(unit));
+                world.anim_trigger(o.entity, &swings[o.swing_n % swings.len()])?;
                 o.swing_n += 1;
             }
             FightEvent::CastStarted { ability, .. } => {

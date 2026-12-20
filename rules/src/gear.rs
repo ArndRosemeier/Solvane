@@ -148,32 +148,26 @@ impl Rules {
             (_, Some(r), None) => (Some(r), true),
             _ => (None, false),
         };
-        let kind = match weapon {
-            Some(w) => Some(self.base(&w.base)?.kind.as_str()),
-            None => None,
-        };
-        let weapon_skill = self
-            .progression
-            .skills
-            .weapon_skill(kind)
-            .unwrap_or("hand_to_hand")
-            .to_string();
-        let (mut dps, delay, dtype, magic) = match weapon {
-            Some(w) => {
-                let ws = w.weapon.as_ref().expect("filtered on weapon");
-                (ws.dps, ws.delay, ws.damage_type, w.magic)
+        let (dps, delay, dtype, magic, weapon_skill) =
+            self.hands_arms(weapon, off_weapon.filter(|_| !ranged_weapon && cu.dual_wield))?;
+        // A bow class with blades too: what it swings at a foe up close. Bare
+        // hands when the hands are empty; nothing when it has no bow at all.
+        let close = match (&cl.weapon.close, ranged_weapon) {
+            (Some(c), true) => {
+                let off = off_weapon.filter(|_| cu.dual_wield);
+                let (dps, delay, dtype, magic, skill) = self.hands_arms(main, off)?;
+                Some(crate::sheet::CloseArms {
+                    within: c.within,
+                    weapon_dps: dps * mult,
+                    delay,
+                    weapon_type: dtype,
+                    magic_weapon: magic,
+                    skill,
+                    skill_mult: 1.0,
+                })
             }
-            None => (
-                self.items.weapon_dps.at(1.0) * self.items.rarities[&Rarity::Common].weapon,
-                2.0,
-                DamageType::Blunt,
-                false,
-            ),
+            _ => None,
         };
-        if let (Some(off), false, true) = (off_weapon, ranged_weapon, cu.dual_wield) {
-            dps +=
-                off.weapon.as_ref().expect("filtered on weapon").dps * self.items.off_hand_weapon;
-        }
         let with_budget: Vec<u32> = live
             .iter()
             .filter(|i| self.items.slots[&i.slot].budget > 0.0)
@@ -193,6 +187,7 @@ impl Rules {
             magic_weapon: magic,
             ranged_weapon,
             weapon_skill,
+            close,
             shield,
             ilvl,
             stats,
@@ -200,20 +195,59 @@ impl Rules {
         })
     }
 
+    /// What one weapon (and a second one in the off hand, for a class that
+    /// fights with two) hits with: DPS, delay, damage type, magic and the
+    /// weapon skill it counts under. Bare hands hit like a Common weapon of
+    /// level 1.
+    fn hands_arms(
+        &self,
+        weapon: Option<&Item>,
+        off: Option<&Item>,
+    ) -> Result<(f32, f32, DamageType, bool, String), LoadError> {
+        let kind = match weapon {
+            Some(w) => Some(self.base(&w.base)?.kind.as_str()),
+            None => None,
+        };
+        let skill = self
+            .progression
+            .skills
+            .weapon_skill(kind)
+            .unwrap_or("hand_to_hand")
+            .to_string();
+        let (mut dps, delay, dtype, magic) = match weapon {
+            Some(w) => {
+                let ws = w.weapon.as_ref().expect("filtered on weapon");
+                (ws.dps, ws.delay, ws.damage_type, w.magic)
+            }
+            None => (
+                self.items.weapon_dps.at(1.0) * self.items.rarities[&Rarity::Common].weapon,
+                2.0,
+                DamageType::Blunt,
+                false,
+            ),
+        };
+        if let Some(off) = off {
+            dps += off.weapon.as_ref().expect("filtered on weapon").dps * self.items.off_hand_weapon;
+        }
+        Ok((dps, delay, dtype, magic, skill))
+    }
+
     /// Bases a fresh kit for `class` picks from in one paperdoll slot: what the class may
     /// use, armour of its own weight, weapons of its fighting style.
     fn kit_bases(&self, class: &str, slot: Slot) -> Result<Vec<&str>, LoadError> {
         let cl = self.class(class)?;
+        // What the hands hold: a bow class's close arms, else the class weapon.
+        let hands = cl.weapon.close.as_ref().map_or(cl.weapon.style, |c| c.style);
         let mut out = vec![];
         for b in self.items.bases.iter().filter(|b| b.drops) {
-            let wanted = match (slot, cl.weapon.style) {
+            let wanted = match (slot, hands) {
                 (
                     Slot::MainHand,
                     WeaponStyle::TwoHand | WeaponStyle::Staff | WeaponStyle::Unarmed,
                 ) => {
                     let hand = b.weapon.as_ref().map(|w| w.hand.as_str());
                     b.slot == Slot::TwoHand
-                        && match cl.weapon.style {
+                        && match hands {
                             WeaponStyle::TwoHand => hand == Some("two_hand"),
                             WeaponStyle::Staff => hand == Some("staff"),
                             _ => hand == Some("unarmed"),
@@ -376,6 +410,33 @@ impl Rules {
         let ilvl = self.character.start.level;
         let item = self.kit_piece(base, ilvl, Rarity::Common, rng.next_u64())?;
         Ok((slot, item))
+    }
+
+    /// The blade a new character of a bow class with close arms starts with
+    /// beside its bow (the Ranger, Arnd 2026-12-19): one plain Common
+    /// main-hand weapon of its close-arms skill. None for other classes.
+    pub fn starting_close_weapon(
+        &self,
+        class: &str,
+        seed: u64,
+    ) -> Result<Option<(Slot, Item)>, LoadError> {
+        let Some(close) = &self.class(class)?.weapon.close else {
+            return Ok(None);
+        };
+        let mut bases = vec![];
+        for id in self.kit_bases(class, Slot::MainHand)? {
+            let kind = &self.base(id)?.kind;
+            if self.progression.skills.weapon_skill(Some(kind)) == Some(close.skill.as_str()) {
+                bases.push(id);
+            }
+        }
+        if bases.is_empty() {
+            return Err(LoadError(format!("no starting blade fits a {class}")));
+        }
+        let mut rng = Rng::new(seed ^ 0x9e37_79b9_7f4a_7c15);
+        let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
+        let item = self.kit_piece(base, self.character.start.level, Rarity::Common, rng.next_u64())?;
+        Ok(Some((Slot::MainHand, item)))
     }
 
     /// A weapon of `class`'s fighting style made by Conjure Armaments: `rarity` at
