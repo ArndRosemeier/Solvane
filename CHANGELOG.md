@@ -7,6 +7,10 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - The rocks under the Gnollcrag entrance bridge are stone again. The warren's ravine walls had a plain flat colour that looked like a texture that never loaded (Arnd, 2026-12-20). Rock cut open under the sky took its paint only from a region's exposed rock, and since 0.630 only the chalk district has one. Engine 0.443 dresses such rock in the cave rock instead (the bedded limestone of the warren's walls, its floor stone below). The `gnollcrag` scene has a view `ravine` that shows it.
 - Pins Engine 0.443.
 
+## 0.677 (2026-12-20)
+
+- The ability sweep's pictures, after the first full run on a real GPU (226 of 228 as expected, 587 shots looked at). It now holds noon on the open Whispering Meadow Star-Circle (night fell halfway and a wall hid the dummies), has its own camera with the whole bench in view, parks a pet behind the tester, closes doorways and takes back a summoned gravestone before each ability, sends Gate to a home 40 m behind, and bakes every class's clips into the tester (casts after the first class played no clip and Feign Death stood). A chance roll gets 8 tries, not 3 (Bash missed three times in a row). The run's findings: `ability-sweep/pc-run-0674-findings.md` in the project files.
+
 ## 0.676 (2026-12-20)
 
 - Opened the [Eclipsed Spires](docs/dungeons/sylvaris.md) above Sylvaris. Scout six guarded Ascension Wells, explore the pumping hall and Inverted Palace, and find the seals that lead to the Crown Observatory. The lower town keeps its services and offers seven new hunts.

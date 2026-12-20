@@ -19,6 +19,11 @@ pub fn frame(
     sweep
         .step(host, who, now, ground)
         .map_err(EngineError::InvalidValue)?;
+    // The sweep's own camera, after the game's: every picture shows the
+    // whole bench from the same place.
+    if let Some((eye, at)) = sweep.view(ground) {
+        world.look_at_up(eye, at, Vec3::Y);
+    }
     for path in sweep.take_shots() {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)
