@@ -1,0 +1,28 @@
+{
+  "note": "A polar war bear ranges the snowfields and spruce edges.",
+  "id": "polar_bears",
+  "name": "Polar war bear",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "polar_war_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

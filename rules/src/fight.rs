@@ -4113,7 +4113,8 @@ impl<'r> Fight<'r> {
     /// Upkeep per second of a status (songs) on unit `id`.
     fn upkeep_of(&self, id: UnitId, c: &Cost) -> f32 {
         let mult = (1.0 + self.stat(id, Stat::SongUpkeepPct)).max(0.0);
-        c.from_pool(self.pool_max(id, c.resource)) * mult
+        let level = self.units[id].sheet.level;
+        (c.from_pool(self.pool_max(id, c.resource)) + c.base_amount(level)) * mult
     }
 
     /// Pays this step's upkeep of the unit's statuses. When a pool cannot pay,
@@ -4866,6 +4867,8 @@ mod tests {
             amount: 10.0,
             pct_of_max: 0.0,
             starter_amount: None,
+            pct_of_base: 0.0,
+            base_pool: None,
         };
         spell.level = 8;
         spell.mana_cost_level = None;
@@ -4881,6 +4884,8 @@ mod tests {
             amount: 3.0,
             pct_of_max: 0.1,
             starter_amount: None,
+            pct_of_base: 0.0,
+            base_pool: None,
         };
         assert_eq!(r.combat.cost_at(&spell, &edge, 16), edge);
 

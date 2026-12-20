@@ -29,7 +29,8 @@ def _resource(cost):
 def _price(cost):
     # Avoid a second implementation of Combat::cost_at in a static site.
     # Flat mana costs change with level and may include introductory discounts.
-    if cost["resource"] == "mana" and cost.get("amount"):
+    # A share of the class's own pool (pct_of_base) grows with level too.
+    if cost["resource"] == "mana" and (cost.get("amount") or cost.get("pct_of_base")):
         return "Mana · scales with level"
     return _resource(cost)
 

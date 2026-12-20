@@ -38,6 +38,10 @@
     {
       "recipe": "cliff_bandit_lurkers",
       "per_km2": 4.0
+    },
+    {
+      "recipe": "mist_wraiths",
+      "per_km2": 2.0
     }
   ],
   "levels": {

@@ -69,6 +69,7 @@ pub mod direct;
 pub mod game_server;
 pub mod standalone;
 pub mod gate;
+pub mod glow;
 pub mod habitat_pockets;
 pub mod held;
 pub mod host;

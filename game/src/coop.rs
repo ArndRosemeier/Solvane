@@ -582,6 +582,11 @@ pub struct BotGuest {
     /// Kills the bot saw on its own copy, and hits it saw itself land.
     pub kills_seen: u32,
     pub hits_seen: u32,
+    /// Below the land (a cave): the land's solids are no map for it.
+    underground: bool,
+    /// Where it was held by the land's solids (a trunk, a pillar, a wall)
+    /// and wants a map of them made round it ([`Self::wants_land_map`]).
+    held_at: Option<[f32; 3]>,
 }
 
 impl BotGuest {
@@ -606,7 +611,31 @@ impl BotGuest {
             travel: Default::default(),
             kills_seen: 0,
             hits_seen: 0,
+            underground: false,
+            held_at: None,
         }
+    }
+
+    /// Tell the bot whether it walks below the land (in a cave) this frame.
+    pub fn set_underground(&mut self, underground: bool) {
+        self.underground = underground;
+        if underground {
+            self.held_at = None;
+        }
+    }
+
+    /// Pressed against the land's solids out on the land, with no fresh map
+    /// of them round it: where to make one (`land::land_walk_map`), so it
+    /// routes round a pillar or a wall the way mobs do instead of pressing
+    /// against it. Hand the map back with [`Self::add_land_map`].
+    pub fn wants_land_map(&self) -> Option<[f32; 3]> {
+        self.held_at
+    }
+
+    /// A map of the land's solids round where it was held.
+    pub fn add_land_map(&mut self, map: std::sync::Arc<crate::nav::WalkMap>) {
+        self.held_at = None;
+        self.copy.add_land_map(map);
     }
 
     /// The standing order the player last gave it (HUD companion panel).
@@ -665,28 +694,15 @@ impl BotGuest {
                 feet[0] += velocity[0] * dt;
                 feet[2] += velocity[2] * dt;
                 feet[1] = ground(feet[0], feet[2]);
-                feet
+                (feet, false)
             },
             make,
         )
     }
 
-    /// Travel with the local world's collision and floor query. Only the
-    /// guest's own snapshot informs its choices, never the host's UI.
-    pub fn walk(
-        &mut self,
-        dt: f32,
-        advance: impl Fn([f32; 3], [f32; 3], f32) -> [f32; 3],
-        make: impl Fn(&WorldSnap, PlayerId) -> Result<Host, String>,
-    ) -> Vec<Notice> {
-        self.t += dt;
-        let out = self.side.poll(&mut self.copy, make);
-        if self.side.is_over() {
-            return out;
-        }
-        let Some(me) = self.side.me().filter(|_| self.copy.is_mirror()) else {
-            return out;
-        };
+    /// What happened on its copy since the last frame: full bags, the
+    /// leader's orders in party chat, kills and hits it saw.
+    fn read_events(&mut self, me: PlayerId) {
         let my_unit = self.copy.player(me).map(|p| p.unit);
         for e in self.copy.take_events() {
             match e.event {
@@ -716,6 +732,27 @@ impl BotGuest {
                 _ => {}
             }
         }
+    }
+
+    /// Travel with the local world's collision and floor query. Only the
+    /// guest's own snapshot informs its choices, never the host's UI.
+    /// `advance(feet, velocity, dt)`: where the step ends, and whether the
+    /// land's solids held it (as `land::walk_body` says).
+    pub fn walk(
+        &mut self,
+        dt: f32,
+        advance: impl Fn([f32; 3], [f32; 3], f32) -> ([f32; 3], bool),
+        make: impl Fn(&WorldSnap, PlayerId) -> Result<Host, String>,
+    ) -> Vec<Notice> {
+        self.t += dt;
+        let out = self.side.poll(&mut self.copy, make);
+        if self.side.is_over() {
+            return out;
+        }
+        let Some(me) = self.side.me().filter(|_| self.copy.is_mirror()) else {
+            return out;
+        };
+        self.read_events(me);
         if self.ride_with_leader(me) {
             return out;
         }
@@ -739,7 +776,9 @@ impl BotGuest {
         } else if stop {
             self.plan = tactics::Plan::Follow;
         }
-        let (goal, near) = self.plan.waypoint(&mut self.copy, me, &self.travel);
+        let (goal, near) =
+            self.plan
+                .waypoint(&mut self.copy, me, &self.travel, self.underground);
         let p = self.copy.player(me).expect("checked above");
         let f = self.copy.fight();
         let own = f.unit(p.unit);
@@ -808,7 +847,10 @@ impl BotGuest {
         // It moves itself, on the land.
         if let Some(o) = self.copy.move_order(me) {
             let p = self.copy.player(me).expect("checked above");
-            let feet = advance(o.teleport.unwrap_or(p.feet), o.velocity, dt);
+            let (feet, held) = advance(o.teleport.unwrap_or(p.feet), o.velocity, dt);
+            if held && !self.underground && self.copy.wants_land_map_at(feet) {
+                self.held_at = Some(feet);
+            }
             self.copy.report_motion(
                 me,
                 crate::host::Motion {
