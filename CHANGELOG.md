@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.692 (2026-12-20)
+
+- Choose Low, Normal or High on the brass Monster Density switch beneath the title menu. Click a name, drag the moonstone or use minus and plus. Normal keeps the previous full wilderness. The switch leaves starter hunts, dungeon encounters and fixed camps alone. The host sets the population in co-op.
+
 ## 0.691 (2026-12-20)
 
 - The tunnel you see through a travel gate continues around you as you enter. Its glowing ribs, filaments and sparks keep moving to the same rhythm through the crossing.
