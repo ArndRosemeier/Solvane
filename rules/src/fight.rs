@@ -168,12 +168,22 @@ pub enum FightEvent {
         blocked: bool,
         cause: Cause,
         dtype: DamageType,
+        /// What the target's resistance to `dtype` took off the blow beyond
+        /// the usual resistance of its level, in the same terms as `amount`
+        /// (negative: what a weakness or a lowered resistance added), so a
+        /// player sees why a hit landed light (floating numbers, log).
+        #[serde(default)]
+        resisted: f32,
     },
     Missed {
         user: UnitId,
         target: UnitId,
         kind: MissKind,
         cause: Cause,
+        /// The status that was resisted or refused, when only it missed
+        /// (the blow of the same ability may have landed).
+        #[serde(default)]
+        status: Option<String>,
     },
     Healed {
         user: UnitId,
@@ -338,6 +348,17 @@ pub struct Unit {
 struct Recovery {
     base: f32,
     gain: f32,
+}
+
+/// What resistance took off a blow of `amount` that kept the share `kept`
+/// of itself (negative when a weakness added to it). A blow that kept
+/// nothing says nothing: no resistance goes that far (`resist_cap`).
+fn resisted_of(amount: f32, kept: f32) -> f32 {
+    if kept > 1e-3 && amount.is_finite() {
+        amount / kept - amount
+    } else {
+        0.0
+    }
 }
 
 /// Health recovered per second out of combat, as a share of maximum health.
@@ -2558,6 +2579,7 @@ impl<'r> Fight<'r> {
             blocked: false,
             cause: c,
             dtype: DamageType::Blunt,
+            resisted: 0.0,
         });
         if self.units[id].hp <= 0.0 {
             self.mark_dead(id);
@@ -2754,6 +2776,21 @@ impl<'r> Fight<'r> {
         self.apply_passive_statuses(holder, vec![def.clone()]);
     }
 
+    /// The resistance a hostile status is rolled against: its own, that of
+    /// the damage it deals over time, arcane for the rest; none if unresistable.
+    fn status_channel(&self, def: &StatusDef) -> Option<ResistChannel> {
+        if def.unresistable {
+            return None;
+        }
+        def.resist.or_else(|| match &def.periodic {
+            Some(Periodic::Damage { dtype, .. }) => match self.rules.combat.damage_types[dtype] {
+                Defence::Resist(ch) => Some(ch),
+                Defence::Armor => None,
+            },
+            _ => Some(ResistChannel::Arcane),
+        })
+    }
+
     fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef) {
         if !self.units[holder].alive {
             return;
@@ -2764,11 +2801,13 @@ impl<'r> Fight<'r> {
                 if self.units[holder].sheet.immune.contains(&cc) {
                     let who = self.units[holder].sheet.name.clone();
                     self.say(|| format!("{who} is immune to {cc:?}"));
+                    let status = Some(def.id.clone());
                     self.emit(|f| FightEvent::Missed {
                         user,
                         target: holder,
                         kind: MissKind::Immune,
                         cause: f.cause(),
+                        status,
                     });
                     return;
                 }
@@ -2784,20 +2823,7 @@ impl<'r> Fight<'r> {
                     }
                 }
             }
-            let channel = if def.unresistable {
-                None
-            } else {
-                def.resist.or_else(|| match &def.periodic {
-                    Some(Periodic::Damage { dtype, .. }) => {
-                        match self.rules.combat.damage_types[dtype] {
-                            Defence::Resist(ch) => Some(ch),
-                            Defence::Armor => None,
-                        }
-                    }
-                    _ => Some(ResistChannel::Arcane),
-                })
-            };
-            let mut land = self.land_chance(user, holder, channel);
+            let mut land = self.land_chance(user, holder, self.status_channel(def));
             if let Some(cc) = def.cc {
                 let rules = &self.rules.combat.cc;
                 if rules.resisted.contains(&cc) {
@@ -2811,11 +2837,13 @@ impl<'r> Fight<'r> {
                 self.units[user].metrics.resisted += 1;
                 let id = def.id.clone();
                 self.say(|| format!("{id} is resisted"));
+                let status = Some(def.id.clone());
                 self.emit(|f| FightEvent::Missed {
                     user,
                     target: holder,
                     kind: MissKind::Resist,
                     cause: f.cause(),
+                    status,
                 });
                 return;
             }
@@ -3120,6 +3148,7 @@ impl<'r> Fight<'r> {
                 target,
                 kind: MissKind::PassesThrough,
                 cause: f.cause(),
+                status: None,
             });
             return;
         }
@@ -3144,6 +3173,7 @@ impl<'r> Fight<'r> {
                     target,
                     kind,
                     cause: f.cause(),
+                    status: None,
                 });
                 return;
             }
@@ -3175,6 +3205,7 @@ impl<'r> Fight<'r> {
                         target,
                         kind: MissKind::Dodge,
                         cause: f.cause(),
+                        status: None,
                     });
                     self.fire_procs(target, user, Trigger::OnDodge, ctx);
                     return;
@@ -3187,6 +3218,7 @@ impl<'r> Fight<'r> {
                         target,
                         kind: MissKind::Parry,
                         cause: f.cause(),
+                        status: None,
                     });
                     self.fire_procs(target, user, Trigger::OnParry, ctx);
                     return;
@@ -3222,32 +3254,7 @@ impl<'r> Fight<'r> {
         dmg *= self.level_mult(user, target);
         // Defence.
         let dtype = self.damage_type(user, d);
-        match c.damage_types[&dtype] {
-            Defence::Armor => {
-                let pierce = (d.armor_pierce + self.stat(user, Stat::ArmorPierce)).clamp(0.0, 1.0);
-                let armor = self.units[target].sheet.armor
-                    * (1.0 + self.stat(target, Stat::ArmorPct)).max(0.0)
-                    * (1.0 - pierce);
-                let al = self.units[user].sheet.level as f32;
-                let mit = (armor / (armor + c.armor_c + c.armor_l * al)).min(c.armor_cap);
-                dmg *= 1.0 - mit;
-                dmg *= 1.0 + self.stat(target, Stat::PhysicalTakenPct);
-            }
-            Defence::Resist(ch) => {
-                if !d.unresistable {
-                    let r = self.resist(target, ch).max(0.0);
-                    let al = self.units[user].sheet.level as f32;
-                    let mit = (r / (r + c.resist_c + c.resist_l * al)).min(c.resist_cap);
-                    dmg *= 1.0 - mit;
-                }
-            }
-        }
-        dmg *= self.units[target]
-            .sheet
-            .weakness
-            .get(&dtype)
-            .copied()
-            .unwrap_or(1.0);
+        let (mut dmg, kept) = self.defend(user, target, d, dtype, dmg);
         dmg *= (1.0 + self.stat(user, Stat::DamageDonePct)).max(0.0);
         dmg *= (1.0 + self.stat(target, Stat::DamageTakenPct)).max(0.0);
         self.take_damage(user, target, dmg.max(0.0), ctx, d.lifesteal, crit);
@@ -3262,6 +3269,7 @@ impl<'r> Fight<'r> {
                 blocked,
                 cause: self.cause(),
                 dtype,
+                resisted: resisted_of(amount, kept),
             };
             if let Some(v) = &mut self.events {
                 let at = v
@@ -3294,6 +3302,52 @@ impl<'r> Fight<'r> {
                 }
             }
         }
+    }
+
+    /// `dmg` of type `dtype` after the target's armour or resistance and its
+    /// weakness to the type, with the share of the blow its resistance
+    /// (beyond the usual rating) and weakness left: what shows as resisted.
+    fn defend(
+        &self,
+        user: UnitId,
+        target: UnitId,
+        d: &Damage,
+        dtype: DamageType,
+        mut dmg: f32,
+    ) -> (f32, f32) {
+        let c = &self.rules.combat;
+        let mut kept = 1.0;
+        match c.damage_types[&dtype] {
+            Defence::Armor => {
+                let pierce = (d.armor_pierce + self.stat(user, Stat::ArmorPierce)).clamp(0.0, 1.0);
+                let armor = self.units[target].sheet.armor
+                    * (1.0 + self.stat(target, Stat::ArmorPct)).max(0.0)
+                    * (1.0 - pierce);
+                let al = self.units[user].sheet.level as f32;
+                let mit = (armor / (armor + c.armor_c + c.armor_l * al)).min(c.armor_cap);
+                dmg *= 1.0 - mit;
+                dmg *= 1.0 + self.stat(target, Stat::PhysicalTakenPct);
+            }
+            Defence::Resist(ch) => {
+                if !d.unresistable {
+                    let r = self.resist(target, ch).max(0.0);
+                    let al = self.units[user].sheet.level as f32;
+                    let mit = |r: f32| (r / (r + c.resist_c + c.resist_l * al)).min(c.resist_cap);
+                    dmg *= 1.0 - mit(r);
+                    // Measured against the usual rating, which the cap keeps under 1.
+                    kept *= (1.0 - mit(r)) / (1.0 - mit(self.units[target].sheet.usual_resist.max(0.0)));
+                }
+            }
+        }
+        let weakness = self.units[target]
+            .sheet
+            .weakness
+            .get(&dtype)
+            .copied()
+            .unwrap_or(1.0);
+        dmg *= weakness;
+        kept *= weakness;
+        (dmg, kept)
     }
 
     fn take_damage(

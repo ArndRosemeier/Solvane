@@ -1066,6 +1066,7 @@ mod tests {
                     blocked: false,
                     cause: Cause::Ability("bolt".into()),
                     dtype: solvane_rules::data::DamageType::Slash,
+                    resisted: 0.0,
                 }),
                 off(1),
                 off(2),
@@ -1216,6 +1217,7 @@ mod tests {
                     blocked: false,
                     cause: Cause::Swing,
                     dtype: solvane_rules::data::DamageType::Slash,
+                    resisted: 0.0,
                 }),
                 st(FightEvent::Used {
                     unit: b,
@@ -1228,6 +1230,7 @@ mod tests {
                     target: a,
                     kind: MissKind::Resist,
                     cause: Cause::Ability("bolt".into()),
+                    status: None,
                 }),
             ],
             10.0,

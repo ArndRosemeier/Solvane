@@ -139,7 +139,7 @@ with the same `slide` behaviour. Two ways (plan step 3):
 
 Until then the in-process server keeps the host's `World` for movement only.
 
-The standalone server (0.665, `standalone.rs`) moves awake mobs on the
+The standalone server (0.666, `standalone.rs`) moves awake mobs on the
 towns' ground (`MapTowns::body_y`: town floors, dungeon storeys) with no
 solids: until the walk map exists a mob there walks through trees, rocks and
 fences, and wild animals stand still (the game's wildlife moves them, which
@@ -189,7 +189,7 @@ server, travel with the player, or both.
 
 ### 8b. The standalone server
 
-Done (0.665): `solvane-server.exe` beside `solvane.exe` in the one install
+Done (0.666): `solvane-server.exe` beside `solvane.exe` in the one install
 (`src/bin/server.rs` starts `solvane --server`). The world is built by the
 game's own setup (`server_mode.rs`: `prepare_land`, `world_host`,
 `world_books`, the camps and the overland streamer, no Engine `World`) and run

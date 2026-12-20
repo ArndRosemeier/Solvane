@@ -2,10 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.665 (2026-12-20)
+## 0.666 (2026-12-20)
 
 - A standalone server: `solvane-server.exe` sits beside `solvane.exe` in the install and runs a Solvane world with no window, for hosting on another machine. Players find it under Join game, as they find a friend's game. It builds the same world the game does, runs it at 20 ticks a second, streams the overland packs around its players and saves its world every two minutes and on `quit` (in the save folder's `server` folder). A character joins where it left this world, or in its people's town. Options: `--name` (the name in the list of open games), `--port` (UDP, 8492 by default), `--saves`; on its console `players`, `save` and `quit`.
 - On the server, mobs walk on the land's heights and town and dungeon floors but nothing solid stops them yet (that needs the walk map), and wild animals stand still. A hosted game in the game itself is unchanged.
+
+## 0.665 (2026-12-20)
+
+- Floating damage numbers say when resistance changed a hit. When a foe's resistance took a tenth or more off your blow, a pale blue line under the number says how much ("40 resisted"); when a weakness or a lowered resistance added a tenth or more, an orange line says so ("+20 vulnerable"). This counts only what goes beyond the usual resistance every mob of that level has, so ordinary spells on ordinary mobs show no line; a fire bolt on a fire elemental or a mace on an ooze does. The same works for hits you take. The combat log adds the same note ("Your Spark Lance hits Fire Elemental for 53 (28 resisted)").
+- A spell resisted whole, a status a foe is immune to, and a mundane blow passing through a spirit now show a word where the number would be ("Resisted", "Immune", "Needs magic"), with the name of the spell or status under it. Plain misses, dodges and parries still show nothing.
+- The threshold is `resisted_min_share` in `data/ui.json` (`damage_feedback.numbers`). The fight's hit event carries `resisted`, a missed status names itself (`status`).
 
 ## 0.664 (2026-12-20)
 

@@ -171,6 +171,11 @@ pub struct FloatingNumbers {
     pub cause: bool,
     /// Longer names are cut at a word.
     pub cause_max_chars: u32,
+    /// A hit says what resistance took off it ("40 resisted") or what a
+    /// weakness added ("+20 weakness") once that is at least this share of
+    /// the blow before it (Arnd, 2026-12-19: so a light hit doesn't look
+    /// like a bug). A blow resisted whole says "Resisted".
+    pub resisted_min_share: f32,
     pub note: String,
 }
 

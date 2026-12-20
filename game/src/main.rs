@@ -80,7 +80,7 @@ use solvane_game::wildlife::Wildlife;
 use solvane_game::world_map::{Charting, MapPerson, MapUi, MapView};
 use solvane_game::{item_view, land, view};
 use solvane_rules::bars;
-use solvane_rules::fight::{Cause, FightEvent};
+use solvane_rules::fight::{Cause, FightEvent, MissKind};
 use solvane_rules::quests::QuestBook;
 use solvane_rules::save::{default_save_root, now_s, CharacterSave, SaveDir, WorldSave};
 use solvane_rules::{Rules, UnitId};
@@ -261,6 +261,82 @@ fn cause_name(host: &Host, cause: &Cause) -> String {
     match cause {
         Cause::Swing => "Attack".into(),
         Cause::Ability(id) | Cause::Status(id) => view::ability_or_status_name(host, id),
+    }
+}
+
+/// The floating number for a fight event of the player's own fight: a hit
+/// with what resistance took off it, a heal, or a word over whoever a blow
+/// or spell did nothing to because of what they are (resisted whole,
+/// immune, a spirit that mundane weapons pass through; Arnd, 2026-12-19: so
+/// it doesn't look like a bug). Plain misses, dodges and parries show nothing.
+fn fight_number(
+    numbers: &mut Numbers,
+    world: &World,
+    host: &Host,
+    seen: (&Bodies, &Wildlife),
+    me: UnitId,
+    e: &FightEvent,
+) {
+    let (user, target, cause) = match e {
+        FightEvent::Hit {
+            user,
+            target,
+            cause,
+            ..
+        }
+        | FightEvent::Healed {
+            user,
+            target,
+            cause,
+            ..
+        }
+        | FightEvent::Missed {
+            user,
+            target,
+            cause,
+            ..
+        } => (*user, *target, cause),
+        _ => return,
+    };
+    if user != me && target != me {
+        return;
+    }
+    let own = target == me;
+    let head = head_of(world, host, seen.0, seen.1, target, own);
+    let kind = if own {
+        NumberKind::Taken
+    } else {
+        NumberKind::Dealt
+    };
+    match e {
+        FightEvent::Hit {
+            amount,
+            crit,
+            resisted,
+            ..
+        } => {
+            let cause = cause_name(host, cause);
+            numbers.push(target, own, head, *amount, *resisted, &cause, kind, *crit);
+        }
+        FightEvent::Healed { amount, crit, .. } => {
+            let cause = cause_name(host, cause);
+            numbers.push(target, own, head, *amount, 0.0, &cause, NumberKind::Heal, *crit);
+        }
+        FightEvent::Missed { kind: miss, status, .. } => {
+            let word = match miss {
+                MissKind::Resist => "Resisted",
+                MissKind::Immune => "Immune",
+                MissKind::PassesThrough => "Needs magic",
+                MissKind::Miss | MissKind::Dodge | MissKind::Parry => return,
+            };
+            // A status that missed names itself: the blow that brought it may have landed.
+            let cause = match status {
+                Some(id) => view::ability_or_status_name(host, id),
+                None => cause_name(host, cause),
+            };
+            numbers.push_word(target, own, head, word, &cause, kind);
+        }
+        _ => {}
     }
 }
 

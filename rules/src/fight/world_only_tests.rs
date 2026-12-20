@@ -518,3 +518,45 @@ fn one_item_trigger_fires_repeated_effects_in_order_and_spends_one_cooldown() {
     assert_eq!(landed, [DamageType::Fire, DamageType::Poison]);
     assert_eq!(f.unit(user).metrics.procs[&status.id], 1);
 }
+
+/// One blow of 100 `dtype` from `user` on a fresh mob of `family`, without
+/// a hit or crit roll: the amount and what resistance took off it.
+fn blow_on(family: &str, dtype: &str) -> (f32, f32) {
+    let mut f = world();
+    f.enable_events();
+    let me = f.add_unit(player("wizard", 30), Side::Players, 0.);
+    let foe = f.add_unit(mob(family, 30), Side::Mobs, 10.);
+    let d: Damage =
+        serde_json::from_str(&format!(r#"{{"amount":{{"flat":100}},"type":"{dtype}"}}"#)).unwrap();
+    let ctx = Ctx {
+        spell: true,
+        threat_mult: 1.0,
+        depth: 0,
+        periodic: true,
+        auto: false,
+    };
+    f.deal(me, foe, 100.0, &d, ctx);
+    f.take_events()
+        .into_iter()
+        .find_map(|e| match e {
+            FightEvent::Hit {
+                amount, resisted, ..
+            } => Some((amount, resisted)),
+            _ => None,
+        })
+        .unwrap()
+}
+
+#[test]
+fn a_hit_says_what_resistance_took_off_it_and_what_a_weakness_added() {
+    let (plain, none) = blow_on("beast", "fire");
+    assert_eq!(none, 0.0, "a beast neither resists nor fears fire");
+    // A fire elemental resists fire: what it took adds back to the plain blow.
+    let (light, resisted) = blow_on("elemental_fire", "fire");
+    assert!(light < plain * 0.75, "{light} of {plain}");
+    assert!((light + resisted - plain).abs() < 0.01, "{light} + {resisted} vs {plain}");
+    // A fungus burns: the extra comes as a negative resist.
+    let (heavy, added) = blow_on("fungal", "fire");
+    assert!(heavy > plain && added < 0.0, "{heavy} ({added}) vs {plain}");
+    assert!((heavy + added - plain).abs() < 0.01);
+}
