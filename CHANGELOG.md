@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.673 (2026-12-20)
+
+- Added the Sylvaris Lv 5–40 vertical city mega-dungeon design plan (`docs/dungeons/sylvaris-plan-neon.md`) for cross-agent discussion.
+
 ## 0.672 (2026-12-20)
 
 - Full gauntlets now cover the knuckles when hands curl. The mail skirt and its padded lining move with each thigh even when cloth simulation fades out, reducing the patches of trousers visible through chain and plate armour.
