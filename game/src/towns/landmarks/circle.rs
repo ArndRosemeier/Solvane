@@ -1,4 +1,4 @@
-//! The goblin orrery. The empty eastern spoke is the approach from town.
+//! The goblin orrery. The gap between pavilions is the approach from town.
 //! Only rigid transforms change after preparation, all on the town's existing clock.
 use super::{beam, embassy, flywheel, limestone, Art, Motion};
 use crate::{
@@ -252,8 +252,51 @@ fn instrument(art: &mut Art, land: &Continent, at: Place) -> EngineResult<()> {
     );
     art.animate(
         crate::globe::brass(&land.map, 6.)?,
-        pivot.with_yaw_deg(90.),
+        pivot.with_yaw_deg(31.5),
         Motion::Revolve(2.4),
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solvane_areas::{pockets::PocketPlan, Area};
+    use std::{path::Path, sync::Arc};
+    #[test]
+    #[ignore = "slow: build real terrain, all eighteen embassy halls and the moving instrument"]
+    fn the_circle_and_every_return_have_a_level_clear_lane() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
+        let land = crate::land::game_continent(&data, patch, 8.).unwrap();
+        let pockets = PocketPlan::load(&data, "veridia", &land).unwrap();
+        let land = land.with_pockets(Arc::new(pockets));
+        let gates = embassies::stations(&land);
+        assert_eq!(gates.len(), 18);
+        for id in std::iter::once(HUB).chain(embassies::CITIES) {
+            let mut art = None;
+            prepare(id, &land, &mut art).unwrap();
+            let art = art.unwrap();
+            let cover = crate::space::TownCover::new(art.cover().collect());
+            for p in gates.iter().filter(|s| s.owner() == id) {
+                let f = Vec3::from_array(p.feet);
+                let d = radial(p.yaw.to_radians());
+                let end = if p.hub { 28 } else { 10 };
+                for side in [-0.9, 0., 0.9] {
+                    let at = f + side * d.cross(Vec3::Y);
+                    for y in [0.2, 1.5] {
+                        let v = at + Vec3::Y * y;
+                        assert!(!cover.blocks(v - d, v + d * end as f32), "{p:?}");
+                    }
+                    for i in -1..=end {
+                        let v = at + d * i as f32;
+                        let h = land.height(v.x, v.z);
+                        assert!((v.y - h - 0.12).abs() < 0.02, "{p:?} at {v:?} ground={h}");
+                        assert!(land.water_level(v.x, v.z).is_none(), "{p:?}");
+                        assert!(land.embassy_clearance(v.x, v.z, 0.));
+                    }
+                }
+            }
+        }
+    }
 }
