@@ -1335,6 +1335,23 @@ pub struct MobsFile {
     pub families: Vec<FamilyDef>,
     pub pets: Vec<PetDef>,
     pub pet_rules: PetRules,
+    pub training_dummy: TrainingDummyDef,
+}
+
+/// The training dummy (`mobs.json` `training_dummy`): a straw target on a
+/// post that stands still, never fights back and never heals by itself, to
+/// try abilities on (the ability sweep, `game/src/ability_sweep.rs`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TrainingDummyDef {
+    pub note: String,
+    pub name: String,
+    /// Health, whatever its level.
+    pub hp: f32,
+    /// Share of every blow, of any damage type, its padding takes off.
+    pub resist: f32,
+    /// A harmless cast it can be told to start, so an interrupt can be tried on it.
+    pub chant: Ability,
 }
 
 /// The first levels' mobs (Arnd, 2026-12-12: characters start with only a weapon

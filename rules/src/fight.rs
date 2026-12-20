@@ -1465,6 +1465,52 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// Every status on `id` ends at once (each says so): a clean start for
+    /// the next try in a test (the ability sweep), never a game rule.
+    pub fn clear_statuses(&mut self, id: UnitId) {
+        let gone: Vec<String> = self.units[id]
+            .statuses
+            .drain(..)
+            .map(|s| s.def.id.clone())
+            .collect();
+        for status in gone {
+            self.emit(|_| FightEvent::StatusOff { unit: id, status });
+        }
+    }
+
+    /// Every cooldown of `id` is over: a test (the ability sweep, the cheat menu).
+    pub fn clear_cooldowns(&mut self, id: UnitId) {
+        self.units[id].ready_at.clear();
+    }
+
+    /// `mob` holds `v` threat on `who` (a test: the ability sweep gives a
+    /// threat drop something to drop).
+    pub fn set_threat(&mut self, mob: UnitId, who: UnitId, v: f32) {
+        self.units[mob].threat.set(who, v);
+        self.combat_refs.insert(mob);
+    }
+
+    /// Sets one of `id`'s pools to `v`, within 0 and its maximum: a test
+    /// (the ability sweep fills a counted pool to what an ability costs).
+    pub fn set_pool(&mut self, id: UnitId, r: Resource, v: f32) {
+        if self.units[id].pools.contains_key(&r) {
+            let v = v.clamp(0.0, self.pool_max(id, r));
+            self.units[id].pools.insert(r, v);
+        }
+    }
+
+    /// `owner`'s pet leaves: a summon vanishes, a charmed mob is set free (a test).
+    pub fn release_pet(&mut self, owner: UnitId) {
+        if let Some(pet) = self.pet_of(owner) {
+            self.dismiss_pet(pet);
+        }
+    }
+
+    /// The most `id`'s pool `r` holds (health for `Resource::Hp`).
+    pub fn pool_limit(&self, id: UnitId, r: Resource) -> f32 {
+        self.pool_max(id, r)
+    }
+
     /// Duel forecast, off the play thread. Assume current modifiers, no
     /// campfire and no new actions. A sustained song can turn recovery into
     /// drain, so replay the real upkeep and eviction rules for up to 10 min.
@@ -1520,6 +1566,12 @@ impl<'r> Fight<'r> {
     // -----------------------------------------------------------------------
     // Stats as they are now (sheet + statuses)
     // -----------------------------------------------------------------------
+
+    /// What `id`'s statuses add to `stat` now (a test reads it: the
+    /// ability sweep checks a status's mods took hold).
+    pub fn status_stat(&self, id: UnitId, stat: Stat) -> f32 {
+        self.stat(id, stat)
+    }
 
     fn stat(&self, id: UnitId, stat: Stat) -> f32 {
         let mut v = 0.0;
@@ -1838,6 +1890,18 @@ impl<'r> Fight<'r> {
             Some(d) if *close => d <= within + CLOSE_SLACK_M,
             Some(d) => d <= within && !drawing,
         };
+    }
+
+    /// What `a` comes to for `user` on `receiver` right now, before the
+    /// rolls, the receiver's defences and the level difference: the base a
+    /// blow or a heal is made from (a test checks a hit against it).
+    pub fn foresee(&self, user: UnitId, receiver: UnitId, a: &Amount, heal: bool) -> f32 {
+        self.amount(user, receiver, a, heal)
+    }
+
+    /// The level difference's factor on `att`'s damage to `def` (1 for friends).
+    pub fn level_factor(&self, att: UnitId, def: UnitId) -> f32 {
+        self.level_mult(att, def)
     }
 
     fn amount(&self, user: UnitId, receiver: UnitId, a: &Amount, heal: bool) -> f32 {
@@ -2585,6 +2649,17 @@ impl<'r> Fight<'r> {
             // Every foe forgets the user, whoever the ability aims at (a
             // feign or a vanish aims at the user itself).
             self.wipe_threat(user, th.wipe_chance);
+        }
+        if th.drop_pct > 0.0 && target == user {
+            // A self-aimed drop (Fall Back, Evade & Feint) lowers the user on
+            // every foe's list, as a wipe does.
+            for m in 0..self.units.len() {
+                if self.foes(m, user) && self.units[m].threat.on(user) > 0.0 {
+                    let t = &mut self.units[m].threat;
+                    t.set(user, t.on(user) * (1.0 - th.drop_pct));
+                }
+            }
+            return;
         }
         if !self.foes(target, user) || self.unnoticed(user) {
             return;
@@ -3881,14 +3956,20 @@ impl<'r> Fight<'r> {
             }
         }
         let max = self.max_hp(id);
-        if !combat {
+        // A training dummy (tag `no_regen`) keeps every point it lost.
+        let mends = !self.units[id]
+            .sheet
+            .tags
+            .iter()
+            .any(|t| t == crate::sheet::NO_REGEN);
+        if !combat && mends {
             let med = self.units[id].meditating;
             let pct =
                 rest_hp_pct(&self.rules.combat, med) * rest_hp_boost(|st| self.stat(id, st), med);
             let v = pct * max * dt * recovery;
             self.units[id].hp = (self.units[id].hp + v).min(max);
             full &= self.units[id].hp >= max;
-        } else if self.units[id].alive {
+        } else if combat && self.units[id].alive {
             // A class power (Iron Constitution), so difficulty recovery does not slow it.
             let v = self.stat(id, Stat::HpRegenCombat).max(0.) * max * dt;
             if v > 0. {

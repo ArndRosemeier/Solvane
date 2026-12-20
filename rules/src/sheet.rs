@@ -6,6 +6,11 @@ use crate::load::{LoadError, Rules};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+/// The training dummy's creature id and innate tag ([`Rules::training_dummy_sheet`]).
+pub const TRAINING_DUMMY: &str = "training_dummy";
+/// A unit with this tag never recovers health out of combat (the dummy).
+pub const NO_REGEN: &str = "no_regen";
+
 /// What a player wears in the simulator: every slot at one item level and rarity.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GearSpec {
@@ -802,6 +807,78 @@ impl Rules {
         };
         apply_power(&mut s, power);
         Ok(s)
+    }
+
+    /// The training dummy (`mobs.json` `training_dummy`) at `level`: its
+    /// health whatever the level and the difficulty, no armour and no resist
+    /// rating, a share of every blow of any type taken off (shown as
+    /// resisted), no dodge, parry or block, no regeneration, no weapon. Its
+    /// only ability is the chant an interrupt can be tried on.
+    pub fn training_dummy_sheet(&self, level: u32) -> Sheet {
+        let d = &self.mobs.training_dummy;
+        let cv = &self.mobs.curves;
+        let weakness = (self.combat.damage_types.keys())
+            .map(|t| (*t, 1.0 - d.resist))
+            .collect();
+        Sheet {
+            name: d.name.clone(),
+            level,
+            is_player_side: false,
+            is_mob: true,
+            tags: vec![
+                "mob".to_string(),
+                TRAINING_DUMMY.to_string(),
+                NO_REGEN.to_string(),
+            ],
+            attrs: BTreeMap::new(),
+            max_hp: d.hp,
+            armor: 0.0,
+            resist: BTreeMap::new(),
+            usual_resist: 0.0,
+            weapon_dps: 0.0,
+            delay: cv.delay,
+            weapon_type: DamageType::Blunt,
+            magic_weapon: false,
+            ranged_weapon: false,
+            close: None,
+            attack_power: 0.0,
+            spell_power: 0.0,
+            spell_scale: 0.0,
+            crit: 0.0,
+            spell_crit: 0.0,
+            dodge: 0.0,
+            parry: 0.0,
+            block: 0.0,
+            regen_pct: 0.0,
+            pools: vec![],
+            pool_max: BTreeMap::new(),
+            reach: cv.reach,
+            move_speed: 0.0,
+            immune: vec![],
+            weakness,
+            needs_magic: false,
+            abilities: vec![Arc::new(d.chant.clone())],
+            rotation: vec![],
+            behaviour: Behaviour {
+                preferred_range: cv.reach,
+                kite: false,
+                kite_from_delta: None,
+            },
+            threat_mult: 1.0,
+            rank: Some(Rank::Standard),
+            passives: vec![],
+            power: Power::default(),
+            augments: BTreeMap::new(),
+            pet_boons: BTreeMap::new(),
+            over_power: 0.0,
+            attr_rates: vec![],
+            cc_duration: 0.0,
+            cc_resist: 0.0,
+            spell_haste: 0.0,
+            weapon_skill: 1.0,
+            spellcraft: 1.0,
+            climb: 0.0,
+        }
     }
 
     /// A pet of `pet` for an owner of `level`.

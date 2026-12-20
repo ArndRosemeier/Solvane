@@ -2412,5 +2412,23 @@
       "lich"
     ],
     "note": "Pet rules (CLS-05, CLS-06). Skeleton palettes by owner level are on each pet (`palettes`)."
+  },
+  "training_dummy": {
+    "note": "Arnd (2026-12-20): a mob with 10% resistance against everything, no regeneration and 10000 HP, to try every ability on (game/src/ability_sweep.rs, SOLVANE_DEMO=abilities). It takes 10% off every blow of any type and has no armour or resist rating besides. It never moves, notices or fights back by itself. The chant is a harmless cast the sweep starts on it, so interrupts can be tried.",
+    "name": "Training dummy",
+    "hp": 10000,
+    "resist": 0.1,
+    "chant": {
+      "id": "training_chant",
+      "name": "Droning Chant",
+      "level": 1,
+      "cast": 6.0,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [{ "id": "training_chant_done", "on": "self", "duration": 1 }]
+      },
+      "description": "The dummy drones on for six seconds: something to interrupt."
+    }
   }
 }
