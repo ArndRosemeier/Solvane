@@ -111,6 +111,21 @@ struct Catalog {
 }
 
 impl Catalog {
+    fn add(&mut self, host: &mut Host, s: Source) {
+        if !host.cold_ids.insert(s.id().to_owned()) {
+            crate::gnote!("population: duplicate camp {} ignored", s.id());
+            return;
+        }
+        let i = self.sources.len();
+        s.anchors(|p| {
+            let bucket = self.cells.entry(camp_cell(p[0], p[2])).or_default();
+            if bucket.last() != Some(&i) {
+                bucket.push(i);
+            }
+        });
+        self.sources.push(s);
+    }
+
     fn prepare(&self, worker: &Worker, todo: Vec<usize>) -> Batch {
         // Several chambers in the same visit share one deterministic site roll.
         let mut sites = BTreeMap::new();
@@ -145,7 +160,8 @@ impl Catalog {
 
 pub(super) struct FixedPopulation {
     catalog: Arc<Catalog>,
-    pub worker: Arc<Worker>,
+    worker: Arc<Worker>,
+    pub incoming: Vec<Camp>,
     resident: BTreeMap<usize, usize>,
     failed: BTreeSet<usize>,
     job: Option<Job<Batch>>,
@@ -171,25 +187,17 @@ impl FixedPopulation {
                 sources.push(Source::Room { dungeon, id, at });
             }
         }
-        let mut cells = BTreeMap::<_, Vec<_>>::new();
-        for (i, s) in sources.iter().enumerate() {
-            if !host.cold_ids.insert(s.id().to_owned()) {
-                crate::gnote!("population: duplicate camp {} ignored", s.id());
-                continue;
-            }
-            s.anchors(|p| {
-                let bucket = cells.entry(camp_cell(p[0], p[2])).or_default();
-                if bucket.last() != Some(&i) {
-                    bucket.push(i);
-                }
-            });
+        let mut catalog = Catalog {
+            sources: Vec::new(),
+            recipes: encounters.recipes_only(),
+            cells: BTreeMap::new(),
+        };
+        for s in sources {
+            catalog.add(host, s);
         }
         Self {
-            catalog: Arc::new(Catalog {
-                sources,
-                recipes: encounters.recipes_only(),
-                cells,
-            }),
+            catalog: Arc::new(catalog),
+            incoming: Vec::new(),
             worker,
             resident: BTreeMap::new(),
             failed: BTreeSet::new(),
@@ -248,6 +256,15 @@ impl FixedPopulation {
         players: &[[f32; 3]],
         limit: usize,
     ) -> Result<usize, String> {
+        // A newly drawn town supplies its actual gate posts just once. Append
+        // between jobs, avoiding a clone of the entire world index.
+        if !self.incoming.is_empty() {
+            if let Some(catalog) = Arc::get_mut(&mut self.catalog) {
+                for camp in self.incoming.drain(..) {
+                    catalog.add(host, Source::Fixed(Box::new(camp)));
+                }
+            }
+        }
         self.resident.retain(|&i, slot| {
             let s = &self.catalog.sources[i];
             !host.can_evict_sleepy_camp(*slot)

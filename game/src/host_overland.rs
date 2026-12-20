@@ -1,8 +1,9 @@
-//! Host-only on-demand overland cell streamer (`128 m × 128 m`) for Issue #705 Phase 3.
+//! Host-only population streamer (`128 m × 128 m`) for Issue #705 Phase 3.
 //!
+//! Runs the fixed encounter index and overland cells from one set of observers.
 //! Evaluates [`OverlandGuidelines`] cells within [`CELL_LOAD_M`] of the union of
 //! all living connected players (singleplayer and co-op), registers their sleepy
-//! camps via [`Host::register_sleepy_camp`], and evicts dematerialized cells once
+//! camps via [`Host::install_camp`], and evicts dematerialized cells once
 //! every living player is past [`CELL_UNLOAD_M`] via [`Host::evict_sleepy_camp`].
 //!
 //! Guests never run `OverlandStreamer`; they receive replicated awake mobs via
@@ -92,6 +93,13 @@ impl OverlandStreamer {
         self
     }
 
+    /// Town posts become known when the town planner hands them over.
+    pub fn add_watch(&mut self, camp: Camp) {
+        if let Some(stream) = &mut self.fixed {
+            stream.incoming.push(camp);
+        }
+    }
+
     /// Only explicit calibration shots bypass normal player proximity.
     pub fn pin_shot(&mut self, host: &mut Host, ids: &[String]) -> Result<(), String> {
         if let Some(stream) = &mut self.fixed {
@@ -123,8 +131,7 @@ impl OverlandStreamer {
             return Ok(0);
         }
         let players: Vec<[f32; 3]> = host
-            .players()
-            .filter(|(_, p)| p.dead_since.is_none())
+            .population_players()
             .map(|(_, p)| p.feet)
             .collect();
         self.sync_with_players(host, &players, max_new_cells)

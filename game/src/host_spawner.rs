@@ -3,7 +3,7 @@
 //!
 //! Sleepy camps (`Camp::sleeps == true`) are registered as lightweight
 //! [`CampSpec`] records without allocating any [`Mob`] or [`Fight`] unit at
-//! startup. When a player enters a camp's bubble, [`Host::materialize_camp`]
+//! the streaming boundary. When a player enters a camp's bubble, [`Host::materialize_camp`]
 //! pops recycled slots from `Host::free_units` (only growing `Fight::units`
 //! when the pool is empty). Once idle and out of range,
 //! [`Host::dematerialize_camp`] records any finite respawn timers in
@@ -64,6 +64,29 @@ pub(super) struct Prepared {
     factions: BTreeSet<String>,
     patrol: Option<super::patrol::PatrolWalk>,
     spots: Vec<Spot>,
+}
+
+/// Move only this camp's exceptions. Ignore stale slots in an older save.
+fn move_deadlines(
+    from: &mut std::collections::BTreeMap<(String, usize), f32>,
+    to: &mut std::collections::BTreeMap<(String, usize), f32>,
+    camp: &Camp,
+    now: f32,
+) {
+    if from.is_empty() {
+        return;
+    }
+    let keys: Vec<_> = from
+        .range((camp.id.clone(), 0)..=(camp.id.clone(), usize::MAX))
+        .map(|(key, _)| key.clone())
+        .collect();
+    for key in keys {
+        if let Some(at) = from.remove(&key) {
+            if at > now && key.1 < camp.mobs.len() {
+                to.insert(key, at);
+            }
+        }
+    }
 }
 
 impl Host {
@@ -192,14 +215,23 @@ impl Host {
                 camp.mobs.len()
             ));
         }
-        let (mut homes, mut yaws) = (Vec::with_capacity(camp.mobs.len()), Vec::with_capacity(camp.mobs.len()));
+        let patrol = camp
+            .patrol
+            .as_ref()
+            .map(|p| Self::prepare_patrol(&camp, p, &floor, &looks))
+            .transpose()?;
+        let (mut homes, mut yaws) = (
+            Vec::with_capacity(camp.mobs.len()),
+            Vec::with_capacity(camp.mobs.len()),
+        );
         for (i, m) in camp.mobs.iter().enumerate() {
             let ([x, z], near) = camp.home(i);
             let y = match m.perch_y {
                 Some(py) => py,
                 None => floor(x, z, near).map_err(|e| camp.floor_error(i, e))?,
             };
-            let faction = Self::validate_camp_mob(rules, &camp.id, &m.creature, camp.watch.is_some())?;
+            let faction =
+                Self::validate_camp_mob(rules, &camp.id, &m.creature, camp.watch.is_some())?;
             if let Some(f) = faction {
                 factions.insert(f);
             }
@@ -236,28 +268,49 @@ impl Host {
         } else {
             Vec::new()
         };
-        let patrol = camp.patrol.as_ref()
-            .map(|p| Self::prepare_patrol(&camp, p, &floor, &looks)).transpose()?;
         Ok(Prepared {
-            camp, factions, patrol, spots,
+            camp,
+            factions,
+            patrol,
+            spots,
             spec: CampSpec {
-                homes, yaws, looks, has_site_life, has_perches, named_pairs,
+                homes,
+                yaws,
+                looks,
+                has_site_life,
+                has_perches,
+                named_pairs,
                 indexed_cells: Vec::new(),
             },
         })
     }
 
     pub(super) fn install_camp(&mut self, ready: Prepared) -> usize {
-        let Prepared { camp, factions, patrol, spots, mut spec } = ready;
+        let Prepared {
+            camp,
+            factions,
+            patrol,
+            spots,
+            mut spec,
+        } = ready;
         for faction in factions {
             self.watch_team(&faction);
+        }
+        let now = self.time_s();
+        move_deadlines(&mut self.cold_dead, &mut self.dead_timers, &camp, now);
+        if let Some(pairs) = self.cold_named.remove(&camp.id) {
+            spec.named_pairs = pairs;
         }
         // Older saves can use the named twin's slot instead of the placeholder.
         for pair in &mut spec.named_pairs {
             if let Some(t) = self.dead_timers.remove(&(camp.id.clone(), pair.named_slot)) {
-                self.dead_timers.insert((camp.id.clone(), pair.placeholder_slot), t);
+                self.dead_timers
+                    .insert((camp.id.clone(), pair.placeholder_slot), t);
             }
-            if self.dead_timers.contains_key(&(camp.id.clone(), pair.placeholder_slot)) {
+            if self
+                .dead_timers
+                .contains_key(&(camp.id.clone(), pair.placeholder_slot))
+            {
                 pair.active_is_named = false;
             }
         }
@@ -303,7 +356,9 @@ impl Host {
     }
 
     pub(super) fn can_evict_sleepy_camp(&self, c: usize) -> bool {
-        self.camp_live(c) && self.is_lazy_camp(c) && self.camp_asleep(c)
+        self.camp_live(c)
+            && self.is_lazy_camp(c)
+            && self.camp_asleep(c)
             && self.camp_mobs.get(&c).is_none_or(Vec::is_empty)
     }
 
@@ -314,11 +369,24 @@ impl Host {
     /// Returns `false` if the camp is not live, not lazy, not asleep, or still
     /// holds any materialized mobs/corpses.
     pub fn evict_sleepy_camp(&mut self, c: usize) -> bool {
-        if !self.can_evict_sleepy_camp(c)
-        {
+        if !self.can_evict_sleepy_camp(c) {
             return false;
         }
         if let Some(spec) = self.camp_specs.remove(&c) {
+            // Keep only rare-roll exceptions through re-entry, never a patrol
+            // cursor, a grounded home, appearance data or a live mob.
+            if !spec.named_pairs.is_empty() {
+                let initial = named_roll(camp_seed(&self.camps[c].id), 0)
+                    < self.named_chance_for(self.camps[c].y.is_some());
+                if spec
+                    .named_pairs
+                    .iter()
+                    .any(|p| p.last_roll_span.is_some() || p.active_is_named != initial)
+                {
+                    self.cold_named
+                        .insert(self.camps[c].id.clone(), spec.named_pairs);
+                }
+            }
             for cell in spec.indexed_cells {
                 if let Some(bucket) = self.camp_cells.get_mut(&cell) {
                     bucket.retain(|&id| id != c);
@@ -334,6 +402,13 @@ impl Host {
         if c < self.camp_spots.len() {
             self.camp_spots[c].clear();
         }
+        let now = self.time_s();
+        move_deadlines(
+            &mut self.dead_timers,
+            &mut self.cold_dead,
+            &self.camps[c],
+            now,
+        );
         let old_id = std::mem::take(&mut self.camps[c].id);
         if self.camp_ids.get(&old_id) == Some(&c) {
             self.camp_ids.remove(&old_id);
@@ -370,7 +445,10 @@ impl Host {
         Ok(if is_watch { faction } else { None })
     }
 
-    fn build_lazy_named_pairs(rules: &solvane_rules::Rules, camp: &Camp) -> Result<Vec<LazyNamedPair>, String> {
+    fn build_lazy_named_pairs(
+        rules: &solvane_rules::Rules,
+        camp: &Camp,
+    ) -> Result<Vec<LazyNamedPair>, String> {
         let mut pairs: Vec<LazyNamedPair> = Vec::with_capacity(camp.named.len());
         let chance = Self::named_chance_in(rules, camp.y.is_some());
         for &[n, p] in &camp.named {
@@ -380,7 +458,11 @@ impl Host {
                     camp.id
                 ));
             }
-            if n == p || pairs.iter().any(|q| q.placeholder_slot == p || q.named_slot == p) {
+            if n == p
+                || pairs
+                    .iter()
+                    .any(|q| q.placeholder_slot == p || q.named_slot == p)
+            {
                 return Err(format!(
                     "camp {}: mob {p} cannot be a placeholder twice",
                     camp.id
@@ -436,12 +518,22 @@ impl Host {
         let underground = camp.y.is_some();
         let camp_id = camp.id.clone();
         let chance = self.named_chance_for(underground);
-        let dead: Vec<usize> = self
+        let mut dead: Vec<usize> = self
             .dead_timers
             .iter()
             .filter(|((cid, _), &t)| cid == &camp_id && t > now)
             .map(|((_, slot), _)| *slot)
             .collect();
+        // A placeholder with unclaimed loot still occupies its named pair.
+        dead.extend(
+            self.camp_mobs
+                .get(&c)
+                .into_iter()
+                .flatten()
+                .filter_map(|u| self.mobs.get(u))
+                .filter(|m| m.dead_since.is_some())
+                .map(|m| m.variant),
+        );
         let Some(spec) = self.camp_specs.get_mut(&c) else {
             return;
         };
@@ -617,11 +709,13 @@ impl Host {
         Some(unit)
     }
 
-    /// Dematerializes every unit of lazy camp `c` back into `Host::free_units`.
+    /// Loot stays accessible until fade, without keeping the living camp awake.
     pub(super) fn dematerialize_camp(&mut self, c: usize) {
         let units = self.camp_mobs.get(&c).cloned().unwrap_or_default();
         for u in units {
-            self.dematerialize_unit(c, u, true);
+            if !self.corpses.contains_key(&u) {
+                self.dematerialize_unit(c, u, true);
+            }
         }
         self.refresh_patrol_cell(c);
     }
@@ -633,7 +727,9 @@ impl Host {
         let was_visible = if let Some(m) = self.mobs.get(&u) {
             if record_timer {
                 if let Some(died) = m.dead_since {
-                    let timer_slot = self.lazy_named_placeholder(c, m.variant).unwrap_or(m.variant);
+                    let timer_slot = self
+                        .lazy_named_placeholder(c, m.variant)
+                        .unwrap_or(m.variant);
                     let respawn_at = if m.gone {
                         m.respawn_at
                     } else {
@@ -715,7 +811,8 @@ impl Host {
         }
         if let Some(camp) = self.camps.get(c) {
             if !camp.id.is_empty() {
-                self.dead_timers.insert((camp.id.clone(), p_slot), died + wait);
+                self.dead_timers
+                    .insert((camp.id.clone(), p_slot), died + wait);
             }
         }
         // MobGone was already emitted when the corpse faded; park cleanly.
@@ -753,9 +850,7 @@ impl Host {
         true
     }
 
-    /// Checks `dead_timers` for expired respawns, pruning expired tombstones
-    /// (including evicted overland cells) and materializing slots whose lazy
-    /// camp is currently awake.
+    /// Only resident camps participate. Cold deadlines are compared on arrival.
     pub(super) fn tick_dead_timers(&mut self, now: f32) {
         if self.dead_timers.is_empty() {
             return;
@@ -769,12 +864,7 @@ impl Host {
         if due.is_empty() {
             return;
         }
-        let players: Vec<[f32; 3]> = self
-            .players
-            .values()
-            .filter(|p| p.dead_since.is_none())
-            .map(|p| p.feet)
-            .collect();
+        let players: Vec<_> = self.population_players().map(|(_, p)| p.feet).collect();
         for (camp_id, slot) in due {
             self.dead_timers.remove(&(camp_id.clone(), slot));
             let Some(&c) = self.camp_ids.get(&camp_id) else {
@@ -804,7 +894,11 @@ impl Host {
                         pair.active_is_named = is_named;
                     }
                 }
-                if is_named { n_slot } else { slot }
+                if is_named {
+                    n_slot
+                } else {
+                    slot
+                }
             } else {
                 slot
             };
@@ -817,7 +911,9 @@ impl Host {
     /// Whether slot `(camp, variant)` is currently dead on a respawn timer.
     pub fn camp_slot_dead(&self, camp: usize, variant: usize) -> bool {
         let now = self.time_s();
-        let key = self.lazy_named_placeholder(camp, variant).unwrap_or(variant);
+        let key = self
+            .lazy_named_placeholder(camp, variant)
+            .unwrap_or(variant);
         if let Some(c) = self.camps.get(camp) {
             if !c.id.is_empty()
                 && self
@@ -830,9 +926,9 @@ impl Host {
         }
         self.camp_mobs.get(&camp).is_some_and(|units| {
             units.iter().any(|u| {
-                self.mobs
-                    .get(u)
-                    .is_some_and(|m| m.variant == variant && m.dead_since.is_some() && !self.dozing.contains(u))
+                self.mobs.get(u).is_some_and(|m| {
+                    m.variant == variant && m.dead_since.is_some() && !self.dozing.contains(u)
+                })
             })
         })
     }

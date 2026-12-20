@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.708 (2026-12-20)
+
+- Populations follow living players. Entering the world no longer places every distant dungeon patrol on its floor or loads every creature rig. Authored encounters, generated chambers and town guards use the same player positions as wilderness cells. A failed placement reports the camp and leaves the other encounters available.
+- After the last player leaves, distant fights and patrols stop. Unclaimed loot keeps its normal lifetime and saved respawn deadlines survive eviction. Underground creatures no longer get outdoor silhouettes. The GM map marks generated chambers by site level without rolling their inhabitants.
+
 ## 0.707 (2026-12-20)
 
 - Added dedicated build plans (`docs/dungeons/*-plan-neon.md`, indexed in `docs/dungeons/README.md`) for the seven remaining canonical signature open dungeons: The Sunken Forge of Bel-Khaz (18–30), The Root-Maw Abyss (25–38), Cinderwick Under-Vaults (28–40), Ziggurat of the Shattered Fang (35–48), Vault of the Pale Conclave (42–52), Hall of the Frost-Thane (48–58), and Sky-Roost of Vaelryx (52–60).

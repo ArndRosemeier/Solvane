@@ -72,9 +72,9 @@ fn failed_route_is_atomic_and_does_not_block_neighbours() {
     assert_eq!(h.camps()[0].id, "good");
     assert_eq!(h.camp_ids.len(), 1);
     assert!(h.patrols.is_empty());
-    assert_eq!(calls.load(Ordering::Relaxed), 4);
+    assert_eq!(calls.load(Ordering::Relaxed), 3);
     assert_eq!(s.sync(&mut h, &players, usize::MAX).unwrap(), 0);
-    assert_eq!(calls.load(Ordering::Relaxed), 4);
+    assert_eq!(calls.load(Ordering::Relaxed), 3);
 }
 
 #[test]
@@ -101,15 +101,19 @@ fn cold_world_save_survives_slot_reuse_and_timer_expiry() {
     assert!(!h.camp_slot_dead(0, 0));
     let saved = h.world_save(save, 0., 0, "t");
     assert_eq!(saved.dead[0].camp, "deep");
-    h.dead_timers.values_mut().for_each(|t| *t = 0.);
+    assert!(h.dead_timers.is_empty());
+    assert_eq!(h.cold_dead.len(), 1);
+    h.cold_dead.values_mut().for_each(|t| *t = 0.);
     h.tick();
     assert!(h.dead_timers.is_empty());
+    assert_eq!(h.cold_dead.len(), 1);
     h.put_player(me, at, 0.);
     h.tick();
     s.sync(&mut h, &[at], usize::MAX).unwrap();
     h.tick();
     assert_eq!(h.awake_mobs().len(), 1);
     assert_eq!(h.camps()[0].id, "deep");
+    assert!(h.cold_dead.is_empty());
 }
 
 #[test]
@@ -124,4 +128,75 @@ fn teleport_discards_in_flight_room() {
         std::thread::yield_now();
     }
     assert!(h.camps().is_empty());
+}
+
+#[test]
+fn the_last_observer_leaving_stops_a_returning_mob() {
+    let (mut h, mut s, _) = setup(vec![room("deep", 0.)]);
+    let at = [110., -120., 0.];
+    let hero = h.join("Ava", at, 0.);
+    let follower = h.join("Ben", at, 0.);
+    h.mark_companion(follower);
+    s.sync(&mut h, &[at], usize::MAX).unwrap();
+    h.tick();
+    let unit = *h.awake_mobs().iter().next().unwrap();
+    h.mobs.get_mut(&unit).unwrap().returning = true;
+    h.leave(hero);
+    assert_eq!(h.population_players().count(), 0);
+    h.sleep_tick();
+    assert!(h.awake_mobs().is_empty());
+    s.sync(&mut h, &[], usize::MAX).unwrap();
+    assert_eq!(h.camps_active_count(), 0);
+}
+
+#[test]
+fn distant_loot_keeps_only_the_corpse_until_fade() {
+    let mut c = room("deep", 0.);
+    c.mobs.push(c.mobs[0].clone());
+    let (mut h, mut s, _) = setup(vec![c]);
+    let at = [110., -120., 0.];
+    let hero = h.join("Ava", at, 0.);
+    s.sync(&mut h, &[at], usize::MAX).unwrap();
+    h.tick();
+    assert_eq!(h.awake_mobs().len(), 2);
+    let unit = *h.awake_mobs().iter().next().unwrap();
+    h.mobs.get_mut(&unit).unwrap().dead_since = Some(h.time_s());
+    h.corpses.insert(
+        unit,
+        vec![crate::host::Corpse {
+            owner: hero,
+            things: vec![],
+        }],
+    );
+    h.put_player(hero, [2000., 0., 0.], 0.);
+    h.sleep_tick();
+    assert!(h.camp_asleep(0));
+    assert_eq!(h.camp_mobs[&0], vec![unit]);
+    assert!(h.corpses.contains_key(&unit));
+    h.corpses_and_respawns(h.time_s() + crate::host::CORPSE_LOOT_S + 1.);
+    assert!(!h.corpses.contains_key(&unit));
+    s.sync(&mut h, &[], usize::MAX).unwrap();
+    assert_eq!(h.camps_active_count(), 0);
+}
+
+#[test]
+fn a_chase_near_a_player_can_leave_its_home_bubble() {
+    let (mut h, mut s, _) = setup(vec![room("deep", 0.)]);
+    let at = [110., -120., 0.];
+    let hero = h.join("Ava", at, 0.);
+    s.sync(&mut h, &[at], usize::MAX).unwrap();
+    h.tick();
+    let unit = *h.awake_mobs().iter().next().unwrap();
+    let far = [600., -120., 0.];
+    h.put_player(hero, far, 0.);
+    let mob = h.mobs.get_mut(&unit).unwrap();
+    mob.returning = true;
+    mob.feet = far;
+    h.sleep_tick();
+    s.sync(&mut h, &[far], usize::MAX).unwrap();
+    assert!(h.mob(unit).is_some());
+    h.leave(hero);
+    h.sleep_tick();
+    s.sync(&mut h, &[], usize::MAX).unwrap();
+    assert_eq!(h.camps_active_count(), 0);
 }

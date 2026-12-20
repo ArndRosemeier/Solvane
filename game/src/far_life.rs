@@ -6,16 +6,15 @@
 //! fight), each mob an agent where it stands (sleeping patrols wait until
 //! a player comes near). When the group wakes, its real bodies take over.
 //!
-//! The far meshes are simplified on a background thread at start (tens of
-//! milliseconds each) and handed to the world one a frame.
+//! Only surface variants in resident camps get simplified, off-thread.
+mod residency;
 
 use crate::bodies::CreatureModels;
 use crate::host::Host;
+use engine::parallel::Job;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::mpsc;
-use std::sync::Arc;
 
 /// Sleeping groups this near (m) show as far bodies.
 pub const FAR_M: f32 = 700.0;
@@ -29,45 +28,87 @@ pub const FAR_GROW: f32 = 1.8;
 const LOOK_S: f32 = 0.5;
 
 pub struct FarLife {
-    ready: mpsc::Receiver<(String, FarModel)>,
+    simplifying: Option<Job<(String, FarModel)>>,
+    residency: residency::Residency,
+    waiting: bool,
     crowds: BTreeMap<String, CrowdId>,
     shown: BTreeMap<(usize, usize), (u64, CrowdId, CrowdAgentId, f32)>,
     next_look: f32,
 }
 
 impl FarLife {
-    /// Starts simplifying the models of `creatures` (no humanoids: they
-    /// are dressed only when their faction wakes) on a background thread.
-    pub fn start(models: &CreatureModels, creatures: &[String]) -> Result<Self, String> {
-        let mut todo: Vec<(String, Arc<AnimatedModel>)> = Vec::new();
-        let mut seen = BTreeSet::new();
-        for c in creatures {
-            for id in models.looks.models_of(c).map_err(|e| e.to_string())? {
-                if seen.insert(id.clone()) {
-                    if let Some(m) = models.models.get(id) {
-                        todo.push((id.clone(), m.model.clone()));
-                    }
-                }
-            }
-        }
-        let (tx, rx) = mpsc::channel();
-        engine::parallel::spawn_background("far bodies", move || {
-            for (id, model) in todo {
-                if tx
-                    .send((id, FarModel::simplify(&model, FAR_DETAIL)))
-                    .is_err()
-                {
-                    return;
-                }
-            }
-        })
-        .map_err(|e| format!("far bodies thread: {e}"))?;
-        Ok(FarLife {
-            ready: rx,
+    pub fn start(models: &CreatureModels, root: &std::path::Path) -> Self {
+        Self {
+            simplifying: None,
+            residency: residency::Residency::new(models, root),
+            waiting: false,
             crowds: BTreeMap::new(),
             shown: BTreeMap::new(),
-            next_look: 0.0,
-        })
+            next_look: 0.,
+        }
+    }
+
+    pub fn prepare<'a>(
+        &mut self,
+        host: &Host,
+        models: &mut CreatureModels,
+        people: &crate::humanoids::HumanoidSpec,
+        bodies: impl Iterator<Item = &'a str>,
+        time: f32,
+        loading: bool,
+    ) -> EngineResult<()> {
+        self.waiting = self
+            .residency
+            .update(host, models, people, bodies, time, loading)?;
+        Ok(())
+    }
+
+    pub fn waiting(&self) -> bool {
+        self.waiting
+    }
+
+    fn prepare_crowds(&mut self, world: &mut World, models: &CreatureModels) -> EngineResult<()> {
+        let wanted = self.residency.surface();
+        self.crowds.retain(|id, crowd| {
+            if wanted.contains(id) {
+                return true;
+            }
+            self.shown.retain(|_, (_, c, _, _)| c != crowd);
+            world.remove_crowd(*crowd);
+            false
+        });
+        if let Some(job) = &self.simplifying {
+            let Some(result) = job.poll() else {
+                return Ok(());
+            };
+            self.simplifying = None;
+            let (id, far) = result.map_err(bad)?;
+            if wanted.contains(&id) {
+                let cm = &models.models[&id];
+                let profile = CrowdProfile::new(cm.clips.idle.clone(), cm.clips.walk.clone())
+                    .walk_speed(cm.walk_mps)
+                    .near(0., 0)
+                    .far(FAR_M + 60.)
+                    .shadows_within(0.)
+                    .far_simplified(far);
+                self.crowds
+                    .insert(id, world.add_crowd(cm.model.clone(), profile)?);
+            }
+        }
+        if let Some(id) = wanted
+            .iter()
+            .find(|id| !self.crowds.contains_key(*id) && models.models.contains_key(*id))
+        {
+            let model = models.models[id].model.clone();
+            let key = id.clone();
+            self.simplifying = Some(
+                Job::start("surface silhouette", move || {
+                    (key, FarModel::simplify(&model, FAR_DETAIL))
+                })
+                .map_err(bad)?,
+            );
+        }
+        Ok(())
     }
 
     /// How many far bodies are drawn now.
@@ -104,17 +145,7 @@ impl FarLife {
         eye: [f32; 3],
         time: f32,
     ) -> EngineResult<()> {
-        if let Ok((id, far)) = self.ready.try_recv() {
-            let cm = &models.models[&id];
-            let profile = CrowdProfile::new(cm.clips.idle.clone(), cm.clips.walk.clone())
-                .walk_speed(cm.walk_mps)
-                .near(0.0, 0)
-                .far(FAR_M + 60.0)
-                .shadows_within(0.0)
-                .far_simplified(far);
-            let crowd = world.add_crowd(cm.model.clone(), profile)?;
-            self.crowds.insert(id, crowd);
-        }
+        self.prepare_crowds(world, models)?;
         // Immediately drop any far body whose camp slot was evicted or reused.
         let stale: Vec<(usize, usize)> = self
             .shown
@@ -171,8 +202,7 @@ impl FarLife {
                 let Some(cm) = host.camps().get(c).and_then(|camp| camp.mobs.get(variant)) else {
                     continue;
                 };
-                let ids = models.looks.models_of(&cm.creature).map_err(bad)?;
-                let id = &ids[variant % ids.len()];
+                let id = models.looks.model_for(&cm.creature, variant).map_err(bad)?;
                 // Its far mesh is not ready yet (or humanoid): shown on a later look.
                 let Some(&crowd) = self.crowds.get(id) else {
                     continue;
@@ -222,4 +252,61 @@ pub fn spot_slot(host: &Host, camp: usize, variant: usize) -> ([f32; 3], f32, f3
 
 fn bad(e: impl std::fmt::Display) -> EngineError {
     EngineError::InvalidValue(e.to_string())
+}
+
+#[test]
+#[ignore = "slow: reads and simplifies a real creature model"]
+fn underground_models_load_without_a_crowd_and_retire() {
+    use std::time::{Duration, Instant};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let data = root.join("../data");
+    let mut looks =
+        crate::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+    let people = crate::humanoids::HumanoidSpec::load(&data).unwrap();
+    people.register(&mut looks);
+    let mut models = CreatureModels {
+        looks,
+        models: BTreeMap::new(),
+    };
+    let mut far = FarLife::start(&models, root);
+    let mut world = World::new();
+    let rules = crate::dungeon::host_rules();
+    let mut host = Host::new(rules, crate::host::OpenGround, "Test", vec![]);
+    let mut camp = crate::encounters::Camp::post(
+        "den".into(),
+        "Den".into(),
+        [0., 0.],
+        "grey_timber_wolf".into(),
+        6,
+    );
+    for underground in [true, false] {
+        camp.y = underground.then_some(-100.);
+        crate::camps::spawn(
+            &mut host,
+            vec![camp.clone()],
+            &models.looks,
+            |_, _| 0.,
+            |_, _, y| Ok(y.unwrap_or_default()),
+        )
+        .unwrap();
+        let start = Instant::now();
+        loop {
+            far.prepare(&host, &mut models, &people, std::iter::empty(), 0., true)
+                .unwrap();
+            far.prepare_crowds(&mut world, &models).unwrap();
+            if !far.waiting() && far.simplifying.is_none() {
+                break;
+            }
+            assert!(start.elapsed() < Duration::from_secs(15));
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(models.models.len(), 1);
+        assert_eq!(far.crowds.len(), usize::from(!underground));
+        assert!(host.evict_sleepy_camp(0));
+    }
+    far.prepare(&host, &mut models, &people, std::iter::empty(), 20., true)
+        .unwrap();
+    far.prepare_crowds(&mut world, &models).unwrap();
+    assert!(models.models.is_empty());
+    assert!(far.crowds.is_empty());
 }

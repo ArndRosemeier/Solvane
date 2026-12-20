@@ -166,7 +166,7 @@ impl SiteRules {
         rules: &Rules,
         looks: &CreatureLooks,
     ) -> Result<Vec<Camp>, EncounterError> {
-        file.camps(SITE, rules, looks)?;
+        file.check_map(SITE, rules, looks)?;
         Ok(self.population_sources(file))
     }
 
