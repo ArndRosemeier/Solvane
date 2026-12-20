@@ -145,7 +145,6 @@ pub mod weather;
 pub mod wildlife;
 pub mod wonders;
 pub mod wonders_ui;
-pub mod world_camps;
 pub mod world_map;
 #[cfg(test)]
 mod click_rule;
