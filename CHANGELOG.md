@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.718 (2026-12-20)
+
+- Learning an ability at a trainer closes the trainer's window before the ability's dialog opens, so the dialog no longer stands over the trainer (Arnd). A lesson's (i) still opens the dialog over the trainer, which stays open to come back to.
+
 ## 0.717 (2026-12-20)
 
 - **One loot function** (Arnd: "Ideally there is only ONE loot generating function"). Every item in the game now comes from `Rules::loot(&LootSource, seed)`: kill drops (a veteran's keepsake now rolls inside the kill instead of beside it in the host), treasure chests, vendor wares, quest rewards, a new character's weapon, the first-return prize, Conjure Armaments, named items and test kits. Eleven public item makers spread over six files (`roll_drop`, `treasure_gear`, `vendor_stock`'s pieces, `quest_gear`, `starting_weapon`, `starting_close_weapon`, `first_upgrade`, `conjured_weapon`, `roll_kit`, `roll_seeded`, `veteran_keepsake`) are now private sources in `rules/src/loot/`, and `build_item` is private to that module, so nothing else can build an item. Drops, chests, quests and kits roll exactly as before; vendor tables are laid out once anew (same rules, new seeds).

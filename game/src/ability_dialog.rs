@@ -74,8 +74,9 @@ impl AbilityDialog {
 
     /// The abilities the player has now: one learned since last frame is
     /// shown. The first time, a new character's are all shown, one after
-    /// another; a character already played shows none.
-    pub fn knows(&mut self, abilities: &[String], new_character: bool) {
+    /// another; a character already played shows none. Returns how many
+    /// were newly learned (queued to be shown).
+    pub fn knows(&mut self, abilities: &[String], new_character: bool) -> usize {
         let now: BTreeSet<String> = abilities.iter().cloned().collect();
         let fresh: Vec<String> = match &self.known {
             Some(was) => abilities
@@ -86,10 +87,12 @@ impl AbilityDialog {
             None if new_character => abilities.to_vec(),
             None => vec![],
         };
+        let learned = fresh.len();
         for a in fresh {
             self.request(a);
         }
         self.known = Some(now);
+        learned
     }
 
     /// The ability shown now.
@@ -412,12 +415,12 @@ mod tests {
     fn a_new_character_sees_every_ability_and_then_only_those_it_learns() {
         let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let mut d = AbilityDialog::default();
-        d.knows(&ids(&["a", "b"]), true);
+        assert_eq!(d.knows(&ids(&["a", "b"]), true), 2);
         assert_eq!(d.waiting(), 2);
         d.close_all();
-        d.knows(&ids(&["a", "b"]), true);
+        assert_eq!(d.knows(&ids(&["a", "b"]), true), 0);
         assert_eq!(d.waiting(), 0, "nothing new");
-        d.knows(&ids(&["a", "b", "c"]), true);
+        assert_eq!(d.knows(&ids(&["a", "b", "c"]), true), 1);
         assert_eq!(d.waiting(), 1, "the one learned");
         let mut old = AbilityDialog::default();
         old.knows(&ids(&["a", "b"]), false);
