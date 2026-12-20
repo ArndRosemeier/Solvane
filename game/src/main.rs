@@ -1065,11 +1065,7 @@ fn demo_character_with_faith(
 fn check_assets() -> EngineResult<()> {
     let looks = solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
         .map_err(bad)?;
-    let mut garments: BTreeSet<String> = looks.armour.base_outfit.iter().cloned().collect();
-    for w in looks.armour.weights.values() {
-        garments.extend(w.all_garments().cloned());
-    }
-    let garments: Vec<String> = garments.into_iter().collect();
+    let garments = looks.armour.garment_ids();
     let mut missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
     missing.extend(solvane_game::livestock::missing_files(&root()));
     missing.extend(solvane_game::town_cats::missing_files(&root()));

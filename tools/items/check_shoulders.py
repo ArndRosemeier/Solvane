@@ -6,7 +6,7 @@ the runtime dresser. This catches flipped faces in motion, not body clipping.
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from shoulders import PEOPLES, SOURCE, STYLES, load_glb, read_accessor, unit
+from shoulders import PLAYER, SOURCE, STYLES, bodies, load_glb, read_accessor, unit
 
 
 def rig(doc, blob):
@@ -59,7 +59,8 @@ def normals(skin, points, tri):
 
 
 def check(base):
-    doc, blob = load_glb(base / 'character.glb')
+    character = 'actors-player.glb' if base == PLAYER else 'character.glb'
+    doc, blob = load_glb(base / character)
     skeleton = rig(doc, blob)
     p, j, w, tri = shell(base, SOURCE, skeleton)
     variants = {}
@@ -83,7 +84,7 @@ def check(base):
 
 
 if __name__ == '__main__':
-    results = [check(base) for base in sorted(PEOPLES.iterdir()) if base.is_dir()]
-    assert len(results) == 20
+    results = [check(base) for base in bodies()]
+    assert len(results) == 21
     counts, minima = zip(*results)
     print(f'{sum(counts)} poses across {len(results)} bodies, minimum face normal dot {min(minima):.3f}')
