@@ -74,7 +74,7 @@ impl Bench {
     }
 
     fn run(&mut self, views: &mut [&mut View<Solvane, ClientEnd>], ticks: usize) {
-        let arrive = |_: &Host, _: PlayerId| ([0.0, 0.0, 5.0], 0.0);
+        let arrive = |_: &Host, _: PlayerId, _: &solvane_rules::save::CharacterSave| ([0.0, 0.0, 5.0], 0.0);
         for _ in 0..ticks {
             let mut world = HostWorld {
                 host: &mut self.host,
@@ -286,4 +286,87 @@ fn a_friend_joins_a_hosted_game_over_udp_and_gets_a_copy_of_the_world() {
     );
     assert!(copy.player(PlayerId(0)).is_some(), "and so is the host");
     assert_eq!(server.guests(), 1);
+}
+
+/// The standalone server (`solvane-server`): no player at a screen, a player
+/// joins over UDP and stands where the arrival says, and the server's own
+/// mover walks the mob that comes for them on the ground it is given.
+#[test]
+fn a_player_joins_a_standalone_server_and_its_mobs_walk_on_the_ground() {
+    use solvane_game::coop::{memory_hub, HubConfig, Notice, Relay};
+    use solvane_game::direct::DirectGuest;
+    use solvane_game::game_server::GameServer;
+    use solvane_game::standalone::ServerLoop;
+    use solvane_server::transport::udp::UdpLink;
+
+    let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
+    let mob = host
+        .spawn_mob("redjaw_guard", 10, [40.0, 0.0, 6.0], 270.0, 0, 0)
+        .unwrap();
+    let relay = Relay::new();
+    let cfg = HubConfig {
+        url: String::new(),
+        app: "solvane".into(),
+        key: "k".into(),
+        introducer: String::new(),
+        game_port: 0,
+    };
+    let options = solvane_coop::HostOptions {
+        room_name: "Downs server".into(),
+        public: true,
+        max_players: 4,
+        leave_warning: 10.0,
+        build: BUILD.into(),
+        world: "Veridia".into(),
+        host: "a server".into(),
+    };
+    let mut server = GameServer::new(BUILD, 4).standalone();
+    server
+        .open(&mut host, &cfg, memory_hub(&relay, "Downs server"), options)
+        .expect("the server opens to players");
+    let port = server.port().expect("listening");
+    let mut world = ServerLoop {
+        host,
+        server,
+        overland: None,
+        floor: Box::new(|_, _, _| Ok(0.0)),
+        // The land here stands two metres up.
+        ground: Box::new(|_, _| 2.0),
+        arrive: Box::new(|_, _, _| ([30.0, 2.0, 6.0], 90.0)),
+        clock_s: 3600.0,
+        sky_speed: 1.0,
+        keep: None,
+    };
+    let link = UdpLink::connect(([127, 0, 0, 1], port).into()).unwrap();
+    let mut guest = DirectGuest::over(Box::new(link), BUILD, recruit(rules(), "Bea"));
+    let mut copy = Host::new(rules(), OpenGround, "Joining", vec![]);
+    let (mut news, mut seen) = (vec![], vec![]);
+    for _ in 0..400 {
+        news.extend(world.tick().unwrap());
+        seen.extend(guest.poll(&mut copy, |snap, me| {
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, snap, me)
+        }));
+        if copy.is_mirror() && world.host.mob(mob).is_some_and(|m| m.feet[1] == 2.0) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_micros(300));
+    }
+    assert!(
+        seen.contains(&Notice::Welcome { who: PlayerId(1) }),
+        "{seen:?}"
+    );
+    assert!(news
+        .iter()
+        .any(|n| matches!(n, Notice::Joined { name, .. } if name == "Bea")));
+    let bea = world.host.player(PlayerId(1)).expect("Bea is in the world");
+    assert_eq!(bea.feet, [30.0, 2.0, 6.0], "she stands where the arrival said");
+    assert!(world.host.player(PlayerId(0)).is_none(), "nobody plays at a screen");
+    assert!(copy.player(PlayerId(0)).is_none());
+    let m = world.host.mob(mob).unwrap();
+    assert!(
+        m.feet[1] == 2.0 && m.feet[0] < 40.0,
+        "the guard walks towards her on the ground: {:?}",
+        m.feet
+    );
+    assert_eq!(world.players(), vec!["Bea".to_string()]);
 }

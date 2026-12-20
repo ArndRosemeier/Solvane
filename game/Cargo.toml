@@ -12,6 +12,11 @@ workspace = true
 name = "solvane"
 path = "src/main.rs"
 
+# The standalone server: starts `solvane --server` from beside itself.
+[[bin]]
+name = "solvane-server"
+path = "src/bin/server.rs"
+
 [features]
 # Player builds carry their own game directory beside solvane.exe.
 portable = []
