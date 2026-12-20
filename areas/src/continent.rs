@@ -102,6 +102,25 @@ struct Grid {
     nz: usize,
 }
 
+impl WorldMap {
+    /// Sample all coasts on a square lattice, row-major from the north-west
+    /// sample. Terrain and both globes use the same union of shoreline rings.
+    pub fn land_mask(&self, [x0, z0]: P2, cell: f32, [nx, nz]: [usize; 2]) -> Vec<bool> {
+        let grid = Grid {
+            x0,
+            z0,
+            cell,
+            nx,
+            nz,
+        };
+        let mut land = vec![false; grid.len()];
+        for ring in self.shorelines() {
+            grid.paint(&mut land, std::slice::from_ref(ring));
+        }
+        land
+    }
+}
+
 impl Grid {
     fn new(bounds: [f32; 4], cell: f32) -> Grid {
         let nx = ((bounds[2] - bounds[0]) / cell).ceil() as usize + 1;
@@ -975,10 +994,10 @@ impl Continent {
                 w[k] /= sum_w[k].max(1e-6);
             }
         }
-        let mut land = vec![false; grid.len()];
-        for ring in map.shorelines() {
-            grid.paint(&mut land, std::slice::from_ref(ring));
-        }
+        // Measure the coast on the same lattice as the region weights.
+        let origin = [grid.x0, grid.z0];
+        let size = [grid.nx, grid.nz];
+        let land = map.land_mask(origin, grid.cell, size);
         let to_land = grid.distance(&land);
         let sea: Vec<bool> = land.iter().map(|l| !l).collect();
         let to_sea = grid.distance(&sea);
@@ -4530,7 +4549,7 @@ mod tests {
             assert_eq!(c.height(x, 0.) > 0., land);
         }
         let source = include_str!("continent.rs").split("mod tests {").next().unwrap();
-        assert!(source.contains("map.shorelines()"));
+        assert!(source.contains("map.land_mask(") && source.contains("self.shorelines()"));
         assert!(!source.contains("map.coast") && !source.contains("map.islands"));
     }
 
