@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.664 (2026-12-20)
+
+- Host a game and Join game now play over the game server, directly between the players' machines. Host a game puts this world's server on the network (UDP port 8492, any free one when taken), lists it on gamehub and registers it with gamehub's introducer (`introducer.futuremagic.de:8491`), which tells a joining player the host's address; no game traffic goes through gamehub. Join game connects to the addresses the lobby lists and the one the introducer names, and keeps a copy of what is in the player's circle (`game/src/host_view.rs`); players and pets are seen wherever they are. When the host can't be reached, the player is told why.
+- Local companions and the co-op demos still use gamehub's relay. `SOLVANE_COOP=serve`, `visit:<code>`, `visit-file:<path>` and `visit-addr:<ip:port>` start the new way from the command line.
+
 ## 0.663 (2026-12-19)
 
 - Find enchanted gear in wilderness chests, from guarded camps to secluded caves, and alongside relics in delves. One claim per world. A full pack leaves the chest intact.
