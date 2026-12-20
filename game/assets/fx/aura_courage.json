@@ -1,5 +1,5 @@
 {
-  "name": "Ward of Courage",
+  "name": "Radiant guard",
   "layers": [
     {"phase": "impact", "at": "target_feet", "offset": [0, 0.08, 0], "duration": 0.55, "fade_in": 0.05, "fade_out": 0.25, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.3, 1.0], "width": 0.016, "color": "#ffcf7a", "glow": [2.6, 0.1]},
     {"phase": "impact", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "burst": 14, "silhouette": "spark", "additive": true, "color": "#fff0c0", "end_color": "#ff9e3a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.4, 0.05, 0.4], "velocity": [0, 2.0, 0], "jitter": [0.3, 0.5, 0.3], "size": 0.05, "size_variation": 0.15, "lifetime": 0.7, "glow": 2.4, "size_over_life": "fade_in_out", "spin": 0.5, "acceleration": [0, -1.5, 0]},

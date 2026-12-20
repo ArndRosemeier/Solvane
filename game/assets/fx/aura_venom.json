@@ -1,5 +1,5 @@
 {
-  "name": "Venom coating",
+  "name": "Venom",
   "layers": [
     {"phase": "impact", "at": "target", "kind": "particles", "burst": 10, "silhouette": "droplet", "additive": true, "color": "#b6ff6a", "end_color": "#3e8a1e", "alpha": [0.9, 0.2], "ring": true, "spread": [0.3, 0.3, 0.3], "velocity": [0, 0.6, 0], "jitter": [0.4, 0.3, 0.4], "size": 0.06, "size_variation": 0.15, "lifetime": 0.8, "glow": 1.2, "size_over_life": "fade_in_out", "spin": 0.5, "acceleration": [0, -3, 0]},
     {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "veins", "color": "#8fe04a", "amount": [0.22, 0.22], "glow": 0.8},

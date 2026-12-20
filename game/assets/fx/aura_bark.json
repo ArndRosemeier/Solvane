@@ -1,5 +1,5 @@
 {
-  "name": "Ironbark Thorns",
+  "name": "Thorns",
   "layers": [
     {"phase": "impact", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "burst": 10, "silhouette": "leaf", "additive": false, "color": "#9cc46a", "end_color": "#5e7d3a", "alpha": [0.9, 0.0], "ring": true, "spread": [0.4, 0.1, 0.4], "velocity": [0, 1.0, 0], "jitter": [0.3, 0.3, 0.3], "size": 0.06, "size_variation": 0.15, "lifetime": 1.0, "glow": 0.0, "size_over_life": "fade_in_out", "spin": 0.5, "turbulence": 0.3, "lit": 0.9},
     {"phase": "impact", "at": "target_feet", "duration": 0.9, "fade_out": 0.4, "kind": "roots", "count": 6, "reach": 0.4, "rise": 0.35, "thickness": 0.035, "wrap": 0.4, "grow": 0.35, "color": "#5b4630"},

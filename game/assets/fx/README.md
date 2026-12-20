@@ -32,20 +32,33 @@ through the phase. A short wake gives moving volumes depth. Use
 `ember_flight.json` and `arrive_water.json` as examples. See the
 [motion samples](../../../calibration/elementals/reference/README.md#summoning).
 
-## Every status shows
+## Looks come from effects, never from an ability
 
-Every status an ability puts on a body has a look on it: control and damage
-over time by their tags, absorbs by `shield`, and the rest (songs, blessings,
-disciplines, forms, curses) by status id in `data/fx.json` `statuses`, else by a
-tag such as `buff`, `curse` or `pacified`. Signature art replaces the generic
-look of a tag; control still shows its own. A status mapped to an empty name
-stays quiet on purpose (a short proc marker). The fast guard
-`every_spell_and_status_shows_an_effect_that_exists` fails on a new status with
-no look. A cleanse with no status of its own flashes `cleanse` on its
-recipient. Elemental pets have no skinned body, so a look meant for a pet
-(`aura_pet_mantle`, `aura_burnout`, `aura_bastion_pet`) carries its weight in
-particles and sigils. Ground fields (`aura_sanctuary`, `aura_consecrated`) set
-`power_size` 0 so their rings keep the spell's real radius.
+An ability is a combination of effects, used through one function, so what it
+looks like is worked out from those effects too (Arnd, 2026-12-20). There is no
+table of looks by ability or status id, and there must not be one: a new
+ability made of existing effects looks right without a line here, and art for
+one ability would be a special case at the level that keeps them all alike.
+
+- **Delivery** (`fx::delivery`): a summon by its kind, a wave from the caster
+  by `caster_pulses`, a bow's blow by `shots`, damage by its type, a hostile
+  spell without damage by its `school` (an ability's `effects.school`: a stun of
+  light, a root of ice) else `hex`, a heal by `heal`, a cleanse by `cleanse`.
+- **Statuses** (`FxTable::auras`), each a channel of its own: control and the
+  first matching tag in `tags`, damage or healing over time, a timed pulse round
+  its holder (`fields`, by the pulse's damage type or `heal`; songs show by their
+  tag instead), an absorb (`shield`), its stat changes (`mods`: the first rule
+  in the list that one of its changes meets, so put the stronger looks first)
+  and its procs (`procs`: trigger and kind of effect). A rule with an empty look
+  keeps that kind quiet on purpose.
+
+When an ability needs a look the table cannot give it, change its effects (give
+it a `school`, or add a rule for a kind of effect), never its id. The fast guard
+`every_spell_and_status_shows_an_effect_that_exists` fails on a status that
+shows nothing; only a bare marker (no tags, changes, procs or control) may.
+Elemental pets have no skinned body, so a status look carries its weight in
+particles and sigils, not only a body layer. Fields set `power_size` 0 so their
+rings keep the spell's real radius.
 
 ## Animated accents and trails
 

@@ -1,5 +1,5 @@
 {
-  "name": "Song: haste",
+  "name": "Song",
   "layers": [
     {"phase": "impact", "at": "target_feet", "offset": [0, 0.08, 0], "duration": 0.55, "fade_in": 0.05, "fade_out": 0.25, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.3, 0.9], "width": 0.016, "color": "#fff3c2", "glow": [2.2, 0.1]},
     {"phase": "impact", "at": "target", "kind": "particles", "burst": 7, "silhouette": "glyph", "additive": true, "color": "#fff3c2", "end_color": "#ffd36a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.45, 0.25, 0.45], "velocity": [0, 0.6, 0], "jitter": [0.3, 0.2, 0.3], "size": 0.12, "size_variation": 0.15, "lifetime": 0.9, "glow": 2.0, "size_over_life": "fade_in_out", "spin": 0.5},

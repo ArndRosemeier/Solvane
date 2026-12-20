@@ -1,5 +1,5 @@
 {
-  "name": "Battlefield Banner",
+  "name": "Might",
   "layers": [
     {"phase": "impact", "at": "target_feet", "offset": [0, 0.08, 0], "duration": 0.55, "fade_in": 0.05, "fade_out": 0.25, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.3, 1.1], "width": 0.016, "color": "#ff6a3a", "glow": [2.6, 0.1]},
     {"phase": "impact", "at": "target", "kind": "particles", "burst": 10, "silhouette": "cinder", "additive": true, "color": "#ffd18a", "end_color": "#d0301c", "alpha": [0.9, 0.2], "ring": true, "spread": [0.4, 0.5, 0.4], "velocity": [0, 0.8, 0], "jitter": [0.3, 0.3, 0.3], "size": 0.06, "size_variation": 0.15, "lifetime": 0.8, "glow": 2.0, "size_over_life": "fade_in_out", "spin": 0.5},

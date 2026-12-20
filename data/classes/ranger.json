@@ -171,6 +171,7 @@
       "range": 28,
       "spell": true,
       "effects": {
+        "school": "nature",
         "statuses": [
           {
             "id": "briar_snare",

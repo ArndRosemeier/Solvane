@@ -1,9 +1,0 @@
-{
-  "name": "Blessing",
-  "layers": [
-    {"phase": "impact", "at": "target_feet", "offset": [0, 0.08, 0], "duration": 0.55, "fade_in": 0.05, "fade_out": 0.25, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.25, 0.75], "width": 0.016, "color": "#ffe6a8", "glow": [2.2, 0.1]},
-    {"phase": "impact", "at": "target", "kind": "particles", "burst": 8, "silhouette": "glint", "additive": true, "color": "#fff6d8", "end_color": "#ffc85a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.4, 0.5, 0.4], "velocity": [0, 0.7, 0], "jitter": [0.25, 0.3, 0.25], "size": 0.08, "size_variation": 0.15, "lifetime": 0.8, "glow": 2.2, "size_over_life": "fade_in_out", "spin": 0.5},
-    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#ffd98a", "amount": [0.2, 0.2], "glow": 0.7},
-    {"phase": "status", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "rate": 1.8, "silhouette": "glint", "additive": true, "color": "#fff3cf", "end_color": "#ffc46a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.4, 0.05, 0.4], "velocity": [0, 0.7, 0], "jitter": [0.05, 0.2, 0.05], "size": 0.05, "size_variation": 0.15, "lifetime": 1.2, "glow": 1.8, "size_over_life": "fade_in_out", "spin": 0.5}
-  ]
-}

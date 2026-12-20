@@ -1,9 +1,0 @@
-{
-  "name": "Frost-Bear",
-  "layers": [
-    {"phase": "impact", "at": "target", "duration": 0.55, "fade_in": 0.05, "fade_out": 0.25, "kind": "volume", "look": "glow", "color": "#cfefff", "radius": [0.25, 0.65], "heat": [2.0, 0.5], "flow": [0, 0.5, 0], "turbulence": 0.7, "density": 0.3, "detail": 4, "flow_scale_m": 0.16},
-    {"phase": "impact", "at": "target", "kind": "particles", "burst": 16, "silhouette": "crystal", "additive": true, "color": "#f2fbff", "end_color": "#8ccaff", "alpha": [0.9, 0.2], "ring": true, "spread": [0.5, 0.6, 0.5], "velocity": [0, 0.6, 0], "jitter": [0.7, 0.4, 0.7], "size": 0.08, "size_variation": 0.15, "lifetime": 0.9, "glow": 2.0, "size_over_life": "fade_in_out", "spin": 3.0, "acceleration": [0, -2, 0]},
-    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "frost", "color": "#bfe6ff", "amount": [0.32, 0.32], "glow": 0.8},
-    {"phase": "status", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "rate": 1.5, "silhouette": "crystal", "additive": true, "color": "#e8f7ff", "end_color": "#8ccaff", "alpha": [0.9, 0.2], "ring": true, "spread": [0.5, 0.05, 0.5], "velocity": [0, 0.3, 0], "jitter": [0.05, 0.1, 0.05], "size": 0.035, "size_variation": 0.15, "lifetime": 1.2, "glow": 1.4, "size_over_life": "fade_in_out", "spin": 0.5}
-  ]
-}

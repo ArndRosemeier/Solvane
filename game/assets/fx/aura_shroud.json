@@ -1,5 +1,5 @@
 {
-  "name": "Dread Shroud",
+  "name": "Dark shroud",
   "layers": [
     {"phase": "impact", "at": "target", "kind": "particles", "burst": 14, "silhouette": "wisp", "additive": false, "color": "#6a4a9a", "end_color": "#140a24", "alpha": [0.85, 0.0], "ring": true, "spread": [0.45, 0.55, 0.45], "velocity": [0, 0.3, 0], "jitter": [0.6, 0.3, 0.6], "size": 0.28, "size_variation": 0.15, "lifetime": 1.0, "glow": 0.4, "size_over_life": "fade_in_out", "spin": 0.5},
     {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "veins", "color": "#7a3cc8", "amount": [0.48, 0.48], "glow": 1.0},

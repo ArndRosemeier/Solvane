@@ -1,5 +1,5 @@
 {
-  "name": "Cinder-Mantle",
+  "name": "Flame shield",
   "layers": [
     {"phase": "impact", "at": "target_feet", "offset": [0, 0.17, 0], "duration": 0.68, "kind": "volume", "look": "fire", "color": "#ffb768", "radius": [0.13, 0.05], "heat": [2.2, 1.2], "flow_scale_m": 0.115, "taper": 0.13, "erosion": 0.68, "turbulence": 1.15, "flow": [0, 0.73, 0], "orbit": {"axis": "up", "radius": [0.62, 0.3], "turns": 0.89, "phase": 0.23, "advance": 1.0, "wake": 0.127}, "fade_in": 0.065, "fade_out": 0.13},
     {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "char", "color": "#ff6a1e", "amount": [0.25, 0.25], "glow": 1.2},

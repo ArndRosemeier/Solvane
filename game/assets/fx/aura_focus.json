@@ -1,5 +1,5 @@
 {
-  "name": "Trueshot",
+  "name": "Focus",
   "layers": [
     {"phase": "impact", "at": "target_top", "offset": [0, 0.05, 0], "duration": 0.4, "fade_in": 0.04, "fade_out": 0.2, "kind": "sigil", "shape": "polygon", "sides": 4, "step": 2, "radius": [0.5, 0.18], "width": 0.01, "color": "#e8ffb0", "glow": [2.6, 0.4], "spin": 0.25, "plane": "facing"},
     {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#d8f59a", "amount": [0.18, 0.18], "glow": 0.7},
