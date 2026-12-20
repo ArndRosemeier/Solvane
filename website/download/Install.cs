@@ -10,6 +10,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 internal sealed class Install
 {
@@ -122,15 +123,21 @@ internal sealed class Install
         raw.Position = 0;
         string id = Digest(raw);
         string dir = Path.Combine(home, id);
+        // Builds that an earlier run could not remove (a virus scanner still held
+        // a file) go now; one that still cannot is left for the next launch.
+        RetireAllBut(previous);
         if (dir == previous) return previous;
 
         string cache = Path.Combine(home, "packages");
         Directory.CreateDirectory(cache);
-        string stage = Path.Combine(home, "installing");
-        if (Directory.Exists(stage)) Directory.Delete(stage, true);
+        // The new build is unpacked where it will stay. It is never renamed:
+        // Windows refuses to move a folder while any program (a virus scanner
+        // looking at the freshly started game, the search indexer) has one of
+        // its files open, and that cannot be waited out reliably.
+        Retry(Patience, () => { if (Directory.Exists(dir)) Directory.Delete(dir, true); });
         foreach (string partial in Directory.GetFiles(cache, "*.svpack.part"))
             if (ValidId(Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(partial))))
-                File.Delete(partial);
+                Retry(Patience, () => File.Delete(partial));
         long total = packs.Sum(p => p.Size);
         long done = 0;
         long required = packs.Sum(p => p.Expanded + (File.Exists(Path.Combine(cache, p.FileName)) ? 0 : p.Size));
@@ -139,7 +146,7 @@ internal sealed class Install
 
         // Only a fully verified directory becomes current. A failed transfer keeps
         // earlier packs, so restarting never requires downloading them all again.
-        Directory.CreateDirectory(stage);
+        Directory.CreateDirectory(dir);
         foreach (var pack in packs)
         {
             string file = Path.Combine(cache, pack.FileName);
@@ -172,23 +179,58 @@ internal sealed class Install
             }
             done += pack.Size;
             report("Installing game files…", (int)(done * 95 / total));
-            Extract(file, stage, pack.Expanded);
+            Extract(file, dir, pack.Expanded);
         }
         report("Checking game files…", 97);
-        verify(stage);
-        if (Directory.Exists(dir)) Directory.Delete(dir, true);
-        Directory.Move(stage, dir);
+        verify(dir);
         string pointer = Path.Combine(home, "current");
-        File.WriteAllText(pointer + ".new", id);
-        if (File.Exists(pointer)) File.Replace(pointer + ".new", pointer, null);
-        else File.Move(pointer + ".new", pointer);
+        Retry(Patience, () => {
+            File.WriteAllText(pointer + ".new", id);
+            if (File.Exists(pointer)) File.Replace(pointer + ".new", pointer, null);
+            else File.Move(pointer + ".new", pointer);
+        });
 
-        // Only retire the previous managed build and obsolete cached packages.
-        if (previous != null) Directory.Delete(previous, true);
+        // Only retire managed builds and obsolete cached packages. The game is
+        // installed now: what cannot be removed yet is removed on a later launch.
+        RetireAllBut(dir);
         foreach (string file in Directory.GetFiles(cache, "*.svpack"))
             if (ValidId(Path.GetFileNameWithoutExtension(file)) && !packs.Any(p => p.FileName == Path.GetFileName(file)))
-                File.Delete(file);
+                Tidy(() => File.Delete(file));
         return dir;
+    }
+
+    // Attempts when a step must succeed, and when it may wait for a later launch.
+    const int Patience = 12, Brief = 3;
+
+    // Windows reports a file that another program holds open as access denied
+    // (or "in use"); such holds are usually gone within a few seconds.
+    static void Retry(int attempts, Action step)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try { step(); return; }
+            catch (IOException) { if (attempt >= attempts) throw; }
+            catch (UnauthorizedAccessException) { if (attempt >= attempts) throw; }
+            Thread.Sleep(250 * attempt);
+        }
+    }
+
+    static void Tidy(Action step)
+    {
+        try { Retry(Brief, step); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    // Every managed build except `keep`, and the staging folder of earlier launchers.
+    void RetireAllBut(string keep)
+    {
+        foreach (string old in Directory.GetDirectories(home))
+        {
+            string name = Path.GetFileName(old);
+            if ((ValidId(name) || name == "installing") && (keep == null || name != Path.GetFileName(keep)))
+                Tidy(() => Directory.Delete(old, true));
+        }
     }
 
     static bool ValidFile(string file, Pack pack)
