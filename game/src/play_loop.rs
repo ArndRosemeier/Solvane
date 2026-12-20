@@ -1742,9 +1742,7 @@ impl PlayLoop {
                 && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
                 && service_ui.open().is_none() && host.exchange(who).is_none()
                 && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input();
-            let consulted = use_fixture && !fixture && self.towns.consult_archive(world, me_xz)?;
-            let fixture = fixture || consulted;
-            if use_fixture && fixture && !consulted {
+            if use_fixture && fixture {
                 if let Some(intent) = nearby_door.or_else(|| host.near_mechanism(who).map(|id| Intent::Interact(id.into()))) {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                         solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
@@ -4943,6 +4941,20 @@ impl PlayLoop {
         Ok(LootAndTradeOut { talking, vendor_near, exchanging, service_near, banker_near, exchange })
     }
 
+    fn turn_archive_page(
+        world: &mut World,
+        towns: &mut solvane_game::towns::NearTowns,
+        book: &QuestBook,
+        intent: &Intent,
+    ) -> EngineResult<()> {
+        if let Intent::Converse { person, keyword: Some(topic), .. } = intent {
+            if book.person(person).is_some_and(|p| p.post == "archive") {
+                towns.consult_archive(world, topic)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Gravestones, death, quests and the action bars window.
     fn death_and_quests(
         &mut self,
@@ -4977,6 +4989,7 @@ impl PlayLoop {
                 (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking
             });
             for i in quest_ui.draw(frame, &quest_book, &host, who, speak_near) {
+                Self::turn_archive_page(world, &mut self.towns, quest_book, &i)?;
                 session.act(host, who, i);
             }
             if !map_ui.open && !quest_ui.open() && !hide_hud {

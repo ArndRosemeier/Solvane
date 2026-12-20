@@ -195,7 +195,7 @@ pub struct StandingPost {
 #[derive(Clone, Copy)]
 enum RaisedPost {
     Pineward(usize),
-    Venue { market: [f32; 2], rise: f32 },
+    Platform { ground_at: [f32; 2], rise: f32 },
 }
 
 impl StandingPost {
@@ -205,7 +205,7 @@ impl StandingPost {
         let [x, rise, z] = place.venue_position(venue);
         Some(Self {
             spot: [x.into(), z.into(), f64::from(place.venue_yaw(venue)).to_radians()],
-            deck: Some(RaisedPost::Venue { market: place.at, rise }),
+            deck: Some(RaisedPost::Platform { ground_at: place.at, rise }),
         })
     }
 
@@ -228,7 +228,7 @@ impl StandingPost {
                     EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
                 })
             }
-            Some(RaisedPost::Venue { market: [x, z], rise }) => Ok(ground(x, z) + rise),
+            Some(RaisedPost::Platform { ground_at: [x, z], rise }) => Ok(ground(x, z) + rise),
             None => {
                 let [x, z, _] = self.spot;
                 let y = ground(x as f32, z as f32);
@@ -316,6 +316,17 @@ impl<'a> PostSites<'a> {
                 station_spot(p, map)
                     .filter(|&[x, z, _]| self.free(x, z))
                     .map(|spot| StandingPost { spot, deck: None })
+            } else if p.post == "archive" && town == solvane_areas::embassies::HUB {
+                if !venues.insert("archive") {
+                    return Err(format!("quests.json: two keepers at {town}/archive"));
+                }
+                crate::towns::archive_seat(map).map(|seat| {
+                    let [x, rise, z] = seat.position.to_array();
+                    StandingPost {
+                        spot: [x.into(), z.into(), f64::from(90. - seat.yaw_degrees).to_radians()],
+                        deck: Some(RaisedPost::Platform { ground_at: [x, z], rise }),
+                    }
+                })
             } else if let Some(id) = p.venue() {
                 if !venues.insert(id) {
                     return Err(format!("quests.json: two keepers at {town}/{id}"));
@@ -617,6 +628,20 @@ struct BuiltGiver {
     model: Arc<AnimatedModel>,
     face: Vec<(String, f32)>,
     scale: f32,
+}
+
+impl BuiltGiver {
+    fn spawn(&self, world: &mut World, place: Place, clip: &str) -> EngineResult<EntityId> {
+        let e = world.spawn_animated_shared(self.model.clone(), place.with_scale(self.scale))?;
+        for (m, weight) in &self.face {
+            world.set_morph_weight(e, m, *weight)?;
+        }
+        // A newly visible resident already holds the pose. Blending from
+        // standing would briefly stand seated readers on their chairs.
+        world.set_animation_blend(e, 0.)?;
+        world.play_animation(e, clip)?;
+        Ok(e)
+    }
 }
 
 struct Built {
@@ -1097,17 +1122,9 @@ impl Folk {
             .and_then(|models| models.iter().find(|g| g.id == post.id))
             .ok_or_else(|| EngineError::InvalidValue(format!("{} was not dressed", post.id)))?;
         let feet = post.feet;
-        let e = world.spawn_animated_shared(
-            Arc::clone(&g.model),
-            Place::new(feet.x, feet.y, feet.z)
-                .with_yaw_deg(post.yaw_deg)
-                .with_scale(g.scale),
-        )?;
-        for (m, wgt) in &g.face {
-            world.set_morph_weight(e, m, *wgt)?;
-        }
+        let place = Place::new(feet.x, feet.y, feet.z).with_yaw_deg(post.yaw_deg);
         let clip = self.spec.clip_of(&self.spec.givers[&post.id].pose);
-        world.play_animation(e, &clip)?;
+        let e = g.spawn(world, place, &clip)?;
         world.set_label(
             e,
             Label::new(post.name.clone())
@@ -1198,6 +1215,36 @@ mod tests {
 
     fn root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    #[test]
+    #[ignore = "slow: dress the goblin historian and sample his seated animation"]
+    fn tivik_uses_the_town_rig() {
+        let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
+        let book = QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
+        let person = book.person("tivik").unwrap().clone();
+        assert_eq!(person.people, "goblin");
+        let spec = Arc::new(FolkSpec::load(&root()).unwrap());
+        let clip = spec.clip_of(&spec.givers["tivik"].pose);
+        assert_eq!(clip, "bench sit");
+        let built = build(root(), spec, person.people.clone(), vec![person], BTreeMap::new()).unwrap();
+        let g = &built.givers[0];
+        let mut world = World::new();
+        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let seat = crate::towns::archive_seat(&map).unwrap();
+        let id = g.spawn(&mut world, seat, &clip).unwrap();
+        let bearing = solvane_areas::embassies::ARCHIVE_BEARING.to_radians();
+        let front = Mat4::from_rotation_y(bearing).transform_vector3(Vec3::Z);
+        for _ in 0..60 {
+            world.tick_animations(0.05);
+            let joint = |name| world.bone_transform(id, name).unwrap().w_axis.truncate() - seat.position;
+            let hip = joint("pelvis");
+            assert!((0.20..0.32).contains(&hip.y));
+            assert!(joint("head").y > 0.45);
+            for side in ["calf_l", "calf_r"] {
+                assert!((joint(side) - hip).dot(front) > 0.12, "knees must face the books");
+            }
+        }
     }
 
     #[test]
