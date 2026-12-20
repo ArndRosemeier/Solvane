@@ -13,6 +13,7 @@
 //! (the main thread stays clear of heavy work), and the player wears the old outfit meanwhile.
 
 mod finish;
+mod gauntlet;
 pub(crate) mod headwear;
 mod hem;
 mod regalia;
@@ -555,6 +556,9 @@ impl Closet {
             if let Some(fit) = self.fit {
                 fit.apply(&mut model, true);
             }
+            if matches!(id, "med-hauberk" | "med-gambeson") {
+                hem::fit_mail(&mut model)?;
+            }
             // Once per garment on the dressing worker, before Engine measures cover.
             for mesh in &mut model.meshes {
                 headwear::fit(mesh);
@@ -566,6 +570,42 @@ impl Closet {
                 .insert(id.to_string(), Garment { model, file });
         }
         Ok(&self.garments[id])
+    }
+
+    fn cover_skin(
+        &self,
+        model: &mut AnimatedModel,
+        layers: &[Layered],
+        b: usize,
+        masks: &[(usize, &[u32])],
+        wear: &[Wear],
+    ) {
+        let gloves = masks
+            .iter()
+            .position(|&(gi, _)| wear[gi].id == "gauntlet-gloves");
+        let mut worn = Vec::with_capacity(masks.len());
+        let body = &self.body.meshes[b];
+        for &(gi, mask) in masks {
+            let pieces = layers.iter().filter(|l| l.garment == Some(gi));
+            // Only count a mask where its garment is still drawn. Hose
+            // left out under a gambeson no longer covers the skin there.
+            let drawn = pieces.map(|l| {
+                let m = &model.meshes[l.mesh];
+                (m.positions.as_slice(), m.indices.as_slice())
+            });
+            worn.push(still_covered(mask, &body.positions, drawn));
+        }
+        let worn: Vec<&[u32]> = worn.iter().map(Vec::as_slice).collect();
+        let skin = &mut model.meshes[b];
+        if let Some(k) = gloves {
+            gauntlet::cover(skin, &model.skeleton, worn[k]);
+        }
+        trim_overlaps(
+            &mut skin.indices,
+            &body.indices,
+            skin.positions.len(),
+            &worn,
+        );
     }
 
     /// The body dressed in `wear`: garments bound and tinted, covered skin dropped.
@@ -643,26 +683,7 @@ impl Closet {
         let (mut model, layers) = dresser.dress_garments(&parts)?;
         headwear::tuck(&mut model.meshes);
         if let Some(b) = body_index {
-            // A mask only counts where its garment is still drawn: hose
-            // left out under a gambeson no longer covers the skin there.
-            let worn: Vec<Vec<u32>> = masks
-                .iter()
-                .map(|&(gi, mask)| {
-                    let drawn = layers.iter().filter(|l| l.garment == Some(gi)).map(|l| {
-                        let m = &model.meshes[l.mesh];
-                        (m.positions.as_slice(), m.indices.as_slice())
-                    });
-                    still_covered(mask, &self.body.meshes[b].positions, drawn)
-                })
-                .collect();
-            let worn: Vec<&[u32]> = worn.iter().map(Vec::as_slice).collect();
-            let skin = &mut model.meshes[b];
-            trim_overlaps(
-                &mut skin.indices,
-                &self.body.meshes[b].indices,
-                skin.positions.len(),
-                &worn,
-            );
+            self.cover_skin(&mut model, &layers, b, &masks, wear);
         }
         for l in &layers {
             let Some(gi) = l.garment else { continue };
@@ -756,6 +777,67 @@ mod tests {
             let mut faces = original.to_vec();
             trim_overlaps(&mut faces, &original, 5, &masks);
             assert_eq!(faces, [1, 2, 3, 2, 3, 4]);
+        }
+    }
+
+    /// The closed-hand exception is specific to the exported full gauntlet.
+    /// Check the source topology as well as the hand cut. A future open or
+    /// fingerless replacement must go back to the ordinary coverage rules.
+    #[test]
+    #[ignore = "slow: load every character, glove shell and mail skirt"]
+    fn armour_fit_on_exported_bodies() {
+        for (id, base) in crate::character::Base::all(&game()).unwrap() {
+            let body = Arc::new(base.model().unwrap());
+            let wardrobe = Wardrobe::new(&base.garments(), body.clone());
+            let mut closet = wardrobe.closet.lock().unwrap();
+            let glove = closet.garment("gauntlet-gloves").unwrap();
+            let shell = &glove.model.meshes[0];
+            // Weld UV seams. Edges shared by touching fingertips can
+            // have four incident triangles, an opening has an odd count.
+            let mut edges = BTreeMap::new();
+            for tri in shell.indices.chunks_exact(3) {
+                let [a, b, c] = [0, 1, 2].map(|i| {
+                    shell.positions[tri[i] as usize]
+                        .to_array()
+                        .map(f32::to_bits)
+                });
+                for (u, v) in [(a, b), (b, c), (c, a)] {
+                    *edges.entry((u.min(v), u.max(v))).or_insert(0) += 1;
+                }
+            }
+            assert!(
+                !edges.is_empty() && edges.values().all(|n| n % 2 == 0),
+                "{id} open glove"
+            );
+            let mut skin = body
+                .meshes
+                .iter()
+                .find(|m| m.material == BODY_MATERIAL)
+                .unwrap()
+                .clone();
+            let before = skin.indices.len();
+            gauntlet::cover(&mut skin, &body.skeleton, &glove.file.hides);
+            assert!(skin.indices.len() < before, "{id} hand untrimmed");
+            let frame = crate::physique::frame(&body).unwrap();
+            for name in ["med-gambeson", "med-hauberk"] {
+                let mail = &closet.garment(name).unwrap().model;
+                let mesh = &mail.meshes[0];
+                for side in ["thigh_l", "thigh_r"] {
+                    let j = mail.skeleton.joint_index(side).unwrap();
+                    let x = mail.skeleton.inverse_bind[j].inverse().w_axis.x;
+                    assert!(
+                        mesh.positions.iter().enumerate().any(|(i, p)| {
+                            p.x * x > 0.
+                                && p.y < (frame.hip_y + frame.knee_y) * 0.5
+                                && mesh.joints[i]
+                                    .iter()
+                                    .zip(mesh.weights[i])
+                                    .any(|(&bone, w)| bone as usize == j && w > 0.8)
+                        }),
+                        "{id} {name} has no stride on {side}"
+                    );
+                }
+            }
         }
     }
 
@@ -1477,7 +1559,9 @@ mod tests {
                 let gap = leg_gap(&body, &model, &layers, f32::MIN);
                 println!("{id:12} {kit:12} tier {tier} legs gap {gap:6.2} cm²");
                 if gap > LIMIT_CM2 {
-                    bad.push(format!("{id} in {kit} tier {tier}: {gap:.1} cm² of leg shows through"));
+                    bad.push(format!(
+                        "{id} in {kit} tier {tier}: {gap:.1} cm² of leg shows through"
+                    ));
                 }
             }
         }
@@ -1550,10 +1634,7 @@ mod tests {
                 if now[0] > allowed[0] || now[1] > allowed[1] {
                     bad.push(format!(
                         "{key}: {} through, {} torn, allowed {} through, {} torn",
-                        now[0],
-                        now[1],
-                        allowed[0],
-                        allowed[1]
+                        now[0], now[1], allowed[0], allowed[1]
                     ));
                 } else if now != allowed {
                     lowered = true;
