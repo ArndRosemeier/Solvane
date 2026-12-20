@@ -83,6 +83,8 @@ Give every well a distinct outline and emblem repeated at its landings. An empty
 | Stars · nested rings | 33–35, orrery sentinels | Mirror Archives and observatories |
 | Eclipse · broken halo | 37–39, the last royal guard | Dusk Lodge and the outer spire approach |
 
+**Moving residents.** Arnd (2026-12-20) asked for patrols on the connections and residents that move a little. Eighteen patrols walk the bridges (`syl_bridge_<n>`), on a span between two districts only on the higher half and in the higher district's creature, and fifteen walk round tree platforms (`syl_round_<n>`). Twenty-six ordinary posts wander between their place and two spots 5 to 11 m away. About three in five of the city's residents now move. A patrol on the decks gives `floors`, one per point, in the same canopy metres as `y`. The slow `sylvaris_survey` walks every patrol both ways, each mob at its place in the file and turned about, and fails where one would leave a deck, meet a solid or enter a lift.
+
 The two guards stand for the lowest and highest level a rider meets near the top (Arnd, 2026-12-20: the Thorns guards were 17 and 20 while the level 22 Matriarch waited 44 m from the landing). Nothing within 75 m of a landing on its floor, or on the ground within 60 m of a foot, lies outside its well's band, and the wild keeps 90 m from every guarded foot. `a_wells_guards_speak_for_its_foot_and_its_top` checks the authored residents. A level-five character can explore the first streets before facing the Petals guards. The Eclipse well delivers travellers to the approach, leaving the summit defence and its story intact.
 
 ### No combat in transit

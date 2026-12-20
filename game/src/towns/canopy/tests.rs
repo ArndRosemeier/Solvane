@@ -340,9 +340,16 @@ fn sylvaris_survey() -> EngineResult<()> {
     let looks = crate::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
     for c in camps {
         crate::encounters::check_camp(&c, &rules, &looks).unwrap();
-        for m in c.mobs {
-            let x = c.at[0] + m.at[0];
-            let z = c.at[1] + m.at[1];
+        if let Some(e) = patrol_off_the_decks(&c, &d, &world) {
+            eprintln!("bad patrol {} {e}", c.id);
+            failed = true;
+        }
+        // A patrol's mobs stand at places in its file, walked above; its
+        // head starts at the camp's own place.
+        let still = if c.patrol.is_some() { vec![[0., 0.]] } else { c.mobs.iter().map(|m| m.at).collect() };
+        for m in still {
+            let x = c.at[0] + m[0];
+            let z = c.at[1] + m[1];
             let y = c.y.unwrap_or_else(|| land.height(x, z));
             let p = Vec3::new(x, y, z);
             if world.solid_blocks(p, 0.4)
@@ -365,6 +372,44 @@ fn sylvaris_survey() -> EngineResult<()> {
     }
     assert!(!failed);
     Ok(())
+}
+
+/// Where a patrol on the decks would leave them: every half metre of its way,
+/// both ways, each mob at its place in the file (or turned about) must stand
+/// on a deck near the head's height, clear of solids and of the fields.
+fn patrol_off_the_decks(
+    c: &crate::encounters::Camp,
+    d: &District,
+    world: &World,
+) -> Option<String> {
+    let p = c.patrol.as_ref()?;
+    let floors = p.floors.as_ref()?;
+    let bend = |i: usize| Vec3::new(c.at[0] + p.route[i][0], floors[i], c.at[1] + p.route[i][1]);
+    for i in 0..p.route.len() - 1 {
+        let (a, b) = (bend(i), bend(i + 1));
+        let steps = (a.distance(b) / 0.5).ceil() as usize;
+        for k in 0..=steps {
+            let head = a.lerp(b, k as f32 / steps as f32);
+            for way in [b - a, a - b] {
+                let fwd = Vec3::new(way.x, 0., way.z).normalize();
+                let right = Vec3::new(-fwd.z, 0., fwd.x);
+                for (m, sign) in c.mobs.iter().flat_map(|m| [(m, 1.), (m, -1.)]) {
+                    let at = head + (right * m.at[0] - fwd * m.at[1]) * sign;
+                    let Some(h) = d.floor((at + Vec3::Y * 0.4).to_array(), false) else {
+                        return Some(format!("no deck at {at:?}, bend {i}, place {:?}", m.at));
+                    };
+                    let feet = Vec3::new(at.x, h, at.z);
+                    if (h - head.y).abs() > 1.
+                        || world.solid_blocks(feet, 0.4)
+                        || d.city.fields.covers(feet.to_array())
+                    {
+                        return Some(format!("blocked at {feet:?}, bend {i}, place {:?}", m.at));
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
 fn ride(world: &mut World, w: &crate::sylvaris::Well) -> EngineResult<()> {
