@@ -157,6 +157,8 @@ impl Entry {
 pub struct Arrival {
     // Mutate only via Arrival::put and Arrival::tick.
     waiting: Option<Waiting>,
+    /// Whether the stream loads round the waiting feet ([`Self::focus`]).
+    aimed: bool,
 }
 
 #[derive(Debug)]
@@ -276,7 +278,33 @@ impl Arrival {
     /// Restore the character as soon as its ground (and, put down far
     /// off, the land in view) arrives.
     pub fn tick(&mut self, world: &mut World, me: EntityId, dt: f32) -> EngineResult<()> {
-        self.advance(world, me, dt, ground_loaded, view_built)
+        let done = self.advance(world, me, dt, ground_loaded, view_built);
+        self.aim(world);
+        done
+    }
+
+    /// Where the land must load while the body waits: round its feet. The
+    /// stream loads the ring of blocks round the camera's block, and the
+    /// ground counts as loaded when the ring round the feet's block is: with
+    /// the camera behind the body over a block's edge, part of that ring was
+    /// never asked for and the wait ran out (Arnd, 2026-12-20, through the
+    /// Gate to the Frost-Thane: "the ground at 4614 -6410 never loaded").
+    /// None while nothing waits, or while the camera looks far off on purpose.
+    pub fn focus(&self) -> Option<Vec3> {
+        self.waiting.as_ref().filter(|w| !w.for_view).map(|w| w.at)
+    }
+
+    /// Points the stream at [`Self::focus`], and back at the camera when
+    /// the wait is over (only then: [`Entry`] aims it at startup).
+    fn aim(&mut self, world: &mut World) {
+        let focus = self.focus();
+        if focus.is_none() && !self.aimed {
+            return;
+        }
+        if let Some(stream) = world.stream_mut() {
+            stream.set_focus(focus);
+        }
+        self.aimed = focus.is_some();
     }
 
     fn advance(
@@ -599,6 +627,33 @@ mod tests {
         arrival.release_view();
         arrival.advance(&mut world, me, DT, |_, _| true, |_| true).unwrap();
         assert!(!arrival.waiting() && world.is_character(me));
+    }
+
+    /// The land loads round the waiting feet, not round the camera, until
+    /// the body stands (Arnd, 2026-12-20: the Gate to the Frost-Thane put
+    /// the feet a block east of the camera, and that ground never came).
+    #[test]
+    fn the_land_loads_round_a_waiting_body_until_it_stands() {
+        let mut world = World::new();
+        let me = player(&mut world, Vec3::ZERO);
+        let at = Vec3::new(4614.0, 92.0, -6410.0);
+        let mut arrival = Arrival::default();
+        assert_eq!(arrival.focus(), None);
+        arrival.hold(&mut world, me, at, Character::default());
+        assert_eq!(arrival.focus(), Some(at));
+        // The ground is in, the land in view not yet: still round the feet.
+        arrival.waiting.as_mut().unwrap().view = Some(0.0);
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| false).unwrap();
+        assert_eq!(arrival.focus(), Some(at));
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| true).unwrap();
+        assert_eq!(arrival.focus(), None);
+        // A tour looks far off on purpose: the camera keeps the stream.
+        arrival.hold_for_view(&mut world, me, at, Character::default());
+        assert_eq!(arrival.focus(), None);
+        // The game's tick is what points the stream.
+        let src = include_str!("arrival.rs");
+        let tick = src.split_once("pub fn tick(").unwrap().1;
+        assert!(tick[..tick.find("\n    }").unwrap()].contains("self.aim(world)"));
     }
 
     /// Ground already loaded: nothing waits, it stays a character.
