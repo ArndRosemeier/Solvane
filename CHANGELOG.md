@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.700 (2026-12-20)
+## 0.701 (2026-12-20)
 
 - A companion with a pet now sends it into her fights (Arnd 2026-12-20). Before, the pet held back unless the companion herself was attacked, because a pet on Defensive waits while its foe is after someone else. The companion now gives it the Attack order, as a player would. She doesn't send it at an add she is about to put to sleep.
+
+## 0.700 (2026-12-20)
+
+- A bard no longer glows while it plays (Arnd 2026-12-20). Every song put a warm glow on the bard, and each song's buffs added a glow of their own (swiftness, might, resistance), so a bard glowed nearly all the time. A song is up most of the time, so it now shows only its own faint rising notes: no glow on the body, and its buffs add no look of their own. This follows the song tag, not any ability. Allies the songs reach still show the buffs they get.
 
 ## 0.699 (2026-12-20)
 
