@@ -3,6 +3,7 @@
 //! nothing beyond, and their intents reach the host.
 
 use solvane_game::host::server::{Brought, HostWorld, SeatNet, Seats, Solvane};
+use solvane_game::host::view::world_snap;
 use solvane_game::host::{starting_inventory, Born, Host, OpenGround};
 use solvane_game::intent::{Intent, PlayerId};
 use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter};
@@ -81,6 +82,7 @@ impl Bench {
                 clock_s: 3600.0,
                 arrive: &arrive,
                 mover: None,
+                server_tick: self.server.tick_count() + 1,
             };
             self.server.tick(&mut world);
             for v in views.iter_mut() {
@@ -140,4 +142,148 @@ fn a_player_joins_sees_the_mob_near_them_and_not_the_one_far_away() {
         Some(near),
         "and her screen hears it back"
     );
+}
+
+/// One frame of a guest's copy: what changed in the view, applied.
+fn mirror_frame(copy: &mut Host, v: &mut View<Solvane, ClientEnd>) {
+    let changes = v.take_changes();
+    let events = v.take_events();
+    copy.apply_view(v, &changes, events, true, PlayerId(1))
+        .expect("the copy takes the view");
+}
+
+#[test]
+fn a_guest_keeps_a_copy_of_what_is_in_sight_as_it_comes_and_goes() {
+    let mut b = Bench::new();
+    let near = b
+        .host
+        .spawn_mob("redjaw_guard", 10, [20.0, 0.0, 0.0], 270.0, 0, 0)
+        .unwrap();
+    let far = b
+        .host
+        .spawn_mob("redjaw_guard", 12, [2000.0, 0.0, 0.0], 270.0, 0, 0)
+        .unwrap();
+    let mut v = View::<Solvane, _>::join(
+        b.server.net.connect(),
+        BUILD,
+        "Bea",
+        Brought(recruit(rules(), "Bea")),
+    );
+    b.run(&mut [&mut v], 3);
+    let snap = world_snap(&v).expect("in the world, with her unit in sight");
+    let mut copy = Host::from_snapshot(
+        rules(),
+        OpenGround,
+        "Downs",
+        vec![],
+        None,
+        &snap,
+        PlayerId(1),
+    )
+    .expect("a copy from what she sees");
+    v.take_changes();
+    v.take_events();
+    assert!(copy.is_mirror());
+    assert_eq!(copy.mob(near).map(|m| m.level), Some(10));
+    assert!(copy.mob(far).is_none(), "out of sight: a parked slot");
+
+    // A mob that wakes beside her is made in her copy.
+    let woke = b
+        .host
+        .spawn_mob("redjaw_guard", 11, [-15.0, 0.0, 4.0], 90.0, 0, 0)
+        .unwrap();
+    b.run(&mut [&mut v], 2);
+    mirror_frame(&mut copy, &mut v);
+    assert_eq!(copy.mob(woke).map(|m| m.level), Some(11));
+
+    // Her target, set on the host, reaches her copy.
+    v.act(Intent::Target(Some(near as u32)));
+    b.run(&mut [&mut v], 2);
+    mirror_frame(&mut copy, &mut v);
+    let mine = copy.player(PlayerId(1)).expect("she is in her copy").unit;
+    assert_eq!(copy.fight().unit(mine).target(), Some(near));
+
+    // She walks two kilometres east: the near mobs go, the far one comes.
+    v.act(Intent::Moved {
+        feet: [1990.0, 0.0, 0.0],
+        velocity: [0.0; 3],
+        grounded: true,
+        yaw_deg: 90.0,
+        swimming: false,
+        under: false,
+        climb: Default::default(),
+    });
+    b.run(&mut [&mut v], 3);
+    mirror_frame(&mut copy, &mut v);
+    assert!(copy.mob(near).is_none() && copy.mob(woke).is_none());
+    assert_eq!(copy.mob(far).map(|m| m.level), Some(12));
+    assert_eq!(copy.mob(far).map(|m| m.feet[0].round()), Some(2000.0));
+}
+
+#[test]
+fn a_friend_joins_a_hosted_game_over_udp_and_gets_a_copy_of_the_world() {
+    use solvane_game::coop::{memory_hub, HubConfig, Notice, Relay};
+    use solvane_game::direct::DirectGuest;
+    use solvane_game::game_server::GameServer;
+    use solvane_server::transport::udp::UdpLink;
+
+    let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
+    host.join("Arn", [0.0, 0.0, 0.0], 0.0);
+    let near = host
+        .spawn_mob("redjaw_guard", 10, [20.0, 0.0, 0.0], 270.0, 0, 0)
+        .unwrap();
+    let relay = Relay::new();
+    let cfg = HubConfig {
+        url: String::new(),
+        app: "solvane".into(),
+        key: "k".into(),
+        introducer: String::new(),
+        game_port: 0,
+    };
+    let options = solvane_coop::HostOptions {
+        room_name: "Arn's game".into(),
+        public: true,
+        max_players: 4,
+        leave_warning: 10.0,
+        build: BUILD.into(),
+        world: "Veridia".into(),
+        host: "Arn".into(),
+    };
+    let mut server = GameServer::new(BUILD, 4);
+    server
+        .open(&mut host, &cfg, memory_hub(&relay, "Arn"), options)
+        .expect("the world opens to others");
+    let port = server.port().expect("listening");
+    let link = UdpLink::connect(([127, 0, 0, 1], port).into()).unwrap();
+    let mut guest = DirectGuest::over(Box::new(link), BUILD, recruit(rules(), "Bea"));
+    let mut copy = Host::new(rules(), OpenGround, "Joining", vec![]);
+    let (mut news, mut seen) = (vec![], vec![]);
+    for _ in 0..300 {
+        server.tick(&mut host, 3600.0);
+        news.extend(server.take_notices());
+        seen.extend(guest.poll(&mut copy, |snap, me| {
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, snap, me)
+        }));
+        if copy.is_mirror() && news.iter().any(|n| matches!(n, Notice::Opened { .. })) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_micros(300));
+    }
+    assert!(
+        seen.contains(&Notice::Welcome { who: PlayerId(1) }),
+        "{seen:?}"
+    );
+    assert!(news
+        .iter()
+        .any(|n| matches!(n, Notice::Joined { name, .. } if name == "Bea")));
+    assert!(
+        news.iter().any(|n| matches!(n, Notice::Opened { .. })),
+        "listed: {news:?}"
+    );
+    assert!(
+        copy.mob(near).is_some(),
+        "the mob beside the host is in her copy"
+    );
+    assert!(copy.player(PlayerId(0)).is_some(), "and so is the host");
+    assert_eq!(server.guests(), 1);
 }

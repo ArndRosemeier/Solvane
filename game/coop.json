@@ -1,5 +1,7 @@
 {
   "url": "https://games.futuremagic.de",
   "app": "solvane",
-  "key": "ghk_solvane_2NaaQQEWkGJGm3Y0qnBJLeWozxLPVLoN"
+  "key": "ghk_solvane_2NaaQQEWkGJGm3Y0qnBJLeWozxLPVLoN",
+  "introducer": "introducer.futuremagic.de:8491",
+  "game_port": 8492
 }

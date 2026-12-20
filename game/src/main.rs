@@ -47,6 +47,7 @@ use solvane_game::clips::style_key;
 use solvane_game::clips::ClipBook;
 use solvane_game::combat_hud::{CombatHud, HudInput};
 use solvane_game::coop::{self as net, GuestSide, HostSide, HubConfig, Notice};
+use solvane_game::direct::DirectGuest;
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::front::{self, Front, FrontOut, Open, Step};
 use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
@@ -825,15 +826,27 @@ type Play = Box<dyn FnMut(&mut World, &Frame) -> EngineResult<()>>;
 #[derive(Clone, Debug, PartialEq)]
 enum Coop {
     Solo,
+    /// Opened at once over gamehub's relay (the co-op demos' recipe).
     Host,
+    /// A friend's world over gamehub's relay, by code (the co-op demos' recipe).
     Join(String),
+    /// Opened at once over the game server (`SOLVANE_COOP=serve`).
+    Serve,
+    /// A friend's world over its game server: the lobby code, and the
+    /// addresses it gave on the host's own network (Join game).
+    Visit { code: String, direct: Vec<String> },
 }
 
 /// The co-op session in play (alpha M6, `coop.rs`).
 enum Session {
     Solo,
+    /// Over gamehub's relay: local companions and the co-op demos.
     Hosting(Box<HostSide>),
     Guest(Box<GuestSide>),
+    /// This world open to others over the game server (`PlayLoop::game_server`).
+    Serving,
+    /// In a friend's world over its game server.
+    Visiting(Box<DirectGuest>),
 }
 
 impl Session {
@@ -842,13 +855,14 @@ impl Session {
     }
 
     fn guest(&self) -> bool {
-        matches!(self, Session::Guest(_))
+        matches!(self, Session::Guest(_) | Session::Visiting(_))
     }
 
     /// What this screen's player wants: applied by the host, or sent to it.
     fn act(&mut self, host: &mut Host, who: PlayerId, intent: Intent) {
         match self {
             Session::Guest(g) => g.act(host, intent),
+            Session::Visiting(g) => g.act(host, intent),
             _ => host.apply_intent(who, intent),
         }
     }
@@ -1511,12 +1525,16 @@ fn start_direct_play(rules: &'static Rules, front: &mut Option<Front>, play: &mu
     let coop = match setting("SOLVANE_COOP") {
         None => Coop::Solo,
         Some(v) if v == "host" => Coop::Host,
+        Some(v) if v == "serve" => Coop::Serve,
         Some(v) => match v.split_once(':') {
             Some(("join", code)) => Coop::Join(code.trim().to_string()),
             Some(("join-file", path)) => Coop::Join(wait_for_code(path)?),
+            Some(("visit", code)) => Coop::Visit { code: code.trim().to_string(), direct: vec![] },
+            Some(("visit-file", path)) => Coop::Visit { code: wait_for_code(path)?, direct: vec![] },
+            Some(("visit-addr", addr)) => Coop::Visit { code: String::new(), direct: vec![addr.trim().to_string()] },
             _ => {
                 return Err(bad(format!(
-                    "SOLVANE_COOP={v}: use host, join:<code> or join-file:<path>"
+                    "SOLVANE_COOP={v}: use host, join:<code>, join-file:<path>, serve, visit:<code>, visit-file:<path> or visit-addr:<ip:port>"
                 )))
             }
         },
@@ -1825,7 +1843,7 @@ impl WorldEntry {
         population: Population,
     ) -> EngineResult<Self> {
         let text = match &how {
-            Coop::Join(code) => format!("{} joins the world {code}...", character.name),
+            Coop::Join(code) | Coop::Visit { code, .. } => format!("{} joins the world {code}...", character.name),
             _ => enter_text(&character.name),
         };
         startup_mark("title and front end");
@@ -2056,30 +2074,9 @@ fn prepare_play(
             &mut host,
         )))
     } else {
-        match &coop {
-            Coop::Solo => Session::Solo,
-            Coop::Host => {
-                let cfg = HubConfig::load(&root()).map_err(bad)?;
-                Session::Hosting(Box::new(HostSide::open(
-                    cfg.connect(&my_name),
-                    options(&my_name),
-                    &mut host,
-                )))
-            }
-            Coop::Join(code) => {
-                let cfg = HubConfig::load(&root()).map_err(bad)?;
-                let c = character
-                    .clone()
-                    .ok_or_else(|| bad("joining a friend needs a made character"))?;
-                Session::Guest(Box::new(GuestSide::join(
-                    cfg.connect(&my_name),
-                    code,
-                    version(),
-                    c,
-                )))
-            }
-        }
+        coop_session(&coop, &character, &my_name, &mut host, &*options)?
     };
+    let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
     let mut play = play_loop::PlayLoop {
         add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
         aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
@@ -2088,7 +2085,7 @@ fn prepare_play(
         cave_lamps, cave_props, character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
-        coop_menu: Default::default(), game_server: solvane_game::game_server::GameServer::new(version(), rules.session.party.max_players as usize), creature_models, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
+        coop_menu: Default::default(), game_server, creature_models, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
         delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
@@ -2123,6 +2120,38 @@ fn prepare_play(
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
+}
+
+/// The session for how the world was entered (outside the co-op demos).
+fn coop_session(coop: &Coop, character: &Option<CharacterSave>, my_name: &str, host: &mut Host, options: &dyn Fn(&str) -> solvane_coop::HostOptions) -> EngineResult<Session> {
+    let made = || character.clone().ok_or_else(|| bad("joining a friend needs a made character"));
+    Ok(match coop {
+        Coop::Solo => Session::Solo,
+        Coop::Host => {
+            let cfg = HubConfig::load(&root()).map_err(bad)?;
+            Session::Hosting(Box::new(HostSide::open(cfg.connect(my_name), options(my_name), host)))
+        }
+        Coop::Join(code) => {
+            let cfg = HubConfig::load(&root()).map_err(bad)?;
+            Session::Guest(Box::new(GuestSide::join(cfg.connect(my_name), code, version(), made()?)))
+        }
+        // Opened with the play's game server (`game_server_for`).
+        Coop::Serve => Session::Serving,
+        Coop::Visit { code, direct } => {
+            let cfg = HubConfig::load(&root()).map_err(bad)?;
+            Session::Visiting(Box::new(DirectGuest::find(&cfg, code, direct, version(), made()?).map_err(bad)?))
+        }
+    })
+}
+
+/// The play's game server, open to others when the session serves.
+fn game_server_for(session: &Session, host: &mut Host, my_name: &str, options: &dyn Fn(&str) -> solvane_coop::HostOptions, rules: &'static Rules) -> EngineResult<solvane_game::game_server::GameServer> {
+    let mut gs = solvane_game::game_server::GameServer::new(version(), rules.session.party.max_players as usize);
+    if matches!(session, Session::Serving) {
+        let cfg = HubConfig::load(&root()).map_err(bad)?;
+        gs.open(host, &cfg, cfg.connect(my_name), options(my_name)).map_err(bad)?;
+    }
+    Ok(gs)
 }
 
 /// What `prepare_land` hands on to the rest of the setup.
@@ -2193,7 +2222,7 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
         character
     };
     // A guest's world is the host's: it arrives over the wire.
-    let joining = matches!(coop, Coop::Join(_)) || guest_demo;
+    let joining = matches!(coop, Coop::Join(_) | Coop::Visit { .. }) || guest_demo;
     let area = land::game_area()?;
     // The continent the patch is set into (world plan W1): the land beyond it.
     let map_id = land::patch_continent(&area)?.to_owned();
@@ -4218,7 +4247,7 @@ enum MenuPick {
     /// Host under this name (picked in Host a game).
     Hosted(String),
     /// Join the game with this code (picked in Join game).
-    Joined { code: String, name: String },
+    Joined { code: String, name: String, direct: Vec<String> },
     Resume,
     Manual,
     Settings,
@@ -4287,7 +4316,7 @@ fn coop_rows(ui: &SkinUi, coop: &CoopLine, calm: bool, first: engine::egui::Rect
 }
 
 /// What the game menu says about playing together this moment.
-fn coop_line(session: &Session, companion: bool, host: &Host) -> CoopLine {
+fn coop_line(session: &Session, companion: bool, host: &Host, game_server: &solvane_game::game_server::GameServer) -> CoopLine {
     let n = host.players().count();
     match session {
         Session::Solo => CoopLine::Free,
@@ -4300,8 +4329,20 @@ fn coop_line(session: &Session, companion: bool, host: &Host) -> CoopLine {
             };
             CoopLine::Busy(vec![state, name.to_string()])
         }
-        Session::Guest(_) => CoopLine::Guest("You are in a friend's game".to_string()),
+        Session::Guest(_) | Session::Visiting(_) => CoopLine::Guest("You are in a friend's game".to_string()),
+        Session::Serving => {
+            let state = match game_server.code() {
+                Some(_) => format!("Hosting  ·  {n} of {} players", rules_max(host)),
+                None => "Opening your game...".to_string(),
+            };
+            CoopLine::Busy(vec![state, game_server.listed_name().unwrap_or_default().to_string()])
+        }
     }
+}
+
+/// The most players a world takes, host included.
+fn rules_max(host: &Host) -> u32 {
+    host.rules().session.party.max_players
 }
 
 /// The game menu (Escape): a narrow glass panel over the dimmed world.

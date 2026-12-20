@@ -53,6 +53,8 @@ mod named;
 mod net;
 #[path = "host_server.rs"]
 pub mod server;
+#[path = "host_view.rs"]
+pub mod view;
 #[path = "host_patrol.rs"]
 mod patrol;
 #[path = "host_portal.rs"]
