@@ -14,6 +14,7 @@ use solvane_areas::continent::Continent;
 
 mod crowns;
 mod hall;
+mod inscriptions;
 #[cfg(test)]
 mod tests;
 
@@ -90,6 +91,7 @@ impl House {
 /// identical on both shores, including in the absence of the portal effect.
 struct Embassy<'a> {
     house: House,
+    station: Station,
     at: Place,
     art: &'a mut Art,
     w: Workshop,
@@ -115,6 +117,7 @@ impl<'a> Embassy<'a> {
         let [x, y, z] = s.feet;
         Ok(Self {
             house,
+            station: *s,
             at: Place::new(x, y, z).with_yaw_deg(s.yaw + 180.),
             art,
             w: Workshop::new(house.dyes()),
