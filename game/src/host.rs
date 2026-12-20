@@ -1692,12 +1692,11 @@ impl Host {
         self.fight.unit(unit).sheet().name.as_str()
     }
 
-    /// Apply one intent. Every player action goes through here.
-    pub fn apply_intent(&mut self, who: PlayerId, intent: Intent) {
+    fn accept_intent(&mut self, who: PlayerId, intent: &Intent) -> bool {
         // Conversation belongs to the live party, outside the replay log.
         if matches!(intent, Intent::PartyChat(_)) {
             if self.mirror || !self.in_party() || self.last_chat.get(&who) == Some(&self.tick) {
-                return;
+                return false;
             }
         } else {
             self.log.push(Logged {
@@ -1705,6 +1704,14 @@ impl Host {
                 who,
                 intent: intent.clone(),
             });
+        }
+        true
+    }
+
+    /// Apply one intent. Every player action goes through here.
+    pub fn apply_intent(&mut self, who: PlayerId, intent: Intent) {
+        if !self.accept_intent(who, &intent) {
+            return;
         }
         let Some(p) = self.players.get_mut(&who) else {
             self.emit(Event::Refused {
@@ -1718,6 +1725,7 @@ impl Host {
             Intent::Interact(id) => self.interact(who, &id),
             Intent::OpenDoor(at) => self.open_door(who, at),
             Intent::Ride => self.toggle_ride(who),
+            Intent::PortalArrived => self.end_journey(who),
             Intent::Shelter(inside) => {
                 p.sheltered = inside;
                 if inside && !self.rules.world.mounts.indoors {
@@ -2068,12 +2076,26 @@ impl Host {
     /// Puts `who` at `feet`, facing `yaw_deg`, at once (demos and shots).
     pub fn put_player(&mut self, who: PlayerId, feet: [f32; 3], yaw_deg: f32) {
         if let Some(p) = self.players.get_mut(&who) {
+            self.fight.set_journey(p.unit, None);
             p.feet = feet;
             p.peak_y = feet[1];
             p.yaw_deg = yaw_deg;
             p.teleport = Some(feet);
             p.forced = None;
             self.fight.set_pos(p.unit, feet);
+        }
+    }
+
+    fn end_journey(&mut self, who: PlayerId) {
+        if let Some(p) = self.players.get(&who) {
+            self.fight.set_journey(p.unit, None);
+        }
+        if who == PlayerId(0) {
+            for id in &self.companions {
+                if let Some(p) = self.players.get(id) {
+                    self.fight.set_journey(p.unit, None);
+                }
+            }
         }
     }
 
@@ -2228,6 +2250,25 @@ impl Host {
     pub fn report_motion(&mut self, who: PlayerId, m: Motion) {
         if !self.is_mirror() && self.embassy_step(who, &m) {
             return;
+        }
+        if let Some(p) = self.player(who) {
+            let unit = p.unit;
+            let from = p.feet;
+            if let Some(at) = self.fight.journey_landing(unit) {
+                // Older clients may never acknowledge the reveal. A series
+                // of short steps must still leave the protected landing.
+                if flat(at, m.feet) > 0.75 {
+                    self.end_journey(who);
+                }
+            } else if !self.is_mirror()
+                && flat(from, m.feet) > 2.
+                && self
+                    .doorways()
+                    .iter()
+                    .any(|d| d.spell_step(from, m.feet).is_some())
+            {
+                self.fight.set_journey(unit, Some(m.feet));
+            }
         }
         let Some(p) = self.players.get_mut(&who) else {
             return;

@@ -47,6 +47,24 @@ impl DoorEnd {
 }
 
 impl Doorway {
+    /// Identify the direction of an Engine crossing from its two endpoint
+    /// reports. Room for a stride and for guest quantisation at each sill.
+    pub fn spell_step(&self, from: [f32; 3], to: [f32; 3]) -> Option<bool> {
+        if !matches!(self.look, DoorLook::Ley | DoorLook::Grove) {
+            return None;
+        }
+        self.directions()
+            .into_iter()
+            .enumerate()
+            .find_map(|(i, (a, b))| {
+                (interaction_distance(from, a.at) < 5.
+                    && interaction_distance(to, b.at) < 5.
+                    && interaction_distance(from, a.at) < interaction_distance(from, b.at)
+                    && interaction_distance(to, b.at) < interaction_distance(to, a.at))
+                .then_some(i == 1)
+            })
+    }
+
     fn directions(&self) -> [(DoorEnd, DoorEnd); 2] {
         [(self.near, self.far), (self.far, self.near)]
     }
@@ -86,14 +104,14 @@ impl Host {
                 return Err(format!("Overlapping gatehouses for {city}"));
             }
         }
-        for [near, far] in pairs.into_values() {
+        for (city, [near, far]) in pairs {
             self.register_door(Doorway {
                 id: 0,
                 look: DoorLook::Embassy,
                 near: near.unwrap(),
                 far: far.unwrap(),
                 by: None,
-                to: None,
+                to: Some(city.to_owned()),
                 until: None,
                 size: Some(size),
             });
@@ -110,10 +128,16 @@ impl Host {
     /// The host sends the ordinary PutAt for both local and remote walkers.
     /// On that order only, face the road and turn the camera with the player.
     pub fn embassy_facing(&self, to: [f32; 3]) -> Option<f32> {
-        self.embassy_doors()
-            .flat_map(|d| [d.near, d.far])
-            .find(|e| interaction_distance(e.landing(), to) < 0.02)
-            .map(|e| e.yaw_deg)
+        let (door, returning) = self.embassy_arrival(to)?;
+        Some(if returning { door.near } else { door.far }.yaw_deg)
+    }
+
+    pub fn embassy_arrival(&self, to: [f32; 3]) -> Option<(&Doorway, bool)> {
+        self.embassy_doors().find_map(|d| {
+            [d.far, d.near].into_iter().enumerate().find_map(|(i, e)| {
+                (interaction_distance(e.landing(), to) < 0.02).then_some((d, i == 1))
+            })
+        })
     }
 
     /// Old reports in flight must not undo the host's PutAt. Nor can a
@@ -177,6 +201,7 @@ impl Host {
         let until = self.time_s() + 1.;
         for id in party {
             self.put_player(id, to, dest.yaw_deg);
+            self.fight.set_journey(self.players[&id].unit, Some(to));
             self.portals.returning.insert(id, until);
             Self::follow_pet(&mut self.fight, &self.players[&id]);
             self.emit(Event::PutAt { who: id, to });

@@ -1087,9 +1087,6 @@ pub struct NearTowns {
     fires: std::collections::HashMap<usize, Vec<Vec3>>,
     /// Towns taken out of the world since [`NearTowns::take_gone`] (place ids).
     gone: Vec<String>,
-    /// How much of an arriving town one call hands over (more behind the
-    /// loading screen, see [`NearTowns::draw_near`]).
-    hand_over: HandOver,
     materials: landmarks::TownMaterials,
 }
 
@@ -1106,7 +1103,6 @@ impl NearTowns {
             cats: None,
             fires: Default::default(),
             gone: Vec::new(),
-            hand_over: HandOver::default(),
             materials: Default::default(),
         }
     }
@@ -1308,6 +1304,15 @@ impl NearTowns {
         Ok(())
     }
 
+    /// Only wait for towns the arrival camera can see. An old town
+    /// unloading elsewhere must not hold up the new one.
+    pub fn ready_near(&self, feet: Vec3) -> bool {
+        self.stage
+            .iter()
+            .enumerate()
+            .all(|(k, s)| matches!(s, Stage::Drawn(_)) || self.dist(&[feet], k) >= NEAR_M)
+    }
+
     fn pending_near(&self, feet: Vec3) -> bool {
         self.stage.iter().enumerate().any(|(k, stage)| match stage {
             Stage::Far | Stage::Ready(_) => self.dist(&[feet], k) < NEAR_M,
@@ -1334,28 +1339,13 @@ impl NearTowns {
             return Ok((Vec::new(), true));
         }
         let t = std::time::Instant::now();
-        let play = self.hand_over;
-        // The renderer uploads what is handed over in the next frame: a
-        // slice it can send in a frame or two.
-        self.hand_over = HandOver {
-            seconds: budget.as_secs_f32(),
-            vertices: 1_500_000,
-            solids: 4096,
-        };
+        let slice = Self::loading_slice(budget);
         let mut came = Vec::new();
         let done = loop {
             // One slice of an arriving town a call: the renderer uploads it
             // in the next frame (many slices in one frame held it for 5 s).
             let sliced = (self.stage.iter()).any(|s| matches!(s, Stage::Arriving(..)));
-            let step = self.update(world, &[feet]);
-            let step = match step {
-                Ok(step) => step,
-                Err(e) => {
-                    self.hand_over = play;
-                    return Err(e);
-                }
-            };
-            came.extend(step);
+            came.extend(self.update_slice(world, &[feet], slice)?);
             if !self.pending_near(feet) {
                 break true;
             }
@@ -1365,7 +1355,6 @@ impl NearTowns {
                 break false;
             }
         };
-        self.hand_over = play;
         Ok((came, done))
     }
 
@@ -1419,6 +1408,29 @@ impl NearTowns {
     /// then handed over a few pieces a frame. Call it once a frame.
     /// Returns a town's place id on the frame its last piece is in.
     pub fn update(&mut self, world: &mut World, near: &[Vec3]) -> EngineResult<Option<String>> {
+        let slice = if world.loading_shown() {
+            Self::loading_slice(std::time::Duration::from_millis(24))
+        } else {
+            HandOver::default()
+        };
+        self.update_slice(world, near, slice)
+    }
+
+    // One covered handover budget shared by world entry and portal travel.
+    fn loading_slice(budget: std::time::Duration) -> HandOver {
+        HandOver {
+            seconds: budget.as_secs_f32(),
+            vertices: 1_500_000,
+            solids: 4096,
+        }
+    }
+
+    fn update_slice(
+        &mut self,
+        world: &mut World,
+        near: &[Vec3],
+        slice: HandOver,
+    ) -> EngineResult<Option<String>> {
         self.collector.update(world, near, || {
             self.stage
                 .iter()
@@ -1497,19 +1509,12 @@ impl NearTowns {
             Stage::Arriving(mut built, mut here) => {
                 let t = std::time::Instant::now();
                 let done = if let Some(h) = built.art.as_mut() {
-                    if h.spawn_some(
-                        world,
-                        &mut here,
-                        &mut self.materials,
-                        self.hand_over.solids,
-                    )? {
+                    if h.spawn_some(world, &mut here, &mut self.materials, slice.solids)? {
                         built.art = None;
                     }
                     false
                 } else {
-                    built
-                        .town
-                        .spawn_some(world, &mut here.spawned, self.hand_over)?
+                    built.town.spawn_some(world, &mut here.spawned, slice)?
                 };
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 self.arrivals.frames += 1;
@@ -1900,6 +1905,8 @@ mod tests {
             })
             .expect("a town in the preload ring");
         let budget = std::time::Duration::from_millis(100);
+        assert!(towns.ready_near(outside));
+        assert!(!towns.ready_near(feet));
         towns.prepare_start(outside).unwrap();
         assert_eq!(
             towns.draw_near(&mut world, outside, budget).unwrap(),
@@ -1931,6 +1938,7 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
         assert_eq!(came, ["oakhaven"]);
+        assert!(towns.ready_near(feet));
         assert!(world.entity_count() > before);
         assert_eq!(
             towns.draw_near(&mut world, feet, budget).unwrap(),

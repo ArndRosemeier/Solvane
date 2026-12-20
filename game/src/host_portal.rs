@@ -105,8 +105,7 @@ impl DoorLook {
     }
 }
 
-/// A see-through doorway between two places: a spell's, while it is open,
-/// or one that stands in the world for good (a dungeon entrance).
+/// A temporary spell opening, a permanent embassy gate, or a dungeon mouth.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Doorway {
     pub id: u32,
@@ -116,7 +115,7 @@ pub struct Doorway {
     pub far: DoorEnd,
     /// The caster or the player paying a keeper for this opening.
     pub by: Option<PlayerId>,
-    /// The node it leads to, if any.
+    /// Destination node for a spell or city key for an embassy pair.
     pub to: Option<String>,
     /// Host time it closes (`None`: never).
     pub until: Option<f32>,
@@ -448,7 +447,7 @@ impl Host {
                         || self
                             .doorways()
                             .iter()
-                            .any(|d| d.to.as_ref() == Some(&fare.to)) =>
+                            .any(|d| d.until.is_some() && d.to.as_ref() == Some(&fare.to)) =>
                     {
                         Some("A gate is already open")
                     }
@@ -821,12 +820,13 @@ mod tests {
         };
         for door in h.doorways().to_vec() {
             assert_eq!(door.look, DoorLook::Embassy);
-            assert!(door.until.is_none() && door.by.is_none() && door.to.is_none());
+            assert!(door.until.is_none() && door.by.is_none());
             let city = stations
                 .iter()
                 .find(|p| p.hub && p.feet == door.near.at)
                 .unwrap()
                 .city;
+            assert_eq!(door.to.as_deref(), Some(city));
             assert!(stations
                 .iter()
                 .any(|p| !p.hub && p.feet == door.far.at && p.city == city));
@@ -837,6 +837,12 @@ mod tests {
                 let to = h.move_order(me).unwrap().teleport.unwrap();
                 assert!(flat(to, offset(b, 2.)) < 0.01);
                 assert_eq!(h.embassy_facing(to), Some(b.yaw_deg));
+                let unit = h.player(me).unwrap().unit;
+                assert!(h.fight.unnoticed(unit));
+                assert!(h.fight.transit_blocks(unit, unit));
+                h.apply_intent(me, Intent::PortalArrived);
+                assert!(!h.fight.unnoticed(unit));
+                assert!(!h.fight.transit_blocks(unit, unit));
                 h.portal_tick(1000.);
             }
         }

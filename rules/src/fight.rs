@@ -361,6 +361,8 @@ pub struct Unit {
     /// makes the unit unnoticed like the `unnoticed` tag; `unhurt` takes
     /// no damage (god mode).
     aggro_off: bool,
+    /// Host-authorised travel only. Independent of aggro and status effects.
+    journey: Option<(Pos, f32)>,
     unhurt: bool,
     /// A bow class fights its foe at close quarters with its close arms
     /// ([`crate::sheet::CloseArms`]). Mutate only via `Fight::update_close`
@@ -534,6 +536,7 @@ impl Unit {
             controlled: false,
             swings: Swings::On,
             aggro_off: false,
+            journey: None,
             unhurt: false,
             close: false,
             metrics: Metrics::default(),
@@ -571,6 +574,7 @@ impl Unit {
             controlled: false,
             swings: Swings::Off,
             aggro_off: false,
+            journey: None,
             unhurt: false,
             close: false,
             metrics: Metrics::default(),
@@ -902,17 +906,31 @@ impl<'r> Fight<'r> {
         &self.passages
     }
 
+    /// Host calls on a confirmed crossing and again on the arrival acknowledgement.
+    /// The deadline also releases disconnected riders.
+    pub fn set_journey(&mut self, id: UnitId, landing: Option<Pos>) {
+        self.units[id].journey = landing.map(|at| (at, self.t + 125.));
+    }
+
+    pub fn journey_landing(&self, id: UnitId) -> Option<Pos> {
+        self.units[id]
+            .journey
+            .filter(|(_, until)| *until > self.t)
+            .map(|(at, _)| at)
+    }
+
+    fn protected(&self, id: UnitId) -> bool {
+        let inside = |i: UnitId| {
+            self.journey_landing(i).is_some() || self.passages.covers(self.units[i].pos)
+        };
+        inside(id) || self.units[id].owner.is_some_and(inside)
+    }
+
     // One boundary for direct hits, late effects, pets and support spells.
     pub fn transit_blocks(&self, a: UnitId, b: UnitId) -> bool {
-        if self.passages.is_empty() {
-            return false;
-        }
-        let (a, b) = (&self.units[a], &self.units[b]);
-        self.passages.blocks(a.pos, b.pos)
-            || [a.owner, b.owner]
-                .into_iter()
-                .flatten()
-                .any(|i| self.passages.covers(self.units[i].pos))
+        self.protected(a)
+            || self.protected(b)
+            || self.passages.blocks(self.units[a].pos, self.units[b].pos)
     }
 
     /// Record a [`FightEvent`] for everything that happens (the game; the
@@ -1656,7 +1674,8 @@ impl<'r> Fight<'r> {
     /// unit, or its owner.
     pub fn unnoticed(&self, id: UnitId) -> bool {
         let quiet = |u: UnitId| {
-            self.passages.covers(self.units[u].pos)
+            self.journey_landing(u).is_some()
+                || self.passages.covers(self.units[u].pos)
                 || self.units[u].aggro_off
                 || self.has_tag(u, UNNOTICED_TAG)
         };
@@ -2761,7 +2780,7 @@ impl<'r> Fight<'r> {
     /// Fixed damage from a persistent hazard. World hazards have no owner.
     /// A hostile field keeps its real source for targeting and combat events.
     pub fn harm_from(&mut self, source: Option<UnitId>, id: UnitId, amount: f32, cause: Cause) {
-        if self.passages.covers(self.units[id].pos) {
+        if self.protected(id) {
             return;
         }
         if source.is_some_and(|user| !self.can_target_foe(user, id)) {

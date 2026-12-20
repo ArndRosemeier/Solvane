@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.685 (2026-12-20)
+
+- You can see the nine embassy gates from across the hall. Each city has its own moving pattern. Step through and it becomes a tunnel that opens onto the far side once the ground, nearby buildings and people are in place. The return takes on Cinderwick’s colours.
+- Spell gates use the same passage. Travellers stop walking and have protection through the reveal. Dungeon mouths keep their live view.
+
 ## 0.684 (2026-12-20)
 
 - A ranger's bow shots are drawn and loosed from the bow (the ability sweep saw the bow never drawn and Throat Shot as a kick from 10 m). A skill aimed at a foe beyond reach by someone with a bow in hand is a shot, whatever it does on landing: the arrow is drawn, the string held while the cast runs and loosed when the shot goes off (or put down if the cast is stopped), an arrow flies and the bow's string and the arrow's strike are heard. Throat Shot is such a shot now. The same for the other players' bodies in co-op.

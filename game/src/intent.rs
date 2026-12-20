@@ -128,6 +128,8 @@ pub enum Intent {
     /// Empty choices request a preview. The host reruns the same conversation
     /// on confirmation, validating both the quest ids and the item indices.
     Converse { person: String, keyword: Option<String>, choices: Vec<(String, u32)> },
+    /// May only relinquish the host's protection, never request it.
+    PortalArrived,
 }
 
 impl Intent {
