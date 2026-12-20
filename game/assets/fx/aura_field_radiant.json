@@ -1,0 +1,14 @@
+{
+  "name": "Radiant ground",
+  "power_size": 0.0,
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.1, 0], "duration": 0.6, "fade_in": 0.03, "fade_out": 0.1, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.5, 6.0], "width": 0.04, "color": "#ffd27a", "glow": [3.4, 1.6]},
+    {"phase": "impact", "at": "target_feet", "kind": "decal", "decal": "power", "size": 12.0, "tint": "#ffeec0", "glow": 1.2, "lasts": 10.0},
+    {"phase": "impact", "at": "target", "duration": 0.7, "fade_in": 0.05, "fade_out": 0.45, "kind": "light", "color": "#ffd27a", "intensity": [6.0, 0.0], "range": 8.0},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.08, 0], "fade_in": 0.3, "fade_out": 0.5, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [6.0, 6.0], "width": 0.03, "color": "#ffd27a", "glow": [1.8, 1.8]},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.07, 0], "fade_in": 0.4, "fade_out": 0.5, "kind": "sigil", "shape": "star", "sides": 8, "step": 3, "radius": [4.32, 4.32], "width": 0.018, "color": "#ffeec0", "glow": [1.2, 1.2], "spin": 0.03},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.07, 0], "fade_in": 0.4, "fade_out": 0.5, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [2.7, 2.7], "width": 0.016, "color": "#ffd27a", "glow": [1.3, 1.3]},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "holy", "color": "#ffd890", "amount": [0.28, 0.28], "glow": 0.9},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "rate": 7.0, "silhouette": "glint", "additive": true, "color": "#fff0c8", "end_color": "#ffd27a", "alpha": [0.9, 0.2], "ring": true, "spread": [5.4, 0.05, 5.4], "velocity": [0, 1.1, 0], "jitter": [0.1, 0.3, 0.1], "size": 0.1, "size_variation": 0.15, "lifetime": 1.4, "glow": 2.0, "size_over_life": "fade_in_out", "spin": 0.5, "turbulence": 0.2}
+  ]
+}

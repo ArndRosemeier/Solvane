@@ -1,0 +1,8 @@
+{
+  "name": "Evasion",
+  "layers": [
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 9, "silhouette": "wisp", "additive": false, "color": "#9aa3b8", "end_color": "#2c3142", "alpha": [0.7, 0.0], "ring": true, "spread": [0.35, 0.5, 0.35], "velocity": [0, 0.1, 0], "jitter": [1.0, 0.2, 1.0], "size": 0.22, "size_variation": 0.15, "lifetime": 0.6, "glow": 0.3, "size_over_life": "fade_in_out", "spin": 2.0},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "veil", "color": "#b4bed4", "amount": [0.2, 0.2], "glow": 0.2},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 2.5, "silhouette": "wisp", "additive": false, "color": "#8d97ad", "end_color": "#2c3142", "alpha": [0.5, 0.0], "ring": true, "spread": [0.3, 0.45, 0.3], "velocity": [0, 0.05, 0], "jitter": [0.6, 0.1, 0.6], "size": 0.17, "size_variation": 0.15, "lifetime": 0.55, "glow": 0.2, "size_over_life": "fade_in_out", "spin": 2.0}
+  ]
+}

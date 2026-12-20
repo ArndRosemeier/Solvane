@@ -157,6 +157,7 @@
       "range": 20,
       "spell": true,
       "effects": {
+        "school": "radiant",
         "statuses": [
           {
             "id": "dawn_stunned",

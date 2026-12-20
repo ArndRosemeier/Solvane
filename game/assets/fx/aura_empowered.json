@@ -1,0 +1,14 @@
+{
+  "name": "Empowered",
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.1, 0], "duration": 0.8, "fade_in": 0.05, "fade_out": 0.3, "kind": "sigil", "shape": "star", "sides": 8, "step": 3, "radius": [0.5, 1.8], "width": 0.024, "color": "#ffb070", "glow": [3.4, 0.2], "spin": 0.2},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.08, 0], "duration": 0.75, "fade_in": 0.05, "fade_out": 0.25, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.5, 2.0], "width": 0.026, "color": "#ff8a4a", "glow": [3.0, 0.1]},
+    {"phase": "impact", "at": "target", "duration": 0.6, "fade_in": 0.05, "fade_out": 0.25, "kind": "volume", "look": "glow", "color": "#ffc890", "radius": [0.22, 0.6], "heat": [2.2, 0.6], "flow": [0, 0.5, 0], "turbulence": 0.7, "density": 0.3, "detail": 4, "flow_scale_m": 0.16},
+    {"phase": "impact", "at": "target", "duration": 0.7, "fade_in": 0.05, "fade_out": 0.45, "kind": "light", "color": "#ffb070", "intensity": [6.0, 0.0], "range": 6.0},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "burst": 18, "silhouette": "cinder", "additive": true, "color": "#ffe0a0", "end_color": "#ff4a1a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.6, 0.1, 0.6], "velocity": [0, 2.2, 0], "jitter": [0.5, 0.6, 0.5], "size": 0.07, "size_variation": 0.15, "lifetime": 1.0, "glow": 2.4, "size_over_life": "fade_in_out", "spin": 0.5},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#ff9a5a", "amount": [0.34, 0.34], "glow": 1.1},
+    {"phase": "status", "at": "target_top", "offset": [0, 0.22, 0], "fade_in": 0.2, "fade_out": 0.2, "kind": "sigil", "shape": "star", "sides": 8, "step": 3, "radius": [0.3, 0.3], "width": 0.008, "color": "#ffb878", "glow": [1.9, 1.9], "spin": 0.06},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.06, 0], "fade_in": 0.2, "fade_out": 0.2, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.8, 0.8], "width": 0.012, "color": "#ff9a5a", "glow": [1.4, 1.4]},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.1, 0], "kind": "particles", "rate": 3.5, "silhouette": "cinder", "additive": true, "color": "#ffcf8a", "end_color": "#e0401a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.45, 0.05, 0.45], "velocity": [0, 1.0, 0], "jitter": [0.08, 0.25, 0.08], "size": 0.05, "size_variation": 0.15, "lifetime": 1.1, "glow": 2.0, "size_over_life": "fade_in_out", "spin": 0.5}
+  ]
+}

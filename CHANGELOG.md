@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.681 (2026-12-20)
+
+- Spell looks come only from what an ability does, never from its name (Arnd, 2026-12-20: an ability is a combination of effects, used through one function, so its look follows its effects too). The effect table lost its lists of looks by ability and by status, and a new ability made of existing effects shows the right look with no line in the table. Each status shows on its body by its control and tags, damage or healing over time, a timed pulse round its holder, an absorb, its stat changes (faster, harder, warded, cursed, resistant...) and its procs (a flame or thorn shield, life drinking). That covers the 31 statuses the ability sweep found invisible: bard songs, blessings, disciplines, forms, curses and resist debuffs. Sanctuary of the Dawn, Consecrated Ground and Sovereign of Dusk lay a ring on the ground at their real reach; Purify Affliction and Purge Blight flash as they lift an affliction. A fast check fails on any status that shows nothing.
+- Hostile spells that do no damage name their kind of magic (`school`): Flash of Dawn is light, Invoke Terror and Voice of Terror shadow, Glacial Shackles ice, Briar-Snare nature, the Tolling Bell arcane. A ranger's bow shots fly as arrows. A hex hit no longer washes out white.
+- A summoned pet appears beside its owner and a summoned gravestone a step in front of the necromancer, on the ground, not inside the caster. The target ring no longer lies on a wolf's back, and the belt lantern goes unseen with an invisible bearer (its light still shines).
+
 ## 0.680 (2026-12-20)
 
 - Sylvaris has about three times as many residents: 50 new groups (about 110 mobs) of each district's own people on the city's walkable floors, and companions for five lone posts (Arnd, 2026-12-20: "very sparse"). Every new spot comes from a survey of the real decks and passes `sylvaris_survey`.

@@ -204,6 +204,7 @@
       "range": 30,
       "spell": true,
       "effects": {
+        "school": "shadow",
         "statuses": [
           {
             "id": "terror_stun",

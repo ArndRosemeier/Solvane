@@ -3530,6 +3530,7 @@
             "radius": 15
           },
           "effects": {
+            "school": "arcane",
             "statuses": [
               {
                 "id": "bell_dread",

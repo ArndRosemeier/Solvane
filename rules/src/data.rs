@@ -657,6 +657,11 @@ pub struct Effects {
     /// A calming spell (Pacify, Harmony): it lands on a foe without
     /// starting a fight with it.
     pub quiet: bool,
+    /// The kind of magic an ability is when it deals no damage to name it
+    /// (a stun of light, a root of ice): how it looks, sounds and which
+    /// plane it opens. Damage names its own kind; this does not change any
+    /// number.
+    pub school: Option<DamageType>,
     /// Calls the user's chosen party member, wherever they are in this
     /// world, to the user's side (Call of the Hero; the world carries it out).
     pub call_ally: bool,

@@ -1,0 +1,9 @@
+{
+  "name": "Flame shield",
+  "layers": [
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.17, 0], "duration": 0.68, "kind": "volume", "look": "fire", "color": "#ffb768", "radius": [0.13, 0.05], "heat": [2.2, 1.2], "flow_scale_m": 0.115, "taper": 0.13, "erosion": 0.68, "turbulence": 1.15, "flow": [0, 0.73, 0], "orbit": {"axis": "up", "radius": [0.62, 0.3], "turns": 0.89, "phase": 0.23, "advance": 1.0, "wake": 0.127}, "fade_in": 0.065, "fade_out": 0.13},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "char", "color": "#ff6a1e", "amount": [0.25, 0.25], "glow": 1.2},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.2, 0], "kind": "particles", "burst": 3, "rate": 9.0, "silhouette": "cinder", "additive": true, "color": "#ffd18c", "end_color": "#fb460d", "alpha": [0.95, 0.0], "ring": true, "spread": [0.5, 0.2, 0.5], "velocity": [0, 0.9, 0], "jitter": [0.2, 0.3, 0.2], "size": 0.06, "size_variation": 0.15, "lifetime": 0.8, "glow": 2.3, "size_over_life": "shrink", "spin": 4.9},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 3.0, "silhouette": "fire", "additive": true, "color": "#ffc070", "end_color": "#e8400c", "alpha": [0.7, 0.0], "ring": true, "spread": [0.4, 0.5, 0.4], "velocity": [0, 0.5, 0], "jitter": [0.1, 0.15, 0.1], "size": 0.16, "size_variation": 0.15, "lifetime": 0.5, "glow": 1.6, "size_over_life": "grow_then_fade", "spin": 0.5}
+  ]
+}
