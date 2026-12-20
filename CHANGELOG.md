@@ -2,10 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.678 (2026-12-20)
+## 0.679 (2026-12-20)
 
 * Walk northwest from Cinderwick into the Circle of Nations. Nine embassies have free, permanent two-way gates. Return halls stand outside the towns, including occupied Sylvaris. Zoom in on the minimap to pick a destination. Finish fighting and casting before crossing. Nearby recruited companions and pets come along.
 * Spin the brass globe at the title screen. It shares the coastlines, island outlines and gold routes of Cinderwick’s clockwork globe.
+
+## 0.678 (2026-12-20)
+
+- The rocks under the Gnollcrag entrance bridge are stone again. The warren's ravine walls had a plain flat colour that looked like a texture that never loaded (Arnd, 2026-12-20). Rock cut open under the sky took its paint only from a region's exposed rock, and since 0.630 only the chalk district has one. Engine 0.443 dresses such rock in the cave rock instead (the bedded limestone of the warren's walls, its floor stone below). The `gnollcrag` scene has a view `ravine` that shows it.
+- Pins Engine 0.443.
 
 ## 0.677 (2026-12-20)
 
