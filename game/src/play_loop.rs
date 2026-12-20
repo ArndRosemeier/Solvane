@@ -1811,8 +1811,15 @@ impl PlayLoop {
             ref mut sounds, mut stepped_out, ref tour, veyn_walk, who, .. } = *self;
         let Tick { me, now, ref mut parts, .. } = *t;
         // 2. Engine carries out the host's move orders: the player...
-        let order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
+        let mut order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
+        let embassy = order.teleport.and_then(|to| host.embassy_facing(to));
         if let Some(to) = order.teleport {
+            if let Some(yaw_deg) = embassy {
+                order.yaw_deg = yaw_deg;
+                drawn_yaw = yaw_deg;
+                cam.yaw = yaw_deg;
+                session.act(host, who, Intent::Face { yaw_deg });
+            }
             if put_down(world, me, arrival, to, order.yaw_deg, drawn_scale, scale)? {
                 ground_waits += 1;
             }
@@ -1873,22 +1880,15 @@ impl PlayLoop {
         // sill does not catch the feet) and turns it as the far end faces.
         let mut chest = feet + Vec3::Y;
         let mut turned = drawn_yaw;
-        if !arrival.waiting() && world.travel(&mut chest, &mut turned).is_some() {
+        // Refresh Engine's previous position on a host jump, too. Never
+        // treat the long jump itself as a step through another opening.
+        let travel = (!arrival.waiting() || order.teleport.is_some())
+            && world.travel(&mut chest, &mut turned).is_some() && order.teleport.is_none();
+        if travel {
             let turn = angle_diff(turned, drawn_yaw);
-            // Out of the far end a step clear of its plane (one space: Engine
-            // sets no step back), still moving as before, turned with the door.
-            let y = turned.to_radians();
-            let moving =
-                Quat::from_rotation_y(turn.to_radians()) * Vec3::from_array(order.velocity);
-            let away = Vec3::new(moving.x, 0.0, moving.z)
-                .try_normalize()
-                .unwrap_or(Vec3::new(y.sin(), 0.0, y.cos()));
-            feet = chest - Vec3::Y + away * 0.5;
-            feet.y -= gate_sink;
-            // The far end may stand on a slope (Beacon Hill): coming out
-            // uphill, or from lower ground at the near end, the feet can be
-            // inside the hillside, and a character there never stands or
-            // moves (Arnd, 2026-12-10). Out on top of it.
+            let moving = Quat::from_rotation_y(turn.to_radians()) * Vec3::from_array(order.velocity);
+            feet = exit_step(chest, moving, turned, gate_sink);
+            // An uphill exit can put the feet inside the hillside (Beacon Hill).
             feet = solvane_game::arrival::out_of_the_ground(
                 world,
                 me,
@@ -1898,13 +1898,9 @@ impl PlayLoop {
             world.walk(me, moving)?;
             drawn_yaw = turned;
             cam.yaw += turn;
-            session.act(
-                host,
-                who,
-                Intent::Face {
-                    yaw_deg: order.yaw_deg + turn,
-                },
-            );
+            session.act(host, who, Intent::Face { yaw_deg: order.yaw_deg + turn });
+        }
+        if travel || embassy.is_some() {
             last_feet = None;
             crossed += 1;
             crossed_at = Some(now);
@@ -6048,6 +6044,16 @@ impl Ground<'_> {
             }
         }
     }
+}
+
+/// Leave a spell or cave doorway a step clear of its plane, still moving
+/// as before, turned with the door. Engine sets no step back in one space.
+fn exit_step(chest: Vec3, moving: Vec3, yaw: f32, sink: f32) -> Vec3 {
+    let y = yaw.to_radians();
+    let away = Vec3::new(moving.x, 0., moving.z)
+        .try_normalize()
+        .unwrap_or(Vec3::new(y.sin(), 0., y.cos()));
+    chest - Vec3::Y * (1. + sink) + away * 0.5
 }
 
 /// A body put down at once at `to` (got up at home after dying, the cheat

@@ -2,11 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.681 (2026-12-20)
+
+- Spell looks come only from what an ability does, never from its name (Arnd, 2026-12-20: an ability is a combination of effects, used through one function, so its look follows its effects too). The effect table lost its lists of looks by ability and by status, and a new ability made of existing effects shows the right look with no line in the table. Each status shows on its body by its control and tags, damage or healing over time, a timed pulse round its holder, an absorb, its stat changes (faster, harder, warded, cursed, resistant...) and its procs (a flame or thorn shield, life drinking). That covers the 31 statuses the ability sweep found invisible: bard songs, blessings, disciplines, forms, curses and resist debuffs. Sanctuary of the Dawn, Consecrated Ground and Sovereign of Dusk lay a ring on the ground at their real reach; Purify Affliction and Purge Blight flash as they lift an affliction. A fast check fails on any status that shows nothing.
+- Hostile spells that do no damage name their kind of magic (`school`): Flash of Dawn is light, Invoke Terror and Voice of Terror shadow, Glacial Shackles ice, Briar-Snare nature, the Tolling Bell arcane. A ranger's bow shots fly as arrows. A hex hit no longer washes out white.
+- A summoned pet appears beside its owner and a summoned gravestone a step in front of the necromancer, on the ground, not inside the caster. The target ring no longer lies on a wolf's back, and the belt lantern goes unseen with an invisible bearer (its light still shines).
+
+## 0.680 (2026-12-20)
+
+- Sylvaris has about three times as many residents: 50 new groups (about 110 mobs) of each district's own people on the city's walkable floors, and companions for five lone posts (Arnd, 2026-12-20: "very sparse"). Every new spot comes from a survey of the real decks and passes `sylvaris_survey`.
+- A well's guards now speak for what waits above (Arnd: level 7 to 8 by one well, a level 22 veteran at the top of another). The guard pairs are Petals 8 and 11, Silver 12 and 16, Thorns 18 and 22, Echoes 28 and 32, Stars 33 and 35, Eclipse 37 and 39, and nothing near a foot or a landing lies outside its well's band. Wild camps keep 90 m from every guarded foot.
+- The Ascension Wells are octagonal: the column of light, the opening, the collar and the lift itself.
+
 ## 0.679 (2026-12-20)
 
-- Every status an ability puts on a body now shows on it (the ability sweep found 31 that showed nothing). Bard songs wheel notes round the singer and every friend in reach, each song in its own colour; blessings, disciplines, forms and capstones (Divine Aura, Avatar of First Light, Lich Form, Ossuary Apotheosis, Sovereign of Dusk, Wrath of the Storm-Tusk, Trueshot, Voiddance, Shield Brace and more) have looks of their own; curses, sundered armour, a hunter's mark and resistance debuffs show on the foe. Sanctuary of the Dawn and Consecrated Ground lay a glowing ring and seal on the ground at their real reach. Purify Affliction and Purge Blight flash as they lift an affliction, Warlord's Roar rings out as a shockwave, and Harmony of the Wild calms every beast it reaches with a look on each, not only the one aimed at. A fast check fails on any new status without a look.
-- Cinder-Mantle, Burnout and Elemental Bastion now show clearly on the elemental pet, a hex hit no longer washes out white, and Resonant Thrust sends a wave to a foe 16 m away instead of stabbing the air.
-- A summoned pet appears beside its owner and a summoned gravestone a step in front of the necromancer, on the ground, not inside the caster. The target ring no longer lies on a wolf's back, and the belt lantern goes unseen with an invisible bearer (its light still shines).
+* Walk northwest from Cinderwick into the Circle of Nations. Nine embassies have free, permanent two-way gates. Return halls stand outside the towns, including occupied Sylvaris. Zoom in on the minimap to pick a destination. Finish fighting and casting before crossing. Nearby recruited companions and pets come along.
+* Spin the brass globe at the title screen. It shares the coastlines, island outlines and gold routes of Cinderwick’s clockwork globe.
 
 ## 0.678 (2026-12-20)
 

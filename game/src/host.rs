@@ -317,11 +317,15 @@ pub enum Refused {
     BagsFull,
     /// A bow ability on a foe at arm's length (the ranger's blades are for that).
     TooClose,
+    EmbassyBusy,
+    EmbassyUnsafe,
 }
 
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
+            Refused::EmbassyBusy => "Finish fighting or casting before crossing with your companions",
+            Refused::EmbassyUnsafe => "The far gate is under threat",
             Refused::NoHorse => "Buy a riding horse from a provisioner when you reach riding level",
             Refused::RideOutside => "Call your horse on dry ground outdoors",
             Refused::RidingBusy => "Stand up and finish fighting or casting before riding",
@@ -2023,38 +2027,42 @@ impl Host {
     /// owner, or rejoins them after travel instead of fighting across the map.
     fn follow_pets(&mut self) {
         for p in self.players.values() {
-            let Some(id) = self.fight.pet_of(p.unit) else {
-                continue;
-            };
-            let pet = self.fight.unit(id);
-            let [x, y, z] = pet.pos();
-            if self.fight.passages().covers(p.feet) {
-                self.fight.set_pos(id, p.feet);
-                continue;
-            }
-            if self.fight.pet_staying(p.unit)
-                || (pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive()))
-            {
-                // Stay lasts across ordinary movement. Don't abandon the
-                // pet on a different map or fight from outside command range.
-                if self.fight.distance(p.unit, id) <= TAB_RANGE_M {
-                    continue;
-                }
-                self.fight.command_pet(p.unit, solvane_rules::fight::PetCommand::Follow);
-            }
-            if !self.fight.can_follow(id) {
-                continue;
-            }
-            let [tx, ty, tz] = p.pet_place();
-            let (dx, dz) = (tx - x, tz - z);
-            let dist = dx.hypot(dz);
-            let scale = if dist > 24.0 || (y - ty).abs() > 5.0 {
-                1.0
-            } else {
-                (self.fight.speed(id) * 1.15 / TICK_HZ / dist.max(0.01)).min(1.0)
-            };
-            self.fight.set_pos(id, [x + dx * scale, ty, z + dz * scale]);
+            Self::follow_pet(&mut self.fight, p);
         }
+    }
+
+    fn follow_pet(fight: &mut Fight<'static>, p: &Avatar) {
+        let Some(id) = fight.pet_of(p.unit) else {
+            return;
+        };
+        let pet = fight.unit(id);
+        let [x, y, z] = pet.pos();
+        if fight.passages().covers(p.feet) {
+            fight.set_pos(id, p.feet);
+            return;
+        }
+        if fight.pet_staying(p.unit)
+            || (pet.engaged() && pet.target().is_some_and(|t| fight.unit(t).alive()))
+        {
+            // Stay lasts across ordinary movement. Don't abandon the
+            // pet on a different map or fight from outside command range.
+            if fight.distance(p.unit, id) <= TAB_RANGE_M {
+                return;
+            }
+            fight.command_pet(p.unit, solvane_rules::fight::PetCommand::Follow);
+        }
+        if !fight.can_follow(id) {
+            return;
+        }
+        let [tx, ty, tz] = p.pet_place();
+        let (dx, dz) = (tx - x, tz - z);
+        let dist = dx.hypot(dz);
+        let scale = if dist > 24.0 || (y - ty).abs() > 5.0 {
+            1.0
+        } else {
+            (fight.speed(id) * 1.15 / TICK_HZ / dist.max(0.01)).min(1.0)
+        };
+        fight.set_pos(id, [x + dx * scale, ty, z + dz * scale]);
     }
 
     /// Puts `who` at `feet`, facing `yaw_deg`, at once (demos and shots).
@@ -2218,6 +2226,9 @@ impl Host {
     /// Engine's report of where a player went. Landings, falls and arrivals
     /// at named places come out of here.
     pub fn report_motion(&mut self, who: PlayerId, m: Motion) {
+        if !self.is_mirror() && self.embassy_step(who, &m) {
+            return;
+        }
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
@@ -2504,6 +2515,25 @@ impl Host {
         self.forget_far_targets();
     }
 
+    fn notice_radius(&self, m: &Mob, level: u32) -> f32 {
+        let u = self.fight.unit(m.unit);
+        let input = AggroInput {
+            rank: Some(m.rank),
+            mob_level: m.level,
+            player_level: level,
+            mob_tags: u.sheet().tags.clone(),
+            mob_darkvision: false,
+            dark: false,
+            player_lit: false,
+            sneaking: false,
+            stealth: 0.0,
+            detection: 0.0,
+            perks: vec![],
+        };
+        // What it is doing in its camp: a sleeper notices late.
+        self.rules.aggro_radius(&input) * self.life_aggro_mult(m)
+    }
+
     /// Mobs notice players within their aggro radius (ai.json), and pull
     /// their camp and kin along.
     fn notice(&mut self) {
@@ -2537,21 +2567,7 @@ impl Host {
                 if self.hidden_from(*pu, m.unit) {
                     continue;
                 }
-                let input = AggroInput {
-                    rank: Some(m.rank),
-                    mob_level: m.level,
-                    player_level: *level,
-                    mob_tags: u.sheet().tags.clone(),
-                    mob_darkvision: false,
-                    dark: false,
-                    player_lit: false,
-                    sneaking: false,
-                    stealth: 0.0,
-                    detection: 0.0,
-                    perks: vec![],
-                };
-                // What it is doing in its camp: a sleeper notices late.
-                let r = self.rules.aggro_radius(&input) * self.life_aggro_mult(m);
+                let r = self.notice_radius(m, *level);
                 if r > 0.0 && self.fight.distance(m.unit, *pu) <= r && self.fight.sees(m.unit, *pu)
                 {
                     sighted.push((m.unit, m.faction.clone(), *who, *pu, r));
