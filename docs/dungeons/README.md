@@ -8,6 +8,8 @@ The two proposals are snapshots. Check the world and encounter data before adopt
 
 Read [Vertical dungeon design and the Bel-Khaz freight lift](verticality.md) alongside the individual drafts. It records the direction for all seven sites, the first mechanical prototype and the limits on magical travel.
 
+Start with the [Bel-Khaz implementation plan](bel-khaz-implementation.md) for the moving-deck test, two-stop freight circuit, party travel and four-wing build order.
+
 ## Patrols
 
 Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few patrols keep a place lively and make players watch where they go.

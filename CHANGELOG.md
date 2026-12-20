@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.712 (2026-12-20)
+
+- Added the [Bel-Khaz implementation plan](docs/dungeons/bel-khaz-implementation.md) and corrected the forge draft’s assumption about stacked patrols. Documentation only.
+
 ## 0.711 (2026-12-20)
 
 - Added a [vertical dungeon plan](docs/dungeons/verticality.md) for seven sites, with a water-driven paternoster at Bel-Khaz as the first proposed prototype. Documentation only.
