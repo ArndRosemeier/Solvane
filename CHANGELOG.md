@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.713 (2026-12-20)
+
+- Concord milestones, road signposts and pocket stones open their note with the Talk key (F unless rebound), like doors and people, and no longer with E, which is step right. The prompt and the note's footer name the bound key. The note's subtitle and text are dark ink on the parchment again: they asked for two ink styles the skin does not have (`ink`, `ink_quiet`), which the skin draws in white; they now use `ink_body` and `ink_sub`, and the page grows with the text.
+
 ## 0.712 (2026-12-20)
 
 - Added the [Bel-Khaz implementation plan](docs/dungeons/bel-khaz-implementation.md) and corrected the forge draft’s assumption about stacked patrols. Documentation only.
