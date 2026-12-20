@@ -1718,6 +1718,9 @@ pub struct Combat {
     /// Threat per point of damage, and per point of effective healing.
     pub threat_damage: f32,
     pub threat_heal: f32,
+    /// Threat a pet's owner gains on whoever kills the pet (Arnd,
+    /// 2026-12-20: a caster cannot send pet after pet and never be noticed).
+    pub threat_pet_death: f32,
     /// Aggro moves when another unit's threat exceeds the holder's by this factor.
     pub threat_flip_melee: f32,
     pub threat_flip_ranged: f32,

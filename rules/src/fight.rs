@@ -2813,6 +2813,7 @@ impl<'r> Fight<'r> {
             resisted: 0.0,
         });
         if self.units[id].hp <= 0.0 {
+            let owner = self.pet_owner(id);
             self.mark_dead(id);
             let n = self.units[id].sheet.name.clone();
             self.say(|| format!("{n} dies ({cause:?})"));
@@ -2820,6 +2821,7 @@ impl<'r> Fight<'r> {
                 unit: id,
                 killer: user,
             });
+            self.blame_pet_owner(owner, user);
         }
     }
 
@@ -3720,6 +3722,7 @@ impl<'r> Fight<'r> {
             self.fire_procs(target, user, Trigger::OnLowHp, ctx);
         }
         if self.units[target].hp <= 0.0 && self.units[target].alive {
+            let owner = self.pet_owner(target);
             self.mark_dead(target);
             let now = self.t;
             self.units[user].events.insert(EV_KILL, now);
@@ -3728,6 +3731,32 @@ impl<'r> Fight<'r> {
                 unit: target,
                 killer: user,
             });
+            self.blame_pet_owner(owner, user);
+        }
+    }
+
+    /// Whose pet `id` is now (a summon or a charmed mob), if anyone's.
+    fn pet_owner(&self, id: UnitId) -> Option<UnitId> {
+        let owner = self.units[id].owner?;
+        (self.units[owner].pet == Some(id)).then_some(owner)
+    }
+
+    /// A pet's killer notices who sent it (Arnd, 2026-12-20): a little
+    /// threat on the owner (`combat.threat_pet_death`), and the owner becomes
+    /// its target when nobody else it fights is still standing. Aggro Off and
+    /// a closed passage hide the owner as they do for any other threat.
+    fn blame_pet_owner(&mut self, owner: Option<UnitId>, killer: UnitId) {
+        let amount = self.rules.combat.threat_pet_death;
+        let Some(owner) = owner.filter(|o| *o != killer && amount > 0.0) else {
+            return;
+        };
+        if self.transit_blocks(killer, owner) {
+            return;
+        }
+        let before = self.units[killer].threat.on(owner);
+        self.aggro(killer, owner);
+        if self.units[killer].threat.on(owner) > 0.0 {
+            self.units[killer].threat.set(owner, before + amount);
         }
     }
 
