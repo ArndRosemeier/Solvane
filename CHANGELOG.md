@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.719 (2026-12-20)
+
+- Pinned Engine 0.449: a UI skin colour, material or text style the skin lacks now shows magenta, is named once on stderr (`ui skin: unknown text style ...`) and fails a verify run, instead of white text or nothing. The bag counts in the inventory and the trade window's "More than you have" used the colour names `good` and `bad` as text styles and were drawn white; the built-in skin now has those styles, so they read green and red.
+
 ## 0.718 (2026-12-20)
 
 - Learning an ability at a trainer closes the trainer's window before the ability's dialog opens, so the dialog no longer stands over the trainer (Arnd). A lesson's (i) still opens the dialog over the trainer, which stays open to come back to.
