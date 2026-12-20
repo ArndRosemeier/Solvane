@@ -344,18 +344,16 @@ fn sylvaris_survey() -> EngineResult<()> {
             eprintln!("bad patrol {} {e}", c.id);
             failed = true;
         }
-        // A patrol's mobs stand at places in its file, walked above; its
-        // head starts at the camp's own place.
-        let still = if c.patrol.is_some() { vec![[0., 0.]] } else { c.mobs.iter().map(|m| m.at).collect() };
-        for m in still {
-            let x = c.at[0] + m[0];
-            let z = c.at[1] + m[1];
-            let y = c.y.unwrap_or_else(|| land.height(x, z));
+        // Every mob where the game puts it (`Camp::home`: a patrol's in its
+        // file), on the floor the game finds there while loading.
+        for k in 0..c.mobs.len() {
+            let ([x, z], near) = c.home(k);
+            let y = near.unwrap_or_else(|| land.height(x, z));
             let p = Vec3::new(x, y, z);
             if world.solid_blocks(p, 0.4)
                 || d.city.fields.covers(p.to_array())
                 || land.height(x, z) > y + 0.25
-                || (c.y.is_some() && d.floor(p.to_array(), false).is_none())
+                || (near.is_some() && d.floor(p.to_array(), true).is_none())
             {
                 eprintln!("bad camp {} {p:?}", c.id);
                 failed = true;

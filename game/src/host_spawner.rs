@@ -193,11 +193,11 @@ impl Host {
             ));
         }
         let (mut homes, mut yaws) = (Vec::with_capacity(camp.mobs.len()), Vec::with_capacity(camp.mobs.len()));
-        for m in &camp.mobs {
-            let (x, z) = (camp.at[0] + m.at[0], camp.at[1] + m.at[1]);
+        for (i, m) in camp.mobs.iter().enumerate() {
+            let ([x, z], near) = camp.home(i);
             let y = match m.perch_y {
                 Some(py) => py,
-                None => floor(x, z, camp.y).map_err(|e| format!("camp {}: {e}", camp.id))?,
+                None => floor(x, z, near).map_err(|e| camp.floor_error(i, e))?,
             };
             let faction = Self::validate_camp_mob(rules, &camp.id, &m.creature, camp.watch.is_some())?;
             if let Some(f) = faction {
@@ -859,7 +859,8 @@ impl Host {
         let Some(m) = c.mobs.get(variant) else {
             return ([c.at[0], c.y.unwrap_or(0.0), c.at[1]], 0.0);
         };
-        ([c.at[0] + m.at[0], c.y.unwrap_or(0.0), c.at[1] + m.at[1]], m.yaw_deg)
+        let ([x, z], near) = c.home(variant);
+        ([x, near.unwrap_or(0.0), z], m.yaw_deg)
     }
 
     /// Whether `(camp, variant)` should be shown as a distant far body right now:
