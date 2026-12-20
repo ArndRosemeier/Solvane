@@ -95,7 +95,7 @@ impl Host {
         };
         let v = p.kit.standing.0.get(faction).copied().unwrap_or(0.0);
         // Under a Racial Illusion the faction sees the shown people.
-        match &p.kit.illusion {
+        match p.disguise(self.rules) {
             Some(shown) => (self.rules)
                 .illusion_standing(&p.kit.race, shown, faction, v)
                 .unwrap_or(v),

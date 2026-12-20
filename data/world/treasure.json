@@ -1,0 +1,13 @@
+{
+  "note": "Chance to try a chest at a feature before footprint, slope, water, approach and spacing checks. Camps use the existing occupants. Passage and pocket sites never add guards or require a kill.",
+  "camp_chance": 0.48,
+  "passage_chance": 0.48,
+  "pocket_chances": {
+    "barrow": 0.20,
+    "cairn": 0.12,
+    "wall_stub": 0.16,
+    "fallen_giant": 0.07,
+    "glade": 0.05
+  },
+  "spacing_m": 180.0
+}

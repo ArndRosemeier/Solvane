@@ -11,7 +11,7 @@
 
 use crate::augment_ui::resource_name;
 use solvane_rules::data::{
-    Ability, Amount, Attr, Cc, Condition, DamageType, Effects, Event, Periodic, ResistChannel,
+    Ability, Amount, Attr, Cc, Condition, DamageType, Effects, Event, Periodic, Proc, ResistChannel,
     Stat, StatMod, StatusDef, TargetKind, Trigger, Who,
 };
 use solvane_rules::sheet::Sheet;
@@ -361,6 +361,41 @@ impl Ctx<'_> {
         }
     }
 
+    fn triggered(&self, p: &Proc) -> String {
+        let trig = match p.trigger {
+            Trigger::OnHit => "Each time it hits".to_string(),
+            Trigger::OnCrit => "On a critical hit".to_string(),
+            Trigger::OnStruck => "When struck in melee".to_string(),
+            Trigger::OnParry => "On a parry".to_string(),
+            Trigger::OnDodge => "On a dodge".to_string(),
+            Trigger::OnBlock => "On a block".to_string(),
+            Trigger::OnLowHp => format!("When below {} health", pct(p.hp_pct)),
+            Trigger::OnCast => "After each spell cast".to_string(),
+            Trigger::OnInterrupt => "On interrupting a cast".to_string(),
+        };
+        let mut extra = vec![];
+        if p.chance < 1.0 {
+            extra.push(format!("{} chance", pct(p.chance)));
+        }
+        if p.icd > 0.0 {
+            extra.push(format!("at most once every {}", secs(p.icd)));
+        }
+        if let Some(w) = &p.when {
+            extra.push(format!("only while {}", self.condition(w)));
+        }
+        let extra = if extra.is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", extra.join(", "))
+        };
+        let mut inner = vec![];
+        for fx in &p.effects {
+            self.effects(fx, &mut inner);
+        }
+        let inner: Vec<String> = inner.iter().map(|l| lower_first(l)).collect();
+        format!("{trig}{extra}: {}", inner.join("; "))
+    }
+
     fn status(&self, s: &StatusDef, out: &mut Vec<String>) {
         let who = self.who(s.on);
         let dur = if !s.toggle && s.duration > 0.0 {
@@ -492,38 +527,7 @@ impl Ctx<'_> {
                 ));
             }
         }
-        for p in &s.procs {
-            let trig = match p.trigger {
-                Trigger::OnHit => "Each time it hits".to_string(),
-                Trigger::OnCrit => "On a critical hit".to_string(),
-                Trigger::OnStruck => "When struck in melee".to_string(),
-                Trigger::OnParry => "On a parry".to_string(),
-                Trigger::OnDodge => "On a dodge".to_string(),
-                Trigger::OnBlock => "On a block".to_string(),
-                Trigger::OnLowHp => format!("When below {} health", pct(p.hp_pct)),
-                Trigger::OnCast => "After each spell cast".to_string(),
-                Trigger::OnInterrupt => "On interrupting a cast".to_string(),
-            };
-            let mut extra = vec![];
-            if p.chance < 1.0 {
-                extra.push(format!("{} chance", pct(p.chance)));
-            }
-            if p.icd > 0.0 {
-                extra.push(format!("at most once every {}", secs(p.icd)));
-            }
-            if let Some(w) = &p.when {
-                extra.push(format!("only while {}", self.condition(w)));
-            }
-            let extra = if extra.is_empty() {
-                String::new()
-            } else {
-                format!(" ({})", extra.join(", "))
-            };
-            let mut inner = vec![];
-            self.effects(&p.effects, &mut inner);
-            let inner: Vec<String> = inner.iter().map(|l| lower_first(l)).collect();
-            out.push(format!("{trig}{extra}: {}", inner.join("; ")));
-        }
+        out.extend(s.procs.iter().map(|p| self.triggered(p)));
         if out.len() == start {
             if s.tags.iter().any(|t| t == "stealth" || t == "camouflage") {
                 out.push(format!(

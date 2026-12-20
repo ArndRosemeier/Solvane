@@ -18,6 +18,18 @@ pub struct Unit<G: Game> {
     last_tick: u64,
 }
 
+/// What changed in the view, in the order it happened (for a game that
+/// keeps its own copy of the world beside the view).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Change {
+    /// A unit came into sight (or came back as another life of its id).
+    Enter(UnitId),
+    /// A unit went out of sight, or out of the world.
+    Leave(UnitId),
+    /// A unit's state changed.
+    State(UnitId),
+}
+
 /// How the connection stands.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Standing {
@@ -35,6 +47,7 @@ pub struct View<G: Game, L: Link> {
     /// This player's own unit (moved by the game, not by updates).
     pub you: Option<UnitId>,
     units: BTreeMap<UnitId, Unit<G>>,
+    changes: Vec<Change>,
     events: Vec<G::Event>,
     private: Option<G::Private>,
     shared: Option<G::Shared>,
@@ -60,6 +73,7 @@ impl<G: Game, L: Link> View<G, L> {
             standing: Standing::Joining,
             you: None,
             units: BTreeMap::new(),
+            changes: vec![],
             events: vec![],
             private: None,
             shared: None,
@@ -91,7 +105,10 @@ impl<G: Game, L: Link> View<G, L> {
                 Heard::Datagram(b) => self.datagram(&b),
                 Heard::Closed => {
                     if !matches!(self.standing, Standing::Out(_)) {
-                        self.standing = Standing::Out("The server closed the connection.".into());
+                        let why = self.link.why_closed();
+                        self.standing = Standing::Out(
+                            why.unwrap_or_else(|| "The server closed the connection.".into()),
+                        );
                     }
                     Ok(())
                 }
@@ -134,13 +151,17 @@ impl<G: Game, L: Link> View<G, L> {
                             last_tick: tick,
                         },
                     );
+                    self.changes.push(Change::Enter(unit));
                 }
                 Down::Leave { unit } => {
-                    self.units.remove(&unit);
+                    if self.units.remove(&unit).is_some() {
+                        self.changes.push(Change::Leave(unit));
+                    }
                 }
                 Down::State { unit, state } => {
                     if let Some(u) = self.units.get_mut(&unit) {
                         u.state = state;
+                        self.changes.push(Change::State(unit));
                     }
                 }
                 Down::Event(e) => self.events.push(e),
@@ -179,6 +200,7 @@ impl<G: Game, L: Link> View<G, L> {
     fn datagram(&mut self, b: &[u8]) -> Result<(), WireError> {
         let (number, tick, list) = protocol::read_positions(b)?;
         self.note(number);
+        self.tick = self.tick.max(tick);
         for (unit, m) in list {
             if let Some(u) = self.units.get_mut(&unit).filter(|u| tick >= u.last_tick) {
                 u.motion.update(m);
@@ -207,6 +229,11 @@ impl<G: Game, L: Link> View<G, L> {
         self.units.get(&id).map(|u| *u.motion.last())
     }
 
+    /// What changed since the last call, in order.
+    pub fn take_changes(&mut self) -> Vec<Change> {
+        std::mem::take(&mut self.changes)
+    }
+
     /// The events since the last call, in order.
     pub fn take_events(&mut self) -> Vec<G::Event> {
         std::mem::take(&mut self.events)
@@ -220,7 +247,7 @@ impl<G: Game, L: Link> View<G, L> {
         self.private.as_ref()
     }
 
-    /// The server tick of the newest reliable packet.
+    /// The server tick of the newest packet heard (reliable or positions).
     pub fn tick(&self) -> u64 {
         self.tick
     }

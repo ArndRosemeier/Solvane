@@ -249,6 +249,276 @@ fn a_player_ends_their_own_buff_but_not_a_foes_debuff() {
     assert!(!f.cancel_buff(me, "invisibility"), "already gone");
 }
 
+/// Everything an effects record gives a friend: by status id, by heal, by pool.
+fn gifts_on(fx: &Effects, on: &[Who], out: &mut Vec<String>) {
+    for s in fx.statuses.iter().filter(|s| on.contains(&s.on)) {
+        out.push(s.id.clone());
+    }
+    if fx.heal.as_ref().is_some_and(|h| on.contains(&h.on)) {
+        out.push("heal".into());
+    }
+    if fx.resources.iter().any(|r| on.contains(&r.on)) {
+        out.push("pool".into());
+    }
+    if fx.cleanse.as_ref().is_some_and(|c| on.contains(&c.on)) {
+        out.push("cleanse".into());
+    }
+    for s in &fx.statuses {
+        if let Some(Periodic::Pulse { effects, .. }) = &s.periodic {
+            gifts_on(effects, on, out);
+        }
+    }
+}
+
+/// A friend worn down: half health, empty pools, and an affliction of
+/// every kind a cure takes away.
+fn wear_down(f: &mut Fight, who: UnitId) {
+    f.units[who].hp = f.max_hp(who) * 0.5;
+    for p in f.units[who].pools.values_mut() {
+        *p = 0.0;
+    }
+    for (i, tag) in ["poison", "disease", "ash_choke", "fear", "charm"]
+        .iter()
+        .enumerate()
+    {
+        f.give_status(
+            who,
+            &StatusDef {
+                id: format!("affliction_{i}"),
+                duration: 600.0,
+                tags: vec![tag.to_string()],
+                ..serde_json::from_str::<StatusDef>(r#"{"id": "x"}"#).unwrap()
+            },
+        );
+    }
+}
+
+/// Whether `who` received `gift` from `user` since `events` were taken.
+fn received(f: &Fight, events: &[FightEvent], user: UnitId, who: UnitId, gift: &str) -> bool {
+    match gift {
+        "heal" => events.iter().any(
+            |e| matches!(e, FightEvent::Healed { user: u, target, .. } if *u == user && *target == who),
+        ),
+        "pool" => f.unit(who).pools.values().any(|p| *p > 0.0),
+        "cleanse" => {
+            let left = f.unit(who).statuses.iter();
+            left.filter(|s| s.def.id.starts_with("affliction_")).count() < 5
+        }
+        id => f.status_remaining(who, id).is_some(),
+    }
+}
+
+/// Uses `ability` from `user` on `target` with full pools and no cooldown.
+fn use_fresh(f: &mut Fight, user: UnitId, ability: &str, target: Option<UnitId>) {
+    for r in f.units[user].pools.keys().copied().collect::<Vec<_>>() {
+        let max = f.pool_max(user, r);
+        f.units[user].pools.insert(r, max);
+    }
+    f.units[user].ready_at.clear();
+    f.units[user].locked_until = 0.0;
+    f.units[user].cast = None;
+    let used = f.use_ability(user, ability, target);
+    if used.as_ref().is_ok_and(|u| *u == Used::Casting) {
+        f.t = f.units[user].cast.as_ref().unwrap().ends;
+        f.finish_cast(user);
+    }
+    assert!(used.is_ok(), "{ability}: {used:?}");
+}
+
+#[test]
+fn every_gift_for_a_friend_lands_on_another_player_and_on_a_pet() {
+    // Another player, a companion (a player seat the game fills itself) and
+    // a pet are the friends a spell aimed at a friend must reach.
+    for (class, def) in &rules().classes {
+        for a in def
+            .abilities
+            .iter()
+            .filter(|a| a.target == TargetKind::Ally)
+        {
+            let mut gifts = vec![];
+            gifts_on(&a.effects, &[Who::Target], &mut gifts);
+            if gifts.is_empty() {
+                continue; // Conjure Armaments: the host hands out the item.
+            }
+            let mut f = world();
+            f.enable_events();
+            let me = f.add_unit(player(class, 60), Side::Players, 0.);
+            f.set_controlled(me, true);
+            let friend = f.add_unit(player("magician", 60), Side::Players, 12.);
+            f.set_controlled(friend, true);
+            let pet = f.restore_pet(friend, "earth_elemental").unwrap();
+            for to in [friend, pet] {
+                wear_down(&mut f, to);
+                f.take_events();
+                use_fresh(&mut f, me, &a.id, Some(to));
+                let events = f.take_events();
+                for g in &gifts {
+                    if g == "pool" && f.unit(to).pools.is_empty() {
+                        continue; // A pet without the pool a gift fills.
+                    }
+                    assert!(
+                        received(&f, &events, me, to, g),
+                        "{class} {}: {g} missed {to}",
+                        a.id
+                    );
+                    let own = !matches!(g.as_str(), "pool" | "cleanse")
+                        && received(&f, &events, me, me, g);
+                    assert!(!own, "{class} {}: {g} went to the caster", a.id);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn party_gifts_and_songs_reach_every_friend_in_range_and_no_one_else() {
+    for (class, def) in &rules().classes {
+        for a in def
+            .abilities
+            .iter()
+            .filter(|a| a.target != TargetKind::Enemy)
+        {
+            let mut gifts = vec![];
+            gifts_on(&a.effects, &[Who::Party, Who::Allies], &mut gifts);
+            if gifts.is_empty() {
+                continue;
+            }
+            let mut f = world();
+            f.enable_events();
+            let me = f.add_unit(player(class, 60), Side::Players, 0.);
+            f.set_controlled(me, true);
+            // Two of a kind: what regenerates by itself is the same for both.
+            let near = f.add_unit(player("wizard", 60), Side::Players, 12.);
+            let far = f.add_unit(player("wizard", 60), Side::Players, 45.);
+            let foe = f.add_unit(mob("beast", 60), Side::Mobs, 6.);
+            for u in [near, far] {
+                f.set_controlled(u, true);
+            }
+            for u in [near, far, foe] {
+                wear_down(&mut f, u);
+            }
+            use_fresh(&mut f, me, &a.id, None);
+            // Songs and pulses give on their first beat.
+            let mut events = f.take_events();
+            for _ in 0..(3.2 / 0.05) as usize {
+                f.step();
+                events.extend(f.take_events());
+            }
+            let mana = |u: UnitId| f.unit(u).pool(Resource::Mana);
+            for g in &gifts {
+                if g == "pool" {
+                    assert!(
+                        mana(near) > mana(far) + 1.0,
+                        "{class} {}: no pool gift",
+                        a.id
+                    );
+                    continue;
+                }
+                assert!(
+                    received(&f, &events, me, near, g),
+                    "{class} {}: {g} missed a friend",
+                    a.id
+                );
+                assert!(
+                    !received(&f, &events, me, far, g),
+                    "{class} {}: {g} reached 45 m",
+                    a.id
+                );
+                assert!(
+                    !received(&f, &events, me, foe, g),
+                    "{class} {}: {g} on a foe",
+                    a.id
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_pulse_heals_friends_but_never_the_foe_it_burns() {
+    let mut f = world();
+    f.enable_events();
+    let pal = f.add_unit(player("paladin", 60), Side::Players, 0.);
+    f.set_controlled(pal, true);
+    let friend = f.add_unit(player("warrior", 60), Side::Players, 3.);
+    f.set_controlled(friend, true);
+    let foe = f.add_unit(mob("beast", 60), Side::Mobs, 2.);
+    f.aggro(foe, pal);
+    f.units[foe].hp *= 0.5;
+    f.units[friend].hp *= 0.5;
+    f.set_target(pal, foe);
+    use_fresh(&mut f, pal, "consecrated_ground", None);
+    let mut events = vec![];
+    for _ in 0..(4.2 / 0.05) as usize {
+        f.step();
+        events.extend(f.take_events());
+    }
+    let healed = |t: UnitId| {
+        events.iter().any(|e| matches!(e, FightEvent::Healed { user, target, .. } if *user == pal && *target == t))
+    };
+    let hit = events.iter().any(
+        |e| matches!(e, FightEvent::Hit { user, target, .. } if *user == pal && *target == foe),
+    );
+    assert!(hit && healed(friend) && !healed(foe));
+
+    // A song's scorch is for a foe: the bard's mark on a friend takes none.
+    let bard = f.add_unit(player("bard", 60), Side::Players, 1.);
+    f.set_controlled(bard, true);
+    f.set_target(bard, friend);
+    use_fresh(&mut f, bard, "chant_of_flame", None);
+    for _ in 0..(3.2 / 0.05) as usize {
+        f.step();
+    }
+    assert!(f.status_remaining(friend, "chant_scorch").is_none());
+}
+
+#[test]
+fn one_item_trigger_fires_repeated_effects_in_order_and_spends_one_cooldown() {
+    let mut f = world();
+    f.enable_events();
+    let user = f.add_unit(player("warrior", 10), Side::Players, 0.);
+    let target = f.add_unit(mob("humanoid", 10), Side::Mobs, 1.);
+    let mut status = rules()
+        .loot
+        .aspects
+        .iter()
+        .find(|a| a.id == "twin_fangs")
+        .unwrap()
+        .status
+        .clone();
+    let trigger = &mut status.procs[0];
+    trigger.chance = 1.;
+    for record in &mut trigger.effects {
+        record.damage.as_mut().unwrap().unresistable = true;
+    }
+    let ctx = Ctx {
+        spell: false,
+        threat_mult: 1.,
+        depth: 0,
+        periodic: false,
+        auto: false,
+    };
+    f.give_status(user, &status);
+    // Both hits could themselves trigger OnHit. The original proc's timer
+    // must already be running, including when a second swing lands now.
+    f.fire_procs(user, target, Trigger::OnHit, ctx);
+    f.fire_procs(user, target, Trigger::OnHit, ctx);
+    let landed: Vec<_> = f
+        .take_events()
+        .into_iter()
+        .filter_map(|event| match event {
+            FightEvent::Hit {
+                dtype,
+                cause: Cause::Status(id),
+                ..
+            } if id == status.id => Some(dtype),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(landed, [DamageType::Fire, DamageType::Poison]);
+    assert_eq!(f.unit(user).metrics.procs[&status.id], 1);
+}
+
 /// One blow of 100 `dtype` from `user` on a fresh mob of `family`, without
 /// a hit or crit roll: the amount and what resistance took off it.
 fn blow_on(family: &str, dtype: &str) -> (f32, f32) {

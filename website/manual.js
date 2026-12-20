@@ -215,6 +215,10 @@ page("travel",2,"Maps & exploration","Beyond the gates","veridia","Read the map,
 page("towns",2,"Gear & services","Gear & town services","hill","Turn a first drop into an upgrade. Learn which possessions travel with you.",[
   ["loot","Loot & equip",()=>`<p>Move close to a glinting body and click it. The glint hints at the best item there. Choose individual items or Take all. If the window closes, step back within reach.</p>
     ${steps(["Open "+key("inventory")+" for your worn equipment or "+key("bags")+" for bags. Hover over gear to compare it. A triangle marks a suggested upgrade.","Double-click carried gear to wear it. Click an equipped slot to take the item off. Inspect the change to your character sheet.","Click a bag to open it. Drag gear to a particular cell or drop it onto a worn bag for the first free cell."])}`],
+  ["treasure","Treasure & enchantments",()=>`<p>Look behind a ruined wall, under a cave roof or just beyond the fire in an occupied camp. Some chests have no guards. Every treasure chest holds enchanted gear.</p>
+    ${note("A chest opens once for the whole party in that world. The player who opens it takes the contents. If your pack is too full, the chest stays closed.")}
+    <h3>Magic you wear</h3><p>Equip a find to gain its power. It works automatically while the item is worn and intact. Take off a disguise ring to reveal your own face or a spell that is still in effect.</p>
+    ${rows(D.treasure.map(a=>[html(a.name),html(a.description),"<small>"+html(a.gear.map(title).join(" · "))+"</small>"]))}`],
   ["services","At the market",()=>`<p>Use ${key("talk")} beside a vendor or service provider. Your standing can affect prices. Check the faction page in the journal before travelling for an expensive lesson.</p>
     ${rows([
       ["Innkeeper","Bind at your current spot, buy a meal or rest in a room.",link("death","Recovery")],

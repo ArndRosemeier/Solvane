@@ -42,6 +42,7 @@ pub struct ItemLookData {
     pub held: Held,
     pub armour: Armour,
     pub icons: Icons,
+    pub enchantments: Enchantments,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -51,7 +52,7 @@ pub struct Held {
     pub dir: String,
     /// File name with `{model}` and `{tier}`.
     pub file: String,
-    /// Tiers that have their own model; others use the nearest of these.
+    /// Tiers available for every model. See also HeldBase::extra_tiers.
     pub tiers_built: Vec<u32>,
     pub bases: BTreeMap<String, HeldBase>,
     /// Held things with no item base (townsfolk props), by name.
@@ -65,6 +66,19 @@ pub struct Held {
 #[serde(deny_unknown_fields)]
 pub struct HeldBase {
     pub model: String,
+    /// Additional silhouettes built for just this base.
+    #[serde(default)]
+    pub extra_tiers: Vec<u32>,
+}
+
+impl HeldBase {
+    fn tiers<'a>(&'a self, catalogue: &'a Held) -> impl Iterator<Item = u32> + 'a {
+        catalogue
+            .tiers_built
+            .iter()
+            .chain(&self.extra_tiers)
+            .copied()
+    }
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -87,6 +101,28 @@ pub struct Weight {
     pub finish: String,
     /// Slot (head, shoulders, ...) -> Actors garment ids, inner first.
     pub slots: BTreeMap<String, Vec<String>>,
+    /// Optional slot replacements by first material tier. Later tiers
+    /// inherit each slot independently until another replacement is defined.
+    #[serde(default)]
+    pub tier_slots: BTreeMap<u32, BTreeMap<String, Vec<String>>>,
+}
+
+impl Weight {
+    pub fn garments(&self, slot: &str, tier: u32) -> Option<&[String]> {
+        self.tier_slots
+            .range(..=tier)
+            .rev()
+            .find_map(|(_, slots)| slots.get(slot))
+            .or_else(|| self.slots.get(slot))
+            .map(Vec::as_slice)
+    }
+
+    /// The installer must check every variant, even on a level-one character.
+    pub fn all_garments(&self) -> impl Iterator<Item = &String> {
+        std::iter::once(&self.slots)
+            .chain(self.tier_slots.values())
+            .flat_map(|slots| slots.values().flatten())
+    }
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -105,31 +141,30 @@ impl ItemLooks {
     }
 
     fn load_path(path: &Path) -> Result<ItemLooks, String> {
-        crate::data_file::read_json(path)
+        let looks: Self = crate::data_file::read_json(path)?;
+        looks.enchantments.validate()?;
+        Ok(looks)
     }
 
     /// The model file of a held item base at a material tier (the nearest built tier), relative
     /// to `game/`; None for a base that is not held.
     pub fn held_model(&self, base: &str, tier: u32) -> Option<String> {
-        self.model_file(&self.held.bases.get(base)?.model, tier)
+        self.model_file(self.held.bases.get(base)?, tier)
     }
 
     /// The model file of a held prop (`props`: an inn bard's lyre or fiddle) at a tier.
     pub fn prop_model(&self, name: &str, tier: u32) -> Option<String> {
-        self.model_file(&self.held.props.get(name)?.model, tier)
+        self.model_file(self.held.props.get(name)?, tier)
     }
 
-    fn model_file(&self, model: &str, tier: u32) -> Option<String> {
-        let built = self
-            .held
-            .tiers_built
-            .iter()
-            .copied()
+    fn model_file(&self, base: &HeldBase, tier: u32) -> Option<String> {
+        let built = base
+            .tiers(&self.held)
             .min_by_key(|t| (t.abs_diff(tier), *t))?;
         let file = self
             .held
             .file
-            .replace("{model}", model)
+            .replace("{model}", &base.model)
             .replace("{tier}", &built.to_string());
         Some(format!("{}/{}", self.held.dir, file))
     }
@@ -137,7 +172,7 @@ impl ItemLooks {
     /// The garments an armour piece puts on, and the sRGB colour they take at a tier.
     pub fn armour(&self, weight: &str, slot: &str, tier: u32) -> Option<(&[String], &str)> {
         let w = self.armour.weights.get(weight)?;
-        let garments = w.slots.get(slot)?;
+        let garments = w.garments(slot, tier)?;
         let colours = self
             .armour
             .tier_colours
@@ -174,6 +209,24 @@ mod tests {
     }
 
     #[test]
+    fn shoulder_styles_change_with_material_without_replacing_other_slots() {
+        let looks = looks();
+        for (weight, style) in [
+            ("leather", "med-falcon-pauldrons"),
+            ("plate", "med-bastion-pauldrons"),
+        ] {
+            let at = |slot, tier| looks.armour(weight, slot, tier).unwrap().0;
+            assert_eq!(at("shoulders", 1), ["med-pauldrons"]);
+            assert_eq!(at("shoulders", 2), [style]);
+            assert_eq!(at("shoulders", 6), [style]);
+            assert_eq!(at("chest", 1), at("chest", 2));
+            assert!(looks.armour.weights[weight]
+                .all_garments()
+                .any(|g| g == style));
+        }
+    }
+
+    #[test]
     fn every_held_base_has_a_model_and_every_armour_piece_garments() {
         let looks = looks();
         let rules = Rules::load(game().join("../data")).unwrap();
@@ -206,8 +259,16 @@ mod tests {
         }
         assert!(missing.is_empty(), "{missing:#?}");
         assert_eq!(
-            looks.held_model("sword_1h", 5).unwrap(),
+            looks.held_model("sword_1h", 2).unwrap(),
             "assets/items/weapon_short_sword_t2.glb"
+        );
+        assert_eq!(
+            looks.held_model("sword_1h", 5).unwrap(),
+            "assets/items/weapon_short_sword_t3.glb"
+        );
+        assert_eq!(
+            looks.held_model("lute", 3).unwrap(),
+            "assets/items/instrument_lute_t2.glb"
         );
         assert_eq!(
             looks.held_model("lute", 1).unwrap(),
@@ -238,7 +299,11 @@ mod tests {
                 }
             }
             // Class utilities a player casts sit on the bars too.
-            for u in class.utilities.iter().filter(|u| crate::host::utility_works(u)) {
+            for u in class
+                .utilities
+                .iter()
+                .filter(|u| crate::host::utility_works(u))
+            {
                 let f = looks.ability_icon(&class.id, &u.id);
                 if !game().join(&f).is_file() {
                     missing.push(f);
@@ -308,25 +373,11 @@ mod tests {
 
     fn check_weapons(load: usize) {
         let looks = looks();
-        let mut models: Vec<&str> = looks
-            .held
-            .bases
-            .values()
-            .chain(looks.held.props.values())
-            .map(|b| b.model.as_str())
-            .collect();
-        models.sort_unstable();
-        models.dedup();
         let mut bad = Vec::new();
         let mut loaded = 0;
-        for model in models {
-            for tier in &looks.held.tiers_built {
-                let file = looks
-                    .held
-                    .file
-                    .replace("{model}", model)
-                    .replace("{tier}", &tier.to_string());
-                let rel = format!("{}/{}", looks.held.dir, file);
+        for base in looks.held.bases.values().chain(looks.held.props.values()) {
+            for tier in base.tiers(&looks.held) {
+                let rel = looks.model_file(base, tier).unwrap();
                 let bytes = std::fs::read(game().join(&rel)).unwrap_or_default();
                 if !String::from_utf8_lossy(&bytes).contains("\"grip\"") {
                     bad.push(format!("{rel}: missing, or no grip node"));
@@ -341,5 +392,45 @@ mod tests {
             }
         }
         assert!(bad.is_empty(), "{bad:#?}");
+    }
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Enchantments {
+    pub note: String,
+    pub dyes: Vec<[String; 2]>,
+    pub by_tag: BTreeMap<String, [String; 2]>,
+    pub treasure_radius_m: f32,
+    pub treasure_colour: [u8; 3],
+    pub sheen_colours: [[u8; 3]; 2],
+    pub sheen_period_s: f32,
+    pub sheen_strength: f32,
+    pub seeker_strength: f32,
+}
+
+impl Enchantments {
+    fn validate(&self) -> Result<(), String> {
+        let good = |v: &String| {
+            v.len() == 7 && v.starts_with('#') && v[1..].bytes().all(|c| c.is_ascii_hexdigit())
+        };
+        if self.dyes.is_empty()
+            || !self
+                .dyes
+                .iter()
+                .chain(self.by_tag.values())
+                .flatten()
+                .all(good)
+            || !(0.1..=300.).contains(&self.treasure_radius_m)
+            || !(1.0..=600.).contains(&self.sheen_period_s)
+            || !(0.0..=1.0).contains(&self.sheen_strength)
+            || !(0.0..=1.0).contains(&self.seeker_strength)
+        {
+            return Err(
+                "invalid equipment colours, radius, period or glow strength in looks/items.json"
+                    .into(),
+            );
+        }
+        Ok(())
     }
 }

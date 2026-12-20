@@ -78,6 +78,10 @@ pub struct Live {
     /// players who see the id then lose the old body and get the new one.
     pub life: u32,
     pub motion: Motion,
+    /// Seen by every player wherever it is (the players themselves and
+    /// their pets: a party sees its own members across the map). Everything
+    /// else is seen only within a player's circle.
+    pub wide: bool,
 }
 
 /// The world the server ticks: Solvane's host, without anything that draws.

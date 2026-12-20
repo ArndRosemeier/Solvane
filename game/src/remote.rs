@@ -33,14 +33,15 @@ struct Appearance {
 }
 
 impl Appearance {
-    fn matches(&self, p: &crate::host::Avatar) -> bool {
+    fn matches(&self, p: &crate::host::Avatar, rules: &Rules) -> bool {
+        let disguise = p.disguise(rules);
         let people = p
             .look
             .as_ref()
-            .map(|l| p.kit.illusion.as_deref().unwrap_or(&l.people));
+            .map(|l| disguise.unwrap_or(&l.people));
         self.unit == p.unit
             && self.people.as_deref() == people
-            && self.illusion == p.kit.illusion.is_some()
+            && self.illusion == disguise.is_some()
     }
 }
 
@@ -154,13 +155,14 @@ impl Others {
             .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
         let style = class.weapon.style;
         let mut look = p.look.clone();
-        if let (Some(l), Some(people)) = (&mut look, &p.kit.illusion) {
-            l.people.clone_from(people);
+        let disguise = p.disguise(rules);
+        if let (Some(l), Some(people)) = (&mut look, disguise) {
+            people.clone_into(&mut l.people);
         }
         let appearance = Appearance {
             unit: p.unit,
             people: look.as_ref().map(|l| l.people.clone()),
-            illusion: p.kit.illusion.is_some(),
+            illusion: disguise.is_some(),
         };
         let (root, book) = (self.root.clone(), self.book.clone());
         let (tx, rx) = channel();
@@ -238,7 +240,7 @@ impl Others {
             if let (Some(o), Some(p)) = (self.bodies.get(w), host.player(*w)) {
                 // A seat taken by someone else, or an illusion that began
                 // or faded: a new body.
-                if !o.appearance.matches(p) {
+                if !o.appearance.matches(p, rules) {
                     if let Some(o) = self.bodies.remove(w) {
                         o.despawn(world);
                     }
@@ -265,7 +267,7 @@ impl Others {
             };
             let Some(p) = host.player(w) else { continue };
             // A seat or illusion may have changed during the bake. Rebuild next frame.
-            if !b.appearance.matches(p) {
+            if !b.appearance.matches(p, rules) {
                 continue;
             }
             let at = Vec3::from_array(feet);
