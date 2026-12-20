@@ -619,6 +619,39 @@ impl BotGuest {
         &self.copy
     }
 
+    fn ride_with_leader(&mut self, me: PlayerId) -> bool {
+        let (Some(leader), Some(p)) = (self.copy.player(PlayerId(0)), self.copy.player(me)) else {
+            return false;
+        };
+        let f = self.copy.fight();
+        if !f.unit(p.unit).alive() || !f.unit(leader.unit).alive() {
+            return false;
+        }
+        // There is no navigation floor in mid-air. A nearby follower rides
+        // with its leader, including a reversal or transfer. Leave remote
+        // party members and companions waiting elsewhere on their own floor.
+        if f.passages().covers(leader.feet)
+            && f.distance(leader.unit, p.unit) < 18.
+            && (leader.feet[1] - p.feet[1]).abs() < 5.
+        {
+            let at = leader.feet;
+            let grounded = leader.grounded;
+            self.plan = tactics::Plan::Follow;
+            self.awaiting_cast = false;
+            self.copy.report_motion(
+                me,
+                crate::host::Motion {
+                    feet: at,
+                    grounded,
+                    ..Default::default()
+                },
+            );
+            self.side.report(&self.copy, self.t);
+            return true;
+        }
+        false
+    }
+
     /// One frame of `dt` seconds. `ground(x, z)`: the land's height.
     pub fn step(
         &mut self,
@@ -682,6 +715,9 @@ impl BotGuest {
                 }) if Some(user) == my_unit => self.hits_seen += 1,
                 _ => {}
             }
+        }
+        if self.ride_with_leader(me) {
+            return out;
         }
         let (Some(leader), Some(p)) = (self.copy.player(PlayerId(0)), self.copy.player(me)) else {
             return out;

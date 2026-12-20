@@ -43,8 +43,6 @@ pub struct PlanesTable {
     /// its rim colour at the edge, times this (linear light).
     pub far_glow: f32,
     #[serde(default)]
-    pub abilities: BTreeMap<String, String>,
-    #[serde(default)]
     pub summons: BTreeMap<String, String>,
     pub damage: BTreeMap<String, String>,
     pub heal: String,
@@ -122,8 +120,7 @@ impl PlanesTable {
 
     /// Every plane a spell can name exists; the numbers make sense.
     pub fn check(&self) -> Result<(), String> {
-        let named = (self.abilities.values())
-            .chain(self.summons.values())
+        let named = (self.summons.values())
             .chain(self.damage.values())
             .chain([&self.heal, &self.hex, &self.ward]);
         for p in named {
@@ -148,9 +145,6 @@ impl PlanesTable {
 
     /// The plane an ability draws on, if it is a spell.
     pub fn plane_of(&self, fight: &Fight, user: UnitId, a: &Ability) -> Option<&str> {
-        if let Some(p) = self.abilities.get(&a.id) {
-            return Some(p.as_str());
-        }
         if !a.spell {
             return None;
         }

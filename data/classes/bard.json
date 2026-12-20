@@ -286,6 +286,7 @@
       "level": 10,
       "range": 18,
       "spell": true,
+      "sung": true,
       "effects": {
         "statuses": [
           {
@@ -320,6 +321,7 @@
       ],
       "range": 25,
       "spell": true,
+      "sung": true,
       "effects": {
         "statuses": [
           {
@@ -465,6 +467,7 @@
       "name": "Kelin's Lullaby (AoE Mez)",
       "level": 24,
       "target": "self",
+      "sung": true,
       "effects": {
         "statuses": [
           {
@@ -498,6 +501,7 @@
       "level": 28,
       "cast": 1.5,
       "spell": true,
+      "sung": true,
       "effects": {
         "statuses": [
           {
@@ -582,6 +586,7 @@
       "name": "Fading Memories",
       "level": 42,
       "target": "self",
+      "sung": true,
       "effects": {
         "statuses": [
           {
@@ -618,6 +623,7 @@
         }
       ],
       "target": "self",
+      "sung": true,
       "effects": {
         "statuses": [
           {

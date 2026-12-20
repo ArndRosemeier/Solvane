@@ -17,6 +17,7 @@ pub mod inventory;
 pub mod items;
 pub mod load;
 pub mod loot;
+pub mod passage;
 pub mod progress;
 pub mod quests;
 pub mod rng;

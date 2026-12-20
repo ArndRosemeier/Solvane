@@ -17,7 +17,10 @@ use crate::host::{Event, Stamped};
 use crate::rifts::Rifts;
 use engine::prelude::*;
 use serde::Deserialize;
-use solvane_rules::data::{Ability, Cc, DamageType, Periodic, StatusDef, TargetKind, Who};
+use solvane_rules::data::{
+    Ability, Cc, DamageType, Effects, Periodic, Proc, Stat, StatMod, StatusDef, TargetKind, Trigger,
+    Who,
+};
 use solvane_rules::fight::{Cause, Fight, FightEvent};
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
@@ -53,28 +56,52 @@ impl Bodies {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Delivery<'a> {
     Summon(&'a str),
+    /// A wave from the caster that hits everyone exposed around it, by its
+    /// damage type or else its school.
+    Pulse(Option<DamageType>),
+    /// A weapon blow from a bow in the user's hands, by its damage type.
+    Shot(DamageType),
     Damage(DamageType, bool),
     Periodic(DamageType),
     Heal(Who),
     Gust,
-    Hex,
+    /// Hostile magic without damage, by its school if it names one.
+    Hex(Option<DamageType>),
     Ward,
 }
 
 impl Delivery<'_> {
     pub(crate) fn element(self) -> Option<DamageType> {
         match self {
-            Self::Damage(t, _) | Self::Periodic(t) => Some(t),
+            Self::Damage(t, _) | Self::Periodic(t) | Self::Shot(t) => Some(t),
+            Self::Pulse(t) | Self::Hex(t) => t,
             Self::Gust => Some(DamageType::Lightning),
             _ => None,
         }
     }
 }
 
+/// A skill aimed at a foe beyond arm's reach, by someone with a bow in
+/// hand: it is loosed from the bow (an arrow flies, the string is drawn),
+/// whatever it does on landing.
+pub fn is_shot(a: &Ability, bow: bool) -> bool {
+    bow && !a.spell && a.target == TargetKind::Enemy && a.range > 0.0
+}
+
 pub(crate) fn delivery<'a>(fight: &Fight, user: UnitId, a: &'a Ability) -> Delivery<'a> {
     let fx = &a.effects;
     if let Some(kind) = &fx.summon {
         return Delivery::Summon(kind);
+    }
+    if a.caster_pulse().is_some() {
+        let t = fx.damage.as_ref().map(|d| fight.damage_type(user, d));
+        return Delivery::Pulse(t.or(fx.school));
+    }
+    let sheet = fight.units().get(user).map(|u| u.sheet());
+    let bow = sheet.is_some_and(|s| s.ranged_weapon) && !fight.fights_close(user);
+    if is_shot(a, bow) {
+        let weapon = sheet.map_or(DamageType::Pierce, |s| s.weapon_type);
+        return Delivery::Shot(fx.damage.as_ref().map_or(weapon, |d| fight.damage_type(user, d)));
     }
     if let Some(d) = &fx.damage {
         return Delivery::Damage(fight.damage_type(user, d), d.use_pet_damage_type);
@@ -95,10 +122,107 @@ pub(crate) fn delivery<'a>(fight: &Fight, user: UnitId, a: &'a Ability) -> Deliv
         return Delivery::Heal(h.on);
     }
     if a.target == TargetKind::Enemy {
-        Delivery::Hex
+        Delivery::Hex(fx.school)
     } else {
         Delivery::Ward
     }
+}
+
+/// A look for a status that changes a stat past a threshold.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ModLook {
+    /// The stat's name in the data (`attr` and `resist` for every one).
+    pub stat: String,
+    #[serde(default)]
+    pub above: Option<f32>,
+    #[serde(default)]
+    pub below: Option<f32>,
+    /// Empty: the change shows nothing, on purpose.
+    pub look: String,
+}
+
+impl ModLook {
+    pub(crate) fn meets(&self, m: &StatMod) -> bool {
+        stat_name(m.stat) == self.stat
+            && self.above.is_none_or(|a| m.value > a)
+            && self.below.is_none_or(|b| m.value < b)
+    }
+}
+
+/// A look for a status whose proc fires on a trigger with a kind of effect.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ProcLook {
+    pub trigger: Trigger,
+    /// A damage type, `heal`, `resources` or `any`.
+    pub kind: String,
+    /// Empty: the proc shows nothing, on purpose.
+    pub look: String,
+}
+
+impl ProcLook {
+    fn meets(&self, p: &Proc) -> bool {
+        p.trigger == self.trigger
+            && (self.kind == "any"
+                || p.effects.iter().any(|e| effect_kind(e).as_deref() == Some(self.kind.as_str())))
+    }
+}
+
+/// What an effect does, as the table names it: its damage type, `heal`
+/// or `resources`.
+fn effect_kind(e: &Effects) -> Option<String> {
+    if let Some(d) = &e.damage {
+        return Some(damage_key(d.dtype));
+    }
+    if e.heal.is_some() {
+        return Some("heal".into());
+    }
+    (!e.resources.is_empty()).then(|| "resources".into())
+}
+
+/// Every stat's name in the data.
+const STATS: [&str; 28] = [
+    "attr", "max_hp_pct", "armor_pct", "damage_done_pct", "damage_taken_pct",
+    "physical_taken_pct", "melee_haste", "spell_haste", "move_speed_pct", "resist",
+    "resist_all", "crit_chance", "crit_damage", "attack_power", "spell_power",
+    "healing_power", "healing_done_pct", "healing_taken_pct", "regen_pct", "hp_regen_pct",
+    "sit_hp_pct", "hp_regen_combat", "dodge", "parry", "block", "threat_pct", "armor_pierce",
+    "song_upkeep_pct",
+];
+
+fn stat_name(s: Stat) -> &'static str {
+    let i = match s {
+        Stat::Attr(_) => 0,
+        Stat::MaxHpPct => 1,
+        Stat::ArmorPct => 2,
+        Stat::DamageDonePct => 3,
+        Stat::DamageTakenPct => 4,
+        Stat::PhysicalTakenPct => 5,
+        Stat::MeleeHaste => 6,
+        Stat::SpellHaste => 7,
+        Stat::MoveSpeedPct => 8,
+        Stat::Resist(_) => 9,
+        Stat::ResistAll => 10,
+        Stat::CritChance => 11,
+        Stat::CritDamage => 12,
+        Stat::AttackPower => 13,
+        Stat::SpellPower => 14,
+        Stat::HealingPower => 15,
+        Stat::HealingDonePct => 16,
+        Stat::HealingTakenPct => 17,
+        Stat::RegenPct => 18,
+        Stat::HpRegenPct => 19,
+        Stat::SitHpPct => 20,
+        Stat::HpRegenCombat => 21,
+        Stat::Dodge => 22,
+        Stat::Parry => 23,
+        Stat::Block => 24,
+        Stat::ThreatPct => 25,
+        Stat::ArmorPierce => 26,
+        Stat::SongUpkeepPct => 27,
+    };
+    STATS[i]
 }
 
 /// `data/fx.json`: which effect each ability and status shows.
@@ -110,12 +234,12 @@ pub struct FxTable {
     /// Ability unlock levels mapped onto effect power (first to second).
     pub levels: [u32; 2],
     pub power: [f32; 2],
-    /// Effect per ability id; an empty name shows nothing.
-    #[serde(default)]
-    pub abilities: BTreeMap<String, String>,
     /// Cast by summoned kind, including summons with no ground effect.
     #[serde(default)]
     pub summons: BTreeMap<String, String>,
+    /// A wave from the caster by its damage type or school.
+    #[serde(default)]
+    pub caster_pulses: BTreeMap<DamageType, String>,
     #[serde(default)]
     pub periodic_damage: BTreeMap<DamageType, String>,
     pub gust: String,
@@ -124,6 +248,10 @@ pub struct FxTable {
     pub arrivals: BTreeMap<String, String>,
     /// A damaging spell's effect by its damage type.
     pub damage: BTreeMap<DamageType, String>,
+    /// A bow's shot by its damage type (a missile in flight); other types
+    /// fall back to `damage`.
+    #[serde(default)]
+    pub shots: BTreeMap<DamageType, String>,
     /// Pet-infused attacks can have a different material from ordinary
     /// damage of that type, e.g. a water jet instead of frost.
     #[serde(default)]
@@ -132,13 +260,24 @@ pub struct FxTable {
     pub heal: String,
     /// A spell at a foe that does no direct damage (curses, crowd control).
     pub hex: String,
+    /// Friendly magic that lifts afflictions and leaves no status of its
+    /// own to show (a cleanse), on its recipient.
+    #[serde(default)]
+    pub cleanse: String,
     pub afflictions: BTreeMap<DamageType, String>,
     pub regeneration: String,
-    /// Optional signature art, independent of control, damage and wards.
-    #[serde(default)]
-    pub statuses: BTreeMap<String, String>,
     /// Aura by status tag: the first tag in this list that the status has.
     pub tags: Vec<(String, String)>,
+    /// A timed pulse round its holder (a consecrated circle), by the
+    /// pulse's damage type or `heal`. Songs pulse too and show by their tag.
+    #[serde(default)]
+    pub fields: BTreeMap<String, String>,
+    /// A status's stat changes: the first rule one of its changes meets.
+    #[serde(default)]
+    pub mods: Vec<ModLook>,
+    /// A status's procs: the first rule one of its procs meets.
+    #[serde(default)]
+    pub procs: Vec<ProcLook>,
     /// Aura of a status that absorbs damage (a ward).
     pub shield: String,
     /// A pulse on the body for each tick of damage over time, by damage
@@ -152,26 +291,31 @@ pub struct FxTable {
 
 impl FxTable {
     pub fn load(path: &Path) -> Result<Self, String> {
-        crate::data_file::read_json(path)
+        let t: Self = crate::data_file::read_json(path)?;
+        t.check().map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(t)
     }
 
     /// Every effect name the table uses.
     pub fn names(&self) -> Vec<&str> {
         let mut v: Vec<&str> = self
-            .abilities
+            .summons
             .values()
-            .chain(self.summons.values())
+            .chain(self.caster_pulses.values())
+            .chain(self.shots.values())
+            .chain(self.fields.values())
+            .chain(self.mods.iter().map(|r| &r.look))
+            .chain(self.procs.iter().map(|r| &r.look))
             .chain(self.periodic_damage.values())
             .chain(self.afflictions.values())
             .chain([&self.gust, &self.regeneration])
             .chain(self.arrivals.values())
             .chain(self.pet_damage.values())
             .chain(self.damage.values())
-            .chain(self.statuses.values())
             .chain(self.tags.iter().map(|(_, n)| n))
             .chain(self.ticks.values())
             .chain(self.moments.values())
-            .chain([&self.heal, &self.hex, &self.shield])
+            .chain([&self.heal, &self.hex, &self.shield, &self.cleanse])
             .map(|s| s.as_str())
             .filter(|s| !s.is_empty())
             .collect();
@@ -182,26 +326,28 @@ impl FxTable {
 
     /// The effect an ability shows when it goes off, if any.
     pub fn spell(&self, fight: &Fight, user: UnitId, a: &Ability) -> Option<&str> {
-        let name = match self.abilities.get(&a.id) {
-            Some(n) => n.as_str(),
-            None if !a.spell => return None,
-            None => match delivery(fight, user, a) {
-                Delivery::Summon(kind) => self.summons.get(kind)?,
-                Delivery::Damage(t, pet) => {
-                    let specific = if pet { self.pet_damage.get(&t) } else { None };
-                    specific.or_else(|| self.damage.get(&t))?
-                }
-                Delivery::Periodic(t) => self
-                    .periodic_damage
-                    .get(&t)
-                    .or_else(|| self.damage.get(&t))?,
-                Delivery::Gust => &self.gust,
-                Delivery::Heal(_) => &self.heal,
-                Delivery::Hex => &self.hex,
-                Delivery::Ward => return None,
-            },
+        let name = match delivery(fight, user, a) {
+            Delivery::Shot(t) => self.shots.get(&t).or_else(|| self.damage.get(&t))?,
+            // A blow in hand shows on the weapon, not as a spell.
+            _ if !a.spell => return None,
+            Delivery::Summon(kind) => self.summons.get(kind)?,
+            Delivery::Pulse(t) => self.caster_pulses.get(&t?)?,
+            Delivery::Damage(t, pet) => {
+                let specific = if pet { self.pet_damage.get(&t) } else { None };
+                specific.or_else(|| self.damage.get(&t))?
+            }
+            Delivery::Periodic(t) => self
+                .periodic_damage
+                .get(&t)
+                .or_else(|| self.damage.get(&t))?,
+            Delivery::Gust => &self.gust,
+            Delivery::Heal(_) => &self.heal,
+            Delivery::Hex(Some(t)) => self.damage.get(&t)?,
+            Delivery::Hex(None) => &self.hex,
+            Delivery::Ward if a.effects.cleanse.is_some() => &self.cleanse,
+            Delivery::Ward => return None,
         };
-        (!name.is_empty()).then_some(name)
+        (!name.is_empty()).then_some(name.as_str())
     }
 
     /// Independent visual channels. Identical names share one live handle.
@@ -232,15 +378,63 @@ impl FxTable {
             })
             .map(|(_, n)| n);
         [
-            self.statuses.get(&s.id),
             tag,
             periodic,
+            self.field(s),
             s.absorb.as_ref().map(|_| &self.shield),
+            self.mod_look(s),
+            self.proc_look(s),
         ]
         .into_iter()
         .flatten()
         .map(String::as_str)
         .filter(|n| !n.is_empty())
+    }
+
+    /// A timed pulse round its holder, unless it is a song (a toggle).
+    fn field(&self, s: &StatusDef) -> Option<&String> {
+        let Some(Periodic::Pulse { effects, .. }) = &s.periodic else {
+            return None;
+        };
+        if s.toggle {
+            return None;
+        }
+        self.fields.get(&effect_kind(effects)?)
+    }
+
+    fn mod_look(&self, s: &StatusDef) -> Option<&String> {
+        let rule = self.mods.iter().find(|r| s.mods.iter().any(|m| r.meets(m)))?;
+        Some(&rule.look)
+    }
+
+    fn proc_look(&self, s: &StatusDef) -> Option<&String> {
+        let rule = (self.procs.iter()).find(|r| s.procs.iter().any(|p| r.meets(p)))?;
+        Some(&rule.look)
+    }
+
+    /// Every rule names a stat, a trigger and a kind that exist.
+    pub fn check(&self) -> Result<(), String> {
+        for r in &self.mods {
+            if !STATS.contains(&r.stat.as_str()) {
+                return Err(format!("mods: unknown stat {:?}", r.stat));
+            }
+            if r.above.is_none() && r.below.is_none() {
+                return Err(format!("mods: {:?} needs above or below", r.stat));
+            }
+        }
+        let kinds = ["any", "heal", "resources"];
+        for r in &self.procs {
+            let damage = serde_json::from_value::<DamageType>(r.kind.clone().into()).is_ok();
+            if !damage && !kinds.contains(&r.kind.as_str()) {
+                return Err(format!("procs: unknown kind {:?}", r.kind));
+            }
+        }
+        for k in self.fields.keys() {
+            if k != "heal" && serde_json::from_value::<DamageType>(k.clone().into()).is_err() {
+                return Err(format!("fields: unknown kind {k:?}"));
+            }
+        }
+        Ok(())
     }
 
     // A delayed StatusOn must still exist when the spell arrives. Reading
@@ -852,12 +1046,21 @@ mod tests {
             0.0,
         );
         let mut statuses = 0;
-        for (class, c) in &rules.classes {
-            for a in &c.abilities {
+        let mut unseen = Vec::new();
+        for class in rules.classes.keys() {
+            for a in rules.class_spells(class) {
                 if a.spell && (a.target == TargetKind::Enemy || a.effects.summon.is_some()) {
                     assert!(
                         t.spell(&fight, caster, a).is_some(),
                         "{class} {} has no effect",
+                        a.id
+                    );
+                }
+                // A cleanse with nothing of its own to show still flashes.
+                if a.spell && a.effects.cleanse.is_some() && a.effects.statuses.is_empty() {
+                    assert!(
+                        t.spell(&fight, caster, a).is_some(),
+                        "{class} {} lifts afflictions unseen",
                         a.id
                     );
                 }
@@ -869,21 +1072,29 @@ mod tests {
                     if matches!(s.periodic, Some(Periodic::Heal { .. })) {
                         assert!(t.heal_tick().is_some(), "no tick pulse for healing");
                     }
-                    if ["mez", "stun", "root", "fear", "dot"]
-                        .iter()
-                        .any(|g| s.tags.iter().any(|t| t == g))
-                    {
-                        assert!(
-                            t.auras(s).next().is_some(),
-                            "{class} status {} has no aura",
-                            s.id
-                        );
+                    // Every status an ability puts on a body shows on it:
+                    // songs, disciplines and forms as much as stuns, by
+                    // what it does. A rule with an empty look keeps a kind
+                    // quiet on purpose; a bare marker (a window for a
+                    // follow-up) does nothing to show.
+                    let ruled = t.mods.iter().any(|r| s.mods.iter().any(|m| r.meets(m)))
+                        || t.procs.iter().any(|r| s.procs.iter().any(|p| r.meets(p)));
+                    let marker = s.tags.is_empty()
+                        && s.mods.is_empty()
+                        && s.procs.is_empty()
+                        && s.cc.is_none()
+                        && s.periodic.is_none()
+                        && s.absorb.is_none();
+                    if t.auras(s).next().is_some() || ruled || marker {
                         statuses += 1;
+                    } else {
+                        unseen.push(format!("{class} {} ({})", a.id, s.id));
                     }
                 }
             }
         }
-        assert!(statuses > 10);
+        assert!(unseen.is_empty(), "statuses with no aura: {unseen:#?}");
+        assert!(statuses > 100);
         // Later spells are stronger.
         assert_eq!(t.power(1), t.power[0]);
         assert!(t.power(60) > t.power(20) && t.power(20) > t.power(1));
@@ -949,7 +1160,6 @@ mod tests {
         let t = table();
         let a = f.unit(caster).ability(id).unwrap();
         assert_eq!(t.spell(&f, caster, a), Some("fire_bolt"));
-        assert!(!t.abilities.contains_key(id));
         f.harm(caster, 0.4 * f.max_hp(caster), Cause::Swing);
         f.enable_events();
         f.use_ability(caster, id, Some(foe)).unwrap();
@@ -1185,7 +1395,16 @@ mod tests {
     fn check_pulse_fx(ability: &str) {
         use engine::fx::{FxAnchor, FxPhase, FxWhat};
         let t = table();
-        let name = &t.abilities[ability];
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let mut f = Fight::new(&rules, 1, 0.05);
+        let user = f.add_unit(
+            rules.pet_sheet("earth_elemental", 1).unwrap(),
+            solvane_rules::Side::Mobs,
+            0.,
+        );
+        let bosses = rules.bestiary.bosses.iter();
+        let a = bosses.flat_map(|b| &b.abilities).find(|a| a.id == ability).unwrap();
+        let name = t.spell(&f, user, a).unwrap();
         let fx: Fx = serde_json::from_slice(
             &std::fs::read(game().join(format!("assets/fx/{name}.json"))).unwrap(),
         )

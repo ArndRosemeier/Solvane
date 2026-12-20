@@ -81,6 +81,13 @@ pub fn color(cfg: &TargetMarker, m: &Marked) -> Color {
     rgb(r, g, b)
 }
 
+/// How far the ring's box reaches above and below the feet: the configured
+/// reach for slopes, but under the back of a four-footed body (a wolf's back
+/// is level and lies within 2 m of its feet, so the ring was printed on it).
+pub fn ring_depth(depth_m: f32, height_m: f32) -> f32 {
+    depth_m.min((0.45 * height_m).max(0.3))
+}
+
 /// A ring image (RGBA8, white, alpha = coverage): a crisp band near the
 /// edge with four short notches pointing in; `dashed`, a thinner band cut
 /// into sixteen dashes.
@@ -197,7 +204,7 @@ impl TargetMarks {
             self.rings.push(
                 world.spawn_decal(
                     Decal::new(kind, p.feet + Vec3::Y * 0.05, Vec3::Y, radius * 2.0)
-                        .depth(cfg.ring.depth_m)
+                        .depth(ring_depth(cfg.ring.depth_m, p.height_m))
                         .angle(angle)
                         .tint(c)
                         .opacity(opacity)
@@ -270,6 +277,16 @@ mod tests {
             vec![(4, true), (7, false), (9, false)]
         );
         assert_eq!(choose(None, &[3]), vec![(3, false)]);
+    }
+
+    #[test]
+    fn the_ring_never_reaches_a_beasts_back() {
+        // A wolf (0.9 m) stands with its back at about 0.7 m.
+        assert!(ring_depth(2.0, 0.9) < 0.6);
+        // A tall body keeps reach for a slope, but stays below its shoulders.
+        let tall = ring_depth(2.0, 1.8);
+        assert!(tall > 0.7 && tall < 1.2);
+        assert!(ring_depth(2.0, 0.3) >= 0.3);
     }
 
     #[test]

@@ -317,11 +317,15 @@ pub enum Refused {
     BagsFull,
     /// A bow ability on a foe at arm's length (the ranger's blades are for that).
     TooClose,
+    EmbassyBusy,
+    EmbassyUnsafe,
 }
 
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
+            Refused::EmbassyBusy => "Finish fighting or casting before crossing with your companions",
+            Refused::EmbassyUnsafe => "The far gate is under threat",
             Refused::NoHorse => "Buy a riding horse from a provisioner when you reach riding level",
             Refused::RideOutside => "Call your horse on dry ground outdoors",
             Refused::RidingBusy => "Stand up and finish fighting or casting before riding",
@@ -814,6 +818,13 @@ pub struct Avatar {
 }
 
 impl Avatar {
+    fn can_jump(&self, passages: &solvane_rules::passage::Passages) -> bool {
+        self.grounded
+            || self.climb.climbing
+            || passages.ceiling(self.feet).is_some()
+            || (self.swim.swimming && !self.swim.under && self.forward > 0.0)
+    }
+
     /// One source for travel orders and their contact effects. A dismount
     /// restores the bonuses on the next step without rebuilding the sheet.
     pub fn footwear_motion(&self, rules: &Rules) -> solvane_rules::gear::GearMotion {
@@ -910,6 +921,7 @@ pub enum WildWay {
 /// What Engine must do with a player this frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MoveOrder {
+    pub ride: Option<crate::transit::Ride>,
     /// Wanted velocity over the ground, m/s (y is 0, except afloat: rise or dive).
     pub velocity: [f32; 3],
     pub yaw_deg: f32,
@@ -1778,10 +1790,7 @@ impl Host {
                         who,
                         why: Refused::Dead,
                     });
-                } else if p.grounded
-                    || p.climb.climbing
-                    || (p.swim.swimming && !p.swim.under && p.forward > 0.0)
-                {
+                } else if p.can_jump(self.fight.passages()) {
                     // Afloat at the surface, swimming at the bank: a jump climbs out.
                     p.jump = true;
                 } else if p.swim.swimming {
@@ -2018,34 +2027,42 @@ impl Host {
     /// owner, or rejoins them after travel instead of fighting across the map.
     fn follow_pets(&mut self) {
         for p in self.players.values() {
-            let Some(id) = self.fight.pet_of(p.unit) else {
-                continue;
-            };
-            let pet = self.fight.unit(id);
-            let [x, y, z] = pet.pos();
-            if self.fight.pet_staying(p.unit)
-                || (pet.engaged() && pet.target().is_some_and(|t| self.fight.unit(t).alive()))
-            {
-                // Stay lasts across ordinary movement. Don't abandon the
-                // pet on a different map or fight from outside command range.
-                if self.fight.distance(p.unit, id) <= TAB_RANGE_M {
-                    continue;
-                }
-                self.fight.command_pet(p.unit, solvane_rules::fight::PetCommand::Follow);
-            }
-            if !self.fight.can_follow(id) {
-                continue;
-            }
-            let [tx, ty, tz] = p.pet_place();
-            let (dx, dz) = (tx - x, tz - z);
-            let dist = dx.hypot(dz);
-            let scale = if dist > 24.0 || (y - ty).abs() > 5.0 {
-                1.0
-            } else {
-                (self.fight.speed(id) * 1.15 / TICK_HZ / dist.max(0.01)).min(1.0)
-            };
-            self.fight.set_pos(id, [x + dx * scale, ty, z + dz * scale]);
+            Self::follow_pet(&mut self.fight, p);
         }
+    }
+
+    fn follow_pet(fight: &mut Fight<'static>, p: &Avatar) {
+        let Some(id) = fight.pet_of(p.unit) else {
+            return;
+        };
+        let pet = fight.unit(id);
+        let [x, y, z] = pet.pos();
+        if fight.passages().covers(p.feet) {
+            fight.set_pos(id, p.feet);
+            return;
+        }
+        if fight.pet_staying(p.unit)
+            || (pet.engaged() && pet.target().is_some_and(|t| fight.unit(t).alive()))
+        {
+            // Stay lasts across ordinary movement. Don't abandon the
+            // pet on a different map or fight from outside command range.
+            if fight.distance(p.unit, id) <= TAB_RANGE_M {
+                return;
+            }
+            fight.command_pet(p.unit, solvane_rules::fight::PetCommand::Follow);
+        }
+        if !fight.can_follow(id) {
+            return;
+        }
+        let [tx, ty, tz] = p.pet_place();
+        let (dx, dz) = (tx - x, tz - z);
+        let dist = dx.hypot(dz);
+        let scale = if dist > 24.0 || (y - ty).abs() > 5.0 {
+            1.0
+        } else {
+            (fight.speed(id) * 1.15 / TICK_HZ / dist.max(0.01)).min(1.0)
+        };
+        fight.set_pos(id, [x + dx * scale, ty, z + dz * scale]);
     }
 
     /// Puts `who` at `feet`, facing `yaw_deg`, at once (demos and shots).
@@ -2062,6 +2079,7 @@ impl Host {
 
     /// The move Engine should carry out for `who` now. Takes a pending jump.
     pub fn move_order(&mut self, who: PlayerId) -> Option<MoveOrder> {
+        let now = self.time_s();
         let speeds = self.speeds;
         // A slip lets go of the wall (and keeps letting go should a hold
         // outlast the order).
@@ -2073,6 +2091,7 @@ impl Host {
                 velocity: [0.0; 3],
                 yaw_deg: p.yaw_deg,
                 jump_mps: None,
+                ride: None,
                 teleport: Some(to),
                 let_go,
             });
@@ -2086,6 +2105,7 @@ impl Host {
                 velocity: [0.0; 3],
                 yaw_deg: p.yaw_deg,
                 jump_mps: None,
+                ride: None,
                 teleport: None,
                 let_go,
             });
@@ -2097,6 +2117,7 @@ impl Host {
                 velocity,
                 yaw_deg: p.yaw_deg,
                 jump_mps: None,
+                ride: None,
                 teleport: None,
                 let_go,
             });
@@ -2113,6 +2134,7 @@ impl Host {
                     velocity: v,
                     yaw_deg: p.yaw_deg,
                     jump_mps: None,
+                    ride: None,
                     teleport: None,
                     let_go,
                 });
@@ -2174,9 +2196,23 @@ impl Host {
             velocity: [v[0] * pace, up, v[2] * pace],
             yaw_deg: p.yaw_deg,
             jump_mps: None,
+            ride: None,
             teleport: None,
             let_go,
         };
+        if let Some(ceiling) = self.fight.passages().ceiling(p.feet) {
+            let open = self.fight.passages().can_rise(p.feet, now);
+            let ride = crate::transit::Ride {
+                ceiling,
+                pulse: open && jump,
+                held: open && p.swim.up > 0.,
+            };
+            return Some(MoveOrder {
+                ride: Some(ride),
+                let_go: p.climb.climbing,
+                ..order
+            });
+        }
         if jump {
             self.emit(Event::Jumped { who });
             return Some(MoveOrder {
@@ -2190,6 +2226,9 @@ impl Host {
     /// Engine's report of where a player went. Landings, falls and arrivals
     /// at named places come out of here.
     pub fn report_motion(&mut self, who: PlayerId, m: Motion) {
+        if !self.is_mirror() && self.embassy_step(who, &m) {
+            return;
+        }
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
@@ -2235,7 +2274,7 @@ impl Host {
             return;
         }
         // A jump in place (through a portal, a revive): no fall from the old height.
-        if flat(p.feet, m.feet) > TELEPORT_M {
+        if flat(p.feet, m.feet) > TELEPORT_M || self.fight.passages().covers(m.feet) {
             p.peak_y = m.feet[1];
         }
         p.feet = m.feet;
@@ -2476,6 +2515,25 @@ impl Host {
         self.forget_far_targets();
     }
 
+    fn notice_radius(&self, m: &Mob, level: u32) -> f32 {
+        let u = self.fight.unit(m.unit);
+        let input = AggroInput {
+            rank: Some(m.rank),
+            mob_level: m.level,
+            player_level: level,
+            mob_tags: u.sheet().tags.clone(),
+            mob_darkvision: false,
+            dark: false,
+            player_lit: false,
+            sneaking: false,
+            stealth: 0.0,
+            detection: 0.0,
+            perks: vec![],
+        };
+        // What it is doing in its camp: a sleeper notices late.
+        self.rules.aggro_radius(&input) * self.life_aggro_mult(m)
+    }
+
     /// Mobs notice players within their aggro radius (ai.json), and pull
     /// their camp and kin along.
     fn notice(&mut self) {
@@ -2509,21 +2567,7 @@ impl Host {
                 if self.hidden_from(*pu, m.unit) {
                     continue;
                 }
-                let input = AggroInput {
-                    rank: Some(m.rank),
-                    mob_level: m.level,
-                    player_level: *level,
-                    mob_tags: u.sheet().tags.clone(),
-                    mob_darkvision: false,
-                    dark: false,
-                    player_lit: false,
-                    sneaking: false,
-                    stealth: 0.0,
-                    detection: 0.0,
-                    perks: vec![],
-                };
-                // What it is doing in its camp: a sleeper notices late.
-                let r = self.rules.aggro_radius(&input) * self.life_aggro_mult(m);
+                let r = self.notice_radius(m, *level);
                 if r > 0.0 && self.fight.distance(m.unit, *pu) <= r && self.fight.sees(m.unit, *pu)
                 {
                     sighted.push((m.unit, m.faction.clone(), *who, *pu, r));
@@ -3860,6 +3904,77 @@ mod tests {
         h.augment_tick(done + 1.0);
         assert_eq!(count(&h), 1);
         assert!(h.player(me).unwrap().kit.owed_runes.is_empty());
+    }
+
+    #[test]
+    fn protected_transit_is_two_way_and_stops_a_delayed_hit() {
+        use solvane_rules::{
+            fight::Cause,
+            passage::{Bounds, Passages},
+        };
+        struct Crossing;
+        impl Space for Crossing {
+            fn distance(&self, a: Pos, b: Pos) -> f32 {
+                OpenGround.distance(a, b)
+            }
+            fn passages(&self) -> Passages {
+                let mut net = Passages::default();
+                net.lift(Bounds {
+                    low: [-1., -1., -1.],
+                    high: [1., 50., 1.],
+                });
+                net
+            }
+        }
+        let mut h = Host::new(rules(), Crossing, "Downs", vec![]);
+        let me = h.join("Ada", [-2., 0., 0.], 0.);
+        let hero = h.player(me).unwrap().unit;
+        let guard = h
+            .spawn_mob("redjaw_scout", 9, [2., 0., 0.], 180., 0, 0)
+            .unwrap();
+        let hp = h.fight.unit(hero).hp();
+        let ghp = h.fight.unit(guard).hp();
+        assert!(!h.fight.sees(hero, guard));
+        h.fight.harm_from(Some(guard), hero, 10., Cause::Swing);
+        h.fight.harm_from(Some(hero), guard, 10., Cause::Swing);
+        assert_eq!(h.fight.unit(guard).hp(), ghp);
+        assert_eq!(h.fight.unit(hero).hp(), hp);
+        h.report_motion(
+            me,
+            Motion {
+                feet: [0., 20., 0.],
+                ..Default::default()
+            },
+        );
+        h.apply_intent(me, Intent::Jump);
+        assert!(h.move_order(me).unwrap().ride.unwrap().pulse);
+        assert!(!h.move_order(me).unwrap().ride.unwrap().pulse);
+        h.apply_intent(me, Intent::Rise(1.));
+        assert!(h.move_order(me).unwrap().ride.unwrap().held);
+        assert!(h.fight.unnoticed(hero));
+        h.fight.harm(hero, 10., Cause::Swing);
+        h.fight.harm_from(Some(guard), hero, 10., Cause::Swing);
+        assert_eq!(h.fight.unit(hero).hp(), hp);
+        h.report_motion(
+            me,
+            Motion {
+                feet: [0., 0., 0.],
+                grounded: true,
+                ..Default::default()
+            },
+        );
+        assert_eq!(h.fight.unit(hero).hp(), hp);
+        h.report_motion(
+            me,
+            Motion {
+                feet: [1.5, 0., 0.],
+                grounded: true,
+                ..Default::default()
+            },
+        );
+        assert!(!h.fight.unnoticed(hero));
+        h.fight.harm_from(Some(guard), hero, 10., Cause::Swing);
+        assert!(h.fight.unit(hero).hp() < hp);
     }
 
     #[test]

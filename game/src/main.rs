@@ -169,7 +169,23 @@ const DEMO_CAMP: &str = "redjaw_lookout";
 use solvane_game::game_root as root;
 
 fn setting(name: &str) -> Option<String> {
-    engine::env::text(name)
+    engine::env::text(name).or_else(|| sweep_default(name))
+}
+
+/// The ability sweep's own defaults, under any switch that is set: noon
+/// with the clock held, on an open meadow. The PC run of 0.674 grew dark
+/// from the paladin on, and a wall at the default start hid the dummies' feet.
+fn sweep_default(name: &str) -> Option<String> {
+    if engine::env::text("SOLVANE_DEMO").as_deref() != Some("abilities") {
+        return None;
+    }
+    let v = match name {
+        "SOLVANE_HOUR" => "12",
+        "SOLVANE_CLOCK" => "stop",
+        "SOLVANE_START" => "whispering_meadow_star_circle",
+        _ => return None,
+    };
+    Some(v.to_string())
 }
 
 /// Whether this run is silent. Arnd (2026-12-08): test runs start mute.
@@ -627,7 +643,7 @@ impl Controls {
         if input.pressed(k(Action::Jump)) {
             out.push(Intent::Jump);
         }
-        // In deep water: Space rises, C dives (the host uses it only afloat).
+        // Held rise is shared by swimming and Ascension Wells.
         let rise = f32::from(input.down(k(Action::Jump))) - f32::from(input.down(k(Action::Dive)));
         if rise != self.rise {
             out.push(Intent::Rise(rise));
@@ -1933,6 +1949,8 @@ struct WorldSites {
     estate: solvane_game::dungeon::thornwall::SiteRules,
     delves: solvane_game::dungeon::delves::DelveRules,
     dial: Option<[f32; 3]>,
+    stations: Arc<Vec<solvane_game::embassies::Station>>,
+    opening: [f32; 2],
 }
 
 impl WorldSites {
@@ -1943,6 +1961,10 @@ impl WorldSites {
         self.delves.install(host)?;
         if let Some(at) = self.dial {
             host.install_tide_dial(at)?;
+        }
+        // Guests get the host's permanent doors with their snapshot.
+        if !host.is_mirror() {
+            host.install_embassies(&self.stations, self.opening)?;
         }
         Ok(())
     }
@@ -2024,7 +2046,7 @@ fn prepare_play(
     let GateAndStart { way_in, spots, gate, gate_floor } =
         gate_and_start(&continent, &map_towns, &encounters, &camp_floors, &continent_id, &starts, rules, &mut start)?;
     let ShotStarts { mut start_floor, camp_shot, camp_eye_away, } =
-        shot_starts(&camp_sites, &mut start, &planned_clashes, &mut host, pet_demo, spell_demo, &continent, inn_demo, &way_in, &wildlife, gate_floor)?;
+        shot_starts(&map_towns, &camp_sites, &mut start, &planned_clashes, &mut host, pet_demo, spell_demo, inn_demo, &way_in, &wildlife, gate_floor)?;
     let StartPlace { feet0, saves, world_save, hollow_walk, keep_walk, start_pitch, harbour_walk,
         veyn_walk, } =
         place_start(&character, &map_id, joining, &starts, &spots, &mut start, &area, &continent, &mut start_floor, &map_towns, rules)?;
@@ -2520,7 +2542,11 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         &root().join("../data/world/treasure.json")).map_err(bad)?;
     let delve_rules = delve_plan.rules();
     let delve_plan = Some(delve_plan);
+    let portal_looks =
+        PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
     let world_sites = WorldSites {
+        stations: Arc::new(solvane_game::embassies::stations(continent)),
+        opening: [portal_looks.doorway.width_m, portal_looks.doorway.height_m],
         keep: keep_rules,
         abbey: veyn_rules.clone(),
         estate: thornwall_rules.clone(),
@@ -2529,8 +2555,6 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
     };
     world_sites.install(&mut host).map_err(bad)?;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
-    let portal_looks =
-        PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
     host.set_travel_nodes(portals::travel_nodes(
         &continent.map,
         rules,
@@ -3171,7 +3195,7 @@ struct ShotStarts {
 }
 
 /// Starts for shots: by a camp (SOLVANE_CAMP), at a spot (SOLVANE_AT), by a wild group (SOLVANE_WILD).
-fn shot_starts(camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::data::Start, planned_clashes: &Vec<solvane_areas::life::Clash>, host: &mut Host, pet_demo: bool, spell_demo: bool, continent: &Arc<Continent>, inn_demo: bool, way_in: &Option<solvane_game::towns::WayIn>, wildlife: &Wildlife, gate_floor: Option<f32>) -> EngineResult<ShotStarts> {
+fn shot_starts(map_towns: &solvane_game::towns::MapTowns, camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::data::Start, planned_clashes: &Vec<solvane_areas::life::Clash>, host: &mut Host, pet_demo: bool, spell_demo: bool, inn_demo: bool, way_in: &Option<solvane_game::towns::WayIn>, wildlife: &Wildlife, gate_floor: Option<f32>) -> EngineResult<ShotStarts> {
     // SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>]: a shot of that
     // mob camp (encounters.json) from `metres` off on that compass bearing
     // (yaw degrees: 0 from the south, 90 from the east), `height` above the
@@ -3256,7 +3280,7 @@ fn shot_starts(camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::
                 start.at = [x, z];
                 start.yaw_deg = yaw;
                 start_floor = Some(
-                    solvane_game::dungeon::camp_floor(&continent, x, z, y)
+                    map_towns.camp_floor(x, z, Some(y))
                         .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?,
                 );
             }
@@ -3585,6 +3609,26 @@ struct PlayerUi {
     memory_log: memory_log::MemoryLog,
 }
 
+/// The abilities whose clips the player's body bakes: the whole kit, not
+/// only what is learned now, so abilities that come with a later level find
+/// their clips (and the GM's powers: any character can be made a game master).
+fn rig_abilities(rules: &Rules, class: &str) -> EngineResult<Vec<solvane_rules::data::Ability>> {
+    let mut abilities: Vec<_> = rules.class(class).map_err(bad)?.abilities.clone();
+    abilities.extend(rules.gm.abilities.iter().cloned());
+    // The ability sweep's tester takes up every class in turn: every class's
+    // clips are baked, or casts after the first class play none (PC run, 0.674).
+    if setting("SOLVANE_DEMO").as_deref() == Some("abilities") {
+        for class in rules.classes.values() {
+            for a in &class.abilities {
+                if !abilities.iter().any(|b| b.id == a.id) {
+                    abilities.push(a.clone());
+                }
+            }
+        }
+    }
+    Ok(abilities)
+}
+
 /// The player's windows: spell pickers, the top bar, the Gate, the illusion body, items, trading.
 fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: PlayerId, host: &Host, rules: &'static Rules, base: &Option<Base>, creature_models: &CreatureModels, humanoid_spec: solvane_game::humanoids::HumanoidSpec, quest_book: &Arc<QuestBook>) -> EngineResult<PlayerUi> {
     // SOLVANE_DEMO=menu: when this play's first frame ran (game time).
@@ -3664,11 +3708,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     // Where the player came out of the doorway, and how far it went on.
     let (came_out, on_from_door_m) = (None::<Vec3>, 0.0f32);
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
-    // The whole kit, not only what is learned now: abilities that come with
-    // a later level find their clips baked.
-    // (And the GM's powers: any character can be made a game master.)
-    let mut abilities: Vec<_> = rules.class(&kit.class).map_err(bad)?.abilities.clone();
-    abilities.extend(rules.gm.abilities.iter().cloned());
+    let abilities = rig_abilities(rules, &kit.class)?;
     let rig: PlayerRig = bodies::player_rig_as(
         &root(),
         &book,
@@ -4097,7 +4137,7 @@ struct RunState {
     art_ready: bool,
     camp_acts_seen: BTreeSet<&'static str>,
     camp_fires: Vec<Vec3>,
-    casting: Option<String>,
+    casting: solvane_game::ability_pose::AbilityPose,
     cave_cursor: usize,
     cave_lamps: usize,
     cave_props: usize,
@@ -4206,7 +4246,7 @@ fn start_run_state(start: &solvane_areas::data::Start, character: &Option<Charac
     let clash_seen = false;
     let camp_fires: Vec<Vec3> = vec![];
     let arrived = 0u32;
-    let (swing_n, flinch_n, casting) = (0usize, 0usize, None::<String>);
+    let (swing_n, flinch_n, casting) = (0usize, 0usize, solvane_game::ability_pose::AbilityPose::default());
     let (hits_seen, kills, player_died) = (0u32, 0u32, false);
     let player_kills = 0u32;
     let levels_gained = 0u32;

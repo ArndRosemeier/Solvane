@@ -16,11 +16,14 @@
 //! shared with `calibration/patch`) and [`combat_hud`] (the HUD on the moon-glass skin);
 //! `main.rs` wires them into one per-frame closure.
 
+pub mod ability_pose;
 pub mod ability_sweep;
 pub mod ability_dialog;
 pub mod ambient;
 pub mod arrival;
 pub mod atlas;
+pub mod embassies;
+mod globe;
 pub mod death_check;
 pub mod death_ui;
 pub mod service_ui;
@@ -122,6 +125,7 @@ pub mod space;
 pub mod spell_card;
 pub mod spell_text;
 pub mod swim_check;
+mod sylvaris;
 pub mod target_mark;
 pub mod title;
 pub mod top_bar;
@@ -131,6 +135,7 @@ pub mod towns;
 pub mod townsfolk;
 pub mod trade_check;
 pub mod trade_ui;
+pub mod transit;
 pub mod view;
 pub mod weather;
 pub mod wildlife;

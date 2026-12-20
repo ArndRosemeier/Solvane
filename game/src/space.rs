@@ -113,6 +113,9 @@ struct Settled {
 }
 
 impl Space for Settled {
+    fn passages(&self) -> solvane_rules::passage::Passages {
+        self.towns.passages()
+    }
     fn ground_y(&self, pos: Pos) -> f32 {
         self.towns.body_y(pos, 1.7)
     }

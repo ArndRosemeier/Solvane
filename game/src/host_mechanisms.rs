@@ -380,6 +380,9 @@ pub(super) struct Interior {
 }
 
 impl Space for Interior {
+    fn passages(&self) -> solvane_rules::passage::Passages {
+        self.base.passages()
+    }
     fn ground_y(&self, p: Pos) -> f32 {
         self.base.ground_y(p)
     }

@@ -1,0 +1,8 @@
+{
+  "name": "Cursed",
+  "layers": [
+    {"phase": "impact", "at": "target_top", "offset": [0, 0.1, 0], "kind": "particles", "burst": 8, "silhouette": "wisp", "additive": true, "color": "#8a5ab8", "end_color": "#1e0f2e", "alpha": [0.9, 0.2], "ring": true, "spread": [0.3, 0.1, 0.3], "velocity": [0, -0.4, 0], "jitter": [0.3, 0.2, 0.3], "size": 0.2, "size_variation": 0.15, "lifetime": 0.8, "glow": 0.6, "size_over_life": "fade_in_out", "spin": 0.5},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "veins", "color": "#8c58c8", "amount": [0.3, 0.3], "glow": 0.8},
+    {"phase": "status", "at": "target_top", "offset": [0, 0.12, 0], "kind": "particles", "rate": 1.8, "silhouette": "wisp", "additive": true, "color": "#7a4aa8", "end_color": "#1e0f2e", "alpha": [0.7, 0.0], "ring": true, "spread": [0.22, 0.04, 0.22], "velocity": [0, -0.3, 0], "jitter": [0.05, 0.05, 0.05], "size": 0.15, "size_variation": 0.15, "lifetime": 1.0, "glow": 0.5, "size_over_life": "fade_in_out", "spin": 0.5}
+  ]
+}

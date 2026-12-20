@@ -5,8 +5,11 @@
 //! there). The host remembers where the caster asked to go, says so when the
 //! cast starts (so Engine loads the far side during the cast), opens a
 //! doorway in front of the caster when the cast lands and closes it after
-//! `open_s`. Walking through is Engine's (`World::travel`): the player's new
+//! `open_s`. Walking through a spell is Engine's (`World::travel`): the player's new
 //! feet come back in the next motion report like any other move.
+//!
+//! Embassy thresholds are view-only in Engine. The host checks the step
+//! and orders the landing through the usual PutAt path (host_embassy.rs).
 //!
 //! The doorway itself is a [`Doorway`]: the same piece can stand in the
 //! world for good (a dungeon entrance), with no spell behind it.
@@ -79,6 +82,8 @@ pub enum DoorLook {
     /// A dungeon's mouth: no rim and no glow, only the way in (the rock
     /// round it is the mouth).
     Cave,
+    /// Standing, front-facing and host-crossed. Its gatehouse supplies the rim.
+    Embassy,
 }
 
 impl DoorLook {
@@ -95,6 +100,7 @@ impl DoorLook {
             DoorLook::Ley => "ley",
             DoorLook::Grove => "grove",
             DoorLook::Cave => "cave",
+            DoorLook::Embassy => "embassy",
         }
     }
 }
@@ -133,7 +139,12 @@ pub(super) struct Registry {
     nodes: Vec<TravelNode>,
     live: Vec<Doorway>,
     last: u32,
+    // Mutate only via Host::embassy_step and Host::portal_tick.
+    returning: std::collections::BTreeMap<PlayerId, f32>,
 }
+
+#[path = "host_embassy.rs"]
+mod embassy;
 
 /// A desk preview. Buying always rebuilds it on the host.
 #[derive(Clone, Debug, PartialEq)]
@@ -560,8 +571,21 @@ impl Host {
         }
     }
 
+    /// Every doorway open for a time closes now (the ability sweep's bench).
+    pub(super) fn shut_timed_doors(&mut self) {
+        let shut: Vec<u32> = (self.portals.live.iter())
+            .filter(|d| d.until.is_some())
+            .map(|d| d.id)
+            .collect();
+        for id in shut {
+            self.portals.live.retain(|d| d.id != id);
+            self.emit(Event::DoorClosed { id });
+        }
+    }
+
     /// Doorways whose time is up close; players touching a node attune it.
     pub(super) fn portal_tick(&mut self, now: f32) {
+        self.portals.returning.retain(|_, until| now < *until);
         let shut: Vec<u32> = self
             .doorways()
             .iter()
@@ -740,6 +764,163 @@ mod tests {
         R.get_or_init(|| {
             Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
         })
+    }
+
+    fn embassy_step(feet: [f32; 3]) -> Intent {
+        Intent::Moved {
+            feet,
+            velocity: [0., 0., -3.],
+            grounded: true,
+            yaw_deg: 180.,
+            swimming: false,
+            under: false,
+            climb: Default::default(),
+        }
+    }
+
+    fn embassy_host() -> Host {
+        let mut h = Host::new(rules(), OpenGround, "Gatehouse", vec![]);
+        let near = crate::embassies::Station {
+            city: "sylvaris",
+            name: "Sylvaris",
+            hub: true,
+            feet: [0.; 3],
+            yaw: 0.,
+        };
+        let far = crate::embassies::Station {
+            feet: [500., 20., 0.],
+            yaw: 90.,
+            hub: false,
+            ..near
+        };
+        let size = [2.5, 3.6];
+        assert!(h.install_embassies(&[near], size).is_err());
+        assert!(h.install_embassies(&[near, far, far], size).is_err());
+        assert!(h.doorways().is_empty());
+        h.install_embassies(&[far, near], size).unwrap();
+        h
+    }
+
+    #[test]
+    fn every_embassy_is_free_permanent_and_walkable_both_ways() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+        let stations: Vec<_> = solvane_areas::embassies::markers(&map).collect();
+        let size = crate::portals::PortalLooks::load(&data.join("looks/portals.json"))
+            .unwrap()
+            .doorway;
+        let mut h = Host::new(rules(), OpenGround, "Gatehouse", vec![]);
+        h.install_embassies(&stations, [size.width_m, size.height_m])
+            .unwrap();
+        assert_eq!(h.doorways().len(), 9);
+        let me = h.join("Walker", [0.; 3], 0.);
+        let before = h.inventory(me).unwrap().coin();
+        let offset = |end: DoorEnd, metres: f32| {
+            let (s, c) = end.yaw_deg.to_radians().sin_cos();
+            [end.at[0] + metres * s, end.at[1], end.at[2] + metres * c]
+        };
+        for door in h.doorways().to_vec() {
+            assert_eq!(door.look, DoorLook::Embassy);
+            assert!(door.until.is_none() && door.by.is_none() && door.to.is_none());
+            let city = stations
+                .iter()
+                .find(|p| p.hub && p.feet == door.near.at)
+                .unwrap()
+                .city;
+            assert!(stations
+                .iter()
+                .any(|p| !p.hub && p.feet == door.far.at && p.city == city));
+            h.put_player(me, offset(door.near, 0.2), 180.);
+            h.move_order(me);
+            for (a, b) in [(door.near, door.far), (door.far, door.near)] {
+                h.apply_intent(me, embassy_step(offset(a, -0.1)));
+                let to = h.move_order(me).unwrap().teleport.unwrap();
+                assert!(flat(to, offset(b, 2.)) < 0.01);
+                assert_eq!(h.embassy_facing(to), Some(b.yaw_deg));
+                h.portal_tick(1000.);
+            }
+        }
+        assert_eq!(h.doorways().len(), 9);
+        assert!(h.player(me).unwrap().kit.attuned.is_empty());
+        assert_eq!(h.inventory(me).unwrap().coin(), before);
+    }
+
+    #[test]
+    fn embassy_crossing_needs_a_step_and_cannot_bounce_or_escape_combat() {
+        let mut h = embassy_host();
+        let me = h.join("Walker", [0., 0., 0.2], 180.);
+        let cross = embassy_step([0., 0., -0.2]);
+        h.apply_intent(me, embassy_step([502., 20., 0.]));
+        assert_eq!(h.player(me).unwrap().feet, [0., 0., 0.2]);
+        for (x, y) in [(0., 3.), (1.5, 0.)] {
+            h.put_player(me, [x, y, 0.2], 180.);
+            h.apply_intent(me, embassy_step([x, y, -0.2]));
+            assert_eq!(h.player(me).unwrap().feet, [x, y, -0.2]);
+        }
+        h.put_player(me, [0., 0., 0.2], 180.);
+        h.apply_intent(me, cross.clone());
+        let landing = h.move_order(me).unwrap().teleport.unwrap();
+        h.apply_intent(me, cross.clone()); // late departure report
+        assert_eq!(h.player(me).unwrap().feet, landing);
+        h.apply_intent(me, embassy_step([499.8, 20., 0.]));
+        assert!(h.move_order(me).unwrap().teleport.is_none());
+        h.portal_tick(1000.);
+        let foe = h
+            .spawn_mob("redjaw_scout", 10, [502., 20., 0.], 0., 0, 0)
+            .unwrap();
+        let unit = h.player(me).unwrap().unit;
+        h.put_player(me, [0., 0., 0.2], 180.);
+        h.apply_intent(me, cross.clone());
+        assert!(h.take_events().iter().any(|e| matches!(
+            e.event,
+            Event::Refused {
+                why: Refused::EmbassyUnsafe,
+                ..
+            }
+        )));
+        h.fight.aggro(foe, unit);
+        h.put_player(me, [0., 0., 0.2], 180.);
+        h.apply_intent(me, cross);
+        assert!(h.take_events().iter().any(|e| matches!(
+            e.event,
+            Event::Refused {
+                why: Refused::EmbassyBusy,
+                ..
+            }
+        )));
+        assert!(h.player(me).unwrap().feet[0] < 1.);
+    }
+
+    #[test]
+    fn embassy_arrival_reaches_the_guest_companion_and_pet() {
+        let mut h = embassy_host();
+        let here = [0., 0., 0.2];
+        let me = h
+            .join_as("Ava", Kit::new("magician", "elf", 5), here, 180.)
+            .unwrap();
+        let owner = h.player(me).unwrap().unit;
+        let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
+        let mate = h.join("Mate", here, 0.);
+        h.mark_companion(mate);
+        let other = h.join("Friend", here, 0.);
+        let mut net = crate::host::Publisher::new();
+        let snap = net.snapshot(&h, 0.);
+        let mut guest =
+            Host::from_snapshot(rules(), OpenGround, "Gatehouse", vec![], None, &snap, mate)
+                .unwrap();
+        assert_eq!(guest.doorways(), h.doorways());
+        assert!(guest.install_embassies(&[], [2.5, 3.6]).is_err());
+        guest.move_order(mate);
+        h.take_events();
+        h.apply_intent(me, embassy_step([0., 0., -0.2]));
+        let to = h.player(me).unwrap().feet;
+        assert!(to[0] >= 501.);
+        assert!(flat(h.fight.unit(pet).pos(), to) < 2.);
+        assert_eq!(h.player(mate).unwrap().feet, to);
+        assert_eq!(h.player(other).unwrap().feet, here);
+        let events = h.take_events();
+        guest.apply_tick(&net.tick(&h, &events, 0.), mate).unwrap();
+        assert_eq!(guest.move_order(mate).unwrap().teleport, Some(to));
     }
 
     fn stone(h: &mut Host, who: PlayerId) -> Result<Doorway, String> {

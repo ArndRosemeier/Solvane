@@ -458,6 +458,31 @@ fn veridias_objectives_have_real_places_and_encounters() {
             keepers.insert((town.to_owned(), target.to_owned()));
         }
     }
+    // The occupied canopy is a fixed site above the town. Exclude optional
+    // appearances so the postal route stays playable between Eclipses.
+    let city = world_data("world/veridia/sylvaris.json");
+    let night = city["night"].as_array().unwrap();
+    let timed = city["eclipse"]["camps"].as_array().unwrap();
+    let occupied = city["occupied"].as_array().unwrap();
+    let sylvaris = places.iter().find(|p| p["id"] == "sylvaris").unwrap();
+    for post in occupied {
+        assert!(sylvaris["venues"].as_array().unwrap().iter().any(|v| v["id"] == post["venue"]));
+    }
+    for camp in city["camps"].as_array().unwrap().iter().chain(occupied) {
+        if timed.contains(&camp["id"]) || night.contains(&camp["id"]) {
+            continue;
+        }
+        let pairs = camp["named"].as_array();
+        for (slot, mob) in camp["mobs"].as_array().unwrap().iter().enumerate() {
+            if pairs.is_some_and(|p| p.iter().any(|pair| pair[0] == slot || pair[1] == slot)) {
+                continue;
+            }
+            keepers.insert((
+                "sylvaris".to_owned(),
+                mob["creature"].as_str().unwrap().to_owned(),
+            ));
+        }
+    }
     let mut local = std::collections::BTreeMap::new();
     for q in &b.file.quests {
         let additional = q.objectives.values().filter_map(|o| match &o.goal {

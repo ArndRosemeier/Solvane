@@ -84,11 +84,17 @@ impl Gravestones {
             if self.mesh.is_none() {
                 self.mesh = Some(headstone()?);
             }
+            // A stone set down on a slope (Summon Remains puts it a step in
+            // front of the caster) stands on the ground there, not at the
+            // height of the feet it was carried from.
+            let floor = world
+                .cast_ray(Vec3::new(at[0], at[1] + 1.5, at[2]), -Vec3::Y, 3.0)
+                .map_or(at[1], |hit| hit.point.y);
             let id = world.spawn(self.mesh.clone().expect("made above"));
             let yaw = (at[0] * 7.3 + at[2] * 3.1).sin() * 25.0;
             world.set_place(
                 id,
-                Place::new(at[0], at[1] - 0.04, at[2])
+                Place::new(at[0], floor - 0.04, at[2])
                     .with_yaw_deg(yaw)
                     .with_roll_deg(4.0),
             )?;

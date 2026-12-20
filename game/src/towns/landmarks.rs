@@ -8,6 +8,8 @@ use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
 
 mod bazaar;
+mod embassy;
+pub(super) mod circle;
 mod brambleford;
 mod cinderwick;
 pub(crate) use cinderwick::wheel as flywheel;
@@ -65,6 +67,8 @@ fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::Poin
 pub(super) struct TownMaterials {
     spring: Option<engine::texture::WaterMaterialId>,
     glass: Option<CustomMaterialId>,
+    pub(super) resonance: Option<u8>,
+    pub(super) ascension: Option<CustomMaterialId>,
     falls: Option<engine_waterfalls::WaterfallMaterial>,
 }
 
@@ -625,6 +629,7 @@ impl Art {
 enum Motion {
     Still,
     Spin(f32),
+    Revolve(f32),
     Cargo,
     Cable,
     Dial(Instrument),
@@ -703,6 +708,10 @@ impl Wheel {
                 return Ok(())
             }
             Motion::Still => return Ok(()),
+            Motion::Revolve(rate) => {
+                self.phase = (self.phase + rate * dt).rem_euclid(360.);
+                next.yaw_degrees += self.phase;
+            }
             Motion::Spin(rate) => {
                 self.phase = (self.phase + rate * dt).rem_euclid(360.);
                 next.roll_degrees += self.phase;

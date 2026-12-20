@@ -515,55 +515,6 @@ pub(crate) fn panel(w: f32, h: f32, pic: &Picture, pointed: f32) -> EngineResult
     Ok(m)
 }
 
-/// A sphere with longitude/latitude UVs and a picture wrapped round it.
-fn globe_mesh(r: f32, pic: &Picture) -> EngineResult<Mesh> {
-    let (around, down) = (64u32, 32u32);
-    let mut m = Mesh::new();
-    let mut ids = Vec::new();
-    for j in 0..=down {
-        let v = j as f32 / down as f32;
-        let lat = v * std::f32::consts::PI;
-        for i in 0..=around {
-            let u = i as f32 / around as f32;
-            let lon = u * std::f32::consts::TAU;
-            let n = Vec3::new(lat.sin() * lon.cos(), lat.cos(), -lat.sin() * lon.sin());
-            let id = m.add_point(n * r)?;
-            m.set_point_color(id, Color::WHITE)?;
-            m.set_point_normal(id, n)?;
-            m.set_point_uv(id, [u, v])?;
-            ids.push((id, n));
-        }
-    }
-    let at = |i: u32, j: u32| ids[(j * (around + 1) + i) as usize];
-    for j in 0..down {
-        for i in 0..around {
-            let q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-            let pts: Vec<Vec3> = q.iter().map(|p| p.1 * r).collect();
-            let out = (q[0].1 + q[2].1).normalize_or_zero();
-            let ids: Vec<PointId> = q.iter().map(|p| p.0).collect();
-            if j == 0 {
-                face(
-                    &mut m,
-                    &[ids[0], ids[2], ids[3]],
-                    &[pts[0], pts[2], pts[3]],
-                    out,
-                )?;
-            } else if j == down - 1 {
-                face(
-                    &mut m,
-                    &[ids[0], ids[1], ids[2]],
-                    &[pts[0], pts[1], pts[2]],
-                    out,
-                )?;
-            } else {
-                face(&mut m, &ids, &pts, out)?;
-            }
-        }
-    }
-    m.set_albedo_rgba(pic.w, pic.h, pic.rgba.clone())?;
-    Ok(m)
-}
-
 /// A disc on the floor with a picture laid flat on it (the inlay).
 fn inlay(r: f32, pic: &Picture) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
@@ -594,11 +545,11 @@ fn inlay(r: f32, pic: &Picture) -> EngineResult<Mesh> {
     Ok(m)
 }
 
-/// The room's painted things, read before the window opens.
+/// The room's painted things. The globe is prepared beside the other art.
 struct Pictures {
     /// The menu plates' masks, by item (tools/title/plates.py).
     plates: Vec<(Item, Picture)>,
-    globe: Picture,
+    globe: engine::parallel::Job<EngineResult<PreparedMesh>>,
     chart: Picture,
     floor: Picture,
     shelf: Picture,
@@ -954,6 +905,7 @@ impl Title {
         light: &crate::look::LightFile,
         has_saves: bool,
     ) -> EngineResult<Title> {
+        let globe = crate::globe::for_title(root)?;
         let skin = UiSkin::load(root.join("ui/skin.json"))?;
         let mut items = vec![];
         if has_saves {
@@ -987,7 +939,7 @@ impl Title {
                 .iter()
                 .map(|&i| plate_pic(i))
                 .collect::<EngineResult<_>>()?,
-            globe: pic("globe.webp")?,
+            globe,
             chart: pic("chart.webp")?,
             floor: pic("floor.webp")?,
             shelf: pic("shelf.webp")?,
@@ -1030,7 +982,7 @@ impl Title {
             cat_sits: false,
             telescope: None,
             tel_pan: None,
-            globe_yaw: 0.0,
+            globe_yaw: -INTRO_S * GLOBE_TURN,
             globe_spin: 0.0,
             griffin_model: Some(griffin_model),
             griffin: None,
@@ -1499,15 +1451,7 @@ impl Title {
             0.0,
         )?;
         world.set_custom_material(column, brass_plain)?;
-        // Globe and its meridian.
-        let mut gm = globe_mesh(0.72, &self.pictures.globe)?;
-        gm.set_surface_material(SurfaceMaterial {
-            roughness: 0.42,
-            metallic: 0.0,
-            ..SurfaceMaterial::default()
-        });
-        let globe = self.spawn(world, gm, HEART, 0.0)?;
-        self.globe = Some(globe);
+        // Meridian. The globe joins it once its worker finishes.
         let meridian = self.spawn(
             world,
             torus(0.86, 0.035, 72, 8, brass_colour())?,
@@ -2375,6 +2319,13 @@ impl Title {
                 .collect();
             self.build(world, moons)?;
         }
+        if self.globe.is_none() {
+            if let Some(result) = self.pictures.globe.poll() {
+                let id = world.spawn_prepared(result.map_err(EngineError::InvalidValue)??);
+                self.entities.push(id);
+                self.globe = Some(id);
+            }
+        }
         Ok(())
     }
 
@@ -2445,7 +2396,7 @@ impl Title {
             let size = ui.size();
             ui.picture(Rect::from_min_size(pos2(0.0, 0.0), size), BLACK, 1.0);
             drop(ui);
-            self.ready_frames = if world.materials_ready() {
+            self.ready_frames = if self.globe.is_some() && world.materials_ready() {
                 self.ready_frames + 1
             } else {
                 0
@@ -2561,7 +2512,7 @@ impl Title {
         }
         // The globe turns slowly; a click sets it spinning, and it slows.
         self.globe_spin *= (-1.1 * dt).exp();
-        self.globe_yaw += (4.0 + self.globe_spin) * dt;
+        self.globe_yaw += (GLOBE_TURN + self.globe_spin) * dt;
         if let Some(globe) = self.globe {
             world.set_place(
                 globe,
@@ -2841,7 +2792,7 @@ impl Title {
                         let rad = (a - b).length().max(30.0);
                         (vec2(q.x, q.y) - vec2(a.x, a.y)).length() < rad
                     };
-                    if hit(world, self.globe, 0.72) {
+                    if hit(world, self.globe, crate::globe::TITLE_RADIUS) {
                         self.globe_spin += 420.0;
                         world.report("title_globe_spun", now);
                     } else if self.tel_pan.is_none() && hit(world, self.telescope, 0.5) {
@@ -3243,6 +3194,8 @@ pub(crate) const CANDLE: f32 = 2.2 * LAMP_GAIN;
 
 /// Seconds of the opening (candles, shutters, logo, words).
 const INTRO_S: f32 = 5.2;
+/// Degrees per second, centring the chart as the intro ends.
+const GLOBE_TURN: f32 = 4.0;
 /// A candle's slow breath, about -1..1: a flame on still air swells and
 /// shrinks a little, once or twice a second, never a strobe.
 pub(crate) fn candle_breath(t: f32, seed: f32) -> f32 {

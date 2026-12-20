@@ -2,11 +2,55 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.676 (2026-12-20)
+## 0.685 (2026-12-20)
 
 - An ability dialog (Arnd 2026-12-20): everything about one ability on the left (cost, cast, range, what each effect does at your level and gear, the pet's (i) for a summon), and on the right a window into a training dojo where a copy of your character uses it again and again with a short pause between. Foes' abilities go on a training dummy, friends' on a dummy with a blue sash that is wounded first, area abilities on several, abilities with no target on nobody. Damage and heal numbers rise over the dummies. The dojo runs the real fight rules and effects in a private copy of the fight, on your screen only.
 - It opens when you right-click an ability on the hotbar, in the Action Bars window or in the augment book, from the (i) at the hall master, every time you learn an ability, and once for each ability of a new character ("Next", "Skip the rest"). In the Action Bars window a slot is now emptied by dragging it off the arc (a right-click opens the dialog).
 - Engine 0.445: characters in a screen view are drawn, at full detail.
+## 0.684 (2026-12-20)
+
+- A ranger's bow shots are drawn and loosed from the bow (the ability sweep saw the bow never drawn and Throat Shot as a kick from 10 m). A skill aimed at a foe beyond reach by someone with a bow in hand is a shot, whatever it does on landing: the arrow is drawn, the string held while the cast runs and loosed when the shot goes off (or put down if the cast is stopped), an arrow flies and the bow's string and the arrow's strike are heard. Throat Shot is such a shot now. The same for the other players' bodies in co-op.
+
+## 0.683 (2026-12-20)
+
+- Sounds and animations follow what an ability does, never its name, like the spell looks in 0.681 (Arnd, 2026-12-20: an ability is a combination of effects, used through one function). The sound table and the animation table lost their lists by ability. A bow's shot is heard as the string and the arrow (into armour or flesh), a wave from the caster by its kind, a war cry for a taunt, a threat call, a charge or a rally of the party, a body falling for playing dead, a rush of air for a leap away or for haste. Animations come from rules on the effects: revival and calling remains kneel in prayer, picking a lock and coating a blade kneel to look closely, playing dead falls, a smoke bomb is thrown, hiding sneaks, a draught is drunk, a healing touch on a friend casts, a knock-out blow, an opening taken or a finisher swings hard.
+- A bard's chords and lullabies are marked as sung (`sung`), so they play as songs: Dirge of Dread now does too. The Tolling Bell's kind of magic is spirit.
+
+## 0.682 (2026-12-20)
+
+- The ability sweep after its second PC run (227 of 228 as expected, 170 abilities look right in the pictures): the camera stands behind and left of the tester so the three dummies no longer hide each other, the impact shot waits for the effect's own flight (slow dark bolts were still in the air), the last shot comes as late as the watch allows (Feign Death was mid-fall), and the first class waits 12 s for the warriors' gear and the grass. The run's findings: `ability-sweep/pc-run-0677-findings.md` in the project files.
+
+## 0.681 (2026-12-20)
+
+- Spell looks come only from what an ability does, never from its name (Arnd, 2026-12-20: an ability is a combination of effects, used through one function, so its look follows its effects too). The effect table lost its lists of looks by ability and by status, and a new ability made of existing effects shows the right look with no line in the table. Each status shows on its body by its control and tags, damage or healing over time, a timed pulse round its holder, an absorb, its stat changes (faster, harder, warded, cursed, resistant...) and its procs (a flame or thorn shield, life drinking). That covers the 31 statuses the ability sweep found invisible: bard songs, blessings, disciplines, forms, curses and resist debuffs. Sanctuary of the Dawn, Consecrated Ground and Sovereign of Dusk lay a ring on the ground at their real reach; Purify Affliction and Purge Blight flash as they lift an affliction. A fast check fails on any status that shows nothing.
+- Hostile spells that do no damage name their kind of magic (`school`): Flash of Dawn is light, Invoke Terror and Voice of Terror shadow, Glacial Shackles ice, Briar-Snare nature, the Tolling Bell arcane. A ranger's bow shots fly as arrows. A hex hit no longer washes out white.
+- A summoned pet appears beside its owner and a summoned gravestone a step in front of the necromancer, on the ground, not inside the caster. The target ring no longer lies on a wolf's back, and the belt lantern goes unseen with an invisible bearer (its light still shines).
+
+## 0.680 (2026-12-20)
+
+- Sylvaris has about three times as many residents: 50 new groups (about 110 mobs) of each district's own people on the city's walkable floors, and companions for five lone posts (Arnd, 2026-12-20: "very sparse"). Every new spot comes from a survey of the real decks and passes `sylvaris_survey`.
+- A well's guards now speak for what waits above (Arnd: level 7 to 8 by one well, a level 22 veteran at the top of another). The guard pairs are Petals 8 and 11, Silver 12 and 16, Thorns 18 and 22, Echoes 28 and 32, Stars 33 and 35, Eclipse 37 and 39, and nothing near a foot or a landing lies outside its well's band. Wild camps keep 90 m from every guarded foot.
+- The Ascension Wells are octagonal: the column of light, the opening, the collar and the lift itself.
+
+## 0.679 (2026-12-20)
+
+* Walk northwest from Cinderwick into the Circle of Nations. Nine embassies have free, permanent two-way gates. Return halls stand outside the towns, including occupied Sylvaris. Zoom in on the minimap to pick a destination. Finish fighting and casting before crossing. Nearby recruited companions and pets come along.
+* Spin the brass globe at the title screen. It shares the coastlines, island outlines and gold routes of Cinderwick’s clockwork globe.
+
+## 0.678 (2026-12-20)
+
+- The rocks under the Gnollcrag entrance bridge are stone again. The warren's ravine walls had a plain flat colour that looked like a texture that never loaded (Arnd, 2026-12-20). Rock cut open under the sky took its paint only from a region's exposed rock, and since 0.630 only the chalk district has one. Engine 0.443 dresses such rock in the cave rock instead (the bedded limestone of the warren's walls, its floor stone below). The `gnollcrag` scene has a view `ravine` that shows it.
+- Pins Engine 0.443.
+
+## 0.677 (2026-12-20)
+
+- The ability sweep's pictures, after the first full run on a real GPU (226 of 228 as expected, 587 shots looked at). It now holds noon on the open Whispering Meadow Star-Circle (night fell halfway and a wall hid the dummies), has its own camera with the whole bench in view, parks a pet behind the tester, closes doorways and takes back a summoned gravestone before each ability, sends Gate to a home 40 m behind, and bakes every class's clips into the tester (casts after the first class played no clip and Feign Death stood). A chance roll gets 8 tries, not 3 (Bash missed three times in a row). The run's findings: `ability-sweep/pc-run-0674-findings.md` in the project files.
+
+## 0.676 (2026-12-20)
+
+- Opened the [Eclipsed Spires](docs/dungeons/sylvaris.md) above Sylvaris. Scout six guarded Ascension Wells, explore the pumping hall and Inverted Palace, and find the seals that lead to the Crown Observatory. The lower town keeps its services and offers seven new hunts.
+- Fourteen named rares can replace ordinary enemies in the seven districts. Their signature gear carries Answering Light, Twin Echo or Roseglass.
+- Jump again in the light or hold Jump to climb. Release to drift down. Protected passages stop attacks in both directions. Each well has an inspection stop under Dungeons.
 
 ## 0.675 (2026-12-20)
 

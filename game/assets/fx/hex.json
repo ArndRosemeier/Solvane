@@ -25,12 +25,12 @@
       "orbit": {"axis": "travel", "radius": [0, 0], "turns": -0.75, "phase": 0.34, "bow": 0.22}},
 
     {"phase": "impact", "at": "target", "duration": 0.22, "fade_in": 0.06, "fade_out": 0.17, "kind": "volume",
-      "look": "glow", "color": "#a7a5ed", "radius": [0.33, 0.11], "heat": [1.98, 0.79], "flow": [0, 0.29, 0],
+      "look": "glow", "color": "#8a6fe0", "radius": [0.33, 0.11], "heat": [1.15, 0.5], "flow": [0, 0.29, 0],
       "turbulence": 0.84, "density": 0.31, "detail": 4, "flow_scale_m": 0.19},
     {"phase": "impact", "at": "target", "kind": "particles", "burst": 6, "silhouette": "glyph", "additive": true,
-     "color": "#e4caff", "end_color": "#8196ff", "alpha": [0.96, 0.28], "ring": true,
+     "color": "#b88cff", "end_color": "#6a5ae8", "alpha": [0.92, 0.2], "ring": true,
      "spread": [0.41, 0.11, 0.41], "velocity": [0, 0.49, 0], "jitter": [0.33, 0.24, 0.33], "spin": 0.44,
-     "drag": 0.56, "size": 0.149, "lifetime": 0.7, "glow": 2.08, "size_over_life": "fade_in_out",
+     "drag": 0.56, "size": 0.149, "lifetime": 0.7, "glow": 1.35, "size_over_life": "fade_in_out",
      "size_variation": 0.15},
     {"phase": "impact", "at": "target_feet", "offset": [0, 1.24, 0], "duration": 0.49, "kind": "volume",
       "look": "mist", "color": "#b866e7", "radius": [0.131, 0.062], "heat": [2.2, 1.58], "flow_scale_m":

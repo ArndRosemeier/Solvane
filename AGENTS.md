@@ -48,6 +48,8 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 | Walk or restore a Concord span | `Concord::find` and `Concord::deck` via `MapTowns` | `concord_deck_rises_without_lifting_swimmers`, `cinderwick_working_port_and_concord_approach` |
 | Place a neutral public keeper | `Person::station` → `townsfolk::station_spot` → `Host::validate_passages` | `public_keepers_need_a_neutral_post_at_a_working_home_node`, `public_passages_clear_the_real_stations` |
 | Turn and read the bridge sight | `WorldSites::install` → `Host::install_tide_dial`, then `Host::interact` | `the_tide_dial_requires_a_personal_visit_below_the_span`, `tide_hand_aligns_before_the_glimmer_parts_and_never_replays_on_reload` |
+| Place a permanent embassy gate, mark it or walk through | `solvane_areas::embassies::markers` → `stations`, `WorldSites::install` → `Host::install_embassies`, `Host::report_motion` → `embassy_step` | `every_embassy_has_one_separate_signed_return`, `every_embassy_is_free_permanent_and_walkable_both_ways`, `the_circle_and_every_return_have_a_level_clear_lane` |
+| Draw the globe in the title hall or Cinderwick | `WorldMap::land_mask` → `globe::brass` on a worker | `both_globes_follow_the_coast_and_the_same_city_pins`, `the_brass_globe_lifts_routes_clear_of_the_world` |
 | Buy a public gate opening | `Host::desk` → `Intent::OpenPassage` → `Host::open_passage` | `one_fare_buys_one_public_opening_and_replicates`, `a_bad_passage_never_takes_money_or_opens_a_door`, `keepers_are_explicit_and_only_the_host_can_issue_passages` |
 | Activate **any** ability (including instant skills, toggles, songs, utilities and AI) | Player intents → `Host::use_player_ability` → `Fight::use_ability`. AI calls `Fight::use_ability` directly. | `tools/check_abilities.py`, `abilities_go_through_intents_and_refusals_say_why` |
 | Combine ability effects and augments | `Fight::land_part` → `Fight::apply_effects`. Present events through `fx::delivery` and `SpellFx::on_event`. | `unknown_ability_combines_damage_heal_and_real_augments_on_their_recipients`, `renaming_an_ability_keeps_its_delivery_and_plane` |
@@ -117,7 +119,10 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 
 For new abilities, compose existing `Effects` in data first. Keep activation,
 payment and resolution in the [shared ability path](docs/ARCHITECTURE.md#ability-execution).
-Keep ability IDs out of gameplay branches. Run `python3 tools/check_abilities.py`
+Keep ability IDs out of gameplay branches, and out of the presentation tables too
+(`data/fx.json`, `data/sounds.json`, `data/looks/clips.json`): looks, sounds and clips follow
+from the effects an ability combines, never from its id (Arnd, 2026-12-20). An ability that needs
+something the rules cannot give it gets a different effect (`school`, `sung`), not an override. Run `python3 tools/check_abilities.py`
 and a behavioural test for the combination. The fast test runner checks the
 same call sites. A new effect kind should work for any ability that uses it.
 

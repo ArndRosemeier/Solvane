@@ -24,6 +24,10 @@ pub const SEED: u64 = 0x1F_E5EE_D004;
 
 impl LifeLand for CritterLand {
     fn habitat(&self, x: f32, z: f32) -> Option<&'static str> {
+        // No wild home at a Sylvaris well: its guards speak for the level above.
+        if crate::sylvaris::near_a_well_foot(&self.continent, x, z) {
+            return None;
+        }
         match CritterGround::habitat(self, x, z) {
             Habitat::Meadow => Some("meadow"),
             Habitat::WoodEdge => Some("wood_edge"),
@@ -303,6 +307,7 @@ fn camps_scoped(
         })
         .collect();
     add_rares(&mut camps, &kinds, &rares, rules)?;
+    crate::sylvaris::populate(continent, &mut camps);
     for c in &camps {
         check_camp(c, rules, looks).map_err(|e| format!("planned {e}"))?;
     }

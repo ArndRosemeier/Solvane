@@ -1,0 +1,10 @@
+{
+  "name": "Arrow",
+  "speed": 45,
+  "layers": [
+    {"phase": "travel", "at": "projectile", "kind": "volume", "look": "glow", "color": "#fff2d8", "radius": [0.018, 0.018], "length": 0.9, "shift": -0.4, "taper": 0.6, "heat": [1.6, 1.6], "detail": 3, "density": 0.8, "flow_scale_m": 0.1, "flow": [0, 0, -1.0]},
+    {"phase": "travel", "at": "projectile", "kind": "particles", "rate": 40, "silhouette": "glint", "trail": true, "additive": true, "color": "#fff6e4", "end_color": "#c8b89a", "size": 0.03, "size_variation": 0.3, "lifetime": 0.12, "alpha": [0.7, 0.0], "spread": [0.005, 0.005, 0.01], "velocity": [0, 0, -0.5], "jitter": [0.05, 0.05, 0.05], "glow": 1.2, "size_over_life": "shrink", "spin": 0.0},
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 6, "silhouette": "chunk", "additive": false, "color": "#c8b090", "end_color": "#7a644a", "alpha": [0.9, 0.2], "ring": false, "spread": [0.08, 0.08, 0.08], "velocity": [0, 0.6, 0], "jitter": [0.9, 0.6, 0.9], "size": 0.02, "size_variation": 0.15, "lifetime": 0.4, "glow": 0.0, "size_over_life": "shrink", "spin": 8.0, "acceleration": [0, -6, 0], "lit": 0.9},
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 5, "silhouette": "spark", "additive": true, "color": "#fff0d0", "end_color": "#ffb060", "alpha": [0.9, 0.2], "ring": false, "spread": [0.05, 0.05, 0.05], "velocity": [0, 0.3, 0], "jitter": [1.2, 0.8, 1.2], "size": 0.02, "size_variation": 0.15, "lifetime": 0.2, "glow": 2.0, "size_over_life": "fade_in_out", "spin": 0.5}
+  ]
+}

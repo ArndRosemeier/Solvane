@@ -37,7 +37,7 @@ pub(super) struct PlayLoop {
     pub(super) camp_ground: Box<dyn Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send>,
     pub(super) camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
     pub(super) camp_shot: Option<(Vec2, Vec3, String)>,
-    pub(super) casting: Option<String>,
+    pub(super) casting: solvane_game::ability_pose::AbilityPose,
     pub(super) cave_cursor: usize,
     pub(super) cave_lamps: usize,
     pub(super) cave_props: usize,
@@ -1820,8 +1820,15 @@ impl PlayLoop {
             ref mut sounds, mut stepped_out, ref tour, veyn_walk, who, .. } = *self;
         let Tick { me, now, ref mut parts, .. } = *t;
         // 2. Engine carries out the host's move orders: the player...
-        let order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
+        let mut order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
+        let embassy = order.teleport.and_then(|to| host.embassy_facing(to));
         if let Some(to) = order.teleport {
+            if let Some(yaw_deg) = embassy {
+                order.yaw_deg = yaw_deg;
+                drawn_yaw = yaw_deg;
+                cam.yaw = yaw_deg;
+                session.act(host, who, Intent::Face { yaw_deg });
+            }
             if put_down(world, me, arrival, to, order.yaw_deg, drawn_scale, scale)? {
                 ground_waits += 1;
             }
@@ -1846,7 +1853,9 @@ impl PlayLoop {
         }
         if !arrival.waiting() {
             world.walk(me, Vec3::from_array(order.velocity))?;
-            if let Some(up) = order.jump_mps {
+            if let Some(ride) = order.ride {
+                ride.apply(world, me)?;
+            } else if let Some(up) = order.jump_mps {
                 world.jump(me, up)?;
             }
         }
@@ -1854,6 +1863,21 @@ impl PlayLoop {
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
         let mut feet = world.world_transform(me)?.w_axis.truncate();
+        let fields = host.fight().passages();
+        if fields.ceiling(feet.to_array()).is_some()
+            && host
+                .player(who)
+                .is_some_and(|p| fields.ceiling(p.feet).is_none())
+        {
+            if let Some(name) = map_towns.well_name(feet.to_array()) {
+                let hint = if fields.can_rise(feet.to_array(), host.time_s()) {
+                    "Jump to rise, hold to climb. Release to drift down. Steer onto the rim."
+                } else {
+                    "The palace opens during the Eclipse. Watch for the amber rings."
+                };
+                self.combat_hud.say(format!("{name} · {hint}"), "gold");
+            }
+        }
         // Never inside a trunk, a rock or a fence (one that streamed in
         // round the player): out beside it.
         if world.solid_blocks(feet, 0.05) {
@@ -1865,22 +1889,15 @@ impl PlayLoop {
         // sill does not catch the feet) and turns it as the far end faces.
         let mut chest = feet + Vec3::Y;
         let mut turned = drawn_yaw;
-        if !arrival.waiting() && world.travel(&mut chest, &mut turned).is_some() {
+        // Refresh Engine's previous position on a host jump, too. Never
+        // treat the long jump itself as a step through another opening.
+        let travel = (!arrival.waiting() || order.teleport.is_some())
+            && world.travel(&mut chest, &mut turned).is_some() && order.teleport.is_none();
+        if travel {
             let turn = angle_diff(turned, drawn_yaw);
-            // Out of the far end a step clear of its plane (one space: Engine
-            // sets no step back), still moving as before, turned with the door.
-            let y = turned.to_radians();
-            let moving =
-                Quat::from_rotation_y(turn.to_radians()) * Vec3::from_array(order.velocity);
-            let away = Vec3::new(moving.x, 0.0, moving.z)
-                .try_normalize()
-                .unwrap_or(Vec3::new(y.sin(), 0.0, y.cos()));
-            feet = chest - Vec3::Y + away * 0.5;
-            feet.y -= gate_sink;
-            // The far end may stand on a slope (Beacon Hill): coming out
-            // uphill, or from lower ground at the near end, the feet can be
-            // inside the hillside, and a character there never stands or
-            // moves (Arnd, 2026-12-10). Out on top of it.
+            let moving = Quat::from_rotation_y(turn.to_radians()) * Vec3::from_array(order.velocity);
+            feet = exit_step(chest, moving, turned, gate_sink);
+            // An uphill exit can put the feet inside the hillside (Beacon Hill).
             feet = solvane_game::arrival::out_of_the_ground(
                 world,
                 me,
@@ -1890,13 +1907,9 @@ impl PlayLoop {
             world.walk(me, moving)?;
             drawn_yaw = turned;
             cam.yaw += turn;
-            session.act(
-                host,
-                who,
-                Intent::Face {
-                    yaw_deg: order.yaw_deg + turn,
-                },
-            );
+            session.act(host, who, Intent::Face { yaw_deg: order.yaw_deg + turn });
+        }
+        if travel || embassy.is_some() {
             last_feet = None;
             crossed += 1;
             crossed_at = Some(now);
@@ -1963,6 +1976,7 @@ impl PlayLoop {
         // (A town at the far end of a portal is seen through it: it comes in the same way.)
         let mut near_towns = vec![feet];
         near_towns.extend(doorways.far_eyes());
+        towns.tune_wells(world, host.time_s())?;
         if let Some(id) = towns.update(world, &near_towns)? {
             let a = towns.arrivals();
             solvane_game::gnote!(
@@ -3008,6 +3022,7 @@ impl PlayLoop {
                 bar_ui.on_event(&e.event, who, &names, now);
             }
         }
+        casting.tick(world, me, rig, host.fight().time())?;
         for e in &events {
             let Event::Fight(fe) = &e.event else { continue };
             others.on_fight_event(world, &host, fe)?;
@@ -3019,20 +3034,13 @@ impl PlayLoop {
                         swing_n += 1;
                     }
                 }
-                FightEvent::CastStarted { unit, ability, .. } if *unit == my_unit => {
-                    if let Some(t) = rig.abilities.get(ability) {
-                        world.anim_trigger(me, t)?;
-                    }
-                    *casting = Some(ability.clone());
+                FightEvent::CastStarted { unit, .. }
+                | FightEvent::Used { unit, .. }
+                | FightEvent::CastStopped { unit, .. }
+                    if *unit == my_unit =>
+                {
+                    casting.on_event(world, me, rig, fe, host.fight().time())?;
                 }
-                FightEvent::Used { unit, ability, .. } if *unit == my_unit => {
-                    if casting.take().as_deref() != Some(ability.as_str()) {
-                        if let Some(t) = rig.abilities.get(ability) {
-                            world.anim_trigger(me, t)?;
-                        }
-                    }
-                }
-                FightEvent::CastStopped { unit, .. } if *unit == my_unit => *casting = None,
                 FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. } => {
                     if let Some(b) = mob_bodies.get(unit) {
                         world.anim_trigger(b.entity, "attack")?;
@@ -4351,11 +4359,15 @@ impl PlayLoop {
         let PlayLoop { ref mut arrival, ref mut climb_check, ref mut continent,
             ref mut death_check, ref mut host, inn_demo, mut inn_elapsed, mut inn_step,
             ref mut recovery_check, ref mut session, ref mut solids_check, ref mut swim_check,
-            ref mut sweep, ref mut veil_check, ref mut way_in, who, .. } = *self;
+            ref spell_fx, ref mut sweep, ref mut veil_check, ref mut way_in, who, .. } = *self;
         let Tick { me, now, .. } = *t;
         let MovePlayerOut { feet, .. } = *move_player_out;
         if let Some(s) = sweep.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);
+            // The impact shot waits for the effect's own flight.
+            let travel = (s.aim(host, who))
+                .and_then(|(user, ab, d)| spell_fx.travel_s(host.fight(), user, &ab, d));
+            s.set_travel(travel);
             solvane_game::ability_sweep::show::frame(world, s, host, who, now, &ground)?;
         }
         if let Some(c) = climb_check.as_mut() {
@@ -6140,6 +6152,16 @@ impl Ground<'_> {
             }
         }
     }
+}
+
+/// Leave a spell or cave doorway a step clear of its plane, still moving
+/// as before, turned with the door. Engine sets no step back in one space.
+fn exit_step(chest: Vec3, moving: Vec3, yaw: f32, sink: f32) -> Vec3 {
+    let y = yaw.to_radians();
+    let away = Vec3::new(moving.x, 0., moving.z)
+        .try_normalize()
+        .unwrap_or(Vec3::new(y.sin(), 0., y.cos()));
+    chest - Vec3::Y * (1. + sink) + away * 0.5
 }
 
 /// A body put down at once at `to` (got up at home after dying, the cheat

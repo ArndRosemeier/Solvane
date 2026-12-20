@@ -26,8 +26,8 @@ use crate::host::{Event, Host};
 use crate::intent::PlayerId;
 use engine::prelude::*;
 use serde::Deserialize;
-use solvane_rules::data::DamageType;
-use solvane_rules::fight::{Cause, FightEvent, MissKind, MoveKind, Side};
+use solvane_rules::data::{Ability, DamageType, StatMod, StatusDef, TargetKind, Who};
+use solvane_rules::fight::{Cause, Fight, FightEvent, MissKind, MoveKind, Side};
 use solvane_rules::inventory::{paperdoll_index, MAIN_HAND, OFF_HAND};
 use solvane_rules::items::Slot;
 use solvane_rules::{Rules, UnitId};
@@ -181,21 +181,15 @@ pub struct CreatureSounds {
     pub pitch: Option<f32>,
 }
 
-/// One ability that sounds its own way.
-#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+/// A bow's shot: the string at release and the arrow striking.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct AbilitySounds {
-    /// School of the warning and held loop, even for a spell without damage.
+pub struct ShotSounds {
+    pub cast: String,
+    pub impact: String,
+    /// The arrow striking a surface of this kind (`surfaces`), else `impact`.
     #[serde(default)]
-    pub gather_as: Option<DamageType>,
-    /// One release at the caster on Used, regardless of how many targets it reaches.
-    #[serde(default)]
-    pub cast: Option<String>,
-    #[serde(default)]
-    pub impact: Option<String>,
-    /// The user's shout goes with it (a war cry, a taunt).
-    #[serde(default)]
-    pub shout: bool,
+    pub impact_on: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -228,8 +222,46 @@ pub struct SpellSounds {
     /// Statuses with one of these tags come on silently (songs have their own music).
     pub quiet_tags: Vec<String>,
     pub fizzle: String,
-    #[serde(default)]
-    pub abilities: BTreeMap<String, AbilitySounds>,
+    /// What an ability does that gives it a release of its own at the user
+    /// (never an ability's id; see `release`).
+    pub shot: ShotSounds,
+    /// A wave from the caster, by its kind (damage type or school).
+    pub caster_pulses: BTreeMap<DamageType, String>,
+    /// A shout that reaches all round (an area call).
+    pub shout_wave: String,
+    /// Playing dead: a skill that drops all hate and puts nothing on anyone.
+    pub feign: String,
+    /// A skill that springs the user away.
+    pub leap: String,
+    /// A status the ability gives that changes a stat: the first rule one
+    /// of its changes meets.
+    pub mods: Vec<crate::fx::ModLook>,
+}
+
+impl SpellSounds {
+    /// The one release at the user on Used that an ability's effects call
+    /// for, if any; else it sounds as a spell or a blow.
+    fn release(&self, a: &AbilityInfo) -> Option<&str> {
+        if a.shot {
+            return Some(&self.shot.cast);
+        }
+        if a.pulse {
+            if let Some(s) = a.dtype.and_then(|t| self.caster_pulses.get(&t)) {
+                return Some(s);
+            }
+        }
+        if a.shouts && a.aoe {
+            return Some(&self.shout_wave);
+        }
+        if a.feigns {
+            return Some(&self.feign);
+        }
+        let rule = self.mods.iter().find(|r| a.mods.iter().any(|m| r.meets(m)));
+        if let Some(r) = rule {
+            return Some(&r.look);
+        }
+        a.leaps.then_some(self.leap.as_str())
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -542,6 +574,19 @@ impl SoundBook {
     /// What is wrong with the book against the rules and the files in
     /// `assets/sounds/`: unknown sets, missing files, creature families,
     /// weapons, damage types or places without a sound. Empty when sound.
+    /// The sets an ability's effects can call for, with where each is named.
+    fn effect_sounds(&self) -> Vec<(String, &str)> {
+        let sp = &self.spells;
+        let mut v: Vec<(String, &str)> = [&sp.shot.cast, &sp.shot.impact, &sp.shout_wave, &sp.feign, &sp.leap]
+            .into_iter()
+            .map(|s| ("spells".to_string(), s.as_str()))
+            .collect();
+        v.extend(sp.shot.impact_on.iter().map(|(k, s)| (format!("spells.shot.impact_on.{k}"), s.as_str())));
+        v.extend(sp.caster_pulses.iter().map(|(t, s)| (format!("spells.caster_pulses.{}", dtype_key(*t)), s.as_str())));
+        v.extend(sp.mods.iter().map(|r| (format!("spells.mods.{}", r.stat), r.look.as_str())));
+        v
+    }
+
     pub fn problems(&self, rules: &Rules, sounds_dir: Option<&Path>) -> Vec<String> {
         let mut out = Vec::new();
         let want = |place: &str, set: &str, used: &mut BTreeSet<String>, out: &mut Vec<String>| {
@@ -712,17 +757,11 @@ impl SoundBook {
         for (t, s) in &sp.tags {
             w!(format!("spells.tags.{t}"), s);
         }
-        for (k, a) in &sp.abilities {
-            if let Some(key) = a.gather_as.map(dtype_key) {
-                if !sp.cast.contains_key(&key) || !sp.channel.contains_key(&key) {
-                    out.push(format!(
-                        "spells.abilities.{k}: no cast and channel for {key}"
-                    ));
-                }
-            }
-            for s in a.cast.iter().chain(a.impact.iter()) {
-                w!(format!("spells.abilities.{k}"), s);
-            }
+        for (place, s) in self.effect_sounds() {
+            w!(place, s);
+        }
+        for k in sp.shot.impact_on.keys().filter(|k| !self.surfaces.contains_key(*k)) {
+            out.push(format!("spells.shot.impact_on: no surface `{k}`"));
         }
         for g in GROUNDS {
             match self.steps.grounds.get(*g) {
@@ -941,16 +980,18 @@ impl SoundBook {
         [key, loud]
     }
 
+    /// An arrow striking, if the blow was a bow's shot: by the surface hit.
+    fn arrow(&self, cast: &dyn Cast, user: UnitId, id: &str, target: &Voice) -> Option<&str> {
+        let shot = &self.spells.shot;
+        cast.ability(user, id).filter(|a| a.shot)?;
+        Some(shot.impact_on.get(&target.surface).unwrap_or(&shot.impact))
+    }
+
     // Both halves of the warning use the same school. Leave hit sounds to
     // the damage that actually landed, including resisted and split attacks.
     fn gathering(&self, a: &AbilityInfo) -> (&str, Option<&str>) {
         let sp = &self.spells;
-        let key = sp
-            .abilities
-            .get(&a.id)
-            .and_then(|o| o.gather_as)
-            .or_else(|| a.dtype.filter(|d| a.spell || !physical(*d)))
-            .map(dtype_key);
+        let key = a.dtype.filter(|d| a.spell || !physical(*d)).map(dtype_key);
         let cast = match &key {
             Some(k) => sp.cast.get(k).unwrap_or(&sp.cast_other),
             None if a.heals => &sp.cast_heal,
@@ -1098,8 +1139,7 @@ impl SoundBook {
                 let (Some(a), Some(v)) = (cast.ability(*unit, ability), cast.voice(*unit)) else {
                     return;
                 };
-                let over = sp.abilities.get(ability);
-                if over.is_some_and(|o| o.shout) {
+                if a.shouts {
                     out.extend(v.shout.as_deref().map(|s| Cue::at(s, *unit).tuned(v.pitch)));
                 }
                 if a.summons {
@@ -1108,7 +1148,7 @@ impl SoundBook {
                 if a.cleanses {
                     out.push(Cue::at(&sp.cure, *unit));
                 }
-                if let Some(set) = over.and_then(|o| o.cast.as_deref()) {
+                if let Some(set) = sp.release(&a) {
                     out.push(Cue::at(set, *unit));
                 } else if a.spell {
                     if a.cast_s <= 0.0 {
@@ -1165,8 +1205,7 @@ impl SoundBook {
                         out.extend(sp.impact.get(&key).map(|s| Cue::at(s, *target).gain(0.7)))
                     }
                     Cause::Ability(id) => {
-                        let over = sp.abilities.get(id).and_then(|o| o.impact.as_deref());
-                        match (over, physical(*dtype)) {
+                        match (self.arrow(cast, *user, id, &tv), physical(*dtype)) {
                             (Some(s), _) => out.push(Cue::at(s, *target)),
                             (None, true) => blow(out, 1.1),
                             (None, false) => {
@@ -1356,6 +1395,54 @@ pub struct AbilityInfo {
     pub hits: bool,
     pub cleanses: bool,
     pub summons: bool,
+    /// A bow's shot (`fx::Delivery::Shot`).
+    pub shot: bool,
+    /// A wave from the caster (`fx::Delivery::Pulse`).
+    pub pulse: bool,
+    pub aoe: bool,
+    /// The user calls out: a taunt, a threat skill without a blow, a charge,
+    /// or a skill that rallies the party.
+    pub shouts: bool,
+    /// Drops all hate and puts nothing on anyone (playing dead).
+    pub feigns: bool,
+    /// A skill that springs the user away.
+    pub leaps: bool,
+    /// The stat changes of the statuses it gives that are heard (not songs).
+    pub mods: Vec<StatMod>,
+}
+
+impl AbilityInfo {
+    /// What the sounds read of an ability: its effects, never its id.
+    pub fn of(fight: &Fight, user: UnitId, a: &Ability, quiet_tags: &[String]) -> Self {
+        let fx = &a.effects;
+        let delivery = crate::fx::delivery(fight, user, a);
+        let threat = fx.threat.as_ref();
+        let moves = fx.movement.as_ref().map_or(0.0, |m| m.self_move);
+        let skill = !a.spell;
+        let rallies = skill && fx.statuses.iter().any(|s| s.on == Who::Party);
+        let calls = threat.is_some_and(|t| t.taunt || (skill && fx.damage.is_none()));
+        let heard = |s: &&StatusDef| !s.tags.iter().any(|t| quiet_tags.contains(t));
+        AbilityInfo {
+            id: a.id.clone(),
+            spell: a.spell,
+            cast_s: a.cast,
+            dtype: delivery.element(),
+            heals: fx.heal.is_some(),
+            hits: fx.damage.is_some(),
+            cleanses: fx.cleanse.is_some(),
+            summons: fx.summon.is_some(),
+            shot: matches!(delivery, crate::fx::Delivery::Shot(_)),
+            pulse: matches!(delivery, crate::fx::Delivery::Pulse(_)),
+            aoe: a.aoe.is_some(),
+            shouts: calls || rallies || (skill && moves > 0.0),
+            feigns: skill
+                && a.target == TargetKind::Caster
+                && threat.is_some_and(|t| t.wipe)
+                && fx.statuses.is_empty(),
+            leaps: skill && moves < 0.0,
+            mods: fx.statuses.iter().filter(heard).flat_map(|s| s.mods.clone()).collect(),
+        }
+    }
 }
 
 /// What the sounds need to know about a status.
@@ -1483,16 +1570,7 @@ impl Cast for HostCast<'_> {
         let fight = self.host.fight();
         let unit = fight.units().get(user)?;
         let a = unit.ability(id)?;
-        Some(AbilityInfo {
-            id: a.id.clone(),
-            spell: a.spell,
-            cast_s: a.cast,
-            dtype: crate::fx::delivery(fight, user, a).element(),
-            heals: a.effects.heal.is_some(),
-            hits: a.effects.damage.is_some(),
-            cleanses: a.effects.cleanse.is_some(),
-            summons: a.effects.summon.is_some(),
-        })
+        Some(AbilityInfo::of(fight, user, a, &self.book.spells.quiet_tags))
     }
 
     fn status(&self, unit: UnitId, id: &str) -> Option<StatusInfo> {
@@ -1738,10 +1816,9 @@ impl Sounds {
         }
         for set in book
             .spells
-            .abilities
-            .values()
-            .filter_map(|s| s.gather_as)
-            .filter_map(|d| book.spells.channel.get(&dtype_key(d)))
+            .caster_pulses
+            .keys()
+            .filter_map(|d| book.spells.channel.get(&dtype_key(*d)))
         {
             for f in book.files(set) {
                 bank.want(&f);
@@ -2595,8 +2672,16 @@ mod tests {
                 "smite" => a(true, 0.0, Some(DamageType::Radiant), false),
                 "mend" => a(true, 2.0, None, true),
                 "cleave" => a(false, 0.0, Some(DamageType::Slash), false),
-                "piercing_volley" => a(false, 1.4, Some(DamageType::Pierce), false),
-                "warlords_roar" => a(false, 0.0, None, false),
+                "piercing_volley" => AbilityInfo {
+                    shot: true,
+                    aoe: true,
+                    ..a(false, 1.4, Some(DamageType::Pierce), false)
+                },
+                "warlords_roar" => AbilityInfo {
+                    shouts: true,
+                    aoe: true,
+                    ..a(false, 0.0, None, false)
+                },
                 _ => return None,
             })
         }

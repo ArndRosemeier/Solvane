@@ -153,7 +153,10 @@ impl Continent {
         }) {
             return false;
         }
-        if !self.cell_clear_of_landforms(r, f, cu, cv) {
+        // Keep the entire cell, including the boundary hedges, off gate approaches.
+        if self.embassy_clearance(x, z, 0.65 * f.cell_m[0].hypot(f.cell_m[1]))
+            || !self.cell_clear_of_landforms(r, f, cu, cv)
+        {
             return false;
         }
         // Gentle all over, not only at the middle.

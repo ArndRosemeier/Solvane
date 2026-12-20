@@ -46,6 +46,8 @@ const WALK_SLACK: f32 = 1.15;
 
 /// Where a called ally lands: this far in front of the caller.
 const CALLED_M: f32 = 1.5;
+/// How far in front of the caster Summon Remains sets the gravestone (m).
+const REMAINS_M: f32 = 1.6;
 
 fn hides(fx: &Effects) -> bool {
     fx.statuses
@@ -145,6 +147,14 @@ impl Host {
         let fx = &ab.effects;
         let me = &self.players[&by];
         let (feet, yaw) = (me.feet, me.yaw_deg);
+        // A new pet comes into being where a following pet stands, beside
+        // its owner, not inside the owner's body.
+        if fx.summon.is_some() {
+            if let Some(pet) = self.fight.pet_of(*unit) {
+                let place = me.pet_place();
+                self.fight.set_pos(pet, place);
+            }
+        }
         if fx.call_ally {
             if let Some(ally) = self.called_ally(by) {
                 let (s, c) = yaw.to_radians().sin_cos();
@@ -156,9 +166,13 @@ impl Host {
         }
         if let Some(range) = fx.summon_remains {
             if let Some(owner) = self.remains_for(by, range) {
+                // In front of the necromancer, where it can be seen and
+                // reached, not inside the caster's body.
+                let (s, c) = yaw.to_radians().sin_cos();
+                let at = [feet[0] + s * REMAINS_M, feet[1], feet[2] + c * REMAINS_M];
                 if let Some(s) = self.players.get_mut(&owner).and_then(|p| p.kit.gravestone.as_mut()) {
-                    s.feet = feet;
-                    self.emit(Event::RemainsSummoned { who: owner, by, at: feet });
+                    s.feet = at;
+                    self.emit(Event::RemainsSummoned { who: owner, by, at });
                 }
             }
         }
@@ -355,7 +369,9 @@ mod tests {
         h.apply_intent(friend, Intent::Release);
         cast(&mut h, necro, "summon_remains");
         let stone = h.player(friend).unwrap().kit.gravestone.clone().expect("the stone stays");
-        assert!(flat(stone.feet, [0.; 3]) < 0.5, "at the necromancer's feet: {:?}", stone.feet);
+        // Before the necromancer (who faces +z), clear of the caster's body.
+        let d = flat(stone.feet, [0.; 3]);
+        assert!((1.0..2.5).contains(&d) && stone.feet[2] > 1.0, "in front of the necromancer: {:?}", stone.feet);
     }
 
     #[test]

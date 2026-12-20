@@ -11,8 +11,11 @@ use solvane_areas::continent::{
 };
 use std::sync::OnceLock;
 mod abutments;
+mod palace;
 mod river;
 mod roots;
+mod summit;
+mod wells;
 
 /// The bank beneath the rib vault or living arches needs room for their feet.
 pub(crate) fn court_bank(site: &Grove, x: f32, z: f32) -> bool {
@@ -31,6 +34,8 @@ struct Walk {
 
 pub(super) struct District {
     pub site: Grove,
+    pub(super) city: crate::sylvaris::City,
+    extra: OnceLock<FloorIndex>,
     plan: Option<Plan>,
     walk: OnceLock<Walk>,
 }
@@ -38,6 +43,12 @@ pub(super) struct District {
 impl District {
     pub fn new(site: Grove, land: &Continent) -> Self {
         Self {
+            extra: OnceLock::new(),
+            city: if land.map.places[site.town].id == "sylvaris" {
+                crate::sylvaris::City::survey(land)
+            } else {
+                Default::default()
+            },
             plan: land.map.places[site.town]
                 .canopy
                 .as_ref()
@@ -86,8 +97,29 @@ impl District {
         let crossing = &self.warm()?.crossing;
         Ok(self.origin() + crossing.middle - Vec3::Y * 1.72)
     }
+    fn index_deck(&self, deck: &PreparedMesh) {
+        self.extra
+            .get_or_init(|| FloorIndex::new(deck).expect("well collars have upward faces"));
+    }
     pub fn floor(&self, feet: [f32; 3], loading: bool) -> Option<f32> {
         let [x, y, z] = feet;
+        if !self.city.wells.is_empty()
+            && (self.site.contains(x, z) || self.city.fields.covers(feet))
+        {
+            let p = Vec3::from_array(feet) - self.origin();
+            if loading && self.extra.get().is_none() {
+                if let Ok(Some((deck, _, _))) = wells::build(&self.city) {
+                    self.index_deck(&deck);
+                }
+            }
+            if let Some(h) = self
+                .extra
+                .get()
+                .and_then(|f| f.height_at(p.x, p.z, p.y - 2., p.y + 0.46))
+            {
+                return Some(h + self.origin().y);
+            }
+        }
         if !self.site.contains(x, z) && !self.site.path(x, z) {
             return None;
         }
@@ -102,10 +134,12 @@ impl District {
             .map(|h| h + self.origin().y)
     }
 
-    pub(super) fn chart(&self) -> EngineResult<impl Iterator<Item = Vec<[f32;2]>> + '_> {
-        Ok(self.warm()?.network.walks().map(|line| {
-            line.iter().map(|p| [p.x, p.z]).collect()
-        }))
+    pub(super) fn chart(&self) -> EngineResult<impl Iterator<Item = Vec<[f32; 2]>> + '_> {
+        Ok(self
+            .warm()?
+            .network
+            .walks()
+            .map(|line| line.iter().map(|p| [p.x, p.z]).collect()))
     }
 
     pub(super) fn network(&self, feet: [f32; 3]) -> Option<&Streets> {
@@ -119,6 +153,10 @@ impl District {
         let crossing = scene.crossing;
         let lanes = scene.walking_lanes();
         let mut b = scene.into_batches();
+        let wells = wells::build(&self.city)?;
+        if let Some((deck, _, _)) = &wells {
+            self.index_deck(deck);
+        }
         self.walk.get_or_init(|| Walk {
             crossing,
             floor: b.floor,
@@ -159,6 +197,7 @@ impl District {
         Ok(Build {
             at: Place::new(offset.x, offset.y, offset.z),
             deck: Some(b.deck),
+            wells,
             solids: b.solids,
             trees,
             opaque: b.opaque,
@@ -175,6 +214,7 @@ impl District {
 pub(super) struct Build {
     at: Place,
     deck: Option<PreparedMesh>,
+    wells: Option<(PreparedMesh, PreparedMesh, PreparedMesh)>,
     solids: Vec<Solid>,
     trees: Vec<(Vec<(PreparedMesh, f32)>, Place)>,
     opaque: Vec<PreparedMesh>,
@@ -231,6 +271,26 @@ impl Build {
             here.spawned.panes.push(id);
             world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
             here.canopy_solids = Some(world.add_solids(std::mem::take(&mut self.solids))?);
+        } else if let Some((deck, glow, skin)) = self.wells.take() {
+            let id = world.place_prepared(deck, self.at)?;
+            here.spawned.panes.push(id);
+            world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+            here.spawned
+                .panes
+                .push(world.place_prepared(glow, self.at)?);
+            let material = match materials.ascension {
+                Some(id) => id,
+                None => *materials.ascension.insert(
+                    world.add_material(
+                        CustomMaterial::new("Ascension", include_str!("canopy/well.wgsl"))
+                            .see_through(),
+                    )?,
+                ),
+            };
+            let id = world.place_prepared(skin, self.at)?;
+            here.spawned.panes.push(id);
+            world.set_custom_material(id, material)?;
+            world.set_casts_shadow(id, false)?;
         } else if let Some((mesh, p)) = self.trees.pop() {
             let id = world.spawn_lod_prepared(mesh)?;
             here.spawned.sets.push(id);
