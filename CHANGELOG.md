@@ -2,11 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.666 (2026-12-20)
+## 0.667 (2026-12-20)
 
 - The ranger no longer shoots a bow at a foe in its face (Arnd 2026-12-19). Beyond 5 m it fights with its bow as before. Within 5 m it draws the blades worn in its hands and auto-attacks with both. Predator's Flurry and the kick half of Throat-Shot / Kick work there, and bow shots are refused with "Too close to draw your bow". The blades go away again 6 m out or when a bow shot is loosed, and the bow and blades swap in its hands, with their own swings and grips (co-op guests see it too).
 - New ranger ability Hamstring Slash (level 3, 15 Focus): a blade cut that slows the foe by half for 6 s, so the ranger can step clear and take up its bow. New rangers start with a plain blade beside their bow.
 - Rules: a class weapon can have `close` arms (`weapon.close` in `classes/*.json`: style, delay, damage type, skill, `within`), and an ability can have `min_range` (refused nearer, `Refused::TooClose`). `Fight::fights_close` says when the close arms are out; the class overview names them.
+
+## 0.666 (2026-12-20)
+
+- A standalone server: `solvane-server.exe` sits beside `solvane.exe` in the install and runs a Solvane world with no window, for hosting on another machine. Players find it under Join game, as they find a friend's game. It builds the same world the game does, runs it at 20 ticks a second, streams the overland packs around its players and saves its world every two minutes and on `quit` (in the save folder's `server` folder). A character joins where it left this world, or in its people's town. Options: `--name` (the name in the list of open games), `--port` (UDP, 8492 by default), `--saves`; on its console `players`, `save` and `quit`.
+- On the server, mobs walk on the land's heights and town and dungeon floors but nothing solid stops them yet (that needs the walk map), and wild animals stand still. A hosted game in the game itself is unchanged.
 
 ## 0.665 (2026-12-20)
 

@@ -163,8 +163,9 @@ impl Seats {
     }
 }
 
-/// Where a joining player stands, given the world as it is.
-pub type Arrive<'a> = &'a dyn Fn(&Host, PlayerId) -> ([f32; 3], f32);
+/// Where a joining player stands, given the world as it is and the
+/// character they bring (its saved place, if any).
+pub type Arrive<'a> = &'a dyn Fn(&Host, PlayerId, &CharacterSave) -> ([f32; 3], f32);
 /// Moves mobs on the land for `dt` seconds after a rules tick (the standalone
 /// server; inside the game the play loop moves them on Engine's land).
 pub type Mover<'a> = &'a mut dyn FnMut(&mut Host, f32);
@@ -281,8 +282,8 @@ impl Simulation for HostWorld<'_> {
 
     fn join(&mut self, client: ClientId, name: &str, character: Brought) -> Result<(), String> {
         let who = self.seats.free(self.host);
-        let (feet, yaw) = (self.arrive)(self.host, who);
         let mut save = character.0;
+        let (feet, yaw) = (self.arrive)(self.host, who, &save);
         if !name.trim().is_empty() && save.name.trim().is_empty() {
             save.name = name.to_string();
         }

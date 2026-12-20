@@ -1,4 +1,5 @@
-"""Build the player payload from a clean checkout and a portable solvane.exe."""
+"""Build the player payload from a clean checkout, a portable solvane.exe and
+the standalone server's solvane-server.exe beside it."""
 import hashlib
 from pathlib import Path
 import re
@@ -13,7 +14,7 @@ SITE = ("index.html", "mark.svg", "site.css", "site.js", "callings.js",
         "manual.html", "manual.js", "manual-data.js", "manual.css", "fonts", "media")
 # Keep the executable and rules separate so a code update reuses large downloads.
 GROUPS = (
-    ("solvane.exe", "game/coop.json", "data"),
+    ("solvane.exe", "solvane-server.exe", "game/coop.json", "data"),
     ("game/assets", "game/ui"),
     tuple("website/" + name for name in SITE),
     ("calibration/assets/textures",),
