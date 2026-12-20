@@ -71,6 +71,8 @@ pub mod sleep;
 pub(crate) mod spawner;
 #[path = "host_swim.rs"]
 mod swim;
+#[path = "host_training.rs"]
+mod training;
 #[path = "host_xp.rs"]
 mod xp;
 #[path = "host_veterans.rs"]
@@ -1426,6 +1428,11 @@ impl Host {
         creature: &str,
         level: u32,
     ) -> Result<(solvane_rules::Sheet, String, Rank, Option<String>, bool), String> {
+        if creature == solvane_rules::sheet::TRAINING_DUMMY {
+            let sheet = self.rules.training_dummy_sheet(level);
+            let name = sheet.name.clone();
+            return Ok((sheet, name, Rank::Standard, None, false));
+        }
         let (mut sheet, name, rank, faction, boss) = if let Ok(b) = self.rules.boss(creature) {
             let sheet = self
                 .rules
@@ -2488,7 +2495,13 @@ impl Host {
         for &unit in &self.awake_mobs {
             let m = &self.mobs[&unit];
             let u = self.fight.unit(m.unit);
-            if !u.alive() || u.engaged() || m.returning || m.gone || m.wild.is_some() || u.charmed()
+            if !u.alive()
+                || u.engaged()
+                || m.returning
+                || m.gone
+                || m.wild.is_some()
+                || u.charmed()
+                || m.training()
             {
                 continue;
             }
@@ -2530,7 +2543,7 @@ impl Host {
         for &unit in &self.awake_mobs {
             let m = &self.mobs[&unit];
             let u = self.fight.unit(m.unit);
-            if u.alive() && u.engaged() && !m.returning && !u.charmed() {
+            if u.alive() && u.engaged() && !m.returning && !u.charmed() && !m.training() {
                 if let Some(t) = u.target() {
                     pulls.push((m.unit, t));
                 }
@@ -2559,6 +2572,7 @@ impl Host {
                     || o.gone
                     || o.wild.is_some()
                     || ou.charmed()
+                    || o.training()
                 {
                     continue;
                 }
@@ -2605,7 +2619,8 @@ impl Host {
                     m.returning = false;
                 }
             }
-            if !u.alive() || !u.engaged() || m.returning || u.charmed() {
+            // A training dummy never gives up (that would heal it).
+            if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.training() {
                 continue;
             }
             let far = flat(m.feet, m.home) > l.outdoor;
@@ -2638,6 +2653,10 @@ impl Host {
         let mut lazy_faded = vec![];
         let mut gone_now = vec![];
         for m in self.mobs.values_mut() {
+            // A fallen training dummy lies until the bench sets it up again.
+            if m.training() {
+                continue;
+            }
             if let Some(t) = m.dead_since {
                 let fade = if self.corpses.contains_key(&m.unit) {
                     CORPSE_LOOT_S
@@ -2737,7 +2756,10 @@ impl Host {
                 FightEvent::Died { unit, killer } => {
                     if let Some(m) = self.mobs.get_mut(unit) {
                         m.dead_since = Some(now);
-                        died.push((*unit, *killer));
+                        // A training dummy's fall pays nothing.
+                        if !m.training() {
+                            died.push((*unit, *killer));
+                        }
                     }
                     if let Some((who, p)) = self.players.iter_mut().find(|(_, p)| p.unit == *unit) {
                         p.ride.interrupt();

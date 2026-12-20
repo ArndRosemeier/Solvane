@@ -2050,7 +2050,7 @@ fn prepare_play(
         hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs,
         region_grades, region_mist, region_mists, region_waters, services_check, services_demo,
         solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo,
-        veil_check, } =
+        veil_check, sweep, } =
         demo_flags_late(items_demo, &mut host, &area)?;
     let WorldBooks { mut start, hour, quest_book, mut folk, world_dir, air_follow, aug_ui,
         bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
@@ -2066,7 +2066,7 @@ fn prepare_play(
     let CharacterPrep { who, base, played_s, clock_s, drawn_scale, face_weights, front_check,
         height_m, menu_skin, paused, saved_at, scale, since_save, towns, towns_arrive, writer,
         character, } =
-        prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland, &*camp_ground)?;
+        prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland, &*camp_ground)?;
     let PlayerUi { book, style, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
         cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
         gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids,
@@ -2201,7 +2201,7 @@ fn prepare_play(
         steps, style_holds, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_near,
         target_marks, target_marks_seen, thornwall_plan, to_menu, top_bar, tour, towns,
         towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
-        ui_open, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
+        ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
         was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, wonders,
         wonders_job, wonders_ui, world_save, writer,
     };
@@ -2713,6 +2713,8 @@ fn prepare_life(keep_rules: &solvane_game::dungeon::keep::SiteRules, thornwall_r
     // and prepare them during loading, never on a summon frame.
     let mut visible_creatures = creatures.clone();
     visible_creatures.extend(rules.mobs.pets.iter().map(|p| p.id.clone()));
+    // The training dummy (ability sweep, cheat spawns) is always at hand.
+    visible_creatures.push(solvane_rules::sheet::TRAINING_DUMMY.to_string());
     let creature_models = CreatureModels::load(
         &root().join("assets/creatures"),
         &root().join("../assets"),
@@ -2891,6 +2893,7 @@ struct LateDemos {
     trade_check: solvane_game::trade_check::TradeCheck,
     trade_demo: bool,
     veil_check: Option<solvane_game::veil_check::VeilCheck>,
+    sweep: Option<solvane_game::ability_sweep::Sweep>,
 }
 
 /// Which demo runs, second half: augments, bars, trade, services, solids, death, recovery, veil, swim, climb, the XP rate.
@@ -2931,6 +2934,8 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
     let veil_check =
         solvane_game::veil_check::VeilCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     let veil_demo = veil_check.is_some();
+    // SOLVANE_DEMO=abilities: every ability of every class on training dummies (ability_sweep.rs).
+    let sweep = solvane_game::ability_sweep::Sweep::from_settings(host.rules()).map_err(bad)?;
     // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
     let swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
@@ -2960,7 +2965,7 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
     let region_mist = solvane_game::look::MistFollow::default();
     let glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
-    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check })
+    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep })
 }
 
 /// What `prepare_world_books` hands on to the rest of the setup.
@@ -3445,7 +3450,7 @@ struct CharacterPrep {
 
 /// The player's character as it enters: gravestones, the bank, the GM switch, its look and size, the world's hour, saving.
 #[allow(clippy::too_many_arguments)]
-fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining: bool, feet0: Vec3, start: &solvane_areas::data::Start, summon_demo: bool, summoning: &Option<pets::SummonDemo>, veil_demo: bool, spell_demo: bool, portal_demo: bool, gate_demo: bool, bars_demo: bool, items_demo: bool, rules: &'static Rules, saves: &SaveDir, world_save: &WorldSave, camp_shot: &Option<(Vec2, Vec3, String)>, hollow_walk: &Option<hollow_check::Walk>, keep_walk: &Option<keep_check::Walk>, map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Continent>, hour: f32, overland: &mut Option<solvane_game::host::overland::OverlandStreamer>, camp_ground: &(dyn Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send)) -> EngineResult<CharacterPrep> {
+fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining: bool, feet0: Vec3, start: &solvane_areas::data::Start, summon_demo: bool, summoning: &Option<pets::SummonDemo>, sweep_kit: Option<solvane_game::host::Kit>, veil_demo: bool, spell_demo: bool, portal_demo: bool, gate_demo: bool, bars_demo: bool, items_demo: bool, rules: &'static Rules, saves: &SaveDir, world_save: &WorldSave, camp_shot: &Option<(Vec2, Vec3, String)>, hollow_walk: &Option<hollow_check::Walk>, keep_walk: &Option<keep_check::Walk>, map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Continent>, hour: f32, overland: &mut Option<solvane_game::host::overland::OverlandStreamer>, camp_ground: &(dyn Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send)) -> EngineResult<CharacterPrep> {
     // Gravestones remember whose world they stand in (host_death.rs).
     host.set_world(format!(
         "{}@{}",
@@ -3460,6 +3465,8 @@ fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining:
             .map_err(bad)?,
         None if summon_demo => host.join_as("Lorenzo",
             summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if sweep_kit.is_some() => host.join_as("Tester", sweep_kit.clone().expect("ability sweep"),
+            feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if veil_demo => host.join_as("Lorenzo",
             solvane_game::host::Kit::new(solvane_game::veil_check::CLASS, "human", solvane_game::veil_check::LEVEL),
             feet0.to_array(), start.yaw_deg).map_err(bad)?,

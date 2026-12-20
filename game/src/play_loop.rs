@@ -289,6 +289,8 @@ pub(super) struct PlayLoop {
     pub(super) travel: Option<TravelSong>,
     pub(super) ui_open: bool,
     pub(super) veil_check: Option<solvane_game::veil_check::VeilCheck>,
+    /// SOLVANE_DEMO=abilities: every ability of every class on the bench.
+    pub(super) sweep: Option<solvane_game::ability_sweep::Sweep>,
     pub(super) veil_demo: bool,
     pub(super) veyn_plan: Option<solvane_game::dungeon::veyn::Plan>,
     pub(super) veyn_rules: solvane_game::dungeon::veyn::SiteRules,
@@ -1280,7 +1282,7 @@ impl PlayLoop {
             items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
             recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
             solids_demo, spell_demo, ref mut spells, summon_demo, ref mut summoning, swim_demo,
-            trade_demo, veil_demo, watch_demo, who, .. } = *self;
+            ref sweep, trade_demo, veil_demo, watch_demo, who, .. } = *self;
         let IntentsOut { sim_steps, .. } = *intents_out;
         if sim_steps > 0 {
             if let Some(ov) = overland.as_mut() {
@@ -1348,6 +1350,7 @@ impl PlayLoop {
                 && !death_demo
                 && !recovery_demo
                 && !veil_demo
+                && sweep.is_none()
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -2703,7 +2706,7 @@ impl PlayLoop {
     ) -> EngineResult<()> {
         let PlayLoop { ref mut combat_hud, ref mut continent, ref mut creature_models,
             ref mut far_life, ref mut host, ref mut map_towns, my_unit, ref mut others,
-            ref mut pets, rules, ref mut session, ref mut spell_fx, ref mut summoning, who, .. } = *self;
+            ref mut pets, rules, ref mut session, ref mut spell_fx, ref mut summoning, ref sweep, who, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
         let MovePlayerOut { feet, .. } = *move_player_out;
@@ -2730,7 +2733,7 @@ impl PlayLoop {
         parts.mark(world, "far bodies");
 
         // ... and the other players (co-op), where the world last saw them.
-        if session.active() || others.count() > 0 {
+        if session.active() || others.count() > 0 || sweep.is_some() {
             others.update(world, rules, &host, who, frame.dt)?;
             world.report("other_players_drawn", others.count());
             world.report("other_players_made", others.made);
@@ -2929,7 +2932,7 @@ impl PlayLoop {
             ref mut host, ref mut loot_click, ref mut mob_bodies, my_unit, ref mut others,
             ref mut party_ui, ref mut pets, ref mut quest_book, ref mut quest_ui, ref mut rig,
             rules, ref mut services_check, ref mut session, ref mut swim_check, mut swing_n,
-            ref mut trade_check, ref mut trade_ui, who, .. } = *self;
+            ref mut sweep, ref mut trade_check, ref mut trade_ui, who, .. } = *self;
         let Tick { me, now, .. } = *t;
         let ReportMotionOut { speed, .. } = *report_motion_out;
         // 4. Events: clips start now; the rest goes on stage and shows
@@ -2955,6 +2958,9 @@ impl PlayLoop {
             }
             if let Some(c) = death_check.as_mut() {
                 c.saw(&e.event, who);
+            }
+            if let Some(s) = sweep.as_mut() {
+                s.saw(&e.event, who);
             }
             doorways.on_event(world, &e.event, now)?;
             if let Some(line) = quest_ui.on_event(&e.event, who, &quest_book, now) {
@@ -3295,8 +3301,10 @@ impl PlayLoop {
                                 player_died = true;
                             } else {
                                 kills += 1;
-                                // (Not one mob of another faction killed.)
-                                if host.mob(*killer).is_none() {
+                                // (Not one mob of another faction killed, nor a
+                                // friend or a training dummy: neither pays.)
+                                let pays = host.mob(*unit).is_some_and(|m| !m.training());
+                                if pays && host.mob(*killer).is_none() {
                                     player_kills += 1;
                                 }
                                 if let Some(b) = bodies.get(*unit) {
@@ -4325,9 +4333,13 @@ impl PlayLoop {
         let PlayLoop { ref mut arrival, ref mut climb_check, ref mut continent,
             ref mut death_check, ref mut host, inn_demo, mut inn_elapsed, mut inn_step,
             ref mut recovery_check, ref mut session, ref mut solids_check, ref mut swim_check,
-            ref mut veil_check, ref mut way_in, who, .. } = *self;
+            ref mut sweep, ref mut veil_check, ref mut way_in, who, .. } = *self;
         let Tick { me, now, .. } = *t;
         let MovePlayerOut { feet, .. } = *move_player_out;
+        if let Some(s) = sweep.as_mut() {
+            let ground = |x: f32, z: f32| continent.height(x, z);
+            solvane_game::ability_sweep::show::frame(world, s, host, who, now, &ground)?;
+        }
         if let Some(c) = climb_check.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);
             for i in c.step(world, host, who, me, feet, &ground, now) {

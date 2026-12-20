@@ -170,6 +170,7 @@ impl Rules {
         rules.validate_world_file()?;
         rules.validate_bestiary()?;
         rules.validate_endgame_ui()?;
+        rules.validate_training_dummy()?;
         rules.validate_augments()?;
         rules.validate_veterans()?;
         rules.check_trades()?;

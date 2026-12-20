@@ -67,6 +67,11 @@ def check():
         ("game/src/host_swim.rs", "breath_tick", "harm"),
         ("game/src/host_fall.rs", "fall_hurts", "harm"),
         ("game/src/host_cheat.rs", "cheat", "harm"),
+        # The ability sweep's bench (SOLVANE_DEMO=abilities): wounds before a
+        # heal, a fall before a resurrection, a worn-down dummy.
+        ("game/src/host_training.rs", "bench_wound", "harm"),
+        ("game/src/host_training.rs", "bench_wound_unit", "harm"),
+        ("game/src/host_training.rs", "bench_fell", "harm"),
         ("game/src/host_mechanisms.rs", "hazard_tick", "harm_from"),
     }
     players = []
@@ -79,6 +84,8 @@ def check():
                                  "register a hazard with its source.")
         for m in re.finditer(r"(?:\.|\bFight::)\s*use_ability\s*\(", text):
             players.append((path.relative_to(ROOT).as_posix(), caller(text, m)))
+    # The bench's training dummy chants (a mob ability, for interrupts to break).
+    players = [p for p in players if p != ("game/src/host_training.rs", "bench_chant")]
     if players != [("game/src/host_abilities.rs", "try_use_ability")]:
         raise SystemExit(f"Game entry points to Fight::use_ability: {players}. "
                          "Send an intent to Host::use_player_ability instead.")

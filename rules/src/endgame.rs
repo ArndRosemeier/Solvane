@@ -411,6 +411,19 @@ impl Rules {
         current_target_threat * flip * self.ui.threat.warn_at
     }
 
+    /// The training dummy (`mobs.json`): health, a resistance below whole and
+    /// a chant that takes time (the ability sweep interrupts it).
+    pub(crate) fn validate_training_dummy(&self) -> Result<(), LoadError> {
+        let td = &self.mobs.training_dummy;
+        if td.hp > 0.0 && (0.0..1.0).contains(&td.resist) && td.chant.cast > 0.0 {
+            return Ok(());
+        }
+        Err(LoadError(
+            "mobs.json training_dummy: needs hp above 0, resist in 0..1 and a chant with a cast time"
+                .to_string(),
+        ))
+    }
+
     pub(crate) fn validate_endgame_ui(&self) -> Result<(), LoadError> {
         let e = |m: String| Err(LoadError(m));
         let a = &self.endgame.access;
