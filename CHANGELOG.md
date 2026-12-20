@@ -2,10 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.716 (2026-12-20)
+## 0.717 (2026-12-20)
 
 - **One loot function** (Arnd: "Ideally there is only ONE loot generating function"). Every item in the game now comes from `Rules::loot(&LootSource, seed)`: kill drops (a veteran's keepsake now rolls inside the kill instead of beside it in the host), treasure chests, vendor wares, quest rewards, a new character's weapon, the first-return prize, Conjure Armaments, named items and test kits. Eleven public item makers spread over six files (`roll_drop`, `treasure_gear`, `vendor_stock`'s pieces, `quest_gear`, `starting_weapon`, `starting_close_weapon`, `first_upgrade`, `conjured_weapon`, `roll_kit`, `roll_seeded`, `veteran_keepsake`) are now private sources in `rules/src/loot/`, and `build_item` is private to that module, so nothing else can build an item. Drops, chests, quests and kits roll exactly as before; vendor tables are laid out once anew (same rules, new seeds).
 - **Item rules page**: `cargo run -p solvane_sim --bin loot-rules` reads every rule of item creation from the code and data (sources, drop odds by rank, how an item's numbers are made, rarities, families, tiers, affixes, enchantments, named items, bases) with example items rolled by the loot function, for `tools/loot_page/index.html` (systems/LOOT.md, Tools).
+
+## 0.716 (2026-12-20)
+
 - A mob that kills a pet (a summon or a charmed mob) gains a little threat on the pet's owner (`combat.threat_pet_death`, 1) and turns on the owner when nobody else it fights is still standing. A caster can no longer send pet after pet without ever being noticed. Aggro Off still hides the owner.
 
 ## 0.715 (2026-12-20)
