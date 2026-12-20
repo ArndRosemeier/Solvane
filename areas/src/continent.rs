@@ -102,6 +102,25 @@ struct Grid {
     nz: usize,
 }
 
+impl WorldMap {
+    /// Sample all coasts on a square lattice, row-major from the north-west
+    /// sample. Terrain and both globes use the same union of shoreline rings.
+    pub fn land_mask(&self, [x0, z0]: P2, cell: f32, [nx, nz]: [usize; 2]) -> Vec<bool> {
+        let grid = Grid {
+            x0,
+            z0,
+            cell,
+            nx,
+            nz,
+        };
+        let mut land = vec![false; grid.len()];
+        for ring in self.shorelines() {
+            grid.paint(&mut land, std::slice::from_ref(ring));
+        }
+        land
+    }
+}
+
 impl Grid {
     fn new(bounds: [f32; 4], cell: f32) -> Grid {
         let nx = ((bounds[2] - bounds[0]) / cell).ceil() as usize + 1;
@@ -612,6 +631,7 @@ impl Flood {
 
 /// The land of a whole continent.
 pub struct Continent {
+    circle: crate::embassies::Foundations,
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
     pub holds: Vec<holds::Hold>,
@@ -974,10 +994,10 @@ impl Continent {
                 w[k] /= sum_w[k].max(1e-6);
             }
         }
-        let mut land = vec![false; grid.len()];
-        for ring in map.shorelines() {
-            grid.paint(&mut land, std::slice::from_ref(ring));
-        }
+        // Measure the coast on the same lattice as the region weights.
+        let origin = [grid.x0, grid.z0];
+        let size = [grid.nx, grid.nz];
+        let land = map.land_mask(origin, grid.cell, size);
         let to_land = grid.distance(&land);
         let sea: Vec<bool> = land.iter().map(|l| !l).collect();
         let to_sea = grid.distance(&sea);
@@ -1027,6 +1047,7 @@ impl Continent {
             habitat_pockets: None,
             cloister: None,
             estate: None,
+            circle: Default::default(),
             holds: Vec::new(),
             groves: Vec::new(),
             map,
@@ -1049,8 +1070,7 @@ impl Continent {
         c.bake_lakes();
         c.bake_rivers();
         c.bake_roads();
-        // After the roads: they keep the height of the land before the
-        // flood, so a road into a sunken place runs on as a causeway.
+        // Roads keep their unflooded height as causeways.
         c.floods = c.bake_floods();
         c.survey_sites();
         c
@@ -1062,6 +1082,7 @@ impl Continent {
         self.estate = thornwall::Estate::survey(self);
         self.groves = canopy::Grove::survey(self);
         self.holds = holds::Hold::survey(self);
+        self.circle = crate::embassies::Foundations::survey(self);
         // The beds that jut are held by the land as it is now, with the
         // coast, the rivers and the roads cut into it.
         let laid: Vec<_> = self
@@ -1446,7 +1467,16 @@ impl Continent {
         let h = self.estate.map_or(h, |q| q.grade(x, z, h));
         let h = self.groves.iter().fold(h, |h, g| g.grade(x, z, h));
         let h = self.holds.iter().fold(h, |h, site| site.grade(x, z, h));
+        let h = self.circle.grade(x, z, h);
         self.decked(x, z, self.banked(x, z, h))
+    }
+
+    pub fn embassy_clearance(&self, x: f32, z: f32, extra: f32) -> bool {
+        self.circle.clear(x, z, extra)
+    }
+
+    pub fn orrery(&self) -> Option<[f32; 3]> {
+        self.circle.centre()
     }
 
     /// The very last word: under a bridge's deck the road's fill stands
@@ -4519,7 +4549,7 @@ mod tests {
             assert_eq!(c.height(x, 0.) > 0., land);
         }
         let source = include_str!("continent.rs").split("mod tests {").next().unwrap();
-        assert!(source.contains("map.shorelines()"));
+        assert!(source.contains("map.land_mask(") && source.contains("self.shorelines()"));
         assert!(!source.contains("map.coast") && !source.contains("map.islands"));
     }
 

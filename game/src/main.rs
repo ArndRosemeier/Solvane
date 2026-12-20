@@ -1984,6 +1984,8 @@ struct WorldSites {
     estate: solvane_game::dungeon::thornwall::SiteRules,
     delves: solvane_game::dungeon::delves::DelveRules,
     dial: Option<[f32; 3]>,
+    stations: Arc<Vec<solvane_game::embassies::Station>>,
+    opening: [f32; 2],
 }
 
 impl WorldSites {
@@ -1994,6 +1996,10 @@ impl WorldSites {
         self.delves.install(host)?;
         if let Some(at) = self.dial {
             host.install_tide_dial(at)?;
+        }
+        // Guests get the host's permanent doors with their snapshot.
+        if !host.is_mirror() {
+            host.install_embassies(&self.stations, self.opening)?;
         }
         Ok(())
     }
@@ -2571,7 +2577,11 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         &root().join("../data/world/treasure.json")).map_err(bad)?;
     let delve_rules = delve_plan.rules();
     let delve_plan = Some(delve_plan);
+    let portal_looks =
+        PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
     let world_sites = WorldSites {
+        stations: Arc::new(solvane_game::embassies::stations(continent)),
+        opening: [portal_looks.doorway.width_m, portal_looks.doorway.height_m],
         keep: keep_rules,
         abbey: veyn_rules.clone(),
         estate: thornwall_rules.clone(),
@@ -2580,8 +2590,6 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
     };
     world_sites.install(&mut host).map_err(bad)?;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
-    let portal_looks =
-        PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
     host.set_travel_nodes(portals::travel_nodes(
         &continent.map,
         rules,
