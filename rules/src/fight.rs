@@ -4522,6 +4522,7 @@ fn area_part(fx: &Effects) -> Effects {
         }),
         cleanse: fx.cleanse.clone().filter(|c| c.on == Who::Target),
         quiet: fx.quiet,
+        school: fx.school,
         ..Effects::default()
     }
 }

@@ -1,0 +1,8 @@
+{
+  "name": "Sundered armour",
+  "layers": [
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 12, "silhouette": "chunk", "additive": false, "color": "#b8b0a2", "end_color": "#6a645a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.3, 0.4, 0.3], "velocity": [0, 0.6, 0], "jitter": [0.8, 0.4, 0.8], "size": 0.035, "size_variation": 0.15, "lifetime": 0.6, "glow": 0.0, "size_over_life": "shrink", "spin": 7.0, "acceleration": [0, -6, 0], "lit": 0.9},
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#c8875a", "amount": [0.18, 0.18], "glow": 0.55},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 1.4, "silhouette": "spark", "additive": true, "color": "#ffd2a0", "end_color": "#a04a1a", "alpha": [0.9, 0.2], "ring": true, "spread": [0.38, 0.4, 0.38], "velocity": [0, -0.4, 0], "jitter": [0.1, 0.1, 0.1], "size": 0.025, "size_variation": 0.15, "lifetime": 0.5, "glow": 1.8, "size_over_life": "fade_in_out", "spin": 0.5, "acceleration": [0, -2, 0]}
+  ]
+}

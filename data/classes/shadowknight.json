@@ -169,6 +169,7 @@
       "range": 24,
       "spell": true,
       "effects": {
+        "school": "shadow",
         "threat": {
           "taunt": true,
           "flat": 80

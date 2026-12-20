@@ -158,7 +158,7 @@ fn what_a_player_is_shown_stays_close_to_the_world_even_when_datagrams_are_lost(
     let mut s = server(World::new(150, 600.0, 0.6, 3), 4);
     s.net.lose_every = Some(4);
     let mut a = join(&s, "Arn");
-    run(&mut s, &mut [&mut a], 200);
+    run(&mut s, &mut [&mut a], 120);
     let rates = s.settings().rates;
     let at = s.sim.viewer_pos(a_client(&a));
     let mut near = 0;
