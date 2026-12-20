@@ -90,6 +90,37 @@ pub struct Camp {
 }
 
 impl Camp {
+    /// Where mob `i` is put in the world, `[x, z]`, and the height its floor
+    /// is near (`None`: on the land). A patrol's mobs stand at their places
+    /// in its file at the first point of the route, facing the first leg, on
+    /// that point's floor: where the patrol walks them
+    /// ([`Patrol::file_place`]). Every other mob stands at the camp's `at`
+    /// plus its own, near the camp's `y`.
+    ///
+    /// The one answer for putting a camp in the world and for every test of
+    /// its floors: a patrol's `at` is a place in its file, not an offset on
+    /// the map (on a narrow bridge, two steps to the side is off the deck).
+    pub fn home(&self, i: usize) -> ([f32; 2], Option<f32>) {
+        let m = &self.mobs[i];
+        let Some(p) = &self.patrol else {
+            return ([self.at[0] + m.at[0], self.at[1] + m.at[1]], self.y);
+        };
+        let first = p.route[0];
+        let head = [self.at[0] + first[0], self.at[1] + first[1]];
+        let yaw = p.route.get(1).map_or(0.0, |next| {
+            (next[0] - first[0]).atan2(next[1] - first[1]).to_degrees()
+        });
+        let near = p.floors.as_ref().and_then(|f| f.first().copied());
+        (Patrol::file_place(head, yaw, m.at), near)
+    }
+
+    /// Why mob `i` found no floor at its [`Camp::home`], naming the camp,
+    /// the mob and its place.
+    pub fn floor_error(&self, i: usize, why: String) -> String {
+        let m = &self.mobs[i];
+        format!("camp {}: mob {i} ({}, place {:?}): {why}", self.id, m.creature, m.at)
+    }
+
     /// A single fixed post. Formation and site details are optional.
     pub(crate) fn post(
         id: String,
@@ -204,6 +235,17 @@ pub struct Patrol {
     /// run over each other. On the land: none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub floors: Option<Vec<f32>>,
+}
+
+impl Patrol {
+    /// Where the one at `slot` (`[right, behind]`, metres) of a file stands
+    /// when its head is at `head` (`[x, z]`) facing `yaw_deg`. Forward is
+    /// (sin, cos) in x, z; facing +z the right hand is on -x, facing +x
+    /// (yaw 90) it is on +z.
+    pub fn file_place(head: [f32; 2], yaw_deg: f32, [right, behind]: [f32; 2]) -> [f32; 2] {
+        let (s, c) = yaw_deg.to_radians().sin_cos();
+        [head[0] - c * right - s * behind, head[1] + s * right - c * behind]
+    }
 }
 
 fn default_shelters() -> usize {

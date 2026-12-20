@@ -565,6 +565,37 @@ mod tests {
         assert!(h.camp_asleep(1), "surface camp with y sleeps once player leaves");
     }
 
+    /// A patrol's mobs are put where it walks them: at their places in its
+    /// file, behind the head along the first leg. On a deck one metre wide a
+    /// mob put two and a half metres to the side found no floor, and that
+    /// one camp stopped every game from starting (Sylvaris, 0.701).
+    #[test]
+    fn a_patrol_on_a_narrow_deck_starts_in_its_file() {
+        let mut camp: Camp = serde_json::from_str(
+            r#"{ "id": "span", "name": "Span", "at": [100.0, 0.0], "y": 50.0,
+                 "patrol": { "route": [[0.0, 0.0], [-30.0, 0.0]], "pause_s": [1.0, 2.0],
+                             "floors": [50.0, 50.0] },
+                 "mobs": [ { "creature": "redjaw_scout", "level": 9 },
+                           { "creature": "redjaw_scout", "level": 9, "at": [0.0, 2.5] } ] }"#,
+        )
+        .unwrap();
+        // Only the deck: a strip along the route, one metre wide.
+        let deck = |x: f32, z: f32, near: Option<f32>| {
+            let on = (60.0..=105.0).contains(&x) && z.abs() <= 0.5;
+            match (on, near) {
+                (true, Some(y)) => Ok(y),
+                _ => Err(format!("no floor near ({x:.1}, {z:.1})")),
+            }
+        };
+        assert_eq!(camp.home(1), ([102.5, 0.0], Some(50.0)), "two steps behind, not beside");
+        for sleeps in [true, false] {
+            camp.sleeps = sleeps;
+            let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+            camps::spawn(&mut h, vec![camp.clone()], looks(), |_, _| 0.0, deck).unwrap();
+            assert_eq!(h.camp_slot_home(0, 1).0, [102.5, 50.0, 0.0]);
+        }
+    }
+
     #[test]
     fn sleeping_camps_skip_life_and_patrol_ticks() {
         let mut site: Camp = serde_json::from_str(

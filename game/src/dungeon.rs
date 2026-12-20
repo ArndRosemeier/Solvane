@@ -1043,10 +1043,11 @@ mod tests {
         for w in &warrens {
             let camps = &file.maps.get(w.id()).expect("the dungeon has camps").camps;
             for camp in camps {
-                let y = camp.y.expect("dungeon camps give a floor height");
-                for m in &camp.mobs {
-                    let (x, z) = (camp.at[0] + m.at[0], camp.at[1] + m.at[1]);
-                    let f = camp_floor(&c, x, z, y).unwrap_or_else(|e| panic!("{}: {e}", camp.id));
+                assert!(camp.y.is_some(), "dungeon camps give a floor height");
+                for i in 0..camp.mobs.len() {
+                    let ([x, z], near) = camp.home(i);
+                    let y = near.expect("a dungeon camp's mobs stand near a floor");
+                    let f = camp_floor(&c, x, z, y).unwrap_or_else(|e| panic!("{}", camp.floor_error(i, e)));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
                     clear_of_pillars(w, [x, f, z], &camp.id);
                 }

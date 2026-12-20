@@ -1405,10 +1405,10 @@ impl Host {
         for camp in camps {
             let c = self.camps.len();
             for (i, m) in camp.mobs.iter().enumerate() {
-                let (x, z) = (camp.at[0] + m.at[0], camp.at[1] + m.at[1]);
+                let ([x, z], near) = camp.home(i);
                 let y = match m.perch_y {
                     Some(py) => py,
-                    None => floor(x, z, camp.y).map_err(|e| format!("camp {}: {e}", camp.id))?,
+                    None => floor(x, z, near).map_err(|e| camp.floor_error(i, e))?,
                 };
                 let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
                 if camp.watch.is_some() {
