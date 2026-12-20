@@ -2,6 +2,9 @@
 use super::*;
 use solvane_areas::embassies::{CITIES, HUB};
 
+/// The journey a released spirit takes from its body to its bind point.
+const RELEASE: &str = "release";
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Journeys {
@@ -97,7 +100,7 @@ impl Journeys {
     pub(super) fn check(&self) -> Result<(), String> {
         for name in CITIES
             .into_iter()
-            .chain([HUB, "ley", "grove"])
+            .chain([HUB, "ley", "grove", RELEASE])
             .chain(self.routes.values().map(String::as_str))
         {
             if !self.styles.contains_key(name) {
@@ -322,6 +325,11 @@ mod tests {
         assert_ne!(book.styles["khaz_durn"].form, book.styles["sylvaris"].form);
         book.styles.remove("valenport");
         assert!(book.check().is_err());
+        book.styles
+            .insert("valenport".into(), book.styles["oakhaven"]);
+        book.check().unwrap();
+        book.styles.remove(RELEASE);
+        assert!(book.check().is_err());
     }
 }
 
@@ -342,6 +350,34 @@ impl Portals {
                 flight::View::new(&self.flight_shader, entry, size, p),
             );
         }
+    }
+
+    /// A released spirit leaves its body through a doorway that opens
+    /// where the camera looks and flies home covered, like a long journey,
+    /// while the host puts it at its bind point and the land there loads.
+    pub(super) fn wake_at_home(&mut self, world: &mut World) {
+        if self.travelling() {
+            return;
+        }
+        let camera = world.camera();
+        let centre = camera.target();
+        let back = camera.eye() - centre;
+        let size = &self.looks.doorway;
+        let entry = flight::Entry::new(
+            camera,
+            centre,
+            back.x.atan2(back.z).to_degrees(),
+            size.width_m,
+        );
+        let spirit = self.looks.journeys.styles[RELEASE];
+        let passage = Passage {
+            start: spirit,
+            end: spirit,
+        };
+        self.flight.start(
+            world,
+            flight::View::new(&self.flight_shader, entry, size, passage),
+        );
     }
 
     pub fn landed(&mut self, world: &mut World, feet: Vec3, ready: bool, dt: f32) -> bool {

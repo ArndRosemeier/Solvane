@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.718 (2026-12-20)
+
+- **Releasing your body is a journey too** (Arnd: "There is another teleport in the game that needs a tunnel animation... when the player releases his body."). On release a doorway opens at your body, the camera is drawn through it and you fly down a pale, slow spirit passage of silver light, like the travel gates' flight, until the land, town and people at your bind point are in; then the exit opens onto home. Before, the view cut straight to the bind point, often before its ground had loaded. Also when the wait at the body runs out or the whole party falls. The look is the `release` journey in `data/looks/portals.json` (`Portals::wake_at_home`).
+
 ## 0.717 (2026-12-20)
 
 - **One loot function** (Arnd: "Ideally there is only ONE loot generating function"). Every item in the game now comes from `Rules::loot(&LootSource, seed)`: kill drops (a veteran's keepsake now rolls inside the kill instead of beside it in the host), treasure chests, vendor wares, quest rewards, a new character's weapon, the first-return prize, Conjure Armaments, named items and test kits. Eleven public item makers spread over six files (`roll_drop`, `treasure_gear`, `vendor_stock`'s pieces, `quest_gear`, `starting_weapon`, `starting_close_weapon`, `first_upgrade`, `conjured_weapon`, `roll_kit`, `roll_seeded`, `veteran_keepsake`) are now private sources in `rules/src/loot/`, and `build_item` is private to that module, so nothing else can build an item. Drops, chests, quests and kits roll exactly as before; vendor tables are laid out once anew (same rules, new seeds).

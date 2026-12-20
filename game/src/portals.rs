@@ -7,6 +7,7 @@ mod flight;
 pub use flight::flight_shader;
 mod journey;
 use crate::host::{DoorEnd, DoorLook, Doorway, Event, TravelNode};
+use crate::intent::PlayerId;
 use crate::rng::hash_unit32 as hash;
 use engine::glam::Vec2;
 use engine::prelude::*;
@@ -551,9 +552,16 @@ impl Portals {
         Ok(())
     }
 
-    /// The host's portal events.
-    pub fn on_event(&mut self, world: &mut World, e: &Event, now: f32) -> EngineResult<()> {
+    /// The host's portal events, and `me` releasing (a flight home).
+    pub fn on_event(
+        &mut self,
+        world: &mut World,
+        e: &Event,
+        me: PlayerId,
+        now: f32,
+    ) -> EngineResult<()> {
         match e {
+            Event::Released { who } if *who == me => self.wake_at_home(world),
             Event::PortalChannel { far, .. } => {
                 self.channel = Some(Self::far_eye(far));
                 self.set_far_views(world)?;
@@ -1460,7 +1468,7 @@ mod tests {
                 look,
             };
             gates
-                .on_event(&mut world, &Event::DoorOpened(door), 0.)
+                .on_event(&mut world, &Event::DoorOpened(door), PlayerId(0), 0.)
                 .unwrap();
             gates.update(&mut world, 2.).unwrap();
             assert_eq!(gates.far_eyes().count(), usize::from(cave));
@@ -1487,6 +1495,31 @@ mod tests {
                 assert!(!gates.travelling());
             }
         }
+    }
+
+    #[test]
+    fn releasing_flies_home_covered_and_only_for_the_one_released() {
+        let game = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let looks = PortalLooks::load(&game.join("../data/looks/portals.json")).unwrap();
+        let mut world = World::new();
+        let mut gates = Portals::load(looks, &game.join("assets/fx")).unwrap();
+        let me = PlayerId(0);
+        let other = Event::Released { who: PlayerId(1) };
+        gates.on_event(&mut world, &other, me, 0.).unwrap();
+        assert!(!gates.travelling() && !world.loading_shown());
+        gates
+            .on_event(&mut world, &Event::Released { who: me }, me, 0.)
+            .unwrap();
+        assert!(gates.travelling() && world.loading_shown());
+        // Home is far off: the cover stays until the land there is in.
+        let home = Vec3::new(300., 0., 400.);
+        assert!(!gates.landed(&mut world, home, false, 1.));
+        for _ in 0..3 {
+            assert!(!gates.landed(&mut world, home, true, 0.016));
+        }
+        assert!(!world.loading_shown());
+        assert!(gates.landed(&mut world, home, true, REVEAL_S));
+        assert!(!gates.travelling());
     }
 
     #[test]
