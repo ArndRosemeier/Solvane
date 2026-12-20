@@ -137,6 +137,7 @@ impl Recipe {
             }
         }
         Ok(DungeonLooks {
+            hoist: None,
             note: w.file().name.clone(),
             views: BTreeMap::new(),
             landmarks: Vec::new(),

@@ -85,6 +85,7 @@ pub(super) struct PlayLoop {
     pub(super) death_demo: bool,
     pub(super) death_ui: solvane_game::death_ui::DeathUi,
     pub(super) delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
+    pub(super) shafts: Vec<solvane_game::dungeon::hoist::Shaft>,
     pub(super) delve_set: Option<solvane_game::dungeon::delves::DelveSet>,
     pub(super) demo: bool,
     pub(super) demo_spell: &'static str,
@@ -1514,6 +1515,9 @@ impl PlayLoop {
         }
         if let Some(ref mut delves) = delve_set {
             delves.sync(world, &host, frame.dt)?;
+        }
+        for shaft in &mut self.shafts {
+            shaft.sync(world, host, t.me, frame.dt)?;
         }
         parts.mark(world, "intents and rules");
         if let Some(ref mut site) = cloister {

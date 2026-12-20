@@ -13,6 +13,7 @@ use std::path::Path;
 pub mod delves;
 mod hollow;
 mod landmarks;
+pub mod hoist;
 pub(crate) use hollow::in_route;
 mod fittings;
 mod linen;
@@ -36,6 +37,8 @@ pub(crate) fn host_rules() -> &'static solvane_rules::Rules {
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct DungeonLooks {
+    #[serde(default)]
+    pub hoist: Option<hoist::Drive>,
     #[serde(default)]
     pub note: String,
     /// Calibration cameras: absolute eye and look points.

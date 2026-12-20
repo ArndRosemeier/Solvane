@@ -2155,7 +2155,11 @@ fn prepare_play(
         coop_session(&coop, &character, &my_name, &mut host, &*options)?
     };
     let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
+    let shafts = continent.dungeons.iter().zip(&dungeon_looks)
+        .filter_map(|(w, look)| look.hoist.as_ref().map(|d| solvane_game::dungeon::hoist::Shaft::new(w, d)))
+        .collect::<EngineResult<Vec<_>>>()?;
     let mut play = play_loop::PlayLoop {
+        shafts,
         add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
         aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
         bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,
