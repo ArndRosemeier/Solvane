@@ -1362,7 +1362,7 @@
           "share": 0.5
         },
         {
-          "stat": "potion_pct",
+          "stat": "healing_taken_pct",
           "share": 0.5
         }
       ],

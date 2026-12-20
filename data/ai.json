@@ -29,12 +29,12 @@
     "rating_scale": 100,
     "min_mult": 0.15,
     "light_breaks": true,
-    "detect_rule": "radius × sneak_mult × scale / (scale + max(0, stealth − detection))",
+    "detect_rule": "radius × (sneak_mult while sneaking, else 1) × scale / (scale + max(0, stealth − detection))",
     "perks": {
       "sylvan_forest_meld": 0.7,
       "shadow_panther_night": 0.8
     },
-    "note": "Sneaking (Rogue, Ranger, Monk, Umbral and the like) halves the radius, item and skill stealth rating shrinks it further, never below 0.15. A lit light cancels sneaking."
+    "note": "Sneaking (Rogue, Ranger, Monk, Umbral and the like) halves the radius, stealth rating from worn gear and buffs shrinks it, sneaking or not, never below 0.15. A lit light cancels sneaking and stealth."
   },
   "vision": {
     "normal": 8,

@@ -7,6 +7,7 @@ use engine::settlement::solids::SolidBox;
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
 
+pub(super) mod athenaeum;
 mod bazaar;
 mod embassy;
 pub(super) mod circle;
@@ -124,6 +125,7 @@ impl TownMaterials {
 pub(crate) struct Art {
     // Plot ids reserved by the harbour. Consumed on the planning worker.
     pub(super) industrial_roofs: Vec<usize>,
+    archive: Option<athenaeum::Desk>,
     canopy: Option<Box<super::canopy::Build>>,
     meshes: Vec<(Pieces, Place, Motion)>,
     // The batch in `meshes` that holds every piece with its own levels of
@@ -510,6 +512,10 @@ impl Art {
             }
             self.canopy = None;
         }
+        if let Some(desk) = self.archive.take() {
+            here.reader = Some(desk.spawn(world, here)?);
+            return Ok(false);
+        }
         if self.solids.is_empty() {
             self.solids = self.outposts.pop().unwrap_or_default();
         }
@@ -630,6 +636,7 @@ enum Motion {
     Still,
     Spin(f32),
     Revolve(f32),
+    Float,
     Cargo,
     Cable,
     Dial(Instrument),
@@ -708,6 +715,10 @@ impl Wheel {
                 return Ok(())
             }
             Motion::Still => return Ok(()),
+            Motion::Float => {
+                self.phase = (self.phase + dt * 0.94).rem_euclid(std::f32::consts::TAU);
+                next.position.y += self.phase.sin() * 0.075;
+            }
             Motion::Revolve(rate) => {
                 self.phase = (self.phase + rate * dt).rem_euclid(360.);
                 next.yaw_degrees += self.phase;

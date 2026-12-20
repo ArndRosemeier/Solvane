@@ -1,0 +1,116 @@
+use super::*;
+
+#[derive(serde::Deserialize)]
+pub(super) struct Work {
+    pub(super) id: String,
+    pub(super) title: String,
+    caption: String,
+    pub(super) reply: String,
+}
+
+pub(super) fn load() -> EngineResult<Vec<Work>> {
+    let works: Vec<Work> = serde_json::from_str(include_str!(
+        "../../../../../data/world/veridia/athenaeum.json"
+    ))
+    .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+    if works.len() != 18 {
+        return Err(EngineError::InvalidValue(
+            "The rotunda needs six works per floor".into(),
+        ));
+    }
+    Ok(works)
+}
+
+fn finish(mesh: &mut Mesh, emission: f32) {
+    mesh.set_surface_material(SurfaceMaterial {
+        roughness: 0.87,
+        emission,
+        ..SurfaceMaterial::DEFAULT
+    });
+}
+
+fn painting(id: &str) -> EngineResult<Mesh> {
+    let path = crate::game_root()
+        .join("assets/props/athenaeum")
+        .join(format!("{id}.jpg"));
+    let pixels = image::open(&path)
+        .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?
+        .into_rgba8();
+    let mut m = Inscription::new(SignFont::Roman, 6.76, 4.44)
+        .curved(R - 0.18)
+        .panel(Color::WHITE)?;
+    m.set_albedo_rgba(pixels.width(), pixels.height(), pixels.into_raw())?;
+    finish(&mut m, 0.44);
+    Ok(m)
+}
+
+impl Hall<'_> {
+    pub(super) fn hang(&mut self, work: &Work, a: f32, y: f32) -> EngineResult<()> {
+        let angle = a + 1.39 / R;
+        let pos = self.place(frame(p(angle, R - 0.18, y + 2.88), angle + PI));
+        self.art.levels(vec![(painting(&work.id)?, 75.)], pos);
+        self.frame_art(angle, y + 2.88, 6.76, 4.44)?;
+        let b = a - 3.72 / R;
+        let at = |h: f32| frame(p(b, R - 0.18, y + h), b + PI);
+        self.frame_art(b, y + 1.82, 2.25, 1.94)?;
+        let plate = Inscription::new(SignFont::Calligraphy, 2.25, 1.94).curved(R - 0.18);
+        let mut text =
+            plate
+                .paragraph()
+                .painted(&work.caption, rgb(51, 26, 10), rgb(250, 220, 172))?;
+        finish(&mut text, 0.24);
+        self.art.levels(vec![(text, 21.)], self.place(at(1.82)));
+        let head = Inscription::new(SignFont::Roman, 2.45, 0.52).curved(R - 0.18);
+        let mut name = head.raised(&work.title, 0.034, brass())?;
+        finish(&mut name, 0.38);
+        self.art.levels(vec![(name, 31.)], self.place(at(3.43)));
+        self.art.levels(
+            vec![(
+                Inscription::new(SignFont::Roman, 2.77, 0.86)
+                    .curved(R - 0.12)
+                    .panel(deep())?,
+                55.,
+            )],
+            self.place(frame(p(b, R - 0.12, y + 3.43), b + PI)),
+        );
+        self.lamp(p(b, R - 1.6, y + 3.6), 6.5, 6.);
+        Ok(())
+    }
+
+    fn frame_art(&mut self, a: f32, h: f32, w: f32, height: f32) -> EngineResult<()> {
+        for (off, r, t, c) in [
+            (0.08, R - 0.18, 0.20, rgb(133, 72, 35)),
+            (0.018, R - 0.31, 0.06, brass()),
+            (0.174, R - 0.26, 0.072, brass()),
+        ] {
+            let half = (w * 0.5 + off) / (R - 0.18);
+            let d = height * 0.5 + off;
+            for s in [-1., 1.] {
+                let b = a + s * half;
+                beam(&mut self.f.metal, p(b, r, h - d), p(b, r, h + d), t, c)?;
+                let edge = |i: usize| p(a + half * (i as f32 / 6. - 1.), r, h + s * d);
+                for i in 0..12 {
+                    beam(&mut self.f.metal, edge(i), edge(i + 1), t, c)?;
+                }
+            }
+        }
+        for s in [-1., 1.] {
+            let z = h + s * (height * 0.5 + 0.1);
+            for k in -2..=2 {
+                let b = a + k as f32 * w * 0.19 / R;
+                for u in [-1., 1.] {
+                    for side in [-1., 1.] {
+                        beam(
+                            &mut self.f.trim,
+                            p(b + u * 0.014, R - 0.35, z),
+                            p(b, R - 0.35, z + side * 0.14),
+                            0.041,
+                            brass(),
+                        )?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}

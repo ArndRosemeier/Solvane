@@ -178,6 +178,7 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
 use solvane_rules::data::Resource;
 use solvane_rules::fight::{Cause, FightEvent, MissKind};
 use solvane_rules::UnitId;
+use solvane_rules::gear::PASSIVE_TAG;
 
 /// What the combat HUD shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -335,7 +336,7 @@ pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<Target
     let pet = f.pet_of(viewer);
     let mut out: Vec<TargetStatus> = u
         .statuses(f.time())
-        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden"))
+        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden" || t == PASSIVE_TAG))
         .filter(|(.., src)| f.unit(*src).side() != u.side())
         .map(|(def, left, stacks, src)| {
             let caster = f.unit(src).sheet();
@@ -461,7 +462,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         .collect();
     let buffs = me
         .statuses(now)
-        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden"))
+        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden" || t == PASSIVE_TAG))
         .map(|(def, left, _, src)| {
             let ability = sheet
                 .abilities

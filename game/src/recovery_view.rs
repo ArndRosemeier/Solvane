@@ -79,6 +79,7 @@ fn source_name(f: &Fight<'_>, me: UnitId, src: &RecoverySource) -> String {
         RecoverySource::Upkeep(s) => format!("Upkeep of {}", status_name(f.unit(me), s)),
         RecoverySource::Status(s, from) => named(*from, s),
         RecoverySource::Pulse(s, from) => named(*from, s),
+        RecoverySource::Steady => "Worn gear and buffs".into(),
     }
 }
 

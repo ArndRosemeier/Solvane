@@ -16,6 +16,7 @@
 //! `camp`, `ruin`) give no site.
 
 pub(crate) mod landmarks;
+pub use landmarks::athenaeum::under_dome;
 pub(crate) mod canopy;
 pub(crate) mod architecture;
 mod courts;
@@ -979,6 +980,7 @@ struct Here {
     spawned: SpawnedTown,
     wheels: Vec<landmarks::Wheel>,
     tide: landmarks::TideDial,
+    reader: Option<landmarks::athenaeum::Reader>,
     effects: effects::Effects,
     door_links: Vec<Option<OpeningId>>,
     cottages: Vec<RoomId>,
@@ -1104,6 +1106,18 @@ impl NearTowns {
             gone: Vec::new(),
             materials: Default::default(),
         }
+    }
+
+    /// Local conversation. The player's choice of volume is private, like reading a book.
+    pub fn consult_archive(&mut self, world: &mut World, feet: Vec3) -> EngineResult<bool> {
+        for stage in &mut self.stage {
+            if let Stage::Drawn(here) = stage {
+                if let Some(reader) = &mut here.reader {
+                    return reader.consult(world, feet);
+                }
+            }
+        }
+        Ok(false)
     }
 
     /// Leaving towns have already stopped ticking before eviction removes
