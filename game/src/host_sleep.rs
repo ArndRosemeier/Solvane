@@ -2,7 +2,7 @@
 //! awake"): the camps the world plan put over the land are many and far
 //! apart, so a camp only has living mobs, bodies and a fight unit at work
 //! while a player is within [`WAKE_M`]. Past [`SLEEP_M`] from every player,
-//! and with none of its own fighting, it is put away again.
+//! once no player can see a chase, it is put away again.
 //!
 //! A sleeping camp's living mobs are *dozing*: gone from the world like a
 //! faded corpse (no body, `MobGone`), with no time to come back. Its dead
@@ -30,7 +30,7 @@ const WATCH_SLEEP: f32 = 195.;
 /// chambers ahead smoothly.
 const VERTICAL_WEIGHT: f32 = 4.5;
 
-fn camp_dist(player: [f32; 3], at: [f32; 3], has_y: bool) -> f32 {
+pub(super) fn camp_dist(player: [f32; 3], at: [f32; 3], has_y: bool) -> f32 {
     let h = flat(player, at);
     if has_y {
         h.hypot((player[1] - at[1]) * VERTICAL_WEIGHT)
@@ -40,6 +40,13 @@ fn camp_dist(player: [f32; 3], at: [f32; 3], has_y: bool) -> f32 {
 }
 
 impl Host {
+    /// The one set of observers used for spawn, wake and retirement.
+    /// A disconnected hero's followers cannot keep a region alive.
+    pub fn population_players(&self) -> impl Iterator<Item = (super::PlayerId, &super::Avatar)> {
+        self.players()
+            .filter(|(who, p)| p.dead_since.is_none() && !self.is_companion(*who))
+    }
+
     /// Canonical updater for `self.sleepy` and `self.awake_camps`.
     pub(super) fn set_camp_asleep(&mut self, camp: usize, asleep: bool) {
         self.sleepy.insert(camp, asleep);
@@ -112,12 +119,7 @@ impl Host {
         if self.sleepy.is_empty() {
             return;
         }
-        let players: Vec<[f32; 3]> = self
-            .players
-            .values()
-            .filter(|p| p.dead_since.is_none())
-            .map(|p| p.feet)
-            .collect();
+        let players: Vec<_> = self.population_players().map(|(_, p)| p.feet).collect();
         let candidates = self.camps_in_bubble(&players, WAKE_M);
         let mut to_sleep = Vec::new();
         let mut to_watch = Vec::new();
@@ -161,7 +163,10 @@ impl Host {
             // The denser wilderness already has cheap sleeping silhouettes.
             // Keep full combat bodies near players. Fixed encounters, starter
             // hunts and dungeons keep their existing activation distances.
-            let (wake, sleep) = if camp.id.starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX) {
+            let (wake, sleep) = if camp
+                .id
+                .starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX)
+            {
                 (140., 190.)
             } else {
                 (WAKE_M, SLEEP_M)
@@ -170,7 +175,7 @@ impl Host {
                 to_wake.push(c);
             } else if !asleep
                 && (near > sleep || (!out && near > OFF_HOURS_M))
-                && self.camp_at_rest(c)
+                && self.camp_can_sleep(c, &players, sleep, near > sleep)
             {
                 to_sleep.push(c);
             }
@@ -218,13 +223,7 @@ impl Host {
                     wake_slots.push(variant);
                 }
                 Some(u) if d > WATCH_SLEEP && !self.corpses.contains_key(&u) => {
-                    let rest = self.mobs.get(&u).is_some_and(|m| {
-                        m.dead_since.is_some()
-                            || (!m.returning
-                                && !self.fight.unit(u).engaged()
-                                && !self.fight.unit(u).has_threat())
-                    });
-                    if rest {
+                    if self.slot_can_sleep(u, players, WATCH_SLEEP, true) {
                         sleep_units.push(u);
                     }
                 }
@@ -237,7 +236,10 @@ impl Host {
         for variant in wake_slots {
             self.materialize_slot(c, variant);
         }
-        let any_awake = self.camp_mobs.get(&c).is_some_and(|v| !v.is_empty());
+        let any_awake = self
+            .camp_mobs
+            .get(&c)
+            .is_some_and(|v| v.iter().any(|u| !self.corpses.contains_key(u)));
         self.set_camp_asleep(c, !any_awake);
     }
 
@@ -277,25 +279,41 @@ impl Host {
         self.set_camp_asleep(c, !awake);
     }
 
-    /// None of camp `c`'s mobs is fighting, returning, holding threat, or
-    /// carrying an active lootable corpse.
-    fn camp_at_rest(&self, c: usize) -> bool {
-        let Some(units) = self.camp_mobs.get(&c) else {
+    fn camp_can_sleep(&self, c: usize, players: &[[f32; 3]], radius: f32, distant: bool) -> bool {
+        self.camp_mobs.get(&c).is_none_or(|units| {
+            units
+                .iter()
+                .all(|&u| self.slot_can_sleep(u, players, radius, distant && self.is_lazy_camp(c)))
+        })
+    }
+
+    /// Keep a chase where a player can see it. Once both the home and the
+    /// actual encounter are distant, NPC fights cannot pin the area forever.
+    /// Loot stays available until its normal expiry.
+    fn slot_can_sleep(
+        &self,
+        u: solvane_rules::UnitId,
+        players: &[[f32; 3]],
+        radius: f32,
+        distant: bool,
+    ) -> bool {
+        let Some(m) = self.mobs.get(&u) else {
             return true;
         };
-        units.iter().all(|&u| {
-            let Some(m) = self.mobs.get(&u) else {
-                return true;
-            };
-            if self.corpses.contains_key(&u) {
-                return false;
-            }
-            if m.dead_since.is_some() {
-                return true;
-            }
-            let fu = self.fight.unit(u);
-            !m.returning && !fu.engaged() && !fu.has_threat()
-        })
+        if self.corpses.contains_key(&u) {
+            return distant;
+        }
+        if m.dead_since.is_some() {
+            return true;
+        }
+        let fu = self.fight.unit(u);
+        if !m.returning && !fu.engaged() && !fu.has_threat() && !fu.charmed() {
+            return true;
+        }
+        distant
+            && players
+                .iter()
+                .all(|&p| camp_dist(p, m.feet, m.underground) > radius)
     }
 
     fn put_camp_to_sleep(&mut self, c: usize) {
@@ -417,7 +435,11 @@ mod tests {
 
     fn assert_awake_sync(h: &Host) {
         let expected: BTreeSet<UnitId> = h.mobs().filter(|m| !m.gone).map(|m| m.unit).collect();
-        assert_eq!(h.awake_mobs(), &expected, "awake_mobs out of sync with !m.gone");
+        assert_eq!(
+            h.awake_mobs(),
+            &expected,
+            "awake_mobs out of sync with !m.gone"
+        );
     }
 
     #[test]
@@ -454,13 +476,19 @@ mod tests {
         h.mobs.get_mut(&u0).unwrap().dead_since = Some(now - 35.0);
         h.tick();
         assert_awake_sync(&h);
-        assert!(!h.awake_mobs().contains(&u0), "faded corpse leaves awake_mobs");
+        assert!(
+            !h.awake_mobs().contains(&u0),
+            "faded corpse leaves awake_mobs"
+        );
 
         // Force respawn -> returns to awake_mobs.
         h.mobs.get_mut(&u0).unwrap().respawn_at = h.time_s();
         h.tick();
         assert_awake_sync(&h);
-        assert!(h.awake_mobs().contains(&u0), "respawned mob re-enters awake_mobs");
+        assert!(
+            h.awake_mobs().contains(&u0),
+            "respawned mob re-enters awake_mobs"
+        );
 
         // Wild spawn, park, and reuse.
         let deer = h
@@ -541,28 +569,43 @@ mod tests {
         // Riding directly above the deep chamber (dy = 60 m): stays asleep!
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
         h.tick();
-        assert!(h.camp_asleep(0), "60 m above underground camp must not wake it");
+        assert!(
+            h.camp_asleep(0),
+            "60 m above underground camp must not wake it"
+        );
         assert!(h.awake_mobs().is_empty());
 
         // Descending into the dungeon entrance (dy = 30 m): wakes cleanly!
         h.put_player(me, [0.0, -30.0, 0.0], 0.0);
         h.tick();
-        assert!(!h.camp_asleep(0), "descending within vertical reach wakes the chamber");
+        assert!(
+            !h.camp_asleep(0),
+            "descending within vertical reach wakes the chamber"
+        );
         assert_eq!(h.awake_mobs().len(), 1);
 
         // Returning to a high ridge above (dy = 70 m): goes back to sleep!
         h.put_player(me, [0.0, 10.0, 0.0], 0.0);
         h.tick();
-        assert!(h.camp_asleep(0), "70 m above underground camp puts it back to sleep");
+        assert!(
+            h.camp_asleep(0),
+            "70 m above underground camp puts it back to sleep"
+        );
         assert!(h.awake_mobs().is_empty());
 
         // Surface camp with explicit camp.y wakes normally at surface height.
         h.put_player(me, [400.0, 75.0, 0.0], 0.0);
         h.tick();
-        assert!(!h.camp_asleep(1), "surface camp with y wakes at surface height");
+        assert!(
+            !h.camp_asleep(1),
+            "surface camp with y wakes at surface height"
+        );
         h.put_player(me, [850.0, 75.0, 0.0], 0.0);
         h.tick();
-        assert!(h.camp_asleep(1), "surface camp with y sleeps once player leaves");
+        assert!(
+            h.camp_asleep(1),
+            "surface camp with y sleeps once player leaves"
+        );
     }
 
     /// A patrol's mobs are put where it walks them: at their places in its
@@ -589,7 +632,10 @@ mod tests {
         };
         let near = |a: &[f32], b: &[f32]| a.iter().zip(b).all(|(p, q)| (p - q).abs() < 1e-4);
         let ([x, z], y) = camp.home(1);
-        assert!(near(&[x, z], &[102.5, 0.0]) && y == Some(50.0), "two steps behind, not beside");
+        assert!(
+            near(&[x, z], &[102.5, 0.0]) && y == Some(50.0),
+            "two steps behind, not beside"
+        );
         for sleeps in [true, false] {
             camp.sleeps = sleeps;
             let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
@@ -616,10 +662,20 @@ mod tests {
         .unwrap();
         patrol.sleeps = true;
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
-        camps::spawn(&mut h, vec![site, patrol], looks(), |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
+        camps::spawn(
+            &mut h,
+            vec![site, patrol],
+            looks(),
+            |_, _| 0.0,
+            |_, _, _| Ok(0.0),
+        )
+        .unwrap();
         assert!(h.camp_asleep(0) && h.camp_asleep(1));
         assert_eq!(h.mobs().count(), 0, "asleep camps hold zero Mob entries");
-        assert!(h.fight().units().is_empty(), "asleep camps hold zero Fight units");
+        assert!(
+            h.fight().units().is_empty(),
+            "asleep camps hold zero Fight units"
+        );
 
         let patrol_before = h.patrol(1).unwrap().at;
         for _ in 0..100 {
@@ -672,8 +728,16 @@ mod tests {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         camps::spawn(&mut h, all, looks(), |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
         assert_eq!(h.camps().len(), 500);
-        assert_eq!(h.fight().units().len(), 0, "0 Fight::units before any player arrives");
-        assert_eq!(h.mobs().count(), 0, "0 Host::mobs before any player arrives");
+        assert_eq!(
+            h.fight().units().len(),
+            0,
+            "0 Fight::units before any player arrives"
+        );
+        assert_eq!(
+            h.mobs().count(),
+            0,
+            "0 Host::mobs before any player arrives"
+        );
 
         // Player arrives far from all camps -> still 0 mobs.
         let me = h.join("Ava", [-1000.0, 0.0, 0.0], 0.0);
@@ -794,7 +858,11 @@ mod tests {
         let mut h2 = make_host();
         assert_eq!(h2.mobs().count(), 0);
         assert_eq!(h2.restore_world(&save), 1);
-        assert_eq!(h2.mobs().count(), 0, "restore_world does not materialize asleep camps");
+        assert_eq!(
+            h2.mobs().count(),
+            0,
+            "restore_world does not materialize asleep camps"
+        );
 
         // Walk near camp BEFORE respawn expires -> only slot 1 spawns!
         let me2 = h2.join("Ava", [50.0, 0.0, 0.0], 0.0);
@@ -806,8 +874,14 @@ mod tests {
         let due = h2.dead_timers[&("wolf_den".into(), 0)];
         h2.tick = ((due + 1.0) * super::super::TICK_HZ).ceil() as u64;
         h2.tick();
-        assert_eq!(h2.mobs().count(), 2, "expired tombstone must materialize alive");
-        assert!(h2.mobs().all(|m| !m.gone && h2.fight().unit(m.unit).alive()));
+        assert_eq!(
+            h2.mobs().count(),
+            2,
+            "expired tombstone must materialize alive"
+        );
+        assert!(h2
+            .mobs()
+            .all(|m| !m.gone && h2.fight().unit(m.unit).alive()));
         let _ = me2;
     }
 
@@ -842,7 +916,11 @@ mod tests {
         // Leave abbey -> abbot dematerializes and unbinds cleanly; walk to wolves -> same slot recycled.
         h.put_player(me, [1050.0, 0.0, 0.0], 0.0);
         h.tick();
-        let wolf_u = h.mobs().find(|m| m.creature == "grey_timber_wolf").unwrap().unit;
+        let wolf_u = h
+            .mobs()
+            .find(|m| m.creature == "grey_timber_wolf")
+            .unwrap()
+            .unit;
         assert_eq!(wolf_u, abbot_u1, "wolf reused the abbot's parked slot");
         // Verify ticking mechanisms does not treat the wolf as the abbot or panic.
         h.tick();

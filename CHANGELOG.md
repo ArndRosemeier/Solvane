@@ -2,9 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.709 (2026-12-20)
+## 0.710 (2026-12-20)
 
 - The Grand Athenaeum's oils, plaques and book pages no longer glow (Arnd: "illuminated too brightly"). Their glow was 1.3x their own colour on top of the daylight and lamps; now it is a trace (oils 0.1, plaques 0.05, titles and pages 0.08), so they sit in the room's light like the walls. The plaques, titles and Tivik's name plate are drawn from across the hall (75 m, like the oils), no longer only within 21 to 31 m (Arnd: "text plaques only appear when I get close").
+
+## 0.709 (2026-12-20)
+
+- Populations follow living players. Entering the world no longer places every distant dungeon patrol on its floor or loads every creature rig. Authored encounters, generated chambers and town guards use the same player positions as wilderness cells. A failed placement reports the camp and leaves the other encounters available.
+- After the last player leaves, distant fights and patrols stop. Unclaimed loot keeps its normal lifetime and saved respawn deadlines survive eviction. Underground creatures no longer get outdoor silhouettes. The GM map marks generated chambers by site level without rolling their inhabitants.
 
 ## 0.708 (2026-12-20)
 

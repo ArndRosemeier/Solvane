@@ -591,6 +591,9 @@ fn camp_lines(c: &gm::GmCamp) -> Vec<String> {
     } else {
         format!("Lv {}–{}", c.levels[0], c.levels[1])
     };
+    if c.under && c.count == 0 {
+        return vec![format!("{levels} · generated encounter"), c.id.clone()];
+    }
     let mut lines = vec![
         format!("{levels} · {} mobs · strongest {rank}", c.count),
         c.creatures.clone(),

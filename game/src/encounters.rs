@@ -378,6 +378,24 @@ impl EncountersFile {
         read(path)
     }
 
+    /// Static sources for streaming. Full validation runs when the worker
+    /// prepares each camp. Tools use camps() for strict whole-map checks.
+    pub fn sources(&self, map: &str) -> Vec<Camp> {
+        self.maps
+            .get(map)
+            .map(|m| m.camps.clone())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn recipes_only(&self) -> Self {
+        Self {
+            note: String::new(),
+            maps: BTreeMap::new(),
+            hollows: self.hollows.clone(),
+            delves: self.delves.clone(),
+        }
+    }
+
     /// The camps of `map`, checked against the bestiary (creature known,
     /// level in its range) and the looks (every creature has a model).
     pub fn camps(
@@ -386,13 +404,22 @@ impl EncountersFile {
         rules: &Rules,
         looks: &CreatureLooks,
     ) -> Result<Vec<Camp>, EncounterError> {
-        let Some(m) = self.maps.get(map) else {
-            return Ok(vec![]);
-        };
-        for c in &m.camps {
-            check_camp(c, rules, looks)?;
+        self.check_map(map, rules, looks)?;
+        Ok(self.sources(map))
+    }
+
+    pub(crate) fn check_map(
+        &self,
+        map: &str,
+        rules: &Rules,
+        looks: &CreatureLooks,
+    ) -> Result<(), EncounterError> {
+        if let Some(m) = self.maps.get(map) {
+            for c in &m.camps {
+                check_camp(c, rules, looks)?;
+            }
         }
-        Ok(m.camps.clone())
+        Ok(())
     }
 }
 
@@ -435,7 +462,7 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                             c.id, mob.creature
                         )));
                     }
-                } else if mob.role != folk() {
+                } else if mob.role != folk() && !(c.watch.is_some() && mob.role == "guard") {
                     return Err(EncounterError(format!(
                         "camp {}: {} has a role, but the camp has no site to live in",
                         c.id, mob.creature
@@ -683,6 +710,18 @@ impl CreatureLooks {
             .volumes
             .as_deref()
             .unwrap_or_else(|| &self.models[model].volumes)
+    }
+
+    pub fn model_for(&self, creature: &str, variant: usize) -> Result<&str, EncounterError> {
+        let ids = self.models_of(creature)?;
+        if ids.is_empty() {
+            return Err(EncounterError(format!("no models for {creature}")));
+        }
+        let id = &ids[variant % ids.len()];
+        if !self.models.contains_key(id) {
+            return Err(EncounterError(format!("unknown model {id} for {creature}")));
+        }
+        Ok(id)
     }
 
     pub fn models_of(&self, creature: &str) -> Result<&[String], EncounterError> {
