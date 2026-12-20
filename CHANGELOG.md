@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.670 (2026-12-20)
+
+- The garment file test from 0.669 passes in the ci workflow's checkout too, which leaves the MetaHuman assets out (as the beard test does).
+
 ## 0.669 (2026-12-20)
 
 - The game starts again. 0.663 gave leather and plate new tier-two shoulders for the 20 people bases but not for the default player, so the start check stopped every run (demos and verify too) with "4 asset files are missing". `tools/items/shoulders.py` now shapes both styles for the player as well, and a fast test fails when any garment in `data/looks/items.json` lacks a file for the player or a base.
