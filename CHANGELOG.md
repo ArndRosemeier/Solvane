@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.701 (2026-12-20)
+
+- The Grand Athenaeum opens between the Khaz-Dûrn and Kraghold gates at Cinderwick’s Circle of Nations. Climb the spiral through three galleries of curved oil paintings and gilded inscriptions. At the desk, stand by one of Tivik’s three volumes and use Talk to read the goblin historian’s notes on each place. The letters, pictures, desk and turning orrery all live in the scene.
+
 ## 0.700 (2026-12-20)
 
 - A bard no longer glows while it plays (Arnd 2026-12-20). Every song put a warm glow on the bard, and each song's buffs added a glow of their own (swiftness, might, resistance), so a bard glowed nearly all the time. A song is up most of the time, so it now shows only its own faint rising notes: no glow on the body, and its buffs add no look of their own. This follows the song tag, not any ability. Allies the songs reach still show the buffs they get.

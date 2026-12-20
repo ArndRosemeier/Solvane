@@ -1,0 +1,92 @@
+[
+  {
+    "id": "cinderwick", "title": "Cinderwick",
+    "caption": "On the Outer Isle, goblin crews built the Brass Quays out over the water. A crane can swing a ship's cargo from the hold straight into a foundry.",
+    "reply": "See that crane? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. Never left the quay."
+  },
+  {
+    "id": "valenport", "title": "Valenport",
+    "caption": "Above Sapphire Bay the Bastion Spire catches the first light. Below the guild halls an older city survives in the cisterns of the Undercroft.",
+    "reply": "Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her."
+  },
+  {
+    "id": "brambleford", "title": "Brambleford",
+    "caption": "The river slows near Brambleford. Mills take the current at the bend. On higher ground the halflings grow herbs on the roofs of their burrows.",
+    "reply": "I'd counted six homes. The miller counted eleven. Look for the terracotta chimneys. Two families can share a door, but seldom a kitchen."
+  },
+  {
+    "id": "oakhaven", "title": "Oakhaven",
+    "caption": "At the edge of the Pineward March the ranger lodges of Oakhaven watch the eastern roads. The light inside the gates comes from a shrine to Aurelia.",
+    "reply": "The painter sent a leaf pressed in the bill for this one. Our clerk filed it under timber imports. It's still there if the moths have spared it."
+  },
+  {
+    "id": "thornwall", "title": "Thornwall",
+    "caption": "The fountain at Thornwall Estate still faces the carriage drive. Beyond the gardens, river mist slips through the broken windows and gathers on the stairs.",
+    "reply": "Someone paid handsomely to get the roof painted whole. The artist gave the money back. How else would you know where the rain comes in?"
+  },
+  {
+    "id": "saint_veyn", "title": "Saint Veyn",
+    "caption": "The Blight reached even the infirmary at the Abbey of Saint Veyn. Among the candle keepers the Matron still walks her rounds.",
+    "reply": "I asked the artist how long the Matron stood for her. She said the red figure was there when she turned the canvas to the light. Then she went home."
+  },
+  {
+    "id": "solkara", "title": "Solkara",
+    "caption": "On the Ember Terraces, water runs from pool to pool along the coils of Solkara. The drakeborn draw heat for their baths from the volcanic rock below.",
+    "reply": "What time is it here? See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths."
+  },
+  {
+    "id": "drowned", "title": "Drowned Temple",
+    "caption": "Off the coast of Solkara the columns stand in clear water. At noon a boat crossing the old threshold casts its shadow on the temple floor.",
+    "reply": "The boatman charged us for the outward trip, the return and admission to the temple. An enterprising fellow. I should have offered him a job."
+  },
+  {
+    "id": "ashen", "title": "Ashen Isles",
+    "caption": "The Ashen Archipelago owes its harbours to old eruptions. Black reefs shelter the anchorages. Fresh falls of ash turn the sea the colour of iron.",
+    "reply": "That little ship brought us the first sketch. The captain had marked a new reef on the back of it. I paid for a painting and got a chart as well."
+  },
+  {
+    "id": "grom_vash", "title": "Grom-Vash",
+    "caption": "On the Bloodsteppe the orcs raised a citadel of red sandstone and iron. Bronze drums carry news from the battlements far beyond the reach of a voice.",
+    "reply": "Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been."
+  },
+  {
+    "id": "kraghold", "title": "Kraghold",
+    "caption": "Giantkin cut their halls into the southern rim of the Frozen Crown. Mammoth bone spans the roofs. Beneath the hearths, the rock itself gives off heat.",
+    "reply": "A trader sent me the measure of a door there. I thought he'd written down the height of the roof. Then I met the carpenter."
+  },
+  {
+    "id": "last_fire", "title": "The Last Fire",
+    "caption": "At the Sundered Fjord the light of a single hearth can reach a boat on the black water. The village takes its name from that last point of warmth.",
+    "reply": "A whaler asked us to hang this low enough for his daughter to find the whale. She saw it before we had the wrapping off."
+  },
+  {
+    "id": "ironspine", "title": "Ironspine",
+    "caption": "A high road threads the Ironspine Highlands of the Emerald Reach. Snow lingers in the passes long after the lower pine woods have turned green.",
+    "reply": "There are twelve people in that caravan. I've had letters from thirteen claiming to be the one who led it over the bridge."
+  },
+  {
+    "id": "khaz_durn", "title": "Khaz-Dûrn",
+    "caption": "Beyond the stone kings of the Ironspine Gate, bronze mirrors throw the glow of the magma flues across whole tiers of dwarven workshops.",
+    "reply": "Look at the sword hilts. Each is as broad as a cart. A mason told me the hardest part was making both kings look down at the same traveller."
+  },
+  {
+    "id": "gnollcrag", "title": "Gnollcrag",
+    "caption": "Beneath the Pineward March the Redjaw gnolls guard the seat of War-chief Ironmaw. Down in the warrens, scraps of red cloth mark the way to his court.",
+    "reply": "No, the painter never got that close. Three scouts described the throne. They disagreed on every detail except the smell."
+  },
+  {
+    "id": "vael_root", "title": "Vael-Root",
+    "caption": "Three World-Boughs carry the sylvan city. Root stairs spiral up from the forest floor. At night amber lanterns trace the paths between the crowns.",
+    "reply": "Our surveyor drew the bridges in summer. By the time he came back the trees had grown and the ropes needed letting out again. A map with a birthday!"
+  },
+  {
+    "id": "sylvaris", "title": "Sylvaris",
+    "caption": "At Sylvaris the silver canopy meets the white cliffs. Beneath the glass observatories, columns of light give a traveller the lift to climb the city.",
+    "reply": "An elf taught me the trick of those wells. Jump again while you're still in the air. When you want to come home, stand quite still."
+  },
+  {
+    "id": "nyx", "title": "Nyx-Vael",
+    "caption": "Beneath the Emerald Reach, the Umbral city hangs among luminous roots. Violet slate and pale fungus marble catch the light that filters through the cavern.",
+    "reply": "The moon? A liberty the painter took. An Umbral visitor said the glow was right and the sky was nonsense. We kept both the picture and her letter."
+  }
+]

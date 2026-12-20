@@ -1586,7 +1586,7 @@ impl WeatherSystem {
             eye.x,
             eye.z,
             self.override_kind,
-            indoors || under_rock,
+            indoors || under_rock || crate::towns::under_dome(continent, eye),
         );
         if under_rock {
             state.under_rock = true;
