@@ -3254,6 +3254,7 @@ impl Land {
     /// Keep plants and stones out of camp structures and the working mill.
     fn building_clear(&self, x: f32, z: f32) -> bool {
         self.abbey_paving(x, z) > 0.
+            || self.continent.as_ref().is_some_and(|c| c.embassy_clearance(x, z, 1.))
             || self.estate_clear(x, z)
             || self.camps.as_ref().is_some_and(|c| c.clear(x, z))
             || self.towns.as_ref().is_some_and(|towns| {

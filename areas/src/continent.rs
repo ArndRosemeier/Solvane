@@ -612,6 +612,7 @@ impl Flood {
 
 /// The land of a whole continent.
 pub struct Continent {
+    circle: crate::embassies::Foundations,
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
     pub holds: Vec<holds::Hold>,
@@ -1027,6 +1028,7 @@ impl Continent {
             habitat_pockets: None,
             cloister: None,
             estate: None,
+            circle: Default::default(),
             holds: Vec::new(),
             groves: Vec::new(),
             map,
@@ -1049,8 +1051,7 @@ impl Continent {
         c.bake_lakes();
         c.bake_rivers();
         c.bake_roads();
-        // After the roads: they keep the height of the land before the
-        // flood, so a road into a sunken place runs on as a causeway.
+        // Roads keep their unflooded height as causeways.
         c.floods = c.bake_floods();
         c.survey_sites();
         c
@@ -1062,6 +1063,7 @@ impl Continent {
         self.estate = thornwall::Estate::survey(self);
         self.groves = canopy::Grove::survey(self);
         self.holds = holds::Hold::survey(self);
+        self.circle = crate::embassies::Foundations::survey(self);
         // The beds that jut are held by the land as it is now, with the
         // coast, the rivers and the roads cut into it.
         let laid: Vec<_> = self
@@ -1446,7 +1448,16 @@ impl Continent {
         let h = self.estate.map_or(h, |q| q.grade(x, z, h));
         let h = self.groves.iter().fold(h, |h, g| g.grade(x, z, h));
         let h = self.holds.iter().fold(h, |h, site| site.grade(x, z, h));
+        let h = self.circle.grade(x, z, h);
         self.decked(x, z, self.banked(x, z, h))
+    }
+
+    pub fn embassy_clearance(&self, x: f32, z: f32, extra: f32) -> bool {
+        self.circle.clear(x, z, extra)
+    }
+
+    pub fn orrery(&self) -> Option<[f32; 3]> {
+        self.circle.centre()
     }
 
     /// The very last word: under a bridge's deck the road's fill stands

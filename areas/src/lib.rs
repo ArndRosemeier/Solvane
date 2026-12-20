@@ -12,6 +12,7 @@
 
 pub mod bridges;
 pub mod continent;
+pub mod embassies;
 pub mod data;
 pub mod destinations;
 pub mod dungeon;

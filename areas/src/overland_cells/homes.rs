@@ -158,7 +158,7 @@ impl Survey<'_> {
     fn choose(&self, p: P2, feature: Option<(&str, &str, bool)>, seed: u64) -> Option<Claim> {
         let c = self.continent;
         let [x, z] = p;
-        if !c.map.on_land(p) {
+        if !c.map.on_land(p) || c.embassy_clearance(x, z, 42.) {
             return None;
         }
         let ri = c.region_index(x, z);
