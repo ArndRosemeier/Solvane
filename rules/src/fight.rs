@@ -1789,6 +1789,7 @@ impl<'r> Fight<'r> {
                 break_chance_on_hit: 0.0,
                 resist: None,
                 unresistable: true,
+                form: None,
             },
         );
         true
@@ -5074,6 +5075,7 @@ mod tests {
                 break_chance_on_hit: 0.0,
                 resist: None,
                 unresistable: true,
+                form: None,
             },
         );
         let _ = f.take_events();

@@ -2194,7 +2194,7 @@ fn prepare_play(
         cave_lamps, cave_props, character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
-        coop_menu: Default::default(), game_server, creature_models, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
+        coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
         delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
@@ -2229,6 +2229,12 @@ fn prepare_play(
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
+}
+
+/// The models of what abilities plant (`Effects::object`), read before play.
+fn planted_objects() -> EngineResult<solvane_game::objects::Objects> {
+    let table = root().join("../data/looks/objects.json");
+    solvane_game::objects::Objects::load(&table, &root().join("assets/props"))
 }
 
 /// The session for how the world was entered (outside the co-op demos).
@@ -2739,6 +2745,8 @@ fn prepare_life(keep_rules: &solvane_game::dungeon::keep::SiteRules, thornwall_r
     visible_creatures.extend(rules.mobs.pets.iter().map(|p| p.id.clone()));
     // The training dummy (ability sweep, cheat spawns) is always at hand.
     visible_creatures.push(solvane_rules::sheet::TRAINING_DUMMY.to_string());
+    // Bodies a status can turn its holder into (a druid's bear form).
+    visible_creatures.extend(solvane_game::forms::creatures(rules));
     let creature_models = CreatureModels::load(
         &root().join("assets/creatures"),
         &root().join("../assets"),

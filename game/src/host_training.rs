@@ -243,6 +243,7 @@ impl Host {
             break_chance_on_hit: 0.0,
             resist: None,
             unresistable: true,
+            form: None,
         };
         self.fight.give_status(unit, &def);
         self.drain_fight();
