@@ -3056,7 +3056,7 @@ impl PlayLoop {
             if let Some(s) = sweep.as_mut() {
                 s.saw(&e.event, who);
             }
-            doorways.on_event(world, &e.event, now)?;
+            doorways.on_event(world, &e.event, who, now)?;
             if let Some(line) = quest_ui.on_event(&e.event, who, &quest_book, now) {
                 combat_hud.say(line, view::Tone::Quiet.style());
             }

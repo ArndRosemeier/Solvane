@@ -15,7 +15,8 @@
       "vael_root":   {"form":"vine",  "rays":7,  "twist":-0.31, "rate":0.91, "ink":[5,31,34],  "light":[39,185,110], "spark":[255,217,96]},
       "sylvaris":    {"form":"prism", "rays":8,  "twist":0.24,  "rate":0.88, "ink":[20,14,65], "light":[86,176,248], "spark":[255,232,255]},
       "cinderwick":  {"form":"gear",  "rays":18, "twist":-0.2,  "rate":1.03, "ink":[7,34,41],  "light":[30,182,175], "spark":[255,192,87]},
-      "abyss":       {"form":"rift",  "rays":3,  "twist":-0.51, "rate":1.37, "ink":[4,0,12],   "light":[96,24,164],  "spark":[224,111,250]}
+      "abyss":       {"form":"rift",  "rays":3,  "twist":-0.51, "rate":1.37, "ink":[4,0,12],   "light":[96,24,164],  "spark":[224,111,250]},
+      "release":     {"form":"tide",  "rays":6,  "twist":0.36,  "rate":0.7,  "ink":[9,11,22],   "light":[150,158,196], "spark":[242,238,255]}
     }
   },
   "doorway": {
