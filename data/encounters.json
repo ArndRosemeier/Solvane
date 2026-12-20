@@ -106,7 +106,7 @@
       ]
     },
     "sunken_forge_of_bel_khaz": {"camps": [
-      {"id": "khaz_reclaim", "name": "The Salvage Scales", "at": [9812, -208], "y": 107, "mobs": [{"creature": "goblin_scrap_crew", "level": 18, "at": [-5, 4], "yaw_deg": -115}, {"creature": "goblin_scrap_crew", "level": 19, "at": [3, -5], "yaw_deg": -65}]}
+      {"id": "khaz_reclaim", "name": "The Salvage Scales", "at": [9812, -208], "y": 107, "mobs": [{"creature": "goblin_scrap_crew", "level": 18, "at": [-5, 4], "yaw_deg": -115}, {"creature": "goblin_scrap_crew", "level": 19, "at": [2, -3], "yaw_deg": -65}]}
     ]},
     "hall_of_the_frost_thane": {
       "camps": [
