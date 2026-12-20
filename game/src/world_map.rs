@@ -751,7 +751,7 @@ impl GateMark {
             }
             marks.push(Self {
                 at,
-                name: if s.hub { s.name } else { "Cinderwick" },
+                name: s.destination_name(),
                 individual: s.hub,
                 cluster: false,
             });

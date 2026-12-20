@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.694 (2026-12-20)
+
+- Raised gold lettering over each embassy gate names the destination. On the left-hand desk as you enter you can read a letter from that city. Both use Engine 0.447’s new world lettering.
+
 ## 0.693 (2026-12-20)
 
 - Sylvaris moves (Arnd 2026-12-20): 18 patrols walk the bridges between the trees and 15 walk round the tree platforms. 26 ordinary posts now wander a few metres between their place and two spots nearby. Of the city's 217 residents, 127 are now on the move. A patrol's levels match the district at its higher end, and the well-guard rule covers every bend of a patrol's way. The slow `sylvaris_survey` walks each patrol both ways and checks that every mob stays on a deck, clear of solids and lifts.
