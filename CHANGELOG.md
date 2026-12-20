@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.716 (2026-12-20)
+
+- **One loot function** (Arnd: "Ideally there is only ONE loot generating function"). Every item in the game now comes from `Rules::loot(&LootSource, seed)`: kill drops (a veteran's keepsake now rolls inside the kill instead of beside it in the host), treasure chests, vendor wares, quest rewards, a new character's weapon, the first-return prize, Conjure Armaments, named items and test kits. Eleven public item makers spread over six files (`roll_drop`, `treasure_gear`, `vendor_stock`'s pieces, `quest_gear`, `starting_weapon`, `starting_close_weapon`, `first_upgrade`, `conjured_weapon`, `roll_kit`, `roll_seeded`, `veteran_keepsake`) are now private sources in `rules/src/loot/`, and `build_item` is private to that module, so nothing else can build an item. Drops, chests, quests and kits roll exactly as before; vendor tables are laid out once anew (same rules, new seeds).
+- **Item rules page**: `cargo run -p solvane_sim --bin loot-rules` reads every rule of item creation from the code and data (sources, drop odds by rank, how an item's numbers are made, rarities, families, tiers, affixes, enchantments, named items, bases) with example items rolled by the loot function, for `tools/loot_page/index.html` (systems/LOOT.md, Tools).
+
 ## 0.715 (2026-12-20)
 
 - Concord milestones, road signposts and pocket stones open their note with the Talk key (F unless rebound), like doors and people, and no longer with E, which is step right. The prompt and the note's footer name the bound key. The note's subtitle and text are dark ink on the parchment again: they asked for two ink styles the skin does not have (`ink`, `ink_quiet`), which the skin draws in white; they now use `ink_body` and `ink_sub`, and the page grows with the text.

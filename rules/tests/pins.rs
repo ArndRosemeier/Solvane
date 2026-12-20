@@ -263,7 +263,7 @@ fn boss_ctx() -> DropContext {
     c
 }
 
-/// Watched red: replacing `Rng::new(seed)` in `Rules::roll_drop` with a
+/// Watched red: replacing `Rng::new(seed)` in the kill roll (`Rules::loot`, `LootSource::Kill`) with a
 /// seed taken from the clock made the second drop differ.
 #[test]
 fn pin_same_seed_same_drop() {
