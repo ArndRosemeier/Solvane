@@ -736,6 +736,17 @@ impl PlayLoop {
         go
     }
 
+    /// Held by a pillar, a trunk or a wall: map the land's solids round the
+    /// companion, so it routes round them as the mobs do.
+    fn companion_land_map(world: &World, bg: &mut net::BotGuest, map_towns: &solvane_game::towns::MapTowns, camp_plans: &[solvane_game::camps::CampPlan]) {
+        if let Some(f) = bg.wants_land_map() {
+            let f = Vec3::from_array(f);
+            let mut map = land::land_walk_map(world, f, |x, z| map_towns.ground_under([x, f.y, z]));
+            solvane_game::camps::block(&mut map, camp_plans);
+            bg.add_land_map(Arc::new(map));
+        }
+    }
+
     /// Is this companion below the land (in a cave dug under it)? There the
     /// land's solids make no map for it to route on.
     fn companion_below_land(bg: &mut net::BotGuest, continent: &Continent) {
@@ -806,16 +817,7 @@ impl PlayLoop {
                 }, &*make) {
                     solvane_game::glog!("solvane: in-process friend: {n:?}");
                 }
-                // Held by a pillar, a trunk or a wall: map the land's solids
-                // round it, so it routes round them as the mobs do.
-                if let Some(f) = bg.wants_land_map() {
-                    let f = Vec3::from_array(f);
-                    let mut map = land::land_walk_map(world, f, |x, z| {
-                        map_towns.ground_under([x, f.y, z])
-                    });
-                    solvane_game::camps::block(&mut map, camp_plans);
-                    bg.add_land_map(Arc::new(map));
-                }
+                Self::companion_land_map(world, bg, map_towns, camp_plans);
                 world.report("friend_mirror", bg.world().is_mirror());
                 world.report("friend_hits_seen", bg.hits_seen);
                 world.report("friend_kills_seen", bg.kills_seen);

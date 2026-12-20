@@ -700,24 +700,9 @@ impl BotGuest {
         )
     }
 
-    /// Travel with the local world's collision and floor query. Only the
-    /// guest's own snapshot informs its choices, never the host's UI.
-    /// `advance(feet, velocity, dt)`: where the step ends, and whether the
-    /// land's solids held it (as `land::walk_body` says).
-    pub fn walk(
-        &mut self,
-        dt: f32,
-        advance: impl Fn([f32; 3], [f32; 3], f32) -> ([f32; 3], bool),
-        make: impl Fn(&WorldSnap, PlayerId) -> Result<Host, String>,
-    ) -> Vec<Notice> {
-        self.t += dt;
-        let out = self.side.poll(&mut self.copy, make);
-        if self.side.is_over() {
-            return out;
-        }
-        let Some(me) = self.side.me().filter(|_| self.copy.is_mirror()) else {
-            return out;
-        };
+    /// What happened on its copy since the last frame: full bags, the
+    /// leader's orders in party chat, kills and hits it saw.
+    fn read_events(&mut self, me: PlayerId) {
         let my_unit = self.copy.player(me).map(|p| p.unit);
         for e in self.copy.take_events() {
             match e.event {
@@ -747,6 +732,27 @@ impl BotGuest {
                 _ => {}
             }
         }
+    }
+
+    /// Travel with the local world's collision and floor query. Only the
+    /// guest's own snapshot informs its choices, never the host's UI.
+    /// `advance(feet, velocity, dt)`: where the step ends, and whether the
+    /// land's solids held it (as `land::walk_body` says).
+    pub fn walk(
+        &mut self,
+        dt: f32,
+        advance: impl Fn([f32; 3], [f32; 3], f32) -> ([f32; 3], bool),
+        make: impl Fn(&WorldSnap, PlayerId) -> Result<Host, String>,
+    ) -> Vec<Notice> {
+        self.t += dt;
+        let out = self.side.poll(&mut self.copy, make);
+        if self.side.is_over() {
+            return out;
+        }
+        let Some(me) = self.side.me().filter(|_| self.copy.is_mirror()) else {
+            return out;
+        };
+        self.read_events(me);
         if self.ride_with_leader(me) {
             return out;
         }

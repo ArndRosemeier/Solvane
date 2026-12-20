@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.697 (2026-12-20)
+
+- Companions walk round pillars, trunks and walls instead of getting stuck behind them (Arnd 2026-12-20). When a companion presses against something solid out on the land, it now gets the same map of nearby solids that mobs get and follows the way round it. It no longer heads for a place beside you that a pillar stands on. When one side of an obstacle is blocked, it also tries the other side. This covers mobs too.
+
 ## 0.696 (2026-12-20)
 
 - The windows of Oakhaven's open houses no longer flicker (Arnd saw it at the smithy). The panes inside flipped between their daylight green and a white shimmer every few frames: the shimmer of enchanted gear and the treasure seeker's cue had taken the two glow channels of the town windows. Every glow channel the game drives is now in one table (`game/src/glow.rs`), the gear has channels of its own, and a test stops two users from sharing one.
