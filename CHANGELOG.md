@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.716 (2026-12-20)
+
+- A mob that kills a pet (a summon or a charmed mob) gains a little threat on the pet's owner (`combat.threat_pet_death`, 1) and turns on the owner when nobody else it fights is still standing. A caster can no longer send pet after pet without ever being noticed. Aggro Off still hides the owner.
+
 ## 0.715 (2026-12-20)
 
 - Concord milestones, road signposts and pocket stones open their note with the Talk key (F unless rebound), like doors and people, and no longer with E, which is step right. The prompt and the note's footer name the bound key. The note's subtitle and text are dark ink on the parchment again: they asked for two ink styles the skin does not have (`ink`, `ink_quiet`), which the skin draws in white; they now use `ink_body` and `ink_sub`, and the page grows with the text.
