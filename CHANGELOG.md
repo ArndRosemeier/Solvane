@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.692 (2026-12-20)
+## 0.693 (2026-12-20)
 
 - Sylvaris moves (Arnd 2026-12-20): 18 patrols walk the bridges between the trees and 15 walk round the tree platforms. 26 ordinary posts now wander a few metres between their place and two spots nearby. Of the city's 217 residents, 127 are now on the move. A patrol's levels match the district at its higher end, and the well-guard rule covers every bend of a patrol's way. The slow `sylvaris_survey` walks each patrol both ways and checks that every mob stays on a deck, clear of solids and lifts.
+
+## 0.692 (2026-12-20)
+
+- Choose Low, Normal or High on the brass Monster Density switch beneath the title menu. Click a name, drag the moonstone or use minus and plus. Normal keeps the previous full wilderness. The switch leaves starter hunts, dungeon encounters and fixed camps alone. The host sets the population in co-op.
 
 ## 0.691 (2026-12-20)
 

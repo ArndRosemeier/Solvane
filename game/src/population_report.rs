@@ -65,10 +65,13 @@ fn wilderness_census() {
     let mut ids = BTreeSet::new();
     let mut homes = Vec::new();
     let mut regions = BTreeMap::new();
-    let mut totals = [0usize; Population::MAX as usize];
+    let mut totals = [0usize; Population::ALL.len()];
+    let mut baseline = CellPlanner::new(guide.clone(), &c);
+    planner.set_population(Population::High);
     let mut dens = 0;
     for cz in top..=bottom {
         for cx in left..=right {
+            let normal = baseline.eval_cell(cx, cz, &c, &habitat, &levels, &enemies);
             for h in planner.eval_cell(cx, cz, &c, &habitat, &levels, &enemies) {
                 assert_eq!(overland_cell(h.at[0], h.at[1]), (cx, cz));
                 assert!(ids.insert(h.id.clone()));
@@ -86,17 +89,21 @@ fn wilderness_census() {
                 homes.push((h.at, &guide.life().recipes[&h.recipe]));
                 let count = h.mobs.len();
                 *regions.entry(h.region.clone()).or_insert(0usize) += count;
-                let first = (1..=Population::MAX)
-                    .find(|&n| Population::from(n).includes(h.seed))
-                    .unwrap();
-                for total in &mut totals[first as usize - 1..] {
+                let first = if !normal.iter().any(|n| n.id == h.id) {
+                    Population::High
+                } else if Population::Low.keeps_normal_home(h.seed) {
+                    Population::Low
+                } else {
+                    Population::Normal
+                };
+                for total in &mut totals[first as usize..] {
                     *total += count;
                 }
                 if let Some(out) = &mut csv {
                     use solvane_areas::places::out_at;
                     writeln!(
                         out,
-                        "{},{},{},{},{kind},{},{},{count},{first},{},{}",
+                        "{},{},{},{},{kind},{},{},{count},{first:?},{},{}",
                         h.id,
                         h.at[0],
                         h.at[1],
@@ -115,7 +122,7 @@ fn wilderness_census() {
     // also catches omissions where two homes straddle a region boundary.
     for (i, &(at, recipe)) in homes.iter().enumerate() {
         let territory =
-            guide.life().habitats[&recipe.id].territory_m / (Population::MAX as f32).sqrt();
+            Population::territory(guide.life().habitats[&recipe.id].territory_m);
         for &(other, neighbour) in &homes[..i] {
             let d = solvane_areas::world::dist(at, other);
             assert!(d >= GROUP_GAP_M, "overlap at {at:?} and {other:?}");
