@@ -26,7 +26,7 @@ fn leaf(text: &str) -> EngineResult<PreparedMesh> {
         .paragraph()
         .painted(text, rgb(48, 20, 7), rgb(253, 222, 167))?;
     m.set_surface_material(SurfaceMaterial {
-        emission: 0.31,
+        emission: 0.08,
         roughness: 0.93,
         ..SurfaceMaterial::DEFAULT
     });
@@ -81,8 +81,10 @@ impl Hall<'_> {
             0.028,
             brass(),
         )?;
-        self.art
-            .levels(vec![(name, 22.)], self.place(frame(v(0., 0.49, 2.38), 0.)));
+        self.art.levels(
+            vec![(name, collection::WORK_REACH)],
+            self.place(frame(v(0., 0.49, 2.38), 0.)),
+        );
         self.lamp(v(0., 3.2, 3.4), 7., 9.);
         let keeper = keeper::Keeper::prepare()?;
         let seat = self.place(frame(v(0., 1.21, 0.91), 0.).with_scale(1.24));
