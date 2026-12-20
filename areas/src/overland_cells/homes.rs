@@ -63,6 +63,7 @@ pub(super) struct Survey<'a> {
     pub enemies: &'a dyn Fn(&str, &str) -> bool,
 }
 
+#[derive(Clone)]
 pub(super) struct Claim {
     pub at: P2,
     ri: usize,
@@ -156,6 +157,20 @@ impl Survey<'_> {
     }
 
     fn choose(&self, p: P2, feature: Option<(&str, &str, bool)>, seed: u64) -> Option<Claim> {
+        self.candidate(p, feature, seed, false)
+    }
+
+    pub fn supplement(&self, p: P2, seed: u64) -> Option<Claim> {
+        self.candidate(p, None, seed, true)
+    }
+
+    fn candidate(
+        &self,
+        p: P2,
+        feature: Option<(&str, &str, bool)>,
+        seed: u64,
+        extra: bool,
+    ) -> Option<Claim> {
         let c = self.continent;
         let [x, z] = p;
         if !c.map.on_land(p) || c.embassy_clearance(x, z, 42.) {
@@ -169,7 +184,7 @@ impl Survey<'_> {
         let life = &self.guide.life;
         let rl = life.regions.get(&region.id)?;
         let underground = matches!(feature, Some(("cave" | "tunnel", _, _)));
-        if feature.is_none() {
+        if feature.is_none() && !extra {
             let clump = rl.clump.at(hash3(self.guide.seed, ri as i64, 0x90C), p);
             let density = self.guide.density[&region.id];
             if !Rng::new(seed ^ 0x5D)
@@ -251,9 +266,7 @@ impl Survey<'_> {
         let idx = *sample_order(&weights, seed).first()?;
         let recipe = rl.life[idx].recipe.clone();
         let faction = life.recipes[&recipe].faction.clone();
-        // Territory is an area budget. Ten times the homes means a radius
-        // divided by sqrt(10); the absolute group and enemy gaps still apply.
-        let territory = life.habitats[&recipe].territory_m / (Population::MAX as f32).sqrt();
+        let territory = Population::territory(life.habitats[&recipe].territory_m);
         Some(Claim {
             at: p,
             ri,

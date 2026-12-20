@@ -1,8 +1,12 @@
 # Tuning wilderness encounters
 
-The small moon beneath the orrery sets the local host’s wilderness density. Drag it, click a stop, or use minus and plus. The next world entry reads `population` from `options.json`. Existing profiles default to 10. Guests see their host’s population.
+The brass switch beneath the orrery sets the local host’s wilderness density. Click a word, drag the moonstone carriage, or use minus and plus. The next world entry reads `population` from `options.json`. Guests see their host’s population.
 
-The multiplier refers to the previous **streamed mob slots**, across all hours. Each slot is one member of a group. The number visible at any instant depends on local habitats, active hours, deaths, and player locations. The dial selects a nested sample of stable homes. Turning it down never changes a retained pack’s identity, level, patrol or size. The first upgrade to this planner replaces old numbered cell IDs, so old roaming kill timers do not apply to new homes.
+- **Normal** keeps every home in the existing survey. New profiles and old settings from 7 to 10 start here.
+- **Low** keeps a deterministic third of those homes. Old settings from 1 to 6 start here.
+- **High** keeps Normal intact and targets half as many additional roaming monster slots, in separate groups. The planner shares that budget across three by three streaming cells. A crowded neighbourhood may have too little suitable ground to spend it all.
+
+These are long-run targets. Packs stay together and the number visible at any instant depends on habitat, activity hours, deaths and player locations. Retained camps keep their identities, levels, sizes and patrols.
 
 ## Where to tune
 
@@ -20,4 +24,4 @@ Run the slow census from the repo root. It uses the same land preparation, exclu
 SOLVANE_POPULATION_REPORT=/tmp/homes.csv cargo test -p solvane_game --bin solvane wilderness_census -- --ignored --nocapture
 ```
 
-Filter the CSV to `first_setting <= N` to preview a dial setting, then sum `mobs` by region, home or recipe. The noon and midnight flags are the activity schedule. Coordinates are world X and Z in metres. Starter groups are checked separately against the configured counts, levels and maximum sizes. The survey runs outside normal play and never writes a save.
+The CSV lists each home’s first setting. Include only Low for a quiet world, Low and Normal for the default, or all rows for High. Sum `mobs` by region, home or recipe. The noon and midnight flags are the activity schedule. Coordinates are world X and Z in metres. Starter groups are checked separately against the configured counts, levels and maximum sizes. The survey runs outside normal play and never writes a save.

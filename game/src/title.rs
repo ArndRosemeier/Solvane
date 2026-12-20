@@ -288,6 +288,13 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 }
 "#;
 
+fn plate_material(world: &mut World, name: String, glow: f32, seed: f32) -> EngineResult<CustomMaterialId> {
+    world.add_material(
+        CustomMaterial::new(name, lit(&format!("{CRACKS_WGSL}{PLATE_WGSL}")))
+            .param(0, [glow, seed, 0.0, 0.0]),
+    )
+}
+
 /// A candle flame: a teardrop that glows from a blue foot through gold to a
 /// white core, soft at its edge. params[0].x: lit (0..1).
 pub(crate) const FLAME_WGSL: &str = r#"
@@ -549,6 +556,7 @@ fn inlay(r: f32, pic: &Picture) -> EngineResult<Mesh> {
 struct Pictures {
     /// The menu plates' masks, by item (tools/title/plates.py).
     plates: Vec<(Item, Picture)>,
+    density: [Picture; 4],
     globe: engine::parallel::Job<EngineResult<PreparedMesh>>,
     chart: Picture,
     floor: Picture,
@@ -935,6 +943,12 @@ impl Title {
             Ok((item, pic(&format!("plate_{key}.png"))?))
         };
         let pictures = Pictures {
+            density: [
+                pic("plate_monster_density.png")?,
+                pic("plate_low.png")?,
+                pic("plate_normal.png")?,
+                pic("plate_high.png")?,
+            ],
             plates: items
                 .iter()
                 .map(|&i| plate_pic(i))
@@ -1580,13 +1594,7 @@ impl Title {
         )?;
         for (i, item) in self.items.clone().into_iter().enumerate() {
             let phi = (i as f32 - (n as f32 - 1.0) * 0.5) * PLATE_STEP;
-            let mat = world.add_material(
-                CustomMaterial::new(
-                    format!("title_plate_{i}"),
-                    lit(&format!("{CRACKS_WGSL}{PLATE_WGSL}")),
-                )
-                .param(0, [0.0, i as f32 * 1.37, 0.0, 0.0]),
-            )?;
+            let mat = plate_material(world, format!("title_plate_{i}"), 0., i as f32 * 1.37)?;
             let pic = &self
                 .pictures
                 .plates
@@ -2681,7 +2689,7 @@ impl Title {
             .as_ref()
             .map_or(0.0, |l| ease((now - l.since) / 0.5));
         let words = ease((age - 3.6) / 1.4) * (1.0 - gone);
-        let on_slide = self.slide_input(world, frame, words, age)?;
+        let on_slide = self.slide_input(world, frame, age)?;
         self.wordmark(frame, now, age, gone);
         let ui = frame.ui.skin(&self.skin, now).design_height(900.0);
         let size = ui.size();

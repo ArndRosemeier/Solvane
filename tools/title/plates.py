@@ -10,7 +10,7 @@ line, painted by openai/gpt-image-2.6-sunburst (quality high, 2:3; prompt in LET
 below), so the lettering is artistic but one style for all. Run: python3 tools/title/plates.py
 """
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageChops
+from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "game/assets/title"
@@ -90,18 +90,39 @@ def border():
     return m.filter(ImageFilter.GaussianBlur(0.8))
 
 
+def write_plate(key, m, b, size=None):
+    bevel = m.filter(ImageFilter.GaussianBlur(2.2))
+    engraved = ImageChops.lighter(bevel, m.filter(ImageFilter.MinFilter(3)))
+    halo = m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(18))
+    halo = halo.point(lambda v: min(255, int(v * 1.6)))
+    mask = Image.merge("RGB", (engraved, halo, b))
+    if size:
+        mask = mask.resize(size, Image.LANCZOS)
+    mask.save(OUT / f"plate_{key}.png", optimize=True)
+    print(OUT / f"plate_{key}.png")
+
+
+def density_plates():
+    """The small switch uses the game's engraved capitals at a uniform cap height."""
+    font = ImageFont.truetype(str(ROOT / "game/ui/fonts/Cinzel-Bold.ttf"), 157)
+    for key in ("monster_density", "low", "normal", "high"):
+        title = key == "monster_density"
+        w = W * 2 if title else W
+        m = Image.new("L", (w, H), 0)
+        label = key.replace("_", " ").upper()
+        ImageDraw.Draw(m).text((w // 2, H // 2), label, font=font, anchor="mm", fill=255,
+                               stroke_width=2)
+        b = border().resize(m.size, Image.LANCZOS)
+        write_plate(key, m, b, (512, 64 if title else 128))
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     b = border()
     crops = list(zip(ITEMS, sheet_lines())) + [(k, single_line(p)) for k, p in SINGLES.items()]
     for key, crop in crops:
-        m = letters(crop)
-        bevel = m.filter(ImageFilter.GaussianBlur(2.2))
-        engraved = ImageChops.lighter(bevel, m.filter(ImageFilter.MinFilter(3)))
-        halo = m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(18))
-        halo = halo.point(lambda v: min(255, int(v * 1.6)))
-        Image.merge("RGB", (engraved, halo, b)).save(OUT / f"plate_{key}.png", optimize=True)
-        print(OUT / f"plate_{key}.png")
+        write_plate(key, letters(crop), b)
+    density_plates()
 
 
 if __name__ == "__main__":
