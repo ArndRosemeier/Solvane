@@ -252,7 +252,7 @@ fn instrument(art: &mut Art, land: &Continent, at: Place) -> EngineResult<()> {
     );
     art.animate(
         crate::globe::brass(&land.map, 6.)?,
-        pivot.with_yaw_deg(31.5),
+        pivot.with_yaw_deg(solvane_areas::embassies::TOWN_BEARING),
         Motion::Revolve(2.4),
     );
     Ok(())

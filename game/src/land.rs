@@ -3240,7 +3240,9 @@ impl Land {
     }
 
     fn built_paving(&self, x: f32, z: f32) -> f32 {
-        if self.towns.as_ref().is_some_and(|t| t.paved(x, z)) {
+        if self.towns.as_ref().is_some_and(|t| t.paved(x, z))
+            || self.continent.as_ref().is_some_and(|c| c.embassy_clearance(x, z, -2.))
+        {
             return 1.;
         }
         self.towns

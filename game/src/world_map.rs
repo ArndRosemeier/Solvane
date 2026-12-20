@@ -749,10 +749,20 @@ impl GateMark {
                 sum[0] += at[0];
                 sum[1] += at[1];
             }
-            marks.push(Self { at, name: if s.hub {s.name} else {"Cinderwick"}, individual:s.hub, cluster:false });
+            marks.push(Self {
+                at,
+                name: if s.hub { s.name } else { "Cinderwick" },
+                individual: s.hub,
+                cluster: false,
+            });
         }
         if count > 0 {
-            marks.push(Self { at: sum.map(|x| x / count as f32), name: "Circle of Nations", individual:false, cluster:true });
+            marks.push(Self {
+                at: sum.map(|x| x / count as f32),
+                name: "Circle of Nations",
+                individual: false,
+                cluster: true,
+            });
         }
         marks
     }
@@ -761,39 +771,69 @@ impl GateMark {
         (!self.individual || detail) && (!self.cluster || !detail)
     }
 
-    fn draw(self, ui: &SkinUi<'_>, p: Pos2, size: f32, hover: Option<Pos2>, tip: &mut Option<(Pos2,String)>) {
-        person_pin(ui,p,Role::GateKeeper,size,1.);
-        ui.pips(p - vec2(0.,size * 0.5), 1, 1);
-        if hover.is_some_and(|h| (h-p).length() < size * 0.57) {
-            let label = if self.cluster { self.name.to_owned() }
-                else if self.name == "Sylvaris" { "Gate to Sylvaris outskirts".to_owned() }
-                else { format!("Gate to {}",self.name) };
-            *tip = Some((p,label));
+    fn draw(
+        self,
+        ui: &SkinUi<'_>,
+        p: Pos2,
+        size: f32,
+        hover: Option<Pos2>,
+        tip: &mut Option<(Pos2, String)>,
+    ) {
+        person_pin(ui, p, Role::GateKeeper, size, 1.);
+        ui.pips(p - vec2(0., size * 0.5), 1, 1);
+        if hover.is_some_and(|h| (h - p).length() < size * 0.57) {
+            let label = if self.cluster {
+                self.name.to_owned()
+            } else if self.name == "Sylvaris" {
+                "Gate to Sylvaris outskirts".to_owned()
+            } else {
+                format!("Gate to {}", self.name)
+            };
+            *tip = Some((p, label));
         }
     }
 }
 
 impl Charting {
-    fn gate_dial(&self, ui: &SkinUi<'_>, centre: Pos2, me: [f32;2], metres:f32, tip:&mut Option<(Pos2,String)>) {
+    fn gate_dial(
+        &self,
+        ui: &SkinUi<'_>,
+        centre: Pos2,
+        me: [f32; 2],
+        metres: f32,
+        tip: &mut Option<(Pos2, String)>,
+    ) {
         let detail = metres == MINI_RADII_M[0];
         let mut rim = None;
         for &gate in &self.gates {
-            let delta = vec2(gate.at[0]-me[0],gate.at[1]-me[1]);
+            let delta = vec2(gate.at[0] - me[0], gate.at[1] - me[1]);
             let d = delta.length();
             let offset = delta * (MINI_RADIUS / metres);
-            if offset.length() < MINI_RADIUS-8. {
+            if offset.length() < MINI_RADIUS - 8. {
                 if gate.visible(detail) {
-                    gate.draw(ui, centre+offset, if gate.individual {17.} else {24.}, ui.pointer(), tip);
+                    gate.draw(
+                        ui,
+                        centre + offset,
+                        if gate.individual { 17. } else { 24. },
+                        ui.pointer(),
+                        tip,
+                    );
                 }
             } else if gate.visible(false) && d < 550. {
                 rim = Some((gate, delta));
             }
         }
-        if let Some((gate,delta)) = rim {
-            let out=delta.normalized();
-            let deg=crate::attractions::screen_bearing([out.x,out.y]);
-            ui.map_pin(centre+out*(MINI_RADIUS+9.),MapPin::Pointer(deg),1.);
-            gate.draw(ui,centre+out*(MINI_RADIUS-17.),23.,ui.pointer(),tip);
+        if let Some((gate, delta)) = rim {
+            let out = delta.normalized();
+            let deg = crate::attractions::screen_bearing([out.x, out.y]);
+            ui.map_pin(centre + out * (MINI_RADIUS + 9.), MapPin::Pointer(deg), 1.);
+            gate.draw(
+                ui,
+                centre + out * (MINI_RADIUS - 17.),
+                23.,
+                ui.pointer(),
+                tip,
+            );
         }
     }
 }

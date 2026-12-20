@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.678 (2026-12-20)
+
+* Walk northwest from Cinderwick into the Circle of Nations. Nine embassies have free, permanent two-way gates. Return halls stand outside the towns, including occupied Sylvaris. Zoom in on the minimap to pick a destination. Finish fighting and casting before crossing. Nearby recruited companions and pets come along.
+* Spin the brass globe at the title screen. It shares the coastlines, island outlines and gold routes of Cinderwick’s clockwork globe.
+
 ## 0.677 (2026-12-20)
 
 - The ability sweep's pictures, after the first full run on a real GPU (226 of 228 as expected, 587 shots looked at). It now holds noon on the open Whispering Meadow Star-Circle (night fell halfway and a wall hid the dummies), has its own camera with the whole bench in view, parks a pet behind the tester, closes doorways and takes back a summoned gravestone before each ability, sends Gate to a home 40 m behind, and bakes every class's clips into the tester (casts after the first class played no clip and Feign Death stood). A chance roll gets 8 tries, not 3 (Bash missed three times in a row). The run's findings: `ability-sweep/pc-run-0674-findings.md` in the project files.

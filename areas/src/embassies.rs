@@ -4,6 +4,7 @@ use crate::{continent::Continent, world::WorldMap};
 
 pub const HUB: &str = "cinderwick";
 const CENTRE: [f32; 2] = [-1650., 3351.];
+pub const TOWN_BEARING: f32 = 31.5;
 const RADIUS: f32 = 40.;
 const APRON: f32 = 52.;
 const HOUSE: f32 = 13.;
@@ -67,7 +68,7 @@ pub fn markers(map: &WorldMap) -> impl Iterator<Item = Station> + '_ {
         .enumerate()
         .filter(move |_| open)
         .flat_map(|(i, (city, name, [x, z], yaw))| {
-            let bearing = 31.5 + (i as f32 + 0.5) * 360. / CITIES.len() as f32;
+            let bearing = TOWN_BEARING + (i as f32 + 0.5) * 360. / CITIES.len() as f32;
             let (s, c) = bearing.to_radians().sin_cos();
             [
                 Station {
