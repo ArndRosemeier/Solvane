@@ -3301,8 +3301,10 @@ impl PlayLoop {
                                 player_died = true;
                             } else {
                                 kills += 1;
-                                // (Not one mob of another faction killed.)
-                                if host.mob(*killer).is_none() {
+                                // (Not one mob of another faction killed, nor a
+                                // friend or a training dummy: neither pays.)
+                                let pays = host.mob(*unit).is_some_and(|m| !m.training());
+                                if pays && host.mob(*killer).is_none() {
                                     player_kills += 1;
                                 }
                                 if let Some(b) = bodies.get(*unit) {
