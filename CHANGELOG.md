@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.694 (2026-12-20)
+
+- Bard songs reward more mana (Arnd 2026-12-20). Every song's cost and upkeep was a share of the bard's current mana maximum, so mana from gear bought nothing: the songs grew dearer with the pool. They are now priced against the bard's own pool at its level, before gear (`pct_of_base` in the class file). A bare bard pays what it paid before; a bard with more mana pays the same and can keep its songs up longer, and its regeneration, still a share of the whole pool, grows too. The spell card now shows songs as plain mana (a level 20 Chant of Flame: 5.44 mana, then 0.95 a second).
+
 ## 0.693 (2026-12-20)
 
 - Sylvaris moves (Arnd 2026-12-20): 18 patrols walk the bridges between the trees and 15 walk round the tree platforms. 26 ordinary posts now wander a few metres between their place and two spots nearby. Of the city's 217 residents, 127 are now on the move. A patrol's levels match the district at its higher end, and the well-guard rule covers every bend of a patrol's way. The slow `sylvaris_survey` walks each patrol both ways and checks that every mob stays on a deck, clear of solids and lifts.

@@ -11,8 +11,8 @@
 
 use crate::augment_ui::resource_name;
 use solvane_rules::data::{
-    Ability, Amount, Attr, Cc, Condition, DamageType, Effects, Event, Periodic, Proc, ResistChannel,
-    Stat, StatMod, StatusDef, TargetKind, Trigger, Who,
+    Ability, Amount, Attr, Cc, Condition, Cost, DamageType, Effects, Event, Periodic, Proc,
+    ResistChannel, Stat, StatMod, StatusDef, TargetKind, Trigger, Who,
 };
 use solvane_rules::sheet::Sheet;
 use solvane_rules::Rules;
@@ -66,6 +66,9 @@ struct Ctx<'a> {
     rules: &'a Rules,
     caster: Option<&'a Sheet>,
     names: BTreeMap<String, String>,
+    /// The level costs and upkeeps are priced at (the caster's, or the
+    /// ability's own without one).
+    cost_level: u32,
 }
 
 /// Display names of everything a status id may refer to (abilities share
@@ -396,6 +399,23 @@ impl Ctx<'_> {
         format!("{trig}{extra}: {}", inner.join("; "))
     }
 
+    /// "Costs 0.95 mana every second while it is up", priced at `cost_level`.
+    fn upkeep(&self, u: &Cost) -> Option<String> {
+        let mut c = vec![];
+        let flat = u.amount + u.base_amount(self.cost_level);
+        if flat > 0.0 {
+            c.push(format!("{} {}", num(flat), resource_name(u.resource)));
+        }
+        if u.pct_of_max > 0.0 {
+            c.push(format!(
+                "{} of max {}",
+                pct(u.pct_of_max),
+                resource_name(u.resource)
+            ));
+        }
+        (!c.is_empty()).then(|| format!("Costs {} every second while it is up", c.join(" + ")))
+    }
+
     fn status(&self, s: &StatusDef, out: &mut Vec<String>) {
         let who = self.who(s.on);
         let dur = if !s.toggle && s.duration > 0.0 {
@@ -508,25 +528,7 @@ impl Ctx<'_> {
             }
             None => {}
         }
-        if let Some(u) = &s.upkeep {
-            let mut c = vec![];
-            if u.amount > 0.0 {
-                c.push(format!("{} {}", num(u.amount), resource_name(u.resource)));
-            }
-            if u.pct_of_max > 0.0 {
-                c.push(format!(
-                    "{} of max {}",
-                    pct(u.pct_of_max),
-                    resource_name(u.resource)
-                ));
-            }
-            if !c.is_empty() {
-                out.push(format!(
-                    "Costs {} every second while it is up",
-                    c.join(" + ")
-                ));
-            }
-        }
+        out.extend(s.upkeep.as_ref().and_then(|u| self.upkeep(u)));
         out.extend(s.procs.iter().map(|p| self.triggered(p)));
         if out.len() == start {
             if s.tags.iter().any(|t| t == "stealth" || t == "camouflage") {
@@ -785,6 +787,7 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
         rules,
         caster,
         names: names(rules),
+        cost_level: caster.map_or(ab.level, |s| s.level.max(ab.level)),
     };
     let mut facts: Vec<(String, String)> = vec![];
     let cast = if ab.cast > 0.0 {
@@ -806,7 +809,7 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
         };
         facts.push(("Cooldown".into(), s));
     }
-    let level = caster.map_or(ab.level, |s| s.level.max(ab.level));
+    let level = cx.cost_level;
     facts.push(("Cost".into(), costs(rules, ab, level)));
     let target = match ab.target {
         TargetKind::Enemy => "an enemy",
@@ -890,11 +893,8 @@ pub fn pet_details(
 ) -> Option<PetDetails> {
     let def = rules.pet(pet).ok()?;
     let sheet = rules.pet_sheet(pet, level.max(1)).ok()?;
-    let cx = Ctx {
-        rules,
-        caster: Some(&sheet),
-        names: names(rules),
-    };
+    let (caster, names, cost_level) = (Some(&sheet), names(rules), sheet.level);
+    let cx = Ctx { rules, caster, names, cost_level };
     let cv = &rules.mobs.curves;
     let hit = rules.avg_weapon_hit(&sheet);
     let mut stats = vec![
@@ -1068,6 +1068,7 @@ fn cx_owner(rules: &Rules, a: &Ability, out: &mut Vec<String>) {
         rules,
         caster: None,
         names: names(rules),
+        cost_level: a.level,
     };
     let mut v = vec![];
     cx.effects(&a.effects, &mut v);

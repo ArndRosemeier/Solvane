@@ -126,6 +126,8 @@ impl Rules {
                 ));
             }
             let mut c = c;
+            bind_base_pools(&mut c)
+                .map_err(|e| LoadError(format!("{}: {}", p.display(), e.0)))?;
             c.utility_spells = crate::utility_spells::castable_spells(&c);
             classes.insert(c.id.clone(), c);
         }
@@ -1245,6 +1247,12 @@ pub(crate) fn check_kit(
             ));
         }
         check_effects(what, &a.id, &a.effects, pets)?;
+        if (a.costs.iter()).any(|c| c.pct_of_base != 0.0 && c.base_pool.is_none()) {
+            return err(format!(
+                "{what}: ability `{}` has a pct_of_base cost, which only a class ability with that pool may have",
+                a.id
+            ));
+        }
         if let Some(area) = a.caster_pulse() {
             if a.target != TargetKind::Enemy || !a.dodgeable || a.cast <= 0.0 || area.radius <= 0.0
             {
@@ -1291,6 +1299,68 @@ pub(crate) fn check_kit(
 }
 
 /// Every status inside `fx`, including those in pulses and procs.
+/// Binds every `pct_of_base` cost and upkeep of a class to the class's pool
+/// of that resource, so it can be priced at any level.
+fn bind_base_pools(c: &mut ClassDef) -> Result<(), LoadError> {
+    type Bind<'a> = dyn Fn(&mut Cost) -> Result<(), LoadError> + 'a;
+    fn statuses(fx: &mut Effects, bind: &Bind) -> Result<(), LoadError> {
+        for s in &mut fx.statuses {
+            status(s, bind)?;
+        }
+        Ok(())
+    }
+    fn status(s: &mut StatusDef, bind: &Bind) -> Result<(), LoadError> {
+        if let Some(u) = &mut s.upkeep {
+            bind(u)?;
+        }
+        if let Some(Periodic::Pulse { effects, .. }) = &mut s.periodic {
+            statuses(effects, bind)?;
+        }
+        for pr in &mut s.procs {
+            for record in &mut pr.effects {
+                statuses(record, bind)?;
+            }
+        }
+        Ok(())
+    }
+    let pools: BTreeMap<Resource, BasePool> =
+        c.pools.iter().map(|p| (p.resource, BasePool::of(p))).collect();
+    let bind = |cost: &mut Cost| -> Result<(), LoadError> {
+        if cost.pct_of_base == 0.0 {
+            return Ok(());
+        }
+        let Some(p) = pools.get(&cost.resource) else {
+            return err(format!(
+                "a pct_of_base cost of {:?}, a pool the class does not have",
+                cost.resource
+            ));
+        };
+        cost.base_pool = Some(*p);
+        Ok(())
+    };
+    for a in &mut c.abilities {
+        for cost in &mut a.costs {
+            bind(cost)?;
+        }
+        statuses(&mut a.effects, &bind)?;
+    }
+    for t in c.masteries.iter_mut().flat_map(|m| &mut m.tiers) {
+        for p in &mut t.passives {
+            status(p, &bind)?;
+        }
+        for fx in t.augments.iter_mut().filter_map(|a| a.effects.as_mut()) {
+            statuses(fx, &bind)?;
+        }
+    }
+    for st in c.utilities.iter_mut().filter_map(|u| u.status.as_mut()) {
+        status(st, &bind)?;
+    }
+    for p in &mut c.passives {
+        status(&mut p.status, &bind)?;
+    }
+    Ok(())
+}
+
 fn walk_statuses<'a>(fx: &'a Effects, out: &mut Vec<&'a StatusDef>) {
     for s in &fx.statuses {
         walk_status(s, out);
@@ -1350,6 +1420,12 @@ pub(crate) fn check_effects(
         if tick <= 0.0 {
             return err(format!(
                 "{what}: ability `{id}` status `{}` has a tick of {tick} s",
+                s.id
+            ));
+        }
+        if (s.upkeep.as_ref()).is_some_and(|u| u.pct_of_base != 0.0 && u.base_pool.is_none()) {
+            return err(format!(
+                "{what}: ability `{id}` status `{}` has a pct_of_base upkeep, which only a class's own status with that pool may have",
                 s.id
             ));
         }
