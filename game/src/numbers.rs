@@ -4,6 +4,11 @@
 //! `float_*` text styles). No bouncing and no explosions: a number rises
 //! once from the head, eases out and fades.
 //!
+//! A hit the target's resistance took a good share off says so on a line
+//! of its own ("40 resisted"), and a spell resisted whole shows a word
+//! instead of a number (Arnd, 2026-12-19: a light hit should not look like
+//! a bug).
+//!
 //! This is the list and its motion; [`crate::combat_hud::CombatHud`] draws
 //! it with the skin's fonts.
 
@@ -22,6 +27,45 @@ pub enum NumberKind {
     Heal,
 }
 
+/// What resistance did to a hit, shown under it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Note {
+    None,
+    /// The target's resistance took this much off ("40 resisted").
+    Resisted(i64),
+    /// A weakness or a lowered resistance added this much ("+20 vulnerable").
+    Vulnerable(i64),
+}
+
+impl Note {
+    /// The line under the number, if any.
+    pub fn text(self) -> Option<String> {
+        match self {
+            Note::None => None,
+            Note::Resisted(n) => Some(format!("{n} resisted")),
+            Note::Vulnerable(n) => Some(format!("+{n} vulnerable")),
+        }
+    }
+
+    /// The note for a hit of `amount` that resistance took `resisted` off
+    /// (negative: added), once that is at least `min_share` of the blow
+    /// before it.
+    pub fn of(amount: f32, resisted: f32, min_share: f32) -> Note {
+        let before = amount + resisted;
+        let n = resisted.abs().round() as i64;
+        if !resisted.is_finite() || n < 1 || before <= 0.0 {
+            return Note::None;
+        }
+        if resisted.abs() < min_share * before {
+            Note::None
+        } else if resisted > 0.0 {
+            Note::Resisted(n)
+        } else {
+            Note::Vulnerable(n)
+        }
+    }
+}
+
 /// One number on its way up.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Number {
@@ -31,8 +75,12 @@ pub struct Number {
     /// Where it started, in the world: over the name of whoever was hit,
     /// the chest on the player's own body.
     pub from: Vec3,
-    /// "104", "+52".
+    /// "104", "+52"; a word when nothing landed ("Resisted").
     pub amount: String,
+    /// `amount` is a word, not a number.
+    pub word: bool,
+    /// What resistance did to it.
+    pub note: Note,
     /// "Smite", "Attack"; empty when causes are off.
     pub cause: String,
     pub kind: NumberKind,
@@ -82,7 +130,8 @@ impl Numbers {
 
     /// A hit or a heal on `unit`, whose head is at `head` (`own`: it is
     /// the player's own body). `cause` is the full name of what did it; it
-    /// is shortened here.
+    /// is shortened here. `resisted`: what the target's resistance took
+    /// off a hit (negative: what a weakness added).
     #[allow(clippy::too_many_arguments)]
     pub fn push(
         &mut self,
@@ -90,6 +139,7 @@ impl Numbers {
         own: bool,
         head: Vec3,
         amount: f32,
+        resisted: f32,
         cause: &str,
         kind: NumberKind,
         crit: bool,
@@ -98,6 +148,47 @@ impl Numbers {
         if !self.on || n < 1 || !head.is_finite() {
             return;
         }
+        let note = match kind {
+            NumberKind::Heal => Note::None,
+            _ => Note::of(amount, resisted, self.rules.resisted_min_share),
+        };
+        let amount = match kind {
+            NumberKind::Heal => format!("+{n}"),
+            _ => n.to_string(),
+        };
+        self.add(unit, own, head, amount, false, note, cause, kind, crit);
+    }
+
+    /// A word in place of a number, for a blow or spell that did nothing
+    /// ("Resisted", "Immune").
+    pub fn push_word(
+        &mut self,
+        unit: UnitId,
+        own: bool,
+        head: Vec3,
+        word: &str,
+        cause: &str,
+        kind: NumberKind,
+    ) {
+        if !self.on || word.is_empty() || !head.is_finite() {
+            return;
+        }
+        self.add(unit, own, head, word.into(), true, Note::None, cause, kind, false);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn add(
+        &mut self,
+        unit: UnitId,
+        own: bool,
+        head: Vec3,
+        amount: String,
+        word: bool,
+        note: Note,
+        cause: &str,
+        kind: NumberKind,
+        crit: bool,
+    ) {
         let max = self.rules.max_on_screen.max(1) as usize;
         while self.list.len() >= max {
             self.list.remove(0);
@@ -122,10 +213,9 @@ impl Numbers {
             unit,
             own,
             from: head,
-            amount: match kind {
-                NumberKind::Heal => format!("+{n}"),
-                _ => n.to_string(),
-            },
+            amount,
+            word,
+            note,
             cause: if self.rules.cause {
                 short_cause(cause, self.rules.cause_max_chars as usize)
             } else {
@@ -228,6 +318,7 @@ mod tests {
             max_on_screen: 4,
             cause: true,
             cause_max_chars: 14,
+            resisted_min_share: 0.1,
             note: String::new(),
         }
     }
@@ -258,22 +349,24 @@ mod tests {
             false,
             head,
             104.4,
+            0.0,
             "Sun-Lance Smite",
             NumberKind::Dealt,
             true,
         );
-        n.push(7, false, head, 43.0, "Attack", NumberKind::Dealt, false);
-        n.push(7, false, head, 12.0, "Burning", NumberKind::Dealt, false);
+        n.push(7, false, head, 43.0, 0.0, "Attack", NumberKind::Dealt, false);
+        n.push(7, false, head, 12.0, 0.0, "Burning", NumberKind::Dealt, false);
         n.push(
             3,
             false,
             head,
             52.0,
+            0.0,
             "Hearth-Light Mend",
             NumberKind::Heal,
             false,
         );
-        n.push(3, false, head, 0.2, "Graze", NumberKind::Taken, false);
+        n.push(3, false, head, 0.2, 0.0, "Graze", NumberKind::Taken, false);
         assert_eq!(n.len(), 4, "less than 1 shows nothing");
         let v: Vec<_> = n.now().map(|s| s.number.clone()).collect();
         assert_eq!(
@@ -291,7 +384,7 @@ mod tests {
         assert!(s.at.y > head.y + 0.7 && s.at.y < head.y + 1.0, "{}", s.at.y);
         assert_eq!(s.alpha, 1.0);
         // A later hit on the same body takes the middle lane again.
-        n.push(7, false, head, 20.0, "Attack", NumberKind::Dealt, false);
+        n.push(7, false, head, 20.0, 0.0, "Attack", NumberKind::Dealt, false);
         assert_eq!(n.now().last().unwrap().number.lane, 0);
         assert_eq!(n.len(), 4, "the oldest made room (4 at most)");
         // Near the end: fading; then gone.
@@ -306,12 +399,13 @@ mod tests {
     fn on_the_players_own_body_numbers_keep_to_the_sides() {
         let mut n = Numbers::new(&rules(), true);
         let head = Vec3::new(0.0, 1.6, 0.0);
-        n.push(1, true, head, 14.0, "Attack", NumberKind::Taken, false);
+        n.push(1, true, head, 14.0, 0.0, "Attack", NumberKind::Taken, false);
         n.push(
             1,
             true,
             head,
             25.0,
+            0.0,
             "Hamstring Bite",
             NumberKind::Taken,
             true,
@@ -321,11 +415,12 @@ mod tests {
             true,
             head,
             60.0,
+            0.0,
             "Hearth-Light Mend",
             NumberKind::Heal,
             false,
         );
-        n.push(1, true, head, 8.0, "Renewal", NumberKind::Heal, false);
+        n.push(1, true, head, 8.0, 0.0, "Renewal", NumberKind::Heal, false);
         let lanes: Vec<i32> = n.now().map(|s| s.number.lane).collect();
         assert_eq!(lanes, [-1, -2, 1, 2]);
     }
@@ -338,6 +433,7 @@ mod tests {
             false,
             Vec3::ZERO,
             50.0,
+            0.0,
             "Attack",
             NumberKind::Dealt,
             false,
@@ -351,10 +447,38 @@ mod tests {
             false,
             Vec3::ZERO,
             50.0,
+            0.0,
             "Attack",
             NumberKind::Dealt,
             false,
         );
         assert_eq!(n.now().next().unwrap().number.cause, "");
+    }
+
+    #[test]
+    fn a_hit_says_what_resistance_took_off_once_it_is_a_good_share() {
+        let mut n = Numbers::new(&rules(), true);
+        let head = Vec3::new(0.0, 1.8, 0.0);
+        // 60 landed of 100: 40 resisted shows.
+        n.push(4, false, head, 60.0, 40.0, "Sun-Lance Smite", NumberKind::Dealt, false);
+        // 95 of 100: a twentieth is the usual run of things, no line.
+        n.push(4, false, head, 95.0, 5.0, "Attack", NumberKind::Dealt, false);
+        // A weakness added 25 to 100.
+        n.push(4, false, head, 125.0, -25.0, "Smite", NumberKind::Dealt, true);
+        // Heals have no resistance.
+        n.push(1, true, head, 50.0, 30.0, "Mend", NumberKind::Heal, false);
+        let notes: Vec<_> = n.now().map(|s| s.number.note.text()).collect();
+        assert_eq!(
+            notes,
+            [Some("40 resisted".into()), None, Some("+25 vulnerable".into()), None]
+        );
+        // A spell resisted whole: a word, with what it was.
+        n.push_word(4, false, head, "Resisted", "Mesmerize", NumberKind::Dealt);
+        let w = n.now().last().unwrap().number;
+        assert!(w.word && w.amount == "Resisted" && w.cause == "Mesmerize");
+        assert_eq!(n.shown, 5);
+        let mut off = Numbers::new(&rules(), false);
+        off.push_word(4, false, head, "Immune", "Mesmerize", NumberKind::Dealt);
+        assert!(off.is_empty());
     }
 }

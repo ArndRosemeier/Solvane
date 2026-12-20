@@ -150,7 +150,8 @@
       "max_on_screen": 14,
       "cause": true,
       "cause_max_chars": 14,
-      "note": "A number rises once from the head of whoever was hit or healed, eases out and fades; under it a short name of what did it (the ability or status, 'Attack' for a weapon swing). Only the player's own fight: what they deal, what they take, what heals them and what they heal. Damage dealt is pale, a critical hit gold and larger, damage taken red, healing green with a plus. Numbers that land together stand beside each other. No bouncing, no bursts. The look is in game/ui/skin.json (float_* text styles)."
+      "resisted_min_share": 0.1,
+      "note": "A number rises once from the head of whoever was hit or healed, eases out and fades; under it a short name of what did it (the ability or status, 'Attack' for a weapon swing). Only the player's own fight: what they deal, what they take, what heals them and what they heal. Damage dealt is pale, a critical hit gold and larger, damage taken red, healing green with a plus. When the target's resistance took a tenth or more off a hit, a third line in pale blue says how much ('40 resisted'); a weakness or a lowered resistance that added a tenth or more says it in orange ('+20 weakness'). A spell resisted whole, an immunity, or a blow passing through a spirit shows a word instead of a number. Numbers that land together stand beside each other. No bouncing, no bursts. The look is in game/ui/skin.json (float_* text styles)."
     },
     "combat_log": true,
     "hit_feedback": [

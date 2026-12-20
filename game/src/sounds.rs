@@ -2636,6 +2636,7 @@ mod tests {
             blocked: false,
             cause,
             dtype,
+            resisted: 0.0,
         }
     }
 
@@ -2670,6 +2671,7 @@ mod tests {
             blocked: true,
             cause: Cause::Swing,
             dtype: DamageType::Slash,
+            resisted: 0.0,
         });
         assert_eq!(
             sets(&c),
@@ -2954,6 +2956,7 @@ mod tests {
             target: ME,
             kind,
             cause: Cause::Swing,
+            status: None,
         };
         assert!(
             heard(miss(MissKind::Miss)).is_empty(),
