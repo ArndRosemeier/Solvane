@@ -57,6 +57,8 @@ pub(super) struct PlayLoop {
     pub(super) climb_check: Option<solvane_game::climb_check::ClimbCheck>,
     pub(super) climb_demo: bool,
     pub(super) clock_s: f64,
+    /// The window's close button, held for the game menu (Save and quit).
+    pub(super) close: solvane_game::close_button::CloseButton,
     pub(super) cloister: Option<solvane_game::dungeon::veyn::Yard>,
     pub(super) code_file: Option<String>,
     pub(super) combat_hud: CombatHud,
@@ -438,6 +440,10 @@ impl PlayLoop {
     /// One frame of play: each step in its own method below, in order.
     pub(super) fn frame(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
         let mut parts = Parts::start();
+        // A click on the close button waits for the game menu below, which
+        // saves and quits; until it turns close handling on again, the
+        // button is Engine's (a frame that never reaches it quits at once).
+        self.close.play_frame_starts(world);
         let covered;
         let frame = if self.doorways.travelling() {
             covered = Frame {
@@ -1727,11 +1733,13 @@ impl PlayLoop {
             // A fixed mechanism takes priority over a player trade or pocket inscription.
             let nearby_door = talk_near.is_none().then(|| hinges.request(world, me, me_xz, None)).flatten();
             let fixture = talk_near.is_none() && (nearby_door.is_some() || host.near_mechanism(who).is_some());
-            if fixture && !inv_ui.open && !map_ui.open && !quest_ui.open()
+            let use_fixture = talk_near.is_none() && !inv_ui.open && !map_ui.open && !quest_ui.open()
                 && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
                 && service_ui.open().is_none() && host.exchange(who).is_none()
-                && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
-            {
+                && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input();
+            let consulted = use_fixture && !fixture && self.towns.consult_archive(world, me_xz)?;
+            let fixture = fixture || consulted;
+            if use_fixture && fixture && !consulted {
                 if let Some(intent) = nearby_door.or_else(|| host.near_mechanism(who).map(|id| Intent::Interact(id.into()))) {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                         solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
@@ -2863,7 +2871,8 @@ impl PlayLoop {
             state.swimming = false;
             state.head_under = false;
         }
-        let sheltered = move_player_out.carved_at.is_some() || world.room_at(feet + Vec3::Y).is_some();
+        let sheltered = move_player_out.carved_at.is_some() || world.room_at(feet + Vec3::Y).is_some()
+            || solvane_game::towns::under_dome(&self.continent, feet + Vec3::Y);
         if host.player(who).is_some_and(|p| p.sheltered != sheltered) {
             session.act(host, who, Intent::Shelter(sheltered));
         }
@@ -5842,7 +5851,7 @@ impl PlayLoop {
     ) -> EngineResult<()> {
         let PlayLoop { ref mut add_local, ref mut character, ref mut charting, clock_s,
             ref mut combat_hud, mut companion, ref mut companion_ui, ref mut coop_code, ref mut coop_menu, demo,
-            mut entered_at, ref mut folk, mut front_check, front_demo, ref mut game_server, ref mut host,
+            ref mut close, mut entered_at, ref mut folk, mut front_check, front_demo, ref mut game_server, ref mut host,
             ref mut hud_pick, in_process, ref mut local_friend, ref mut map_id, ref mut menu_skin,
             ref mut my_name, ref mut options, mut paused, ref mut peer, played_s, ref mut prefs,
             ref mut relay, ref mut roster, rules, mut saved_at, ref mut saves, ref mut session,
@@ -5853,10 +5862,8 @@ impl PlayLoop {
         // The game menu and saves (alpha M5).
         if character.is_some() {
             // Only intercept close once this character is in the world and can be saved.
-            world.set_handle_close(!demo && !front_demo);
-            let request = automatic_save(
-                world.take_close_requested(), since_save, rules.session.save.autosave_seconds,
-            );
+            let closing = close.menu(world, !demo && !front_demo);
+            let request = automatic_save(closing, since_save, rules.session.save.autosave_seconds);
             // Defer another timer tick if the disk is still busy. A close
             // request always takes priority and writes a fresh snapshot.
             let request = request.filter(|r| !matches!(r, MenuPick::Save) || !writer.pending());

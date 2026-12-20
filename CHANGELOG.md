@@ -2,9 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.703 (2026-12-20)
+## 0.705 (2026-12-20)
 
 - Patrols in the caves (Arnd 2026-12-20). In 11 of the 12 starter hollows a pack now walks out of its room along the tunnel it came in by, and back. In every delve up to two packs walk a passage to the next room's doorway. A walk turns before it could pull in another group, and is made only where the carve gives the whole file floor and room both ways. The Ziggurat, the Vault, the Frost-Thane's hall and the Sky Roost each get two patrols in the passages between their boss rooms. Most mobs still stand at their posts. A slow test walks every cave patrol out and back.
+
+## 0.704 (2026-12-20)
+
+- The window's close button quits the game again (Arnd 2026-12-20). During play it saves and quits, as before. But a play takes the button over, and going back to the menu kept it taken with nothing in the menu to answer it, so after "Save and quit to menu" the X did nothing. Outside play the button now quits at once. In play it is taken only by frames that reach the game menu, which saves; a click while the world loads or a doorway carries you waits for that save, and a second click quits at once (`solvane_game::close_button`).
+
+## 0.703 (2026-12-20)
+
+- The Grand Athenaeum opens between the Khaz-Dûrn and Kraghold gates at Cinderwick’s Circle of Nations. Climb the spiral through three galleries of curved oil paintings and gilded inscriptions. At the desk, stand by one of Tivik’s three volumes and use Talk to read the goblin historian’s notes on each place. The letters, pictures, desk and turning orrery all live in the scene.
 
 ## 0.702 (2026-12-20)
 

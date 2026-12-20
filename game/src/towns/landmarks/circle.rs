@@ -36,6 +36,7 @@ pub(in crate::towns) fn prepare(
     }
     if id == HUB {
         art.outpost(|a| instrument(a, land, at))?;
+        art.outpost(|a| super::athenaeum::build(a, p))?;
         paving(art, at, &mut inlay)?;
         finish(&mut inlay);
         art.add(inlay, at);
