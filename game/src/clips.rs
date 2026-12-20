@@ -71,6 +71,8 @@ pub struct When {
     pub aim: Option<String>,
     /// Performed as music (`Ability::sung`).
     pub sung: Option<bool>,
+    /// Reaches at least this many metres (a blow thrown from afar).
+    pub range_min: Option<f32>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -227,6 +229,7 @@ impl When {
             && !self.lacks.iter().any(|h| present.contains(&h.as_str()))
             && self.cast_min.is_none_or(|c| a.cast >= c)
             && self.cast_below.is_none_or(|c| a.cast < c)
+            && self.range_min.is_none_or(|r| a.range >= r)
             && self.moves.as_deref().is_none_or(|m| moves == Some(m))
     }
 }
