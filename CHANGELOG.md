@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.665 (2026-12-20)
+
+- Floating damage numbers say when resistance changed a hit. When a foe's resistance took a tenth or more off your blow, a pale blue line under the number says how much ("40 resisted"); when a weakness or a lowered resistance added a tenth or more, an orange line says so ("+20 vulnerable"). This counts only what goes beyond the usual resistance every mob of that level has, so ordinary spells on ordinary mobs show no line; a fire bolt on a fire elemental or a mace on an ooze does. The same works for hits you take. The combat log adds the same note ("Your Spark Lance hits Fire Elemental for 53 (28 resisted)").
+- A spell resisted whole, a status a foe is immune to, and a mundane blow passing through a spirit now show a word where the number would be ("Resisted", "Immune", "Needs magic"), with the name of the spell or status under it. Plain misses, dodges and parries still show nothing.
+- The threshold is `resisted_min_share` in `data/ui.json` (`damage_feedback.numbers`). The fight's hit event carries `resisted`, a missed status names itself (`status`).
+
 ## 0.664 (2026-12-20)
 
 - Host a game and Join game now play over the game server, directly between the players' machines. Host a game puts this world's server on the network (UDP port 8492, any free one when taken), lists it on gamehub and registers it with gamehub's introducer (`introducer.futuremagic.de:8491`), which tells a joining player the host's address; no game traffic goes through gamehub. Join game connects to the addresses the lobby lists and the one the introducer names, and keeps a copy of what is in the player's circle (`game/src/host_view.rs`); players and pets are seen wherever they are. When the host can't be reached, the player is told why.

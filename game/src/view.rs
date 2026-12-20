@@ -676,10 +676,24 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             amount,
             crit,
             cause,
+            resisted,
             ..
         } if involves(*user, *target) => {
             let amount = amount.round() as i64;
-            let crit = if *crit { " (critical)" } else { "" };
+            // What resistance took off it, or a weakness added.
+            let crit = match (*crit, resisted.round() as i64) {
+                (true, 0) => " (critical)".to_string(),
+                (false, 0) => String::new(),
+                (c, r) => format!(
+                    " ({}{})",
+                    if c { "critical, " } else { "" },
+                    if r > 0 {
+                        format!("{r} resisted")
+                    } else {
+                        format!("+{} vulnerable", -r)
+                    }
+                ),
+            };
             let line = match what(cause) {
                 Some(w) if *user == me => {
                     format!("Your {w} hits {} for {amount}{crit}", name(*target))
