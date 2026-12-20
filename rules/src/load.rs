@@ -126,8 +126,6 @@ impl Rules {
                 ));
             }
             let mut c = c;
-            bind_base_pools(&mut c)
-                .map_err(|e| LoadError(format!("{}: {}", p.display(), e.0)))?;
             c.utility_spells = crate::utility_spells::castable_spells(&c);
             classes.insert(c.id.clone(), c);
         }
@@ -137,7 +135,7 @@ impl Rules {
                 return err(format!("races.json: duplicate race `{}`", r.id));
             }
         }
-        let rules = Rules {
+        let mut rules = Rules {
             progression,
             combat,
             classes,
@@ -162,6 +160,7 @@ impl Rules {
             services,
             veterans,
         };
+        rules.bind_base_pools()?;
         rules.validate()?;
         rules.validate_items()?;
         rules.validate_world()?;
@@ -1313,9 +1312,12 @@ pub(crate) fn check_kit(
 }
 
 /// Every status inside `fx`, including those in pulses and procs.
-/// Binds every `pct_of_base` cost and upkeep of a class to the class's pool
-/// of that resource, so it can be priced at any level.
-fn bind_base_pools(c: &mut ClassDef) -> Result<(), LoadError> {
+/// Binds every `pct_of_base` cost and upkeep of a class to its reference
+/// pool of that resource, so it can be priced at any level.
+pub(crate) fn bind_class_pools(
+    c: &mut ClassDef,
+    pools: &BTreeMap<Resource, BasePool>,
+) -> Result<(), LoadError> {
     type Bind<'a> = dyn Fn(&mut Cost) -> Result<(), LoadError> + 'a;
     fn statuses(fx: &mut Effects, bind: &Bind) -> Result<(), LoadError> {
         for s in &mut fx.statuses {
@@ -1337,22 +1339,21 @@ fn bind_base_pools(c: &mut ClassDef) -> Result<(), LoadError> {
         }
         Ok(())
     }
-    let pools: BTreeMap<Resource, BasePool> =
-        c.pools.iter().map(|p| (p.resource, BasePool::of(p))).collect();
+    let class = c.id.clone();
     let bind = |cost: &mut Cost| -> Result<(), LoadError> {
         if cost.pct_of_base == 0.0 {
             return Ok(());
         }
         let Some(p) = pools.get(&cost.resource) else {
             return err(format!(
-                "a pct_of_base cost of {:?}, a pool the class does not have",
+                "classes/{class}.json: a pct_of_base cost of {:?}, a pool the class does not have",
                 cost.resource
             ));
         };
-        cost.base_pool = Some(*p);
+        cost.base_pool = Some(p.clone());
         Ok(())
     };
-    for a in &mut c.abilities {
+    for a in c.abilities.iter_mut().chain(&mut c.utility_spells) {
         for cost in &mut a.costs {
             bind(cost)?;
         }

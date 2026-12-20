@@ -822,36 +822,29 @@ pub struct Cost {
     /// As a fraction of the pool's maximum.
     #[serde(default)]
     pub pct_of_max: f32,
-    /// As a fraction of the class's own pool at the user's level, before
-    /// attributes and gear (the Bard's songs). It grows with level but not
-    /// with the mana a player adds, so more mana buys more (Arnd,
-    /// 2026-12-20). Class abilities only; resolved through `Combat::cost_at`
-    /// and the upkeep of a status.
+    /// As a fraction of the class's reference pool at the user's level: what
+    /// a player of the class has in the usual gear for its level, before its
+    /// people's points (`Rules::reference_pool`; the Bard's songs). It grows
+    /// with level but not with the mana a player adds, so more mana buys
+    /// more (Arnd, 2026-12-20). Class abilities only; resolved through
+    /// `Combat::cost_at` and the upkeep of a status.
     #[serde(default)]
     pub pct_of_base: f32,
-    /// The class pool `pct_of_base` is measured against, bound when the
-    /// class loads.
+    /// The reference pool by level `pct_of_base` is measured against, bound
+    /// when the rules load.
     #[serde(skip)]
     pub(crate) base_pool: Option<BasePool>,
 }
 
-/// A class pool's size by level before attributes and gear.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BasePool {
-    pub max: f32,
-    pub per_level: f32,
-}
+/// A class's reference pool by level (index 0 is level 1).
+#[derive(Clone, Debug, PartialEq)]
+pub struct BasePool(pub std::sync::Arc<[f32]>);
 
 impl BasePool {
-    pub fn of(p: &PoolDef) -> BasePool {
-        BasePool {
-            max: p.max,
-            per_level: p.max_per_level,
-        }
-    }
-
+    /// At `level`, held at the last level past the cap.
     pub fn at(&self, level: u32) -> f32 {
-        self.max + self.per_level * level.saturating_sub(1) as f32
+        let i = (level.max(1) as usize - 1).min(self.0.len() - 1);
+        self.0[i]
     }
 }
 
@@ -893,9 +886,8 @@ impl Cost {
         if self.pct_of_base == 0.0 {
             return 0.0;
         }
-        let pool = self
-            .base_pool
-            .expect("a pct_of_base cost is bound to its class pool when the class loads");
+        let pool = (self.base_pool.as_ref())
+            .expect("a pct_of_base cost is bound to its class pool when the rules load");
         self.pct_of_base * pool.at(level)
     }
 

@@ -18,7 +18,7 @@
       "regen_rest_pct": 0.0332
     }
   ],
-  "attribute_profile": "melee",
+  "attribute_profile": "hybrid",
   "attributes": {
     "str": 22,
     "dex": 16,

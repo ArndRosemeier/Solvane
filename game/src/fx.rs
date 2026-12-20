@@ -428,13 +428,17 @@ impl FxTable {
                         && matches!(t.as_str(), "dot" | "hot" | "disease" | "poison" | "bleed"))
             })
             .map(|(_, n)| n);
+        // A song is up most of the time: its tag's look stands for all of it,
+        // so its changes and procs add no look of their own (Arnd 2026-12-20:
+        // a bard glowed the whole time it played).
+        let song = s.toggle && s.tags.iter().any(|t| t == "song");
         [
             tag,
             periodic,
             self.field(s),
             s.absorb.as_ref().map(|_| &self.shield),
-            self.mod_look(s),
-            self.proc_look(s),
+            self.mod_look(s).filter(|_| !song),
+            self.proc_look(s).filter(|_| !song),
         ]
         .into_iter()
         .flatten()
