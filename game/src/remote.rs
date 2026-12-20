@@ -226,10 +226,23 @@ impl Others {
         me: PlayerId,
         dt: f32,
     ) -> EngineResult<()> {
+        self.update_shown(world, rules, host, &|w| w != me, dt)
+    }
+
+    /// [`Self::update`] for the players `shown` picks (the ability dialog's
+    /// dojo draws only the player's copy of its host).
+    pub fn update_shown(
+        &mut self,
+        world: &mut World,
+        rules: &'static Rules,
+        host: &Host,
+        shown: &dyn Fn(PlayerId) -> bool,
+        dt: f32,
+    ) -> EngineResult<()> {
         let others: Vec<PlayerId> = host
             .players()
             .map(|(w, _)| w)
-            .filter(|w| *w != me)
+            .filter(|w| shown(*w))
             .collect();
         // Gone: their bodies go.
         let gone: Vec<PlayerId> = self
@@ -259,6 +272,79 @@ impl Others {
                 self.start(rules, host, *w)?;
             }
         }
+        self.adopt_ready(world, rules, host)?;
+        // Each body: where the world saw it, dressed, animated.
+        for (w, o) in self.bodies.iter_mut() {
+            let (Some(p), Some((feet, yaw, speed))) = (host.player(*w), host.seen_player(*w))
+            else {
+                continue;
+            };
+            let order = crate::host::follow(o.feet.to_array(), feet, yaw, speed, dt);
+            let mut f = order.teleport.map_or(o.feet, Vec3::from_array);
+            f.x += order.velocity[0] * dt;
+            f.z += order.velocity[2] * dt;
+            // Height: towards where it was seen (the owner's own ground).
+            f.y += (feet[1] - f.y) * (1.0 - (-dt * 12.0).exp());
+            if order.teleport.is_some() {
+                f.y = feet[1];
+            }
+            let rose_mps = (f.y - o.feet.y) / dt.max(1e-3);
+            o.feet = f;
+            let turn = crate::bot::angle_diff(yaw, o.yaw);
+            o.yaw += turn.clamp(-720.0 * dt, 720.0 * dt);
+            world.set_place(
+                o.entity,
+                Place::new(f.x, f.y, f.z)
+                    .with_yaw_deg(o.yaw)
+                    .with_scale(o.scale),
+            )?;
+            let u = host.fight().unit(p.unit);
+            // Afloat as Engine floats a swimmer of this size (its Swim).
+            let swim = engine::physics::Swim::for_height(1.8 * o.scale);
+            let level = world.water_level_at(f.x, f.y, f.z);
+            let water = crate::bodies::Afloat {
+                swimming: level.is_some_and(|l| l - f.y > swim.float_depth - 0.15),
+                under: level.is_some_and(|l| f.y + swim.eye_height < l),
+            };
+            o.rig.ride(world, o.entity, p.ride, speed)?;
+            o.sync_label(world, &p.name)?;
+            o.rig.drive(
+                world,
+                o.entity,
+                speed,
+                p.forward < 0.0,
+                u.engaged(),
+                !u.alive(),
+                water,
+                crate::bodies::OnWall {
+                    climbing: p.climb.climbing,
+                    mantling: p.climb.mantling,
+                    up_mps: if p.climb.climbing { rose_mps } else { 0.0 },
+                    right_mps: 0.0,
+                },
+                u.meditating(),
+            )?;
+            if let Some(wd) = o.wardrobe.as_mut() {
+                if wd.sync(world, o.entity, rules, &self.looks, &p.inventory)? {
+                    for (m, v) in &o.face {
+                        let _ = world.set_morph_weight(o.entity, m, *v);
+                    }
+                }
+            }
+            let activity = if world.camera().eye().distance_squared(f) < 16.0 * 16.0 {
+                crate::face::Activity::in_game(!u.alive(), u.engaged(), u.meditating(), false)
+            } else {
+                crate::face::Activity::Still
+            };
+            let persona = p.look.as_ref().map(|l| l.look.persona).unwrap_or_default();
+            o.expression.update(world, o.entity, dt, persona, activity)?;
+            o.hands(world, host, p)?;
+        }
+        Ok(())
+    }
+
+    /// Finished bakes become bodies (one a frame, all at once in a verify run).
+    fn adopt_ready(&mut self, world: &mut World, rules: &'static Rules, host: &Host) -> EngineResult<()> {
         // Finished bakes become bodies.
         let ready: Vec<PlayerId> = self.building.keys().copied().collect();
         for w in ready {
@@ -326,73 +412,6 @@ impl Others {
             if !world.is_verifying() {
                 break;
             }
-        }
-        // Each body: where the world saw it, dressed, animated.
-        for (w, o) in self.bodies.iter_mut() {
-            let (Some(p), Some((feet, yaw, speed))) = (host.player(*w), host.seen_player(*w))
-            else {
-                continue;
-            };
-            let order = crate::host::follow(o.feet.to_array(), feet, yaw, speed, dt);
-            let mut f = order.teleport.map_or(o.feet, Vec3::from_array);
-            f.x += order.velocity[0] * dt;
-            f.z += order.velocity[2] * dt;
-            // Height: towards where it was seen (the owner's own ground).
-            f.y += (feet[1] - f.y) * (1.0 - (-dt * 12.0).exp());
-            if order.teleport.is_some() {
-                f.y = feet[1];
-            }
-            let rose_mps = (f.y - o.feet.y) / dt.max(1e-3);
-            o.feet = f;
-            let turn = crate::bot::angle_diff(yaw, o.yaw);
-            o.yaw += turn.clamp(-720.0 * dt, 720.0 * dt);
-            world.set_place(
-                o.entity,
-                Place::new(f.x, f.y, f.z)
-                    .with_yaw_deg(o.yaw)
-                    .with_scale(o.scale),
-            )?;
-            let u = host.fight().unit(p.unit);
-            // Afloat as Engine floats a swimmer of this size (its Swim).
-            let swim = engine::physics::Swim::for_height(1.8 * o.scale);
-            let level = world.water_level_at(f.x, f.y, f.z);
-            let water = crate::bodies::Afloat {
-                swimming: level.is_some_and(|l| l - f.y > swim.float_depth - 0.15),
-                under: level.is_some_and(|l| f.y + swim.eye_height < l),
-            };
-            o.rig.ride(world, o.entity, p.ride, speed)?;
-            o.sync_label(world, &p.name)?;
-            o.rig.drive(
-                world,
-                o.entity,
-                speed,
-                p.forward < 0.0,
-                u.engaged(),
-                !u.alive(),
-                water,
-                crate::bodies::OnWall {
-                    climbing: p.climb.climbing,
-                    mantling: p.climb.mantling,
-                    up_mps: if p.climb.climbing { rose_mps } else { 0.0 },
-                    right_mps: 0.0,
-                },
-                u.meditating(),
-            )?;
-            if let Some(wd) = o.wardrobe.as_mut() {
-                if wd.sync(world, o.entity, rules, &self.looks, &p.inventory)? {
-                    for (m, v) in &o.face {
-                        let _ = world.set_morph_weight(o.entity, m, *v);
-                    }
-                }
-            }
-            let activity = if world.camera().eye().distance_squared(f) < 16.0 * 16.0 {
-                crate::face::Activity::in_game(!u.alive(), u.engaged(), u.meditating(), false)
-            } else {
-                crate::face::Activity::Still
-            };
-            let persona = p.look.as_ref().map(|l| l.look.persona).unwrap_or_default();
-            o.expression.update(world, o.entity, dt, persona, activity)?;
-            o.hands(world, host, p)?;
         }
         Ok(())
     }

@@ -18,6 +18,7 @@
 
 pub mod ability_pose;
 pub mod ability_sweep;
+pub mod ability_dialog;
 pub mod ambient;
 pub mod arrival;
 pub mod atlas;
@@ -52,6 +53,8 @@ pub mod companion_ui;
 pub mod coop;
 pub mod coop_menu;
 pub mod doors;
+pub mod dojo;
+pub mod dojo_room;
 pub mod dungeon;
 pub mod dungeon_props;
 pub mod encounters;
@@ -94,6 +97,7 @@ pub mod options_ui;
 pub mod outfit;
 pub mod party_chat;
 pub mod party_ui;
+pub mod pet_bodies;
 pub mod pet_ui;
 pub mod physique;
 pub mod pick;

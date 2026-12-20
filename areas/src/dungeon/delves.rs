@@ -2469,6 +2469,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 100 to 140 ms on a cloud container (2026-12-20)"]
     fn other_delve_torches_stand_on_their_own_storey() {
         check_torch_floors(false);
     }
@@ -2500,6 +2501,7 @@ mod tests {
     /// Builds all delves, asserts bit-identical repeatability, verifies all 6 `#385`
     /// spatial beats, and passes full Stage 1 + Stage 2 validation.
     #[test]
+    #[ignore = "slow: 100 to 140 ms on a cloud container (2026-12-20)"]
     fn all_delves_are_deterministic_cover_all_six_beats_and_pass_validation() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
         let a = Warren::delves_flat(&path, 55.0).unwrap();

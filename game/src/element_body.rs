@@ -196,7 +196,7 @@ impl EarthFx {
         contact: bool,
         dt: f32,
     ) -> EngineResult<()> {
-        if dt <= 0. || world.camera().eye().distance(feet) > NEAR_M {
+        if dt <= 0. || crate::fx::viewer_m(world, feet) > NEAR_M {
             return Ok(());
         }
         self.wait -= dt;
@@ -658,7 +658,7 @@ impl ElementBody {
     /// Moves and redraws the body. A body far from the camera is taken out
     /// (it rises again when it comes near).
     pub fn update(&mut self, world: &mut World, look: &BodyLook, d: &Drive) -> EngineResult<()> {
-        let near = world.camera().eye().distance(d.feet) < NEAR_M;
+        let near = crate::fx::viewer_m(world, d.feet) < NEAR_M;
         if d.alive {
             self.rise = (self.rise + d.dt / RISE_S).min(1.0);
             self.fall = 0.0;

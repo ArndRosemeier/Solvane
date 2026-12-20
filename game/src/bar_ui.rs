@@ -3,7 +3,8 @@
 //! sockets at the bottom (Bar I and Bar II on plaques above it), and a card
 //! on the right for the ability under the pointer. Drag an ability onto a
 //! socket (or click it, then a socket); drag a socket onto another to swap,
-//! off the arc to take it off; right-click a socket to empty it. Out of a
+//! off the arc to take it off; right-click an ability (in the column or on
+//! a socket) for its dialog (`ability_dialog.rs`, [`BarUi::ask`]). Out of a
 //! fight only (`host_bars.rs`); every change goes to the host at once.
 //! Concept: project files `action-bars/concept/a_arc.webp`.
 
@@ -66,6 +67,8 @@ pub struct BarUi {
     demo_drag: Option<(String, Pos2, Pos2, f32)>,
     /// The design width last drawn (the height is 900).
     width: f32,
+    /// An ability right-clicked: the game opens its dialog (taken once).
+    pub ask: Option<String>,
 }
 
 /// Where things sit (design units, 900 high).
@@ -145,6 +148,7 @@ impl BarUi {
             demo_step: 0,
             demo_drag: None,
             width: 1600.0,
+            ask: None,
         })
     }
 
@@ -376,6 +380,9 @@ impl BarUi {
                 "small",
                 col.gamma_multiply(k),
             );
+            if hit.secondary_clicked {
+                self.ask = Some(a.id.clone());
+            }
             if hit.hovered {
                 hovered = Some(a.id.clone());
             }
@@ -454,7 +461,7 @@ impl BarUi {
         ui.label_faded(
             lay.arc_c - vec2(0.0, lay.arc_r + 72.0),
             Align2::CENTER_CENTER,
-            "Right-click a slot to empty it",
+            "Drag a slot off the arc to empty it · right-click an ability for all about it",
             "small",
             0.6 * fade,
         );
@@ -503,13 +510,10 @@ impl BarUi {
         }
         // Clicks, right-clicks and drags on the sockets themselves (the arc
         // reports them only when it is on top under the pointer).
+        if let Some(id) = arc.secondary_clicked.and_then(|i| bars.get(bar, i)) {
+            self.ask = Some(id.to_string());
+        }
         if !locked {
-            if let Some(i) = arc.secondary_clicked {
-                if bars.get(bar, i).is_some() {
-                    new_bars.clear(bar, i);
-                    changed = true;
-                }
-            }
             if let Some(i) = arc.clicked.filter(|_| self.press.is_none()) {
                 if let Some(p) = self.picked.take() {
                     // An ability picked by a click goes where the next click lands.
