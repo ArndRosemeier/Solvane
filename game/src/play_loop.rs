@@ -4,6 +4,10 @@
 
 use super::*;
 
+/// A companion this far under the land's surface walks in a cave dug under
+/// it, m: the land's solids above make no map for it.
+const COMPANION_UNDER_M: f32 = 3.0;
+
 #[path = "footfall_fx.rs"]
 mod footfall_fx;
 
@@ -732,11 +736,20 @@ impl PlayLoop {
         go
     }
 
+    /// Is this companion below the land (in a cave dug under it)? There the
+    /// land's solids make no map for it to route on.
+    fn companion_below_land(bg: &mut net::BotGuest, continent: &Continent) {
+        let me = bg.side.me().and_then(|me| bg.world().player(me)).map(|p| p.feet);
+        if let Some([x, y, z]) = me {
+            bg.set_underground(y < continent.height(x, z) - COMPANION_UNDER_M);
+        }
+    }
+
     /// Co-op news: the session's, then a peer in this process (the co-op
     /// demos), and what each notice means for this screen.
     fn session_news(&mut self, world: &mut World, frame: &Frame) -> EngineResult<bool> {
-        let PlayLoop { ref mut add_local, ref mut cam, mut clock_s, ref mut code_file,
-            ref mut combat_hud, companion, ref mut continent, ref mut continuing,
+        let PlayLoop { ref mut add_local, ref mut camp_plans, ref mut cam, mut clock_s,
+            ref mut code_file, ref mut combat_hud, companion, ref mut continent, ref mut continuing,
             ref mut coop_code, mut drawn_yaw, mut feet0, mut friend_seen, mut friends_joined,
             ref mut game_server,
             ref mut host, ref mut local_friend, ref mut make, ref mut map_towns, mut my_unit,
@@ -785,12 +798,23 @@ impl PlayLoop {
             }
             Some(Peer::Guests(_)) if companion && paused && rules.session.pause.solo => {}
             Some(Peer::Guests(group)) => for bg in group.iter_mut() {
+                Self::companion_below_land(bg, continent);
                 for n in bg.walk(frame.dt, |from, velocity, dt| {
-                    let (mut at, _) = land::walk_body(world, Vec3::from_array(from), velocity, dt, land::BODY_RADIUS_M);
+                    let (mut at, held) = land::walk_body(world, Vec3::from_array(from), velocity, dt, land::BODY_RADIUS_M);
                     at.y = map_towns.body_y([at.x, from[1], at.z], 1.7);
-                    if (at.y - from[1]).abs() > 0.65 { from } else { at.to_array() }
+                    if (at.y - from[1]).abs() > 0.65 { (from, true) } else { (at.to_array(), held) }
                 }, &*make) {
                     solvane_game::glog!("solvane: in-process friend: {n:?}");
+                }
+                // Held by a pillar, a trunk or a wall: map the land's solids
+                // round it, so it routes round them as the mobs do.
+                if let Some(f) = bg.wants_land_map() {
+                    let f = Vec3::from_array(f);
+                    let mut map = land::land_walk_map(world, f, |x, z| {
+                        map_towns.ground_under([x, f.y, z])
+                    });
+                    solvane_game::camps::block(&mut map, camp_plans);
+                    bg.add_land_map(Arc::new(map));
                 }
                 world.report("friend_mirror", bg.world().is_mirror());
                 world.report("friend_hits_seen", bg.hits_seen);
