@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.684 (2026-12-20)
+
+- A ranger's bow shots are drawn and loosed from the bow (the ability sweep saw the bow never drawn and Throat Shot as a kick from 10 m). A skill aimed at a foe beyond reach by someone with a bow in hand is a shot, whatever it does on landing: the arrow is drawn, the string held while the cast runs and loosed when the shot goes off (or put down if the cast is stopped), an arrow flies and the bow's string and the arrow's strike are heard. Throat Shot is such a shot now. The same for the other players' bodies in co-op.
+
 ## 0.683 (2026-12-20)
 
 - Sounds and animations follow what an ability does, never its name, like the spell looks in 0.681 (Arnd, 2026-12-20: an ability is a combination of effects, used through one function). The sound table and the animation table lost their lists by ability. A bow's shot is heard as the string and the arrow (into armour or flesh), a wave from the caster by its kind, a war cry for a taunt, a threat call, a charge or a rally of the party, a body falling for playing dead, a rush of air for a leap away or for haste. Animations come from rules on the effects: revival and calling remains kneel in prayer, picking a lock and coating a blade kneel to look closely, playing dead falls, a smoke bomb is thrown, hiding sneaks, a draught is drunk, a healing touch on a friend casts, a knock-out blow, an opening taken or a finisher swings hard.
