@@ -14,7 +14,7 @@ use crate::data::Rarity;
 use crate::gear::Worn;
 use crate::items::Slot;
 use crate::load::{LoadError, Rules};
-use crate::loot::Item;
+use crate::loot::{Item, LootSource};
 use serde::{Deserialize, Serialize};
 
 /// The paperdoll: 19 places to wear things. A two-hander sits in the main hand and keeps
@@ -433,7 +433,7 @@ impl Inventory {
         !std::mem::replace(&mut self.home_stone, true)
     }
 
-    /// A character's kit: `Rules::roll_kit` at its level and `rarity`, worn.
+    /// A character's kit (`LootSource::Kit` at its level and `rarity`), worn.
     pub fn starting(
         rules: &Rules,
         owner: Owner,
@@ -442,29 +442,14 @@ impl Inventory {
         seed: u64,
     ) -> Result<Self, LoadError> {
         let mut inv = Inventory::new(rules, owner, id_base);
-        let kit = rules.roll_kit(&inv.owner.class, inv.owner.level, rarity, seed)?;
-        let max = rules.items.durability.max;
-        let mut rings = 0;
-        for (slot, item) in kit {
-            let mut i = paperdoll_index(slot);
-            if slot == Slot::Ring {
-                i += rings;
-                rings += 1;
-            }
-            let id = inv.new_id();
-            inv.worn[i as usize] = Some(Stack {
-                id,
-                thing: Thing::Gear(Box::new(item)),
-                count: 1,
-                durability: max,
-            });
-        }
+        let (class, ilvl) = (inv.owner.class.clone(), inv.owner.level);
+        let kit = rules.loot(&LootSource::Kit { class: &class, ilvl, rarity }, seed)?;
+        inv.wear_new(rules, kit.items);
         Ok(inv)
     }
 
-    /// A new character's things: only its plain starting weapon
-    /// (`Rules::starting_weapon`), and a ranger's blade beside its bow
-    /// (`Rules::starting_close_weapon`), worn.
+    /// A new character's things (`LootSource::NewCharacter`: its plain starting
+    /// weapon, and a ranger's blade beside its bow), worn.
     pub fn new_character(
         rules: &Rules,
         owner: Owner,
@@ -472,18 +457,37 @@ impl Inventory {
         seed: u64,
     ) -> Result<Self, LoadError> {
         let mut inv = Inventory::new(rules, owner, id_base);
-        let first = rules.starting_weapon(&inv.owner.class, seed)?;
-        let blade = rules.starting_close_weapon(&inv.owner.class, seed)?;
-        for (slot, item) in std::iter::once(first).chain(blade) {
-            let id = inv.new_id();
-            inv.worn[paperdoll_index(slot) as usize] = Some(Stack {
+        let class = inv.owner.class.clone();
+        let kit = rules.loot(&LootSource::NewCharacter { class: &class }, seed)?;
+        inv.wear_new(rules, kit.items);
+        Ok(inv)
+    }
+
+    /// Puts fresh gear on an empty paperdoll, each piece in its own slot: a second
+    /// one-hand weapon in the off hand, a second ring on the other hand. A piece
+    /// with no free slot left is not worn.
+    pub fn wear_new(&mut self, rules: &Rules, items: Vec<Item>) {
+        for item in items {
+            let own = paperdoll_index(item.slot);
+            let second = match item.slot {
+                Slot::MainHand => Some(OFF_HAND),
+                Slot::Ring => Some(own + 1),
+                _ => None,
+            };
+            let Some(i) = std::iter::once(own)
+                .chain(second)
+                .find(|i| self.worn[*i as usize].is_none())
+            else {
+                continue;
+            };
+            let id = self.new_id();
+            self.worn[i as usize] = Some(Stack {
                 id,
                 thing: Thing::Gear(Box::new(item)),
                 count: 1,
                 durability: rules.items.durability.max,
             });
         }
-        Ok(inv)
     }
 
     fn new_id(&mut self) -> ItemId {

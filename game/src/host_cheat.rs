@@ -3,6 +3,7 @@
 
 use super::{Event, Host};
 use solvane_rules::inventory::{ItemOp, Thing};
+use solvane_rules::LootSource::Seeded;
 use crate::intent::{Cheat, PlayerId};
 use solvane_rules::fight::Cause;
 
@@ -150,7 +151,7 @@ impl Host {
                     None => format!("No named item `{what}` (an id or name of the Library's items)"),
                     Some(sd) => {
                         let (id, name) = (sd.id.clone(), sd.name.clone());
-                        match self.rules.roll_seeded(&id, self.tick ^ 0x9e37_79b9) {
+                        match self.rules.loot(&Seeded { id: &id }, self.tick ^ 0x9e37_79b9).and_then(|d| d.one()) {
                             Err(e) => format!("Cannot make {name}: {e}"),
                             Ok(item) => {
                                 let p = self.players.get_mut(&who).expect("looked up above");

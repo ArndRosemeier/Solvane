@@ -271,7 +271,14 @@ pub fn survey(
         };
         let tradition = c.map.region_continent(region);
         let item = rules
-            .treasure_gear(level, site.seed, tradition)
+            .loot(
+                &solvane_rules::LootSource::Treasure {
+                    level,
+                    region: tradition,
+                },
+                site.seed,
+            )
+            .and_then(|d| d.one())
             .map_err(|e| format!("{} treasure: {e}", site.kind))?;
         result.push(Cache {
             id: format!("treasure/{}/{}/{:016x}", c.map.id, site.kind, site.seed),

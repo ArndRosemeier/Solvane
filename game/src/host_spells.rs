@@ -237,7 +237,12 @@ impl Host {
     ) -> Result<solvane_rules::loot::Item, solvane_rules::load::LoadError> {
         let (caster, holder) = (&self.players[&by], &self.players[&to]);
         let seed = self.tick_count() ^ (holder.unit as u64) << 20;
-        self.rules.conjured_weapon(&holder.kit.class, caster.kit.level, rarity, seed)
+        let source = solvane_rules::LootSource::Conjured {
+            class: &holder.kit.class,
+            ilvl: caster.kit.level,
+            rarity,
+        };
+        self.rules.loot(&source, seed)?.one()
     }
 
     /// An illusion ends with its status: the player looks like themselves.
@@ -529,8 +534,7 @@ mod tests {
             .unwrap();
         let p = h.players.get_mut(&me).unwrap();
         let mut ring = rules()
-            .build_item(
-                &solvane_rules::ItemSpec {
+            .loot(&solvane_rules::LootSource::Exact(&solvane_rules::ItemSpec {
                     base: "band".into(),
                     rarity: Rarity::Uncommon,
                     ilvl: 5,
@@ -539,9 +543,7 @@ mod tests {
                     quality: None,
                     crafted: false,
                     class: None,
-                },
-                42,
-            )
+                }), 42).and_then(|d| d.one())
             .unwrap();
         ring.aspect = Some("halfling_disguise".into());
         let id = p

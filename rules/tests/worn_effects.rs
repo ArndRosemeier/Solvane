@@ -27,7 +27,7 @@ fn plain(base: &str, ilvl: u32) -> solvane_rules::Item {
         crafted: false,
         class: None,
     };
-    rules().build_item(&spec, 11).unwrap()
+    rules().loot(&solvane_rules::LootSource::Exact(&spec), 11).and_then(|d| d.one()).unwrap()
 }
 
 #[test]

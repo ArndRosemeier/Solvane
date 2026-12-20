@@ -584,7 +584,7 @@ mod tests {
                     // Both a regular guardian and its named replacement pay on repeat.
                     for seed in 0..4 {
                         assert!(
-                            !rules.roll_drop(&ctx, seed).unwrap().items.is_empty(),
+                            !rules.loot(&solvane_rules::LootSource::Kill(&ctx), seed).unwrap().items.is_empty(),
                             "{id}"
                         );
                     }
@@ -593,7 +593,7 @@ mod tests {
                 let mut ctx = rules.drop_context(id, l, true).unwrap();
                 ctx.first_kill = true;
                 ctx.share = DropShare::SeededOnly;
-                let loot = rules.roll_drop(&ctx, 79).unwrap();
+                let loot = rules.loot(&solvane_rules::LootSource::Kill(&ctx), 79).unwrap();
                 assert_eq!(loot.items.len(), 1, "{id}");
                 assert!(loot.items[0].aspect.is_some());
             }
@@ -772,7 +772,7 @@ mod tests {
                 .unwrap();
             for seed in 0..8 {
                 assert!(
-                    !rules.roll_drop(&ctx, seed).unwrap().items.is_empty(),
+                    !rules.loot(&solvane_rules::LootSource::Kill(&ctx), seed).unwrap().items.is_empty(),
                     "{expected_boss}"
                 );
             }
@@ -849,7 +849,7 @@ mod tests {
             .unwrap();
         ctx.first_kill = true;
         ctx.share = DropShare::SeededOnly;
-        let loot = rules.roll_drop(&ctx, 79).unwrap();
+        let loot = rules.loot(&solvane_rules::LootSource::Kill(&ctx), 79).unwrap();
         assert_eq!(loot.items.len(), 1);
         assert_eq!(loot.items[0].seeded.as_deref(), Some("haldrick_tide_ring"));
     }

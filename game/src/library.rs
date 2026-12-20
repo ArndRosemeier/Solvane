@@ -98,7 +98,8 @@ pub fn items(rules: &Rules) -> Table {
             (0, 0) => "none".to_string(),
             (p, s) => format!("{p} prefix, {s} suffix"),
         };
-        match rules.roll_seeded(&sd.id, 1) {
+        let named = solvane_rules::LootSource::Seeded { id: &sd.id };
+        match rules.loot(&named, 1).and_then(|d| d.one()) {
             Ok(item) => {
                 let fixed: Vec<String> = (item.lines.iter())
                     .filter(|l| matches!(l.source.as_str(), "implicit" | "minor" | "locked"))

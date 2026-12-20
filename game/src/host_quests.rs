@@ -12,7 +12,7 @@ use crate::host::XpFrom;
 use crate::intent::PlayerId;
 use solvane_rules::inventory::{Goods, Inventory, ItemOp, Loc, Thing};
 use solvane_rules::quests::{News, QuestBook, Reply, Speaker, Step};
-use solvane_rules::UnitId;
+use solvane_rules::{LootSource, UnitId};
 use std::sync::Arc;
 
 /// Mutate only via Host::set_quest_person.
@@ -457,7 +457,8 @@ impl Host {
         for (i, id) in completed.iter().enumerate() {
             let q = book.quest(id).expect("completed by this book");
             if !q.equipment { continue; }
-            let gear = rules.quest_gear(&inv.owner.class, q).map_err(|e| e.to_string())?;
+            let offer = LootSource::Quest { class: &inv.owner.class, quest: q };
+            let gear = rules.loot(&offer, 0).map_err(|e| e.to_string())?.items;
             // Scripted conversations take the first upgrade, otherwise the first piece.
             let index = choices.map_or_else(
                 || gear.iter().position(|g| inv.is_upgrade(rules, g)).unwrap_or(0),
@@ -672,7 +673,7 @@ mod tests {
             },
         );
         let inv = &mut h.players.get_mut(&me).unwrap().inventory;
-        let fill = Thing::Gear(Box::new(rules().first_upgrade(inv, 9).unwrap().unwrap()));
+        let fill = Thing::Gear(Box::new(rules().loot(&solvane_rules::LootSource::FirstReturn(inv), 9).map(|d| d.items.into_iter().next()).unwrap().unwrap()));
         while inv
             .apply(
                 rules(),
@@ -718,7 +719,7 @@ mod tests {
             .any(|e| matches!(e, Event::Said { reply, .. }
             if reply.text.contains("Received "))));
         let paid = h.inventory(me).unwrap().clone();
-        let wanted = rules().quest_gear("paladin", h.quests().unwrap().quest(id).unwrap()).unwrap();
+        let wanted = rules().loot(&solvane_rules::LootSource::Quest { class: "paladin", quest: h.quests().unwrap().quest(id).unwrap() }, 0).map(|d| d.items).unwrap();
         assert!(paid.cells().iter().any(|(_, cell)| cell.and_then(|s| s.thing.gear()) == Some(&wanted[2])));
         h.apply_intent(me, turn_in);
         assert_eq!(h.inventory(me).unwrap(), &paid);
@@ -996,7 +997,7 @@ mod tests {
             h.demo_quest(w, "the_cacklers_stones", vec![]);
         }
         let inv = &mut h.players.get_mut(&guest).unwrap().inventory;
-        let fill = Thing::Gear(Box::new(rules().starting_weapon(&inv.owner.class, 9).unwrap().1));
+        let fill = Thing::Gear(Box::new(rules().loot(&solvane_rules::LootSource::NewCharacter { class: &inv.owner.class }, 9).unwrap().items.remove(0)));
         while inv.apply(rules(), ItemOp::Take { thing:fill.clone(), count:1 }).is_ok() {}
         let from = inv.cells().into_iter().find(|(_,s)|s.is_some_and(|s|s.thing==fill)).unwrap().0;
         let body = kill(&mut h, me, "redjaw_bone_cackler");
@@ -1059,7 +1060,7 @@ mod tests {
         h.set_quest_person("maren_holt",[0.;3]);
         h.demo_quest(guest,id,vec![(fetish,2)]);
         let inv=&mut h.players.get_mut(&guest).unwrap().inventory;
-        let fill = Thing::Gear(Box::new(rules().starting_weapon(&inv.owner.class, 9).unwrap().1));
+        let fill = Thing::Gear(Box::new(rules().loot(&solvane_rules::LootSource::NewCharacter { class: &inv.owner.class }, 9).unwrap().items.remove(0)));
         while inv.apply(rules(),ItemOp::Take{thing:fill.clone(),count:1}).is_ok() {}
         let claim=|index| Intent::Converse{person:"maren_holt".into(),keyword:None,choices:vec![(id.into(),index)]};
         h.apply_intent(guest,claim(3));

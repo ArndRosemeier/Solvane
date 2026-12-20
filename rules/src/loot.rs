@@ -1,9 +1,10 @@
 //! The Loom-Forged loot roller (06 §3.9 `rollItem`, GAPS LOT-01..07).
 //!
-//! Every item is built from one seed: the same seed and context give the same
-//! item. `roll_drop` is the only way a kill makes loot; `build_item` is the
-//! only place an item's numbers are computed (drops, crafted shells and
-//! seeded items all come through it).
+//! Every item is built from one seed: the same seed and source give the same
+//! item. [`Rules::loot`] (source.rs) is the one function that makes loot, for
+//! every [`LootSource`]: kills here, the others in this folder. `build_item`
+//! (through one private `assemble`) is the only place an item's numbers are
+//! computed, and it is private to this module.
 
 use crate::data::{ArmorWeight, Rank, Rarity};
 use crate::items::*;
@@ -13,7 +14,14 @@ use crate::sheet::rarity_key;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod digest;
+mod kits;
+mod source;
 mod treasure;
+mod vendor;
+mod veteran;
+
+pub use source::LootSource;
 
 /// Components eligible for this player. In-range party members receive both.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +82,17 @@ pub struct DropContext {
     pub gear_chance: f32,
     /// Set from the bestiary via Rules::drop_context.
     pub(crate) guarantee_gear: bool,
+    /// A veteran: rolled at its rank, with a keepsake named for it.
+    pub veteran: Option<VeteranLoot>,
+}
+
+/// Who a veteran was, for the keepsake it leaves (`veterans.json` → `keepsake`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct VeteranLoot {
+    /// Its mob family (`mobs.json`), which names its keepsake's style.
+    pub family: String,
+    /// Its own name, as the keepsake gives it ("Brask's Sword").
+    pub owner: String,
 }
 
 impl DropContext {
@@ -92,7 +111,17 @@ impl DropContext {
             share: DropShare::Both,
             gear_chance: 0.0,
             guarantee_gear: false,
+            veteran: None,
         }
+    }
+
+    /// A veteran of `family` called `owner`: its rank's drops and a keepsake.
+    pub fn veteran(&mut self, family: &str, owner: &str) {
+        self.rank = Rank::Veteran;
+        self.veteran = Some(VeteranLoot {
+            family: family.to_string(),
+            owner: owner.to_string(),
+        });
     }
 }
 
@@ -394,8 +423,8 @@ impl Rules {
         }
     }
 
-    /// Loot for one kill. Same seed and context, same drop.
-    pub fn roll_drop(&self, ctx: &DropContext, seed: u64) -> Result<Drop, LoadError> {
+    /// Loot for one kill (`LootSource::Kill`). Same seed and context, same drop.
+    fn kill_drop(&self, ctx: &DropContext, seed: u64) -> Result<Drop, LoadError> {
         let mut rng = Rng::new(seed);
         let rl = &self.loot.ranks[&ctx.rank];
         let fam =
@@ -446,6 +475,12 @@ impl Rules {
         // on its own stream so it cannot change rarity, runes or bag rolls.
         if gear && ctx.guarantee_gear && items.is_empty() {
             items.push(self.roll_armour(ctx, seed ^ 0x6775_6172_6469_616e)?);
+        }
+        // A veteran's keepsake, on its own stream, for this looter's class.
+        if let Some(v) = &ctx.veteran {
+            let class = ctx.looter_class.as_deref();
+            let k_seed = crate::rng::mix64(seed ^ 0x4B45_4550);
+            items.push(self.veteran_keepsake(&v.family, &v.owner, ctx.mob_level, class, k_seed)?);
         }
         let mut runes = vec![];
         if ordinary {
@@ -633,7 +668,7 @@ impl Rules {
 
     /// A seeded archetype (named boss drop or relic stage): locked identity,
     /// procedural secondary affixes.
-    pub fn roll_seeded(&self, id: &str, seed: u64) -> Result<Item, LoadError> {
+    fn roll_seeded(&self, id: &str, seed: u64) -> Result<Item, LoadError> {
         let sd = self
             .loot
             .seeded_items
@@ -656,8 +691,9 @@ impl Rules {
         Ok(item)
     }
 
-    /// Builds the item `spec` describes. The only place item numbers are made.
-    pub fn build_item(&self, spec: &ItemSpec, seed: u64) -> Result<Item, LoadError> {
+    /// Builds the item `spec` describes. The only place item numbers are made;
+    /// private to the loot module, so every item comes through [`Rules::loot`].
+    fn build_item(&self, spec: &ItemSpec, seed: u64) -> Result<Item, LoadError> {
         let mut rng = Rng::new(seed);
         self.assemble(spec, &mut rng, seed, None)
     }
@@ -1199,7 +1235,7 @@ fn only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain() {
         let mut ctx = DropContext::new(2, Rank::Standard, &f.id);
         ctx.gear_chance = 1.0;
         ctx.dungeon = true;
-        let drop = r.roll_drop(&ctx, 17).unwrap();
+        let drop = r.kill_drop(&ctx, 17).unwrap();
         assert!(drop.bags.is_empty(), "{}", f.id);
         let wild = f.tags.iter().any(|t| t == "wild");
         assert_eq!(drop.items.len(), usize::from(!wild), "{}", f.id);
@@ -1211,11 +1247,11 @@ fn only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain() {
     let mut ctx = r.drop_context("terrace_robber", 1, false).unwrap();
     assert_eq!(ctx.gear_chance, 0.35);
     ctx.gear_chance = 1.0;
-    let drop = r.roll_drop(&ctx, 17).unwrap();
+    let drop = r.kill_drop(&ctx, 17).unwrap();
     assert!(drop.coin > 0 && drop.bags.len() == 1);
     assert!(drop.items.iter().any(|i| i.armor > 0.0));
     ctx.share = DropShare::SeededOnly;
-    let personal = r.roll_drop(&ctx, 17).unwrap();
+    let personal = r.kill_drop(&ctx, 17).unwrap();
     assert!(personal.items.is_empty() && personal.bags.is_empty());
 }
 

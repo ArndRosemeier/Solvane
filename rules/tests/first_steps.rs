@@ -55,8 +55,8 @@ fn early_weapon_rolls_beat_even_a_top_quality_starter_in_the_right_skill() {
         inv.owner.level = 2;
         let starter = inv.worn()[0].item;
         let best = r
-            .build_item(
-                &solvane_rules::ItemSpec {
+            .loot(
+                &solvane_rules::LootSource::Exact(&solvane_rules::ItemSpec {
                     base: starter.base.clone(),
                     rarity: starter.rarity,
                     ilvl: starter.ilvl,
@@ -65,15 +65,20 @@ fn early_weapon_rolls_beat_even_a_top_quality_starter_in_the_right_skill() {
                     lineage: None,
                     crafted: false,
                     class: None,
-                },
+                }),
                 1,
             )
+            .and_then(|d| d.one())
             .unwrap();
         let best_dps = best.weapon.unwrap().dps;
         let mut ctx = r.drop_context("restless_bones", 2, false).unwrap();
         ctx.looter_class = Some(class.clone());
         let mut found = 0;
-        for item in (0..256).flat_map(|seed| r.roll_drop(&ctx, seed).unwrap().items) {
+        for item in (0..256).flat_map(|seed| {
+            r.loot(&solvane_rules::LootSource::Kill(&ctx), seed)
+                .unwrap()
+                .items
+        }) {
             let Some(w) = &item.weapon else { continue };
             let kind = &r.base(&item.base).unwrap().kind;
             assert_eq!(
@@ -101,7 +106,10 @@ fn hollow_boss_weapons_fit_the_caster_and_leave_the_named_reward_intact() {
     ctx.first_kill = true;
     let mut weapons = 0;
     for seed in 0..64 {
-        let items = r.roll_drop(&ctx, seed).unwrap().items;
+        let items = r
+            .loot(&solvane_rules::LootSource::Kill(&ctx), seed)
+            .unwrap()
+            .items;
         assert!(items
             .iter()
             .any(|i| i.seeded.as_deref() == Some("bellspindle_amulet")));
@@ -123,7 +131,9 @@ fn the_first_levels_drop_plain_gear_and_the_starter_dead_drop_armour() {
         let level = 1 + (seed % 4) as u32;
         let mut ctx = r.drop_context("restless_bones", level, false).unwrap();
         ctx.looter_class = Some("cleric".into());
-        let drop = r.roll_drop(&ctx, seed).unwrap();
+        let drop = r
+            .loot(&solvane_rules::LootSource::Kill(&ctx), seed)
+            .unwrap();
         kills += 1;
         for it in &drop.items {
             assert_eq!(it.rarity, Rarity::Common, "{} from a Lv {level}", it.name);
@@ -154,7 +164,14 @@ fn humanoid_and_undead_purses_belong_to_the_ordinary_owner() {
         if family.tags.iter().any(|t| t == "humanoid" || t == "undead") {
             let ctx = DropContext::new(1, Rank::Minion, &family.id);
             for seed in 0..32 {
-                assert!(r.roll_drop(&ctx, seed).unwrap().coin > 0, "{}", family.id);
+                assert!(
+                    r.loot(&solvane_rules::LootSource::Kill(&ctx), seed)
+                        .unwrap()
+                        .coin
+                        > 0,
+                    "{}",
+                    family.id
+                );
             }
         }
     }
@@ -167,12 +184,21 @@ fn humanoid_and_undead_purses_belong_to_the_ordinary_owner() {
         ("war_chief_ironmaw", 1),
     ] {
         let mut ctx = r.drop_context(id, level, false).unwrap();
-        let coin = r.roll_drop(&ctx, 17).unwrap().coin;
+        let coin = r
+            .loot(&solvane_rules::LootSource::Kill(&ctx), 17)
+            .unwrap()
+            .coin;
         assert!(coin > 0, "{id}");
         ctx.share = DropShare::OrdinaryOnly;
-        assert_eq!(r.roll_drop(&ctx, 17).unwrap().coin, coin, "{id}");
+        assert_eq!(
+            r.loot(&solvane_rules::LootSource::Kill(&ctx), 17)
+                .unwrap()
+                .coin,
+            coin,
+            "{id}"
+        );
         ctx.share = DropShare::SeededOnly;
-        let personal = r.roll_drop(&ctx, 17).unwrap();
+        let personal = r.loot(&solvane_rules::LootSource::Kill(&ctx), 17).unwrap();
         assert_eq!(personal.coin, 0, "{id}");
         assert!(personal.trophies.is_empty(), "{id}");
     }
@@ -186,7 +212,9 @@ fn wharf_rats_pay_in_pelts_and_rarely_carry_keepsakes() {
     let ctx = r.drop_context("wharf_rat", 1, false).unwrap();
     let (mut pelts, mut gear) = (0, 0);
     for seed in 0..200 {
-        let drop = r.roll_drop(&ctx, seed).unwrap();
+        let drop = r
+            .loot(&solvane_rules::LootSource::Kill(&ctx), seed)
+            .unwrap();
         assert_eq!(drop.coin, 0);
         if let Some(value) = drop.trophies.first() {
             assert_eq!(r.trophy(&ctx.family, *value).name, "Pelt");

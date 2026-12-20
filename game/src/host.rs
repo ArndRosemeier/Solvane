@@ -3545,7 +3545,7 @@ mod tests {
                 crafted: false,
                 class: None,
             };
-            let mut item = rules().build_item(&spec, 921).unwrap();
+            let mut item = rules().loot(&solvane_rules::LootSource::Exact(&spec), 921).and_then(|d| d.one()).unwrap();
             item.aspect = Some(id.into());
             let inv = &mut h.player_mut_for_test(me).inventory;
             inv.apply(
