@@ -38,7 +38,6 @@ pub(super) struct PlayLoop {
     pub(super) camp_acts_seen: BTreeSet<&'static str>,
     pub(super) camp_eye_away: bool,
     pub(super) camp_fires: Vec<Vec3>,
-    pub(super) camp_ground: Box<dyn Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send>,
     pub(super) camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
     pub(super) camp_shot: Option<(Vec2, Vec3, String)>,
     pub(super) casting: solvane_game::ability_pose::AbilityPose,
@@ -454,6 +453,9 @@ impl PlayLoop {
         } else {
             frame
         };
+        let loading = self.entry.is_some() || self.doorways.travelling();
+        self.far_life.prepare(&self.host, &mut self.creature_models, self.humanoids.spec(),
+            self.mob_bodies.values().map(|b| b.model.as_str()), frame.time, loading)?;
         if world.loading_shown() && !self.doorways.travelling() {
             self.dress_humanoids_ahead()?;
         }
@@ -492,6 +494,7 @@ impl PlayLoop {
     /// The player's collision alone can be ready long before the plaza.
     fn check_destination(&mut self, world: &mut World, frame: &Frame, feet: Vec3) {
         let ready = !self.arrival.waiting()
+            && !self.far_life.waiting()
             && self.towns.ready_near(feet)
             && self.folk.ready_near(feet)
             && !(self.humanoids.busy() && self.humanoids_awaited_at(feet));
@@ -1248,7 +1251,7 @@ impl PlayLoop {
             }
             // The humanoid camps round the player, dressed on threads since
             // the loading began (dress_humanoids_ahead).
-            if humanoids_awaited {
+            if humanoids_awaited || self.far_life.waiting() {
                 return Ok(false);
             }
             // No inputs or host movement while the first physics step runs
@@ -1348,7 +1351,7 @@ impl PlayLoop {
         frame: &Frame,
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
-        let PlayLoop { aug_demo, bars_demo, ref mut bot, ref camp_ground, ref mut camp_shot, climb_demo, clock_s,
+        let PlayLoop { aug_demo, bars_demo, ref mut bot, ref mut camp_shot, climb_demo, clock_s,
             ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo, ref mut game_server,
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
             items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
@@ -1358,7 +1361,7 @@ impl PlayLoop {
         let IntentsOut { sim_steps, .. } = *intents_out;
         if sim_steps > 0 {
             if let Some(ov) = overland.as_mut() {
-                ov.sync(host, &**camp_ground, solvane_game::host::overland::MAX_CELLS_PER_TICK)
+                ov.sync(host, solvane_game::host::overland::MAX_CELLS_PER_TICK)
                     .map_err(engine::prelude::EngineError::InvalidValue)?;
             }
         }
@@ -2120,8 +2123,8 @@ impl PlayLoop {
         move_player_out: &mut MovePlayerOut,
         towns_out: &mut TownsOut,
     ) -> EngineResult<TownsfolkOut> {
-        let PlayLoop { ref mut camp_ground, clock_s, companion, ref mut continent,
-            ref mut creature_models, faction_demo, ref mut folk, forest_start, ref mut host,
+        let PlayLoop { ref mut overland, clock_s, companion, ref mut continent,
+            faction_demo, ref mut folk, forest_start, ref mut host,
             played_s, ref mut roster, rules, ref mut session, ref mut talk_near, ref mut towns,
             watch_demo, mut watch_stood, who, .. } = *self;
         let Tick { now, ref mut parts, .. } = *t;
@@ -2144,15 +2147,12 @@ impl PlayLoop {
                 if session.guest() || host.is_mirror() {
                     continue;
                 }
-                let camp = watch_camp(rules, &w).map_err(bad)?;
-                solvane_game::camps::spawn(
-                    host,
-                    vec![camp],
-                    &creature_models.looks,
-                    |x, z| continent.height(x, z),
-                    &*camp_ground,
-                )
-                .map_err(bad)?;
+                if let Some(stream)=overland.as_mut() {
+                    match watch_camp(rules, &w) {
+                        Ok(camp) => stream.add_watch(camp),
+                        Err(e) => solvane_game::gnote!("population: skipped watch of {}: {e}", w.town),
+                    }
+                }
             }
             parts.mark(world, "townsfolk");
             for g in folk.givers().iter().filter(|g| roster.at(&g.id).is_none()) {
@@ -2260,22 +2260,14 @@ impl PlayLoop {
         let Tick { ref mut parts, .. } = *t;
         let MovePlayerOut { feet, .. } = *move_player_out;
         let TownsfolkOut { hour, .. } = *townsfolk_out;
-        // The host's machine runs the herds (round its own player; animals
-        // near any player are in the fight); a guest draws the host's.
+        // The host deals herds around the union. Guests draw replicated animals.
         let wild = if session.guest() {
             wildlife.update_guest(world, &host, frame.dt)?
         } else {
-            let others: Vec<&solvane_game::host::Avatar> = host
-                .players()
-                .filter(|(w, _)| *w != who)
-                .map(|(_, p)| p)
-                .collect();
-            let mut all = vec![feet];
-            all.extend(others.iter().map(|p| Vec3::from_array(p.feet)));
-            // Who walks past unnoticed (the cheat Aggro Off).
-            let unseen = |unit| host.fight().unnoticed(unit);
-            let mut unnoticed = vec![host.player(who).is_some_and(|p| unseen(p.unit))];
-            unnoticed.extend(others.iter().map(|p| unseen(p.unit)));
+            let (all, unnoticed): (Vec<_>, Vec<_>) = host.population_players().map(|(id, p)| {
+                let at = if id == who {feet} else {Vec3::from_array(p.feet)};
+                (at, host.fight().unnoticed(p.unit))
+            }).unzip();
             wildlife.update(world, host, &all, &unnoticed, frame.dt)?
         };
         world.report("wild groups", wild.groups as u32);
@@ -2462,7 +2454,7 @@ impl PlayLoop {
     /// The creatures of every camp and mob within [`HUMANOID_PREPARE_M`] of
     /// a player or of `also` (the arrival spot).
     fn creatures_near(host: &Host, also: Option<Vec3>) -> BTreeSet<String> {
-        let mut near: Vec<[f32; 3]> = host.players().map(|(_, a)| a.feet).collect();
+        let mut near: Vec<[f32; 3]> = host.population_players().map(|(_, a)| a.feet).collect();
         near.extend(also.map(|p| p.to_array()));
         let close = |at: [f32; 3]| {
             near.iter()
@@ -2630,8 +2622,11 @@ impl PlayLoop {
             if fresh && !humanoids.want(&m.creature, creature_models)? {
                 continue;
             }
-            if fresh && !new_bodies.admit() {
-                continue;
+            if fresh {
+                let model = creature_models.looks.model_for(&m.creature, m.variant).map_err(bad)?;
+                if !creature_models.models.contains_key(model) || !new_bodies.admit() {
+                    continue;
+                }
             }
             Self::spawn_mob_body(world, mob_bodies, u, creature_models, m, map_towns, host, humanoids)?;
             // A visible mob can outlive a level change or a co-op rejoin.
@@ -2720,8 +2715,7 @@ impl PlayLoop {
     /// Make a mob's body the first time it is seen: its model, label and place on the ground.
     fn spawn_mob_body(world: &mut World, mob_bodies: &mut BTreeMap<UnitId, MobBody>, u: usize, creature_models: &CreatureModels, m: &solvane_game::host::Mob, map_towns: &Arc<solvane_game::towns::MapTowns>, host: &Host, humanoids: &solvane_game::humanoids::Humanoids) -> EngineResult<()> {
         if let std::collections::btree_map::Entry::Vacant(slot) = mob_bodies.entry(u) {
-            let models = creature_models.looks.models_of(&m.creature).map_err(bad)?;
-            let model = models[m.variant % models.len()].clone();
+            let model = creature_models.looks.model_for(&m.creature, m.variant).map_err(bad)?.to_owned();
             let cm = &creature_models.models[&model];
             // On the land, on a dungeon's floor or afloat, as when it moves.
             let at = Vec3::new(

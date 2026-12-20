@@ -1170,18 +1170,13 @@ impl CreatureModels {
         }
         // Read and parsed on several threads (one by one it took 9 s on the
         // laptop, before the world shows).
-        let load = |id: &String| {
-            let ml = &looks.models[id];
-            let path = ml.path(id, dir, licensed);
-            let root = if ml.file.is_some() { licensed } else { dir };
-            crate::character::load_model(&path, root)
-        };
+        let load = |id: &String| Self::load_one(dir, licensed, &looks, id);
         let workers = std::thread::available_parallelism()
             .map_or(4, |n| n.get())
             .clamp(1, 8)
             .min(ids.len().max(1));
         let next = std::sync::atomic::AtomicUsize::new(0);
-        let mut loaded: Vec<Option<EngineResult<AnimatedModel>>> =
+        let mut loaded: Vec<Option<EngineResult<CreatureModel>>> =
             (0..ids.len()).map(|_| None).collect();
         std::thread::scope(|scope| {
             let jobs: Vec<_> = (0..workers)
@@ -1209,64 +1204,66 @@ impl CreatureModels {
         })?;
         let mut models = BTreeMap::new();
         for (id, model) in ids.into_iter().zip(loaded) {
-            {
-                let ml = &looks.models[id];
-                let mut model =
-                    model.ok_or_else(|| bad(format!("creature model {id} not loaded")))??;
-                if let Some(t) = ml.tint {
-                    darken(&mut model, t);
-                }
-                let clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
-                for name in [
-                    &clips.idle,
-                    &clips.walk,
-                    &clips.run,
-                    &clips.attack,
-                    &clips.death,
-                ]
-                .into_iter()
-                .chain(ml.awakening.iter().flat_map(|a| [&a.perch, &a.wake]))
-                {
-                    if model.find_clip(name).is_none() {
-                        return Err(bad(format!("creature model {id} has no clip {name}")));
-                    }
-                }
-                if let Some(a) = &ml.awakening {
-                    for wing in &a.wings {
-                        if !model.skeleton.joint_names.contains(wing) {
-                            return Err(bad(format!("creature model {id} has no joint {wing}")));
-                        }
-                    }
-                }
-                // A life clip the file names must be in the model.
-                for (act, clip) in &ml.life {
-                    if model.find_clip(clip).is_none() {
-                        return Err(bad(format!(
-                            "creature model {id} has no clip {clip} (its {} in looks/creatures.json)",
-                            act.id()
-                        )));
-                    }
-                }
-                let hit_s = model
-                    .find_clip(&clips.attack)
-                    .map_or(0.4, |c| c.duration * ml.hit_at.unwrap_or(looks.hit_at));
-                let height_m = ml.height_m.unwrap_or_else(|| model_height(&model)) * ml.scale;
-                models.insert(
-                    id.clone(),
-                    CreatureModel {
-                        model: Arc::new(model),
-                        walk_mps: ml.walk_mps,
-                        run_mps: ml.run_mps,
-                        scale: ml.scale,
-                        hit_s,
-                        height_m,
-                        life: ml.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
-                        clips,
-                    },
-                );
-            }
+            let model = model.ok_or_else(|| bad(format!("creature model {id} not loaded")))??;
+            models.insert(id.clone(),model);
         }
         Ok(CreatureModels { models, looks })
+    }
+
+    /// The same rig, tint and clip checks for pinned and streamed models.
+    pub(crate) fn load_one(dir: &Path, licensed: &Path, looks: &CreatureLooks, id: &str) -> EngineResult<CreatureModel> {
+        let ml = &looks.models[id];
+        let path = ml.path(id, dir, licensed);
+        let root = if ml.file.is_some() { licensed } else { dir };
+        let mut model = crate::character::load_model(&path, root)?;
+        if let Some(t) = ml.tint {
+            darken(&mut model, t);
+        }
+        let clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
+        for name in [
+            &clips.idle,
+            &clips.walk,
+            &clips.run,
+            &clips.attack,
+            &clips.death,
+        ]
+        .into_iter()
+        .chain(ml.awakening.iter().flat_map(|a| [&a.perch, &a.wake]))
+        {
+            if model.find_clip(name).is_none() {
+                return Err(bad(format!("creature model {id} has no clip {name}")));
+            }
+        }
+        if let Some(a) = &ml.awakening {
+            for wing in &a.wings {
+                if !model.skeleton.joint_names.contains(wing) {
+                    return Err(bad(format!("creature model {id} has no joint {wing}")));
+                }
+            }
+        }
+        // A life clip the file names must be in the model.
+        for (act, clip) in &ml.life {
+            if model.find_clip(clip).is_none() {
+                return Err(bad(format!(
+                    "creature model {id} has no clip {clip} (its {} in looks/creatures.json)",
+                    act.id()
+                )));
+            }
+        }
+        let hit_s = model
+            .find_clip(&clips.attack)
+            .map_or(0.4, |c| c.duration * ml.hit_at.unwrap_or(looks.hit_at));
+        let height_m = ml.height_m.unwrap_or_else(|| model_height(&model)) * ml.scale;
+        Ok(CreatureModel {
+            model: Arc::new(model),
+            walk_mps: ml.walk_mps,
+            run_mps: ml.run_mps,
+            scale: ml.scale,
+            hit_s,
+            height_m,
+            life: ml.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
+            clips,
+        })
     }
 
     /// The graph for a creature: idle, walk, run, attack (trigger), death

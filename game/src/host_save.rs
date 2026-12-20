@@ -222,7 +222,7 @@ impl Host {
                 })
             })
             .collect();
-        for ((camp_id, slot), &respawn_at) in &self.dead_timers {
+        for ((camp_id, slot), &respawn_at) in self.dead_timers.iter().chain(&self.cold_dead) {
             if respawn_at <= t || !seen.insert((camp_id.clone(), *slot)) {
                 continue;
             }
@@ -256,13 +256,12 @@ impl Host {
         let mut n = 0;
         for d in &w.dead {
             let Some(&c) = self.camp_ids.get(&d.camp) else {
-                // Overland guideline cell camps stream in lazily; retain their
-                // unexpired tombstones so returning players see them stay dead.
-                if d.camp
-                    .starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX)
+                // Both generated and fixed camps can be cold at restore time.
+                if (self.cold_ids.contains(&d.camp) || d.camp.starts_with("watch_")
+                    || d.camp.starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX))
                     && d.respawn_in_s > 0.0
                 {
-                    self.dead_timers
+                    self.cold_dead
                         .insert((d.camp.clone(), d.slot), t + d.respawn_in_s);
                     n += 1;
                 }

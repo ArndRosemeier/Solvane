@@ -38,8 +38,6 @@ const REPORT_EVERY: Duration = Duration::from_secs(60);
 
 /// Where a mob's body stands at `[x, y, z]`, for a body `tall` metres high.
 pub type Ground = Box<dyn Fn([f32; 3], f32) -> f32>;
-/// The floor of a camp's home (the overland streamer's).
-pub type Floor = Box<dyn Fn(f32, f32, Option<f32>) -> Result<f32, String>>;
 /// Where a joining player stands.
 pub type ArriveFn = Box<dyn Fn(&Host, PlayerId, &CharacterSave) -> ([f32; 3], f32)>;
 
@@ -76,7 +74,6 @@ pub struct ServerLoop {
     pub host: Host,
     pub server: GameServer,
     pub overland: Option<OverlandStreamer>,
-    pub floor: Floor,
     pub ground: Ground,
     pub arrive: ArriveFn,
     /// The world clock (seconds of world time) and how fast it runs.
@@ -91,7 +88,7 @@ impl ServerLoop {
     /// moved, the clock on. Returns what happened to the hosted game.
     pub fn tick(&mut self) -> Result<Vec<Notice>, String> {
         if let Some(ov) = self.overland.as_mut() {
-            ov.sync(&mut self.host, &*self.floor, MAX_CELLS_PER_TICK)?;
+            ov.sync(&mut self.host, MAX_CELLS_PER_TICK)?;
         }
         let dt = 1.0 / TICK_HZ;
         let ground = &self.ground;

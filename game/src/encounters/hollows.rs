@@ -167,8 +167,30 @@ fn delve_walk(
     })
 }
 
+fn room_key(w: &Warren, room: &str, guardian: bool) -> String {
+    format!("{}_{}", w.id(), if guardian { "guardian" } else { room })
+}
+
 impl EncountersFile {
-    /// Resolve authored dungeons, starter hollows, and mid-level delves at load time.
+    /// Save keys and locations from room geometry alone. The gateway, GM map
+    /// and population index can locate an encounter without rolling its pack.
+    pub fn room_pins(w: &Warren) -> Vec<(String, [f32; 3])> {
+        if let Some(d) = w.delve() {
+            return d.rooms.iter().filter(|r| !quiet_beat(r.beat)).map(|r| {
+                (room_key(w, &r.piece_id, r.beat == Beat::Climax), r.center)
+            }).collect();
+        }
+        let Some(h) = w.hollow() else { return Vec::new() };
+        w.file().pieces.iter().filter_map(|piece| match &piece.kind {
+            PieceKind::Chamber { at, .. } => Some((*at, &piece.id)),
+            _ => None,
+        }).enumerate().filter_map(|(i,(at,id))| {
+            let role = h.room_role(i);
+            (role != HollowRole::Quiet).then(|| (room_key(w,id,role == HollowRole::Keeper),at))
+        }).collect()
+    }
+
+    /// Resolve authored dungeons, starter hollows and mid-level delves on demand.
     /// The generated guardian gets a stable save key independent of room count.
     pub fn dungeon_camps(
         &self,
@@ -223,7 +245,7 @@ impl EncountersFile {
                 .unwrap_or(w.file().site.yard.at);
             let yaw = (from[0] - x).atan2(from[2] - z);
             let finale = role == HollowRole::Keeper;
-            let id = format!("{}_{}", w.id(), if finale { "guardian" } else { room });
+            let id = room_key(w, room, finale);
             let mut mobs = Vec::new();
             for (creature, level) in pack {
                 mobs.push(CampMob {
@@ -331,10 +353,7 @@ impl EncountersFile {
         for room in &delve.rooms {
             // Leave the entrance vestibule and upper gallery overlook clear so
             // the player can sight the goal/hall before engaging.
-            if matches!(
-                room.beat,
-                Beat::Entrance | Beat::Foreshadow | Beat::Safe | Beat::Exit
-            ) {
+            if quiet_beat(room.beat) {
                 continue;
             }
             let [x, y, z] = room.center;
@@ -366,7 +385,7 @@ impl EncountersFile {
                             perch_y: None,
                         });
                     }
-                    (format!("{}_guardian", w.id()), list)
+                    (room_key(w, &room.piece_id, true), list)
                 }
                 beat => {
                     let (table, target_lv) = match beat {
@@ -406,7 +425,7 @@ impl EncountersFile {
                             m.at = [dx * cos, -dx * sin];
                         }
                     }
-                    (format!("{}_{}", w.id(), room.piece_id), list)
+                    (room_key(w, &room.piece_id, false), list)
                 }
             };
             let patrol = if room.beat == Beat::Build && recipe.patrol_build {
@@ -605,6 +624,8 @@ mod tests {
             let w = sites.iter().find(|w| w.id() == site).unwrap();
             let h = w.hollow().unwrap();
             let camps = book.dungeon_camps(w, &rules, &looks).unwrap();
+            assert_eq!(EncountersFile::room_pins(w), camps.iter().map(|c|
+                (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]])).collect::<Vec<_>>());
             assert!(camps.len() >= 2, "{site}");
             let mut pattern = vec![];
             let mut occupied = camps.iter();
@@ -744,6 +765,8 @@ mod tests {
         for (site, expected_boss, expected_lv) in guardians {
             let delve = delves.iter().find(|w| w.id() == site).unwrap();
             let camps = book.dungeon_camps(delve, &rules, &looks).unwrap();
+            assert_eq!(EncountersFile::room_pins(delve), camps.iter().map(|c|
+                (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]])).collect::<Vec<_>>());
             let ctx = rules
                 .drop_context(expected_boss, expected_lv, true)
                 .unwrap();

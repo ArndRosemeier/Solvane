@@ -25,7 +25,7 @@ use solvane_rules::fight::{FightEvent, Pos, Space};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
 use solvane_rules::world_rules::{AggroInput, LifeAct};
 use solvane_rules::{Fight, Rules, Side, UnitId};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "host_cheat.rs"]
 mod cheat;
@@ -66,6 +66,8 @@ mod quests;
 mod save;
 #[path = "host_overland.rs"]
 pub mod overland;
+#[path = "host_population.rs"]
+mod population;
 #[path = "host_sleep.rs"]
 pub mod sleep;
 #[path = "host_spawner.rs"]
@@ -1031,6 +1033,8 @@ pub struct Host {
     camp_specs: BTreeMap<usize, spawner::CampSpec>,
     /// Live camp id -> index in `camps`. Mutate only via host_spawner.rs and spawn_camps.
     camp_ids: BTreeMap<String, usize>,
+    // Mutated by host_population.rs. Save keys only. Unvisited encounters have no slot, unit or simulation.
+    cold_ids: BTreeSet<String>,
     /// Generation per slot in `camps`, bumped on eviction/reuse so FarLife drops stale slots.
     /// Mutate only via host_spawner.rs and spawn_camps.
     camp_gens: Vec<u64>,
@@ -1048,9 +1052,12 @@ pub struct Host {
     /// Unit slots currently parked in `fight.units()` (host free pool or mirrored).
     parked_slots: std::collections::BTreeSet<UnitId>,
     /// Tombstone respawn timestamps `(camp_id, slot) -> host time` preserved
-    /// while a camp is dematerialized, evicted, or loaded from a world save.
+    /// while a resident camp is dematerialized or loaded from a world save.
     /// Mutate only via host_spawner.rs and host_save.rs.
     dead_timers: BTreeMap<(String, usize), f32>,
+    // Absolute deadlines for evicted encounters. Never visited by the tick.
+    cold_dead: BTreeMap<(String, usize), f32>,
+    cold_named: BTreeMap<String, Vec<spawner::LazyNamedPair>>,
     dozing: std::collections::BTreeSet<UnitId>,
     /// Mobs currently present in the world (`!m.gone`: living or lying as a
     /// corpse). Exact 1-to-1 sync with `mobs.values().filter(|m| !m.gone)`.
@@ -1145,6 +1152,7 @@ impl Host {
             awake_camps: Default::default(),
             camp_specs: BTreeMap::new(),
             camp_ids: BTreeMap::new(),
+            cold_ids: BTreeSet::new(),
             camp_gens: Vec::new(),
             free_camps: Vec::new(),
             evicted_camps: Default::default(),
@@ -1153,6 +1161,8 @@ impl Host {
             free_units: Vec::new(),
             parked_slots: Default::default(),
             dead_timers: BTreeMap::new(),
+            cold_dead: BTreeMap::new(),
+            cold_named: BTreeMap::new(),
             dozing: Default::default(),
             awake_mobs: Default::default(),
             named: BTreeMap::new(),
@@ -1424,7 +1434,7 @@ impl Host {
             }
             let pairs = camp.named.clone();
             let mut camp = camp;
-            self.ground_roam(&mut camp, &floor);
+            Self::ground_roam(self.rules, &mut camp, &floor);
             self.camp_ids.insert(camp.id.clone(), c);
             self.camp_gens.push(0);
             self.camps.push(camp);
@@ -1650,6 +1660,10 @@ impl Host {
         self.fight.lay_dead(unit);
         self.sync_mob_awake(unit);
         self.emit(Event::MobGone { unit });
+    }
+
+    pub(crate) fn has_loot(&self, unit: UnitId) -> bool {
+        self.corpses.contains_key(&unit)
     }
 
     pub fn mark_companion(&mut self, who: PlayerId) {
@@ -2534,6 +2548,7 @@ impl Host {
         self.tick += 1;
         self.sync_doors(&[]);
         let now = self.time_s();
+        self.sleep_tick();
         self.notice();
         self.feud_notice();
         self.watch_notice();
@@ -2552,7 +2567,6 @@ impl Host {
         self.life_tick(now);
         self.patrol_tick(now);
         self.roam_tick(now);
-        self.sleep_tick();
         self.portal_tick(now);
         self.augment_tick(now);
         self.hiding_tick();
@@ -2795,7 +2809,12 @@ impl Host {
             self.named_gone(unit, died);
         }
         for (unit, died) in lazy_faded {
-            self.lazy_named_faded(unit, died);
+            if !self.lazy_named_faded(unit, died) {
+                let camp = self.mobs[&unit].camp;
+                if self.camp_asleep(camp) {
+                    self.dematerialize_unit(camp, unit, true);
+                }
+            }
         }
         back.retain(|u| self.mobs.contains_key(u));
         let back: Vec<UnitId> = back.into_iter().map(|u| self.named_turn(u)).collect();

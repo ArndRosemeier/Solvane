@@ -39,7 +39,11 @@ pub(super) fn camp_seed(id: &str) -> u64 {
 
 impl Host {
     pub(super) fn named_chance_for(&self, underground: bool) -> f32 {
-        let named = &self.rules.ai.respawn.named;
+        Self::named_chance_in(self.rules, underground)
+    }
+
+    pub(super) fn named_chance_in(rules: &solvane_rules::Rules, underground: bool) -> f32 {
+        let named = &rules.ai.respawn.named;
         if underground {
             named.dungeon_chance
         } else {

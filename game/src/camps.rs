@@ -839,8 +839,8 @@ pub fn life_look_for(
     creature: &str,
     variant: usize,
 ) -> Result<LifeLook, String> {
-    let models = looks.models_of(creature).map_err(|e| e.to_string())?;
-    let model = &looks.models[&models[variant % models.len()]];
+    let id = looks.model_for(creature, variant).map_err(|e| e.to_string())?;
+    let model = &looks.models[id];
     Ok(LifeLook {
         can: model.life.keys().copied().collect(),
         walk_mps: model.walk_mps * model.scale,
