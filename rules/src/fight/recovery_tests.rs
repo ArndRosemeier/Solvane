@@ -163,7 +163,9 @@ fn a_bards_songs_cost_the_same_however_much_mana_it_has() {
         .clone();
     let cost = &chant.costs[0];
     let upkeep = chant.effects.statuses[0].upkeep.clone().unwrap();
-    let base = 60.0 + 4.0 * 19.0; // bard.json pool at level 20
+    // What a level 20 bard has in the usual gear for its level.
+    let base = r.reference_pool("bard", Resource::Mana, 20).unwrap();
+    assert!(base > 60.0 + 4.0 * 19.0, "Resonance gives a bard mana");
     for p in [a, b] {
         let (paid, upkept) = (f.cost_value(p, &chant, cost), f.upkeep_of(p, &upkeep));
         assert!(
