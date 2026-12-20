@@ -4,6 +4,12 @@
 
 The two proposals are snapshots. Check the world and encounter data before adopting names, levels, locations or drops. In particular, the starter routes changed in [0.383](https://github.com/ArndRosemeier/Solvane/pull/436).
 
+## Sylvaris · The Eclipsed Spires
+
+[Refined city design](sylvaris.md) · [Neon’s original proposal](sylvaris-plan-neon.md)
+
+The proposed level 5–40 city dungeon uses glowing Ascension Wells to connect districts. Ground guards signal the danger above. The ride and landings are combat-free.
+
 ## The Hollow Sun
 
 An observatory cut into the downs west of Brambleford. Ask Ludo Tongs at the smithy about **brass** for a short first trip. The first gear should be obtainable at level 5, with a way out before meeting a veteran. His later errands are optional. A group can go straight to the Watch Gate or the depths.

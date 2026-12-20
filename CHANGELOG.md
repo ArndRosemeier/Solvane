@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.675 (2026-12-20)
+
+- Refined the [Sylvaris design](docs/dungeons/sylvaris.md) around guarded, combat-free Ascension Wells, surviving neighbourhoods and the recurring Eclipse. This is a design document only.
+
 ## 0.674 (2026-12-20)
 
 - A training dummy (Arnd 2026-12-20): a straw target on a post with 10,000 health that takes a tenth less from every kind of damage, never heals by itself, never fights back and pays nothing when it falls (`mobs.json` `training_dummy`, model from AssetGenerator `prop_training_dummy`).
