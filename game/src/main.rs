@@ -1239,23 +1239,30 @@ fn check_install() -> EngineResult<()> {
 #[global_allocator]
 static ALLOCATOR: solvane_game::memory_watch::Guarded = solvane_game::memory_watch::Guarded;
 
+/// The runs without a window, by the first argument: `--server` (what
+/// `solvane-server` starts: the world open to players, server_mode.rs; it
+/// draws nothing, so it needs none of the models, garments and clips the
+/// asset check looks for) and `--check-install`. `None`: the game.
+fn windowless(rules: &'static Rules) -> Option<EngineResult<()>> {
+    let first = std::env::args_os().nth(1);
+    if first.as_deref() == Some(std::ffi::OsStr::new("--server")) {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        return Some(server_mode::run(rules, &args));
+    }
+    if let Err(e) = solvane_game::options::install_bindings(rules).map_err(bad).and_then(|()| check_assets()) {
+        return Some(Err(e));
+    }
+    (first.as_deref() == Some(std::ffi::OsStr::new("--check-install"))).then(check_install)
+}
+
 fn main() -> EngineResult<()> {
     solvane_game::memory_watch::start();
     startup_mark("begin");
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
-    // `solvane --server` (what `solvane-server` starts): the world without a
-    // window, open to players (server_mode.rs). It draws nothing, so it needs
-    // none of the models, garments and clips the asset check looks for.
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--server")) {
-        let args: Vec<String> = std::env::args().skip(2).collect();
-        return server_mode::run(rules, &args);
-    }
-    solvane_game::options::install_bindings(rules).map_err(bad)?;
-    check_assets()?;
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-install")) {
-        return check_install();
+    if let Some(done) = windowless(rules) {
+        return done;
     }
     startup_mark("rules and assets");
     let FrontEndSetup { front_demo, mut front, title_demo, prefs, direct, settings, options_skin,
