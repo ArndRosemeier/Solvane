@@ -118,7 +118,10 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 
 For new abilities, compose existing `Effects` in data first. Keep activation,
 payment and resolution in the [shared ability path](docs/ARCHITECTURE.md#ability-execution).
-Keep ability IDs out of gameplay branches. Run `python3 tools/check_abilities.py`
+Keep ability IDs out of gameplay branches, and out of the presentation tables too
+(`data/fx.json`, `data/sounds.json`, `data/looks/clips.json`): looks, sounds and clips follow
+from the effects an ability combines, never from its id (Arnd, 2026-12-20). An ability that needs
+something the rules cannot give it gets a different effect (`school`, `sung`), not an override. Run `python3 tools/check_abilities.py`
 and a behavioural test for the combination. The fast test runner checks the
 same call sites. A new effect kind should work for any ability that uses it.
 

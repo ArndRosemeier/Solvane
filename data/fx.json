@@ -17,7 +17,7 @@
     "spirit_wolf": "nature_bolt"
   },
   "caster_pulses": {
-    "arcane": "tolling_bell",
+    "spirit": "tolling_bell",
     "shadow": "soul_heart_flare"
   },
   "arrivals": {

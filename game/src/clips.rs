@@ -13,7 +13,7 @@
 //! Engine-free: the game asks for clip names and loads them with Actors.
 
 use serde::Deserialize;
-use solvane_rules::data::{Ability, TargetKind, WeaponStyle};
+use solvane_rules::data::{Ability, Cc, Resource, TargetKind, WeaponStyle};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -50,7 +50,10 @@ pub struct When {
     pub target: Option<String>,
     pub aoe: Option<bool>,
     /// Effects that must be present: damage, heal, statuses, resources,
-    /// threat, interrupt, movement, cleanse, summon, cooldowns, end_statuses.
+    /// threat, interrupt, movement, cleanse, summon, cooldowns, end_statuses,
+    /// wipe (drops all hate), threat_drop (sheds some), resurrect,
+    /// summon_remains, pick_lock, portal, requires (an opening it needs),
+    /// spends_edge (a finisher), stun (a status that stuns).
     #[serde(default)]
     pub has: Vec<String>,
     /// Effects that must be absent.
@@ -61,6 +64,13 @@ pub struct When {
     pub cast_below: Option<f32>,
     /// "toward", "away", "behind", "pull", "knockback".
     pub moves: Option<String>,
+    /// A status it gives has one of these tags (stealth, venom ...).
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// Who it is aimed at exactly: "caster", "ally" or "enemy".
+    pub aim: Option<String>,
+    /// Performed as music (`Ability::sung`).
+    pub sung: Option<bool>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -74,7 +84,10 @@ pub struct Rule {
 }
 
 #[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
 pub struct ClipBook {
+    #[serde(default)]
+    pub about: String,
     /// Where the clip library came from in PrivateAssets (the game reads
     /// the packed copy, `assets/mixamo/clips.pack`).
     pub library: String,
@@ -85,9 +98,10 @@ pub struct ClipBook {
     /// Optional left and right touchdown times, as fractions of a loop.
     #[serde(default)]
     footfall_phases: BTreeMap<String, [f32; 2]>,
+    /// The slot an ability plays, by what it does: the first rule that
+    /// matches. There is no list by ability: an ability is a combination of
+    /// effects, and how it moves follows from them (Arnd, 2026-12-20).
     pub rules: Vec<Rule>,
-    #[serde(default)]
-    pub abilities: BTreeMap<String, String>,
     /// How each style holds its weapons (Actors grip: `HoldOptions` / `actors_core::grip`).
     #[serde(default)]
     pub holds: BTreeMap<String, StyleHolds>,
@@ -163,6 +177,16 @@ fn effects_present(a: &Ability) -> Vec<&'static str> {
     add(e.summon.is_some(), "summon");
     add(!e.cooldowns.is_empty(), "cooldowns");
     add(!e.end_statuses.is_empty(), "end_statuses");
+    let threat = e.threat.as_ref();
+    add(threat.is_some_and(|t| t.wipe), "wipe");
+    add(threat.is_some_and(|t| t.drop_pct > 0.0), "threat_drop");
+    add(e.resurrect.is_some(), "resurrect");
+    add(e.summon_remains.is_some(), "summon_remains");
+    add(e.pick_lock, "pick_lock");
+    add(e.portal.is_some(), "portal");
+    add(!a.requires.is_empty(), "requires");
+    add(a.costs.iter().any(|c| c.resource == Resource::Edge), "spends_edge");
+    add(e.statuses.iter().any(|s| s.cc == Some(Cc::Stun)), "stun");
     v
 }
 
@@ -187,7 +211,16 @@ impl When {
                 "toward"
             }
         });
+        let aim = match a.target {
+            TargetKind::Caster => "caster",
+            TargetKind::Ally => "ally",
+            TargetKind::Enemy => "enemy",
+        };
+        let tagged = |t: &String| a.effects.statuses.iter().any(|s| s.tags.contains(t));
         self.spell.is_none_or(|s| s == a.spell)
+            && self.sung.is_none_or(|s| s == a.sung)
+            && self.aim.as_deref().is_none_or(|x| x == aim)
+            && (self.tags.is_empty() || self.tags.iter().any(tagged))
             && self.target.as_deref().is_none_or(|t| t == target)
             && self.aoe.is_none_or(|x| x == a.aoe.is_some())
             && self.has.iter().all(|h| present.contains(&h.as_str()))
@@ -222,11 +255,8 @@ impl ClipBook {
             .or_else(|| self.shared.get(slot))
     }
 
-    /// The slot an ability plays: its override, else the first rule that matches.
+    /// The slot an ability plays: the first rule that matches.
     pub fn ability_slot(&self, a: &Ability) -> Option<&str> {
-        if let Some(s) = self.abilities.get(&a.id) {
-            return Some(s);
-        }
         self.rules
             .iter()
             .find(|r| r.when.matches(a))
@@ -293,7 +323,7 @@ mod tests {
                 missing.push(format!("{}: its close arms have no attack clips", class.id));
             }
             // Every class can be a game master: the GM's powers need a clip in its style too.
-            for a in class.abilities.iter().chain(&rules.gm.abilities) {
+            for a in rules.class_spells(&class.id).chain(&rules.gm.abilities) {
                 let style = crate::bodies::ability_style(style, close, a);
                 match book.ability_slot(a) {
                     None => missing.push(format!("{}: ability {} matches no rule", class.id, a.id)),
@@ -305,16 +335,6 @@ mod tests {
                     )),
                     _ => {}
                 }
-            }
-        }
-        for id in book.abilities.keys() {
-            let known = rules
-                .classes
-                .values()
-                .any(|c| c.abilities.iter().any(|a| &a.id == id))
-                || rules.is_gm_power(id);
-            if !known {
-                missing.push(format!("override for unknown ability {id}"));
             }
         }
         assert!(missing.is_empty(), "{}", missing.join("\n"));

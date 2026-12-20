@@ -54,6 +54,7 @@ pub fn utility_ability(class: &ClassDef, ut: &UtilityDef) -> Option<Ability> {
         cast_while_moving: false,
         dodgeable: false,
         spell,
+        sung: false,
         requires: vec![Condition::OutOfCombat],
         effects,
         aoe: None,

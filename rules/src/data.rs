@@ -849,6 +849,10 @@ pub struct Ability {
     /// Spells can be silenced and resisted; martial abilities cannot be silenced.
     #[serde(default)]
     pub spell: bool,
+    /// Performed as music (a bard's songs, chords and lullabies): it plays
+    /// as a song. It changes no number.
+    #[serde(default)]
+    pub sung: bool,
     #[serde(default)]
     pub requires: Vec<Condition>,
     pub effects: Effects,
