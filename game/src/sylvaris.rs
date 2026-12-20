@@ -448,9 +448,10 @@ fn a_wells_guards_speak_for_its_foot_and_its_top() {
     // Every resident in canopy metres; a camp without a height is on the ground.
     let mut residents: Vec<(String, Option<Vec3>, Vec2, u32)> = Vec::new();
     for c in &plan().camps {
-        for m in &c.mobs {
-            let at = Vec2::new(c.at[0] + m.at[0], c.at[1] + m.at[1]);
-            let y = c.y.map(|y| Vec3::new(at.x, y, at.y));
+        for (k, m) in c.mobs.iter().enumerate() {
+            let ([x, z], near) = c.home(k);
+            let at = Vec2::new(x, z);
+            let y = near.map(|y| Vec3::new(at.x, y, at.y));
             residents.push((c.id.clone(), y, at, m.level));
             // A patrol speaks for every bend of its way.
             let Some(patrol) = &c.patrol else { continue };

@@ -63,15 +63,8 @@ pub struct PatrolWalk {
 impl PatrolWalk {
     /// Where a mob with place `slot` in the file stands now.
     pub fn place_of(&self, slot: [f32; 2]) -> [f32; 3] {
-        let (s, c) = self.yaw_deg.to_radians().sin_cos();
-        // Forward is (s, c) in x, z; its right (Y up) is (-c, s): facing
-        // +z the right hand is on -x, facing +x (yaw 90) it is on +z.
-        let (right, behind) = (slot[0], slot[1]);
-        [
-            self.at[0] - c * right - s * behind,
-            self.at[1],
-            self.at[2] + s * right - c * behind,
-        ]
+        let [x, z] = Patrol::file_place([self.at[0], self.at[2]], self.yaw_deg, slot);
+        [x, self.at[1], z]
     }
 
     /// Formation offset of camp slot `variant` in this patrol's file.
