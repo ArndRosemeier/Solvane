@@ -5203,7 +5203,11 @@ impl PlayLoop {
         // Learned ones open by themselves only in real play (not in the demos).
         if character.is_some() && !demo && !front_demo && !hide_hud {
             let ids: Vec<String> = sheet.abilities.iter().map(|a| a.id.clone()).collect();
-            ability_dialog.knows(&ids, played_s < 5.0);
+            // An ability just learned at a trainer: its window closes, so the
+            // dialog does not stand over it (Arnd, 2026-12-20).
+            if ability_dialog.knows(&ids, played_s < 5.0) > 0 {
+                service_ui.close();
+            }
         }
         let class = p.kit.class.clone();
         let level = p.kit.level;
