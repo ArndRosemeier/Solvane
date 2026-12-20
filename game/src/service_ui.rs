@@ -21,9 +21,9 @@ pub struct ServiceUi {
     key: String,
     /// The page of a keeper's gates or a hall master's lessons.
     page: Option<usize>,
-    rules: &'static solvane_rules::Rules,
-    /// A lesson's full description, opened by its (i).
-    info: crate::spell_card::SpellInfo,
+    /// A lesson whose (i) was clicked: the game opens its ability dialog
+    /// (taken once).
+    pub ask: Option<String>,
 }
 
 /// What an offer is called on its button, and what it does, for the player.
@@ -54,7 +54,7 @@ fn request_passage(person: &str, passage: &Passage) -> Option<Intent> {
 }
 
 impl ServiceUi {
-    pub fn new(ui_dir: &Path, rules: &'static solvane_rules::Rules) -> EngineResult<ServiceUi> {
+    pub fn new(ui_dir: &Path) -> EngineResult<ServiceUi> {
         // Index the art during preparation. A keeper without a custom portrait
         // should never trigger a per-frame filesystem check at the counter.
         let portraits = std::fs::read_dir(ui_dir.join("img/portraits/services"))
@@ -70,8 +70,7 @@ impl ServiceUi {
             open: None,
             key: "F".into(),
             page: None,
-            rules,
-            info: Default::default(),
+            ask: None,
         })
     }
 
@@ -86,7 +85,6 @@ impl ServiceUi {
 
     pub fn close(&mut self) {
         self.open = None;
-        self.info.close();
     }
 
     /// The talk key by a service person opens or shuts their window; true
@@ -273,13 +271,7 @@ impl ServiceUi {
     }
 
     /// Draw the desk and return the requested service.
-    /// `sheet`: the player's, for the numbers in a lesson's description.
-    pub fn draw(
-        &mut self,
-        frame: &Frame,
-        d: &Desk,
-        sheet: Option<&solvane_rules::sheet::Sheet>,
-    ) -> Option<Intent> {
+    pub fn draw(&mut self, frame: &Frame, d: &Desk) -> Option<Intent> {
         if self.open.as_deref() != Some(d.person.as_str()) {
             return None;
         }
@@ -419,12 +411,7 @@ impl ServiceUi {
                     "",
                 );
                 if info.clicked {
-                    let ab = (self.rules.class(&d.class).ok())
-                        .and_then(|c| c.abilities.iter().find(|a| a.id == l.ability));
-                    if let Some(ab) = ab {
-                        let det = crate::spell_text::ability_details(self.rules, ab, sheet);
-                        self.info.open(det, d.level, &d.class);
-                    }
+                    self.ask = Some(l.ability.clone());
                 }
                 let word = &d.scroll_word;
                 let (state, color) = match (l.lore, &l.not_now) {
@@ -491,8 +478,6 @@ impl ServiceUi {
         }
         let at: Pos2 = pos2(right.min.x, right.max.y - 24.0);
         ui.label(at, Align2::LEFT_CENTER, &foot.join("   "), "quiet");
-        // A lesson's description over the window, last: it is modal.
-        self.info.draw(&ui, self.rules);
         asked
     }
 }

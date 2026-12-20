@@ -1,6 +1,6 @@
 //! Draws the words of `spell_text.rs`: an ability's full description with an
 //! (i) button when it summons a pet, and the pet's own modal window. Shared
-//! by every list of spells (the augment book, the hall master's lessons,
+//! by every place that shows a spell (the augment book, the ability dialog,
 //! scroll cards), so they all read the same.
 //!
 //! ```ignore
@@ -322,74 +322,6 @@ impl PetInfo {
         if win.closed {
             self.shown = None;
         }
-    }
-}
-
-/// An ability's description in a modal window of its own, for lists with
-/// no room for it (the hall master's lessons). Its pet line opens
-/// [`PetInfo`] over it. Keep one in the window state; draw it last.
-#[derive(Default)]
-pub struct SpellInfo {
-    shown: Option<AbilityDetails>,
-    scroll: f32,
-    /// Owner level and class for the pet window.
-    owner: (u32, String),
-    pet: PetInfo,
-}
-
-impl SpellInfo {
-    /// Opens it on `d`, read by a player of `level` and `class`.
-    pub fn open(&mut self, d: AbilityDetails, level: u32, class: &str) {
-        self.shown = Some(d);
-        self.scroll = 0.0;
-        self.owner = (level, class.to_string());
-        self.pet.close();
-    }
-
-    pub fn is_open(&self) -> bool {
-        self.shown.is_some()
-    }
-
-    pub fn close(&mut self) {
-        self.shown = None;
-        self.pet.close();
-    }
-
-    /// Draws the window (and the pet's over it) when open.
-    pub fn draw(&mut self, ui: &SkinUi, rules: &Rules) {
-        let Some(d) = &self.shown else { return };
-        let size = ui.size();
-        let w = 560.0_f32.min(size.x - 40.0);
-        let h = 640.0_f32.min(size.y - 60.0);
-        let rect = Rect::from_center_size(pos2(size.x * 0.5, size.y * 0.5), vec2(w, h));
-        let title = d.name.clone();
-        // The panel is glass: darken the page under it well, so its text
-        // does not show through (the window's own modal dim is lighter).
-        ui.dim(0.9);
-        let win = ui.window(Window::titled(("spell-info", d.id.as_str()), rect, &title).modal());
-        let inner = Rect::from_min_max(rect.min + vec2(34.0, 64.0), rect.max - vec2(34.0, 30.0));
-        let pet_name = (d.pet.as_deref())
-            .and_then(|p| rules.pet(p).ok())
-            .map(|p| p.name.clone());
-        let pet = d.pet.clone();
-        let out = details(
-            ui,
-            "spell-info-col",
-            inner,
-            d,
-            pet_name.as_deref(),
-            &mut self.scroll,
-        );
-        if out.pet_info {
-            if let Some(p) = pet {
-                let (lv, class) = self.owner.clone();
-                self.pet.open(rules, &p, lv, Some(&class), None);
-            }
-        }
-        if win.closed {
-            self.shown = None;
-        }
-        self.pet.draw(ui);
     }
 }
 

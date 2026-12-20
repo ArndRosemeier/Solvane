@@ -143,7 +143,7 @@ impl FxBody {
         if looks.is_empty() {
             return Ok(());
         }
-        let near = world.camera().eye().distance(feet) < NEAR_M;
+        let near = crate::fx::viewer_m(world, feet) < NEAR_M;
         let rate = if alive {
             1.0 / FADE_IN_S
         } else {

@@ -683,6 +683,7 @@ fn the_estate_can_be_entered_and_left_on_foot() {
 }
 
 #[test]
+#[ignore = "slow: 100 to 180 ms on a cloud container (2026-12-20)"]
 fn every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
     let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();

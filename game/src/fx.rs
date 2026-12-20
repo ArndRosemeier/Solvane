@@ -576,6 +576,16 @@ pub(crate) fn damage_key(t: solvane_rules::data::DamageType) -> String {
         .unwrap_or_default()
 }
 
+/// Metres from `p` to the nearer of the eyes that look at the world: the
+/// camera, and a window's own camera (the ability dialog's dojo,
+/// `World::set_screen_view`). Near-only detail is made for either.
+pub fn viewer_m(world: &World, p: Vec3) -> f32 {
+    let eye = world.camera().eye().distance(p);
+    world
+        .screen_view()
+        .map_or(eye, |v| eye.min(v.eye.distance(p)))
+}
+
 /// The spell effects: the table, the loaded effects and what is playing.
 /// How long after an area ability its recipients may still show up (their
 /// blows are held until the look lands).
@@ -605,6 +615,8 @@ pub struct SpellFx {
     spreads: BTreeMap<(UnitId, String), Spread>,
     /// Effects started (for verify reports).
     pub played: u32,
+    /// The named space they play in (the dojo's); none: the world's.
+    space: Option<SpaceId>,
 }
 
 impl SpellFx {
@@ -623,7 +635,65 @@ impl SpellFx {
             auras: BTreeMap::new(),
             spreads: BTreeMap::new(),
             played: 0,
+            space: None,
         })
+    }
+
+    /// The same effects for a named space (the ability dialog's dojo): a
+    /// copy of the loaded table, nothing playing.
+    pub fn for_space(&self, space: SpaceId) -> Self {
+        Self {
+            table: self.table.clone(),
+            effects: self.effects.clone(),
+            casting: BTreeMap::new(),
+            auras: BTreeMap::new(),
+            spreads: BTreeMap::new(),
+            played: 0,
+            space: Some(space),
+        }
+    }
+
+    /// The look of `status`, newly on `unit`: one instance per look.
+    fn aura_on(&mut self, world: &mut World, unit: UnitId, status: &str, bodies: &Bodies, fight: &Fight) {
+        let Some(body) = bodies.get(unit).filter(|b| b.alive) else {
+            return;
+        };
+        let play = self.placed(FxPlay::on(body.entity).height(body.height_m.max(0.3)));
+        for (id, name) in self.table.active_auras(fight, unit) {
+            if id != status {
+                continue;
+            }
+            let key = (unit, name.to_owned());
+            if let std::collections::btree_map::Entry::Vacant(slot) = self.auras.entry(key) {
+                if let Some(h) = self
+                    .effects
+                    .get(name)
+                    .and_then(|fx| world.play_fx(fx, play.clone()).ok())
+                {
+                    self.played += 1;
+                    slot.insert(h);
+                }
+            }
+        }
+    }
+
+    /// Every cast and aura of this set stopped (the dojo when it closes).
+    pub fn stop_all(&mut self, world: &mut World) {
+        for (_, h) in std::mem::take(&mut self.casting) {
+            world.stop_fx(h);
+        }
+        for (_, h) in std::mem::take(&mut self.auras) {
+            world.stop_fx(h);
+        }
+        self.spreads.clear();
+    }
+
+    /// `play` in this set's space.
+    fn placed(&self, play: FxPlay) -> FxPlay {
+        match self.space {
+            Some(s) => play.in_space(s),
+            None => play,
+        }
     }
 
     /// Inspect a ready timeline without loading another copy during play.
@@ -646,7 +716,7 @@ impl SpellFx {
 
     fn play(&mut self, world: &mut World, name: &str, play: FxPlay) -> Option<FxHandle> {
         let fx = self.effects.get(name)?;
-        let h = world.play_fx(fx, play).ok()?;
+        let h = world.play_fx(fx, self.placed(play)).ok()?;
         self.played += 1;
         Some(h)
     }
@@ -664,7 +734,7 @@ impl SpellFx {
         let Some(name) = self.table.arrivals.get(kind).cloned() else {
             return false;
         };
-        if world.camera().eye().distance(feet) > crate::element_body::NEAR_M {
+        if viewer_m(world, feet) > crate::element_body::NEAR_M {
             return false;
         }
         // FxPlay points are chest positions. Recipes use target_feet and
@@ -863,27 +933,7 @@ impl SpellFx {
             }
             FightEvent::StatusOn { unit, status, .. } => {
                 self.spread_on(world, event, bodies);
-                let Some(body) = bodies.get(*unit).filter(|b| b.alive) else {
-                    return;
-                };
-                for (id, name) in self.table.active_auras(fight, *unit) {
-                    if id != status {
-                        continue;
-                    }
-                    let key = (*unit, name.to_owned());
-                    if let std::collections::btree_map::Entry::Vacant(slot) = self.auras.entry(key)
-                    {
-                        let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
-                        if let Some(h) = self
-                            .effects
-                            .get(name)
-                            .and_then(|fx| world.play_fx(fx, play).ok())
-                        {
-                            self.played += 1;
-                            slot.insert(h);
-                        }
-                    }
-                }
+                self.aura_on(world, *unit, status, bodies, fight);
             }
             // The stage already held this hit until contact. Mobs and
             // summoned spirits can also count as magical for immunity.
@@ -948,6 +998,42 @@ pub struct Stage {
 }
 
 /// What the stage needs to know about a unit to time its blows.
+/// When blows land, for the stage: swing clips and spell flight.
+pub struct Blows<'a> {
+    pub host: &'a crate::host::Host,
+    pub fx: &'a SpellFx,
+    pub rifts: &'a crate::rifts::Rifts,
+    pub bodies: &'a Bodies,
+    pub swing: BTreeMap<UnitId, f32>,
+}
+
+impl Timing for Blows<'_> {
+    fn swing_hit_s(&self, unit: UnitId) -> f32 {
+        self.swing.get(&unit).copied().unwrap_or(0.35)
+    }
+
+    fn ability_hit_s(&self, unit: UnitId, ability: &str, distance_m: f32) -> f32 {
+        let a = self.host.fight().unit(unit).ability(ability);
+        let flight_m = a.map_or(distance_m, |a| {
+            self.rifts.flight_distance(
+                self.host.fight(),
+                unit,
+                a,
+                distance_m,
+                self.bodies.get(unit).map(|body| body.height_m),
+            )
+        });
+        if let Some(s) = a.and_then(|a| self.fx.travel_s(self.host.fight(), unit, a, flight_m)) {
+            return s.min(2.5);
+        }
+        match a {
+            Some(a) if a.target == solvane_rules::data::TargetKind::Caster => 0.0,
+            Some(a) if a.range > 6.0 || a.spell => (flight_m / BOLT_MPS).min(1.5),
+            _ => self.swing_hit_s(unit),
+        }
+    }
+}
+
 pub trait Timing {
     /// Seconds from the start of `unit`'s swing to the blow.
     fn swing_hit_s(&self, unit: UnitId) -> f32;
