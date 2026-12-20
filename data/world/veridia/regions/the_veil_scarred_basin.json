@@ -1,4 +1,5 @@
 {
+  "note": "Badlands basilisks and veil spawn broods in the cold ash; griffins and star-ash golems round the blade of rock.",
   "levels": {
     "anchors": [
       {
@@ -13,5 +14,22 @@
     ]
   },
   "pockets": {},
-  "life": []
+  "life": [
+    {
+      "recipe": "veil_spawn_brood",
+      "per_km2": 10
+    },
+    {
+      "recipe": "rune_golems",
+      "per_km2": 5
+    },
+    {
+      "recipe": "badlands_basilisks",
+      "per_km2": 9
+    },
+    {
+      "recipe": "crag_griffins",
+      "per_km2": 6
+    }
+  ]
 }

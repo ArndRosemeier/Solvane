@@ -28,7 +28,6 @@ use engine::prelude::*;
 use engine::settlement::building::WALL_THICK;
 use engine::settlement::draw::{
     chimney_tops, prepare_town, HandOver, PreparedTown, SpawnedTown, TownLook,
-    DAYLIGHT_GLOW_CHANNEL, NIGHT_WINDOW_GLOW_CHANNEL,
 };
 use engine::settlement::farmland::farmland_reach;
 use engine::settlement::geom2::point_in_poly;
@@ -911,9 +910,9 @@ impl InsideLights {
 /// (`daylight` 0..1).
 pub fn set_window_daylight(world: &mut World, daylight: f32) -> EngineResult<()> {
     let daylight = daylight.clamp(0.0, 1.0);
-    world.set_glow_channel(DAYLIGHT_GLOW_CHANNEL, daylight.max(0.02), None)?;
+    world.set_glow_channel(crate::glow::DAYLIT_PANES, daylight.max(0.02), None)?;
     world.set_glow_channel(
-        NIGHT_WINDOW_GLOW_CHANNEL,
+        crate::glow::LAMPLIT_WINDOWS,
         1.0 - daylight,
         Some(Color::rgb(255, 178, 102)),
     )

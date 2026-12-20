@@ -1,0 +1,26 @@
+{
+  "note": "Ash hounds course the dying birch woods; the roadside dead walk after dark, and banshees and hollow cantors keen among the white snags.",
+  "pockets": {},
+  "life": [
+    {
+      "recipe": "ash_hound_pack",
+      "per_km2": 12
+    },
+    {
+      "recipe": "ashen_dead",
+      "per_km2": 10
+    },
+    {
+      "recipe": "ashen_banshee",
+      "per_km2": 5
+    },
+    {
+      "recipe": "hollow_cantors",
+      "per_km2": 5
+    },
+    {
+      "recipe": "mist_wraiths",
+      "per_km2": 4
+    }
+  ]
+}

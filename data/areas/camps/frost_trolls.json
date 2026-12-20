@@ -1,0 +1,29 @@
+{
+  "note": "Frost trolls hunt the cold shoulders above the fjords in bands.",
+  "id": "frost_trolls",
+  "name": "Frost troll band",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "frost_troll",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

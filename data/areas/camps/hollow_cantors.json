@@ -1,0 +1,15 @@
+{
+  "note": "Pale hollow singers drift through still woods and fern glades.",
+  "id": "hollow_cantors",
+  "name": "Hollow cantors",
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "hollow_cantor",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

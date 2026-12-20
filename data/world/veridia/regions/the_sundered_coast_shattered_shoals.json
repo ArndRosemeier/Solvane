@@ -1,0 +1,18 @@
+{
+  "note": "Gorge harpies and crag griffins hunt the windy clifftops; scale-kin spear bands come up off the shoals.",
+  "pockets": {},
+  "life": [
+    {
+      "recipe": "gorge_harpies",
+      "per_km2": 12
+    },
+    {
+      "recipe": "scale_kin_raiders",
+      "per_km2": 8
+    },
+    {
+      "recipe": "crag_griffins",
+      "per_km2": 10
+    }
+  ]
+}

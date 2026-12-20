@@ -109,7 +109,8 @@
       "copse": 0.6,
       "wood_edge": 0.5,
       "wood": 0.3,
-      "pond": 0.45
+      "pond": 0.45,
+      "meadow": 0.3
     },
     "water_m": 500,
     "avoids": {
@@ -235,7 +236,9 @@
       "tor": 0.8,
       "gully": 0.7,
       "boulder_field": 0.6,
-      "wood_edge": 0.3
+      "wood_edge": 0.3,
+      "wood": 0.6,
+      "meadow": 0.2
     },
     "avoids": {
       "town": 150,
@@ -263,7 +266,8 @@
       "thicket": 0.5,
       "wood": 0.4,
       "wood_edge": 0.3,
-      "pond": 0.65
+      "pond": 0.65,
+      "meadow": 0.15
     },
     "water_m": 500,
     "avoids": {
@@ -1653,5 +1657,429 @@
       "dawn",
       "dusk"
     ]
+  },
+  "ash_hound_pack": {
+    "note": "Blighted hounds course the dying birch woods of the Ashen Marches in packs.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.8,
+      "wood": 0.6
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 220,
+    "way": "pack",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "ashen_dead": {
+    "note": "Restless dead walk the soot-grey roadsides and birch snags of the Marches after dark.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.8,
+      "wood": 0.8
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 180,
+    "way": "haunt",
+    "active": [
+      "night"
+    ],
+    "resident_chance": 0.85
+  },
+  "ashen_banshee": {
+    "note": "A banshee keens among the dead white trunks.",
+    "homes": {
+      "wood": 1.0,
+      "wood_edge": 0.6,
+      "meadow": 0.3
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 260,
+    "way": "haunt",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "hollow_cantors": {
+    "note": "Pale hollow singers drift through still woods and fern glades.",
+    "homes": {
+      "wood": 1.0,
+      "wood_edge": 0.8,
+      "meadow": 0.5
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 230,
+    "way": "haunt",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "gorge_harpies": {
+    "note": "Gorge harpies hunt the open slopes and cliff tops in shrieking flocks.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.5
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.6
+    ],
+    "territory_m": 240,
+    "way": "pack",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "crag_griffins": {
+    "note": "A crag griffin quarters the high open ground for prey.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.5
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.6
+    ],
+    "territory_m": 360,
+    "way": "loner",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "badlands_basilisks": {
+    "note": "A badlands basilisk basks on bare ash and glass flats.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.3
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 300,
+    "way": "loner",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "lava_drakes": {
+    "note": "Young lava drakes sun themselves by the warm vents.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.4
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.5
+    ],
+    "territory_m": 260,
+    "way": "pack",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "polar_bears": {
+    "note": "A polar war bear ranges the snowfields and spruce edges.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.8,
+      "wood": 0.6
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 320,
+    "way": "loner",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "frost_trolls": {
+    "note": "Frost trolls hunt the cold shoulders above the fjords in bands.",
+    "homes": {
+      "wood": 1.0,
+      "wood_edge": 1.0,
+      "meadow": 0.8
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 280,
+    "way": "pack",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "frost_drakes": {
+    "note": "A frost drake hunts the wind-scoured snow above the tree line.",
+    "homes": {
+      "meadow": 1.0
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.6
+    ],
+    "territory_m": 420,
+    "way": "loner",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "crystal_wyrm_hunt": {
+    "note": "A crystal wyrm prowls the high snow of the Crown Rim.",
+    "homes": {
+      "meadow": 1.0
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.6
+    ],
+    "territory_m": 520,
+    "way": "loner",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "rune_golems": {
+    "note": "A golem of star-ash stands watch over the old rune ways.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.6
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 320,
+    "way": "loner",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "veil_spawn_brood": {
+    "note": "Things from beyond the Veil crawl out of the scarred basin's ash.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.5
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 250,
+    "way": "pack",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "scale_kin_raiders": {
+    "note": "Scale-kin of the Shattered Fang raid the coasts and heaths in spear bands.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.6,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 280,
+    "way": "pack",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "scrap_crews": {
+    "note": "Goblin scrap crews pick over the warm valleys for anything that ticks or burns.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.6
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 250,
+    "way": "pack",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "manticore_prowl": {
+    "note": "A manticore prowls the open uplands for prey.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.5
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.5
+    ],
+    "territory_m": 340,
+    "way": "loner",
+    "active": [
+      "always"
+    ],
+    "resident_chance": 0.85
+  },
+  "cyclops_wandering": {
+    "note": "A cyclops brute wanders the high pastures by day.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.4
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 420,
+    "way": "loner",
+    "active": [
+      "day"
+    ],
+    "resident_chance": 0.85
+  },
+  "basilisk_wandering": {
+    "note": "A stone basilisk wanders the open ground and forest edges by day.",
+    "homes": {
+      "meadow": 0.8,
+      "wood_edge": 0.6,
+      "wood": 0.4
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 300,
+    "way": "loner",
+    "active": [
+      "day"
+    ],
+    "resident_chance": 0.85
   }
 }
