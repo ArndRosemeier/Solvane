@@ -2076,6 +2076,81 @@
       "hail": "Not the Spire, {name}, but the lessons are the same and the queue is shorter. Wizards, magicians, enchanters: come when you're ready."
     },
     {
+      "id": "tivik",
+      "name": "Tivik",
+      "title": "Historian of the Grand Athenaeum",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "archive",
+      "hail": "Mind the wet ink, {name}. I keep the stories that never fit on the plaques. Which volume shall we open? [The Low Roads], [Fire and Ice] or [Beyond the Pass]?",
+      "topics": {
+        "the low roads": {
+          "say": "The first six canvases follow the roads from the quays to the abbey. [Cinderwick], [Valenport], [Brambleford], [Oakhaven], [Thornwall], [Saint Veyn]. Or turn to [Fire and Ice], [Beyond the Pass]."
+        },
+        "cinderwick": {
+          "say": "Here on the Brass Quays the foundries have their own berths. See that crane? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. Never left the quay. [The Low Roads]"
+        },
+        "valenport": {
+          "say": "If you go to Valenport, ask what lies under the guild halls. The cisterns still hold the bones of an older city. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. [The Low Roads]"
+        },
+        "brambleford": {
+          "say": "Follow the river to the mills, then look uphill for the burrows. I'd counted six homes. The miller counted eleven. Look for the terracotta chimneys. Two families can share a door, but seldom a kitchen. [The Low Roads]"
+        },
+        "oakhaven": {
+          "say": "The shrine inside the gates is Aurelia’s. The rangers keep watch over the road east. The painter sent a leaf pressed in the bill for this one. Our clerk filed it under timber imports. It's still there if the moths have spared it. [The Low Roads]"
+        },
+        "thornwall": {
+          "say": "From the carriage drive, follow the fountain to the old estate. Mind the mist on the stairs. Someone paid handsomely to get the roof painted whole. The artist gave the money back. How else would you know where the rain comes in? [The Low Roads]"
+        },
+        "saint veyn": {
+          "say": "The Blight took the abbey infirmary. The Matron still makes her rounds. I asked the artist how long the Matron stood for her. She said the red figure was there when she turned the canvas to the light. Then she went home. [The Low Roads]"
+        },
+        "fire and ice": {
+          "say": "The second gallery starts in hot springs and ends at the last hearth in the snow. [Solkara], [Drowned Temple], [Ashen Isles], [Grom-Vash], [Kraghold], [The Last Fire]. Or turn to [The Low Roads], [Beyond the Pass]."
+        },
+        "solkara": {
+          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Fire and Ice]"
+        },
+        "drowned temple": {
+          "say": "Take a boat off Solkara at noon and look straight down between the columns. The boatman charged us for the outward trip, the return and admission to the temple. An enterprising fellow. I should have offered him a job. [Fire and Ice]"
+        },
+        "ashen isles": {
+          "say": "The harbours owe their shelter to the same eruptions that made those reefs. That little ship brought us the first sketch. The captain had marked a new reef on the back of it. I paid for a painting and got a chart as well. [Fire and Ice]"
+        },
+        "grom-vash": {
+          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. [Fire and Ice]"
+        },
+        "kraghold": {
+          "say": "The giantkin live on the southern edge of the Frozen Crown. Those roof beams are mammoth bone. A trader sent me the measure of a door there. I thought he'd written down the height of the roof. Then I met the carpenter. [Fire and Ice]"
+        },
+        "the last fire": {
+          "say": "In the Sundered Fjord the village hearth doubles as a beacon for the boats. A whaler asked us to hang this low enough for his daughter to find the whale. She saw it before we had the wrapping off. [Fire and Ice]"
+        },
+        "beyond the pass": {
+          "say": "On the top floor, look for the way each people builds into the land. [Ironspine], [Khaz-Dûrn], [Gnollcrag], [Vael-Root], [Sylvaris], [Nyx-Vael]. Or turn to [The Low Roads], [Fire and Ice]."
+        },
+        "ironspine": {
+          "say": "In the Emerald Reach the pass holds snow well into spring. Ask a caravan before you try it. There are twelve people in that caravan. I've had letters from thirteen claiming to be the one who led it over the bridge. [Beyond the Pass]"
+        },
+        "khaz-dûrn": {
+          "say": "In the Ironspine, the two stone kings mark the gate. Inside, mirrors carry the glow of the forges. Look at the sword hilts. Each is as broad as a cart. A mason told me the hardest part was making both kings look down at the same traveller. [Beyond the Pass]"
+        },
+        "gnollcrag": {
+          "say": "In the warrens beneath the Pineward March, follow the red scraps and you’ll find Ironmaw. No, the painter never got that close. Three scouts described the throne. They disagreed on every detail except the smell. [Beyond the Pass]"
+        },
+        "vael-root": {
+          "say": "Start at the roots and take the winding stairs. Amber lamps mark the way between the three crowns. Our surveyor drew the bridges in summer. By the time he came back the trees had grown and the ropes needed letting out again. A map with a birthday! [Beyond the Pass]"
+        },
+        "sylvaris": {
+          "say": "Look for shafts of light below the glass towers. An elf taught me the trick of those wells. Jump again while you're still in the air. When you want to come home, stand quite still. [Beyond the Pass]"
+        },
+        "nyx-vael": {
+          "say": "You’ll have to go beneath the Emerald Reach to see those violet halls. The moon? A liberty the painter took. An Umbral visitor said the glow was right and the sky was nonsense. We kept both the picture and her letter. [Beyond the Pass]"
+        }
+      }
+    },
+    {
       "id": "rissa_brass",
       "name": "Rissa Brass",
       "title": "Salvage Appraiser",

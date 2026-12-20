@@ -10,7 +10,6 @@ use std::f32::consts::{PI, TAU};
 mod collection;
 mod desk;
 mod facade;
-mod keeper;
 mod shell;
 mod stairs;
 pub(super) use desk::Desk;
@@ -82,11 +81,21 @@ struct Hall<'a> {
     f: Fabric,
 }
 
+fn hall_frame(site: [f32; 3]) -> Place {
+    frame(Vec3::from_array(site) + UP * 0.14, ARCHIVE_BEARING.to_radians())
+}
+
+/// The town worker adds ground height when the resident arrives.
+pub(crate) fn archive_seat(map: &solvane_areas::world::WorldMap) -> Option<Place> {
+    let mut at = hall_frame(solvane_areas::embassies::archive_site(map)?);
+    at.position = at.to_matrix().transform_point3(desk::SEAT);
+    // The retargeted bench pose sits facing -Z. Visitors approach from +Z.
+    at.yaw_degrees += 180.;
+    Some(at)
+}
+
 pub(super) fn build(art: &mut Art, centre: [f32; 3]) -> EngineResult<()> {
-    let at = frame(
-        Vec3::from_array(archive(centre)) + UP * 0.14,
-        ARCHIVE_BEARING.to_radians(),
-    );
+    let at = hall_frame(archive(centre));
     let mut hall = Hall {
         art,
         at,

@@ -40,7 +40,7 @@ use std::path::Path;
 /// of that kind, the market, a gate in the town wall or the harbour ramp.
 pub const POSTS: &[&str] = &[
     "inn", "hall", "temple", "smithy", "bakery", "workshop", "stable", "mill", "house", "well",
-    "stall", "market", "gate", "harbour", "pineward",
+    "stall", "market", "gate", "harbour", "pineward", "archive",
 ];
 
 /// A post's kind and which of them (1: the one nearest the town's middle):

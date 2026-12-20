@@ -941,12 +941,20 @@ pub struct MoveOrder {
 pub struct Motion {
     pub feet: [f32; 3],
     pub grounded: bool,
+    /// Motion relative to the supporting floor. Feet stay in world space.
     pub velocity: [f32; 3],
     /// Afloat in deep water, and the head under (Engine's swimming).
     pub swimming: bool,
     pub under: bool,
     /// On a wall or pulling up onto a ledge (Engine's climbing).
     pub climb: Climbing,
+}
+
+impl Motion {
+    /// The gait and cast checks must agree, even on a moving floor.
+    pub fn horizontal_speed(&self) -> f32 {
+        (self.velocity[0] * self.velocity[0] + self.velocity[2] * self.velocity[2]).sqrt()
+    }
 }
 
 /// What Engine must do with a mob this frame.
@@ -2313,7 +2321,7 @@ impl Host {
             // means (casts broken, places reached).
             p.feet = m.feet;
             p.grounded = m.grounded;
-            p.speed_mps = (m.velocity[0] * m.velocity[0] + m.velocity[2] * m.velocity[2]).sqrt();
+            p.speed_mps = m.horizontal_speed();
             if !m.grounded {
                 p.peak_y = if was_grounded {
                     m.feet[1]
@@ -2335,7 +2343,7 @@ impl Host {
         }
         p.feet = m.feet;
         p.grounded = m.grounded;
-        p.speed_mps = (m.velocity[0] * m.velocity[0] + m.velocity[2] * m.velocity[2]).sqrt();
+        p.speed_mps = m.horizontal_speed();
         if !m.grounded {
             p.peak_y = if was_grounded {
                 m.feet[1]

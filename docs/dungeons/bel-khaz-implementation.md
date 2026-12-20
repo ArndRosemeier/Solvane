@@ -1,6 +1,6 @@
 # Bel-Khaz · From the first moving deck to the Magma-Heart
 
-**Implementation plan · proposed, no runtime changes.** Start with an unadorned deck in Engine and a surveyed section of the forge in Solvane. Bring them together in a playable two-stop circuit before committing the four wings to a shaft layout.
+**Status · moving deck proven headlessly.** The next step is to survey the forge section in Solvane. The shaft, cages and landings are still proposed. Bring them together in a playable two-stop circuit before committing the four wings to a shaft layout.
 
 Read the [vertical design](verticality.md), [forge draft](sunken-forge-of-bel-khaz-plan-neon.md) and [Ironspine story](../../world_bible/concepts/final/emerald_reach.md). The draft supplies ideas and provisional dimensions. The game data owns IDs, levels, abilities and rewards. File names described as *proposed* below are places to add code.
 
@@ -35,14 +35,25 @@ Arrows trace a first visit. The workers’ stair and long gallery stay passable 
 - Block out **two adjacent public landings**, ore gantry and crusher gallery, with both up and down bays. Put the lower turn below the second landing. The third, furnace-side stop comes later, past an existing progression boundary. Keep the final foundry on foot.
 - Save repeatable real Engine camera positions at the gantry, threshold, turn, inspection walk and lower rail. Compare the blockout with concept views and paint-overs under [the scene quality process](../SCENE_QUALITY.md). Check the route without labels, sound or a minimap.
 
-### Engine · Prove passenger motion before building a cage
+### Engine · Passenger motion before building a cage
 
-Start at the [pinned character controller](https://github.com/ArndRosemeier/Engine/blob/8f25edb701c00f395c8fb817a9e1dbe3b0e4baa6/engine/src/physics_character.rs#L654-L695) and `Body::kinematic()`. Measure the existing controller's response to a moving support first. Its desired movement is built from walking and falling, and the collision solver can also impart motion. A second unconditional velocity addition risks carrying a passenger twice.
+[Engine 0.448](https://github.com/ArndRosemeier/Engine/pull/531) handles the rider in its fixed step. The [original controller](https://github.com/ArndRosemeier/Engine/blob/8f25edb701c00f395c8fb817a9e1dbe3b0e4baa6/engine/src/physics_character.rs#L654-L695) missed 1.753 m on a horizontal reversal and about 35 mm on a lift. At 30 Hz its ten-loop test peaked at 12.538 m drift and counted 47 airborne frames.
 
-1. Make a deterministic headless fixture with a static landing, a moving box and a character. Record support, relative feet, world velocity and grounded state before and after each physics step. Reproduce ascent, descent, a brake, horizontal motion, the upright end turn and crossing a seam.
-2. If the fixture fails, handle support motion once in Engine's fixed physics step. Identify the supporting collider from walkable contacts, retain a local contact point and compute its displacement between support poses. Sweep the passenger against walls and ceilings. Keep relative input independent of the platform. Reject side contacts as floors. Release support on jump, step-off, teleport, removal and generation change. Specify and test take-off velocity once. Preserve ordinary static-floor, swimming, climb and Sylvaris well behaviour.
-3. Exercise a stationary passenger for ten loops, walking against motion, walking off in both directions, a jump, a low obstruction and removal mid-step. Vary render cadence at a fixed physics rate. Proposed acceptance is under 2 cm accumulated deck-relative drift for a standing rider over ten loops, no false falling or landing damage, no penetration and no camera snap at a turn. Record the measured values.
-4. If Engine changes, merge its generic tests and implementation first. Update Solvane's Engine dependency, every patch from that repo and the lockfile together. Keep cage, gate, combat and companion rules in Solvane.
+The fixture uses a level 3 m square deck with two vertical runs and two semicircular turns. Each lap takes ten seconds. At 60 physics steps per second, the measured error between interpolated foot and deck transforms stayed inside the 20 mm allowance.
+
+| Render rate | Peak relative drift in ten laps | Airborne frames |
+| --- | ---: | ---: |
+| 30 Hz | 0.013 mm | 0 |
+| 60 Hz | 0.004 mm | 0 |
+| 120 Hz | 0.004 mm | 0 |
+
+Run `cargo test -p engine --lib platforms:: -- --include-ignored --nocapture` in Engine. The other cases exercise walking against motion, getting off on both sides, a free edge, a jump, brakes and reversals, rotation, removal, teleport, a vertical side, a wall and a low ceiling with two riders.
+
+- Give a deck a `Body::kinematic()` collider. Drive its world pose with `set_place` and let the walker supply relative movement. Use `World::character_platform` to identify a passenger. The jump inherits the last velocity at the feet once.
+- A blocked passenger stops that body at the last safe substep for the frame. The future circuit must hold its shared phase and keep gates safe when a cage cannot advance. A single body's stop cannot synchronize separate cages.
+- Solvane keeps feet in world space and subtracts `character_platform_velocity` once for gait and casting. Run `cargo test -p solvane_game --bin solvane riding_is_neither_running_nor_a_fall -- --ignored` for the host's 16 m descent, health, landing and casting checks.
+
+These are headless tests. A rendered camera ride, door clearances, party travel and the actual Ironspine terrain still need the two-stop blockout.
 
 **Exit** — show the moving-box test results and both section views. If rider support fails, keep the walking blockout playable and fix the failing case before decorating the shaft.
 

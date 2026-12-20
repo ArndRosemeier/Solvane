@@ -17,6 +17,7 @@
 
 pub(crate) mod landmarks;
 pub use landmarks::athenaeum::under_dome;
+pub(crate) use landmarks::athenaeum::archive_seat;
 pub(crate) mod canopy;
 pub(crate) mod architecture;
 mod courts;
@@ -1109,11 +1110,11 @@ impl NearTowns {
     }
 
     /// Local conversation. The player's choice of volume is private, like reading a book.
-    pub fn consult_archive(&mut self, world: &mut World, feet: Vec3) -> EngineResult<bool> {
+    pub fn consult_archive(&mut self, world: &mut World, topic: &str) -> EngineResult<bool> {
         for stage in &mut self.stage {
             if let Stage::Drawn(here) = stage {
                 if let Some(reader) = &mut here.reader {
-                    return reader.consult(world, feet);
+                    return reader.consult(world, topic);
                 }
             }
         }
