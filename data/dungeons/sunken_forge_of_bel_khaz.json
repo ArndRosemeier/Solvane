@@ -11,7 +11,7 @@
   "wings": [{"name": "The Great Shaft", "levels": [18, 21], "pieces": ["ore_trace", "great_shaft"]}],
   "pools": [],
   "pieces": [
-    {"id": "ore_trace", "kind": "tunnel", "points": [[9683, 129, -140], [9692, 129, -140], [9708, 129, -140], [9741, 129, -140]], "width_m": 9, "height_m": 7, "daylight": true},
+    {"id": "ore_trace", "kind": "tunnel", "points": [[9683, 129, -140], [9692, 129, -140], [9708, 129, -140], [9741, 129, -140]], "width_m": 9, "height_m": 5.7, "daylight": true},
     {"id": "great_shaft", "kind": "chamber", "at": [9772, 93, -140], "size": [35, 65, 34], "pillars": []}
   ]
 }

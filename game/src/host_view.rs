@@ -57,6 +57,7 @@ pub fn world_snap<L: Link>(view: &View<Solvane, L>) -> Option<WorldSnap> {
         corpses: vec![],
         doorways: shared.doorways.clone(),
         opened_fixtures: shared.opened_fixtures.clone(),
+        hoist_runs: shared.hoist_runs.clone(),
         sluice: shared.sluice,
         pyre_deadlines: shared.pyre_deadlines.clone(),
         door_signals: shared.door_signals.clone(),
@@ -116,6 +117,7 @@ impl Host {
         if shared_changed {
             t.opened_fixtures = shared.opened_fixtures.clone();
             t.sluice = Some(shared.sluice);
+            t.hoist_runs = Some(shared.hoist_runs.clone());
             t.pyre_deadlines = shared.pyre_deadlines.clone();
             t.door_signals = shared.door_signals.clone();
         }

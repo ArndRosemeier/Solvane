@@ -1517,7 +1517,7 @@ impl PlayLoop {
             delves.sync(world, &host, frame.dt)?;
         }
         for shaft in &mut self.shafts {
-            shaft.sync(world, host, t.me, frame.dt)?;
+            shaft.sync(world, host, t.me, if intents_out.frozen { 0. } else { frame.dt })?;
         }
         parts.mark(world, "intents and rules");
         if let Some(ref mut site) = cloister {
