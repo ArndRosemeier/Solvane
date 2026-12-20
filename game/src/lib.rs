@@ -21,6 +21,7 @@ pub mod ability_sweep;
 pub mod ability_dialog;
 pub mod ambient;
 pub mod arrival;
+pub mod close_button;
 pub mod atlas;
 pub mod embassies;
 mod globe;
