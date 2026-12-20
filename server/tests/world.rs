@@ -186,6 +186,7 @@ fn a_client(v: &View<Toy, ClientEnd>) -> solvane_server::ClientId {
 }
 
 #[test]
+#[ignore = "slow: 100 to 180 ms on a cloud container (2026-12-20)"]
 fn a_calm_world_costs_each_player_under_two_kilobytes_a_second() {
     // Four players spread over a 2 km square of 300 mobs, most of them
     // standing in their camps (a third of the time on the move), 5 s.

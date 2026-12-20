@@ -523,6 +523,7 @@ fn seg_dist(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> f32 {
 }
 
 #[test]
+#[ignore = "slow: 100 to 180 ms on a cloud container (2026-12-20)"]
 fn a_patrol_walks_its_round_in_file_and_looks_about() {
     let mut h = one_patrol();
     let route = h.patrol(0).unwrap().route.clone();

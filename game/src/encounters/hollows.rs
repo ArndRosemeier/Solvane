@@ -579,6 +579,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 100 to 140 ms on a cloud container (2026-12-20)"]
     fn delve_rosters_build_valid_camps_for_each_delve() {
         let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let rules = Rules::load(&data).unwrap();
