@@ -15,6 +15,26 @@ how a garment is built, not from the game code, so check these points first.
   use it are in `data/looks/items.json`.
 - Colours you pick by eye are sRGB (hex). See Actors CLAUDE.md on `THREE.Color`.
 
+## Shaped armour and colour variants
+
+For a new colourway, edit `armour.weights.<weight>.regalia.colours` in
+`data/looks/items.json`. Each entry is a material tier and two sRGB colours for the
+body and edging. The first entry unlocks the shaped pieces, and any omitted
+higher tier inherits the last pair. An enchanted item uses its own pair at any
+tier. A weight can omit `regalia` entirely. This changes neither item stats nor saves.
+
+Keep each slot's garments in inside-to-outside order. The last garment carries the
+sculpted work. `outfit::add_armour` resolves that choice per item, so a mixed kit
+can wear several styles. `outfit/regalia.rs` builds their geometry together after
+fitting. Pick attachment points from **drawn indices** and keep each rigid piece on
+one pin. The new mesh must never hide skin or participate in cutting its host.
+Keep knee plates on exposed greaves, as hose is also worn under long robes.
+
+Run `regalia_follows_the_exported_rigs` for the extra mesh. It checks every base
+for broken weights, invalid normals and stretching during motion. The existing
+clipping gate measures the fitted layers. Inspect the joins, hem clearance and
+mixed pieces visually as well.
+
 ## Layers
 
 - `layer` decides what is over what. Higher is further out. Today: briefs 1.15, hose 2.15, wizard

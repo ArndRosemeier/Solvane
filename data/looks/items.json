@@ -163,6 +163,16 @@
     ],
     "weights": {
       "cloth": {
+        "regalia": {
+          "style": "starweaver",
+          "colours": {
+            "2": ["#413967", "#c9bfed"],
+            "3": ["#1c525e", "#bbe5db"],
+            "4": ["#6d374f", "#ebbf85"],
+            "5": ["#403252", "#d691b2"],
+            "6": ["#252941", "#ebddaf"]
+          }
+        },
         "finish": "cloth",
         "slots": {
           "head": [
@@ -188,6 +198,16 @@
         }
       },
       "leather": {
+        "regalia": {
+          "style": "briar",
+          "colours": {
+            "2": ["#36523b", "#c69252"],
+            "3": ["#743830", "#e2a865"],
+            "4": ["#4d3228", "#aac399"],
+            "5": ["#343844", "#bacbce"],
+            "6": ["#294344", "#ebb76a"]
+          }
+        },
         "finish": "hide",
         "tier_slots": {
           "2": {
@@ -223,6 +243,16 @@
         }
       },
       "chain": {
+        "regalia": {
+          "style": "tideguard",
+          "colours": {
+            "2": ["#245863", "#9dddd6"],
+            "3": ["#3a4465", "#b5c1dc"],
+            "4": ["#34584d", "#ecd88f"],
+            "5": ["#453862", "#9bd7d6"],
+            "6": ["#22435e", "#f5d39c"]
+          }
+        },
         "finish": "metal",
         "slots": {
           "head": [
@@ -253,6 +283,16 @@
         }
       },
       "plate": {
+        "regalia": {
+          "style": "sunward",
+          "colours": {
+            "2": ["#3a445a", "#e8b660"],
+            "3": ["#763630", "#ecbd79"],
+            "4": ["#44617a", "#d1e0e7"],
+            "5": ["#282630", "#e19858"],
+            "6": ["#805827", "#fff0c1"]
+          }
+        },
         "finish": "metal",
         "tier_slots": {
           "2": {
@@ -302,7 +342,7 @@
         "cloth": "#3f5a4c"
       }
     },
-    "tier_colours_note": "Alpha tiers only (Veridia Lv 1-16: tier 1 Frontier Iron / Boiled Frontier Hide / Rough Linen, tier 2 Veridian Steel / Dire-Wolf Leather / Sylvaris Wool); later tiers get theirs with their art."
+    "tier_colours_note": "Plain gear uses the material tint. The first regalia colour tier unlocks the shaped set, with later tiers inheriting its last colour pair. Enchanted pieces get the shapes at any tier and use their own dye and trim."
   },
   "icons": {
     "items": "ui/icons/items/{base}.webp",

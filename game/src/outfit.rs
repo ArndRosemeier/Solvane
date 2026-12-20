@@ -15,14 +15,16 @@
 mod finish;
 pub(crate) mod headwear;
 mod hem;
+mod regalia;
 
-use crate::items_look::ItemLooks;
+use crate::items_look::{ItemLooks, Style};
 use engine::dress::{DressStyle, Dresser, Layered};
 use engine::glam::Vec4;
 use engine::prelude::*;
 use engine::AlbedoMap;
 use serde::Deserialize;
 use solvane_rules::inventory::Inventory;
+use solvane_rules::items::Slot;
 use solvane_rules::Rules;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -63,6 +65,7 @@ pub struct Wear {
     pub id: String,
     pub colour: Option<String>,
     pub trim: Option<String>,
+    pub relief: Option<(Style, Slot)>,
 }
 
 impl Wear {
@@ -71,6 +74,7 @@ impl Wear {
             id,
             colour,
             trim: None,
+            relief: None,
         }
     }
 }
@@ -156,6 +160,32 @@ fn dyes<'a>(
         })
 }
 
+/// Inner garments share the dye. Only the outside shell carries raised work.
+fn add_armour(
+    out: &mut Vec<Wear>,
+    looks: &ItemLooks,
+    weight: &str,
+    slot: Slot,
+    tier: u32,
+    enchantment: Option<&[String; 2]>,
+) -> Option<String> {
+    let key = serde_json::to_value(slot).ok()?.as_str()?.to_owned();
+    let (garments, colour) = looks.armour(weight, &key, tier)?;
+    let cut = looks.armour.weights.get(weight)?.regalia.as_ref();
+    let pair = enchantment.or_else(|| cut?.colours.range(..=tier).next_back().map(|(_, p)| p));
+    for (i, g) in garments.iter().enumerate() {
+        out.push(Wear {
+            id: g.clone(),
+            colour: Some(pair.map_or(colour, |d| &d[0]).to_string()),
+            trim: pair.map(|d| d[1].clone()),
+            relief: cut
+                .filter(|_| pair.is_some() && i + 1 == garments.len())
+                .map(|c| (c.style, slot)),
+        });
+    }
+    Some(key)
+}
+
 /// The garments `inv`'s worn items put on, the base outfit under the parts they leave bare.
 pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     let mut covered: BTreeSet<String> = BTreeSet::new();
@@ -170,18 +200,16 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
         };
         let name = |v: serde_json::Value| v.as_str().unwrap_or_default().to_string();
         let weight = name(serde_json::to_value(weight).unwrap_or_default());
-        let slot = name(serde_json::to_value(base.slot).unwrap_or_default());
         let tier = rules.tier_for(ilvl).tier;
-        if let Some((garments, colour)) = looks.armour(&weight, &slot, tier) {
+        if let Some(slot) = add_armour(
+            &mut out,
+            looks,
+            &weight,
+            base.slot,
+            tier,
+            dyes(rules, looks, item),
+        ) {
             covered.insert(slot);
-            let dyes = dyes(rules, looks, item);
-            for g in garments {
-                out.push(Wear {
-                    trim: dyes.map(|d| d[1].clone()),
-                    id: g.clone(),
-                    colour: Some(dyes.map_or(colour, |d| &d[0]).to_string()),
-                });
-            }
         }
     }
     // The base outfit: underwear always, the rest where nothing covers that part.
@@ -193,11 +221,7 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     };
     for g in &looks.armour.base_outfit {
         if part(g).is_none_or(|p| !covered.contains(p)) {
-            out.push(Wear {
-                trim: None,
-                id: g.clone(),
-                colour: None,
-            });
+            out.push(Wear::plain(g.clone(), None));
         }
     }
     out.sort();
@@ -684,6 +708,7 @@ impl Closet {
             }
             finish::apply(&mut model.meshes[l.mesh], w, &self.dir)?;
         }
+        regalia::attach(&mut model.meshes, &layers, wear);
         // The shared maps' hashes, here and not on the main thread.
         model.pack();
         model.prepare();
@@ -1084,8 +1109,12 @@ mod tests {
         assert!(visible(&hooded, "monk-hood"));
         assert!(!visible(&restored, "monk-hood"));
 
-        let mesh = |name: &str| hooded.meshes.iter().find(|m| m.material == name).unwrap();
-        let hood = mesh("monk-hood");
+        eyes_clear(&hooded, "monk-hood");
+    }
+
+    fn eyes_clear(model: &AnimatedModel, brim: &str) {
+        let mesh = |name: &str| model.meshes.iter().find(|m| m.material == name).unwrap();
+        let hood = mesh(brim);
         for name in ["eyeL", "eyeR"] {
             // Trace straight ahead (+Z) from each eye's foremost point through
             // the actual brim triangles. The stock hood covered both sightlines.
@@ -1104,7 +1133,7 @@ mod tests {
                 let v = (b - a).cross(eye - a).z / area;
                 if u >= 0.0 && v >= 0.0 && u + v <= 1.0 {
                     let hit = a + (b - a) * u + (c - a) * v;
-                    assert!(hit.z < eye.z, "hood covers {name} at {hit:?}");
+                    assert!(hit.z < eye.z, "{brim} covers {name} at {hit:?}");
                 }
             }
         }
@@ -1120,20 +1149,24 @@ mod tests {
                 .armour
                 .base_outfit
                 .iter()
-                .map(|g| Wear {
-                    trim: None,
-                    id: g.clone(),
-                    colour: None,
-                })
+                .map(|g| Wear::plain(g.clone(), None))
                 .collect(),
         )];
         for (name, weight) in &looks.armour.weights {
-            for tier in std::iter::once(1).chain(weight.tier_slots.keys().copied()) {
+            let first_cut = weight
+                .regalia
+                .as_ref()
+                .and_then(|c| c.colours.keys().next().copied());
+            let tiers: BTreeSet<_> = std::iter::once(1)
+                .chain(weight.tier_slots.keys().copied())
+                .chain(first_cut)
+                .collect();
+            for tier in tiers {
                 let mut wear = vec![Wear::plain("briefs".into(), None)];
                 for slot in weight.slots.keys() {
-                    for g in weight.garments(slot, tier).unwrap() {
-                        wear.push(Wear::plain(g.clone(), None));
-                    }
+                    let slot =
+                        serde_json::from_value(serde_json::Value::String(slot.clone())).unwrap();
+                    add_armour(&mut wear, looks, name, slot, tier, None).unwrap();
                 }
                 wear.sort();
                 wear.dedup();
@@ -1236,10 +1269,10 @@ mod tests {
             garments: BTreeMap::new(),
             dresser: None,
         };
-        let mut parts: Vec<(f32, String)> = vec![];
-        for w in wear {
+        let mut parts = vec![];
+        for (index, w) in wear.iter().enumerate() {
             let g = closet.garment(&w.id).unwrap();
-            parts.push((g.file.layer, w.id.clone()));
+            parts.push((g.file.layer, index, &w.id));
         }
         parts.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut layers: Vec<Layered> = body
@@ -1254,7 +1287,7 @@ mod tests {
             })
             .collect();
         let mut hidden: BTreeSet<u32> = BTreeSet::new();
-        for (k, (layer, id)) in parts.iter().enumerate() {
+        for (layer, index, id) in parts {
             let g = &closet.garments[id];
             let first = body.meshes.len();
             body.attach_meshes(&g.model).unwrap();
@@ -1262,8 +1295,8 @@ mod tests {
             for i in first..body.meshes.len() {
                 layers.push(Layered {
                     mesh: i,
-                    layer: *layer,
-                    garment: Some(k),
+                    layer,
+                    garment: Some(index),
                 });
             }
         }
@@ -1281,6 +1314,100 @@ mod tests {
             .collect();
         body.meshes[b].indices = kept.into();
         (body, layers)
+    }
+
+    #[test]
+    fn armour_dyes_change_independently_of_the_cut() {
+        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let mut styles = BTreeSet::new();
+        for name in ["cloth", "leather", "chain", "plate"] {
+            let chest = |tier, dyes| {
+                let mut wear = Vec::new();
+                add_armour(&mut wear, &looks, name, Slot::Chest, tier, dyes).unwrap();
+                assert!(wear.iter().rev().skip(1).all(|g| g.relief.is_none()));
+                wear.pop().unwrap()
+            };
+            assert!(chest(1, None).relief.is_none());
+            let cut = chest(2, None).relief.unwrap();
+            assert!(styles.insert(cut.0));
+            let mut colours = BTreeSet::new();
+            for tier in 2..=6 {
+                let w = chest(tier, None);
+                assert_eq!(w.relief, Some(cut));
+                assert!(colours.insert((w.colour, w.trim)));
+            }
+            for pair in &looks.enchantments.dyes {
+                let w = chest(1, Some(pair));
+                assert_eq!(w.relief, Some(cut));
+                assert_eq!(w.colour.as_ref(), Some(&pair[0]));
+                assert_eq!(w.trim.as_ref(), Some(&pair[1]));
+                assert_eq!(w, chest(6, Some(pair)));
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "slow: load every character and armour shell, sample posed relief"]
+    fn regalia_follows_the_exported_rigs() {
+        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let kits = kits(&looks);
+        for (id, base) in crate::character::Base::all(&game()).unwrap() {
+            let body = base.model().unwrap();
+            let motions: Vec<_> = ["idle", "walk", "jog"]
+                .iter()
+                .map(|&name| {
+                    let i = body.clip_names().position(|n| n == name).unwrap();
+                    let t = body.find_clip(name).unwrap().duration * 0.37;
+                    engine::anim::sample_joint_matrices(&body, i, t)
+                })
+                .collect();
+            for (name, _, wear) in &kits {
+                if !wear.iter().any(|g| g.relief.is_some()) {
+                    continue;
+                }
+                let (mut model, layers) = plain_model(&base, body.clone(), wear);
+                for w in wear {
+                    if matches!(w.id.as_str(), "leather-helmet" | "knight-helmet") {
+                        eyes_clear(&model, &w.id);
+                    }
+                }
+                let before = model.meshes.len();
+                regalia::attach(&mut model.meshes, &layers, wear);
+                assert_eq!(model.meshes.len(), before + 1, "{id} {name}");
+                let detail = &model.meshes[before];
+                assert!((500..3500).contains(&(detail.indices.len() / 3)));
+                assert!(detail.normals.iter().all(|n| n.is_normalized()));
+                for mats in &motions {
+                    let posed: Vec<_> = detail
+                        .positions
+                        .iter()
+                        .enumerate()
+                        .map(|(i, p)| {
+                            detail.joints[i]
+                                .iter()
+                                .zip(detail.weights[i])
+                                .map(|(&j, w)| mats[j as usize].transform_point3(*p) * w)
+                                .sum::<Vec3>()
+                        })
+                        .collect();
+                    // A stiff plate may move with the rig but never span
+                    // two independently moving pins or explode in a pose.
+                    for tri in detail.indices.chunks_exact(3) {
+                        let [a, b, c] = [tri[0], tri[1], tri[2]].map(|i| i as usize);
+                        assert_eq!(detail.joints[a], detail.joints[b]);
+                        assert_eq!(detail.weights[a], detail.weights[c]);
+                        for (i, j) in [(a, b), (b, c), (c, a)] {
+                            let rest = detail.positions[i].distance(detail.positions[j]);
+                            let now = posed[i].distance(posed[j]);
+                            assert!(
+                                now > 0. && now <= rest * 1.10,
+                                "{id} {name} {rest} -> {now}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]
