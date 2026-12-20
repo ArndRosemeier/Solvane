@@ -5,6 +5,7 @@
 
 use crate::game::ClientId;
 
+pub mod introduce;
 pub mod udp;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -59,6 +60,23 @@ pub trait Link {
     /// Reliable and in order.
     fn send(&mut self, bytes: Vec<u8>);
     fn poll(&mut self) -> Vec<Heard>;
+    /// After [`Heard::Closed`]: why, in words for the player, when the link knows.
+    fn why_closed(&self) -> Option<String> {
+        None
+    }
+}
+
+/// Any link, chosen while the game runs.
+impl Link for Box<dyn Link> {
+    fn send(&mut self, bytes: Vec<u8>) {
+        (**self).send(bytes);
+    }
+    fn poll(&mut self) -> Vec<Heard> {
+        (**self).poll()
+    }
+    fn why_closed(&self) -> Option<String> {
+        (**self).why_closed()
+    }
 }
 
 pub mod memory {

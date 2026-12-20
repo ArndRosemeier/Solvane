@@ -10,6 +10,7 @@
 //! to the introducer (`hole punching`, see [`UdpServer::punch`]), so the
 //! address a home router gave it is the one players reach.
 
+use super::introduce::{self, Said};
 use super::{Heard, Incoming, Link, Transport};
 use crate::game::ClientId;
 use crate::wire::{Reader, Writer};
@@ -31,6 +32,8 @@ pub const PUNCH: u8 = 8;
 
 /// The largest piece of the reliable stream in one packet, bytes.
 pub const CHUNK: usize = 1100;
+/// The port a game server listens on unless told otherwise.
+pub const GAME_PORT: u16 = 8492;
 /// Chunks in flight before the sender waits for acks.
 const WINDOW: usize = 256;
 /// A connection that hears nothing for this long is gone.
@@ -43,6 +46,14 @@ const RTO_MAX: Duration = Duration::from_millis(2000);
 const MAX_TRIES: u32 = 40;
 /// How long a game waits for the server to accept it.
 const CONNECT_WAIT: Duration = Duration::from_secs(10);
+/// How often a host says to the introducer that it is still there (it
+/// forgets a game after 30 s).
+const REGISTER_EVERY: Duration = Duration::from_secs(5);
+/// How often a player asks the introducer until it answers.
+const JOIN_EVERY: Duration = Duration::from_secs(1);
+/// How long a host punches towards a player the introducer named, and how often.
+const PUNCH_FOR: Duration = Duration::from_secs(4);
+const PUNCH_EVERY: Duration = Duration::from_millis(250);
 
 fn packet(kind: u8, body: impl FnOnce(&mut Writer)) -> Vec<u8> {
     let mut w = Writer::new();
@@ -280,14 +291,26 @@ struct Peer {
     conn: Conn,
 }
 
+/// A host registered with the introducer.
+struct Listed {
+    via: SocketAddr,
+    game: String,
+    last: Option<Instant>,
+    /// The address the introducer sees this host at.
+    seen: Option<SocketAddr>,
+    /// Players the introducer named, punched towards until the time given.
+    punching: Vec<(SocketAddr, Instant, Instant)>,
+}
+
 /// The server's end: one socket, every player.
 pub struct UdpServer {
     socket: UdpSocket,
     peers: HashMap<SocketAddr, Peer>,
     by_id: HashMap<ClientId, SocketAddr>,
     next_id: u32,
-    /// Packets on the socket that are not ours (the introducer's answers).
+    /// Packets on the socket that are neither ours nor the introducer's.
     pub foreign: Vec<(Vec<u8>, SocketAddr)>,
+    listed: Option<Listed>,
     buf: Vec<u8>,
 }
 
@@ -302,12 +325,77 @@ impl UdpServer {
             by_id: HashMap::new(),
             next_id: 1,
             foreign: vec![],
+            listed: None,
             buf: vec![0; 65536],
         })
     }
 
     pub fn local_addr(&self) -> io::Result<SocketAddr> {
         self.socket.local_addr()
+    }
+
+    /// Registers this server as `game` with the introducer at `via`, from
+    /// this socket, and keeps the registration alive while polled. Players
+    /// the introducer names are punched towards, so their routers' packets
+    /// get through this side's router.
+    pub fn introduce(&mut self, via: SocketAddr, game: &str) -> Result<(), String> {
+        if !introduce::valid_id(game) {
+            return Err(format!("{game:?} cannot be registered with the introducer"));
+        }
+        self.listed = Some(Listed {
+            via,
+            game: game.to_string(),
+            last: None,
+            seen: None,
+            punching: vec![],
+        });
+        Ok(())
+    }
+
+    /// Where the introducer sees this server (what players far away reach),
+    /// once it has answered.
+    pub fn seen_at(&self) -> Option<SocketAddr> {
+        self.listed.as_ref().and_then(|l| l.seen)
+    }
+
+    /// Keeps the registration alive and punches towards named players.
+    fn keep_listed(&mut self, now: Instant) {
+        let Some(l) = self.listed.as_mut() else {
+            return;
+        };
+        if l.last
+            .is_none_or(|t| now.duration_since(t) >= REGISTER_EVERY)
+        {
+            l.last = Some(now);
+            send_to(
+                &self.socket,
+                &introduce::packet(introduce::REGISTER, &l.game),
+                l.via,
+            );
+        }
+        l.punching.retain(|(_, _, until)| now < *until);
+        for (to, last, _) in l.punching.iter_mut() {
+            if now.duration_since(*last) >= PUNCH_EVERY {
+                *last = now;
+                send_to(&self.socket, &packet(PUNCH, |_| {}), *to);
+            }
+        }
+    }
+
+    /// A packet from the introducer.
+    fn heard_introducer(&mut self, said: Said, now: Instant) {
+        let Some(l) = self.listed.as_mut() else {
+            return;
+        };
+        match said {
+            Said::Seen(a) => l.seen = Some(a),
+            Said::Peer(a) => {
+                send_to(&self.socket, &packet(PUNCH, |_| {}), a);
+                l.punching.retain(|(to, _, _)| *to != a);
+                l.punching.push((a, now, now + PUNCH_FOR));
+            }
+            Said::Unknown => {}
+        }
     }
 
     /// The socket, to speak to the introducer from the same address.
@@ -363,7 +451,12 @@ impl Transport for UdpServer {
         let mut out = vec![];
         for (bytes, from) in drain(&self.socket, &mut self.buf) {
             let Some((kind, body)) = open(&bytes) else {
-                self.foreign.push((bytes, from));
+                match introduce::read(&bytes) {
+                    Some(said) if self.listed.as_ref().is_some_and(|l| l.via == from) => {
+                        self.heard_introducer(said, now)
+                    }
+                    _ => self.foreign.push((bytes, from)),
+                }
                 continue;
             };
             match kind {
@@ -406,6 +499,7 @@ impl Transport for UdpServer {
                 out.push(Incoming::Gone(p.id));
             }
         }
+        self.keep_listed(now);
         self.pump(now);
         out
     }
@@ -446,7 +540,15 @@ impl Transport for UdpServer {
 /// A player's end: their game's socket, the server's address.
 pub struct UdpLink {
     socket: UdpSocket,
+    /// The server, once it accepted (before that, the first place tried).
     server: SocketAddr,
+    /// Every address the server may answer from (its local network address,
+    /// the one the introducer names), all tried until one accepts.
+    candidates: Vec<SocketAddr>,
+    /// The introducer and the game asked for there, and when last asked.
+    introducer: Option<(SocketAddr, String, Option<Instant>)>,
+    /// Why the link closed, when it knows.
+    why: Option<String>,
     nonce: u64,
     accepted: bool,
     started: Instant,
@@ -467,6 +569,23 @@ impl UdpLink {
         Self::over(UdpSocket::bind(any)?, server)
     }
 
+    /// Finds the server of game `game`: tries every address in `tried` (its
+    /// address on the local network, a forwarded port), and asks the
+    /// introducer at `via` for the address the internet sees it at, which is
+    /// tried too. The first address that accepts is the server. IPv4.
+    pub fn find(game: &str, via: Option<SocketAddr>, tried: Vec<SocketAddr>) -> io::Result<Self> {
+        let first = tried.first().copied().or(via).ok_or_else(|| {
+            io::Error::new(
+                ErrorKind::InvalidInput,
+                "no address and no introducer to ask",
+            )
+        })?;
+        let mut link = Self::over(UdpSocket::bind("0.0.0.0:0")?, first)?;
+        link.candidates = tried;
+        link.introducer = via.map(|v| (v, game.to_string(), None));
+        Ok(link)
+    }
+
     /// Connects from `socket` (the one the introducer saw, after punching).
     pub fn over(socket: UdpSocket, server: SocketAddr) -> io::Result<Self> {
         socket.set_nonblocking(true)?;
@@ -480,6 +599,9 @@ impl UdpLink {
         Ok(UdpLink {
             socket,
             server,
+            candidates: vec![server],
+            introducer: None,
+            why: None,
             nonce,
             accepted: false,
             started: now,
@@ -493,6 +615,69 @@ impl UdpLink {
     /// Whether the server has taken the connection.
     pub fn accepted(&self) -> bool {
         self.accepted
+    }
+
+    /// Before the server accepts: asks the introducer, knocks at every
+    /// address, and gives up after [`CONNECT_WAIT`] with why.
+    fn knock(&mut self, now: Instant) {
+        if now.duration_since(self.started) > CONNECT_WAIT {
+            self.closed = true;
+            self.why.get_or_insert_with(|| {
+                let tried: Vec<String> = self.candidates.iter().map(|a| a.to_string()).collect();
+                if tried.is_empty() {
+                    "The introducer did not answer, so the host could not be found.".to_string()
+                } else {
+                    format!(
+                        "The host did not answer at {}. Its router may not let players in: \
+                         forward its game port, or host on a machine players can reach.",
+                        tried.join(", ")
+                    )
+                }
+            });
+            return;
+        }
+        if let Some((via, game, last)) = self.introducer.as_mut() {
+            if last.is_none_or(|t| now.duration_since(t) >= JOIN_EVERY) {
+                *last = Some(now);
+                send_to(
+                    &self.socket,
+                    &introduce::packet(introduce::JOIN, game),
+                    *via,
+                );
+            }
+        }
+        if self
+            .last_connect
+            .is_none_or(|t| now.duration_since(t) >= Duration::from_millis(250))
+        {
+            self.last_connect = Some(now);
+            let nonce = self.nonce;
+            let knock = packet(CONNECT, |w| w.varint(nonce));
+            for to in &self.candidates {
+                send_to(&self.socket, &knock, *to);
+            }
+        }
+    }
+
+    /// A packet from the introducer: the host's address is one more to try.
+    fn heard_introducer(&mut self, said: Said, now: Instant) {
+        match said {
+            Said::Peer(a) => {
+                if !self.candidates.contains(&a) {
+                    self.candidates.push(a);
+                }
+                // Knock there now: the host punches towards us meanwhile.
+                self.last_connect = None;
+                if !self.accepted {
+                    self.knock(now);
+                }
+            }
+            Said::Unknown if !self.accepted && self.candidates.is_empty() => {
+                self.closed = true;
+                self.why = Some("That game is no longer open.".into());
+            }
+            Said::Seen(_) | Said::Unknown => {}
+        }
     }
 
     /// Tells the server this game is leaving.
@@ -519,7 +704,18 @@ impl Link for UdpLink {
         let now = Instant::now();
         let mut heard = vec![];
         for (bytes, from) in drain(&self.socket, &mut self.buf) {
-            if from != self.server {
+            if self.introducer.as_ref().is_some_and(|i| i.0 == from) {
+                if let Some(said) = introduce::read(&bytes) {
+                    self.heard_introducer(said, now);
+                }
+                continue;
+            }
+            let ours = if self.accepted {
+                from == self.server
+            } else {
+                self.candidates.contains(&from)
+            };
+            if !ours {
                 continue;
             }
             let Some((kind, body)) = open(&bytes) else {
@@ -527,13 +723,15 @@ impl Link for UdpLink {
             };
             match kind {
                 ACCEPT => {
-                    if Reader::new(body).varint() == Ok(self.nonce) {
+                    if !self.accepted && Reader::new(body).varint() == Ok(self.nonce) {
                         self.accepted = true;
+                        self.server = from;
                         self.conn.last_heard = now;
                     }
                 }
                 BYE => {
                     self.closed = true;
+                    self.why = Some("The host closed the game.".into());
                 }
                 DGRAM => {
                     self.conn.last_heard = now;
@@ -547,20 +745,7 @@ impl Link for UdpLink {
             }
         }
         if !self.accepted && !self.closed {
-            if now.duration_since(self.started) > CONNECT_WAIT {
-                self.closed = true;
-            } else if self
-                .last_connect
-                .is_none_or(|t| now.duration_since(t) >= Duration::from_millis(250))
-            {
-                self.last_connect = Some(now);
-                let nonce = self.nonce;
-                send_to(
-                    &self.socket,
-                    &packet(CONNECT, |w| w.varint(nonce)),
-                    self.server,
-                );
-            }
+            self.knock(now);
         }
         if self.accepted && !self.closed {
             let (socket, server) = (&self.socket, self.server);
@@ -573,6 +758,10 @@ impl Link for UdpLink {
             heard.push(Heard::Closed);
         }
         heard
+    }
+
+    fn why_closed(&self) -> Option<String> {
+        self.why.clone()
     }
 }
 
@@ -664,5 +853,64 @@ mod tests {
             "20 KB in 19 chunks, whole"
         );
         assert!(back.contains(&Heard::Datagram(vec![7, 7])));
+    }
+
+    #[test]
+    fn the_introducer_names_the_host_and_the_player_finds_it() {
+        // gamehub's introducer, as a socket in the test.
+        let intro = UdpSocket::bind("127.0.0.1:0").unwrap();
+        intro.set_nonblocking(true).unwrap();
+        let via = intro.local_addr().unwrap();
+        let mut server = UdpServer::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+        server.introduce(via, "AB12").unwrap();
+        // The player knows no address of the host's: only the introducer.
+        let mut link = UdpLink::find("AB12", Some(via), vec![]).unwrap();
+        link.send(b"hi".to_vec());
+        let (mut host_at, mut buf, mut said) = (None, vec![0; 2048], None);
+        for _ in 0..400 {
+            let _ = server
+                .poll()
+                .into_iter()
+                .map(|i| {
+                    if let Incoming::Message(_, m) = i {
+                        said = Some(m);
+                    }
+                })
+                .count();
+            while let Ok((n, from)) = intro.recv_from(&mut buf) {
+                match (buf[2], &buf[3..n]) {
+                    (introduce::REGISTER, b"AB12") => {
+                        host_at = Some(from);
+                        let seen = format!("{from}");
+                        intro
+                            .send_to(&[b"Si\x02".as_slice(), seen.as_bytes()].concat(), from)
+                            .unwrap();
+                    }
+                    (introduce::JOIN, b"AB12") => {
+                        let h = host_at.expect("the host registered first");
+                        let to_player = format!("{h}");
+                        let to_host = format!("{from}");
+                        intro
+                            .send_to(&[b"Si\x04".as_slice(), to_player.as_bytes()].concat(), from)
+                            .unwrap();
+                        intro
+                            .send_to(&[b"Si\x04".as_slice(), to_host.as_bytes()].concat(), h)
+                            .unwrap();
+                    }
+                    _ => panic!("unexpected packet to the introducer"),
+                }
+            }
+            let _ = link.poll();
+            if said.is_some() {
+                break;
+            }
+            std::thread::sleep(Duration::from_micros(300));
+        }
+        assert!(
+            link.accepted(),
+            "the player reached the host the introducer named"
+        );
+        assert_eq!(said.as_deref(), Some(&b"hi"[..]));
+        assert_eq!(server.seen_at(), host_at);
     }
 }

@@ -59,6 +59,18 @@ pub struct HubConfig {
     /// The app key the server gave Solvane (`npm run apps -- mint-key solvane`).
     #[serde(default)]
     pub key: String,
+    /// gamehub's introducer (`host:port`, UDP), which tells a host and a
+    /// player each other's address so they connect directly. Empty: none
+    /// (players then reach a host only on its own network or a forwarded port).
+    #[serde(default)]
+    pub introducer: String,
+    /// The UDP port a hosting game listens on (players connect to it).
+    #[serde(default = "default_game_port")]
+    pub game_port: u16,
+}
+
+fn default_game_port() -> u16 {
+    solvane_server::transport::udp::GAME_PORT
 }
 
 impl HubConfig {
@@ -74,6 +86,9 @@ impl HubConfig {
         if let Some(key) = env("SOLVANE_HUB_KEY") {
             c.key = key;
         }
+        if let Some(via) = env("SOLVANE_INTRODUCER") {
+            c.introducer = via;
+        }
         if c.key.trim().is_empty() {
             return Err(format!(
                 "no key for the co-op server in {} (the server must know the `{}` app)",
@@ -82,6 +97,22 @@ impl HubConfig {
             ));
         }
         Ok(c)
+    }
+
+    /// The introducer's address, looked up (None when none is set).
+    pub fn introducer_addr(&self) -> Result<Option<std::net::SocketAddr>, String> {
+        use std::net::ToSocketAddrs;
+        let via = self.introducer.trim();
+        if via.is_empty() {
+            return Ok(None);
+        }
+        let found = via
+            .to_socket_addrs()
+            .map_err(|e| format!("the introducer {via}: {e}"))?
+            .find(|a| a.is_ipv4());
+        found
+            .map(Some)
+            .ok_or_else(|| format!("the introducer {via} has no IPv4 address"))
     }
 
     /// Connects as `name` (the character's name, which friends see).
@@ -310,7 +341,7 @@ impl HostSide {
 // ---------------------------------------------------------------------------
 
 /// Guests say where they are this often at most (the rules rate).
-const MOVED_HZ: f32 = 20.0;
+pub(crate) const MOVED_HZ: f32 = 20.0;
 
 /// A guest's side of a co-op session.
 pub struct GuestSide {
@@ -472,22 +503,10 @@ impl GuestSide {
     /// rules rate, when it changed. `now`: seconds.
     pub fn report(&mut self, host: &Host, now: f32) {
         let Some(me) = self.me else { return };
-        let Some(p) = host.player(me) else { return };
         if now - self.sent_at < 1.0 / MOVED_HZ {
             return;
         }
-        let q = |v: f32| (v * 100.0).round() / 100.0;
-        // The speed goes as a velocity along the facing (others only animate with it).
-        let (y, s) = (p.yaw_deg.round().to_radians(), q(p.speed_mps));
-        let moved = Intent::Moved {
-            feet: p.feet.map(q),
-            velocity: [q(y.sin() * s), 0.0, q(y.cos() * s)],
-            grounded: p.grounded,
-            yaw_deg: p.yaw_deg.round(),
-            swimming: p.swim.swimming,
-            under: p.swim.under,
-            climb: p.climb,
-        };
+        let Some(moved) = moved_of(host, me) else { return };
         if self.sent.as_ref() == Some(&moved) {
             return;
         }
@@ -503,6 +522,24 @@ impl GuestSide {
         self.over = true;
         self.hub.leave();
     }
+}
+
+/// Where a guest's own character is, as it tells the host: rounded to the
+/// centimetre and degree, the speed as a velocity along the facing (others
+/// only animate with it).
+pub(crate) fn moved_of(host: &Host, me: PlayerId) -> Option<Intent> {
+    let p = host.player(me)?;
+    let q = |v: f32| (v * 100.0).round() / 100.0;
+    let (y, s) = (p.yaw_deg.round().to_radians(), q(p.speed_mps));
+    Some(Intent::Moved {
+        feet: p.feet.map(q),
+        velocity: [q(y.sin() * s), 0.0, q(y.cos() * s)],
+        grounded: p.grounded,
+        yaw_deg: p.yaw_deg.round(),
+        swimming: p.swim.swimming,
+        under: p.swim.under,
+        climb: p.climb,
+    })
 }
 
 /// Host options from the rules (`session.json`) for this game build.

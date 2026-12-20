@@ -301,6 +301,13 @@ impl<S: Game, T: Transport> Server<S, T> {
                     now.insert(u, (i as usize, b));
                 }
             });
+            // The wide units wherever they are: far ones at the far rate.
+            for (i, l) in self.units.iter().enumerate().filter(|(_, l)| l.wide) {
+                let band = rates
+                    .band(flat(l.motion.pos, at), true)
+                    .unwrap_or(Band::Far);
+                now.entry(l.unit).or_insert((i, band));
+            }
             view_changes(sim, &self.units, p, &now, self.time_s);
             deliver_events(&self.events, p, id, me, at, rates.far_m);
             if let Some(mine) = sim.private(id).filter(|v| p.private.as_ref() != Some(v)) {

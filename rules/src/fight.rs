@@ -1179,6 +1179,10 @@ impl<'r> Fight<'r> {
     pub fn time(&self) -> f32 {
         self.t
     }
+    /// Seconds of one step.
+    pub fn dt(&self) -> f32 {
+        self.dt
+    }
     /// Seconds left on status `id` on `unit` (`None`: it does not have it).
     pub fn status_remaining(&self, unit: UnitId, id: &str) -> Option<f32> {
         self.units[unit]
