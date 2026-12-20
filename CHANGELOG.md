@@ -2,10 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.708 (2026-12-20)
+## 0.709 (2026-12-20)
 
 - Populations follow living players. Entering the world no longer places every distant dungeon patrol on its floor or loads every creature rig. Authored encounters, generated chambers and town guards use the same player positions as wilderness cells. A failed placement reports the camp and leaves the other encounters available.
 - After the last player leaves, distant fights and patrols stop. Unclaimed loot keeps its normal lifetime and saved respawn deadlines survive eviction. Underground creatures no longer get outdoor silhouettes. The GM map marks generated chambers by site level without rolling their inhabitants.
+
+## 0.708 (2026-12-20)
+
+- Mobs keep away from the Circle of Nations, its embassies and the Grand Athenaeum (Arnd): no planned camp stands and no patrol walks within 42 m of their pads (`life::rules::EMBASSY_M`, also used by the overland cells), and a veteran's roam ring skips points there. Two Cinderwick starter patrols had walked straight across the circle; Cinderwick keeps all 108 starter groups. The slow `wilderness_census` checks it.
 
 ## 0.707 (2026-12-20)
 

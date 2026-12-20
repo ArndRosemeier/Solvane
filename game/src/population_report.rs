@@ -1,7 +1,7 @@
 //! Offline census using the exact terrain, fixed masks and cell planner of
 //! a solo host. Set SOLVANE_POPULATION_REPORT to also write a CSV of homes.
 use super::{prepare_land, root, Coop, Population, Rules};
-use solvane_areas::life::rules::{FACTION_GAP_M, GROUP_GAP_M};
+use solvane_areas::life::rules::{EMBASSY_M, FACTION_GAP_M, GROUP_GAP_M};
 use solvane_areas::overland_cells::{overland_cell, CellPlanner};
 use solvane_game::ambient::CritterLand;
 use std::collections::{BTreeMap, BTreeSet};
@@ -48,6 +48,7 @@ fn wilderness_census() {
         }
         eprintln!("{town} has {index} starter groups");
     }
+    no_camp_by_the_circle(&land.camps, &c);
 
     let mut csv = std::env::var_os("SOLVANE_POPULATION_REPORT")
         .map(|path| BufWriter::new(std::fs::File::create(path).unwrap()));
@@ -217,4 +218,22 @@ fn wilderness_treasure() {
     assert!(kinds
         .keys()
         .any(|k| !matches!(*k, "camp" | "cave" | "tunnel")));
+}
+
+/// Arnd (2026-12-20): no camp stands and no walk passes near the Circle
+/// of Nations, its embassies or the Athenaeum.
+fn no_camp_by_the_circle(
+    camps: &[solvane_game::encounters::Camp],
+    c: &solvane_areas::continent::Continent,
+) {
+    let near_circle = |p: [f32; 2]| c.embassy_clearance(p[0], p[1], EMBASSY_M - 1.);
+    for camp in camps {
+        let route = camp.patrol.iter().flat_map(|p| &p.route);
+        let mut walk = route.map(|q| [camp.at[0] + q[0], camp.at[1] + q[1]]);
+        assert!(
+            !near_circle(camp.at) && !walk.any(near_circle),
+            "{} stands or walks by the Circle of Nations",
+            camp.id
+        );
+    }
 }
