@@ -1174,12 +1174,13 @@ mod tests {
         // must pass the bound play on without substituting a body or point.
         let fx = include_str!("fx.rs");
         let cast = fx
-            .split_once("FightEvent::CastStarted {")
+            .split_once("fn on_use(")
             .unwrap()
             .1
-            .split_once("FightEvent::CastStopped {")
+            .split_once("fn note_area(")
             .unwrap()
             .0;
+        assert!(cast.contains("FightEvent::CastStarted {"));
         assert!(cast.contains("FightEvent::Used {"));
         assert_eq!(cast.matches("self.play(").count(), 1);
         assert!(cast.contains("if seconds > 0.0"));

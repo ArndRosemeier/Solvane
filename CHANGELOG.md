@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.686 (2026-12-20)
+
+- An area spell's look reaches everyone it lands on (the ability sweep saw Harmony of the Wild burst on one dummy only). It lands on the foe aimed at and spreads from there to each other unit its hits, heals or statuses reach, never back to its caster; this follows from the area alone, for every area ability.
+- Lightning flickers: a strike now re-strikes twice and crackles on the body for about half a second (Storm Spark and the other lightning looked like a blink and were missed).
+- A root snare grips harder: thicker, taller roots that wrap the legs, and more leaves (Wind-Vault's trap read as a few tiny leaves).
+- A magic blow struck from afar without moving to the foe (a sonic lance, Resonant Thrust) flies as its kind of magic and is thrown with a casting motion, not thrust at the air from 10 m.
+
 ## 0.685 (2026-12-20)
 
 - You can see the nine embassy gates from across the hall. Each city has its own moving pattern. Step through and it becomes a tunnel that opens onto the far side once the ground, nearby buildings and people are in place. The return takes on Cinderwick’s colours.

@@ -348,6 +348,7 @@
     {"when": {"spell": true, "has": ["damage"], "cast_min": 0.01}, "play": "cast.bolt"},
     {"when": {"spell": true, "cast_below": 0.01}, "play": "cast.quick"},
     {"when": {"spell": true}, "play": "cast.curse"},
+    {"when": {"spell": false, "aim": "enemy", "has": ["damage"], "range_min": 6.0}, "play": "cast.bolt", "why": "a blow thrown from afar, as at twice arm's reach or more (a sonic lance); the look flies like a bolt (fx::is_lance)"},
     {"when": {"has": ["interrupt"]}, "play": "kick", "why": "bash, eagle strike, gouge, throat shot"},
     {"when": {"has": ["damage", "stun"], "spell": false}, "play": "heavy", "why": "a knock-out blow"},
     {"when": {"has": ["damage", "requires"], "spell": false}, "play": "heavy", "why": "an opening taken (backstab)"},
