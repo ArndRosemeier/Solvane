@@ -4,6 +4,10 @@
 
 The two proposals are snapshots. Check the world and encounter data before adopting names, levels, locations or drops. In particular, the starter routes changed in [0.383](https://github.com/ArndRosemeier/Solvane/pull/436).
 
+## Vertical routes
+
+Read [Vertical dungeon design and the Bel-Khaz freight lift](verticality.md) alongside the individual drafts. It records the direction for all seven sites, the first mechanical prototype and the limits on magical travel.
+
 ## Patrols
 
 Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few patrols keep a place lively and make players watch where they go.
