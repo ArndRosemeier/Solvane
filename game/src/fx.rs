@@ -81,6 +81,13 @@ impl Delivery<'_> {
     }
 }
 
+/// A skill aimed at a foe beyond arm's reach, by someone with a bow in
+/// hand: it is loosed from the bow (an arrow flies, the string is drawn),
+/// whatever it does on landing.
+pub fn is_shot(a: &Ability, bow: bool) -> bool {
+    bow && !a.spell && a.target == TargetKind::Enemy && a.range > 0.0
+}
+
 pub(crate) fn delivery<'a>(fight: &Fight, user: UnitId, a: &'a Ability) -> Delivery<'a> {
     let fx = &a.effects;
     if let Some(kind) = &fx.summon {
@@ -90,13 +97,14 @@ pub(crate) fn delivery<'a>(fight: &Fight, user: UnitId, a: &'a Ability) -> Deliv
         let t = fx.damage.as_ref().map(|d| fight.damage_type(user, d));
         return Delivery::Pulse(t.or(fx.school));
     }
+    let sheet = fight.units().get(user).map(|u| u.sheet());
+    let bow = sheet.is_some_and(|s| s.ranged_weapon) && !fight.fights_close(user);
+    if is_shot(a, bow) {
+        let weapon = sheet.map_or(DamageType::Pierce, |s| s.weapon_type);
+        return Delivery::Shot(fx.damage.as_ref().map_or(weapon, |d| fight.damage_type(user, d)));
+    }
     if let Some(d) = &fx.damage {
-        let t = fight.damage_type(user, d);
-        let bow = fight.units().get(user).is_some_and(|u| u.sheet().ranged_weapon);
-        if !a.spell && bow && !fight.fights_close(user) {
-            return Delivery::Shot(t);
-        }
-        return Delivery::Damage(t, d.use_pet_damage_type);
+        return Delivery::Damage(fight.damage_type(user, d), d.use_pet_damage_type);
     }
     if a.target == TargetKind::Enemy {
         for s in &fx.statuses {

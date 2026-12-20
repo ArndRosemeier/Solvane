@@ -37,7 +37,7 @@ pub(super) struct PlayLoop {
     pub(super) camp_ground: Box<dyn Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send>,
     pub(super) camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
     pub(super) camp_shot: Option<(Vec2, Vec3, String)>,
-    pub(super) casting: Option<String>,
+    pub(super) casting: solvane_game::ability_pose::AbilityPose,
     pub(super) cave_cursor: usize,
     pub(super) cave_lamps: usize,
     pub(super) cave_props: usize,
@@ -3013,6 +3013,7 @@ impl PlayLoop {
                 bar_ui.on_event(&e.event, who, &names, now);
             }
         }
+        casting.tick(world, me, rig, host.fight().time())?;
         for e in &events {
             let Event::Fight(fe) = &e.event else { continue };
             others.on_fight_event(world, &host, fe)?;
@@ -3024,20 +3025,13 @@ impl PlayLoop {
                         swing_n += 1;
                     }
                 }
-                FightEvent::CastStarted { unit, ability, .. } if *unit == my_unit => {
-                    if let Some(t) = rig.abilities.get(ability) {
-                        world.anim_trigger(me, t)?;
-                    }
-                    *casting = Some(ability.clone());
+                FightEvent::CastStarted { unit, .. }
+                | FightEvent::Used { unit, .. }
+                | FightEvent::CastStopped { unit, .. }
+                    if *unit == my_unit =>
+                {
+                    casting.on_event(world, me, rig, fe, host.fight().time())?;
                 }
-                FightEvent::Used { unit, ability, .. } if *unit == my_unit => {
-                    if casting.take().as_deref() != Some(ability.as_str()) {
-                        if let Some(t) = rig.abilities.get(ability) {
-                            world.anim_trigger(me, t)?;
-                        }
-                    }
-                }
-                FightEvent::CastStopped { unit, .. } if *unit == my_unit => *casting = None,
                 FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. } => {
                     if let Some(b) = mob_bodies.get(unit) {
                         world.anim_trigger(b.entity, "attack")?;

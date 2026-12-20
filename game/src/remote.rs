@@ -70,10 +70,18 @@ struct Other {
     feet: Vec3,
     yaw: f32,
     swing_n: usize,
-    casting: Option<String>,
+    casting: crate::ability_pose::AbilityPose,
 }
 
 impl Other {
+    /// What the hands do this frame: the ability being shown (a bow's
+    /// draw held or loosed) and what they hold.
+    fn hands(&mut self, world: &mut World, host: &Host, p: &crate::host::Avatar) -> EngineResult<()> {
+        self.casting.tick(world, self.entity, &self.rig, host.fight().time())?;
+        let holds = self.rig.holds_now(self.holds.as_ref(), host.fight().fights_close(p.unit));
+        self.held.sync(world, self.entity, &self.rig.model, host, p, holds)
+    }
+
     fn drawn_height(&self) -> f32 {
         self.height_m + self.rig.saddle_lift(self.scale)
     }
@@ -311,7 +319,7 @@ impl Others {
                     feet: at,
                     yaw,
                     swing_n: 0,
-                    casting: None,
+                    casting: Default::default(),
                 },
             );
             // Spread simultaneous joins across frames, as for townsfolk.
@@ -384,8 +392,7 @@ impl Others {
             };
             let persona = p.look.as_ref().map(|l| l.look.persona).unwrap_or_default();
             o.expression.update(world, o.entity, dt, persona, activity)?;
-            let holds = o.rig.holds_now(o.holds.as_ref(), host.fight().fights_close(p.unit));
-            o.held.sync(world, o.entity, &o.rig.model, host, p, holds)?;
+            o.hands(world, host, p)?;
         }
         Ok(())
     }
@@ -422,21 +429,8 @@ impl Others {
                 world.anim_trigger(o.entity, &swings[o.swing_n % swings.len()])?;
                 o.swing_n += 1;
             }
-            FightEvent::CastStarted { ability, .. } => {
-                if let Some(t) = o.rig.abilities.get(ability) {
-                    world.anim_trigger(o.entity, t)?;
-                }
-                o.casting = Some(ability.clone());
-            }
-            FightEvent::Used { ability, .. } => {
-                if o.casting.take().as_deref() != Some(ability.as_str()) {
-                    if let Some(t) = o.rig.abilities.get(ability) {
-                        world.anim_trigger(o.entity, t)?;
-                    }
-                }
-            }
-            FightEvent::CastStopped { .. } => o.casting = None,
-            _ => {}
+            FightEvent::Swing { .. } => {}
+            _ => o.casting.on_event(world, o.entity, &o.rig, fe, host.fight().time())?,
         }
         Ok(())
     }

@@ -66,7 +66,7 @@
   "game/src/pockets.rs::spawn_wildfire_scar": 265,
   "game/src/portals.rs::rim_lines": 185,
   "game/src/portals.rs::way_spire": 151,
-  "game/src/remote.rs::Others::update": 179,
+  "game/src/remote.rs::Others::update": 178,
   "game/src/rifts.rs::Rifts::build": 186,
   "game/src/scrying.rs::Chamber::build": 359,
   "game/src/service_ui.rs::ServiceUi::draw": 221,

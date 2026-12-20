@@ -263,9 +263,12 @@ impl ClipBook {
             .map(|r| r.play.as_str())
     }
 
-    /// The clips an ability plays for a weapon style.
+    /// The clips an ability plays for a weapon style: a bow's own `shot`
+    /// for a shot ([`crate::fx::is_shot`]), else its rule's slot.
     pub fn ability(&self, style: WeaponStyle, a: &Ability) -> Option<&Clips> {
-        self.ability_slot(a).and_then(|s| self.slot(style, s))
+        let bow = style == WeaponStyle::Ranged;
+        let shot = crate::fx::is_shot(a, bow).then(|| self.slot(style, "shot")).flatten();
+        shot.or_else(|| self.ability_slot(a).and_then(|s| self.slot(style, s)))
     }
 
     /// Authored contacts take precedence when a foot starts swinging back
@@ -303,6 +306,28 @@ mod tests {
 
     fn book() -> ClipBook {
         ClipBook::load(data().join("looks/clips.json")).unwrap()
+    }
+
+    /// A skill aimed at a foe beyond reach from a bow is drawn and loosed
+    /// from the bow, whatever it does on landing (a silencing Throat Shot
+    /// too, not a kick), and the bow's held draw and loosing have clips.
+    #[test]
+    fn a_bows_shots_draw_the_bow_whatever_they_do() {
+        let book = book();
+        let rules = Rules::load(data()).unwrap();
+        let bow = WeaponStyle::Ranged;
+        let shot = book.slot(bow, "shot");
+        assert!(shot.is_some() && book.slot(bow, "shot.hold").is_some());
+        assert!(book.slot(bow, "shot.release").is_some());
+        let mut shots = 0;
+        for a in rules.class_spells("ranger") {
+            if crate::fx::is_shot(a, true) {
+                shots += 1;
+                assert_eq!(book.ability(bow, a), shot, "{}", a.id);
+                assert!(!crate::fx::is_shot(a, false), "only from a bow");
+            }
+        }
+        assert!(shots >= 4, "the ranger's shots, the silencing one included");
     }
 
     #[test]
