@@ -38,6 +38,10 @@ const ANIMATE_REACH_M: f32 = 150.0;
 const INSPECT_REACH_M: f32 = 4.6;
 /// Distance (m) past which an open inspection note closes automatically.
 const INSPECT_CLOSE_M: f32 = 7.0;
+/// Characters per ink line on the inspect page (the skin's `ink_body`, 20 px).
+const INSPECT_WRAP_CHARS: usize = 44;
+/// Line spacing of that ink.
+const INSPECT_LINE_PX: f32 = 26.0;
 /// Draw distance (m) for `.glb` pocket props & wayfinding fixtures.
 const PROP_SEEN_M: f32 = 240.0;
 
@@ -1317,7 +1321,8 @@ impl PocketInspectUi {
         self.open = None;
     }
 
-    /// Handle E (or Talk key when no NPC is near), and close when walking away.
+    /// Handle the Talk key (F unless rebound) when no NPC or fixture is near, and
+    /// close when walking away.
     /// Escape and the close button belong to the note's window (`draw`).
     pub fn update(
         &mut self,
@@ -1334,7 +1339,7 @@ impl PocketInspectUi {
                 self.open = None;
             }
         }
-        let pressed = input.pressed(Key::E) || (!npc_near && input.pressed(talk_key));
+        let pressed = !npc_near && input.pressed(talk_key);
         if pressed {
             if self.open.is_some() {
                 self.open = None;
@@ -1350,7 +1355,8 @@ impl PocketInspectUi {
     }
 
     /// Draw the quiet bottom-center interact hint or the open parchment clue note.
-    pub fn draw(&mut self, frame: &Frame, near: Option<&Inspectable>, npc_near: bool) {
+    pub fn draw(&mut self, frame: &Frame, near: Option<&Inspectable>, npc_near: bool, talk_key: Key) {
+        let key = talk_key.as_str();
         let now = frame.time;
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, now).design_height(900.0);
@@ -1360,14 +1366,18 @@ impl PocketInspectUi {
                 ui.label(
                     pos2(size.x * 0.5, size.y - 190.0),
                     Align2::CENTER_CENTER,
-                    &format!("E  Inspect {}", item.prompt_label),
+                    &format!("{key}  Inspect {}", item.prompt_label),
                     "tip",
                 );
             }
         }
         let mut closed = false;
         if let Some((item, since)) = &self.open {
-            let rect = Rect::from_min_size(pos2(size.x - 620.0, 120.0), vec2(540.0, 265.0));
+            // Ink lines on the parchment, and a page tall enough to hold them.
+            let lines = wrap_lines(&item.body, INSPECT_WRAP_CHARS);
+            let body_y = if item.subtitle.is_empty() { 50.0 } else { 80.0 };
+            let height = (36.0 + body_y + lines.len() as f32 * INSPECT_LINE_PX + 70.0).max(265.0);
+            let rect = Rect::from_min_size(pos2(size.x - 620.0, 120.0), vec2(540.0, height));
             // The shared window: its floor, close button and Escape.
             let win = ui.window(Window::book(
                 ("pocket_inspect", item.id.as_str(), (*since * 100.0) as i64),
@@ -1390,22 +1400,21 @@ impl PocketInspectUi {
             if !item.subtitle.is_empty() {
                 ui.ink_label(
                     &page,
-                    l + vec2(0.0, 34.0),
+                    l + vec2(0.0, 42.0),
                     Align2::LEFT_TOP,
                     &item.subtitle,
-                    "ink_quiet",
+                    "ink_sub",
                     0.0,
                     0.0,
                 );
             }
-            let body_y = if item.subtitle.is_empty() { 42.0 } else { 66.0 };
-            for (li, line) in wrap_lines(&item.body, 54).iter().enumerate() {
+            for (li, line) in lines.iter().enumerate() {
                 ui.ink_label(
                     &page,
-                    l + vec2(0.0, body_y + li as f32 * 22.0),
+                    l + vec2(0.0, body_y + li as f32 * INSPECT_LINE_PX),
                     Align2::LEFT_TOP,
                     line,
-                    "ink",
+                    "ink_body",
                     0.0,
                     0.0,
                 );
@@ -1414,8 +1423,8 @@ impl PocketInspectUi {
                 &page,
                 pos2(l.x + w, rect.max.y - 34.0),
                 Align2::RIGHT_BOTTOM,
-                "E or Esc to close",
-                "ink_quiet",
+                &format!("{key} or Esc to close"),
+                "ink_sub",
                 0.0,
                 0.0,
             );
