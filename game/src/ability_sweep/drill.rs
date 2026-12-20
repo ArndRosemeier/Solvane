@@ -190,9 +190,12 @@ impl Drill {
         let tester = unit(self.tester);
         let mut foes: Vec<UnitId> = vec![];
         let mut friends: Vec<UnitId> = vec![];
+        // An ability on yourself alone (Feign Death, a form) is shown with no
+        // dummy at all (Arnd 2026-12-20); a summon keeps one for its pet.
+        let alone = ab.target == TargetKind::Caster && ab.aoe.is_none() && ab.effects.summon.is_none();
         if ab.aoe.is_some() && !ex.foes.is_empty() {
             foes = self.bench.dummies.to_vec();
-        } else {
+        } else if !alone {
             foes.extend(ex.foes.iter().copied());
         }
         let mut add_friend = |u: Option<UnitId>| {
@@ -200,7 +203,7 @@ impl Drill {
                 friends.push(u);
             }
         };
-        if let Some(t) = ex.target {
+        if let Some(t) = ex.target.filter(|_| !alone) {
             if self.bench.dummies.contains(&t) {
                 if !foes.contains(&t) {
                     foes.push(t);
@@ -413,5 +416,11 @@ mod tests {
                 .any(|e| matches!(e, Event::Fight(FightEvent::Healed { .. })));
         }
         assert!(healed, "the heal landed on a wounded friend");
+        let mut feign = drill("necromancer", 30, "feign_death");
+        assert!(feign.cast().foes.is_empty() && feign.cast().friends.is_empty(), "{:?}", feign.cast());
+        for _ in 0..200 {
+            feign.step(TICK_S);
+        }
+        assert!(feign.rounds() >= 1, "alone it still goes off, refused: {:?}", feign.refused());
     }
 }

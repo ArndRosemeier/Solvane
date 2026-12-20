@@ -58,7 +58,10 @@ fn build(root: &Path) -> EngineResult<Vec<Piece>> {
 }
 
 fn piece(mesh: Mesh) -> Piece {
-    Piece { mesh: mesh.prepare(), at: Vec3::ZERO }
+    Piece {
+        mesh: mesh.prepare(),
+        at: Vec3::ZERO,
+    }
 }
 
 /// A colour a little lighter or darker, the same for the same `i`.
@@ -117,7 +120,12 @@ fn mats(root: &Path) -> EngineResult<Mesh> {
             let (x1, z1) = (x0 + w - 0.01, z0 + l - 0.01);
             let i = ((ix + 10) * 16 + iz + 4) as u32;
             let tone = jitter((176, 168, 150), i, 0.14);
-            let corners = [(x0, z0, 0.0, 1.0), (x0, z1, 0.0, 0.0), (x1, z1, 1.0, 0.0), (x1, z0, 1.0, 1.0)];
+            let corners = [
+                (x0, z0, 0.0, 1.0),
+                (x0, z1, 0.0, 0.0),
+                (x1, z1, 1.0, 0.0),
+                (x1, z0, 1.0, 1.0),
+            ];
             let mut ids = vec![];
             for (x, z, u, v) in corners {
                 let p = m.add_point(Vec3::new(x, top, z))?;
@@ -127,14 +135,22 @@ fn mats(root: &Path) -> EngineResult<Mesh> {
             }
             m.add_quad(ids[0], ids[1], ids[2], ids[3])?;
             // The mat's thickness: its sides, in the colour of its border.
-            m.add_box(Vec3::new((x0 + x1) * 0.5, top * 0.5, (z0 + z1) * 0.5), Vec3::new(x1 - x0, top - 0.004, z1 - z0), tone)?;
+            m.add_box(
+                Vec3::new((x0 + x1) * 0.5, top * 0.5, (z0 + z1) * 0.5),
+                Vec3::new(x1 - x0, top - 0.004, z1 - z0),
+                tone,
+            )?;
         }
     }
     let albedo = image_rgba(&dojo_dir(root).join("tatami.jpg"))?;
     m.set_albedo_rgba(albedo.0, albedo.1, albedo.2)?;
     let normal = load_rgba8_png(dojo_dir(root).join("tatami_normal.png"))?;
     m.set_material_maps(MaterialMaps {
-        normal: Some(AlbedoMap { width: normal.0, height: normal.1, rgba: normal.2.into() }),
+        normal: Some(AlbedoMap {
+            width: normal.0,
+            height: normal.1,
+            rgba: normal.2.into(),
+        }),
         normal_scale: 0.8,
         ..MaterialMaps::default()
     })?;
@@ -149,13 +165,25 @@ fn walls(lime: &TextureLayer) -> EngineResult<Mesh> {
     let cream = (214, 202, 180);
     let (mid, len) = ((Z0 + Z1) * 0.5, Z1 - Z0);
     for x in [X0 - 0.15, X1 + 0.15] {
-        m.add_box(Vec3::new(x, h * 0.5, mid), Vec3::new(0.3, h, len), rgb(cream.0, cream.1, cream.2))?;
+        m.add_box(
+            Vec3::new(x, h * 0.5, mid),
+            Vec3::new(0.3, h, len),
+            rgb(cream.0, cream.1, cream.2),
+        )?;
     }
-    m.add_box(Vec3::new(0.0, h * 0.5, Z0 - 0.15), Vec3::new(X1 - X0, h, 0.3), rgb(cream.0, cream.1, cream.2))?;
+    m.add_box(
+        Vec3::new(0.0, h * 0.5, Z0 - 0.15),
+        Vec3::new(X1 - X0, h, 0.3),
+        rgb(cream.0, cream.1, cream.2),
+    )?;
     let side = (X1 - DOOR_HALF) - 0.0;
     for s in [-1.0_f32, 1.0] {
         let cx = s * (DOOR_HALF + side * 0.5);
-        m.add_box(Vec3::new(cx, h * 0.5, Z1 + 0.15), Vec3::new(side, h, 0.3), rgb(cream.0, cream.1, cream.2))?;
+        m.add_box(
+            Vec3::new(cx, h * 0.5, Z1 + 0.15),
+            Vec3::new(side, h, 0.3),
+            rgb(cream.0, cream.1, cream.2),
+        )?;
     }
     m.add_box(
         Vec3::new(0.0, (DOOR_H + h) * 0.5, Z1 + 0.15),
@@ -180,15 +208,27 @@ fn timber(oak: &TextureLayer) -> EngineResult<Mesh> {
     let (mid, len) = ((Z0 + Z1) * 0.5, Z1 - Z0);
     // Skirting along every wall.
     for x in [X0 + 0.03, X1 - 0.03] {
-        m.add_box(Vec3::new(x, 0.25, mid), Vec3::new(0.08, 0.5, len), jitter(dark, next(), 0.1))?;
+        m.add_box(
+            Vec3::new(x, 0.25, mid),
+            Vec3::new(0.08, 0.5, len),
+            jitter(dark, next(), 0.1),
+        )?;
     }
-    m.add_box(Vec3::new(0.0, 0.25, Z0 + 0.03), Vec3::new(X1 - X0, 0.5, 0.08), jitter(dark, next(), 0.1))?;
+    m.add_box(
+        Vec3::new(0.0, 0.25, Z0 + 0.03),
+        Vec3::new(X1 - X0, 0.5, 0.08),
+        jitter(dark, next(), 0.1),
+    )?;
     // Posts down the sides with a beam across on each pair, braced.
     for k in 0..7 {
         let z = Z0 + 1.0 + k as f32 * 3.6;
         for s in [-1.0_f32, 1.0] {
             let x = s * (X1 - 0.2);
-            m.add_box(Vec3::new(x, CEILING * 0.5, z), Vec3::new(0.34, CEILING, 0.34), jitter(dark, next(), 0.22))?;
+            m.add_box(
+                Vec3::new(x, CEILING * 0.5, z),
+                Vec3::new(0.34, CEILING, 0.34),
+                jitter(dark, next(), 0.22),
+            )?;
             // A knee brace: three short steps from the post up to the beam.
             for b in 0..3 {
                 let t = b as f32;
@@ -199,23 +239,47 @@ fn timber(oak: &TextureLayer) -> EngineResult<Mesh> {
                 )?;
             }
         }
-        m.add_box(Vec3::new(0.0, 4.85, z), Vec3::new(X1 - X0, 0.34, 0.28), jitter(dark, next(), 0.18))?;
+        m.add_box(
+            Vec3::new(0.0, 4.85, z),
+            Vec3::new(X1 - X0, 0.34, 0.28),
+            jitter(dark, next(), 0.18),
+        )?;
     }
     // Purlins along the room and the ceiling's boards over them.
     for x in [-6.0, -2.0, 2.0, 6.0] {
-        m.add_box(Vec3::new(x, 5.1, mid), Vec3::new(0.2, 0.2, len), jitter(dark, next(), 0.15))?;
+        m.add_box(
+            Vec3::new(x, 5.1, mid),
+            Vec3::new(0.2, 0.2, len),
+            jitter(dark, next(), 0.15),
+        )?;
     }
     let mut x = X0;
     while x < X1 {
-        m.add_box(Vec3::new(x + 0.2, CEILING + 0.06, mid), Vec3::new(0.39, 0.12, len + 0.6), jitter((78, 60, 46), next(), 0.25))?;
+        m.add_box(
+            Vec3::new(x + 0.2, CEILING + 0.06, mid),
+            Vec3::new(0.39, 0.12, len + 0.6),
+            jitter((78, 60, 46), next(), 0.25),
+        )?;
         x += 0.4;
     }
     // The doorway's frame and lintel.
     for s in [-1.0_f32, 1.0] {
-        m.add_box(Vec3::new(s * (DOOR_HALF + 0.12), DOOR_H * 0.5, Z1 - 0.02), Vec3::new(0.24, DOOR_H, 0.36), jitter(dark, next(), 0.1))?;
+        m.add_box(
+            Vec3::new(s * (DOOR_HALF + 0.12), DOOR_H * 0.5, Z1 - 0.02),
+            Vec3::new(0.24, DOOR_H, 0.36),
+            jitter(dark, next(), 0.1),
+        )?;
     }
-    m.add_box(Vec3::new(0.0, DOOR_H + 0.12, Z1 - 0.02), Vec3::new(DOOR_HALF * 2.0 + 0.6, 0.24, 0.36), jitter(dark, next(), 0.1))?;
-    m.add_box(Vec3::new(0.0, 0.03, Z1 + 0.15), Vec3::new(DOOR_HALF * 2.0, 0.06, 0.4), jitter(dark, next(), 0.1))?;
+    m.add_box(
+        Vec3::new(0.0, DOOR_H + 0.12, Z1 - 0.02),
+        Vec3::new(DOOR_HALF * 2.0 + 0.6, 0.24, 0.36),
+        jitter(dark, next(), 0.1),
+    )?;
+    m.add_box(
+        Vec3::new(0.0, 0.03, Z1 + 0.15),
+        Vec3::new(DOOR_HALF * 2.0, 0.06, 0.4),
+        jitter(dark, next(), 0.1),
+    )?;
     lattice(&mut m, &mut next)?;
     racks(&mut m, &mut next)?;
     benches(&mut m, &mut next)?;
@@ -236,11 +300,19 @@ fn lattice(m: &mut Mesh, next: &mut impl FnMut() -> u32) -> EngineResult<()> {
             let top = 4.6;
             for c in 0..=6 {
                 let z = za + (zb - za) * c as f32 / 6.0;
-                m.add_box(Vec3::new(x, (bottom + top) * 0.5, z), Vec3::new(0.05, top - bottom, 0.05), jitter(bar, next(), 0.1))?;
+                m.add_box(
+                    Vec3::new(x, (bottom + top) * 0.5, z),
+                    Vec3::new(0.05, top - bottom, 0.05),
+                    jitter(bar, next(), 0.1),
+                )?;
             }
             for r in 0..=5 {
                 let y = bottom + (top - bottom) * r as f32 / 5.0;
-                m.add_box(Vec3::new(x, y, (za + zb) * 0.5), Vec3::new(0.05, 0.05, zb - za), jitter(bar, next(), 0.1))?;
+                m.add_box(
+                    Vec3::new(x, y, (za + zb) * 0.5),
+                    Vec3::new(0.05, 0.05, zb - za),
+                    jitter(bar, next(), 0.1),
+                )?;
             }
         }
     }
@@ -252,10 +324,18 @@ fn racks(m: &mut Mesh, next: &mut impl FnMut() -> u32) -> EngineResult<()> {
     for (cz, s) in [(2.0, -1.0_f32), (9.5, -1.0), (5.5, 1.0), (12.5, 1.0)] {
         let x = s * (X1 - 0.55);
         for y in [0.45, 1.55] {
-            m.add_box(Vec3::new(x, y, cz), Vec3::new(0.32, 0.07, 2.4), rgb(84, 62, 46))?;
+            m.add_box(
+                Vec3::new(x, y, cz),
+                Vec3::new(0.32, 0.07, 2.4),
+                rgb(84, 62, 46),
+            )?;
         }
         for e in [-1.15, 1.15] {
-            m.add_box(Vec3::new(x, 0.85, cz + e), Vec3::new(0.08, 1.7, 0.08), rgb(84, 62, 46))?;
+            m.add_box(
+                Vec3::new(x, 0.85, cz + e),
+                Vec3::new(0.08, 1.7, 0.08),
+                rgb(84, 62, 46),
+            )?;
         }
         for k in 0..9 {
             let z = cz - 1.0 + k as f32 * 0.25;
@@ -263,10 +343,22 @@ fn racks(m: &mut Mesh, next: &mut impl FnMut() -> u32) -> EngineResult<()> {
             let tall = 1.5 + pick(i, 6) as f32 * 0.08;
             // Swords: a cross-guard a third of the way down.
             let sword = pick(i + 7, 3) == 0;
-            let wood = if sword { (170, 140, 104) } else { (150, 112, 74) };
-            m.add_box(Vec3::new(x + s * 0.05, tall * 0.5, z), Vec3::new(0.045, tall, 0.045), jitter(wood, i, 0.35))?;
+            let wood = if sword {
+                (170, 140, 104)
+            } else {
+                (150, 112, 74)
+            };
+            m.add_box(
+                Vec3::new(x + s * 0.05, tall * 0.5, z),
+                Vec3::new(0.045, tall, 0.045),
+                jitter(wood, i, 0.35),
+            )?;
             if sword {
-                m.add_box(Vec3::new(x + s * 0.05, tall * 0.7, z), Vec3::new(0.05, 0.035, 0.2), rgb(70, 52, 40))?;
+                m.add_box(
+                    Vec3::new(x + s * 0.05, tall * 0.7, z),
+                    Vec3::new(0.05, 0.035, 0.2),
+                    rgb(70, 52, 40),
+                )?;
             }
         }
     }
@@ -278,18 +370,38 @@ fn benches(m: &mut Mesh, next: &mut impl FnMut() -> u32) -> EngineResult<()> {
     for (cx, cz) in [(-7.9, 14.0), (7.9, 1.0), (-7.9, -4.0), (5.0, 15.3)] {
         let along_x = cz > 15.0;
         let (sx, sz) = if along_x { (2.2, 0.5) } else { (0.5, 2.2) };
-        m.add_box(Vec3::new(cx, 0.44, cz), Vec3::new(sx, 0.08, sz), jitter((110, 82, 58), next(), 0.2))?;
+        m.add_box(
+            Vec3::new(cx, 0.44, cz),
+            Vec3::new(sx, 0.08, sz),
+            jitter((110, 82, 58), next(), 0.2),
+        )?;
         for d in [-0.9_f32, 0.9] {
             let (dx, dz) = if along_x { (d, 0.0) } else { (0.0, d) };
-            m.add_box(Vec3::new(cx + dx, 0.2, cz + dz), if along_x { Vec3::new(0.08, 0.4, 0.42) } else { Vec3::new(0.42, 0.4, 0.08) }, rgb(78, 58, 44))?;
+            m.add_box(
+                Vec3::new(cx + dx, 0.2, cz + dz),
+                if along_x {
+                    Vec3::new(0.08, 0.4, 0.42)
+                } else {
+                    Vec3::new(0.42, 0.4, 0.08)
+                },
+                rgb(78, 58, 44),
+            )?;
         }
         // Folded cloth: a stack of three, a little askew.
         let cloth = [(168, 52, 44), (222, 214, 196), (64, 84, 120)][pick(next(), 3) as usize];
         for k in 0..3 {
             let off = (k as f32 - 1.0) * 0.015;
-            m.add_box(Vec3::new(cx + off, 0.51 + k as f32 * 0.05, cz - 0.35 + off), Vec3::new(0.34, 0.05, 0.42), jitter(cloth, next(), 0.15))?;
+            m.add_box(
+                Vec3::new(cx + off, 0.51 + k as f32 * 0.05, cz - 0.35 + off),
+                Vec3::new(0.34, 0.05, 0.42),
+                jitter(cloth, next(), 0.15),
+            )?;
         }
-        m.add_box(Vec3::new(cx, 0.52, cz + 0.45), Vec3::new(0.08, 0.08, 0.36), rgb(214, 196, 160))?;
+        m.add_box(
+            Vec3::new(cx, 0.52, cz + 0.45),
+            Vec3::new(0.08, 0.08, 0.36),
+            rgb(214, 196, 160),
+        )?;
     }
     Ok(())
 }
@@ -300,7 +412,12 @@ fn garden(root: &Path) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let (z, half, h) = (Z1 + 3.5, 4.2_f32, 6.3_f32);
     // Facing back into the room (-Z); seen from the room +X is on the left.
-    let corners = [(-half, 0.0, 1.0, 1.0), (-half, h, 1.0, 0.0), (half, h, 0.0, 0.0), (half, 0.0, 0.0, 1.0)];
+    let corners = [
+        (-half, 0.0, 1.0, 1.0),
+        (-half, h, 1.0, 0.0),
+        (half, h, 0.0, 0.0),
+        (half, 0.0, 0.0, 1.0),
+    ];
     let mut ids = vec![];
     for (x, y, u, v) in corners {
         let p = m.add_point(Vec3::new(x, y - 0.6, z))?;
@@ -337,7 +454,11 @@ fn lanterns() -> EngineResult<Mesh> {
             dark.append_translated(&rim, Vec3::new(x, LANTERN_Y + dy, z))?;
         }
         let cord_len = CEILING - (LANTERN_Y + 0.33);
-        dark.add_box(Vec3::new(x, LANTERN_Y + 0.33 + cord_len * 0.5, z), Vec3::new(0.02, cord_len, 0.02), rgb(40, 30, 24))?;
+        dark.add_box(
+            Vec3::new(x, LANTERN_Y + 0.33 + cord_len * 0.5, z),
+            Vec3::new(0.02, cord_len, 0.02),
+            rgb(40, 30, 24),
+        )?;
     }
     m.append_translated(&dark, Vec3::ZERO)?;
     Ok(m)
@@ -347,13 +468,24 @@ fn lanterns() -> EngineResult<Mesh> {
 fn props(root: &Path) -> EngineResult<Vec<Piece>> {
     let dir = root.join("assets/props");
     let barrel = crate::material_assets::mesh(dir.join("pockets/prop_barrel.glb"), &dir)?.prepare();
-    let crate_box = crate::material_assets::mesh(dir.join("pockets/prop_crate.glb"), &dir)?.prepare();
+    let crate_box =
+        crate::material_assets::mesh(dir.join("pockets/prop_crate.glb"), &dir)?.prepare();
     let mut out = vec![];
-    for at in [Vec3::new(8.1, 0.0, 14.8), Vec3::new(7.3, 0.0, 15.2), Vec3::new(-8.1, 0.0, 7.2)] {
-        out.push(Piece { mesh: barrel.clone(), at });
+    for at in [
+        Vec3::new(8.1, 0.0, 14.8),
+        Vec3::new(7.3, 0.0, 15.2),
+        Vec3::new(-8.1, 0.0, 7.2),
+    ] {
+        out.push(Piece {
+            mesh: barrel.clone(),
+            at,
+        });
     }
     for at in [Vec3::new(-7.2, 0.0, 15.2), Vec3::new(8.0, 0.0, -2.5)] {
-        out.push(Piece { mesh: crate_box.clone(), at });
+        out.push(Piece {
+            mesh: crate_box.clone(),
+            at,
+        });
     }
     Ok(out)
 }
@@ -376,7 +508,10 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
     ["garden.jpg", "tatami.jpg", "tatami_normal.png"]
         .map(|f| dir.join(f))
         .into_iter()
-        .chain(["pockets/prop_barrel.glb", "pockets/prop_crate.glb"].map(|f| root.join("assets/props").join(f)))
+        .chain(
+            ["pockets/prop_barrel.glb", "pockets/prop_crate.glb"]
+                .map(|f| root.join("assets/props").join(f)),
+        )
         .filter(|p| !p.is_file())
         .collect()
 }

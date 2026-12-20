@@ -78,7 +78,11 @@ impl AbilityDialog {
     pub fn knows(&mut self, abilities: &[String], new_character: bool) {
         let now: BTreeSet<String> = abilities.iter().cloned().collect();
         let fresh: Vec<String> = match &self.known {
-            Some(was) => abilities.iter().filter(|a| !was.contains(*a)).cloned().collect(),
+            Some(was) => abilities
+                .iter()
+                .filter(|a| !was.contains(*a))
+                .cloned()
+                .collect(),
             None if new_character => abilities.to_vec(),
             None => vec![],
         };
@@ -154,21 +158,48 @@ impl AbilityDialog {
         let size = ui.size();
         let (win, pane) = Self::layout(size);
         let title = s.details.name.clone();
-        let w = ui.window(Window::titled(("ability-dialog", s.id.as_str()), win, &title).modal().pane(pane));
+        let w = ui.window(
+            Window::titled(("ability-dialog", s.id.as_str()), win, &title)
+                .modal()
+                .pane(pane),
+        );
         // The ability's medallion and kind above its words.
-        let col = Rect::from_min_max(pos2(win.min.x + 28.0, win.min.y + 62.0), pos2(pane.min.x - 26.0, win.max.y - 24.0));
+        let col = Rect::from_min_max(
+            pos2(win.min.x + 28.0, win.min.y + 62.0),
+            pos2(pane.min.x - 26.0, win.max.y - 24.0),
+        );
         let glyph = match &s.icon {
             Some(p) => Glyph::Image(p),
             None => Glyph::Text(&s.details.name[..1]),
         };
         let medal = pos2(col.min.x + 30.0, col.min.y + 30.0);
-        ui.medallion(("ability-dialog-icon", s.id.as_str()), medal, 28.0, glyph, "", true, true);
-        ui.label(pos2(col.min.x + 72.0, col.min.y + 12.0), Align2::LEFT_TOP, &title, "heading");
+        ui.medallion(
+            ("ability-dialog-icon", s.id.as_str()),
+            medal,
+            28.0,
+            glyph,
+            "",
+            true,
+            true,
+        );
+        ui.label(
+            pos2(col.min.x + 72.0, col.min.y + 12.0),
+            Align2::LEFT_TOP,
+            &title,
+            "heading",
+        );
         let text = Rect::from_min_max(pos2(col.min.x, col.min.y + 70.0), col.max);
         let pet_name = (s.details.pet.as_deref())
             .and_then(|p| rules.pet(p).ok())
             .map(|p| p.name.clone());
-        let words = details(ui, ("ability-dialog-col", s.id.as_str()), text, &s.details, pet_name.as_deref(), &mut self.scroll);
+        let words = details(
+            ui,
+            ("ability-dialog-col", s.id.as_str()),
+            text,
+            &s.details,
+            pet_name.as_deref(),
+            &mut self.scroll,
+        );
         if words.pet_info {
             if let Some(p) = &s.details.pet {
                 self.pet.open(rules, p, s.level, Some(&s.class), None);
@@ -180,24 +211,59 @@ impl AbilityDialog {
                 let bar = Rect::from_center_size(m.at + vec2(0.0, 14.0), vec2(64.0, 6.0));
                 ui.notched_bar(bar, v.clamp(0.0, 1.0), 0);
             }
-            ui.label_colored(m.at, Align2::CENTER_BOTTOM, &m.text, "small", m.color.gamma_multiply(m.alpha));
+            ui.label_colored(
+                m.at,
+                Align2::CENTER_BOTTOM,
+                &m.text,
+                "small",
+                m.color.gamma_multiply(m.alpha),
+            );
         }
-        ui.label(pos2(pane.min.x, pane.max.y + 22.0), Align2::LEFT_CENTER, status, "quiet");
+        ui.label(
+            pos2(pane.min.x, pane.max.y + 22.0),
+            Align2::LEFT_CENTER,
+            status,
+            "quiet",
+        );
         // The queue: the next ability, or none of the rest.
         let mut closed = w.closed;
         if !self.queue.is_empty() {
-            let next = Rect::from_min_size(pos2(win.max.x - 226.0, win.max.y - 56.0), vec2(200.0, 38.0));
+            let next =
+                Rect::from_min_size(pos2(win.max.x - 226.0, win.max.y - 56.0), vec2(200.0, 38.0));
             let label = format!("Next ({} more)", self.queue.len());
-            if ui.button("ability-dialog-next", next, &label, ButtonKind::Primary, true).clicked {
+            if ui
+                .button(
+                    "ability-dialog-next",
+                    next,
+                    &label,
+                    ButtonKind::Primary,
+                    true,
+                )
+                .clicked
+            {
                 closed = true;
             }
             let skip = Rect::from_min_size(pos2(next.min.x - 176.0, next.min.y), vec2(160.0, 38.0));
-            if ui.button("ability-dialog-skip", skip, "Skip the rest", ButtonKind::Normal, true).clicked {
+            if ui
+                .button(
+                    "ability-dialog-skip",
+                    skip,
+                    "Skip the rest",
+                    ButtonKind::Normal,
+                    true,
+                )
+                .clicked
+            {
                 self.queue.clear();
                 closed = true;
             }
         }
-        let shares = [pane.min.x / size.x, pane.min.y / size.y, pane.width() / size.x, pane.height() / size.y];
+        let shares = [
+            pane.min.x / size.x,
+            pane.min.y / size.y,
+            pane.width() / size.x,
+            pane.height() / size.y,
+        ];
         self.pet.draw(ui);
         if closed {
             self.shown = None;
@@ -260,7 +326,8 @@ impl DialogDemo {
         if abilities.is_empty() {
             return Err(format!("SOLVANE_DIALOG={spec} names no ability"));
         }
-        let out = engine::env::text("SOLVANE_DIALOG_OUT").unwrap_or_else(|| "ability-dialog".into());
+        let out =
+            engine::env::text("SOLVANE_DIALOG_OUT").unwrap_or_else(|| "ability-dialog".into());
         Ok(Some(DialogDemo {
             class,
             level,
@@ -354,17 +421,31 @@ mod tests {
         assert_eq!(d.waiting(), 1, "the one learned");
         let mut old = AbilityDialog::default();
         old.knows(&ids(&["a", "b"]), false);
-        assert_eq!(old.waiting(), 0, "a character already played sees none at first");
+        assert_eq!(
+            old.waiting(),
+            0,
+            "a character already played sees none at first"
+        );
     }
 
     #[test]
     fn the_pane_lies_inside_the_window_on_any_screen() {
-        for size in [vec2(1600.0, 900.0), vec2(1200.0, 900.0), vec2(2400.0, 900.0)] {
+        for size in [
+            vec2(1600.0, 900.0),
+            vec2(1200.0, 900.0),
+            vec2(2400.0, 900.0),
+        ] {
             let (win, pane) = AbilityDialog::layout(size);
             assert!(win.contains_rect(pane), "{size:?}");
-            assert!(pane.width() > 400.0 && pane.height() > 400.0, "{size:?}: {pane:?}");
+            assert!(
+                pane.width() > 400.0 && pane.height() > 400.0,
+                "{size:?}: {pane:?}"
+            );
             assert!(win.min.x >= 0.0 && win.max.x <= size.x);
-            assert!(win.min.y >= TOP_CLEAR && win.max.y <= size.y - BOTTOM_CLEAR, "{size:?}: {win:?}");
+            assert!(
+                win.min.y >= TOP_CLEAR && win.max.y <= size.y - BOTTOM_CLEAR,
+                "{size:?}: {win:?}"
+            );
         }
     }
 }
