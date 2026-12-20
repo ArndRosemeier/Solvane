@@ -169,7 +169,23 @@ const DEMO_CAMP: &str = "redjaw_lookout";
 use solvane_game::game_root as root;
 
 fn setting(name: &str) -> Option<String> {
-    engine::env::text(name)
+    engine::env::text(name).or_else(|| sweep_default(name))
+}
+
+/// The ability sweep's own defaults, under any switch that is set: noon
+/// with the clock held, on an open meadow. The PC run of 0.674 grew dark
+/// from the paladin on, and a wall at the default start hid the dummies' feet.
+fn sweep_default(name: &str) -> Option<String> {
+    if engine::env::text("SOLVANE_DEMO").as_deref() != Some("abilities") {
+        return None;
+    }
+    let v = match name {
+        "SOLVANE_HOUR" => "12",
+        "SOLVANE_CLOCK" => "stop",
+        "SOLVANE_START" => "whispering_meadow_star_circle",
+        _ => return None,
+    };
+    Some(v.to_string())
 }
 
 /// Whether this run is silent. Arnd (2026-12-08): test runs start mute.
@@ -3617,6 +3633,26 @@ struct PlayerUi {
     memory_log: memory_log::MemoryLog,
 }
 
+/// The abilities whose clips the player's body bakes: the whole kit, not
+/// only what is learned now, so abilities that come with a later level find
+/// their clips (and the GM's powers: any character can be made a game master).
+fn rig_abilities(rules: &Rules, class: &str) -> EngineResult<Vec<solvane_rules::data::Ability>> {
+    let mut abilities: Vec<_> = rules.class(class).map_err(bad)?.abilities.clone();
+    abilities.extend(rules.gm.abilities.iter().cloned());
+    // The ability sweep's tester takes up every class in turn: every class's
+    // clips are baked, or casts after the first class play none (PC run, 0.674).
+    if setting("SOLVANE_DEMO").as_deref() == Some("abilities") {
+        for class in rules.classes.values() {
+            for a in &class.abilities {
+                if !abilities.iter().any(|b| b.id == a.id) {
+                    abilities.push(a.clone());
+                }
+            }
+        }
+    }
+    Ok(abilities)
+}
+
 /// The player's windows: spell pickers, the top bar, the Gate, the illusion body, items, trading.
 fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: PlayerId, host: &Host, rules: &'static Rules, base: &Option<Base>, creature_models: &CreatureModels, humanoid_spec: solvane_game::humanoids::HumanoidSpec, quest_book: &Arc<QuestBook>) -> EngineResult<PlayerUi> {
     // SOLVANE_DEMO=menu: when this play's first frame ran (game time).
@@ -3696,11 +3732,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     // Where the player came out of the doorway, and how far it went on.
     let (came_out, on_from_door_m) = (None::<Vec3>, 0.0f32);
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
-    // The whole kit, not only what is learned now: abilities that come with
-    // a later level find their clips baked.
-    // (And the GM's powers: any character can be made a game master.)
-    let mut abilities: Vec<_> = rules.class(&kit.class).map_err(bad)?.abilities.clone();
-    abilities.extend(rules.gm.abilities.iter().cloned());
+    let abilities = rig_abilities(rules, &kit.class)?;
     let rig: PlayerRig = bodies::player_rig_as(
         &root(),
         &book,

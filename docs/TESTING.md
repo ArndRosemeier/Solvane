@@ -480,7 +480,7 @@ python C:\Projekte\Engine-<topic>\tools\verify.py solvane_game --manifest-path C
 - Clear other `SOLVANE_*` and `ENGINE_*` variables from your shell before a run, so an old one
   does not change it (`Remove-Item Env:SOLVANE_*`).
 
-A run without verify (to play or watch it live): `cargo run --release -p solvane_game` with the same
+A run without verify (to play or watch it live): `cargo run --release -p solvane_game --bin solvane` with the same
 variables, plus `SOLVANE_MUTE=1` (see below). With `SOLVANE_DEMO` set it is muted by itself.
 
 ## Checking shader startup costs
