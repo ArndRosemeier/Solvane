@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.683 (2026-12-20)
+
+- Sounds and animations follow what an ability does, never its name, like the spell looks in 0.681 (Arnd, 2026-12-20: an ability is a combination of effects, used through one function). The sound table and the animation table lost their lists by ability. A bow's shot is heard as the string and the arrow (into armour or flesh), a wave from the caster by its kind, a war cry for a taunt, a threat call, a charge or a rally of the party, a body falling for playing dead, a rush of air for a leap away or for haste. Animations come from rules on the effects: revival and calling remains kneel in prayer, picking a lock and coating a blade kneel to look closely, playing dead falls, a smoke bomb is thrown, hiding sneaks, a draught is drunk, a healing touch on a friend casts, a knock-out blow, an opening taken or a finisher swings hard.
+- A bard's chords and lullabies are marked as sung (`sung`), so they play as songs: Dirge of Dread now does too. The Tolling Bell's kind of magic is spirit.
+
 ## 0.682 (2026-12-20)
 
 - The ability sweep after its second PC run (227 of 228 as expected, 170 abilities look right in the pictures): the camera stands behind and left of the tester so the three dummies no longer hide each other, the impact shot waits for the effect's own flight (slow dark bolts were still in the air), the last shot comes as late as the watch allows (Feign Death was mid-fall), and the first class waits 12 s for the warriors' gear and the grass. The run's findings: `ability-sweep/pc-run-0677-findings.md` in the project files.
