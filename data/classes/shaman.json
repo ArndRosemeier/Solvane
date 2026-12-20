@@ -242,6 +242,10 @@
       "range": 12,
       "spell": true,
       "effects": {
+        "object": {
+          "kind": "thunder_totem",
+          "duration": 8
+        },
         "damage": {
           "amount": {
             "spell": 0.8

@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.687 (2026-12-20)
+
+- Two new kinds of effect, so an ability can change a body or the world by data alone (Arnd chose them on 2026-12-20):
+  - A status can give its holder a creature's body while it lasts (`form`). The own body goes unseen with what it holds, and the creature stands in its place, walking, running and striking as the holder does; it works for players, companions and mobs alike. Wildshape: Frost-Bear now turns the druid into a white war bear (the ability sweep found no bear).
+  - An ability can plant a thing for a while (`object`, models in `data/looks/objects.json`). Battlefield Banner plants a war banner beside the warrior for its 20 seconds, Thunder-Totem Slam a totem before the shaman for 8.
+
 ## 0.686 (2026-12-20)
 
 - An area spell's look reaches everyone it lands on (the ability sweep saw Harmony of the Wild burst on one dummy only). It lands on the foe aimed at and spreads from there to each other unit its hits, heals or statuses reach, never back to its caster; this follows from the area alone, for every area ability.

@@ -729,6 +729,7 @@ impl Rules {
                 break_chance_on_hit: 0.0,
                 resist: None,
                 unresistable: false,
+                form: None,
             });
         }
         Ok(boon)

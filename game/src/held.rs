@@ -284,7 +284,9 @@ impl Held {
         self.sync_parts(world, body, model, host, player, holds)?;
         self.glimmer
             .animate(world, host, player, &self.looks.enchantments)?;
-        let veiled = player.ride.in_saddle() || world.body_fx().veils(body);
+        // A body in a creature's form (forms.rs) is unseen, and so is what it holds.
+        let veiled =
+            player.ride.in_saddle() || world.body_fx().veils(body) || world.is_unseen(body);
         for p in self.shown.iter().flat_map(|(_, _, _, parts)| parts) {
             if world.is_unseen(*p) != veiled {
                 world.set_unseen(*p, veiled)?;

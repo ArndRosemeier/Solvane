@@ -68,6 +68,10 @@ pub(super) struct PlayLoop {
     pub(super) game_server: solvane_game::game_server::GameServer,
     pub(super) coop_demo: bool,
     pub(super) creature_models: CreatureModels,
+    /// Creature bodies standing in for units in a form (`StatusDef::form`).
+    pub(super) forms: solvane_game::forms::Forms,
+    /// What abilities planted, standing for a while (`Effects::object`).
+    pub(super) objects: solvane_game::objects::Objects,
     pub(super) crossed: u32,
     pub(super) crossed_at: Option<f32>,
     pub(super) death_check: Option<solvane_game::death_check::DeathCheck>,
@@ -3285,7 +3289,8 @@ impl PlayLoop {
         clicks_out: &mut ClicksOut,
     ) -> EngineResult<()> {
         let PlayLoop { ref mut ambient, mut arrived, ref mut bard_music, ref mut cheat_ui,
-            ref mut combat_hud, ref mut face, mut fight_s, mut fight_started, mut flinch_n,
+            ref mut combat_hud, ref creature_models, ref mut face, mut fight_s, mut fight_started,
+            mut flinch_n, ref mut forms, ref mut objects,
             mut hits_seen, ref mut host, mut kills, mut levels_gained, my_unit, ref mut numbers,
             ref mut others, mut player_died, mut player_kills, ref mut rifts, ref mut rig,
             ref mut sounds, ref mut spell_fx, ref mut spells, ref mut stage, who,
@@ -3295,6 +3300,8 @@ impl PlayLoop {
         let ReportMotionOut { dead, .. } = *report_motion_out;
         let BodiesOut { ref mut bodies, .. } = *bodies_out;
         let ClicksOut { ref mut heard_at, .. } = *clicks_out;
+        forms.update(world, bodies, host.fight(), creature_models, now)?;
+        objects.update(world, now);
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
                 combat_hud.say(line, tone.style());
@@ -3315,6 +3322,8 @@ impl PlayLoop {
                 Event::Fight(fe) => {
                     let played = spell_fx.played;
                     spell_fx.on_event(world, fe, &bodies, host.fight(), rifts, now);
+                    forms.on_event(world, fe)?;
+                    objects.on_event(world, fe, bodies, host.fight(), now)?;
                     if let Some(review) = spells {
                         review.event(world, fe, spell_fx.played > played);
                     }
