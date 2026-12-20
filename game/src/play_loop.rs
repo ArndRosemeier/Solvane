@@ -10,6 +10,8 @@ const COMPANION_UNDER_M: f32 = 3.0;
 
 #[path = "footfall_fx.rs"]
 mod footfall_fx;
+#[path = "player_motion.rs"]
+mod player_motion;
 
 pub(super) struct PlayLoop {
     pub(super) add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>,
@@ -2869,25 +2871,9 @@ impl PlayLoop {
             session.act(host, who, Intent::Shelter(sheltered));
         }
         host.guest_breath(frame.dt);
-        host.report_motion(
-            who,
-            Motion {
-                feet: feet.to_array(),
-                grounded: state.grounded,
-                velocity: state.velocity.to_array(),
-                swimming: state.swimming,
-                under: state.head_under,
-                climb: solvane_game::host::Climbing {
-                    climbing: state.climbing,
-                    mantling: state.mantling,
-                    wall_yaw_deg: solvane_game::host::yaw_into_wall(
-                        state.wall_normal.x,
-                        state.wall_normal.z,
-                    ),
-                    off_wall: state.off_wall,
-                },
-            },
-        );
+        let motion = player_motion::report(feet, state, world.character_platform_velocity(me));
+        let speed = motion.horizontal_speed();
+        host.report_motion(who, motion);
         match session {
             // A guest says where it went; the host's other players are where they say.
             Session::Guest(g) => g.report(&host, now),
@@ -2904,7 +2890,6 @@ impl PlayLoop {
             }
             Session::Solo => {}
         }
-        let speed = Vec3::new(state.velocity.x, 0.0, state.velocity.z).length();
         let back = host.player(who).is_some_and(|p| p.forward < 0.0);
         let me_unit = host.fight().unit(my_unit);
         let (in_fight, dead) = (me_unit.engaged(), !me_unit.alive());

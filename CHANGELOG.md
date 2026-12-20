@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.713 (2026-12-20)
+## 0.714 (2026-12-20)
 
 - Tivik now sits at the Grand Athenaeum desk as a Cinderwick goblin. Use Talk to explore three volumes, hear the history of all 18 paintings and turn the matching pages on his desk.
+
+## 0.713 (2026-12-20)
+
+- Pinned Engine 0.448 for moving floors. A rider can walk or jump on a moving deck. Standing still during the ride keeps a spell going and leaves the walking animation idle. The [Bel-Khaz plan](docs/dungeons/bel-khaz-implementation.md) records the headless prototype results. The forge itself is still in design.
 
 ## 0.712 (2026-12-20)
 

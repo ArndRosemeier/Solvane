@@ -23,6 +23,7 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Report movement on a moving floor | `player_motion::report` keeps world feet and subtracts Engine’s platform velocity once. Use `Motion::horizontal_speed` for casts and gait. | `riding_is_neither_running_nor_a_fall` |
 | Choose the forward travel run and time its steps | `run.travel` → `player_rig_as` and `travel_stride`, with `ClipBook::footfalls` for contacts | `travel_run_uses_the_scaled_stride_and_its_own_contacts`, `travel_run_lands_on_alternating_feet_without_bounding`, `every_walk_and_run_steps_once_per_foot_each_loop` |
 | Send the initial co-op world or a resync | `HostSide::publish` → `solvane_coop::Host::snapshot` → `snapshot::pack`, then `Guest::poll` in tick order | `one_relay_state_round_trips_and_rejects_bad_data`, `a_full_world_opens_once_and_a_late_guest_keeps_up` |
 | Place remote scenery for a town | `Art::outpost` during landmark preparation | `cinderwick_trail_keeps_the_pins_and_return_lane_open`, `outer_isle_on_foot_from_the_first_ring_to_the_last_shift` |
