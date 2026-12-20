@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.679 (2026-12-20)
+
+- Every status an ability puts on a body now shows on it (the ability sweep found 31 that showed nothing). Bard songs wheel notes round the singer and every friend in reach, each song in its own colour; blessings, disciplines, forms and capstones (Divine Aura, Avatar of First Light, Lich Form, Ossuary Apotheosis, Sovereign of Dusk, Wrath of the Storm-Tusk, Trueshot, Voiddance, Shield Brace and more) have looks of their own; curses, sundered armour, a hunter's mark and resistance debuffs show on the foe. Sanctuary of the Dawn and Consecrated Ground lay a glowing ring and seal on the ground at their real reach. Purify Affliction and Purge Blight flash as they lift an affliction, Warlord's Roar rings out as a shockwave, and Harmony of the Wild calms every beast it reaches with a look on each, not only the one aimed at. A fast check fails on any new status without a look.
+- Cinder-Mantle, Burnout and Elemental Bastion now show clearly on the elemental pet, a hex hit no longer washes out white, and Resonant Thrust sends a wave to a foe 16 m away instead of stabbing the air.
+- A summoned pet appears beside its owner and a summoned gravestone a step in front of the necromancer, on the ground, not inside the caster. The target ring no longer lies on a wolf's back, and the belt lantern goes unseen with an invisible bearer (its light still shines).
+
 ## 0.678 (2026-12-20)
 
 - The rocks under the Gnollcrag entrance bridge are stone again. The warren's ravine walls had a plain flat colour that looked like a texture that never loaded (Arnd, 2026-12-20). Rock cut open under the sky took its paint only from a region's exposed rock, and since 0.630 only the chalk district has one. Engine 0.443 dresses such rock in the cave rock instead (the bedded limestone of the warren's walls, its floor stone below). The `gnollcrag` scene has a view `ravine` that shows it.
