@@ -2,11 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.679 (2026-12-20)
+## 0.680 (2026-12-20)
 
 - Sylvaris has about three times as many residents: 50 new groups (about 110 mobs) of each district's own people on the city's walkable floors, and companions for five lone posts (Arnd, 2026-12-20: "very sparse"). Every new spot comes from a survey of the real decks and passes `sylvaris_survey`.
 - A well's guards now speak for what waits above (Arnd: level 7 to 8 by one well, a level 22 veteran at the top of another). The guard pairs are Petals 8 and 11, Silver 12 and 16, Thorns 18 and 22, Echoes 28 and 32, Stars 33 and 35, Eclipse 37 and 39, and nothing near a foot or a landing lies outside its well's band. Wild camps keep 90 m from every guarded foot.
 - The Ascension Wells are octagonal: the column of light, the opening, the collar and the lift itself.
+
+## 0.679 (2026-12-20)
+
+* Walk northwest from Cinderwick into the Circle of Nations. Nine embassies have free, permanent two-way gates. Return halls stand outside the towns, including occupied Sylvaris. Zoom in on the minimap to pick a destination. Finish fighting and casting before crossing. Nearby recruited companions and pets come along.
+* Spin the brass globe at the title screen. It shares the coastlines, island outlines and gold routes of Cinderwick’s clockwork globe.
 
 ## 0.678 (2026-12-20)
 

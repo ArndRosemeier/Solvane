@@ -20,6 +20,8 @@ pub mod ability_sweep;
 pub mod ambient;
 pub mod arrival;
 pub mod atlas;
+pub mod embassies;
+mod globe;
 pub mod death_check;
 pub mod death_ui;
 pub mod service_ui;

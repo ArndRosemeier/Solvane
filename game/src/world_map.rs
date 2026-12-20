@@ -52,6 +52,7 @@ impl MapPlace {
 
 /// What a character knows of the land (see the module doc).
 pub struct Charting {
+    gates: Vec<GateMark>,
     pub chart: Chart,
     pub know: Knowledge,
     pub places: Vec<MapPlace>,
@@ -99,6 +100,7 @@ impl Charting {
             })
             .collect();
         Ok(Charting {
+            gates: GateMark::chart(map),
             chart,
             know,
             places,
@@ -725,6 +727,117 @@ fn person_pin(ui: &engine::ui_skin::SkinUi, p: Pos2, role: Role, size: f32, alph
     }
 }
 
+// The gate chart is public. At town scale the Circle gets one marker;
+// at walking scale every building gets its own, at the actual threshold.
+#[derive(Clone, Copy)]
+struct GateMark {
+    at: [f32; 2],
+    name: &'static str,
+    individual: bool,
+    cluster: bool,
+}
+
+impl GateMark {
+    fn chart(map: &WorldMap) -> Vec<Self> {
+        let mut marks = Vec::new();
+        let mut sum = [0., 0.];
+        let mut count = 0;
+        for s in solvane_areas::embassies::markers(map) {
+            let at = s.at();
+            if s.hub {
+                count += 1;
+                sum[0] += at[0];
+                sum[1] += at[1];
+            }
+            marks.push(Self {
+                at,
+                name: if s.hub { s.name } else { "Cinderwick" },
+                individual: s.hub,
+                cluster: false,
+            });
+        }
+        if count > 0 {
+            marks.push(Self {
+                at: sum.map(|x| x / count as f32),
+                name: "Circle of Nations",
+                individual: false,
+                cluster: true,
+            });
+        }
+        marks
+    }
+
+    fn visible(self, detail: bool) -> bool {
+        (!self.individual || detail) && (!self.cluster || !detail)
+    }
+
+    fn draw(
+        self,
+        ui: &SkinUi<'_>,
+        p: Pos2,
+        size: f32,
+        hover: Option<Pos2>,
+        tip: &mut Option<(Pos2, String)>,
+    ) {
+        person_pin(ui, p, Role::GateKeeper, size, 1.);
+        ui.pips(p - vec2(0., size * 0.5), 1, 1);
+        if hover.is_some_and(|h| (h - p).length() < size * 0.57) {
+            let label = if self.cluster {
+                self.name.to_owned()
+            } else if self.name == "Sylvaris" {
+                "Gate to Sylvaris outskirts".to_owned()
+            } else {
+                format!("Gate to {}", self.name)
+            };
+            *tip = Some((p, label));
+        }
+    }
+}
+
+impl Charting {
+    fn gate_dial(
+        &self,
+        ui: &SkinUi<'_>,
+        centre: Pos2,
+        me: [f32; 2],
+        metres: f32,
+        tip: &mut Option<(Pos2, String)>,
+    ) {
+        let detail = metres == MINI_RADII_M[0];
+        let mut rim = None;
+        for &gate in &self.gates {
+            let delta = vec2(gate.at[0] - me[0], gate.at[1] - me[1]);
+            let d = delta.length();
+            let offset = delta * (MINI_RADIUS / metres);
+            if offset.length() < MINI_RADIUS - 8. {
+                if gate.visible(detail) {
+                    gate.draw(
+                        ui,
+                        centre + offset,
+                        if gate.individual { 17. } else { 24. },
+                        ui.pointer(),
+                        tip,
+                    );
+                }
+            } else if gate.visible(false) && d < 550. {
+                rim = Some((gate, delta));
+            }
+        }
+        if let Some((gate, delta)) = rim {
+            let out = delta.normalized();
+            let deg = crate::attractions::screen_bearing([out.x, out.y]);
+            ui.map_pin(centre + out * (MINI_RADIUS + 9.), MapPin::Pointer(deg), 1.);
+            gate.draw(
+                ui,
+                centre + out * (MINI_RADIUS - 17.),
+                23.,
+                ui.pointer(),
+                tip,
+            );
+        }
+    }
+}
+
 /// Give quests priority over other services, then keep your trainer visible in a crowd.
 fn sorted_people<'a>(people: &'a [MapPerson<'a>]) -> Vec<&'a MapPerson<'a>> {
     let mut list: Vec<&MapPerson> = people.iter().collect();
@@ -1310,7 +1423,7 @@ impl MapUi {
                 tip = Some((at, n.tip()));
             }
         }
-        // Zoom studs on the rim, lower right.
+        if floor.is_none() { charting.gate_dial(&ui, c, v.me, rm, &mut tip); }
         let zin = ui.round_button("mini+", c + vec2(78.0, 64.0), 11.0, Glyph::Text("+"), "");
         let zout = ui.round_button("mini-", c + vec2(96.0, 36.0), 11.0, Glyph::Text("-"), "");
         let zoom = if floor.is_some() {
@@ -1759,6 +1872,16 @@ impl MapUi {
                 }
             }
         }
+        if zoom >= 2. {
+            for &gate in &charting.gates {
+                let p = to_ui(gate.at);
+                if gate.visible((to_ui([gate.at[0] + 27., gate.at[1]]) - p).length() > 19.)
+                    && vp.shrink(12.).contains(p)
+                {
+                    gate.draw(ui, p, 20., *hover, &mut use_tip);
+                }
+            }
+        }
         use_tip
     }
 
@@ -2171,6 +2294,17 @@ mod tests {
     use solvane_rules::quests::QuestBook;
     use solvane_rules::Rules;
     use std::path::PathBuf;
+
+    #[test]
+    fn embassy_marks_collapse_only_the_hub() {
+        let map = solvane_areas::world::WorldMap::load(
+            &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data"), "veridia"
+        ).unwrap();
+        let marks = super::GateMark::chart(&map);
+        assert_eq!(marks.iter().filter(|m| m.visible(true)).count(), 18);
+        assert_eq!(marks.iter().filter(|m| m.visible(false)).count(), 10);
+        assert!(marks.iter().any(|m| m.name == "Sylvaris" && m.individual));
+    }
 
     #[test]
     fn minimap_preloads_its_own_markers_once() {
