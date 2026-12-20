@@ -48,36 +48,16 @@ fn collar(deck: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {
             col,
         )
     };
-    let rim = R - 0.18;
     let size = 6.;
-    for sign in [-1., 1.] {
-        slab(
-            p + side * sign * (size + rim) * 0.5,
-            size - rim,
-            2. * size,
-            0.44,
-            ivory,
-        )?;
-        slab(
-            p + dir * sign * (size + rim) * 0.5,
-            2. * rim,
-            size - rim,
-            0.44,
-            ivory,
-        )?;
-        for cross in [-1., 1.] {
-            let at = p + side * sign * 5.42 + dir * cross * 5.42;
-            slab(at + Vec3::Y * 0.96, 0.65, 0.65, 2.4, gold)?;
-            slab(at + Vec3::Y * 1.1, 0.8, 0.8, 0.2, ivory)?;
-        }
-    }
+    // The walk out starts just inside the collar's flat back side.
+    let start = size - 0.6;
     let end = if w.free_standing { 14. } else { REACH + 2. };
-    slab(p - dir * (end + size) * 0.5, 6., end - size, 0.44, ivory)?;
+    slab(p - dir * (end + start) * 0.5, 6., end - start, 0.44, ivory)?;
     for s in [-1., 1.] {
         slab(
-            p - dir * (end + size) * 0.5 + side * s * 2.88 + Vec3::Y * 0.14,
+            p - dir * (end + start) * 0.5 + side * s * 2.88 + Vec3::Y * 0.14,
             0.24,
-            end - size,
+            end - start,
             0.72,
             gold,
         )?;
@@ -88,6 +68,67 @@ fn collar(deck: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {
                 p - dir * (end + 0.25 + j as f32 * 0.5) - Vec3::Y * RISE * ((j + 1) as f32 / 11.);
             slab(step, 5.75, 0.5, 0.23, if j % 3 == 0 { gold } else { ivory })?;
         }
+    }
+    // Gold posts stand on the four diagonal sides, clear of the walk out.
+    for a in [-1., 1.] {
+        for b in [-1., 1.] {
+            let at = p + Vec3::new(a, 0., b) * 3.9;
+            deck.add_box(at + Vec3::Y * (0.96 - 1.2), Vec3::new(0.65, 2.4, 0.65), gold)?;
+            deck.add_box(at + Vec3::Y * (1.1 - 0.1), Vec3::new(0.8, 0.2, 0.8), ivory)?;
+        }
+    }
+    octagon_ring(deck, p, R - 0.18, size, 0.44, ivory)
+}
+
+/// The corners of an octagon round `centre` with apothem `a`, its flat
+/// sides facing the axes, the same shape as the field (`Bounds::holds_octagon`).
+pub(super) fn octagon(centre: Vec3, a: f32) -> [Vec3; 8] {
+    let r = a / (TAU / 16.).cos();
+    std::array::from_fn(|k| {
+        let angle = TAU / 16. + k as f32 * TAU / 8.;
+        centre + Vec3::new(angle.sin(), 0., angle.cos()) * r
+    })
+}
+
+/// A flat face from corners in ring order, turned so it shows towards `out`.
+fn face(mesh: &mut Mesh, corners: [Vec3; 4], out: Vec3, color: Color) -> EngineResult<()> {
+    let [a, b, c, _] = corners;
+    let mut ids = corners.map(|q| mesh.add_point(q));
+    if (b - a).cross(c - a).dot(out) < 0. {
+        ids.reverse();
+    }
+    let mut points = Vec::with_capacity(4);
+    for id in ids {
+        let id = id?;
+        mesh.set_point_color(id, color)?;
+        mesh.set_point_normal(id, out)?;
+        points.push(id);
+    }
+    mesh.add_face(&points)
+}
+
+/// A walkable octagonal collar `h` thick, its top at `top`, round an
+/// octagonal opening: one shape for the light, the opening and the floor.
+fn octagon_ring(
+    deck: &mut Mesh,
+    top: Vec3,
+    inner: f32,
+    outer: f32,
+    h: f32,
+    color: Color,
+) -> EngineResult<()> {
+    let down = Vec3::Y * h;
+    let (hole, rim) = (octagon(top, inner), octagon(top, outer));
+    for k in 0..8 {
+        let n = (k + 1) % 8;
+        let normal = {
+            let mid = (rim[k] + rim[n]) * 0.5 - top;
+            mid.normalize()
+        };
+        face(deck, [rim[k], rim[n], hole[n], hole[k]], Vec3::Y, color)?;
+        face(deck, [rim[k] - down, rim[n] - down, hole[n] - down, hole[k] - down], -Vec3::Y, color)?;
+        face(deck, [rim[k], rim[n], rim[n] - down, rim[k] - down], normal, color)?;
+        face(deck, [hole[k], hole[n], hole[n] - down, hole[k] - down], -normal, color)?;
     }
     Ok(())
 }
@@ -122,7 +163,7 @@ fn crown(out: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {
     }
     for a in [-1., 1.] {
         for b in [-1., 1.] {
-            let foot = p + Vec3::new(a * 4.44, 0., b * 4.44);
+            let foot = p + Vec3::new(a * 3.05, 0., b * 3.05);
             let dir = Vec3::new(a, 0., b);
             for s in [-1., 1.] {
                 let knee = foot + dir * s * 0.38 + Vec3::Y * 2.2;
@@ -135,28 +176,31 @@ fn crown(out: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {
 }
 
 fn veil(out: &mut Mesh, w: &Well, a: Vec3, b: Vec3) -> EngineResult<()> {
-    // Rounded square following the physical field, without a cap over the eye.
-    let mut prev: Option<[PointId; 2]> = None;
-    for i in 0..=32 {
-        let angle = i as f32 * TAU / 32.;
-        let n = Vec3::new(angle.sin(), 0., angle.cos());
-        let d = n * ((R - 0.08) / n.x.abs().max(n.z.abs()));
-        let mut edge = vec![];
-        for h in [-1.6, b.y - a.y + 1.85] {
-            let id = out.add_point(a + d + Vec3::Y * h)?;
+    // The octagon of the physical field, without a cap over the eye. U is
+    // arc length in metres, so the ribbons climb every face alike.
+    let ring = octagon(a, R - 0.08);
+    let width = ring[0].distance(ring[1]);
+    let shift = if w.resonant { 100. } else { 0. };
+    for k in 0..8 {
+        let (p, q) = (ring[k], ring[(k + 1) % 8]);
+        let n = ((p + q) * 0.5 - a).normalize();
+        let mut corner = |at: Vec3, u: f32, h: f32| -> EngineResult<PointId> {
+            let id = out.add_point(at + Vec3::Y * h)?;
             out.set_point_color(id, w.color)?;
             out.set_point_normal(id, n)?;
-            out.set_point_uv(
-                id,
-                [i as f32 * 0.725 + if w.resonant { 100. } else { 0. }, h],
-            )?;
-            edge.push(id);
-        }
-        if let Some([l, r]) = prev {
-            out.add_face(&[l, edge[0], edge[1], r])?;
-            out.add_face(&[r, edge[1], edge[0], l])?;
-        }
-        prev = Some([edge[0], edge[1]]);
+            out.set_point_uv(id, [shift + u, h])?;
+            Ok(id)
+        };
+        let (low, high) = (-1.6, b.y - a.y + 1.85);
+        let u = k as f32 * width;
+        let ids = [
+            corner(p, u, low)?,
+            corner(q, u + width, low)?,
+            corner(q, u + width, high)?,
+            corner(p, u, high)?,
+        ];
+        out.add_face(&ids)?;
+        out.add_face(&[ids[3], ids[2], ids[1], ids[0]])?;
     }
     Ok(())
 }

@@ -517,11 +517,7 @@ impl MapTowns {
         self.canopies
             .iter()
             .flat_map(|d| &d.city.wells)
-            .find(|w| {
-                (w.foot - p).with_y(0.).abs().max_element() <= crate::sylvaris::R
-                    && p.y >= w.foot.y - 2.
-                    && p.y <= w.lip.y + 1.35
-            })
+            .find(|w| w.holds(p))
             .map(|w| w.name)
     }
 

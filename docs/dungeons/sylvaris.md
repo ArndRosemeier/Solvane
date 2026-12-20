@@ -15,12 +15,12 @@ In the cheat menu, open **Dungeons** and look for **Sylvaris**. Each well has it
 | Stop | Foot | Guards | Route |
 | --- | --- | --- | --- |
 | Post Loft | 6802, 829 | Clear | Short practice climb at the harbour |
-| Petals | 7225, 836 | 6 and 9 | South to the Silk Exchange |
-| Silver | 7364, 827 | 12 and 15 | South to the bank |
-| Thorns | 7044, 915 | 17 and 20 | East to the Hall of Arms |
-| Echoes | 7459, 986 | 24 and 27 | West to the choir |
-| Stars | 7550, 1136 | 31 and 34 | West to the archives |
-| Eclipse | 7172, 1320 | 36 and 39 | North to the Dusk Lodge, open in every phase |
+| Petals | 7225, 836 | 8 and 11 | South to the Silk Exchange |
+| Silver | 7364, 827 | 12 and 16 | South to the bank |
+| Thorns | 7044, 915 | 18 and 22 | East to the Hall of Arms |
+| Echoes | 7459, 986 | 28 and 32 | West to the choir |
+| Stars | 7550, 1136 | 33 and 35 | West to the archives |
+| Eclipse | 7172, 1320 | 37 and 39 | North to the Dusk Lodge, open in every phase |
 | Fracture and Zenith | 7494 and 7514, 1254 | Protected transfer | Two flights above the shutters, both heading east |
 | Chandelier | 7224, 956 | Timed entrance | East to the Inverted Palace beneath the court |
 
@@ -60,7 +60,7 @@ Keep the crystal skyline, clear water, living gardens and gold ribs. Let damage 
 
 ## Ascension Wells
 
-**A well is a place where gravity changes.** Walk into the light with the ordinary movement controls. There is no platform to summon, destination menu or loading transition. The column runs continuously through the city and may serve several landings.
+**A well is a place where gravity changes.** Each is an octagonal column of light in an octagonal opening, and the lift follows the same octagon. Walk into the light with the ordinary movement controls. There is no platform to summon, destination menu or loading transition. The column runs continuously through the city and may serve several landings.
 
 - **Tap Jump** to gain height, including in mid-air. Each press gives a predictable lift. Limit upward speed so repeated presses cannot launch a player past the crown.
 - **Hold Jump** for a steady ascent without repeated tapping. Releasing it eases the traveller into a slow descent. With no input they settle on the lower apron.
@@ -76,14 +76,14 @@ Give every well a distinct outline and emblem repeated at its landings. An empty
 
 | Well and emblem | Proposed ground guards | First substantial destination |
 | --- | --- | --- |
-| Petals · open flower | 6–9, briar keepers | Artisan awnings and the lower gardens |
-| Silver · paired scales | 12–15, Spire-Wardens | Silk Exchange and the bank gatehouses |
-| Thorns · hooked branch | 17–20, orchard sentries | Feral Sky-Orchards and Hall of Arms |
-| Echoes · split bell | 24–27, hollowed cantors | Fractured Galleries and the edge of Crown Crossing |
-| Stars · nested rings | 31–34, orrery sentinels | Mirror Archives and observatories |
-| Eclipse · broken halo | 36–39, the last royal guard | Dusk Lodge and the outer spire approach |
+| Petals · open flower | 8–11, briar keepers | Artisan awnings and the lower gardens |
+| Silver · paired scales | 12–16, Spire-Wardens | Silk Exchange and the bank gatehouses |
+| Thorns · hooked branch | 18–22, orchard sentries | Feral Sky-Orchards and Hall of Arms |
+| Echoes · split bell | 28–32, hollowed cantors | Fractured Galleries and the edge of Crown Crossing |
+| Stars · nested rings | 33–35, orrery sentinels | Mirror Archives and observatories |
+| Eclipse · broken halo | 37–39, the last royal guard | Dusk Lodge and the outer spire approach |
 
-These are initial tuning bands. A level-five character can explore the first streets before facing the Petals guards. Keep each well’s ordinary stops in a comparable danger band. The Eclipse well delivers travellers to the approach, leaving the summit defence and its story intact.
+The two guards stand for the lowest and highest level a rider meets near the top (Arnd, 2026-12-20: the Thorns guards were 17 and 20 while the level 22 Matriarch waited 44 m from the landing). Nothing within 75 m of a landing on its floor, or on the ground within 60 m of a foot, lies outside its well's band, and the wild keeps 90 m from every guarded foot. `a_wells_guards_speak_for_its_foot_and_its_top` checks the authored residents. A level-five character can explore the first streets before facing the Petals guards. The Eclipse well delivers travellers to the approach, leaving the summit defence and its story intact.
 
 ### No combat in transit
 
