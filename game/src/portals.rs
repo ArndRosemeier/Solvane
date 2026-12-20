@@ -598,7 +598,7 @@ impl Portals {
             Some(key) => Some(if let Some(&m) = self.materials.get(key) {
                 m
             } else {
-                let m = world.add_material(self.looks.journeys.material(key))?;
+                let m = world.add_material(self.looks.material(key))?;
                 self.materials.insert(key.to_owned(), m);
                 m
             }),
