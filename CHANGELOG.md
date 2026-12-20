@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.713 (2026-12-20)
+
+- Pinned Engine 0.448 for moving floors. A rider can walk or jump on a moving deck. Standing still during the ride keeps a spell going and leaves the walking animation idle. The [Bel-Khaz plan](docs/dungeons/bel-khaz-implementation.md) records the headless prototype results. The forge itself is still in design.
+
 ## 0.712 (2026-12-20)
 
 - Added the [Bel-Khaz implementation plan](docs/dungeons/bel-khaz-implementation.md) and corrected the forge draft’s assumption about stacked patrols. Documentation only.
