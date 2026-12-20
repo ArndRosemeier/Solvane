@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.698 (2026-12-20)
+## 0.699 (2026-12-20)
 
 - Resonance now gives bards mana and spell power (Arnd 2026-12-20). The bard used the melee attribute profile, so Resonance only raised its resistances. It now uses the hybrid profile, like the Paladin: each point of Resonance gives mana, spell power, resistance and crowd-control resistance. Songs are priced against the mana a bard has in the usual gear for its level (`Rules::reference_pool`; a level 20 bard has 369, a level 60 bard 1860). A human bard in that gear pays the share it always paid and keeps about two songs up in a fight. An elf, or a bard with better Resonance or mana gear, holds more; an orc holds fewer. Chant of Flame and Hymn of Restoration gain the new spell power (about 8% at level 20, 10% at level 60). A level 20 Chant of Flame costs 14.8 mana to start and 2.6 a second.
+
+## 0.698 (2026-12-20)
+
+- Companions walk round pillars, trunks and walls instead of getting stuck behind them (Arnd 2026-12-20). When a companion presses against something solid out on the land, it now gets the same map of nearby solids that mobs get and follows the way round it. It no longer heads for a place beside you that a pillar stands on. When one side of an obstacle is blocked, it also tries the other side. This covers mobs too.
 
 ## 0.697 (2026-12-20)
 
