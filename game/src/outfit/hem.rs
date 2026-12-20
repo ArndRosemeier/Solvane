@@ -122,3 +122,55 @@ fn every_player_export_has_a_non_inverting_fit() {
     assert!(!exposed(&[item("wizard-robe")]));
     assert!(swings("med-jerkin") && swings("med-hauberk") && !swings("med-cuirass"));
 }
+
+/// The export gives both thighs equal influence across the entire hem,
+/// cancelling their stride. Rebalance both layers before fitting. This is
+/// the pose the renderer fades to beyond cloth range and at first sight.
+pub(super) fn fit_mail(model: &mut AnimatedModel) -> EngineResult<()> {
+    let frame = crate::physique::frame(model)?;
+    let rig = &model.skeleton;
+    let joint = |name| {
+        rig.joint_index(name).ok_or_else(|| {
+            engine::prelude::EngineError::InvalidValue(format!("mail: missing {name}"))
+        })
+    };
+    let (left, right, pelvis) = (joint("thigh_l")?, joint("thigh_r")?, joint("pelvis")?);
+    let hip_x = rig.inverse_bind[left].inverse().w_axis.x;
+    let thigh = frame.hip_y - frame.knee_y;
+    if hip_x.abs() < 0.001 || thigh < 0.001 {
+        return Err(engine::prelude::EngineError::InvalidValue(
+            "degenerate mail rig".into(),
+        ));
+    }
+    for mesh in &mut model.meshes {
+        for (i, p) in mesh.positions.iter_mut().enumerate() {
+            let drop = (frame.hip_y - p.y) / thigh;
+            if drop <= 0.
+                || !mesh.joints[i]
+                    .iter()
+                    .zip(mesh.weights[i])
+                    .any(|(&j, w)| [pelvis, left, right].contains(&(j as usize)) && w > 0.)
+            {
+                continue;
+            }
+            // Share the centre seam across thighs, keep a little pelvic
+            // support even at the hem so a long step doesn't split it.
+            let side = (0.5 + 0.6 * p.x / hip_x).clamp(0., 1.);
+            let follow = (drop * 3.5).min(0.92);
+            mesh.joints[i] = [left as u16, right as u16, pelvis as u16, 0];
+            mesh.weights[i] = [side * follow, (1. - side) * follow, 1. - follow, 0.];
+            // Flare below the hip, with more room front to back. Apply
+            // the inverse transpose to normals before cloth binding.
+            let sx = 1. + 0.08 * drop;
+            let sz = 1. + 0.23 * drop;
+            let n = &mut mesh.normals[i];
+            n.x /= sx;
+            n.z /= sz;
+            n.y += (0.08 * p.x * n.x + 0.23 * p.z * n.z) / thigh;
+            *n = n.normalize_or_zero();
+            p.x *= sx;
+            p.z *= sz;
+        }
+    }
+    Ok(())
+}
