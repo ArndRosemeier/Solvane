@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.682 (2026-12-20)
+
+- The ability sweep after its second PC run (227 of 228 as expected, 170 abilities look right in the pictures): the camera stands behind and left of the tester so the three dummies no longer hide each other, the impact shot waits for the effect's own flight (slow dark bolts were still in the air), the last shot comes as late as the watch allows (Feign Death was mid-fall), and the first class waits 12 s for the warriors' gear and the grass. The run's findings: `ability-sweep/pc-run-0677-findings.md` in the project files.
+
 ## 0.681 (2026-12-20)
 
 - Spell looks come only from what an ability does, never from its name (Arnd, 2026-12-20: an ability is a combination of effects, used through one function, so its look follows its effects too). The effect table lost its lists of looks by ability and by status, and a new ability made of existing effects shows the right look with no line in the table. Each status shows on its body by its control and tags, damage or healing over time, a timed pulse round its holder, an absorb, its stat changes (faster, harder, warded, cursed, resistant...) and its procs (a flame or thorn shield, life drinking). That covers the 31 statuses the ability sweep found invisible: bard songs, blessings, disciplines, forms, curses and resist debuffs. Sanctuary of the Dawn, Consecrated Ground and Sovereign of Dusk lay a ring on the ground at their real reach; Purify Affliction and Purge Blight flash as they lift an affliction. A fast check fails on any status that shows nothing.

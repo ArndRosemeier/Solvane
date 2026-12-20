@@ -4347,11 +4347,15 @@ impl PlayLoop {
         let PlayLoop { ref mut arrival, ref mut climb_check, ref mut continent,
             ref mut death_check, ref mut host, inn_demo, mut inn_elapsed, mut inn_step,
             ref mut recovery_check, ref mut session, ref mut solids_check, ref mut swim_check,
-            ref mut sweep, ref mut veil_check, ref mut way_in, who, .. } = *self;
+            ref spell_fx, ref mut sweep, ref mut veil_check, ref mut way_in, who, .. } = *self;
         let Tick { me, now, .. } = *t;
         let MovePlayerOut { feet, .. } = *move_player_out;
         if let Some(s) = sweep.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);
+            // The impact shot waits for the effect's own flight.
+            let travel = (s.aim(host, who))
+                .and_then(|(user, ab, d)| spell_fx.travel_s(host.fight(), user, &ab, d));
+            s.set_travel(travel);
             solvane_game::ability_sweep::show::frame(world, s, host, who, now, &ground)?;
         }
         if let Some(c) = climb_check.as_mut() {
