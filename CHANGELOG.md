@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.705 (2026-12-20)
+
+- Every character can enter the world again. Since 0.691 the game stopped while entering with "camp syl_bridge_1: no floor near": a patrol's mobs were put on the map at their places in the patrol's file read as plain offsets, so the second sentry of a Sylvaris bridge patrol stood 2.5 m beside the bridge, in the air. A patrol's mobs now start where the patrol walks them, behind its head along the first leg (`Camp::home`), and spawning and every floor test use that one answer. A failed floor now names the mob and its place.
+- One list of the game's camps (`WorldCamps::prepare`, used by the game and the server) and one slow survey over it (`every_camp_of_the_game_stands_on_a_floor`) that puts every mob and every patrol point on its floor with the game's own floor function, so a camp that would stop the game is found before it reaches main.
+
 ## 0.704 (2026-12-20)
 
 - The window's close button quits the game again (Arnd 2026-12-20). During play it saves and quits, as before. But a play takes the button over, and going back to the menu kept it taken with nothing in the menu to answer it, so after "Save and quit to menu" the X did nothing. Outside play the button now quits at once. In play it is taken only by frames that reach the game menu, which saves; a click while the world loads or a doorway carries you waits for that save, and a second click quits at once (`solvane_game::close_button`).
