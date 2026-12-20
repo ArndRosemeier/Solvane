@@ -3563,7 +3563,7 @@ mod tests {
         let xp_before = host.player(me).unwrap().kit.xp;
 
         let crown = plan.find("crown_scar").unwrap();
-        let found = charting.update_found(&[(me.0, crown.spec.at)]);
+        let found = charting.update_found(&[(me.0, crown.spec.at, 0.0)]);
         assert!(
             found.iter().any(|(id, _)| id == "crown_scar"),
             "walking into crown_scar charts it: {found:?}"
@@ -3585,7 +3585,7 @@ mod tests {
         // Second discovery attempt (revisit / reload) must award zero additional XP.
         assert!(!host.discover_with_xp(me, "crown_scar", &crown.spec.name, reward));
         assert_eq!(host.player(me).unwrap().kit.xp, xp_after);
-        assert!(charting.update_found(&[(me.0, crown.spec.at)]).is_empty());
+        assert!(charting.update_found(&[(me.0, crown.spec.at, 0.0)]).is_empty());
     }
 
     #[test]

@@ -225,6 +225,25 @@ pub enum Stat {
     ArmorPierce,
     /// Upkeep of this unit's songs (negative = cheaper).
     SongUpkeepPct,
+    /// Flat points of a pool (health included) recovered every second, in a
+    /// fight and out of it (gear's "per 5 s" lines, divided by 5).
+    Regen(Resource),
+    /// Share of the damage of this unit's weapon blows returned to it as health.
+    Lifesteal,
+    /// Damage over time this unit deals (DoT ticks).
+    PeriodicDamagePct,
+    /// Damage this unit deals to the undead and the Blighted (tags `undead`, `blighted`).
+    BaneDamagePct,
+    /// Damage and health of this unit's pet.
+    PetPowerPct,
+    /// Flat damage a blocked blow loses on top of the block's share.
+    BlockValue,
+    /// Chance to shrug off a stun and to stand firm against a knockback.
+    Poise,
+    /// Stealth rating: mobs notice the unit nearer (`ai.json` `stealth`).
+    Stealth,
+    /// Detection rating: metres added to how far round the unit the land is charted.
+    Detection,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

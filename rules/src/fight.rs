@@ -69,6 +69,8 @@ mod pet_tests;
 mod world_only_tests;
 #[cfg(test)]
 mod close_arms_tests;
+#[cfg(test)]
+mod gear_stat_tests;
 
 pub type UnitId = usize;
 
@@ -1631,7 +1633,7 @@ impl<'r> Fight<'r> {
     pub fn max_hp(&self, id: UnitId) -> f32 {
         let u = &self.units[id];
         let from_attrs = self.attr_bonus(id, Derived::MaxHp).max(0.0);
-        (u.sheet.max_hp + from_attrs) * (1.0 + self.stat(id, Stat::MaxHpPct))
+        (u.sheet.max_hp + from_attrs) * (1.0 + self.stat(id, Stat::MaxHpPct)) * self.pet_power(id)
     }
 
     fn pool_max(&self, id: UnitId, r: Resource) -> f32 {
@@ -2682,7 +2684,11 @@ impl<'r> Fight<'r> {
                 kind: MoveKind::Pulled,
             });
         }
-        if m.knockback > 0.0 && self.foes(target, user) && !self.has_tag(target, "unmovable") {
+        if m.knockback > 0.0
+            && self.foes(target, user)
+            && !self.has_tag(target, "unmovable")
+            && !self.rng.chance(self.poise(target))
+        {
             self.shift(target, dir, m.knockback);
             self.emit(|_| FightEvent::Moved {
                 unit: target,
@@ -3057,6 +3063,9 @@ impl<'r> Fight<'r> {
                     .clamp(0.0, rules.resist_cap);
                     land *= 1.0 - r;
                 }
+                if cc == Cc::Stun {
+                    land *= 1.0 - self.poise(holder);
+                }
             }
             if !self.rng.chance(land) {
                 self.units[user].metrics.resisted += 1;
@@ -3342,6 +3351,32 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// What the user's own stats make of a blow on `target`: damage over
+    /// time on ticks, bane on the undead and the Blighted, and its owner's
+    /// pet power when the user is a pet.
+    fn dealt_mult(&self, user: UnitId, target: UnitId, ctx: Ctx) -> f32 {
+        let mut m = 1.0;
+        if ctx.periodic {
+            m *= (1.0 + self.stat(user, Stat::PeriodicDamagePct)).max(0.0);
+        }
+        if self.has_tag(target, "undead") || self.has_tag(target, "blighted") {
+            m *= (1.0 + self.stat(user, Stat::BaneDamagePct)).max(0.0);
+        }
+        m * self.pet_power(user)
+    }
+
+    /// The chance `id` shrugs off a stun or stands firm against a knockback (0..0.9).
+    fn poise(&self, id: UnitId) -> f32 {
+        self.stat(id, Stat::Poise).clamp(0.0, 0.9)
+    }
+
+    /// 1 plus the owner's pet power for a pet (or a charmed mob); 1 for anyone else.
+    fn pet_power(&self, id: UnitId) -> f32 {
+        self.units[id]
+            .owner
+            .map_or(1.0, |o| (1.0 + self.stat(o, Stat::PetPowerPct)).max(0.0))
+    }
+
     /// Rolls and applies one hit of `base` damage.
     fn deal(&mut self, user: UnitId, target: UnitId, base: f32, d: &Damage, ctx: Ctx) {
         // Periodic damage and reactive hits can outlive the original target
@@ -3475,14 +3510,22 @@ impl<'r> Fight<'r> {
         }
         if blocked {
             dmg *= 1.0 - c.block_amount;
+            dmg = (dmg - self.stat(target, Stat::BlockValue).max(0.0)).max(0.0);
         }
+        dmg *= self.dealt_mult(user, target, ctx);
         dmg *= self.level_mult(user, target);
         // Defence.
         let dtype = self.damage_type(user, d);
         let (mut dmg, kept) = self.defend(user, target, d, dtype, dmg);
         dmg *= (1.0 + self.stat(user, Stat::DamageDonePct)).max(0.0);
         dmg *= (1.0 + self.stat(target, Stat::DamageTakenPct)).max(0.0);
-        self.take_damage(user, target, dmg.max(0.0), ctx, d.lifesteal, crit);
+        // Lifesteal from gear and buffs drinks from weapon blows, not spells or ticks.
+        let lifesteal = if weapon_based && !ctx.spell && !ctx.periodic {
+            d.lifesteal + self.stat(user, Stat::Lifesteal).max(0.0)
+        } else {
+            d.lifesteal
+        };
+        self.take_damage(user, target, dmg.max(0.0), ctx, lifesteal, crit);
         if self.events.is_some() {
             // The hit event goes before the death take_damage may have noted.
             let amount = dmg.max(0.0);
@@ -4009,13 +4052,19 @@ impl<'r> Fight<'r> {
             * recovery;
         let u = &self.units[id];
         let in_fight = combat.then_some(u.sheet.level);
+        // Flat regeneration (gear's "per 5 s"), per pool, read before the pools are borrowed.
+        let mut flat = [0.0f32; 4];
+        debug_assert!(u.sheet.pools.len() <= flat.len(), "more pools than flat regen slots");
+        for (i, p) in u.sheet.pools.iter().take(flat.len()).enumerate() {
+            flat[i] = self.stat(id, Stat::Regen(p.resource));
+        }
         // Read sheet and pools separately. Never clone the flow data per tick.
         let u = &mut self.units[id];
-        for p in &u.sheet.pools {
+        for (i, p) in u.sheet.pools.iter().enumerate() {
             let max = u.sheet.pool_max[&p.resource];
             let rate = Recovery::new(p, max, rp, &self.rules.combat, in_fight, u.meditating);
             if let Some(cur) = u.pools.get_mut(&p.resource) {
-                let mut v = rate.per_second(*cur, max) * dt;
+                let mut v = (rate.per_second(*cur, max) + flat.get(i).copied().unwrap_or(0.0)) * dt;
                 // A cast pays at release. Passive decay must not steal its
                 // charges if combat ends mid-cast. Other drains still apply.
                 if !combat && p.decay_rest > 0. {
@@ -4037,16 +4086,22 @@ impl<'r> Fight<'r> {
             .tags
             .iter()
             .any(|t| t == crate::sheet::NO_REGEN);
+        // Flat health per second from gear and buffs, in a fight and out of it.
+        let steady = if mends && self.units[id].alive {
+            self.stat(id, Stat::Regen(Resource::Hp)).max(0.) * dt
+        } else {
+            0.
+        };
         if !combat && mends {
             let med = self.units[id].meditating;
             let pct =
                 rest_hp_pct(&self.rules.combat, med) * rest_hp_boost(|st| self.stat(id, st), med);
-            let v = pct * max * dt * recovery;
+            let v = pct * max * dt * recovery + steady;
             self.units[id].hp = (self.units[id].hp + v).min(max);
             full &= self.units[id].hp >= max;
         } else if combat && self.units[id].alive {
             // A class power (Iron Constitution), so difficulty recovery does not slow it.
-            let v = self.stat(id, Stat::HpRegenCombat).max(0.) * max * dt;
+            let v = self.stat(id, Stat::HpRegenCombat).max(0.) * max * dt + steady;
             if v > 0. {
                 self.units[id].hp = (self.units[id].hp + v).min(max);
             }

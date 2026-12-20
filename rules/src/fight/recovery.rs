@@ -67,6 +67,8 @@ pub enum Source {
     Status(String, UnitId),
     /// A song or aura pulse that reaches the unit (status id, its holder).
     Pulse(String, UnitId),
+    /// Flat points per second from worn gear and buffs (`Stat::Regen`).
+    Steady,
 }
 
 impl Gauge {
@@ -192,6 +194,7 @@ impl Fight<'_> {
                 g
             });
 
+        let main = pool.as_ref().map(|g| g.resource);
         if alive {
             let mut add = |r: Resource, source: Source, v: f32| {
                 if r == Resource::Hp {
@@ -200,6 +203,11 @@ impl Fight<'_> {
                     g.add(source, v);
                 }
             };
+            // Flat regeneration from gear and buffs, for health and the main pool.
+            add(Resource::Hp, Source::Steady, self.stat(id, Stat::Regen(Resource::Hp)).max(0.0));
+            if let Some(r) = main {
+                add(r, Source::Steady, self.stat(id, Stat::Regen(r)));
+            }
             // The unit's own songs cost their upkeep every second.
             for s in &u.statuses {
                 if let Some(cost) = &s.def.upkeep {

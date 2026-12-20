@@ -146,19 +146,21 @@ impl Charting {
 
     /// Charts the land round each player (`who`, feet x and z); returns the
     /// names of places found now.
-    pub fn update(&mut self, players: &[(u8, [f32; 2])]) -> Vec<String> {
+    pub fn update(&mut self, players: &[(u8, [f32; 2], f32)]) -> Vec<String> {
         self.update_found(players)
             .into_iter()
             .map(|(_, name)| name)
             .collect()
     }
 
-    /// Charts the land round each player (`who`, feet x and z); returns
-    /// `(id, name)` for every place newly added to the character's chart.
-    pub fn update_found(&mut self, players: &[(u8, [f32; 2])]) -> Vec<(String, String)> {
+    /// Charts the land round each player (`who`, feet x and z, and metres its
+    /// detection adds to `sight_m`); returns `(id, name)` for every place newly
+    /// added to the character's chart.
+    pub fn update_found(&mut self, players: &[(u8, [f32; 2], f32)]) -> Vec<(String, String)> {
         let rules = self.know.chart.clone();
         let mut found = vec![];
-        for &(who, at) in players {
+        for &(who, at, detection) in players {
+            let sight = rules.sight_m + detection.max(0.0);
             // Every 8 m is enough: the sight circle is far wider.
             if self
                 .last
@@ -168,9 +170,9 @@ impl Charting {
                 continue;
             }
             self.last.insert(who, at);
-            let new = self.chart.reveal_disc(at[0], at[1], rules.sight_m);
+            let new = self.chart.reveal_disc(at[0], at[1], sight);
             if !new.is_empty() {
-                let r = rules.sight_m + rules.cell_m;
+                let r = sight + rules.cell_m;
                 self.changed([at[0] - r, at[1] - r, at[0] + r, at[1] + r]);
             }
             for p in &self.places {

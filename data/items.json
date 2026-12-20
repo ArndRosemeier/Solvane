@@ -405,7 +405,7 @@
       "cost": 4.0,
       "cap": 5,
       "decimals": 1,
-      "name": "Lifesteal %"
+      "name": "Weapon lifesteal %"
     },
     "threat_pct": {
       "cost": 2.0,
@@ -483,7 +483,7 @@
       "cost": 0.5,
       "cap": 0,
       "decimals": 0,
-      "name": "Detection"
+      "name": "Charting range (m)"
     }
   },
   "tiers": [
@@ -760,6 +760,7 @@
     "max_mob_level": 5,
     "item_mult": 1.6
   },
+  "property_share": 1.0,
   "bases": [
     {
       "id": "sword_1h",
@@ -2754,6 +2755,7 @@
           }
         ]
       ],
+      "property": [{"stat": "res_arcane", "share": 0.5}, {"stat": "res_shadow", "share": 0.5}],
       "material": "metal"
     },
     {
@@ -2780,6 +2782,7 @@
           }
         ]
       ],
+      "property": [{"stat": "max_hp", "share": 1.0}],
       "material": "metal"
     },
     {
@@ -2826,6 +2829,7 @@
           }
         ]
       ],
+      "property": [{"stat": "healing_taken_pct", "share": 1.0}],
       "material": "metal"
     },
     {
@@ -2862,6 +2866,7 @@
           }
         ]
       ],
+      "property": [{"stat": "poise_pct", "share": 1.0}],
       "material": "metal"
     },
     {
@@ -2890,6 +2895,7 @@
           }
         ]
       ],
+      "property": [{"stat": "undead_bane_pct", "share": 0.7}, {"stat": "res_disease", "share": 0.3}],
       "material": "none"
     },
     {
@@ -2936,6 +2942,7 @@
           }
         ]
       ],
+      "property": [{"stat": "crit_pct", "share": 0.5}, {"stat": "spell_crit_pct", "share": 0.5}],
       "material": "none"
     },
     {
@@ -2976,6 +2983,7 @@
           }
         ]
       ],
+      "property": [{"stat": "stealth_rating", "share": 1.0}],
       "material": "cloth"
     },
     {
@@ -2998,6 +3006,7 @@
           }
         ]
       ],
+      "property": [{"stat": "res_cold", "share": 0.5}, {"stat": "hp_regen", "share": 0.5}],
       "material": "hide"
     },
     {
@@ -3125,6 +3134,7 @@
           }
         ]
       ],
+      "property": [{"stat": "healing_power", "share": 1.0}],
       "material": "none"
     },
     {
@@ -3148,6 +3158,7 @@
           }
         ]
       ],
+      "property": [{"stat": "spell_power", "share": 1.0}],
       "material": "none"
     },
     {
@@ -3171,6 +3182,7 @@
           }
         ]
       ],
+      "property": [{"stat": "melee_haste_pct", "share": 1.0}],
       "material": "none"
     },
     {
@@ -3190,6 +3202,7 @@
           }
         ]
       ],
+      "property": [{"stat": "move_speed_pct", "share": 1.0}],
       "material": "none"
     },
     {
@@ -3210,6 +3223,7 @@
           }
         ]
       ],
+      "property": [{"stat": "mana_regen", "share": 0.6}, {"stat": "spell_haste_pct", "share": 0.4}],
       "material": "none"
     },
     {
@@ -3229,6 +3243,7 @@
           }
         ]
       ],
+      "property": [{"stat": "pet_power_pct", "share": 1.0}],
       "material": "none"
     },
     {
@@ -3249,6 +3264,7 @@
           }
         ]
       ],
+      "property": [{"stat": "dot_power_pct", "share": 0.6}, {"stat": "lifesteal_pct", "share": 0.4}],
       "material": "none"
     },
     {
@@ -3269,6 +3285,7 @@
           }
         ]
       ],
+      "property": [{"stat": "healing_power", "share": 0.5}, {"stat": "dot_power_pct", "share": 0.5}],
       "material": "none"
     },
     {
@@ -3288,6 +3305,7 @@
           }
         ]
       ],
+      "property": [{"stat": "armor_pen_pct", "share": 1.0}],
       "material": "none"
     },
     {
@@ -3307,6 +3325,7 @@
           }
         ]
       ],
+      "property": [{"stat": "dot_power_pct", "share": 1.0}],
       "material": "none"
     },
     {
@@ -3327,6 +3346,7 @@
           }
         ]
       ],
+      "property": [{"stat": "healing_power", "share": 0.6}, {"stat": "undead_bane_pct", "share": 0.4}],
       "material": "none"
     },
     {
@@ -3346,6 +3366,7 @@
           }
         ]
       ],
+      "property": [{"stat": "threat_pct", "share": 0.5}, {"stat": "poise_pct", "share": 0.5}],
       "material": "none"
     },
     {
@@ -3369,6 +3390,7 @@
           }
         ]
       ],
+      "property": [{"stat": "hp_regen", "share": 0.5}, {"stat": "dodge_pct", "share": 0.5}],
       "material": "none"
     },
     {

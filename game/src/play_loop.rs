@@ -3949,9 +3949,13 @@ impl PlayLoop {
         parts.mark(world, "hud: numbers");
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
         // The chart grows round every player; the map's art arrives from its thread.
-        let players: Vec<(u8, [f32; 2])> = host
+        // Detection (worn gear, buffs) widens the circle each player charts.
+        let players: Vec<(u8, [f32; 2], f32)> = host
             .players()
-            .map(|(p, a)| (p.0, [a.feet[0], a.feet[2]]))
+            .map(|(p, a)| {
+                let detection = host.fight().status_stat(a.unit, solvane_rules::data::Stat::Detection);
+                (p.0, [a.feet[0], a.feet[2]], detection)
+            })
             .collect();
         for (id, name) in charting.update_found(&players) {
             combat_hud.say(format!("{name} is added to your map."), "gold");
