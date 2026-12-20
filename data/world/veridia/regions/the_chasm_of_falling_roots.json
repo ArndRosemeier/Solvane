@@ -1,4 +1,5 @@
 {
+  "note": "Pumas and bears among the pale trunks and ferns; harpies over the cloven coast, hollow cantors and banshees in the still woods.",
   "levels": {
     "anchors": [
       {
@@ -13,5 +14,26 @@
     ]
   },
   "pockets": {},
-  "life": []
+  "life": [
+    {
+      "recipe": "hollow_cantors",
+      "per_km2": 7
+    },
+    {
+      "recipe": "ashen_banshee",
+      "per_km2": 4
+    },
+    {
+      "recipe": "gorge_harpies",
+      "per_km2": 7
+    },
+    {
+      "recipe": "puma_prowling",
+      "per_km2": 9
+    },
+    {
+      "recipe": "bear_roaming",
+      "per_km2": 8
+    }
+  ]
 }

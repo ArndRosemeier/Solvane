@@ -1,0 +1,29 @@
+{
+  "note": "Gorge harpies hunt the open slopes and cliff tops in shrieking flocks.",
+  "id": "gorge_harpies",
+  "name": "Gorge harpy flock",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "gorge_harpy",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

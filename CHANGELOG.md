@@ -2,9 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.695 (2026-12-20)
+## 0.696 (2026-12-20)
 
 - The windows of Oakhaven's open houses no longer flicker (Arnd saw it at the smithy). The panes inside flipped between their daylight green and a white shimmer every few frames: the shimmer of enchanted gear and the treasure seeker's cue had taken the two glow channels of the town windows. Every glow channel the game drives is now in one table (`game/src/glow.rs`), the gear has channels of its own, and a test stops two users from sharing one.
+
+## 0.695 (2026-12-20)
+
+- Mobs in every region (Arnd 2026-12-20: "big overland regions where no mobs spawn"). The 13 regions outside the alpha had no life table at all, more than half the land: the Ashen Marches, the Sundered Coast, the whole east isle behind the Khaz-Dûrn and Vael-Root gates, and the far north and south isles. Each now has one, built from existing creatures that fit its level and land: 19 new pack recipes (ash hounds, the ashen dead, banshees, hollow cantors, gorge harpies, crag griffins, badlands basilisks, young lava drakes, polar war bears, frost trolls, frost drakes, crystal wyrms, rune golems, veil spawn, scale-kin raiders, goblin scrap crews, a manticore, a cyclops and stone basilisks on open ground), a few bestiary level ranges widened. Wild life now follows a region's life table, not the alpha flag.
+- Wild packs now live on the old Suncoast test patch, 60 m clear of its watchtower, aqueduct and POIs. It was a 1.5 km² hole with only the Redjaw scouts in it. Camps with a site still keep off it.
+- Kraghold (3 wild mobs) and the Verdant Rim (28) had tables whose creatures did not take their open ground. Wolves now also hunt meadows, pumas live in woods, and both regions have more lines. Steep regions (the snow peaks, the Ironspine, Vael-Root's bluffs, the caldera, Khaz-Dûrn) set `pack_slope`, so packs take slopes up to walking grade there.
+- Census at Normal: 11,369 wild mob slots (before: 6,903). Map: project files `mob-coverage/before.jpg` and `after.jpg`. New fast test `every_region_lives_at_every_level_of_its_band`.
 
 ## 0.694 (2026-12-20)
 

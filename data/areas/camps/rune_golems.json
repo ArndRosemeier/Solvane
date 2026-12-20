@@ -1,0 +1,28 @@
+{
+  "note": "A golem of star-ash stands watch over the old rune ways.",
+  "id": "rune_golems",
+  "name": "Rune golem",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "star_ash_golem",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

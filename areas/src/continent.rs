@@ -1634,6 +1634,19 @@ impl Continent {
             .map(|p| &p.area)
     }
 
+    /// Whether something built on the authored map (its landmark, a hand
+    /// spot piece or a POI) stands within `radius_m` of a point.
+    pub fn near_patch_sight(&self, x: f32, z: f32, radius_m: f32) -> bool {
+        self.patch.as_ref().is_some_and(|p| {
+            let b = p.area.map.bounds;
+            let (dx, dz) = (p.bounds[0] - b[0], p.bounds[1] - b[1]);
+            p.area.sight_points().iter().any(|s| {
+                let (ex, ez) = (s[0] + dx - x, s[1] + dz - z);
+                ex * ex + ez * ez < radius_m * radius_m
+            })
+        })
+    }
+
     /// Distance outside the authored map (0 inside, f32::MAX without one).
     pub fn outside_patch(&self, x: f32, z: f32) -> f32 {
         self.patch.as_ref().map_or(f32::MAX, |p| p.outside(x, z))

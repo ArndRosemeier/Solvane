@@ -54,6 +54,12 @@ pub struct RegionLife {
     /// only its own spot dry, not a dry ring round it.
     #[serde(default)]
     pub bog: bool,
+    /// Steep country (mountains, snowfields): the steepest middle a
+    /// stateless pack's home takes here, instead of `rules::PACK_SLOPE`.
+    /// Never above `rules::WALK_SLOPE`; each habitat's own `slope` still
+    /// decides who lives there.
+    #[serde(default)]
+    pub pack_slope: Option<f32>,
 }
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
@@ -173,6 +179,14 @@ pub struct RingLine {
     /// When it is out (`places::TIMES`); default always.
     #[serde(default)]
     pub active: Option<Vec<String>>,
+}
+
+impl RegionLife {
+    /// The steepest middle a stateless pack's home takes in this region.
+    pub fn pack_slope(&self) -> f32 {
+        self.pack_slope
+            .map_or(rules::PACK_SLOPE, |s| s.min(rules::WALK_SLOPE))
+    }
 }
 
 /// One line of a region's life table.
@@ -1181,9 +1195,6 @@ fn place_at_places(
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
         };
-        if !region.alpha {
-            continue;
-        }
         for (n, ap) in rl.at_places.iter().enumerate() {
             let place = map
                 .places
@@ -1243,12 +1254,10 @@ fn place_region_life(
     taken: &mut BTreeMap<String, Vec<P2>>,
 ) {
     for (ri, region) in continent.map.regions.iter().enumerate() {
+        // Any region with a life table lives, in the alpha or not.
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
         };
-        if !region.alpha {
-            continue;
-        }
         let mut n = rl.at_places.len();
         let rseed = hash3(seed, ri as i64, 0x90C);
         let (_, km2) = region_samples(continent, ri, 400, rseed);
@@ -1800,18 +1809,37 @@ fn dist(a: P2, b: P2) -> f32 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
 
+/// How a spot treats the authored map (the Suncoast patch).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OnPatch {
+    /// Keep off it and `PATCH_M` round it: a camp with a site lays a pad
+    /// the patch's own ground would not take.
+    Out,
+    /// Walkers and stateless packs may use it, `PLACE_M` clear of what was
+    /// built there (its landmark, hand spot pieces and POIs).
+    ClearOfSights,
+}
+
 /// Both a camp and its walkers keep off authored maps, hollow entrances
 /// and other places. A starter group can approach its own town on purpose.
-fn clear_of_places(continent: &Continent, p: P2, home: Option<&str>, coast_m: f32) -> bool {
+fn clear_of_places(
+    continent: &Continent,
+    p: P2,
+    home: Option<&str>,
+    coast_m: f32,
+    patch: OnPatch,
+) -> bool {
     use rules::*;
     let map = &continent.map;
     let [x, z] = p;
     if !map.on_land(p) || continent.coast_distance(x, z) < coast_m {
         return false;
     }
-    if continent.outside_patch(x, z) < PATCH_M
-        || continent.dungeons.iter().any(|d| d.hollow_exclusion(x, z))
-    {
+    let off_patch = match patch {
+        OnPatch::Out => continent.outside_patch(x, z) >= PATCH_M,
+        OnPatch::ClearOfSights => !continent.near_patch_sight(x, z, PLACE_M),
+    };
+    if !off_patch || continent.dungeons.iter().any(|d| d.hollow_exclusion(x, z)) {
         return false;
     }
     for pl in map.places.iter().filter(|pl| Some(pl.id.as_str()) != home) {
@@ -1832,7 +1860,7 @@ fn clear_of_places(continent: &Continent, p: P2, home: Option<&str>, coast_m: f3
 /// own ground does not keep it away).
 pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f32) -> bool {
     use rules::*;
-    if !clear_of_places(continent, p, home, COAST_M) {
+    if !clear_of_places(continent, p, home, COAST_M, OnPatch::Out) {
         return false;
     }
     let [x, z] = p;
@@ -1855,10 +1883,22 @@ pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f3
 /// A spot in a bog (`RegionLife::bog`): clear of places, roads and
 /// rivers, gentle and dry itself, whatever water lies round it.
 pub(crate) fn bog_ground_ok(continent: &Continent, p: P2, max_slope: f32) -> bool {
+    clear_of_places(continent, p, None, rules::COAST_M, OnPatch::Out)
+        && open_ground(continent, p, max_slope)
+}
+
+/// A stateless pack's home (overland cells): like a bog spot, but it lays
+/// no pad, so the authored patch takes it clear of what was built there.
+pub(crate) fn pack_ground_ok(continent: &Continent, p: P2, max_slope: f32) -> bool {
+    clear_of_places(continent, p, None, rules::COAST_M, OnPatch::ClearOfSights)
+        && open_ground(continent, p, max_slope)
+}
+
+/// Off roads and rivers, gentle and dry itself.
+fn open_ground(continent: &Continent, p: P2, max_slope: f32) -> bool {
     use rules::*;
     let [x, z] = p;
-    clear_of_places(continent, p, None, COAST_M)
-        && continent.road_at(x, z).is_none_or(|r| r.distance >= ROAD_M)
+    continent.road_at(x, z).is_none_or(|r| r.distance >= ROAD_M)
         && continent
             .river_at(x, z)
             .is_none_or(|r| r.distance >= RIVER_M + r.width_m * 0.5)
@@ -1880,7 +1920,7 @@ pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
 /// maps, clear of towns and places, not too steep, dry.
 fn open_walk(continent: &Continent, p: P2, home: Option<&str>) -> bool {
     let [x, z] = p;
-    if !clear_of_places(continent, p, home, rules::COAST_M * 0.5) {
+    if !clear_of_places(continent, p, home, rules::COAST_M * 0.5, OnPatch::ClearOfSights) {
         return false;
     }
     let h = continent.height(x, z);

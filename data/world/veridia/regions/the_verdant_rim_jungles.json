@@ -56,15 +56,23 @@
   "life": [
     {
       "recipe": "puma_prowling",
-      "per_km2": 7
+      "per_km2": 9
     },
     {
       "recipe": "alligator_pond",
       "per_km2": 7
     },
     {
-      "recipe": "stone_basilisk",
+      "recipe": "red_spider_lair",
       "per_km2": 5
+    },
+    {
+      "recipe": "stone_basilisk",
+      "per_km2": 3
+    },
+    {
+      "recipe": "basilisk_wandering",
+      "per_km2": 4
     }
   ],
   "at_places": [
