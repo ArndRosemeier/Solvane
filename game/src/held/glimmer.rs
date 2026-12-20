@@ -1,12 +1,11 @@
-//! Two shared emission channels, no new light sources or mesh uploads per tick.
-//! 11 and 12 belong to the Keep. 13 is a private cue for this viewer, 14
-//! carries the slow change of hue shared by decorative finishes.
+//! Two shared emission channels, no new light sources or mesh uploads per tick:
+//! a private cue for this viewer, and the slow change of hue shared by
+//! decorative finishes. Their numbers are in [`crate::glow`].
 use super::*;
 use crate::items_look::Enchantments;
 use solvane_rules::{Item, Rules};
 
-const SEEKER: u8 = 13;
-const SHEEN: u8 = 14;
+use crate::glow::{GEAR_SHEEN as SHEEN, TREASURE_SEEKER as SEEKER};
 
 #[derive(Default)]
 pub(super) struct Glimmer {

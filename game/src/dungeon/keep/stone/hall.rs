@@ -22,8 +22,7 @@ const EAVES: f32 = 10.5;
 const WEST: f32 = -11.5;
 const WALL_Z: f32 = 40.5;
 
-// Engine reserves channels 13 and 14 for the settlement's windows.
-pub(in crate::dungeon::keep) const TOAST: u8 = 12;
+pub(in crate::dungeon::keep) const TOAST: u8 = crate::glow::KEEP_TOAST;
 
 /// A brief cold light travels through the lifted goblets about every 13 seconds.
 pub(in crate::dungeon::keep) fn pulse(time: f32) -> f32 {
