@@ -571,6 +571,18 @@ impl Host {
         }
     }
 
+    /// Every doorway open for a time closes now (the ability sweep's bench).
+    pub(super) fn shut_timed_doors(&mut self) {
+        let shut: Vec<u32> = (self.portals.live.iter())
+            .filter(|d| d.until.is_some())
+            .map(|d| d.id)
+            .collect();
+        for id in shut {
+            self.portals.live.retain(|d| d.id != id);
+            self.emit(Event::DoorClosed { id });
+        }
+    }
+
     /// Doorways whose time is up close; players touching a node attune it.
     pub(super) fn portal_tick(&mut self, now: f32) {
         self.portals.returning.retain(|_, until| now < *until);
