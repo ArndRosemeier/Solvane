@@ -43,6 +43,15 @@ pub struct Station {
 }
 
 impl Station {
+    /// The map and the brass name over the arch must point to the same shore.
+    pub fn destination_name(self) -> &'static str {
+        if self.hub {
+            self.name
+        } else {
+            "Cinderwick"
+        }
+    }
+
     pub fn owner(self) -> &'static str {
         if self.hub {
             HUB

@@ -5,6 +5,7 @@ use super::*;
 impl Embassy<'_> {
     pub(super) fn hall(&mut self) -> EngineResult<()> {
         self.paving()?;
+        self.destination_board()?;
         let d = self.w.dye;
         self.masonry(v(0., EAVE * 0.5, 2.15), v(10.3, EAVE, 0.52), d.stone)?;
         self.masonry(v(0., EAVE - 0.1, -1.32), v(10.7, 0.2, 8.26), d.shadow)?;
@@ -227,6 +228,9 @@ impl Embassy<'_> {
         let letter = p + v(-0.06 * s, 0.99, -0.21);
         self.wood
             .add_box(letter, v(0.58, 0.018, 0.69), rgb(247, 215, 161))?;
+        if s > 0. {
+            self.dispatch(letter)?;
+        }
         for end in SIDES {
             let a = letter + V::X * end * 0.29 + V::Y * 0.042;
             taper(

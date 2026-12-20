@@ -5,6 +5,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 ## 0.694 (2026-12-20)
 
 - Bard songs reward more mana (Arnd 2026-12-20). Every song's cost and upkeep was a share of the bard's current mana maximum, so mana from gear bought nothing: the songs grew dearer with the pool. They are now priced against the bard's own pool at its level, before gear (`pct_of_base` in the class file). A bare bard pays what it paid before; a bard with more mana pays the same and can keep its songs up longer, and its regeneration, still a share of the whole pool, grows too. The spell card now shows songs as plain mana (a level 20 Chant of Flame: 5.44 mana, then 0.95 a second).
+- Raised gold lettering over each embassy gate names the destination. On the left-hand desk as you enter you can read a letter from that city. Both use Engine 0.447’s new world lettering.
 
 ## 0.693 (2026-12-20)
 
