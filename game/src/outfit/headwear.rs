@@ -28,16 +28,19 @@ pub(super) fn tuck(meshes: &mut [SkinMesh]) {
     }
 }
 
-/// The rigid monk hood follows the head joint. Its stock brim sits across the
-/// eyes and its sides pass through the ears. Shape in garment coordinates so
-/// every people's export keeps its own dimensions and the collar stays put.
+/// Stock brims cross the eyes. Shape each export in garment coordinates
+/// so the collar, cheek guards and rear fit stay put.
 pub(super) fn fit(mesh: &mut SkinMesh) {
-    if mesh.material != "monk-hood" {
-        return;
-    }
+    let helmet_lift = match mesh.material.as_str() {
+        "leather-helmet" => Some(0.18),
+        "knight-helmet" => Some(0.115),
+        "monk-hood" => None,
+        _ => return,
+    };
     let mut lo = Vec3::splat(f32::INFINITY);
     let mut hi = Vec3::splat(f32::NEG_INFINITY);
-    for &p in &mesh.positions {
+    for &index in &mesh.indices {
+        let p = mesh.positions[index as usize];
         lo = lo.min(p);
         hi = hi.max(p);
     }
@@ -52,6 +55,13 @@ pub(super) fn fit(mesh: &mut SkinMesh) {
         };
         let h = (p.y - lo.y) / span.y;
         let front = (p.z - lo.z) / span.z;
+        if let Some(lift) = helmet_lift {
+            // A smooth ramp leaves the bottom of the chin pieces fixed
+            // and fades out before the crown. Its falloff is shallow
+            // enough to preserve vertex order up the forehead.
+            let band = smooth(0.13, 0.41, h) * (1.0 - smooth(0.60, 1.0, h));
+            return p + Vec3::Y * span.y * lift * band * smooth(0.48, 0.82, front);
+        }
         let free = smooth(0.16, 0.47, h);
         let width = 1.0 + 0.28 * free * (1.0 - 0.5 * smooth(0.65, 0.94, h));
         let crown = 0.055 * smooth(0.45, 0.94, h);

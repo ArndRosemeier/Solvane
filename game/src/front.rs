@@ -245,11 +245,7 @@ fn dressed_base(base: &Base, outfit: &[String]) -> EngineResult<AnimatedModel> {
     }
     let wear: Vec<Wear> = outfit
         .iter()
-        .map(|id| Wear {
-            trim: None,
-            id: id.clone(),
-            colour: None,
-        })
+        .map(|id| Wear::plain(id.clone(), None))
         .collect();
     let first = m.meshes.len();
     let mut model = Wardrobe::new(&base.garments(), Arc::new(m)).dress(&wear)?;

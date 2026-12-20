@@ -115,11 +115,7 @@ fn every_player_export_has_a_non_inverting_fit() {
             );
         }
     }
-    let item = |id: &str| Wear {
-        trim: None,
-        id: id.into(),
-        colour: None,
-    };
+    let item = |id: &str| Wear::plain(id.into(), None);
     let tunic = item("med-tunic");
     assert!(exposed(std::slice::from_ref(&tunic)));
     assert!(!exposed(&[item("med-jerkin"), tunic]));

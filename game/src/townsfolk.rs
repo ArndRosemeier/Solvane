@@ -699,13 +699,13 @@ fn wear_of(
     own: &BTreeMap<String, String>,
 ) -> Vec<Wear> {
     ids.iter()
-        .map(|id| Wear {
-            trim: None,
-            id: id.clone(),
-            colour: own
-                .get(id)
-                .cloned()
-                .or_else(|| spec.colours.get(id).and_then(|c| pick.pick(c)).cloned()),
+        .map(|id| {
+            Wear::plain(
+                id.clone(),
+                own.get(id)
+                    .cloned()
+                    .or_else(|| spec.colours.get(id).and_then(|c| pick.pick(c)).cloned()),
+            )
         })
         .collect()
 }
