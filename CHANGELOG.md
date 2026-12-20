@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.701 (2026-12-20)
+## 0.702 (2026-12-20)
 
 - The Grand Athenaeum opens between the Khaz-Dûrn and Kraghold gates at Cinderwick’s Circle of Nations. Climb the spiral through three galleries of curved oil paintings and gilded inscriptions. At the desk, stand by one of Tivik’s three volumes and use Talk to read the goblin historian’s notes on each place. The letters, pictures, desk and turning orrery all live in the scene.
+
+## 0.701 (2026-12-20)
+
+- A companion with a pet now sends it into her fights (Arnd 2026-12-20). Before, the pet held back unless the companion herself was attacked, because a pet on Defensive waits while its foe is after someone else. The companion now gives it the Attack order, as a player would. She doesn't send it at an add she is about to put to sleep.
 
 ## 0.700 (2026-12-20)
 
