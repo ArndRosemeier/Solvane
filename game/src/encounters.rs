@@ -336,6 +336,17 @@ impl EncountersFile {
         read(path)
     }
 
+    /// Static sources for streaming. Full validation runs when the worker
+    /// prepares each camp. Tools use camps() for strict whole-map checks.
+    pub fn sources(&self, map: &str) -> Vec<Camp> {
+        self.maps.get(map).map(|m| m.camps.clone()).unwrap_or_default()
+    }
+
+    pub(crate) fn recipes_only(&self) -> Self {
+        Self { note: String::new(), maps: BTreeMap::new(),
+            hollows: self.hollows.clone(), delves: self.delves.clone() }
+    }
+
     /// The camps of `map`, checked against the bestiary (creature known,
     /// level in its range) and the looks (every creature has a model).
     pub fn camps(

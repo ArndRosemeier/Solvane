@@ -329,7 +329,6 @@ fn a_player_joins_a_standalone_server_and_its_mobs_walk_on_the_ground() {
         host,
         server,
         overland: None,
-        floor: Box::new(|_, _, _| Ok(0.0)),
         // The land here stands two metres up.
         ground: Box::new(|_, _| 2.0),
         arrive: Box::new(|_, _, _| ([30.0, 2.0, 6.0], 90.0)),

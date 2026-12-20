@@ -88,12 +88,13 @@ impl PatrolWalk {
 impl Host {
     /// Grounds a patrol's route points.
     fn patrol_route(
-        &self,
-        camp: usize,
+        at: [f32; 2],
         patrol: &Patrol,
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
     ) -> Result<Vec<[f32; 3]>, String> {
-        let at = self.camps[camp].at;
+        if patrol.route.len() < 2 || patrol.floors.as_ref().is_some_and(|ys| ys.len() != patrol.route.len()) {
+            return Err("invalid patrol route or floor count".into());
+        }
         patrol
             .route
             .iter()
@@ -106,19 +107,18 @@ impl Host {
             .collect()
     }
 
-    /// Registers a lazy patrol spec for sleepy camp `camp` without spawning any units.
-    pub(super) fn register_patrol_spec(
-        &mut self,
-        camp: usize,
+    /// Resolve the whole route before publishing a camp slot.
+    pub(super) fn prepare_patrol(
+        camp: &crate::encounters::Camp,
         patrol: &Patrol,
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
         looks: &[LifeLook],
-    ) -> Result<(), String> {
-        let route = self.patrol_route(camp, patrol, floor)?;
+    ) -> Result<PatrolWalk, String> {
+        let route = Self::patrol_route(camp.at, patrol, floor)?;
         let mut slots = Vec::new();
         let mut watcher_slots = Vec::new();
         let mut walk_mps = f32::MAX;
-        for (variant, cm) in self.camps[camp].mobs.iter().enumerate() {
+        for (variant, cm) in camp.mobs.iter().enumerate() {
             let l = &looks[variant];
             walk_mps = walk_mps.min(l.walk_mps);
             if l.can.contains(&LifeAct::Watch) {
@@ -127,7 +127,7 @@ impl Host {
             slots.push((variant, cm.at));
         }
         if slots.is_empty() {
-            return Err(format!("patrol {}: nobody walks it", self.camps[camp].id));
+            return Err(format!("patrol {}: nobody walks it", camp.id));
         }
         let walk = PatrolWalk {
             yaw_deg: yaw_of(route[0], route[1]),
@@ -142,11 +142,10 @@ impl Host {
             watcher_slots,
             file: Vec::new(),
             watchers: Vec::new(),
-            rolls: (camp as u32).wrapping_mul(7919),
+            rolls: super::named::camp_seed(&camp.id) as u32,
             place_vel: BTreeMap::new(),
         };
-        self.patrols.insert(camp, walk);
-        Ok(())
+        Ok(walk)
     }
 
     /// Binds a materialized unit of `camp` slot `variant` into its patrol file.
@@ -186,7 +185,7 @@ impl Host {
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
         look: impl Fn(&super::Mob) -> Result<LifeLook, String>,
     ) -> Result<(), String> {
-        let route = self.patrol_route(camp, patrol, floor)?;
+        let route = Self::patrol_route(self.camps[camp].at, patrol, floor)?;
         let mut members: Vec<&super::Mob> = self.mobs.values().filter(|m| m.camp == camp).collect();
         members.sort_by_key(|m| m.variant);
         let mut slots = Vec::new();

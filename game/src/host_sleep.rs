@@ -30,7 +30,7 @@ const WATCH_SLEEP: f32 = 195.;
 /// chambers ahead smoothly.
 const VERTICAL_WEIGHT: f32 = 4.5;
 
-fn camp_dist(player: [f32; 3], at: [f32; 3], has_y: bool) -> f32 {
+pub(super) fn camp_dist(player: [f32; 3], at: [f32; 3], has_y: bool) -> f32 {
     let h = flat(player, at);
     if has_y {
         h.hypot((player[1] - at[1]) * VERTICAL_WEIGHT)

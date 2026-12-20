@@ -1348,7 +1348,7 @@ impl PlayLoop {
         frame: &Frame,
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
-        let PlayLoop { aug_demo, bars_demo, ref mut bot, ref camp_ground, ref mut camp_shot, climb_demo, clock_s,
+        let PlayLoop { aug_demo, bars_demo, ref mut bot, ref mut camp_shot, climb_demo, clock_s,
             ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo, ref mut game_server,
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
             items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
@@ -1358,7 +1358,7 @@ impl PlayLoop {
         let IntentsOut { sim_steps, .. } = *intents_out;
         if sim_steps > 0 {
             if let Some(ov) = overland.as_mut() {
-                ov.sync(host, &**camp_ground, solvane_game::host::overland::MAX_CELLS_PER_TICK)
+                ov.sync(host, solvane_game::host::overland::MAX_CELLS_PER_TICK)
                     .map_err(engine::prelude::EngineError::InvalidValue)?;
             }
         }

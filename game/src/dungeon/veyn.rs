@@ -288,11 +288,17 @@ impl SiteRules {
         rules: &Rules,
         looks: &CreatureLooks,
     ) -> Result<Vec<Camp>, EncounterError> {
-        let mut camps = file.camps(SITE, rules, looks)?;
+        file.camps(SITE, rules, looks)?;
+        Ok(self.population_sources(file))
+    }
+
+    /// Place authored sources without resolving remote patrols.
+    pub fn population_sources(&self, file: &EncountersFile) -> Vec<Camp> {
+        let mut camps = file.sources(SITE);
         for camp in &mut camps {
             camp.place_in_site(self.site.0.world(camp.at), self.site.yaw());
         }
-        Ok(camps)
+        camps
     }
 }
 impl Plan {

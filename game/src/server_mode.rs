@@ -81,14 +81,12 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
         let towns = map_towns.clone();
         move |x: f32, z: f32, y: Option<f32>| towns.camp_floor(x, z, y)
     };
-    solvane_game::camps::spawn(&mut host, camps, &looks, |x, z| continent.height(x, z), &floor)
-        .map_err(bad)?;
     let overland = solvane_game::host::overland::OverlandStreamer::new(
         overland_guidelines.clone(),
         continent.clone(),
         Arc::new(solvane_game::ambient::CritterLand { area: area.clone(), continent: continent.clone() }),
-        looks,
-    );
+        looks, rules, floor,
+    ).with_encounters(&mut host, camps, &encounters);
     let homes = homes(rules, &continent, &map_towns, &encounters)?;
     let (keep, clock_s) = keep(rules, args, &mut host, &area)?;
     let server = open(rules, args, &mut host)?;
@@ -104,7 +102,6 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
         host,
         server,
         overland: Some(overland),
-        floor: Box::new(floor),
         ground: Box::new(ground),
         arrive: Box::new(arrive),
         clock_s,

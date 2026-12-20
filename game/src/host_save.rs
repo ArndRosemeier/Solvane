@@ -256,10 +256,9 @@ impl Host {
         let mut n = 0;
         for d in &w.dead {
             let Some(&c) = self.camp_ids.get(&d.camp) else {
-                // Overland guideline cell camps stream in lazily; retain their
-                // unexpired tombstones so returning players see them stay dead.
-                if d.camp
-                    .starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX)
+                // Both generated and fixed camps can be cold at restore time.
+                if (self.cold_ids.contains(&d.camp)
+                    || d.camp.starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX))
                     && d.respawn_in_s > 0.0
                 {
                     self.dead_timers

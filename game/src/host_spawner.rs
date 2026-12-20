@@ -57,6 +57,15 @@ pub(super) struct CampSpec {
     pub indexed_cells: Vec<(i32, i32)>,
 }
 
+/// Pure output of a population worker. Installing this cannot fail halfway.
+pub(super) struct Prepared {
+    pub camp: Camp,
+    spec: CampSpec,
+    factions: BTreeSet<String>,
+    patrol: Option<super::patrol::PatrolWalk>,
+    spots: Vec<Spot>,
+}
+
 impl Host {
     /// Whether camp `c` uses lazy materialization (`CampSpec`).
     pub(super) fn is_lazy_camp(&self, c: usize) -> bool {
@@ -158,11 +167,23 @@ impl Host {
     /// Registers one sleepy camp lazily without allocating any `Mob` or `Fight` unit.
     pub fn register_sleepy_camp(
         &mut self,
-        mut camp: Camp,
+        camp: Camp,
         spots: Option<Vec<Spot>>,
         looks: Vec<LifeLook>,
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
     ) -> Result<usize, String> {
+        let prepared = Self::prepare_camp(self.rules, camp, spots, looks, floor)?;
+        Ok(self.install_camp(prepared))
+    }
+
+    pub(super) fn prepare_camp(
+        rules: &solvane_rules::Rules,
+        mut camp: Camp,
+        spots: Option<Vec<Spot>>,
+        looks: Vec<LifeLook>,
+        floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
+    ) -> Result<Prepared, String> {
+        let mut factions = BTreeSet::new();
         if looks.len() != camp.mobs.len() {
             return Err(format!(
                 "camp {}: {} looks for {} mobs",
@@ -178,41 +199,28 @@ impl Host {
                 Some(py) => py,
                 None => floor(x, z, camp.y).map_err(|e| format!("camp {}: {e}", camp.id))?,
             };
-            let faction = self.validate_camp_mob(&camp.id, &m.creature, camp.watch.is_some())?;
+            let faction = Self::validate_camp_mob(rules, &camp.id, &m.creature, camp.watch.is_some())?;
             if let Some(f) = faction {
-                let _ = self.watch_team(&f);
+                factions.insert(f);
             }
             homes.push([x, y, z]);
             yaws.push(m.yaw_deg);
         }
-        let named_pairs = self.build_lazy_named_pairs(&camp)?;
-        self.ground_roam(&mut camp, &floor);
+        let named_pairs = Self::build_lazy_named_pairs(rules, &camp)?;
+        Self::ground_roam(rules, &mut camp, &floor);
 
-        let c = if let Some(reused) = self.free_camps.pop() {
-            self.evicted_camps.remove(&reused);
-            if let Some(g) = self.camp_gens.get_mut(reused) {
-                *g = g.wrapping_add(1);
-            }
-            reused
-        } else {
-            self.camp_gens.push(0);
-            self.camps.len()
-        };
         let has_site_life = spots.is_some();
         let has_perches = !has_site_life && !camp.perches.is_empty();
-        if let Some(site_spots) = spots {
+        let spots = if let Some(site_spots) = spots {
             for m in &camp.mobs {
-                if !self.rules.ai.camp_life.roles.contains_key(&m.role) {
+                if !rules.ai.camp_life.roles.contains_key(&m.role) {
                     return Err(format!(
                         "camp {}: ai.json camp_life has no role {} ({})",
                         camp.id, m.role, m.creature
                     ));
                 }
             }
-            if self.camp_spots.len() <= c {
-                self.camp_spots.resize(c + 1, vec![]);
-            }
-            self.camp_spots[c] = site_spots;
+            site_spots
         } else if has_perches {
             let perch_spots: Vec<Spot> = camp
                 .perches
@@ -224,15 +232,51 @@ impl Host {
                 homes[i] = s.at;
                 yaws[i] = s.yaw_deg;
             }
-            if self.camp_spots.len() <= c {
-                self.camp_spots.resize(c + 1, vec![]);
-            }
-            self.camp_spots[c] = perch_spots;
-        } else if c < self.camp_spots.len() {
-            self.camp_spots[c].clear();
-        }
+            perch_spots
+        } else {
+            Vec::new()
+        };
+        let patrol = camp.patrol.as_ref()
+            .map(|p| Self::prepare_patrol(&camp, p, &floor, &looks)).transpose()?;
+        Ok(Prepared {
+            camp, factions, patrol, spots,
+            spec: CampSpec {
+                homes, yaws, looks, has_site_life, has_perches, named_pairs,
+                indexed_cells: Vec::new(),
+            },
+        })
+    }
 
-        let patrol = camp.patrol.clone();
+    pub(super) fn install_camp(&mut self, ready: Prepared) -> usize {
+        let Prepared { camp, factions, patrol, spots, mut spec } = ready;
+        for faction in factions {
+            self.watch_team(&faction);
+        }
+        // Older saves can use the named twin's slot instead of the placeholder.
+        for pair in &mut spec.named_pairs {
+            if let Some(t) = self.dead_timers.remove(&(camp.id.clone(), pair.named_slot)) {
+                self.dead_timers.insert((camp.id.clone(), pair.placeholder_slot), t);
+            }
+            if self.dead_timers.contains_key(&(camp.id.clone(), pair.placeholder_slot)) {
+                pair.active_is_named = false;
+            }
+        }
+        let c = if let Some(reused) = self.free_camps.pop() {
+            self.evicted_camps.remove(&reused);
+            if let Some(g) = self.camp_gens.get_mut(reused) {
+                *g = g.wrapping_add(1);
+            }
+            reused
+        } else {
+            self.camp_gens.push(0);
+            self.camps.len()
+        };
+        if self.camp_spots.len() <= c && !spots.is_empty() {
+            self.camp_spots.resize(c + 1, vec![]);
+        }
+        if c < self.camp_spots.len() {
+            self.camp_spots[c] = spots;
+        }
         let is_watch = camp.watch.is_some();
         let camp_at = camp.at;
         let camp_id = camp.id.clone();
@@ -243,30 +287,19 @@ impl Host {
         }
         self.camp_ids.insert(camp_id, c);
         if let Some(patrol) = patrol {
-            self.register_patrol_spec(c, &patrol, &floor, &looks)?;
+            self.patrols.insert(c, patrol);
         }
         let cells = if is_watch {
-            homes.iter().map(|h| camp_cell(h[0], h[2])).collect()
+            spec.homes.iter().map(|h| camp_cell(h[0], h[2])).collect()
         } else if let Some(p) = self.patrols.get(&c) {
             vec![camp_cell(p.at[0], p.at[2])]
         } else {
             vec![camp_cell(camp_at[0], camp_at[1])]
         };
-        self.camp_specs.insert(
-            c,
-            CampSpec {
-                homes,
-                yaws,
-                looks,
-                has_site_life,
-                has_perches,
-                named_pairs,
-                indexed_cells: Vec::new(),
-            },
-        );
+        self.camp_specs.insert(c, spec);
         self.index_camp_cells(c, cells);
         self.set_camp_asleep(c, true);
-        Ok(c)
+        c
     }
 
     pub(super) fn can_evict_sleepy_camp(&self, c: usize) -> bool {
@@ -315,15 +348,15 @@ impl Host {
     }
 
     fn validate_camp_mob(
-        &self,
+        rules: &solvane_rules::Rules,
         camp_id: &str,
         creature: &str,
         is_watch: bool,
     ) -> Result<Option<String>, String> {
-        let faction = if let Ok(b) = self.rules.boss(creature) {
+        let faction = if let Ok(b) = rules.boss(creature) {
             b.faction.clone()
         } else {
-            self.rules
+            rules
                 .creature(creature)
                 .map_err(|e| e.to_string())?
                 .faction
@@ -337,9 +370,9 @@ impl Host {
         Ok(if is_watch { faction } else { None })
     }
 
-    fn build_lazy_named_pairs(&self, camp: &Camp) -> Result<Vec<LazyNamedPair>, String> {
+    fn build_lazy_named_pairs(rules: &solvane_rules::Rules, camp: &Camp) -> Result<Vec<LazyNamedPair>, String> {
         let mut pairs: Vec<LazyNamedPair> = Vec::with_capacity(camp.named.len());
-        let chance = self.named_chance_for(camp.y.is_some());
+        let chance = Self::named_chance_in(rules, camp.y.is_some());
         for &[n, p] in &camp.named {
             if n >= camp.mobs.len() || p >= camp.mobs.len() {
                 return Err(format!(

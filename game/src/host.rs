@@ -25,7 +25,7 @@ use solvane_rules::fight::{FightEvent, Pos, Space};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
 use solvane_rules::world_rules::{AggroInput, LifeAct};
 use solvane_rules::{Fight, Rules, Side, UnitId};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "host_cheat.rs"]
 mod cheat;
@@ -66,6 +66,8 @@ mod quests;
 mod save;
 #[path = "host_overland.rs"]
 pub mod overland;
+#[path = "host_population.rs"]
+mod population;
 #[path = "host_sleep.rs"]
 pub mod sleep;
 #[path = "host_spawner.rs"]
@@ -1031,6 +1033,8 @@ pub struct Host {
     camp_specs: BTreeMap<usize, spawner::CampSpec>,
     /// Live camp id -> index in `camps`. Mutate only via host_spawner.rs and spawn_camps.
     camp_ids: BTreeMap<String, usize>,
+    // Save keys only. Unvisited encounters have no slot, unit or simulation.
+    cold_ids: BTreeSet<String>,
     /// Generation per slot in `camps`, bumped on eviction/reuse so FarLife drops stale slots.
     /// Mutate only via host_spawner.rs and spawn_camps.
     camp_gens: Vec<u64>,
@@ -1145,6 +1149,7 @@ impl Host {
             awake_camps: Default::default(),
             camp_specs: BTreeMap::new(),
             camp_ids: BTreeMap::new(),
+            cold_ids: BTreeSet::new(),
             camp_gens: Vec::new(),
             free_camps: Vec::new(),
             evicted_camps: Default::default(),
@@ -1424,7 +1429,7 @@ impl Host {
             }
             let pairs = camp.named.clone();
             let mut camp = camp;
-            self.ground_roam(&mut camp, &floor);
+            Self::ground_roam(self.rules, &mut camp, &floor);
             self.camp_ids.insert(camp.id.clone(), c);
             self.camp_gens.push(0);
             self.camps.push(camp);

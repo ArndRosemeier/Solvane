@@ -109,7 +109,7 @@ impl Host {
     /// point with no ground under it is left out; a ring with too few left
     /// is none (its mobs have no veterans).
     pub(super) fn ground_roam(
-        &self,
+        rules: &solvane_rules::Rules,
         camp: &mut crate::encounters::Camp,
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
     ) {
@@ -124,7 +124,7 @@ impl Host {
             }
             Err(_) => false,
         });
-        if camp.roam.len() < self.rules.veterans.roam.min_points {
+        if camp.roam.len() < rules.veterans.roam.min_points {
             camp.roam.clear();
         }
     }
