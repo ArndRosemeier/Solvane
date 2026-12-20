@@ -3654,6 +3654,9 @@ impl PlayLoop {
         }
         // No doorway face between the camera and its player.
         doorways.clear_view(world, feet + Vec3::Y)?;
+        if !inv_ui.open && !frozen && !dead {
+            doorways.approach(world, frame, feet, t.now);
+        }
         self.drawn_scale = drawn_scale;
         self.lens_on = lens_on;
         Ok(())

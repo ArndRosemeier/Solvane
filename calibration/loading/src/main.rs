@@ -29,6 +29,7 @@ fn main() -> EngineResult<()> {
         "../data/looks/portals.json",
     ))
     .map_err(EngineError::InvalidValue)?;
+    let shader = solvane_game::portals::flight_shader()?;
     let settings = Settings::default().window(1376, 768).vsync(false);
     let (mut way_max, mut way_sum, mut way_n) = (0.0f32, 0.0f32, 0.0f32);
     Engine::run_with_settings("loading view", settings, move |world, frame| {
@@ -88,7 +89,7 @@ fn main() -> EngineResult<()> {
             } else {
                 t - 1.
             };
-            looks.preview(world, frame, key, flight, 1. - alpha)?;
+            looks.preview(world, frame, &shader, key, flight, 1. - alpha)?;
         } else if std::env::var_os("LOADING_WAY").is_some() {
             let t = std::time::Instant::now();
             solvane_game::loading::way_in(

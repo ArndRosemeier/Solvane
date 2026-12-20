@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.691 (2026-12-20)
+## 0.692 (2026-12-20)
 
 - Sylvaris moves (Arnd 2026-12-20): 18 patrols walk the bridges between the trees and 15 walk round the tree platforms. 26 ordinary posts now wander a few metres between their place and two spots nearby. Of the city's 217 residents, 127 are now on the move. A patrol's levels match the district at its higher end, and the well-guard rule covers every bend of a patrol's way. The slow `sylvaris_survey` walks each patrol both ways and checks that every mob stays on a deck, clear of solids and lifts.
+
+## 0.691 (2026-12-20)
+
+- The tunnel you see through a travel gate continues around you as you enter. Its glowing ribs, filaments and sparks keep moving to the same rhythm through the crossing.
 
 ## 0.690 (2026-12-20)
 
