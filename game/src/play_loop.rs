@@ -5005,7 +5005,8 @@ impl PlayLoop {
                     guide.mechanism = true;
                     trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), action);
                 }
-                pocket_inspect.draw(frame, inspect_near, talk_near.is_some() || hint.is_some());
+                let npc_near = talk_near.is_some() || hint.is_some();
+                pocket_inspect.draw(frame, inspect_near, npc_near, keys.get(Action::Talk));
             }
         }
         // A rune clicked in the bags: the augment book opens on it.
