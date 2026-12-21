@@ -51,6 +51,15 @@ These are isolated machine measurements. The software renderer spends most of it
 
 The cold probe originally measured 69.9 ms in the worst installation call. With `ENGINE_LOG_PIPELINES=1`, 57.1 ms of that was waterfall shader validation. The covered world load now registers the shared material before play. The foundry and the moving cages still build only on approach.
 
+In the follow-up run the covered call took 51.3 ms. Elapsed time until ready includes the background job. Installation is the longest individual call to `Shaft::sync` during that wait.
+
+| Visit | Elapsed until ready | Installation | Steady sync p95 | Retirement |
+| --- | ---: | ---: | ---: | ---: |
+| First | 1.08 s | 19.8 ms | 13.2 µs | 3.70 ms |
+| Return | 182 ms | 1.65 ms | 8.31 µs | 3.75 ms |
+
+Distant sync measured 0.08 µs at p95. Process resident memory in this headless probe was 24 MiB before the first visit and 48 then 41 MiB after each departure. That includes reusable allocations and texture data pending the renderer’s sweep. Check a full game trace on hardware for the first upload, real frame time and VRAM use. A 19.8 ms first installation can still miss a frame at 60 Hz.
+
 ## Art studies
 
 Both pictures are generated studies made with OpenAI image generation during the blockout. They are separate from the rendered game.
