@@ -993,10 +993,16 @@ impl Rules {
         Ok(f.map(|f| (f + pm.race.get(race).copied().unwrap_or(0.0)).clamp(pm.min, pm.max)))
     }
 
+    /// Ashen XP Debt and new gravestones start at the same level. A capped
+    /// debt balance does not protect an experienced character from burial.
+    pub fn death_debt_applies(&self, level: u32) -> bool {
+        level >= self.death.xp_debt.from_level
+    }
+
     /// Ashen XP Debt after a death at `level` with `debt` already owed.
     pub fn debt_after_death(&self, level: u32, debt: f32) -> f32 {
         let d = &self.death.xp_debt;
-        if level < d.from_level {
+        if !self.death_debt_applies(level) {
             return debt;
         }
         let next = self.progression.xp_to_next(level, self.delta_row(0).xp);

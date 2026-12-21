@@ -284,6 +284,18 @@ fn recover_at_market(hero: &CharacterSave, home: ([f32; 3], f32), grave: [f32; 3
     h.apply_intent(ME, Intent::Cheat(solvane_game::intent::Cheat::Die));
     h.apply_intent(ME, Intent::Release);
     assert_eq!(h.player(ME).unwrap().feet, home.0);
+    assert!(h.player(ME).unwrap().kit.gravestone.is_none());
+    assert_eq!(h.inventory(ME).unwrap().coin(), purse);
+
+    // Check the same trip once the normal death rules apply.
+    let xp = (hero.level..rules().death.xp_debt.from_level)
+        .map(|level| rules().xp_to_next(level))
+        .sum();
+    h.grant_xp(ME, xp, XpFrom::Quest { id: "test".into() });
+    h.put_player(ME, grave, 0.);
+    h.apply_intent(ME, Intent::Cheat(solvane_game::intent::Cheat::Die));
+    h.apply_intent(ME, Intent::Release);
+    assert_eq!(h.player(ME).unwrap().feet, home.0);
     assert_eq!(h.inventory(ME).unwrap().coin(), 0);
     assert_eq!(
         h.player(ME).unwrap().kit.gravestone.as_ref().unwrap().feet,

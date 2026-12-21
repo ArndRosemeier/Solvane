@@ -126,19 +126,12 @@ impl Recap {
                 _ => None,
             };
         }
-        let sheet = |id: UnitId| {
-            host.fight()
-                .units()
-                .get(id)
-                .map(|u| u.sheet())
-                .filter(|s| !s.name.is_empty())
-        };
-        let foe = sheet(killer)?;
+        let (foe, level) = host.unit_identity(killer)?;
         let attack = match cause {
             Cause::Swing => "weapon swing".to_owned(),
             Cause::Ability(id) | Cause::Status(id) => crate::view::ability_or_status_name(host, id),
         };
-        let mut danger = format!("Foe level {} · Your level {}", foe.level, p.kit.level);
+        let mut danger = format!("Foe level {} · Your level {}", level, p.kit.level);
         if let Some(rank) = host
             .mob(killer)
             .map(|m| &host.rules().ui.rank_names.of(m.rank).word)
@@ -146,14 +139,14 @@ impl Recap {
         {
             danger.push_str(&format!(" · {rank}"));
         }
-        let mut lines = vec![format!("Final blow · {} · {attack}", foe.name), danger];
+        let mut lines = vec![format!("Final blow · {} · {attack}", foe), danger];
         let others: Vec<_> = self
             .attackers
             .iter()
             .filter(|(id, at)| {
                 **id != killer && tick.saturating_sub(**at) <= (TICK_HZ * 10.) as u64
             })
-            .filter_map(|(id, _)| sheet(*id).map(|s| s.name.as_str()))
+            .filter_map(|(id, _)| host.unit_identity(*id).map(|(name, _)| name))
             .collect();
         if !others.is_empty() {
             let mut names = others[..others.len().min(2)].join(", ");
@@ -162,10 +155,10 @@ impl Recap {
             }
             lines.push(format!("Also hit you in the last ten seconds · {names}"));
             lines.push("Try taking on one foe at a time.".into());
-        } else if foe.level > p.kit.level {
+        } else if level > p.kit.level {
             lines.push("Look for a foe closer to your level.".into());
         } else {
-            lines.push(format!("Ask a companion to help against {}.", foe.name));
+            lines.push(format!("Ask a companion to help against {}.", foe));
         }
         Some(lines)
     }
@@ -176,23 +169,7 @@ fn recovery(host: &Host, p: &Avatar) -> Vec<String> {
         return vec![];
     };
     let rules = host.rules();
-    let mut lines = vec![];
-    if stone.coin > 0 {
-        lines.push(format!(
-            "Your grave holds {}. Recovery returns it.",
-            coin_text(stone.coin)
-        ));
-    }
-    let penalty = rules.death.echo_penalty * 100.;
-    if penalty > 0.0
-        && p.inventory
-            .worn_iter()
-            .any(|w| w.durability > rules.items.durability.broken_at)
-    {
-        lines.push(format!(
-            "Gear bonuses are reduced by {penalty:.0}% until recovery."
-        ));
-    }
+    let mut lines = crate::view::grave_effects(host, p, stone.coin);
     lines.push(format!(
         "Come within {} m of your marked grave to recover for free.",
         rules.walk_back_reach()
@@ -307,7 +284,7 @@ mod tests {
 
     #[test]
     fn same_recap_on_a_guest_and_host_and_personal_marker_until_recovery() {
-        let (mut h, me, u, foe) = fixture(1);
+        let (mut h, me, u, foe) = fixture(rules().death.xp_debt.from_level);
         h.player_mut_for_test(me)
             .inventory
             .apply(rules(), ItemOp::Coin(340))
@@ -351,7 +328,11 @@ mod tests {
         assert!(lines[3].contains("one foe"));
         let facts = recovery(&h, p).join(" ");
         assert!(facts.contains(&coin_text(340)) && facts.contains("Grave-keeper"));
-        assert!(!facts.contains("debt"));
+        assert!(facts.contains("XP debt") && facts.contains("Gear bonuses"));
+        let chat = events.iter()
+            .filter_map(|e| crate::view::log_line(&h, me, &e.event).map(|s| s.0))
+            .collect::<Vec<_>>().join(" ");
+        assert!(chat.contains(&coin_text(340)) && chat.contains("Gear bonuses"));
         assert_eq!(Gravestones::location(&h, me), None);
         h.apply_intent(me, Intent::Release);
         let events = h.take_events();
@@ -362,6 +343,36 @@ mod tests {
         assert_eq!(Gravestones::location(&h, me), Some([0.; 3]));
         h.recover_stone(me, Recover::WalkBack, 0.);
         assert_eq!(Gravestones::location(&h, me), None);
+    }
+
+    #[test]
+    fn protected_guest_keeps_their_purse_and_has_no_recovery_to_attempt() {
+        let (mut h, me, u, foe) = fixture(1);
+        h.grant_coin(me, 340);
+        h.take_events();
+        let mut publisher = Publisher::new();
+        let mut guest = Host::from_snapshot(
+            rules(), OpenGround, "Downs", vec![], None, &publisher.snapshot(&h, 0.), me,
+        ).unwrap();
+        h.fight_mut_for_test().harm_from(Some(foe), u, 50000., Cause::Swing);
+        h.tick();
+        let events = h.take_events();
+        guest.apply_tick(&publisher.tick(&h, &events, 0.), me).unwrap();
+        let p = guest.player(me).unwrap();
+        assert!(p.dead_since.is_some());
+        assert!(recovery(&guest, p).is_empty());
+        h.apply_intent(me, Intent::Release);
+        let events = h.take_events();
+        guest.apply_tick(&publisher.tick(&h, &events, 0.), me).unwrap();
+        let p = guest.player(me).unwrap();
+        assert!(p.dead_since.is_none() && p.kit.gravestone.is_none());
+        assert_eq!(p.inventory.coin(), 340);
+        assert_eq!(Gravestones::location(&guest, me), None);
+        let chat = guest.take_events().iter()
+            .filter_map(|e| crate::view::log_line(&guest, me, &e.event).map(|s| s.0))
+            .collect::<Vec<_>>().join(" ");
+        assert!(chat.contains("You wake at your bind point."));
+        assert!(!chat.contains("grave") && !chat.contains("debt") && !chat.contains("recover"));
     }
 
     #[test]
@@ -395,7 +406,7 @@ mod tests {
         let mut recap = Recap::default();
         let log = recap.observe(&h, me, &events).join(" ");
         assert!(log.contains("weapon swing") && !log.contains("Burning"));
-        assert!(log.contains("Grave-keeper"));
+        assert!(!log.contains("grave") && !log.contains("Grave-keeper") && !log.contains("debt"));
         assert!(recap.observe(&h, me, &[]).is_empty());
     }
 }

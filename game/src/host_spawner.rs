@@ -781,8 +781,7 @@ impl Host {
             }
         }
         self.sync_mob_awake(u);
-        self.fight.park_unit(u);
-        self.parked_slots.insert(u);
+        self.park_unit(u);
         self.free_units.push(u);
         if was_visible {
             self.emit(Event::MobGone { unit: u });
