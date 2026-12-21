@@ -72,7 +72,7 @@ pub(crate) fn round_trip(
         for _ in 0..(seconds / dt) as usize {
             let state = world.character(id).unwrap();
             l.sync(&mut world, open, dt)?;
-            if l.walk(&mut world, id, state, &order, dt)?.is_none() {
+            if l.walk(&mut world, id, state, &order, height, dt)?.is_none() {
                 // Walk off the rounded voxel edge onto the first full
                 // metre of ground. Its height can differ from the rim.
                 let [_, z] = e.local_xz(state.feet.x, state.feet.z);
@@ -138,6 +138,37 @@ fn all_six_ladders_reach_the_lip_and_catch_the_return() -> EngineResult<()> {
             round_trip(&w, e, height, dt, |_, _| ground)?;
         }
     }
+    Ok(())
+}
+
+#[test]
+fn stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs() -> EngineResult<()> {
+    let w = underways();
+    let e = w.town_entries().iter().find(|e| e.pin == "underways_market").unwrap();
+    let mut world = World::new();
+    let mut l = prepare(&w, e, &mut vec![], &mut vec![])?.spawn(&mut world)?;
+    let (height, dt) = (1.8, 1. / 30.);
+    // Just through the lip, back to the rungs, as when stepping backwards
+    // off the deck to climb down.
+    let id = world.spawn_pivot(pose(e, 0., -0.2, e.depth_m * 0.5 - GRIP_INSET));
+    world.add_character(id, Character::default().size(height, 0.35).climbs())?;
+    let order = MoveOrder {
+        velocity: [0.; 3],
+        yaw_deg: e.yaw_deg,
+        jump_mps: None,
+        teleport: None,
+        ride: None,
+        let_go: false,
+    };
+    for _ in 0..(1.5 / dt) as usize {
+        let state = world.character(id).unwrap();
+        assert!(l.walk(&mut world, id, state, &order, height, dt)?.is_some());
+        world.tick_physics(dt);
+        assert!(world.character(id).unwrap().fall.y > -3.5);
+    }
+    let feet = world.character(id).unwrap().feet.y;
+    assert!((feet - hang(e, height)).abs() < 0.06, "{feet} vs {}", hang(e, height));
+    assert!(feet + height < e.at[1], "the head stays under the lip");
     Ok(())
 }
 

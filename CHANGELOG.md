@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.764 (2026-12-21)
+
+- Stepping into an Underways hatch to climb down puts the whole character on the ladder. It goes down until its hands hold the top rung, instead of hanging with the upper body above the opening holding nothing (Arnd: "Starting to climb a ladder should put the character completely on the ladder"). Forward still climbs straight back out.
+- Guard: `stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs` checks that a climber caught just under the lip settles with the head below it.
+
 ## 0.763 (2026-12-21)
 
 - Tivik knows the world as it is now. Ask him about Sylvaris and he warns you that the Second Tuning has turned the city's wardens on its people. Moon-Tide Harbor and the lower town are safe, and the guards at each light-well tell you what waits above. His long history tells how Orelian's cell retuned the spire, what holds each district and what the Eclipse does (Arnd: "The historian does not seem to know that Sylvaris is now a dangerous place where monsters roam").
