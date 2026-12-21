@@ -152,7 +152,7 @@ impl Host {
 
     /// A unit went out of sight (or out of the world): its slot is parked.
     fn out_of_sight(&mut self, u: UnitId) {
-        if u >= self.fight.units().len() || self.parked_slots.contains(&u) {
+        if u >= self.fight.units().len() || self.parked_slots.contains_key(&u) {
             return;
         }
         if self.mobs.contains_key(&u) {
@@ -168,8 +168,7 @@ impl Host {
             }
         } else {
             self.corpses.remove(&u);
-            self.fight.park_unit(u);
-            self.parked_slots.insert(u);
+            self.park_unit(u);
         }
     }
 

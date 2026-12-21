@@ -305,7 +305,7 @@
           "after": "Two flames come together and a third dances underneath. See the plate? ‘Refuge to any ship that makes the lights.’ Ask Irrai if the court or the pilots should hold my testimony."
         },
         "loom": {
-          "say": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning. Cut the matron out before we pull another nest aboard.",
+          "say": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning. Cut the Silk matron or Bellspindle out of the deep chamber before we pull another nest aboard.",
           "offer": "salt_on_the_shuttle",
           "after": "See how it tightens in water? We can still make a decent line of this. Try the [mint] next."
         },
@@ -2436,7 +2436,7 @@
           "after": "Customs is still counting thumbs. See the [ledger] for other work."
         },
         "invoice": {
-          "say": "Eighteen hands and half a crab. So why does the Good Aunt bill me for nineteen and a half dinners? Trace the extra bowl to Contraband Cove and show Boro the receipt. Ask him about Penny Springs before you go.",
+          "say": "Eighteen hands and half a crab. So why does the Good Aunt bill me for nineteen and a half dinners? Trace the extra bowl to Contraband Cove and show Boro the receipt. At level 6 he has work at Penny Springs, too.",
           "offer": "nineteen_and_a_half",
           "after": "Boro has the receipt at the smithy. He can send you to the works. Or check my [ledger]."
         },
@@ -2492,7 +2492,7 @@
           "say": "The hands take their chances with the tide. Sign up at Rissa's market stall."
         },
         "crabs": {
-          "say": "Little shore crabs keep jamming the beach combs. Clear two. Mind the great steaming one. We call her Kettleback, and she's eaten bigger folk than us.",
+          "say": "Little shore crabs keep jamming the beach combs. Head south from the smithy to the water. Clear two on the sand below the quays or along the shore to Salvage Beach. Give the big steaming one a wide berth. That's Kettleback.",
           "offer": "teeth_of_the_comb",
           "after": "One comb back in service. I keep the [beach] soundings here too."
         },
@@ -2513,12 +2513,12 @@
           "after": "Enough steam for three kettles. Have a look [inland] if you want another job."
         },
         "springs": {
-          "say": "My bath pipes whistle the shift tune at midnight. A puff of Penny steam gets into a pipe and sings the whole way down. Go break one up at the springs. Rissa has an invoice to chase along the way.",
+          "say": "My bath pipes whistle the shift tune at midnight. A puff of Penny steam gets into a pipe and sings the whole way down. Go break one up at the springs.",
           "offer": "the_singing_pipes",
           "after": "It sings in three keys. Two of them fit my front door. Looking for work [inland]?"
         },
         "works": {
-          "say": "The timekeeper punched that receipt. We called him Old Overtime. Find the great wheel at Last Shift Works and count the strokes between its teeth. Take the [clinker] job along if you like.",
+          "say": "The timekeeper punched that receipt. We called him Old Overtime. Walk up to the great wheel at Last Shift Works and listen to it turn. At level 9 you can take the [clinker] job along.",
           "offer": "the_punch_clock",
           "after": "Rissa knows why the wheel stopped for supper. Ask her at the market about overtime."
         },
@@ -2629,12 +2629,12 @@
       "trade": "provisioner",
       "topics": {
         "cheese": {
-          "say": "My best wheel rolled up the gutter this morning. Uphill, mind you. Six little tails sticking out behind it. I followed the scrape marks to the market grate and a rat with a teaspoon tried to charge me a toll. Find out what they want with my cheese. Take your pick of the gear I keep for the night watch.",
+          "say": "My best wheel rolled up the gutter this morning. Uphill, mind you. Six little tails sticking out behind it. I followed the scrape marks to the market grate and a rat with a teaspoon tried to charge me a toll. Take the southeast high walk at the fork. Find out what they want with my cheese. Take your pick of the gear I keep for the night watch.",
           "offer": "great_cheese_robbery",
           "after": "See that little slice by the scales? Drainage tax. His Majesty sends a spoon for it every morning."
         },
         "caps": {
-          "say": "My blue nightlight hopped out of its pot. A hopper had eaten the roots. Take the broken aqueduct down to Lanterncap Wood and clear one from the moth nest.",
+          "say": "My blue nightlight hopped out of its pot. A hopper had eaten the roots. Take the market grate down to the drains and clear one from the moth nest in Lanterncap Wood.",
           "offer": "a_lamp_that_grows",
           "after": "My pot stays put now. See Tiz Flux about the wood."
         }
@@ -2682,7 +2682,7 @@
         "freight": {
           "say": "The flour comes down to the cellar one sack at a time. Take the abandoned factory into the Rustworks and release the old freight grille from the works side.",
           "offer": "the_empty_hook",
-          "after": "Follow the flume west to Below Market. For the old signal, ask about the [bell]."
+          "after": "The farm well southwest of Cinderwick leads to Below Market. For the old signal, ask about the [bell]."
         }
       },
       "greetings": [
@@ -2763,7 +2763,7 @@
       "hall": "arcane",
       "topics": {
         "snail": {
-          "say": "I called him my apprentice. He kept my flasks spotless. Then I brewed a growth tonic and forgot to rinse the glass. Now he’s the size of a carriage. Hunt him down before he cracks the supports under the cooper’s loft. When he withdraws, dodge the bright stripe of slime before he lunges. Lure him across the salt spill and strike his soft flank. The dry recess is your way out.",
+          "say": "I called him my apprentice. He kept my flasks spotless. Then I brewed a growth tonic and forgot to rinse the glass. Now he’s the size of a carriage. Look in the salt run southwest of the cooper’s loft. When he withdraws, dodge the bright stripe of slime before he lunges. Lure him across the salt spill and strike his soft flank. The dry recess is your way out.",
           "offer": "escaped_apprentice",
           "after": "I’ve hired a new apprentice. Wooden handle, stiff bristles. I keep it on a very short leash."
         },
@@ -2820,7 +2820,7 @@
           "after": "There’s a leaf on my stool. Still green. I think we can stop looking over our shoulders."
         },
         "hearing": {
-          "say": "They say she couldn’t have reached the hearing in time. Go up the Prism Ascent yourself. Then take the southern path to the spire. The court will have to hear someone who’s actually walked it.",
+          "say": "They say she couldn’t have reached the hearing in time. Walk to the foot of the Climb to Crown Crossing, then take the southern path from town to the spire. The court will have to hear someone who’s actually walked it.",
           "offer": "a_chair_in_the_light",
           "after": "They offered me my old place back. I asked for two chairs. We’ll take turns writing down what the other one sees."
         },
@@ -3032,7 +3032,7 @@
           "say": "Nettle grows our supper in that overflow. Speak to her at the inn if you want to water the beds. I'll sign for either."
         },
         "smelter": {
-          "say": "A press should have two jaws. Mine grew legs. Take the cooling flume east to the Rustworks and put Rivetjaw out of service.",
+          "say": "A press should have two jaws. Mine grew legs. Take the southeast passage to the brass flume. Go east to the smelter and put Rivetjaw out of service.",
           "offer": "a_tooth_too_many",
           "after": "The smelter's quieter. Trouble now is up on the [roof]."
         },
@@ -3042,9 +3042,9 @@
           "after": "I keep a freight price for anyone who signs for the wheel."
         },
         "chain": {
-          "say": "No handle on this side of the tower stair. Follow the flume east, south to the tally house and east again to the oil cellar. The cooling chute drops you among the anchors. Open the grille from there.",
+          "say": "No handle on this side of the tower stair. Take the southeast passage to the brass flume, then go south to the tally house. Head east through the scales to the oil cellar. Take the cooling chute east to the anchors. Open the grille from there.",
           "offer": "from_the_wrong_side",
-          "after": "North past the lantern bridge and east at the map stairs for the towers."
+          "after": "Go north past the lantern bridge. At the map stairs head north, then turn east for the towers."
         },
         "roof": {
           "say": "The Warden of Chains is pulling pins out of the anchors. If he gets his way, we'll have a very low ceiling. Take the [chain] route to the Inverted Towers.",
@@ -3127,7 +3127,7 @@
           "say": "Look east through my window. That broken white rail high above is the drain lookout. Go west across the bridge and north down the stair. At the boulevard, turn north for the ferry court or east for the towers."
         },
         "toll": {
-          "say": "The tollkeeper still collects. We paid for that bridge eight centuries ago. Go back over it, down the stair and east to the procession. Put his account to rest.",
+          "say": "The tollkeeper still collects. We paid for that bridge eight centuries ago. Go west over the bridge, north down the stair, then east along the marble street. Take the procession north. Put his account to rest.",
           "offer": "the_last_toll",
           "after": "One less debt for the city."
         },
@@ -3337,7 +3337,7 @@
           "reply": "They swim uphill to spawn. So did my mother. When she could no longer read the milestones, those fish still got her home."
         }
       ],
-      "back": "Take Wooden Fish Road west to Sylvaris. Find Eilin Silver at the Silk Exchange atop the Prism Ascent.",
+      "back": "Follow Wooden Fish Road west to Sylvaris. Find Eilin Silver at her outfitter’s stall in the lower market.",
       "done": "I’ll turn the fish and leave the arrows. No reason the map should speak only one language.",
       "emblem": "letter"
     },
@@ -3444,7 +3444,7 @@
         {
           "kind": "explore",
           "place": "sun_terrace",
-          "text": "Take the north road to the Sun-Terrace. Look north from the west side of the practice court."
+          "text": "Return to Solkara market, then take the Ember Stair north to the Sun-Terrace. Look north from the west side of the practice court."
         }
       ],
       "back": "Return to Rath Three-Knots by the smithy in Solkara.",
@@ -3522,15 +3522,16 @@
         "level": 2
       },
       "summary": "The pilots used to spin sounding line in the Salt Loom.",
-      "offer": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning. Cut the matron out before we pull another nest aboard.",
+      "offer": "The pilots used to spin sounding line in the Salt Loom. Something down there is still spinning. Cut the Silk matron or Bellspindle out of the deep chamber before we pull another nest aboard.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
-            "deep_web"
+            "deep_web",
+            "bellspindle"
           ],
           "count": 1,
-          "text": "Take the west fork southwest of the spire to the Salt Loom. Defeat the Silk matron in the deep chamber."
+          "text": "Follow Warm-Spring Road west past Solkara Way-Spire. Take The Molt southwest to the Salt Loom. Defeat the Silk matron or Bellspindle in the deep chamber."
         }
       ],
       "back": "Return to Rath Three-Knots by the smithy in Solkara.",
@@ -4397,7 +4398,7 @@
             "black_tail_rat",
             "bilge_ooze"
           ],
-          "text": "Defeat two wharf rats, black-tail rats or bilge oozes outside the harbour wards. Look round middens and drains beyond the wall. Start with a lone rat. The ooze is deadly up close. Or ask Nellis at the market for a Paladin's vigil or a Necromancer's wake.",
+          "text": "Outside Valenport’s walls, defeat two wharf rats, bilge oozes or black-tail rats. Black-tails come out at night. Field rats don’t count. Or ask Nellis at the market for a Paladin's vigil or a Necromancer's wake.",
           "witnesses": [
             {
               "class": "paladin",
@@ -4442,7 +4443,7 @@
             "feral_dog"
           ],
           "item": "Scrap of Cargo Wax",
-          "text": "Search outside Valenport's walls for wharf rats, black-tail rats, bilge oozes or feral dogs. Loot two Scraps of Cargo Wax from their bodies. Try the ward edges and refuse heaps, one straggler at a time."
+          "text": "Loot two Scraps of Cargo Wax outside Valenport’s walls. Hunt wharf rats, bilge oozes or feral dogs. At night, black-tail rats count too. Field rats don’t count."
         }
       ],
       "back": "Return to Nellis Stern in the gold cloak at Valenport market.",
@@ -4561,7 +4562,7 @@
             "grey_timber_wolf",
             "forest_spider"
           ],
-          "text": "Look along the outside of Oakhaven's palisade. Defeat two cave crickets, grey timber wolves or forest spiders. Check boulders and the shaded treeline. Avoid packs and leave stronger beasts alone."
+          "text": "Defeat two outside Oakhaven. Follow the pines beyond the palisade for grey timber wolves or Pineward forest spiders. At night, hunt cave crickets closer to town. Pups and hatchlings don’t count. Avoid packs."
         }
       ],
       "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
@@ -4592,7 +4593,7 @@
             "pine_lynx"
           ],
           "item": "Frayed Green Cord",
-          "text": "Look for small predators and nests along the pines outside Oakhaven. Loot two Frayed Green Cords from cave crickets, grey timber wolves, pine lynxes or forest spiders. Keep clear of the north-east road to Gnollcrag."
+          "text": "Loot two Frayed Green Cords. Follow the pines beyond Oakhaven’s palisade for grey timber wolves, Pineward forest spiders or Pineward lynxes. At night, hunt cave crickets nearer town. Pups and hatchlings don’t count."
         }
       ],
       "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
@@ -4712,7 +4713,7 @@
             "pine_lynx",
             "goblin_scavenger"
           ],
-          "text": "Work the orchard edges outside Brambleford. Defeat two razorback piglets, boars, pine lynxes or goblin scavengers. Look for lone piglets closest to town. Keep away from Briar-Hollow to the south-east."
+          "text": "Work the orchard edges outside Brambleford. Defeat two razorback piglets, boars, Pineward lynxes or goblin scavengers. Look for lone piglets closest to town. Keep away from Briar-Hollow to the south-east."
         }
       ],
       "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
@@ -4744,7 +4745,7 @@
             "snapping_turtle"
           ],
           "item": "Knot of Baling Twine",
-          "text": "Search the orchard edges and ponds outside Brambleford. Loot two Knots of Baling Twine from razorback piglets, boars, pine lynxes, goblin scavengers or snapping turtles. Avoid the thicket to the south-east."
+          "text": "Search the orchard edges and ponds outside Brambleford. Loot two Knots of Baling Twine from razorback piglets, boars, Pineward lynxes, goblin scavengers or giant snapping turtles. Avoid the thicket to the south-east."
         }
       ],
       "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
@@ -5081,12 +5082,12 @@
           "kind": "talk",
           "to": "boro_rivet",
           "keyword": "charter",
-          "text": "Find Boro Rivet beside the smithy. Say 'charter'.",
+          "text": "Follow Salvage Road west about 160 m from the scales. Tell Boro Rivet 'charter' outside the smithy.",
           "reply": "I'll sign for you. The crab has already made its mark."
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
-      "done": "Breakfast is paid for. Now, about those [crabs]. I also need a sounding at the [beach].",
+      "done": "Breakfast is paid for. Now, about those [crabs]. At level 2, ask me about the [beach] sounding.",
       "emblem": "letter",
       "turn_in": "boro_rivet",
       "faction": "cinderwick_trade_cartels"
@@ -5111,12 +5112,12 @@
           "kind": "talk",
           "to": "boro_rivet",
           "keyword": "crew",
-          "text": "Find Boro Rivet beside the smithy. Say 'crew'.",
+          "text": "Follow Salvage Road west about 160 m from the scales. Tell Boro Rivet 'crew' outside the smithy.",
           "reply": "Eighteen hands, and we'll count the claw as half."
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
-      "done": "I'll lay out an extra bowl. First, the little [crabs]. Then a sounding at the [beach].",
+      "done": "I'll lay out an extra bowl. First, the little [crabs]. At level 2, ask me for a sounding at the [beach].",
       "emblem": "letter",
       "turn_in": "boro_rivet",
       "faction": "cinderwick_night_market"
@@ -5132,7 +5133,7 @@
         "after_choice": "comb_claim"
       },
       "summary": "Free the beach combs from two shore crabs.",
-      "offer": "Little shore crabs keep jamming the beach combs. Clear two. Mind the great steaming one. We call her Kettleback, and she's eaten bigger folk than us.",
+      "offer": "Little shore crabs keep jamming the beach combs. Head south from the smithy to the water. Clear two on the sand below the quays or along the shore to Salvage Beach. Give the big steaming one a wide berth. That's Kettleback.",
       "steps": [
         {
           "kind": "kill",
@@ -5140,7 +5141,7 @@
           "targets": [
             "shore_crab"
           ],
-          "text": "Take either road out of Cinderwick. Hunt two lone shore crabs on the grass just past the houses. Give Kettleback a wide berth."
+          "text": "Hunt two shore crabs on the sand south of the smithy. Follow the water toward Salvage Beach for more. Avoid Kettleback."
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
@@ -5164,7 +5165,7 @@
         {
           "kind": "explore",
           "place": "salvage_beach",
-          "text": "Take the west road past the Way-Spire. Follow its bend south along the inside of the harbour to Salvage Beach, southwest of Cinderwick."
+          "text": "Follow Salvage Road west past the Way-Spire. At the fork stay on the road as it bends south. Walk up to the stranded boiler on Salvage Beach to take the sounding."
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
@@ -5197,7 +5198,7 @@
           ],
           "item": "Brass Plate Impression",
           "count": 2,
-          "text": "Loot two Brass Plate Impressions from wharf rats or bilge oozes on either side of Cinderwick. Look off the road among the rocks."
+          "text": "Loot two Brass Plate Impressions from wharf rats or bilge oozes. Look for rats in the grass north of Salvage Beach or climb down the market grate and take the southwest channel at the fork."
         }
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",
@@ -5316,7 +5317,7 @@
         ]
       },
       "summary": "Trace a meal bill to Contraband Cove.",
-      "offer": "Eighteen hands and half a crab. So why does the Good Aunt bill me for nineteen and a half dinners? Trace the extra bowl to Contraband Cove and show Boro the receipt. Ask him about Penny Springs before you go.",
+      "offer": "Eighteen hands and half a crab. So why does the Good Aunt bill me for nineteen and a half dinners? Trace the extra bowl to Contraband Cove and show Boro the receipt. At level 6 he has work at Penny Springs, too.",
       "steps": [
         {
           "kind": "explore",
@@ -5325,7 +5326,7 @@
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
-      "done": "This receipt is stamped LAST SHIFT. I made that punch for our timekeeper. The [works] have been shut for years. Ask about the [clinker] too.",
+      "done": "This receipt is stamped LAST SHIFT. I made that punch for our timekeeper. Ask me about the [works] at level 8 and the [clinker] at level 9.",
       "emblem": "letter",
       "faction": "cinderwick_night_market",
       "turn_in": "boro_rivet"
@@ -5341,7 +5342,7 @@
         "after_choice": "comb_claim"
       },
       "summary": "Quiet the pipes at Penny Springs.",
-      "offer": "My bath pipes whistle the shift tune at midnight. A puff of Penny steam gets into a pipe and sings the whole way down. Go break one up at the springs. Rissa has an invoice to chase along the way.",
+      "offer": "My bath pipes whistle the shift tune at midnight. A puff of Penny steam gets into a pipe and sings the whole way down. Go break one up at the springs.",
       "steps": [
         {
           "kind": "kill",
@@ -5358,7 +5359,7 @@
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
-      "done": "Still whistling? Then something uphill is calling the shifts. Track Rissa's invoice from the market and we'll look into the [works].",
+      "done": "Still whistling? Then something uphill is calling the shifts. Bring me the receipt from Rissa's invoice job. Once that's done, ask me about the [works] at level 8.",
       "emblem": "eye",
       "faction": "cinderwick_trade_cartels",
       "equipment": true
@@ -5376,7 +5377,7 @@
         ]
       },
       "summary": "Read the time at Last Shift Works.",
-      "offer": "The timekeeper punched that receipt. We called him Old Overtime. Find the great wheel at Last Shift Works and count the strokes between its teeth. Take the [clinker] job along if you like.",
+      "offer": "The timekeeper punched that receipt. We called him Old Overtime. Walk up to the great wheel at Last Shift Works and listen to it turn. At level 9 you can take the [clinker] job along.",
       "steps": [
         {
           "kind": "explore",
@@ -5385,7 +5386,7 @@
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
-      "done": "Eighteen strokes and a pause. He thinks the whole shift is trapped below. Take this count to Rissa at market. Ask about overtime. She'll know what to do.",
+      "done": "Eighteen strokes and a pause. He thinks the whole shift is trapped below. At level 12, ask Rissa at the market about overtime.",
       "emblem": "tower",
       "faction": "cinderwick_trade_cartels"
     },
@@ -5437,7 +5438,7 @@
             "slag_wing"
           ],
           "count": 1,
-          "text": "Hunt a Slag-wing at Slag Tooth, southeast of Last Shift Works. From town take Concord Rise east to Assay Lane, then Slag Road north at the fork."
+          "text": "Hunt a Slag-wing just west of the Slag Tooth roost. From town take Concord Rise east to Assay Lane, then Slag Road north at the fork."
         }
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",
@@ -5608,7 +5609,7 @@
         {
           "kind": "talk",
           "to": "whittle_post",
-          "text": "Follow Silver-Bark Road northeast from Sylvaris, then turn right onto Wooden Fish Road to Whittle at Morrow Post market. Show him both names.",
+          "text": "Take Wooden Fish Road east from Sylvaris to the Climb to Crown Crossing. Follow the road south and then east to Morrow Post market. Show Whittle both names.",
           "reply": "This is my sister’s mark. They struck her off the roll last winter. Tell Erel she can stay with us if the court comes calling."
         }
       ],
@@ -6191,12 +6192,12 @@
         ]
       },
       "summary": "Make a public record of the witness’s route to court.",
-      "offer": "They say she couldn’t have reached the hearing in time. Go up the Prism Ascent yourself. Then take the southern path to the spire. The court will have to hear someone who’s actually walked it.",
+      "offer": "They say she couldn’t have reached the hearing in time. Walk to the foot of the Climb to Crown Crossing, then take the southern path from town to the spire. The court will have to hear someone who’s actually walked it.",
       "steps": [
         {
           "kind": "explore",
           "place": "prism_ascent",
-          "text": "From the centre of Sylvaris cross 150 m east to the Prism Ascent."
+          "text": "From the centre of Sylvaris walk 150 m east to the foot of the Climb to Crown Crossing."
         },
         {
           "kind": "explore",
@@ -6678,13 +6679,13 @@
         {
           "kind": "discover",
           "fixture": "underways/wheel",
-          "text": "Climb down the market grate. Trade the ring from the fork to the rat king, fetch the loft’s bung or take the guard’s key in the lower channel. Secure the court outlet. Inspect the wheel or its imprint."
+          "text": "Climb down the market grate by the scales. Take the southeast high walk to the loft and carry the bung east to the court. Or trade the blue ring for the King’s seal or take the key beyond the sluice grille. Secure the south outlet. Inspect the wheel or its imprint."
         },
         {
           "kind": "talk",
           "to": "pax_bell",
           "keyword": "wheel",
-          "text": "Follow the casks from the court and unbar the inn hatch from below, or go back up the grate. Ask Pax Bell at the Cinderwick inn about the wheel.",
+          "text": "Follow the casks southeast to the cooperage and take the southwest barrel ramp to the inn hatch. Unbar it from below, or go back up the grate. Ask Pax Bell at the inn about the wheel.",
           "reply": "A bell stamped in the cheese and a crack in the stone behind it? Mother used to pack those cracks with oak. Said if she ever missed a leak, a keeper far below would light a window. Tell Cora what her cheese was holding back."
         }
       ],
@@ -6703,14 +6704,14 @@
         "level": 4
       },
       "summary": "Hunt the giant snail in the chamber off the cooper’s loft.",
-      "offer": "Follow the drains from the market grate to the cooper’s loft. My apprentice is in a side chamber. When he withdraws, step clear of the bright slime stripe before he lunges. Lure him across the salt spill, then attack his soft flank. Retreat to the dry recess if you need room.",
+      "offer": "Follow the drains from the market grate to the cooper’s loft. My apprentice is in the salt run southwest of the loft. When he withdraws, step clear of the bright slime stripe before he lunges. Lure him across the salt spill, then attack his soft flank. Retreat to the dry recess if you need room.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
             "escaped_apprentice"
           ],
-          "text": "Defeat the escaped apprentice in the chamber off the cooper’s loft. Dodge the slime stripe, lure the snail across salt and strike its flank."
+          "text": "From the market grate take the southeast high walk at the fork. Go southwest from the cooper’s loft into the salt run. Dodge the slime stripe, lure the apprentice across salt and strike his flank."
         }
       ],
       "back": "Report to Tiz Flux at the workshop in Cinderwick.",
@@ -6727,14 +6728,14 @@
         "level": 6
       },
       "summary": "Clear a Lanterncap hopper from the moth nest.",
-      "offer": "My blue nightlight hopped out of its pot. A hopper had eaten the roots. Take the broken aqueduct down to Lanterncap Wood and clear one from the moth nest.",
+      "offer": "My blue nightlight hopped out of its pot. A hopper had eaten the roots. Take the market grate down to the drains and clear one from the moth nest in Lanterncap Wood.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
             "uw_spore_hopper"
           ],
-          "text": "From the aqueduct enter the blue grove. Take the north passage, then turn southeast to the moth nest. Defeat a Lanterncap hopper."
+          "text": "Climb down the Cinderwick market grate. Take the southwest channel at the fork, then west from the sluices and north to the moth nest. Defeat a Lanterncap hopper."
         }
       ],
       "back": "Return to Cora Cork at the Cinderwick market.",
@@ -6786,7 +6787,7 @@
         }
       ],
       "back": "Report to Pax Bell at the Cinderwick inn.",
-      "done": "Three sacks in a single trip! Follow the cooling flume west to Pip Tallow in Below Market. He's after Rivetjaw.",
+      "done": "Three sacks in a single trip! At level 10, climb down the farm well southwest of Cinderwick. Go east off the ladder, then north to Below Market. Ask Pip Tallow about Rivetjaw.",
       "emblem": "eye",
       "equipment": true,
       "objectives": {
@@ -6833,14 +6834,14 @@
         "level": 10
       },
       "summary": "Defeat Rivetjaw in the Rustworks smelter.",
-      "offer": "A press should have two jaws. Mine grew legs. Take the cooling flume east to the Rustworks and put Rivetjaw out of service.",
+      "offer": "A press should have two jaws. Mine grew legs. Take the southeast passage to the brass flume. Go east to the smelter and put Rivetjaw out of service.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
             "uw_rivetjaw"
           ],
-          "text": "From the brass flume head east, then south into the smelter. Defeat Rivetjaw."
+          "text": "Take the southeast passage from Below Market to the brass flume. Follow the east branch into the smelter. Defeat Rivetjaw."
         }
       ],
       "back": "Return to Pip Tallow at Below Market.",
@@ -7025,7 +7026,7 @@
         }
       ],
       "back": "Bring Nettle's directions to Tess Reed at Below Market.",
-      "done": "That puts the door past the map stairs, north of the lantern bridge. His roof is in the Inverted Towers. Pip knows the chain that opens that grille. I'll mark this copy for Nettle.",
+      "done": "That puts the door past the map stairs, north of the lantern bridge. From the stairs go north, then east. Pip knows the chain that opens that grille. I'll mark this copy for Nettle.",
       "emblem": "letter",
       "equipment": true
     },
@@ -7039,7 +7040,7 @@
         "level": 15
       },
       "summary": "Open the Inverted Towers stair back to Below Market.",
-      "offer": "No handle on this side of the tower stair. Follow the flume east, south to the tally house and east again to the oil cellar. The cooling chute drops you among the anchors. Open the grille from there.",
+      "offer": "No handle on this side of the tower stair. Take the southeast passage to the brass flume, then go south to the tally house. Head east through the scales to the oil cellar. Take the cooling chute east to the anchors. Open the grille from there.",
       "steps": [
         {
           "kind": "discover",
@@ -7084,7 +7085,7 @@
         }
       ],
       "back": "Return to Pip Tallow at Below Market.",
-      "done": "No more grit in my tea. Follow the loadstone north of the anchors and go west through the belfry for the city's east toll. I swear there's a ghost in the signal tower.",
+      "done": "No more grit in my tea. Go north from the anchors to the loadstone. Head north again, then west through the belfry for the city's east toll. I swear there's a ghost in the signal tower.",
       "emblem": "skull",
       "equipment": true
     },
@@ -7098,7 +7099,7 @@
         "level": 20
       },
       "summary": "End the Last Toll in the Buried City tax vault.",
-      "offer": "The tollkeeper still collects. We paid for that bridge eight centuries ago. Go back over it, down the stair and east to the procession. Put his account to rest.",
+      "offer": "The tollkeeper still collects. We paid for that bridge eight centuries ago. Go west over the bridge, north down the stair, then east along the marble street. Take the procession north. Put his account to rest.",
       "steps": [
         {
           "kind": "kill",
@@ -7160,7 +7161,7 @@
         {
           "kind": "discover",
           "fixture": "underways/heart",
-          "text": "Go northwest from the procession, west through the pistons, south to the bleed valve, then east past the Regent. At the Heart choose west for flumes or east for growers. Inspect the gauge if already set."
+          "text": "From the procession go northwest, west through the pistons, south to the bleed valve, then east. The first diversion needs the repaired shutter and the Pressure Regent’s governor. Go northeast to the Heart. Pull west for flumes or east for growers. If already set, read the gauge."
         }
       ],
       "back": "Report the diversion to Keeper Orr above the marble street.",
@@ -7169,7 +7170,7 @@
       "equipment": true,
       "objectives": {
         "pressure_regent": {
-          "text": "Optional. Defeat the Pressure Regent in the flood works before the final descent.",
+          "text": "Defeat the Pressure Regent to get the governor for the first diversion. If the Heart is already set, the kill is optional.",
           "goal": {
             "kind": "kill",
             "target": "uw_pressure_regent",

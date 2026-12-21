@@ -380,6 +380,258 @@
             { "creature": "redjaw_scout", "level": 10 },
             { "creature": "redjaw_scout", "level": 9, "at": [1.2, 2.2] }
           ]
+        },
+        {
+          "id": "cinderwick_shore_quays_1",
+          "name": "Below the brass quays",
+          "at": [-1332, 3626], "starter": true,
+          "patrol": {"route": [[0, 0], [-8, 0]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_quays_2",
+          "name": "Below the brass quays",
+          "at": [-1370, 3604], "starter": true,
+          "patrol": {"route": [[0, 0], [-6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_quays_3",
+          "name": "Below the brass quays",
+          "at": [-1406, 3596], "starter": true,
+          "patrol": {"route": [[0, 0], [-6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_quays_4",
+          "name": "Below the brass quays",
+          "at": [-1446, 3594], "starter": true,
+          "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_quays_5",
+          "name": "Below the brass quays",
+          "at": [-1490, 3594], "starter": true,
+          "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_quays_6",
+          "name": "Below the brass quays",
+          "at": [-1534, 3594], "starter": true,
+          "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_quays_7",
+          "name": "Below the brass quays",
+          "at": [-1576, 3596], "starter": true,
+          "patrol": {"route": [[0, 0], [6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_quays_8",
+          "name": "Below the brass quays",
+          "at": [-1620, 3598], "starter": true,
+          "patrol": {"route": [[0, 0], [6, -6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_quays_9",
+          "name": "Below the brass quays",
+          "at": [-1660, 3602], "starter": true,
+          "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_spire_1",
+          "name": "Way-Spire strand",
+          "at": [-1694, 3624], "starter": true,
+          "patrol": {"route": [[0, 0], [0, -8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_spire_2",
+          "name": "Way-Spire strand",
+          "at": [-1720, 3654], "starter": true,
+          "patrol": {"route": [[0, 0], [6, -6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_spire_3",
+          "name": "Way-Spire strand",
+          "at": [-1752, 3666], "starter": true,
+          "patrol": {"route": [[0, 0], [-8, 0]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_spire_4",
+          "name": "Way-Spire strand",
+          "at": [-1780, 3688], "starter": true,
+          "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_spire_5",
+          "name": "Way-Spire strand",
+          "at": [-1788, 3724], "starter": true,
+          "patrol": {"route": [[0, 0], [-8, 0]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_salvage_1",
+          "name": "Salvage Beach",
+          "at": [-1804, 3752], "starter": true,
+          "patrol": {"route": [[0, 0], [-6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_salvage_2",
+          "name": "Salvage Beach",
+          "at": [-1802, 3786], "starter": true,
+          "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_salvage_3",
+          "name": "Salvage Beach",
+          "at": [-1816, 3820], "starter": true,
+          "patrol": {"route": [[0, 0], [-6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_salvage_4",
+          "name": "Salvage Beach",
+          "at": [-1842, 3852], "starter": true,
+          "patrol": {"route": [[0, 0], [6, -6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_salvage_5",
+          "name": "Salvage Beach",
+          "at": [-1850, 3880], "starter": true,
+          "patrol": {"route": [[0, 0], [-6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_salvage_6",
+          "name": "Salvage Beach",
+          "at": [-1862, 3916], "starter": true,
+          "patrol": {"route": [[0, 0], [-6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_salvage_7",
+          "name": "Salvage Beach",
+          "at": [-1876, 3950], "starter": true,
+          "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_salvage_8",
+          "name": "Salvage Beach",
+          "at": [-1862, 3984], "starter": true,
+          "patrol": {"route": [[0, 0], [6, -6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_salvage_9",
+          "name": "Salvage Beach",
+          "at": [-1834, 4002], "starter": true,
+          "patrol": {"route": [[0, 0], [-6, -6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_cove_1",
+          "name": "Contraband Cove",
+          "at": [-2190, 3300], "starter": true,
+          "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_cove_2",
+          "name": "Contraband Cove",
+          "at": [-2202, 3336], "starter": true,
+          "patrol": {"route": [[0, 0], [-6, -6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_cove_3",
+          "name": "Contraband Cove",
+          "at": [-2222, 3404], "starter": true,
+          "patrol": {"route": [[0, 0], [8, 0]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_cove_4",
+          "name": "Contraband Cove",
+          "at": [-2224, 3452], "starter": true,
+          "patrol": {"route": [[0, 0], [6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_cove_5",
+          "name": "Contraband Cove",
+          "at": [-2236, 3580], "starter": true,
+          "patrol": {"route": [[0, 0], [-8, 0]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_cove_6",
+          "name": "Contraband Cove",
+          "at": [-2250, 3616], "starter": true,
+          "patrol": {"route": [[0, 0], [-8, 0]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_concord_1",
+          "name": "Concord shore",
+          "at": [-1176, 3634], "starter": true,
+          "patrol": {"route": [[0, 0], [8, 0]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_concord_2",
+          "name": "Concord shore",
+          "at": [-1146, 3660], "starter": true,
+          "patrol": {"route": [[0, 0], [6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_concord_3",
+          "name": "Concord shore",
+          "at": [-1132, 3696], "starter": true,
+          "patrol": {"route": [[0, 0], [0, 8]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_concord_4",
+          "name": "Concord shore",
+          "at": [-1140, 3732], "starter": true,
+          "patrol": {"route": [[0, 0], [-8, 0]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_concord_5",
+          "name": "Concord shore",
+          "at": [-1130, 3768], "starter": true,
+          "patrol": {"route": [[0, 0], [6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_concord_6",
+          "name": "Concord shore",
+          "at": [-1118, 3806], "starter": true,
+          "patrol": {"route": [[0, 0], [6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
+        },
+        {
+          "id": "cinderwick_shore_concord_7",
+          "name": "Concord shore",
+          "at": [-1118, 3848], "starter": true,
+          "patrol": {"route": [[0, 0], [-6, 6]], "pause_s": [6, 16]},
+          "mobs": [{"creature": "shore_crab", "level": 1}]
         }
       ]
     },

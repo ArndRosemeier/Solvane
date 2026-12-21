@@ -86,6 +86,14 @@ impl BadgeLead {
             ),
         };
         let lines = match self.approach {
+            Approach::Walk(m, "behind you") => [
+                format!("{place} · {m} m behind you"),
+                format!(
+                    "Hold {} or {} to turn around first.",
+                    key_name(keys.get(Action::TurnLeft)),
+                    key_name(keys.get(Action::TurnRight))
+                ),
+            ],
             Approach::Walk(m, direction) => [
                 format!("{place} · {m} m {direction}"),
                 format!(
@@ -248,6 +256,7 @@ mod tests {
         for visit in [Visit::Offer, Visit::Inspector, Visit::Reward] {
             for approach in [
                 Approach::Walk(159, "straight ahead"),
+                Approach::Walk(22, "behind you"),
                 Approach::Click,
                 Approach::Talk,
             ] {
@@ -255,6 +264,9 @@ mod tests {
                 assert!(title.chars().count() <= 24);
                 assert!(lines.iter().all(|l| l.chars().count() <= 44));
                 match approach {
+                    Approach::Walk(_, "behind you") => {
+                        assert!(lines[1].contains("turn around first"))
+                    }
                     Approach::Walk(..) => assert!(lines[1].contains("Hold F")),
                     Approach::Click => assert!(lines[0].starts_with("Click ")),
                     Approach::Talk => assert!(lines[0].starts_with("Press W")),

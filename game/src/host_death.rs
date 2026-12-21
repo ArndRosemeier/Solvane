@@ -1,8 +1,8 @@
 //! Death on the host, as `data/death.json` has it (the numbers are the
 //! rules', `solvane_rules::death`).
 //!
-//! A player who falls leaves a gravestone where they lie, with the coin of
-//! their purse in it, and is Tether-Fractured until they recover it (their
+//! From the first debt level, a fallen hero leaves their purse in a
+//! gravestone and is Tether-Fractured until they recover it (their
 //! sheet is rebuilt with the echo penalty: `sheet_for` reads the stone on the
 //! kit). They may wait at the body for a resurrection up to
 //! `release.wait_limit` seconds, or release at once ([`Intent::Release`]):
@@ -60,6 +60,11 @@ impl Host {
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
+        p.raising = None;
+        if !self.rules.death_debt_applies(p.kit.level) {
+            // A stone from an older save keeps its position and its coin.
+            return;
+        }
         let purse = p.inventory.coin();
         if purse > 0 && p.inventory.apply(self.rules, ItemOp::Pay(purse)).is_err() {
             return;
@@ -70,7 +75,6 @@ impl Host {
         let at = fell.stone.feet;
         let coin = fell.stone.coin;
         p.kit.gravestone = Some(fell.stone);
-        p.raising = None;
         self.refit(who);
         self.emit(Event::Fell {
             who,
@@ -277,6 +281,86 @@ mod tests {
 
     fn die(h: &mut Host, who: PlayerId) {
         h.apply_intent(who, Intent::Cheat(Cheat::Die));
+    }
+
+    #[test]
+    fn early_death_keeps_coin_and_wears_gear_without_a_gravestone() {
+        for level in [1, rules().death.xp_debt.from_level - 1] {
+            let mut h = host();
+            let me = h.join_as("Ava", Kit::new("warrior", "human", level), [0.; 3], 0.).unwrap();
+            h.grant_coin(me, 70);
+            let mut expected = h.inventory(me).unwrap().clone();
+            expected.apply(rules(), ItemOp::DeathWear).unwrap();
+            h.put_player(me, [10., 0., 0.], 0.);
+            die(&mut h, me);
+            let p = h.player(me).unwrap();
+            assert!(p.dead_since.is_some() && p.kit.gravestone.is_none());
+            assert_eq!(p.kit.debt, 0.);
+            assert_eq!(p.inventory, expected);
+            h.apply_intent(me, Intent::Release);
+            let p = h.player(me).unwrap();
+            assert!(p.dead_since.is_none() && p.feet == p.home);
+            assert!(!h.take_events().iter().any(|e| matches!(e.event,
+                Event::Fell { .. } | Event::Debt { .. } | Event::Recovered { .. })));
+        }
+    }
+
+    #[test]
+    fn a_warden_still_has_a_name_after_the_last_player_falls() {
+        let mut h = host();
+        let me = h.join_as("Ava", Kit::new("warrior", "human", 1), [0.; 3], 0.).unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let guard = h.spawn_mob("cinderwick_town_guard", 32, [1., 0., 0.], 0., 0, 0).unwrap();
+        h.fight.harm_from(Some(guard), unit, 1035., solvane_rules::Cause::Swing);
+        h.drain_fight();
+        h.dematerialize_unit(0, guard, false);
+        assert!(h.fight.unit(guard).sheet().name.is_empty());
+        assert_eq!(h.unit_identity(guard), Some(("Brass Quay warden", 32)));
+        let mut lines: Vec<_> = h.take_events().iter()
+            .filter_map(|s| crate::view::log_line(&h, me, &s.event).map(|l| l.0))
+            .collect();
+        let leash = Event::MobLeashed { unit: guard };
+        lines.push(crate::view::log_line(&h, me, &leash).unwrap().0);
+        assert!(lines.iter().any(|l| l.starts_with("Brass Quay warden hits you")));
+        assert!(lines.iter().any(|l| l == "You have been slain by Brass Quay warden"));
+        assert!(lines.iter().any(|l| l == "Brass Quay warden gives up the chase"));
+    }
+
+    #[test]
+    fn protected_death_does_not_move_or_empty_a_legacy_stone() {
+        let mut h = host();
+        let me = h.join_as("Ava", Kit::new("warrior", "human", 1), [0.; 3], 0.).unwrap();
+        let old = Gravestone { world: h.world_name().into(), feet: [30., 0., 0.], coin: 100 };
+        h.set_gravestone_for_demo(me, old.clone());
+        h.grant_coin(me, 20);
+        let purse = h.inventory(me).unwrap().coin();
+        h.put_player(me, [10., 0., 0.], 0.);
+        die(&mut h, me);
+        h.apply_intent(me, Intent::Release);
+        assert_eq!(h.inventory(me).unwrap().coin(), purse);
+        assert_eq!(h.player(me).unwrap().kit.gravestone.as_ref(), Some(&old));
+        h.put_player(me, old.feet, 0.);
+        h.tick();
+        assert_eq!(h.inventory(me).unwrap().coin(), purse + old.coin);
+        assert!(h.player(me).unwrap().kit.gravestone.is_none());
+    }
+
+    #[test]
+    fn a_friend_can_raise_a_beginner_without_a_gravestone() {
+        let mut h = host();
+        let cleric = h.join_as("Bo", Kit::new("cleric", "human", 60), [0.; 3], 0.).unwrap();
+        let me = h.join_as("Ava", Kit::new("warrior", "human", 1), [5., 0., 0.], 0.).unwrap();
+        h.set_home(me, [50., 0., 0.]);
+        die(&mut h, me);
+        h.apply_intent(cleric, Intent::UseAbility("reviviscence".into()));
+        for _ in 0..(5. * super::super::TICK_HZ) as usize {
+            h.tick();
+        }
+        let p = h.player(me).unwrap();
+        assert!(p.dead_since.is_none() && p.kit.gravestone.is_none());
+        assert_eq!(p.feet, [5., 0., 0.]);
+        assert!(h.take_events().iter().any(|e| matches!(e.event,
+            Event::Raised { who, by } if who == me && by == cleric)));
     }
 
     #[test]

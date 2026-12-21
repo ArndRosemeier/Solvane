@@ -236,7 +236,8 @@ page("towns",2,"Gear & services","Gear & town services","hill","Turn a first dro
     <p>Bankers access your character’s vault. Reach Warmly with the banker’s faction to use the inner sanctum. The Heirloom Chest is shared between your own characters on this computer. It stays home when you visit a friend.</p>`]
 ]);
 page("death",2,"Death & recovery","Return from a fall","frost","Recover your purse, lift the Echo penalty and understand what happens to your experience.",[
-  ["fallen","Release or wait",()=>`<p>Falling leaves an Echo-Gravestone with your purse. While it stands, equipped items contribute ${pct(D.death.echo_penalty)} less to your stats. Another fall moves the coin to the new stone. The penalty does not stack.</p>
+  ["fallen","Release or wait",()=>`<p>Before level ${debt.from_level}, you keep your purse and take no XP debt. Falling still wears down equipped gear, but leaves no new gravestone or Echo penalty.</p>
+    <p>From level ${debt.from_level}, falling leaves an Echo-Gravestone with your purse. While it stands, equipped items contribute ${pct(D.death.echo_penalty)} less to your stats. Another fall moves the coin to the new stone. The penalty does not stack.</p>
     <p>If an ally can resurrect you, give them time before releasing. Release wakes you at your bind point. If the entire group falls, expect to return there together.</p>`],
   ["recover","Recover your stone",()=>`${rows([
     ["Walk back","Approach within "+stone.reach+" m of the gravestone. Your coin returns and the gear penalty lifts automatically.",pct(stone.debt_removed)+" debt removed"],

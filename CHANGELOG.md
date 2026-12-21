@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.761 (2026-12-21)
+
+- Active quests point toward a single known destination as you turn. Hunts and item drops leave the choice to you. Counted objectives show a progress bar below the target even when the list is folded.
+- Look for 36 new lone shore crabs along Cinderwick’s beaches. Boro gives directions from the smithy. Other jobs have clearer routes, times and prerequisites. Both Salt Loom guardians now count.
+- Before level 5 you keep your purse on death and leave no new gravestone. Gear still wears. The combat log remembers a departing attacker and the Field Guide no longer suggests attacking a red target.
+
 ## 0.760 (2026-12-21)
 
 - When the ability window opens, your copy in the training dojo is your own character as you look right now, already dressed. It no longer stands there naked for a moment.

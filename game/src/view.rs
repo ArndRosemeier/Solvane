@@ -752,10 +752,14 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             let why = stopped_reason(*reason)?;
             Some((format!("{} stopped — {why}", ability_or_status_name(host, ability)), Tone::Notice))
         }
-        FightEvent::Died { unit, killer } if *unit == me => Some((
-            format!("You have been slain by {}", name(*killer)),
-            Tone::Taken,
-        )),
+        FightEvent::Died { unit, killer } if *unit == me => {
+            // Unattributed harm uses the victim's own id.
+            let line = match host.unit_identity(*killer) {
+                Some((foe, _)) if *killer != me => format!("You have been slain by {foe}"),
+                _ => "You have fallen".into(),
+            };
+            Some((line, Tone::Taken))
+        }
         FightEvent::Died { unit, killer }
             if *killer == me || (host.mob(*unit).is_some() && near_me(host, who, *unit)) =>
         {
@@ -925,6 +929,30 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
     }
 }
 
+/// Shared by the combat log and the death panel. Only list effects
+/// that apply to this purse and the gear still in working order.
+pub(crate) fn grave_effects(host: &Host, p: &crate::host::Avatar, coin: u64) -> Vec<String> {
+    let rules = host.rules();
+    let mut lines = vec![];
+    if coin > 0 {
+        lines.push(format!(
+            "Recover your gravestone to reclaim {}.",
+            solvane_rules::inventory::coin_text(coin)
+        ));
+    }
+    let penalty = rules.death.echo_penalty * 100.;
+    if penalty > 0.0
+        && p.inventory
+            .worn_iter()
+            .any(|w| w.durability > rules.items.durability.broken_at)
+    {
+        lines.push(format!(
+            "Gear bonuses are reduced by {penalty:.0}% until you recover your gravestone."
+        ));
+    }
+    lines
+}
+
 /// A line for falls, release and raising, calls, conjured things, illusions, sending home,
 /// summoned remains, picked locks and recovery.
 fn death_and_magic_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
@@ -935,24 +963,20 @@ fn death_and_magic_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String
             merged,
             ..
         } if *w == who => {
-            let mut line = "You have fallen. A gravestone marks the spot".to_string();
-            if *coin > 0 {
-                line.push_str(&format!(
-                    "; it holds {}",
-                    solvane_rules::inventory::coin_text(*coin)
-                ));
-            }
+            let mut lines = grave_effects(host, host.player(who)?, *coin);
             if *merged {
-                line.push_str(". Your older stone has crumbled into it");
+                lines.push("Your old gravestone has merged with the new one.".into());
+            } else if lines.is_empty() {
+                lines.push("A gravestone marks where you fell.".into());
             }
-            line.push_str(". Your echo is torn: your gear serves you less until you recover it");
-            return Some((line, Tone::Taken));
+            return Some((lines.join(" "), Tone::Taken));
         }
         Event::Released { who: w } if *w == who => {
-            return Some((
-                "You wake at your bind point. Walk back to your gravestone, rest at an inn, or see a temple's grave-keeper to recover it".into(),
-                Tone::Notice,
-            ));
+            let mut line = "You wake at your bind point.".to_string();
+            if host.player(who)?.kit.gravestone.is_some() {
+                line.push_str(" Recover your gravestone by walking back for free, renting an inn room or paying a grave-keeper.");
+            }
+            return Some((line, Tone::Notice));
         }
         Event::Raised { who: w, by } if *w == who => {
             let name = host
@@ -1286,6 +1310,23 @@ mod tests {
         R.get_or_init(|| {
             Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
         })
+    }
+
+    #[test]
+    fn a_death_names_only_a_known_attacker() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ash", [0.; 3], 0.);
+        let blank = h.join(" ", [1., 0., 0.], 0.);
+        let other = h.join("Reed", [2., 0., 0.], 0.);
+        let unit = h.player(me).unwrap().unit;
+        let line = |killer| {
+            let event = Event::Fight(FightEvent::Died { unit, killer });
+            log_line(&h, me, &event).unwrap().0
+        };
+        for killer in [unit, h.player(blank).unwrap().unit, usize::MAX] {
+            assert_eq!(line(killer), "You have fallen");
+        }
+        assert_eq!(line(h.player(other).unwrap().unit), "You have been slain by Reed");
     }
 
     #[test]

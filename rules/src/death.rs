@@ -1,6 +1,6 @@
 //! Death, the Echo-Gravestone and recovery (`data/death.json`).
 //!
-//! A character who dies leaves one gravestone where they fell; the coin in
+//! From the death debt threshold on, a fall leaves a gravestone. The coin in
 //! their purse goes into it. While the stone stands they are Tether-Fractured:
 //! the stats of what they wear count `echo_penalty` less ([`crate::gear`]).
 //! A recovery ends it: walking back to the stone, an inn room, a temple's

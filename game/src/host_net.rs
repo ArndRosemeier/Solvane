@@ -398,7 +398,7 @@ impl Publisher {
         self.born = n;
         self.units = (0..n)
             .map(|u| {
-                if host.parked_slots.contains(&u) {
+                if host.parked_slots.contains_key(&u) {
                     None
                 } else {
                     Some(units[u].clone())
@@ -413,7 +413,7 @@ impl Publisher {
             .collect();
         self.awake_last.clone_from(&host.awake_mobs);
         self.non_mobs = (0..n)
-            .filter(|u| !host.mobs.contains_key(u) && !host.parked_slots.contains(u))
+            .filter(|u| !host.mobs.contains_key(u) && !host.parked_slots.contains_key(u))
             .collect();
         self.pending_units.clear();
         self.players = host
@@ -626,7 +626,7 @@ impl Publisher {
         let old_born = self.born;
         for u in old_born..n {
             t.born.push(host.born_of(u));
-            if !host.mobs.contains_key(&u) && !host.parked_slots.contains(&u) {
+            if !host.mobs.contains_key(&u) && !host.parked_slots.contains_key(&u) {
                 self.non_mobs.insert(u);
             }
         }
@@ -637,7 +637,7 @@ impl Publisher {
         let due_far = host.tick.is_multiple_of(FAR_EVERY);
         let check = self.active_units(host, old_born, events);
         for &u in &check {
-            if host.parked_slots.contains(&u) {
+            if host.parked_slots.contains_key(&u) {
                 if self.mobs.remove(&u).is_some() && u < old_born {
                     t.mobs.push(parked_mob_net(u, host.time_s()));
                 }
@@ -731,7 +731,7 @@ impl Host {
                 avatar: Box::new(a.clone()),
             };
         }
-        if self.parked_slots.contains(&u) {
+        if self.parked_slots.contains_key(&u) {
             return Born::Parked;
         }
         let unit = self.fight.unit(u);
@@ -830,7 +830,7 @@ impl Host {
             ));
         }
         for (u, m) in snap.units.iter().enumerate() {
-            if !h.parked_slots.contains(&u) {
+            if !h.parked_slots.contains_key(&u) {
                 h.fight.apply_mirror(u, m)?;
             }
         }
@@ -957,7 +957,7 @@ impl Host {
             }
             Born::Parked => {
                 let unit = self.fight.add_parked_unit();
-                self.parked_slots.insert(unit);
+                self.parked_slots.insert(unit, Default::default());
             }
         }
         // Nothing the copy does on its own is news: the host's events say it.
@@ -985,8 +985,7 @@ impl Host {
             }
         }
         self.corpses.remove(&unit);
-        self.fight.park_unit(unit);
-        self.parked_slots.insert(unit);
+        self.park_unit(unit);
         self.sync_mob_awake(unit);
     }
 
@@ -1549,6 +1548,7 @@ mod tests {
         assert_eq!(guest.mob(u).unwrap().creature, "redjaw_scout");
         assert_eq!(guest.mob(u).unwrap().level, 3);
 
+        let first = host.unit_name(u).to_string();
         // Dematerialize Camp A (move to 500 m) -> guest parks slot `u`.
         host.put_player(me, [500.0, 0.0, 0.0], 0.0);
         host.tick();
@@ -1559,6 +1559,11 @@ mod tests {
         assert!(guest.mobs().next().is_none());
         assert!(guest.awake_mobs().is_empty());
 
+        for h in [&host, &guest] {
+            assert_eq!(h.unit_identity(u), Some((first.as_str(), 3)));
+            assert!(h.fight().unit(u).sheet().name.is_empty());
+        }
+
         // Late-joining guest while slot `u` is parked gets Born::Parked cleanly!
         let snap_parked = Publisher::new().snapshot(&host, 0.0);
         assert!(matches!(snap_parked.born[u], Born::Parked));
@@ -1566,6 +1571,7 @@ mod tests {
             Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap_parked, me)
                 .unwrap();
         assert_eq!(parked_guest.mobs().count(), 0);
+        assert_eq!(parked_guest.unit_identity(u), None);
         assert_eq!(parked_guest.fight().units().len(), host.fight().units().len());
 
         // Materialize Camp B (razorback_boar Lv 9) reusing the EXACT same UnitId `u`!
@@ -1581,6 +1587,9 @@ mod tests {
         let gm = guest.mob(u).unwrap();
         assert_eq!((gm.creature.as_str(), gm.level, gm.camp), ("razorback_boar", 9, 1));
         assert_eq!(gm.name, hm.name);
+        for h in [&host, &guest] {
+            assert_eq!(h.unit_identity(u), Some((hm.name.as_str(), 9)));
+        }
         assert_eq!(guest.awake_mobs(), host.awake_mobs());
         assert_eq!(guest.fight().unit(u).sheet().name, host.fight().unit(u).sheet().name);
         assert!((guest.fight().unit(u).hp() - host.fight().unit(u).hp()).abs() < 0.2);

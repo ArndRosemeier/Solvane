@@ -122,11 +122,20 @@ impl Pages {
 
 impl QuestUi {
     /// HUD only. Like the minimap, it leaves Escape and movement to play.
-    pub fn draw_tracker(&mut self, frame: &Frame, book: &QuestBook, log: &QuestLog) {
+    pub fn draw_tracker(
+        &mut self,
+        frame: &Frame,
+        book: &QuestBook,
+        log: &QuestLog,
+        compass: &Compass,
+    ) {
+        self.progress.retain(|n| log.active.contains_key(&n.quest));
         if self.open() || log.active.is_empty() {
             return;
         }
-        let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.);
+        let skin = self.skin.clone();
+        let ui = frame.ui.skin(&skin, frame.time).design_height(900.);
+        self.draw_count(&ui, frame.dt);
         let mut at = pos2(ui.size().x - WIDTH - 16., 342.);
         self.pages.header(&ui, at, log.active.len(), &self.key);
         at.y += 44.;
@@ -154,7 +163,14 @@ impl QuestUi {
             } else {
                 ui.pips(pin, 1, usize::from(hit.hovered));
             }
-            let room = WIDTH - 54. - ui.text_width(&status, color);
+            let mut room = WIDTH - 54. - ui.text_width(&status, color);
+            if let Some(deg) = book
+                .destination(log, id)
+                .and_then(|stop| compass.bearing(stop))
+            {
+                room -= 28.;
+                ui.map_pin(pin + vec2(room + 30., 0.), MapPin::Pointer(deg), 1.);
+            }
             let style = if ui.text_width(&q.title, "name") <= room {
                 "name"
             } else {
@@ -209,7 +225,7 @@ fn objective<'a>(q: &'a QuestDef, a: &Active, line: &'a str) -> (&'a str, String
 }
 
 /// Find the last whole word that fits, including space for the ellipsis.
-fn shorten(text: &str, fits: impl Fn(&str) -> bool) -> std::borrow::Cow<'_, str> {
+pub(super) fn shorten(text: &str, fits: impl Fn(&str) -> bool) -> std::borrow::Cow<'_, str> {
     if fits(text) {
         return text.into();
     }

@@ -1083,7 +1083,9 @@ pub struct Host {
     /// Mutate only via host_spawner.rs.
     free_units: Vec<UnitId>,
     /// Unit slots currently parked in `fight.units()` (host free pool or mirrored).
-    parked_slots: std::collections::BTreeSet<UnitId>,
+    /// Keep just the last name and level for events waiting to be displayed.
+    /// A guest joining after the unit left has no name for that slot.
+    parked_slots: BTreeMap<UnitId, (String, u32)>,
     /// Tombstone respawn timestamps `(camp_id, slot) -> host time` preserved
     /// while a resident camp is dematerialized or loaded from a world save.
     /// Mutate only via host_spawner.rs and host_save.rs.
@@ -1742,9 +1744,29 @@ impl Host {
             .map(|(k, _)| *k)
     }
 
-    /// A unit's name: the player's or the mob's.
+    /// The last living player can fall and put a whole camp to sleep
+    /// before the log reads the blow. Drop the combat sheet as usual but
+    /// preserve its attribution until this slot gets a new occupant.
+    fn park_unit(&mut self, unit: UnitId) {
+        let sheet = self.fight.unit(unit).sheet();
+        self.parked_slots.insert(unit, (sheet.name.clone(), sheet.level));
+        self.fight.park_unit(unit);
+    }
+
+    pub(crate) fn unit_identity(&self, unit: UnitId) -> Option<(&str, u32)> {
+        let sheet = self.fight.units().get(unit)?.sheet();
+        let (name, level) = if sheet.name.is_empty() {
+            let (name, level) = self.parked_slots.get(&unit)?;
+            (name.as_str(), *level)
+        } else {
+            (sheet.name.as_str(), sheet.level)
+        };
+        (!name.trim().is_empty()).then_some((name, level))
+    }
+
+    /// The combat log can also receive events from beyond a guest's view.
     pub fn unit_name(&self, unit: UnitId) -> &str {
-        self.fight.unit(unit).sheet().name.as_str()
+        self.unit_identity(unit).map_or("Someone", |(name, _)| name)
     }
 
     fn accept_intent(&mut self, who: PlayerId, intent: &Intent) -> bool {

@@ -624,7 +624,7 @@ mod underways;
 mod histories;
 pub use histories::{Histories, History};
 mod objectives;
-pub use objectives::{Access, Goal, Objective, StandingGate};
+pub use objectives::{Access, Destination, Goal, Objective, StandingGate};
 
 #[cfg(test)]
 fn catalogue() -> (&'static Rules, &'static QuestBook) {
@@ -1040,7 +1040,8 @@ impl QuestBook {
         self.file.people.iter().filter(move |p| p.town == town)
     }
 
-    fn turn_in_of<'a>(&self, q: &'a QuestDef) -> &'a str {
+    /// Who receives the finished quest, including deliveries to another person.
+    pub fn turn_in_of<'a>(&self, q: &'a QuestDef) -> &'a str {
         q.turn_in.as_deref().unwrap_or(&q.giver)
     }
 

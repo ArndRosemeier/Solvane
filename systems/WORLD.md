@@ -34,6 +34,10 @@ All five load strictly with the rest of the rules (`Rules::load`); the formulas 
 
 ## Death and recovery (DTH-01..07)
 
+Below the XP debt threshold (level 5 in `data/death.json`), a fall leaves no new gravestone, Echo penalty or debt. You keep your purse. Gear still wears, and you can wait for a resurrection or release. A stone from an older save keeps its coin until recovered.
+
+From that threshold onward the following rules apply.
+
 - **Echo Penalty**: stats from equipped items −20% until recovered; never stacks.
 - **Ashen XP Debt**: each death adds 10% of the level's XP-to-next, capped at one level's worth; while in debt, half of every XP gain pays it off. You never lose a level.
 - **One gravestone per character**; gravestones never decay. Dying again while fractured moves the old stone's coin into the new one and the old one dissolves.

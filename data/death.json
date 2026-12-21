@@ -12,7 +12,7 @@
   "gravestones": {
     "max": 1,
     "on_second_death": "merge",
-    "note": "One Echo-Gravestone per character. Dying again while fractured moves the old stone's coin into the new one at the new spot; the old stone dissolves. Gravestones never decay."
+    "note": "Only deaths from xp_debt.from_level onward create an Echo-Gravestone. Earlier falls leave the purse with its owner and respect any existing stone. One stone per character. Dying again while fractured moves the old stone's coin into the new one at the new spot; the old stone dissolves. Gravestones never decay."
   },
   "recovery": {
     "walk_back": {

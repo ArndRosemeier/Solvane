@@ -84,7 +84,42 @@ impl Active {
     }
 }
 
+/// A single, fixed next stop. A hunt, a drop or competing required goals
+/// do not identify a destination, even when only one creature is nearby.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Destination<'a> {
+    Person(&'a str),
+    Place(&'a str),
+    Fixture(&'a str),
+}
+
 impl QuestBook {
+    pub fn destination(&self, log: &QuestLog, id: &str) -> Option<Destination<'_>> {
+        let q = self.quest(id)?;
+        let a = log.active.get(id)?;
+        let mut parallel = q.objectives.iter()
+            .filter(|(key, obj)| obj.bonus_xp.is_none() && !a.met(key, obj));
+        if let Some((_, obj)) = parallel.next() {
+            if a.step < q.steps.len() || parallel.next().is_some() {
+                return None;
+            }
+            return match &obj.goal {
+                Goal::Explore { place } => Some(Destination::Place(place)),
+                Goal::Discover { fixture } => Some(Destination::Fixture(fixture)),
+                Goal::Kill { .. } => None,
+            };
+        }
+        if let Some(person) = self.current_contact(log, id) {
+            return Some(Destination::Person(person));
+        }
+        let step = q.steps.get(a.step)?;
+        match step.kind {
+            StepKind::Explore => step.place.as_deref().map(Destination::Place),
+            StepKind::Discover => step.fixture.as_deref().map(Destination::Fixture),
+            _ => None,
+        }
+    }
+
     pub(super) fn check_objectives(&mut self, rules: &Rules) -> Result<(), LoadError> {
         for q in &self.file.quests {
             let err = |why: &str| LoadError(format!("{}: {why}", q.id));
