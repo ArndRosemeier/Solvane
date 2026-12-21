@@ -47,14 +47,8 @@ impl TradeUi {
     }
 
     /// The talk key by a banker opens or shuts their vaults; true when it took the key.
-    pub fn bank_keys(
-        &mut self,
-        input: &Input,
-        ctx: &engine::egui::Context,
-        near: Option<&str>,
-        talk: Key,
-    ) -> bool {
-        if !input.pressed(talk) || ctx.wants_keyboard_input() {
+    pub fn bank_keys(&mut self, near: Option<&str>, pressed: bool) -> bool {
+        if !pressed {
             return false;
         }
         let Some(b) = near else { return false };

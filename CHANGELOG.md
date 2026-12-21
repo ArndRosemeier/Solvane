@@ -2,9 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.732 (2026-12-21)
+## 0.733 (2026-12-21)
 
 - The release workflow's Mac job runs on GitHub's `macos-latest` (Apple silicon): GitHub refused the `macos-14` machine the first Mac build asked for.
+
+## 0.732 (2026-12-21)
+
+- A click does what the Talk key (F) does, wherever that is safe (Arnd: "a click is usually more intuitive"). F still works everywhere. Click a named person in reach (quest giver, merchant, banker, innkeeper, grave-keeper, guild master, a companion to recruit) to talk, trade or use their service; the one clicked stays the one talked to while in reach, even with another nearer. A person too far away says so. Click a lever, pyre, sluice, chest or locked door (`Host::mechanism_at`: within 1.2 m of its handle or door leaf) to work it; out of reach the host says why. A person or fixture in reach turns the pointer into a hand. A foe or body on the same spot still wins (a click targets or loots as before), so fights and looting are unchanged.
+- Still F only: trading with another player (a click on a player targets them) and inspecting notes in the Veridia pockets.
+- The field guide's lessons say "Click a named person, or press F" (and the same for merchants, levers and caches).
 
 ## 0.731 (2026-12-21)
 
