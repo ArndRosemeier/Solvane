@@ -60,13 +60,15 @@ pub(super) fn sanctuary(
         }
         for i in -1..=1 {
             let n = i as f32;
-            pillar(m, hall + v(n * 11., 0., k * 11.), 20., rng)?;
+            // Leave a diagonal aisle from the forecourt to the pool.
+            let setback = if i == -1 && k > 0. { 16. } else { 11. };
+            pillar(m, hall + v(n * 11., 0., k * setback), 20., rng)?;
             if i != 1 {
                 pillar(m, fore + v(n * 8., 0., k * 10.), 15., rng)?;
             }
         }
         pillar(m, vault + v(14. * k, 0., -k * 9.), 21., rng)?;
-        for room in [hall, fore, vault] {
+        for room in [hall, fore, vault - X * (5. * k)] {
             let p = room + Z * (7.5 * k);
             bowl(m, p, 1.65)?;
         }
@@ -85,7 +87,7 @@ pub(super) fn sanctuary(
     }
     let lock = room("jade_locks")?;
     for k in BOTH {
-        let q = lock + X * 7. * k;
+        let q = lock + v(7., 0., -5.) * k;
         pillar(m, q, 14., rng)?;
         bowl(m, q - X * 2. * k, 2.4)?;
     }

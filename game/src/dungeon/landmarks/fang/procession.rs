@@ -46,7 +46,7 @@ pub(super) fn road(m: &mut Casting, p: Vec3, rng: &mut Rng) -> EngineResult<()> 
                 }
             }
         }
-        for j in 0..20 {
+        for _ in 0..20 {
             let a = p + side * (15. + rng.f32() * 23.) - X * (rng.f32() * 22.);
             let h = rng.range([0.4, 2.6]);
             let (s, c) = rng.range([-0.65, 0.65]).sin_cos();
