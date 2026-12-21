@@ -2,9 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.737 (2026-12-21)
+## 0.738 (2026-12-21)
 
 - Climb the Ziggurat of the Shattered Fang from the serpent gate through the drowned temples to the open sky. Raise the return sluice, follow the rising water and choose between two climbs to the Rift-Altar (levels 35–48).
+
+## 0.737 (2026-12-21)
+
+- Anybody can wear an item up to 5 levels above them (Arnd): the required level is now the item level less 5 (`data/items.json` `required_level.offset`, was less 1). A level 10 character wears item level 15. Things found before keep up: every piece of gear gets the new requirement as the character loads. Guard: `anybody_wears_an_item_five_levels_above_them_and_old_items_follow`.
 
 ## 0.736 (2026-12-21)
 

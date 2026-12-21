@@ -273,7 +273,8 @@ fn one_u32() -> u32 {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct RequiredLevel {
-    /// Required level = item level + offset, at most `max`.
+    /// Required level = item level + offset, at most `max`. At -5 anybody
+    /// wears an item up to 5 levels above them (Arnd, 2026-12-21).
     pub offset: i32,
     pub max: u32,
 }

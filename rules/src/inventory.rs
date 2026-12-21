@@ -433,6 +433,19 @@ impl Inventory {
         !std::mem::replace(&mut self.home_stone, true)
     }
 
+    /// Gives every piece of gear the required level the current rules give
+    /// its item level, so a rule change reaches things made before it.
+    pub fn refresh_requirements(&mut self, rules: &Rules) {
+        let lists = [&mut self.worn, &mut self.pack, &mut self.bags, &mut self.vault, &mut self.heirloom]
+            .into_iter()
+            .chain(self.bag_cells.iter_mut());
+        for cell in lists.flatten().flatten() {
+            if let Thing::Gear(item) = &mut cell.thing {
+                item.required_level = rules.required_level(item.ilvl);
+            }
+        }
+    }
+
     /// A character's kit (`LootSource::Kit` at its level and `rarity`), worn.
     pub fn starting(
         rules: &Rules,
@@ -678,6 +691,7 @@ impl Inventory {
                 ..s
             });
         }
+        self.refresh_requirements(rules);
     }
 
     /// The Heirloom Chest as the machine's file keeps it.
