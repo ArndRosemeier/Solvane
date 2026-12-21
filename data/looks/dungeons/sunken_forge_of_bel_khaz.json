@@ -51,13 +51,73 @@
     "turn": {
       "eye": [
         9754,
-        109,
+        93,
         -131
       ],
       "look": [
         9774,
-        105,
+        89,
         -139
+      ]
+    },
+    "scales": {
+      "eye": [
+        9801,
+        109,
+        -203
+      ],
+      "look": [
+        9812,
+        110,
+        -208
+      ]
+    },
+    "mill": {
+      "eye": [
+        9697,
+        110,
+        -71
+      ],
+      "look": [
+        9708,
+        112,
+        -85
+      ]
+    },
+    "pressure": {
+      "eye": [
+        9831,
+        102,
+        -80
+      ],
+      "look": [
+        9850,
+        104,
+        -74
+      ]
+    },
+    "furnace": {
+      "eye": [
+        9788,
+        66,
+        106
+      ],
+      "look": [
+        9760,
+        70,
+        108
+      ]
+    },
+    "heart": {
+      "eye": [
+        9902,
+        41,
+        151
+      ],
+      "look": [
+        9907,
+        46,
+        175
       ]
     }
   },
@@ -92,7 +152,94 @@
   },
   "eye_brighter_stops": 1.3,
   "eye_compensation_stops": -0.4,
-  "landmarks": [{"chamber": "reclaim", "form": "forge", "yaw_deg": -90}],
+  "landmarks": [
+    {
+      "chamber": "reclaim",
+      "form": "forge",
+      "yaw_deg": -90
+    },
+    {
+      "chamber": "scrap_turn",
+      "form": "turntable",
+      "at": [
+        0,
+        0
+      ],
+      "yaw_deg": 90
+    },
+    {
+      "chamber": "wheelhouse",
+      "form": "regulator",
+      "at": [
+        0,
+        -0.68
+      ],
+      "yaw_deg": -90
+    },
+    {
+      "chamber": "valve_ledger",
+      "form": "regulator",
+      "at": [
+        0.7,
+        0
+      ],
+      "yaw_deg": -180
+    },
+    {
+      "chamber": "one",
+      "form": "furnace_one",
+      "at": [
+        0.68,
+        0
+      ],
+      "yaw_deg": -180
+    },
+    {
+      "chamber": "two",
+      "form": "furnace_two",
+      "at": [
+        0,
+        0.66
+      ],
+      "yaw_deg": 90
+    },
+    {
+      "chamber": "three",
+      "form": "furnace_three",
+      "at": [
+        -0.69,
+        0
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "chamber": "four",
+      "form": "furnace_four",
+      "at": [
+        -0.7,
+        0
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "chamber": "anvil",
+      "form": "anvil",
+      "at": [
+        0,
+        0.61
+      ],
+      "yaw_deg": 90
+    },
+    {
+      "chamber": "casting_shelves",
+      "form": "regulator",
+      "at": [
+        0,
+        0.7
+      ],
+      "yaw_deg": 90
+    }
+  ],
   "dressing": {
     "props": {
       "torch": {
@@ -116,11 +263,14 @@
   },
   "hoist": {
     "shaft": "great_shaft",
-    "height_m": 36,
-    "open_s": 4,
-    "warning_s": 2,
-    "travel_s": 7,
-    "gate_s": 0.65,
-    "enabled": true
+    "height_m": 52,
+    "cycle": {
+      "open_s": 4,
+      "warning_s": 2,
+      "travel_s": 7,
+      "gate_s": 0.65,
+      "hold_s": 4.0,
+      "enabled": true
+    }
   }
 }

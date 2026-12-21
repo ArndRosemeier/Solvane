@@ -761,6 +761,7 @@ impl Host {
     /// A guest goes home: their player leaves the world. Their unit stays
     /// (dead, so nobody fights it) and mobs that fought them give up.
     pub fn leave(&mut self, who: PlayerId) -> bool {
+        self.landings.remove(&who);
         let Some(p) = self.players.remove(&who) else {
             return false;
         };
@@ -809,8 +810,7 @@ impl Host {
         let mut h = Host::new(rules, space, region, sites).with_continent(continent);
         h.mirror = true;
         h.fight.set_difficulty(snap.difficulty);
-        h.hoist_runs.clone_from(&snap.hoist_runs);
-        h.tick = snap.tick;
+        h.sync_clock(snap.tick, Some(&snap.hoist_runs));
         h.fight.set_time(snap.fight_s);
         let seen: BTreeMap<UnitId, Seen> = snap.seen.iter().copied().collect();
         for b in &snap.born {
@@ -1086,15 +1086,29 @@ impl Host {
         }
     }
 
+    // Deck protection is a function of host time, even between
+    // checkpoints. Late join and ordinary deltas use the same ordering.
+    fn sync_clock(&mut self, tick: u64, checkpoint: Option<&Vec<crate::dungeon::hoist::clock::Run>>) {
+        self.tick = tick;
+        if let Some(runs) = checkpoint {
+            self.hoist_runs.clone_from(runs);
+        }
+        if checkpoint.is_some() || !self.hoist_runs.is_empty() {
+            self.update_deck_protection();
+        }
+    }
+
     /// One tick of the host's world on this copy. `me`: the guest's own
     /// player, whose movement stays the guest's.
     pub fn apply_tick(&mut self, t: &NetTick, me: PlayerId) -> Result<(), String> {
         if !self.mirror {
             return Err("only a guest's copy takes the host's ticks".into());
         }
+        if t.tick < self.tick {
+            return Ok(());
+        }
         self.fight.set_difficulty(t.difficulty);
-        self.tick = t.tick;
-        if let Some(runs) = &t.hoist_runs { self.hoist_runs.clone_from(runs); }
+        self.sync_clock(t.tick, t.hoist_runs.as_ref());
         if let Some(sluice) = t.sluice {
             self.sync_sluice(sluice);
         }

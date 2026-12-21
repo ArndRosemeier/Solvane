@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
 mod clock;
+mod foundry;
 mod water_clock;
 mod relics;
 
@@ -34,6 +35,13 @@ pub struct Setting {
 #[serde(rename_all = "snake_case")]
 enum Form {
     Stall,
+    Turntable,
+    Regulator,
+    FurnaceOne,
+    FurnaceTwo,
+    FurnaceThree,
+    FurnaceFour,
+    Anvil,
     Forge,
     Prism,
     Dial,
@@ -83,6 +91,16 @@ fn cold() -> Color {
     rgb(63, 226, 217)
 }
 
+impl Setting {
+    fn pose(&self, w: &Warren) -> EngineResult<Place> {
+        let (p, yaw) = w.chamber_spot(&self.chamber, self.at).map_err(bad)?;
+        Ok(Place::new(p[0], p[1], p[2]).with_yaw_deg(yaw + 90. + self.yaw_deg))
+    }
+    pub(super) fn anvil(&self, w: &Warren) -> Option<EngineResult<Place>> {
+        (self.form == Form::Anvil).then(|| self.pose(w))
+    }
+}
+
 type Batch = Vec<(PreparedMesh, Vec<Place>)>;
 type Stops = Vec<(Place, Vec3)>;
 
@@ -95,11 +113,7 @@ pub(super) fn prepare(
 ) -> EngineResult<()> {
     let mut groups = BTreeMap::<Form, Vec<Place>>::new();
     for s in settings {
-        let (p, yaw) = w.chamber_spot(&s.chamber, s.at).map_err(bad)?;
-        groups
-            .entry(s.form)
-            .or_default()
-            .push(Place::new(p[0], p[1], p[2]).with_yaw_deg(yaw + 90. + s.yaw_deg));
+        groups.entry(s.form).or_default().push(s.pose(w)?);
     }
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
@@ -157,6 +171,13 @@ impl Casting {
             Form::WaterClock => m.water_clock()?,
             Form::Rail => m.rail()?,
             Form::Forge => m.balance()?,
+            Form::Turntable => m.turntable()?,
+            Form::Regulator => m.regulator()?,
+            Form::FurnaceOne => m.furnace(1)?,
+            Form::FurnaceTwo => m.furnace(2)?,
+            Form::FurnaceThree => m.furnace(3)?,
+            Form::FurnaceFour => m.furnace(4)?,
+            Form::Anvil => m.anvil()?,
             Form::Stall => m.broken()?,
             Form::Prism | Form::Pool => m.crystals(form == Form::Pool)?,
             Form::Fangs | Form::Rift => m.fangs(form == Form::Rift)?,

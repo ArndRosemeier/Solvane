@@ -312,6 +312,9 @@ fn beside_the_host(
         .or_else(|| host.players().next().map(|(_, p)| p))
     {
         Some(p) => {
+            if let Some(at) = host.hoist_landing(PlayerId(0)) {
+                return (at, p.yaw_deg);
+            }
             let y = p.yaw_deg.to_radians();
             let feet = [
                 p.feet[0] - y.sin() * 2.5,

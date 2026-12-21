@@ -164,3 +164,38 @@ impl Host {
         }
     }
 }
+
+#[cfg(test)]
+mod relic_visits {
+    use crate::host::{Host, Kit, OpenGround};
+    use solvane_areas::{dungeon::Warren, world::WorldMap};
+    use std::sync::Arc;
+    #[test]
+    #[ignore = "loads the campaign and two class lines at the real forge entrance"]
+    fn both_relic_lines_begin_at_the_ore_gantry() {
+        let root = crate::game_root().join("../data");
+        let w = Warren::load(&root.join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
+        let rules = crate::dungeon::host_rules();
+        let map = Arc::new(WorldMap::load(&root, "veridia").unwrap());
+        let mut h = Host::new(rules, OpenGround, "Forge", vec![w.arrival_site()])
+            .with_world_map(map.clone());
+        for class in ["warrior", "magician"] {
+            let line = rules
+                .quests
+                .relics
+                .lines
+                .iter()
+                .find(|line| line.class == class)
+                .unwrap();
+            let step = &line.steps[0];
+            assert_eq!(step.kind, "explore");
+            assert_eq!(step.target, w.id());
+            let site = map.places.iter().find(|p| p.id == step.target).unwrap();
+            let who = h
+                .join_as(class, Kit::new(class, "human", 18), w.file.site.yard.at, 0.)
+                .unwrap();
+            h.tick();
+            assert!(h.player(who).unwrap().kit.discovered.contains(&site.name));
+        }
+    }
+}

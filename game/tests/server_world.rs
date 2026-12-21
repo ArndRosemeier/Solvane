@@ -220,18 +220,12 @@ fn a_guest_keeps_a_copy_of_what_is_in_sight_as_it_comes_and_goes() {
     assert_eq!(copy.mob(far).map(|m| m.feet[0].round()), Some(2000.0));
 }
 
-#[test]
-fn a_friend_joins_a_hosted_game_over_udp_and_gets_a_copy_of_the_world() {
-    use solvane_game::coop::{memory_hub, HubConfig, Notice, Relay};
-    use solvane_game::direct::DirectGuest;
-    use solvane_game::game_server::GameServer;
-    use solvane_server::transport::udp::UdpLink;
+use solvane_game::coop::{memory_hub, HubConfig, Notice, Relay};
+use solvane_game::direct::DirectGuest;
+use solvane_game::game_server::GameServer;
+use solvane_server::transport::udp::UdpLink;
 
-    let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
-    host.join("Arn", [0.0, 0.0, 0.0], 0.0);
-    let near = host
-        .spawn_mob("redjaw_guard", 10, [20.0, 0.0, 0.0], 270.0, 0, 0)
-        .unwrap();
+fn listen(host: &mut Host) -> (GameServer, Relay) {
     let relay = Relay::new();
     let cfg = HubConfig {
         url: String::new(),
@@ -251,11 +245,26 @@ fn a_friend_joins_a_hosted_game_over_udp_and_gets_a_copy_of_the_world() {
     };
     let mut server = GameServer::new(BUILD, 4);
     server
-        .open(&mut host, &cfg, memory_hub(&relay, "Arn"), options)
+        .open(host, &cfg, memory_hub(&relay, "Arn"), options)
         .expect("the world opens to others");
+    (server, relay)
+}
+
+fn connect(server: &GameServer) -> DirectGuest {
     let port = server.port().expect("listening");
     let link = UdpLink::connect(([127, 0, 0, 1], port).into()).unwrap();
-    let mut guest = DirectGuest::over(Box::new(link), BUILD, recruit(rules(), "Bea"));
+    DirectGuest::over(Box::new(link), BUILD, recruit(rules(), "Bea"))
+}
+
+#[test]
+fn a_friend_joins_a_hosted_game_over_udp_and_gets_a_copy_of_the_world() {
+    let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
+    host.join("Arn", [0.0, 0.0, 0.0], 0.0);
+    let near = host
+        .spawn_mob("redjaw_guard", 10, [20.0, 0.0, 0.0], 270.0, 0, 0)
+        .unwrap();
+    let (mut server, _relay) = listen(&mut host);
+    let mut guest = connect(&server);
     let mut copy = Host::new(rules(), OpenGround, "Joining", vec![]);
     let (mut news, mut seen) = (vec![], vec![]);
     for _ in 0..300 {
@@ -368,4 +377,85 @@ fn a_player_joins_a_standalone_server_and_its_mobs_walk_on_the_ground() {
         m.feet
     );
     assert_eq!(world.players(), vec!["Bea".to_string()]);
+}
+
+#[test]
+#[ignore = "real UDP, two joins, missed polls and disconnect during a hoist hold"]
+fn bel_khaz_udp() {
+    use solvane_areas::dungeon::Warren;
+    use solvane_game::dungeon::{hoist::Shaft, DungeonLooks};
+    use solvane_game::host::Publisher;
+    let data = solvane_game::game_root().join("../data");
+    let id = "sunken_forge_of_bel_khaz";
+    let w = Warren::load(&data.join("dungeons"), id).unwrap();
+    let look = DungeonLooks::load(&data.join("looks/dungeons"), id).unwrap();
+    let drive = look.hoist.as_ref().unwrap();
+    let site = Shaft::new(&w, &look).unwrap();
+    let mut host = Host::new(rules(), OpenGround, "Forge", vec![]);
+    site.register(&mut host);
+    let who = host.join("Arn", [9766., 129., -145.], 0.);
+    let (mut server, _relay) = listen(&mut host);
+    let mut guest = connect(&server);
+    let mut copy = Host::new(rules(), OpenGround, "Joining", vec![]);
+    let mirror = |snap: &solvane_game::host::WorldSnap, me| {
+        Host::from_snapshot(rules(), OpenGround, "Forge", vec![], None, snap, me)
+    };
+    let mut net = Publisher::new();
+    for frame in 0..250 {
+        server.tick(&mut host, 3600.);
+        if frame % 4 == 0 {
+            guest.poll(&mut copy, mirror);
+        }
+        if copy.is_mirror() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_micros(300));
+    }
+    assert!(copy.is_mirror());
+    let visitor = guest.me().unwrap();
+    let q = [9769.3, 129., -145.09];
+    host.put_player(visitor, q, 0.);
+    let t = host.tick_count();
+    for _ in t..180 {
+        server.tick(&mut host, 3600.);
+        if host.tick_count() % 4 == 0 {
+            guest.poll(&mut copy, mirror);
+        }
+    }
+    let before = net.snapshot(&host, 0.).hoist_runs;
+    assert_eq!(before.len(), 1);
+    // A held gate is a safe place to disconnect. Departure must resume.
+    guest.leave();
+    for _ in 0..40 {
+        server.tick(&mut host, 3600.);
+        if server.guests() == 0 {
+            break;
+        }
+    }
+    assert_eq!(server.guests(), 0);
+    for _ in 0..80 {
+        server.tick(&mut host, 3600.);
+    }
+    let after = net.snapshot(&host, 0.).hoist_runs;
+    assert_ne!(before, after);
+    let elapsed = after[0].elapsed(host.tick_count());
+    let deck = (site.origin + drive.sample(elapsed).at(0)).to_array();
+    assert!(deck[1] < 128. && deck[1] > 114.);
+    host.put_player(who, deck, 0.);
+    let mut late = connect(&server);
+    let mut copy = Host::new(rules(), OpenGround, "Joining", vec![]);
+    for _ in 0..100 {
+        server.tick(&mut host, 3600.);
+        late.poll(&mut copy, mirror);
+        if copy.is_mirror() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_micros(300));
+    }
+    assert!(copy.is_mirror());
+    let p = host.player(late.me().unwrap()).unwrap();
+    assert_eq!(p.feet, [9729., 129., -140.]);
+    let current =
+        (site.origin + drive.sample(after[0].elapsed(copy.tick_count())).at(0)).to_array();
+    assert!(copy.fight().passages().covers(current));
 }

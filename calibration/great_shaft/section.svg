@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="700" viewBox="0 0 1180 700" role="img" aria-labelledby="tit desc">
+  <title id="tit">Bel-Khaz • The Great Shaft</title>
+  <desc id="desc">The chain viewed from the entrance and a cut across the boarding decks. The two public levels connect by stair. The lower stop has its own stair down to the sump.</desc>
+  <defs>
+    <pattern id="rock" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 9L9 0" stroke="#37424e" fill="none"/></pattern>
+    <g id="cage" fill="#192633" stroke="#eac080" stroke-width="2">
+      <path d="M-11 0v-19l11-5 11 5V0z"/><path d="M-11-18h22M-11-7h22"/>
+    </g>
+    <style>
+      text{font:16px sans-serif;fill:#d7e3ed} .title{font:30px Georgia,serif;fill:#ffe1a0}
+      .label{font:bold 14px sans-serif;letter-spacing:2px;fill:#cdad7e}
+      .m{font:15px monospace;fill:#96bac8} .guide{stroke:#42586b;stroke-dasharray:3 5}
+      .rail{stroke:#efc385;stroke-width:3;fill:none} .chill{stroke:#59c9ee;fill:none;stroke-width:3}
+    </style>
+  </defs>
+  <path fill="#101a23" d="M0 0H1180V700H0z"/>
+  <text class="title" x="42" y="46">Bel-Khaz  /  The Great Shaft</text>
+  <text class="m" x="1136" y="44" text-anchor="end">6 px = 1 m   •   elevation above sea level</text>
+  <path stroke="#897452" d="M42 63H1138"/>
+  <text class="label" x="42" y="91">A   /   FROM THE GANTRY, LOOKING EAST</text>
+  <text class="label" x="655" y="91">B   /   FROM THE SOUTH, LOOKING NORTH</text>
+  <path fill="url(#rock)" d="M170 110H580V596H170ZM625 110H1138V596H625Z"/>
+  <path fill="#0c141b" d="M207 596V223Q207 110 375 110T543 223V596ZM657 596V223Q657 110 877 110T1097 223V596Z"/>
+  <path class="guide" d="M90 110H1138M90 284H1138M90 380H1138M90 476H1138M90 596H1138"/>
+  <g class="m"><text x="42" y="116">158 m</text><text x="42" y="290">129 m</text><text x="42" y="386">113 m</text><text x="42" y="482">97 m</text><text x="42" y="602">77 m</text></g>
+  <path class="rail" d="M344.44 236a30.56 30.56 0 0 1 61.12 0v288a30.56 30.56 0 0 1-61.12 0z"/>
+  <g stroke="#826849" fill="none"><circle cx="375" cy="236" r="26"/><circle cx="375" cy="524" r="26"/></g>
+  <path class="chill" d="M405.56 524V236M443 344v-36m-8 9 8-9 8 9"/>
+  <path class="rail" d="M306 308v36m-8-9 8 9 8-9"/>
+  <use href="#cage" x="344" y="284"/><use href="#cage" x="344" y="380"/>
+  <use href="#cage" x="344" y="476"/><path fill="#d67632" d="M335 474v-12l10-4 8 4v12z"/>
+  <use href="#cage" x="375" y="554"/><use href="#cage" x="406" y="476"/>
+  <use href="#cage" x="406" y="380"/><use href="#cage" x="406" y="284"/><use href="#cage" x="375" y="205"/>
+  <text x="375" y="170" text-anchor="middle">10.19 m between runs</text>
+  <text x="217" y="332">Down</text><text x="466" y="332">Up</text>
+  <text x="216" y="462">Ore tub</text><path stroke="#b28552" d="M280 456L331 468"/>
+  <path class="rail" d="M625 284H860M625 380H860M625 476H860M763 284H799L955 332H971M971 332H955L799 380H763M763 476H799L955 535H971M971 535H955L799 594H763"/>
+  <g stroke="#98714e" stroke-width="2" fill="none">
+    <path d="M877 211V552"/><circle cx="943" cy="254" r="63"/><circle cx="943" cy="254" r="48"/>
+    <path d="M880 254H1006M943 191V317M898 209L988 299M898 299L988 209"/>
+  </g>
+  <path class="chill" d="M1025 194H943V357H1044"/>
+  <use href="#cage" x="877" y="284"/><use href="#cage" x="877" y="380"/><use href="#cage" x="877" y="476"/>
+  <text x="665" y="269">Ore gantry</text><text x="665" y="365">Crusher gallery</text>
+  <text x="665" y="461">Furnace rail</text><text x="665" y="583">Sump</text>
+  <text x="888" y="178">Meltwater</text><text x="740" y="423">Unlock below</text>
+  <text x="833" y="618">Dry stairs projected from south wall</text>
+  <path stroke="#897452" d="M42 636H1138"/>
+  <text x="42" y="669">Eight carriers · 16 m pitch · 14.3 seconds per station · 114.4 seconds per circuit</text>
+  <text class="m" x="1138" y="669" text-anchor="end">Wall profiles schematic</text>
+</svg>

@@ -904,6 +904,9 @@ impl<'r> Fight<'r> {
         self.space = Some(Box::new(space));
     }
 
+    pub fn moving_decks(&mut self, decks: impl Iterator<Item = crate::passage::Bounds>) {
+        self.passages.moving_decks(decks);
+    }
     pub fn passages(&self) -> &crate::passage::Passages {
         &self.passages
     }

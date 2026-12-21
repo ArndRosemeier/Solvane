@@ -106,7 +106,32 @@
       ]
     },
     "sunken_forge_of_bel_khaz": {"camps": [
-      {"id": "khaz_reclaim", "name": "The Salvage Scales", "at": [9812, -208], "y": 107, "mobs": [{"creature": "goblin_scrap_crew", "level": 18, "at": [-5, 4], "yaw_deg": -115}, {"creature": "goblin_scrap_crew", "level": 19, "at": [2, -3], "yaw_deg": -65}]}
+      {"id": "khaz_reclaim", "name": "The Salvage Scales", "at": [9812, -208], "y": 107, "mobs": [{"creature": "goblin_scrap_crew", "level": 18, "at": [-5, 4], "yaw_deg": -115}, {"creature": "goblin_scrap_crew", "level": 19, "at": [2, -3], "yaw_deg": -65}]},
+      {"id": "khaz_sorting", "name": "The Weighbridge", "at": [9776, -196], "y": 109.5, "mobs": [{"creature": "goblin_scrap_crew", "level": 18, "at": [-2, -3], "yaw_deg": 75}, {"creature": "goblin_scrap_crew", "level": 19, "at": [3, 2], "yaw_deg": -100}]},
+      {"id": "khaz_cable", "name": "The Frayed Cable", "at": [9824, -157], "y": 116, "mobs": [{"creature": "steam_sapper", "level": 20, "at": [1, -1], "yaw_deg": 50}, {"creature": "gristle", "level": 21, "at": [1, -1], "yaw_deg": 50}], "named": [[1, 0]]},
+      {"id": "khaz_cart", "name": "Skip Runners", "at": [9717, -213], "y": 112, "mobs": [{"creature": "goblin_scrap_crew", "level": 20, "at": [0, 0]}, {"creature": "steam_sapper", "level": 20, "at": [0, -2]}], "patrol": {"route": [[0, 0], [9, -15], [37, -5]], "floors": [112, 110, 110], "pause_s": [3, 7]}},
+      {"id": "khaz_brake", "name": "Tooth and Paw", "at": [9716, -183], "y": 113, "mobs": [{"creature": "goblin_scrap_crew", "level": 19, "at": [2, -4], "yaw_deg": -55}, {"creature": "steam_sapper", "level": 21, "at": [-4, 1], "yaw_deg": 110}]},
+      {"id": "khaz_pit", "name": "The Empty Bucket", "at": [9704, -77], "y": 108, "mobs": [{"creature": "slag_golem", "level": 22, "at": [6, 3], "yaw_deg": -90}, {"creature": "clank", "level": 24, "at": [6, 3], "yaw_deg": -90}], "named": [[1, 0]]},
+      {"id": "khaz_bearings", "name": "Brass Thieves", "at": [9704, -77], "y": 108, "mobs": [{"creature": "steam_sapper", "level": 21, "at": [-8, 3], "yaw_deg": 45}, {"creature": "goblin_scrap_crew", "level": 21, "at": [-5, -4], "yaw_deg": 25}]},
+      {"id": "khaz_rail", "name": "Cold Iron Watch", "at": [9720, -66], "y": 108, "mobs": [{"creature": "steam_sapper", "level": 21, "at": [0, 0]}], "patrol": {"route": [[0, 0], [24, 2], [47, -6]], "floors": [108, 104, 104], "pause_s": [3, 7]}},
+      {"id": "khaz_burst", "name": "The Scald", "at": [9777, -71], "y": 104, "mobs": [{"creature": "steam_sapper", "level": 22, "at": [-6, 5], "yaw_deg": -90}, {"creature": "goblin_scrap_crew", "level": 22, "at": [6, -3], "yaw_deg": -90}]},
+      {"id": "khaz_foreman", "name": "Sluice-Gate Control Room", "at": [9837, -77], "y": 100, "mobs": [{"creature": "foreman_rust_spanner", "level": 23, "at": [2, 1], "yaw_deg": -90}, {"creature": "slag_golem", "level": 22, "at": [-2, -4], "yaw_deg": -120}]},
+      {"id": "khaz_crib", "name": "Tool Thieves", "at": [9869, -106], "y": 100, "mobs": [{"creature": "goblin_scrap_crew", "level": 22, "at": [1, 1], "yaw_deg": -45}]},
+      {"id": "khaz_bypass", "name": "Fugitive Steam", "at": [9786, -28], "y": 100, "mobs": [{"creature": "flame_elemental", "level": 23, "at": [-3, 2], "yaw_deg": 135}]},
+      {"id": "khaz_mold", "name": "Broken Patterns", "at": [9837, -10], "y": 97, "mobs": [{"creature": "bel_khaz_dead", "level": 24, "at": [2, -4], "yaw_deg": -100}]},
+      {"id": "khaz_haul", "name": "Haulage Detail", "at": [9751, -5], "y": 97, "mobs": [{"creature": "slag_golem", "level": 24, "at": [0, 0]}], "patrol": {"route": [[0, 0], [41, 10], [63, -6]], "floors": [97, 97, 97], "pause_s": [3, 7]}},
+      {"id": "khaz_first", "name": "The Cold Nest", "at": [9901, 0], "y": 88, "mobs": [{"creature": "young_lava_drake", "level": 24, "at": [4, 0], "yaw_deg": -100}, {"creature": "cinder_scale", "level": 26, "at": [4, 0], "yaw_deg": -100}], "named": [[1, 0]]},
+      {"id": "khaz_dam", "name": "Slag Dam", "at": [9905, 62], "y": 81, "mobs": [{"creature": "slag_golem", "level": 25, "at": [5, 4], "yaw_deg": -125}, {"creature": "flame_elemental", "level": 24, "at": [-1, -5], "yaw_deg": -40}]},
+      {"id": "khaz_assay", "name": "The Last Weight", "at": [9959, 62], "y": 81, "mobs": [{"creature": "bel_khaz_dead", "level": 26, "at": [3, -4], "yaw_deg": -90}]},
+      {"id": "khaz_pour", "name": "The Long Ladle", "at": [9864, 65], "y": 78, "mobs": [{"creature": "bel_khaz_dead", "level": 25, "at": [0, 0], "yaw_deg": -80}, {"creature": "halgrum", "level": 27, "at": [0, 0], "yaw_deg": -80}], "named": [[1, 0]]},
+      {"id": "khaz_bed", "name": "South Bed", "at": [9816, 47], "y": 74, "mobs": [{"creature": "flame_elemental", "level": 25, "at": [5, -4], "yaw_deg": 45}, {"creature": "young_lava_drake", "level": 26, "at": [-4, 6], "yaw_deg": 120}]},
+      {"id": "khaz_ramp", "name": "The Red Ramp", "at": [9779, 96], "y": 64, "mobs": [{"creature": "young_lava_drake", "level": 26, "at": [0, 0]}], "patrol": {"route": [[0, 0], [-1, -5], [20, -38]], "floors": [64, 64, 74], "pause_s": [3, 7]}},
+      {"id": "khaz_four", "name": "Furnace Four", "at": [9778, 114], "y": 64, "mobs": [{"creature": "slag_colossus", "level": 27, "at": [1, 5], "yaw_deg": 174}]},
+      {"id": "khaz_shelves", "name": "Casting Shelves", "at": [9848, 113], "y": 53, "mobs": [{"creature": "bel_khaz_dead", "level": 28, "at": [5, 1], "yaw_deg": -100}, {"creature": "fourth_mold", "level": 30, "at": [5, 1], "yaw_deg": -100}], "named": [[1, 0]]},
+      {"id": "khaz_ash", "name": "The Shift That Never Ended", "at": [9825, 100], "y": 57.7, "mobs": [{"creature": "bel_khaz_dead", "level": 27, "at": [0, 0], "yaw_deg": -130}]},
+      {"id": "khaz_quenched", "name": "Glacial Spill", "at": [9907, 158], "y": 39, "mobs": [{"creature": "flame_elemental", "level": 28, "at": [22, 3], "yaw_deg": -60}, {"creature": "quenched_blade", "level": 29, "at": [22, 3], "yaw_deg": -60}], "named": [[1, 0]]},
+      {"id": "khaz_heart", "name": "Magma-Heart Anvil", "at": [9907, 158], "y": 39, "mobs": [{"creature": "runesmith_thorek", "level": 30, "at": [0, 5], "yaw_deg": 180}]},
+      {"id": "khaz_coals", "name": "The Lit Stair", "at": [9800, 180], "y": 52, "mobs": [{"creature": "slag_golem", "level": 27, "at": [-4, 3], "yaw_deg": 90}]}
     ]},
     "hall_of_the_frost_thane": {
       "camps": [

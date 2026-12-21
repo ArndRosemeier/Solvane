@@ -55,6 +55,7 @@ impl Bounds {
 pub struct Passages {
     extent: Option<Bounds>,
     safe: Vec<Bounds>,
+    decks: Vec<Bounds>,
     lifts: Vec<Bounds>,
     entries: Vec<(Bounds, f32, f32)>,
 }
@@ -86,9 +87,18 @@ impl Passages {
         })
     }
     pub fn is_empty(&self) -> bool {
-        self.extent.is_none()
+        self.extent.is_none() && self.decks.is_empty()
+    }
+    /// Only endpoints on transport are safe. Empty decks neither stop a
+    /// shot across the shaft nor grant the buoyancy of an Ascension Well.
+    pub fn moving_decks(&mut self, decks: impl Iterator<Item = Bounds>) {
+        self.decks.clear();
+        self.decks.extend(decks);
     }
     pub fn covers(&self, p: Pos) -> bool {
+        if self.decks.iter().any(|d| d.contains(p)) {
+            return true;
+        }
         self.extent.is_some_and(|e| e.contains(p)) && self.safe.iter().any(|b| b.contains(p))
     }
     pub fn blocks(&self, a: Pos, b: Pos) -> bool {

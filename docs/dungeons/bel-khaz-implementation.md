@@ -1,6 +1,10 @@
 # Bel-Khaz · From the first moving deck to the Magma-Heart
 
-**Status · two-stop prototype in Veridia.** Follow the Ore Trace east from Root Descent or choose **Dungeons → Bel-Khaz · Ore Gantry**. From the yard at (9680, 119, −140) climb the freight tunnel. Amber descends. Blue ascends. An ore tub occupies one of six cages. Wait for the gates to rise, walk in and stay aboard through either return turn. The dry stair starts on the right as you enter. Before reaching the gantry, turn left down the slag chute to find two scavengers working the Salvage Scales. The four wings, their crews and encounters remain proposed.
+**Playable in Veridia · levels 18–30.** Follow the Ore Trace east from Root Descent or choose **Dungeons → Bel-Khaz · Ore Gantry**. From the yard at (9680, 119, −140) climb the freight tunnel. A side passage on the left leads to the turntable and the nursery-lamp docket. Straight ahead, amber descends and blue ascends. Wait for the gates to rise. Seven cages carry passengers and one carries ore. Missed the stop? Stay aboard through the turn.
+
+The workers’ stair on the right reaches the crusher gallery. Walk west off that platform and turn south to the wheel house. Rust-Spanner’s Sluice-Key opens a shortcut to the molds. The long gallery from the pressure line reaches the furnace rail without the key. Pull the clutch **at the furnace rail** to open the third boarding station. From Furnace Four take the bucket line or the ember stair to Thorek. Both ways out rejoin at Furnace Four.
+
+![The chain and the boarding decks in section](../../calibration/great_shaft/section.svg)
 
 ### Built section
 
@@ -11,14 +15,27 @@
 | Ore gantry | 129 |
 | Workers’ half landing | 121 |
 | Crusher gallery | 113 |
-| Bottom of cage travel | 99.91 |
-| Sump floor | 93 |
+| Furnace rail | 97 |
+| Bottom of cage travel | 83.91 |
+| Sump floor | 77 |
+| Furnace Four | 64 |
+| Thorek’s anvil | 39 |
 
 The two runs are 10.19 m apart across the shaft. Each full circle around a sprocket measures two station intervals. Approach from the west. The wheel stands to the east, the meltwater enters from the north and the stair folds back on the south. The lower stair reaches a service landing by the sump.
 
 [Calibration and references](../../calibration/great_shaft/README.md) · [Excavation](../../data/dungeons/sunken_forge_of_bel_khaz.json) · [Timing and cameras](../../data/looks/dungeons/sunken_forge_of_bel_khaz.json) · [Machine](../../game/src/dungeon/hoist.rs)
 
-The host sends clock changes on activation, brake, release and retirement. The client prepares the machine on a worker on approach. Companions following the leader use formation offsets in the shaft. Saves inside the machine area return to rock on the approach. A blocked crossing can hold the machine indefinitely. Swept timeout recovery, persistent passenger reservations, combat on the rides and the lower unlock are follow-up work. The intake and tailrace end at the shaft wall. Extending them into the source and cooling beds belongs to the wing pass.
+### What runs in the game
+
+- The [clock](../../game/src/dungeon/hoist/clock.rs) issues a checkpoint on arrival, brake, release, unlocking and retirement. It uses host ticks. The [client](../../game/src/dungeon/hoist/installation.rs) builds castings on a worker and moves the physical decks. The lower stop arms with its gates closed. A blocked crossing holds the brake for four seconds before a clear strip can return the traveller to a safe side. Another body in that strip keeps the brake on.
+- [Followers](../../game/src/dungeon/hoist/party.rs) take separate corners. A missed departure leaves a follower on the platform until the next passenger cage. The follower remembers the hero’s exit. Loading a ride or joining a host in transit starts on the last known dry approach, with the upper landing as fallback. A deck protects riders through the combat passage rules and supplies no lift magic.
+- [26 camps](../../data/encounters.json) include four patrols, six rares and three bosses. The [room filter](../../game/src/host_population/rooms.rs) takes the union of occupied rooms, approaches within two links and authored lookouts across living observers. The ordinary distance and combat rules still apply. The shaft counts as one visible volume, including its landings. The lookout pairs preload the two nearby crews even where the drum blocks the view.
+- Authored [fittings](../../areas/src/dungeon/fittings.rs) share the generated delve path for eight caches, eight thermal fissures, three impressions, the clutch and three doors. Cold and hot feeds each secure one door to the assay room. The clutch and the Sluice-Key are shared. Thorek awards **Seal of the Crucible** to eligible adventurers individually. The lamp impressions tell a story through the existing key interactions. There is no separate school turn-in.
+- The [hammer](../../game/src/dungeon/hoist/hammer.rs) has its own nearby presentation, with a timed flash and sound. Its drop and the wheel’s meltwater are scenery. The flumes end in the surrounding rock. Neither simulates a watershed.
+
+### Design brief and acceptance targets
+
+The sections below preserve the original sequence and test targets. See the [calibration notes](../../calibration/great_shaft/README.md) for measured results and remaining live checks.
 
 Read the [vertical design](verticality.md), [forge draft](sunken-forge-of-bel-khaz-plan-neon.md) and [Ironspine story](../../world_bible/concepts/final/emerald_reach.md). The draft supplies ideas and provisional dimensions. The game data owns IDs, levels, abilities and rewards. File names described as *proposed* below are places to add code.
 
@@ -31,7 +48,7 @@ At the lower landing a rail disappears under a turquoise fall. The player misses
 ## Route through the forge
 
 ```text
-Road → turntable and docket → ore gantry         ⇅ public cage
+Road → slag chute junction → ore gantry         ⇅ public cage
                               ↕ workers’ stair    ⇅
 Steam bays ← wheel house  ← crusher gallery      ⇅
     ├─ Foreman → Sluice-Key → lamp molds ─┐      ⇅ locked until opened below
@@ -42,7 +59,7 @@ Steam bays ← wheel house  ← crusher gallery      ⇅
                                  Magma-Heart → lit return stair
 ```
 
-Arrows trace a first visit. The workers’ stair and long gallery stay passable in both directions. The return stair rejoins the furnace rail. Opening the lower station gives the party a faster trip back up and a faster return after a wipe.
+Arrows trace a first visit. The workers’ stair and long gallery stay passable in both directions. The return stair rejoins the retreat ramp by Furnace Four. Opening the lower station gives the party a faster trip back up and a faster return after a wipe.
 
 ## 1 · Establish the section and the physical limits in parallel
 
@@ -71,7 +88,7 @@ Run `cargo test -p engine --lib platforms:: -- --include-ignored --nocapture` in
 - A blocked passenger stops that body at the last safe substep for the frame. The future circuit must hold its shared phase and keep gates safe when a cage cannot advance. A single body's stop cannot synchronize separate cages.
 - Solvane keeps feet in world space and subtracts `character_platform_velocity` once for gait and casting. Run `cargo test -p solvane_game --bin solvane riding_is_neither_running_nor_a_fall -- --ignored` for the host's 16 m descent, health, landing and casting checks.
 
-These are headless tests. A rendered camera ride, door clearances, party travel and the actual Ironspine terrain still need the two-stop blockout.
+These numbers describe the isolated Engine fixture. The installed hoist has its own checks in Solvane.
 
 **Exit** — show the moving-box test results and both section views. If rider support fails, keep the walking blockout playable and fix the failing case before decorating the shaft.
 

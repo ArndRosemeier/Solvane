@@ -136,6 +136,8 @@ impl Site {
             });
         }
         Warren::new(WarrenFile {
+            lookouts: None,
+            fittings: vec![],
             id: ID.into(),
             name: "Duskhollow Keep".into(),
             place: SITE.into(),

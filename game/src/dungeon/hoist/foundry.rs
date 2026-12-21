@@ -60,16 +60,15 @@ impl Foundry {
             f.station(y)?;
         }
         f.stair(0., -PITCH)?;
-        f.stair(-PITCH, -35.6)?;
-        f.floor(-20., -13., -35.6, 6., 16.)?;
-        f.floor(-20., -13., -16., 6., 16.)?;
-        f.floor(-20., -13., 0., 6., 12.)?;
-        for y in [-16., -35.6] {
-            f.rail(v(-19.8, y, 7.6), v(-19.8, y, 15.9))?;
-            f.rail(v(-19.8, y, 15.9), v(-13., y, 15.9))?;
+        f.stair(FURNACE, -51.6)?;
+        for (y, r) in [(0., 12.), (-PITCH, 16.), (FURNACE, 12.), (-51.6, 16.)] {
+            f.floor(-20., -13., y, 6., r)?;
+            f.rail(v(-19.8, y, 7.6), v(-19.8, y, r))?;
+            f.rail(v(-19.8, y, r), v(-13., y, r))?;
+            if r > 13. {
+                f.rail(v(-13., y, 7.6), v(-13., y, 12.))?;
+            }
         }
-        f.rail(v(-19.8, 0., 7.), v(-19.8, 0., 12.))?;
-        f.rail(v(-19.8, 0., 12.), v(-13., 0., 12.))?;
         for i in 0..7 {
             let x = -39. - i as f32 * 3.6;
             let at = X * x + Y * ((x + 40.).min(0.) * 0.25);
@@ -193,18 +192,16 @@ impl Foundry {
     }
     fn station(&mut self, y: f32) -> EngineResult<()> {
         self.floor(-22., -2.55, y, -7.7, 7.7)?;
-        if y == 0. {
+        {
             self.floor(-39., -22., y, -4., 4.)?;
             for s in BOTH {
                 self.rail(v(-39., y, 3.9 * s), v(-22., y, 3.9 * s))?;
                 self.rail(v(-22., y, 3.9 * s), v(-22., y, 7.6 * s))?;
                 for z in [1.18, 1.28] {
                     self.alloy
-                        .add_box(v(-20., 0.03, z * s), v(36., 0.06, 0.075), copper())?;
+                        .add_box(v(-20., y + 0.03, z * s), v(36., 0.06, 0.075), copper())?;
                 }
             }
-        } else {
-            self.rail(v(-21.8, y, -7.6), v(-21.8, y, 7.6))?;
         }
         self.rail(v(-22., y, -7.6), v(-2.7, y, -7.6))?;
         self.rail(v(-13., y, 7.6), v(-2.7, y, 7.6))?;
@@ -302,7 +299,12 @@ impl Foundry {
             let block = |m: &mut Mesh, x, y, r, w, h, d, c| {
                 add_turned_box(m, n * r + t * x + Y * y, axes, v(w, h, d) * 0.5, c)
             };
-            for (lo, hi) in [(-37., -0.65), (if mouth { 7. } else { -0.65 }, 20.)] {
+            let sections = [(-53., -32.65), (-25., -16.65), (-9., -0.65), (7., 20.)];
+            for &(lo, hi) in if mouth {
+                &sections[..]
+            } else {
+                &[(-53., 20.)][..]
+            } {
                 block(
                     &mut self.stone,
                     0.,
@@ -317,16 +319,16 @@ impl Foundry {
             block(
                 &mut self.stone,
                 2.77,
-                -9.,
+                -17.,
                 24.6,
                 1.3,
-                55.,
+                71.,
                 2.2,
                 rgb(71, 81, 105),
             )?;
-            for j in 0..7 {
-                let y = -32. + j as f32 * 8.;
-                if mouth && j == 4 {
+            for j in 0..9 {
+                let y = -48. + j as f32 * 8.;
+                if mouth && LEVELS.contains(&y) {
                     continue;
                 }
                 block(
@@ -452,7 +454,7 @@ impl Foundry {
 
     fn hearth(&mut self) -> EngineResult<()> {
         for z in [-11., -4., 3.] {
-            let p = v(2., -35.96, z);
+            let p = v(2., -51.96, z);
             self.light.add_box(p, v(33., 0.17, 2.75), rgb(235, 56, 9))?;
             for s in BOTH {
                 self.stone
@@ -471,8 +473,8 @@ impl Foundry {
             for z in [-16., 17.] {
                 let p = v(8. * s, 0., z);
                 self.stone
-                    .add_box(p - Y * 9., v(2.4, 54., 2.4), rgb(80, 87, 104))?;
-                for y in [-31., -23., -15., -7., 1., 9., 17.] {
+                    .add_box(p - Y * 17., v(2.4, 70., 2.4), rgb(80, 87, 104))?;
+                for y in [-47., -39., -31., -23., -15., -7., 1., 9., 17.] {
                     self.alloy
                         .add_box(p + Y * y, v(2.85, 0.66, 2.85), copper())?;
                     self.alloy
@@ -491,7 +493,7 @@ impl Foundry {
         // A masonry leat enters above the buckets. A separate tailrace
         // takes the spent water through the north wall, away from the iron.
         for s in BOTH {
-            for y in [-1., -17.] {
+            for y in [-1., -17., -33.] {
                 let start = v(-2.95, y, s * 7.13);
                 beam(&mut self.alloy, start, start - X * 19., 0.55, iron())?;
                 beam(
@@ -511,9 +513,9 @@ impl Foundry {
                         brass(),
                     )?;
                 }
-                if y < -8. {
+                if y < -24. {
                     self.stone
-                        .add_box(v(-14., -26., s * 7.13), v(1.15, 19., 1.15), iron())?;
+                        .add_box(v(-14., -42., s * 7.13), v(1.15, 19., 1.15), iron())?;
                 }
             }
         }
@@ -535,12 +537,13 @@ impl Foundry {
         self.lamps.push((v(-1., 15., -3.), ice(), 11., 18.));
         for z in [-9., 8.] {
             let p = v(4., 0., z);
-            self.alloy.add_box(p - Y * 8., v(0.96, 55., 0.85), iron())?;
-            for y in [-29., -20., -12., -4., 4., 12., 18.] {
+            self.alloy
+                .add_box(p - Y * 16., v(0.96, 71., 0.85), iron())?;
+            for y in [-45., -36., -29., -20., -12., -4., 4., 12., 18.] {
                 self.alloy
                     .add_box(p + Y * y, v(1.18, 0.48, 1.18), brass())?;
             }
-            for y in [-20., 12.] {
+            for y in [LOWER_GEAR, 12.] {
                 beam(
                     &mut self.alloy,
                     p + Y * (y - 5.),
@@ -550,7 +553,7 @@ impl Foundry {
                 )?;
             }
         }
-        for y in [-20., 12.] {
+        for y in [LOWER_GEAR, 12.] {
             self.alloy
                 .add_box(v(5., y, 0.), v(3.9, 1.03, 1.03), iron())?;
         }

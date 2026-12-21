@@ -80,6 +80,10 @@ impl Warren {
     /// Show the approaching wing while still in the connecting passage.
     /// A chamber keeps its name where several tunnels reach its centre.
     pub fn wing_label(&self, p: [f32; 3]) -> Option<&str> {
+        self.wing_index(p).map(|i| self.lookup.labels[i].as_str())
+    }
+
+    pub fn wing_index(&self, p: [f32; 3]) -> Option<usize> {
         if self.lookup.labels.is_empty() {
             return None;
         }
@@ -92,7 +96,7 @@ impl Warren {
                 }
             }
         });
-        best.map(|i| self.lookup.labels[i].as_str())
+        best
     }
 }
 
@@ -125,5 +129,18 @@ fn indexing_preserves_the_carve_at_piece_and_cell_boundaries() {
                 w.min[2] + j as f32 / w.lookup.scale[1],
             ]);
         }
+    }
+}
+
+impl Warren {
+    /// Include overlaps. A tunnel mouth may belong to both the room and
+    /// the connecting passage, even where the minimap shows just one.
+    pub fn occupied_pieces(&self, feet: [f32; 3], mut visit: impl FnMut(usize)) {
+        let p = [feet[0], feet[1] + 1., feet[2]];
+        self.candidates(p, |i, pc| {
+            if open_in(pc, p, self.file.seed) > 0. {
+                visit(i)
+            }
+        });
     }
 }

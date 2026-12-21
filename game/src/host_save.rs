@@ -173,10 +173,8 @@ impl Host {
             // A dead player is saved where they get up.
             out.place = Some(here(if p.dead_since.is_some() {
                 p.home
-            } else if let Some(run) = self.hoist_runs.iter().find(|r| r.inside(p.feet)) {
-                run.retreat()
             } else {
-                p.feet
+                self.hoist_landing(who).unwrap_or(p.feet)
             }));
         }
         out.played_s = played_s;
@@ -442,6 +440,32 @@ mod tests {
             seed: 5,
         };
         rules().new_character(&n, "test", 1).unwrap()
+    }
+
+    #[test]
+    #[ignore = "reload an orc from a moving cage onto the last dry station"]
+    fn hoist_save_from_mid_descent() {
+        let data = crate::game_root().join("../data");
+        let id = "sunken_forge_of_bel_khaz";
+        let w = solvane_areas::dungeon::Warren::load(&data.join("dungeons"), id).unwrap();
+        let look = crate::dungeon::DungeonLooks::load(&data.join("looks/dungeons"), id).unwrap();
+        let site = crate::dungeon::hoist::Shaft::new(&w, &look).unwrap();
+        let mut host = Host::new(rules(), OpenGround, "Forge", vec![]);
+        site.register(&mut host);
+        let c = grakka();
+        let who = host.join_saved(&c, [9766., 113., -145.], 0.).unwrap();
+        host.tick();
+        host.tick();
+        host.put_player(who, [9772., 106., -145.], 0.);
+        let saved = host
+            .character_save(who, &c, "Veridia", "forge", 0., 2, "test")
+            .unwrap();
+        let feet = saved.place.as_ref().unwrap().feet;
+        assert_eq!(feet, [9729., 113., -140.]);
+        assert!(w.open([feet[0], feet[1] + 1., feet[2]]) > 0.8);
+        let mut cold = Host::new(rules(), OpenGround, "Forge", vec![]);
+        let back = cold.join_saved(&saved, feet, 0.).unwrap();
+        assert_eq!(cold.player(back).unwrap().feet, feet);
     }
 
     fn magician(level: u32) -> CharacterSave {

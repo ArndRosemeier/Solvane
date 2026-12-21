@@ -20,7 +20,7 @@ pub(super) struct Parts {
     bell: Sound,
     clank: Sound,
 }
-fn strike(hz: f32, decay: f32) -> EngineResult<Sound> {
+pub(super) fn strike(hz: f32, decay: f32) -> EngineResult<Sound> {
     let samples = (0..(22050. * decay * 5.) as usize)
         .map(|i| {
             let t = i as f32 / 22050.;
@@ -176,11 +176,17 @@ impl Part {
             ),
             Self::Signal(p) => place(o + p + v(-3.1, 3.89, 0.))
                 .with_scale(if s.warning && s.admits(p) { 1. } else { 0.001 }),
-            Self::Chain(side) => {
-                place(o + v(3.21, -20. + (side * s.distance).rem_euclid(1.6), R * side))
+            Self::Chain(side) => place(
+                o + v(
+                    3.21,
+                    LOWER_GEAR + (side * s.distance).rem_euclid(1.6),
+                    R * side,
+                ),
+            ),
+            Self::Sprocket(side) => {
+                place(o + v(3.32, if side > 0. { 12. } else { LOWER_GEAR }, 0.))
+                    .with_pitch_deg((-s.distance / R).to_degrees())
             }
-            Self::Sprocket(side) => place(o + v(3.32, -4. + 16. * side, 0.))
-                .with_pitch_deg((-s.distance / R).to_degrees()),
             Self::Wheel => place(o + v(11., 2., -3.)).with_pitch_deg(angle),
         }
     }

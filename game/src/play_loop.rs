@@ -789,6 +789,7 @@ impl PlayLoop {
                 notices.extend(hs.poll(host, |h, w| {
                     if let Some(at) = roster.pending_at() { return at; }
                     let p = h.player(lead).expect("the host plays");
+                    if let Some(at) = h.hoist_landing(lead) { return (at, p.yaw_deg); }
                     // Guests stand beside the host, left and right in turn.
                     let side = if w.0 % 2 == 1 { 1.0 } else { -1.0 };
                     let off = 2.2 * w.0.div_ceil(2) as f32 * side;
@@ -973,7 +974,7 @@ impl PlayLoop {
     ) -> EngineResult<bool> {
         let PlayLoop { art_ready, ref mut cam, ref mut camp_fires, ref mut combat_hud,
             ref mut continent, ref mut dressing_job, ref mut dungeon_props, feet0, ref mut host,
-            mut hud_warm, ref mut kit, ref mut land_loader, ref mut load_budget, ref mut map_ui,
+            mut hud_warm, ref mut shafts, ref mut kit, ref mut land_loader, ref mut load_budget, ref mut map_ui,
             ref mut over, ref mut pending_camps, ref mut pocket_world, ref mut pockets_plan,
             ref mut prefs, ref mut prepared_caves, ref mut session, ref mut sounds,
             mut towns_near_start, .. } = *self;
@@ -986,6 +987,10 @@ impl PlayLoop {
         // Give the procedural HUD textures their own covered update, separate
         // from the last cave, the avatar and its first physics step.
         if art_ready && !hud_warm {
+            if solvane_game::dungeon::hoist::Shaft::warm_falls(shafts, world)? {
+                parts.mark(world, "hoist waterfall material");
+                return Ok(false);
+            }
             combat_hud.warm_combat(frame);
             map_ui.warm_minimap(frame, kit.level, prefs.borrow().opts.interface.map_peril);
             hud_warm = true;

@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.723 (2026-12-21)
+
+- Explore the four wings of Bel-Khaz, from the ore works to Thorek’s hammer. Watch for the pressure vents, search for six rare foes, and engage the lower station from the furnace rail. Rust-Spanner’s key shortens the journey. The long gallery stays open.
+- Each eligible adventurer now keeps personal Veil-Seal credit. The party shares keys, levers and opened caches. A blocked hoist gives riders time to clear the crossing and saves them on the last dry landing.
+
 ## 0.722 (2026-12-21)
 
 - Hills are no longer round heightmap domes with rock only painted on (Arnd: "rocky terrain should never be round and also not just faked with texture"). Every region but Duskhollow Fen has a `relief.rugged` recipe: where the broad land is steep, or along a ridge's crest, its rock breaks through as real geometry: flat crag faces on joints at the region's strike, and bedded ledges with steep risers, uneven beds and blocks along the joints, so a hillside reads as stepped rock under thin soil, not as a smooth lump. How steep land must be, how much of it is rock, the bed height, strike and dip are data per region (`areas/src/continent/rugged.rs`).

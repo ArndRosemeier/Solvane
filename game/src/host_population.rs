@@ -12,6 +12,9 @@ use solvane_rules::Rules;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+#[path = "host_population/rooms.rs"]
+pub(super) mod rooms;
+
 type Floor = dyn Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send + Sync;
 type Batch = Vec<(usize, Result<Prepared, String>)>;
 
@@ -178,6 +181,7 @@ impl FixedPopulation {
         camps: Vec<Camp>,
         encounters: &EncountersFile,
     ) -> Self {
+        host.rooms = Arc::new(rooms::Rooms::build(&worker.continent.dungeons, encounters));
         let mut sources: Vec<_> = camps
             .into_iter()
             .map(|c| Source::Fixed(Box::new(c)))
@@ -222,7 +226,12 @@ impl FixedPopulation {
         Ok(())
     }
 
-    fn nearest(&self, players: &[[f32; 3]], limit: usize) -> Vec<usize> {
+    fn nearest(
+        &self,
+        players: &[[f32; 3]],
+        limit: usize,
+        visible: &rooms::Visible<'_>,
+    ) -> Vec<usize> {
         let r = (CELL_LOAD_M / CAMP_CELL_M).ceil() as i32;
         let mut seen = BTreeSet::new();
         let mut todo = Vec::new();
@@ -238,6 +247,9 @@ impl FixedPopulation {
                             continue;
                         }
                         let s = &self.catalog.sources[i];
+                        if !visible.allows(s.id()) {
+                            continue;
+                        }
                         let d = s.distance(players);
                         if d <= s.radius(false) {
                             todo.push((d, i));
@@ -265,10 +277,12 @@ impl FixedPopulation {
                 }
             }
         }
+        let room_index = host.rooms.clone();
+        let visible = room_index.visible(players);
         self.resident.retain(|&i, slot| {
             let s = &self.catalog.sources[i];
             !host.can_evict_sleepy_camp(*slot)
-                || s.distance(players) <= s.radius(true)
+                || (visible.allows(s.id()) && s.distance(players) <= s.radius(true))
                 || !host.evict_sleepy_camp(*slot)
         });
         let batch = if let Some(job) = &self.job {
@@ -278,7 +292,7 @@ impl FixedPopulation {
             self.job = None;
             batch?
         } else {
-            let todo = self.nearest(players, limit);
+            let todo = self.nearest(players, limit, &visible);
             if todo.is_empty() {
                 return Ok(0);
             }
@@ -294,7 +308,7 @@ impl FixedPopulation {
         let mut added = 0;
         for (i, result) in batch {
             let s = &self.catalog.sources[i];
-            if s.distance(players) > s.radius(false) {
+            if !visible.allows(s.id()) || s.distance(players) > s.radius(false) {
                 continue;
             }
             match result {

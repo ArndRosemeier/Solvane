@@ -20,7 +20,6 @@
   "game/src/cheat_ui.rs::CheatUi::library": 169,
   "game/src/class_overview.rs::ClassOverview::draw": 261,
   "game/src/class_overview.rs::overview": 215,
-  "game/src/dungeon/delves.rs::DelveSetPlan::prepare": 176,
   "game/src/dungeon/delves.rs::tests::weir_sluice_cistern_real_collision_sight_and_reach_geometry_proof": 212,
   "game/src/dungeon/delves/dynamo.rs::prepare": 162,
   "game/src/dungeon/keep.rs::Plan::spawn": 177,

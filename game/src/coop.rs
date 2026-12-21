@@ -578,6 +578,7 @@ pub struct BotGuest {
     next_loot: f32,
     bags_full: bool,
     /// Mutate only via Travel::hear on this guest's incoming party events.
+    transfer: crate::dungeon::hoist::party::Transfer,
     travel: crate::party_chat::Travel,
     /// Kills the bot saw on its own copy, and hits it saw itself land.
     pub kills_seen: u32,
@@ -608,6 +609,7 @@ impl BotGuest {
             next_choice: 0.0,
             next_loot: 0.0,
             bags_full: false,
+            transfer: Default::default(),
             travel: Default::default(),
             kills_seen: 0,
             hits_seen: 0,
@@ -653,21 +655,17 @@ impl BotGuest {
             return false;
         };
         let f = self.copy.fight();
-        if !f.unit(p.unit).alive() || !f.unit(leader.unit).alive() {
-            return false;
-        }
-        // There is no navigation floor in mid-air. A nearby follower rides
-        // with its leader, including a reversal or transfer. Leave remote
-        // party members and companions waiting elsewhere on their own floor.
-        let escort = self.copy.hoist_runs.iter().find_map(|r| {
-            self.travel.following().then(|| r.escort(leader.feet, me.0 as usize)).flatten()
-        });
-        if (escort.is_some() || f.passages().covers(leader.feet))
+        let escort = self.transfer.follow(&self.copy, me, self.travel.following());
+        let ordinary_lift = f.unit(p.unit).alive()
+            && f.unit(leader.unit).alive()
+            && (f.passages().ceiling(leader.feet).is_some()
+                || (f.passages().covers(leader.feet)
+                    && !self.copy.hoist_runs.iter().any(|r| r.inside(leader.feet))))
             && f.distance(leader.unit, p.unit) < 18.
-            && (leader.feet[1] - p.feet[1]).abs() < 5.
-        {
+            && (leader.feet[1] - p.feet[1]).abs() < 5.;
+        if escort.is_some() || ordinary_lift {
             let at = escort.unwrap_or(leader.feet);
-            let grounded = leader.grounded;
+            let grounded = escort.is_some() || leader.grounded;
             self.plan = tactics::Plan::Follow;
             self.awaiting_cast = false;
             self.copy.report_motion(
@@ -888,6 +886,7 @@ impl HeadlessHost {
     ) -> Vec<Notice> {
         let out = self.side.poll(&mut self.host, |h, _| {
             let p = h.player(PlayerId(0)).expect("the host plays");
+            if let Some(at) = h.hoist_landing(PlayerId(0)) { return (at, p.yaw_deg); }
             let y = p.yaw_deg.to_radians();
             let x = p.feet[0] - y.cos() * 2.5;
             let z = p.feet[2] + y.sin() * 2.5;
