@@ -111,6 +111,23 @@ Give each resident a useful transaction, lead or consequence. A choice about the
 
 Make the place worth remembering even without a completion counter. Use the existing [treasure rules](../../systems/TREASURE_PLAN.md). A genuine treasure chest includes enchanted equipment. Mundane supplies and story objects can sit in ordinary containers. A shared, emptied cache must never deny a late guest their quest, clue or escape. Class powers, rare gear and swimming can reveal optional routes. Every required objective has a route on foot with ordinary equipment.
 
+## Wall and floor finishes
+
+The Underways and the Under-Vaults share `"lining": "cinderwick_drains"`.
+The wall courses use weathered ashlar at 3 metres per tile. The paving
+uses smaller limestone setts at 2.4 metres per tile. Both keep their
+joints aligned with `plain` tiling and use the existing cave dampness.
+
+To give another built dungeon a finish, name its `lining` in the dungeon
+file and define `walls` and `floors` in the biome’s `ground.paint.linings`
+table. Each takes a texture set and `tile_m`. See
+[`suncoast_downs.json`](../../data/areas/biomes/suncoast_downs.json) and
+[`ground_tiling.json`](../../data/looks/ground_tiling.json).
+The finish applies to carved terrain inside the dungeon’s bounds. It
+does not change the shape of the passage, collision or placed props.
+Omit `lining` for natural cave rock. Engine supports 16 boxes, with
+later boxes taking precedence where they overlap.
+
 ## Authoring and technical boundaries
 
 - **Survey first.** Reserve the market, homes, inn, coast, roads, gate circle, Athenaeum and existing underground volumes. The [Under-Vaults](cinderwick.md) already occupy the eastern headland at levels 28–40, with the Bilge Grate and Sea-Arch. Keep their mill, brig, treasury and relic route distinct. Preserve Boiler Sink and the Lost Assay as independent level 3 and 6 outings. A late connection to the Under-Vaults is optional future work with a conspicuous change of danger and a retreat before the first pull.

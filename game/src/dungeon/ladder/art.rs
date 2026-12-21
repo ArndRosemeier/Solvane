@@ -153,7 +153,9 @@ pub(super) fn rung_lamp(y: f32, rail_z: f32) -> [(Vec3, Vec3); 4] {
     let outside = RAIL_X + RAIL_HALF.x;
     let body = v(outside + 0.07 + body_size.x * 0.5, y, rail_z);
     let top = y + body_size.y * 0.5;
-    let collar = (v(RAIL_X, top, rail_z), v(0.14, 0.1, 0.15));
+    // Stand proud of the 14 cm copper rung bracket where the two meet
+    // on a long climb (e.g. the well). Their sides must not share a plane.
+    let collar = (v(RAIL_X, top, rail_z), v(0.16, 0.1, 0.15));
     let arm_from = RAIL_X;
     let arm = (
         v((arm_from + body.x) * 0.5, top, rail_z),

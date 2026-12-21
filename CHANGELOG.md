@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.768 (2026-12-21)
+
+- Cinderwick’s Underways and Under-Vaults now have walls of weathered cut stone and worn limestone paving. Damp patches still catch the lamplight.
+- Dungeons can share named wall and floor finishes. The land loads only those in use. Unlined caves keep their natural rock. Uses Engine 0.454.
+
 ## 0.767 (2026-12-21)
 
 - Stepping into an Underways hatch to climb down puts the whole character on the ladder. It goes down until its hands hold the top rung, instead of hanging with the upper body above the opening holding nothing (Arnd: "Starting to climb a ladder should put the character completely on the ladder"). Forward still climbs straight back out.
