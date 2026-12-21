@@ -70,7 +70,7 @@ impl AbilityPose {
                     None => {}
                 }
             }
-            FightEvent::CastStopped { .. } => {
+            FightEvent::CastStopped { .. } | FightEvent::Interrupted { .. } => {
                 self.casting = None;
                 self.hold_at = None;
                 if std::mem::take(&mut self.held) {

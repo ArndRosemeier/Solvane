@@ -880,8 +880,8 @@ impl Expect {
         if fx.interrupt {
             if let Some(d) = self.chant {
                 let stopped = fights.iter().any(|e| match e {
-                    FightEvent::Interrupted { unit, .. } => *unit == d,
-                    FightEvent::CastStopped { unit, .. } => *unit == d,
+                    FightEvent::Interrupted { unit, by, cause: Some(Cause::Ability(id)), .. } =>
+                        *unit == d && *by == self.tester_unit && *id == self.ability.id,
                     _ => false,
                 });
                 let v = if self.chanting {

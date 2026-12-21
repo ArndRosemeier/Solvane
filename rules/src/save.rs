@@ -111,23 +111,71 @@ pub struct Whereabouts {
     pub yaw_deg: f32,
 }
 
-/// Guide lessons are identified by stable IDs so their order and wording may change.
-/// Mutate only via GuideProgress::complete, set_muted and reset.
+/// Independent facts. Players can demonstrate an action before seeing a hint.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(default, deny_unknown_fields)]
+pub struct LessonProgress {
+    pub seen: bool,
+    pub tried: bool,
+    pub demonstrated: bool,
+    pub dismissed: bool,
+}
+
+/// Stable lesson IDs. Older saves used "completed" for both actions and
+/// dismissal, so that list can silence a card but cannot prove mastery.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct GuideProgress {
-    completed: std::collections::BTreeSet<String>,
+    #[serde(rename = "completed")]
+    quiet: std::collections::BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    lessons: std::collections::BTreeMap<String, LessonProgress>,
     muted: bool,
 }
 
 impl GuideProgress {
+    pub fn lesson(&self, id: &str) -> LessonProgress {
+        self.lessons.get(id).copied().unwrap_or_default()
+    }
+
+    fn record(&mut self, id: &str) -> &mut LessonProgress {
+        if !self.lessons.contains_key(id) {
+            self.lessons.insert(id.to_owned(), LessonProgress::default());
+        }
+        self.lessons.get_mut(id).expect("recorded above")
+    }
+
+    pub fn quiet(&self, id: &str) -> bool {
+        self.quiet.contains(id)
+    }
+
     pub fn done(&self, id: &str) -> bool {
-        self.completed.contains(id)
+        self.lesson(id).demonstrated
+    }
+
+    pub fn see(&mut self, id: &str) {
+        self.record(id).seen = true;
+    }
+
+    pub fn try_action(&mut self, id: &str) {
+        self.record(id).tried = true;
+    }
+
+    pub fn retire(&mut self, id: &str, dismissed: bool) {
+        if dismissed {
+            self.record(id).dismissed = true;
+        }
+        if !self.quiet(id) {
+            self.quiet.insert(id.to_owned());
+        }
     }
 
     pub fn complete(&mut self, id: &str) {
         if !self.done(id) {
-            self.completed.insert(id.to_owned());
+            let lesson = self.record(id);
+            lesson.tried = true;
+            lesson.demonstrated = true;
+            self.retire(id, false);
         }
     }
 

@@ -267,7 +267,8 @@ impl Drill {
                     };
                 }
             }
-            FightEvent::CastStopped { unit, ability }
+            FightEvent::CastStopped { unit, ability, .. }
+            | FightEvent::Interrupted { unit, ability, .. }
                 if Some(*unit) == me && *ability == self.ability.id =>
             {
                 self.phase = Phase::Rest {

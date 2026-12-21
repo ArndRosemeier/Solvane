@@ -46,11 +46,16 @@ struct Record {
     combat_s: f64,
     recovery_s: f64,
     other_s: f64,
+    waiting_for_prey_s: f64,
     kills: u32,
     deaths: u32,
     death_log: Vec<(u32, String, u32)>,
     hand_ins_s: Vec<u32>,
     upgrades: Vec<String>,
+    first_gear_offer_s: Option<u32>,
+    first_gear_options: Vec<String>,
+    first_upgrade_s: Option<u32>,
+    interrupts: u32,
     quests: Vec<String>,
     abilities: BTreeMap<String, u32>,
     problems: Vec<String>,
@@ -60,7 +65,7 @@ struct Route {
     book: Arc<QuestBook>,
     sites: BTreeMap<String, Point>,
     log: Record,
-    prey: Vec<String>,
+    dial: Option<Point>,
     start: Point,
 }
 impl Route {
@@ -162,12 +167,19 @@ impl Route {
         match activity {
             "combat" => self.log.combat_s += f64::from(DT),
             "recovery" => self.log.recovery_s += f64::from(DT),
+            "waiting" => self.log.waiting_for_prey_s += f64::from(DT),
             "travel" => self.log.travel_s += f64::from(DT),
             _ => self.log.other_s += f64::from(DT),
         }
         let me = self.h.player(ME).unwrap().unit;
         for e in self.h.take_events() {
             match e.event {
+                Event::Said { who: ME, reply } if !reply.review.is_empty() => {
+                    self.claim(reply)?;
+                }
+                Event::Fight(FightEvent::Interrupted { by, .. }) if by == me => {
+                    self.log.interrupts += 1;
+                }
                 Event::Xp {
                     who: ME,
                     earned,
@@ -253,6 +265,9 @@ impl Route {
             let before = inv.clone();
             self.act(Intent::Item(ItemOp::Equip { from: loc }));
             if self.h.inventory(ME).unwrap() != &before {
+                self.log
+                    .first_upgrade_s
+                    .get_or_insert(self.h.time_s() as u32);
                 self.log.upgrades.push(name);
             }
         }
@@ -325,47 +340,38 @@ impl Route {
             self.tick("recovery")?;
         }
         let here = self.feet();
-        let wanted = if targets.is_empty() {
-            &self.prey[..]
-        } else {
-            targets
-        };
-        let candidate = self
-            .h
-            .mobs()
-            .filter(|m| {
-                wanted.contains(&m.creature)
-                    && !m.returning
-                    && ((!m.gone && m.dead_since.is_none()) || self.h.dozing(m.unit))
-                    && solvane_areas::places::out_at(&self.h.camps()[m.camp].active, self.h.hour())
-                    && m.level <= self.level() + 1
-                    && m.level + 3 >= self.level()
-                    && dist(self.start, m.feet) < 1800.
-            })
-            .min_by_key(|m| {
-                (
-                    (dist(
-                        if self.h.dozing(m.unit) {
-                            m.home
-                        } else {
-                            m.feet
-                        },
-                        here,
-                    ) + m.level.abs_diff(self.level()) as f32 * 65.
-                        + (self.h.camps()[m.camp].mobs.len() - 1) as f32 * 320.
-                        + if m.level > self.level() { 220. } else { 0. })
-                        as u32,
-                    m.unit,
-                )
-            })
-            .map(|m| m.unit);
-        let Some(u) = candidate else {
-            if self.h.mobs().any(|m| {
-                wanted.contains(&m.creature)
-                    && m.level <= self.level() + 1
-                    && m.level + 3 >= self.level()
-                    && dist(self.start, m.feet) < 1800.
-            }) {
+        // A sleeping camp may have no units at all. Rank the permanent slots,
+        // then resolve the live unit again on each step (unit IDs are recycled).
+        let mut candidate = None;
+        let mut local = false;
+        for (c, camp) in self.h.camps().iter().enumerate() {
+            for (v, m) in camp.mobs.iter().enumerate() {
+                if (!targets.is_empty() && !targets.contains(&m.creature))
+                    || m.level > self.level() + 1
+                    || m.level + 3 < self.level()
+                {
+                    continue;
+                }
+                let home = solvane_game::far_life::spot_slot(&self.h, c, v).0;
+                if dist(self.start, home) >= 1800. {
+                    continue;
+                }
+                local = true;
+                let Some((at, _)) = self.prey(c, v) else {
+                    continue;
+                };
+                let cost = dist(at, here)
+                    + m.level.abs_diff(self.level()) as f32 * 65.
+                    + (camp.mobs.len() - 1) as f32 * 320.
+                    + if m.level > self.level() { 220. } else { 0. };
+                let pick = (cost as u32, c, v);
+                if candidate.is_none_or(|old| pick < old) {
+                    candidate = Some(pick);
+                }
+            }
+        }
+        let Some((_, c, v)) = candidate else {
+            if local {
                 for _ in 0..TICK_HZ as usize {
                     self.tick("waiting")?;
                 }
@@ -374,35 +380,93 @@ impl Route {
             return Err(format!(
                 "no suitable local prey at level {} for {}",
                 self.level(),
-                wanted.join(", ")
+                if targets.is_empty() {
+                    "starter hunt".into()
+                } else {
+                    targets.join(", ")
+                }
             ));
         };
-        // A sleeping patrol has no live target. Travel to its moving home
-        // until the host wakes it, then use its live position.
-        while self.h.dozing(u) || dist(self.feet(), self.h.mob(u).unwrap().feet) > 18. {
+        while let Some((at, unit)) = self.prey(c, v) {
             if let Some(add) = self.threat() {
                 return self.fight(add);
             }
-            let m = self.h.mob(u).unwrap();
-            self.approach(if self.h.dozing(u) { m.home } else { m.feet }, 18.);
+            if dist(self.feet(), at) <= 18. {
+                return match unit {
+                    Some(u) => self.fight(u),
+                    None => Err(format!("camp {c} slot {v} did not wake in reach")),
+                };
+            }
+            self.approach(at, 18.);
             self.tick("travel")?;
         }
-        self.fight(u)
+        Ok(())
+    }
+    fn prey(&self, c: usize, v: usize) -> Option<(Point, Option<UnitId>)> {
+        // A roamer can go off duty while we approach. The host keeps an
+        // already awake patrol around until the last player leaves.
+        if self.h.camp_slot_asleep_visible(c, v) {
+            if !self.h.camps()[c].out(self.h.hour(), self.h.time_s()) {
+                return None;
+            }
+            return Some((solvane_game::far_life::spot_slot(&self.h, c, v).0, None));
+        }
+        self.h
+            .mobs()
+            .find(|m| {
+                m.camp == c
+                    && m.variant == v
+                    && !m.gone
+                    && !m.returning
+                    && m.dead_since.is_none()
+                    && !self.h.dozing(m.unit)
+            })
+            .map(|m| (m.feet, Some(m.unit)))
+    }
+    // Use the player's preview and confirmation path. Script the first upgrade.
+    fn claim(&mut self, reply: solvane_rules::quests::Reply) -> Result<(), String> {
+        let rules = self.h.rules();
+        let inv = self.h.inventory(ME).unwrap();
+        let mut choices = Vec::new();
+        for id in reply.review {
+            let quest = self
+                .book
+                .quest(&id)
+                .ok_or_else(|| format!("unknown hand-in {id}"))?;
+            let mut index = 0;
+            if quest.equipment {
+                let source = solvane_rules::LootSource::Quest {
+                    class: &inv.owner.class,
+                    quest,
+                };
+                let items = rules.loot(&source, 0).map_err(|e| e.to_string())?.items;
+                if items.is_empty() {
+                    return Err(format!("empty equipment offer for {id}"));
+                }
+                index = items
+                    .iter()
+                    .position(|g| inv.is_upgrade(rules, g))
+                    .unwrap_or(0);
+                if self.log.first_gear_offer_s.is_none() {
+                    self.log.first_gear_offer_s = Some(self.h.time_s() as u32);
+                    self.log.first_gear_options = items.into_iter().map(|g| g.name).collect();
+                }
+            }
+            choices.push((id, index as u32));
+        }
+        self.act(Intent::Converse {
+            person: reply.person,
+            keyword: reply.keyword,
+            choices,
+        });
+        Ok(())
     }
     fn talk(&mut self, person: &str, key: Option<&str>) -> Result<(), String> {
         self.go(self
             .h
             .quest_person(person)
             .ok_or_else(|| format!("missing post {person}"))?)?;
-        self.act(match key {
-            Some(k) => Intent::Ask {
-                person: person.into(),
-                keyword: k.into(),
-            },
-            None => Intent::Hail {
-                person: person.into(),
-            },
-        });
+        self.act(Intent::converse(person, key.map(str::to_owned)));
         // Allow five seconds to read each reply.
         for _ in 0..(5. * TICK_HZ) as usize {
             self.tick("talk")?;
@@ -464,8 +528,29 @@ impl Route {
                     self.talk(s.to.as_ref().unwrap(), s.keyword.as_deref())?;
                     talks += 1;
                 }
+                StepKind::Discover => {
+                    let fixture = s
+                        .fixture
+                        .as_deref()
+                        .ok_or_else(|| format!("missing fixture for {id}"))?;
+                    let at = self
+                        .dial
+                        .filter(|_| fixture == solvane_game::towns::TIDE_DIAL)
+                        .ok_or_else(|| format!("unmapped fixture {fixture} for {id}"))?;
+                    self.go(at)?;
+                    self.act(Intent::Interact(fixture.into()));
+                    self.tick("travel")?;
+                    talks += 1;
+                }
                 StepKind::Explore => {
-                    self.go(self.sites[s.place.as_ref().unwrap()])?;
+                    let place = s
+                        .place
+                        .as_deref()
+                        .ok_or_else(|| format!("missing place for {id}"))?;
+                    self.go(*self
+                        .sites
+                        .get(place)
+                        .ok_or_else(|| format!("unmapped place {place} for {id}"))?)?;
                     self.tick("travel")?;
                     talks += 1;
                 }
@@ -507,17 +592,36 @@ impl Route {
             r.problems
                 .push(format!("next quest {}", line[r.quests.len()]));
         }
+        if r.first_gear_offer_s.is_none() {
+            r.problems.push("no equipment preview".into());
+        }
+        if r.level > 1 && !r.levels_at_s.contains_key(&2) {
+            r.problems.push("missing first level event".into());
+        }
         if r.upgrades.is_empty() {
             r.problems.push("no equipped upgrade".into());
         }
         self.log
     }
 }
-const ROUTES: [(&str, &str, [&str; 6]); 4] = [
+const ROUTES: &[(&str, &str, &[&str])] = &[
+    (
+        "goblin",
+        "warrior",
+        &[
+            "one_badge_two_owners",
+            "the_cartels_mark",
+            "teeth_of_the_comb",
+            "soundings_at_salvage_beach",
+            "brass_in_the_bilge",
+            "the_price_of_a_kitchen",
+        ],
+    ),
+    ("drakeborn", "wizard", &["the_third_cup", "a_third_glimmer"]),
     (
         "human",
         "paladin",
-        [
+        &[
             "the_linnet_by_land",
             "linnet_customs",
             "the_lighthouse_watch",
@@ -529,7 +633,7 @@ const ROUTES: [(&str, &str, [&str; 6]); 4] = [
     (
         "elf",
         "magician",
-        [
+        &[
             "one_bowl_short",
             "watchers_lanterns",
             "kits_way_home",
@@ -541,7 +645,7 @@ const ROUTES: [(&str, &str, [&str; 6]); 4] = [
     (
         "halfling",
         "ranger",
-        [
+        &[
             "a_pie_for_twenty",
             "common_hedge",
             "a_song_for_the_stones",
@@ -553,7 +657,7 @@ const ROUTES: [(&str, &str, [&str; 6]); 4] = [
     (
         "orc",
         "warrior",
-        [
+        &[
             "the_full_jar",
             "jar_watch",
             "the_water_road",
@@ -583,13 +687,18 @@ fn main() -> Result<(), String> {
         QuestBook::load(data.join("world/veridia/quests.json"), rules)
             .map_err(|e| e.to_string())?,
     );
-    let plan = life_camps::plan_for_continent(&data, area.clone(), continent.clone())?;
+
     let mut looks =
         CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| e.to_string())?;
     HumanoidSpec::load(&data)?.register(&mut looks);
+    let ground = solvane_game::ambient::CritterLand {
+        area: area.clone(),
+        continent: continent.clone(),
+    };
+    let (plan, _) = life_camps::fixed_camps(&data, &ground, rules, &looks)?;
     let map = Arc::new(continent.map.clone());
     let mut records = vec![];
-    for (people, class, line) in ROUTES {
+    for &(people, class, line) in ROUTES {
         let spot = starts.of(people).unwrap();
         let town = spot.place.as_deref().unwrap();
         let mut start = land.start(spot)?.at;
@@ -615,10 +724,10 @@ fn main() -> Result<(), String> {
             .filter(|c| c.starter && dist([c.at[0], 0., c.at[1]], start) < 1000.)
             .cloned()
             .collect();
-        let prey = camps
-            .iter()
-            .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
-            .collect();
+        let dial = towns.concord_dial().map(|[x, _, z]| [x, 0., z]);
+        if let Some(at) = dial {
+            h.install_tide_dial(at)?;
+        }
         camps::spawn(&mut h, camps, &looks, |_, _| 0., |_, _, _| Ok(0.))?;
         let hero = rules
             .new_character(
@@ -659,10 +768,10 @@ fn main() -> Result<(), String> {
             book: book.clone(),
             sites,
             log,
-            prey,
+            dial,
             start,
         }
-        .finish(&line);
+        .finish(line);
         println!("{}", serde_json::to_string(&result).unwrap());
         records.push(result);
     }
@@ -670,7 +779,7 @@ fn main() -> Result<(), String> {
     let report = serde_json::json!({
         "passed": passed,
         "routes": records,
-        "scope": "Flat travel, generated starter rings, solo host, 5 s per dialogue. On death, release and resume from bind."
+        "scope": "Flat travel, generated starter rings, solo host, 5 s per dialogue. Scripted first upgrade or first item. Release at bind after death. No training, augments, recruitment, dungeons or Wonders."
     });
     std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).map_err(|e| e.to_string())?;
     if !passed {

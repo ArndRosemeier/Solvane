@@ -597,7 +597,8 @@ impl Sweep {
             return;
         }
         let stopped = t.events.iter().any(|e| {
-            matches!(e, Event::Fight(FightEvent::CastStopped { unit: u, ability })
+            matches!(e, Event::Fight(FightEvent::CastStopped { unit: u, ability, .. }
+                | FightEvent::Interrupted { unit: u, ability, .. })
                 if Some(*u) == unit && *ability == id)
         });
         let waited = now - fired > t.trial.ability.cast + NEVER_S;

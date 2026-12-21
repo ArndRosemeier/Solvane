@@ -36,6 +36,12 @@ character collision, upper trading posts, pool levels and eviction. The
 The field guide runs for saved heroes during ordinary play. Demos suppress it.
 Use the question mark beside the player portrait to browse lessons, mute tips
 or restart them. Check that Escape closes the reader before the game menu.
+Close a hint or leave it up for twelve seconds. Both should silence that
+card across reloads. Only closing it sets the dismissal flag. Try equipping
+something unsuitable, then equip a valid item. Only the successful action
+should demonstrate the gear lesson. A character can also earn that credit
+with tips muted. Older saves keep their quiet cards without gaining credit.
+
 After reaching level 2, talk to a level 1 recruit. Click their group row to target them
 and compare both gauges. **Esc / Companions / Save and part ways** saves and
 dismisses all local recruits. The fast tests cover guide actions, the combat
@@ -197,15 +203,41 @@ $env:SOLVANE_MUTE = "1"
 cargo run --locked -p solvane_game --example first_hour -- "$env:TEMP\first-hour.json"
 ```
 
-This plays a human paladin, elf magician, halfling ranger and orc warrior.
-Each starts with a new character, takes the market errand, chooses a side,
-visits a landmark, hunts and loots local targets and tries to finish the
-town story. Once the story ends the character continues hunting for the
-rest of the simulated hour. The report lists level times, earned XP by
-source, travel, combat, recovery, deaths, abilities used and upgrades
-actually equipped. A fallen character releases at the bind point and
-resumes the quest using the existing journal. An incomplete route makes the command fail after
-the report is written.
+The driver runs a fresh character in each of the six starting towns. The
+goblin Warrior takes the Cartel claim through *The Price of a Kitchen*.
+The drakeborn Wizard does the cup errand and uses the Concord tide dial
+through the host. The human Paladin, elf Magician, halfling Ranger and orc
+Warrior each follow six local quests. After their last hand-in they hunt
+in the starter ring until the hour ends. After death they release at bind
+and resume from their journal.
+
+The driver previews the real hand-in and picks the first upgrade, or the
+first item when none improves the kit. Compare the time of the first
+offer with the first equipped upgrade. The report also records level
+events, XP sources, hand-ins, deaths, attacks that interrupted a cast and
+time spent travelling, fighting, recovering or waiting for eligible prey.
+The script skips training, augment spending, recruitment, dungeons and
+Wonders. An incomplete route fails after writing its problem and elapsed
+time. Keep partial runs separate from full hours.
+
+### Opening baseline on Veridia
+
+Measured with the 0.741 start data and the repaired driver. Times are
+simulated minutes and seconds from entry. All six ran for 3,600 seconds.
+Each first equipment offer contained three items.
+
+| Town | First offer | Equipped | Level 2 | Last scripted hand-in | Deaths | Final level |
+|---|---:|---:|---:|---:|---:|---:|
+| Cinderwick | 1:16 | 1:21 | 2:29 | 9:30 | 0 | 8 |
+| Solkara | 0:39 | 0:44 | 5:07 | 5:07 | 9 | 6 |
+| Valenport | 2:22 | 2:27 | 3:57 | 18:39 | 1 | 6 |
+| Oakhaven | 1:47 | 1:52 | 2:52 | 20:37 | 1 | 7 |
+| Brambleford | 1:23 | 1:28 | 2:43 | 18:10 | 4 | 5 |
+| Grom Vash | 1:36 | 1:41 | 3:22 | 19:28 | 0 | 7 |
+
+Cinderwick spent 296 seconds waiting for prey. Brambleford recorded
+five interrupts. Each route uses a different character and Solkara has
+a shorter script, so these results cannot rank the towns by difficulty.
 
 Use these figures to spot progression gaps. The host resolves ordinary
 intents at 20 Hz with the generated starter patrols, NPC posts and map

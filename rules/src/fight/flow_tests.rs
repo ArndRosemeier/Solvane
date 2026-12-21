@@ -348,7 +348,7 @@ fn diminishing_returns_limit_repeated_wizard_roots() {
     root.unresistable = true;
     for _ in 0..4 {
         f.units[m].statuses.clear();
-        f.apply_status(p, m, &root);
+        f.apply_status(p, m, &root, test_ctx());
     }
     assert!(f.can_move(m));
     assert_eq!(f.unit(m).dr[&Cc::Root].1, 4);
@@ -645,13 +645,8 @@ fn interrupts_lock_out_the_spell_and_harden_the_caster() {
     f.set_target(p, m);
     f.set_target(m, p);
     let late = Condition::TargetCastEndsWithin { s: 0.6 };
-    let ctx = Ctx {
-        spell: false,
-        threat_mult: 1.,
-        depth: 0,
-        periodic: false,
-        auto: false,
-    };
+    f.enable_events();
+    let ctx = test_ctx();
     let cooldown = r.mobs.families.iter().find(|x| x.id == "humanoid_caster").unwrap()
         .abilities.iter().find(|a| a.id == "fire_bolt").unwrap().cooldown;
     for n in 0..4 {
@@ -669,6 +664,9 @@ fn interrupts_lock_out_the_spell_and_harden_the_caster() {
             assert!(f.use_ability(m, "fire_bolt", Some(p)).is_err());
         } else {
             assert!(f.unit(m).casting(), "a hardened caster gets the bolt through");
+            assert!(f.take_events().iter().any(|e| matches!(e, FightEvent::Missed {
+                user, target, kind: MissKind::InterruptHardened, ..
+            } if *user == p && *target == m)));
         }
         f.t += 1.0;
     }
@@ -683,7 +681,7 @@ fn a_snare_is_renewed_before_it_drops() {
     };
     assert!(f.check(p, Some(m), &soon));
     let def: StatusDef = serde_json::from_str(r#"{"id": "frozen", "duration": 10}"#).unwrap();
-    f.apply_status(p, m, &def);
+    f.apply_status(p, m, &def, test_ctx());
     assert!(!f.check(p, Some(m), &soon));
     f.t += 7.5;
     assert!(f.check(p, Some(m), &soon), "under three seconds left");
@@ -701,4 +699,71 @@ fn a_self_aimed_vanish_drops_the_user_off_every_threat_list() {
     assert_eq!(f.unit(m).threat_on(p), 0.);
     assert_ne!(f.unit(m).target(), Some(p));
     assert!(!f.unit(p).auto_attacking(), "no swing straight back in");
+}
+
+fn winding_up() -> (Fight<'static>, UnitId, UnitId) {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    f.enable_events();
+    let p = f.add_unit(
+        r.player_sheet("warrior", "human", 20, gear(20), "normal").unwrap(),
+        Side::Players, 0.,
+    );
+    let m = f.add_unit(
+        r.mob_sheet("humanoid_caster", Rank::Standard, 20, "normal").unwrap(),
+        Side::Mobs, 1.,
+    );
+    f.set_controlled(p, true);
+    f.set_controlled(m, true);
+    f.set_target(p, m);
+    f.set_target(m, p);
+    f.use_ability(m, "fire_bolt", Some(p)).unwrap();
+    (f, p, m)
+}
+
+#[test]
+fn stun_and_interrupt_credit_one_stop_and_fire_one_proc() {
+    let (mut f, p, m) = winding_up();
+    let gear: StatusDef = serde_json::from_str(r#"{
+        "id":"reward", "duration":60,
+        "procs":[{"trigger":"on_interrupt","effects":{"heal":{"amount":{"max_hp_pct":0.06}}}}]
+    }"#).unwrap();
+    f.give_status(p, &gear);
+    f.harm(p, f.max_hp(p) * 0.5, Cause::Swing);
+    let hp = f.unit(p).hp();
+    f.use_ability(p, "bash", Some(m)).unwrap();
+    assert!(f.unit(p).hp() > hp);
+    assert_eq!(f.unit(p).metrics.procs["reward"], 1);
+    assert!(f.has_cc(m, Cc::Stun));
+    assert!(f.unit(m).cooldown_left("fire_bolt", f.t) >= rules().combat.cc.interrupt_lockout);
+    let events = f.take_events();
+    let stops: Vec<_> = events.iter().filter(|e| matches!(e,
+        FightEvent::Interrupted { .. } | FightEvent::CastStopped { .. })).collect();
+    assert!(matches!(stops.as_slice(), [FightEvent::Interrupted {
+        unit, by, ability, cause: Some(Cause::Ability(source)), status: Some(status)
+    }] if *unit == m && *by == p && ability == "fire_bolt" && source == "bash" && status == "bashed"), "{events:?}");
+}
+
+#[test]
+fn lost_cast_reports_why_without_crediting_an_interrupt() {
+    for reason in [CastStop::Cancelled, CastStop::Movement, CastStop::Disengaged,
+                   CastStop::Death, CastStop::TargetDead, CastStop::OutOfRange] {
+        let (mut f, p, m) = winding_up();
+        match reason {
+            CastStop::Cancelled => f.stop_cast(m),
+            CastStop::Movement => f.moved_during_cast(m),
+            CastStop::Disengaged => f.disengage(m),
+            CastStop::Death => f.harm(m, f.max_hp(m), Cause::Swing),
+            CastStop::TargetDead => f.harm(p, f.max_hp(p), Cause::Swing),
+            CastStop::OutOfRange => f.set_pos(p, [1000., 0., 0.]),
+            _ => unreachable!(),
+        }
+        f.t += 10.;
+        f.finish_cast(m);
+        let events = f.take_events();
+        assert!(events.iter().any(|e| matches!(e, FightEvent::CastStopped {
+            unit, reason: r, ability
+        } if *unit == m && *r == reason && ability == "fire_bolt")), "{reason:?}: {events:?}");
+        assert!(!events.iter().any(|e| matches!(e, FightEvent::Interrupted { .. })));
+    }
 }

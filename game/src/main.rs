@@ -342,6 +342,7 @@ fn fight_number(
             let word = match miss {
                 MissKind::Resist => "Resisted",
                 MissKind::Immune => "Immune",
+                MissKind::InterruptHardened => "Interrupt resisted",
                 MissKind::PassesThrough => "Needs magic",
                 MissKind::Miss | MissKind::Dodge | MissKind::Parry => return,
             };

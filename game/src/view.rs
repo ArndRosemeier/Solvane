@@ -719,20 +719,7 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
         FightEvent::Missed {
             user, target, kind, ..
         } if involves(*user, *target) => {
-            let how = match kind {
-                MissKind::Miss => "misses",
-                MissKind::Dodge => "is dodged by",
-                MissKind::Parry => "is parried by",
-                MissKind::Resist => "is resisted by",
-                MissKind::Immune => "does nothing to",
-                MissKind::PassesThrough => "passes through",
-            };
-            let line = if *user == me {
-                format!("Your attack {how} {}", name(*target))
-            } else {
-                format!("{}'s attack {how} you", name(*user))
-            };
-            Some((line, Tone::Quiet))
+            Some(miss_line(host, me, *user, *target, *kind))
         }
         FightEvent::Healed {
             user,
@@ -764,17 +751,18 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 Tone::Notice,
             ))
         }
-        FightEvent::Interrupted { unit, ability, .. }
-            if *unit == me || host.fight().unit(*unit).target() == Some(me) =>
+        FightEvent::Interrupted { unit, by, ability, .. }
+            if involves(*unit, *by) || host.fight().unit(*unit).target() == Some(me)
+                || host.fight().unit(*by).owner() == Some(me) =>
         {
-            Some((
-                format!(
-                    "{}'s {} is interrupted",
-                    name(*unit),
-                    ability_or_status_name(host, ability)
-                ),
-                Tone::Notice,
-            ))
+            let caster = if *unit == me { "your".into() } else { format!("{}'s", name(*unit)) };
+            let verb = if *by == me { "interrupt" } else { "interrupts" };
+            let spell = ability_or_status_name(host, ability);
+            Some((format!("{} {verb} {caster} {spell}", name(*by)), Tone::Notice))
+        }
+        FightEvent::CastStopped { unit, ability, reason } if *unit == me => {
+            let why = stopped_reason(*reason)?;
+            Some((format!("{} stopped — {why}", ability_or_status_name(host, ability)), Tone::Notice))
         }
         FightEvent::Died { unit, killer } if *unit == me => Some((
             format!("You have been slain by {}", name(*killer)),
@@ -800,6 +788,44 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
         }
         _ => None,
     }
+}
+
+fn miss_line(host: &Host, me: UnitId, user: UnitId, target: UnitId, kind: MissKind) -> (String, Tone) {
+    let how = match kind {
+        MissKind::Miss => "misses",
+        MissKind::Dodge => "is dodged by",
+        MissKind::Parry => "is parried by",
+        MissKind::Resist => "is resisted by",
+        MissKind::Immune => "does nothing to",
+        MissKind::PassesThrough => "passes through",
+        MissKind::InterruptHardened => {
+            let caster = if target == me {
+                "You are".into()
+            } else {
+                format!("{} is", host.unit_name(target))
+            };
+            return (format!("{caster} hardened against interrupts for now"), Tone::Notice);
+        }
+    };
+    let line = if user == me {
+        format!("Your attack {how} {}", host.unit_name(target))
+    } else {
+        format!("{}'s attack {how} you", host.unit_name(user))
+    };
+    (line, Tone::Quiet)
+}
+
+fn stopped_reason(reason: solvane_rules::fight::CastStop) -> Option<&'static str> {
+    use solvane_rules::fight::CastStop::*;
+    Some(match reason {
+        Movement => "you moved",
+        PetLost => "your pet is gone",
+        TargetDead => "your target died",
+        InvalidTarget => "you can no longer attack that target",
+        OutOfRange => "target out of range",
+        OutOfSight => "target out of sight",
+        Unknown | Cancelled | Death | Disengaged => return None,
+    })
 }
 
 /// A line for the player's own progress: slips, leashed mobs, XP, levels, training, scrolls,
@@ -1255,6 +1281,22 @@ mod tests {
         R.get_or_init(|| {
             Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
         })
+    }
+
+    #[test]
+    fn interrupt_log_names_the_actor_even_if_the_caster_targets_someone_else() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let a = h.join("Ash", [0.; 3], 0.);
+        let b = h.join("Reed", [1., 0., 0.], 0.);
+        let event = Event::Fight(FightEvent::Interrupted {
+            unit: h.player(b).unwrap().unit,
+            by: h.player(a).unwrap().unit,
+            ability: "test_spell".into(),
+            cause: None,
+            status: None,
+        });
+        assert_eq!(log_line(&h, a, &event).unwrap().0, "You interrupt Reed's Test Spell");
+        assert_eq!(log_line(&h, b, &event).unwrap().0, "Ash interrupts your Test Spell");
     }
 
     #[test]

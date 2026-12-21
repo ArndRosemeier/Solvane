@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.742 (2026-12-21)
+
+- The combat log names who interrupted a spell and explains lost casts. A stun that stops a cast now triggers interrupt rewards once, including when Bash lands both effects.
+- The Field Guide remembers which actions you performed separately from tips you read or closed. Existing characters keep their quiet tips.
+- The first-hour test follows all six starts, including Cinderwick’s Cartel claim and the tide dial below the Concord Span.
+
 ## 0.741 (2026-12-21)
 
 - Climb the Ziggurat of the Shattered Fang from the serpent gate through the drowned temples to the open sky. Raise the return sluice, follow the rising water and choose between two climbs to the Rift-Altar (levels 35–48).

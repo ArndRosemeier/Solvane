@@ -3132,6 +3132,7 @@ impl PlayLoop {
                 FightEvent::CastStarted { unit, .. }
                 | FightEvent::Used { unit, .. }
                 | FightEvent::CastStopped { unit, .. }
+                | FightEvent::Interrupted { unit, .. }
                     if *unit == my_unit =>
                 {
                     casting.on_event(world, me, rig, fe, host.fight().time())?;
