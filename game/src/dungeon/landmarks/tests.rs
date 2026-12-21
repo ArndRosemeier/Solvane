@@ -137,7 +137,10 @@ fn relic_fights_have_one_live_home_each() {
         .collect();
     assert!(targets.len() >= 14);
     let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
-    let models = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+    let mut models = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+    crate::humanoids::HumanoidSpec::load(&data())
+        .unwrap()
+        .register(&mut models);
     let mut found = BTreeSet::new();
     for w in Warren::load_all(&data().join("dungeons")).unwrap() {
         let camps = book.dungeon_camps(&w, rules, &models).unwrap();
@@ -374,5 +377,52 @@ fn forge_interior() {
             .floor_below([x, y + 1., z], 2.)
             .unwrap_or_else(|| panic!("no floor {}", f.id));
         assert!((y - floor).abs() < 0.45, "{}: {floor}", f.id);
+    }
+}
+
+fn root_maw() -> Warren {
+    Warren::load(&data().join("dungeons"), "root_maw_abyss").unwrap()
+}
+
+#[test]
+fn root_maw_three_routes_share_a_vault() {
+    let w = root_maw();
+    connected(&w, 18, 2);
+    let at = |y| [8890., y, 1380.];
+    for (wing, y) in [177., 165., 137.].into_iter().enumerate() {
+        assert_eq!(w.wing_index(at(y + 1.)), Some(wing));
+        assert!((w.floor_below(at(y + 1.5), 50.).unwrap() - y).abs() < 0.6);
+    }
+    assert!(!w.clear_line(at(178.), at(166.)));
+    assert!(!w.clear_line(at(138.), at(166.)));
+    assert!(w.clear_line(at(166.), [8904., 166., 1380.]));
+}
+
+#[test]
+#[ignore = "slow: cross both walks with a physical character and check all dressed routes"]
+fn root_maw_walks() {
+    let w = root_maw();
+    check_routes(&w, None);
+    let mut world = World::new();
+    let mut stops = vec![];
+    let span = &w.file().root_spans[0];
+    roots::crossing(span, &mut vec![], &mut vec![], &mut stops).unwrap();
+    for (pose, half) in stops {
+        world.add_collider_box(pose, half).unwrap();
+    }
+    for y in [span.from[1], span.from[1] - span.depth_m] {
+        let start = span.from[0] + 1.;
+        let id = world.spawn_pivot(Place::new(start, y + 0.06, span.from[2]));
+        world.add_character(id, Character::default()).unwrap();
+        for _ in 0..40 {
+            world.tick_physics(1. / 60.);
+        }
+        for _ in 0..1200 {
+            world.walk(id, X * 4.).unwrap();
+            world.tick_physics(1. / 60.);
+            let c = world.character(id).unwrap();
+            assert!(c.grounded && (c.feet.y - y).abs() < 0.1, "{:?}", c.feet);
+        }
+        assert!(world.character(id).unwrap().feet.x > span.to[0] - 5.);
     }
 }

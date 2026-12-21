@@ -692,6 +692,7 @@ impl SiteSpec {
     ) -> Result<Warren, WarrenError> {
         let [s, c] = axis;
         let mut w = Warren::new(WarrenFile {
+            root_spans: vec![],
             lookouts: None,
             fittings: vec![],
             id: self.id.clone(),

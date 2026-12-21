@@ -87,11 +87,18 @@ impl Warren {
         if self.lookup.labels.is_empty() {
             return None;
         }
+        // On a raised walk the tunnel owns the route. The enclosing
+        // chamber belongs to the wing on the floor far below.
+        let on_walk = self
+            .file
+            .root_spans
+            .iter()
+            .any(|s| s.below(p, p[1] - 5.).is_some());
         let mut best = None;
         self.candidates(p, |i, pc| {
             if let Some(wing) = self.lookup.wings[i] {
                 let chamber = matches!(pc.kind, PieceKind::Chamber { .. });
-                if (best.is_none() || chamber) && open_in(pc, p, self.file.seed) > 0. {
+                if (best.is_none() || chamber != on_walk) && open_in(pc, p, self.file.seed) > 0. {
                     best = Some(wing);
                 }
             }

@@ -14,6 +14,7 @@
   },
   "life_note": "No lying-down loop exists in either clip library: sleepers doze sitting.",
   "factions": {
+    "house_drath": {"peoples": {"umbral": 1.0}, "women": 0.6, "colours": {"med-tunic": ["#4d315f", "#312139"], "med-mantle": ["#855496", "#50305e"], "med-hose": ["#302638"], "wizard-robe": ["#432757", "#392b50"]}},
     "ember_blood_houses": {
       "peoples": {
         "drakeborn": 1.0
@@ -306,6 +307,9 @@
     }
   },
   "creatures": {
+    "drath_assassin": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "med-tunic", "med-hose", "med-belt", "med-mantle", "ankle-boots"]]},
+    "drath_shadow_binder": {"style": "staff", "main": "staff", "wear": [["briefs", "wizard-robe", "ankle-boots", "med-mantle"]]},
+    "arch_weaver_vexis": {"style": "staff", "main": "staff", "wear": [["briefs", "wizard-robe", "ankle-boots", "med-mantle", "med-belt"]]},
     "glade_poacher": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "med-tunic", "med-hose", "med-belt", "med-mantle", "ankle-boots"]]},
     "solkara_sun_guard": {
       "style": "one_hand",

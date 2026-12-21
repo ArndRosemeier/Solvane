@@ -136,6 +136,7 @@ impl Site {
             });
         }
         Warren::new(WarrenFile {
+            root_spans: vec![],
             lookouts: None,
             fittings: vec![],
             id: ID.into(),

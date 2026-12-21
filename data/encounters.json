@@ -80,6 +80,30 @@
     }
   },
   "maps": {
+    "root_maw_abyss": {
+      "camps": [
+        {"id": "maw_rim", "name": "Silk in the Bark", "at": [8799, 1430], "y": 149, "mobs": [{"creature": "crystal_spider", "level": 25, "at": [0, 0], "yaw_deg": -135}]},
+        {"id": "maw_knot", "name": "The Watchful Knot", "at": [8836, 1380], "y": 177, "mobs": [{"creature": "bark_warden", "level": 26, "at": [0, 0], "yaw_deg": -60}]},
+        {"id": "maw_crossing", "name": "Keeper of the Crown", "at": [8873, 1380], "y": 177, "mobs": [{"creature": "bark_warden", "level": 27, "at": [0, 0]}], "patrol": {"route": [[0, 0], [18, 0], [36, 0]], "floors": [177, 177, 177], "pause_s": [3, 6]}},
+        {"id": "maw_drath_blind", "name": "The Binding Post", "at": [8898, 1422], "y": 176, "mobs": [{"creature": "drath_assassin", "level": 28, "at": [0, 0], "yaw_deg": -90}, {"creature": "drath_shadow_binder", "level": 29, "at": [4, -1], "yaw_deg": -70}]},
+        {"id": "maw_bird_nest", "name": "The Empty Nest", "at": [8944, 1380], "y": 177, "mobs": [{"creature": "crystal_spider", "level": 28, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "maw_silver_niche", "name": "The Shedding", "at": [8973, 1349], "y": 171, "mobs": [{"creature": "crystal_spider", "level": 29, "at": [0, 0], "yaw_deg": -160}, {"creature": "crystal_spider", "level": 28, "at": [-3, 2], "yaw_deg": -140}]},
+        {"id": "maw_sap", "name": "Amber Guard", "at": [8836, 1380], "y": 165, "mobs": [{"creature": "bark_warden", "level": 30, "at": [0, 0], "yaw_deg": 90}, {"creature": "crystal_spider", "level": 29, "at": [-3, 2], "yaw_deg": 110}]},
+        {"id": "maw_scar", "name": "Thorn in the Cut", "at": [8831, 1426], "y": 153, "mobs": [{"creature": "drath_shadow_binder", "level": 31, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "maw_briar_shrine", "name": "The Weeping Bough", "at": [8874, 1443], "y": 147, "mobs": [{"creature": "thorn_warden_briarsong", "level": 31, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "maw_great_root", "name": "Under the Knot", "at": [8893, 1383], "y": 137, "mobs": [{"creature": "spore_maw_myconid", "level": 31, "at": [0, 0], "yaw_deg": 135}]},
+        {"id": "maw_cold_spur", "name": "The Cold Seam", "at": [8919, 1335], "y": 129, "mobs": [{"creature": "mind_leech", "level": 32, "at": [0, 0], "yaw_deg": -40}]},
+        {"id": "maw_conch", "name": "The Listening Shell", "at": [8977, 1315], "y": 117, "mobs": [{"creature": "drath_shadow_binder", "level": 33, "at": [0, 0], "yaw_deg": -90}, {"creature": "drath_assassin", "level": 32, "at": [3, -2], "yaw_deg": -70}]},
+        {"id": "maw_spinner", "name": "Obsidian Balcony", "at": [9010, 1355], "y": 104, "mobs": [{"creature": "arch_weaver_vexis", "level": 35, "at": [0, 0], "yaw_deg": -20}]},
+        {"id": "maw_silt", "name": "The Thread Cutters", "at": [8959, 1410], "y": 105, "mobs": [{"creature": "drath_assassin", "level": 34, "at": [0, 0], "yaw_deg": 120}, {"creature": "crystal_spider", "level": 32, "at": [-3, 1], "yaw_deg": 140}]},
+        {"id": "maw_spores", "name": "Below the Drain", "at": [8904, 1441], "y": 112, "mobs": [{"creature": "spore_maw_myconid", "level": 32, "at": [0, 0], "yaw_deg": 10}]},
+        {"id": "maw_feeding_fan", "name": "The Hungry Fan", "at": [8891, 1387], "y": 88, "mobs": [{"creature": "spore_maw_myconid", "level": 35, "at": [0, 0], "yaw_deg": 135}, {"creature": "mind_leech", "level": 34, "at": [-2, 3], "yaw_deg": 155}]},
+        {"id": "maw_cistern", "name": "The Drowned Lamps", "at": [8826, 1388], "y": 76, "mobs": [{"creature": "mind_leech", "level": 36, "at": [0, 0]}], "patrol": {"route": [[0, 0], [7, 1], [14, 2]], "floors": [76, 76, 76], "pause_s": [3, 6]}},
+        {"id": "maw_black_pool", "name": "The Last Cord", "at": [8879, 1314], "y": 58, "mobs": [{"creature": "mycelial_leviathan", "level": 38, "at": [0, 0], "yaw_deg": 100}]},
+        {"id": "maw_gills", "name": "A Second Breath", "at": [8944, 1302], "y": 71, "mobs": [{"creature": "spore_maw_myconid", "level": 37, "at": [0, 0], "yaw_deg": -110}, {"creature": "spore_maw_myconid", "level": 35, "at": [1, 3], "yaw_deg": -90}]},
+        {"id": "maw_larvae", "name": "A Nest in the Dark", "at": [8978, 1358], "y": 84, "mobs": [{"creature": "mind_leech", "level": 35, "at": [0, 0], "yaw_deg": 70}]}
+      ]
+    },
     "ziggurat_of_the_shattered_fang": {
       "camps": [
         {"id": "ziggurat_drowned_crossing", "name": "Drowned Crossing", "at": [3785, 7122], "y": 75, "mobs": [{"creature": "gorge_king_vorak", "level": 44, "at": [0, 0], "yaw_deg": -90}]},

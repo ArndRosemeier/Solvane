@@ -1008,6 +1008,7 @@ fn carved_warren(
 ) -> Result<Warren, WarrenError> {
     let yard = world(0.0, 0.0, 0.0);
     Warren::new(WarrenFile {
+        root_spans: vec![],
         lookouts: None,
         fittings: vec![],
         id: spec.id.clone(),

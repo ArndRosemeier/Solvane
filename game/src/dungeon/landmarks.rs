@@ -16,8 +16,9 @@ use std::f32::consts::{PI, TAU};
 
 mod clock;
 mod foundry;
-mod water_clock;
 mod relics;
+mod roots;
+mod water_clock;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -34,6 +35,9 @@ pub struct Setting {
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 enum Form {
+    RootArch,
+    Conks,
+    Tangle,
     Stall,
     Turntable,
     Regulator,
@@ -112,16 +116,25 @@ pub(super) fn prepare(
     solids: &mut Stops,
 ) -> EngineResult<()> {
     let mut groups = BTreeMap::<Form, Vec<Place>>::new();
+    for span in &w.file().root_spans {
+        roots::crossing(span, batches, lamps, solids)?;
+    }
     for s in settings {
         groups.entry(s.form).or_default().push(s.pose(w)?);
     }
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
-        let form = if i == 0 { Form::Sunrise } else { Form::Watch };
-        groups
-            .entry(form)
-            .or_default()
-            .push(Place::new(at.x, at.y, at.z).with_yaw_deg(m.yaw() + 180.));
+        let form = if !w.file().root_spans.is_empty() {
+            Form::RootArch
+        } else if i == 0 {
+            Form::Sunrise
+        } else {
+            Form::Watch
+        };
+        groups.entry(form).or_default().push(
+            Place::new(at.x, at.y, at.z)
+                .with_yaw_deg(m.yaw() + if form == Form::RootArch { 90. } else { 180. }),
+        );
     }
     // A long, straight level approach earns a procession of ribs. Cut off
     // both ends before reaching the chamber floors.
@@ -171,6 +184,7 @@ impl Casting {
             Form::WaterClock => m.water_clock()?,
             Form::Rail => m.rail()?,
             Form::Forge => m.balance()?,
+            Form::RootArch | Form::Conks | Form::Tangle => m.grove(form)?,
             Form::Turntable => m.turntable()?,
             Form::Regulator => m.regulator()?,
             Form::FurnaceOne => m.furnace(1)?,

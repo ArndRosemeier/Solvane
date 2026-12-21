@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.725 (2026-12-21)
+
+- Two openings in the Chasm of Falling Roots lead into the Root-Maw Abyss (levels 25–38). Cross the crown of the great root, follow the sap back through its hollow and look for the Drath lashings below. The Spore Drain opens straight into the third wing.
+- Seek Thorn-Warden Briarsong, Arch-Weaver Vexis and the Mycelial Leviathan. Their treasures include the Heartwood Bow of the Weeping Bough and Shadow-Vein Silk Robes.
+
 ## 0.724 (2026-12-21)
 
 - Chests and reliquaries open a loot window, like a body (Arnd: "the player should be able to select what he wants, like looting a corpse"): click a thing to take it, or Take all. What does not fit stays in the chest for anyone in the party, also after a reload and for co-op guests. A toast on the right names whatever you take from a chest or a body.
