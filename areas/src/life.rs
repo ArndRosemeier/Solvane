@@ -2243,6 +2243,17 @@ fn clashes(camps: &[PlannedCamp], enemies: &dyn Fn(&str, &str) -> bool) -> Vec<C
                     }
                 }
             }
+            // Only two that set off towards each other meet: one walking
+            // away would keep ahead of the other until it turned back.
+            let closes = |me: &PlannedCamp, w: &[P2], them: &PlannedCamp| {
+                let gap = |q: P2| dist(q, them.at);
+                w.iter()
+                    .find(|q| dist(**q, me.at) > 20.0)
+                    .is_none_or(|q| gap(*q) < gap(me.at))
+            };
+            if !(closes(a, wa, b) && closes(b, wb, a)) {
+                continue;
+            }
             if let Some((_, p)) = best.filter(|(d, _)| *d < rules::CLASH_M) {
                 out.push(Clash {
                     at: p,

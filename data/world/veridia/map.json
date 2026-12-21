@@ -2104,7 +2104,7 @@
    "id": "kings_causeway",
    "name": "King's Causeway",
    "class": "causeway",
-   "width_m": 6,
+   "width_m": 6, "wind_m": 20,
    "surface": "flagstone",
    "line": [
     [-2450, -520],
@@ -2135,7 +2135,7 @@
    "id": "shire_road",
    "name": "Shire Road",
    "class": "road",
-   "width_m": 4,
+   "width_m": 4, "wind_m": 40,
    "surface": "gravel",
    "line": [
     [600, -1350],
@@ -2156,7 +2156,7 @@
    "id": "pineward_track",
    "name": "Pineward Track",
    "class": "track",
-   "width_m": 3,
+   "width_m": 3, "wind_m": 40,
    "surface": "earth",
    "line": [
     [-150, -2350],
@@ -2173,7 +2173,7 @@
    "id": "way_spire_causeway",
    "name": "Way-Spire Causeway",
    "class": "track",
-   "width_m": 3,
+   "width_m": 3, "wind_m": 40,
    "surface": "gravel",
    "note": "An earthen causeway over Way-Spire Mere to the island of the West Way-Spire.",
    "line": [
@@ -2186,7 +2186,7 @@
    "id": "watch_road",
    "name": "Watch-Road",
    "class": "road",
-   "width_m": 4,
+   "width_m": 4, "wind_m": 40,
    "surface": "gravel",
    "line": [
     [-1050, -300],
@@ -2215,7 +2215,7 @@
    "id": "steppe_highway",
    "name": "Steppe Highway",
    "class": "road",
-   "width_m": 4,
+   "width_m": 4, "wind_m": 40,
    "surface": "gravel",
    "line": [
     [1800, -760],
@@ -2237,7 +2237,7 @@
    "id": "crag_road",
    "name": "Crag Road",
    "class": "road",
-   "width_m": 4,
+   "width_m": 4, "wind_m": 40,
    "surface": "gravel",
    "line": [
     [3600, -550],
@@ -2250,7 +2250,7 @@
    "id": "fen_road",
    "name": "Fen & Blight Road",
    "class": "road",
-   "width_m": 4,
+   "width_m": 4, "wind_m": 40,
    "surface": "gravel",
    "line": [
     [1800, -760],
@@ -2280,7 +2280,7 @@
    "id": "blight_road",
    "name": "Blight Road",
    "class": "road",
-   "width_m": 4,
+   "width_m": 4, "wind_m": 40,
    "surface": "gravel",
    "line": [
     [2050, 750],
@@ -2301,7 +2301,7 @@
    "id": "coastal_spur",
    "name": "Coastal Spur",
    "class": "road",
-   "width_m": 4,
+   "width_m": 4, "wind_m": 40,
    "surface": "gravel",
    "line": [
     [-2450, -520],
@@ -2314,7 +2314,7 @@
    "id": "orchard_lane",
    "name": "Orchard lane",
    "class": "track",
-   "width_m": 3,
+   "width_m": 3, "wind_m": 40,
    "surface": "earth",
    "line": [
     [1250, -1650],
@@ -2326,7 +2326,7 @@
    "id": "thornwall_lane",
    "name": "Thornwall lane",
    "class": "track",
-   "width_m": 3,
+   "width_m": 3, "wind_m": 40,
    "surface": "gravel",
    "note": "From the King's Causeway to the gate of Thornwall Estate. Its last leg sets the estate's frame (areas/src/continent/thornwall.rs).",
    "line": [
@@ -2338,7 +2338,7 @@
    "id": "shire_lane",
    "name": "Shire lane",
    "class": "track",
-   "width_m": 3,
+   "width_m": 3, "wind_m": 40,
    "surface": "earth",
    "line": [
     [-1050, -300],
@@ -2359,7 +2359,7 @@
    "id": "brass_quays_road",
    "name": "Salvage Road",
    "class": "road",
-   "width_m": 4,
+   "width_m": 4, "wind_m": 0,
    "surface": "gravel",
    "line": [[-1500, 3480], [-1720, 3506], [-1825, 3510], [-1888, 3570], [-1905, 3635], [-1888, 3725], [-1835, 3775]]
   },
@@ -2367,7 +2367,7 @@
    "id": "concord_rise",
    "name": "Concord Rise",
    "class": "road",
-   "width_m": 6,
+   "width_m": 6, "wind_m": 0,
    "surface": "flagstone",
    "line": [[-1500, 3480], [-1250, 3500], [-1212, 3534], [-1250, 3590], [-1250, 3630]]
   },
@@ -2375,52 +2375,52 @@
    "id": "assay_lane",
    "name": "Assay Lane",
    "class": "track",
-   "width_m": 3,
+   "width_m": 3, "wind_m": 0,
    "surface": "gravel",
    "line": [[-1250, 3500], [-1110, 3515], [-1035, 3600], [-988, 3700]]
   },
-  {"id": "runners_cut", "name": "Runner's Cut", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1825, 3510], [-1920, 3460], [-2000, 3450], [-2070, 3380], [-2130, 3398], [-2187, 3380]]},
-  {"id": "brine_run", "name": "Brine Run", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-2070, 3380], [-2010, 3330], [-1990, 3265], [-1940, 3235], [-1900, 3172], [-1830, 3118], [-1800, 3118], [-1760, 3118], [-1670, 3160], [-1560, 3090], [-1460, 3100], [-1410, 3078], [-1370, 3078], [-1360, 3078]]},
-  {"id": "shift_path", "name": "Shift Path", "class": "road", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1360, 3050], [-1370, 3025], [-1370, 3010]]},
-  {"id": "slag_road", "name": "Slag Road", "class": "track", "width_m": 3, "surface": "gravel", "line": [[-1360, 3078], [-1280, 3100], [-1200, 3175], [-1100, 3166], [-1000, 3210], [-1020, 3280], [-1120, 3340], [-1150, 3440], [-1110, 3515]]},
+  {"id": "runners_cut", "name": "Runner's Cut", "class": "track", "width_m": 3, "wind_m": 0, "surface": "gravel", "line": [[-1825, 3510], [-1920, 3460], [-2000, 3450], [-2070, 3380], [-2130, 3398], [-2187, 3380]]},
+  {"id": "brine_run", "name": "Brine Run", "class": "track", "width_m": 3, "wind_m": 0, "surface": "gravel", "line": [[-2070, 3380], [-2010, 3330], [-1990, 3265], [-1940, 3235], [-1900, 3172], [-1830, 3118], [-1800, 3118], [-1760, 3118], [-1670, 3160], [-1560, 3090], [-1460, 3100], [-1410, 3078], [-1370, 3078], [-1360, 3078]]},
+  {"id": "shift_path", "name": "Shift Path", "class": "road", "width_m": 3, "wind_m": 0, "surface": "gravel", "line": [[-1360, 3078], [-1360, 3050], [-1370, 3025], [-1370, 3010]]},
+  {"id": "slag_road", "name": "Slag Road", "class": "track", "width_m": 3, "wind_m": 0, "surface": "gravel", "line": [[-1360, 3078], [-1280, 3100], [-1200, 3175], [-1100, 3166], [-1000, 3210], [-1020, 3280], [-1120, 3340], [-1150, 3440], [-1110, 3515]]},
   {
-   "id": "ember_stair", "name": "The Ember Stair", "class": "road", "width_m": 12, "surface": "flagstone",
+   "id": "ember_stair", "name": "The Ember Stair", "class": "road", "width_m": 12, "wind_m": 0, "surface": "flagstone",
    "line": [[-1250, 4310], [-1250, 4375], [-1250, 4450], [-1250, 4650]]
   },
   {
-   "id": "bath_walk", "name": "Bath Walk", "class": "causeway", "width_m": 6, "surface": "flagstone",
+   "id": "bath_walk", "name": "Bath Walk", "class": "causeway", "width_m": 6, "wind_m": 0, "surface": "flagstone",
    "line": [[-1250, 4375], [-1200, 4400], [-1180, 4420], [-1160, 4440], [-1150, 4460], [-1150, 4520], [-1250, 4650]]
   },
   {
-   "id": "warm_spring_road", "name": "Warm-Spring Road", "class": "road", "width_m": 5, "surface": "flagstone",
+   "id": "warm_spring_road", "name": "Warm-Spring Road", "class": "road", "width_m": 5, "wind_m": 20, "surface": "flagstone",
    "line": [[-1250, 4650], [-1450, 4650], [-1490, 4620], [-1515, 4550], [-1540, 4510], [-1600, 4520]]
   },
   {
-   "id": "west_hollow_path", "name": "The Molt", "class": "track", "width_m": 3, "surface": "gravel",
+   "id": "west_hollow_path", "name": "The Molt", "class": "track", "width_m": 3, "wind_m": 40, "surface": "gravel",
    "line": [[-1490, 4620], [-1574, 4641], [-1615, 4677], [-1610, 4750], [-1640, 4800], [-1705, 4800]]
   },
   {
-   "id": "rim_causeway", "name": "Rim Causeway", "class": "road", "width_m": 6, "surface": "flagstone",
+   "id": "rim_causeway", "name": "Rim Causeway", "class": "road", "width_m": 6, "wind_m": 20, "surface": "flagstone",
    "line": [[-1250, 4650], [-1060, 4670], [-1000, 4700], [-945, 4782], [-901, 4822], [-810, 4820]]
   },
   {
-   "id": "east_hollow_path", "name": "The Potter's Track", "class": "track", "width_m": 3, "surface": "gravel",
+   "id": "east_hollow_path", "name": "The Potter's Track", "class": "track", "width_m": 3, "wind_m": 40, "surface": "gravel",
    "line": [[-1000, 4700], [-963, 4654], [-903, 4637], [-811, 4580], [-715, 4580]]
   },
   {
-   "id": "ash_gate_road", "name": "Ash Gate Road", "class": "road", "width_m": 4, "surface": "gravel",
+   "id": "ash_gate_road", "name": "Ash Gate Road", "class": "road", "width_m": 4, "wind_m": 40, "surface": "gravel",
    "line": [[-810, 4820], [-823, 4883], [-917, 4920], [-952, 4994], [-1040, 5012], [-1090, 5050], [-1090, 5110], [-1090, 5165]]
   },
-  {"id": "supper_road", "name": "Supper Road", "class": "road", "width_m": 5, "surface": "gravel", "line": [[1580, -4920], [1770, -4920], [1990, -5020], [2070, -5240], [2010, -5410], [2100, -5630], [2240, -5890], [2570, -6020], [2770, -5940], [2980, -5820], [3100, -5480]]},
-  {"id": "sledge_road", "name": "East Sledge Road", "class": "track", "width_m": 3, "surface": "gravel", "line": [[3100, -5480], [3280, -5290], [3390, -5110], [3680, -4970], [3860, -5090], [3920, -5370], [3820, -5570], [3530, -5790], [3290, -5840], [2980, -5820]]},
-  {"id": "rune_road", "name": "Rune-Road", "class": "road", "width_m": 5, "surface": "gravel", "line": [[2570, -6020], [2660, -6180], [2860, -6240], [2980, -6400], [3150, -6460], [3340, -6310], [3570, -6280], [3780, -6370], [3990, -6300], [4180, -6190], [4390, -6200], [4530, -6290]]},
-  {"id": "last_board", "name": "Path of the Last Board", "class": "track", "width_m": 3, "surface": "gravel", "line": [[2860, -6240], [2760, -6470], [2490, -6600], [2280, -6720], [2220, -6940], [2360, -7130]]},
-  {"id": "silver_bark_road", "name": "Silver-Bark Road", "class": "road", "width_m": 5, "surface": "gravel", "line": [[6850, 950], [6850, 760], [6950, 570], [7030, 320], [7130, 170], [7240, -130], [7460, -250], [7630, -190], [7840, -330], [8010, -495], [8250, -530], [8510, -620], [8680, -880], [8960, -1040], [9110, -1190], [9360, -1160]]},
-  {"id": "golden_spiral", "name": "The Golden Spiral", "class": "track", "width_m": 3, "surface": "gravel", "line": [[7240, -130], [7070, -340], [7090, -650], [7250, -920], [7540, -1240], [7662, -1240], [7700, -980], [7690, -790], [7700, -590], [7840, -330]]},
-  {"id": "ore_trace", "name": "The Ore Trace", "class": "road", "width_m": 4, "surface": "gravel", "line": [[9270, -40], [9355, -63], [9455, -103], [9550, -121], [9618, -140], [9658, -140]]},
-  {"id": "root_descent", "name": "Root Descent", "class": "road", "width_m": 5, "surface": "gravel", "line": [[7840, -330], [7980, -60], [7990, 210], [8200, 490], [8160, 820], [8230, 1210], [8480, 1130], [8810, 970], [8920, 710], [9200, 550], [9370, 190], [9270, -40], [9290, -320], [9430, -560], [9520, -910], [9360, -1160]]},
-  {"id": "fish_post", "name": "Wooden Fish Road", "class": "track", "width_m": 3, "surface": "gravel", "line": [[6850, 760], [7002, 760], [6910, 970], [6895, 1210], [6910, 1430], [7080, 1490], [7360, 1470], [7580, 1450], [7820, 1330], [8050, 1380], [8230, 1210]]},
-  {"id": "pilot_way", "name": "Pilots’ Way", "class": "road", "width_m": 5, "surface": "gravel", "line": [[895, 6390], [1060, 6390], [1330, 6380], [1560, 6540], [1780, 6690], [2050, 6680], [2270, 6770], [2560, 6740], [2860, 6530], [3060, 6260], [3270, 6020], [3240, 5650], [3200, 5360]]},
+  {"id": "supper_road", "name": "Supper Road", "class": "road", "width_m": 5, "wind_m": 40, "surface": "gravel", "line": [[1580, -4920], [1770, -4920], [1990, -5020], [2070, -5240], [2010, -5410], [2100, -5630], [2240, -5890], [2570, -6020], [2770, -5940], [2980, -5820], [3100, -5480]]},
+  {"id": "sledge_road", "name": "East Sledge Road", "class": "track", "width_m": 3, "wind_m": 40, "surface": "gravel", "line": [[3100, -5480], [3280, -5290], [3390, -5110], [3680, -4970], [3860, -5090], [3920, -5370], [3820, -5570], [3530, -5790], [3290, -5840], [2980, -5820]]},
+  {"id": "rune_road", "name": "Rune-Road", "class": "road", "width_m": 5, "wind_m": 40, "surface": "gravel", "line": [[2570, -6020], [2660, -6180], [2860, -6240], [2980, -6400], [3150, -6460], [3340, -6310], [3570, -6280], [3780, -6370], [3990, -6300], [4180, -6190], [4390, -6200], [4530, -6290]]},
+  {"id": "last_board", "name": "Path of the Last Board", "class": "track", "width_m": 3, "wind_m": 40, "surface": "gravel", "line": [[2860, -6240], [2760, -6470], [2490, -6600], [2280, -6720], [2220, -6940], [2360, -7130]]},
+  {"id": "silver_bark_road", "name": "Silver-Bark Road", "class": "road", "width_m": 5, "wind_m": 40, "surface": "gravel", "line": [[6850, 950], [6850, 760], [6950, 570], [7030, 320], [7130, 170], [7240, -130], [7460, -250], [7630, -190], [7840, -330], [8010, -495], [8250, -530], [8510, -620], [8680, -880], [8960, -1040], [9110, -1190], [9360, -1160]]},
+  {"id": "golden_spiral", "name": "The Golden Spiral", "class": "track", "width_m": 3, "wind_m": 40, "surface": "gravel", "line": [[7240, -130], [7070, -340], [7090, -650], [7250, -920], [7540, -1240], [7662, -1240], [7700, -980], [7690, -790], [7700, -590], [7840, -330]]},
+  {"id": "ore_trace", "name": "The Ore Trace", "class": "road", "width_m": 4, "wind_m": 40, "surface": "gravel", "line": [[9270, -40], [9355, -63], [9455, -103], [9550, -121], [9618, -140], [9658, -140]]},
+  {"id": "root_descent", "name": "Root Descent", "class": "road", "width_m": 5, "wind_m": 40, "surface": "gravel", "line": [[7840, -330], [7980, -60], [7990, 210], [8200, 490], [8160, 820], [8230, 1210], [8480, 1130], [8810, 970], [8920, 710], [9200, 550], [9370, 190], [9270, -40], [9290, -320], [9430, -560], [9520, -910], [9360, -1160]]},
+  {"id": "fish_post", "name": "Wooden Fish Road", "class": "track", "width_m": 3, "wind_m": 40, "surface": "gravel", "line": [[6850, 760], [7002, 760], [6910, 970], [6895, 1210], [6910, 1430], [7080, 1490], [7360, 1470], [7580, 1450], [7820, 1330], [8050, 1380], [8230, 1210]]},
+  {"id": "pilot_way", "name": "Pilots’ Way", "class": "road", "width_m": 5, "wind_m": 40, "surface": "gravel", "line": [[895, 6390], [1060, 6390], [1330, 6380], [1560, 6540], [1780, 6690], [2050, 6680], [2270, 6770], [2560, 6740], [2860, 6530], [3060, 6260], [3270, 6020], [3240, 5650], [3200, 5360]]},
   {"id": "glass_road", "name": "Glass Road", "class": "track", "width_m": 3, "surface": "gravel", "wind_m": 40, "line": [[1060, 6390], [1120, 6680], [1170, 6870], [1310, 7190], [1520, 7300], [1870, 7320], [2100, 7180], [2320, 7270], [2550, 7390], [2810, 7200], [3020, 7150], [3180, 6940], [3420, 6820], [3730, 7080]]},
   {"id": "third_fire", "name": "Third Fire Walk", "class": "track", "width_m": 3, "surface": "gravel", "wind_m": 40, "line": [[3730, 7080], [3860, 6900], [3780, 6660], [3730, 6370], [3500, 6180], [3270, 6020]]}
  ],
