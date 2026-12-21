@@ -59,6 +59,7 @@ pub struct Context {
     pub pet: bool,
     pub grave: bool,
     pub quests: bool,
+    pub tracker: Option<Rect>,
     pub train: bool,
     pub upgrade: bool,
     pub rune: bool,
@@ -81,6 +82,13 @@ pub struct FieldGuide {
     spent: bool,
     points: bool,
     level: u32,
+}
+
+impl Context {
+    fn card_origin(&self) -> engine::egui::Pos2 {
+        let left = self.tracker.map_or(if self.party { 336. } else { 176. }, |r| r.right() + 12.);
+        pos2(left, 337.)
+    }
 }
 
 impl FieldGuide {
@@ -370,7 +378,7 @@ impl FieldGuide {
             self.points = rules.augment_points(class, c.level).unwrap_or_default() > 0;
         }
         let ui = frame.ui.skin(skin, frame.time).design_height(900.);
-        let at = pos2(if c.party { 336. } else { 176. }, 337.);
+        let at = c.card_origin();
         let card = Rect::from_min_size(at, vec2(430., 144.));
         self.advance(
             b,
@@ -550,6 +558,15 @@ impl FieldGuide {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn lessons_clear_the_left_quest_column() {
+        for seats in 0..=3 {
+            let column = crate::combat_hud::left_column(seats);
+            let c = Context { tracker: Some(column), party: seats > 0, ..Default::default() };
+            assert!(c.card_origin().x > column.right());
+        }
+    }
+
     fn ready() -> FieldGuide {
         FieldGuide {
             played: 5.,

@@ -47,17 +47,14 @@ impl PartyUi {
         self.draft.is_some()
     }
 
-    pub fn draw(&mut self, frame: &Frame, skin: &UiSkin, in_party: bool) -> Option<Intent> {
+    pub fn draw(&mut self, frame: &Frame, skin: &UiSkin, in_party: bool, tracker: Option<Rect>) -> Option<Intent> {
         let editing = self.draft.is_some();
         if !editing && (self.lines.is_empty() || frame.time > self.until) {
             return None;
         }
         let ui = frame.ui.skin(skin, frame.time).design_height(900.0);
-        let width = (ui.size().x - 48.0).clamp(150.0, 460.0);
-        let bottom = if editing { 664.0 } else { 718.0 };
-        // Keep the entire group visible while typing, even at four seats.
-        let height = if editing && in_party { 104.0 } else if editing { 230.0 } else { 128.0 };
-        let rect = Rect::from_min_size(pos2(24.0, bottom - height), vec2(width, height));
+        let rect = transcript(ui.size().x, editing, in_party, tracker);
+        let width = rect.width();
         if !self.lines.is_empty() {
             let rows: Vec<_> = self
                 .lines
@@ -94,6 +91,20 @@ impl PartyUi {
     }
 }
 
+fn transcript(screen_width: f32, editing: bool, in_party: bool, tracker: Option<Rect>) -> Rect {
+    let width = (screen_width - 48.0).clamp(150.0, 460.0);
+    let bottom = if editing { 664.0 } else { 718.0 };
+    // Keep the entire group visible while typing, even at four seats.
+    let height = if editing && in_party { 104.0 } else if editing { 230.0 } else { 128.0 };
+    let mut rect = Rect::from_min_size(pos2(24.0, bottom - height), vec2(width, height));
+    // Incoming messages sit beside the quest list. While typing, the
+    // list is hidden and the conversation stays with the editor.
+    if let Some(area) = tracker.filter(|area| !editing && in_party && area.intersects(rect)) {
+        rect = rect.translate(vec2(area.right() + 12. - rect.left(), 0.));
+    }
+    rect
+}
+
 // Resolve personal commands before the chat reaches the party or companions.
 fn submit(raw: &str, in_party: bool) -> Option<Intent> {
     let text = message(raw)?;
@@ -106,6 +117,18 @@ fn submit(raw: &str, in_party: bool) -> Option<Intent> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn incoming_chat_and_quests_share_the_left_side() {
+        for seats in 1..=3 {
+            let area = crate::combat_hud::left_column(seats);
+            let messages = transcript(1200., false, true, Some(area));
+            assert!(!messages.intersects(area) && messages.right() < 1200.);
+            let editor = transcript(1200., true, true, None);
+            assert_eq!(editor.left(), 24.);
+            assert!(editor.top() > crate::combat_hud::party_row(seats - 1).bottom());
+        }
+    }
 
     #[test]
     fn meditation_commands_stay_personal_in_solo_and_party_play() {
@@ -143,7 +166,7 @@ mod tests {
                 ..Default::default()
             });
             let typing = chat.keys(&frame, available);
-            let intent = chat.draw(&frame, &skin, true);
+            let intent = chat.draw(&frame, &skin, true, None);
             let focused = ctx.wants_keyboard_input();
             let _ = ctx.end_pass();
             (typing, focused, intent)

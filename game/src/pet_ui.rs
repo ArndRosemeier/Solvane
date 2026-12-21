@@ -279,6 +279,12 @@ mod tests {
         let screen = vec2(1600.0, 900.0);
         let start = bounds(screen, None, false);
         assert!(start.top() > 278.0 && start.right() < screen.x);
+        for width in [1200., 1600., 2100.] {
+            for folded in [true, false] {
+                let pet = bounds(vec2(width, 900.), None, folded);
+                assert!(!pet.intersects(crate::combat_hud::left_column(0)));
+            }
+        }
         let folded = bounds(screen, Some(pos2(1500.0, 890.0)), true);
         let smaller = vec2(1200.0, 900.0);
         let open = bounds(smaller, Some(folded.min), false);

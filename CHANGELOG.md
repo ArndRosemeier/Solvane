@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.762 (2026-12-21)
+
+- Active quests now sit below your portrait and party on the left, leaving the pet controls clear on the right. When space is tight, hover a quest for its full directions.
+
 ## 0.761 (2026-12-21)
 
 - Active quests point toward a single known destination as you turn. Hunts and item drops leave the choice to you. Counted objectives show a progress bar below the target even when the list is folded.

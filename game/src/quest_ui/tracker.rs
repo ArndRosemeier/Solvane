@@ -1,14 +1,23 @@
-//! A small glass list between the minimap and the bags. Only navigation is
+//! A small glass list below the player and party frames. Only navigation is
 //! local. Read every visible objective from the player's current journal.
 use super::*;
 use crate::field_guide::BADGE_QUEST;
-use engine::egui::Pos2;
 use engine::ui_skin::Glyph;
 use pages::Pages;
 use solvane_rules::quests::{Active, QuestDef};
 
-const WIDTH: f32 = 324.;
 const PER_PAGE: usize = 3;
+const HEADER: f32 = 40.;
+const TITLE: f32 = 34.;
+const GAP: f32 = 4.;
+const WITH_DETAIL: f32 = 38.;
+
+/// Reserve each remaining title, arrow and count before spending space on
+/// directions. The full journal line stays available on hover.
+fn detail_limit(remaining: f32, rows: usize, focused: bool) -> f32 {
+    let reserved = (rows - 1) as f32 * (TITLE + GAP);
+    (remaining - reserved - WITH_DETAIL).clamp(0., if focused { 78. } else { 40. })
+}
 
 impl Pages {
     /// The map and the list share one choice, including before the player
@@ -41,8 +50,7 @@ impl Pages {
             .take(if self.folded { 0 } else { PER_PAGE })
     }
 
-    fn header(&mut self, ui: &SkinUi, at: Pos2, count: usize, key: &str) {
-        let rect = Rect::from_min_size(at, vec2(WIDTH, 40.));
+    fn header(&mut self, ui: &SkinUi, rect: Rect, count: usize, key: &str) {
         let pages = count.div_ceil(PER_PAGE);
         self.hud_page = self.hud_page.min(pages - 1);
         let hit = ui.hit_rect("active-quests", rect);
@@ -71,7 +79,7 @@ impl Pages {
             };
             ui.tooltip(
                 "tracker-tip",
-                at - vec2(238., 0.),
+                rect.right_top() + vec2(12., 0.),
                 &Tooltip {
                     title: action,
                     title_color: None,
@@ -101,7 +109,7 @@ impl Pages {
             if hit.hovered {
                 ui.tooltip(
                     ("tracker-tip", glyph),
-                    at - vec2(212., 0.),
+                    rect.right_top() + vec2(12., 0.),
                     &Tooltip {
                         title: tip,
                         title_color: None,
@@ -128,6 +136,7 @@ impl QuestUi {
         book: &QuestBook,
         log: &QuestLog,
         compass: &Compass,
+        area: Option<Rect>,
     ) {
         self.progress.retain(|n| log.active.contains_key(&n.quest));
         if self.open() || log.active.is_empty() {
@@ -136,12 +145,14 @@ impl QuestUi {
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.);
         self.draw_count(&ui, frame.dt);
-        let mut at = pos2(ui.size().x - WIDTH - 16., 342.);
-        self.pages.header(&ui, at, log.active.len(), &self.key);
-        at.y += 44.;
+        let Some(area) = area else { return };
+        let header = Rect::from_min_size(area.min, vec2(area.width(), HEADER));
+        self.pages.header(&ui, header, log.active.len(), &self.key);
+        let mut at = header.left_bottom() + vec2(0., GAP);
+        let rows = (log.active.len() - self.pages.hud_page * PER_PAGE).min(PER_PAGE);
         let first = self.pages.preferred(log);
         let mut clicked = None;
-        for id in self.pages.visible(log) {
+        for (i, id) in self.pages.visible(log).enumerate() {
             let Some((q, line)) = book.quest(id).zip(book.journal_line(log, id)) else {
                 continue;
             };
@@ -149,12 +160,14 @@ impl QuestUi {
             let active = &log.active[id];
             let focused = first == Some(id);
             let (brief, status, color) = objective(q, active, &line);
-            let width = WIDTH - 28.;
-            let text = shorten(brief, |s| {
-                ui.paragraph_height(width, s, "tip") <= if focused { 78. } else { 40. }
+            let width = area.width() - 28.;
+            let limit = detail_limit(area.bottom() - at.y, rows - i, focused);
+            let text = (ui.paragraph_height(width, "…", "tip") <= limit)
+                .then(|| shorten(brief, |s| ui.paragraph_height(width, s, "tip") <= limit));
+            let height = text.as_ref().map_or(TITLE, |s| {
+                WITH_DETAIL + ui.paragraph_height(width, s, "tip")
             });
-            let height = ui.paragraph_height(width, &text, "tip");
-            let rect = Rect::from_min_size(at, vec2(WIDTH, 38. + height));
+            let rect = Rect::from_min_size(at, vec2(area.width(), height));
             let hit = ui.hit_rect(("tracker-row", id), rect);
             ui.glass_panel(rect, [6.; 4]);
             let pin = at + vec2(19., 17.);
@@ -163,7 +176,7 @@ impl QuestUi {
             } else {
                 ui.pips(pin, 1, usize::from(hit.hovered));
             }
-            let mut room = WIDTH - 54. - ui.text_width(&status, color);
+            let mut room = area.width() - 54. - ui.text_width(&status, color);
             if let Some(deg) = book
                 .destination(log, id)
                 .and_then(|stop| compass.bearing(stop))
@@ -179,12 +192,14 @@ impl QuestUi {
             let title = shorten(&q.title, |s| ui.text_width(s, style) <= room);
             ui.label(pin + vec2(16., 0.), Align2::LEFT_CENTER, &title, style);
             ui.label(
-                at + vec2(WIDTH - 14., 17.),
+                rect.right_top() + vec2(-14., 17.),
                 Align2::RIGHT_CENTER,
                 &status,
                 color,
             );
-            ui.paragraph(at + vec2(14., 28.), width, &text, "tip");
+            if let Some(text) = text {
+                ui.paragraph(at + vec2(14., 28.), width, &text, "tip");
+            }
             if hit.hovered {
                 let action = if pinned {
                     "Click to resume automatic tracking."
@@ -193,19 +208,19 @@ impl QuestUi {
                 };
                 ui.tooltip(
                     ("tracker-help", id),
-                    at - vec2(WIDTH + 12., 0.),
+                    rect.right_top() + vec2(12., 0.),
                     &Tooltip {
                         title: &q.title,
                         title_color: None,
                         lines: &[(&line, "tip"), (action, "value")],
-                        width: WIDTH,
+                        width: area.width(),
                     },
                 );
             }
             if hit.clicked {
                 clicked = Some(id);
             }
-            at.y = rect.bottom() + 4.;
+            at.y = rect.bottom() + GAP;
         }
         if let Some(id) = clicked {
             self.pages.toggle_tracking(id);
@@ -241,6 +256,34 @@ pub(super) fn shorten(text: &str, fits: impl Fn(&str) -> bool) -> std::borrow::C
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn all_quest_titles_fit_between_the_party_and_the_log() {
+        use crate::combat_hud::{left_column, party_row};
+        for seats in 0..=3 {
+            let area = left_column(seats);
+            assert!(area.left() > 0. && area.right() < 360. && area.top() > 250.);
+            for i in 0..seats {
+                assert!(!area.intersects(party_row(i)));
+            }
+            for count in 1..=PER_PAGE {
+                let mut y = area.top() + HEADER;
+                for i in 0..count {
+                    y += GAP;
+                    let limit = detail_limit(area.bottom() - y, count - i, i == 0);
+                    if seats == 0 || count == 1 {
+                        assert_eq!(limit, if i == 0 { 78. } else { 40. });
+                    }
+                    y += if limit < 20. {
+                        TITLE
+                    } else {
+                        WITH_DETAIL + limit
+                    };
+                }
+                assert!(y <= area.bottom(), "{seats} seats, {count} rows end at {y}");
+            }
+        }
+    }
 
     #[test]
     fn tracking_and_folding_share_the_live_log_without_losing_a_page() {

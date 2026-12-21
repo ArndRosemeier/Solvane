@@ -68,10 +68,22 @@ Compare falls at levels 1 and 5. Both should name a known attacker and allow rel
 Only the latter should leave coin, a stone, an Echo penalty and XP debt. Also check
 that a level 1 character can still retrieve a stone from an older save.
 
+## Quests and pet controls in 0.762
+
+Summon a pet with three quests active. The quest list should start below the portrait
+on the left. The pet's six commands should remain clickable on the right, including
+after folding and reopening either panel. Check that quest tooltips open to the right
+of the list and the Field Guide leaves the rows clickable.
+
+Fill the party, including a companion waiting to return. The three quest titles,
+counts and applicable arrows should fit between the last portrait and the combat log.
+Hover for full directions. Have a friend send a message, then hover the combat log
+to expand it. Moving off the log should restore the list on the same page.
+
 ## Finding the smithy in 0.758
 
 Take **One Badge, Two Owners** at the market scales. Close the conversation. With guide tips
-muted, the **Active quests** header and first objective should still appear below the dial.
+muted, the **Active quests** header and first objective should still appear on the left below your portrait.
 Fold the header and check that Boro’s name, bearing and distance remain. At the smallest
 radius the dial should point beyond its western rim. On the big map choose **Near me**,
 then zoom over the smithy until Boro and Mili separate. Use **World** to zoom out again.

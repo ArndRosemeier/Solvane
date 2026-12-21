@@ -81,6 +81,8 @@ pub fn orders_button(row: Rect) -> Pos2 {
 /// What the player did on the HUD.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct HudOut {
+    /// Free column between the occupied party seats and the combat log.
+    pub left_column: Option<Rect>,
     /// An ability socket was clicked.
     pub ability: Option<usize>,
     /// An ability socket was right-clicked: open the ability's dialog.
@@ -239,6 +241,13 @@ fn shown(calm_s: f32, hide: &[String], part: &str) -> bool {
 /// The `i`th party frame under the player (design units).
 pub fn party_row(i: usize) -> Rect {
     Rect::from_min_size(pos2(18., 259. + 98. * i as f32), vec2(302., 94.))
+}
+
+const LOG_TOP: f32 = 726.;
+
+pub(crate) fn left_column(seats: usize) -> Rect {
+    let next = party_row(seats.min(3));
+    Rect::from_min_max(next.min, pos2(next.left() + 324., LOG_TOP - 8.))
 }
 
 impl CombatHud {
@@ -634,7 +643,8 @@ impl CombatHud {
         Self::draw_bar_ends(spread, cx, input, &ui, &mut out, v, &bar);
         self.draw_breath_and_xp(v, cx, &ui);
 
-        self.draw_log(&ui);
+        let seats = if show_party { input.party.len() + input.away.len() } else { 0 };
+        out.left_column = (!self.draw_log(&ui)).then(|| left_column(seats));
 
         // The bags, bottom right (I or B opens them too).
         let bags = ui.round_button(
@@ -1186,13 +1196,13 @@ impl CombatHud {
         }
     }
 
-    /// The combat log, always shown.
-    fn draw_log(&self, ui: &SkinUi<'_>) {
+    /// True while the player is reading the expanded combat log.
+    fn draw_log(&self, ui: &SkinUi<'_>) -> bool {
         // The combat log is always there (systems/ENDGAME_UI.md).
         if !self.log.is_empty() {
             // A single kill can affect more factions than the short pane holds.
             // Hover the log to read the burst without covering the fight at rest.
-            let mut rect = Rect::from_min_size(pos2(24.0, 726.0), vec2(360.0, 150.0));
+            let mut rect = Rect::from_min_size(pos2(24.0, LOG_TOP), vec2(360.0, 150.0));
             let reading = ui.pointer().is_some_and(|p| rect.contains(p));
             if reading {
                 rect.min.y -= 240.0;
@@ -1207,7 +1217,9 @@ impl CombatHud {
                 .map(|(t, s)| (t.as_str(), *s))
                 .collect();
             ui.log(rect, &tail);
+            return reading;
         }
+        false
     }
 
     /// The place name as one arrives, a refusal, auto-run and the controls at first.
