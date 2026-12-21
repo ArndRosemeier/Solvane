@@ -41,7 +41,7 @@
   "game/src/front.rs::State::create_screen": 254,
   "game/src/front/appearance.rs::State::appearance": 216,
   "game/src/habitat_pockets.rs::PreparedHabitatModels::prepare": 208,
-  "game/src/host.rs::Host::apply_intent": 219,
+  "game/src/host.rs::Host::apply_intent": 218,
   "game/src/host_cheat.rs::Host::cheat": 164,
   "game/src/host_mechanisms.rs::tests::progress_key_shared_lifecycle_and_one_to_one_binding": 166,
   "game/src/humanoids.rs::build": 178,

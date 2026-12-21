@@ -1013,15 +1013,7 @@ impl Continent {
                 }
             })
             .collect();
-        let ridges = ridge_bands(&map);
-        // The roads that wind are laid over the broad land first: all that
-        // follows (landforms kept clear of them, the graded road) reads
-        // them as laid.
-        let mut map = map;
-        let (land_rules, seed) = (map.land.clone(), map.seed);
-        crate::world::winding::wind_roads(&mut map, &|x, z| {
-            broad_at(&land_rules, seed, &grid, &base, &relief, &ridges, x, z).0
-        });
+        let (map, ridges) = lay_winding_roads(map, &grid, &base, &relief);
         let patch = patch.map(|area| Patch::placed(&map, area));
         let mesas = own
             .iter()
@@ -3872,6 +3864,24 @@ fn grade(line: &[P2], raw: &[f32], max: f32) -> Vec<f32> {
         }
     }
     p
+}
+
+/// The map's ridge bands, and the roads that wind ([`crate::world::winding`])
+/// laid over the broad land before anything else reads them: the landforms
+/// kept clear of them and the graded road read them as laid.
+#[allow(clippy::type_complexity)]
+fn lay_winding_roads(
+    mut map: WorldMap,
+    grid: &Grid,
+    base: &[f32],
+    relief: &[f32],
+) -> (WorldMap, Vec<(Vec<P2>, f32, f32, [f32; 4])>) {
+    let ridges = ridge_bands(&map);
+    let (land_rules, seed) = (map.land.clone(), map.seed);
+    crate::world::winding::wind_roads(&mut map, &|x, z| {
+        broad_at(&land_rules, seed, grid, base, relief, &ridges, x, z).0
+    });
+    (map, ridges)
 }
 
 /// The broad land at a point (base, relief noise and ridges) and how much

@@ -106,8 +106,9 @@ fn calms(map: &WorldMap, i: usize) -> Vec<Calm<'_>> {
 }
 
 fn seed(id: &str) -> u32 {
-    id.bytes()
-        .fold(0x811c_9dc5u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193))
+    id.bytes().fold(0x811c_9dc5u32, |h, b| {
+        (h ^ b as u32).wrapping_mul(0x0100_0193)
+    })
 }
 
 /// How free the road is to leave its drawn line at a point (0..1).
@@ -291,7 +292,10 @@ mod tests {
         // The 53 degree corner is a curve: no step turns more than a few degrees.
         assert!(sharpest(&line) < 8.0, "sharpest turn {}", sharpest(&line));
         // It wanders off the straight, but never far.
-        let off: Vec<f32> = line.iter().map(|p| polyline_distance(&drawn, *p, false)).collect();
+        let off: Vec<f32> = line
+            .iter()
+            .map(|p| polyline_distance(&drawn, *p, false))
+            .collect();
         let most = off.iter().cloned().fold(0.0, f32::max);
         assert!(most > 8.0 && most < 25.0 * CORNER_REACH, "{most}");
         // Points about a step apart.
@@ -303,7 +307,9 @@ mod tests {
         let drawn = vec![[0.0, 0.0], [1000.0, 0.0]];
         let calm = [Calm::Point([500.0, 0.0], 40.0)];
         let line = wind(&road(drawn.clone(), 25.0), &calm, seed("test"), &|_, _| 0.0);
-        let at = line.iter().min_by(|a, b| dist(**a, [500.0, 0.0]).total_cmp(&dist(**b, [500.0, 0.0])));
+        let at = line
+            .iter()
+            .min_by(|a, b| dist(**a, [500.0, 0.0]).total_cmp(&dist(**b, [500.0, 0.0])));
         assert!(at.unwrap()[1].abs() < 0.5);
     }
 
@@ -312,7 +318,11 @@ mod tests {
         // The land rises to the north (+z): the road leans south.
         let drawn = vec![[0.0, 0.0], [1200.0, 0.0]];
         let line = wind(&road(drawn, 30.0), &[], seed("test"), &|_, z| z * 0.3);
-        let mid: Vec<f32> = line.iter().filter(|p| p[0] > 300.0 && p[0] < 900.0).map(|p| p[1]).collect();
+        let mid: Vec<f32> = line
+            .iter()
+            .filter(|p| p[0] > 300.0 && p[0] < 900.0)
+            .map(|p| p[1])
+            .collect();
         assert!(mid.iter().all(|z| *z < 0.5), "{mid:?}");
         assert!(mid.iter().cloned().fold(0.0, f32::min) < -20.0);
     }

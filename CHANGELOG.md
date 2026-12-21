@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.726 (2026-12-21)
+
+- Roads in the Veil-Scarred Basin wind instead of running ruled-straight between hard corners (Arnd: "completely straight and rectangular"). A map road can now ask for `wind_m`: its corners become curves and it wanders gently along its runs, leaning to the low side of the land so it follows the valley floor and the foot of a slope rather than climbing it. It keeps to its drawn line at its ends, bridges and fords, junctions, places and beside rivers, lakes and the coast (`areas/src/world/winding.rs`, laid as the continent is made). The Glass Road and the Third Fire Walk wind (40 m); other roads can follow by adding `wind_m` in map.json. The world map art is baked again.
+- The black basalt on the basin's mountains is warm lava rock: some of its cracks glow orange in broken runs, the heat crawls slowly downhill and the glow breathes (Engine 0.450 `GroundLayers::with_glow`; recipe `glow` on a ground set, here the basin's `cliff`). A set with a glow is a layer of its own, so the same basalt in other regions stays cold.
+
 ## 0.725 (2026-12-21)
 
 - **Bel-Khaz without flicker** (Arnd: "sweep the new dungeon bel khaz for z-fighting"). Engine's z-fighting finder went over the Great Shaft, its moving hoist at three phases, every forge casting and, with `ENGINE_ZFIGHT`, the running shaft and wings with their cave rock. Fixed: stair nosings flush with the treads, landing ledges level with the landings, deck rails flush with the deck and posts, the boarding plates flush with landing and deck, the hanger on the sprocket tooth, the waterwheel's paddle lips, the kiln keystones, the signal lamps on the hand rails, the leat under the waterfall, the anvil's beam on its piers, the flume over the quench, a banner through a pressure main, and the pale voussoirs and copper edging of every dungeon gate and arcade. Two slow tests keep the shaft and the castings clean (`no_face_of_the_shaft_flickers`, `no_face_of_a_forge_casting_flickers`). Left: the waterfalls' own overlapping sheets (Engine's waterfall mesh).
