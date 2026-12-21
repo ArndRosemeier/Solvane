@@ -717,6 +717,7 @@ impl SiteSpec {
             note: String::new(),
             wings: vec![],
             entrances: vec![],
+            town_entries: vec![],
             gates: vec![],
             bridges: vec![],
             pools: vec![],

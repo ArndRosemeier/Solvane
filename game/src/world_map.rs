@@ -36,6 +36,9 @@ pub struct MapPlace {
     pub size: Option<String>,
     pub at: [f32; 2],
     pub footprint_m: f32,
+    /// Override the usual footprint plus the continent's discovery margin.
+    /// A small opening in a busy street has to be approached individually.
+    pub discovery_m: Option<f32>,
 }
 
 impl MapPlace {
@@ -82,6 +85,7 @@ impl Charting {
                 size: p.size.clone(),
                 at: p.at,
                 footprint_m: p.footprint_m.unwrap_or(40.0),
+                discovery_m: None,
             })
             .collect();
         let regions = map
@@ -180,7 +184,7 @@ impl Charting {
                     continue;
                 }
                 let d = (p.at[0] - at[0]).hypot(p.at[1] - at[1]);
-                if d <= p.footprint_m + rules.place_m {
+                if d <= p.discovery_m.unwrap_or(p.footprint_m + rules.place_m) {
                     found.push((p.id.clone(), p.name.clone(), p.at, p.footprint_m));
                 }
             }
@@ -2340,6 +2344,7 @@ mod tests {
             size: None,
             at: [0.; 2],
             footprint_m: 10.,
+            discovery_m: None,
         };
         let icons = super::entry_icons(&[hollow.clone(), hollow.clone()]);
         for path in Role::ALL

@@ -24,6 +24,8 @@ mod terraces;
 pub use terraces::Terraces;
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
+mod town;
+pub use town::TownEntry;
 mod mouths;
 pub use mouths::{Entrance, Mouth};
 mod cyclic;
@@ -96,6 +98,8 @@ pub struct WarrenFile {
     pub site: Site,
     #[serde(default)]
     pub entrances: Vec<Entrance>,
+    #[serde(default)]
+    pub town_entries: Vec<TownEntry>,
     #[serde(deserialize_with = "excavation::pieces")]
     pub pieces: Vec<PieceDef>,
     #[serde(default)]
@@ -485,6 +489,7 @@ impl Warren {
         if pieces.is_empty() {
             return Err(WarrenError(format!("{}: no pieces", file.id)));
         }
+        town::survey(&file, &mut min, &mut max)?;
         let fittings = Fittings::build(&file)?;
         let floods = file.pools.iter().map(|_| Default::default()).collect();
         let mut warren = Self {
@@ -499,6 +504,7 @@ impl Warren {
             max,
             floods,
         };
+        warren.check_landings()?;
         warren.fittings = fittings.mounted(&warren)?;
         Ok(warren)
     }
@@ -532,6 +538,9 @@ impl Warren {
             return -100.0;
         }
         let mut best = self.piece_air(p);
+        for entry in self.town_entries() {
+            best = best.max(entry.air(p));
+        }
         // At a gate's ends the rock is cut to the doorway's own outline.
         for g in &self.file.gates {
             for end in [&g.outside, &g.inside] {
@@ -1074,11 +1083,14 @@ impl Warren {
     /// The place one arrives at (named on the minimap and charted): its
     /// yard and every piece of it, underground too.
     pub fn arrival_site(&self) -> crate::Site {
-        let yard = self.file.site.yard.at;
+        let yard = self
+            .town_entries()
+            .first()
+            .map_or(self.file.site.yard.at, |e| e.at);
         // A 2D site must not announce an entire underground district to
         // people crossing the hills above it. Actual wings use 3D queries.
-        let points = if !self.approaches.is_empty() {
-            self.mouths().map(|m| [m.at[0], m.at[2]]).collect()
+        let points = if !self.approaches.is_empty() || !self.town_entries().is_empty() {
+            self.discovery_pins().map(|m| [m.at[0], m.at[2]]).collect()
         } else {
             let mut points = vec![[yard[0], yard[2]]];
             for d in &self.file.pieces {
@@ -1097,7 +1109,13 @@ impl Warren {
             name: self.file.name.clone(),
             kind: crate::SiteKind::Spot,
             at: [yard[0], yard[2]],
-            radius_m: ARRIVAL_M,
+            // The broad outdoor radius would announce the dungeon from
+            // the next street. Limit town arrivals to the opening itself.
+            radius_m: self
+                .town_entries()
+                .iter()
+                .map(|e| 0.5 * e.width_m.min(e.depth_m))
+                .fold(ARRIVAL_M, f32::min),
             points,
         }
     }

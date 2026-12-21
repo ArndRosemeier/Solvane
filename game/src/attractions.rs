@@ -60,8 +60,8 @@ impl Near<'_> {
 pub fn hollow_map_places(dungeons: &[Arc<Warren>]) -> Vec<MapPlace> {
     dungeons
         .iter()
-        .flat_map(|w| w.mouths())
-        .map(|m| {
+        .flat_map(|w| w.discovery_pins().map(move |m| (m, !w.town_entries().is_empty())))
+        .map(|(m, in_town)| {
             let [x, _, z] = m.at;
             MapPlace {
                 id: m.id.to_owned(),
@@ -70,6 +70,9 @@ pub fn hollow_map_places(dungeons: &[Arc<Warren>]) -> Vec<MapPlace> {
                 size: None,
                 at: [x, z],
                 footprint_m: 20.0,
+                // Charting samples every 8 m. A walker reaching either lip
+                // should find it even if they stop between samples.
+                discovery_m: in_town.then_some(12.),
             }
         })
         .collect()
@@ -84,7 +87,7 @@ impl Attractions {
         let mut ids = HashSet::new();
         for w in dungeons {
             if w.is_walk_in() {
-                ids.extend(w.mouths().map(|m| m.id.to_owned()));
+                ids.extend(w.discovery_pins().map(|m| m.id.to_owned()));
             } else {
                 ids.insert(w.file().place.clone());
             }
@@ -156,7 +159,26 @@ mod tests {
             size: None,
             at,
             footprint_m: 20.0,
+            discovery_m: None,
         }
+    }
+
+    #[test]
+    fn town_openings_are_discovered_on_separate_approaches() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+        let w = Arc::new(Warren::load(&data.join("world/veridia"), "underways").unwrap());
+        let pins = hollow_map_places(&[w]);
+        let [market, inn] = pins.as_slice() else { panic!("expected two town pins") };
+        let street = [0, 1].map(|i| (market.at[i] + inn.at[i]) * 0.5);
+        let mut chart = Charting::new(&map, &data).unwrap();
+        chart.add_places(pins.clone());
+        chart.update_found(&[(0, street, 0.)]);
+        assert!(!chart.found(market) && !chart.found(inn));
+        chart.update_found(&[(0, market.at, 0.)]);
+        assert!(chart.found(market) && !chart.found(inn));
+        chart.update_found(&[(0, inn.at, 0.)]);
+        assert!(chart.found(market) && chart.found(inn));
     }
 
     /// Only pockets and built dungeons are pointed at, nearest first and

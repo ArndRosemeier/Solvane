@@ -2,7 +2,37 @@
 
 [Design brief](https://github.com/ArndRosemeier/Solvane/blob/codex/cinderwick-first-adventures/docs/dungeons/underways.md) · [Review](https://github.com/ArndRosemeier/Solvane/pull/811#issuecomment-7914714829) · [Route concepts](../../calibration/underways/concept/README.md)
 
-**Hold the cheese quest.** The first decision covers the market-to-inn outing at levels 3–5. Later districts need a separate decision. The two unresolved questions are whether a traveller can actually walk through the paving and the taproom floor, and whether the same landmark reads from both sides of the dark drop.
+## Walkable pilot
+
+Enable the [Underways walk](../TESTING.md#underways-walk) to try the
+[19-piece route](../../data/world/veridia/underways.json) in a separate
+world. The ordinary Veridia catalogue still omits the site. Hold the
+cheese quest and deeper districts until the outing passes a playtest.
+
+The market grate and inn hatch use bounded cuts instead of the wide
+daylight approaches. The inn's floorboards, foundation, collision and
+street navigation all leave room for the same ladder. The closed lid
+supports a walker. A player can unbar it only from the last rungs below.
+The host saves that change and shares it with guests. Discovery uses a
+12 m radius for each entrance so a walk along the street between them
+doesn't reveal both.
+
+The lower route runs about 254 m past a fixed settling pool. The dry
+maintenance passage takes about 262 m. Both lead to the casks and the
+inn. The optional inspection walk runs about 101 m from the court to the
+middle of a guarded gantry. The [route tests](../../areas/tests/underways.rs)
+check floor support, grade and clearance. The town integration test draws
+Cinderwick, checks both exits against the town's collision boxes and
+restores positions on the surface, at the landings and in the shafts.
+
+The [new view](../../calibration/underways/README.md) runs 154 m from the
+gantry to the amber window, with a shallower angle than the original
+probe. The window and the moving silhouette are scenery. The support
+cables terminate in the rock below the streets. The sight lines pass in
+both directions. A GPU run must still show that players can recognise the
+moving figure at ordinary exposure.
+
+## Original survey
 
 Run [the survey](../../game/examples/underways_survey.rs) from the repository root.
 
@@ -41,8 +71,8 @@ The horizontal bounds must stay clear of every existing Warren, even at differen
 
 The same two marks serve as eyes and targets. Each view samples the centre, corners and edge midpoints of a 3 × 4 m vertical rectangle through [Warren::clear_line](../../areas/src/dungeon.rs). The 63 m horizontal run and 147 m drop give a steep 66.8° angle. At 720p and 70° vertical field of view, a standing 2 m figure projects to about 2.5 pixels high near the centre of the frame. Test sideways motion against the amber opening before adding detail.
 
-## What must pass before the outing
+## Before adding the quest
 
-1. Give the town floor a bounded opening. Keep the outdoor spacing rule intact. For the grate, cut the terrain and paving only inside the agreed outline. For the inn, use the same opening in Engine's floor mesh and solid boxes, including any foundation. Exclude the outdoor yard, ridge and entrance arch from both. Preserve independent discovery pins and the same Warren floor for movement, map, camera and recovery.
-2. Walk a short and a tall character and a companion down and back, including a guest joining after the host unbars the hatch from below. Check the closed floor, the open stair, both landings, all nearby shops, the original street route and a reload on each side. Require a dry path out with the fixed pool and either grille position.
-3. On a real GPU, put a single lit card and a moving silhouette at the lower mark. At ordinary camera height check the down view and the return view with the broken sill and crab. Compare with the [concepts](../../calibration/underways/concept/README.md) at gameplay exposure, with fog, lantern and falling water. Reject a reveal that needs zoom, a lighting override or an active distant population. Check the hitch log with the party split.
+1. Keep the automatic floor and route checks green. Verify the camera in each shaft and the map pins during a continuous walk. Check that the open market grate looks distinct from the dangerous Bilge Grate.
+2. Walk a short and a tall character and a companion down and back, including a guest joining after the host unbars the hatch from below. Check the closed floor, the open ladder, both landings, all nearby shops, the original street route and a reload on each side. Require a dry path out past the fixed pool.
+3. On a real GPU, check the lit window and the moving silhouette at ordinary camera height. Compare the down view and the return view with the broken sill. Use the [concepts](../../calibration/underways/concept/README.md) at gameplay exposure, with fog, lantern and falling water. Reject a reveal that needs zoom, a lighting override or an active distant population. Check the hitch log with the party split.

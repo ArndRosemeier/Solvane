@@ -1039,6 +1039,7 @@ fn carved_warren(
         gates: vec![],
         wings: vec![],
         entrances: vec![],
+        town_entries: vec![],
         bridges: vec![],
     })
 }

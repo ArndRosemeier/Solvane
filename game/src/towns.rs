@@ -22,6 +22,7 @@ pub(crate) mod canopy;
 pub(crate) mod architecture;
 mod courts;
 mod effects;
+mod openings;
 mod wear;
 #[cfg(test)]
 mod district_tests;
@@ -238,6 +239,8 @@ const DUST_DENSITY: f32 = 0.012;
 /// streaming in or the town being drawn) and shared after.
 pub struct Planned {
     pub plan: TownPlan,
+    // Report misplaced entries through the fallible town preparation step.
+    opening_error: Option<String>,
     spans: Vec<courts::StreetSpan>,
     pub(crate) sounds: Option<Arc<crate::sounds::TownSounds>>,
     /// Its streets, yards and fields as ground paint.
@@ -309,6 +312,8 @@ pub struct MapTowns {
     towns: Vec<MapTown>,
     // Mutate only via MapTowns::new. Most body queries are far from a port.
     ports: Vec<usize>,
+    // Town index and associated Warren index, empty for an ordinary world.
+    cellars: Vec<(usize, usize)>,
     steps: Option<(Vec2, Vec2)>,
     // Mutate only via MapTowns::pineward on a planning or loading thread.
     pineward: OnceLock<Option<crate::pineward::Grove>>,
@@ -352,7 +357,13 @@ impl MapTowns {
             let p = &land.map.places[t.place];
             (p.id == crate::pineward::TOWN).then(|| (Vec2::from_array(p.at), t.reach))
         });
+        let cellars = land.dungeons.iter().enumerate()
+            .filter(|(_, w)| !w.town_entries().is_empty())
+            .filter_map(|(i, w)| towns.iter().position(|t| land.map.places[t.place].id == w.file().place)
+                .map(|k| (k, i)))
+            .collect();
         MapTowns {
+            cellars,
             grove_bounds,
             holds: land.holds.iter().map(|&site| {
                 let lanes = site.streets().into_iter()
@@ -564,7 +575,10 @@ impl MapTowns {
     }
 
     /// Never wait for the background town planner while playing.
-    fn raised_floor(&self, feet: [f32; 3]) -> Option<f32> {
+    fn raised_floor(&self, feet: [f32; 3], body: Option<f32>) -> Option<f32> {
+        if let Some(y) = self.entry_floor(feet, false, body) {
+            return Some(y);
+        }
         self.keep
             .and_then(|site| site.stair_floor(feet))
             .or_else(|| self.land.cloister()?.crypt_floor(feet[0],feet[2]))
@@ -589,12 +603,12 @@ impl MapTowns {
             return crate::dungeon::camp_floor(&self.land, x, z, y);
         }
         let terrain = self.land.height(x, z);
-        Ok(self.raised_floor([x, terrain, z]).unwrap_or(terrain))
+        Ok(self.raised_floor([x, terrain, z], None).unwrap_or(terrain))
     }
 
     /// The same height for placing, moving and checking bodies.
     pub fn body_y(&self, [x, y, z]: [f32; 3], tall: f32) -> f32 {
-        self.raised_floor([x, y, z])
+        self.raised_floor([x, y, z], Some(tall))
             .unwrap_or_else(|| crate::dungeon::body_y(&self.land, x, z, y, tall))
     }
 
@@ -606,12 +620,15 @@ impl MapTowns {
     }
 
     pub fn ground_under(&self, [x, y, z]: [f32; 3]) -> f32 {
-        self.raised_floor([x, y, z])
+        self.raised_floor([x, y, z], None)
             .unwrap_or_else(|| crate::dungeon::ground_under(&self.land, x, z, y))
     }
 
     /// During a load the roofs and the physical floors are not in the world yet.
     pub fn restore_floor(&self, feet: [f32; 3]) -> f32 {
+        if let Some(y) = self.entry_floor(feet, true, None) {
+            return y;
+        }
         // A saved traveller inside a shaft can resume at that height.
         // In particular, do not drop a transfer rider through both floors.
         if self
@@ -646,9 +663,11 @@ impl MapTowns {
                 site.water = Some(&depth);
                 let mut plan = plan_town(&site);
                 let spans = t.architecture.plan_streets(&mut plan, &site, place);
+                let opening_error = self.cut_floors(k, &mut plan).err();
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
                 let cat_spots = crate::town_cats::spots(&plan, land);
                 Some(Arc::new(Planned {
+                    opening_error,
                     spans,
                     wear: wear::Wear::bake(&place.id, &plan),
                     sounds: crate::sounds::TownSounds::prepare(&plan, |x, z| land.height(x, z)),
@@ -670,6 +689,9 @@ impl MapTowns {
         mut look: TownLook,
     ) -> EngineResult<(PreparedTown, Option<landmarks::Art>, InsideLights)> {
         use solvane_areas::world::LocalWork::*;
+        if let Some(reason) = &planned.opening_error {
+            return Err(EngineError::InvalidValue(reason.clone()));
+        }
         let plan = &planned.plan;
         let work = self.land.map.places[self.towns[k].place].local_work;
         // Kept masonry at working ports and refuges. At the old-town default
@@ -705,9 +727,11 @@ impl MapTowns {
                     .and_then(|span| span.deck(x, z))
                     .unwrap_or_else(|| self.ground_under([x, self.land.height(x, z), z]))
             };
-            art.as_ref()
+            let mut cover = art.as_ref()
                 .unwrap_or(&landmarks::Art::default())
-                .prepare_cover(solids, floor)
+                .prepare_cover(solids, floor);
+            self.guard_drops(k, &mut cover);
+            cover
         });
         Ok((town, art, lights))
     }

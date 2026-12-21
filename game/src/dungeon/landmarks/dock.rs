@@ -16,6 +16,7 @@ fn rope() -> Color {
 }
 
 pub(super) fn crossing(
+    w: &Warren,
     span: &Crossing,
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
@@ -27,7 +28,14 @@ pub(super) fn crossing(
     let place = Place::new(p.x, p.y, p.z).with_yaw_deg((a.z - b.z).atan2(b.x - a.x).to_degrees());
     let mut m = Casting::default();
     let brig = span.kind == SpanKind::Brig;
-    m.walkway(span.length(), span.width_m, brig)?;
+    m.walkway(span.length(), span.width_m, brig, |from, to| {
+        if w.id() != super::super::underways::ID {
+            return Ok(to);
+        }
+        let world = place.to_matrix();
+        let anchor = super::super::underways::anchor(w, world.transform_point3(from), world.transform_point3(to))?;
+        Ok(world.inverse().transform_point3(anchor))
+    })?;
     let boards = worn_boards(span.length(), span.width_m)?;
     batches.push((boards.prepare(), vec![place]));
     if brig {
@@ -161,7 +169,13 @@ fn sail(canvas: &mut Mesh, cloth: impl Fn(i32, i32) -> Vec3, cut: usize) -> Engi
 }
 
 impl Casting {
-    fn walkway(&mut self, len: f32, width: f32, brig: bool) -> EngineResult<()> {
+    fn walkway(
+        &mut self,
+        len: f32,
+        width: f32,
+        brig: bool,
+        anchor: impl Fn(Vec3, Vec3) -> EngineResult<Vec3>,
+    ) -> EngineResult<()> {
         let r = width * 0.5;
         self.stops.push((-Y * 0.19, Vec3::new(len * 0.5, 0.19, r)));
         self.enamel
@@ -209,7 +223,7 @@ impl Casting {
                     beam(
                         &mut self.bronze,
                         foot + Y,
-                        foot + Y * 31. + Z * side * 1.7,
+                        anchor(foot + Y, foot + Y * 31. + Z * side * 1.7)?,
                         0.11,
                         iron(),
                     )?;

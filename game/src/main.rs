@@ -851,7 +851,12 @@ const ROOFED_NIGHT_LIFT: f32 = 0.8;
 const VERSION: &str = include_str!("../../VERSION");
 
 fn version() -> &'static str {
-    VERSION.trim()
+    // The existing co-op handshake rejects different terrain before spawning.
+    static BUILD: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    BUILD.get_or_init(|| {
+        let suffix = if land::underways_enabled() { "-underways" } else { "" };
+        format!("{}{suffix}", VERSION.trim())
+    })
 }
 
 /// The play loop: one per-frame closure, made when a character enters the world.
@@ -1595,7 +1600,7 @@ fn start_direct_play(rules: &'static Rules, front: &mut Option<Front>, play: &mu
         },
     };
     if let Some(name) = setting("SOLVANE_PLAY") {
-        let saves = SaveDir::new(default_save_root(), rules);
+        let saves = SaveDir::new(land::save_root(default_save_root()), rules);
         let c = saves
             .load_character(&solvane_rules::save::slug(&name), version())
             .map_err(bad)?;
@@ -1938,6 +1943,7 @@ fn start_play(
 /// Mutate only via WorldSites::install.
 #[derive(Clone)]
 struct WorldSites {
+    entries: Vec<solvane_areas::dungeon::TownEntry>,
     keep: solvane_game::dungeon::keep::SiteRules,
     abbey: solvane_game::dungeon::veyn::SiteRules,
     estate: solvane_game::dungeon::thornwall::SiteRules,
@@ -1953,6 +1959,7 @@ impl WorldSites {
         self.abbey.install(host)?;
         self.estate.install(host)?;
         self.delves.install(host)?;
+        host.install_town_entries(&self.entries)?;
         if let Some(at) = self.dial {
             host.install_tide_dial(at)?;
         }
@@ -2154,7 +2161,7 @@ fn prepare_play(
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
         coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
-        rotors: vec![], shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
+        ladders: vec![], rotors: vec![], reveal: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
@@ -2261,6 +2268,15 @@ struct Land {
 
 /// The co-op demo flags, the continent and the land, humanoid mobs, every dungeon's camps and the world's life.
 fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &Coop) -> EngineResult<Land> {
+    prepare_land_with_openings(rules, character, coop, land::underways_enabled())
+}
+
+fn prepare_land_with_openings(
+    rules: &'static Rules,
+    character: Option<CharacterSave>,
+    coop: &Coop,
+    underways: bool,
+) -> EngineResult<Land> {
     // SOLVANE_DEMO=coop: a friend joins from this same process and fights
     // beside the bot; coop-guest: this screen is the guest of a host world
     // that runs in this process without a screen.
@@ -2303,7 +2319,12 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
     let continent_id = map_id.to_lowercase();
     // The land the game plays on: the patch set into its continent, the
     // dungeons carved into it (data/dungeons: the Gnollcrag Warrens).
-    let base_continent = land::game_continent(&root().join("../data"), area.clone(), 8.0)?;
+    let build = if underways {
+        land::game_continent_with_underways
+    } else {
+        land::game_continent
+    };
+    let base_continent = build(&root().join("../data"), area.clone(), 8.0)?;
     startup_mark("continent");
     let pockets_plan = Arc::new(
         solvane_areas::pockets::PocketPlan::load(
@@ -2566,6 +2587,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
     let portal_looks =
         PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
     let world_sites = WorldSites {
+        entries: continent.dungeons.iter().flat_map(|w| w.town_entries().iter().cloned()).collect(),
         stations: Arc::new(solvane_game::embassies::stations(continent)),
         opening: [portal_looks.doorway.width_m, portal_looks.doorway.height_m],
         keep: keep_rules,
@@ -3437,7 +3459,7 @@ fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool
         start.at[1],
     );
     // A saved character stands where it was (on this map), else at the start.
-    let saves = SaveDir::new(default_save_root(), rules);
+    let saves = SaveDir::new(land::save_root(default_save_root()), rules);
     let world_save = match &character {
         Some(_) if !joining => saves
             .load_world(front::WORLD, version())
@@ -4723,4 +4745,30 @@ fn all_population_sources_resolve_on_real_floors() {
         ids.len(),
         host.awake_mobs().len()
     );
+}
+
+#[test]
+#[ignore = "slow: build Veridia, world life, host and town entrances"]
+fn underways_host_installs_two_distinct_arrivals() -> EngineResult<()> {
+    let rules = test_rules();
+    let land = prepare_land_with_openings(rules, None, &Coop::Serve, true)?;
+    let towns = Arc::new(solvane_game::towns::MapTowns::new(land.continent.clone()));
+    let mut world = world_host(
+        &towns, &land.continent, &land.camps, &land.overland_guidelines,
+        &land.area, rules, &land.veyn_rules, &land.thornwall_rules,
+    )?;
+    world_books(&mut world.host, &land.continent, rules, &root().join("../data/world/veridia"))?;
+    let entries = world.host.town_entries();
+    assert_eq!(entries.len(), 2);
+    let travel = solvane_game::gate::Land::new(land.continent.clone(), towns, &land.encounters);
+    let pins = solvane_game::attractions::hollow_map_places(&land.continent.dungeons);
+    for e in entries {
+        let end = travel.entrance(&e.pin, None).map_err(bad)?;
+        assert!(!e.contains(end.at[0], end.at[2]));
+        let ground = land.continent.height(end.at[0], end.at[2]);
+        assert_eq!(end.at[1], if e.building.is_some() { e.at[1] } else { ground });
+        assert_eq!(pins.iter().filter(|p| p.id == e.pin).count(), 1);
+        assert_eq!(land.continent.dungeon_at(e.at[0], e.at[2]).unwrap().id(), "underways");
+    }
+    Ok(())
 }

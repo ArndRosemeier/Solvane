@@ -2,9 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.746 (2026-12-21)
+## 0.747 (2026-12-21)
 
 - Monster density on the title screen is a heavy cast-iron throw lever instead of three plates that looked like buttons (Arnd: "a clunky 3d switch with these three settings"). Drag its brass grip, or click a tab and it throws itself there: it gathers speed, knocks into its notch, bounces back a little and the latch drops. The tabs show one, two or three beast heads under LOW, NORMAL and HIGH. The + and - keys still work.
+
+## 0.746 (2026-12-21)
+
+- Try the first [Underways walk](docs/TESTING.md#underways-walk) with `SOLVANE_UNDERWAYS=1`. Climb through the Cinderwick market grate, take the settling pool or the dry passage, then follow the casks up to the inn. Unbar the hatch from below to open a shortcut for everyone in the world. Take the other turn at the casks for a look down from the gantry.
+- The pilot uses its own save folder and requires matching co-op settings. Ordinary worlds and starting locations stay unchanged. Engine 0.453 cuts the inn floor and its foundation together.
 
 ## 0.745 (2026-12-21)
 
