@@ -1,7 +1,9 @@
 //! Accelerated first-hour route. The host owns combat, equipment, quest
 //! progress, spawns and rewards. Travel is a flat, unobstructed lower bound.
 //! Pass REPORT.json for six historical regional routes or REPORT.json
-//! --cinderwick for the shared opening on both sides of the claim. See docs/TESTING.md.
+//! --cinderwick for the three-class pilot. --callings extends this to one
+//! legal start per class, on both sides of the claim. --callings CLASS
+//! repeats one pair in isolation. See docs/TESTING.md.
 #[path = "first_hour/pilot.rs"]
 mod pilot;
 use serde::Serialize;
@@ -59,12 +61,54 @@ struct Record {
     first_gear_options: Vec<String>,
     first_upgrade_s: Option<u32>,
     interrupts: u32,
+    /// Time, creature and number of kills at each lost target.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    leashes: Vec<(u32, String, u32)>,
+    /// Start, creature and duration for kills taking over two minutes.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    long_fights: Vec<(u32, String, u32)>,
     quests: Vec<String>,
     abilities: BTreeMap<String, u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pilot: Option<pilot::Pilot>,
     problems: Vec<String>,
 }
+impl Record {
+    fn leash(&mut self, now: u32, creature: &str) -> Result<(), String> {
+        self.leashes.push((now, creature.into(), self.kills));
+        if self.leashes.iter().rev().nth(2).is_some_and(|l| l.2 == self.kills) {
+            return Err(format!("three consecutive leashes without a kill, last {creature}"));
+        }
+        Ok(())
+    }
+}
+
+// A long fight can still be productive. Healing back through the same
+// interval must not keep an unwinnable encounter alive indefinitely.
+struct FightProgress {
+    lowest_hp: f32,
+    last_gain_s: f32,
+}
+
+impl FightProgress {
+    fn stalled(&mut self, now: f32, hp: f32) -> bool {
+        if hp < self.lowest_hp {
+            self.lowest_hp = hp;
+            self.last_gain_s = now;
+        }
+        now - self.last_gain_s > 120.
+    }
+}
+
+#[test]
+fn the_timeout_counts_time_without_a_new_low_in_enemy_health() {
+    let mut progress = FightProgress { lowest_hp: 400., last_gain_s: 0. };
+    assert!(!progress.stalled(118., 27.));
+    assert!(!progress.stalled(121., 17.));
+    assert!(!progress.stalled(225., 40.));
+    assert!(progress.stalled(242., 17.));
+}
+
 struct Route {
     h: Host,
     book: Arc<QuestBook>,
@@ -169,6 +213,9 @@ impl Route {
             }
         }
         self.h.tick();
+        if let Some(pilot) = &mut self.log.pilot {
+            pilot.sample(&self.h);
+        }
         match activity {
             "combat" => self.log.combat_s += f64::from(DT),
             "recovery" => self.log.recovery_s += f64::from(DT),
@@ -285,14 +332,29 @@ impl Route {
         self.act(Intent::Target(Some(u as u32)));
         self.act(Intent::AutoAttack(true));
         let began = self.h.time_s();
+        let mut progress = FightProgress {
+            lowest_hp: self.h.fight().unit(u).hp(),
+            last_gain_s: began,
+        };
         while self.h.fight().unit(u).alive() {
             let mob = self.h.mob(u).unwrap();
-            if self.h.time_s() - began > 120. || mob.returning {
+            if progress.stalled(self.h.time_s(), self.h.fight().unit(u).hp()) {
                 return Err(format!(
-                    "lost engagement with {} at level {}",
-                    mob.creature,
-                    self.level()
+                    "120 s without progress with {} at level {} ({} m away, {:.0} hp remaining)",
+                    mob.creature, self.level(), dist(mob.feet, self.feet()).round(),
+                    self.h.fight().unit(u).hp(),
                 ));
+            }
+            if mob.returning {
+                // A leashed mob is no longer an opponent. Drop the target,
+                // leave the return trip to the host and look for local prey
+                // again. Keep the report honest if that search keeps failing.
+                let now = self.h.time_s() as u32;
+                self.log.leash(now, &mob.creature)?;
+                self.act(Intent::AutoAttack(false));
+                self.act(Intent::Target(None));
+                self.walk(self.feet(), 0.);
+                return self.tick("waiting");
             }
             let pos = mob.feet;
             let unit = self.h.fight().unit(me);
@@ -326,7 +388,12 @@ impl Route {
         }
         self.act(Intent::AutoAttack(false));
         self.walk(self.feet(), 0.);
-        let at = self.h.mob(u).unwrap().feet;
+        let mob = self.h.mob(u).unwrap();
+        let elapsed = self.h.time_s() - began;
+        if elapsed > 120. {
+            self.log.long_fights.push((began as u32, mob.creature.clone(), elapsed as u32));
+        }
+        let at = mob.feet;
         if self.threat().is_none() {
             self.go(at)?;
             self.act(Intent::Loot {
@@ -688,14 +755,16 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
 fn main() -> Result<(), String> {
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
     let mut args = std::env::args_os().skip(1);
+    let usage = "usage: first_hour REPORT.json [--cinderwick|--callings [CLASS]]";
     let path = args
         .next()
-        .filter(|path| path != "--cinderwick")
-        .ok_or("pass a report path before --cinderwick")?;
-    let pilot = match args.next() {
-        None => false,
-        Some(flag) if flag == "--cinderwick" && args.next().is_none() => true,
-        _ => return Err("usage: first_hour REPORT.json [--cinderwick]".into()),
+        .filter(|path| !path.to_string_lossy().starts_with("--"))
+        .ok_or(usage)?;
+    let (pilot, all, only) = match (args.next(), args.next(), args.next()) {
+        (None, None, None) => (false, false, None),
+        (Some(flag), None, None) if flag == "--cinderwick" => (true, false, None),
+        (Some(flag), class, None) if flag == "--callings" => (true, true, class),
+        _ => return Err(usage.into()),
     };
     let rules: &'static Rules = Box::leak(Box::new(
         Rules::load(data.clone()).map_err(|e| e.to_string())?,
@@ -725,7 +794,9 @@ fn main() -> Result<(), String> {
     let (plan, _) = life_camps::fixed_camps(&data, &ground, rules, &looks)?;
     let map = Arc::new(continent.map.clone());
     let mut records = vec![];
-    let routes = if pilot {
+    let routes = if all {
+        pilot::callings(rules, only.as_deref().map(|s| s.to_str().ok_or(usage)).transpose()?)?
+    } else if pilot {
         ["warrior", "wizard", "enchanter"]
             .into_iter()
             .flat_map(|class| [("goblin", class, CARTEL), ("goblin", class, CREW)])
@@ -793,7 +864,7 @@ fn main() -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         h.join_saved(&hero, start, 0.)?;
         let log = Record {
-            pilot: pilot.then(pilot::Pilot::default),
+            pilot: pilot.then(|| pilot::Pilot::new(rules, class)),
             class: class.into(),
             town: town.into(),
             people: people.into(),

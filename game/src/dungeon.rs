@@ -625,6 +625,11 @@ fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> 
         // Keep the deep floor dark below the keeper's window.
         let mut skip = suppressed.clone();
         skip.insert(underways::ABYSS.into());
+        skip.extend(underways::deep::DEEP_ROOMS.iter().map(|id| id.to_string()));
+        skip.extend(["keeper", "blackwater_lake", "surveyor", "upper_gauge", "wet_prints", "strongroom"].map(str::to_owned));
+        // Lanterns on the ladders and the sea shelf keep each exit clear.
+        skip.extend(["aqueduct_ledge", "factory_landing", "well_landing",
+            "tide_landing", "tide_shelf"].map(str::to_owned));
         // Wall lights keep the apprentice's lunge clear of fire bowls.
         skip.insert("salt_cellar".into());
         return warren.light_spots_without_braziers(&skip);
@@ -760,8 +765,8 @@ impl DressingBatch {
             rotors = mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?;
         }
         let reveal = underways::Prepared::prepare(warren, &mut solids)?;
-        if warren.id() == underways::ID {
-            lamps.extend(underways::apprentice::lamps());
+        if let Some(view) = &reveal {
+            lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;
@@ -774,7 +779,7 @@ impl DressingBatch {
             .collect::<EngineResult<Vec<_>>>()?;
         self.pending.push_back(PreparedCave {
             ladders: warren.town_entries().iter()
-                .map(|entry| ladder::prepare(entry, &mut surfaces, &mut lamps))
+                .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
                 .collect::<EngineResult<_>>()?,
             current,
             rotors,

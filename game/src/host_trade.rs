@@ -170,6 +170,11 @@ impl Host {
             }
             line
         })?;
+        let m = if p.kit.quests.market_friend(vendor) {
+            m.min(self.rules.price_mod("warmly", &p.kit.race).map_err(|e| e.0)?.unwrap_or(m))
+        } else {
+            m
+        };
         let standing = person.faction.as_deref().zip(standing).map(|(f, s)| {
             let tier = self.rules.tier_of(s);
             let name = self.rules.faction(f).map_or(f.to_string(), |d| d.name.clone());
@@ -190,7 +195,11 @@ impl Host {
         if !fresh {
             let p = self.quests()?.person(vendor)?.clone();
             let trade = p.trade.as_deref()?;
-            let market = *self.trading.markets.get(&p.town)?;
+            let market = if p.underways().is_some() {
+                Market { levels: [10, 14], capital: false }
+            } else {
+                *self.trading.markets.get(&p.town)?
+            };
             match self.rules.vendor_stock(trade, vendor, market, day) {
                 Ok(mut wares) => {
                     let gone = self.trading.sold.get(&(vendor.to_string(), day));

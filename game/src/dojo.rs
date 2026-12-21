@@ -64,6 +64,7 @@ struct Number {
 struct Run {
     ability: String,
     drill: Drill,
+    generation: u64,
     dummies: BTreeMap<UnitId, Dummy>,
     numbers: Vec<Number>,
     stage: Stage,
@@ -158,6 +159,7 @@ impl Dojo {
         self.run = Some(Run {
             ability: ability.to_string(),
             drill,
+            generation: 0,
             dummies: BTreeMap::new(),
             numbers: vec![],
             stage: Stage::default(),
@@ -217,6 +219,24 @@ impl Dojo {
         let (Some(run), Some(fx)) = (self.run.as_mut(), self.fx.as_mut()) else {
             return Ok(vec![]);
         };
+        // Reset and Watch return to a fresh host. A delayed projectile or
+        // second post from the preceding attempt cannot cross into it.
+        if run.generation != run.drill.generation() {
+            run.generation = run.drill.generation();
+            run.stage = Stage::default();
+            run.numbers.clear();
+            self.pets.clear(world, fx);
+            fx.stop_all(world);
+            let cast = run.drill.cast();
+            run.dummies.retain(|unit, dummy| {
+                let keep = cast.foes.contains(unit) || cast.friends.contains(unit);
+                if !keep {
+                    if let Some(sash) = dummy.sash { world.despawn(sash); }
+                    world.despawn(dummy.entity);
+                }
+                keep
+            });
+        }
         let events = run.drill.step(dt);
         run.now += dt;
         let was = world.spawning_in();
@@ -481,11 +501,17 @@ fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f
         } else {
             Color32::from_rgb(170, 215, 255)
         };
+        let asleep = unit.statuses(fight.time())
+            .find(|(s, _, _, _)| s.cc == Some(solvane_rules::data::Cc::Mez));
         out.push(Mark {
             at: pos2(p.x, p.y),
             // A friend on the bench is a party member drawn as a dummy.
             text: if !run.dummies.contains_key(u) {
                 unit.sheet().name.clone()
+            } else if let Some((_, left, _, _)) = asleep.filter(|_| run.drill.practicing()) {
+                let selected = me.is_some_and(|m| fight.unit(m).target() == Some(*u));
+                let prefix = if selected { "Selected · " } else { "" };
+                format!("{prefix}Asleep · {left:.1}s")
             } else if run.drill.practicing() && me.is_some_and(|m| fight.unit(m).target() == Some(*u)) {
                 "Selected dummy".into()
             } else {

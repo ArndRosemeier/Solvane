@@ -653,13 +653,14 @@ impl PlayLoop {
         }
         if let Some(reveal) = &mut self.reveal {
             reveal.sync(world, self.host.time_s())?;
-            reveal.sync_cheese(world, &self.host)?;
+            reveal.sync_story(world, &self.host, frame.dt)?;
             let eye = world.camera().eye();
             let direction = (world.camera().target() - eye).normalize_or_zero();
             let feet = move_player_out.feet;
             let seen = !report_motion_out.dead && reveal.sighting(feet, eye, direction);
             let at = seen.then_some([feet.x, feet.z]);
-            if let Some(note) = self.quest_ui.note_overlook(&mut self.charting, at) {
+            let back = !report_motion_out.dead && reveal.reverse(feet, eye, direction);
+            if let Some(note) = self.quest_ui.note_overlook(&mut self.charting, at, back.then_some([feet.x, feet.z])) {
                 self.combat_hud.say(note, "gold");
             }
         }
@@ -1831,8 +1832,8 @@ impl PlayLoop {
             } else if let Some(id) = use_fixture.then(|| host.emptied_cache_near(who).map(str::to_owned)).flatten() {
                 session.act(host, who, Intent::Interact(id)); // the host says there is nothing left
             }
-            let galley = self.towns.galley_log(host.player(who));
-            let player_near = (talk_near.is_none() && !fixture && galley.is_none() && !pocket_inspect.is_open())
+            let note = field_note(&self.towns, self.reveal.as_ref(), host.player(who));
+            let player_near = (talk_near.is_none() && !fixture && note.is_none() && !pocket_inspect.is_open())
                 .then(|| player_near(&host, who))
                 .flatten();
             if let Some(i) = trade_ui.exchange_keys(
@@ -1859,7 +1860,7 @@ impl PlayLoop {
             }
             }
             if !inv_ui.open && !map_ui.open && !quest_ui.open() && host.exchange(who).is_none() {
-                let inspect_near = galley.or_else(|| pocket_world.as_ref().and_then(|pw| pw.inspect_near([me_xz.x, me_xz.z])));
+                let inspect_near = note.or_else(|| pocket_world.as_ref().and_then(|pw| pw.inspect_near([me_xz.x, me_xz.z])));
                 pocket_inspect.update(
                     &frame.input,
                     [me_xz.x, me_xz.z],
@@ -4396,7 +4397,7 @@ impl PlayLoop {
             let day = host.trade_day();
             let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
-                .filter(|g| floor.as_ref().is_none_or(|f| f.shows(g.feet.to_array())))
+                .filter(|g| floor.as_ref().map_or(!g.in_underways(), |f| f.shows(g.feet.to_array())))
                 .filter_map(|g| MapPerson::live(rules, &quest_book, &g.id, [g.feet.x, g.feet.z], my_hall, &host.player(who)?.kit, day))
                 .collect();
             let player = host.player(who);
@@ -5019,7 +5020,7 @@ impl PlayLoop {
             }
         } else if let (Some(p), None, false) = (
             (talk_near.is_none() && host.near_mechanism(who).is_none()
-                && self.towns.galley_log(host.player(who)).is_none() && !self.pocket_inspect.is_open())
+                && field_note(&self.towns, self.reveal.as_ref(), host.player(who)).is_none() && !self.pocket_inspect.is_open())
                 .then(|| player_near(&host, who)).flatten(),
             &exchange,
             inv_ui.open,
@@ -5133,7 +5134,7 @@ impl PlayLoop {
                 session.act(host, who, i);
             }
             if !map_ui.open && !quest_ui.open() && !hide_hud {
-                let inspect_near = self.towns.galley_log(host.player(who))
+                let inspect_near = field_note(&self.towns, self.reveal.as_ref(), host.player(who))
                     .or_else(|| pocket_world.as_ref().and_then(|pw| pw.inspect_near([feet.x, feet.z])));
                 let hint = talk_near.is_none().then(|| {
                     hinges.request(world, me, feet, None).map(|_| "Open door").or_else(|| host.mechanism_hint(who))
@@ -5345,6 +5346,9 @@ impl PlayLoop {
             ref mut combat_hud, ref mut creature_models, demo, ref mut dojo, front_demo, hide_hud,
             ref mut host, ref mut menu_skin, played_s, rules, ref mut service_ui,
             ref mut spell_fx, who, .. } = *self;
+        if let Some((id, old, draft)) = aug_ui.preview.take() {
+            ability_dialog.preview(id, old, draft);
+        }
         for ask in [bar_ui.ask.take(), aug_ui.ask.take(), service_ui.ask.take()].into_iter().flatten() {
             ability_dialog.request(ask);
         }
@@ -6554,4 +6558,13 @@ fn work_fixture(loot_click: &mut LootClick, combat_hud: &mut CombatHud, host: &m
         solvane_game::loot_click::Fixture::Window(Clicked::Said(line)) => combat_hud.say(line, view::Tone::Quiet.style()),
         solvane_game::loot_click::Fixture::Window(Clicked::Opened) => {}
     }
+}
+
+/// Keep the Talk key, its hint and the player trade check in agreement.
+fn field_note<'a>(
+    towns: &'a solvane_game::towns::NearTowns,
+    reveal: Option<&'a solvane_game::dungeon::underways::Reveal>,
+    observer: Option<&solvane_game::host::Avatar>,
+) -> Option<&'a solvane_game::pockets::Inspectable> {
+    towns.galley_log(observer).or_else(|| reveal?.notice(observer))
 }

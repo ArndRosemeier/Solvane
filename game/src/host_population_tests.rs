@@ -200,3 +200,66 @@ fn a_chase_near_a_player_can_leave_its_home_bubble() {
     s.sync(&mut h, &[], usize::MAX).unwrap();
     assert_eq!(h.camps_active_count(), 0);
 }
+
+/// Only the real observers can wake the deep districts. The distant
+/// window and its counterpart do not make a room link for population.
+#[test]
+#[ignore = "slow: stream all Underways rooms, split up and rejoin after a saved kill"]
+fn underways_fights_stay_local_and_the_heart_keeps_its_dead() {
+    use solvane_areas::dungeon::Warren;
+    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
+    let w = Arc::new(Warren::load(&data.join("dungeons"), "underways").unwrap());
+    let camps = book.dungeon_camps(&w, rules(), looks()).unwrap();
+    let (stream, _) = test_streamer(0.);
+    let mut worker = Arc::try_unwrap(stream.worker).ok().unwrap();
+    let base = Arc::try_unwrap(worker.continent).ok().unwrap();
+    let land = Arc::new(base.with_dungeons(vec![w.clone()]));
+    worker.continent = land.clone();
+    worker.floor = Arc::new(move |x, z, y| crate::dungeon::camp_floor(&land, x, z, y.unwrap()));
+    let mut host = Host::new(rules(), OpenGround, "Veridia", vec![]);
+    let mut fixed = FixedPopulation::new(&mut host, Arc::new(worker), camps.clone(), &book);
+    let at = |c: &Camp| [c.at[0], c.y.unwrap(), c.at[1]];
+    let mut peak = 0;
+    for camp in &camps {
+        // Start cold in each chamber. A previous visitor cannot keep a
+        // neighbouring camp active and mask a missing registration.
+        fixed.sync(&mut host, &[at(camp)], usize::MAX).unwrap();
+        assert!(host.camps().iter().any(|c| c.id == camp.id), "{}", camp.id);
+        peak = peak.max(host.camps_active_count());
+        fixed.sync(&mut host, &[], usize::MAX).unwrap();
+        assert_eq!(host.camps_active_count(), 0);
+    }
+    assert!(
+        peak * 3 <= camps.len(),
+        "{peak} of {} camps resident for one room",
+        camps.len()
+    );
+    let id = "uw_pressure_regent";
+    let lower = at(camps.iter().find(|c| c.id == id).unwrap());
+    let upper = w.chamber_spot("end_stop", [0., 0.]).unwrap().0;
+    let mut save = WorldSave::new("Veridia", "test", 0);
+    save.dead.push(solvane_rules::save::DeadMob {
+        camp: id.into(),
+        slot: 0,
+        respawn_in_s: 90.,
+    });
+    assert_eq!(host.restore_world(&save), 1);
+    let _a = host.join("Ava", upper, 0.);
+    fixed.sync(&mut host, &[upper], usize::MAX).unwrap();
+    host.tick();
+    assert!(host.camps().iter().all(|c| c.id != id));
+    let b = host.join("Ben", lower, 0.);
+    fixed.sync(&mut host, &[upper, lower], usize::MAX).unwrap();
+    host.tick();
+    let slot = host.camps().iter().position(|c| c.id == id).unwrap();
+    assert!(host.camp_slot_dead(slot, 0));
+    host.leave(b);
+    host.tick();
+    fixed.sync(&mut host, &[upper], usize::MAX).unwrap();
+    assert!(host.camps().iter().all(|c| c.id != id));
+    let saved = host.world_save(save, 0., 0, "test");
+    assert_eq!(saved.dead.len(), 1);
+    assert_eq!(saved.dead[0].camp, id);
+    assert!(saved.dead[0].respawn_in_s > 89.);
+}

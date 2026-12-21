@@ -592,6 +592,16 @@
       }
     }
   ],
+  "opening_trial": {
+    "description": "Too close to shoot. Slow the post, step back and land a shot.",
+    "gap_m": 2,
+    "actions": [
+      "briar_snare",
+      "flame_fletched_shot"
+    ],
+    "hold": "briar_snare",
+    "step": true
+  },
   "first_lessons": [
     {"ability": "briar_snare", "description": "Slow a foe inside bow range", "outcome": {"status": "briar_snare"}, "when": [{"if": "has_aggro"}, {"if": "distance_below", "m": 5}]},
     {"ability": "flame_fletched_shot", "description": "Fire while you have room", "outcome": "hit", "when": [{"if": "target_has", "tag": "briar_snare"}]}

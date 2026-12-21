@@ -1103,6 +1103,39 @@ pub struct Behaviour {
     pub kite_from_delta: Option<i32>,
 }
 
+/// A short, repeatable exercise on an isolated copy. The ordered actions
+/// use the same outcomes as opening lessons, or a direct hit for a follow-up.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct OpeningTrial {
+    pub description: String,
+    pub gap_m: f32,
+    pub actions: Vec<String>,
+    #[serde(default)]
+    pub wounded: bool,
+    #[serde(default)]
+    pub calm: bool,
+    #[serde(default)]
+    pub step: bool,
+    /// The follow-up must land before this effect expires on the foe.
+    pub hold: Option<String>,
+    #[serde(default)]
+    pub finish: TrialFinish,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TrialFinish {
+    #[default]
+    Sequence,
+    Withdraw,
+    PetLead,
+    Separate,
+    Absorb,
+    Song,
+    Drain,
+}
+
 /// Ordered, optional opportunities on the visible action bar. Conditions use
 /// the same resolved recipient as the ability, including an ally spell on self.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -1166,6 +1199,7 @@ pub struct ClassDef {
     pub abilities: Vec<Ability>,
     #[serde(default)]
     pub first_lessons: Vec<OpeningLesson>,
+    pub opening_trial: Option<OpeningTrial>,
     /// Priority list: the first usable entry is used.
     pub rotation: Vec<RotationStep>,
     /// The three Specialization / Mastery Paths (06 Part II, GAPS PRG-07).

@@ -118,7 +118,42 @@
           "mobs": [
             {"creature": "escaped_apprentice", "level": 4, "yaw_deg": 90}
           ]
-        }
+        },
+        {"id": "uw_spore_hopper", "name": "Hoppers among the moths", "at": [-1597, 3470], "y": -38, "mobs": [{"creature": "uw_spore_hopper", "level": 6, "yaw_deg": 3}, {"creature": "uw_spore_hopper", "level": 6, "yaw_deg": 3, "at": [1.8, 0.8]}]},
+        {"id": "uw_glassweaver", "name": "The Glassweaver", "at": [-1641, 3442], "y": -47, "mobs": [{"creature": "uw_glassweaver", "level": 9, "yaw_deg": 58}]},
+        {"id": "uw_milkdrops", "name": "Milkdrop", "at": [-1698, 3490], "y": -48, "mobs": [{"creature": "uw_milkdrops", "level": 7, "yaw_deg": 90}]},
+        {"id": "uw_cap_walker", "name": "Old Cap Walker", "at": [-1698, 3542], "y": -54, "mobs": [{"creature": "uw_cap_walker", "level": 8, "yaw_deg": 180}]},
+        {"id": "uw_gillmother", "name": "Gillmother", "at": [-1750, 3542], "y": -56, "mobs": [{"creature": "uw_gillmother", "level": 10, "yaw_deg": 90}]},
+        {"id": "uw_quencher", "name": "Hiss, the Quencher", "at": [-1450, 3520], "y": -36, "mobs": [{"creature": "uw_quencher", "level": 9, "yaw_deg": 90}]},
+        {"id": "uw_split_pin", "name": "Split Pin", "at": [-1440, 3470], "y": -45, "mobs": [{"creature": "uw_split_pin", "level": 9, "yaw_deg": 90}]},
+        {"id": "uw_belt_mite", "name": "A pair of loose gears", "at": [-1450, 3510], "y": -51, "mobs": [{"creature": "uw_belt_mite", "level": 8, "yaw_deg": 90}, {"creature": "uw_belt_mite", "level": 8, "yaw_deg": 90, "at": [1.8, 0.8]}]},
+        {"id": "uw_dent", "name": "Dent the Stubborn", "at": [-1495, 3510], "y": -56, "mobs": [{"creature": "uw_dent", "level": 11, "yaw_deg": 90}]},
+        {"id": "uw_rivetjaw", "name": "Rivetjaw", "at": [-1500, 3565], "y": -54, "mobs": [{"creature": "uw_rivetjaw", "level": 12, "yaw_deg": 175}]},
+        {"id": "uw_claim_jumper", "name": "Waiting at the tally house", "at": [-1550, 3580], "y": -74, "mobs": [{"creature": "uw_claim_jumper", "level": 10, "yaw_deg": 177}]},
+        {"id": "uw_lightweight", "name": "Lightfinger Pritt", "at": [-1490, 3580], "y": -78, "mobs": [{"creature": "uw_lightweight", "level": 11, "yaw_deg": -90}]},
+        {"id": "uw_pitchpot", "name": "Pitchpot", "at": [-1440, 3580], "y": -80, "mobs": [{"creature": "uw_pitchpot", "level": 13, "yaw_deg": -90}]},
+        {"id": "uw_rent_collector", "name": "The Rent Collector", "at": [-1540, 3476], "y": -75, "mobs": [{"creature": "uw_rent_collector", "level": 14, "yaw_deg": -55}]},
+        {"id": "uw_lamp_crab", "name": "Lights beneath the net", "at": [-1653, 3478], "y": -93, "mobs": [{"creature": "uw_lamp_crab", "level": 12, "yaw_deg": -7}, {"creature": "uw_lamp_crab", "level": 12, "yaw_deg": -7, "at": [1.8, 0.8]}]},
+        {"id": "uw_sinker", "name": "Sinker", "at": [-1652, 3420], "y": -100, "mobs": [{"creature": "uw_sinker", "level": 13, "yaw_deg": -1}]},
+        {"id": "uw_hookbill", "name": "Hookbill", "at": [-1710, 3420], "y": -103, "mobs": [{"creature": "uw_hookbill", "level": 14, "yaw_deg": 90}]},
+        {"id": "uw_netbreaker", "name": "Netbreaker", "at": [-1758, 3410], "y": -107, "mobs": [{"creature": "uw_netbreaker", "level": 16, "yaw_deg": 78}]},
+        {"id": "uw_last_fare", "name": "The Last Fare", "at": [-1710, 3365], "y": -111, "mobs": [{"creature": "uw_last_fare", "level": 15, "yaw_deg": 0}]},
+        {"id": "uw_gale", "name": "The Copper Draft", "at": [-1470, 3390], "y": -104, "mobs": [{"creature": "uw_gale", "level": 16, "yaw_deg": -90}]},
+        {"id": "uw_roof_sentry", "name": "A guard on the eaves", "at": [-1410, 3330], "y": -104, "mobs": [{"creature": "uw_roof_sentry", "level": 15, "yaw_deg": -135}]},
+        {"id": "uw_chainwarden", "name": "Warden of Chains", "at": [-1465, 3330], "y": -115, "mobs": [{"creature": "uw_chainwarden", "level": 19, "yaw_deg": 48}]},
+        {"id": "uw_lodger", "name": "The Lodger", "at": [-1410, 3328], "y": -125, "mobs": [{"creature": "uw_lodger", "level": 17, "yaw_deg": 0}]},
+        {"id": "uw_bellwing", "name": "Bellwing", "at": [-1463, 3328], "y": -138, "mobs": [{"creature": "uw_bellwing", "level": 18, "yaw_deg": 180}]},
+        {"id": "uw_toll_runner", "name": "The farebox", "at": [-1655, 3320], "y": -128, "mobs": [{"creature": "uw_toll_runner", "level": 18, "yaw_deg": -90}]},
+        {"id": "uw_blind_justice", "name": "Justice Flint", "at": [-1600, 3320], "y": -141, "mobs": [{"creature": "uw_blind_justice", "level": 19, "yaw_deg": -117}]},
+        {"id": "uw_pallbearer", "name": "The Pallbearer", "at": [-1600, 3380], "y": -157, "mobs": [{"creature": "uw_pallbearer", "level": 20, "yaw_deg": -90}]},
+        {"id": "uw_tenth_finger", "name": "The Tenth Finger", "at": [-1500, 3360], "y": -151, "mobs": [{"creature": "uw_tenth_finger", "level": 21, "yaw_deg": -41}]},
+        {"id": "uw_last_toll", "name": "The Last Toll", "at": [-1550, 3295], "y": -165, "mobs": [{"creature": "uw_last_toll", "level": 23, "yaw_deg": 73}]},
+        {"id": "uw_relief_valve", "name": "A valve off its seat", "at": [-1600, 3320], "y": -172, "mobs": [{"creature": "uw_relief_valve", "level": 22, "yaw_deg": 51}]},
+        {"id": "uw_breath", "name": "The Borrowed Breath", "at": [-1660, 3320], "y": -181, "mobs": [{"creature": "uw_breath", "level": 23, "yaw_deg": 90}]},
+        {"id": "uw_rustbloom", "name": "Rustbloom", "at": [-1660, 3372], "y": -190, "mobs": [{"creature": "uw_rustbloom", "level": 24, "yaw_deg": 180}]},
+        {"id": "uw_pressure_regent", "name": "The Pressure Regent", "at": [-1600, 3372], "y": -197, "mobs": [{"creature": "uw_pressure_regent", "level": 26, "yaw_deg": -90}]},
+        {"id": "uw_old_knocker", "name": "Old Knocker", "at": [-1660, 3426], "y": -195, "mobs": [{"creature": "uw_old_knocker", "level": 25, "yaw_deg": 180}]},
+        {"id": "uw_sump", "name": "The Sump King", "at": [-1710, 3360], "y": -194, "mobs": [{"creature": "uw_sump", "level": 24, "yaw_deg": 37}]}
       ]
     },
     "cinderwick_under_vaults": {

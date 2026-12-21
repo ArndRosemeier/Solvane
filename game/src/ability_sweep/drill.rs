@@ -13,6 +13,9 @@
 //!
 //! Engine-free: the game ticks it, takes its events and draws its host.
 
+#[path = "drill/challenge.rs"]
+mod challenge;
+
 use super::expect::{self, Bench, Expect};
 use super::{set_scene, DUMMIES, LEVEL, WARRIORS, WARRIOR_NAMES};
 use crate::host::{Avatar, Event, Host, Kit, OpenGround, TravelNode};
@@ -62,6 +65,8 @@ pub struct Drill {
     // restart also clears queued casts, pets, projectiles and cooldowns.
     original: Option<Avatar>,
     practice: Option<String>,
+    trial: Option<challenge::Trial>,
+    generation: u64,
     spared_sleeper: bool,
     now: f32,
     ticked: f32,
@@ -135,6 +140,8 @@ impl Drill {
             phase: Phase::Rest { until: 0.0 },
             original: learned.then(|| of.clone()),
             practice: None,
+            trial: None,
+            generation: 0,
             spared_sleeper: false,
             now: 0.0,
             ticked: 0.0,
@@ -174,7 +181,12 @@ impl Drill {
 
     pub(crate) fn can_practice(&self) -> bool {
         self.original.is_some()
-            && (!self.cast.foes.is_empty() || self.ability.effects.heal.is_some())
+            && self.ability.effects.portal.is_none()
+            && !self.ability.effects.illusion
+    }
+
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation
     }
 
     pub(crate) fn practicing(&self) -> bool {
@@ -200,6 +212,25 @@ impl Drill {
                 return;
             }
         };
+        next.host.bench_retry(&self.host);
+        self.replace(next, practice);
+    }
+
+    /// Rebuild with the proposed picks on a copy. No changes to the real
+    /// inventory, bars, points or augment timers, even when removing a rune.
+    pub(crate) fn preview(&mut self, picks: &[String], practice: bool) -> Result<(), String> {
+        let mut of = self.original.clone().ok_or("Learn the ability first.")?;
+        if picks.is_empty() {
+            of.kit.augments.remove(&self.ability.id);
+        } else {
+            of.kit.augments.insert(self.ability.id.clone(), picks.to_vec());
+        }
+        let next = Self::new(self.host.rules(), &of, &self.ability.id, self.origin)?;
+        self.replace(next, practice && self.can_practice());
+        Ok(())
+    }
+
+    fn replace(&mut self, mut next: Drill, practice: bool) {
         if practice {
             next.stage();
             let ex = Expect::plan(&next.host, &next.bench, &next.ability);
@@ -227,6 +258,7 @@ impl Drill {
             };
             next.practice = Some(prompt.into());
         }
+        next.generation = self.generation + 1;
         *self = next;
     }
 
@@ -238,7 +270,6 @@ impl Drill {
 
     fn practice_event(&mut self, event: &Event) {
         let Some(me) = self.host.player(self.tester).map(|p| p.unit) else { return };
-        let name = |id: &str| crate::view::ability_or_status_name(&self.host, id);
         if let Event::Fight(FightEvent::Hit { user, target, amount, .. }) = event {
             let f = self.host.fight();
             if *user == me && *amount > 0. && self.cast.foes.contains(target)
@@ -248,6 +279,8 @@ impl Drill {
                 self.spared_sleeper = true;
             }
         }
+        self.trial_event(event);
+        let name = |id: &str| crate::view::ability_or_status_name(&self.host, id);
         let note = match event {
             Event::Refused { who, why } if *who == self.tester => why.message().to_string(),
             Event::Fight(FightEvent::Used { unit, ability, .. }) if *unit == me => {
@@ -272,6 +305,7 @@ impl Drill {
 
     pub(crate) fn feedback(&self) -> Option<String> {
         let note = self.practice.as_ref()?;
+        if let Some(result) = self.verdict() { return Some(result); }
         let fight = self.host.fight();
         let now = fight.time();
         let me = self.host.player(self.tester)?.unit;
@@ -299,6 +333,7 @@ impl Drill {
         self.now += dt.clamp(0.0, 0.25);
         while self.ticked + TICK_S <= self.now {
             self.ticked += TICK_S;
+            self.trial_tick();
             self.host.tick();
             for e in self.host.take_events() {
                 self.saw(&e.event);
@@ -511,18 +546,20 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::OnceLock;
 
-    fn rules() -> &'static Rules {
+    pub(super) fn rules() -> &'static Rules {
         static R: OnceLock<Rules> = OnceLock::new();
         R.get_or_init(|| {
             Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
         })
     }
 
-    fn drill(class: &str, level: u32, ability: &str) -> Drill {
+    pub(super) fn drill(class: &str, level: u32, ability: &str) -> Drill {
         let r = rules();
         let mut world = Host::new(r, OpenGround, "Downs", vec![]);
+        let (people, _) = r.character.races.iter()
+            .find(|(_, race)| race.classes.iter().any(|c| c == class)).unwrap();
         let me = world
-            .join_as("Ava", Kit::new(class, "human", level), [0.0; 3], 0.0)
+            .join_as("Ava", Kit::new(class, people, level), [0.0; 3], 0.0)
             .unwrap();
         let of = world.player(me).unwrap().clone();
         Drill::new(r, &of, ability, [500.0, 0.0, 500.0]).unwrap()
@@ -591,6 +628,31 @@ mod tests {
     }
 
     #[test]
+    fn proposed_rune_changes_the_private_cast_only_and_current_restores_it() {
+        use solvane_rules::data::Rarity;
+        let r = rules();
+        let id = "sun_lance_smite";
+        let mut world = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = world.join_as("Ava", Kit::new("paladin", "human", 10), [0.; 3], 0.).unwrap();
+        let p = world.player(who).unwrap();
+        let original = world.fight().unit(p.unit).ability(id).unwrap();
+        let mut d = Drill::new(r, p, id, [0.; 3]).unwrap();
+        let rune = r.graded_rune("searing", 10, Rarity::Uncommon).unwrap().id;
+        d.preview(&[rune], true).unwrap();
+        assert!(d.ability.cast > original.cast);
+        d.practice_input(Intent::UseAbility(id.into()));
+        assert!(d.step(TICK_S).iter().any(|e| matches!(e,
+            Event::Fight(FightEvent::CastStarted { ability, .. }) if ability == id
+        )));
+        d.preview(&[], true).unwrap();
+        assert_eq!(d.ability.cast, original.cast);
+        assert!(d.practicing());
+        assert_eq!(d.rounds(), 0);
+        assert!(world.player(who).unwrap().kit.augments.is_empty());
+        assert!(world.player(who).unwrap().respec.is_none());
+    }
+
+    #[test]
     fn inspecting_an_untrained_ability_only_offers_the_demo() {
         let r = rules();
         let mut world = Host::new(r, OpenGround, "Downs", vec![]);
@@ -601,6 +663,9 @@ mod tests {
         d.restart(true);
         assert!(!d.practicing());
         assert!(world.player(me).unwrap().kit.untrained.contains("spark_lance"));
+        let known = Drill::new(r, world.player(me).unwrap(), "glacial_shackles", [0.; 3]).unwrap();
+        assert!(known.can_practice());
+        assert!(known.offered_trial().is_none(), "lance is still untrained");
     }
 
     #[test]

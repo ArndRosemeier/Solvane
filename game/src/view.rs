@@ -1108,8 +1108,14 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             pulled,
             fixture_id,
         } => {
-            use crate::dungeon::underways::cheese::{KING, WHEEL};
+            use crate::dungeon::underways::{cheese::{KING, WHEEL}, fixtures::{procession::{ONE, TWO, THREE}, FLUMES, GROWERS, SHUTTER}};
             let text = match (*w == who, *pulled, fixture_id.as_str()) {
+                (_, true, TWO) => "One brass catch seats. The first plinth glows.".into(),
+                (_, true, THREE) => "A second catch seats. One plinth remains dark.".into(),
+                (_, true, ONE) => "Three catches hold. The strongroom is unlatched.".into(),
+                (_, true, SHUTTER) => "The shutter strikes twice. Far above, Cinderwick’s market bell answers.".into(),
+                (_, true, FLUMES) => "The flumes take the pressure. Above the silent market bell, a brass gear rises.".into(),
+                (_, true, GROWERS) => "Water spills into the growers’ beds. A green cap rises above the silent market bell.".into(),
                 (true, false, KING) => "His Majesty slips the ring onto his spoon. “My royal seal. Press firmly.”".into(),
                 (true, false, WHEEL) => "The wheel comes free. One last drop falls. A bell is stamped in the rind.".into(),
                 (true, false, _) => format!("You found the {key_name} (shared with your party)"),

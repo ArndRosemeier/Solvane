@@ -273,6 +273,24 @@
     }
   ],
   "dungeons": [
+    {
+      "id": "underways",
+      "name": "The Underways",
+      "zone": "cinderwick_the_brass_quays",
+      "levels": [3, 26],
+      "region": "ashen_archipelago",
+      "wings": [
+        {"name": "Crooked Drains", "levels": [3, 5]},
+        {"name": "Forgotten Cellars", "levels": [4, 7]},
+        {"name": "Lanterncap Wood", "levels": [6, 10]},
+        {"name": "Rustworks", "levels": [8, 12]},
+        {"name": "Below Market", "levels": [10, 14]},
+        {"name": "Blackwater", "levels": [12, 16]},
+        {"name": "Inverted Towers", "levels": [15, 19]},
+        {"name": "Buried City", "levels": [18, 23]},
+        {"name": "Heart of the Machine", "levels": [22, 26]}
+      ]
+    },
     {"id": "hollow_sun", "name": "The Hollow Sun", "levels": [5, 25], "region": "veridia", "lineage": null, "wings": [{"name": "The Pickers’ Arcade", "levels": [5, 9]}, {"name": "Court of the Second Hour", "levels": [10, 13]}, {"name": "The Water Clock", "levels": [13, 17]}, {"name": "The Burnt Ephemeris", "levels": [18, 21]}, {"name": "Engine of the Eclipse", "levels": [22, 25]}], "zone": "brambleford_vale"},
     {
       "id": "gnollcrag_warrens",
@@ -727,6 +745,31 @@
     }
   ],
   "creatures": [
+    {"id": "uw_milkdrops", "name": "Milkdrop", "family": "ooze", "levels": [7, 7], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_cap_walker", "name": "Old Cap Walker", "family": "fungal", "levels": [8, 8], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_quencher", "name": "Hiss, the Quencher", "family": "elemental_frost", "levels": [9, 9], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_split_pin", "name": "Split Pin", "family": "elemental_fire", "levels": [9, 9], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_dent", "name": "Dent the Stubborn", "family": "construct", "levels": [11, 11], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_lightweight", "name": "Lightfinger Pritt", "family": "humanoid", "levels": [11, 11], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_sinker", "name": "Sinker", "family": "ooze", "levels": [13, 13], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_hookbill", "name": "Hookbill", "family": "reptile", "levels": [14, 14], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_last_fare", "name": "The Last Fare", "family": "skeleton", "levels": [15, 15], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_gale", "name": "The Copper Draft", "family": "elemental_storm", "levels": [16, 16], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_lodger", "name": "The Lodger", "family": "construct", "levels": [17, 17], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_bellwing", "name": "Bellwing", "family": "harpy", "levels": [18, 18], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_blind_justice", "name": "Justice Flint", "family": "construct", "levels": [19, 19], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_pallbearer", "name": "The Pallbearer", "family": "skeleton", "levels": [20, 20], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_tenth_finger", "name": "The Tenth Finger", "family": "skeleton", "levels": [21, 21], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_breath", "name": "The Borrowed Breath", "family": "elemental_storm", "levels": [23, 23], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_rustbloom", "name": "Rustbloom", "family": "elemental_fire", "levels": [24, 24], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_sump", "name": "The Sump King", "family": "ooze", "levels": [24, 24], "rank": "veteran", "where": ["underways"]},
+    {"id": "uw_spore_hopper", "name": "Lanterncap hopper", "family": "crawler", "levels": [6, 10], "rank": "minion", "where": ["underways"]},
+    {"id": "uw_belt_mite", "name": "Clockwork belt mite", "family": "construct", "levels": [8, 12], "rank": "minion", "where": ["underways"]},
+    {"id": "uw_claim_jumper", "name": "Vetch, the Claim Jumper", "family": "humanoid", "levels": [10, 14], "rank": "standard", "where": ["underways"]},
+    {"id": "uw_lamp_crab", "name": "Lamp crab", "family": "crawler", "levels": [12, 16], "rank": "minion", "where": ["underways"]},
+    {"id": "uw_roof_sentry", "name": "Inverted sentry", "family": "construct", "levels": [15, 19], "rank": "standard", "where": ["underways"]},
+    {"id": "uw_toll_runner", "name": "Knuckles, the Bone Toll Runner", "family": "skeleton", "levels": [18, 23], "rank": "standard", "where": ["underways"]},
+    {"id": "uw_relief_valve", "name": "Walking relief valve", "family": "construct", "levels": [22, 26], "rank": "standard", "where": ["underways"]},
     {"id": "ash_poacher", "name": "Whitewood poacher", "levels": [5, 6], "family": "humanoid_archer", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "briar_keeper", "name": "Briar keeper", "levels": [6, 11], "family": "treant", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
     {"id": "spire_warden", "name": "Spire-Warden", "levels": [12, 16], "family": "construct", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
@@ -864,7 +907,7 @@
       ],
       "rank": "veteran",
       "where": [
-        "cinderwick_the_brass_quays"
+        "underways"
       ],
       "note": "The alchemist’s snail cleaned one flask too many. His shell now scrapes the beams below the cooper’s loft."
     },
@@ -878,6 +921,7 @@
       ],
       "rank": "minion",
       "where": [
+        "underways",
         "valenport_the_harbor_wards",
         "suncoast_downs",
         "cinderwick_the_brass_quays"
@@ -3186,13 +3230,191 @@
     {"id": "tunnel_weaver", "name": "Tunnel weaver", "family": "spider", "levels": [3, 7], "rank": "standard", "where": ["oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
     {"id": "web_spinner", "name": "Silk spinner", "family": "spider", "levels": [3, 7], "rank": "minion", "where": ["oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
     {"id": "rock_hound", "name": "Rock hound", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]},
-    {"id": "shaft_rat", "name": "Burrow rat", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["valenport_the_harbor_wards", "brambleford_vale", "grom_vash_the_red_crags"]},
+    {"id": "shaft_rat", "name": "Burrow rat", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["underways", "valenport_the_harbor_wards", "brambleford_vale", "grom_vash_the_red_crags"]},
     {"id": "deep_mine", "guarantee_gear": true, "name": "Goblin pit boss", "family": "humanoid", "levels": [3, 7], "rank": "veteran", "where": ["solkara_the_ember_terraces", "valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "deep_barrow", "guarantee_gear": true, "name": "Crypt seneschal", "family": "skeleton", "levels": [3, 7], "rank": "veteran", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},
     {"id": "deep_web", "guarantee_gear": true, "name": "Silk matron", "family": "spider", "levels": [3, 7], "rank": "veteran", "where": ["solkara_the_ember_terraces", "oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
     {"id": "deep_den", "guarantee_gear": true, "name": "Den alpha", "family": "beast", "levels": [3, 7], "rank": "veteran", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]}
   ],
   "bosses": [
+    {
+      "id": "uw_glassweaver",
+      "name": "The Glassweaver",
+      "dungeon": "underways",
+      "place": "Lanterncap Wood",
+      "level": 9,
+      "rank": "boss",
+      "family": "spider",
+      "hp": 0.61,
+      "damage": 0.59,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_shatter", "name": "Shatter Thread", "level": 1, "cast": 2.8, "cooldown": 14, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.3}, "type": "pierce"}}}
+      ],
+      "rotation": [{"ability": "web_snare"}, {"ability": "uw_shatter"}]
+    },
+    {
+      "id": "uw_pitchpot",
+      "name": "Pitchpot",
+      "dungeon": "underways",
+      "place": "Below Market",
+      "level": 13,
+      "rank": "boss",
+      "family": "ooze",
+      "hp": 0.4,
+      "damage": 0.53,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_reflux", "name": "Lamp Oil Reflux", "level": 1, "cast": 3.2, "cooldown": 17, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "spell": true, "effects": {"damage": {"amount": {"spell": 1.5}, "type": "fire"}}},
+        {"id": "uw_pitch", "name": "Pitch Spit", "level": 1, "cast": 2.1, "cooldown": 13, "dodgeable": true, "range": 12, "spell": true, "effects": {"damage": {"amount": {"spell": 1.1}, "type": "poison"}}}
+      ],
+      "rotation": [{"ability": "uw_reflux"}, {"ability": "uw_pitch"}]
+    },
+    {
+      "id": "uw_old_knocker",
+      "name": "Old Knocker",
+      "dungeon": "underways",
+      "place": "Heart of the Machine",
+      "level": 25,
+      "rank": "boss",
+      "family": "giant",
+      "hp": 0.39,
+      "damage": 0.4,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_double_shift", "name": "Double Shift", "level": 1, "cast": 2.5, "cooldown": 12, "dodgeable": true, "range": 5, "effects": {"damage": {"amount": {"weapon": 0.8}, "type": "blunt", "hits": 2}}},
+        {"id": "uw_crack", "name": "Crack the Floor", "level": 1, "cast": 3.2, "cooldown": 18, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.65}, "type": "blunt"}}}
+      ],
+      "rotation": [{"ability": "uw_double_shift"}, {"ability": "uw_crack"}]
+    },
+    {
+      "id": "uw_gillmother",
+      "name": "Gillmother",
+      "dungeon": "underways",
+      "place": "Lanterncap Wood",
+      "level": 10,
+      "rank": "boss",
+      "family": "fungal",
+      "hp": 0.56,
+      "damage": 0.65,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_spore_print", "name": "Spore Print", "level": 1, "cast": 2.8, "cooldown": 14, "dodgeable": true, "aoe": {"radius": 5, "caster_pulse": true}, "spell": true, "effects": {"damage": {"amount": {"spell": 1.35}, "type": "poison"}}}
+      ],
+      "rotation": [{"ability": "fungal_ring", "when": [{"if": "self_hp_below", "pct": 0.35}]}, {"ability": "uw_spore_print"}, {"ability": "confusion_spores"}]
+    },
+    {
+      "id": "uw_rivetjaw",
+      "name": "Rivetjaw",
+      "dungeon": "underways",
+      "place": "Rustworks",
+      "level": 12,
+      "rank": "boss",
+      "family": "construct",
+      "hp": 0.48,
+      "damage": 0.61,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_cold_rivet", "name": "Cold Rivet", "level": 1, "cast": 2.4, "cooldown": 11, "dodgeable": true, "range": 5, "effects": {"damage": {"amount": {"weapon": 1.8}, "type": "blunt"}, "statuses": [{"id": "uw_dented", "duration": 6, "tags": ["sunder"], "mods": [{"stat": "armor_pct", "value": -0.18}]}]}},
+        {"id": "uw_throw_bolt", "name": "Throw Bolt", "level": 1, "cast": 1.7, "cooldown": 10, "dodgeable": true, "range": 14, "requires": [{"if": "distance_above", "m": 5}], "effects": {"damage": {"amount": {"weapon": 1.25}, "type": "pierce"}}}
+      ],
+      "rotation": [{"ability": "uw_cold_rivet"}, {"ability": "uw_throw_bolt"}]
+    },
+    {
+      "id": "uw_rent_collector",
+      "name": "The Rent Collector",
+      "dungeon": "underways",
+      "place": "Below Market",
+      "level": 14,
+      "rank": "boss",
+      "family": "skeleton",
+      "hp": 0.55,
+      "damage": 0.61,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_arrears", "name": "Arrears", "level": 1, "cast": 2.5, "cooldown": 15, "dodgeable": true, "range": 5, "requires": [{"if": "self_hp_below", "pct": 0.5}], "effects": {"damage": {"amount": {"weapon": 0.74}, "type": "slash", "hits": 3}}},
+        {"id": "uw_seize_goods", "name": "Seize Goods", "level": 1, "cast": 2.2, "cooldown": 12, "dodgeable": true, "range": 4, "effects": {"damage": {"amount": {"weapon": 1.35}, "type": "blunt"}, "statuses": [{"id": "uw_dispossessed", "duration": 5, "tags": ["debuff"], "mods": [{"stat": "damage_done_pct", "value": -0.18}]}]}}
+      ],
+      "rotation": [{"ability": "uw_arrears"}, {"ability": "uw_seize_goods"}]
+    },
+    {
+      "id": "uw_netbreaker",
+      "name": "Netbreaker",
+      "dungeon": "underways",
+      "place": "Blackwater",
+      "level": 16,
+      "rank": "boss",
+      "family": "reptile",
+      "hp": 0.49,
+      "damage": 0.57,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_tail_sweep", "name": "Tail Sweep", "level": 1, "cast": 2.8, "cooldown": 14, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 1.7}, "type": "blunt"}}}
+      ],
+      "rotation": [{"ability": "uw_tail_sweep"}, {"ability": "death_roll"}]
+    },
+    {
+      "id": "uw_chainwarden",
+      "name": "Warden of Chains",
+      "dungeon": "underways",
+      "place": "Inverted Towers",
+      "level": 19,
+      "rank": "boss",
+      "family": "construct",
+      "hp": 0.49,
+      "damage": 0.6,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_chain_whip", "name": "Chain Whip", "level": 1, "cast": 2.5, "cooldown": 10, "dodgeable": true, "range": 12, "effects": {"damage": {"amount": {"weapon": 1.2}, "type": "slash"}, "statuses": [{"id": "uw_chain_bind", "duration": 2, "tags": ["root"], "cc": "root", "break_chance_on_hit": 0.15}]}},
+        {"id": "uw_falling_arch", "name": "Falling Arch", "level": 1, "cast": 3.3, "cooldown": 17, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "effects": {"damage": {"amount": {"weapon": 2.1}, "type": "blunt"}}}
+      ],
+      "rotation": [{"ability": "uw_chain_whip"}, {"ability": "uw_falling_arch"}]
+    },
+    {
+      "id": "uw_last_toll",
+      "name": "The Last Toll",
+      "dungeon": "underways",
+      "place": "Buried City",
+      "level": 23,
+      "rank": "boss",
+      "family": "skeleton",
+      "hp": 0.5,
+      "damage": 0.52,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_procession", "name": "Drowned Procession", "level": 1, "cast": 3.3, "cooldown": 20, "dodgeable": true, "aoe": {"radius": 7, "caster_pulse": true}, "spell": true, "requires": [{"if": "self_hp_below", "pct": 0.62}], "effects": {"damage": {"amount": {"spell": 1.85}, "type": "cold"}}},
+        {"id": "uw_tithe", "name": "Tithe", "level": 1, "cast": 2.1, "cooldown": 13, "dodgeable": true, "range": 16, "spell": true, "effects": {"damage": {"amount": {"spell": 1.25}, "type": "shadow"}, "statuses": [{"id": "uw_unpaid", "duration": 5, "tags": ["debuff"], "mods": [{"stat": "damage_done_pct", "value": -0.16}]}]}}
+      ],
+      "rotation": [{"ability": "uw_procession"}, {"ability": "uw_tithe"}]
+    },
+    {
+      "id": "uw_pressure_regent",
+      "name": "The Pressure Regent",
+      "dungeon": "underways",
+      "place": "Heart of the Machine",
+      "level": 26,
+      "rank": "boss",
+      "family": "construct",
+      "hp": 0.48,
+      "damage": 0.53,
+      "region": "ashen_archipelago",
+      "guarantee_gear": true,
+      "abilities": [
+        {"id": "uw_burst_pipe", "name": "Burst Pipe", "level": 1, "cast": 3.2, "cooldown": 17, "dodgeable": true, "aoe": {"radius": 6, "caster_pulse": true}, "spell": true, "requires": [{"if": "self_hp_below", "pct": 0.52}], "effects": {"damage": {"amount": {"spell": 2.1}, "type": "fire"}, "statuses": [{"id": "uw_pressure_loss", "duration": 8, "tags": ["phase"], "mods": [{"stat": "armor_pct", "value": -0.45}], "on": "self"}]}},
+        {"id": "uw_hammerstroke", "name": "Hammerstroke", "level": 1, "cast": 2.4, "cooldown": 12, "dodgeable": true, "range": 5, "effects": {"damage": {"amount": {"weapon": 1.7}, "type": "blunt"}}},
+        {"id": "uw_water_hammer", "name": "Water Hammer", "level": 1, "cast": 2.4, "cooldown": 15, "dodgeable": true, "range": 16, "spell": true, "requires": [{"if": "distance_above", "m": 5}], "effects": {"damage": {"amount": {"spell": 1.35}, "type": "cold"}}}
+      ],
+      "rotation": [{"ability": "uw_burst_pipe"}, {"ability": "uw_hammerstroke"}, {"ability": "uw_water_hammer"}]
+    },
     {"id": "syl_gutter_scribe", "name": "The Gutter-Scribe", "zone": "sylvaris_the_alabaster_spires", "place": "Bleached Quarter", "level": 9, "rank": "veteran", "family": "treant", "hp": 1.09, "damage": 1.04, "region": "veridia", "guarantee_gear": true, "relic_templates": ["Register of Rain"], "abilities": [], "rotation": [{"ability": "entangling_roots"}]},
     {"id": "syl_rosethorn", "name": "Rosethorn the Grafter", "zone": "sylvaris_the_alabaster_spires", "place": "Lower Gardens", "level": 10, "rank": "veteran", "family": "treant", "hp": 1.09, "damage": 1.04, "region": "veridia", "guarantee_gear": true, "relic_templates": ["Gloves of the First Cutting"], "abilities": [], "rotation": [{"ability": "entangling_roots"}]},
     {"id": "syl_clerk", "name": "Nine-Quills", "zone": "sylvaris_the_alabaster_spires", "place": "Audit Stairs", "level": 13, "rank": "veteran", "family": "construct", "hp": 1.09, "damage": 1.04, "region": "veridia", "guarantee_gear": true, "relic_templates": ["The Auditor’s Quill"], "abilities": [{"id": "syl_clerk_audit", "name": "Crossed Lines", "level": 1, "cast": 2.2, "cooldown": 13, "range": 10, "dodgeable": true, "spell": true, "effects": {"damage": {"amount": {"weapon": 1.26}, "type": "astral"}}}], "rotation": [{"ability": "syl_clerk_audit"}]},

@@ -320,6 +320,50 @@ cargo test --locked -p solvane_game --lib -- underways apprentice only_a_persona
 cargo test --locked -p solvane_game --bin solvane underways_host -- --ignored
 ```
 
+#### The Below Market and the flood engine
+
+Use the [route table](dungeons/underways-survey.md#from-the-sluices-to-the-heart)
+and an appropriate character for each band. At a brass notice, face the wall
+and use Talk. Step behind the wall or onto a different floor to lose the prompt.
+
+1. Leave both shortcut grilles shut. Split a party at the drains. Take the
+   sluices into Lanterncap Wood and the cooperage ramp to the Rustworks.
+   Meet by the inn. Open the freight return from the chain loft. Check both
+   sides after reconnecting. Try the aqueduct, factory and well ladders.
+2. On two characters choose opposite water orders with Nettle or Pip.
+   File with Tess. Compare prices at both counters and bind at the inn.
+   Die, release and retrieve the grave. Check the floor on reload. Try the
+   three hand statues together and come back after the chest is empty.
+3. Try the short swim from the sea cave and the dry towpath from the
+   market. Send the other player by the oil cellar and the Inverted Towers.
+   Open the tower return. Reach the boulevard from both ends.
+4. Visit Orr via the west stair. Look up to the rail, then visit the
+   gantry. Reverse the order with a friend. Only personal sightings should
+   add drawings. Compare the [window views](../calibration/underways/README.md)
+   and inspect the waterfall, moving crab, shutter and silhouette at 720p.
+5. Repair the shutter, check the double stroke at the market and report
+   to Pax Bell. Try an early pull at the Heart, defeat the Pressure Regent
+   and have two players try opposite wheels at once. The first accepted
+   setting should persist. Repeat in another disposable world for the
+   other outcome. Bring a late guest to the shutter, bell and gauge.
+   Check the surface emblem and personal credit after a cold reload.
+
+Use a separate save directory. Record the hitch log, loading time, RAM,
+GPU memory, lighting across storeys and frame times on a split return.
+The CPU checks below include the slow route, host and encounter tests.
+
+```powershell
+cargo test --locked -p solvane_areas --test underways -- --include-ignored
+cargo test --locked -p solvane_rules --lib -- quests::underways quests::below_market
+cargo test --locked -p solvane_rules --test pins pin_underways_guardians_leave_each_calling_a_solo_route -- --ignored
+cargo test --locked -p solvane_game --lib -- underways below_market dungeon::ladder only_a_personal_sighting town_openings_are_discovered every_quest_person_has_a_look_and_a_post_in_their_town --include-ignored
+```
+
+The guardian check uses Story difficulty, Uncommon gear, three levels
+above each boss, 18 m starting distance and 40 m of room. Each calling
+must win at least six of ten seeds against each guardian. Try equal-level
+and close-range fights separately, particularly with a Ranger.
+
 ### Cinderwick opening
 
 In New character, pick an elf. Check Sylvaris under Homeland, then open
@@ -381,6 +425,64 @@ All deaths occurred during subsequent hunts. Inspect the Wizard from
 1,810 s and the Enchanter from 1,271 s. The script turns on auto-attack
 and uses the suggested rotation against one target at a time. It cannot
 judge whether a player can learn to manage a pair or find the way home.
+
+#### All fourteen callings
+
+```powershell
+cargo test --locked -p solvane_game --lib ability_sweep::drill -- --include-ignored
+cargo test --locked -p solvane_game --example first_hour
+cargo run --locked -p solvane_game --example first_hour -- "$env:TEMP\callings.json" --callings
+```
+
+Append a calling id such as `shaman` after `--callings` to rerun just
+that pair. The driver uses one legal character per calling and both claims.
+Compare the first cue, attempt, demonstrated outcome and later use on a
+different target. Inspect any leashed opponents and stalled fights.
+The driver samples an action bar and uses flat travel. A recorded cue
+says nothing about whether a new player understood it.
+
+Right-click a starting ability used in that calling’s exercise. Choose
+**Challenge**, fail deliberately, reset, then solve it. Try waking the
+sleeper before hitting the second target. Check the exercise with remapped
+controls and a second action bar. On an affordable augment draft choose
+**Try in dojo**, then compare **Try current** and **Try proposed**. Leave
+without applying the draft. Check points, gear, world cooldowns and Field
+Guide credit before and after.
+
+##### Simulated first hour in 0.754
+
+Both claims produced the same figures for each calling. All 28 routes
+equipped an upgrade at 81 seconds, handed in all six quests, trained,
+applied an augment and demonstrated at least one lesson in a world fight.
+Times below are seconds from the start. The private dojo is checked separately.
+
+| Calling | People | Level 2 | Sixth hand-in | Deaths | Level after 1 h |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Bard | Sylvan | 154 | 613 | 6 | 5 |
+| Cleric | Human | 150 | 593 | 5 | 5 |
+| Druid | Sylvan | 152 | 665 | 8 | 5 |
+| Enchanter | Goblin | 152 | 622 | 21 | 5 |
+| Magician | Elf | 154 | 592 | 8 | 6 |
+| Monk | Giantkin | 150 | 942 | 0 | 4 |
+| Necromancer | Umbral | 154 | 647 | 0 | 8 |
+| Paladin | Dwarf | 147 | 586 | 0 | 7 |
+| Ranger | Halfling | 153 | 671 | 3 | 6 |
+| Rogue | Dwarf | 155 | 678 | 0 | 7 |
+| Shadowknight | Drakeborn | 155 | 646 | 0 | 7 |
+| Shaman | Orc | 151 | 601 | 4 | 5 |
+| Warrior | Goblin | 149 | 595 | 0 | 8 |
+| Wizard | Goblin | 168 | 713 | 9 | 6 |
+
+The original run completed 26 hours. Both Shaman routes reached the
+old two-minute fight limit with a bilge ooze still losing health. Both
+finished on isolated replay. The kill took 125 seconds. The driver now
+times out after two minutes without a new low
+in enemy health. The driver reports lengthy kills in `long_fights`.
+
+Inspect the Enchanter’s repeated deaths during later hunts. The scripted
+rotation never attempted Backstab or Sacred Mend, nor did it use the newly
+trained Bash or Quick Shot or the Rogue’s augmented Quick-Stab later.
+Check those opportunities with live controls before judging the cues.
 
 #### Hands-on checks
 

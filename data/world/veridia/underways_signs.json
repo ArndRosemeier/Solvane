@@ -1,0 +1,112 @@
+[
+  {
+    "piece": "split",
+    "title": "Drain Crew",
+    "body": "Southwest for the sluices. Southeast for the high walk. Surveyors take the northwest intake. See that brass shelf? Mind the jump."
+  },
+  {
+    "piece": "sluices",
+    "title": "Wood Boundary",
+    "body": "West leads to Lanterncap Wood, grades 6–10. Cellar hands follow the spoons south past the grille. North leads back to the market grate."
+  },
+  {
+    "piece": "loft",
+    "title": "Cooper’s Notice",
+    "body": "Casks go east to the court. Slime down the southwest spur. Whoever left wet prints by the taproom, take the dry overflow southeast."
+  },
+  {
+    "piece": "court",
+    "title": "Cask Porters",
+    "body": "Southeast to the cooperage and inn. West to the loft. The northeast inspection walk ends at a broken rail. No through freight."
+  },
+  {
+    "piece": "cooperage",
+    "title": "Works Boundary",
+    "body": "Rustworks, grades 8–12. Freight grille east, released from below. Due south for the long vat ramp. Take the southwest barrel ramp up to the inn."
+  },
+  {
+    "piece": "aqueduct_ledge",
+    "title": "Lanterncap Wood",
+    "body": "Grades 6–10. East for the blue grove. Watch for moving spores. If the light starts hopping, climb back up this ladder."
+  },
+  {
+    "piece": "lanterncap",
+    "title": "Cap Pickers",
+    "body": "North for the moths. West for the drifting spores. The dry rim starts south and bends west to the reed path. Northwest for the aqueduct."
+  },
+  {
+    "piece": "factory_landing",
+    "title": "Abandoned Factory",
+    "body": "Rustworks, grades 8–12. Follow the inspection walk south to the drive. Keep loose sleeves clear of belts. Return here for the street ladder."
+  },
+  {
+    "piece": "drive",
+    "title": "Drive Crew",
+    "body": "West for the belt. The service walk by the wheel pit starts north. Climb east to the chain loft for the freight release. Factory walk northeast."
+  },
+  {
+    "piece": "stamping_hall",
+    "title": "Stamping Hall",
+    "body": "Smelter south. Flume northwest. Gauge readers take the rivet steps north. See the scuff marks on the brass up there?"
+  },
+  {
+    "piece": "brass_flume",
+    "title": "Lamp Street",
+    "body": "Below Market, grades 10–14. Go southwest, then west to the inn. South for the tally house and oil cellar. Debtors report northwest."
+  },
+  {
+    "piece": "well_landing",
+    "title": "Farm Well",
+    "body": "Below Market, grades 10–14. Go east, then north down the bell stair. Nettle keeps a safe inn. No charge to climb back out."
+  },
+  {
+    "piece": "night_market",
+    "title": "Tess Reed’s Chart",
+    "body": "Well south, wood southwest, Blackwater west, Rustworks east. North across the lantern bridge for the map stairs. Ask at my stall for the city roads."
+  },
+  {
+    "piece": "tide_landing",
+    "title": "Sea Cave",
+    "body": "Blackwater, grades 12–16. Catch your breath here. Swim north to the dry shelf, then take the west stair. This ladder takes you back to the coast."
+  },
+  {
+    "piece": "net_pier",
+    "title": "Second Landing",
+    "body": "Dry bank north for the ferry stairs. Towpath south then east for Below Market and the farm well. Look back across the fishing lights."
+  },
+  {
+    "piece": "fisher_gate",
+    "title": "Ferry Stairs",
+    "body": "North to the Buried City, grades 18–23. No fare on foot. Keep clear of the west hook unless you came to hunt. South returns to the pier."
+  },
+  {
+    "piece": "oil_cellar",
+    "title": "Cooling Chute",
+    "body": "The east chute bends north to the anchors of the Inverted Towers, grades 15–19. Return west past the scales to the tally house."
+  },
+  {
+    "piece": "anchors",
+    "title": "Chain Gang",
+    "body": "East ramp up to the roof. Follow the outer chain to release the market stair. Due north past the loadstone for the belfry and city toll."
+  },
+  {
+    "piece": "marble_street",
+    "title": "West Boulevard",
+    "body": "North to the courts and ferry. East along the procession to the tower toll. For the Keeper climb south, then cross the bridge east to the lit window."
+  },
+  {
+    "piece": "procession",
+    "title": "Municipal Works",
+    "body": "Vault due north. Northwest descends to the Heart, grades 22–26. Check the warning shutter first. Keeper’s stair at the west end of the boulevard."
+  },
+  {
+    "piece": "piston_hall",
+    "title": "Pressure Line",
+    "body": "West along the red pipe, south at the equaliser, east from the bleed valve to the flood works. Southeast returns to the city."
+  },
+  {
+    "piece": "flood_works",
+    "title": "Final Diversion",
+    "body": "Beyond the Regent, take the northeast passage to the Heart. One pull sets the flow for everyone. Read both levers before choosing."
+  }
+]

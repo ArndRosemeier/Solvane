@@ -622,6 +622,15 @@
       }
     }
   ],
+  "opening_trial": {
+    "description": "You are hurt. Build enough Momentum to recover.",
+    "gap_m": 2,
+    "actions": [
+      "strike_of_iron",
+      "second_wind"
+    ],
+    "wounded": true
+  },
   "first_lessons": [
     {"ability": "second_wind", "description": "Spend Momentum to recover", "outcome": "heal", "when": [{"if": "target_hp_below", "pct": 0.75}]},
     {"ability": "strike_of_iron", "description": "Build Momentum", "outcome": "hit"}

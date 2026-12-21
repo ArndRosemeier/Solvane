@@ -559,6 +559,16 @@
       }
     }
   ],
+  "opening_trial": {
+    "description": "Land a lance from afar. Root the closing post, then step back.",
+    "gap_m": 10,
+    "actions": [
+      "spark_lance",
+      "glacial_shackles"
+    ],
+    "finish": "withdraw",
+    "step": true
+  },
   "first_lessons": [
     {"ability": "glacial_shackles", "description": "Root a closing foe", "outcome": {"status": "glacial_shackles"}, "when": [{"if": "has_aggro"}, {"if": "distance_below", "m": 8}]},
     {"ability": "spark_lance", "description": "Cast while you have room", "outcome": "hit", "when": [{"if": "distance_above", "m": 8}]}

@@ -9,23 +9,27 @@ fn underways() -> Warren {
     .unwrap()
 }
 
-fn round_trip(w: &Warren, e: &TownEntry, height: f32, dt: f32) -> EngineResult<()> {
+pub(crate) fn round_trip(
+    w: &Warren,
+    e: &TownEntry,
+    height: f32,
+    dt: f32,
+    ground: impl Fn(f32, f32) -> f32 + Sync,
+) -> EngineResult<()> {
     let mut world = World::new();
-    let mut l = prepare(e, &mut vec![], &mut vec![])?.spawn(&mut world)?;
+    let mut l = prepare(w, e, &mut vec![], &mut vec![])?.spawn(&mut world)?;
+    for (pier, half) in crate::dungeon::underways::deep::piers(e) {
+        world.add_collider_box(pier, half)?;
+    }
     let lip = e.depth_m * 0.5;
     let top = e.at[1];
     let bottom = e.landing()[1];
     let mut terrain = VoxelTerrain::new(Default::default());
     assert_eq!(terrain.volume().voxel_size(), 1.);
-    let ground = if e.building.is_some() {
-        top - 0.57
-    } else {
-        top
-    };
     terrain.generate(
         Vec3::from_array(e.landing()) - Vec3::splat(4.),
         Vec3::from_array(e.at) + Vec3::splat(4.),
-        |p| w.carve(p.to_array(), ground - p.y),
+        |p| w.carve(p.to_array(), ground(p.x, p.z) - p.y),
     );
     world.set_voxel_terrain(Some(terrain));
     if e.building.is_some() {
@@ -69,7 +73,11 @@ fn round_trip(w: &Warren, e: &TownEntry, height: f32, dt: f32) -> EngineResult<(
             let state = world.character(id).unwrap();
             l.sync(&mut world, open, dt)?;
             if l.walk(&mut world, id, state, &order, dt)?.is_none() {
-                if (speed > 0. && state.feet.y > top) || (speed < 0. && state.feet.y < bottom + 0.2)
+                // Walk off the rounded voxel edge onto the first full
+                // metre of ground. Its height can differ from the rim.
+                let [_, z] = e.local_xz(state.feet.x, state.feet.z);
+                if (speed > 0. && z >= lip + 1.)
+                    || (speed < 0. && state.feet.y < bottom + 0.2)
                 {
                     world.walk(id, Vec3::ZERO)?;
                 } else {
@@ -95,13 +103,19 @@ fn round_trip(w: &Warren, e: &TownEntry, height: f32, dt: f32) -> EngineResult<(
         let resting = walk(0., 1., false)?;
         assert!((held.feet.y - resting.feet.y).abs() < 0.03);
     }
-    let on_deck = walk(2., 12., true)?;
+    let duration = e.drop_m / 2. + 4.;
+    let on_deck = walk(2., duration, true)?;
+    let deck = if e.building.is_some() {
+        top
+    } else {
+        ground(on_deck.feet.x, on_deck.feet.z)
+    };
     assert!(
-        on_deck.grounded && (on_deck.feet.y - top).abs() < 0.06,
+        on_deck.grounded && (on_deck.feet.y - deck).abs() < 0.06,
         "{} {height}m @ {dt}s: {on_deck:?}",
         e.pin
     );
-    let down = walk(-2., 12., true)?;
+    let down = walk(-2., duration, true)?;
     assert!(
         down.grounded && (down.feet.y - start.feet.y).abs() < 0.06,
         "{} {height}m @ {dt}s: {down:?}",
@@ -111,12 +125,17 @@ fn round_trip(w: &Warren, e: &TownEntry, height: f32, dt: f32) -> EngineResult<(
 }
 
 #[test]
-#[ignore = "slow: simulated short and tall capsule round trips through both hatches"]
-fn both_ladders_reach_the_lip_and_catch_the_return() -> EngineResult<()> {
+#[ignore = "slow: simulated short and tall capsule round trips through all shafts"]
+fn all_six_ladders_reach_the_lip_and_catch_the_return() -> EngineResult<()> {
     let w = underways();
     for e in w.town_entries() {
         for (height, dt) in [(1.15, 1. / 30.), (2.35, 1. / 60.), (1.8, 1. / 144.)] {
-            round_trip(&w, e, height, dt)?;
+            let ground = if e.building.is_some() {
+                e.at[1] - 0.57
+            } else {
+                e.at[1]
+            };
+            round_trip(&w, e, height, dt, |_, _| ground)?;
         }
     }
     Ok(())
@@ -255,7 +274,7 @@ fn underways_guests_get_a_floor_on_the_leaders_side_of_the_hatch() {
         high[1] += 0.05;
         let mut low = e.landing();
         low[1] += 0.05;
-        let off = e.world_xz(2.5, 0.);
+        let off = e.world_xz(3.5, 0.);
         // At the foot and top of the climb, a lateral guest offset is rock.
         move_to(
             &mut h,
@@ -280,6 +299,12 @@ fn underways_guests_get_a_floor_on_the_leaders_side_of_the_hatch() {
         let edge = e.world_xz(e.width_m * 0.5 + 0.1, 0.);
         assert_eq!(h.guest_landing(hero, edge), Some(high));
         assert_eq!(h.guest_landing(hero, off), None);
+        for (pier, _) in crate::dungeon::underways::deep::piers(e) {
+            assert_eq!(
+                h.guest_landing(hero, [pier.position.x, pier.position.z]),
+                Some(high)
+            );
+        }
         move_to(&mut h, [high[0], high[1] + 3., high[2]]);
         assert_eq!(h.guest_landing(hero, edge), None);
     }

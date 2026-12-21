@@ -2,11 +2,11 @@
 
 Follow the broken white balusters to the gap in the west rail. Look between the two timber rails for a keeper crossing one amber window.
 
-[Route concepts](concept/README.md) · [Site survey](../../docs/dungeons/underways-survey.md) · [Scene checks](../../docs/SCENE_QUALITY.md) · [Prototype geometry](../../data/dungeons/underways.json)
+[Route concepts](concept/README.md) · [Site survey](../../docs/dungeons/underways-survey.md) · [Scene checks](../../docs/SCENE_QUALITY.md) · [Playable geometry](../../data/dungeons/underways.json)
 
 The lower left concept sets three targets. The red brick has fallen away unevenly. An older pale balustrade frames the break. The only warm light in the drop has a moving shadow. The prototype uses an existing timber gantry, a tower rising from the chamber floor and a single emissive arch. The original survey measured a temporary empty chamber. The playable approach moved the eye onto the gantry. The new sightline runs 94.67 m west and 121.6 m down, about 154.1 m in all.
 
-**GPU review pending.** No captures, timings or comparisons have been made here. The tower is a distant silhouette. The lower camera checks the reverse sightline from the window. There is no route to a lower district, falling water or crab on the sill yet.
+**GPU review pending.** No captures, timings or comparisons have been made here. Check the falling water and crab from the rail. Walk to the actual signal room via the Buried City and compare its view with the lower camera. The distant figure needs to stay legible with the shutter moving.
 
 ## Repeat the views
 
@@ -45,6 +45,8 @@ The keeper takes 12 seconds per cycle and passes the centre at seconds 4 and 8 o
 Unset `SOLVANE_TOUR`. Walk the inspection passage with the normal camera and belt lantern. Try the west rail with short and tall characters, then cross back with a companion. Watch for a timber rail covering the signal as the eye height changes. Return to the surface during a crossing and check that nothing shines through the street. Repeat after reloading and with a guest still on the gantry. Check draw counts, memory and `hitch.log` on the round trip. If the light disappears behind the timber at ordinary height, review the gap and camera clearance before changing the brightness.
 
 The tour alone cannot earn the sketch. Stand at the broken rail and look down through the gap until **One lit window** appears. Open the journal, switch between Sketch and Quests and check the title and drawing at 720p. Have a guest look away at the same spot. Check that each character keeps their own result after rejoining.
+
+Repeat from the signal room first on a second character. Look up to the white rail, then visit the rail and look down. Both orders should complete the two-view sketch. Check the [district references](concept/README.md) from the approaches to the Below Market and the flood engine.
 
 For a separate court comparison use `-1485,-20.4,3530,-1479.85,-20.75,3530` for the spoon throne and `-1486,-20.4,3533,-1486,-21.45,3536.75` for the outlet. Repeat after trading the ring and releasing the cheese. Look for the blue ring on the king’s spoon and a legible bell mark on the repair.
 

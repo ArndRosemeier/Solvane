@@ -139,6 +139,8 @@ pub(super) fn prepare(
     for span in &w.file().crossings {
         match span.kind {
             SpanKind::HollowRoot => roots::crossing(span, batches, lamps, solids)?,
+            SpanKind::Gallery => super::underways::gallery::build(span, batches, solids)?,
+            SpanKind::Shelf => super::underways::gallery::shelf(span, batches, solids)?,
             SpanKind::Brig | SpanKind::Gantry => dock::crossing(w, span, batches, lamps, solids)?,
         }
     }

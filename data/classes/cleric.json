@@ -565,6 +565,15 @@
       }
     }
   ],
+  "opening_trial": {
+    "description": "Land a bolt and use its echo to speed up your heal.",
+    "gap_m": 8,
+    "actions": [
+      "solar_bolt",
+      "sacred_mend"
+    ],
+    "wounded": true
+  },
   "first_lessons": [
     {"ability": "sacred_mend", "description": "Use the faster cast to heal", "outcome": "heal", "when": [{"if": "target_hp_below", "pct": 0.75}, {"if": "self_has", "tag": "graceful_echo"}]},
     {"ability": "solar_bolt", "description": "Speed up your next cast", "outcome": "hit"}

@@ -117,6 +117,35 @@ impl Rules {
         let mut classes = BTreeMap::new();
         for p in &paths {
             let c: ClassDef = read_json(p)?;
+            if let Some(t) = &c.opening_trial {
+                if t.description.trim().is_empty()
+                    || !(1.0..=12.0).contains(&t.gap_m)
+                    || !(1..=4).contains(&t.actions.len())
+                    || t.actions.iter().collect::<BTreeSet<_>>().len() != t.actions.len()
+                    || match t.finish {
+                        TrialFinish::Sequence => false,
+                        TrialFinish::Absorb => t.actions.len() != 1,
+                        TrialFinish::Withdraw => !t.step || t.actions.len() != 2,
+                        _ => t.actions.len() != 2,
+                    }
+                    || t.actions.iter().any(|id| {
+                        !c.abilities.iter().any(|a| {
+                            a.id == *id
+                                && a.level == 1
+                                && (a.effects.damage.is_some()
+                                    || c.first_lessons.iter().any(|l| l.ability == *id))
+                        })
+                    })
+                    || t.hold.as_ref().is_some_and(|tag| {
+                        !c.abilities.iter().any(|a| {
+                            t.actions.contains(&a.id)
+                                && a.effects.statuses.iter().any(|s| s.id == *tag)
+                        })
+                    })
+                {
+                    return err(format!("{}: invalid opening trial", p.display()));
+                }
+            }
             for lesson in &c.first_lessons {
                 if !lesson.valid_for(&c) {
                     return err(format!("{}: invalid opening lesson for {}", p.display(), lesson.ability));

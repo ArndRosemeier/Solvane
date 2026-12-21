@@ -594,6 +594,15 @@
       }
     }
   ],
+  "opening_trial": {
+    "description": "Root the post, then land a searing blow before the slow fades.",
+    "gap_m": 7,
+    "actions": [
+      "grasping_vines",
+      "sun_sear"
+    ],
+    "hold": "vine_snare"
+  },
   "first_lessons": [
     {"ability": "grasping_vines", "description": "Root the approaching foe", "outcome": {"status": "grasping_vines"}, "when": [{"if": "has_aggro"}, {"if": "distance_above", "m": 3}]}
   ],

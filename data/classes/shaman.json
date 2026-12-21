@@ -545,6 +545,14 @@
       "note": "Storm-Bear pet upgrade and free Cannibalize not modelled."
     }
   ],
+  "opening_trial": {
+    "description": "Shield yourself before the post swings. Block a blow.",
+    "gap_m": 1.5,
+    "actions": [
+      "spirit_shield"
+    ],
+    "finish": "absorb"
+  },
   "first_lessons": [
     {"ability": "spirit_shield", "description": "Absorb the first blows", "outcome": {"status": "spirit_shield"}, "when": [{"if": "in_combat"}]}
   ],

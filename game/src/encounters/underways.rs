@@ -1,4 +1,4 @@
-//! The key keeper and optional hunt use the normal fixed dungeon camps.
+//! Underways camps have fixed levels, shared by every route and entrance.
 
 /// The single keeper on the shelf carries the outlet key.
 pub const UNDERWAYS_GUARD: &str = "underways_guard";
@@ -11,7 +11,7 @@ mod tests {
     use crate::dungeon::underways::ID;
     use crate::encounters::{Camp, CreatureLooks, EncountersFile};
     use crate::host::{Host, Kit, OpenGround};
-    use crate::space::eye;
+    use crate::space::{cover_hides, eye};
     use solvane_areas::dungeon::{PieceKind, Warren};
     use solvane_rules::{
         fight::{Pos, Space},
@@ -60,7 +60,110 @@ mod tests {
         }
 
         fn sees(&self, a: Pos, b: Pos) -> bool {
-            self.0.clear_line(eye(a).to_array(), eye(b).to_array())
+            !cover_hides(a, b, |p, q| !self.0.clear_line(p.to_array(), q.to_array()))
+        }
+    }
+
+    #[test]
+    fn underways_districts_keep_their_level_bands_and_named_fights() {
+        let (w, camps) = setup();
+        let rules = host_rules();
+        let book = rules.bestiary.dungeons.iter().find(|d| d.id == ID).unwrap();
+        let wings = &w.file().wings;
+        assert_eq!(book.wings.len(), wings.len());
+        let mut bands = vec![(u32::MAX, 0); wings.len()];
+        let mut named = std::collections::BTreeSet::new();
+        for camp in camps {
+            for (i, mob) in camp.mobs.iter().enumerate() {
+                let ([x, z], y) = camp.home(i);
+                let feet = [x, y.unwrap(), z];
+                let idx = w
+                    .wing_index(eye(feet).to_array())
+                    .unwrap_or_else(|| panic!("{} has no wing", camp.id));
+                if idx < 2 {
+                    continue;
+                }
+                let wing = &wings[idx];
+                let [lo, hi] = wing.levels;
+                assert!(
+                    (lo..=hi).contains(&mob.level),
+                    "{} in {}",
+                    camp.id,
+                    wing.name
+                );
+                bands[idx].0 = bands[idx].0.min(mob.level);
+                bands[idx].1 = bands[idx].1.max(mob.level);
+                if let Ok(boss) = rules.boss(&mob.creature) {
+                    assert_eq!(boss.place, wing.name);
+                    assert_eq!(boss.id, camp.id);
+                    assert_eq!(camp.mobs.len(), 1);
+                    assert!(named.insert(boss.id.as_str()));
+                    let sheet = rules.boss_sheet(&boss.id, "normal").unwrap();
+                    assert!(sheet.abilities.iter().any(|a| a.dodgeable && a.cast >= 1.5));
+                    assert!(!sheet.needs_magic, "{} blocks mundane attacks", boss.id);
+                }
+            }
+        }
+        for (i, wing) in wings.iter().enumerate() {
+            assert_eq!(book.wings[i].name, wing.name);
+            assert_eq!(book.wings[i].levels, wing.levels);
+            if i >= 2 {
+                assert_eq!([bands[i].0, bands[i].1], wing.levels, "{}", wing.name);
+            }
+        }
+        for boss in &rules.bestiary.bosses {
+            if boss.dungeon.as_deref() == Some(ID) {
+                assert!(named.contains(boss.id.as_str()), "{} has no home", boss.id);
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "slow: isolates every deep pull in the actual stacked carve"]
+    fn underways_ladders_refuges_and_deep_pulls_are_separate() {
+        let (w, camps) = setup();
+        let check = |feet, target: Option<&Camp>| {
+            let mut host = Host::new(host_rules(), Cave(w.clone()), "Cinderwick", vec![]);
+            host.spawn_camps(camps.clone(), |x, z, y| {
+                w.dry_floor_below([x, y.unwrap() + 2., z], 8.)
+                    .ok_or_else(|| "wet or unsupported".into())
+            })
+            .unwrap();
+            let level = target.map_or(1, |camp| camp.mobs[0].level);
+            host.join_as("Ava", Kit::new("warrior", "human", level), feet, 0.)
+                .unwrap();
+            host.tick();
+            let pulled: Vec<_> = host
+                .mobs()
+                .filter(|m| host.fight().unit(m.unit).engaged())
+                .map(|m| host.camps()[m.camp].id.as_str())
+                .collect();
+            let expected = target.map_or_else(Vec::new, |c| vec![c.id.as_str(); c.mobs.len()]);
+            assert_eq!(pulled, expected, "from {feet:?}");
+        };
+        for entry in w.town_entries() {
+            check(entry.landing(), None);
+        }
+        for id in [
+            "lanterncap",
+            "drive",
+            "night_market",
+            "net_pier",
+            "anchors",
+            "procession",
+            "keeper",
+            "watch_turn",
+            "heart",
+            "tide_shelf",
+        ] {
+            check(w.chamber_spot(id, [0., 0.]).unwrap().0, None);
+        }
+        for camp in &camps {
+            let ([x, z], y) = camp.home(0);
+            let at = [x, y.unwrap(), z];
+            if w.wing_index(eye(at).to_array()).unwrap() >= 2 {
+                check(at, Some(camp));
+            }
         }
     }
 
@@ -114,8 +217,12 @@ mod tests {
                 let floor = w.dry_floor_below([x, y + 2., z], 8.).unwrap();
                 assert!((floor - y).abs() < 0.4, "{}", camp.id);
                 assert!(w.open([x, floor + 1., z]) > 0.6, "{}", camp.id);
+                let rank = rules
+                    .creature(&mob.creature)
+                    .map(|mob| mob.rank)
+                    .unwrap_or_else(|_| rules.boss(&mob.creature).unwrap().rank);
                 let radius = rules.aggro_radius(&AggroInput {
-                    rank: Some(rules.creature(&mob.creature).unwrap().rank),
+                    rank: Some(rank),
                     mob_level: mob.level,
                     player_level: 1,
                     player_lit: true,
@@ -126,7 +233,10 @@ mod tests {
             }
         }
         assert_eq!(
-            homes.len(),
+            homes
+                .iter()
+                .filter(|(_, p, _)| w.wing_index(eye(*p).to_array()).is_some_and(|i| i < 2))
+                .count(),
             5,
             "one scavenger, two sharing a spoon, a guard and the optional hunt"
         );
@@ -181,10 +291,21 @@ mod tests {
                         b[2] as f64,
                     )
                     .sqrt();
-                    assert!(
-                        d > radius as f64 + 1.,
-                        "{id} within reach of {route} at {d} m"
-                    );
+                    if d <= radius as f64 + 1. {
+                        // A buried floor can share x/z with the safe path.
+                        // Check the whole suspect section against actual cover.
+                        let a = engine::prelude::Vec3::from_array(a);
+                        let b = engine::prelude::Vec3::from_array(b);
+                        let steps = (a.distance(b) * 2.).ceil() as usize;
+                        for step in 0..=steps {
+                            let p = a.lerp(b, step as f32 / steps as f32).to_array();
+                            assert!(
+                                OpenGround.distance(at, p) > radius + 1.
+                                    || !Cave(w.clone()).sees(at, p),
+                                "{id} within reach of {route} at {p:?}"
+                            );
+                        }
+                    }
                 }
             }
         }

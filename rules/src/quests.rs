@@ -135,6 +135,10 @@ impl Person {
         self.named_post("venue:")
     }
 
+    pub fn underways(&self) -> Option<&str> {
+        self.named_post("underways:")
+    }
+
     fn named_post(&self, prefix: &str) -> Option<&str> {
         self.post.strip_prefix(prefix).filter(|id| {
             !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
@@ -158,6 +162,12 @@ impl Person {
                 return Ok(());
             }
         } else if self.passages.is_none() {
+            if let Some(id) = self.underways() {
+                if self.town == "cinderwick" && self.id == id {
+                    return Ok(());
+                }
+                return Err(LoadError(format!("{}: invalid Underways post", self.id)));
+            }
             if self.venue().is_some() || post_kind(&self.post).is_some() {
                 return Ok(());
             }
@@ -578,6 +588,7 @@ pub struct QuestBook {
 }
 
 mod validate;
+pub mod below_market;
 mod greetings;
 pub use greetings::Greeting;
 #[cfg(test)]
@@ -608,7 +619,17 @@ pub mod fixtures {
     pub const SEAL: &str = "saint_veyn/dispensary";
     pub const TIDE_DIAL: &str = "concord/tide_dial";
     pub const WHEEL: &str = "underways/wheel";
-    pub(super) const ALL: &[&str] = &[NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WHEEL];
+    pub const BLOOM: &str = "underways/bloom";
+    pub const FREIGHT: &str = "underways/freight";
+    pub const FERRY: &str = "underways/ferry";
+    pub const TOWER: &str = "underways/tower";
+    pub const SHUTTER: &str = "underways/shutter";
+    pub const SIGNAL: &str = "underways/signal";
+    pub const HEART: &str = "underways/heart";
+    pub(super) const ALL: &[&str] = &[
+        NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
+        SHUTTER, SIGNAL, HEART,
+    ];
 }
 
 impl QuestBook {

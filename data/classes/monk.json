@@ -479,6 +479,15 @@
       }
     }
   ],
+  "opening_trial": {
+    "description": "Kick into reach. Land a claw strike before the fracture fades.",
+    "gap_m": 6,
+    "actions": [
+      "flying_kick",
+      "tiger_claw"
+    ],
+    "hold": "armor_fracture"
+  },
   "first_lessons": [
     {"ability": "tiger_claw", "description": "Exploit fractured armour", "outcome": "hit", "when": [{"if": "target_has", "tag": "armor_fracture"}]},
     {"ability": "flying_kick", "description": "Fracture their armour", "outcome": {"status": "armor_fracture"}}

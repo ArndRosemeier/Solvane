@@ -126,6 +126,8 @@ enum Action {
     Unlock(Leaf, String),
     /// Permanent iron grate: admits sight, blocks crossing and reaching, never opens.
     Grate(Leaf),
+    /// A consequence at another site, readable but never directly actuated.
+    Evidence,
     /// Dedicated shared world-progress key source (never touches player inventory).
     KeySource {
         label: String,
@@ -133,6 +135,11 @@ enum Action {
         /// Prerequisite fixture and action offered when available, in priority order.
         /// Empty for a discovery that can always be made.
         alternatives: Alternatives,
+        /// All required latches, each with a hint for the first missing one.
+        requires: &'static [(&'static str, &'static str)],
+        /// Mutually exclusive controls write the same record. Once recorded,
+        /// no other control can change it, even on a delayed guest intent.
+        record: Option<&'static str>,
         /// Visible centre when the prop stands away from the reach point.
         display: Pos,
         /// A lever pulled for the party rather than a key taken from an altar.
@@ -237,10 +244,24 @@ impl Mechanism {
                 label: label.into(),
                 key_name: key_name.into(),
                 alternatives: &[],
+                requires: &[],
+                record: None,
                 display: at,
                 lever: false,
             },
         }
+    }
+
+    fn evidence(id: &str, at: Pos) -> Self {
+        Self { id: id.into(), at, action: Action::Evidence }
+    }
+
+    fn records(mut self, evidence: &'static str, needed: &'static [(&'static str, &'static str)]) -> Self {
+        if let Action::KeySource { record, requires, .. } = &mut self.action {
+            *record = Some(evidence);
+            *requires = needed;
+        }
+        self
     }
 
     /// Picking the prop still checks reach and sight at the approach.
@@ -375,6 +396,7 @@ impl Mechanism {
             | Action::Grate(l)
             | Action::ProgressDoor { leaf: l, .. } => Some(l),
             Action::KeySource { .. }
+            | Action::Evidence
             | Action::Cache { .. }
             | Action::Sluice { .. }
             | Action::Pyre => None,
@@ -400,7 +422,7 @@ impl Mechanism {
                     !hint.trim().is_empty() && l.side(self.at) > Self::HALF_DEPTH
                 }
                 Action::Unlock(_, key) => !key.trim().is_empty(),
-                Action::Grate(_) | Action::Hatch(_) => true,
+                Action::Grate(_) | Action::Hatch(_) | Action::Evidence => true,
                 Action::KeySource {
                     label, key_name, display, ..
                 } => {
@@ -1334,6 +1356,10 @@ impl Host {
             }
             let mut prior = installed.values().chain(&fixtures[..i]);
             match &m.action {
+                Action::KeySource { record: Some(id), .. }
+                    if !prior.any(|other| other.id == *id && matches!(other.action, Action::Evidence)) => {
+                    return Err(format!("missing evidence {id} for {}", m.id));
+                }
                 Action::Sluice { .. } if prior.any(|other| matches!(other.action, Action::Sluice { .. })) => {
                     return Err("duplicate Ossuary sluice".into());
                 }
@@ -1567,15 +1593,20 @@ impl Host {
             return false;
         };
         self.mechanism_open(id)
-            && matches!(m.action, Action::KeySource { .. })
+            && matches!(m.action, Action::KeySource { .. } | Action::Evidence | Action::Raise(..))
             && self
                 .reach_handle(who, |p| m.handle(p))
                 .is_ok_and(|(feet, at, _)| self.fixture_clear(feet, at))
     }
 
+    fn inactive_handle(&self, m: &Mechanism) -> bool {
+        matches!(m.action, Action::Grate(_) | Action::Evidence)
+            || matches!(m.action, Action::KeySource { record: Some(id), .. } if self.mechanism_open(id))
+    }
+
     /// Physical reach, including line of sight to the handle and the correct side.
     fn reach_fixture(&self, who: PlayerId, m: &Mechanism) -> Result<f32, Refused> {
-        if matches!(m.action, Action::Grate(_)) {
+        if self.inactive_handle(m) {
             return Err(Refused::CantNow);
         }
         let (feet, at, d) = self.reach_handle(who, |feet| m.handle(feet))?;
@@ -1637,7 +1668,7 @@ impl Host {
         }
         // Wide enough for the far edge of a broad door leaf.
         (self.mechanisms.near(point, CLICK_SLACK_M + 3.))
-            .filter(|m| !matches!(m.action, Action::Grate(_)))
+            .filter(|m| !self.inactive_handle(m))
             .filter(|m| matches!(m.action, Action::Cache { .. }) || !self.mechanism_open(&m.id))
             .map(|m| (m.click_distance(point, feet), m))
             .filter(|(d, _)| *d <= CLICK_SLACK_M)
@@ -1645,8 +1676,19 @@ impl Host {
             .map(|(_, m)| (m.id.as_str(), self.reach_fixture(who, m).is_ok()))
     }
 
-    fn available_action(&self, paths: Alternatives) -> Option<&'static str> {
-        paths.iter().find_map(|(id, action)| self.mechanism_open(id).then_some(*action))
+    /// The available action, or the hint explaining its unmet prerequisite.
+    fn key_action<'a>(&self, m: &'a Mechanism) -> Result<&'a str, &'a str> {
+        let Action::KeySource { label, alternatives, requires, .. } = &m.action else {
+            unreachable!("key source checked by caller")
+        };
+        if let Some((_, hint)) = requires.iter().find(|(id, _)| !self.mechanism_open(id)) {
+            return Err(hint);
+        }
+        if alternatives.is_empty() {
+            return Ok(label);
+        }
+        alternatives.iter().find_map(|(id, action)| self.mechanism_open(id).then_some(*action))
+            .ok_or(label)
     }
 
     pub fn mechanism_hint(&self, who: PlayerId) -> Option<&str> {
@@ -1655,7 +1697,7 @@ impl Host {
         };
         let m = &self.mechanisms.by_id[id];
         Some(match &m.action {
-            Action::Grate(_) => return None,
+            Action::Grate(_) | Action::Evidence => return None,
             Action::Hatch(_) => "Unbar the hatch",
             Action::Raise(_, hint) => *hint,
             Action::Sluice { .. } => "Release the sluice",
@@ -1664,9 +1706,7 @@ impl Host {
                 Refused::NeedsKey.message()
             }
             Action::Unlock(..) => "Unlock door",
-            Action::KeySource { label, alternatives, .. } => self
-                .available_action(alternatives)
-                .unwrap_or(label.as_str()),
+            Action::KeySource { .. } => self.key_action(m).unwrap_or_else(|hint| hint),
             Action::ProgressDoor { locked_hint, .. } => {
                 if self.progress_door_usable(who, m) {
                     "Unlock door"
@@ -1733,11 +1773,14 @@ impl Host {
         }
         // The hint and the host use the same evidence, including for a guest
         // who sent an interaction before the prerequisite reached their mirror.
-        if let Action::KeySource { alternatives, .. } = &m.action {
-            if !alternatives.is_empty() && self.available_action(alternatives).is_none() {
+        let record = if let Action::KeySource { record, .. } = m.action {
+            if self.key_action(m).is_err() {
                 return self.emit(Event::Refused { who, why: Refused::NotReady });
             }
-        }
+            record
+        } else {
+            None
+        };
         let has_progress_key = self.progress_door_usable(who, m);
         let p = self.players.get_mut(&who).expect("reachable player");
         if p.exchange.is_some() {
@@ -1749,7 +1792,7 @@ impl Host {
         let finder_name = p.name.clone();
         let mut found_key = None;
         match &m.action {
-            Action::Grate(_) => {
+            Action::Grate(_) | Action::Evidence => {
                 return self.emit(Event::Refused {
                     who,
                     why: Refused::CantNow,
@@ -1802,7 +1845,11 @@ impl Host {
             // Taken by loot_cache before the reach checks.
             Action::Cache { .. } => return,
         }
-        self.restore_fixtures(&[id.to_owned()]);
+        if let Some(record) = record {
+            self.restore_fixtures(&[id.to_owned(), record.to_owned()]);
+        } else {
+            self.restore_fixtures(&[id.to_owned()]);
+        }
         if let Some((key_name, pulled)) = found_key {
             self.emit(Event::ProgressKeyFound {
                 who,

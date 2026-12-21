@@ -169,16 +169,20 @@ mod tests {
         let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
         let w = Arc::new(Warren::load(&data.join("dungeons"), "underways").unwrap());
         let pins = hollow_map_places(&[w]);
-        let [market, inn] = pins.as_slice() else { panic!("expected two town pins") };
+        assert_eq!(pins.len(), 6);
+        let (market, inn) = (&pins[0], &pins[1]);
         let street = [0, 1].map(|i| (market.at[i] + inn.at[i]) * 0.5);
         let mut chart = Charting::new(&map, &data).unwrap();
         chart.add_places(pins.clone());
         chart.update_found(&[(0, street, 0.)]);
         assert!(!chart.found(market) && !chart.found(inn));
-        chart.update_found(&[(0, market.at, 0.)]);
-        assert!(chart.found(market) && !chart.found(inn));
-        chart.update_found(&[(0, inn.at, 0.)]);
-        assert!(chart.found(market) && chart.found(inn));
+        for (i, entry) in pins.iter().enumerate() {
+            assert!(!chart.found(entry));
+            chart.update_found(&[(0, entry.at, 0.)]);
+            for (j, pin) in pins.iter().enumerate() {
+                assert_eq!(chart.found(pin), j <= i, "{} at {}", pin.id, entry.name);
+            }
+        }
     }
 
     /// Only pockets and built dungeons are pointed at, nearest first and
