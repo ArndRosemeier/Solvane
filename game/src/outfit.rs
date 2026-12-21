@@ -288,6 +288,8 @@ pub struct Wardrobe {
     request: OutfitRequest,
     /// An outfit a thread is dressing now, and where the model will come.
     dressing: Option<(Vec<Wear>, Receiver<Dressed>)>,
+    /// The dressed model last put on the body (None: none yet, it wears the bare model).
+    on: Option<Arc<AnimatedModel>>,
 }
 
 /// What a dressing thread sends back.
@@ -345,6 +347,26 @@ impl Wardrobe {
             worn: vec![],
             request: OutfitRequest::default(),
             dressing: None,
+            on: None,
+        }
+    }
+
+    /// The dressed model the body wears now (None: not dressed yet).
+    pub fn dressed(&self) -> Option<Arc<AnimatedModel>> {
+        self.on.clone()
+    }
+
+    /// A wardrobe for a second body of the same player (the ability
+    /// dialog's dojo copy): the same closet (garments and dresser already
+    /// read), wearing what this one wears, so the copy is not dressed again
+    /// unless its own inventory asks for something else.
+    pub fn share(&self) -> Wardrobe {
+        Wardrobe {
+            closet: self.closet.clone(),
+            worn: self.worn.clone(),
+            request: OutfitRequest::default(),
+            dressing: None,
+            on: self.on.clone(),
         }
     }
 
@@ -413,8 +435,9 @@ impl Wardrobe {
                 return Ok(false);
             }
             let want = self.request.want.clone();
-            let dressed = self.dress(&want)?;
-            world.set_animated_model(player, Arc::new(dressed))?;
+            let dressed = Arc::new(self.dress(&want)?);
+            world.set_animated_model(player, dressed.clone())?;
+            self.on = Some(dressed);
             self.worn = want;
             return Ok(true);
         }
@@ -434,7 +457,9 @@ impl Wardrobe {
         }
         let dressed = dressed
             .map_err(|e| EngineError::InvalidValue(format!("dressing the player failed: {e}")))?;
-        world.set_animated_model(player, Arc::new(dressed))?;
+        let dressed = Arc::new(dressed);
+        world.set_animated_model(player, dressed.clone())?;
+        self.on = Some(dressed);
         self.worn = want;
         Ok(true)
     }

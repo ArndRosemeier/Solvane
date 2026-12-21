@@ -235,6 +235,18 @@ impl Saddle {
     pub(super) fn states(&self, g: AnimGraph) -> AnimGraph {
         states(g, &self.horse.gaits, true)
     }
+
+    /// The same saddle for another body: on foot, no horse of its own yet.
+    pub(super) fn on_foot(&self) -> Self {
+        Self {
+            horse: self.horse.clone(),
+            progress: 0.,
+            active: false,
+            scale: self.scale,
+            lift: self.lift,
+            entity: None,
+        }
+    }
 }
 
 /// Bend the limbs in body space, then express each change in its
@@ -288,6 +300,33 @@ fn gait(speed: f32) -> usize {
 }
 
 impl PlayerRig {
+    /// This rig for a second body of the same player (the ability dialog's
+    /// dojo copy): model, clips and graph shared, nothing baked again, on
+    /// foot and with no horse, so clearing the copy's mount never touches
+    /// this body's.
+    pub fn copy(&self) -> PlayerRig {
+        PlayerRig {
+            saddle: self.saddle.on_foot(),
+            fit: self.fit,
+            model: self.model.clone(),
+            kind: self.kind,
+            graph: self.graph.clone(),
+            swings: self.swings.clone(),
+            close_swings: self.close_swings.clone(),
+            close_holds: self.close_holds,
+            abilities: self.abilities.clone(),
+            shot: self.shot.clone(),
+            flinches: self.flinches.clone(),
+            has_death: self.has_death,
+            swing_hit_s: self.swing_hit_s,
+            baked: self.baked,
+            bake_s: self.bake_s,
+            file: self.file.clone(),
+            garments: self.garments.clone(),
+            footfalls: self.footfalls.clone(),
+        }
+    }
+
     pub fn saddle_lift(&self, scale: f32) -> f32 {
         self.saddle.lift * scale * bake::ease(self.saddle.progress, 0.38, 0.73)
     }

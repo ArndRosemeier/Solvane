@@ -5354,9 +5354,10 @@ impl PlayLoop {
     /// the ability again and again.
     fn ability_dialog(&mut self, world: &mut World, frame: &Frame, keys: &Keys) -> EngineResult<()> {
         let PlayLoop { ref mut ability_dialog, ref mut aug_ui, ref mut bar_ui, ref character,
-            ref mut combat_hud, ref mut creature_models, demo, ref mut dojo, front_demo, hide_hud,
-            ref mut host, ref mut menu_skin, played_s, rules, ref mut service_ui,
-            ref mut spell_fx, who, .. } = *self;
+            ref mut combat_hud, ref mut creature_models, demo, ref mut dojo, drawn_scale,
+            ref face_weights, front_demo, height_m, hide_hud, ref mut host, ref mut menu_skin,
+            played_s, ref rig, rules, ref mut service_ui, ref mut spell_fx, ref wardrobe, who,
+            .. } = *self;
         if let Some((id, old, draft)) = aug_ui.preview.take() {
             ability_dialog.preview(id, old, draft);
         }
@@ -5400,7 +5401,21 @@ impl PlayLoop {
         let (_, pane) = solvane_game::ability_dialog::AbilityDialog::layout(size);
         let shares = [pane.min.x / size.x, pane.min.y / size.y, pane.width() / size.x, pane.height() / size.y];
         let avatar = p.clone();
-        let (marks, status) = match dojo.show(world, rules, spell_fx, &avatar, &id) {
+        // The copy wears the player's own drawn body, dressed as it is now
+        // (Arnd, 2026-12-21: copied over, not made again and dressed late).
+        // Under an illusion the drawn body is the other people's: made anew.
+        let disguised = avatar.disguise(rules).is_some();
+        let body = || {
+            (!disguised).then(|| solvane_game::remote::BodyCopy {
+                rig: rig.copy(),
+                wardrobe: wardrobe.as_ref().map(|w| w.share()),
+                dressed: wardrobe.as_ref().and_then(|w| w.dressed()).unwrap_or_else(|| rig.model.clone()),
+                scale: drawn_scale,
+                face: face_weights.clone(),
+                height_m,
+            })
+        };
+        let (marks, status) = match dojo.show(world, rules, spell_fx, &avatar, &id, body) {
             Ok(()) => {
                 let marks = dojo.frame(world, rules, creature_models, shares, (size.x, size.y), frame.dt)?;
                 let status = match dojo.rounds() {
