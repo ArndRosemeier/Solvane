@@ -76,7 +76,8 @@ impl Fittings {
                         key_name: name.clone(),
                         lever: lever.map(|yaw_deg| LeverMount {
                             yaw_deg,
-                            gap_m: 0.65,
+                            gap_m: 0.,
+                            stand: true,
                         }),
                     },
                     lever.unwrap_or_default(),
@@ -148,5 +149,26 @@ impl Fittings {
             });
         }
         Ok(set)
+    }
+
+    /// Stand the authored fittings on the carved floor under them: chests,
+    /// key pedestals and the posts of levers. The file places them by hand
+    /// in the open floor of a hall, so a lever keeps its place on its own
+    /// post. A fitting with no floor under it is a mistake in the file.
+    pub(super) fn mounted(mut self, warren: &Warren) -> Result<Self, WarrenError> {
+        for fx in &mut self.fixtures {
+            if let FixtureKind::KeySource { .. } | FixtureKind::Chest { .. } = fx.kind {
+                let [x, y, z] = fx.at;
+                fx.at[1] = warren.dry_floor_below([x, y + 1.5, z], 4.).ok_or_else(|| {
+                    WarrenError(format!(
+                        "{}: no dry floor under {} at {:?}",
+                        warren.id(),
+                        fx.id,
+                        fx.at
+                    ))
+                })?;
+            }
+        }
+        Ok(self)
     }
 }

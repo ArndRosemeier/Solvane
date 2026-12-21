@@ -52,14 +52,14 @@ impl Parts {
             solids,
             lamps,
             fall,
-            wheel: wheel(10.55, true)?,
-            gear: wheel(R, false)?,
-            chain: chain()?,
-            cage: basket(false)?,
-            ore: basket(true)?,
-            gate: gate()?,
-            plate: metal(Mesh::box_at(Vec3::ZERO, v(0.52, 0.12, 3.54), brass())?)?,
-            signal: shine(Mesh::box_at(Vec3::ZERO, v(0.2, 0.19, 3.7), hot())?),
+            wheel: metal(wheel(10.55, true)?)?,
+            gear: metal(wheel(R, false)?)?,
+            chain: metal(chain()?)?,
+            cage: metal(basket(false)?)?,
+            ore: metal(basket(true)?)?,
+            gate: metal(gate()?)?,
+            plate: metal(plate()?)?,
+            signal: shine(signal()?),
             bell: strike(365., 0.46)?,
             clank: strike(82., 0.068)?,
         })
@@ -93,54 +93,110 @@ impl Parts {
                 .push(w.add_lamp(Lamp::point(o + p, c, power, r))?);
         }
         let anchor = Mesh::box_at(Vec3::ZERO, Vec3::splat(0.13), brass())?.prepare();
-        let mut mount =
-            |part: Part, mesh: Option<&PreparedMesh>, size: Option<Vec3>| -> EngineResult<()> {
-                let p = part.pose(o, state, 0.);
-                let id = w.place_prepared(mesh.unwrap_or(&anchor).clone(), p)?;
-                if let Some(size) = size {
-                    w.add_body(id, Body::kinematic().shape(BodyShape::Box(size * 0.5)))?;
-                }
-                site.moving.push((part, id));
-                Ok(())
+        for (part, cast, size) in layout() {
+            let mesh = match cast {
+                Cast::Anchor => &anchor,
+                Cast::Wheel => &self.wheel,
+                Cast::Gear => &self.gear,
+                Cast::Chain => &self.chain,
+                Cast::Cage => &self.cage,
+                Cast::Ore => &self.ore,
+                Cast::Gate => &self.gate,
+                Cast::Plate => &self.plate,
+                Cast::Signal => &self.signal,
             };
-        for i in 0..CAGES {
-            let cargo = i == FREIGHT;
-            mount(Part::Basket(i, -Y * 0.15), None, Some(v(4.8, 0.3, 3.8)))?;
-            mount(
-                Part::Basket(i, Vec3::ZERO),
-                Some(if cargo { &self.ore } else { &self.cage }),
-                None,
-            )?;
-            mount(
-                Part::Basket(i, v(2.31, 1.45, 0.)),
-                None,
-                Some(v(0.17, 2.9, 3.8)),
-            )?;
-            for s in BOTH {
-                mount(
-                    Part::Basket(i, v(0., 1.45, s * 1.82)),
-                    None,
-                    Some(v(4.72, 2.9, 0.15)),
-                )?;
+            let id = w.place_prepared(mesh.clone(), part.pose(o, state, 0.))?;
+            if let Some(size) = size {
+                w.add_body(id, Body::kinematic().shape(BodyShape::Box(size * 0.5)))?;
             }
-            mount(Part::Door(i), Some(&self.gate), Some(v(0.16, 1.6, 3.6)))?;
-        }
-        for y in LEVELS {
-            for side in BOTH {
-                let p = v(0., y, side * R);
-                mount(Part::Barrier(p), Some(&self.gate), Some(v(0.16, 1.6, 3.6)))?;
-                mount(Part::Plate(p), Some(&self.plate), Some(v(0.52, 0.12, 3.54)))?;
-                mount(Part::Signal(p), Some(&self.signal), None)?;
-            }
-        }
-        mount(Part::Wheel, Some(&self.wheel), None)?;
-        for s in BOTH {
-            mount(Part::Sprocket(s), Some(&self.gear), None)?;
-            mount(Part::Chain(s), Some(&self.chain), None)?;
+            site.moving.push((part, id));
         }
         Ok(site)
     }
 }
+/// Drawn 5 mm under its collider, the landing and the deck it bridges,
+/// which all share one walking level: one plane of two colours flickers.
+fn plate() -> EngineResult<Mesh> {
+    Mesh::box_at(-Y * 0.005, v(0.52, 0.12, 3.54), brass())
+}
+fn signal() -> EngineResult<Mesh> {
+    Mesh::box_at(Vec3::ZERO, v(0.2, 0.19, 3.7), hot())
+}
+/// Which casting a moving part shows. An anchor only carries a collider.
+#[derive(Clone, Copy, Debug)]
+enum Cast {
+    Anchor,
+    Wheel,
+    Gear,
+    Chain,
+    Cage,
+    Ore,
+    Gate,
+    Plate,
+    Signal,
+}
+/// Every moving part, its casting and its collider, in mounting order.
+fn layout() -> Vec<(Part, Cast, Option<Vec3>)> {
+    let mut out = vec![];
+    for i in 0..CAGES {
+        let deck = if i == FREIGHT { Cast::Ore } else { Cast::Cage };
+        out.push((
+            Part::Basket(i, -Y * 0.15),
+            Cast::Anchor,
+            Some(v(4.8, 0.3, 3.8)),
+        ));
+        out.push((Part::Basket(i, Vec3::ZERO), deck, None));
+        let back = Part::Basket(i, v(2.31, 1.45, 0.));
+        out.push((back, Cast::Anchor, Some(v(0.17, 2.9, 3.8))));
+        for s in BOTH {
+            let side = Part::Basket(i, v(0., 1.45, s * 1.82));
+            out.push((side, Cast::Anchor, Some(v(4.72, 2.9, 0.15))));
+        }
+        out.push((Part::Door(i), Cast::Gate, Some(v(0.16, 1.6, 3.6))));
+    }
+    for y in LEVELS {
+        for side in BOTH {
+            let p = v(0., y, side * R);
+            out.push((Part::Barrier(p), Cast::Gate, Some(v(0.16, 1.6, 3.6))));
+            out.push((Part::Plate(p), Cast::Plate, Some(v(0.52, 0.12, 3.54))));
+            out.push((Part::Signal(p), Cast::Signal, None));
+        }
+    }
+    out.push((Part::Wheel, Cast::Wheel, None));
+    for s in BOTH {
+        out.push((Part::Sprocket(s), Cast::Gear, None));
+        out.push((Part::Chain(s), Cast::Chain, None));
+    }
+    out
+}
+/// The whole machine and the drum at one phase, in the shaft's own frame,
+/// as plain meshes for geometry checks.
+#[cfg(test)]
+pub(super) fn scene(state: Phase) -> EngineResult<Vec<(String, Mesh, Mat4)>> {
+    let hall = Foundry::build()?;
+    let mut out: Vec<_> = hall
+        .meshes()
+        .into_iter()
+        .map(|(name, m)| (name.to_string(), m.clone(), Mat4::IDENTITY))
+        .collect();
+    for (part, cast, _) in layout() {
+        let mesh = match cast {
+            Cast::Anchor => continue,
+            Cast::Wheel => wheel(10.55, true)?,
+            Cast::Gear => wheel(R, false)?,
+            Cast::Chain => chain()?,
+            Cast::Cage => basket(false)?,
+            Cast::Ore => basket(true)?,
+            Cast::Gate => gate()?,
+            Cast::Plate => plate()?,
+            Cast::Signal => signal()?,
+        };
+        let pose = part.pose(Vec3::ZERO, state, 0.);
+        out.push((format!("{part:?}"), mesh, pose.to_matrix()));
+    }
+    Ok(out)
+}
+#[derive(Clone, Copy, Debug)]
 enum Part {
     Basket(usize, Vec3),
     Door(usize),
