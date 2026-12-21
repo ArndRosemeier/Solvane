@@ -569,16 +569,6 @@ impl Warren {
     /// stands on it: a brazier or a fire is never set in the water.
     pub fn dry_floor_below(&self, q: [f32; 3], reach: f32) -> Option<f32> {
         let f = self.floor_below(q, reach)?;
-        // Mounting a dry fitting away from a pool need not simulate the
-        // flood. Allow for both cell rounding and the nearest wet corner.
-        if !self.file.pools.iter().any(|pool| {
-            let reach = pool.radius_m + FLOOD_REACH_M + 2. * FLOOD_CELL_M;
-            pool.level > f - 0.05
-                && (q[0] - pool.at[0]).abs() <= reach
-                && (q[2] - pool.at[1]).abs() <= reach
-        }) {
-            return Some(f);
-        }
         match self.water_level(q[0], q[2]) {
             Some(w) if w > f - 0.05 => None,
             _ => Some(f),

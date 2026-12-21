@@ -139,13 +139,21 @@ fn fragment(mesh: &mut Mesh, p: Vec3, d: Vec3, s: f32, key: f32) -> EngineResult
         let j = (i + 1) % 6;
         mesh.add_quad(pts[i], pts[i + 6], pts[j + 6], pts[j])?;
     }
-    mesh.add_face(&pts[..6])?;
-    pts[6..].reverse();
-    mesh.add_face(&pts[6..])?;
+    for i in 1..5 {
+        mesh.add_triangle(pts[0], pts[i], pts[i + 1])?;
+        mesh.add_triangle(pts[6], pts[i + 7], pts[i + 6])?;
+    }
     Ok(())
 }
 
 #[test]
 fn validate_reverse_current() {
     material().check().unwrap();
+}
+
+#[test]
+fn broken_slab_has_two_closed_caps() {
+    let mut stone = Mesh::new();
+    fragment(&mut stone, Vec3::ZERO, X, 1., 11.).unwrap();
+    assert_eq!(stone.face_count(), 14);
 }
