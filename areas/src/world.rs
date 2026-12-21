@@ -13,6 +13,7 @@ use crate::{AreaError, Site, SiteKind};
 
 mod settlement;
 mod venue;
+pub mod winding;
 pub use venue::{Venue, VenueKind};
 pub use settlement::{
     Architecture, Construction, Entrance, LocalWork, Outpost, RoofCraft, StreetStyle, TownCulture,
@@ -172,9 +173,14 @@ pub struct Road {
     pub class: String,
     pub width_m: f32,
     pub surface: String,
+    /// As drawn; in a continent's map, as laid (wound when `wind_m` asks).
     pub line: Vec<P2>,
     #[serde(default)]
     pub crossings: Vec<Crossing>,
+    /// How far (m) the road may wander off its drawn line; its corners
+    /// become curves of about four times that. 0 keeps the line as drawn.
+    #[serde(default)]
+    pub wind_m: f32,
 }
 
 #[derive(Debug, Clone, Deserialize)]

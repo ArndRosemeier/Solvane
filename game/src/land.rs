@@ -562,6 +562,9 @@ pub fn ground_layers(
         if let Some(st) = &s.stones {
             layers = layers.with_stones(i, Stones::new(st.amount, st.size, hex_rgb(&st.color)?))?;
         }
+        if let Some(g) = &s.glow {
+            layers = layers.with_glow(i, glow_of(g)?)?;
+        }
     }
     if let Some([walls, floors]) = palette.under_land {
         layers = layers.with_under_land(UnderLand { walls, floors })?;
@@ -574,6 +577,19 @@ pub fn ground_layers(
         layers = layers.with_scatter_rules(rules)?;
     }
     Ok(layers)
+}
+
+/// Engine's lava glow with what a recipe's `glow` changes.
+fn glow_of(g: &solvane_areas::data::GlowSpec) -> EngineResult<engine::ground_paint::Glow> {
+    let lava = engine::ground_paint::Glow::lava();
+    Ok(engine::ground_paint::Glow {
+        color: g.color.as_deref().map(hex_rgb).transpose()?.unwrap_or(lava.color),
+        strength: g.strength.unwrap_or(lava.strength),
+        spacing_m: g.spacing_m.unwrap_or(lava.spacing_m),
+        cover: g.cover.unwrap_or(lava.cover),
+        crawl: g.crawl.unwrap_or(lava.crawl),
+        pulse_hz: g.pulse_hz.unwrap_or(lava.pulse_hz),
+    })
 }
 
 /// How the ground's texture sets are laid (`data/looks/ground_tiling.json`):

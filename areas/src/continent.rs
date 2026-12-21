@@ -1013,7 +1013,7 @@ impl Continent {
                 }
             })
             .collect();
-        let ridges = ridge_bands(&map);
+        let (map, ridges) = lay_winding_roads(map, &grid, &base, &relief);
         let patch = patch.map(|area| Patch::placed(&map, area));
         let mesas = own
             .iter()
@@ -1158,25 +1158,8 @@ impl Continent {
     /// The map's broad heights and its ridges at a point, before any
     /// region's relief, and how near a ridge's crest it lies (0..1).
     fn broad(&self, x: f32, z: f32) -> (f32, f32) {
-        let g = &self.grid;
-        let l = &self.map.land;
-        let n = fbm2(
-            self.map.seed ^ 0x5EED,
-            x / l.relief_scale_m,
-            z / l.relief_scale_m,
-            l.relief_octaves,
-        );
-        let mut h = g.sample(&self.base, x, z) + g.sample(&self.relief, x, z) * n;
-        let mut crest = 0.0f32;
-        for (line, height, hw, b) in &self.ridges {
-            if in_box(b, x, z) {
-                let d = polyline_distance(line, [x, z], false);
-                let e = (-(d / hw) * (d / hw)).exp();
-                h += height * e;
-                crest = crest.max(e);
-            }
-        }
-        (h, crest)
+        let m = &self.map;
+        broad_at(&m.land, m.seed, &self.grid, &self.base, &self.relief, &self.ridges, x, z)
     }
 
     /// The broad land's slope at a point (over a few metres), for where
@@ -3881,6 +3864,57 @@ fn grade(line: &[P2], raw: &[f32], max: f32) -> Vec<f32> {
         }
     }
     p
+}
+
+/// The map's ridge bands, and the roads that wind ([`crate::world::winding`])
+/// laid over the broad land before anything else reads them: the landforms
+/// kept clear of them and the graded road read them as laid.
+#[allow(clippy::type_complexity)]
+fn lay_winding_roads(
+    mut map: WorldMap,
+    grid: &Grid,
+    base: &[f32],
+    relief: &[f32],
+) -> (WorldMap, Vec<(Vec<P2>, f32, f32, [f32; 4])>) {
+    let ridges = ridge_bands(&map);
+    let (land_rules, seed) = (map.land.clone(), map.seed);
+    crate::world::winding::wind_roads(&mut map, &|x, z| {
+        broad_at(&land_rules, seed, grid, base, relief, &ridges, x, z).0
+    });
+    (map, ridges)
+}
+
+/// The broad land at a point (base, relief noise and ridges) and how much
+/// of a ridge's crest it lies on: [`Continent::broad`], also for laying the
+/// roads before the continent is made.
+#[allow(clippy::too_many_arguments)]
+fn broad_at(
+    l: &crate::world::LandRules,
+    seed: u64,
+    g: &Grid,
+    base: &[f32],
+    relief: &[f32],
+    ridges: &[(Vec<P2>, f32, f32, [f32; 4])],
+    x: f32,
+    z: f32,
+) -> (f32, f32) {
+    let n = fbm2(
+        seed ^ 0x5EED,
+        x / l.relief_scale_m,
+        z / l.relief_scale_m,
+        l.relief_octaves,
+    );
+    let mut h = g.sample(base, x, z) + g.sample(relief, x, z) * n;
+    let mut crest = 0.0f32;
+    for (line, height, hw, b) in ridges {
+        if in_box(b, x, z) {
+            let d = polyline_distance(line, [x, z], false);
+            let e = (-(d / hw) * (d / hw)).exp();
+            h += height * e;
+            crest = crest.max(e);
+        }
+    }
+    (h, crest)
 }
 
 /// Where a bridge stands on a road: arc lengths along the road's line.

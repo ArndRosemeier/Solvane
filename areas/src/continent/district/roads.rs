@@ -264,6 +264,7 @@ pub(super) fn surveyed(d: &District) -> Vec<super::Way> {
         surface: "earth".into(),
         line: vec![[-510., -470.], [-510., 470.]],
         crossings: vec![],
+        wind_m: 0.,
     };
     let survey = Survey {
         roads: &[road],
