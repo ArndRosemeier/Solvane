@@ -1683,6 +1683,9 @@ impl PlayLoop {
         let Tick { me, now, .. } = *t;
         let IntentsOut { chatting, .. } = *intents_out;
         let LevelsOut { ref mut keys, .. } = *levels_out;
+        // A click on a person last frame stands in for the Talk key once (and
+        // is dropped if chat or a menu took the frame).
+        let talk_clicked = talk_click.take_press();
         if !demo && !paused && !chatting {
             let me_xz = world.world_transform(me)?.w_axis.truncate();
             map_ui.keys(frame, [me_xz.x, me_xz.z], keys.get(Action::Map));
@@ -1706,7 +1709,7 @@ impl PlayLoop {
             }
             // The Talk key, or a click on the person in reach (last frame's pick).
             let talk_key = frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input();
-            let talk_pressed = talk_click.take_press() || talk_key;
+            let talk_pressed = talk_clicked || talk_key;
             let recruit = talk_near.as_deref().and_then(|id| roster.at(id));
             if let Some(i) = recruit {
                 if talk_pressed
