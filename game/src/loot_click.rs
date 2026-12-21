@@ -211,14 +211,12 @@ impl LootClick {
         let Intent::Interact(id) = &intent else {
             return Fixture::Send(intent);
         };
-        let Some(noun) = host.cache_noun(id) else {
+        // An emptied cache goes to the host, which says there is nothing to loot.
+        if host.cache_noun(id).is_none() || host.cache_pile(id).is_none() {
             return Fixture::Send(intent);
-        };
+        }
         if let Err(why) = host.cache_reach(who, id) {
             return Fixture::Window(Clicked::Said(why.message().into()));
-        }
-        if host.cache_pile(id).is_none() {
-            return Fixture::Window(Clicked::Said(format!("The {noun} is empty")));
         }
         self.open = Some(LootFrom::Cache(id.clone()));
         Fixture::Window(Clicked::Opened)

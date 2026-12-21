@@ -777,6 +777,7 @@ impl DelveSetPlan {
         for fx in self.fixtures {
             let open = host.mechanism_open(&fx.id);
             let at = fx.at;
+            let stand = stand_box(&fx.kind, at);
             let yaw = fx.yaw_deg;
             let base = Place::new(at.x, at.y, at.z).with_yaw_deg(yaw);
             let mut parts = Vec::new();
@@ -882,6 +883,7 @@ impl DelveSetPlan {
                 travel: Travel::new(open),
                 seconds,
                 parts,
+                stand,
             });
         }
 
@@ -915,6 +917,21 @@ struct SyncedFixture {
     travel: Travel,
     seconds: f32,
     parts: Vec<(EntityId, Motion)>,
+    /// The centre and reach of the plain collider box it stands on (a
+    /// chest's body, an altar): a ray that hits such a box names no entity.
+    stand: Option<(Vec3, f32)>,
+}
+
+/// Where a click on a fixture's plain collider box lands, and how far from
+/// that box's centre a hit still counts (half its diagonal and a little).
+fn stand_box(kind: &PreparedFixtureKind, at: Vec3) -> Option<(Vec3, f32)> {
+    match kind {
+        PreparedFixtureKind::Chest => Some((at + Vec3::Y * 0.22, 0.75)),
+        PreparedFixtureKind::Reliquary | PreparedFixtureKind::KeySource { lever: None } => {
+            Some((at + Vec3::Y * 0.6, 1.2))
+        }
+        _ => None,
+    }
 }
 
 impl Motion {
@@ -1015,6 +1032,18 @@ impl DelveSet {
             .iter()
             .find(|fx| fx.parts.iter().any(|(id, _)| *id == entity))
             .map(|fx| fx.id.as_str())
+    }
+    /// The fixture whose plain collider box a click hit at `point`, if any.
+    pub fn clicked_at(&self, point: Vec3) -> Option<&str> {
+        self.synced
+            .iter()
+            .filter_map(|fx| {
+                let (centre, reach) = fx.stand?;
+                let d = centre.distance(point);
+                (d <= reach).then_some((d, fx.id.as_str()))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id)
     }
     pub fn sync(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
         // A world latch opens only once. Late joins already have the final

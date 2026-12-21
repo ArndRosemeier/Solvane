@@ -88,12 +88,29 @@ impl Host {
         Some(interaction_distance(feet, m.handle(feet)))
     }
 
+    /// An emptied cache within `who`'s reach, so a key press at it can say
+    /// there is nothing left (the prompt shows only for full ones).
+    pub fn emptied_cache_near(&self, who: PlayerId) -> Option<&str> {
+        let feet = self.players.get(&who)?.feet;
+        let reach = crate::host::LOOT_RANGE_M;
+        (self.mechanisms.near(feet, reach + Mechanism::HALF_DEPTH + 0.05))
+            .filter(|m| matches!(m.action, Action::Cache { .. }) && self.mechanism_open(&m.id))
+            .find(|m| interaction_distance(feet, m.handle(feet)) <= reach)
+            .map(|m| m.id.as_str())
+    }
+
     /// `who` takes from cache `id`: the thing at `index`, or everything that
     /// fits. A full pack leaves what did not fit in the cache, for anyone.
     pub(crate) fn loot_cache(&mut self, who: PlayerId, id: &str, index: Option<usize>) {
         if self.mirror {
             return;
         }
+        let Some(left) = self.cache_pile(id) else {
+            return self.emit(Event::Refused {
+                who,
+                why: Refused::NothingToLoot,
+            });
+        };
         if let Err(why) = self.cache_reach(who, id) {
             return self.emit(Event::Refused { who, why });
         }
@@ -103,12 +120,6 @@ impl Host {
                 why: Refused::CantNow,
             });
         }
-        let Some(left) = self.cache_pile(id) else {
-            return self.emit(Event::Refused {
-                who,
-                why: Refused::NothingToLoot,
-            });
-        };
         let picks: Vec<(usize, Thing)> = (left.iter())
             .filter(|(i, _)| index.is_none_or(|k| k == *i))
             .map(|(i, t)| (*i, (*t).clone()))

@@ -1758,6 +1758,8 @@ impl PlayLoop {
                     }
                     work_fixture(loot_click, combat_hud, host, session, who, intent);
                 }
+            } else if let Some(id) = use_fixture.then(|| host.emptied_cache_near(who).map(str::to_owned)).flatten() {
+                session.act(host, who, Intent::Interact(id)); // the host says there is nothing left
             }
             let player_near = (talk_near.is_none() && !fixture)
                 .then(|| player_near(&host, who))
@@ -3228,13 +3230,13 @@ impl PlayLoop {
         // neighbouring latch. Progress, reach and side checks stay on the host.
         if let Some(at) = click_at {
             let (eye, ray) = world.camera().ray_through(at.x, at.y, view_px.x, view_px.y);
-            if let Some(entity) = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me).and_then(|hit| hit.entity) {
-                let action = hinges.request(world, me, feet, Some(entity)).or_else(|| {
+            if let Some(hit) = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me) {
+                let action = hit.entity.and_then(|entity| hinges.request(world, me, feet, Some(entity)).or_else(|| {
                     cloister.as_ref().and_then(|s| s.clicked(entity))
                         .or_else(|| gatehouse.as_ref().and_then(|s| s.clicked(entity)))
                         .or_else(|| delve_set.as_ref().and_then(|s| s.clicked(entity)))
                         .map(|id| Intent::Interact(id.into()))
-                });
+                })).or_else(|| delve_set.as_ref().and_then(|s| s.clicked_at(hit.point)).map(|id| Intent::Interact(id.into())));
                 if let Some(intent) = action {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                         solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
