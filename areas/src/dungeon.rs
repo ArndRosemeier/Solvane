@@ -83,6 +83,9 @@ pub const MAX_FLOOR_GRADE: f32 = 0.36;
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct WarrenFile {
+    /// Named wall and floor finish from the ground palette. Omit for natural rock.
+    #[serde(default)]
+    pub lining: Option<String>,
     /// Opt in to room-local populations. Extra lookout pairs can see one another.
     #[serde(default)]
     pub lookouts: Option<Vec<[String; 2]>>,

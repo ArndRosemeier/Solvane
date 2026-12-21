@@ -136,6 +136,7 @@ impl Site {
             });
         }
         Warren::new(WarrenFile {
+            lining: None,
             terraces: None,
             crossings: vec![],
             lookouts: None,

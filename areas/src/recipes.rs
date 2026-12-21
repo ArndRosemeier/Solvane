@@ -941,6 +941,16 @@ pub struct Palette {
     pub under_land: Option<[usize; 2]>,
     /// How damp the caves are, 0..1 (`UnderLandSpec::damp`).
     pub under_land_damp: f32,
+    pub linings: Vec<DungeonLining>,
+}
+
+/// Surface layers within the bounds of one loaded dungeon.
+#[derive(Debug, Clone)]
+pub struct DungeonLining {
+    pub min: [f32; 3],
+    pub max: [f32; 3],
+    pub walls: usize,
+    pub floors: usize,
 }
 
 /// The towns' trodden earth: the set at [`EARTH`].
@@ -1105,6 +1115,7 @@ impl Palette {
             roles,
             under_land: None,
             under_land_damp: 0.0,
+            linings: vec![],
         };
         palette.streets_without_stones()?;
         Ok(palette)
@@ -1134,6 +1145,42 @@ impl Palette {
         mut self,
         spec: &crate::data::UnderLandSpec,
     ) -> Result<Palette, AreaError> {
+        let layers = self.cave_layers(&spec.walls, &spec.floors)?;
+        if !(0.0..=1.0).contains(&spec.damp) {
+            return Err(AreaError(format!("cave damp {} must be 0..1", spec.damp)));
+        }
+        self.under_land = Some(layers);
+        self.under_land_damp = spec.damp;
+        Ok(self)
+    }
+
+    /// Add only finishes in use. The bounds come from the same dungeon
+    /// that carves the terrain, including its access shafts.
+    pub fn with_linings(
+        mut self,
+        paint: &crate::data::Paint,
+        dungeons: &[Arc<crate::dungeon::Warren>],
+    ) -> Result<Self, AreaError> {
+        for w in dungeons {
+            let Some(name) = &w.file().lining else {
+                continue;
+            };
+            let finish = paint.linings.get(name).ok_or_else(|| {
+                AreaError(format!("{}: unknown dungeon lining '{name}'", w.id()))
+            })?;
+            let [walls, floors] = self.cave_layers(&finish.walls, &finish.floors)?;
+            let (min, max) = w.bounds();
+            self.linings.push(DungeonLining {
+                min,
+                max,
+                walls,
+                floors,
+            });
+        }
+        Ok(self)
+    }
+
+    fn cave_layers(&mut self, walls: &PaintSet, floors: &PaintSet) -> Result<[usize; 2], AreaError> {
         let mut place = |want: &PaintSet| -> usize {
             if let Some(i) = self
                 .sets
@@ -1151,21 +1198,16 @@ impl Palette {
             self.sets.push(want.clone());
             self.sets.len() - 1
         };
-        let walls = place(&spec.walls);
-        let floors = place(&spec.floors);
+        let walls = place(walls);
+        let floors = place(floors);
         if self.sets.len() > MAX_SETS {
             return Err(AreaError(format!(
                 "the ground and caves need {} texture sets, but Engine supports at most {MAX_SETS}",
                 self.sets.len()
             )));
         }
-        if !(0.0..=1.0).contains(&spec.damp) {
-            return Err(AreaError(format!("cave damp {} must be 0..1", spec.damp)));
-        }
-        self.under_land = Some([walls, floors]);
-        self.under_land_damp = spec.damp;
         self.streets_without_stones()?;
-        Ok(self)
+        Ok([walls, floors])
     }
 
     /// Look up a ground texture set's layer index by its folder name.
@@ -1215,6 +1257,32 @@ mod tests {
         assert_eq!(pal.sets[walls].set, caves.walls.set);
         assert_eq!(pal.sets[floors].set, caves.floors.set);
         assert!(pal.sets.len() <= MAX_SETS);
+    }
+
+    #[test]
+    fn sewer_linings_share_layers_and_leave_natural_caves_alone() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let biome: crate::data::Biome =
+            crate::read(&data.join("areas/biomes/suncoast_downs.json")).unwrap();
+        let mut paint = biome.ground.paint.unwrap();
+        let sites = ["underways", "gnollcrag_warrens", "cinderwick_under_vaults"].map(|id| {
+            Arc::new(crate::dungeon::Warren::load(&data.join("dungeons"), id).unwrap())
+        });
+        let base = Palette::from_paint(&paint, &RegionRecipes::default()).unwrap();
+        let pal = base.clone().with_linings(&paint, &sites).unwrap();
+        assert_eq!(pal.sets.len(), base.sets.len() + 2);
+        assert_eq!(pal.under_land, base.under_land);
+        assert_eq!(pal.linings.len(), 2);
+        for (site, lining) in [&sites[0], &sites[2]].into_iter().zip(&pal.linings) {
+            assert_eq!(site.bounds(), (lining.min, lining.max));
+            assert_eq!(pal.sets[lining.walls].set, "ashlar");
+            assert_eq!(pal.sets[lining.floors].set, "limestone_setts");
+        }
+        paint.linings.clear();
+        let natural = base.clone().with_linings(&paint, &sites[1..2]).unwrap();
+        assert!(natural.linings.is_empty());
+        let error = base.with_linings(&paint, &sites).unwrap_err();
+        assert!(error.0.contains("cinderwick_drains"));
     }
 
     #[test]

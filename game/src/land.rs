@@ -518,7 +518,9 @@ pub fn palette(area: &Area, continent: Option<&Continent>) -> EngineResult<Optio
     };
     let none = RegionRecipes::default();
     let recipes = continent.map_or(&none, |c| &c.recipes);
+    let dungeons = continent.map(|c| c.dungeons.as_slice()).unwrap_or_default();
     Palette::from_paint(p, recipes)
+        .and_then(|pal| pal.with_linings(p, dungeons))
         .map(Some)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))
 }
@@ -571,6 +573,16 @@ pub fn ground_layers(
         if palette.under_land_damp > 0.0 {
             layers = layers.with_damp_under_land(palette.under_land_damp)?;
         }
+    }
+    for site in &palette.linings {
+        layers = layers.with_under_land_within(
+            UnderLand {
+                walls: site.walls,
+                floors: site.floors,
+            },
+            Vec3::from_array(site.min),
+            Vec3::from_array(site.max),
+        )?;
     }
     let rules = compile_gpu_scatter(palette, recipes, area)?;
     if !rules.is_empty() {
@@ -5432,6 +5444,44 @@ mod tests {
         assert_eq!(
             (patch.street, patch.earth, patch.mud),
             (4, recipes::EARTH, recipes::MUD)
+        );
+    }
+
+    #[test]
+    #[ignore = "slow: build Veridia and load the ground textures"]
+    fn cinderwick_paving_stays_in_the_drains() {
+        let area = game_area().unwrap();
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let c = game_continent(&data, area.clone(), 8.).unwrap();
+        let pal = palette(&area, Some(&c)).unwrap().unwrap();
+        let gl = ground_layers(&pal, &c.recipes, &area).unwrap();
+        let rock = gl.under_land().unwrap();
+        assert_eq!(pal.sets[rock.walls].set, "bedded_limestone");
+        assert_eq!(pal.sets[rock.floors].set, "cave_floor");
+        let mut lined = 0;
+        for site in &c.dungeons {
+            let (lo, hi) = site.bounds();
+            let at = (Vec3::from_array(lo) + Vec3::from_array(hi)) * 0.5;
+            let pair = gl.under_land_at(at).unwrap();
+            if site.file().lining.is_none() {
+                assert_eq!(pair, rock, "{}", site.id());
+                continue;
+            }
+            if site.file().lining.as_deref() != Some("cinderwick_drains") {
+                continue;
+            }
+            lined += 1;
+            assert_eq!(pal.sets[pair.walls].set, "ashlar");
+            assert_eq!(pal.sets[pair.floors].set, "limestone_setts");
+            assert_eq!(gl.tiling()[pair.walls], Tiling::Plain);
+            assert_eq!(gl.tiling()[pair.floors], Tiling::Plain);
+            assert_eq!(gl.under_land_at(Vec3::new(at.x, lo[1] - 1., at.z)), Some(rock));
+        }
+        assert!(lined >= 2);
+        eprintln!(
+            "{lined} lined sites of {}, {} ground texture sets",
+            c.dungeons.len(),
+            pal.sets.len()
         );
     }
 
