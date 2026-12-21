@@ -179,7 +179,7 @@ mod tests {
     use super::*;
 
     fn underways() -> WarrenFile {
-        serde_json::from_str(include_str!("../../../data/world/veridia/underways.json")).unwrap()
+        serde_json::from_str(include_str!("../../../data/dungeons/underways.json")).unwrap()
     }
 
     #[test]

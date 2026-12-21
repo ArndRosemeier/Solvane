@@ -287,10 +287,13 @@ fn main() -> Result<(), String> {
     let book =
         solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), &rules)
             .map_err(|e| e.to_string())?;
-    let land = Arc::new(
-        land::game_continent(&data, land::game_area().map_err(|e| e.to_string())?, 8.)
-            .map_err(|e| e.to_string())?,
-    );
+    let mut land = land::game_continent(&data, land::game_area().map_err(|e| e.to_string())?, 8.)
+        .map_err(|e| e.to_string())?;
+    // Reproduce the original sites before the inn floor was cut. Keep all
+    // neighbouring warrens for the overlap check on the temporary bore.
+    land.dungeons
+        .retain(|w| w.id() != solvane_game::dungeon::underways::ID);
+    let land = Arc::new(land);
     let towns = MapTowns::new(land.clone());
     let town = towns.plan_of("cinderwick").ok_or("no town")?;
     let posts = town_posts(&town.plan, &book, "cinderwick", &land.map)?

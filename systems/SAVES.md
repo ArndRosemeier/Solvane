@@ -57,11 +57,12 @@ turns the texture into it); the figure on the dais wears the base outfit (`items
   A write failure cancels the exit. A forced process kill cannot request a final save.
 - Save and quit to menu starts the game again on its list (Engine has no world reset yet).
 - Co-op (M6): the host owns the world file, each guest its own character file.
-- **A new character begins in a town of its people** (Arnd, 2026-12-07):
-  `data/world/<continent>/starts.json` names the town and the spot (the market), `game/src/gate.rs`
-  works out the feet (`Land::start`). A saved character stands where it was. `SOLVANE_START` and
-  `SOLVANE_WILD` still put the start elsewhere for development; a run with no character (demos,
-  verify) keeps the Suncoast patch's start.
+- **New characters arrive and bind at Cinderwick market** in solo play and on dedicated
+  servers. Hosted guests join near their host. `data/world/veridia/starts.json` selects
+  the shared spot and `Land::start` resolves it. Saved characters keep their position and
+  bind. Old positions or binds over a new opening move onto safe ground. Saved climbers
+  stay on the ladder. Development runs can override the start with `SOLVANE_START` or
+  `SOLVANE_WILD`. Runs without a character use the Suncoast patch’s start.
 - **The GM switch** (the cheat menu, Ctrl+Shift+F12: "GM powers on the bar", or `SOLVANE_GM=1`;
   saved with the character as `gm`): the game master's powers of `data/gm.json` come onto the bar
   after the class's own, at any level. **Gate** (also the G key) lists the places of

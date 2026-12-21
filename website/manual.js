@@ -63,7 +63,7 @@ function quickLinks(){
 function origin(r) {
   const local = D.sites.filter(s=>s.town===r.start).sort((a,b)=>a.levels[0]-b.levels[0]);
   return `<h3>${html(r.start)}</h3>
-  <p>As a ${html(r.name)}, you arrive at the ${html(r.spot)}. Look for an innkeeper and ask to bind before you take the road out of town.</p>
+  <p>At level 3, talk to Cora Cork about the missing cheese. At level 4, visit Tiz Flux at the workshop to hunt an escaped snail in the Underways. You can take either job on its own.</p>
   ${rows(local.map(s=>[link("travel/site-"+s.id,s.name),title(s.theme),"Level "+levels(s.levels)]))}
   <p class="muted">Local companions · ${D.companions.filter(p=>p.location===r.start).map(p=>link("party/recruit-"+p.name,p.name)).join(", ")}</p>`;
 }
@@ -112,7 +112,7 @@ function keyboard(){
 </div><p id="found" role="status"></p>`;
 }
 page("start",0,"First steps","Welcome to Veridia","crown","A field guide to Solvane. Start with a new hero or look up a question from the road.",[
-  ["arrival","Your first evening",()=>`<p>You start in a settlement. The safest hunting is just outside its gates. Before you set out, give yourself a way home.</p>
+  ["arrival","Your first evening",()=>`<p>New heroes arrive at Cinderwick’s Brass Quays market in solo play and on dedicated servers. When you join a friend’s game, you arrive near your host.</p>
     ${steps([
     "<strong>Choose your hero.</strong> Select New character, then pick a people. The available classes change with that choice. Open the class overview to see how a calling develops before you commit.",
     "Find the inn on your minimap. Approach the innkeeper, press "+key("talk")+" and <strong>bind</strong>. If you fall, you can wake up here.",
@@ -120,7 +120,7 @@ page("start",0,"First steps","Welcome to Veridia","crown","A field guide to Solv
     "Take the road out. Find a lone enemy near your own level. Use "+key("next_target")+" to select it, then use an ability on your arc. Click the glinting body for loot.",
     "Move out of danger. Press "+key("sit")+" to meditate. Check your new gear with "+key("inventory")+" and return to your class trainer when a lesson becomes available."
   ])}`],
-  ["hometown","Find your starting town",()=>`<div class="panel"><div class="actions">${picker("origin","Your people",races)}</div><div id="origin-info" aria-live="polite"></div></div>`],
+  ["hometown","Around the market",()=>`<div class="panel" id="origin-info">${origin(D.races[0])}</div>`],
   ["help","When you get stuck",()=>`<h3>My new skill is missing</h3><p>Your level unlocks a lesson. Visit a guild master or use a scroll from your bags to learn it. If the bars are full, open ${key("action_bars")} and place it yourself. ${link("classes","Find a trainer")}.</p>
   <h3>I can’t recruit anyone</h3><p>Meet the person in the world while your party is out of combat. They need a more experienced leader. The ${link("party/finder","companion finder")} shows each person’s minimum hero level.</p>
   <h3>I lost my coin</h3><p>Check for an Echo-Gravestone. An innkeeper or Grave-Keeper can help if the path back is dangerous. ${link("death","Compare recovery choices")}.</p>
@@ -145,7 +145,7 @@ page("challenge",0,"Difficulty","Difficulty & rest","frost","Compare enemy stren
   ["rest","Make room to rest",()=>`<p>Sit with ${key("sit")} in a quiet spot after a fight. Meditation helps restore your reserves. Watch the route behind you, especially near roaming packs. Stand before you move on.</p>
     <p>Before a hard trip, buy a meal at an inn. Well-Fed lasts ${duration(D.meal)}. A room restores health and power and retrieves a lost gravestone.</p>`]
 ]);
-page("people",1,"Peoples & origins","Peoples & origins","veridia","Compare starting towns, senses and the classes open to each people.",[
+page("people",1,"Peoples & origins","Peoples & origins","veridia","Compare senses, attributes and the classes open to each people.",[
   ["heritage","Choose a people",r=>`<div class="actions">${picker("race","People",races,r.id)}</div>
   <div class="panel"><h3>${html(r.name)}</h3><p>${html(r.lore)}</p>
   ${stats([["Starting town",r.start],["Arrival",title(r.spot)],["Vision",title(r.vision)],["Size",title(r.size)]])}
@@ -265,9 +265,6 @@ function attach(ids,update){
 }
 function tools() {
   switch(current.id){
-    case "start":
-      attach("origin",()=>$("#origin-info").innerHTML=origin(D.races.find(r=>r.id===$("#origin").value)));
-      break;
     case "people":
       $("#race").onchange = e=>location.hash="people/"+e.target.value;
       break;

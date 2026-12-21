@@ -1,59 +1,55 @@
-//! Keep the experimental camps out of travel, maps and population unless
-//! the continent actually contains the cut. Streaming still uses ordinary camps.
-use super::{read, EncounterError, EncountersFile, MapEncounters};
-use crate::dungeon::underways::ID;
-use solvane_areas::{continent::Continent, dungeon::Warren};
-use std::path::Path;
+//! The key keeper and optional hunt use the normal fixed dungeon camps.
 
 /// The single keeper on the shelf carries the outlet key.
 pub const UNDERWAYS_GUARD: &str = "underways_guard";
 
-impl EncountersFile {
-    pub fn load_for_continent(path: &Path, land: &Continent) -> Result<Self, EncounterError> {
-        Self::load_for_dungeons(path, land.dungeons.iter().map(AsRef::as_ref))
-    }
-
-    pub(crate) fn load_for_dungeons<'a>(
-        path: &Path,
-        mut sites: impl Iterator<Item = &'a Warren>,
-    ) -> Result<Self, EncounterError> {
-        let mut book = Self::load(path)?;
-        if let Some(site) = sites.find(|w| w.id() == ID) {
-            let path = path
-                .with_file_name("world")
-                .join("veridia/underways_encounters.json");
-            let map: MapEncounters = read(&path)?;
-            book.maps.insert(site.id().to_owned(), map);
-        }
-        Ok(book)
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::UNDERWAYS_GUARD;
     use crate::dungeon::host_rules;
     use crate::dungeon::underways::cheese::{BUNG_AT, KING_AT, RING_AT, WHEEL_AT};
-    use crate::encounters::{Camp, CreatureLooks};
+    use crate::dungeon::underways::ID;
+    use crate::encounters::{Camp, CreatureLooks, EncountersFile};
     use crate::host::{Host, Kit, OpenGround};
     use crate::space::eye;
-    use solvane_areas::dungeon::PieceKind;
+    use solvane_areas::dungeon::{PieceKind, Warren};
     use solvane_rules::{
         fight::{Pos, Space},
         world_rules::AggroInput,
     };
-    use std::sync::Arc;
+    use std::{path::Path, sync::Arc};
+
+    const HUNT: &str = "escaped_apprentice";
 
     fn setup() -> (Arc<Warren>, Vec<Camp>) {
         let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let w = Arc::new(Warren::load(&data.join("world/veridia"), ID).unwrap());
-        let file = data.join("encounters.json");
-        let normal = EncountersFile::load_for_dungeons(&file, std::iter::empty()).unwrap();
-        assert!(!normal.maps.contains_key(w.id()));
-        let pilot = EncountersFile::load_for_dungeons(&file, std::iter::once(w.as_ref())).unwrap();
+        let w = Arc::new(Warren::load(&data.join("dungeons"), ID).unwrap());
+        let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
-        let camps = pilot.camps(w.id(), host_rules(), &looks).unwrap();
+        let camps = book.dungeon_camps(&w, host_rules(), &looks).unwrap();
         (w, camps)
+    }
+
+    #[test]
+    fn underways_key_and_hunt_each_have_one_fixed_home() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
+        // The streaming catalogue keeps only the first camp of each id.
+        // Neither quest may depend on load order or an overland population roll.
+        for (id, kind) in [(UNDERWAYS_GUARD, "shaft_rat"), (HUNT, HUNT)] {
+            let mut homes = book
+                .maps
+                .iter()
+                .flat_map(|(map, source)| source.camps.iter().map(move |camp| (map, camp)))
+                .filter(|(_, camp)| camp.id == id);
+            let (map, camp) = homes.next().expect("missing fixed encounter");
+            assert!(homes.next().is_none(), "duplicate camp {id}");
+            assert_eq!(map, ID);
+            assert!(camp.y.is_some(), "{id} must be underground");
+            assert_eq!(camp.mobs.len(), 1);
+            assert_eq!(camp.mobs[0].creature, kind);
+            assert_eq!(camp.mobs[0].level, 4);
+        }
     }
 
     struct Cave(Arc<Warren>);
@@ -77,6 +73,9 @@ mod tests {
             // radius. Its neighbour must join through underground social aggro.
             ([-1547.95, -22., 3525.9], "underways_spoons", 2),
             ([-1536., -20.8, 3535.3], UNDERWAYS_GUARD, 1),
+            // Stop in the dry elbow or turn the corner to take the hunt.
+            ([-1540., -22., 3558.], HUNT, 0),
+            ([-1548., -22., 3564.], HUNT, 1),
         ] {
             let mut host = Host::new(host_rules(), Cave(w.clone()), "Cinderwick", vec![]);
             host.spawn_camps(camps.clone(), |x, z, y| {
@@ -102,6 +101,11 @@ mod tests {
     fn underways_keeps_the_high_route_clear_even_with_a_lantern() {
         let (w, camps) = setup();
         let rules = host_rules();
+        // The host bounds each lunge relative to the camp. Keep that
+        // origin at the centre of the clear floor surveyed by areas.
+        let hunt = camps.iter().find(|c| c.id == HUNT).unwrap();
+        let ([x, _, z], _) = w.chamber_spot("salt_cellar", [0., 0.]).unwrap();
+        assert_eq!(hunt.home(0).0, [x, z]);
         let mut homes = Vec::new();
         for camp in &camps {
             for (i, mob) in camp.mobs.iter().enumerate() {
@@ -123,8 +127,8 @@ mod tests {
         }
         assert_eq!(
             homes.len(),
-            4,
-            "one scavenger, two sharing a spoon and a guard"
+            5,
+            "one scavenger, two sharing a spoon, a guard and the optional hunt"
         );
         let social = &rules.ai.social;
         for &(id, at, radius) in &homes {
@@ -143,8 +147,14 @@ mod tests {
                     "{id} covers the approach to {point:?}"
                 );
             }
+            // Neither optional encounter should pull a visitor to the other.
             // Reserve a metre either side of the safe path, even without
             // accounting for vertical separation or line of sight.
+            let other_branch: &[&str] = if id == HUNT {
+                &["low_channel", "shelf"]
+            } else {
+                &["salt_run"]
+            };
             for route in [
                 "runoff",
                 "maintenance",
@@ -152,7 +162,10 @@ mod tests {
                 "cask_run",
                 "barrel_ramp",
                 "inspection",
-            ] {
+            ]
+            .into_iter()
+            .chain(other_branch.iter().copied())
+            {
                 let piece = w.file().pieces.iter().find(|p| p.id == route).unwrap();
                 let PieceKind::Tunnel { points, .. } = &piece.kind else {
                     panic!("{route}")

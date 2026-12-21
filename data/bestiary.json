@@ -855,6 +855,20 @@
       ]
     },
     {
+      "id": "escaped_apprentice",
+      "name": "The escaped apprentice",
+      "family": "crawler",
+      "levels": [
+        4,
+        4
+      ],
+      "rank": "veteran",
+      "where": [
+        "cinderwick_the_brass_quays"
+      ],
+      "note": "The alchemist’s snail cleaned one flask too many. His shell now scrapes the beams below the cooper’s loft."
+    },
+    {
       "id": "wharf_rat",
       "name": "Wharf rat",
       "family": "beast",

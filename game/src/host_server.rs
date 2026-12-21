@@ -86,6 +86,8 @@ pub struct UnitNet {
 /// What every player shares about the world beyond its units.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WorldNet {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) lane: Option<super::apprentice::Lane>,
     pub difficulty: solvane_rules::data::Challenge,
     /// The world clock in whole seconds (the sky needs no more).
     pub clock_s: i64,
@@ -391,6 +393,7 @@ impl Simulation for HostWorld<'_> {
     fn shared(&self) -> WorldNet {
         let host = &*self.host;
         WorldNet {
+            lane: host.hunt.lane,
             difficulty: host.fight.difficulty(),
             clock_s: self.clock_s.floor() as i64,
             doorways: host.doorways().to_vec(),

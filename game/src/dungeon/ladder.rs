@@ -68,6 +68,21 @@ impl Prepared {
     }
 }
 
+/// Keep a standing body's full footprint off the edge when arriving.
+/// A traveller on another storey may use the same horizontal coordinates.
+pub(crate) fn at_lip(e: &TownEntry, [x, y, z]: [f32; 3]) -> bool {
+    let [u, v] = e.local_xz(x, z);
+    let r = crate::land::BODY_RADIUS_M;
+    (y - e.at[1]).abs() <= 0.5 && u.abs() <= e.width_m * 0.5 + r && v.abs() <= e.depth_m * 0.5 + r
+}
+
+/// The same clear part of the upper deck as the last climbing step.
+pub(crate) fn exit(e: &TownEntry) -> [f32; 3] {
+    pose(e, 0., 0., e.depth_m * 0.5 + STEP_OUT)
+        .position
+        .to_array()
+}
+
 /// The short step over the lip is still supported. Do not forgive slips
 /// elsewhere on the walls of the landing chamber.
 pub(crate) fn on_rungs(e: &TownEntry, [x, y, z]: [f32; 3]) -> bool {

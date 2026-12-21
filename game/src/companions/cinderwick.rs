@@ -209,6 +209,61 @@ fn round_trip(h: &mut Host) {
     assert_eq!(h.inventory(ME).unwrap().coin(), coin);
 }
 
+// A returning elf can have both a position and a bind in Oakhaven.
+// Use distinct spots so restoring either from the other would fail.
+fn old_arrival(
+    hero: &CharacterSave,
+    map: &str,
+    towns: &solvane_game::towns::MapTowns,
+    homes: &BTreeMap<String, ([f32; 3], f32)>,
+    spots: &solvane_game::gate::Land,
+    regional: Starts,
+) {
+    let gate = spots.start(regional.of("elf").unwrap()).unwrap();
+    let square = spots.start(regional.of("dwarf").unwrap()).unwrap();
+    assert_eq!(
+        regional.of("elf").unwrap().place.as_deref(),
+        Some("oakhaven")
+    );
+    assert_ne!(gate.at, homes["elf"].0);
+    assert_ne!(square.at, gate.at);
+    let mut before = Host::new(rules(), OpenGround, "Oakhaven", vec![]);
+    before.join_saved(hero, gate.at, gate.yaw_deg).unwrap();
+    before.put_player(ME, square.at, square.yaw_deg);
+    let saved = before
+        .character_save(ME, hero, "Veridia", map, 0., 0, "test")
+        .unwrap();
+    let (feet, yaw) = server_mode::arrival(&saved, map, towns, homes);
+    assert_eq!(
+        [feet[0], feet[2], yaw],
+        [square.at[0], square.at[2], square.yaw_deg]
+    );
+    let mut after = Host::new(rules(), OpenGround, "Oakhaven", vec![]);
+    after.join_saved(&saved, feet, yaw).unwrap();
+    assert_eq!(after.player(ME).unwrap().home, gate.at);
+}
+
+fn recover_at_market(hero: &CharacterSave, home: ([f32; 3], f32), grave: [f32; 3]) {
+    let mut h = Host::new(rules(), OpenGround, "Cinderwick", vec![]);
+    h.set_world("Veridia");
+    h.join_saved(hero, home.0, home.1).unwrap();
+    h.grant_coin(ME, 50);
+    let purse = h.inventory(ME).unwrap().coin();
+    h.put_player(ME, grave, 0.);
+    h.apply_intent(ME, Intent::Cheat(solvane_game::intent::Cheat::Die));
+    h.apply_intent(ME, Intent::Release);
+    assert_eq!(h.player(ME).unwrap().feet, home.0);
+    assert_eq!(h.inventory(ME).unwrap().coin(), 0);
+    assert_eq!(
+        h.player(ME).unwrap().kit.gravestone.as_ref().unwrap().feet,
+        grave
+    );
+    h.put_player(ME, grave, 0.);
+    h.tick();
+    assert!(h.player(ME).unwrap().kit.gravestone.is_none());
+    assert_eq!(h.inventory(ME).unwrap().coin(), purse);
+}
+
 #[test]
 #[ignore = "slow: every legal creation and claim on Cinderwick's real town plan"]
 fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
@@ -226,21 +281,23 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
     let land = Arc::new(land::game_continent(&data, land::game_area().unwrap(), 8.).unwrap());
     let map = Arc::new(land.map.clone());
     let towns = Arc::new(solvane_game::towns::MapTowns::new(land.clone()));
-    let starts = Starts::load(&data, "veridia").unwrap();
-    let pilot = starts.clone().opening(Some("pilot")).unwrap();
-    assert!(pilot
+    let starts = opening_starts(&map.id).unwrap();
+    assert!(starts
         .problems(&map, r.races.keys().map(String::as_str))
         .is_empty());
-    assert_ne!(starts.of("elf").unwrap(), pilot.of("elf").unwrap());
+    let market = starts.of("elf").unwrap();
+    assert_eq!(market.place.as_deref(), Some(TOWN));
+    assert_eq!(market.spot.as_deref(), Some("market"));
     let encounters = EncountersFile::load(&data.join("encounters.json")).unwrap();
-    let homes = server_mode::homes(r, &land, &towns, &encounters, &pilot).unwrap();
+    let homes = server_mode::homes(r, &land, &towns, &encounters, &starts).unwrap();
     let spots = solvane_game::gate::Land::new(land.clone(), towns.clone(), &encounters);
-    let at = spots.start(starts.of("goblin").unwrap()).unwrap();
+    let at = spots.start(market).unwrap();
     for people in r.races.keys() {
-        assert_eq!(pilot.of(people).unwrap(), starts.of("goblin").unwrap());
+        assert_eq!(starts.of(people).unwrap(), market);
         let ([x, _, z], yaw) = homes[people];
         assert_eq!([x, z, yaw], [at.at[0], at.at[2], at.yaw_deg]);
     }
+    old_arrival(&hero, &map.id, &towns, &homes, &spots, starts.regional());
     let plan = towns.plan_of(TOWN).unwrap();
     let posts: Vec<_> = folk
         .posts(&plan.plan, TOWN, &map)
@@ -253,6 +310,7 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
         })
         .collect();
     let visits = Visits::new(&posts, &towns);
+    recover_at_market(&hero, homes["elf"], visits.0[RISSA]);
     let recruit = posts
         .iter()
         .filter_map(|p| roster.at(&p.id))

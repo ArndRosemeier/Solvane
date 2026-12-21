@@ -110,8 +110,8 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
     })
 }
 
-/// Every people's start (starts.json), worked out once: a new character
-/// arrives in its people's town, as in the game.
+/// Resolve the same new-character arrivals as the client once per server.
+/// Veridia shares Cinderwick market across all peoples.
 pub(super) fn homes(rules: &'static Rules, continent: &Arc<Continent>, map_towns: &Arc<solvane_game::towns::MapTowns>, encounters: &EncountersFile, starts: &Starts) -> EngineResult<BTreeMap<String, ([f32; 3], f32)>> {
     let spots = solvane_game::gate::Land::new(continent.clone(), map_towns.clone(), encounters);
     let mut out = BTreeMap::new();
@@ -122,17 +122,16 @@ pub(super) fn homes(rules: &'static Rules, continent: &Arc<Continent>, map_towns
             .map_err(|e| bad(format!("starts.json: the start of the people {people}: {e}")))?;
         let raised = home.spot.as_deref().is_some_and(solvane_areas::destinations::Spot::raised);
         let y = if raised { end.at[1] } else { continent.height(end.at[0], end.at[2]) };
-        out.insert(people.clone(), ([end.at[0], y + 0.05, end.at[2]], end.yaw_deg));
+        out.insert(people.clone(), (map_towns.safe_arrival([end.at[0], y + 0.05, end.at[2]]), end.yaw_deg));
     }
     Ok(out)
 }
 
-/// Where a joining character stands: where it was on this map, else its
-/// people's town.
+/// Restore a saved position on this map before considering a fresh arrival.
 pub(super) fn arrival(c: &CharacterSave, map_id: &str, towns: &solvane_game::towns::MapTowns, homes: &BTreeMap<String, ([f32; 3], f32)>) -> ([f32; 3], f32) {
     if let Some(p) = c.place.as_ref().filter(|p| p.map == map_id) {
         let y = towns.restore_floor(p.feet) + 0.05;
-        return ([p.feet[0], y, p.feet[2]], p.yaw_deg);
+        return (towns.safe_arrival([p.feet[0], y, p.feet[2]]), p.yaw_deg);
     }
     homes
         .get(&c.people)
@@ -143,7 +142,7 @@ pub(super) fn arrival(c: &CharacterSave, map_id: &str, towns: &solvane_game::tow
 
 /// The server's own world save, loaded into the host; and the world clock.
 fn keep(rules: &'static Rules, args: &ServerArgs, host: &mut Host, area: &Arc<solvane_areas::Area>) -> EngineResult<(Keep, f64)> {
-    let dir = land::save_root(args.saves.clone().unwrap_or_else(|| default_save_root().join("server")));
+    let dir = args.saves.clone().unwrap_or_else(|| default_save_root().join("server"));
     let saves = SaveDir::new(dir.clone(), rules);
     let base = match saves.load_world(SERVER_WORLD, version()).map_err(bad)? {
         Some(w) => {

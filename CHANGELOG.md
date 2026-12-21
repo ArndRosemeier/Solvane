@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.749 (2026-12-21)
+
+- All new characters now start and bind at the Brass Quays market in Cinderwick, in solo play and on dedicated servers. Guests still join friends where they are. Existing characters keep their locations and binds. A traveller standing over a new opening steps onto the clear lip.
+- The [Underways](docs/TESTING.md#underways-walk) and The Great Cheese Robbery are part of ordinary Veridia. No launch settings are needed. Earlier test saves remain in their separate folder.
+- Ask Tiz Flux about her **snail** at level 4. Follow the violet drops from the cooper’s loft to the salt cellar. Step out of the slime stripe, circle the plated head and lure the escaped apprentice across spilled salt for a longer opening.
+
 ## 0.748 (2026-12-21)
 
 - At level 3, ask Cora Cork about **cheese** in the [Underways pilot](docs/TESTING.md#underways-walk). Follow the spoons to the rat king and find out why a wheel went uphill. Bargain for his seal, fetch a cooper’s bung or fight for the outlet key. Each visitor can read the repair, ask Pax Bell about the wheel and choose gear from Cora.

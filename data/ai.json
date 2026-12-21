@@ -1,5 +1,17 @@
 {
   "note": "Aggro, social pulls, leashing, fleeing, detection, respawns and the day/night swap (GAPS AI-01..07). Data wins over the bible.",
+  "lunge": {
+    "windup_s": 2.4,
+    "travel_s": 0.6,
+    "recovery_s": 2.5,
+    "salt_recovery_s": 5.0,
+    "cooldown_s": 3.0,
+    "distance_m": 8.0,
+    "radius_m": 1.25,
+    "impact": 42.0,
+    "front_multiplier": 0.3,
+    "flank_multiplier": 1.4
+  },
   "aggro": {
     "radius": {
       "minion": 9,

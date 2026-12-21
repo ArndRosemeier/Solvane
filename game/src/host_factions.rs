@@ -930,38 +930,40 @@ mod tests {
         let starts =
             solvane_areas::destinations::Starts::load(&root.join("../data"), "veridia").unwrap();
         let towns = crate::townsfolk::FolkSpec::load(&root).unwrap();
-        for people in r.races.keys() {
-            let town = starts.of(people).unwrap().place.as_deref().unwrap();
-            let guard = &towns.watch[town].creature;
-            let mut defenders = vec![guard.as_str()];
-            match town {
-                "valenport" => {
-                    defenders.extend(["yeomanry_watchman", "valenport_yeoman", "yeoman_bowman"])
+        for starts in [starts.clone().regional(), starts] {
+            for people in r.races.keys() {
+                let town = starts.of(people).unwrap().place.as_deref().unwrap();
+                let guard = &towns.watch[town].creature;
+                let mut defenders = vec![guard.as_str()];
+                match town {
+                    "valenport" => {
+                        defenders.extend(["yeomanry_watchman", "valenport_yeoman", "yeoman_bowman"])
+                    }
+                    "oakhaven" => defenders.extend(["pineward_ranger", "oakhaven_militiaman"]),
+                    "brambleford" => defenders.extend(["shire_warden", "shire_warden_bowman"]),
+                    "grom_vash" => defenders.extend([
+                        "iron_tusk_outrider",
+                        "iron_tusk_bowman",
+                        "iron_tusk_war_shaman",
+                    ]),
+                    "cinderwick" | "solkara" => {} // Only the local watch patrols these markets.
+                    _ => panic!("check the roads around new start {town}"),
                 }
-                "oakhaven" => defenders.extend(["pineward_ranger", "oakhaven_militiaman"]),
-                "brambleford" => defenders.extend(["shire_warden", "shire_warden_bowman"]),
-                "grom_vash" => defenders.extend([
-                    "iron_tusk_outrider",
-                    "iron_tusk_bowman",
-                    "iron_tusk_war_shaman",
-                ]),
-                "cinderwick" | "solkara" => {} // Only the local watch patrols these markets.
-                _ => panic!("check the roads around new start {town}"),
-            }
-            for class in r.classes_of(people).unwrap() {
-                for deity in r.deities_of(people, class).unwrap() {
-                    for &creature in &defenders {
-                        let faction = r.creature(creature).unwrap().faction.as_deref().unwrap();
-                        let v = r
-                            .starting_standing(people, class, deity.as_deref(), faction)
-                            .unwrap();
-                        assert!(
-                            matches!(
-                                r.tier_of(v).guards,
-                                Guards::Watch | Guards::Ignore | Guards::Aid
-                            ),
-                            "{people} {class} {deity:?} starts at {v} with {creature} near {town}"
-                        );
+                for class in r.classes_of(people).unwrap() {
+                    for deity in r.deities_of(people, class).unwrap() {
+                        for &creature in &defenders {
+                            let faction = r.creature(creature).unwrap().faction.as_deref().unwrap();
+                            let v = r
+                                .starting_standing(people, class, deity.as_deref(), faction)
+                                .unwrap();
+                            assert!(
+                                matches!(
+                                    r.tier_of(v).guards,
+                                    Guards::Watch | Guards::Ignore | Guards::Aid
+                                ),
+                                "{people} {class} {deity:?} starts at {v} with {creature} near {town}"
+                            );
+                        }
                     }
                 }
             }

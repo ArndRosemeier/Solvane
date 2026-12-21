@@ -48,8 +48,9 @@ shaded picture, `target/continent/veridia.ppm`; `calibration/continent` flies it
 **Where characters are put down** (two more files beside the map, read by
 `solvane_areas::destinations`; the game works a spot out in `game/src/gate.rs`):
 
-- `starts.json`: the town each people's new characters begin in (a `Spot`, see below). Every people
-  of `races.json` needs one, and it must be a settlement the game builds as a town.
+- `starts.json` gives every people in `races.json` a regional `Spot` in a built town. Set
+  `default_from` to a people’s ID to use that spot for every new character. Veridia uses the
+  goblin market in Cinderwick. Regional destinations remain available to route tests.
 - `destinations.json`: the GM gate's list, the places that are **ready to test**, under headings.
   **Add a line when something new can be looked at on main** (a town, an open house, a dungeon room,
   a camp, a herd, a landmark) and take it out when it is gone. The game adds some by itself

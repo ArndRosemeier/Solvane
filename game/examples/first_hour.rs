@@ -1,7 +1,7 @@
 //! Accelerated first-hour route. The host owns combat, equipment, quest
 //! progress, spawns and rewards. Travel is a flat, unobstructed lower bound.
-//! Pass REPORT.json for the six starts or REPORT.json --cinderwick for the
-//! three pilot callings on both sides of the claim. See docs/TESTING.md.
+//! Pass REPORT.json for six historical regional routes or REPORT.json
+//! --cinderwick for the shared opening on both sides of the claim. See docs/TESTING.md.
 #[path = "first_hour/pilot.rs"]
 mod pilot;
 use serde::Serialize;
@@ -708,9 +708,8 @@ fn main() -> Result<(), String> {
     let encounters =
         EncountersFile::load(&data.join("encounters.json")).map_err(|e| e.to_string())?;
     let land = Land::new(continent.clone(), towns.clone(), &encounters);
-    let starts = Starts::load(&data, "veridia")
-        .and_then(|s| s.opening(pilot.then_some("pilot")))
-        .map_err(|e| e.to_string())?;
+    let starts = Starts::load(&data, "veridia").map_err(|e| e.to_string())?;
+    let starts = if pilot { starts } else { starts.regional() };
     let book = Arc::new(
         QuestBook::load(data.join("world/veridia/quests.json"), rules)
             .map_err(|e| e.to_string())?,
