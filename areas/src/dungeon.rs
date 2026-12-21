@@ -20,6 +20,8 @@
 
 mod catalog;
 mod lookup;
+mod terraces;
+pub use terraces::Terraces;
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
 mod mouths;
@@ -106,6 +108,8 @@ pub struct WarrenFile {
     pub bridges: Vec<Bridge>,
     #[serde(default, alias = "root_spans")]
     pub crossings: Vec<Crossing>,
+    #[serde(default)]
+    pub terraces: Option<Terraces>,
 }
 
 /// A rope bridge of planks over a drop (the ravine in front of a mouth):
@@ -443,6 +447,9 @@ impl Warren {
     }
 
     pub fn new(file: WarrenFile) -> Result<Self, WarrenError> {
+        if let Some(t) = &file.terraces {
+            t.check(&file)?;
+        }
         for span in &file.crossings {
             span.validate()?;
         }
@@ -626,6 +633,9 @@ impl Warren {
     /// The site's shaping of the ground height (gorge and yard), applied
     /// after the roads.
     pub fn shape_height(&self, x: f32, z: f32, h: f32) -> f32 {
+        if let Some(t) = &self.file.terraces {
+            return t.height(x, z, h);
+        }
         if self.is_walk_in() {
             return self.mouths().fold(h, |ground, m| self.brow(m, x, z, ground));
         }
@@ -668,6 +678,14 @@ impl Warren {
     /// Keep loose rock out of a generated entrance even if no gate is fitted.
     /// The flat core of the apron follows the actual cut for both walk-in types.
     pub fn entrance_lane(&self, x: f32, z: f32) -> bool {
+        if self
+            .file
+            .terraces
+            .as_ref()
+            .is_some_and(|t| t.distance(x, z) <= 1.)
+        {
+            return true;
+        }
         if self.is_walk_in() {
             return self.mouths().any(|m| self.apron(m, x, z) >= 0.99);
         }
@@ -681,6 +699,14 @@ impl Warren {
     /// at (x, z): 1 on it, easing to 0 a few metres up its walls. Keep trees
     /// and grass off it, lay trodden earth on it.
     pub fn site_floor(&self, x: f32, z: f32) -> f32 {
+        if self
+            .file
+            .terraces
+            .as_ref()
+            .is_some_and(|t| t.distance(x, z) <= 1.)
+        {
+            return 1.;
+        }
         if self.is_walk_in() {
             return self.mouths().map(|m| self.apron(m, x, z)).fold(0., f32::max);
         }
@@ -876,13 +902,23 @@ impl Warren {
         None
     }
 
+    fn interior_pieces(&self) -> impl Iterator<Item = &PieceDef> {
+        self.file.pieces.iter().filter(|piece| {
+            !self
+                .file
+                .terraces
+                .as_ref()
+                .is_some_and(|t| t.open.contains(&piece.id) || t.exits.contains(&piece.id))
+        })
+    }
+
     fn light_spots_filtered(
         &self,
         skip_chambers: Option<&std::collections::BTreeSet<String>>,
     ) -> Vec<LightSpot> {
         let mut out = vec![];
         let seed = self.file.seed;
-        for d in &self.file.pieces {
+        for d in self.interior_pieces() {
             match &d.kind {
                 PieceKind::Tunnel {
                     points,
@@ -989,7 +1025,7 @@ impl Warren {
     /// not at a gate's end.
     pub fn frame_spots(&self) -> Vec<FrameSpot> {
         let mut out = vec![];
-        for d in &self.file.pieces {
+        for d in self.interior_pieces() {
             let PieceKind::Tunnel {
                 points,
                 width_m,
@@ -1112,62 +1148,36 @@ impl Warren {
         let mut out = vec![];
         let ids: Vec<&str> = self.file.pieces.iter().map(|p| p.id.as_str()).collect();
         for (d, pc) in self.file.pieces.iter().zip(&self.pieces) {
+            let open = self
+                .file
+                .terraces
+                .as_ref()
+                .is_some_and(|t| t.open.contains(&d.id));
+            let exit = self
+                .file
+                .terraces
+                .as_ref()
+                .is_some_and(|t| t.exits.contains(&d.id));
             match &d.kind {
-                PieceKind::Tunnel {
-                    points,
-                    width_m,
-                    height_m,
-                    daylight,
-                    widths,
-                    heights,
-                } => {
-                    let low = heights.iter().copied().fold(*height_m, f32::min);
-                    if low < MIN_HEADROOM_M {
-                        out.push(format!("{}: {low} m high, at least {MIN_HEADROOM_M}", d.id));
-                    }
-                    let narrow = widths.iter().copied().fold(*width_m, f32::min);
-                    if narrow < 4.0 {
-                        out.push(format!("{}: {narrow} m wide, at least 4", d.id));
-                    }
-                    let widest = |given: &[f32], base: f32| given.iter().all(|v| *v <= base + 1e-3);
-                    if !widest(widths, *width_m) || !widest(heights, *height_m) {
-                        out.push(format!(
-                            "{}: width_m and height_m must be the widest and highest",
-                            d.id
-                        ));
-                    }
-                    for w in points.windows(2) {
-                        let run = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
-                        let grade = (w[1][1] - w[0][1]).abs() / run.max(0.01);
-                        if grade > MAX_FLOOR_GRADE {
-                            out.push(format!("{}: floor grade {grade:.2} at {:?}", d.id, w[0]));
-                        }
-                    }
-                    let mut along = 0.0;
-                    for (i, w) in points.windows(2).enumerate() {
-                        let run = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
-                        for k in 0..=4 {
-                            let t = k as f32 / 4.0;
-                            // A daylight tunnel's first metres are cut into
-                            // the cliff foot, open to the sky.
-                            if *daylight && along + t * run < DAYLIGHT_M {
-                                continue;
-                            }
-                            let q = lerp3(w[0], w[1], t);
-                            let roof = q[1] + tunnel_profile(heights, *height_m, i, t);
-                            let ground = height(q[0], q[2]);
-                            if ground - roof < MIN_COVER_M {
-                                out.push(format!(
-                                    "{}: {:.1} m of rock over the roof at ({:.0}, {:.0}), at least {MIN_COVER_M}",
-                                    d.id,
-                                    ground - roof,
-                                    q[0],
-                                    q[2]
-                                ));
-                                break;
-                            }
-                        }
-                        along += run;
+                PieceKind::Tunnel { .. } => tunnel_problems(d, open, exit, &height, &mut out),
+                PieceKind::Chamber {
+                    at,
+                    size,
+                    yaw_deg,
+                    lobes,
+                    ..
+                } if open => {
+                    if size[1] < MIN_HEADROOM_M
+                        || !lobes.is_empty()
+                        || *yaw_deg != 0.
+                        || [(0., 0.), (1., 0.), (-1., 0.), (0., 1.), (0., -1.)]
+                            .iter()
+                            .any(|(u, v)| {
+                                (height(at[0] + u * size[0], at[2] + v * size[2]) - at[1]).abs()
+                                    > 0.25
+                            })
+                    {
+                        out.push(format!("{}: unsupported open court", d.id));
                     }
                 }
                 PieceKind::Chamber {
@@ -1261,6 +1271,81 @@ impl Warren {
 }
 
 const TAU: f32 = std::f32::consts::TAU;
+
+/// The route must have either a covered roof, a clear exterior floor, or
+/// a breach that starts under rock and emerges onto an open terrace.
+fn tunnel_problems(
+    d: &PieceDef,
+    open: bool,
+    exit: bool,
+    height: &impl Fn(f32, f32) -> f32,
+    out: &mut Vec<String>,
+) {
+    let PieceKind::Tunnel {
+        points,
+        width_m,
+        height_m,
+        daylight,
+        widths,
+        heights,
+    } = &d.kind
+    else {
+        unreachable!()
+    };
+    let low = heights.iter().copied().fold(*height_m, f32::min);
+    if low < MIN_HEADROOM_M {
+        out.push(format!("{}: {low} m high, at least {MIN_HEADROOM_M}", d.id));
+    }
+    let narrow = widths.iter().copied().fold(*width_m, f32::min);
+    if narrow < 4.0 {
+        out.push(format!("{}: {narrow} m wide, at least 4", d.id));
+    }
+    let widest = |given: &[f32], base: f32| given.iter().all(|v| *v <= base + 1e-3);
+    if !widest(widths, *width_m) || !widest(heights, *height_m) {
+        out.push(format!(
+            "{}: width_m and height_m must be the widest and highest",
+            d.id
+        ));
+    }
+    for w in points.windows(2) {
+        let run = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
+        let grade = (w[1][1] - w[0][1]).abs() / run.max(0.01);
+        if grade > MAX_FLOOR_GRADE {
+            out.push(format!("{}: floor grade {grade:.2} at {:?}", d.id, w[0]));
+        }
+    }
+    let mut along = 0.0;
+    for (i, w) in points.windows(2).enumerate() {
+        let run = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
+        for k in 0..=4 {
+            let t = k as f32 / 4.0;
+            // A daylight tunnel's first metres are cut into
+            // the cliff foot, open to the sky.
+            if *daylight && along + t * run < DAYLIGHT_M {
+                continue;
+            }
+            let q = lerp3(w[0], w[1], t);
+            let roof = q[1] + tunnel_profile(heights, *height_m, i, t);
+            let ground = height(q[0], q[2]);
+            if open || exit {
+                if ground + 0.25 < q[1] || (open && ground > q[1] + 0.25) {
+                    out.push(format!("{}: terrace at {ground} misses route {q:?}", d.id));
+                    break;
+                }
+            } else if ground - roof < MIN_COVER_M {
+                out.push(format!(
+                    "{}: {:.1} m of rock over the roof at ({:.0}, {:.0}), at least {MIN_COVER_M}",
+                    d.id,
+                    ground - roof,
+                    q[0],
+                    q[2]
+                ));
+                break;
+            }
+        }
+        along += run;
+    }
+}
 
 /// A chamber's headroom and rock cover, for its main dome and each lobe.
 fn chamber_problems(

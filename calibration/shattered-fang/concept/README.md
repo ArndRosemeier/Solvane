@@ -1,0 +1,7 @@
+# Shattered Fang
+[OpenAI image generation, before blockout](temple.png)
+
+Anchor the approach with a pair of curving teeth. The scale of the rings and wheels should dwarf the party. Use the same green current as a guide to the broken sky on the last climb. Concentrate wear where water meets stone and soot above lamps.
+
+## Prompt
+Original fantasy RPG concept reference triptych, wide landscape with three panoramic horizontal bands. The Ziggurat of the Shattered Fang in a volcanic jungle basin. Top band seen from the road at human eye, a stepped truncated basalt pyramid broods over the forest, its RED basalt and jade staircase terraces climbing into a bright emerald vertical tear in the sky. A monumental serpent mouth gateway framed by recurved, cracked ivory fangs, tarnished bronze eye sockets. Two luminous jade watercourses defy gravity rising up the flanking sides of the broad stairs, torrential white streaks lifting away as spray. Middle band inside a drowned temple people walk among bolted down braziers, rows of scaly jade pillars, colossal bronze siphon wheels. Bottom band on the open summit, behind a broken stone wedge we see the emerald slash in the sky silhouetting levitating pieces of rock with water ascending into it, violet storm clouds and gold sun beyond. Painterly realistic cinematic design. Chipped irregular blocks, wet stone, rust, hanging vegetation, soot, small scale contrasts with colossal. No text, no UI.

@@ -17,6 +17,7 @@ use std::f32::consts::{PI, TAU};
 mod clock;
 mod dock;
 mod foundry;
+pub(super) mod fang;
 mod relics;
 mod roots;
 mod water_clock;
@@ -120,6 +121,7 @@ pub enum EntranceStyle {
     Processional,
     Root,
     Sluice,
+    Serpent,
 }
 
 pub(super) fn prepare(
@@ -143,6 +145,7 @@ pub(super) fn prepare(
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
         let form = match looks.entrance_style {
+            EntranceStyle::Serpent => continue,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
             EntranceStyle::Processional if i == 0 => Form::Sunrise,
@@ -237,7 +240,7 @@ impl Casting {
                 lamps.push(Lamp::point(world(v), c, power, r));
             }
         }
-        if self.stone.face_count() > 0 {
+        if self.stone.face_count() > 0 && self.stone.material_maps().is_none() {
             texgen::layer(MedievalLayer::Blockwork).apply_triplanar(&mut self.stone)?;
         }
         // Keep the alloy's colour. Only the hammered normal and roughness

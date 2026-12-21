@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.741 (2026-12-21)
+
+- Climb the Ziggurat of the Shattered Fang from the serpent gate through the drowned temples to the open sky. Raise the return sluice, follow the rising water and choose between two climbs to the Rift-Altar (levels 35–48).
+
 ## 0.740 (2026-12-21)
 
 - Loot windows wrap long item names (Arnd: "Loot windows need to wrap text for items with wide texts"). A name too wide for its row runs onto more lines and the row grows to fit; a quest item's mark or a rune's power sits under the name. A loot toast with a long name stays on the screen.

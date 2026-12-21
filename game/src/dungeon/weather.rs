@@ -19,6 +19,11 @@ pub(super) fn canvas() -> &'static TextureLayer {
     CANVAS.get_or_init(|| age(MedievalLayer::Hide))
 }
 
+pub(super) fn ruin() -> &'static TextureLayer {
+    static RUIN: OnceLock<TextureLayer> = OnceLock::new();
+    RUIN.get_or_init(|| age(MedievalLayer::Limewash))
+}
+
 fn age(material: MedievalLayer) -> TextureLayer {
     let mut layer = (*texgen::layer(material)).clone();
     let iron = texgen::layer(MedievalLayer::Iron);
@@ -48,6 +53,12 @@ fn age(material: MedievalLayer) -> TextureLayer {
                 let spec = 244. + (c[2] as f32 - 80.) * 2.4;
                 orm[1] = (133. + a * 113.) as u8;
                 [spec - 183. * a, spec - 63. * a, spec - 35. * a]
+            }
+            MedievalLayer::Limewash => {
+                let v = 204. + (c[0] as f32 - 200.) * 1.15 - grain * 90.;
+                let moss = (patch * 0.86 + pit * 0.8).min(1.);
+                orm[1] = (220. - moss * 95.) as u8;
+                [v - 123. * moss, v - 38. * moss, v - 115. * moss]
             }
             MedievalLayer::Oak => {
                 let v = (c[0] as f32 - 153.) * 1.75 + 185. - 89. * stain;

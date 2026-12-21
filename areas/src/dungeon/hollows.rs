@@ -692,6 +692,7 @@ impl SiteSpec {
     ) -> Result<Warren, WarrenError> {
         let [s, c] = axis;
         let mut w = Warren::new(WarrenFile {
+            terraces: None,
             crossings: vec![],
             lookouts: None,
             fittings: vec![],

@@ -450,6 +450,7 @@ pub struct DressingBatch {
 }
 
 struct PreparedCave {
+    current: Option<(PreparedMesh, Place)>,
     rotors: Vec<tide::Wheel>,
     id: String,
     seen: f32,
@@ -683,6 +684,11 @@ impl DressingBatch {
         if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
         }
+        let current = if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
+            Some(landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?)
+        } else {
+            None
+        };
         let mut rotors = Vec::new();
         if let Some(mill) = &looks.tide_mill {
             rotors = mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?;
@@ -703,6 +709,7 @@ impl DressingBatch {
             .map(|i| pool_water(warren, i))
             .collect::<EngineResult<Vec<_>>>()?;
         self.pending.push_back(PreparedCave {
+            current,
             rotors,
             id: warren.id().to_owned(),
             seen: dress.seen_m,
@@ -749,6 +756,7 @@ impl DressingBatch {
             fires: vec![],
         };
         let PreparedCave {
+            current,
             rotors,
             id: _,
             seen,
@@ -763,6 +771,13 @@ impl DressingBatch {
             surfaces,
             waters,
         } = self.pending.pop_front().expect("checked above");
+        if let Some((mesh, at)) = current {
+            let id = world.place_prepared(mesh, at)?;
+            let mat = world.add_material(landmarks::fang::material())?;
+            world.set_custom_material(id, mat)?;
+            world.set_casts_shadow(id, false)?;
+            shown.entities.push(id);
+        }
         for wheel in rotors {
             let rotor = wheel.spawn(world)?;
             shown.entities.push(rotor.entity);
@@ -1108,7 +1123,21 @@ mod tests {
         for w in &warrens {
             let camps = &file.maps.get(w.id()).expect("the dungeon has camps").camps;
             for camp in camps {
-                assert!(camp.y.is_some(), "dungeon camps give a floor height");
+                if camp.y.is_none() {
+                    let t = w.file().terraces.as_ref().expect("outdoor temple");
+                    assert!(camp.patrol.is_none());
+                    for i in 0..camp.mobs.len() {
+                        let ([x, z], _) = camp.home(i);
+                        let g = c.height(x, z);
+                        assert!(g.is_finite() && g > 0.);
+                        if w.covers(x, z) {
+                            assert!(g >= t.lowest() - 0.1);
+                            let floor = w.floor_below([x, g + 1., z], 2.).unwrap();
+                            assert!((g - floor).abs() < 0.5, "{}", camp.id);
+                        }
+                    }
+                    continue;
+                }
                 for i in 0..camp.mobs.len() {
                     let ([x, z], near) = camp.home(i);
                     let y = near.expect("a dungeon camp's mobs stand near a floor");
