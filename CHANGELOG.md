@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.749 (2026-12-21)
+
+- The training dojo in the ability dialog keeps its picture for Mesmerize and every other spell used from a distance. Its camera went back to keep the copy and the dummy in view and passed through the room's back wall, so the pane showed the wall. It now stops inside the room and rises instead.
+
 ## 0.748 (2026-12-21)
 
 - At level 3, ask Cora Cork about **cheese** in the [Underways pilot](docs/TESTING.md#underways-walk). Follow the spoons to the rat king and find out why a wheel went uphill. Bargain for his seal, fetch a cooper’s bung or fight for the outlet key. Each visitor can read the repair, ask Pax Bell about the wheel and choose gear from Cora.
