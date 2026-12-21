@@ -685,6 +685,9 @@ pub struct Continent {
     /// The regions' own relief (recipe `relief`): a coarse grid and, per
     /// region with one, its spec and weight there (faded round lakes).
     relief_grid: Grid,
+    /// Where rugged rock may break through, on the relief grid, 0..1 (0
+    /// at places and placed things and round them: [`rock_room`]).
+    rock_room: Vec<f32>,
     relief_fields: Vec<(usize, recipes::ReliefSpec, Vec<f32>)>,
 }
 
@@ -1032,7 +1035,9 @@ impl Continent {
             })
             .collect();
         let (relief_grid, relief_fields) = relief_fields(&map, &recipes);
+        let rock_room = rock_room(&map, &recipes, &relief_grid);
         let mut c = Continent {
+            rock_room,
             recipes,
             mesas,
             districts: vec![],
@@ -1113,25 +1118,17 @@ impl Continent {
 
     /// Layer 1: the regions' blended shape and the ridges.
     fn shape(&self, x: f32, z: f32) -> f32 {
-        let g = &self.grid;
-        let l = &self.map.land;
-        let n = fbm2(
-            self.map.seed ^ 0x5EED,
-            x / l.relief_scale_m,
-            z / l.relief_scale_m,
-            l.relief_octaves,
-        );
-        let mut h = g.sample(&self.base, x, z) + g.sample(&self.relief, x, z) * n;
-        for (line, height, hw, b) in &self.ridges {
-            if in_box(b, x, z) {
-                let d = polyline_distance(line, [x, z], false);
-                h += height * (-(d / hw) * (d / hw)).exp();
-            }
-        }
+        let broad = self.broad(x, z);
+        let mut h = broad.0;
+        let mut lay = None;
         for (ri, spec, w) in &self.relief_fields {
             let k = self.relief_grid.sample(w, x, z);
             if k > 1e-3 {
-                h = relieve(self.map.seed, *ri, spec, k, h, x, z);
+                let lay = spec
+                    .rugged
+                    .as_ref()
+                    .map(|_| *lay.get_or_insert_with(|| self.lay(x, z, broad)));
+                h = relieve(self.map.seed, *ri, spec, k, h, x, z, lay);
             }
         }
         for f in &self.mesas {
@@ -1168,6 +1165,64 @@ impl Continent {
             }
         }
         h
+    }
+
+    /// The map's broad heights and its ridges at a point, before any
+    /// region's relief, and how near a ridge's crest it lies (0..1).
+    fn broad(&self, x: f32, z: f32) -> (f32, f32) {
+        let g = &self.grid;
+        let l = &self.map.land;
+        let n = fbm2(
+            self.map.seed ^ 0x5EED,
+            x / l.relief_scale_m,
+            z / l.relief_scale_m,
+            l.relief_octaves,
+        );
+        let mut h = g.sample(&self.base, x, z) + g.sample(&self.relief, x, z) * n;
+        let mut crest = 0.0f32;
+        for (line, height, hw, b) in &self.ridges {
+            if in_box(b, x, z) {
+                let d = polyline_distance(line, [x, z], false);
+                let e = (-(d / hw) * (d / hw)).exp();
+                h += height * e;
+                crest = crest.max(e);
+            }
+        }
+        (h, crest)
+    }
+
+    /// The broad land's slope at a point (over a few metres), for where
+    /// rock breaks through it ([`rugged`]).
+    fn lay(&self, x: f32, z: f32, (h, crest): (f32, f32)) -> rugged::Lay {
+        const E: f32 = 3.0;
+        let gx = self.broad(x + E, z).0 - h;
+        let gz = self.broad(x, z + E).0 - h;
+        rugged::Lay {
+            slope: gx.hypot(gz) / E,
+            crest,
+            calm: self.relief_grid.sample(&self.rock_room, x, z),
+        }
+    }
+
+    /// How much of the land at a point is broken rock (recipe
+    /// `relief.rugged`), 0..1, and that region's rugged recipe: where
+    /// ledges stand out of the hillsides and slabs jut from them.
+    pub fn bedrock_at(&self, x: f32, z: f32) -> Option<(f32, &recipes::RuggedSpec)> {
+        let mut best: Option<(f32, &recipes::RuggedSpec)> = None;
+        let mut lay = None;
+        for (ri, spec, w) in &self.relief_fields {
+            let Some(r) = &spec.rugged else { continue };
+            let k = self.relief_grid.sample(w, x, z);
+            if k <= 1e-3 {
+                continue;
+            }
+            let lay = *lay.get_or_insert_with(|| self.lay(x, z, self.broad(x, z)));
+            let v = k * rugged::rockiness(relief_seed(self.map.seed, *ri), r, x, z, lay);
+            if best.is_none_or(|(b, _)| v > b) {
+                best = Some((v, r));
+            }
+        }
+        best.filter(|(v, _)| *v > 0.0)
     }
 
     /// Layer 2: the coast.
@@ -4034,6 +4089,43 @@ impl LakeShape {
     }
 }
 
+/// Rugged rock keeps this far from a place's footprint or a placed
+/// thing's radius (m), and fades in over [`ROCK_FADE_M`] beyond it: a
+/// pocket's camps and their rounds, a town's fields and the ground a delve
+/// opens on keep the map's level land (2026-12-20: a story pocket in the
+/// Red Crags found no room for its hyenas' round among the ledges).
+const ROCK_CLEAR_M: f32 = 40.0;
+const ROCK_FADE_M: f32 = 90.0;
+
+/// Where rugged rock may break through, on the relief grid (0..1).
+fn rock_room(map: &WorldMap, recipes: &RegionRecipes, g: &Grid) -> Vec<f32> {
+    let mut room = vec![1.0f32; g.len()];
+    let mut keep = |at: P2, r: f32| {
+        let near = r + ROCK_CLEAR_M;
+        let reach = near + ROCK_FADE_M;
+        let i0 = ((at[0] - reach - g.x0) / g.cell).floor().max(0.0) as usize;
+        let j0 = ((at[1] - reach - g.z0) / g.cell).floor().max(0.0) as usize;
+        let i1 = (((at[0] + reach - g.x0) / g.cell).ceil().max(0.0) as usize + 1).min(g.nx);
+        let j1 = (((at[1] + reach - g.z0) / g.cell).ceil().max(0.0) as usize + 1).min(g.nz);
+        for j in j0..j1 {
+            let z = g.z0 + j as f32 * g.cell;
+            for i in i0..i1 {
+                let x = g.x0 + i as f32 * g.cell;
+                let d = (at[0] - x).hypot(at[1] - z);
+                let k = j * g.nx + i;
+                room[k] = room[k].min(smoothstep(near, reach, d));
+            }
+        }
+    };
+    for p in &map.places {
+        keep(p.at, p.footprint_m.unwrap_or(30.0));
+    }
+    for (at, r) in &recipes.placed {
+        keep(*at, *r);
+    }
+    room
+}
+
 /// Cell of the relief weight grid, metres (weights change over ~120 m).
 const RELIEF_CELL_M: f32 = 32.0;
 
@@ -4187,6 +4279,7 @@ fn crag(spec: &recipes::ReliefSpec, seed: u64, x: f32, z: f32, h: f32) -> Crag {
 
 /// A region's relief laid on the height `h` with weight `k`: swells and
 /// knolls added, then soft terrace steps.
+#[allow(clippy::too_many_arguments)]
 fn relieve(
     seed: u64,
     region: usize,
@@ -4195,6 +4288,7 @@ fn relieve(
     h: f32,
     x: f32,
     z: f32,
+    lay: Option<rugged::Lay>,
 ) -> f32 {
     let seed = relief_seed(seed, region);
     let mut add = 0.0;
@@ -4213,6 +4307,9 @@ fn relieve(
     // Fracture the high rock without shifting the lowland town, road or
     // beach. Fade in by height and use the same surface for play and art.
     add += crag(s, seed, x, z, h).rise;
+    if let (Some(r), Some(lay)) = (&s.rugged, lay) {
+        add += rugged::rise(seed, r, x, z, h + add, lay);
+    }
     let mut out = h + add * k;
     if s.terrace_m > 0.0 {
         let t = out / s.terrace_m;
@@ -4349,7 +4446,7 @@ mod tests {
             assert_eq!(crag(&spec, seed, x, z, 30.).weathering, 0.);
             let rock = crag(&spec, seed, x, z, 110.);
             assert!((0.0..=1.0).contains(&rock.weathering));
-            assert_eq!(110. + rock.rise, relieve(42, 0, &spec, 1., 110., x, z));
+            assert_eq!(110. + rock.rise, relieve(42, 0, &spec, 1., 110., x, z, None));
             bare += (rock.weathering < 0.1) as usize;
             worn += (rock.weathering > 0.55) as usize;
             relief[0] = relief[0].min(rock.rise);
@@ -4371,7 +4468,7 @@ mod tests {
         let plain: recipes::ReliefSpec = serde_json::from_str("{}").unwrap();
         let mut range = 0.0_f32;
         for i in 0..50 {
-            let at = |spec, k, h| relieve(42, 0, spec, k, h, i as f32 * 4., 7.);
+            let at = |spec, k, h| relieve(42, 0, spec, k, h, i as f32 * 4., 7., None);
             assert_eq!(at(&s, 1., 30.), 30.);
             assert_eq!(at(&s, 0., 95.), 95.);
             assert_eq!(at(&plain, 1., 95.), 95.);
@@ -4917,6 +5014,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 
 mod bedrock;
 mod country;
+mod rugged;
 pub mod canopy;
 mod district;
 pub use district::{

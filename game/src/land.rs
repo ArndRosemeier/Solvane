@@ -37,6 +37,7 @@ mod gnollcrag;
 mod gorge;
 mod old_roads;
 pub mod outcrops;
+mod ledge_slabs;
 mod scarps;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
@@ -4041,6 +4042,13 @@ impl WorldGenerator for Land {
         if let Some(c) = &self.continent {
             self.populate_open(c, tile)?;
             outcrops::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
+                self.building_clear(x, z)
+                    || self.pocket_clear(x, z)
+                    || self.habitat_clear(x, z)
+                    || self.built_paving(x, z) > 0.
+                    || self.under_deck(x, z)
+            })?;
+            ledge_slabs::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
                 self.building_clear(x, z)
                     || self.pocket_clear(x, z)
                     || self.habitat_clear(x, z)

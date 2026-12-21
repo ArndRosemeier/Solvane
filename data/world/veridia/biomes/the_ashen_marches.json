@@ -61,6 +61,7 @@
     ]
   },
   "relief": {
+    "rugged": {"slope": [0.075, 0.357], "share": 0.85, "patch_m": 240, "crag_m": [5, 26], "bed_m": 4, "hard": 0.35, "strike_deg": -35, "dip": 0.08, "ridges": 0.6, "slabs": 0.35},
     "note": "Low rolling land: swells and a few knolls.",
     "swell_m": 6.0,
     "swell_scale_m": 380.0,
@@ -222,9 +223,9 @@
     "cover": 0.11,
     "height_m": 9.0,
     "tiers": 1,
-    "cliff": 0.6,
+    "cliff": 0.82,
     "cliff_m": 2.5,
-    "talus_m": 12.0,
+    "talus_m": 7.2,
     "ragged": 0.55,
     "clear_m": 25.0,
     "max_slope": 0.18

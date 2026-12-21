@@ -57,6 +57,9 @@
       1.0
     ]
   },
+  "relief": {
+    "rugged": {"slope": [0.075, 0.357], "share": 0.85, "patch_m": 240, "crag_m": [4, 26], "bed_m": 4, "hard": 0.3, "strike_deg": 40, "dip": 0.07, "ridges": 0.5, "slabs": 0.3}
+  },
   "farmland": {
     "note": "Small hedged pastures and hay meadows, a third of them cider orchards.",
     "cell_m": [
@@ -262,9 +265,9 @@
     "cover": 0.15,
     "height_m": 8.0,
     "tiers": 1,
-    "cliff": 0.6,
+    "cliff": 0.82,
     "cliff_m": 2.5,
-    "talus_m": 12.0,
+    "talus_m": 7.2,
     "ragged": 0.55,
     "clear_m": 25.0,
     "max_slope": 0.22

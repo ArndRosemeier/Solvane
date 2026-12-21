@@ -79,6 +79,9 @@
       0.95
     ]
   },
+  "relief": {
+    "rugged": {"slope": [0.1, 0.4], "share": 0.5, "patch_m": 260, "crag_m": [3.5, 24], "bed_m": 3, "hard": 0.3, "strike_deg": 15, "dip": 0.04, "ridges": 0.4, "slabs": 0.3}
+  },
   "farmland": {
     "note": "Barley fields near the roads, as in the patch (data/areas/biomes/suncoast_downs.json ground.fields and bounds).",
     "cell_m": [
@@ -248,9 +251,9 @@
     "cover": 0.08,
     "height_m": 7.0,
     "tiers": 1,
-    "cliff": 0.55,
+    "cliff": 0.82,
     "cliff_m": 2.5,
-    "talus_m": 11.0,
+    "talus_m": 6.6,
     "ragged": 0.5,
     "clear_m": 25.0,
     "max_slope": 0.18
