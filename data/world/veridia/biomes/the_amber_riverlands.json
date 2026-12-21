@@ -58,6 +58,7 @@
     ]
   },
   "relief": {
+    "rugged": {"slope": [0.075, 0.306], "share": 0.85, "patch_m": 240, "crag_m": [3, 20], "bed_m": 2.5, "hard": 0.3, "strike_deg": 5, "dip": 0.03, "ridges": 0.4, "slabs": 0.2},
     "note": "River terraces 3 m high with banks between broad flats, low knolls up to 6 m, slow swells.",
     "swell_m": 4.0,
     "swell_scale_m": 320.0,
@@ -216,9 +217,9 @@
     "cover": 0.12,
     "height_m": 9.0,
     "tiers": 1,
-    "cliff": 0.65,
+    "cliff": 0.82,
     "cliff_m": 2.0,
-    "talus_m": 10.0,
+    "talus_m": 6.0,
     "ragged": 0.5,
     "clear_m": 25.0,
     "max_slope": 0.16

@@ -75,6 +75,7 @@
     ]
   },
   "relief": {
+    "rugged": {"slope": [0.075, 0.34], "share": 0.85, "patch_m": 220, "crag_m": [4, 22], "bed_m": 3.5, "hard": 0.35, "strike_deg": -20, "dip": 0.06, "ridges": 0.5, "slabs": 0.4},
     "note": "Limestone hills worked into terraces: 1.8 m steps with sharp banks on steeper knolls (5 m knolls left the steps 50 m apart, unread) (the steep banks paint as bedded limestone, like dry-stone terrace walls), over swells and knolls.",
     "swell_m": 7.0,
     "swell_scale_m": 420.0,
@@ -210,9 +211,9 @@
     "cover": 0.13,
     "height_m": 9.0,
     "tiers": 1,
-    "cliff": 0.6,
+    "cliff": 0.82,
     "cliff_m": 2.5,
-    "talus_m": 12.0,
+    "talus_m": 7.2,
     "ragged": 0.5,
     "clear_m": 25.0,
     "max_slope": 0.22

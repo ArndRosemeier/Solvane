@@ -87,15 +87,18 @@
       "tile_m": 3.0
     }
   },
+  "relief": {
+    "rugged": {"slope": [0.112, 0.425], "share": 0.85, "patch_m": 260, "crag_m": [7, 28], "bed_m": 4, "hard": 0.4, "strike_deg": 60, "dip": 0.04, "ridges": 0.7, "slabs": 0.45}
+  },
   "mesas": {
     "seed": 61,
     "scale_m": 520.0,
     "cover": 0.42,
     "height_m": 48.0,
     "tiers": 2,
-    "cliff": 0.62,
+    "cliff": 0.77,
     "cliff_m": 5.0,
-    "talus_m": 32.0,
+    "talus_m": 20.8,
     "ragged": 0.4,
     "clear_m": 30.0,
     "gate_ease_m": 320.0
