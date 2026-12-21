@@ -377,10 +377,11 @@ impl FxTable {
     pub fn spell(&self, fight: &Fight, user: UnitId, a: &Ability) -> Option<&str> {
         let name = match delivery(fight, user, a) {
             Delivery::Shot(t) => self.shots.get(&t).or_else(|| self.damage.get(&t))?,
+            // A physical shockwave also needs a warning around its source.
+            Delivery::Pulse(t) => self.caster_pulses.get(&t?)?,
             // A blow in hand shows on the weapon, not as a spell.
             _ if !a.spell && !lance(fight, user, a) => return None,
             Delivery::Summon(kind) => self.summons.get(kind)?,
-            Delivery::Pulse(t) => self.caster_pulses.get(&t?)?,
             Delivery::Damage(t, pet) => {
                 let specific = if pet { self.pet_damage.get(&t) } else { None };
                 specific.or_else(|| self.damage.get(&t))?
@@ -1660,13 +1661,6 @@ mod tests {
 
     #[test]
     fn caster_pulses_warn_then_ripple_without_a_bolt_or_second_sound() {
-        for ability in ["tolling_bell", "soul_heart_flare"] {
-            check_pulse_fx(ability);
-        }
-    }
-
-    fn check_pulse_fx(ability: &str) {
-        use engine::fx::{FxAnchor, FxPhase, FxWhat};
         let t = table();
         let rules = Rules::load(game().join("../data")).unwrap();
         let mut f = Fight::new(&rules, 1, 0.05);
@@ -1676,8 +1670,16 @@ mod tests {
             0.,
         );
         let bosses = rules.bestiary.bosses.iter();
-        let a = bosses.flat_map(|b| &b.abilities).find(|a| a.id == ability).unwrap();
-        let name = t.spell(&f, user, a).unwrap();
+        for a in bosses.flat_map(|b| &b.abilities) {
+            if let Delivery::Pulse(Some(_)) = delivery(&f, user, a) {
+                let name = t.spell(&f, user, a).unwrap_or_else(|| panic!("{} has no pulse", a.id));
+                check_pulse_fx(name);
+            }
+        }
+    }
+
+    fn check_pulse_fx(name: &str) {
+        use engine::fx::{FxAnchor, FxPhase, FxWhat};
         let fx: Fx = serde_json::from_slice(
             &std::fs::read(game().join(format!("assets/fx/{name}.json"))).unwrap(),
         )

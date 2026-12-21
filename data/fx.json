@@ -18,7 +18,12 @@
   },
   "caster_pulses": {
     "spirit": "tolling_bell",
-    "shadow": "soul_heart_flare"
+    "shadow": "soul_heart_flare",
+    "cold": "undertow_wave",
+    "fire": "steam_wave",
+    "poison": "spore_wave",
+    "pierce": "fracture_wave",
+    "blunt": "fracture_wave"
   },
   "arrivals": {
     "earth_elemental": "arrive_earth",

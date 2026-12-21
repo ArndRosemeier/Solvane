@@ -124,7 +124,7 @@ impl Prepared {
             stand: stand(site.float - site.wheel)?,
             wheel: wheel()?,
             float: float()?,
-            gate: grille(site.half)?,
+            gate: grille(site.half, true)?,
             clang: hoist::strike(246., 0.16)?,
         }))
     }
@@ -203,7 +203,7 @@ impl Grille {
     }
 }
 
-fn casting(mut mesh: Mesh) -> EngineResult<PreparedMesh> {
+pub(super) fn casting(mut mesh: Mesh) -> EngineResult<PreparedMesh> {
     mesh.set_material_maps(weather::metal().material_maps())?;
     mesh.set_surface_material(SurfaceMaterial {
         metallic: 0.49,
@@ -213,13 +213,13 @@ fn casting(mut mesh: Mesh) -> EngineResult<PreparedMesh> {
     Ok(mesh.prepare())
 }
 
-fn brass() -> Color {
+pub(super) fn brass() -> Color {
     rgb(246, 173, 73)
 }
-fn bronze() -> Color {
+pub(super) fn bronze() -> Color {
     rgb(170, 95, 48)
 }
-fn patina() -> Color {
+pub(super) fn patina() -> Color {
     rgb(50, 93, 92)
 }
 
@@ -303,12 +303,14 @@ fn float() -> EngineResult<PreparedMesh> {
     casting(m)
 }
 
-fn grille(half: Vec3) -> EngineResult<PreparedMesh> {
+pub(super) fn grille(half: Vec3, opaque: bool) -> EngineResult<PreparedMesh> {
     let mut m = Mesh::new();
     let w = half.x * 2.;
     // Dark backing behind the ribs stops sight on both sides, matching
     // the host's opaque progress door. Bright straps mark its lifting edge.
-    m.add_box(Vec3::ZERO, [w, half.y * 2., 0.06], patina())?;
+    if opaque {
+        m.add_box(Vec3::ZERO, [w, half.y * 2., 0.06], patina())?;
+    }
     let count = (w / 0.32).ceil() as usize;
     for i in 0..count {
         let x = w * ((i as f32 + 0.5) / count as f32 - 0.5);

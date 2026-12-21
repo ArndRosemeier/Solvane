@@ -302,6 +302,7 @@ impl DelveSetPlan {
     ) -> Result<(), String> {
         let mut caches = survey(c, guide, camps, plans, rules, path)?;
         caches.extend(crate::sylvaris::treasure(c, rules)?);
+        caches.extend(crate::dungeon::underways::cache::treasure(c, rules)?);
         self.fixtures
             .extend(caches.iter().map(|cache| PreparedFixture {
                 id: cache.id.clone(),

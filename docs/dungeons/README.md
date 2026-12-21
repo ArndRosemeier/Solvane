@@ -4,6 +4,8 @@
 
 The two proposals are snapshots. Check the world and encounter data before adopting names, levels, locations or drops. In particular, the starter routes changed in [0.383](https://github.com/ArndRosemeier/Solvane/pull/436).
 
+[Cinderwick Underways](underways.md) · [Entrances and playable routes](underways-survey.md) · [Test walk](../TESTING.md#underways-walk)
+
 ## Vertical routes
 
 Read [Vertical dungeon design and the Bel-Khaz freight lift](verticality.md) alongside the individual drafts. It records the direction for all seven sites, the first mechanical prototype and the limits on magical travel.

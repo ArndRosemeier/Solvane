@@ -241,7 +241,7 @@ fn hollow_sun_interior() {
 }
 
 #[test]
-#[ignore = "slow: walks the dressed Underways and both entrances"]
+#[ignore = "slow: walks the dressed Underways and all six entrances"]
 fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
     let w = Warren::load(&data().join("dungeons"), "underways").unwrap();
     check_routes(&w, None);

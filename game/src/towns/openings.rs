@@ -94,6 +94,13 @@ impl MapTowns {
                 [0.5 * entry.width_m + r, 0.5 * entry.depth_m + r],
                 entry.yaw_deg,
             );
+            for (post, half) in crate::dungeon::underways::deep::piers(entry) {
+                grid.block_box(
+                    [post.position.x, post.position.z],
+                    [half.x + r, half.z + r],
+                    entry.yaw_deg,
+                );
+            }
         }
     }
 
@@ -118,11 +125,17 @@ impl MapTowns {
             let above = [x, y + 0.75, z];
             if w.open(above) > 0. {
                 let ground = w.floor_below(above, 4.).unwrap_or(y);
-                // Only the water in this cave can lift a swimmer here.
-                if let Some(height) =
-                    body.filter(|_| w.file().pools.iter().any(|p| p.level > ground))
-                {
-                    return Some(crate::land::afloat_y(w.water_level(x, z), ground, height));
+                // A pool on a higher storey must not lift a walker through
+                // the ceiling. Preserve a saved swimmer's actual buoyancy.
+                if (loading || body.is_some()) && w.file().pools.iter().any(|p| p.level > ground) {
+                    if let Some(level) = w.water_level(x, z).filter(|&level| {
+                        level > ground && w.clear_line([x, ground + 0.25, z], [x, level, z])
+                    }) {
+                        return Some(match body {
+                            Some(height) => crate::land::afloat_y(Some(level), ground, height),
+                            None => y.clamp(ground, level),
+                        });
+                    }
                 }
                 return Some(ground);
             }
@@ -147,7 +160,7 @@ impl MapTowns {
 }
 
 #[test]
-#[ignore = "slow: draw Cinderwick on the carved continent and probe both exits"]
+#[ignore = "slow: draw Cinderwick on the carved continent and probe every exit"]
 fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> EngineResult<()> {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
     let land = Arc::new(crate::land::game_continent(
@@ -162,9 +175,20 @@ fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> En
         .unwrap();
     let issues = dungeon.problems(|x, z| land.height(x, z));
     assert!(issues.is_empty(), "{}", issues.join("\n"));
+    let inlet = dungeon
+        .file()
+        .pools
+        .iter()
+        .find(|p| p.id == "tide_pool")
+        .unwrap();
     let entries = dungeon.town_entries();
-    assert_eq!(entries.len(), 2);
+    assert_eq!(entries.len(), 6);
     let towns = Arc::new(MapTowns::new(land.clone()));
+    let [a, b] = inlet.at;
+    let swimming = [a, inlet.level - 1.2, b];
+    assert_eq!(towns.restore_floor(swimming), swimming[1]);
+    assert!((towns.body_y(swimming, 1.6) - swimming[1]).abs() < 0.01);
+    assert!(towns.ground_under(swimming) < swimming[1] - 0.5);
     let mut world = World::new();
     let mut stream = NearTowns::new(towns.clone());
     let market = entries.iter().find(|e| e.building.is_none()).unwrap();
@@ -181,8 +205,25 @@ fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> En
     );
     for e in entries {
         let [x, top, z] = e.at;
-        let walk = towns.walk_at([x, z]).unwrap();
-        assert!(walk.blocked(x, z), "street routing crosses {}", e.pin);
+        if let Some(walk) = towns.walk_at([x, z]) {
+            assert!(walk.blocked(x, z), "street routing crosses {}", e.pin);
+        } else {
+            assert!(e.clearing_m.is_some(), "{} missing street map", e.pin);
+        }
+        if e.clearing_m.is_some() {
+            assert!(!towns.farmed(x, z));
+            crate::dungeon::ladder::tests::round_trip(dungeon, e, 2.35, 1. / 60., |a, b| {
+                land.height(a, b)
+            })?;
+            for u in [-2.5, 0., 2.5] {
+                for v in [-2.5, 0., 2.5] {
+                    let [a, b] = e.world_xz(u, v);
+                    let h = land.height(a, b);
+                    assert!(h > 0.5 && (h - top).abs() < 0.2, "{} rim at {h}", e.pin);
+                    assert!(!world.solid_blocks(Vec3::new(a, h, b), crate::land::BODY_RADIUS_M));
+                }
+            }
+        }
         let y = dungeon
             .floor_below([x, e.landing()[1] + 1., z], 2.)
             .unwrap();
@@ -223,6 +264,15 @@ fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> En
         let exit = Vec3::new(a, floor, b);
         let safe = [a, floor + 0.05, b];
         assert_eq!(towns.safe_arrival(safe), safe);
+        for (pier, _) in crate::dungeon::underways::deep::piers(e) {
+            let (x, z) = (pier.position.x, pier.position.z);
+            let old = [x, land.height(x, z) + 0.05, z];
+            let after_load = [x, towns.restore_floor(old) + 0.05, z];
+            assert_eq!(towns.safe_arrival(after_load), safe);
+            if let Some(walk) = towns.walk_at([x, z]) {
+                assert!(walk.blocked(x, z), "street routing crosses a {} pier", e.pin);
+            }
+        }
         assert_eq!(towns.safe_arrival([x, top + 0.05, z]), safe);
         let [near_x, near_z] = e.world_xz(e.width_m * 0.5 + 0.15, 0.);
         assert_eq!(towns.safe_arrival([near_x, top, near_z]), safe);

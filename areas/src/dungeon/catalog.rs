@@ -77,19 +77,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn veridias_authored_dungeons_include_both_cinderwick_openings() {
+    fn veridias_authored_dungeons_include_the_cinderwick_openings() {
         let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let sources = DungeonFiles::select(&data, "Veridia", Path::try_exists).unwrap();
         let site = Warren::load(&sources.authored.unwrap(), "underways").unwrap();
         assert_eq!(site.id(), "underways");
         assert_eq!(site.file().place, "cinderwick");
-        let [market, inn] = site.town_entries() else {
+        let [market, inn, outskirts @ ..] = site.town_entries() else {
             panic!("expected the market grate and inn hatch");
         };
         assert_eq!(market.pin, "underways_market");
         assert!(market.building.is_none() && !market.barred);
         assert_eq!(inn.pin, "underways_inn");
         assert!(inn.building.is_some() && inn.barred);
+        assert_eq!(outskirts.len(), 4);
+        assert!(outskirts.iter().all(|e| e.clearing_m.is_some() && !e.barred));
     }
 
     #[test]

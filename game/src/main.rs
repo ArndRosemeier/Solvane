@@ -4741,7 +4741,7 @@ fn all_population_sources_resolve_on_real_floors() {
 
 #[test]
 #[ignore = "slow: build Veridia, world life, host and town entrances"]
-fn underways_host_installs_two_distinct_arrivals() -> EngineResult<()> {
+fn underways_host_installs_six_distinct_arrivals() -> EngineResult<()> {
     let rules = test_rules();
     let land = prepare_land(rules, None, &Coop::Serve)?;
     let towns = Arc::new(solvane_game::towns::MapTowns::new(land.continent.clone()));
@@ -4766,7 +4766,7 @@ fn underways_host_installs_two_distinct_arrivals() -> EngineResult<()> {
         }
     }
     let entries = world.host.town_entries();
-    assert_eq!(entries.len(), 2);
+    assert_eq!(entries.len(), 6);
     let travel = Arc::new(solvane_game::gate::Land::new(land.continent.clone(), towns.clone(), &land.encounters));
     let starts = opening_starts(&land.map_id)?;
     let hero = demo_character(rules, "Rill", "elf", "magician", 1)?;

@@ -696,7 +696,7 @@ impl Warren {
             return true;
         }
         if self.is_walk_in() {
-            return self.mouths().any(|m| self.apron(m, x, z) >= 0.99);
+            return self.shaft_floor(x, z) >= 0.99 || self.mouths().any(|m| self.apron(m, x, z) >= 0.99);
         }
         self.covers(x, z)
             && self.file.gates.iter().any(|g| {
@@ -717,7 +717,7 @@ impl Warren {
             return 1.;
         }
         if self.is_walk_in() {
-            return self.mouths().map(|m| self.apron(m, x, z)).fold(0., f32::max);
+            return self.mouths().map(|m| self.apron(m, x, z)).fold(self.shaft_floor(x, z), f32::max);
         }
         let s = &self.file.site;
         let (y0, g0) = (s.yard.at, s.gorge.from);

@@ -1,16 +1,16 @@
 # Cinderwick Underways survey
 
-[Design brief](https://github.com/ArndRosemeier/Solvane/blob/codex/cinderwick-first-adventures/docs/dungeons/underways.md) · [Review](https://github.com/ArndRosemeier/Solvane/pull/811#issuecomment-7914714829) · [Route concepts](../../calibration/underways/concept/README.md)
+[Design brief](underways.md) · [Review](https://github.com/ArndRosemeier/Solvane/pull/811#issuecomment-7914714829) · [Route concepts](../../calibration/underways/concept/README.md)
 
 ## The walk from market to inn
 
 The [Underways walk](../TESTING.md#underways-walk) is part of Veridia.
-The [21 pieces](../../data/dungeons/underways.json) link two entrances,
+The [first route](../../data/dungeons/underways.json) links two entrances,
 the optional parapet and the salt cellar. Ask Cora Cork about cheese at
 level 3 or Tiz Flux about her snail at level 4. The [quests](../../data/world/veridia/quests.json)
 are independent. Anyone can explore. The host saves the repair and each
 quest holder can inspect it at the court. The window sketch belongs to
-the character who saw it. Deeper districts remain a separate decision.
+the character who saw it.
 
 The [encounters](../../data/encounters.json) include three pulls on the
 lower channel. The fourth is down a side passage from the loft. Violet
@@ -36,10 +36,34 @@ restores positions on the surface, at the landings and in the shafts.
 
 The [new view](../../calibration/underways/README.md) runs 154 m from the
 gantry to the amber window, with a shallower angle than the original
-probe. The window and the moving silhouette are scenery. The support
+probe. The distant silhouette runs independently of the keeper at the far end. The support
 cables terminate in the rock below the streets. The sight lines pass in
 both directions. A GPU run must still show that players can recognise the
 moving figure at ordinary exposure.
+
+## From the sluices to the Heart
+
+The full Warren has 74 chambers, including the pool and the abyss, and
+87 passages. The [brass notices](../../data/world/veridia/underways_signs.json)
+show the next turn and the danger beyond a boundary. The first visit works
+with the freight and tower grilles shut. The [route tests](../../areas/tests/underways.rs)
+check connectivity with either approach removed and sample the centre and
+both shoulders every half metre. Only the sea approach requires a swim.
+
+| District | Levels | Approach and return |
+| --- | --- | --- |
+| Crooked Drains | 3–5 | Start at the market. Follow the spoons past the split. |
+| Forgotten Cellars | 4–7 | Return through the inn. Look for wet prints in the loft. |
+| Lanterncap Wood | 6–10 | Take the west passage from the sluices or the aqueduct ladder. Follow the dry rim to the reed stairs. |
+| Rustworks | 8–12 | Take the vat ramp from the cooperage or descend at the factory. Release the freight grille from the chain loft. |
+| Below Market | 10–14 | Meet at Nettle’s inn by the reed stairs and Lamp Street. Take the farm well back to daylight. |
+| Blackwater | 12–16 | Follow the towpath to the ferry stairs. The sea cave joins at the net pier. |
+| Inverted Towers | 15–19 | Follow the oil cellar chute to the anchors. Open the return to the map stairs from above. |
+| Buried City | 18–23 | Join the two roads on the boulevard. Climb to the keeper from the west end. |
+| Heart of the Machine | 22–26 | Descend from the procession to the red pipe and follow the works past the Pressure Regent. Return to the bell at the market grate. |
+
+The [deep walk](../TESTING.md#the-below-market-and-the-flood-engine)
+covers both sides of the sketch, safe binding, split groups and the final diversion.
 
 ## Original survey
 

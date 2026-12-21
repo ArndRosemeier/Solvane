@@ -2,14 +2,18 @@
 //! A raised grating marks the storm drain. Inside the inn, the planked door
 //! carries its brass bolt on the underside where the climber can reach it.
 use super::{pose, Prepared, TownEntry, LID_HALF, RAIL_INSET};
-use crate::dungeon::weather;
+use crate::dungeon::{bad, glow, underways, weather, Warren};
 use engine::prelude::*;
 
 pub(in crate::dungeon) fn prepare(
+    w: &Warren,
     e: &TownEntry,
     surfaces: &mut Vec<(PreparedMesh, Place)>,
     lamps: &mut Vec<Lamp>,
 ) -> EngineResult<Prepared> {
+    if e.pin == "underways_sea_cave" {
+        shelf_lights(w, surfaces, lamps)?;
+    }
     let v = Vec3::new;
     let (w, d, h) = (e.width_m, e.depth_m, e.drop_m);
     let z = d * 0.5 - RAIL_INSET;
@@ -89,7 +93,10 @@ pub(in crate::dungeon) fn prepare(
         cover.add_box(Vec3::ZERO, v(w, 0.124, 0.11), iron)?;
         weather::metal().apply_triplanar(&mut cover)?;
     }
-    for y in [-1.25, -h + 2.4] {
+    // Keep at least one rung lamp visible through the longest climbs.
+    let intervals = ((h - 3.65) / 15.).ceil().max(1.) as usize;
+    for i in 0..=intervals {
+        let y = -1.25 - (h - 3.65) * i as f32 / intervals as f32;
         let at = v(w * 0.5 - 0.19, y, z - 0.26);
         metal.add_box(at, v(0.23, 0.36, 0.24), brass)?;
         metal.add_box(at + v(0.09, 0.2, 0.), v(0.43, 0.07, 0.32), iron)?;
@@ -102,4 +109,41 @@ pub(in crate::dungeon) fn prepare(
         entry: e.clone(),
         cover: cover.prepare(),
     })
+}
+
+/// Two turquoise beacons frame the dry shelf opposite the warm light
+/// of the ladder. Anchor each chain in the actual arch over the water.
+fn shelf_lights(
+    w: &Warren,
+    surfaces: &mut Vec<(PreparedMesh, Place)>,
+    lamps: &mut Vec<Lamp>,
+) -> EngineResult<()> {
+    let teal = rgb(99, 231, 213);
+    let brass = rgb(201, 140, 62);
+    for side in [-1., 1.] {
+        let (floor, _) = w
+            .chamber_spot("tide_shelf", [side * 0.34, 0.25])
+            .map_err(bad)?;
+        let at = Vec3::from_array(floor) + Vec3::Y * 3.1;
+        let roof = underways::anchor(w, at, at + Vec3::Y * 10.)?;
+        let chain = roof.y - at.y;
+        let mut frame = Mesh::cylinder(Vec3::Y * (chain * 0.5), Vec3::Y, 0.025, chain, 7, brass)?;
+        for sign in [-1., 1.] {
+            let ring = Mesh::cylinder(Vec3::Y * (sign * 0.22), Vec3::Y, 0.22, 0.07, 12, brass)?;
+            frame.append_translated(&ring, Vec3::ZERO)?;
+            frame.add_box(
+                Vec3::X * (sign * 0.17),
+                Vec3::new(0.034, 0.44, 0.034),
+                brass,
+            )?;
+        }
+        let mut glass = Mesh::cylinder(Vec3::ZERO, Vec3::Y, 0.158, 0.41, 12, teal)?;
+        glass.set_surface_material(glow(2.2));
+        weather::metal().apply_triplanar(&mut frame)?;
+        let place = Place::new(at.x, at.y, at.z);
+        surfaces.push((frame.prepare(), place));
+        surfaces.push((glass.prepare(), place));
+        lamps.push(Lamp::point(at, teal, 56., 10.));
+    }
+    Ok(())
 }

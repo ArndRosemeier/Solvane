@@ -50,6 +50,12 @@ impl OpeningLesson {
 }
 
 impl Fight<'_> {
+    /// A fresh private attempt keeps the preceding fight's random stream.
+    /// Resetting positions must not replay the same opening miss forever.
+    pub fn continue_rolls(&mut self, previous: &Self) {
+        self.rng = previous.rng.clone();
+    }
+
     fn susceptible(&self, user: UnitId, target: UnitId, cc: Cc) -> bool {
         let u = &self.units[target];
         let rules = &self.rules.combat.cc;
@@ -121,5 +127,12 @@ impl Fight<'_> {
                 }
             }
         }
+    }
+}
+
+impl Unit {
+    /// Remaining damage absorption from this status, before the next blow.
+    pub fn shield_left(&self, status: &str) -> f32 {
+        self.statuses.iter().filter(|s| s.def.id == status).map(|s| s.absorb_left).sum()
     }
 }

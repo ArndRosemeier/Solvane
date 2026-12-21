@@ -267,6 +267,28 @@ impl Host {
         self.drain_fight();
     }
 
+    /// One controlled opponent on the private practice floor. The post
+    /// stays put. Only the shield exercise equips it for a light swing.
+    pub(crate) fn bench_face(&mut self, dummy: UnitId, who: PlayerId, swing: bool) {
+        let Some(unit) = self.players.get(&who).map(|p| p.unit) else { return };
+        if !self.is_training_dummy(dummy) {
+            return;
+        }
+        if swing {
+            let mut sheet = self.fight.unit(dummy).sheet().clone();
+            sheet.weapon_dps = self.fight.max_hp(unit) * 0.035 / sheet.delay;
+            self.fight.set_sheet(dummy, sheet);
+        }
+        self.fight.aggro(dummy, unit);
+        self.fight.set_target(dummy, unit);
+        self.fight.set_auto_attack(dummy, swing);
+        self.drain_fight();
+    }
+
+    pub(crate) fn bench_retry(&mut self, previous: &Self) {
+        self.fight.continue_rolls(&previous.fight);
+    }
+
     /// The dummy holds `v` threat on `who` (a drop to show).
     pub fn bench_threat(&mut self, dummy: UnitId, who: PlayerId, v: f32) {
         if let Some(unit) = self.players.get(&who).map(|p| p.unit) {

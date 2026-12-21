@@ -1,12 +1,25 @@
 {
-  "note": "The last warm torch marks each way back up. Casks lead to the taproom. Leave the far tower alone in the dark.",
+  "note": "The last warm torch marks each way back up. Casks lead to the taproom. Cold caps and brass presses meet at the lantern bridges. Follow the fishing lights, three stone warders and the two glowing feeds down to the engine.",
   "entrance_style": "sluice",
   "views": {
     "market": {"eye": [-1497, 10, 3469], "look": [-1497, 7, 3473]},
     "split": {"eye": [-1535, -15.4, 3489], "look": [-1535, -16, 3495]},
     "overlook": {"eye": [-1455.33, -24.4, 3442], "look": [-1550, -146, 3442]},
     "return": {"eye": [-1549.95, -146, 3442], "look": [-1455.33, -24.4, 3442]},
-    "cellar": {"eye": [-1492, -11.4, 3582], "look": [-1495, -9, 3582]}
+    "cellar": {"eye": [-1492, -11.4, 3582], "look": [-1495, -9, 3582]},
+    "aqueduct": {"eye": [-1677, 9.81, 3476], "look": [-1679, 10.6, 3469]},
+    "factory": {"eye": [-1388, 13.93, 3414], "look": [-1388, 14.4, 3407]},
+    "farm_well": {"eye": [-1621, 3.03, 3586], "look": [-1622, 3.4, 3579]},
+    "sea_cave": {"eye": [-1706, 2.34, 3650], "look": [-1704, 2.5, 3643]},
+    "lanterncap": {"eye": [-1640, -41.4, 3500], "look": [-1638, -39.4, 3487]},
+    "drive": {"eye": [-1400, -41.4, 3502], "look": [-1400, -39, 3516]},
+    "night_market": {"eye": [-1600, -72.4, 3543], "look": [-1601, -70.8, 3525]},
+    "market_return": {"eye": [-1600, -72.4, 3517], "look": [-1602, -70.8, 3533]},
+    "net_pier": {"eye": [-1706, -96.4, 3483], "look": [-1730, -97.5, 3480]},
+    "anchors": {"eye": [-1400, -116.4, 3380], "look": [-1413, -107, 3379]},
+    "procession": {"eye": [-1560, -160.4, 3364], "look": [-1541, -158, 3360]},
+    "warders": {"eye": [-1554, -160.4, 3360], "look": [-1550, -159.4, 3350]},
+    "heart": {"eye": [-1560, -204.4, 3331], "look": [-1560, -201, 3314]}
   },
   "lights": {
     "torch": {"color": [255, 170, 88], "strength": 1.5, "reach_m": 7},
@@ -18,6 +31,17 @@
     "props": {
       "torch": {"file": "gnoll/torch.glb", "scale": 1.15},
       "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+      "shelf_fungi": {"scale": 1.65},
+      "star_glass_cluster": {"scale": 0.62, "solid": [0.49, 0.75, 0.48]},
+      "wheelbarrow": {"solid": [0.3, 0.38, 0.73]},
+      "goblin_scrap_pile": {"scale": 0.68, "solid": [1.01, 0.49, 0.91]},
+      "crate_prop": {"scale": 1.18, "solid": [0.3, 0.27, 0.28]},
+      "flour_sacks": {"solid": [0.64, 0.27, 0.56]},
+      "canvas_bundle": {"solid": [0.47, 0.33, 0.29]},
+      "fallen_column_drum": {"solid": [0.55, 0.57, 0.91]},
+      "broken_capital": {"solid": [0.46, 0.39, 0.38]},
+      "concord_milestone": {"solid": [0.31, 0.73, 0.28]},
+      "concord_column_drum": {"solid": [0.36, 0.94, 0.36]},
       "cask": {"file": "pockets/prop_barrel.glb", "solid": [0.4, 0.5, 0.4]}
     },
     "torch": "torch",

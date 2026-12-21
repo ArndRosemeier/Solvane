@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.754 (2026-12-21)
+
+- Follow the brass notices below Cinderwick through Lanterncap Wood or the Rustworks to the Below Market. The aqueduct, factory, farm well and sea cave give four more ways in. Find Nettle’s inn, choose who gets the water and look for the way into the locked shop vault.
+- Take the ferry stairs or the Inverted Towers to the Buried City. Look back through the keeper’s window to complete the journal sketch. Free the shutter, listen for two strokes at the grate and face the Pressure Regent. The party’s final diversion leaves its mark in the market.
+- The deeper districts add 16 quests, ten bosses and nine enchanted caches. Shared shortcuts stay open for late arrivals. Inspect an earlier party’s repairs for personal quest credit.
+- Try a private **Challenge** for each of the fourteen callings and compare proposed augments with your current build before spending a point.
+
 ## 0.753 (2026-12-21)
 
 - The monster density lever on the title screen now gives a soft clunk as it drops into its notch (Arnd: "A not so loud clunk would be apprciated"). The hit is the loudest part and the bounce back in is far softer. A lever let go beside its notch still clicks in quietly. The two takes are `ui.lever` in data/sounds.json. The screenshot shutter and the lever load their sound the same way (`sounds::UiSound`).

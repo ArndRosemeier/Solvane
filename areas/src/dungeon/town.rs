@@ -1,6 +1,6 @@
-//! A rectangular cut from an existing town deck into a room. No terrain
-//! shaping, portal, or outdoor approach. Town paving and floor collision
-//! share this survey with the Warren's density and discovery pins.
+//! A rectangular cut from a town deck or adjacent open ground into a room.
+//! Keep the surveyed height, including at a worn outdoor lip. Paving and
+//! floor collision share this survey with density and discovery pins.
 use super::{Mouth, PieceKind, Warren, WarrenError, WarrenFile};
 use serde::Deserialize;
 
@@ -22,6 +22,10 @@ pub struct TownEntry {
     pub building: Option<usize>,
     #[serde(default)]
     pub local: Option<[f32; 2]>,
+    /// On open ground, wear away the grass and clear scatter around the
+    /// lip. Paved streets and buildings keep their own surface treatment.
+    #[serde(default)]
+    pub clearing_m: Option<f32>,
     /// Initially secured from below. Live lid state belongs to the host.
     #[serde(default)]
     pub barred: bool,
@@ -78,8 +82,24 @@ impl Warren {
         &self.file.town_entries
     }
 
-    /// The map and travel use both kinds. Outdoor arches, aprons, ridges
-    /// and vegetation clearances continue to use only [Self::mouths].
+    /// A worn lip needs neither the height grading nor the broad wildlife
+    /// exclusions of an outdoor tunnel. Keep its effects local to the rim.
+    pub(super) fn shaft_floor(&self, x: f32, z: f32) -> f32 {
+        if self.town_entries().is_empty() || !self.covers(x, z) {
+            return 0.;
+        }
+        self.town_entries()
+            .iter()
+            .filter_map(|e| {
+                let r = e.clearing_m?;
+                let d = (x - e.at[0]).hypot(z - e.at[2]);
+                Some(1. - super::smoothstep(r, r + 2., d))
+            })
+            .fold(0., f32::max)
+    }
+
+    /// The map and travel use both kinds. Outdoor arches and ridges
+    /// continue to use only [Self::mouths].
     pub fn discovery_pins(&self) -> impl Iterator<Item = Mouth<'_>> {
         self.mouths().chain(self.town_entries().iter().map(|e| {
             let (s, c) = e.yaw_deg.to_radians().sin_cos();
@@ -131,6 +151,8 @@ pub(super) fn survey(
             || ![e.width_m, e.depth_m, e.drop_m]
                 .iter()
                 .all(|a| a.is_finite() && *a >= 1.6)
+            || e.clearing_m
+                .is_some_and(|r| !r.is_finite() || r < e.reach() || e.building.is_some())
             || e.building.is_some() != e.local.is_some()
             || e.local.is_some_and(|p| p.iter().any(|v| !v.is_finite()))
         {
@@ -139,7 +161,7 @@ pub(super) fn survey(
                 file.id, e.pin
             )));
         }
-        let pad = e.reach() + 1.;
+        let pad = e.clearing_m.map_or_else(|| e.reach() + 1., |r| r + 2.);
         for k in [0, 2] {
             min[k] = min[k].min(e.at[k] - pad);
             max[k] = max[k].max(e.at[k] + pad);
@@ -188,16 +210,32 @@ mod tests {
         assert!(w.is_walk_in());
         assert_eq!(w.mouths().count(), 0);
         let pins = w.discovery_pins().map(|m| m.id).collect::<Vec<_>>();
-        assert_eq!(pins, ["underways_market", "underways_inn"]);
+        assert_eq!(
+            pins,
+            [
+                "underways_market",
+                "underways_inn",
+                "underways_aqueduct",
+                "underways_factory",
+                "underways_well",
+                "underways_sea_cave",
+            ]
+        );
         let site = w.arrival_site();
-        assert_eq!(site.points.len(), 2);
+        assert_eq!(site.points.len(), pins.len());
         assert!(site.radius_m <= 1.);
         for e in w.town_entries() {
             let [x, top, z] = e.at;
             let y = e.landing()[1];
             assert_eq!(w.shape_height(x, z, top + 3.), top + 3.);
-            assert_eq!(w.site_floor(x, z), 0.);
-            assert!(!w.entrance_lane(x, z));
+            let outdoors = e.clearing_m.is_some();
+            assert_eq!(w.site_floor(x, z), if outdoors { 1. } else { 0. });
+            assert_eq!(w.entrance_lane(x, z), outdoors);
+            if let Some(radius) = e.clearing_m {
+                let [a, b] = e.world_xz(0., e.depth_m * 0.5 + 1.);
+                assert!(w.entrance_lane(a, b));
+                assert_eq!(w.site_floor(x + radius + 2., z), 0.);
+            }
             assert!(!w.hollow_exclusion(x, z));
             assert!(w.carved_below([x, z], [x, z]).unwrap() < y);
             assert!((w.dry_floor_below(e.at, e.drop_m + 1.).unwrap() - y).abs() < 0.35);
@@ -239,6 +277,8 @@ mod tests {
         bad(|f| f.town_entries[1].pin = f.town_entries[0].pin.clone());
         bad(|f| f.town_entries[1].local = None);
         bad(|f| f.town_entries[0].width_m = 0.);
+        bad(|f| f.town_entries[1].clearing_m = Some(5.));
+        bad(|f| f.town_entries[2].clearing_m = Some(0.5));
         bad(|f| f.town_entries[0].drop_m -= 2.);
         bad(|f| f.town_entries[0].drop_m += 4.);
         bad(|f| {

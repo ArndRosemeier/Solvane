@@ -490,31 +490,32 @@ mod tests {
         let map = "Veridia";
         let dir = crate::game_root().join("../data/dungeons");
         let w = solvane_areas::dungeon::Warren::load(&dir, "underways").unwrap();
-        let mut h = Host::new(rules(), OpenGround, "Cinderwick", vec![])
-            .with_continent(Some(map.into()));
-        h.install_town_entries(w.town_entries()).unwrap();
-        let e = w.town_entries().iter().find(|e| !e.barred).unwrap();
-        let [x, y, z] = e.at;
-        let rung = [x, y - 4., z];
-        let mut c = grakka();
-        c.bind = Some(Whereabouts {
-            map: map.into(),
-            world: map.into(),
-            feet: e.at,
-            yaw_deg: 0.,
-        });
-        let me = h.join_saved(&c, rung, 0.).unwrap();
-        let saved = h.character_save(me, &c, map, map, 0., 1, "test").unwrap();
-        assert_eq!(saved.place.unwrap().feet, rung);
-        let mut safe = crate::dungeon::ladder::exit(e);
-        safe[1] += 0.05;
-        assert_eq!(saved.bind.unwrap().feet, safe);
-        // Keep binds outside the cut, including on another floor or map.
-        for (area, at) in [(map, safe), (map, [x, y + 3., z]), ("Elsewhere", e.at)] {
-            c.bind.as_mut().unwrap().map = area.into();
-            c.bind.as_mut().unwrap().feet = at;
-            let guest = h.join_saved(&c, safe, 0.).unwrap();
-            assert_eq!(h.player(guest).unwrap().home, at);
+        for e in w.town_entries() {
+            let mut h = Host::new(rules(), OpenGround, "Cinderwick", vec![])
+                .with_continent(Some(map.into()));
+            h.install_town_entries(w.town_entries()).unwrap();
+            let [x, y, z] = e.at;
+            let rung = [x, y - 4., z];
+            let mut c = grakka();
+            c.bind = Some(Whereabouts {
+                map: map.into(),
+                world: map.into(),
+                feet: e.at,
+                yaw_deg: 0.,
+            });
+            let me = h.join_saved(&c, rung, 0.).unwrap();
+            let saved = h.character_save(me, &c, map, map, 0., 1, "test").unwrap();
+            assert_eq!(saved.place.unwrap().feet, rung);
+            let mut safe = crate::dungeon::ladder::exit(e);
+            safe[1] += 0.05;
+            assert_eq!(saved.bind.unwrap().feet, safe);
+            // Keep binds outside the cut, including on another floor or map.
+            for (area, at) in [(map, safe), (map, [x, y + 3., z]), ("Elsewhere", e.at)] {
+                c.bind.as_mut().unwrap().map = area.into();
+                c.bind.as_mut().unwrap().feet = at;
+                let guest = h.join_saved(&c, safe, 0.).unwrap();
+                assert_eq!(h.player(guest).unwrap().home, at);
+            }
         }
     }
 

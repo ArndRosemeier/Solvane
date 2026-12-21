@@ -11,6 +11,7 @@ use super::{Event, Host, Refused, TRADE_M};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_rules::death::Recover;
+use solvane_rules::quests::below_market;
 use solvane_rules::inventory::{Goods, ItemOp, Loc, Thing};
 use solvane_rules::services::{Offer, SCROLL_KIND};
 
@@ -156,7 +157,10 @@ impl Host {
             };
             let not_now = match offer {
                 Offer::Recall if stone.is_none() => Some("You have no gravestone".to_string()),
-                Offer::Bind if flat(p.home, p.feet) <= BOUND_HERE_M => {
+                Offer::Bind if person == below_market::INN && !p.kit.quests.below_market_bind() => {
+                    Some("Talk to Nettle or Pip and settle a water claim first.".into())
+                }
+                Offer::Bind if super::interaction_distance(p.home, at) <= BOUND_HERE_M => {
                     Some("You are bound here already".to_string())
                 }
                 _ if price > p.inventory.coin() => Some("You cannot pay for it".to_string()),
@@ -182,7 +186,7 @@ impl Host {
             kind: kind.name.clone(),
             offers,
             passages: self.passage_quotes(who, np, kind, at, m)?,
-            bound_here: flat(p.home, at) <= BOUND_HERE_M,
+            bound_here: super::interaction_distance(p.home, at) <= BOUND_HERE_M,
             stone_coin: stone.map(|s| s.coin),
             purse: p.inventory.coin(),
             lessons,
@@ -330,7 +334,12 @@ impl Host {
         match op.offer {
             Offer::Bind => {
                 let feet = p.feet;
-                self.set_home(who, self.town_landing(feet).unwrap_or(feet));
+                let home = if op.person == below_market::INN {
+                    crate::townsfolk::below_market::BED
+                } else {
+                    self.town_landing(feet).unwrap_or(feet)
+                };
+                self.set_home(who, home);
             }
             Offer::Room => {
                 self.recover_stone(who, Recover::InnRest, 0.0);
@@ -516,6 +525,51 @@ mod tests {
             let grave = h.desk(me, keeper).unwrap();
             assert_eq!(grave.talk, keeper_talk, "{keeper}");
             assert!(grave.offers.iter().any(|o| o.offer == Offer::Recall));
+        }
+    }
+
+    #[test]
+    fn below_market_services_use_the_buried_floor_and_the_customers_own_claim() {
+        use below_market::{CARTOGRAPHER, ENGINEER, GROWERS, INN, WORKS};
+        use crate::townsfolk::below_market::{BED, POSTS};
+        let (mut h, me) = host_at_inn();
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+        let w = solvane_areas::dungeon::Warren::load(&data, "underways").unwrap();
+        h.install_below_market(&w).unwrap();
+        for (person, [x, y, z], _) in POSTS {
+            let at = h.quest_person(person).unwrap();
+            assert!((at[1] - y).abs() < 0.05, "{person}");
+            assert!(w.open([x, y + 1.6, z]) > 0.45);
+        }
+        let [x, y, z] = BED;
+        let floor = w.dry_floor_below([x, y + 1., z], 2.).unwrap();
+        assert!((0.0..0.1).contains(&(y - floor)));
+        let surface = [x, 7., z];
+        h.set_home(me, surface);
+        h.put_player(me, BED, 0.);
+        let bind = ServiceOp { person: INN.into(), offer: Offer::Bind, ability: None };
+        let desk = h.desk(me, INN).unwrap();
+        assert!(!desk.bound_here && desk.talk);
+        assert!(desk.offers.iter().any(|o| o.offer == Offer::Meal && o.not_now.is_none()));
+        h.apply_intent(me, Intent::Service(bind.clone()));
+        assert_eq!(h.player(me).unwrap().home, surface);
+        for (claim, friend) in [(GROWERS, CARTOGRAPHER), (WORKS, ENGINEER)] {
+            h.set_home(me, surface);
+            h.put_player(me, BED, 0.);
+            h.player_mut_for_test(me).kit.quests.done.insert(claim.into());
+            h.apply_intent(me, Intent::Service(bind.clone()));
+            assert_eq!(h.player(me).unwrap().home, BED);
+            assert!(h.desk(me, INN).unwrap().bound_here);
+            for vendor in [CARTOGRAPHER, ENGINEER] {
+                h.put_player(me, h.quest_person(vendor).unwrap(), 0.);
+                assert!(!h.stall(vendor).unwrap().wares.is_empty());
+                let quote = h.counter(me, vendor).unwrap().m;
+                h.player_mut_for_test(me).kit.quests.done.remove(claim);
+                let regular = h.counter(me, vendor).unwrap().m;
+                assert_eq!(quote < regular, vendor == friend);
+                h.player_mut_for_test(me).kit.quests.done.insert(claim.into());
+            }
+            h.player_mut_for_test(me).kit.quests.done.remove(claim);
         }
     }
 

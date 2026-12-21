@@ -546,6 +546,17 @@
       }
     }
   ],
+  "opening_trial": {
+    "description": "Strike from hiding. Build Edge with quick stabs and spend it on a bleed.",
+    "gap_m": 1.5,
+    "actions": [
+      "hide",
+      "backstab",
+      "quick_stab",
+      "rupture"
+    ],
+    "calm": true
+  },
   "first_lessons": [
     {"ability": "backstab", "description": "Strike from hiding", "outcome": "hit", "when": [{"if": "self_has", "tag": "stealth"}]},
     {"ability": "hide", "description": "Conceal your approach", "outcome": {"status": "stealth"}, "when": [{"if": "out_of_combat"}]},

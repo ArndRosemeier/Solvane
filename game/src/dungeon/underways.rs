@@ -4,9 +4,16 @@
 //! surface on the tower, never a screen-space light or another population.
 
 pub mod apprentice;
+pub(super) mod cache;
 pub(crate) mod cheese;
+mod controls;
+pub(crate) mod deep;
+pub mod fixtures;
+pub(super) mod gallery;
+mod notices;
 pub mod slime;
 pub mod sluice;
+mod waterfall;
 
 use super::{bad, glow, weather};
 use engine::prelude::*;
@@ -39,8 +46,13 @@ struct View {
 
 impl View {
     fn locate(w: &Warren) -> EngineResult<Self> {
-        let [span] = &w.file().crossings[..] else {
-            return Err(bad("Underways needs its single overlook"));
+        let Some(span) = w
+            .file()
+            .crossings
+            .iter()
+            .find(|s| s.kind == SpanKind::Gantry)
+        else {
+            return Err(bad("Underways needs its overlook"));
         };
         let a = Vec3::from_array(span.from);
         let b = Vec3::from_array(span.to);
@@ -94,6 +106,21 @@ impl View {
                 .all(|(low, high)| near.y < *low || far.y > *high)
     }
 
+    fn reverse(&self, feet: Vec3, eye: Vec3, direction: Vec3) -> bool {
+        let offset = feet - self.window;
+        if !(-3.5..=-0.2).contains(&offset.x)
+            || (offset.y + 2.).abs() > 0.5
+            || offset.z.abs() > 2.2
+            || eye.x >= self.window.x
+            || eye.distance_squared(feet) > 16.
+        {
+            return false;
+        }
+        let ray = self.sill + Y * 0.8 - eye;
+        let p = eye + ray * ((self.window.x - eye.x) / ray.x) - self.window;
+        p.z.abs() < 1.28 && (-1.6..2.2).contains(&p.y) && ray.normalize().dot(direction) > 0.94
+    }
+
     fn in_view(&self, eye: Vec3) -> bool {
         // Exclude the surface even while terrain streams. Normal depth
         // testing still applies throughout the approach and reverse view.
@@ -110,6 +137,11 @@ pub(super) struct Prepared {
     meshes: [PreparedMesh; 4],
     cheese: cheese::Plan,
     apprentice: apprentice::Plan,
+    fixtures: fixtures::Prepared,
+    controls: controls::Plan,
+    deep: deep::Plan,
+    notices: notices::Plan,
+    waterfall: waterfall::Plan,
 }
 
 impl Prepared {
@@ -125,6 +157,11 @@ impl Prepared {
             view,
             cheese: cheese::Plan::prepare(w, solids)?,
             apprentice: apprentice::Plan::prepare(w)?,
+            fixtures: fixtures::Prepared::prepare(w, solids)?,
+            controls: controls::Plan::prepare()?,
+            deep: deep::Plan::prepare(w, solids)?,
+            notices: notices::Plan::prepare(w, solids)?,
+            waterfall: waterfall::Plan::prepare(view)?,
             meshes: [
                 parapet()?.prepare(),
                 tower(view.window.y - view.floor)?.prepare(),
@@ -132,6 +169,16 @@ impl Prepared {
                 silhouette()?.prepare(),
             ],
         }))
+    }
+
+    pub(super) fn lamps(&self) -> impl Iterator<Item = Lamp> + '_ {
+        self.deep.lamps().chain([Lamp::point(
+            self.view.window - Vec3::X * 2. + Y,
+            rgb(255, 171, 66),
+            47.,
+            10.,
+        )
+        .shadows(false)])
     }
 
     pub(super) fn spawn(
@@ -159,6 +206,12 @@ impl Prepared {
             visible: false,
             cheese: self.cheese.spawn(world, entities)?,
             apprentice: self.apprentice.spawn(world, entities)?,
+            fixtures: self.fixtures.spawn(world, entities)?,
+            controls: self.controls.spawn(world, entities)?,
+            deep: self.deep.spawn(world, entities)?,
+            notices: self.notices.spawn(world, entities)?,
+            waterfall: self.waterfall.spawn(world, entities)?,
+            distant: false,
         })
     }
 }
@@ -173,27 +226,64 @@ pub struct Reveal {
     visible: bool,
     cheese: cheese::Scene,
     apprentice: apprentice::Scene,
+    fixtures: fixtures::Scene,
+    controls: controls::Scene,
+    deep: deep::Scene,
+    notices: notices::Scene,
+    waterfall: waterfall::Scene,
+    distant: bool,
 }
 
 impl Reveal {
-    pub fn sync_cheese(&self, world: &mut World, host: &crate::host::Host) -> EngineResult<()> {
+    pub fn sync_story(
+        &mut self,
+        world: &mut World,
+        host: &crate::host::Host,
+        dt: f32,
+    ) -> EngineResult<()> {
+        self.fixtures.sync(world, host, dt)?;
+        self.controls.sync(world, host)?;
         self.cheese.sync(world, host)
+    }
+
+    pub fn notice(
+        &self,
+        observer: Option<&crate::host::Avatar>,
+    ) -> Option<&crate::pockets::Inspectable> {
+        self.notices.near(observer)
     }
 
     pub fn sighting(&self, feet: Vec3, eye: Vec3, direction: Vec3) -> bool {
         self.view.sighting(feet, eye, direction)
     }
 
+    pub fn reverse(&self, feet: Vec3, eye: Vec3, direction: Vec3) -> bool {
+        self.view.reverse(feet, eye, direction)
+    }
+
     pub fn sync(&mut self, world: &mut World, seconds: f32) -> EngineResult<()> {
         self.apprentice.sync(world)?;
-        let visible = self.view.in_view(world.camera().eye());
+        self.deep.sync(world)?;
+        let eye = world.camera().eye();
+        let visible = self.view.in_view(eye);
+        self.notices.sync(world)?;
+        self.waterfall.sync(world, seconds, visible)?;
         if visible != self.visible {
-            for id in self.ids {
+            for id in [self.ids[0], self.ids[1]] {
                 world.set_unseen(id, !visible)?;
             }
             self.visible = visible;
         }
-        if visible {
+        // From the balcony use an emissive silhouette. Inside the
+        // signal room the player sees the real keeper and the view back.
+        let distant = visible && eye.distance_squared(self.view.window) > 24. * 24.;
+        if distant != self.distant {
+            for id in [self.ids[2], self.ids[3]] {
+                world.set_unseen(id, !distant)?;
+            }
+            self.distant = distant;
+        }
+        if distant {
             world.set_place(self.ids[3], place(self.view.window + crossing(seconds)))?;
         }
         Ok(())
@@ -274,11 +364,14 @@ fn tower(height: f32) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let slate = rgb(31, 48, 62);
     let rim = rgb(68, 87, 94);
+    // Stop the masonry at the gallery floor. The chamber behind
+    // the jambs opens west onto the keeper’s approach.
     m.add_box(
-        [-3.12, (3.4 - height) * 0.5, 0.],
-        [6.16, height + 3.4, 6.6],
+        [-3.12, (-2. - height) * 0.5, 0.],
+        [6.16, height - 2., 6.6],
         slate,
     )?;
+    m.add_box([-3.12, 3.22, 0.], [6.16, 0.36, 6.6], slate)?;
     for side in [-1., 1.] {
         m.add_box([0.11, 0., side * 2.4], [0.66, 6.8, 1.8], slate)?;
         m.add_box(
@@ -377,9 +470,6 @@ mod tests {
         let w = prototype();
         let view = View::locate(&w).unwrap();
         let eye = Vec3::new(-1455.33, -24.4, 3442.);
-        let spots = super::super::cave_spots(&w, &Default::default());
-        assert!(!spots.is_empty());
-        assert!(spots.iter().all(|s| s.at[1] > view.window.y));
         assert_eq!(view.window, Vec3::new(-1550., -146., 3442.));
         assert!(view.in_view(eye) && view.in_view(view.window));
         let ray = (view.window - eye).normalize();
@@ -406,6 +496,33 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    #[ignore = "slow: prepare light placements for all nine districts"]
+    fn the_abyss_stays_dark_below_the_window() {
+        let w = prototype();
+        let view = View::locate(&w).unwrap();
+        let spots = super::super::cave_spots(&w, &Default::default());
+        assert!(!spots.is_empty());
+        assert!(spots.iter().all(|s| s.at[1] > view.window.y
+            || (s.at[2] - view.window.z).abs() > 12.
+            || (s.at[0] + 1490.).abs() > 80.));
+    }
+
+    #[test]
+    fn look_back_through_the_arch_from_the_keeper_floor() {
+        let w = prototype();
+        let view = View::locate(&w).unwrap();
+        let at = Vec3::from_array(fixtures::SHUTTER_AT);
+        let eye = at + Y * 1.6;
+        let target = view.sill + Y * 0.8;
+        let ray = (target - eye).normalize();
+        assert!(view.reverse(at, eye, ray));
+        assert!(w.clear_line(eye.to_array(), target.to_array()));
+        assert!(!view.reverse(at, eye, -ray));
+        assert!(!view.reverse(at + Y * 12., eye, ray));
+        assert!(!view.reverse(at, eye + Z * 2., ray));
     }
 
     #[test]

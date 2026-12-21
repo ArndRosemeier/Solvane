@@ -1,4 +1,4 @@
-//! Folded market grates and the inn's barred hatch. The terrain cut, rungs,
+//! Grated street and field shafts and the inn's barred hatch. The cut, rungs,
 //! climber and hinged collider all use the same local axes. Forward climbs
 //! and back descends as on a wall. A foot on a rung cannot slip.
 use crate::host::{Host, MoveOrder};
@@ -8,7 +8,7 @@ use solvane_areas::dungeon::TownEntry;
 mod art;
 pub(super) use art::prepare;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 const RAIL_INSET: f32 = 0.18;
 pub(crate) const GRIP_INSET: f32 = RAIL_INSET + 0.54;
@@ -71,9 +71,20 @@ impl Prepared {
 /// Keep a standing body's full footprint off the edge when arriving.
 /// A traveller on another storey may use the same horizontal coordinates.
 pub(crate) fn at_lip(e: &TownEntry, [x, y, z]: [f32; 3]) -> bool {
+    if (y - e.at[1]).abs() > 0.5 {
+        return false;
+    }
     let [u, v] = e.local_xz(x, z);
     let r = crate::land::BODY_RADIUS_M;
-    (y - e.at[1]).abs() <= 0.5 && u.abs() <= e.width_m * 0.5 + r && v.abs() <= e.depth_m * 0.5 + r
+    if u.abs() <= e.width_m * 0.5 + r && v.abs() <= e.depth_m * 0.5 + r {
+        return true;
+    }
+    // A save from before the survey may also be inside a new support.
+    // These are the same two rotated boxes used by collision.
+    crate::dungeon::underways::deep::piers(e).any(|(pier, half)| {
+        let [a, b] = e.local_xz(pier.position.x, pier.position.z);
+        (u - a).abs() <= half.x + r && (v - b).abs() <= half.z + r
+    })
 }
 
 /// The same clear part of the upper deck as the last climbing step.

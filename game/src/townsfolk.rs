@@ -21,6 +21,7 @@
 use crate::character::{self, Base, Dice};
 use crate::clipbake;
 use crate::cliplib;
+pub(crate) mod below_market;
 // Full animated shopkeepers. Keep a hysteresis band even under pressure.
 const WAKE_M: f32 = 120.;
 const SLEEP_M: f32 = 155.;
@@ -195,6 +196,7 @@ pub struct StandingPost {
 #[derive(Clone, Copy)]
 enum RaisedPost {
     Pineward(usize),
+    Underways(f32),
     Platform { ground_at: [f32; 2], rise: f32 },
 }
 
@@ -242,6 +244,7 @@ impl StandingPost {
 
     pub(crate) fn height(&self, plan: &TownPlan, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<f32> {
         match self.deck {
+            Some(RaisedPost::Underways(y)) => Ok(y),
             Some(RaisedPost::Pineward(n)) => {
                 crate::pineward::keeper_height(plan, n, ground).ok_or_else(|| {
                     EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
@@ -329,7 +332,9 @@ impl<'a> PostSites<'a> {
         let mut venues = std::collections::BTreeSet::new();
         let mut taken = Vec::new();
         for p in book.people_of(town) {
-            let at = if p.station().is_some() {
+            let at = if let Some(id) = p.underways() {
+                below_market::post(id)
+            } else if p.station().is_some() {
                 // Never let the search for spare street room move a keeper
                 // across the pad or back to a potentially hostile street.
                 station_spot(p, map)
@@ -679,6 +684,23 @@ pub struct Giver {
     pub feet: Vec3,
     pub yaw_deg: f32,
     pub town: String,
+}
+
+impl Giver {
+    pub fn in_underways(&self) -> bool {
+        self.town == "cinderwick" && below_market::POSTS.iter().any(|(id, _, _)| *id == self.id)
+    }
+
+    /// Arrival and model streaming must agree. A surface visitor cannot
+    /// see the market below, even directly over a keeper's post.
+    fn viewer_distance(&self, views: &[Vec3]) -> f32 {
+        if self.in_underways() {
+            views.iter().filter(|eye| eye.y < 0.).map(|eye| eye.distance(self.feet))
+                .fold(f32::INFINITY, f32::min)
+        } else {
+            view_distance([self.feet.x, self.feet.z], views)
+        }
+    }
 }
 
 /// A town's watch to be put in the world: its guards' feet (x, z) and the
@@ -1121,7 +1143,7 @@ impl Folk {
                 }
                 continue;
             }
-            let distance = view_distance([post.feet.x, post.feet.z], views);
+            let distance = post.viewer_distance(views);
             if let Some(entity) = post.entity {
                 if distance > keep {
                     world.despawn(entity);
@@ -1209,7 +1231,7 @@ impl Folk {
         !self.dressing() && self.givers.iter().all(|post| {
             post.entity.is_some()
                 || self.absent.contains(&post.id)
-                || view_distance([post.feet.x, post.feet.z], &[feet]) > WAKE_M
+                || post.viewer_distance(&[feet]) > WAKE_M
         })
     }
 

@@ -469,6 +469,17 @@
       "note": "Wraiths and doubled tick speed modelled as +35% damage."
     }
   ],
+  "opening_trial": {
+    "description": "Send the bone servant in first. Recover your own health with a lifetap.",
+    "gap_m": 7,
+    "actions": [
+      "animate_bone_servant",
+      "vampiric_lifetap"
+    ],
+    "finish": "pet_lead",
+    "calm": true,
+    "wounded": true
+  },
   "first_lessons": [
     {"ability": "animate_bone_servant", "description": "Call a servant to fight", "outcome": "summon", "when": [{"if": "pet_absent"}, {"if": "out_of_combat"}]},
     {"ability": "vampiric_lifetap", "description": "Drain life to recover", "outcome": "hit", "when": [{"if": "self_hp_below", "pct": 0.75}, {"if": "pet_present"}]}

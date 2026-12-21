@@ -48,7 +48,11 @@ impl DungeonLooks {
         if let Some(d) = w.delve() {
             return Recipe::delve(dir, &d.theme)?.arrange(w, d.yaw_deg);
         }
-        Self::load(dir, w.id())
+        let mut looks = Self::load(dir, w.id())?;
+        if w.id() == super::underways::ID {
+            super::underways::deep::dress(w, &mut looks.dressing);
+        }
+        Ok(looks)
     }
 }
 
@@ -156,7 +160,7 @@ impl Recipe {
 /// A group faces inward from a point on the chamber's ellipse. A blocked
 /// group moves as one so the cocoons stay together and the wagons keep
 /// their cargo. Its centre also reserves space towards the other groups.
-fn wall_group(
+pub(super) fn wall_group(
     w: &Warren,
     id: &str,
     size: [f32; 3],

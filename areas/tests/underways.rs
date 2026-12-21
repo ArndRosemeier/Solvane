@@ -175,3 +175,199 @@ fn the_salt_cellar_has_a_dry_blind_bend_and_room_to_sidestep() {
         }
     }
 }
+
+// A player can reach both junctions by either route before any gate
+// opens, without swimming, solving the statue puzzle or jumping.
+#[test]
+fn the_first_visit_has_two_dry_routes_at_both_splits() {
+    let w = underways();
+    let pieces = &w.file().pieces;
+    let centre = |id: &str| {
+        let p = pieces.iter().find(|p| p.id == id).unwrap();
+        let PieceKind::Chamber { at, .. } = p.kind else {
+            panic!("{id} needs a floor")
+        };
+        at
+    };
+    let reachable = |start: &str, blocked: &[&str]| {
+        let mut reached = vec![centre(start)];
+        loop {
+            let count = reached.len();
+            for p in pieces {
+                let PieceKind::Tunnel { points, .. } = &p.kind else {
+                    continue;
+                };
+                if matches!(
+                    p.id.as_str(),
+                    "freight" | "hanging_stair" | "finger_lock" | "tide_cut"
+                ) || blocked.contains(&p.id.as_str())
+                {
+                    continue;
+                }
+                let ends = [points[0], *points.last().unwrap()];
+                if ends.iter().any(|e| reached.contains(e)) {
+                    for e in ends {
+                        if !reached.contains(&e) {
+                            reached.push(e);
+                        }
+                    }
+                }
+            }
+            if reached.len() == count {
+                return reached;
+            }
+        }
+    };
+    let first = reachable("grate", &[]);
+    for p in pieces {
+        let PieceKind::Chamber { at, .. } = p.kind else {
+            continue;
+        };
+        // The settling pool, lake and abyss are volumes under the walk.
+        if !matches!(
+            p.id.as_str(),
+            "settling_pool" | "blackwater_lake" | "abyss" | "strongroom" | "tide_landing"
+        ) {
+            assert!(first.contains(&at), "no dry return from {}", p.id);
+        }
+    }
+    for blocked in ["wet_steps", "vat_ramp"] {
+        assert!(
+            reachable("grate", &[blocked]).contains(&centre("night_market")),
+            "{blocked}"
+        );
+    }
+    for blocked in ["slipway", "final_peal"] {
+        let route = reachable("night_market", &[blocked]);
+        assert!(
+            route.contains(&centre("keeper")) && route.contains(&centre("heart")),
+            "{blocked}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "slow: test both shoulders of every passage at walking resolution"]
+fn the_deep_roads_are_dry_and_continuous_in_both_directions() {
+    let w = underways();
+    let mut broken = Vec::new();
+    for piece in &w.file().pieces {
+        let PieceKind::Tunnel { points, .. } = &piece.kind else {
+            continue;
+        };
+        if piece.id == "tide_cut" {
+            continue;
+        }
+        let mut last = points[0][1];
+        'path: for pair in points.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            let (dx, dz) = (b[0] - a[0], b[2] - a[2]);
+            let run = dx.hypot(dz);
+            assert!((b[1] - a[1]).abs() <= run * MAX_FLOOR_GRADE);
+            let steps = (run * 2.).ceil() as usize;
+            for k in 0..=steps {
+                let t = k as f32 / steps as f32;
+                let [x, y, z] = std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t);
+                for side in [0., 0.6, -0.6] {
+                    let x = x + side * dz / run;
+                    let z = z - side * dx / run;
+                    let floor = w.dry_floor_below([x, y + 1.5, z], 3.).unwrap_or(999.);
+                    if (y - floor).abs() > 0.45
+                        || (last - floor).abs() > 0.52
+                        || w.open([x, floor + 3.4, z]) < 0.25
+                    {
+                        broken.push(format!(
+                            "{} at ({x:.1}, {y:.2}, {z:.1}) floor {floor:.2}, last {last:.2}",
+                            piece.id
+                        ));
+                        break 'path;
+                    }
+                    if side == 0. {
+                        last = floor;
+                    }
+                }
+            }
+        }
+    }
+    assert!(broken.is_empty(), "{}", broken.join("\n"));
+}
+
+#[test]
+fn the_four_outlying_ladders_open_into_their_own_districts() {
+    let w = underways();
+    for (pin, label, route, district) in [
+        ("aqueduct", "Lanterncap Wood", "cap_run", "lanterncap"),
+        ("factory", "Rustworks", "inspection_walk", "drive"),
+        ("well", "Below Market", "bell_stair", "night_market"),
+        ("sea_cave", "Blackwater", "tide_cut", "net_pier"),
+    ] {
+        let entry = w
+            .town_entries()
+            .iter()
+            .find(|e| e.pin == format!("underways_{pin}"))
+            .unwrap();
+        let [x, y, z] = entry.landing();
+        let points = tunnel(&w, route);
+        assert_eq!(points[0], [x, y, z]);
+        assert!(w.wing_label([x, y + 1., z]).unwrap().contains(label));
+        let path = if route == "tide_cut" {
+            let stairs = tunnel(&w, "shore_stair");
+            assert_eq!(points.last(), stairs.first());
+            stairs
+        } else {
+            points
+        };
+        let ([a, b, c], _) = w.chamber_spot(district, [0., 0.]).unwrap();
+        let &[u, v, t] = path.last().unwrap();
+        assert_eq!([a, c], [u, t]);
+        assert!((b - v).abs() < 0.4);
+    }
+}
+
+#[test]
+fn the_sea_cave_has_a_short_open_swim_between_two_visible_dry_shelves() {
+    let w = underways();
+    let points = tunnel(&w, "tide_cut");
+    let [x, y, start] = points[0];
+    let [_, _, end] = *points.last().unwrap();
+    let pool = w
+        .file()
+        .pools
+        .iter()
+        .position(|p| p.id == "tide_pool")
+        .unwrap();
+    assert!(!w.flood(pool).spilled);
+    for (a, b) in [(start, end), (end, start)] {
+        assert!(w.clear_line([x, y + 1.6, a], [x, y + 1.6, b]));
+        for u in [-1., 0., 1.] {
+            assert!(w.dry_floor_below([x + u, y + 1., a], 2.).is_some());
+        }
+    }
+    let mut swimming = 0;
+    for pair in points.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        let run = a[2] - b[2];
+        assert!((b[1] - a[1]).abs() <= run * MAX_FLOOR_GRADE);
+        for k in 0..(2. * run) as usize {
+            let t = k as f32 / (2. * run);
+            let z = a[2] - t * run;
+            let h = a[1] + t * (b[1] - a[1]);
+            for u in [-0.6, 0., 0.6] {
+                let x = x + u;
+                let floor = w.floor_below([x, h + 1., z], 2.).unwrap();
+                assert!((h - floor).abs() < 0.4);
+                let surface = w.water_level(x, z).unwrap_or(floor).max(floor);
+                if u == 0. && surface - floor > 1.8 {
+                    swimming += 1;
+                }
+                assert!(w.open([x, surface + 2.6, z]) > 0.4);
+            }
+        }
+    }
+    // A real swim, with at most six metres either way to wading depth.
+    assert!(
+        (8..=24).contains(&swimming),
+        "{} m submerged",
+        swimming as f32 * 0.5
+    );
+}

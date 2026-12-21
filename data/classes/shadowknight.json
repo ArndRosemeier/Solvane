@@ -506,6 +506,16 @@
       "note": "The Lich-Knight pet upgrade is not modelled."
     }
   ],
+  "opening_trial": {
+    "description": "Build Dread, start your embrace and heal from a follow-up blow.",
+    "gap_m": 2,
+    "actions": [
+      "siphon_strike",
+      "vampiric_embrace"
+    ],
+    "finish": "drain",
+    "wounded": true
+  },
   "first_lessons": [
     {"ability": "vampiric_embrace", "description": "Spend Dread to drain on blows", "outcome": {"status": "vampiric_embrace"}, "when": [{"if": "in_combat"}]},
     {"ability": "siphon_strike", "description": "Build Dread", "outcome": "hit"}

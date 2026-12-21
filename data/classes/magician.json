@@ -569,6 +569,16 @@
       "note": "The Avatar is modelled as an empowered pet."
     }
   ],
+  "opening_trial": {
+    "description": "Send your earth guardian in first. Land a bolt while it holds the post.",
+    "gap_m": 7,
+    "actions": [
+      "summon_elemental",
+      "elemental_bolt"
+    ],
+    "finish": "pet_lead",
+    "calm": true
+  },
   "first_lessons": [
     {"ability": "summon_elemental", "description": "Call an earth guardian", "outcome": "summon", "when": [{"if": "pet_absent"}, {"if": "out_of_combat"}]},
     {"ability": "elemental_bolt", "description": "Strike while your pet holds it", "outcome": "hit", "pressure": "pet"}

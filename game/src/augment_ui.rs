@@ -287,6 +287,8 @@ pub struct AugmentUi {
     pending_rune: Option<String>,
     /// An ability right-clicked: the game opens its dialog (taken once).
     pub ask: Option<String>,
+    /// Draft for a private comparison. This never goes to the world host.
+    pub preview: Option<(String, Vec<String>, Vec<String>)>,
 }
 
 /// Where things sit on the screen (design units, 900 high).
@@ -379,6 +381,7 @@ impl AugmentUi {
             pet_info: PetInfo::default(),
             pending_rune: None,
             ask: None,
+            preview: None,
         })
     }
 
@@ -889,7 +892,20 @@ impl AugmentUi {
         });
         self.card(ui, &lay, v, &ab, new_ab.as_ref(), shown, left);
 
-        // Apply and Undo, under the tray.
+        self.draft_actions(ui, &lay, v, &ab, &old, left, new_ab.is_some());
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draft_actions(
+        &mut self,
+        ui: &SkinUi,
+        lay: &Layout,
+        v: &BookView,
+        ab: &Ability,
+        old: &[String],
+        left: i64,
+        valid: bool,
+    ) {
         let changed = self.draft != old;
         let why = if v.fighting {
             Some("Not while you are fighting")
@@ -901,32 +917,37 @@ impl AugmentUi {
             None
         };
         let by = lay.list_bottom - 30.0;
-        let apply = Rect::from_center_size(pos2(lay.center.x - 90.0, by), vec2(160.0, 44.0));
-        let ready = changed && why.is_none() && new_ab.is_some();
+        let width = ((lay.center.x - 340.) / 1.5).clamp(112., 160.);
+        let button = |i: f32| {
+            Rect::from_center_size(pos2(lay.center.x + i * (width + 10.), by), vec2(width, 44.))
+        };
+        let ready = changed && why.is_none() && valid;
+        let known = v.sheet.is_some_and(|s| s.abilities.iter().any(|a| a.id == ab.id));
         if ui
             .button(
-                ("aug-apply", ab.id.as_str()),
-                apply,
-                "Apply",
-                ButtonKind::Primary,
-                ready,
+                ("aug-try", ab.id.as_str()),
+                button(-1.),
+                "Try in dojo",
+                ButtonKind::Normal,
+                ready && known,
             )
+            .clicked
+        {
+            self.preview = Some((ab.id.clone(), old.to_vec(), self.draft.clone()));
+        }
+        let apply = button(0.);
+        if ui
+            .button(("aug-apply", ab.id.as_str()), apply, "Apply", ButtonKind::Primary, ready)
             .clicked
         {
             self.confirm = true;
         }
-        let undo = Rect::from_center_size(pos2(lay.center.x + 90.0, by), vec2(160.0, 44.0));
+        let undo = button(1.);
         if ui
-            .button(
-                ("aug-undo", ab.id.as_str()),
-                undo,
-                "Undo",
-                ButtonKind::Normal,
-                changed,
-            )
+            .button(("aug-undo", ab.id.as_str()), undo, "Undo", ButtonKind::Normal, changed)
             .clicked
         {
-            self.draft = old.clone();
+            self.draft = old.to_vec();
             self.focus = None;
         }
         if let Some(w) = why.filter(|_| changed) {

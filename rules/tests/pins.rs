@@ -903,6 +903,38 @@ fn pin_named_bosses_are_soloable() {
     }
 }
 
+/// The Underways is a starter's expedition. Every calling needs a way
+/// through a guardian within three levels, with the approach for kiting.
+#[test]
+#[ignore = "slow: fights every Underways guardian on all fourteen callings"]
+fn pin_underways_guardians_leave_each_calling_a_solo_route() {
+    let r = rules();
+    let mut hard = vec![];
+    let mut guardians = 0;
+    for b in &r.bestiary.bosses {
+        if b.dungeon.as_deref() != Some("underways") || b.rank != Rank::Boss {
+            continue;
+        }
+        guardians += 1;
+        for class in r.classes.keys() {
+            let mut s = spec(class, b.level + 3, b.rank, b.level, 1);
+            s.boss = Some(b.id.clone());
+            s.room = Some(40.);
+            s.distance = 18.;
+            let (wins, _) = win_rate(&r, &s, 10);
+            if wins < 0.6 {
+                hard.push(format!(
+                    "{} / {class}: {wins:.0}%",
+                    b.id,
+                    wins = wins * 100.
+                ));
+            }
+        }
+    }
+    assert!(guardians >= 10);
+    assert!(hard.is_empty(), "{}", hard.join(", "));
+}
+
 /// Arnd (2026-12-06): players have the edge in a 1:1 fight most of the time,
 /// with reserves for what real play adds (an add, a bad pull). At Lv 20, 35
 /// and 50, against Standard mobs in the open:

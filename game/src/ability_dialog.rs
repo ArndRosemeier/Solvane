@@ -58,13 +58,73 @@ pub struct DialogOut {
 pub struct AbilityDialog {
     queue: VecDeque<String>,
     shown: Option<Shown>,
+    comparison: Option<Comparison>,
     scroll: f32,
     pet: PetInfo,
     /// The abilities the player had last frame (none before the first).
     known: Option<BTreeSet<String>>,
 }
 
+struct Comparison {
+    id: String,
+    old: Vec<String>,
+    draft: Vec<String>,
+    proposed: Option<bool>,
+    error: Option<String>,
+}
+
+impl Comparison {
+    /// Swap only the private host's sheet. The book keeps the uncommitted
+    /// draft, and closing the dialog drops this temporary comparison.
+    fn draw(&mut self, ui: &SkinUi, pane: Rect, dojo: &mut Dojo, shown: &mut Shown) {
+        let Some(d) = dojo.drill() else { return };
+        let row = pane.shrink(10.);
+        let button = Rect::from_min_size(row.min, vec2(186., 40.));
+        let next = !self.proposed.unwrap_or(false);
+        let label = if next { "Try proposed" } else { "Try current" };
+        if self.proposed.is_none()
+            || ui.button("compare", button, label, ButtonKind::Normal, true).clicked
+        {
+            match d.preview(
+                if next { &self.draft } else { &self.old },
+                d.practicing() || self.proposed.is_none(),
+            ) {
+                Ok(()) => {
+                    let host = d.host();
+                    let me = host.player(d.tester()).expect("dojo player").unit;
+                    let caster = host.fight().unit(me);
+                    let ab = caster.ability(&self.id).expect("dojo ability");
+                    shown.details =
+                        crate::spell_text::ability_details(host.rules(), ab, Some(caster.sheet()));
+                    self.proposed = Some(next);
+                    self.error = None;
+                }
+                Err(error) => {
+                    self.error = Some(error);
+                    self.proposed.get_or_insert(false);
+                }
+            }
+        }
+        let status = if self.proposed == Some(true) {
+            "Proposed · No points spent"
+        } else {
+            "Current · No points spent"
+        };
+        ui.paragraph(
+            row.min + vec2(198., 6.),
+            row.width() - 198.,
+            self.error.as_deref().unwrap_or(status),
+            "body",
+        );
+    }
+}
+
 impl AbilityDialog {
+    pub fn preview(&mut self, id: String, old: Vec<String>, draft: Vec<String>) {
+        self.request(id.clone());
+        self.comparison = Some(Comparison { id, old, draft, proposed: None, error: None });
+    }
+
     /// Show `id` (after those already waiting); a second request for the
     /// same ability is dropped.
     pub fn request(&mut self, id: impl Into<String>) {
@@ -121,6 +181,9 @@ impl AbilityDialog {
                 return;
             };
             self.shown = find(&id);
+            if self.shown.is_none() && self.comparison.as_ref().is_some_and(|c| c.id == id) {
+                self.comparison = None;
+            }
             self.scroll = 0.0;
             self.pet.close();
         }
@@ -128,6 +191,9 @@ impl AbilityDialog {
 
     /// The ability shown closed: the next one comes (as "Next" does).
     pub fn close_current(&mut self) {
+        if self.comparison.as_ref().is_some_and(|c| Some(c.id.as_str()) == self.showing()) {
+            self.comparison = None;
+        }
         self.shown = None;
         self.pet.close();
     }
@@ -135,6 +201,7 @@ impl AbilityDialog {
     /// Everything closed, the queue too.
     pub fn close_all(&mut self) {
         self.queue.clear();
+        self.comparison = None;
         self.shown = None;
         self.pet.close();
     }
@@ -168,7 +235,7 @@ impl AbilityDialog {
         keys: &Keys,
         bar: &[Option<String>],
     ) -> DialogOut {
-        let Some(s) = &self.shown else {
+        let Some(s) = &mut self.shown else {
             return DialogOut { pane: None };
         };
         let size = ui.size();
@@ -179,6 +246,11 @@ impl AbilityDialog {
                 .modal()
                 .pane(pane),
         );
+        let comparison = self.comparison.as_mut().filter(|c| c.id == s.id);
+        let comparing = comparison.is_some();
+        if let Some(c) = comparison.filter(|_| !self.pet.is_open() && !w.closed) {
+            c.draw(ui, pane, dojo, s);
+        }
         // The ability's medallion and kind above its words.
         let col = Rect::from_min_max(
             pos2(win.min.x + 28.0, win.min.y + 62.0),
@@ -236,7 +308,7 @@ impl AbilityDialog {
             );
         }
         if !self.pet.is_open() && !w.closed {
-            practice_controls(ui, pane, s, dojo, input, keys, bar);
+            practice_controls(ui, pane, s, dojo, input, keys, bar, comparing);
         }
         let practicing = dojo.practicing();
         let feedback = practice_feedback(dojo, keys);
@@ -289,8 +361,7 @@ impl AbilityDialog {
         ];
         self.pet.draw(ui);
         if closed {
-            self.shown = None;
-            self.pet.close();
+            self.close_current();
         }
         DialogOut {
             pane: (!closed).then_some(shares),
@@ -320,6 +391,7 @@ fn practice_feedback(dojo: &mut Dojo, keys: &Keys) -> Option<String> {
 /// Keep the right-click demonstration and offer a hands-on round in its pane.
 /// Action keys refer to the current bar. The shown skill is also clickable,
 /// so a new lesson can be tried before assigning it a slot.
+#[allow(clippy::too_many_arguments)]
 fn practice_controls(
     ui: &SkinUi,
     pane: Rect,
@@ -328,6 +400,7 @@ fn practice_controls(
     input: &Input,
     keys: &Keys,
     bar: &[Option<String>],
+    comparing: bool,
 ) {
     let Some(drill) = dojo.drill().filter(|d| d.can_practice()) else { return };
     let row = pane.shrink(10.);
@@ -336,15 +409,107 @@ fn practice_controls(
         ui.button(("dojo", id), rect, text, kind, true).clicked
     };
     if !drill.practicing() {
-        if button("take", row.right() - 132., 132., "Try it", ButtonKind::Primary) {
+        if !comparing
+            && drill.offered_trial().is_some()
+            && button("challenge", row.right() - 295., 155., "Challenge", ButtonKind::Normal)
+        {
+            drill.challenge();
+        } else if button("take", row.right() - 132., 132., "Try it", ButtonKind::Primary) {
             drill.restart(true);
         }
         return;
     }
     let bindings = keys.abilities();
-    let key = bar.iter().zip(bindings).find_map(|(id, key)| {
-        (id.as_deref() == Some(shown.id.as_str())).then_some(key.as_str())
-    });
+    if let Some(trial) = drill.trial() {
+        use crate::intent::Intent;
+        use solvane_rules::data::TrialFinish;
+        let (done, total) = drill.trial_progress().expect("active challenge");
+        let goal = format!("{done}/{total}  ·  {}", trial.description);
+        ui.paragraph(row.min, row.width(), &goal, "body");
+        // In sheet order, not solution order. Keep a mouse route for
+        // actions on another bar. The active bar's keys still work.
+        let host = drill.host();
+        let unit = host.player(drill.tester()).expect("dojo player").unit;
+        let f = host.fight();
+        let mut clicked = None;
+        let n = trial.actions.len();
+        let columns = if n > 2 { 2 } else { n };
+        let w = row.width() / columns as f32;
+        for (i, ab) in f
+            .unit(unit)
+            .sheet()
+            .abilities
+            .iter()
+            .filter(|a| trial.actions.contains(&a.id))
+            .enumerate()
+        {
+            let at = pos2(
+                row.left() + w * (i % columns) as f32,
+                row.bottom() - 86. - 44. * (i / columns) as f32,
+            );
+            let key = bar
+                .iter()
+                .zip(bindings.iter())
+                .find_map(|(id, k)| (id.as_deref() == Some(&ab.id)).then_some(k.as_str()));
+            let label = key.map_or_else(|| ab.name.clone(), |k| format!("[{k}] {}", ab.name));
+            if ui
+                .button(
+                    ("trial", &ab.id),
+                    Rect::from_min_size(at, vec2(w - 4., 39.)),
+                    &label,
+                    ButtonKind::Primary,
+                    true,
+                )
+                .clicked
+            {
+                clicked = Some(Intent::UseAbility(ab.id.clone()));
+            }
+        }
+        if button("watch", row.right() - 106., 106., "Watch", ButtonKind::Normal) {
+            drill.restart(false);
+            return;
+        }
+        if button("reset", row.right() - 220., 106., "Reset", ButtonKind::Normal) {
+            drill.reset_attempt();
+            return;
+        }
+        let width = (row.width() - 230.).min(212.);
+        if trial.step
+            && (input.pressed(keys.get(Action::Back))
+                || button(
+                    "back",
+                    row.left(),
+                    width,
+                    &format!("[{}] Step back", keys.get(Action::Back).as_str()),
+                    ButtonKind::Normal,
+                ))
+        {
+            drill.back_step();
+            return;
+        }
+        if trial.finish == TrialFinish::Separate
+            && button("switch", row.left(), width, "Switch target", ButtonKind::Normal)
+        {
+            clicked = Some(Intent::TabTarget);
+        } else if trial.finish == TrialFinish::PetLead
+            && button("pet", row.left(), width, "Send pet", ButtonKind::Normal)
+        {
+            clicked = Some(Intent::Pet(solvane_rules::fight::PetCommand::Attack));
+        }
+        let auto = f.unit(unit).auto_attacking();
+        if let Some(i) = clicked {
+            drill.practice_input(i);
+        } else {
+            for i in options::combat_intents(input, false, bar, auto, keys).0 {
+                drill.practice_input(i);
+            }
+        }
+        return;
+    }
+    let key = bar
+        .iter()
+        .zip(bindings)
+        .find_map(|(id, key)| (id.as_deref() == Some(shown.id.as_str())).then_some(key.as_str()));
     let label = match key {
         Some(k) => format!("[{k}]  {}", shown.details.name),
         None => shown.details.name.clone(),
@@ -357,7 +522,8 @@ fn practice_controls(
         drill.practice_input(crate::intent::Intent::UseAbility(shown.id.clone()));
     } else {
         let h = drill.host();
-        let auto = h.player(drill.tester()).is_some_and(|p| h.fight().unit(p.unit).auto_attacking());
+        let auto =
+            h.player(drill.tester()).is_some_and(|p| h.fight().unit(p.unit).auto_attacking());
         for intent in options::combat_intents(input, false, bar, auto, keys).0 {
             drill.practice_input(intent);
         }

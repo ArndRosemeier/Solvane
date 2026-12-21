@@ -2620,13 +2620,18 @@
       "body": "f",
       "town": "cinderwick",
       "post": "stall:2",
-      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you?",
+      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you? The broken aqueduct west of town leads to the blue [caps] of Lanterncap Wood. Mind the hoppers.",
       "trade": "provisioner",
       "topics": {
         "cheese": {
           "say": "My best wheel rolled up the gutter this morning. Uphill, mind you. Six little tails sticking out behind it. I followed the scrape marks to the market grate and a rat with a teaspoon tried to charge me a toll. Find out what they want with my cheese. Take your pick of the gear I keep for the night watch.",
           "offer": "great_cheese_robbery",
           "after": "See that little slice by the scales? Drainage tax. His Majesty sends a spoon for it every morning."
+        },
+        "caps": {
+          "say": "My blue nightlight hopped out of its pot. A hopper had eaten the roots. Take the broken aqueduct down to Lanterncap Wood and clear one from the moth nest.",
+          "offer": "a_lamp_that_grows",
+          "after": "My pot stays put now. See Tiz Flux about the wood."
         }
       }
     },
@@ -2660,13 +2665,27 @@
       "body": "m",
       "town": "cinderwick",
       "post": "inn",
-      "hail": "A warm bunk above the boiler, or a quiet one for the same price. Hear that rumble under the boards? Sounds like a [wheel] going round.",
+      "hail": "A warm bunk above the boiler, or a quiet one for the same price. Hear that rumble under the boards? Sounds like a [wheel] going round. Beyond the vats there's a [freight] line into the Rustworks. Try the abandoned factory northeast of town first. Know our [bell]?",
       "serves": "innkeeper",
       "topics": {
         "wheel": {
           "say": "Cora stamps every wheel with a bell. Same stamp as the heads of my barrels. My mother made both dies, back when we still had a cooper downstairs."
+        },
+        "bell": {
+          "say": "My family cast that bell beside the market grate. Grandmother said two strokes meant high water. Tess Reed maps the old signal lines down in Below Market. Take the farm well southwest of town. Go east off the ladder, then north to the stalls."
+        },
+        "freight": {
+          "say": "The flour comes down to the cellar one sack at a time. Take the abandoned factory into the Rustworks and release the old freight grille from the works side.",
+          "offer": "the_empty_hook",
+          "after": "Follow the flume west to Below Market. For the old signal, ask about the [bell]."
         }
-      }
+      },
+      "greetings": [
+        {
+          "after": "the_second_stroke",
+          "say": "Two strokes for high water. Keeper Orr can tell you where to find the heart of the machine."
+        }
+      ]
     },
     {
       "id": "kiri_lowtide",
@@ -2734,7 +2753,7 @@
       "body": "f",
       "town": "cinderwick",
       "post": "workshop:2",
-      "hail": "Wizards, magicians and enchanters, please extinguish any stray sparks. Has anyone seen my [snail]?",
+      "hail": "Wizards, magicians and enchanters, please extinguish any stray sparks. Has anyone seen my [snail]? Blue caps lead from the broken aqueduct into the [wood]. If you hear stamping, you've found the Rustworks.",
       "serves": "trainer",
       "hall": "arcane",
       "topics": {
@@ -2742,6 +2761,11 @@
           "say": "I called him my apprentice. He kept my flasks spotless. Then I brewed a growth tonic and forgot to rinse the glass. Now he’s the size of a carriage. Hunt him down before he cracks the supports under the cooper’s loft. When he withdraws, dodge the bright stripe of slime before he lunges. Lure him across the salt spill and strike his soft flank. The dry recess is your way out.",
           "offer": "escaped_apprentice",
           "after": "I’ve hired a new apprentice. Wooden handle, stiff bristles. I keep it on a very short leash."
+        },
+        "wood": {
+          "say": "Gillmother shakes her spores clear across the dry rim. Find her past the western end of Lanterncap Wood. Give the clouds room.",
+          "offer": "under_the_gills",
+          "after": "Ask Nettle Wick in Below Market about the bloom at the vent."
         }
       }
     },
@@ -2933,6 +2957,186 @@
         }
       },
       "faction": "wardens_of_the_reach"
+    },
+    {
+      "id": "nettle_wick",
+      "name": "Nettle Wick",
+      "title": "Keeper of the Dry Pillow",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "underways:nettle_wick",
+      "hail": "A dry bed and a hot pan at any hour. Settle the [beds] or [flumes] claim to bind here. Ask me about [rent], the [bloom], the [well] or my brother's [letter].",
+      "serves": "innkeeper",
+      "topics": {
+        "well": {
+          "say": "Take the south stair and bear west at the top for the farm well. Southwest through the reeds leads to the wood. See Tess for the lower routes. My lamp oil? Perfectly respectable necromancer up there."
+        },
+        "flumes": {
+          "say": "Pip needs a steady head of water to turn his wheel. Hear him out across the market before signing for the [beds]. Either seal earns you a bind here."
+        },
+        "bloom": {
+          "say": "I need the colour of the cap beside the vent in Lanterncap Wood. Leave it rooted. That little patch tells me when the works send warm water down.",
+          "offer": "one_white_cap",
+          "after": "The cap tells us how much heat the wheel wastes. Pip has his own view."
+        },
+        "beds": {
+          "say": "One night of overflow keeps the caps alive. Pip will have to stop the wheel till dawn. Get his mark and file with Tess. She'll give you growers' prices. You can bind here on either claim.",
+          "offer": "water_for_the_beds",
+          "after": "The roots have water. Tess gives you the growers' rate. Ask her for directions."
+        },
+        "rent": {
+          "say": "The Rent Collector has been dead for a century. His book says we owe him for every year of it. Follow the lantern bridge north, then turn east to the debtors' gate.",
+          "offer": "arrears_in_bone",
+          "after": "We're keeping the pillar."
+        },
+        "letter": {
+          "say": "My brother left for the courts thirty years ago. Every letter he sent me was sewn into a messenger's coat. Tess knows the whole story."
+        }
+      },
+      "greetings": [
+        {
+          "after": "the_door_without_a_handle",
+          "say": "His letter's under the pillow. The ink still smells of cloves."
+        },
+        {
+          "after": "water_for_the_beds",
+          "say": "I can hear the roots drinking. Your bed's ready whenever you want to bind."
+        },
+        {
+          "after": "water_for_the_wheel",
+          "say": "Pip sent over a sack of flour. I'm drawing water for the dough. You can bind here."
+        }
+      ]
+    },
+    {
+      "id": "pip_tallow",
+      "name": "Pip Tallow",
+      "title": "Flume Engineer",
+      "people": "dwarf",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "underways:pip_tallow",
+      "hail": "Torches, lanterns and bags. Running the [flumes] costs the [beds] a night's water. I've work in the [smelter], on the [chain] and up on the [roof]. Mind the [warders] behind me.",
+      "trade": "provisioner",
+      "topics": {
+        "warders": {
+          "say": "Three little statues in the northeast passage. Each has a brass catch. The originals stand on the boulevard in the Buried City. Read the marks on their plinths to learn which hand comes first."
+        },
+        "beds": {
+          "say": "Nettle grows our supper in that overflow. Speak to her at the inn if you want to water the beds. I'll sign for either."
+        },
+        "smelter": {
+          "say": "A press should have two jaws. Mine grew legs. Take the cooling flume east to the Rustworks and put Rivetjaw out of service.",
+          "offer": "a_tooth_too_many",
+          "after": "The smelter's quieter. Trouble now is up on the [roof]."
+        },
+        "flumes": {
+          "say": "Turn the water through the wheel for one night. The growers will carry buckets, but the flour gets through. Have Nettle sign and file with Tess. I'll give you freight rates. Either order earns a bind at the inn.",
+          "offer": "water_for_the_wheel",
+          "after": "I keep a freight price for anyone who signs for the wheel."
+        },
+        "chain": {
+          "say": "No handle on this side of the tower stair. Follow the flume east, south to the tally house and east again to the oil cellar. The cooling chute drops you among the anchors. Open the grille from there.",
+          "offer": "from_the_wrong_side",
+          "after": "North past the lantern bridge and east at the map stairs for the towers."
+        },
+        "roof": {
+          "say": "The Warden of Chains is pulling pins out of the anchors. If he gets his way, we'll have a very low ceiling. Take the [chain] route to the Inverted Towers.",
+          "offer": "the_weight_above",
+          "after": "Tess says that ghost oils the shutter. I say it has time on its hands."
+        }
+      },
+      "greetings": [
+        {
+          "after": "water_for_the_beds",
+          "say": "Wheel's still. Growers sent a basket of caps for my trouble. Tess gives you their rate."
+        },
+        {
+          "after": "water_for_the_wheel",
+          "say": "Hear that steady clunk? That's flour on the move. Freight rates for you."
+        }
+      ]
+    },
+    {
+      "id": "tess_reed",
+      "name": "Tess Reed",
+      "title": "Cartographer by Ear",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "underways:tess_reed",
+      "hail": "Lost my sight. Kept my ear for drainpipes. I buy curios and give [directions]. Bring me a [claim], follow the [ferry] or hunt the [wake]. There's a [letter] in the courts below. I know where to find the [keeper].",
+      "trade": "curios",
+      "topics": {
+        "directions": {
+          "say": "South to the farm well. Southwest for the wood. Pip knows the Rustworks to the east. Take the dry path west for the [ferry] or the tower stair north once Pip's chain is free. Both reach the [keeper]. Ask me about [daylight]."
+        },
+        "daylight": {
+          "say": "The well leads to the farms. The wood leads out through the aqueduct, the Rustworks through the factory. Swim south from the tide shelf for the sea cave. For dry boots take the freight grille to the inn cellar or follow the drains up to the market grate."
+        },
+        "claim": {
+          "say": "Only one water share to a hand. Ask Nettle at the inn about beds or Pip across the market about flumes. Bring me the countersigned order and I'll witness it. Either way, you can bind at the inn."
+        },
+        "keeper": {
+          "say": "They say that window is a ghost light. Ghosts don't oil a shutter every third night. Take the [ferry] stairs, then head east to the court and south to the marble street. Or descend the towers and follow the boulevard west. From the street climb south, then turn east across the bridge."
+        },
+        "ferry": {
+          "say": "One note for the pier, two for the stair. My chart's a note short. Take the dry towpath west to Blackwater and read the mark at the old landing. I'll give you the route into the city.",
+          "offer": "listen_for_the_landing",
+          "after": "North along the bank, north through the fisher gate, then down to the court. Ask about the [keeper] if you're going that far."
+        },
+        "wake": {
+          "say": "The line went tight. Then the net, both anchors and my uncle's best boots went west. Take the towpath to Blackwater. Hunt Netbreaker. I doubt the boots survived.",
+          "offer": "a_wake_in_still_water",
+          "after": "The nets are holding."
+        },
+        "letter": {
+          "say": "A skeleton at the old ferry toll has a letter sewn into its coat. The seal is a pillow. Know anyone who keeps an inn? Take the [ferry] stairs and get it to her.",
+          "offer": "the_door_without_a_handle",
+          "after": "Pip knows the chain on the far side of the door. Ask him how to get there."
+        }
+      },
+      "greetings": [
+        {
+          "after": "water_for_the_beds",
+          "say": "The pipes under the grow beds are singing again. You get my growers' rate."
+        },
+        {
+          "after": "water_for_the_wheel",
+          "say": "My teacup rattles every time that wheel turns. Pip owes you freight rates."
+        }
+      ]
+    },
+    {
+      "id": "keeper_orr",
+      "name": "Keeper Orr",
+      "title": "Last Bellman of the Concord",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "underways:keeper_orr",
+      "hail": "Two notes for high water. Check the [shutter] before facing the [heart]. I can tell you about the [toll] and the way [back].",
+      "topics": {
+        "back": {
+          "say": "Look east through my window. That broken white rail high above is the drain lookout. Go west across the bridge and north down the stair. At the boulevard, turn north for the ferry court or east for the towers."
+        },
+        "toll": {
+          "say": "The tollkeeper still collects. We paid for that bridge eight centuries ago. Go back over it, down the stair and east to the procession. Put his account to rest.",
+          "offer": "the_last_toll",
+          "after": "One less debt for the city."
+        },
+        "shutter": {
+          "say": "Each night I send two strokes for high water. The brass sticks on the second. From the drain it must look like a steady lamp. Free the shutter, then see if the bell in Cinderwick answers.",
+          "offer": "the_second_stroke",
+          "after": "The bell carries again. Now we can talk about the [heart]."
+        },
+        "heart": {
+          "say": "The bell bought us time. Descend from the procession and stop the Pressure Regent. One pull sets the flow for everyone. West for the flumes, east for the growers. If someone beat you to it, read the gauge.",
+          "offer": "where_the_pressure_goes",
+          "after": "The gauge holds. The eastern line still shakes the pipes in the Under-Vaults."
+        }
+      }
     }
   ],
   "quests": [
@@ -6499,6 +6703,477 @@
       "back": "Report to Tiz Flux at the workshop in Cinderwick.",
       "done": "The loft is still standing. Thank you, {name}. Choose something from the hall’s stores. I’ll put a little brass plaque above his shelf. He did leave the glassware beautifully clean.",
       "emblem": "skull"
+    },
+    {
+      "id": "a_lamp_that_grows",
+      "title": "A Lamp That Grows",
+      "level": 6,
+      "size": "normal",
+      "giver": "cora_cork",
+      "requires": {
+        "level": 6
+      },
+      "summary": "Clear a Lanterncap hopper from the moth nest.",
+      "offer": "My blue nightlight hopped out of its pot. A hopper had eaten the roots. Take the broken aqueduct down to Lanterncap Wood and clear one from the moth nest.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "uw_spore_hopper"
+          ],
+          "text": "From the aqueduct enter the blue grove. Take the north passage, then turn southeast to the moth nest. Defeat a Lanterncap hopper."
+        }
+      ],
+      "back": "Return to Cora Cork at the Cinderwick market.",
+      "done": "The roots are glowing again. Tiz Flux at the workshop wants to hear about the wood. Nettle Wick grows these by the armful in Below Market.",
+      "emblem": "paw",
+      "equipment": true
+    },
+    {
+      "id": "under_the_gills",
+      "title": "Under the Gills",
+      "level": 10,
+      "size": "boss",
+      "giver": "tiz_flux",
+      "requires": {
+        "level": 8
+      },
+      "summary": "Hunt Gillmother beyond the dry rim.",
+      "offer": "Gillmother shakes her spores clear across the dry rim. Find her past the western end of Lanterncap Wood. Give the clouds room.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "uw_gillmother"
+          ],
+          "text": "From the blue grove follow the westward drift, then south round the rim. Defeat Gillmother in the western chamber."
+        }
+      ],
+      "back": "Return to Tiz Flux at the Cinderwick workshop.",
+      "done": "The younger caps have room to breathe. Pax Bell at the inn has a freight problem in the Rustworks.",
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
+      "id": "the_empty_hook",
+      "title": "The Empty Hook",
+      "level": 9,
+      "size": "normal",
+      "giver": "pax_bell",
+      "requires": {
+        "level": 8
+      },
+      "summary": "Reconnect the Rustworks with the Forgotten Cellars.",
+      "offer": "The flour comes down to the cellar one sack at a time. Take the abandoned factory into the Rustworks and release the old freight grille from the works side.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "underways/freight",
+          "text": "Take the east ramp from the drive up to the chain loft. Pull the lever east of the freight grille or inspect the open return to the cellars."
+        }
+      ],
+      "back": "Report to Pax Bell at the Cinderwick inn.",
+      "done": "Three sacks in a single trip! Follow the cooling flume west to Pip Tallow in Below Market. He's after Rivetjaw.",
+      "emblem": "eye",
+      "equipment": true,
+      "objectives": {
+        "belt_mite": {
+          "text": "Optional. Break a clockwork belt mite in the belt room west of the drive.",
+          "goal": {
+            "kind": "kill",
+            "target": "uw_belt_mite",
+            "count": 1
+          },
+          "bonus_xp": "normal"
+        }
+      }
+    },
+    {
+      "id": "one_white_cap",
+      "title": "One White Cap",
+      "level": 10,
+      "size": "normal",
+      "giver": "nettle_wick",
+      "requires": {
+        "level": 8
+      },
+      "summary": "Inspect the vent bloom without uprooting it.",
+      "offer": "I need the colour of the cap beside the vent in Lanterncap Wood. Leave it rooted. That little patch tells me when the works send warm water down.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "underways/bloom",
+          "text": "Take the southwest stairs through the reed gate. Follow the reeds west to the dry rim, then east and north into Lanterncap Wood. Examine the bloom just south of the central vent."
+        }
+      ],
+      "back": "Return to Nettle at the Below Market inn.",
+      "done": "Warm at the roots and pale at the edge. We've one share of water left. Shall we feed the [beds] or the [flumes]?",
+      "emblem": "eye"
+    },
+    {
+      "id": "a_tooth_too_many",
+      "title": "A Tooth Too Many",
+      "level": 12,
+      "size": "boss",
+      "giver": "pip_tallow",
+      "requires": {
+        "level": 10
+      },
+      "summary": "Defeat Rivetjaw in the Rustworks smelter.",
+      "offer": "A press should have two jaws. Mine grew legs. Take the cooling flume east to the Rustworks and put Rivetjaw out of service.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "uw_rivetjaw"
+          ],
+          "text": "From the brass flume head east, then south into the smelter. Defeat Rivetjaw."
+        }
+      ],
+      "back": "Return to Pip Tallow at Below Market.",
+      "done": "At last, a press that stays where I bolt it. Take the high walk back to the cellars or ask about the [chain].",
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
+      "id": "water_for_the_beds",
+      "title": "Water for the Beds",
+      "level": 10,
+      "size": "normal",
+      "giver": "nettle_wick",
+      "requires": {
+        "level": 10,
+        "choice": "below_water"
+      },
+      "summary": "Back the growers. Tess will offer better prices on curios.",
+      "offer": "One night of overflow keeps the caps alive. Pip will have to stop the wheel till dawn. Get his mark and file with Tess. She'll give you growers' prices. You can bind here on either claim.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "pip_tallow",
+          "keyword": "beds",
+          "text": "At Below Market, tell Pip Tallow 'beds' to reserve the overflow for the growers.",
+          "reply": "A night without freight, then. I'll put my mark here. Take it to Tess Reed."
+        }
+      ],
+      "back": "File the growers' claim with Tess Reed at Below Market.",
+      "done": "I can hear water in the beds. You'll get the growers' rate at my counter. Nettle can bind you at the inn. Want a chart of the [ferry] route?",
+      "emblem": "letter",
+      "turn_in": "tess_reed",
+      "carries": "a grower’s water order"
+    },
+    {
+      "id": "water_for_the_wheel",
+      "title": "Water for the Wheel",
+      "level": 10,
+      "size": "normal",
+      "giver": "pip_tallow",
+      "requires": {
+        "level": 10,
+        "choice": "below_water"
+      },
+      "summary": "Back the engineer. Pip will offer better prices on supplies.",
+      "offer": "Turn the water through the wheel for one night. The growers will carry buckets, but the flour gets through. Have Nettle sign and file with Tess. I'll give you freight rates. Either order earns a bind at the inn.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "nettle_wick",
+          "keyword": "flumes",
+          "text": "Tell Nettle Wick 'flumes' at the Below Market inn to reserve water for freight.",
+          "reply": "Give me the bucket, then. There's my mark. Tess Reed keeps both copies."
+        }
+      ],
+      "back": "File the freight claim with Tess Reed at Below Market.",
+      "done": "I felt the wheel turn through the soles of my shoes. Pip will give you freight rates. Nettle can bind you at the inn. I need a hand on the [ferry] route.",
+      "emblem": "letter",
+      "turn_in": "tess_reed",
+      "carries": "a freight water order"
+    },
+    {
+      "id": "arrears_in_bone",
+      "title": "Arrears in Bone",
+      "level": 14,
+      "size": "boss",
+      "giver": "nettle_wick",
+      "requires": {
+        "level": 11
+      },
+      "summary": "End the Rent Collector's rounds.",
+      "offer": "The Rent Collector has been dead for a century. His book says we owe him for every year of it. Follow the lantern bridge north, then turn east to the debtors' gate.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "uw_rent_collector"
+          ],
+          "text": "Defeat the Rent Collector at the debtors' gate east of the lantern bridge."
+        }
+      ],
+      "back": "Return to Nettle Wick at the Below Market inn.",
+      "done": "He charged us twice for the same pillar. Tess has a letter for a debtor he never found.",
+      "emblem": "skull",
+      "equipment": true,
+      "objectives": {
+        "claim_jumper": {
+          "text": "Optional. Defeat Vetch, the Claim Jumper, at the tally house south of the brass flume.",
+          "goal": {
+            "kind": "kill",
+            "target": "uw_claim_jumper",
+            "count": 1
+          },
+          "bonus_xp": "normal"
+        }
+      }
+    },
+    {
+      "id": "listen_for_the_landing",
+      "title": "Listen for the Landing",
+      "level": 13,
+      "size": "normal",
+      "giver": "tess_reed",
+      "requires": {
+        "level": 12
+      },
+      "summary": "Read the ferry mark on the dry side of Blackwater.",
+      "offer": "One note for the pier, two for the stair. My chart's a note short. Take the dry towpath west to Blackwater and read the mark at the old landing. I'll give you the route into the city.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "underways/ferry",
+          "text": "Go west from Below Market to the float house. Follow the dry towpath west, then north. Examine the ferry mark on the south edge of the net pier."
+        }
+      ],
+      "back": "Bring the ferry note to Tess Reed at Below Market.",
+      "done": "Two notes on one pipe! Follow the dry bank north past the fisher gate. Take the ferry stairs north, then head east to the courts. There's a [letter] waiting at the toll.",
+      "emblem": "eye",
+      "equipment": true,
+      "objectives": {
+        "lamp_crab": {
+          "text": "Optional. Hunt a lamp crab at the eel pens north of the float house.",
+          "goal": {
+            "kind": "kill",
+            "target": "uw_lamp_crab",
+            "count": 1
+          },
+          "bonus_xp": "normal"
+        }
+      }
+    },
+    {
+      "id": "a_wake_in_still_water",
+      "title": "A Wake in Still Water",
+      "level": 16,
+      "size": "boss",
+      "giver": "tess_reed",
+      "requires": {
+        "level": 14
+      },
+      "summary": "Hunt Netbreaker west of the fisher gate.",
+      "offer": "The line went tight. Then the net, both anchors and my uncle's best boots went west. Take the towpath to Blackwater. Hunt Netbreaker. I doubt the boots survived.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "uw_netbreaker"
+          ],
+          "text": "From the net pier, follow the bank north to the fisher gate. Take the west branch to Salt Hook. Defeat Netbreaker. Retreat east if pressed."
+        }
+      ],
+      "back": "Report to Tess Reed at Below Market.",
+      "done": "He'll be glad to hear it. We can cast from the west bank again. Ask about the [ferry] for the way down.",
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
+      "id": "the_door_without_a_handle",
+      "title": "The Door Without a Handle",
+      "level": 18,
+      "size": "normal",
+      "giver": "tess_reed",
+      "requires": {
+        "level": 18
+      },
+      "summary": "Recover a dead messenger's letter for Nettle Wick.",
+      "offer": "A skeleton at the old ferry toll has a letter sewn into its coat. The seal is a pillow. Know anyone who keeps an inn? Take the [ferry] stairs and get it to her.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "uw_toll_runner"
+          ],
+          "text": "Follow the dry bank north past the fisher gate, down the ferry stairs and east to the toll. Defeat Knuckles, the Bone Toll Runner, for the letter."
+        },
+        {
+          "kind": "talk",
+          "to": "nettle_wick",
+          "keyword": "letter",
+          "text": "Tell Nettle Wick 'letter' at the Below Market inn.",
+          "reply": "That's my brother's hand. 'Found the door. No handle. Gone round by the roof.' Thirty years he's been after that door. Tell Tess to draw a grille east of the map stairs."
+        }
+      ],
+      "back": "Bring Nettle's directions to Tess Reed at Below Market.",
+      "done": "That puts the door past the map stairs, north of the lantern bridge. His roof is in the Inverted Towers. Pip knows the chain that opens that grille. I'll mark this copy for Nettle.",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "from_the_wrong_side",
+      "title": "From the Wrong Side",
+      "level": 16,
+      "size": "normal",
+      "giver": "pip_tallow",
+      "requires": {
+        "level": 15
+      },
+      "summary": "Open the Inverted Towers stair back to Below Market.",
+      "offer": "No handle on this side of the tower stair. Follow the flume east, south to the tally house and east again to the oil cellar. The cooling chute drops you among the anchors. Open the grille from there.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "underways/tower",
+          "text": "Climb the east ramp from the anchors to the roof. Follow the outer chain northwest, then south to the high chain. Pull the lever east of the grille or inspect the open stair."
+        }
+      ],
+      "back": "Follow the stair west and return south over the lantern bridge to Pip Tallow.",
+      "done": "A straight run from the lantern bridge to the towers! The growers will be delighted. For once. Mind the [roof].",
+      "emblem": "tower",
+      "equipment": true,
+      "objectives": {
+        "roof_sentry": {
+          "text": "Optional. Break an inverted sentry on the gargoyle roof north of the anchors.",
+          "goal": {
+            "kind": "kill",
+            "target": "uw_roof_sentry",
+            "count": 1
+          },
+          "bonus_xp": "normal"
+        }
+      }
+    },
+    {
+      "id": "the_weight_above",
+      "title": "The Weight Above",
+      "level": 19,
+      "size": "boss",
+      "giver": "pip_tallow",
+      "requires": {
+        "level": 17
+      },
+      "summary": "Defeat the Warden of Chains in the chain court.",
+      "offer": "The Warden of Chains is pulling pins out of the anchors. If he gets his way, we'll have a very low ceiling. Take the [chain] route to the Inverted Towers.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "uw_chainwarden"
+          ],
+          "text": "From the high chain go north into the court, or take the northwest causeway from the anchors. Defeat the Warden of Chains."
+        }
+      ],
+      "back": "Return to Pip Tallow at Below Market.",
+      "done": "No more grit in my tea. Follow the loadstone north of the anchors and go west through the belfry for the city's east toll. I swear there's a ghost in the signal tower.",
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
+      "id": "the_last_toll",
+      "title": "The Last Toll",
+      "level": 23,
+      "size": "boss",
+      "giver": "keeper_orr",
+      "requires": {
+        "level": 20
+      },
+      "summary": "End the Last Toll in the Buried City tax vault.",
+      "offer": "The tollkeeper still collects. We paid for that bridge eight centuries ago. Go back over it, down the stair and east to the procession. Put his account to rest.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "uw_last_toll"
+          ],
+          "text": "From the middle of the marble boulevard, follow the procession north to the tax vault. Defeat the Last Toll."
+        }
+      ],
+      "back": "Return to Keeper Orr across the bridge south of the marble street.",
+      "done": "Listen. No more counting. Just the engine keeping time. Have a look at the [shutter].",
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
+      "id": "the_second_stroke",
+      "title": "The Second Stroke",
+      "level": 21,
+      "size": "big",
+      "giver": "keeper_orr",
+      "requires": {
+        "level": 19
+      },
+      "summary": "Restore the flood signal and check the bell at the market grate.",
+      "offer": "Each night I send two strokes for high water. The brass sticks on the second. From the drain it must look like a steady lamp. Free the shutter, then see if the bell in Cinderwick answers.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "underways/shutter",
+          "text": "Go east to the lit window beside Keeper Orr. Free the shutter or examine the repaired linkage."
+        },
+        {
+          "kind": "discover",
+          "fixture": "underways/signal",
+          "text": "Return to daylight and check the warning bell just east of the Cinderwick market grate. An earlier repair still carries the signal."
+        }
+      ],
+      "back": "Tell Pax Bell at the Cinderwick inn what the warning means.",
+      "done": "Two strokes! Grandmother taught me that one. High water under the island. I'll wake the pumps. Go back to Keeper Orr and ask about the heart of the machine.",
+      "emblem": "tower",
+      "turn_in": "pax_bell",
+      "equipment": true
+    },
+    {
+      "id": "where_the_pressure_goes",
+      "title": "Where the Pressure Goes",
+      "level": 26,
+      "size": "boss",
+      "giver": "keeper_orr",
+      "requires": {
+        "level": 22,
+        "done": [
+          "the_second_stroke"
+        ]
+      },
+      "summary": "Divert the pressure or read the setting left by earlier hands.",
+      "offer": "The bell bought us time. Descend from the procession and stop the Pressure Regent. One pull sets the flow for everyone. West for the flumes, east for the growers. If someone beat you to it, read the gauge.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "underways/heart",
+          "text": "Go northwest from the procession, west through the pistons, south to the bleed valve, then east past the Regent. At the Heart choose west for flumes or east for growers. Inspect the gauge if already set."
+        }
+      ],
+      "back": "Report the diversion to Keeper Orr above the marble street.",
+      "done": "The needle's falling. Check the market bell when you're back up. Feel that second beat? Another line runs east under Cinderwick. The Bilge Grate and the Sea-Arch lead into those deeper Under-Vaults. Go well prepared.",
+      "emblem": "tower",
+      "equipment": true,
+      "objectives": {
+        "pressure_regent": {
+          "text": "Optional. Defeat the Pressure Regent in the flood works before the final descent.",
+          "goal": {
+            "kind": "kill",
+            "target": "uw_pressure_regent",
+            "count": 1
+          },
+          "bonus_xp": "normal"
+        },
+        "relief_valve": {
+          "text": "Optional. Destroy a walking relief valve in the piston hall.",
+          "goal": {
+            "kind": "kill",
+            "target": "uw_relief_valve",
+            "count": 1
+          },
+          "bonus_xp": "normal"
+        }
+      }
     }
   ]
 }

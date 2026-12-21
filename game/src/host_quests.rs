@@ -75,6 +75,16 @@ pub fn held(inv: &Inventory, s: &Step) -> u32 {
 }
 
 impl Host {
+    /// Dedicated hosts need these desks before any surface town streams.
+    pub(crate) fn install_below_market(&mut self, w: &solvane_areas::dungeon::Warren) -> Result<(), String> {
+        for (person, [x, y, z], _) in crate::townsfolk::below_market::POSTS {
+            let floor = w.dry_floor_below([x, y + 1.5, z], 3.)
+                .ok_or_else(|| format!("No dry post for {person} in the Underways"))?;
+            self.set_quest_person(person, [x, floor, z]);
+        }
+        Ok(())
+    }
+
     /// The dial is a permanent clue. Opening it helps the party, but each
     /// witness needs to stand beside it to read the lower sight.
     pub fn install_tide_dial(&mut self, at: [f32; 3]) -> Result<(), String> {
