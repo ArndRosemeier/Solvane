@@ -448,8 +448,9 @@ impl PlayLoop {
         // saves and quits; until it turns close handling on again, the
         // button is Engine's (a frame that never reaches it quits at once).
         self.close.play_frame_starts(world);
+        let live = frame;
         let covered;
-        let frame = if self.doorways.travelling() {
+        let frame = if self.doorways.travelling() || self.dojo.practicing() {
             covered = Frame {
                 input: Input::default(),
                 ..frame.clone()
@@ -488,7 +489,7 @@ impl PlayLoop {
         let Some(me) = self.body else { return Ok(()) };
         let mut t = Tick { me, now: frame.time, parts };
         let mut moved = self.move_world(world, frame, &mut t)?;
-        self.show_and_report(world, frame, &mut t, &mut moved)?;
+        self.show_and_report(world, frame, live, &mut t, &mut moved)?;
         if self.doorways.travelling() {
             self.check_destination(world, frame, moved.move_player_out.feet);
         }
@@ -574,7 +575,7 @@ impl PlayLoop {
 
     /// The second half of a frame of play: events, bodies and the camera, the
     /// HUD, the menus and the demo and verify reports.
-    fn show_and_report(&mut self, world: &mut World, frame: &Frame, t: &mut Tick, moved: &mut Moved) -> EngineResult<()> {
+    fn show_and_report(&mut self, world: &mut World, frame: &Frame, live: &Frame, t: &mut Tick, moved: &mut Moved) -> EngineResult<()> {
         let Moved {
             ref mut intents_out,
             ref mut levels_out,
@@ -678,7 +679,12 @@ impl PlayLoop {
         )?;
         self.top_bar(world, frame, t, levels_out, move_player_out)?;
         self.dialog_demo(world, t)?;
-        self.ability_dialog(world, frame)?;
+        let dojo_frame = if self.paused || intents_out.chatting || frame.ui.ctx().wants_keyboard_input() || self.doorways.travelling() {
+            frame
+        } else {
+            live
+        };
+        self.ability_dialog(world, dojo_frame, &levels_out.keys)?;
         self.cheat_menu(world, frame, t, levels_out)?;
         self.demo_steps(world, t)?;
         self.verify_reports(world, t, move_player_out, report_motion_out)?;
@@ -1876,7 +1882,7 @@ impl PlayLoop {
                 frame.dt,
             );
             let (fight_keys, h) =
-                combat_intents(input, esc, &bar_ids, auto_attack, &keys);
+                options::combat_intents(input, esc, &bar_ids, auto_attack, &keys);
             held = h;
             // While the bars are being arranged, their keys cast nothing.
             let fight_keys: Vec<Intent> = fight_keys
@@ -3044,7 +3050,7 @@ impl PlayLoop {
         report_motion_out: &mut ReportMotionOut,
     ) -> EngineResult<EventsOut> {
         let PlayLoop { ref mut aug_ui, ref mut bar_ui, ref mut casting, ref mut character,
-            mut clock_s, ref mut combat_hud, ref mut death_check, demo, ref mut doorways,
+            mut clock_s, ref mut combat_hud, ref mut death_check, ref mut death_ui, demo, ref mut doorways,
             ref mut face, ref mut field_guide, mut fight_started, front_demo, hide_hud,
             ref mut host, ref mut loot_click, ref mut mob_bodies, my_unit, ref mut others,
             ref mut party_ui, ref mut pets, ref mut quest_book, ref mut quest_ui, ref mut rig,
@@ -3055,10 +3061,14 @@ impl PlayLoop {
         // 4. Events: clips start now; the rest goes on stage and shows
         // when the blow lands.
         let events = host.take_events();
+        for line in death_ui.observe(host, who, &events) {
+            combat_hud.say(line, view::Tone::Notice.style());
+        }
         let guiding = !demo && !front_demo && !hide_hud;
         let guide = solvane_game::field_guide::Context::default();
         for e in &events {
             if let Some(c) = character.as_mut().filter(|_| guiding) {
+                solvane_game::field_guide::calling::Calling::observe(&mut c.guide, host, who, &e.event);
                 field_guide.event(&mut c.guide, &e.event, who, my_unit, |id| host.mob(id).is_some());
             }
             loot_click.on_event(e, who);
@@ -3394,8 +3404,9 @@ impl PlayLoop {
             match &e {
                 Event::Arrived { .. } => arrived += 1,
                 Event::Cheated { who: w, said } if *w == who => cheat_ui.said = said.clone(),
-                Event::LevelUp { who: w, .. } if *w == who => {
+                Event::LevelUp { who: w, level, hp_gain, .. } if *w == who => {
                     levels_gained += 1;
+                    combat_hud.levels.gained(*level, *hp_gain);
                     if let Some(b) = bodies.get(my_unit) {
                         spell_fx.moment(world, "level_up", b);
                     }
@@ -4074,11 +4085,18 @@ impl PlayLoop {
         let IntentsOut { chatting, .. } = *intents_out;
         let LevelsOut { ref mut keys, .. } = *levels_out;
         let AbilityBarOut { ref mut held, ref mut bar_ids, .. } = *ability_bar_out;
-        let EventsOut { ref mut guide, .. } = *events_out;
+        let EventsOut { ref mut guide, guiding, .. } = *events_out;
         if let Some(v) = (!inv_ui.open && !hide_hud && !map_ui.open && !cheat_ui.open)
             .then(|| view::combat(&host, who)).flatten()
         {
             let mut walk = view::hud(&host, who);
+            if !paused && !ability_dialog.is_open() && !self.quest_ui.open()
+                && !self.aug_ui.open && self.service_ui.open().is_none()
+            {
+                if let Some(w) = &mut walk {
+                    combat_hud.levels.show(host, who, w, &self.aug_ui.key, frame.dt);
+                }
+            }
             // The ability dialog covers the place name as one arrives.
             if ability_dialog.is_open() {
                 if let Some(w) = walk.as_mut() {
@@ -4129,6 +4147,10 @@ impl PlayLoop {
                 frame,
                 &HudInput {
                     combat: &v,
+                    cue: self.character.as_mut().filter(|_| guiding && !paused && !chatting
+                        && !ability_dialog.is_open() && frame.ui.windows_open() == 0
+                        && !self.field_guide.reviewing() && self.prefs.borrow().opts.interface.onboarding_tips)
+                        .and_then(|c| self.field_guide.calling.pulse(&mut c.guide, host, who, &v, &bar_at, now)),
                     walk: walk.as_ref(),
                     party: &party,
                     away: &away,
@@ -4332,6 +4354,7 @@ impl PlayLoop {
                 false => Vec::new(),
             };
             let mv = MapView {
+                grave: solvane_game::gravestone::Gravestones::location(host, who),
                 gm,
                 gm_mobs: &gm_mobs,
                 people: &people,
@@ -5249,7 +5272,7 @@ impl PlayLoop {
     /// an ability learned, and for a new character once for each of its
     /// abilities; its pane shows the dojo, where a copy of the player uses
     /// the ability again and again.
-    fn ability_dialog(&mut self, world: &mut World, frame: &Frame) -> EngineResult<()> {
+    fn ability_dialog(&mut self, world: &mut World, frame: &Frame, keys: &Keys) -> EngineResult<()> {
         let PlayLoop { ref mut ability_dialog, ref mut aug_ui, ref mut bar_ui, ref character,
             ref mut combat_hud, ref mut creature_models, demo, ref mut dojo, front_demo, hide_hud,
             ref mut host, ref mut menu_skin, played_s, rules, ref mut service_ui,
@@ -5307,7 +5330,8 @@ impl PlayLoop {
             }
             Err(e) => (vec![], format!("The dojo cannot show this ability: {e}")),
         };
-        let out = ability_dialog.draw(&ui, rules, &status, &marks);
+        let out = ability_dialog.draw(&ui, rules, &status, &marks, dojo, &frame.input,
+            keys, &p.kit.bars.slots[self.bar_shown]);
         if out.pane.is_none() && ability_dialog.showing().is_none() {
             dojo.hide(world, rules)?;
         }

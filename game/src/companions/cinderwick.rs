@@ -1,0 +1,328 @@
+//! Exercise the real solo roster alongside host-side town access. We
+//! place the player next to each post, without testing pathfinding or rendering.
+use super::*;
+use crate::test_rules as rules;
+use solvane_game::host::{services::Lore, DoorEnd, OpenGround, Stance, XpFrom};
+use solvane_rules::{quests::Reply, services::Offer, trade::Market};
+
+const TOWN: &str = "cinderwick";
+const RISSA: &str = "rissa_brass";
+const BORO: &str = "boro_rivet";
+const ME: PlayerId = PlayerId(0);
+
+// Sample the player's floor beside each post independently of the NPC.
+struct Visits(BTreeMap<String, [f32; 3]>);
+
+impl Visits {
+    fn new(posts: &[Giver], towns: &solvane_game::towns::MapTowns) -> Self {
+        Self(
+            posts
+                .iter()
+                .map(|g| {
+                    let [x, y, z] = g.feet.to_array();
+                    let at = [(1., 0.), (-1., 0.), (0., 1.), (0., -1.)]
+                        .into_iter()
+                        .map(|(dx, dz)| [x + dx, towns.restore_floor([x + dx, y, z + dz]), z + dz])
+                        .find(|at| solvane_rules::fight::same_floor(*at, g.feet.to_array()))
+                        .unwrap_or_else(|| panic!("No matching player floor beside {}", g.id));
+                    (g.id.clone(), at)
+                })
+                .collect(),
+        )
+    }
+
+    fn visit(&self, h: &mut Host, id: &str) {
+        h.put_player(ME, self.0[id], 0.);
+    }
+
+    fn talk(&self, h: &mut Host, id: &str, word: Option<&str>, hand_in: Option<&str>) -> Reply {
+        self.visit(h, id);
+        h.apply_intent(
+            ME,
+            Intent::Converse {
+                person: id.into(),
+                keyword: word.map(str::to_owned),
+                choices: hand_in.into_iter().map(|q| (q.into(), 0)).collect(),
+            },
+        );
+        h.take_events()
+            .into_iter()
+            .find_map(|e| match e.event {
+                Event::Said { reply, .. } => Some(reply),
+                _ => None,
+            })
+            .unwrap()
+    }
+
+    fn claim(&self, h: &mut Host, word: &str, quest: &str, faction: &str) {
+        let badge = "one_badge_two_owners";
+        assert!(self
+            .talk(h, RISSA, None, None)
+            .keywords
+            .iter()
+            .any(|k| k == "badge"));
+        assert_eq!(
+            self.talk(h, RISSA, Some("badge"), None).offer.as_deref(),
+            Some(badge)
+        );
+        h.apply_intent(ME, Intent::AcceptQuest(badge.into()));
+        self.talk(h, BORO, None, None);
+        assert_eq!(self.talk(h, RISSA, None, None).review, [badge]);
+        self.talk(h, RISSA, None, Some(badge));
+        assert!(h.player(ME).unwrap().kit.quests.done.contains(badge));
+        let inv = h.inventory(ME).unwrap();
+        assert!(inv
+            .cells()
+            .into_iter()
+            .filter_map(|(_, s)| s?.thing.gear())
+            .any(|item| inv.is_upgrade(h.rules(), item)));
+
+        let before = h.standing_of(ME, faction);
+        assert_eq!(
+            self.talk(h, RISSA, Some(word), None).offer.as_deref(),
+            Some(quest)
+        );
+        h.apply_intent(ME, Intent::AcceptQuest(quest.into()));
+        self.talk(h, BORO, Some(word), Some(quest));
+        assert!(h.player(ME).unwrap().kit.quests.done.contains(quest));
+        assert!(h.standing_of(ME, faction) > before);
+        assert_eq!(
+            self.talk(h, BORO, Some("crabs"), None).offer.as_deref(),
+            Some("teeth_of_the_comb")
+        );
+    }
+
+    fn services(&self, h: &mut Host, roster: &Roster, posts: &[Giver], guard: UnitId) {
+        assert!(matches!(h.stance(guard, ME), Stance::Friend | Stance::Calm));
+        let r = h.rules();
+        let class = h.player(ME).unwrap().kit.class.clone();
+        let mut supplied = false;
+        for id in [
+            "old_tav",
+            "mili_tongs",
+            "nip_scale",
+            "cora_cork",
+            "tally_needle",
+        ] {
+            self.visit(h, id);
+            h.counter(ME, id).unwrap();
+            let stock = &h.stall(id).unwrap().wares;
+            assert!(!stock.is_empty());
+            supplied |= stock
+                .iter()
+                .filter_map(|w| w.thing.gear())
+                .any(|item| r.can_use(&class, r.base(&item.base).unwrap()).unwrap());
+        }
+        assert!(supplied, "no equipment for {class}");
+        for (id, offer) in [("pax_bell", Offer::Bind), ("kiri_lowtide", Offer::Recall)] {
+            self.visit(h, id);
+            assert!(h
+                .desk(ME, id)
+                .unwrap()
+                .offers
+                .iter()
+                .any(|o| o.offer == offer));
+        }
+        self.visit(h, "vix_seal");
+        h.bank_counter(ME, "vix_seal").unwrap();
+
+        let hall = r.hall_of(&class).unwrap().0;
+        let master = h
+            .quests()
+            .unwrap()
+            .people_of(TOWN)
+            .find(|p| p.hall.as_deref() == Some(hall))
+            .unwrap()
+            .id
+            .clone();
+        let [x, y, z] = h.quest_person(&master).unwrap();
+        // In range horizontally and vertically, but a storey below.
+        h.put_player(ME, [x, y - 3., z], 0.);
+        assert!(h.desk(ME, &master).is_err());
+        self.visit(h, &master);
+        let desk = h.desk(ME, &master).unwrap();
+        assert!(desk.not_yours.is_none() && !desk.lessons.is_empty());
+
+        let recruit = &roster.people[roster.meeting.unwrap()].post;
+        self.visit(h, recruit);
+        assert!(roster.check(h, posts, 0.).is_err());
+        round_trip(h);
+        self.visit(h, recruit);
+        // Isolate eligibility from route XP and purse size, audited by first_hour.
+        h.grant_xp(ME, r.xp_to_next(1), XpFrom::Discovery { site: TOWN.into() });
+        h.grant_coin(ME, 10_000);
+        assert_eq!(h.player(ME).unwrap().kit.level, 2);
+        roster.check(h, posts, 0.).unwrap();
+        // Several callings receive their first new lesson after level two.
+        let first = r
+            .class_spells(&class)
+            .map(|a| a.level)
+            .filter(|&n| n > 1)
+            .min()
+            .unwrap();
+        for level in 2..first {
+            h.grant_xp(
+                ME,
+                r.xp_to_next(level),
+                XpFrom::Discovery { site: TOWN.into() },
+            );
+        }
+        let lead = h.training_lead(ME).unwrap();
+        assert_eq!(lead.lesson.level, first);
+        assert_eq!(lead.master, master);
+        assert_eq!(lead.feet, h.quest_person(&master).unwrap());
+        assert_eq!(lead.lesson.lore, Lore::Learn);
+        assert!(lead.lesson.not_now.is_none());
+        self.visit(h, &master);
+        assert!(h.desk(ME, &master).unwrap().lessons.contains(&lead.lesson));
+    }
+}
+
+// The gate suite checks every city. Here one round trip per character and
+// standing verifies that both admission and the way home remain free.
+fn round_trip(h: &mut Host) {
+    let coin = h.inventory(ME).unwrap().coin();
+    let door = &h.doorways()[0];
+    let (near, far) = (door.near, door.far);
+    let offset = |end: DoorEnd, m: f32| {
+        let (s, c) = end.yaw_deg.to_radians().sin_cos();
+        [end.at[0] + m * s, end.at[1], end.at[2] + m * c]
+    };
+    h.put_player(ME, offset(near, 0.2), 180.);
+    h.move_order(ME);
+    for (from, to) in [(near, far), (far, near)] {
+        h.report_motion(
+            ME,
+            Motion {
+                feet: offset(from, -0.1),
+                grounded: true,
+                ..Default::default()
+            },
+        );
+        let at = h.move_order(ME).unwrap().teleport.unwrap();
+        assert_eq!(at, offset(to, 2.));
+        h.apply_intent(ME, Intent::PortalArrived);
+        for _ in 0..=(TICK_HZ as usize) {
+            h.tick();
+        }
+    }
+    assert_eq!(h.inventory(ME).unwrap().coin(), coin);
+}
+
+#[test]
+#[ignore = "slow: every legal creation and claim on Cinderwick's real town plan"]
+fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
+    let r = rules();
+    let data = root().join("../data");
+    let world = data.join("world/veridia");
+    let hero = demo_character(r, "Rill", "elf", "magician", 1).unwrap();
+    let saves = SaveDir::new(
+        std::env::temp_dir().join(format!("solvane-comb-{}", std::process::id())),
+        r,
+    );
+    let book = Arc::new(QuestBook::load(world.join("quests.json"), r).unwrap());
+    let mut folk = Folk::new(&root(), FolkSpec::load(&root()).unwrap(), book.clone()).unwrap();
+    let mut roster = Roster::load(r, &saves, &hero, &book, &mut folk, &world, false).unwrap();
+    let land = Arc::new(land::game_continent(&data, land::game_area().unwrap(), 8.).unwrap());
+    let map = Arc::new(land.map.clone());
+    let towns = Arc::new(solvane_game::towns::MapTowns::new(land.clone()));
+    let starts = Starts::load(&data, "veridia").unwrap();
+    let pilot = starts.clone().opening(Some("pilot")).unwrap();
+    assert!(pilot
+        .problems(&map, r.races.keys().map(String::as_str))
+        .is_empty());
+    assert_ne!(starts.of("elf").unwrap(), pilot.of("elf").unwrap());
+    let encounters = EncountersFile::load(&data.join("encounters.json")).unwrap();
+    let homes = server_mode::homes(r, &land, &towns, &encounters, &pilot).unwrap();
+    let spots = solvane_game::gate::Land::new(land.clone(), towns.clone(), &encounters);
+    let at = spots.start(starts.of("goblin").unwrap()).unwrap();
+    for people in r.races.keys() {
+        assert_eq!(pilot.of(people).unwrap(), starts.of("goblin").unwrap());
+        let ([x, _, z], yaw) = homes[people];
+        assert_eq!([x, z, yaw], [at.at[0], at.at[2], at.yaw_deg]);
+    }
+    let plan = towns.plan_of(TOWN).unwrap();
+    let posts: Vec<_> = folk
+        .posts(&plan.plan, TOWN, &map)
+        .unwrap()
+        .into_iter()
+        .map(|(p, at)| {
+            let mut giver = at.giver(p, &plan.plan, &|x, z| land.height(x, z)).unwrap();
+            giver.entity = Some(EntityId::from_raw(1));
+            giver
+        })
+        .collect();
+    let visits = Visits::new(&posts, &towns);
+    let recruit = posts
+        .iter()
+        .filter_map(|p| roster.at(&p.id))
+        .find(|&i| roster.people[i].spawn.level == 1)
+        .unwrap();
+    roster.show(recruit);
+    // The local watch also patrols the roads here.
+    let watch = &folk.spec().watch[TOWN];
+    let taken = posts
+        .iter()
+        .map(|p| [p.feet.x as f64, p.feet.z as f64])
+        .collect::<Vec<_>>();
+    let (guards, _, _) =
+        solvane_game::townsfolk::watch_places(&plan.plan, TOWN, watch, &taken).unwrap();
+    let ([x, z], _) = guards[0];
+    let guard_at = [
+        x as f32,
+        towns.camp_floor(x as f32, z as f32, None).unwrap(),
+        z as f32,
+    ];
+    let place = map.places.iter().find(|p| p.id == TOWN).unwrap();
+    let region = map.regions.iter().find(|r| r.id == place.region).unwrap();
+    let market = Market {
+        levels: region.levels,
+        capital: place.size.as_deref() == Some("capital"),
+    };
+    let stations = solvane_game::embassies::stations(&land);
+    let door = PortalLooks::load(&data.join("looks/portals.json"))
+        .unwrap()
+        .doorway;
+    let mut count = 0;
+    for people in r.races.keys() {
+        for class in r.classes_of(people).unwrap() {
+            for deity in r.deities_of(people, class).unwrap() {
+                let hero = demo_character_with_faith(r, "Rill", people, class, 1, deity.as_deref())
+                    .unwrap();
+                assert_eq!(hero.deity, deity);
+                for choice in [
+                    None,
+                    Some(("charter", "the_cartels_mark", "cinderwick_trade_cartels")),
+                    Some(("crew", "the_crews_mark", "cinderwick_night_market")),
+                ] {
+                    let mut h =
+                        Host::new(r, OpenGround, &region.name, vec![]).with_world_map(map.clone());
+                    h.set_quests(book.clone());
+                    h.set_markets(BTreeMap::from([(TOWN.into(), market)]));
+                    h.install_embassies(&stations, [door.width_m, door.height_m])
+                        .unwrap();
+                    for g in &posts {
+                        h.set_quest_person(&g.id, g.feet.to_array());
+                    }
+                    let (feet, yaw) = server_mode::arrival(&hero, &map.id, &towns, &homes);
+                    h.join_saved(&hero, feet, yaw).unwrap();
+                    assert_eq!(h.player(ME).unwrap().home, homes[people].0);
+                    visits.visit(&mut h, RISSA);
+                    let saved = h
+                        .character_save(ME, &hero, "Veridia", &map.id, 0., 0, "test")
+                        .unwrap();
+                    let ([x, _, z], _) = server_mode::arrival(&saved, &map.id, &towns, &homes);
+                    assert_eq!([x, z], [visits.0[RISSA][0], visits.0[RISSA][2]]);
+                    assert_eq!(saved.bind.unwrap().feet, feet);
+                    let guard = h.spawn_mob(&watch.creature, 1, guard_at, 0., 0, 0).unwrap();
+                    if let Some((word, quest, faction)) = choice {
+                        visits.claim(&mut h, word, quest, faction);
+                    }
+                    visits.services(&mut h, &roster, &posts, guard);
+                }
+                count += 1;
+            }
+        }
+    }
+    println!("Checked {count} legal characters before and after each claim");
+}

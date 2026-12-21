@@ -153,6 +153,9 @@ impl Spot {
 #[serde(deny_unknown_fields)]
 pub struct Starts {
     pub note: String,
+    /// Reuse this people's arrival spot when testing a shared opening.
+    #[serde(default)]
+    pub pilot_from: Option<String>,
     /// By people (`races.json` id).
     pub peoples: BTreeMap<String, Spot>,
 }
@@ -162,6 +165,25 @@ impl Starts {
     pub fn load(data: &Path, continent: &str) -> Result<Starts, AreaError> {
         let folder = continent.to_lowercase();
         read(&data.join("world").join(folder).join("starts.json"))
+    }
+
+    /// Keep the set of known peoples and the regular validation and resolution
+    /// path. Saved locations and guest arrivals never consult this table.
+    pub fn opening(mut self, name: Option<&str>) -> Result<Self, AreaError> {
+        match name {
+            None => Ok(self),
+            Some("pilot") => {
+                let source = self.pilot_from.as_deref().ok_or_else(|| {
+                    AreaError("starts.json: this continent has no pilot opening".into())
+                })?;
+                let spot = self.of(source)?.clone();
+                for home in self.peoples.values_mut() {
+                    home.clone_from(&spot);
+                }
+                Ok(self)
+            }
+            Some(other) => Err(AreaError(format!("SOLVANE_OPENING: unknown opening `{other}`"))),
+        }
     }
 
     /// Where a new character of `people` begins.

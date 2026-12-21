@@ -134,6 +134,21 @@ fn equip_checks_slot_class_and_level() {
 }
 
 #[test]
+fn preview_follows_the_free_finger_and_both_hands() {
+    let r = rules();
+    let mut inv = Inventory::new(r, owner("warrior", 20), 0);
+    for (i, base) in ["band", "signet", "sword_1h", "kite_shield"].iter().enumerate() {
+        inv.apply(r, ItemOp::Take { thing: item(base, 15, i as u64), count: 1 }).unwrap();
+        inv.apply(r, ItemOp::Equip { from: Loc::Pack(0) }).unwrap();
+        if i == 0 {
+            assert_eq!(inv.replaced_by(Slot::Ring), [None, None]);
+        }
+    }
+    assert_eq!(inv.replaced_by(Slot::Ring)[0], inv.worn_at(paperdoll_index(Slot::Ring)));
+    assert_eq!(inv.replaced_by(Slot::TwoHand), [inv.worn_at(MAIN_HAND), inv.worn_at(OFF_HAND)]);
+}
+
+#[test]
 fn two_hander_and_shield_never_together() {
     let r = rules();
     let mut inv = Inventory::new(r, owner("warrior", 20), 0);
@@ -168,6 +183,7 @@ fn two_hander_and_shield_never_together() {
         .iter()
         .any(|(_, s)| s.is_some_and(|s| s.thing.gear().is_some_and(|i| i.block > 0.0))));
     // And the other way: the shield pushes the two-hander out.
+    assert_eq!(inv.replaced_by(Slot::OffHand), [None, inv.worn_at(MAIN_HAND)]);
     let at = inv.cells().iter().find(|(_, s)| s.is_some()).unwrap().0;
     inv.apply(r, ItemOp::Equip { from: at }).unwrap();
     assert!(inv.worn_at(MAIN_HAND).is_none());

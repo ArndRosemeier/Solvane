@@ -611,6 +611,9 @@ pub enum Event {
         level: u32,
         learned: Vec<String>,
         to_train: Vec<String>,
+        /// The actual maximum-health change from this XP award, once on its last level.
+        #[serde(default)]
+        hp_gain: f32,
     },
     /// `who` learned `ability` from a hall master for `paid` copper.
     Trained {
@@ -4503,12 +4506,16 @@ mod tests {
             .take_events()
             .into_iter()
             .filter_map(|e| match e.event {
-                Event::LevelUp { level, to_train, .. } => Some((level, to_train)),
+                Event::LevelUp { level, to_train, hp_gain, .. } => Some((level, to_train, hp_gain)),
                 _ => None,
             })
             .collect();
         assert_eq!(ups.len(), 2);
-        assert_eq!(ups[1], (12, rules().unlocked_at("paladin", 12)));
+        assert_eq!(ups[0].2, 0.);
+        assert_eq!(
+            ups[1],
+            (12, rules().unlocked_at("paladin", 12), h.fight().max_hp(unit) - hp_before)
+        );
 
         // A death adds debt; the first visit to a place pays once.
         h.death_debt(me);

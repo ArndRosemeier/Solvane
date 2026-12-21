@@ -26,25 +26,23 @@ impl Host {
                 let level = level.clamp(1, cap);
                 let p = self.players.get_mut(&who).expect("looked up above");
                 let was = p.kit.level;
+                let before = self.fight.max_hp(unit);
                 p.kit.set_progress(solvane_rules::Progress::at(level));
                 p.inventory.owner.level = level;
                 let class = p.kit.class.clone();
+                p.kit.untrained.clear();
                 self.refit(who);
                 self.fight.refill(unit);
                 // Abilities that come with the levels gained, as at level-ups.
                 let learned = ((was + 1)..=level)
                     .flat_map(|l| self.rules.unlocked_at(&class, l))
                     .collect();
-                // The cheat teaches them too (no trip to the hall).
-                if let Some(p) = self.players.get_mut(&who) {
-                    p.kit.untrained.clear();
-                }
-                self.refit(who);
                 self.emit(Event::LevelUp {
                     who,
                     level,
                     learned,
                     to_train: vec![],
+                    hp_gain: self.fight.max_hp(unit) - before,
                 });
                 format!("Level set to {level}")
             }

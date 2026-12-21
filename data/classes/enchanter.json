@@ -509,6 +509,10 @@
       "note": "Echoes at 50% power: +50% damage."
     }
   ],
+  "first_lessons": [
+    {"ability": "mesmerize", "description": "Sleep one and spare it", "outcome": {"status": "mesmerized"}, "when": [{"if": "has_aggro"}], "pressure": "pair"},
+    {"ability": "mirror_skin_rune", "description": "Ward against a lone foe", "outcome": {"status": "mirror_skin_rune"}, "when": [{"if": "in_combat"}], "pressure": "single"}
+  ],
   "rotation": [
     {
       "ability": "clarity",

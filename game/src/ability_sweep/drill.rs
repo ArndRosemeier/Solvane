@@ -17,7 +17,7 @@ use super::expect::{self, Bench, Expect};
 use super::{set_scene, DUMMIES, LEVEL, WARRIORS, WARRIOR_NAMES};
 use crate::host::{Avatar, Event, Host, Kit, OpenGround, TravelNode};
 use crate::intent::{Intent, PlayerId};
-use solvane_rules::data::{Ability, TargetKind, TravelNetwork, Who};
+use solvane_rules::data::{Ability, Cc, TargetKind, TravelNetwork, Who};
 use solvane_rules::fight::FightEvent;
 use solvane_rules::{Rules, UnitId};
 use std::sync::Arc;
@@ -58,6 +58,11 @@ pub struct Drill {
     ability: Arc<Ability>,
     cast: Cast,
     phase: Phase,
+    // Only learned abilities can be practised. Keep an untouched copy so a
+    // restart also clears queued casts, pets, projectiles and cooldowns.
+    original: Option<Avatar>,
+    practice: Option<String>,
+    spared_sleeper: bool,
     now: f32,
     ticked: f32,
     /// Events of this frame's ticks, for the game to draw.
@@ -94,6 +99,7 @@ impl Drill {
             node("dojo_circle", TravelNetwork::StarCircles, -300.0),
         ])?;
         let tester = host.bench_copy(of, origin, 0.0)?;
+        let learned = !of.kit.untrained.contains(ability);
         host.bench_teach(tester, ability)?;
         let mut warriors = [PlayerId(0); 2];
         for (i, (a, r)) in WARRIORS.iter().enumerate() {
@@ -127,6 +133,9 @@ impl Drill {
                 friends: vec![],
             },
             phase: Phase::Rest { until: 0.0 },
+            original: learned.then(|| of.clone()),
+            practice: None,
+            spared_sleeper: false,
             now: 0.0,
             ticked: 0.0,
             events: vec![],
@@ -163,6 +172,127 @@ impl Drill {
         self.refused.as_deref()
     }
 
+    pub(crate) fn can_practice(&self) -> bool {
+        self.original.is_some()
+            && (!self.cast.foes.is_empty() || self.ability.effects.heal.is_some())
+    }
+
+    pub(crate) fn practicing(&self) -> bool {
+        self.practice.is_some()
+    }
+
+    /// Take over the demonstration or return to automatic play. Each attempt
+    /// starts with a fresh private host and the same scene as the example.
+    pub(crate) fn restart(&mut self, practice: bool) {
+        if !self.can_practice() {
+            return;
+        }
+        let Some(of) = &self.original else { return };
+        let mut next = match Self::new(self.host.rules(), of, &self.ability.id, self.origin) {
+            Ok(next) => next,
+            Err(error) => {
+                let message = format!("Could not restart the drill · {error}");
+                if self.practicing() {
+                    self.practice = Some(message);
+                } else {
+                    self.refused = Some(message);
+                }
+                return;
+            }
+        };
+        if practice {
+            next.stage();
+            let ex = Expect::plan(&next.host, &next.bench, &next.ability);
+            let prompt = if next.ability.effects.statuses.iter().any(|s| s.cc == Some(Cc::Mez))
+                && next.cast.foes.len() == 1
+            {
+                let other = next.bench.dummies.iter().copied()
+                    .find(|id| !next.cast.foes.contains(id)).expect("two spare dummies");
+                let (ahead, right) = DUMMIES[1];
+                next.host.bench_move_dummy(other, next.at(ahead, right));
+                next.cast.foes.push(other);
+                for foe in &next.cast.foes {
+                    next.host.bench_provoke(*foe, next.tester);
+                }
+                next.host.apply_intent(next.tester, Intent::AutoAttack(false));
+                "Sleep one dummy. Hit the other before it wakes."
+            } else if ex.chant.is_some() {
+                "Stop the chant before it finishes."
+            } else if next.ability.effects.heal.is_some() {
+                "Restore the missing health."
+            } else if next.ability.effects.statuses.iter().any(|s| s.cc.is_some()) {
+                "Control the dummy. Try damage while the effect lasts."
+            } else {
+                "Use your bar. Reset to try a different opening."
+            };
+            next.practice = Some(prompt.into());
+        }
+        *self = next;
+    }
+
+    pub(crate) fn practice_input(&mut self, intent: Intent) {
+        if self.practicing() {
+            self.host.apply_intent(self.tester, intent);
+        }
+    }
+
+    fn practice_event(&mut self, event: &Event) {
+        let Some(me) = self.host.player(self.tester).map(|p| p.unit) else { return };
+        let name = |id: &str| crate::view::ability_or_status_name(&self.host, id);
+        if let Event::Fight(FightEvent::Hit { user, target, amount, .. }) = event {
+            let f = self.host.fight();
+            if *user == me && *amount > 0. && self.cast.foes.contains(target)
+                && self.cast.foes.iter().any(|&u| u != *target && f.unit(u).statuses(f.time())
+                    .any(|(def, _, _, from)| from == me && def.cc == Some(Cc::Mez)))
+            {
+                self.spared_sleeper = true;
+            }
+        }
+        let note = match event {
+            Event::Refused { who, why } if *who == self.tester => why.message().to_string(),
+            Event::Fight(FightEvent::Used { unit, ability, .. }) if *unit == me => {
+                self.rounds += 1;
+                format!("Used {}", name(ability))
+            }
+            Event::Fight(FightEvent::StatusOff { unit, status })
+                if self.cast.foes.contains(unit) && self.ability.effects.statuses.iter()
+                    .any(|s| s.id == *status && s.cc.is_some()) =>
+            {
+                format!("{} ended", name(status))
+            }
+            _ => {
+                let Some((line, _)) = crate::view::log_line(&self.host, self.tester, event) else {
+                    return;
+                };
+                line
+            }
+        };
+        self.practice = Some(note);
+    }
+
+    pub(crate) fn feedback(&self) -> Option<String> {
+        let note = self.practice.as_ref()?;
+        let fight = self.host.fight();
+        let now = fight.time();
+        let me = self.host.player(self.tester)?.unit;
+        for id in std::iter::once(&me).chain(&self.cast.foes) {
+            let unit = fight.unit(*id);
+            if let Some((a, _, elapsed, duration)) = unit.cast_bar(now) {
+                let who = if *id == me { "You" } else { "Dummy" };
+                return Some(format!("{who} · {} · {:.1}s", a.name, duration - elapsed));
+            }
+            if let Some((s, left, _, _)) = unit.statuses(now)
+                .find(|(s, _, _, from)| *from == me && s.cc.is_some()) {
+                let name = crate::view::ability_or_status_name(&self.host, &s.id);
+                if self.spared_sleeper && s.cc == Some(Cc::Mez) {
+                    return Some(format!("You hit the other dummy · {name} has {left:.1}s left"));
+                }
+                return Some(format!("{name} · {left:.1}s remaining"));
+            }
+        }
+        Some(note.clone())
+    }
+
     /// `dt` seconds on: the host's ticks and the drill's steps. Returns
     /// the events of those ticks (the game stages and draws them).
     pub fn step(&mut self, dt: f32) -> Vec<Event> {
@@ -174,7 +304,9 @@ impl Drill {
                 self.saw(&e.event);
                 self.events.push(e.event);
             }
-            self.advance();
+            if self.practice.is_none() {
+                self.advance();
+            }
         }
         std::mem::take(&mut self.events)
     }
@@ -245,6 +377,10 @@ impl Drill {
     }
 
     fn saw(&mut self, e: &Event) {
+        if self.practice.is_some() {
+            self.practice_event(e);
+            return;
+        }
         if let Event::Refused { who, why } = e {
             if *who == self.tester {
                 self.refused = Some(format!("{why:?}"));
@@ -390,6 +526,81 @@ mod tests {
             .unwrap();
         let of = world.player(me).unwrap().clone();
         Drill::new(r, &of, ability, [500.0, 0.0, 500.0]).unwrap()
+    }
+
+    #[test]
+    fn private_practice_waits_for_input_and_restarts_the_same_lesson() {
+        for (class, lesson, action) in [
+            ("warrior", "strike_of_iron", "strike_of_iron"),
+            ("wizard", "spark_lance", "ember_dart"),
+            ("enchanter", "mesmerize", "mesmerize"),
+            ("cleric", "sacred_mend", "sacred_mend"),
+        ] {
+            let mut d = drill(class, 2, lesson);
+            d.restart(true);
+            assert!(d.practicing(), "{lesson}");
+            let cast = d.cast().clone();
+            for _ in 0..120 {
+                d.step(TICK_S);
+            }
+            assert_eq!(d.rounds(), 0, "the demo must wait for input");
+            d.practice_input(Intent::UseAbility(action.into()));
+            let mut used = false;
+            for _ in 0..120 {
+                used |= d.step(TICK_S).iter().any(|e| matches!(e,
+                    Event::Fight(FightEvent::Used { ability, .. }) if ability == action
+                ));
+            }
+            assert!(used, "{action}: {:?}", d.feedback());
+            assert_eq!(d.rounds(), 1);
+            d.restart(true);
+            assert_eq!(d.rounds(), 0);
+            assert_eq!(d.cast(), &cast);
+            d.restart(false);
+            assert!(!d.practicing());
+        }
+    }
+
+    #[test]
+    fn switch_targets_and_leave_the_other_dummy_asleep() {
+        let mut d = drill("enchanter", 1, "mesmerize");
+        d.restart(true);
+        assert_eq!(d.cast.foes.len(), 2);
+        let me = d.host.player(d.tester).unwrap().unit;
+        let first = d.host.fight().unit(me).target().unwrap();
+        d.practice_input(Intent::UseAbility("mesmerize".into()));
+        for _ in 0..40 {
+            d.step(TICK_S);
+        }
+        assert!(d.host.fight().has_tag(first, "mesmerized"));
+        d.practice_input(Intent::TabTarget);
+        let second = d.host.fight().unit(me).target().unwrap();
+        assert_ne!(first, second);
+        d.practice_input(Intent::UseAbility("mind_fracture".into()));
+        let mut hit = false;
+        for _ in 0..40 {
+            hit |= d.step(TICK_S).iter().any(|e| matches!(e,
+                Event::Fight(FightEvent::Hit { user, target, amount, .. })
+                    if *user == me && *target == second && *amount > 0.
+            ));
+        }
+        assert!(hit && d.host.fight().has_tag(first, "mesmerized"));
+        assert!(d.feedback().unwrap().contains("other dummy"));
+        d.restart(false);
+        assert_eq!(d.cast.foes.len(), 1);
+    }
+
+    #[test]
+    fn inspecting_an_untrained_ability_only_offers_the_demo() {
+        let r = rules();
+        let mut world = Host::new(r, OpenGround, "Downs", vec![]);
+        let mut kit = Kit::new("wizard", "human", 10);
+        kit.untrained.insert("spark_lance".into());
+        let me = world.join_as("Ava", kit, [0.; 3], 0.).unwrap();
+        let mut d = Drill::new(r, world.player(me).unwrap(), "spark_lance", [0.; 3]).unwrap();
+        d.restart(true);
+        assert!(!d.practicing());
+        assert!(world.player(me).unwrap().kit.untrained.contains("spark_lance"));
     }
 
     #[test]

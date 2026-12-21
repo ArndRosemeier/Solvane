@@ -615,6 +615,10 @@
       "note": "Solar cleave arcs and chained heals have no second target in the simulator."
     }
   ],
+  "first_lessons": [
+    {"ability": "hearth_light_mend_zeal", "description": "Spend Zeal on an instant heal", "outcome": "heal", "when": [{"if": "target_hp_below", "pct": 0.75}]},
+    {"ability": "sun_lance_smite", "description": "Build Zeal", "outcome": "hit"}
+  ],
   "rotation": [
     {
       "ability": "hearthguard_blessing",
