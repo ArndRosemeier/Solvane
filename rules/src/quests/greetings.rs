@@ -136,6 +136,87 @@ mod tests {
         }
     }
 
+    fn save_kitchen(claim: &str, who: &Speaker) -> QuestLog {
+        let (r, b) = catalogue();
+        let mut log = QuestLog::default();
+        let take = |log: &mut QuestLog, npc, word| {
+            let offer = b.say(r, log, npc, word, who).unwrap().offer.unwrap();
+            b.accept(log, &offer, who.level).unwrap();
+        };
+        take(&mut log, RISSA, "badge");
+        b.hail(r, &mut log, BORO, who).unwrap();
+        b.hail(r, &mut log, RISSA, who).unwrap();
+        take(&mut log, RISSA, claim);
+        b.say(r, &mut log, BORO, claim, who).unwrap();
+        take(&mut log, RISSA, "plates");
+        b.on_items(&mut log, &|step| step.count);
+        b.hail(r, &mut log, RISSA, who).unwrap();
+        take(&mut log, BORO, "beach");
+        b.on_reach(&mut log, "salvage_beach");
+        b.hail(r, &mut log, BORO, who).unwrap();
+        take(&mut log, RISSA, "auction");
+        let papers = b.say(r, &mut log, BORO, "auction", who).unwrap();
+        assert!(papers.text.contains("stranded boiler"));
+        assert!(!b.hail(r, &mut log, BORO, who).unwrap().text.contains("cook's log"));
+        let paid = b.hail(r, &mut log, RISSA, who).unwrap();
+        assert_eq!(paid.keywords, ["assay", "invoice", "passage"]);
+        assert!(log.done.contains("the_price_of_a_kitchen"));
+        log
+    }
+
+    #[test]
+    fn both_claims_reopen_the_good_aunt_and_each_spoon_choice_survives_reload() {
+        let (r, b) = catalogue();
+        let who = Speaker { name: "Rill".into(), level: 15, ..Default::default() };
+        for claim in ["charter", "crew"] {
+            let mut log = save_kitchen(claim, &who);
+            for (npc, lead) in [(RISSA, "invoice"), (BORO, "sink")] {
+                let hello = b.hail(r, &mut log, npc, &who).unwrap();
+                assert!(hello.text.contains("stranded boiler") && hello.text.contains("Salvage Beach"));
+                assert_eq!(hello.keywords[0], lead);
+                assert!(b.say(r, &mut log, npc, lead, &who).unwrap().offer.is_some());
+            }
+            for (npc, word, place) in [
+                (RISSA, "invoice", "contraband_cove"),
+                (BORO, "works", "last_shift"),
+            ] {
+                let job = b.say(r, &mut log, npc, word, &who).unwrap().offer.unwrap();
+                b.accept(&mut log, &job, who.level).unwrap();
+                b.on_reach(&mut log, place);
+                b.hail(r, &mut log, BORO, &who).unwrap();
+            }
+            let lead = b.hail(r, &mut log, RISSA, &who).unwrap();
+            assert_eq!(lead.keywords[0], "overtime");
+            let offer = b.say(r, &mut log, RISSA, "overtime", &who).unwrap();
+            b.accept(&mut log, offer.offer.as_deref().unwrap(), who.level).unwrap();
+            b.on_kill(&mut log, "old_overtime");
+            let paid = b.hail(r, &mut log, RISSA, &who).unwrap();
+            assert_eq!(paid.keywords, ["hall", "galley"]);
+            for (word, signs) in [
+                ("hall", ["back pay", "brass receipt"]),
+                ("galley", ["night crew", "riveted"]),
+            ] {
+                let mut personal = log.clone();
+                let job = b.say(r, &mut personal, RISSA, word, &who).unwrap().offer.unwrap();
+                b.accept(&mut personal, &job, who.level).unwrap();
+                let prompt = b.hail(r, &mut personal, BORO, &who).unwrap();
+                assert!(prompt.keywords.iter().any(|k| k == word));
+                assert!(!prompt.text.contains(signs[1]));
+                b.say(r, &mut personal, BORO, word, &who).unwrap();
+                assert!(personal.done.contains(&job));
+                let mut restored: QuestLog =
+                    serde_json::from_slice(&serde_json::to_vec(&personal).unwrap()).unwrap();
+                for (npc, sign) in [RISSA, BORO].into_iter().zip(signs) {
+                    let hello = b.hail(r, &mut restored, npc, &who).unwrap();
+                    assert!(hello.news.is_empty() && hello.text.contains(sign), "{hello:?}");
+                    assert!(hello.text.contains("Salvage Beach") && hello.text.contains("stranded boiler"));
+                    assert_eq!(hello, b.hail(r, &mut personal, npc, &who).unwrap());
+                }
+                assert_eq!(restored, personal);
+            }
+        }
+    }
+
     #[test]
     fn a_bad_greeting_cannot_hide_a_broken_reference() {
         let (r, b) = catalogue();

@@ -16,6 +16,7 @@ impl MapTowns {
     /// including the usual 5 cm lift. Keep actual climbers on their rung.
     pub fn safe_arrival(&self, feet: [f32; 3]) -> [f32; 3] {
         use crate::dungeon::ladder;
+        let feet = landmarks::galley::safe_arrival(&self.land, self.galley, feet);
         let Some(entry) = self
             .cellars
             .iter()

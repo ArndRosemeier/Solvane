@@ -25,3 +25,7 @@ OpenAI image generation, before the second island pass. Give the cove a low sail
 OpenAI image generation. Put the roost above the bend in the road. Repeat the copper from Cinderwick in the nest, where the quest says the missing gutters went. Read the eggs by their warm cracks against the dark rock.
 
 > A cinematic concept diptych with two adjacent views of the same original fantasy RPG place. The Slag Tooth drake roost above a goblin port. Player-height approach and a closer view revealing detail. A small wild abandoned nursery of volcanic drakes on a steep rising hillside at the foot of a huge jagged black crag in morning light. A crooked nest of snapped dark timbers, wrecked copper gutters and brass scrap forming an uneven cup about four meters across. Three large cracked black eggs with seam-like veins of glowing orange lava. A few shards and bones, fern fronds and lush spots of green shrubbery in cinders. A thin trail of smoke drifting. The walkable gravel path loops past its base. Highly detailed stylized realism, grounded 3D game art, no lettering, no figures, no UI.
+
+## [The Good Aunt](good-aunt.md)
+
+The striped sail marks the galley beside the boiler. Compare the auction notice and closed shutters with the serving hatch after the vote.

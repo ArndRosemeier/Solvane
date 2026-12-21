@@ -1,0 +1,31 @@
+{
+  "pages": [
+    "The Good Aunt\nLow tide\nEighteen hands. Half a crab.",
+    "Crew dinners\nNineteen and a half.\nOne bowl to the Cove."
+  ],
+  "entries": [
+    {
+      "detail": "auction",
+      "subtitle": "Lot 19  ·  Galley and fittings",
+      "body": "The auctioneer has counted two pots, six hooks and one sound stove. He forgot eighteen hungry hands.\n\nI left the bowls out for breakfast. If he wants to sell my kitchen, he can tell the crew himself.\n\nRissa Brass has the sale book at the market scales in Cinderwick."
+    },
+    {
+      "detail": "serving",
+      "after": "the_price_of_a_kitchen",
+      "subtitle": "First breakfast after the vote",
+      "body": "Eighteen votes to keep her. I cut the red seal with my oyster knife.\n\nEighteen bowls, half a bowl for the crab, and one more gone to the Cove. Same as yesterday.\n\nRissa took the invoice back to the market. She wanted to know who got the extra helping."
+    },
+    {
+      "detail": "wages",
+      "after": "a_debt_in_brass",
+      "subtitle": "A brass slip above the hatch",
+      "body": "The spoon hangs at the hall. Boro brought me a brass slip with the last name stamped a little crooked. Old Overtime.\n\nHis last wage bought a sack of onions and enough salt for the winter. I set his bowl on the counter all the same."
+    },
+    {
+      "detail": "spoon",
+      "after": "a_place_at_the_table",
+      "subtitle": "A new name on the handle",
+      "body": "Boro put two rivets through the old spoon. The night crew took turns reading the names. One bowl for every name spoken aloud.\n\nWhen we reached the one scratched on the handle, even the crab tapped twice. That bowl is yours."
+    }
+  ]
+}
