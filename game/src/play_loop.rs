@@ -2011,7 +2011,7 @@ impl PlayLoop {
             world.let_go(me)?;
         }
         let ladder = solvane_game::dungeon::ladder::drive(
-            &mut self.ladders, world, host, me, &order, frame.dt,
+            &mut self.ladders, world, host, me, &order, walker(scale).height, frame.dt,
             !arrival.waiting() && !self.doorways.travelling() && host.player(who).is_some_and(|p| p.dead_since.is_none()),
         )?;
         if ladder.is_some() {

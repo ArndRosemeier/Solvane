@@ -5,6 +5,20 @@ use super::{pose, Prepared, TownEntry, LID_HALF, RAIL_INSET};
 use crate::dungeon::{bad, glow, underways, weather, Warren};
 use engine::prelude::*;
 
+fn rung_count(drop_m: f32) -> usize {
+    (drop_m / 0.31).ceil() as usize
+}
+
+/// How far below the lip rung `i` (from the top) sits.
+fn rung_depth(drop_m: f32, i: usize) -> f32 {
+    (i as f32 + 0.6) * drop_m / rung_count(drop_m) as f32
+}
+
+/// How far below the lip the top rung sits: the highest hold.
+pub(super) fn first_rung(drop_m: f32) -> f32 {
+    rung_depth(drop_m, 0)
+}
+
 pub(in crate::dungeon) fn prepare(
     w: &Warren,
     e: &TownEntry,
@@ -22,9 +36,9 @@ pub(in crate::dungeon) fn prepare(
     let brass = rgb(248, 179, 78);
     let mut metal = Mesh::new();
     let mut cover = Mesh::new();
-    let steps = (h / 0.31).ceil() as usize;
+    let steps = rung_count(h);
     for i in 0..steps {
-        let y = -(i as f32 + 0.6) * h / steps as f32;
+        let y = -rung_depth(h, i);
         let rung = Mesh::cylinder(
             v(0., y, z),
             Vec3::X,
@@ -36,10 +50,14 @@ pub(in crate::dungeon) fn prepare(
         metal.append_translated(&rung, Vec3::ZERO)?;
     }
     for sign in [-1., 1.] {
-        let x = sign * 0.47;
-        metal.add_box(v(x, -h * 0.5, z), v(0.095, h, 0.105), iron)?;
+        let x = sign * RAIL_X;
+        metal.add_box(
+            v(x, -h * 0.5, z),
+            v(2. * RAIL_HALF.x, h, 2. * RAIL_HALF.z),
+            iron,
+        )?;
         for i in (0..steps).step_by(5) {
-            let at = v(x, -(i as f32 + 0.6) * h / steps as f32, z);
+            let at = v(x, -rung_depth(h, i), z);
             metal.add_box(at + Vec3::Z * 0.1, v(0.14, 0.13, 0.33), copper)?;
             metal.add_box(at - Vec3::Z * 0.07, Vec3::splat(0.055), brass)?;
         }
@@ -102,10 +120,14 @@ pub(in crate::dungeon) fn prepare(
     let intervals = ((h - 3.65) / 15.).ceil().max(1.) as usize;
     for i in 0..=intervals {
         let y = -1.25 - (h - 3.65) * i as f32 / intervals as f32;
-        let at = v(w * 0.5 - 0.19, y, z - 0.26);
-        metal.add_box(at, v(0.23, 0.36, 0.24), brass)?;
-        metal.add_box(at + v(0.09, 0.2, 0.), v(0.43, 0.07, 0.32), iron)?;
-        let p = pose(e, at.x - 0.25, at.y, at.z).position;
+        let [collar, arm, cap, body] = rung_lamp(y, z);
+        for (at, size) in [collar, arm, cap] {
+            metal.add_box(at, size, iron)?;
+        }
+        metal.add_box(body.0, body.1, brass)?;
+        // The flame shines out of the open front, toward the climber.
+        let flame = body.0 - Vec3::Z * (body.1.z * 0.5 + 0.08);
+        let p = pose(e, flame.x, flame.y, flame.z).position;
         lamps.push(Lamp::point(p, rgb(255, 164, 67), 66., 9.));
     }
     weather::metal().apply_triplanar(&mut metal)?;
@@ -114,6 +136,33 @@ pub(in crate::dungeon) fn prepare(
         entry: e.clone(),
         cover: cover.prepare(),
     })
+}
+
+/// Half the size of each rail of the ladder.
+pub(super) const RAIL_HALF: Vec3 = Vec3::new(0.0475, 0.0, 0.0525);
+/// How far each rail stands from the middle of the ladder.
+pub(super) const RAIL_X: f32 = 0.47;
+
+/// A rung lamp clamped to the right-hand rail: collar round the rail, arm,
+/// cap and brass body, as centre and size. The rail holds it wherever the
+/// shaft opens into a chamber and no wall is near (Arnd, 2026-12-21: the
+/// lamp at the foot of the market grate hung in mid-air beside the ladder).
+pub(super) fn rung_lamp(y: f32, rail_z: f32) -> [(Vec3, Vec3); 4] {
+    let v = Vec3::new;
+    let body_size = v(0.23, 0.36, 0.24);
+    let outside = RAIL_X + RAIL_HALF.x;
+    let body = v(outside + 0.07 + body_size.x * 0.5, y, rail_z);
+    let top = y + body_size.y * 0.5;
+    // Stand proud of the 14 cm copper rung bracket where the two meet
+    // on a long climb (e.g. the well). Their sides must not share a plane.
+    let collar = (v(RAIL_X, top, rail_z), v(0.16, 0.1, 0.15));
+    let arm_from = RAIL_X;
+    let arm = (
+        v((arm_from + body.x) * 0.5, top, rail_z),
+        v(body.x - arm_from, 0.06, 0.07),
+    );
+    let cap = (v(body.x, top + 0.02, rail_z), v(0.32, 0.07, 0.32));
+    [collar, arm, cap, (body, body_size)]
 }
 
 /// Two turquoise beacons frame the dry shelf opposite the warm light

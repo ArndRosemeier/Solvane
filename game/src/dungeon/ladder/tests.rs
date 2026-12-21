@@ -72,7 +72,7 @@ pub(crate) fn round_trip(
         for _ in 0..(seconds / dt) as usize {
             let state = world.character(id).unwrap();
             l.sync(&mut world, open, dt)?;
-            if l.walk(&mut world, id, state, &order, dt)?.is_none() {
+            if l.walk(&mut world, id, state, &order, height, dt)?.is_none() {
                 // Walk off the rounded voxel edge onto the first full
                 // metre of ground. Its height can differ from the rim.
                 let [_, z] = e.local_xz(state.feet.x, state.feet.z);
@@ -138,6 +138,44 @@ fn all_six_ladders_reach_the_lip_and_catch_the_return() -> EngineResult<()> {
             round_trip(&w, e, height, dt, |_, _| ground)?;
         }
     }
+    Ok(())
+}
+
+#[test]
+fn stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs() -> EngineResult<()> {
+    let w = underways();
+    let e = w.town_entries().iter().find(|e| e.pin == "underways_market").unwrap();
+    let mut world = World::new();
+    // An open grate: the rungs alone, without the fittings' meshes.
+    let mut l = Ladder {
+        entry: e.clone(),
+        lid: world.spawn_pivot(lid_pose(e, 1.)),
+        opened: 1.,
+        synced: true,
+        hold: None,
+    };
+    let (height, dt) = (1.8, 1. / 30.);
+    // Just through the lip, back to the rungs, as when stepping backwards
+    // off the deck to climb down.
+    let id = world.spawn_pivot(pose(e, 0., -0.2, e.depth_m * 0.5 - GRIP_INSET));
+    world.add_character(id, Character::default().size(height, 0.35).climbs())?;
+    let order = MoveOrder {
+        velocity: [0.; 3],
+        yaw_deg: e.yaw_deg,
+        jump_mps: None,
+        teleport: None,
+        ride: None,
+        let_go: false,
+    };
+    for _ in 0..(1.5 / dt) as usize {
+        let state = world.character(id).unwrap();
+        assert!(l.walk(&mut world, id, state, &order, height, dt)?.is_some());
+        world.tick_physics(dt);
+        assert!(world.character(id).unwrap().fall.y > -3.5);
+    }
+    let feet = world.character(id).unwrap().feet.y;
+    assert!((feet - hang(e, height)).abs() < 0.06, "{feet} vs {}", hang(e, height));
+    assert!(feet + height < e.at[1], "the head stays under the lip");
     Ok(())
 }
 
@@ -307,5 +345,29 @@ fn underways_guests_get_a_floor_on_the_leaders_side_of_the_hatch() {
         }
         move_to(&mut h, [high[0], high[1] + 3., high[2]]);
         assert_eq!(h.guest_landing(hero, edge), None);
+    }
+}
+
+/// A rung lamp hangs from the rail, never in the air beside the ladder:
+/// rail, collar, arm, cap and body each touch the next.
+#[test]
+fn every_rung_lamp_is_clamped_to_its_rail() {
+    use super::art::{rung_lamp, RAIL_HALF, RAIL_X};
+    let touch = |(a, sa): (Vec3, Vec3), (b, sb): (Vec3, Vec3)| {
+        ((a - b).abs() - (sa + sb) * 0.5).max_element() <= 1e-4
+    };
+    let rail_z = 1.82;
+    for y in [-1.25, -16.] {
+        let rail = (
+            Vec3::new(RAIL_X, y, rail_z),
+            Vec3::new(2. * RAIL_HALF.x, 40., 2. * RAIL_HALF.z),
+        );
+        let [collar, arm, cap, body] = rung_lamp(y, rail_z);
+        assert!(touch(rail, collar), "the collar grips the rail");
+        assert!(touch(collar, arm) && touch(arm, cap) && touch(cap, body));
+        assert!(touch(arm, body), "the arm reaches the lamp");
+        let (inner, outer) = (body.0.x - body.1.x * 0.5, body.0.x + body.1.x * 0.5);
+        assert!(inner > RAIL_X + RAIL_HALF.x, "the lamp clears the rail");
+        assert!(outer < 1.0, "inside the narrowest shaft");
     }
 }

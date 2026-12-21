@@ -306,6 +306,12 @@ old opening switches are gone. Earlier test saves stay separate. To resume
 one, select its existing `underways-pilot` directory as `SOLVANE_SAVES`
 or the server’s `--saves` directory.
 
+At the market grate and in the Under-Vaults, check that the walls have
+level courses of dark ashlar and the floor has smaller, worn limestone
+setts. Walk around bends and check sloping ground for turned courses or
+smeared joints. Check the street above and visit Gnollcrag to confirm
+the surface and the natural caves keep their own materials.
+
 At midnight, walk from the low tunnel into Lanterncap and back.
 The camera can pull back, but the colour and exposure should stay
 steady. Climb out to check the gradual return of moonlight. Look along

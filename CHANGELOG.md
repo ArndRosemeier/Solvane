@@ -2,6 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.768 (2026-12-21)
+
+- Cinderwick’s Underways and Under-Vaults now have walls of weathered cut stone and worn limestone paving. Damp patches still catch the lamplight.
+- Dungeons can share named wall and floor finishes. The land loads only those in use. Unlined caves keep their natural rock. Uses Engine 0.454.
+
+## 0.767 (2026-12-21)
+
+- Stepping into an Underways hatch to climb down puts the whole character on the ladder. It goes down until its hands hold the top rung, instead of hanging with the upper body above the opening holding nothing (Arnd: "Starting to climb a ladder should put the character completely on the ladder"). Forward still climbs straight back out.
+- Guard: `stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs` checks that a climber caught just under the lip settles with the head below it.
+
+## 0.766 (2026-12-21)
+
+- The lamps on the Underways' ladders hang from the ladder now. Each brass lamp is clamped to the right-hand rail by a collar and a short iron arm under its cap. Before, it was placed 0.8 m beside the rail with nothing holding it, so at the foot of the market grate, where the shaft opens into the runoff chamber and no wall is near, it hung in mid-air (Arnd: "In the start of the sewers something floats close to the ladder").
+- Guard: `every_rung_lamp_is_clamped_to_its_rail`.
+
 ## 0.765 (2026-12-21)
 
 - Tall dungeon chambers keep the same warm lamplight as their approach tunnels at night. The camera can still pull back where there is room.
