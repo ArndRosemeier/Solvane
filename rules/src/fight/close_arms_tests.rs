@@ -75,8 +75,7 @@ fn a_ranger_shoots_from_afar_and_swings_its_blades_up_close() {
 
 fn item(base: &str) -> Item {
     rules()
-        .build_item(
-            &ItemSpec {
+        .loot(&crate::loot::LootSource::Exact(&ItemSpec {
                 base: base.into(),
                 rarity: Rarity::Common,
                 ilvl: 10,
@@ -85,9 +84,7 @@ fn item(base: &str) -> Item {
                 quality: None,
                 crafted: false,
                 class: None,
-            },
-            3,
-        )
+            }), 3).and_then(|d| d.one())
         .unwrap()
 }
 
@@ -125,11 +122,13 @@ fn a_rangers_close_arms_are_the_blades_in_its_hands() {
 
 #[test]
 fn a_new_ranger_starts_with_a_bow_and_a_blade() {
-    let (slot, _) = rules().starting_weapon("ranger", 7).unwrap();
-    assert_eq!(slot, crate::items::Slot::Ranged);
-    let (slot, blade) = rules().starting_close_weapon("ranger", 7).unwrap().expect("a blade");
-    assert_eq!(slot, crate::items::Slot::MainHand);
-    let kind = &rules().base(&blade.base).unwrap().kind;
+    use crate::loot::LootSource;
+    let kit = |class| rules().loot(&LootSource::NewCharacter { class }, 7).unwrap().items;
+    let ranger = kit("ranger");
+    assert_eq!(ranger.len(), 2, "a bow and a blade");
+    assert_eq!(ranger[0].slot, crate::items::Slot::Ranged);
+    assert_eq!(ranger[1].slot, crate::items::Slot::MainHand);
+    let kind = &rules().base(&ranger[1].base).unwrap().kind;
     assert_eq!(rules().progression.skills.weapon_skill(Some(kind)), Some("slash"));
-    assert!(rules().starting_close_weapon("warrior", 7).unwrap().is_none());
+    assert_eq!(kit("warrior").len(), 1, "no blade beside a warrior's weapon");
 }

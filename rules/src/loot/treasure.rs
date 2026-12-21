@@ -99,7 +99,12 @@ impl Rules {
 
     /// The caller supplies the site's stable seed and local level. An unknown
     /// region gets neutral weights. The validated pool always has a legal base.
-    pub fn treasure_gear(&self, level: u32, seed: u64, region: &str) -> Result<Item, LoadError> {
+    pub(super) fn treasure_gear(
+        &self,
+        level: u32,
+        seed: u64,
+        region: &str,
+    ) -> Result<Item, LoadError> {
         let region = self
             .loot
             .regions

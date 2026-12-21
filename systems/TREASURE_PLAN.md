@@ -160,7 +160,7 @@ locally. Avoid per-item world scans, per-frame texture generation and a light pe
 ## 3. Regional loot and distinctive finds
 
 Extend [item budgets](../data/items.json) and [loot traditions](../data/loot.json)
-through `Rules::build_item`. Let region, inhabitants and site history jointly bias compatible
+through `Rules::loot`. Let region, inhabitants and site history jointly bias compatible
 materials, names, affixes, visual palettes and powers. A player should be able to seek
 fire gear in a volcanic cult's territory. Keep hand-authored legendaries tied to particular
 enemies or places alongside procedural variations. Save the roll so returning, trading or

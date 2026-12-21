@@ -83,6 +83,20 @@ fn print_item(rules: &Rules, it: &Item) {
     }
 }
 
+/// The wage curve against what loot pays per hour.
+fn print_wage(rules: &Rules) {
+    println!("level  wage c/h (curve)  loot pays c/h  diff");
+    for l in [1, 5, 10, 20, 30, 40, 50, 60] {
+        let paid = rules.expected_income_per_kill(l, Rank::Standard, "humanoid")
+            * rules.economy.kills_per_hour as f64;
+        let w = rules.wage(l);
+        println!(
+            "{l:5}  {w:16.0}  {paid:13.0}  {:+5.1}%",
+            (w / paid - 1.0) * 100.0
+        );
+    }
+}
+
 fn run() -> Result<(), String> {
     let mut data = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../data"));
     let mut ctx = DropContext::new(20, Rank::Standard, "humanoid");
@@ -134,7 +148,10 @@ fn run() -> Result<(), String> {
         }
     };
     if let Some(id) = seeded {
-        one(rules.roll_seeded(&id, seed).map_err(|e| e.to_string())?);
+        one(rules
+            .loot(&solvane_rules::LootSource::Seeded { id: &id }, seed)
+            .and_then(|d| d.one())
+            .map_err(|e| e.to_string())?);
         return Ok(());
     }
     if let Some(base) = item {
@@ -148,20 +165,14 @@ fn run() -> Result<(), String> {
             crafted: false,
             class: ctx.looter_class.clone(),
         };
-        one(rules.build_item(&spec, seed).map_err(|e| e.to_string())?);
+        one(rules
+            .loot(&solvane_rules::LootSource::Exact(&spec), seed)
+            .and_then(|d| d.one())
+            .map_err(|e| e.to_string())?);
         return Ok(());
     }
     if wage {
-        println!("level  wage c/h (curve)  loot pays c/h  diff");
-        for l in [1, 5, 10, 20, 30, 40, 50, 60] {
-            let paid = rules.expected_income_per_kill(l, Rank::Standard, "humanoid")
-                * rules.economy.kills_per_hour as f64;
-            let w = rules.wage(l);
-            println!(
-                "{l:5}  {w:16.0}  {paid:13.0}  {:+5.1}%",
-                (w / paid - 1.0) * 100.0
-            );
-        }
+        print_wage(&rules);
         return Ok(());
     }
 
@@ -175,7 +186,10 @@ fn run() -> Result<(), String> {
     let mut drops = vec![];
     for k in 0..kills {
         let d = rules
-            .roll_drop(&ctx, seed.wrapping_mul(1_000_003).wrapping_add(k as u64))
+            .loot(
+                &solvane_rules::LootSource::Kill(&ctx),
+                seed.wrapping_mul(1_000_003).wrapping_add(k as u64),
+            )
             .map_err(|e| e.to_string())?;
         coin += d.coin;
         trophy += d.trophies.iter().sum::<u64>();

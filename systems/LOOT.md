@@ -20,7 +20,7 @@ which may be below a roof.
 | `data/items.json` | The item model: power budget curve, the five rarities (budget, weapon multiplier, item-level offset, implicit share, affix counts, aspect chance, socket, emissive cap, vendor value, tempering charges), the 19 paperdoll slots with budget and armour shares, item stats with their budget cost and caps, the six material tiers, weapon DPS and hands, base archetypes, which weapon kinds each class may use, tack, durability. |
 | `data/loot.json` | Drops per rank, coin, trophies per mob family, the dungeon upgrade, seeded-item odds, affix families, affixes, aspects, regional and lineage biases, and seeded archetypes. |
 
-The roller is `rules/src/loot.rs`. `Rules::roll_drop` is the only way a kill makes loot; `Rules::build_item` (through one private `assemble`) is the only place an item's numbers are made, for drops, crafted shells and seeded items alike.
+The roller is `rules/src/loot/`. **`Rules::loot(&LootSource, seed)` is the one function that makes loot**, for every source: kills (with veteran keepsakes and named boss rewards), treasure chests, vendor wares, quest rewards, a new character's weapon, the first-return prize, Conjure Armaments, named items and test kits. Each source's rules are in its own file there (`loot.rs` kills, `treasure.rs`, `vendor.rs`, `kits.rs`, `veteran.rs`); the private `build_item` (through one private `assemble`) is the only place an item's numbers are made, so nothing outside the loot module can build an item. A new way to find gear is a new `LootSource` variant.
 
 ## Decisions
 
@@ -61,6 +61,18 @@ cargo run --release -p solvane_sim --bin combat-sim -- --class rogue --level 30 
 ```
 
 `--json` prints items as JSON. Same seed, same item.
+
+**The rules page.** Every rule of item creation on one page, read from this code and the data
+(the prose of each source sits beside its numbers in `rules/src/loot/digest.rs`; the example
+items are rolled by `Rules::loot` itself):
+
+```text
+cargo run --release -p solvane_sim --bin loot-rules -- --out tools/loot_page/loot-rules.json
+```
+
+Then open `tools/loot_page/index.html` through a local server (`python3 -m http.server --directory tools/loot_page`),
+or republish the artifact "How items are made" with both files (`index.html`, `loot-rules.json`).
+`loot-rules.json` is not committed: it is made fresh from the code each time.
 
 ## Pins
 

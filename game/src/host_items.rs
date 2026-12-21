@@ -15,7 +15,7 @@ use super::{Event, Host, Refused};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Owner, Thing};
-use solvane_rules::loot::DropShare;
+use solvane_rules::loot::{DropShare, LootSource};
 use solvane_rules::save::CharacterSave;
 use solvane_rules::{Rules, Sheet, UnitId};
 use std::collections::BTreeSet;
@@ -281,12 +281,15 @@ impl Host {
         };
         let creature = m.creature.clone();
         // A veteran: its rank's drops, and a keepsake named for it.
-        let keepsake = m.veteran.and_then(|seed| {
-            ctx.rank = solvane_rules::data::Rank::Veteran;
-            let family = self.rules.creature(&creature).ok()?.family.clone();
-            let owner = self.rules.veteran_name(&family, seed).ok()?.owner;
-            Some((family, owner, m.level))
-        });
+        if let Some(seed) = m.veteran {
+            match self.rules.creature(&creature).and_then(|c| {
+                let family = c.family.clone();
+                Ok((self.rules.veteran_name(&family, seed)?.owner, family))
+            }) {
+                Ok((owner, family)) => ctx.veteran(&family, &owner),
+                Err(e) => crate::glog!("solvane: veteran loot: {e}"),
+            }
+        }
         // Same game seed, same kill tick, same mob: same drop (replays, co-op).
         let seed = self
             .loot_seed
@@ -311,19 +314,7 @@ impl Host {
             } else {
                 engine::rng::mix64(seed ^ ((u64::from(who.0) + 1) << 48))
             };
-            if let Ok(mut drop) = self.rules.roll_drop(&ctx, personal) {
-                if let Some((family, owner, level)) = &keepsake {
-                    match self.rules.veteran_keepsake(
-                        family,
-                        owner,
-                        *level,
-                        Some(&kit.class),
-                        engine::rng::mix64(personal ^ 0x4B45_4550),
-                    ) {
-                        Ok(item) => drop.items.push(item),
-                        Err(e) => crate::glog!("solvane: veteran keepsake: {e}"),
-                    }
-                }
+            if let Ok(drop) = self.rules.loot(&LootSource::Kill(&ctx), personal) {
                 self.leave_loot(
                     unit,
                     who,
@@ -618,7 +609,7 @@ mod tests {
         assert_eq!(ctx.seeded_pool, ["isolde_pendant"]);
         assert_eq!(ctx.family, "spectral");
         assert_eq!(ctx.lineage.as_deref(), Some("hollowed_dead"));
-        let pendant = r.roll_seeded("isolde_pendant", 17).unwrap();
+        let pendant = r.loot(&LootSource::Seeded { id: "isolde_pendant" }, 17).and_then(|d| d.one()).unwrap();
         assert_eq!(pendant.aspect.as_deref(), Some("isolde_hush"));
         keep_rewards("lady_isolde", 23);
     }
@@ -633,7 +624,7 @@ mod tests {
         ctx.share = DropShare::SeededOnly;
         let mut rolls = BTreeSet::new();
         for seed in 0..64 {
-            let drop = r.roll_drop(&ctx, seed).unwrap();
+            let drop = r.loot(&LootSource::Kill(&ctx), seed).unwrap();
             assert!(drop.items.len() <= 1);
             rolls.insert(drop.items.first().map(|item| {
                 assert!(!item.affixes.is_empty());
@@ -742,7 +733,7 @@ mod tests {
 
         let ctx = r.drop_context(id, sheet.level, false).unwrap();
         assert_eq!(ctx.seeded_pool, ["matron_girdle"]);
-        let girdle = r.roll_seeded(&ctx.seeded_pool[0], 17).unwrap();
+        let girdle = r.loot(&LootSource::Seeded { id: &ctx.seeded_pool[0] }, 17).and_then(|d| d.one()).unwrap();
         assert_eq!(girdle.aspect.as_deref(), Some("matron_suture"));
         let base = r.base(&girdle.base).unwrap();
         assert!(r.classes.keys().all(|c| r.can_use(c, base).unwrap()));
@@ -809,7 +800,7 @@ mod tests {
         let ctx = r.drop_context(id, sheet.level, true).unwrap();
         assert_eq!(ctx.seeded_pool, ["veyn_lantern", "veyn_crozier"]);
         for (i, base) in ["oil_lantern", "staff"].into_iter().enumerate() {
-            assert_eq!(r.roll_seeded(&ctx.seeded_pool[i], 17).unwrap().base, base);
+            assert_eq!(r.loot(&LootSource::Seeded { id: &ctx.seeded_pool[i] }, 17).and_then(|d| d.one()).unwrap().base, base);
         }
         boss_rewards(
             id,
@@ -863,7 +854,7 @@ mod tests {
             .iter()
             .zip(&r.boss(creature).unwrap().relic_templates)
         {
-            let item = r.roll_seeded(id, 17).unwrap();
+            let item = r.loot(&LootSource::Seeded { id }, 17).and_then(|d| d.one()).unwrap();
             assert!(item.name.starts_with(name.as_str()));
             assert!(item.aspect.is_some());
         }

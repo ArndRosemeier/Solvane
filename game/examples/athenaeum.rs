@@ -4,6 +4,7 @@ use solvane_areas::embassies::{archive, ARCHIVE_BEARING};
 use solvane_game::{
     land,
     towns::{MapTowns, NearTowns},
+    townsfolk::{Folk, FolkSpec},
 };
 use std::sync::Arc;
 fn main() -> EngineResult<()> {
@@ -13,7 +14,14 @@ fn main() -> EngineResult<()> {
     let centre = world_map.orrery().expect("Veridia has a Circle of Nations");
     let turn = Mat4::from_rotation_y(ARCHIVE_BEARING.to_radians());
     let origin = Vec3::from_array(archive(centre)) + Vec3::Y * 0.14;
-    let mut towns = NearTowns::new(Arc::new(MapTowns::new(world_map)));
+    let mut towns = NearTowns::new(Arc::new(MapTowns::new(world_map.clone())));
+    let root = solvane_game::game_root();
+    let rules = solvane_rules::Rules::load(&data).expect("game rules");
+    let book =
+        solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), &rules)
+            .expect("Veridia dialogue");
+    let spec = FolkSpec::load(&root).map_err(EngineError::InvalidValue)?;
+    let mut folk = Folk::new(&root, spec, Arc::new(book)).map_err(EngineError::InvalidValue)?;
     let mut frame_no = 0;
     let settings = Settings::default()
         .window(1200, 675)
@@ -27,13 +35,27 @@ fn main() -> EngineResult<()> {
             let name = towns.draw_now(world, at)?;
             eprintln!("town {name:?}");
             world.check("drawn Cinderwick", name.as_deref() == Some("cinderwick"));
+            let plan = towns.planned_of("cinderwick").expect("drawn Cinderwick");
+            folk.town_drawn("cinderwick", plan, towns.map().world_map())
+                .map_err(EngineError::InvalidValue)?;
+            // Calibration only. Do not spend the desk shots waiting for the wardrobe.
+            while !folk.ready_near(origin) {
+                folk.tick(world, &[origin], false, &|x, z| world_map.height(x, z))?;
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            world.check(
+                "historian at desk",
+                folk.givers()
+                    .iter()
+                    .any(|g| g.id == "tivik" && g.entity.is_some()),
+            );
         }
         let i = frame_no / 4;
         let pos = |x, y, z| origin + turn.transform_vector3(Vec3::new(x, y, z));
         let polar =
             |r: f32, a: f32, y: f32| pos(r * a.to_radians().sin(), y, r * a.to_radians().cos());
         if frame_no == 16 {
-            let talk = towns.consult_archive(world, pos(0., 0., 3.2))?;
+            let talk = towns.consult_archive(world, "solkara")?;
             world.check("consultation", talk);
         }
         let (eye, target) = match i {

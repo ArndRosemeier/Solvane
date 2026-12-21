@@ -2,6 +2,42 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.721 (2026-12-20)
+
+- The Ore Trace now leads from Root Descent to the first public galleries of Bel-Khaz. Ride the water-powered chain between the ore gantry and crusher gallery, or take the workers’ stairs. A goblin scrap crew has claimed the Salvage Scales off the approach. The deeper wings and their encounters are still in development.
+
+## 0.720 (2026-12-20)
+
+- **Releasing your body is a journey too** (Arnd: "There is another teleport in the game that needs a tunnel animation... when the player releases his body."). On release a doorway opens at your body, the camera is drawn through it and you fly down a pale, slow spirit passage of silver light, like the travel gates' flight, until the land, town and people at your bind point are in; then the exit opens onto home. Before, the view cut straight to the bind point, often before its ground had loaded. Also when the wait at the body runs out or the whole party falls. The look is the `release` journey in `data/looks/portals.json` (`Portals::wake_at_home`).
+## 0.719 (2026-12-20)
+
+- Pinned Engine 0.449: a UI skin colour, material or text style the skin lacks now shows magenta, is named once on stderr (`ui skin: unknown text style ...`) and fails a verify run, instead of white text or nothing. The bag counts in the inventory and the trade window's "More than you have" used the colour names `good` and `bad` as text styles and were drawn white; the built-in skin now has those styles, so they read green and red.
+
+## 0.718 (2026-12-20)
+
+- Learning an ability at a trainer closes the trainer's window before the ability's dialog opens, so the dialog no longer stands over the trainer (Arnd). A lesson's (i) still opens the dialog over the trainer, which stays open to come back to.
+
+## 0.717 (2026-12-20)
+
+- **One loot function** (Arnd: "Ideally there is only ONE loot generating function"). Every item in the game now comes from `Rules::loot(&LootSource, seed)`: kill drops (a veteran's keepsake now rolls inside the kill instead of beside it in the host), treasure chests, vendor wares, quest rewards, a new character's weapon, the first-return prize, Conjure Armaments, named items and test kits. Eleven public item makers spread over six files (`roll_drop`, `treasure_gear`, `vendor_stock`'s pieces, `quest_gear`, `starting_weapon`, `starting_close_weapon`, `first_upgrade`, `conjured_weapon`, `roll_kit`, `roll_seeded`, `veteran_keepsake`) are now private sources in `rules/src/loot/`, and `build_item` is private to that module, so nothing else can build an item. Drops, chests, quests and kits roll exactly as before; vendor tables are laid out once anew (same rules, new seeds).
+- **Item rules page**: `cargo run -p solvane_sim --bin loot-rules` reads every rule of item creation from the code and data (sources, drop odds by rank, how an item's numbers are made, rarities, families, tiers, affixes, enchantments, named items, bases) with example items rolled by the loot function, for `tools/loot_page/index.html` (systems/LOOT.md, Tools).
+
+## 0.716 (2026-12-20)
+
+- A mob that kills a pet (a summon or a charmed mob) gains a little threat on the pet's owner (`combat.threat_pet_death`, 1) and turns on the owner when nobody else it fights is still standing. A caster can no longer send pet after pet without ever being noticed. Aggro Off still hides the owner.
+
+## 0.715 (2026-12-20)
+
+- Concord milestones, road signposts and pocket stones open their note with the Talk key (F unless rebound), like doors and people, and no longer with E, which is step right. The prompt and the note's footer name the bound key. The note's subtitle and text are dark ink on the parchment again: they asked for two ink styles the skin does not have (`ink`, `ink_quiet`), which the skin draws in white; they now use `ink_body` and `ink_sub`, and the page grows with the text.
+
+## 0.714 (2026-12-20)
+
+- Tivik now sits at the Grand Athenaeum desk as a Cinderwick goblin. Use Talk to explore three volumes, hear the history of all 18 paintings and turn the matching pages on his desk.
+
+## 0.713 (2026-12-20)
+
+- Pinned Engine 0.448 for moving floors. A rider can walk or jump on a moving deck. Standing still during the ride keeps a spell going and leaves the walking animation idle. The [Bel-Khaz plan](docs/dungeons/bel-khaz-implementation.md) records the headless prototype results. The forge itself is still in design.
+
 ## 0.712 (2026-12-20)
 
 - Added the [Bel-Khaz implementation plan](docs/dungeons/bel-khaz-implementation.md) and corrected the forge draft’s assumption about stacked patrols. Documentation only.

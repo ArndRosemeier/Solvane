@@ -1083,7 +1083,7 @@ fn quest_gear_matches_the_class_and_quest_even_for_late_returns() {
             "the_errant_star", "the_fourth_place", "a_kettle_for_the_sky",
         ] {
             let q = b.quest(id).unwrap();
-            let items = r.quest_gear(class, q).unwrap();
+            let items = r.loot(&solvane_rules::LootSource::Quest { class, quest: q }, 0).map(|d| d.items).unwrap();
             assert_eq!(items.len(), 3);
             for item in items {
                 assert_eq!(item.ilvl, q.level);

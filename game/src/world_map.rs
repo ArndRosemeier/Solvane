@@ -655,6 +655,7 @@ enum Role {
     Innkeeper,
     GraveKeeper,
     GateKeeper,
+    Historian,
 }
 
 impl Role {
@@ -670,6 +671,9 @@ impl Role {
     fn service(rules: &solvane_rules::Rules, p: &Person) -> Option<Role> {
         if p.trade.is_some() {
             return Some(Role::Merchant);
+        }
+        if p.post == "archive" {
+            return Some(Role::Historian);
         }
         let kind = p.serves.as_deref()?;
         if rules.service(kind).ok()?.gate.is_some() {
@@ -694,6 +698,7 @@ impl Role {
             Role::Innkeeper => "img/map/npc/innkeeper.webp",
             Role::GraveKeeper => "img/map/npc/grave_keeper.webp",
             Role::GateKeeper => "icons/menu/gate.webp",
+            Role::Historian => "icons/menu/journal.webp",
         })
     }
 
@@ -707,10 +712,11 @@ impl Role {
             Role::Innkeeper => "innkeeper",
             Role::GraveKeeper => "grave keeper",
             Role::GateKeeper => "public gates",
+            Role::Historian => "historian",
         }
     }
 
-    const ALL: [Role; 7] = [
+    const ALL: [Role; 8] = [
         Role::Quest,
         Role::Merchant,
         Role::Trainer,
@@ -718,6 +724,7 @@ impl Role {
         Role::Innkeeper,
         Role::GraveKeeper,
         Role::GateKeeper,
+        Role::Historian,
     ];
 }
 
@@ -1560,6 +1567,7 @@ impl MapUi {
                 Role::Innkeeper => "Innkeeper",
                 Role::GraveKeeper => "Grave keeper",
                 Role::GateKeeper => "Public gates",
+                Role::Historian => "Historian",
             };
             ui.label(
                 pos2(lg.min.x + 84.0, y),
@@ -2363,6 +2371,7 @@ mod tests {
         let quest = pin("urda_redclay", "warrior");
         let merchant = pin("ghorza_ironhide", "warrior");
         let master = pin("warmaster_drogg", "warrior");
+        assert_eq!(pin("tivik", "monk").role, Role::Historian);
         assert_eq!(quest.role, Role::Quest);
         assert_eq!(merchant.role, Role::Merchant);
         let dealer = pin("cassia_rook", "necromancer");

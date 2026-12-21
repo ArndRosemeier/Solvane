@@ -187,6 +187,8 @@ pub struct WorldSnap {
     pub doorways: Vec<Doorway>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub opened_fixtures: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     /// Full pulse checkpoint for a new guest, including an already drained site.
     #[serde(default)]
     pub sluice: Cycle,
@@ -202,6 +204,8 @@ pub struct WorldSnap {
 /// One rules tick of the host's world.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 pub struct NetTick {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hoist_runs: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     #[serde(
         default,
         skip_serializing_if = "solvane_rules::data::Challenge::is_normal"
@@ -342,6 +346,7 @@ const FAR_EVERY: u64 = 5;
 /// The host's side: what each tick sends, from what was sent before.
 #[derive(Default)]
 pub struct Publisher {
+    hoists_sent: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     born: usize,
     units: Vec<Option<UnitMirror>>,
     seen: BTreeMap<UnitId, Seen>,
@@ -424,6 +429,7 @@ impl Publisher {
             corpses: host.corpses.iter().map(|(u, c)| (*u, c.clone())).collect(),
             doorways: host.doorways().to_vec(),
             opened_fixtures: host.opened_fixtures().to_vec(),
+            hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),
             door_signals: host.door_signals().to_vec(),
@@ -435,12 +441,18 @@ impl Publisher {
             self.pyres_sent.clone_from(&snap.pyre_deadlines);
             self.last_door_sent = snap.door_signals.last().copied();
         }
+        self.hoists_sent.get_or_insert_with(|| snap.hoist_runs.clone());
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
         snap
     }
 
     fn publish_fixtures(&mut self, host: &Host, t: &mut NetTick) {
+        let sent = self.hoists_sent.get_or_insert_with(Vec::new);
+        if *sent != host.hoist_runs {
+            sent.clone_from(&host.hoist_runs);
+            t.hoist_runs = Some(sent.clone());
+        }
         let opened = host.opened_fixtures();
         let sluice = host.sluice();
         let (sent, previous) = self
@@ -797,6 +809,7 @@ impl Host {
         let mut h = Host::new(rules, space, region, sites).with_continent(continent);
         h.mirror = true;
         h.fight.set_difficulty(snap.difficulty);
+        h.hoist_runs.clone_from(&snap.hoist_runs);
         h.tick = snap.tick;
         h.fight.set_time(snap.fight_s);
         let seen: BTreeMap<UnitId, Seen> = snap.seen.iter().copied().collect();
@@ -1081,6 +1094,7 @@ impl Host {
         }
         self.fight.set_difficulty(t.difficulty);
         self.tick = t.tick;
+        if let Some(runs) = &t.hoist_runs { self.hoist_runs.clone_from(runs); }
         if let Some(sluice) = t.sluice {
             self.sync_sluice(sluice);
         }

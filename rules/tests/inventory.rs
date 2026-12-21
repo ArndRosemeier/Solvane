@@ -36,7 +36,7 @@ fn item(base: &str, ilvl: u32, seed: u64) -> Thing {
         crafted: false,
         class: None,
     };
-    Thing::Gear(Box::new(rules().build_item(&spec, seed).unwrap()))
+    Thing::Gear(Box::new(rules().loot(&solvane_rules::LootSource::Exact(&spec), seed).and_then(|d| d.one()).unwrap()))
 }
 
 fn sheet(inv: &Inventory, fractured: bool) -> solvane_rules::Sheet {
@@ -440,11 +440,11 @@ fn pin_worn_kit_matches_the_gear_model() {
             let n = 24;
             let (mut attrs, mut body_armor, mut dps) = (0.0, 0.0, 0.0);
             for s in 0..n {
-                let kit = r.roll_kit(class, lv, Rarity::Uncommon, s).unwrap();
+                let kit = r.loot(&solvane_rules::LootSource::Kit { class, ilvl: lv, rarity: Rarity::Uncommon }, s).map(|d| d.items).unwrap();
                 let worn: Vec<Worn> = kit
                     .iter()
-                    .filter(|(_, i)| i.block == 0.0)
-                    .map(|(_, i)| Worn {
+                    .filter(|i| i.block == 0.0)
+                    .map(|i| Worn {
                         item: i,
                         durability: 100.0,
                     })

@@ -674,3 +674,56 @@ fn only_the_earth_elemental_taunts_and_undead_and_thrall_hold_weakly() {
         );
     }
 }
+
+#[test]
+fn a_pets_killer_turns_a_little_on_its_owner() {
+    let killed_by_blow = |f: &mut Fight, mob: UnitId, pet: UnitId| {
+        let d: Damage = serde_json::from_str(r#"{"amount":{"flat":1},"type":"blunt"}"#).unwrap();
+        let ctx = Ctx {
+            spell: true,
+            threat_mult: 1.0,
+            depth: 0,
+            periodic: true,
+            auto: false,
+        };
+        let hp = f.unit(pet).hp;
+        f.deal(mob, pet, hp * 100.0, &d, ctx);
+    };
+    let killed_by_field = |f: &mut Fight, mob: UnitId, pet: UnitId| {
+        let hp = f.unit(pet).hp;
+        f.harm_from(Some(mob), pet, hp * 100.0, Cause::Status("field".into()));
+    };
+    let little = rules().combat.threat_pet_death;
+    assert!(little > 0.0);
+    for kill in [&killed_by_blow as &dyn Fn(&mut Fight, UnitId, UnitId), &killed_by_field] {
+        // Alone: the owner, never touched by the mob, is next.
+        let (mut f, owner, pet, mob, _) = orders_fixture();
+        f.set_controlled(mob, false);
+        f.aggro(mob, pet);
+        assert_eq!(f.unit(mob).threat_on(owner), 0.0);
+        kill(&mut f, mob, pet);
+        assert!(!f.unit(pet).alive);
+        assert_eq!(f.unit(mob).threat_on(owner), little);
+        assert_eq!(f.unit(mob).target(), Some(owner));
+        assert!(f.unit(owner).engaged());
+
+        // With a party member on the mob's list: a little more threat, no turn.
+        let (mut f, owner, pet, mob, _) = orders_fixture();
+        let tank = f.add_unit(player("warrior", "human", 1), Side::Players, 4.);
+        f.set_controlled(mob, false);
+        f.aggro(mob, tank);
+        f.units[mob].threat.set(tank, 50.0);
+        f.units[mob].threat.set(owner, 3.0);
+        f.aggro(mob, pet);
+        kill(&mut f, mob, pet);
+        assert_eq!(f.unit(mob).threat_on(owner), 3.0 + little);
+        assert_eq!(f.unit(mob).target(), Some(tank));
+
+        // Aggro Off hides the owner from the killer.
+        let (mut f, owner, pet, mob, _) = orders_fixture();
+        f.set_aggro_off(owner, true);
+        f.aggro(mob, pet);
+        kill(&mut f, mob, pet);
+        assert_eq!(f.unit(mob).threat_on(owner), 0.0);
+    }
+}

@@ -2,11 +2,11 @@
 //! world's camps comes into the world as a tougher version of itself, with
 //! a name of its own and a keepsake on its body. Nothing is authored per
 //! veteran: this generator makes the name from its family's words and the
-//! keepsake from its style's bases, the same for the same seed. The host
-//! rolls and roams them (game/src/host_veterans.rs).
+//! keepsake from its style's bases, the same for the same seed (the keepsake
+//! comes with its kill through `Rules::loot`, rules/src/loot/veteran.rs). The
+//! host rolls and roams them (game/src/host_veterans.rs).
 
 use crate::data::{Rank, Rarity};
-use crate::loot::{Item, ItemSpec};
 use crate::rng::Rng;
 use crate::sheet::Sheet;
 use crate::{LoadError, Rules};
@@ -112,7 +112,7 @@ fn slots(form: &str) -> Vec<&str> {
     out
 }
 
-fn capital(word: &str) -> String {
+pub(crate) fn capital(word: &str) -> String {
     let mut c = word.chars();
     match c.next() {
         Some(f) => f.to_uppercase().chain(c).collect(),
@@ -121,7 +121,7 @@ fn capital(word: &str) -> String {
 }
 
 /// `owner` with an `'s` (`'` after a final s).
-fn possessive(owner: &str) -> String {
+pub(crate) fn possessive(owner: &str) -> String {
     if owner.ends_with('s') {
         format!("{owner}'")
     } else {
@@ -130,7 +130,10 @@ fn possessive(owner: &str) -> String {
 }
 
 impl Rules {
-    fn veteran_style(&self, family: &str) -> Result<(&NameStyle, &FamilyNames), LoadError> {
+    pub(crate) fn veteran_style(
+        &self,
+        family: &str,
+    ) -> Result<(&NameStyle, &FamilyNames), LoadError> {
         let v = &self.veterans;
         let f = v
             .families
@@ -198,72 +201,6 @@ impl Rules {
         let mut sheet = self.mob_sheet(&def.family, Rank::Veteran, level, difficulty)?;
         sheet.name = named.name.clone();
         Ok((sheet, named))
-    }
-
-    /// The keepsake a veteran of `family` called `owner` leaves for a
-    /// looter of `class` (one it can use, where its style has one).
-    pub fn veteran_keepsake(
-        &self,
-        family: &str,
-        owner: &str,
-        level: u32,
-        class: Option<&str>,
-        seed: u64,
-    ) -> Result<Item, LoadError> {
-        let (style, _) = self.veteran_style(family)?;
-        let k = &self.veterans.keepsake;
-        let mut rng = Rng::new(seed);
-        let any = style.bases.iter().any(|b| b == "*");
-        let bases: Vec<&crate::items::BaseDef> = self
-            .items
-            .bases
-            .iter()
-            .filter(|b| {
-                if any {
-                    b.slot != crate::items::Slot::MountTack
-                } else {
-                    style.bases.contains(&b.id)
-                }
-            })
-            .collect();
-        let usable: Vec<&crate::items::BaseDef> = match class {
-            Some(c) => bases
-                .iter()
-                .copied()
-                .filter(|b| self.can_use(c, b).unwrap_or(false))
-                .collect(),
-            None => vec![],
-        };
-        let from = if usable.is_empty() { &bases } else { &usable };
-        let base = from[(rng.next_u64() % from.len() as u64) as usize];
-        let total: f32 = k.rarity.values().sum();
-        let mut x = rng.f32() * total;
-        let mut rarity = *k.rarity.keys().last().expect("validated: not empty");
-        for (r, w) in &k.rarity {
-            if x < *w {
-                rarity = *r;
-                break;
-            }
-            x -= w;
-        }
-        let spec = ItemSpec {
-            base: base.id.clone(),
-            rarity,
-            ilvl: level.max(1),
-            region: None,
-            lineage: None,
-            quality: None,
-            crafted: false,
-            class: class.map(str::to_string),
-        };
-        let mut item = self.build_item(&spec, rng.next_u64())?;
-        item.name = capital(
-            &k.name
-                .replace("{owner}'s", &possessive(owner))
-                .replace("{owner}", owner)
-                .replace("{base}", &base.name),
-        );
-        Ok(item)
     }
 
     pub(crate) fn validate_veterans(&self) -> Result<(), LoadError> {

@@ -173,6 +173,8 @@ impl Host {
             // A dead player is saved where they get up.
             out.place = Some(here(if p.dead_since.is_some() {
                 p.home
+            } else if let Some(run) = self.hoist_runs.iter().find(|r| r.inside(p.feet)) {
+                run.retreat()
             } else {
                 p.feet
             }));

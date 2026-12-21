@@ -659,11 +659,14 @@ impl BotGuest {
         // There is no navigation floor in mid-air. A nearby follower rides
         // with its leader, including a reversal or transfer. Leave remote
         // party members and companions waiting elsewhere on their own floor.
-        if f.passages().covers(leader.feet)
+        let escort = self.copy.hoist_runs.iter().find_map(|r| {
+            self.travel.following().then(|| r.escort(leader.feet, me.0 as usize)).flatten()
+        });
+        if (escort.is_some() || f.passages().covers(leader.feet))
             && f.distance(leader.unit, p.unit) < 18.
             && (leader.feet[1] - p.feet[1]).abs() < 5.
         {
-            let at = leader.feet;
+            let at = escort.unwrap_or(leader.feet);
             let grounded = leader.grounded;
             self.plan = tactics::Plan::Follow;
             self.awaiting_cast = false;

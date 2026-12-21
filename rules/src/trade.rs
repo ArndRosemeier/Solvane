@@ -3,7 +3,8 @@
 //! A vendor is a named person (`quests.json`) who names a trade of
 //! `economy.json` → `trades`. Each Solvanic day (world.json `clock.day_s`) the trade lays
 //! out its stock ([`Rules::vendor_stock`]): Common pieces of its kinds at item
-//! levels across its region's band, Loom-Forged pieces in a capital, the
+//! levels across its region's band, Loom-Forged pieces in a capital (both made by
+//! [`Rules::loot`], `LootSource::Ware`), the
 //! plain vendor bag, and now and then one augment rune. Prices are one formula ([`Rules::trade_mod`],
 //! [`Rules::buy_price`], [`Rules::sell_price`]): value × (1 + m) to buy and
 //! value × sell_ratio × (1 − m) to sell (never under `sell_floor` a piece), where m is the faction tier's and
@@ -12,10 +13,9 @@
 //! Everything here is a pure function of the rules and its inputs, so the
 //! same vendor on the same day lays out the same things for every player.
 
-use crate::data::Rarity;
 use crate::inventory::{BagDef, Thing};
 use crate::load::{LoadError, Rules};
-use crate::loot::{Item, ItemSpec};
+use crate::loot::{Item, LootSource};
 use crate::rng::Rng;
 use crate::world_rules::TradeDef;
 use serde::{Deserialize, Serialize};
@@ -103,33 +103,16 @@ impl Rules {
     ) -> Result<Vec<Ware>, LoadError> {
         let t = self.trade(trade)?;
         let mut rng = Rng::new(seed_of(vendor, day));
-        let bases: Vec<&str> = (self.items.bases.iter())
-            .filter(|b| t.wares.contains(&b.kind))
-            .map(|b| b.id.as_str())
-            .collect();
-        if bases.is_empty() {
-            return Err(LoadError(format!(
-                "trade `{trade}`: no item base of its wares"
-            )));
-        }
         let [lo, hi] = market.levels;
         let (lo, hi) = (lo.max(1), hi.max(lo.max(1)));
         let mut out: Vec<Ware> = vec![];
-        let piece = |rng: &mut Rng, rarity: Rarity, ilvl: u32, region: Option<&str>| {
-            let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
-            self.build_item(
-                &ItemSpec {
-                    base: base.to_string(),
-                    rarity,
-                    ilvl,
-                    region: region.map(str::to_string),
-                    lineage: None,
-                    quality: None,
-                    crafted: false,
-                    class: None,
-                },
-                rng.next_u64(),
-            )
+        let piece = |rng: &mut Rng, ilvl: u32, loom_forged: bool| {
+            let source = LootSource::Ware {
+                trade,
+                ilvl,
+                loom_forged,
+            };
+            self.loot(&source, rng.next_u64())?.one()
         };
         let mut gear: Vec<Item> = vec![];
         for i in 0..t.count {
@@ -140,7 +123,7 @@ impl Rules {
                 1.0
             };
             let ilvl = lo + ((hi - lo) as f32 * f).round() as u32;
-            gear.push(piece(&mut rng, Rarity::Common, ilvl, None)?);
+            gear.push(piece(&mut rng, ilvl, false)?);
         }
         // A table of things, not a heap: no two alike, cheapest first.
         gear.sort_by(|a, b| a.value.cmp(&b.value).then(a.name.cmp(&b.name)));
@@ -151,24 +134,10 @@ impl Rules {
             loom_forged: false,
         }));
         if market.capital && t.loom_forged {
-            let v = &self.economy.vendors;
-            let odds: Vec<(Rarity, f32)> =
-                v.procedural_rarity.iter().map(|(r, w)| (*r, *w)).collect();
-            let total: f32 = odds.iter().map(|o| o.1).sum();
-            for _ in 0..v.procedural_stock {
-                let mut x = (rng.next_u64() % 1_000_000) as f32 / 1_000_000.0 * total;
-                let mut rarity = odds[0].0;
-                for (r, w) in &odds {
-                    rarity = *r;
-                    x -= w;
-                    if x < 0.0 {
-                        break;
-                    }
-                }
+            for _ in 0..self.economy.vendors.procedural_stock {
                 let ilvl = lo + (rng.next_u64() % (hi - lo + 1) as u64) as u32;
-                let item = piece(&mut rng, rarity, ilvl, Some("veridia"))?;
                 out.push(Ware {
-                    thing: Thing::Gear(Box::new(item)),
+                    thing: Thing::Gear(Box::new(piece(&mut rng, ilvl, true)?)),
                     left: Some(1),
                     loom_forged: true,
                 });

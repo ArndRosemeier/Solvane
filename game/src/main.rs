@@ -2021,7 +2021,7 @@ fn prepare_play(
         planned_clashes, pockets_plan, coop_demo, cloister, faction_demo, planned_camp_count,
         planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan, character, } =
         prepare_land(rules, character, &coop)?;
-    let Places { world_sites, camp_plans, dungeon_looks, loader, map_towns, mut host, starts,
+    let Places { shafts, world_sites, camp_plans, dungeon_looks, loader, map_towns, mut host, starts,
         world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan, } =
         prepare_places(&continent, &camps, &overland_guidelines, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
     let Life { wonders_file, camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
@@ -2164,7 +2164,7 @@ fn prepare_play(
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
         coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
-        delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
+        shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
@@ -2432,6 +2432,7 @@ fn build_overland_guidelines(
 
 /// What `prepare_places` hands on to the rest of the setup.
 struct Places {
+    shafts: Vec<solvane_game::dungeon::hoist::Shaft>,
     camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
     world_sites: WorldSites,
     dungeon_looks: Vec<solvane_game::dungeon::DungeonLooks>,
@@ -2473,7 +2474,7 @@ fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters:
         Some(map_towns.clone()),
         true,
     );
-    let WorldHost { host, world_map, sites, keep_plan, camp_plans, delve_plan, world_sites, portal_looks } =
+    let WorldHost { mut host, world_map, sites, keep_plan, camp_plans, delve_plan, world_sites, portal_looks } =
         world_host(&map_towns, continent, camps, guide, area, rules, veyn_rules, thornwall_rules)?;
     let gatehouse = None;
     let delve_set = None;
@@ -2506,7 +2507,11 @@ fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters:
     let dungeon_props = solvane_game::dungeon::DungeonProps::load_all(
         &dungeon_looks, &root().join("assets/props"),
     )?;
-    Ok(Places { world_sites, camp_plans, dungeon_looks, loader, map_towns, host, starts, world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan })
+    let shafts = continent.dungeons.iter().zip(&dungeon_looks)
+        .filter_map(|(w, look)| look.hoist.as_ref().map(|d| solvane_game::dungeon::hoist::Shaft::new(w, d)))
+        .collect::<EngineResult<Vec<_>>>()?;
+    for shaft in &shafts { shaft.register(&mut host); }
+    Ok(Places { shafts, world_sites, camp_plans, dungeon_looks, loader, map_towns, host, starts, world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan })
 }
 
 /// The world as the rules see it, built the same way by the game and by the

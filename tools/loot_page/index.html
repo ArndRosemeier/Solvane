@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How items are made</title>
+<meta name="claude:search" content="An overview of every rule that makes items in the game Solvane, read from its code and data files: where items come from (kills, treasure chests, vendors, quests, new characters, conjured weapons, named boss rewards), drop odds by rank, how an item's budget, stats, affixes and enchantments are made, and reference tables. Dark, gold-lettered pages like the game's manual, with item cards coloured by rarity. Also called a loot table or item generation rules.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe4,#09121c);--panel:light-dark(#fffaf0,#101f2c);--ink:light-dark(#1d1a15,#d5dde0);--dim:light-dark(#5d574c,#a4b8c5);--pale:light-dark(#231c10,#fff0d3);--gold:light-dark(#8a5d12,#e4c185);--line:light-dark(#b5976366,#b5976345);--deep:light-dark(#efe6d4,#060d15);
+--common:light-dark(#6d6a63,#d8d4cc);--uncommon:light-dark(#3d7a3c,#6fb56e);--rare:light-dark(#2d65ad,#5d9cec);--exquisite:light-dark(#7a4bb0,#b37feb);--mythic:light-dark(#9a6a0c,#e6a832)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--gold)}
+html{scroll-padding-top:72px}
+h1,h2,h3{font-family:Cinzel,serif;font-weight:500;color:var(--pale);line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:10px}h3{font-size:20px}
+a{color:var(--gold)}
+.wrap{max-width:1240px;margin:auto;padding-inline:clamp(16px,3vw,28px)}
+header{background:linear-gradient(180deg,var(--deep),var(--bg));border-bottom:1px solid var(--line);padding-block:34px 30px}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:center}
+.lead{font-size:19px;color:var(--dim);max-width:60ch;margin:14px 0 0}
+.lead b{color:var(--pale);font-weight:500}
+.meta{font-size:14px;color:var(--dim);margin-top:12px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px 18px;overflow-x:auto;padding-block:10px;white-space:nowrap}
+nav a{text-decoration:none;font-size:15px;padding:6px 0}
+@media(max-width:900px){nav{position:static}.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.flow{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg);justify-self:center}.srcs{display:flex;flex-wrap:wrap}}
+section{padding-block:38px;border-bottom:1px solid var(--line)}
+section>.wrap>p{max-width:72ch;color:var(--dim);margin:0 0 18px}
+/* flow */
+.flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,.9fr);gap:12px;align-items:center}
+.srcs{display:grid;gap:6px}
+.srcs a{display:block;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 12px;text-decoration:none;color:var(--ink);font-size:15px}
+.srcs a:hover,.srcs a:focus-visible{border-color:var(--gold)}
+.arrow{color:var(--gold);font-size:28px}
+.core{border:1px solid var(--gold);border-radius:8px;padding:16px;background:var(--panel);text-align:center}
+.core code{font-size:15px;display:block;margin:6px 0}
+.core small{color:var(--dim);display:block;font-size:14px}
+.core hr{border:0;border-top:1px dashed var(--line);margin:12px 0}
+/* item card */
+.card{background:linear-gradient(180deg,#0c1824,#08111a);color:#d5dde0;border:1px solid #b5976355;border-radius:8px;padding:12px 14px;font-size:15px;line-height:1.4;box-shadow:0 6px 24px #0005}
+.card .n{font:500 17px Cinzel,serif;display:block}
+.card .t{color:#a4b8c5;font-size:13px}
+.card ul{list-style:none;margin:6px 0 0;padding:0}
+.card li{color:#cfe8cf}
+.card .w{color:#fff0d3}
+.card .asp{margin-top:6px;color:#e6c98a}
+.card .asp span{display:block;color:#a4b8c5;font-size:13px}
+.card .v{color:#a4b8c5;font-size:13px;margin-top:6px}
+.r-common{color:#d8d4cc}.r-uncommon{color:#6fb56e}.r-rare{color:#5d9cec}.r-exquisite{color:#b37feb}.r-mythic{color:#e6a832}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+/* sources */
+.source{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;padding:22px 0;border-top:1px solid var(--line)}
+.source:first-of-type{border-top:0}
+.source .when{color:var(--dim);margin:6px 0 10px}
+.source ol{margin:0;padding-left:22px}.source li{margin:4px 0}
+.source .code{font-size:14px;color:var(--dim);margin-top:10px}
+@media(max-width:800px){.source{grid-template-columns:minmax(0,1fr)}}
+/* bars */
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 11em;gap:12px;align-items:center}
+.bar .lab{font-family:Cinzel,serif;color:var(--pale)}
+.bar .track{display:flex;height:26px;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.bar .track span{height:100%}
+.bar .info{font-size:14px;color:var(--dim)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr)}}
+/* steps */
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px 12px 46px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;font:700 18px Cinzel,serif;color:var(--gold)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--gold);font-size:14px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+details{border:1px solid var(--line);border-radius:6px;background:var(--panel);margin:8px 0}
+summary{cursor:pointer;padding:10px 14px;font-family:Cinzel,serif;color:var(--pale)}
+details>div{padding:0 14px 12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:24px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 8px;color:var(--dim);margin:1px 2px}
+.tag.t{border-color:var(--gold);color:var(--gold)}
+#err{color:#e57373;padding:40px}
+footer{padding:28px 0 40px;color:var(--dim);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--gold)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap hero">
+  <div>
+   <h1>How items are made</h1>
+   <p class="lead">Every item in Solvane comes out of <b>one function</b>. Each place you find gear (a kill, a chest, a vendor, a quest) decides only the rarity, the item level and the base; one assembler then makes every item's numbers the same way.</p>
+   <p class="meta" id="meta">Reading the rules…</p>
+  </div>
+  <div class="flow" id="flow"></div>
+ </div>
+</header>
+<nav><div class="wrap">
+ <a href="#sources">Where items come from</a><a href="#odds">Drop odds</a><a href="#assembly">One item's numbers</a><a href="#rarities">Rarities</a><a href="#families">Mob families</a><a href="#tiers">Materials</a><a href="#affixes">Affixes</a><a href="#aspects">Enchantments</a><a href="#named">Named items</a><a href="#reference">Slots, stats, bases</a>
+</div></nav>
+<main id="main">
+ <section id="sources"><div class="wrap"><h2>Where items come from</h2><p>Every source the loot function knows, with items it rolled as examples.</p><div id="srcList"></div></div></section>
+ <section id="odds"><div class="wrap"><h2>Drop odds by rank</h2><p>How often a gear-carrying mob drops an item, how many, and which rarity. Beasts and other keepsake carriers drop only a small ring or trinket now and then.</p><div class="bars" id="bars"></div><div class="key" id="key"></div></div></section>
+ <section id="assembly"><div class="wrap"><h2>How one item's numbers are made</h2><p>Whatever the source, the same assembler turns a base, a rarity and an item level into an item.</p><ol class="steps" id="steps"></ol><h3 style="margin:28px 0 10px">By item level</h3><div class="scroll"><table id="curve"></table></div></div></section>
+ <section id="rarities"><div class="wrap"><h2>Rarities</h2><p>What each rarity changes. Affixes are prefixes + suffixes; an item rolls one of the listed patterns.</p><div class="scroll"><table id="rarTable"></table></div></div></section>
+ <section id="families"><div class="wrap"><h2>Mob families</h2><p>What a mob of each family carries: gear (full item drops), a keepsake (one small find), or nothing; its trophy and whether it carries coin.</p><table class="stack" id="famTable"></table></div></section>
+ <section id="tiers"><div class="wrap"><h2>Material tiers</h2><p>An item's material name and its tier bonuses come from its item level.</p><div class="scroll"><table id="tierTable"></table></div></div></section>
+ <section id="affixes"><div class="wrap"><h2>Affixes</h2><p>Families of prefixes and suffixes. An item never carries two affixes of one family; each affix needs a minimum item level and is picked by its weight.</p><div id="affList"></div></div></section>
+ <section id="aspects"><div class="wrap"><h2>Enchantments (aspects)</h2><p>Combat procs and passives an item can carry. <span class="tag t">treasure</span> ones are reserved for chests; <span class="tag">signature</span> ones belong to named items only; the rest roll on Rare and better drops.</p><table class="stack" id="aspTable"></table></div></section>
+ <section id="named"><div class="wrap"><h2>Named items</h2><p>Fixed rewards of bosses and relics, each rolled once here.</p><div class="cards" id="named-cards"></div></div></section>
+ <section id="reference"><div class="wrap"><h2>Slots, stats, bases and regions</h2>
+  <div class="two"><div><h3 style="margin-bottom:8px">Slots</h3><table id="slotTable"></table></div><div><h3 style="margin-bottom:8px">Stat costs</h3><table id="statTable"></table></div></div>
+  <details><summary>Item bases</summary><div class="scroll"><table id="baseTable"></table></div></details>
+  <details><summary>Regional and lineage bias</summary><div><table class="stack" id="regTable"></table></div></details>
+ </div></section>
+</main>
+<footer><div class="wrap" id="foot"></div></footer>
+<script>
+{
+const RAR=['common','uncommon','rare','exquisite','mythic'];
+const RC={common:'var(--common)',uncommon:'var(--uncommon)',rare:'var(--rare)',exquisite:'var(--exquisite)',mythic:'var(--mythic)'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>{s=String(s??'').replace(/_/g,' ');return s.charAt(0).toUpperCase()+s.slice(1)};
+const n=(x,d=2)=>{const v=Number(x);return Number.isInteger(v)?String(v):String(Number(v.toFixed(d)))};
+const pc=x=>{const v=x*100;return (Math.abs(v-Math.round(v))<0.05?Math.round(v):v.toFixed(1))+'%'};
+const $=id=>document.getElementById(id);
+const coin=c=>{c=Number(c);const g=Math.floor(c/10000),s=Math.floor(c%10000/100),k=c%100;return [g&&g+'g',s&&s+'s',(k||!c)&&k+'c'].filter(Boolean).join(' ')};
+const table=(cols,rows)=>'<thead><tr>'+cols.map(c=>`<th class="${c.num?'num':''}">${esc(c.h)}</th>`).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+cols.map(c=>`<td class="${c.num?'num':''}">${c.f(r)}</td>`).join('')+'</tr>').join('')+'</tbody>';
+
+function card(i){
+ const w=i.weapon?`<div class="w">${n(i.weapon.min,0)}–${n(i.weapon.max,0)} ${esc(cap(i.weapon.type))} · ${n(i.weapon.delay,1)} s · ${n(i.weapon.dps,1)} dps</div>`:'';
+ const a=i.armor>0?`<div class="w">${n(i.armor,0)} armour${i.block>0?' · '+pc(i.block)+' block':''}</div>`:'';
+ const st=i.stats.length?'<ul>'+i.stats.map(([k,v])=>`<li>+${esc(n(v,1))} ${esc(k)}</li>`).join('')+'</ul>':'';
+ const asp=i.aspect?`<div class="asp">${esc(i.aspect.name)}<span>${esc(i.aspect.text||i.aspect.note||'')}</span></div>`:'';
+ return `<div class="card"><span class="n r-${esc(i.rarity)}">${esc(i.name)}</span><span class="t">${esc(cap(i.rarity))} ${esc(i.base)} · ${esc(cap(i.slot))} · item level ${i.ilvl}, needs level ${i.required}${i.magic?' · Magic':''}</span>${w}${a}${st}${asp}<div class="v">Sells for ${esc(coin(i.value))}</div></div>`;
+}
+
+function render(d){
+ $('meta').textContent=`Read from Solvane ${d.version} code and data. The function: ${d.function}.`;
+ const srcs=d.sources;
+ const hero=srcs.find(s=>s.id==='kill')?.samples.find(x=>x.rarity!=='common')||srcs[0].samples[0];
+ $('flow').innerHTML=`<div class="srcs">${srcs.map(s=>`<a href="#src-${esc(s.id)}">${esc(s.title)}</a>`).join('')}</div><div class="arrow" aria-hidden="true">→</div><div><div class="core"><b style="font-family:Cinzel;color:var(--pale)">One function</b><code>Rules::loot(source, seed)</code><small>Picks rarity, item level, base</small><hr><b style="font-family:Cinzel;color:var(--pale)">One assembler</b><small>Budget, material, stats, affixes, enchantment, name</small></div>${hero?'<div style="margin-top:12px">'+card(hero)+'</div>':''}</div>`;
+ $('srcList').innerHTML=srcs.map(s=>`<div class="source" id="src-${esc(s.id)}"><div><h3>${esc(s.title)}</h3><p class="when">${esc(s.when)}</p><ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ol><p class="code">Code: <code>${esc(s.code)}</code></p></div><div class="cards">${s.samples.map(card).join('')||(s.id==='seeded'?'<p class="when">See <a href="#named">Named items</a> below.</p>':'')}</div></div>`).join('');
+ $('bars').innerHTML=d.ranks.map(r=>{const tot=RAR.reduce((a,k)=>a+(r.rarity[k]||0),0)||1;return `<div class="bar"><span class="lab">${esc(cap(r.rank))}</span><div class="track" role="img" aria-label="${esc(RAR.filter(k=>r.rarity[k]>0).map(k=>cap(k)+' '+pc(r.rarity[k]/tot)).join(', '))}">${RAR.filter(k=>r.rarity[k]>0).map(k=>`<span title="${esc(cap(k)+' '+pc(r.rarity[k]/tot))}" style="width:${r.rarity[k]/tot*100}%;background:${RC[k]}"></span>`).join('')}</div><span class="info">${pc(Math.min(r.item_chance,1))} drop ${r.items[0]===r.items[1]?r.items[0]:r.items[0]+'–'+r.items[1]} item${r.items[1]>1?'s':''} · bag ${pc(r.bag_chance)}</span></div>`}).join('');
+ $('key').innerHTML=RAR.map(k=>`<span><i style="background:${RC[k]}"></i>${cap(k)}</span>`).join('');
+ $('steps').innerHTML=d.assembly.map(t=>`<li>${esc(t)}</li>`).join('');
+ $('curve').innerHTML=table([{h:'Item level',f:r=>r.ilvl,num:1},{h:'Budget points',f:r=>n(r.budget,1),num:1},{h:'Weapon DPS (Common)',f:r=>n(r.weapon_dps,1),num:1},{h:'Common sells for',f:r=>esc(coin(r.value_common)),num:1},{h:'Coin curve',f:r=>n(r.coin,1),num:1},{h:'Metal',f:r=>esc(r.metal)}],d.curve);
+ $('rarTable').innerHTML=table([{h:'Rarity',f:r=>`<span style="color:${RC[r.rarity]};font-weight:700">${cap(r.rarity)}</span>`},{h:'Budget ×',f:r=>n(r.budget),num:1},{h:'Weapon ×',f:r=>n(r.weapon),num:1},{h:'iLvl offset',f:r=>(r.ilvl_offset>0?'+':'')+r.ilvl_offset,num:1},{h:'Base stats share',f:r=>pc(r.implicit_share),num:1},{h:'Affixes',f:r=>r.affixes.map(a=>a[0]+'+'+a[1]).join(' or ')},{h:'Minor affix',f:r=>r.minor_chance?pc(r.minor_chance):'–',num:1},{h:'Enchantment',f:r=>r.aspect_chance?pc(r.aspect_chance):'–',num:1},{h:'Socket',f:r=>r.socket?'yes':'–'},{h:'Value ×',f:r=>n(r.value),num:1},{h:'Tempering',f:r=>r.tempering||'–',num:1}],d.rarities);
+ $('famTable').innerHTML=table([{h:'Family',f:r=>esc(cap(r.family))},{h:'Carries',f:r=>esc(cap(r.carry))},{h:'Trophy',f:r=>esc(r.trophy||'–')},{h:'Trophy chance',f:r=>pc(r.trophy_chance),num:1},{h:'Coin',f:r=>r.coin?'yes':'–'}],d.families);
+ $('tierTable').innerHTML=table([{h:'Tier',f:r=>r.tier,num:1},{h:'Item levels',f:r=>r.ilvl[0]+'–'+r.ilvl[1]},{h:'Metal',f:r=>esc(r.metal)},{h:'Hide',f:r=>esc(r.hide)},{h:'Cloth',f:r=>esc(r.cloth)},{h:'Wood',f:r=>esc(r.wood)},{h:'Armour',f:r=>'+'+pc(r.armor_pct),num:1},{h:'Weapon',f:r=>'+'+pc(r.weapon_pct),num:1},{h:'Resist',f:r=>'+'+pc(r.resist_pct),num:1},{h:'Crit',f:r=>'+'+pc(r.crit_pct),num:1},{h:'Magic',f:r=>r.magic?'yes':'–'}],d.tiers);
+ $('affList').innerHTML=d.affixes.map(f=>`<details><summary>${esc(f.family)} · ${esc(cap(f.kind))} · ${f.affixes.length} · ${esc(f.slots.map(cap).join(', '))}</summary><div><table class="stack">${table([{h:'Name',f:a=>esc(a.name)},{h:'From iLvl',f:a=>a.min_ilvl,num:1},{h:'Weight',f:a=>n(a.weight),num:1},{h:'Stats (share of the line)',f:a=>esc(a.stats.map(([s,v])=>s+' '+pc(v)).join(', '))}],f.affixes)}</table></div></details>`).join('');
+ const asp=[...d.aspects].sort((a,b)=>(b.treasure_weight!=null)-(a.treasure_weight!=null)||(a.signature-b.signature)||a.name.localeCompare(b.name));
+ $('aspTable').innerHTML=table([{h:'Enchantment',f:a=>esc(a.name)+(a.treasure_weight!=null?' <span class="tag t">treasure '+n(a.treasure_weight)+'</span>':'')+(a.signature?' <span class="tag">signature</span>':'')},{h:'What it does',f:a=>esc(a.text||a.note)},{h:'Fits',f:a=>esc(a.fits.map(cap).join(', ')||'any')},{h:'Tradition',f:a=>esc(cap(a.tradition))}],asp);
+ $('named-cards').innerHTML=d.seeded.map(s=>`<div>${card(s.item)}<div class="meta" style="margin-top:4px">From ${esc(s.source)}</div></div>`).join('');
+ $('slotTable').innerHTML=table([{h:'Slot',f:r=>esc(cap(r.slot))},{h:'Budget share',f:r=>n(r.budget),num:1},{h:'Armour share',f:r=>n(r.armor),num:1},{h:'Group',f:r=>esc(cap(r.group))}],d.slots);
+ $('statTable').innerHTML=table([{h:'Stat',f:r=>esc(r.name)},{h:'Points per unit',f:r=>n(r.cost,3),num:1},{h:'Cap',f:r=>r.cap?n(r.cap):'–',num:1}],d.stats);
+ $('baseTable').innerHTML=table([{h:'Base',f:b=>esc(b.name)},{h:'Slot',f:b=>esc(cap(b.slot))},{h:'Kind',f:b=>esc(b.kind)},{h:'Armour',f:b=>esc(cap(b.armor_weight||'–'))},{h:'Weapon',f:b=>b.delay?esc(n(b.delay,1)+' s '+cap(b.damage)):'–'},{h:'Drops',f:b=>b.drops?'yes':'–'},{h:'Only for',f:b=>esc(b.classes.map(cap).join(', '))}],d.bases);
+ $('regTable').innerHTML=table([{h:'Bias',f:r=>esc(cap(r.id))+' <span class="tag">'+esc(r.kind)+'</span>'},{h:'Materials',f:r=>esc(r.materials.join(', ')||'–')},{h:'Affixes ×',f:r=>esc(Object.entries(r.affix_mult).map(([k,v])=>cap(k)+' ×'+n(v)).join(', ')||'–')},{h:'Enchantments ×',f:r=>esc(Object.entries(r.aspect_mult).map(([k,v])=>cap(k)+' ×'+n(v)).join(', ')||'–')}],d.regions);
+ $('foot').innerHTML=`Made by <code>cargo run -p solvane_sim --bin loot-rules</code> from Solvane ${esc(d.version)}. Every number on this page comes from <code>data/items.json</code>, <code>data/loot.json</code>, <code>data/veterans.json</code>, <code>data/economy.json</code> and <code>data/quests.json</code> through the rules code; the example items are rolled by the game's own loot function.`;
+}
+fetch('loot-rules.json').then(r=>{if(!r.ok)throw new Error('loot-rules.json: '+r.status);return r.json()}).then(render).catch(e=>{$('main').innerHTML='<p id="err">Could not read the rules: '+esc(e.message)+'</p>'});
+}
+</script>
+</body>
+</html>

@@ -860,7 +860,10 @@ mod tests {
             class: None,
         };
         for seed in [0, 1, 0] {
-            let mut item = rules.build_item(&spec, seed).unwrap();
+            let mut item = rules
+                .loot(&solvane_rules::LootSource::Exact(&spec), seed)
+                .and_then(|d| d.one())
+                .unwrap();
             item.aspect = None;
             let take = ItemOp::Take {
                 thing: Thing::Gear(Box::new(item)),
@@ -1121,7 +1124,10 @@ mod tests {
                 crafted: false,
                 class: None,
             };
-            let item = rules.build_item(&spec, 7).unwrap();
+            let item = rules
+                .loot(&solvane_rules::LootSource::Exact(&spec), 7)
+                .and_then(|d| d.one())
+                .unwrap();
             let take = ItemOp::Take {
                 thing: Thing::Gear(Box::new(item)),
                 count: 1,
