@@ -1143,15 +1143,21 @@ mod tests {
     #[test]
     fn tunnel_frames_stand_in_carved_air() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        for w in Warren::load_all(&data.join("dungeons")).unwrap() {
-            let frames = w.frame_spots();
-            assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
-            for f in frames {
-                assert!(
-                    w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
-                    "{f:?} in rock"
-                );
+        // One thread a dungeon: the list grows, the 100 ms budget does not.
+        let warrens = Warren::load_all(&data.join("dungeons")).unwrap();
+        std::thread::scope(|s| {
+            for w in &warrens {
+                s.spawn(move || {
+                    let frames = w.frame_spots();
+                    assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
+                    for f in frames {
+                        assert!(
+                            w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
+                            "{f:?} in rock"
+                        );
+                    }
+                });
             }
-        }
+        });
     }
 }

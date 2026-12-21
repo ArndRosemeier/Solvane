@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.734 (2026-12-21)
+
+- No more stones and bones hanging in the air in dungeons (Arnd, the Astrolabe Chamber wing of the Pale Conclave). The litter rule laid them on rock shelves jutting from the tunnel and chamber walls 1.5 to 2 m up; a shelf thinner than the voxels was not drawn at all, so its litter floated. Litter now lies only on the floor proper: at most 0.8 m over the dug floor, with at least 1.25 m of rock under it (`areas/src/litter.rs`; a root walk's deck still counts as floor). Where two pieces overlap, a cell's floor gets its litter once (a few pieces lay doubled). Guards: fast `litter_lies_on_the_floor_never_on_a_shelf_of_the_wall`, slow `no_litter_of_the_pale_conclave_lies_on_a_shelf`.
+- The authored-warrens calibration scene builds again, and takes `GNOLL_EYE`/`GNOLL_LOOK` for a view of its own and `GNOLL_LANTERN` for light.
+- The fast test `tunnel_frames_stand_in_carved_air` checks each dungeon on its own thread (with the new dungeons it had grown past 100 ms).
+
 ## 0.733 (2026-12-21)
 
 - The release workflow's Mac job runs on GitHub's `macos-latest` (Apple silicon): GitHub refused the `macos-14` machine the first Mac build asked for.
