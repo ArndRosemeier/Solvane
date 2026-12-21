@@ -227,6 +227,42 @@ pub struct PaintSet {
     /// Loose stones lying on this set near the camera.
     #[serde(default)]
     pub stones: Option<StonesSpec>,
+    /// Molten rock glowing in this set's cracks (lava rock). A set with a
+    /// glow is a layer of its own: the same set elsewhere stays cold.
+    #[serde(default)]
+    pub glow: Option<GlowSpec>,
+}
+
+/// Molten rock in a set's cracks: Engine's `ground_paint::Glow`. Every field
+/// left out keeps Engine's `Glow::lava()`.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct GlowSpec {
+    /// The hottest rock's colour, "#rrggbb" (sRGB).
+    #[serde(default)]
+    pub color: Option<String>,
+    /// Emission at the brightest (2 to 3: warm rock by day, a glow at night).
+    #[serde(default)]
+    pub strength: Option<f32>,
+    /// How far apart the cracks are, metres.
+    #[serde(default)]
+    pub spacing_m: Option<f32>,
+    /// How much of the set has hot veins, 0..1.
+    #[serde(default)]
+    pub cover: Option<f32>,
+    /// How fast the heat crawls downhill, metres a second.
+    #[serde(default)]
+    pub crawl: Option<f32>,
+    /// Breaths a second (0: steady).
+    #[serde(default)]
+    pub pulse_hz: Option<f32>,
+}
+
+impl GlowSpec {
+    /// A key that tells glows apart (sets with different glows are
+    /// different layers).
+    pub fn key(&self) -> String {
+        format!("{self:?}")
+    }
 }
 
 /// Loose stones on a set near the camera: Engine's `ground_paint::Stones`.

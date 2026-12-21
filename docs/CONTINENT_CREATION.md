@@ -98,6 +98,12 @@ See [the spring recipe](../game/src/towns/landmarks/cinderwick/trail/springs.rs)
 
 ### Roads, buildings and travel
 
+- A map road is drawn as straight runs between corners; give it `wind_m`
+  (the most it may wander off the drawn line, about 40 for a track) and it
+  is laid with its corners rounded into curves and a gentle wander that
+  keeps to the low ground (`areas::world::winding`, done as the continent
+  is made). It keeps to its drawn line at its ends, bridges and fords,
+  junctions, places and beside rivers, lakes and the coast.
 - Connect intersecting roads with an identical vertex so the grade is
   shared. Use the actual gate, door or quay as the last waypoint. Walk from
   outside the wall to the market and back. Check the reverse view from the

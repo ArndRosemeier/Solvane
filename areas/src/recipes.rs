@@ -951,6 +951,7 @@ static TRODDEN: std::sync::LazyLock<PaintSet> = std::sync::LazyLock::new(|| Pain
     joints: 0.0,
     strata: None,
     stones: None,
+    glow: None,
 });
 
 /// Places in [`Palette::sets`] fixed for everyone.
@@ -986,12 +987,15 @@ impl Palette {
                 joints: 0.0,
                 strata: None,
                 stones: None,
+                glow: None,
             });
         }
-        let mut index: BTreeMap<(String, u32), usize> = BTreeMap::new();
+        // A set with a glow is a layer of its own: the same set elsewhere stays cold.
+        let glow_key = |s: &PaintSet| s.glow.as_ref().map(|g| g.key()).unwrap_or_default();
+        let mut index: BTreeMap<(String, u32, String), usize> = BTreeMap::new();
         for (i, s) in sets.iter().enumerate() {
             index
-                .entry((s.set.clone(), s.tile_m.to_bits()))
+                .entry((s.set.clone(), s.tile_m.to_bits(), glow_key(s)))
                 .or_insert(i);
         }
         let mut roles = vec![];
@@ -1004,7 +1008,7 @@ impl Palette {
                         if matches!(k, TOWN_STREET | TOWN_EARTH) {
                             continue; // below, once every role's stones are in
                         }
-                        let key = (s.set.clone(), s.tile_m.to_bits());
+                        let key = (s.set.clone(), s.tile_m.to_bits(), glow_key(s));
                         out[k] = match index.get(&key) {
                             Some(&i) => {
                                 if sets[i].strata.is_none() && s.strata.is_some() {
@@ -1050,12 +1054,14 @@ impl Palette {
                     s.set == want.set
                         && s.tile_m == want.tile_m
                         && s.stones.is_none()
+                        && s.glow.is_none()
                         && !scattered.get(i).copied().unwrap_or(false)
                 }) {
                     Some(i) => i,
                     None => {
                         sets.push(PaintSet {
                             stones: None,
+                            glow: None,
                             ..want.clone()
                         });
                         sets.len() - 1
@@ -1075,7 +1081,7 @@ impl Palette {
             ("gravel", 3.0),
         ] {
             if !sets.iter().any(|s| s.set == set) {
-                let key = (set.to_string(), tile_m.to_bits());
+                let key = (set.to_string(), tile_m.to_bits(), String::new());
                 sets.push(PaintSet {
                     set: set.into(),
                     tile_m,
@@ -1083,6 +1089,7 @@ impl Palette {
                     joints: 0.0,
                     strata: None,
                     stones: None,
+                    glow: None,
                 });
                 index.insert(key, sets.len() - 1);
             }
@@ -1189,6 +1196,7 @@ mod tests {
             joints: 0.0,
             strata: None,
             stones: None,
+            glow: None,
         }
     }
 

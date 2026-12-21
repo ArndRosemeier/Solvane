@@ -23,7 +23,8 @@
     "outcrops": 0.27,
     "cliff": {
       "set": "basalt_face",
-      "tile_m": 1.65
+      "tile_m": 1.65,
+      "glow": {"strength": 2.0, "cover": 0.3}
     },
     "talus": {
       "set": "granite_scree",
