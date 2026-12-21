@@ -2,10 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.764 (2026-12-21)
+## 0.765 (2026-12-21)
 
 - Stepping into an Underways hatch to climb down puts the whole character on the ladder. It goes down until its hands hold the top rung, instead of hanging with the upper body above the opening holding nothing (Arnd: "Starting to climb a ladder should put the character completely on the ladder"). Forward still climbs straight back out.
 - Guard: `stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs` checks that a climber caught just under the lip settles with the head below it.
+
+## 0.764 (2026-12-21)
+
+- Mesmerize is reliable now. It used to miss about one cast in five on a mob of your level, more as you levelled. Now it misses a fifth as often as other spells: about one cast in twenty-five on an even or lower mob, and about one in fourteen on a mob three levels above you at level 60. Kelin's Lullaby, the Bard's mez, gets the same. Other crowd control, and a mob's mez on you, are unchanged. (Arnd: "Mez is resisted way too often".)
+- `combat.json` `cc.miss_share` sets this per kind of crowd control. Guard: `mesmerize_lands_reliably_on_a_mob_a_level_below`.
 
 ## 0.763 (2026-12-21)
 
