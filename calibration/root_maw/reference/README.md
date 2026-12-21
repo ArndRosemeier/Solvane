@@ -1,8 +1,8 @@
 # Inside the great root
 
-[First Engine view](first.png) · [Paint-over](hollow.png) · [Second Engine view](../shots/hollow.png)
+[First Engine view](first.png) · [Paint-over](hollow.png) · [Revised Engine view](../shots/hollow.png)
 
-OpenAI image generation in Codex, with the original frame 11 of the root_maw example as input. The first shot had repeated arches, unbroken stripes of light and a gap in the distant rock at the edge of the calibration volume. The second pass varies the spacing and twist of the ribs, adds secondary forks, trailing fibres and small fungi, darkens the wood, buries sections of sap and includes the far landing in the carve.
+OpenAI image generation in Codex, with the original frame 11 of the root_maw example as input. The first shot had repeated arches, unbroken stripes of light and a gap in the distant rock at the edge of the calibration volume. The revised crossing uses a single continuous walking surface with the grain along the root. It varies the spacing and twist of the ribs, adds secondary forks, trailing fibres and small fungi, darkens the wood, buries sections of sap and includes the far landing in the carve.
 
 ## Prompt
 
