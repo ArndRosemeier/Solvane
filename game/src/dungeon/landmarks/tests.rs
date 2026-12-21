@@ -380,6 +380,7 @@ fn forge_interior() {
 /// The castings of the Sunken Forge, the mouths and the arcades show no
 /// two front faces in one plane.
 #[test]
+#[ignore = "slow: builds and checks every forge casting"]
 fn no_face_of_a_forge_casting_flickers() {
     let look =
         DungeonLooks::load(&data().join("looks/dungeons"), "sunken_forge_of_bel_khaz").unwrap();

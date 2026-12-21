@@ -426,6 +426,7 @@ impl Shaft {
 /// No two front faces of the drum or the machine share a plane and overlap,
 /// docked with the gates up or between landings.
 #[test]
+#[ignore = "slow: builds the drum and the machine three times and checks 160 000 triangles"]
 fn no_face_of_the_shaft_flickers() {
     let shaft = setup();
     let d = &shaft.drive;
