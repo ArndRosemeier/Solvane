@@ -634,7 +634,7 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
-        if !looks.landmarks.is_empty() {
+        if !looks.landmarks.is_empty() || !warren.file().root_spans.is_empty() {
             landmarks::prepare(warren, &looks.landmarks, &mut glows, &mut lamps, &mut solids)?;
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);

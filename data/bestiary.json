@@ -4190,6 +4190,7 @@
     },
     {
       "id": "mycelial_leviathan",
+      "relic_templates": ["Mantle of the Last Cord"],
       "name": "The Mycelial Leviathan",
       "dungeon": "root_maw_abyss",
       "place": "Abyssal Maw Floor",

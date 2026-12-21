@@ -2,10 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.726 (2026-12-21)
+## 0.727 (2026-12-21)
 
 - Roads in the Veil-Scarred Basin wind instead of running ruled-straight between hard corners (Arnd: "completely straight and rectangular"). A map road can now ask for `wind_m`: its corners become curves and it wanders gently along its runs, leaning to the low side of the land so it follows the valley floor and the foot of a slope rather than climbing it. It keeps to its drawn line at its ends, bridges and fords, junctions, places and beside rivers, lakes and the coast (`areas/src/world/winding.rs`, laid as the continent is made). The Glass Road and the Third Fire Walk wind (40 m); other roads can follow by adding `wind_m` in map.json. The world map art is baked again.
 - The black basalt on the basin's mountains is warm lava rock: some of its cracks glow orange in broken runs, the heat crawls slowly downhill and the glow breathes (Engine 0.450 `GroundLayers::with_glow`; recipe `glow` on a ground set, here the basin's `cliff`). A set with a glow is a layer of its own, so the same basalt in other regions stays cold.
+
+## 0.726 (2026-12-21)
+
+- Two openings in the Chasm of Falling Roots lead into the Root-Maw Abyss (levels 25–38). Cross the crown of the great root, follow the sap back through its hollow and look for the Drath lashings below. The Spore Drain opens straight into the third wing.
+- Seek Thorn-Warden Briarsong, Arch-Weaver Vexis and the Mycelial Leviathan. Their treasures include the Heartwood Bow of the Weeping Bough and Shadow-Vein Silk Robes.
 
 ## 0.725 (2026-12-21)
 
