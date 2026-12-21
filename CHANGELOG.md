@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.739 (2026-12-21)
+
+- Loot windows wrap long item names (Arnd: "Loot windows need to wrap text for items with wide texts"). A name too wide for its row runs onto more lines and the row grows to fit; a quest item's mark or a rune's power sits under the name. A loot toast with a long name stays on the screen.
+- Engine 0.452: `ui.paragraph_colored` (wrapped text in a colour of its own) and `ui.paragraph_height` (its height, measured before drawing).
+
 ## 0.738 (2026-12-21)
 
 - Every road in Veridia winds now, not only the basin's (Arnd: "lets have other roads inherit that too"). Corners are curves and the runs wander gently toward the low ground; built flagstone roads such as the King's Causeway wind half as much. Roads keep their drawn line where something was built for it: at towns out to where their gates are read, along the last 250 m into a dungeon yard, round the hand-built Suncoast patch, on canopy towns' approaches and in district country, whose gorges and tunnels are cut along the roads. The Ember Stair, Bath Walk and the Outer Isle's tracks (already drawn bend by bend) stay as drawn. The world map art is baked again.
