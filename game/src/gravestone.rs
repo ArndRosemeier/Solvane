@@ -45,25 +45,27 @@ fn headstone() -> EngineResult<Mesh> {
 }
 
 impl Gravestones {
+    /// Until release the fallen player occupies this exact spot. Guests
+    /// receive the host's current stones but not its save name.
+    pub fn location(host: &Host, who: PlayerId) -> Option<[f32; 3]> {
+        let p = host.player(who)?;
+        let s = p.kit.gravestone.as_ref()?;
+        (p.dead_since.is_none() && (host.is_mirror() || s.world == host.world_name()))
+            .then_some(s.feet)
+    }
+
     /// Shows the stones as they stand in `host` now (call every frame; it
     /// only spawns or moves what changed).
     pub fn sync(&mut self, world: &mut World, host: &Host, me: PlayerId) -> EngineResult<()> {
         let mut want: BTreeMap<PlayerId, ([f32; 3], String)> = BTreeMap::new();
         for (who, p) in host.players() {
-            if let Some(s) = p
-                .kit
-                .gravestone
-                .as_ref()
-                // Until release the fallen player occupies this exact spot.
-                // Keep the saved stone, but don't draw it through the body.
-                .filter(|s| p.dead_since.is_none() && s.world == host.world_name())
-            {
+            if let Some(at) = Self::location(host, who) {
                 let name = if who == me {
                     "Your gravestone".to_string()
                 } else {
                     format!("{}'s gravestone", p.name)
                 };
-                want.insert(who, (s.feet, name));
+                want.insert(who, (at, name));
             }
         }
         let gone: Vec<PlayerId> = self

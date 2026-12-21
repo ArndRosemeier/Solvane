@@ -137,6 +137,7 @@ impl QuestUi {
             Event::Said { who, reply } if *who == me => {
                 self.keyword.clear();
                 self.choices.clear();
+                self.pages.reward = None;
                 if let Some(old) = self.talk.take().filter(|t| t.person == reply.person) {
                     if self.history.len() >= 16 { self.history.remove(0); }
                     if old.reply.review.is_empty() { self.history.push(old); }

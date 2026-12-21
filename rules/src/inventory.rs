@@ -527,6 +527,34 @@ impl Inventory {
         self.worn.get(i as usize).and_then(|s| s.as_ref())
     }
 
+    /// The destination of a normal Equip action. A second ring fills the free finger.
+    fn equip_slot(&self, slot: Slot) -> u8 {
+        let i = paperdoll_index(slot);
+        if slot == Slot::Ring && self.worn_at(i).is_some() && self.worn_at(i + 1).is_none() {
+            i + 1
+        } else {
+            i
+        }
+    }
+
+    /// Pieces displaced by equipping a carried item in its default slot.
+    /// A hand swap can also send a second piece back to the bags.
+    pub fn replaced_by(&self, slot: Slot) -> [Option<&Stack>; 2] {
+        let i = self.equip_slot(slot);
+        let other = match slot {
+            Slot::TwoHand => self.worn_at(OFF_HAND),
+            Slot::OffHand if self.two_handed() => self.worn_at(MAIN_HAND),
+            _ => None,
+        };
+        [self.worn_at(i), other]
+    }
+
+    fn two_handed(&self) -> bool {
+        self.worn_at(MAIN_HAND)
+            .and_then(|s| s.thing.gear())
+            .is_some_and(|i| i.slot == Slot::TwoHand)
+    }
+
     /// One upgrade test for the quest reward, the bag marker and the demo bot.
     /// Keep the current hand style. Either ring can be the weaker one.
     pub fn is_upgrade(&self, rules: &Rules, item: &Item) -> bool {
@@ -908,13 +936,7 @@ impl Inventory {
             ItemOp::Equip { from } => {
                 let s = self.get(from).ok_or(Refusal::Empty)?;
                 let item = s.thing.gear().ok_or(Refusal::WrongSlot)?;
-                let mut i = paperdoll_index(item.slot);
-                if item.slot == Slot::Ring
-                    && self.worn[i as usize].is_some()
-                    && self.worn[i as usize + 1].is_none()
-                {
-                    i += 1;
-                }
+                let i = self.equip_slot(item.slot);
                 if from == Loc::Worn(i) {
                     return Err(Refusal::SamePlace);
                 }
@@ -1180,11 +1202,7 @@ impl Inventory {
     /// After a move into a hand: a two-hander pushes the off hand out, an off-hand item
     /// pushes a two-hander out (into `from` if that is a free cell, else the first free cell).
     fn settle_hands(&mut self, from: Loc, to: Loc) -> Result<(), Refusal> {
-        let two_handed = self.worn[MAIN_HAND as usize]
-            .as_ref()
-            .and_then(|s| s.thing.gear())
-            .is_some_and(|i| i.slot == Slot::TwoHand);
-        if !two_handed || self.worn[OFF_HAND as usize].is_none() {
+        if !self.two_handed() || self.worn[OFF_HAND as usize].is_none() {
             return Ok(());
         }
         let leaving = match (from, to) {

@@ -478,6 +478,10 @@
       }
     }
   ],
+  "first_lessons": [
+    {"ability": "tiger_claw", "description": "Exploit fractured armour", "outcome": "hit", "when": [{"if": "target_has", "tag": "armor_fracture"}]},
+    {"ability": "flying_kick", "description": "Fracture their armour", "outcome": {"status": "armor_fracture"}}
+  ],
   "rotation": [
     {
       "ability": "mend",

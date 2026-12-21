@@ -7,10 +7,31 @@ use solvane_rules::{inventory::Inventory, quests::QuestDef};
 #[derive(Default)]
 pub(super) struct Pages {
     pub tracked: Option<String>,
+    pub(super) reward: Option<usize>,
     completed: bool,
     start: usize,
     detail: usize,
     pub(super) confirm: Option<String>,
+}
+
+/// The host interprets the selected index in exactly this order.
+fn reward_cards(rules: &Rules, inv: &Inventory, quest: &QuestDef) -> Option<Vec<crate::item_view::Card>> {
+    let offer = solvane_rules::LootSource::Quest { class: &inv.owner.class, quest };
+    let items = rules.loot(&offer, 0).ok()?.items;
+    if quest.equipment && items.is_empty() {
+        return None;
+    }
+    Some(items.iter().enumerate().map(|(i, item)| {
+        crate::item_view::gear_card(
+            rules,
+            inv,
+            item,
+            solvane_rules::inventory::ItemId(u64::MAX - i as u64),
+            rules.items.durability.max,
+            inv.is_upgrade(rules, item),
+            false,
+        )
+    }).collect())
 }
 
 impl QuestUi {
@@ -38,6 +59,7 @@ impl QuestUi {
                 old.since = now;
                 self.talk = Some(old);
                 self.choices.clear();
+                self.pages.reward = None;
             }
         }
         if ui
@@ -104,46 +126,67 @@ impl QuestUi {
         at.y += 34.;
         let (h, _) = ui.ink_text(page, at, w, &self.reward_text(book, log, q), "ink_note", 0.2);
         at.y += h + 14.;
-        let offer = solvane_rules::LootSource::Quest { class: &inv.owner.class, quest: q };
-        let Ok(items) = self.rules.loot(&offer, 0).map(|d| d.items) else {
+        let Some(cards) = reward_cards(self.rules, inv, q) else {
             ui.label(at, Align2::LEFT_TOP, "Equipment unavailable.", "tip");
             return at.y + 38.;
         };
         let last = self.choices.len() + 1 == t.reply.review.len();
-        for index in 0..items.len().max(1) {
-            let action = if last { "Hand in" } else { "Next" };
-            let label = if let Some(item) = items.get(index) {
-                let up = if inv.is_upgrade(self.rules, item) {
-                    "  • Upgrade"
-                } else {
-                    ""
-                };
-                format!("{action}   ·   {}{up}", item.name)
+        let mut hovered = None;
+        for (index, card) in cards.iter().enumerate() {
+            let height = ui.paragraph_height(w - 48., &card.name, "small");
+            let rect = Rect::from_min_size(at, vec2(w, (height + 12.).max(42.)));
+            let kind = if self.pages.reward == Some(index) {
+                ButtonKind::Primary
             } else {
-                action.into()
+                ButtonKind::Normal
             };
-            if ui
-                .button(
-                    ("claim", id, index),
-                    Rect::from_min_size(at, vec2(w, 42.)),
-                    &label,
-                    ButtonKind::Primary,
-                    page.age > 0.35,
-                )
-                .clicked
-            {
-                self.choices.push((id.clone(), index as u32));
-                if last {
-                    out.push(Intent::Converse {
-                        person: t.person.clone(),
-                        keyword: t.reply.keyword.clone(),
-                        choices: std::mem::take(&mut self.choices),
-                    });
-                    self.talk = None;
-                }
+            let hit = ui.button(("reward", id, index), rect, "", kind, page.age > 0.35);
+            crate::inventory_ui::upgrade_mark(ui, rect, card);
+            let offset = vec2(32., (rect.height() - height) * 0.5);
+            ui.paragraph(at + offset, w - 48., &card.name, "small");
+            if hit.hovered {
+                hovered = Some(index);
             }
-            at.y += 48.;
+            if hit.clicked {
+                self.pages.reward = Some(index);
+            }
+            at.y += rect.height() + 6.;
         }
+        if let Some(i) = hovered.or(self.pages.reward) {
+            if let Some(card) = cards.get(i) {
+                crate::inventory_ui::item_tip(
+                    ui, ("reward-tip", id, i), pos2(at.x - 464., 140.), card, 400.,
+                );
+            }
+        }
+        let choice = if cards.is_empty() { Some(0) } else { self.pages.reward };
+        let action = if choice.is_none() {
+            "Choose your reward"
+        } else if last {
+            "Hand in"
+        } else {
+            "Next"
+        };
+        let confirm = ui.button(
+            ("claim", id),
+            Rect::from_min_size(at, vec2(w, 42.)),
+            action,
+            ButtonKind::Primary,
+            choice.is_some() && page.age > 0.35,
+        );
+        if let Some(index) = choice.filter(|_| confirm.clicked) {
+            self.pages.reward = None;
+            self.choices.push((id.clone(), index as u32));
+            if last {
+                out.push(Intent::Converse {
+                    person: t.person.clone(),
+                    keyword: t.reply.keyword.clone(),
+                    choices: std::mem::take(&mut self.choices),
+                });
+                self.talk = None;
+            }
+        }
+        at.y += 48.;
         at.y
     }
 
@@ -395,4 +438,48 @@ fn navigate(ui: &SkinUi, key: &str, at: Pos2, w: f32, index: &mut usize, total: 
         &format!("{} / {}", *index + 1, total),
         "ink_note",
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solvane_rules::inventory::Owner;
+    use solvane_rules::items::ItemStat;
+    use solvane_rules::LootSource;
+
+    #[test]
+    fn hand_in_previews_follow_the_real_offer_and_compare_live_gear() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let rules = Rules::load(&data).unwrap();
+        let book = QuestBook::load(data.join("world/veridia/quests.json"), &rules).unwrap();
+        let quest = book.quest("one_badge_two_owners").unwrap();
+        let owner = Owner { class: "warrior".into(), level: 1 };
+        let inv = Inventory::new_character(&rules, owner, 0, 11).unwrap();
+        let offer = LootSource::Quest { class: &inv.owner.class, quest };
+        let items = rules.loot(&offer, 0).unwrap().items;
+        let cards = reward_cards(&rules, &inv, quest).unwrap();
+        assert_eq!(cards.len(), items.len());
+        for (card, item) in cards.iter().zip(&items) {
+            assert_eq!(card.name, item.name);
+            assert_eq!(card.upgrade, inv.is_upgrade(&rules, item));
+        }
+        let weapon = inv.worn()[0].item;
+        assert!(cards[0].lines.iter().any(|(l, _)| l == &format!("Replacing {}", weapon.name)));
+        assert!(cards[1].lines.iter().any(|(l, _)| l.ends_with("slot empty")));
+
+        // The same offer must reflect changed equipment, including lost effects.
+        let mut old = items[0].clone();
+        *old.stats.entry(ItemStat::Str).or_default() += 12.;
+        old.magic = !items[0].magic;
+        old.aspect = Some("tide_flash".into());
+        let lost = rules.item_aspect(&old).unwrap();
+        let mut changed = Inventory::new(&rules, inv.owner.clone(), 0);
+        changed.wear_new(&rules, vec![old]);
+        let updated = reward_cards(&rules, &changed, quest).unwrap();
+        let lines = &updated[0].lines;
+        assert!(lines.contains(&("-12 Strength".into(), "bad")));
+        assert!(lines.contains(&(format!("Lose {}", lost.name), "bad")));
+        let silver = if items[0].magic { "Gain" } else { "Lose" };
+        assert!(lines.iter().any(|(l, _)| l == &format!("{silver} silvered attacks")));
+    }
 }
