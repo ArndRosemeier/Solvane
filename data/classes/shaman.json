@@ -1,6 +1,7 @@
 {
   "id": "shaman",
   "name": "Shaman",
+  "description": "Slow enemy attacks and strengthen your allies.",
   "armor": "chain",
   "weapon": {
     "style": "one_hand_shield",

@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.751 (2026-12-21)
+
+- Character creation names every calling and shows how it plays. Switch to Figure to see your starting weapon. The class overview labels simulated equipment, and you can open the player manual before choosing.
+- Your homeland is shown inside the ring of crests. Open **Arrival & factions** to check where you begin and how guards will react to your people, calling and deity.
+- Rissa Brass greets all ten peoples at the scales and remembers who backed the Cartel or the night crew. Ask about **passage** for directions to the Circle of Nations. Face an embassy gate to check the destination, return route and any warning from the local watch.
+
 ## 0.750 (2026-12-21)
 
 - The training dojo in the ability dialog keeps its picture for Mesmerize and every other spell used from a distance. Its camera went back to keep the copy and the dummy in view and passed through the room's back wall, so the pane showed the wall. It now stops inside the room and rises instead.

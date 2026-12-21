@@ -576,6 +576,17 @@ pub fn party(host: &Host, who: PlayerId) -> Vec<PartyView> {
         .collect()
 }
 
+pub(crate) fn guard_reaction(guards: solvane_rules::society::Guards) -> &'static str {
+    use solvane_rules::society::Guards;
+    match guards {
+        Guards::Aid => "Their guards will help you against their enemies.",
+        Guards::Ignore => "Their guards will let you pass.",
+        Guards::Watch => "Their guards watch you closely but let you pass.",
+        Guards::Warn => "Their guards warn you away. Stay close and they will attack.",
+        Guards::Attack => "Their guards attack on sight.",
+    }
+}
+
 pub(crate) fn standing_score(value: f32) -> String {
     if value == 0. {
         "0".into()

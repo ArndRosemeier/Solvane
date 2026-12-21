@@ -1,6 +1,7 @@
 {
   "id": "druid",
   "name": "Druid",
+  "description": "Root foes in place, call down storms and heal your friends.",
   "armor": "leather",
   "weapon": {
     "style": "staff",

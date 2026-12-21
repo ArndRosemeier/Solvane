@@ -1,6 +1,7 @@
 {
   "id": "paladin",
   "name": "Paladin",
+  "description": "Hold the front line and heal allies in trouble.",
   "armor": "plate",
   "weapon": {
     "style": "one_hand_shield",

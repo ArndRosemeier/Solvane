@@ -929,7 +929,7 @@
       ]
     }
   ],
-  "description": "Open with your bow and kite. A foe within 5 m meets your twin blades instead: slow it, leap clear and shoot again.",
+  "description": "Fire from range and switch to blades when enemies close in. Slow a foe that gets too close, leap clear and shoot again.",
   "note": "Bow beyond 5 m; within 5 m the twin blades worn in the hands (weapon.close, Arnd 2026-12-19): auto-attack and melee abilities use them, bow abilities (min_range) are refused.",
   "utilities": [
     {

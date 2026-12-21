@@ -43,6 +43,14 @@ def exercise(page, base):
     page.click("#saved")
     page.click("#matches a")
     page.wait_for_selector(anchor)
+    page.evaluate("location.hash='people/elf'")
+    page.wait_for_selector('#race')
+    for word in ("Sylvaris", "Cinderwick", "Arrival & factions"):
+        assert word in page.inner_text("article")
+    page.evaluate("location.hash='classes/enchanter/trainers'")
+    page.wait_for_selector("#trainers")
+    for word in ("Tiz Flux", "Cinderwick · Workshop"):
+        assert word in page.inner_text("#trainers")
     page.click('.chapter[href="#party"]')
     page.check("#eligible")
     for level in (book["start_level"], book["start_level"] + 1, book["level_cap"]):

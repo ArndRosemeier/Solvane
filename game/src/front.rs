@@ -14,7 +14,9 @@
 //! them and answers with a [`CharacterSave`].
 
 pub(crate) mod appearance;
+mod arrival;
 mod persona;
+mod preview;
 use crate::character::{self, Base, Dice, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
@@ -97,16 +99,10 @@ struct PeopleLook {
     eye_colours: Vec<String>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
-struct ClassLook {
-    role: String,
-}
-
 /// `data/looks/peoples.json`.
 #[derive(Deserialize, Clone, Debug)]
 struct PeoplesFile {
     peoples: BTreeMap<String, PeopleLook>,
-    classes: BTreeMap<String, ClassLook>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -201,7 +197,13 @@ struct Draft {
 struct Fitting {
     key: String,
     body: String,
-    result: engine::parallel::Job<Result<(Arc<AnimatedModel>, Arc<AnimatedModel>), String>>,
+    result: engine::parallel::Job<Result<Fitted, String>>,
+}
+
+struct Fitted {
+    body: Arc<AnimatedModel>,
+    model: Arc<AnimatedModel>,
+    weapons: Vec<preview::Weapon>,
 }
 
 /// The 3D preview: a dais, lamps, mist and the character.
@@ -211,8 +213,9 @@ struct Showroom {
     lamps: Vec<engine::lamps::LampId>,
     fog: Vec<engine::local_fog::LocalFogId>,
     figure: Option<EntityId>,
+    held: Vec<EntityId>,
     face: crate::face::Face,
-    /// What the figure wears now (people, body, hair, beard, colour, tone), to rebuild on change.
+    /// What the figure wears now, including the draft's calling and weapon roll.
     dressed: Option<String>,
     dressed_at: f32,
     base: Option<Base>,
@@ -273,8 +276,9 @@ struct State {
     face_page: usize,
     draft: Draft,
     looks: PeoplesFile,
-    /// Garments the figure wears on the dais (the game's base outfit).
-    base_outfit: Vec<String>,
+    arrival: arrival::Arrival,
+    /// The base outfit and the fresh character's plain weapons.
+    rack: preview::Rack,
     /// Every people's two base bodies, loaded at start (a missing one stops the game).
     bases: BTreeMap<String, Base>,
     homelands: Homelands,
@@ -415,6 +419,7 @@ impl Front {
         let mut st = State {
             rules,
             game: game.into(),
+            arrival: arrival::Arrival::load(root, rules).map_err(bad)?,
             saves,
             list,
             screen,
@@ -446,10 +451,7 @@ impl Front {
                 hair_colour: 1,
             },
             looks,
-            base_outfit: crate::items_look::ItemLooks::load(root.join("../data/looks/items.json"))
-                .map_err(bad)?
-                .armour
-                .base_outfit.clone(),
+            rack: preview::Rack::load(root)?,
             bases: Base::all(root)?,
             homelands: Homelands::load(root, &PEOPLES)?,
             show: Showroom::default(),
@@ -543,6 +545,7 @@ impl Front {
     /// The front end's scene goes; the world is the game's again.
     pub fn leave(&mut self, world: &mut World) {
         let s = &mut self.st.show;
+        s.empty_hands(world);
         for e in s.ground.drain(..).chain(s.figure.take()) {
             world.despawn(e);
         }
@@ -677,6 +680,7 @@ impl Front {
             ui.vignette(0.9);
             match st.screen {
                 Screen::List => {
+                    st.arrival.open = false;
                     st.overview.close();
                     st.list_screen(&ui, frame.time);
                 }
@@ -684,6 +688,7 @@ impl Front {
                     st.create_screen(&ui, frame.time);
                     // Modal: drawn over the screen it belongs to.
                     st.overview.draw(&ui, st.rules);
+                    st.arrival.draw(&ui, st.rules, &st.draft);
                 }
             }
             if let Some((text, at)) = &st.note {
@@ -866,7 +871,7 @@ impl State {
             deity: self.draft.deity.clone(),
             look: self.draft.look.clone(),
             world: WORLD.into(),
-            seed: self.draft.look.face_seed ^ 0x5eed,
+            seed: preview::seed(self.draft.look.face_seed),
         };
         let made = self
             .rules
@@ -920,7 +925,7 @@ impl State {
         }
     }
 
-    /// The figure on the dais: rebuilt when its people, hair or colours
+    /// The figure on the dais: rebuilt when its people, calling, hair or colours
     /// change (at most every 0.12 s while a slider moves); face sliders and
     /// height change it live.
     fn figure(
@@ -930,14 +935,17 @@ impl State {
         look: Option<&(String, Look)>,
     ) -> EngineResult<()> {
         let Some((people, look)) = look else {
+            self.show.empty_hands(world);
             if let Some(f) = self.show.figure.take() {
                 world.despawn(f);
                 self.show.dressed = None;
             }
             return Ok(());
         };
+        // The list shows a saved character. Never roll fresh gear for it.
+        let class = (self.screen == Screen::Create).then_some(self.draft.class.as_str());
         let key = format!(
-            "{people}-{}|{}|{}|{}|{}|{}|{}|{:.2}",
+            "{people}-{}|{class:?}|{}|{}|{}|{}|{}|{}|{:.2}",
             look.body.id(),
             look.eye_colour,
             look.face_seed,
@@ -953,17 +961,26 @@ impl State {
             let ck = format!("{people}-{}", look.body.id());
             if self.show.fitting.is_none() {
                 let cached = self.show.cache.get(&ck).cloned();
-                let (b, outfit, choice) = (base.clone(), self.base_outfit.clone(), look.clone());
+                let (b, rack, choice) = (base.clone(), self.rack.clone(), look.clone());
+                let (rules, class) = (self.rules, class.map(str::to_owned));
                 let result = engine::parallel::Job::start("front-dress", move || {
                     let fit = || -> EngineResult<_> {
                         let body = match cached {
                             Some(m) => m,
-                            None => Arc::new(dressed_base(&b, &outfit)?),
+                            None => Arc::new(dressed_base(&b, &rack.looks.armour.base_outfit)?),
                         };
                         let mut model = (*body).clone();
                         character::dress(&mut model, &b, &choice)?;
                         crate::face::add_smirk(&mut model);
-                        Ok((body, Arc::new(model)))
+                        let weapons = match class {
+                            Some(c) => rack.fit(rules, &c, choice.face_seed, &model)?,
+                            None => Vec::new(),
+                        };
+                        Ok(Fitted {
+                            body,
+                            model: Arc::new(model),
+                            weapons,
+                        })
                     };
                     fit().map_err(|e| e.to_string())
                 })?;
@@ -984,7 +1001,7 @@ impl State {
                     return Ok(());
                 }
                 .map_err(EngineError::InvalidValue)?;
-            let (body, model) = ready.map_err(|e| {
+            let Fitted { body, model, weapons } = ready.map_err(|e| {
                 EngineError::InvalidValue(format!("dressing {} failed: {e}", fitting.body))
             })?;
             self.show.cache.insert(fitting.body, body);
@@ -992,9 +1009,11 @@ impl State {
             if fitting.key != key {
                 return Ok(());
             }
-            match self.show.figure {
+            self.show.empty_hands(world);
+            let figure = match self.show.figure {
                 Some(f) if self.show.base.as_ref() == Some(&base) => {
-                    world.set_animated_model(f, model)?
+                    world.set_animated_model(f, model)?;
+                    f
                 }
                 _ => {
                     if let Some(f) = self.show.figure.take() {
@@ -1007,7 +1026,11 @@ impl State {
                     world.play_animation(f, "idle")?;
                     self.show.figure = Some(f);
                     self.show.face = crate::face::Face::new(look.face_seed);
+                    f
                 }
+            };
+            for weapon in weapons {
+                self.rack.mount(world, figure, weapon, &mut self.show.held)?;
             }
             self.show.base = Some(base);
             self.show.dressed = Some(key.clone());
@@ -1044,6 +1067,12 @@ impl State {
 }
 
 impl Showroom {
+    fn empty_hands(&mut self, world: &mut World) {
+        for e in self.held.drain(..) {
+            world.despawn(e);
+        }
+    }
+
     /// Zoom from a full figure to an eye-level portrait, whatever
     /// its height: a fixed distance (the orrery stands behind it), the lens
     /// widening for tall figures. After the title it glides in from the
@@ -1245,18 +1274,14 @@ impl State {
         }
     }
 
-    fn create_screen(&mut self, ui: &SkinUi, now: f32) {
-        let w = ui.size().x;
-        let rules = self.rules;
-        self.framing(ui);
-        // ---- left: people, body, calling, deity
-        let left = Rect::from_min_size(pos2(30.0, 40.0), vec2(370.0, 800.0));
+    fn origin_picker(&mut self, ui: &SkinUi) -> Rect {
+        let left = Rect::from_min_size(pos2(30.0, 40.0), vec2(370.0, 816.0));
         ui.titled_panel(left, "People");
-        let c = pos2(left.center().x, 230.0);
+        let c = pos2(left.center().x, 222.0);
         let mut new_people = None;
         for (i, p) in PEOPLES.iter().enumerate() {
             let a = i as f32 / PEOPLES.len() as f32 * std::f32::consts::TAU;
-            let at = c + vec2(a.sin() * 122.0, -a.cos() * 122.0);
+            let at = c + vec2(a.sin() * 108.0, -a.cos() * 108.0);
             let crest = format!("img/front/crest_{p}.webp");
             let name = self
                 .looks
@@ -1267,7 +1292,7 @@ impl State {
                 .medallion(
                     ("people", i),
                     at,
-                    25.0,
+                    23.0,
                     Glyph::Image(&crest),
                     &name,
                     self.draft.people == *p,
@@ -1283,13 +1308,11 @@ impl State {
             .peoples
             .get(&self.draft.people)
             .map_or(String::new(), |p| p.name.clone());
-        ui.label(c + vec2(0.0, -10.0), Align2::CENTER_CENTER, &pname, "title");
-        let crest = format!("img/front/crest_{}.webp", self.draft.people);
-        let _ = crest;
+        self.arrival.crest(ui, c, self.rules, &self.draft.people, &pname);
         let mut body = self.draft.body;
         if ui.choice(
             "body",
-            Rect::from_min_size(pos2(left.min.x + 55.0, 410.0), vec2(260.0, 36.0)),
+            Rect::from_min_size(pos2(left.min.x + 55.0, 381.0), vec2(260.0, 36.0)),
             &["Woman", "Man"],
             &mut body,
         ) {
@@ -1301,105 +1324,19 @@ impl State {
             let b = self.draft.look.body;
             self.set_people(&p, b);
         }
-        ui.label(
-            pos2(left.center().x, 466.0),
-            Align2::CENTER_TOP,
-            "Calling",
-            "caption",
-        );
-        let classes: Vec<String> = rules.classes.keys().cloned().collect();
-        let allowed = rules
-            .classes_of(&self.draft.people)
-            .map(|c| c.to_vec())
-            .unwrap_or_default();
-        let mut new_class = None;
-        for (i, cl) in classes.iter().enumerate() {
-            let (col, row) = (i % 5, i / 5);
-            let at = pos2(
-                left.min.x + 57.0 + col as f32 * 64.0,
-                506.0 + row as f32 * 62.0,
-            );
-            let sigil = format!("img/front/sigil_{cl}.webp");
-            let ok = allowed.contains(cl);
-            // No names under the sigils (they run into each other): the picked
-            // calling is named under the grid.
-            if ui
-                .medallion(
-                    ("class", i),
-                    at,
-                    22.0,
-                    Glyph::Image(&sigil),
-                    "",
-                    self.draft.class == *cl,
-                    ok,
-                )
-                .clicked
-            {
-                new_class = Some(cl.clone());
-            }
-        }
-        if let Some(cl) = new_class {
-            self.set_class(&cl);
-        }
-        let role = self
-            .looks
-            .classes
-            .get(&self.draft.class)
-            .map_or("", |c| c.role.split(" · ").next().unwrap_or(""));
-        ui.label(
-            pos2(left.center().x, 670.0),
-            Align2::CENTER_TOP,
-            &title_case(&self.draft.class),
-            "heading",
-        );
-        ui.label(
-            pos2(left.center().x, 696.0),
-            Align2::CENTER_TOP,
-            role,
-            "quiet",
-        );
-        // Everything about the calling: abilities, numbers by level, pets.
-        let more = Rect::from_center_size(pos2(left.center().x, 738.0), vec2(220.0, 34.0));
-        let hit = ui.button(
-            "class_overview",
-            more,
-            "Class overview",
-            ButtonKind::Normal,
-            !self.draft.class.is_empty(),
-        );
-        if hit.clicked {
-            let (c, p) = (self.draft.class.clone(), self.draft.people.clone());
-            self.overview.open(rules, &c, &p, self.draft.difficulty);
-        }
-        if hit.hovered && !self.overview.is_open() {
-            ui.tooltip(
-                "class_overview_tip",
-                more.right_top() + vec2(12.0, 0.0),
-                &engine::ui_skin::Tooltip {
-                    title: "Class overview",
-                    title_color: None,
-                    lines: &[(
-                        "Every ability with its numbers, health, attributes and skills, by level",
-                        "quiet",
-                    )],
-                    width: 260.0,
-                },
-            );
-        }
-        ui.label(
-            pos2(left.center().x, 764.0),
-            Align2::CENTER_TOP,
-            "Deity",
-            "caption",
-        );
-        let ds = rules
+        left
+    }
+
+    fn deity_picker(&mut self, ui: &SkinUi, left: Rect) {
+        ui.label(pos2(left.center().x, 742.), Align2::CENTER_TOP, "Deity", "caption");
+        let ds = self.rules
             .deities_of(&self.draft.people, &self.draft.class)
             .unwrap_or_default();
         let names: Vec<String> = ds
             .iter()
             .map(|d| match d {
                 None => "None".to_string(),
-                Some(id) => rules
+                Some(id) => self.rules
                     .character
                     .deities
                     .iter()
@@ -1412,7 +1349,7 @@ impl State {
         // A stepper: there can be up to eight deities, too many for one bar.
         let at = ds.iter().position(|d| *d == self.draft.deity).unwrap_or(0);
         if !names.is_empty() {
-            let y = 786.0;
+            let y = 761.0;
             ui.label(
                 pos2(left.center().x, y + 18.0),
                 Align2::CENTER_CENTER,
@@ -1449,7 +1386,16 @@ impl State {
                 self.draft.deity = ds[j].clone();
             }
         }
+    }
 
+    fn create_screen(&mut self, ui: &SkinUi, now: f32) {
+        let w = ui.size().x;
+        let rules = self.rules;
+        self.framing(ui);
+        let left = self.origin_picker(ui);
+        self.calling_picker(ui, left, now);
+        self.deity_picker(ui, left);
+        self.arrival.button(ui, left, &self.draft.people);
         self.appearance(ui);
 
         self.draft.difficulty =
@@ -1472,7 +1418,7 @@ impl State {
             ButtonKind::Primary,
             ok,
         );
-        if begin.clicked || (field.submitted && ok) {
+        if !self.arrival.open && !self.overview.is_open() && (begin.clicked || (field.submitted && ok)) {
             self.begin(now);
         }
         if !self.list.is_empty()

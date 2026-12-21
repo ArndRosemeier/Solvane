@@ -5106,11 +5106,9 @@ impl PlayLoop {
         events_out: &mut EventsOut,
         loot_and_trade_out: &mut LootAndTradeOut,
     ) -> EngineResult<()> {
-        let PlayLoop { aug_demo, mut aug_demo_from, ref mut aug_demo_rune, mut aug_demo_set,
-            ref mut aug_ui, mut bar_shown, ref mut bar_ui, bars_demo, mut bars_demo_from,
-            ref mut combat_hud, ref mut death_ui, ref mut gravestones, hide_hud, ref mut hinges,
-            ref mut host, ref mut inv_ui, ref mut kit, ref mut map_ui, ref mut pocket_inspect,
-            ref mut pocket_world, ref mut quest_book, ref mut quest_ui, ref mut roster, rules,
+        let PlayLoop { ref mut death_ui, ref mut gravestones, hide_hud, ref mut hinges,
+            ref mut host, ref mut inv_ui, ref mut map_ui, ref mut pocket_inspect,
+            ref mut pocket_world, ref mut quest_book, ref mut quest_ui, ref mut roster,
             ref mut service_ui, ref mut session, ref mut talk_near, ref mut trade_ui, who, .. } = *self;
         let Tick { me, now, .. } = *t;
         let LevelsOut { ref mut keys, .. } = *levels_out;
@@ -5146,9 +5144,23 @@ impl PlayLoop {
                     trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), action);
                 }
                 let npc_near = talk_near.is_some() || hint.is_some();
+                if !npc_near && inspect_near.is_none() && !self.doorways.travelling() {
+                    if let Some(text) = host.embassy_hint(who, self.folk.spec()) {
+                        trade_ui.action_hint(frame, "Walk through to", &text);
+                    }
+                }
                 pocket_inspect.draw(frame, inspect_near, npc_near, keys.get(Action::Talk));
             }
         }
+        self.action_windows(world, frame, keys, now);
+        Ok(())
+    }
+
+    fn action_windows(&mut self, world: &mut World, frame: &Frame, keys: &Keys, now: f32) {
+        let PlayLoop { aug_demo, mut aug_demo_from, ref mut aug_demo_rune, mut aug_demo_set,
+            ref mut aug_ui, mut bar_shown, ref mut bar_ui, bars_demo, mut bars_demo_from,
+            ref mut combat_hud, ref mut host, ref mut inv_ui, ref mut kit, rules,
+            ref mut session, who, .. } = *self;
         // A rune clicked in the bags: the augment book opens on it.
         if let Some(at) = inv_ui.rune_clicked.take() {
             let pick = (host.inventory(who).and_then(|inv| inv.get(at)))
@@ -5244,7 +5256,6 @@ impl PlayLoop {
         self.aug_demo_set = aug_demo_set;
         self.bar_shown = bar_shown;
         self.bars_demo_from = bars_demo_from;
-        Ok(())
     }
 
     /// The field guide's progress.

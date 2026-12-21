@@ -595,7 +595,7 @@ impl ClassOverview {
             pos2(x0, top + 46.0),
             Align2::LEFT_TOP,
             &format!(
-                "{people} {}: a kit picked for the calling at item level {level}, {} difficulty",
+                "{people} {}  ·  Simulated full kit at item level {level}  ·  {} difficulty",
                 ov.name,
                 difficulty_name(self.difficulty)
             ),

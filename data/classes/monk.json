@@ -1,6 +1,7 @@
 {
   "id": "monk",
   "name": "Monk",
+  "description": "Draw one enemy away and land a flurry of strikes.",
   "armor": "leather",
   "weapon": {
     "style": "unarmed",

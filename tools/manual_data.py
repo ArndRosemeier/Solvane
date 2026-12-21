@@ -177,6 +177,7 @@ def _race(row, creation, start, places):
     return {
         **_fields(row, "id", "name", "attributes", "size", "vision"),
         **_fields(creation, "classes"),
+        "homelands": [places[town] for town in creation["homeland"]],
         "start": places[start["place"]],
         "spot": start["spot"],
     }
@@ -250,8 +251,11 @@ def manual_data(root: Path) -> dict:
         c["role"] = looks["classes"][c["id"]]["role"]
         hall, = [h for h, row in services["halls"].items() if c["id"] in row["classes"]]
         c["hall"] = services["halls"][hall]["name"]
-        c["teachers"] = [{"name": t["name"], "town": places[t["town"]]} for t in trainers.values()
-                         if t.get("hall") == hall and t.get("serves") == "trainer"]
+        c["teachers"] = [
+            {"name": t["name"], "town": places[t["town"]],
+             "post": "" if t["post"].startswith("venue:") else t["post"].split(":")[0]}
+            for t in trainers.values() if t.get("hall") == hall and t.get("serves") == "trainer"
+        ]
     book["sites"] = [
         {**_fields(site, "id", "name"), "town": places[site["town"]], "theme": site["theme"],
          "levels": site.get("levels") or [site["level"]]}

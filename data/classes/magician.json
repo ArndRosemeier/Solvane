@@ -1,6 +1,7 @@
 {
   "id": "magician",
   "name": "Magician",
+  "description": "Summon an elemental to fight beside you as you cast.",
   "armor": "cloth",
   "weapon": {
     "style": "staff",

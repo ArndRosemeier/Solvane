@@ -2365,7 +2365,22 @@
       "body": "f",
       "town": "cinderwick",
       "post": "market",
-      "hail": "Sold! Oh, it's you, {name}. How did you get a second [badge]? Ask for [plates] at level 3 and the [auction] at 4. I also keep the island [ledger] and arrange [passage].",
+      "hail": "Show me your [badge], {name}. Ask for [plates] at level 3 and the [auction] at 4. I also keep the island [ledger] and arrange [passage].",
+      "greetings": [
+        {"after": "the_cartels_mark", "say": "Empty net this morning. The Cartel still owes you a full wage. Boro has the [beach] tally."},
+        {"after": "the_crews_mark", "say": "The night crew left your share by the scales. The crab took its half in mussels. Boro has the [beach] tally."},
+        {"after": "one_badge_two_owners", "say": "Two owners, one catch. Fixed wages under the [charter] or shares with the night [crew]?"},
+        {"race": "human", "say": "Valenport sent you to price the wreck? Good. I've got two buyers with the same name."},
+        {"race": "elf", "say": "Your letter from Sylvaris says you're tracing a lost cargo. So is someone using your number."},
+        {"race": "dwarf", "say": "Here to check the scales for Khaz-Dûrn? Start with this lot. I weighed it once and sold it twice."},
+        {"race": "halfling", "say": "Your aunt in Brambleford wrote to say you'd be looking for work. Did she send two of you?"},
+        {"race": "sylvan", "say": "Looking for the seed chest from Vael-Root? Two claims on it already, both yours."},
+        {"race": "giantkin", "say": "The Kraghold salvage party paid your passage. Funny, I've only got one berth and two names."},
+        {"race": "orc", "say": "You're collecting the anchor chain for Grom-Vash? Somebody signed for it this morning. With a claw."},
+        {"race": "goblin", "say": "Back for the morning auction? You know how we do things on the Brass Quays. One sale, two receipts."},
+        {"race": "drakeborn", "say": "The Solkara pilots sent you for their diving bell? Someone's just paid the landing fee in mussels."},
+        {"race": "umbral", "say": "A sealed bid from Nyx-Vael. I can keep your name quiet, but it's on my list twice."}
+      ],
       "faction": "cinderwick_trade_cartels",
       "topics": {
         "badge": {
@@ -2397,7 +2412,7 @@
           "after": "The Good Aunt still serves breakfast. The [ledger] has work on both sides of the island."
         },
         "passage": {
-          "say": "Ell Quayside stands at the spire west of town. She opens gates to Valenport and Solkara. The keepers beside those spires can bring you home. Prefer to walk? Follow Concord Rise east and turn south on the bridge."
+          "say": "For free passage, head northwest to the Circle of Nations. Nine gates, and each one takes you back the same way. Mind the watch on the far side. Ell Quayside at the western spire can also send you to Valenport or Solkara. On foot, follow Concord Rise east and turn south on the bridge."
         },
         "ledger": {
           "say": "The Lost [Assay] lies east. An Enchanter could read the [wax] right here. West, a strange [invoice] came in after the auction. Boro has jobs inland by the smithy. For old hands, the [ridge] and [overtime]. Need [help]?"

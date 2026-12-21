@@ -322,6 +322,15 @@ cargo test --locked -p solvane_game --bin solvane underways_host -- --ignored
 
 ### Cinderwick opening
 
+In New character, pick an elf. Check Sylvaris under Homeland, then open
+**Arrival & factions**. The first town is Cinderwick. Compare the watch
+reactions after changing deity and calling. Human characters can take a
+gate to either homeland. Umbral characters have no direct gate to Nyx-Vael.
+Check the labels at 4:3 and 16:9, including disabled callings. Try the
+manual with no existing save. On Figure, switch between a Ranger and a
+Warrior. Compare the held weapon with the one in play. Class overview
+uses simulated gear.
+
 Start an elf or sylvan without any launch options that override location.
 Use a scratch save folder and mute the run. Confirm the first view and
 initial bind are at the Brass Quays market in solo play and on a dedicated
@@ -329,6 +338,13 @@ server. A guest joining a hosted game still arrives by the host. Load a
 previous Oakhaven character and check that their position and bind remain
 there. On a pre-0.749 save directly over a new opening, expect the nearest
 safe step off the ladder. A save halfway down should still be on the rungs.
+
+Ask Rissa about **passage** and turn towards a gate at the Circle of
+Nations. A traveller with hostile standing should see a warning before
+crossing. Check both players’ views with different standings. Walk back
+through the gate and verify the bind. Complete either claim with Boro
+and return to Rissa. A friend who chose differently should get a different
+greeting even in the same world. Save and return to check both greetings.
 
 Run the following slow checks from the repository root under the same PC
 rules as the baseline. Both checks select their own fixtures.
