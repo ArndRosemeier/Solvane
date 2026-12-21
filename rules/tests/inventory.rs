@@ -652,3 +652,29 @@ fn runes_that_set_the_same_augment_stack_whatever_level_dropped_them() {
     take(&mut inv, r.graded_rune("searing", 10, Rarity::Uncommon).unwrap());
     assert_eq!(inv.get(Loc::Pack(1)).unwrap().count, 1, "another grade, another stack");
 }
+
+/// Arnd (2026-12-21): anybody wears an item up to 5 levels above them, and
+/// things made under the older, stricter rule follow as they load.
+#[test]
+fn anybody_wears_an_item_five_levels_above_them_and_old_items_follow() {
+    let r = rules();
+    let mut inv = Inventory::new(r, owner("warrior", 10), 0);
+    for (n, ilvl) in [15, 16].into_iter().enumerate() {
+        let thing = item("plate_head", ilvl, n as u64);
+        inv.apply(r, ItemOp::Take { thing, count: 1 }).unwrap();
+    }
+    assert!(matches!(
+        inv.apply(r, ItemOp::Equip { from: Loc::Pack(1) }),
+        Err(Refusal::NeedsLevel(11))
+    ));
+    assert!(inv.apply(r, ItemOp::Equip { from: Loc::Pack(0) }).is_ok());
+    // An item saved when it asked for its item level less one.
+    let mut old = item("plate_head", 15, 7);
+    if let Thing::Gear(i) = &mut old {
+        i.required_level = 14;
+    }
+    let mut saved = Inventory::new(r, owner("warrior", 10), 0);
+    saved.apply(r, ItemOp::Take { thing: old, count: 1 }).unwrap();
+    saved.refresh_requirements(r);
+    assert!(saved.apply(r, ItemOp::Equip { from: Loc::Pack(0) }).is_ok());
+}
