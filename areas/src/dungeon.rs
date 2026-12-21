@@ -2015,8 +2015,8 @@ mod tests {
     /// dry floor while it loads), the water stands where the fill puts it.
     #[test]
     fn water_asked_from_the_spot_is_the_water_of_the_fill() {
-        let w = pool_rooms();
-        let pool = &w.file().pools[0];
+        let mut w = pool_rooms();
+        let pool = &w.file().pools[0].clone();
         let spots = [
             (0.0, 0.0),
             (3.5, 0.0),
@@ -2028,11 +2028,13 @@ mod tests {
             (7.0, 0.0),
             (0.25, 0.75),
         ];
-        let asked: Vec<_> = spots.iter().map(|&(x, z)| w.water_level(x, z)).collect();
-        assert!(!w.floods[0].filled(), "no fill yet");
-        for (&(x, z), asked) in spots.iter().zip(asked) {
-            let filled = w.flood(0).wet_at(x, z).then_some(pool.level);
-            assert_eq!(asked, filled, "at {x}, {z}");
+        for &(x, z) in &spots {
+            let near = Flood::wet_near(&w, pool, x, z, usize::MAX).0;
+            assert!(!w.floods[0].filled(), "asked from the spot, no fill");
+            let fresh = pool_rooms().water_level(x, z);
+            assert_eq!(near, Some(w.flood(0).wet_at(x, z)), "at {x}, {z}");
+            assert_eq!(fresh, near.unwrap().then_some(pool.level), "at {x}, {z}");
+            w.floods[0] = Default::default();
         }
         // A search past its budget leaves the question to the fill.
         assert_eq!(Flood::wet_near(&w, pool, 3.5, 0.0, 3).0, None);

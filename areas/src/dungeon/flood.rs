@@ -45,14 +45,14 @@ pub struct Flood {
 }
 
 /// Density samples a pool's questions may take from their spots
-/// ([`Flood::wet_near`]) before the pool is filled once for all: a
-/// fraction of a large pool's fill, so asking never costs much more than
-/// filling would have.
-const NEAR_BUDGET: usize = 8192;
+/// ([`Flood::wet_near`]) before the pool is filled once for all, as a
+/// share of the corners under its radius (about what a fill takes that
+/// fills the radius): asking never costs much more than filling would.
+const NEAR_SHARE: f32 = 0.25;
 
 /// A pool's water as the warren keeps it: filled on the first question
 /// that needs the fill, the questions before it answered from their spots
-/// while their samples stay within [`NEAR_BUDGET`].
+/// while their samples stay within [`NEAR_SHARE`] of a fill.
 #[derive(Debug, Default)]
 pub(super) struct Water {
     fill: std::sync::OnceLock<Flood>,
@@ -79,7 +79,9 @@ impl Water {
         if let Some(flood) = self.fill.get() {
             return flood.wet_at(x, z);
         }
-        let left = NEAR_BUDGET.saturating_sub(self.sampled.load(Relaxed));
+        let corners = std::f32::consts::PI * (pool.radius_m / FLOOD_CELL_M).powi(2);
+        let budget = (corners * NEAR_SHARE) as usize;
+        let left = budget.saturating_sub(self.sampled.load(Relaxed));
         let (near, samples) = Flood::wet_near(warren, pool, x, z, left);
         self.sampled.fetch_add(samples, Relaxed);
         near.unwrap_or_else(|| self.flood(warren, pool).wet_at(x, z))
