@@ -651,6 +651,35 @@ mod tests {
     }
 
     #[test]
+    fn every_badge_choice_can_be_equipped_by_its_recipient() {
+        let h = host();
+        let book = h.quests().unwrap();
+        let quest = book.quest("one_badge_two_owners").unwrap();
+        let rules = rules();
+        for class in rules.classes.keys() {
+            let owner = solvane_rules::inventory::Owner {
+                class: class.clone(),
+                level: rules.character.start.level,
+            };
+            let fresh = Inventory::new_character(rules, owner, 0, 11).unwrap();
+            let offer = rules.loot(&LootSource::Quest { class, quest }, 0).unwrap();
+            assert_eq!(offer.items.len(), 3);
+            for (index, item) in offer.items.iter().enumerate() {
+                let mut inv = fresh.clone();
+                let pick = [(quest.id.clone(), index as u32)];
+                Host::hand_over(rules, book, &mut inv, std::slice::from_ref(&quest.id), Some(&pick))
+                    .unwrap();
+                let (from, _) = inv.cells().into_iter()
+                    .find(|(_, s)| s.and_then(|s| s.thing.gear()) == Some(item))
+                    .unwrap_or_else(|| panic!("{class} did not receive {}", item.name));
+                inv.apply(rules, ItemOp::Equip { from })
+                    .unwrap_or_else(|e| panic!("{class} cannot equip {}: {e:?}", item.name));
+                assert!(inv.worn_iter().any(|w| w.item == item));
+            }
+        }
+    }
+
+    #[test]
     fn market_stories_visit_each_district_and_pay_on_return() {
         let mut h = host();
         let me = h.join("Linn", [0.; 3], 0.);

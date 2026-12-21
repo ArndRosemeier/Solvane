@@ -13,6 +13,8 @@
 //! - [`MapUi`]: the map screen (a vellum page in brass: the land, names,
 //!   you and your party) and the minimap in its brass dial, on the skin.
 
+mod destination;
+
 use crate::atlas::{self, AtlasMeta, Knowledge, TilePixels, TILE_PX};
 use engine::egui::{self, pos2, vec2, Align2, Pos2, Rect, Vec2};
 use engine::prelude::*;
@@ -592,10 +594,11 @@ pub struct MapView<'a> {
 }
 
 /// A named person on the map and minimap.
-/// Construct only via MapPerson::new so both maps show the same personal marker.
+/// Construct via MapPerson::live for play, or MapPerson::new for catalogue checks.
 pub struct MapPerson<'a> {
     at: [f32; 2],
     name: &'a str,
+    destination: Option<&'a str>,
     role: Role,
     my_trainer: bool,
     independent: bool,
@@ -610,23 +613,40 @@ impl<'a> MapPerson<'a> {
         my_hall: Option<&str>,
     ) -> Option<Self> {
         let person = book.person(id)?;
-        Some(Self {
-            at,
-            name: &person.name,
-            role: Role::of(rules, book, person)?,
-            independent: person.independent_merchant(),
-            // Only trainers have halls. Keep the highlight even if a master gives quests.
-            my_trainer: my_hall.is_some() && person.hall.as_deref() == my_hall,
-        })
+        Some(Self::at_post(person, at, my_hall, Role::of(rules, book, person)?))
     }
 
-    /// Live map view. The catalog view above remains useful for inspecting all roles.
-    pub fn live(rules: &solvane_rules::Rules, book: &'a QuestBook, id: &str,
-        at: [f32; 2], hall: Option<&str>, kit: &crate::host::Kit, day: u64) -> Option<Self> {
-        let mut pin = Self::new(rules, book, id, at, hall)?;
-        if pin.role == Role::Quest && !book.quest_pin(&kit.quests, kit.quest_access(day), id) {
-            pin.role = Role::service(rules, book.person(id)?)?;
+    fn at_post(person: &'a Person, at: [f32; 2], hall: Option<&str>, role: Role) -> Self {
+        Self {
+            at,
+            name: &person.name,
+            destination: None,
+            role,
+            independent: person.independent_merchant(),
+            // Only trainers have halls. Keep the highlight even if a master gives quests.
+            my_trainer: hall.is_some() && person.hall.as_deref() == hall,
         }
+    }
+
+    /// The live map includes active speakers even when they offer no other service.
+    pub fn live(
+        rules: &solvane_rules::Rules,
+        book: &'a QuestBook,
+        id: &str,
+        at: [f32; 2],
+        hall: Option<&str>,
+        kit: &crate::host::Kit,
+        day: u64,
+        contact: Option<&str>,
+    ) -> Option<Self> {
+        let person = book.person(id)?;
+        let role = if book.quest_pin(&kit.quests, kit.quest_access(day), id) {
+            Role::Quest
+        } else {
+            Role::service(rules, person)?
+        };
+        let mut pin = Self::at_post(person, at, hall, role);
+        pin.destination = (contact == Some(id)).then_some(person.post.as_str());
         Some(pin)
     }
 
@@ -853,9 +873,10 @@ impl Charting {
     }
 }
 
-/// Give quests priority over other services, then keep your trainer visible in a crowd.
+/// The named destination is drawn separately after every other marker.
+/// Give quests priority over ordinary services, then keep the trainer visible.
 fn sorted_people<'a>(people: &'a [MapPerson<'a>]) -> Vec<&'a MapPerson<'a>> {
-    let mut list: Vec<&MapPerson> = people.iter().collect();
+    let mut list: Vec<&MapPerson> = people.iter().filter(|m| m.destination.is_none()).collect();
     list.sort_by_key(|m| (m.my_trainer, m.role == Role::Quest, m.independent));
     list
 }
@@ -868,6 +889,26 @@ fn person_tip(m: &MapPerson) -> String {
         _ => m.role.noun(),
     };
     format!("{} ({noun})", m.name)
+}
+
+// On Veridia these frame a town (448 m across) and a street (28 m).
+const NEAR_ZOOM: f32 = 32.;
+const MAX_ZOOM: f32 = 512.;
+
+fn map_fit(b: [f32; 4], vp: Rect) -> f32 {
+    ((b[2] - b[0]) / vp.width()).max((b[3] - b[1]) / vp.height())
+}
+
+fn town_icon_size(zoom: f32) -> f32 {
+    (10.0 + zoom * 3.0).min(30.0)
+}
+
+/// One scale division, in metres. Keep both divisions on the page even at street scale.
+fn scale_step(mpu: f32) -> f32 {
+    [1., 2., 5., 10., 20., 50., 100., 250., 500., 1000., 2000.]
+        .into_iter()
+        .find(|m| m / mpu >= 100.)
+        .unwrap_or(2000.)
 }
 
 /// The minimap's zoom steps: metres from its middle to its rim.
@@ -1034,9 +1075,9 @@ impl MapUi {
         self.open = open;
     }
 
-    /// Sets the map screen's zoom (1 the whole map .. 6).
+    /// Sets the map screen's zoom from the whole continent to a single street.
     pub fn zoom_to(&mut self, zoom: f32) {
-        self.zoom = zoom.clamp(1.0, 6.0);
+        self.zoom = zoom.clamp(1.0, MAX_ZOOM);
     }
 
     /// How many map tiles have arrived (verify runs check it).
@@ -1291,6 +1332,42 @@ impl MapUi {
             .map(|(tex, _, c)| (tex.id(), *c, interior::SPAN))
     }
 
+    fn attraction_pointers(
+        ui: &SkinUi, near: &[crate::attractions::Near<'_>], rm: f32, c: Pos2, r: f32,
+        hover: Option<Pos2>, tip: &mut Option<(Pos2, String)>,
+    ) {
+        let mut pointed: Vec<f32> = Vec::new();
+        for n in near.iter().filter(|n| n.distance_m >= rm) {
+            if pointed.len() >= crate::attractions::MAX_POINTERS {
+                break;
+            }
+            let deg = crate::attractions::screen_bearing(n.dir);
+            // Two in nearly the same direction: the nearer one speaks for both.
+            if pointed
+                .iter()
+                .any(|d| ((d - deg + 540.0) % 360.0 - 180.0).abs() < 12.0)
+            {
+                continue;
+            }
+            pointed.push(deg);
+            let (s, co) = deg.to_radians().sin_cos();
+            let out = vec2(s, -co);
+            let a = if n.found { 0.75 } else { 1.0 };
+            ui.map_pin(c + out * (r + 9.0), MapPin::Pointer(deg), a);
+            let at = c + out * (r - 17.0);
+            ui.picture(
+                Rect::from_center_size(at, Vec2::splat(24.0)),
+                icon(n.place),
+                a,
+            );
+            if hover.is_some_and(|h| {
+                (h - at).length() < 13.0 || (h - (c + out * (r + 9.0))).length() < 11.0
+            }) {
+                *tip = Some((at, n.tip()));
+            }
+        }
+    }
+
     /// The minimap: a round window onto the chart or the current floor.
     pub fn minimap(
         &mut self,
@@ -1415,36 +1492,7 @@ impl MapUi {
         }
         ui.map_pin(c, MapPin::You(bearing(v.yaw_deg)), 1.0);
         ui.dial("minimap", c, r, 0.0);
-        let mut pointed: Vec<f32> = Vec::new();
-        for n in near.iter().filter(|n| n.distance_m >= rm) {
-            if pointed.len() >= crate::attractions::MAX_POINTERS {
-                break;
-            }
-            let deg = crate::attractions::screen_bearing(n.dir);
-            // Two in nearly the same direction: the nearer one speaks for both.
-            if pointed
-                .iter()
-                .any(|d| ((d - deg + 540.0) % 360.0 - 180.0).abs() < 12.0)
-            {
-                continue;
-            }
-            pointed.push(deg);
-            let (s, co) = deg.to_radians().sin_cos();
-            let out = vec2(s, -co);
-            let a = if n.found { 0.75 } else { 1.0 };
-            ui.map_pin(c + out * (r + 9.0), MapPin::Pointer(deg), a);
-            let at = c + out * (r - 17.0);
-            ui.picture(
-                Rect::from_center_size(at, Vec2::splat(24.0)),
-                icon(n.place),
-                a,
-            );
-            if hover.is_some_and(|h| {
-                (h - at).length() < 13.0 || (h - (c + out * (r + 9.0))).length() < 11.0
-            }) {
-                tip = Some((at, n.tip()));
-            }
-        }
+        Self::attraction_pointers(&ui, &near, rm, c, r, hover, &mut tip);
         if floor.is_none() { charting.gate_dial(&ui, c, v.me, rm, &mut tip); }
         let zin = ui.round_button("mini+", c + vec2(78.0, 64.0), 11.0, Glyph::Text("+"), "");
         let zout = ui.round_button("mini-", c + vec2(96.0, 36.0), 11.0, Glyph::Text("-"), "");
@@ -1502,6 +1550,7 @@ impl MapUi {
                 }
             }
         }
+        destination::dial(&ui, v, c, rm, plaque, &mut tip);
         if let Some((p, name)) = tip {
             let lines: [(&str, &str); 0] = [];
             ui.tooltip(
@@ -1655,6 +1704,39 @@ impl MapUi {
         }
     }
 
+    /// Under the legend, so neither shortcut covers a pin or takes a drag on the map.
+    fn zoom_buttons(&mut self, ui: &SkinUi<'_>, legend: Rect, me: [f32; 2]) {
+        for (x, label, zoom, tip) in [
+            (-62., "Near me", NEAR_ZOOM, "Zoom in around your position."),
+            (62., "World", 1., "Show the whole map."),
+        ] {
+            let at = legend.center_bottom() + vec2(x, 27.);
+            let hit = ui.button(
+                ("map-zoom", label),
+                Rect::from_center_size(at, vec2(114., 36.)),
+                label,
+                engine::ui_skin::ButtonKind::Normal,
+                true,
+            );
+            if hit.clicked {
+                self.centre = me;
+                self.zoom_to(zoom);
+            }
+            if hit.hovered {
+                ui.tooltip(
+                    ("map-zoom-tip", label),
+                    legend.left_bottom() - vec2(0., 76.),
+                    &engine::ui_skin::Tooltip {
+                        title: label,
+                        title_color: None,
+                        lines: &[(tip, "tip")],
+                        width: legend.width(),
+                    },
+                );
+            }
+        }
+    }
+
     /// The map screen. Returns true while it is open.
     pub fn screen(&mut self, frame: &Frame, charting: &Charting, v: &MapView) -> bool {
         if !self.open {
@@ -1672,12 +1754,12 @@ impl MapUi {
         let (page, gm_panel, legend_w) = Self::layout(b, size, v.gm);
         let book = ui.book("worldmap", page, false);
         let vp = page.shrink(4.0);
-        // The view: whole map at zoom 1, up to 6x (the GM closer still).
-        let fit = ((b[2] - b[0]) / vp.width()).max((b[3] - b[1]) / vp.height());
+        // The view: the whole map at zoom 1.
+        let fit = map_fit(b, vp);
         let ctx = frame.ui.ctx().clone();
         let pan = ui.wheel_rect("worldmap-pan", vp);
         let hover = ui.pointer().filter(|p| vp.contains(*p));
-        self.pan_zoom(frame, &pan, hover, vp, fit, if v.gm { 24.0 } else { 6.0 });
+        self.pan_zoom(frame, &pan, hover, vp, fit);
         let mpu = fit / self.zoom;
         let zoom = self.zoom;
         // Keep the land in view.
@@ -1715,7 +1797,7 @@ impl MapUi {
         // and the compass. The GM's region borders name them with their levels.
         let compass_at = page.right_bottom() + vec2(-78.0, -82.0);
         let compass = Rect::from_center_size(compass_at, vec2(140.0, 140.0));
-        if !(v.gm && self.gm.shows(Overlay::Regions)) {
+        if zoom < NEAR_ZOOM && !(v.gm && self.gm.shows(Overlay::Regions)) {
             Self::draw_region_names(charting, self.reveal, &ui, &vp, &compass, &marks, &fade, &to_ui);
         }
         let mut hovered: Option<&MapPlace> = None;
@@ -1736,6 +1818,7 @@ impl MapUi {
         self.draw_titles(&ui, page);
         let lg = Rect::from_min_size(pos2(page.max.x + 34.0, 66.0), vec2(legend_w, 780.0));
         self.legend(&ui, lg);
+        self.zoom_buttons(&ui, lg, v.me);
         if let Some(panel) = gm_panel {
             let under = hover.map(|p| self.to_map(p, vp, fit));
             self.gm.panel(&ui, panel, under);
@@ -1758,9 +1841,9 @@ impl MapUi {
             "",
         );
         ui.label(
-            ui.at(Anchor::Bottom, vec2(0.0, 22.0)),
+            pos2(page.center().x, lg.bottom() + 27.),
             Align2::CENTER_CENTER,
-            "M or Escape closes · wheel zooms · drag moves",
+            &format!("{} or Escape closes · wheel zooms · drag moves", self.key),
             "caption",
         );
         if close.clicked || win.closed {
@@ -1785,13 +1868,14 @@ impl MapUi {
 
     /// Dragging pans and the wheel zooms: on the page itself (not on a
     /// window over it).
-    fn pan_zoom(&mut self, frame: &Frame, pan: &engine::ui_skin::Hit, hover: Option<Pos2>, vp: Rect, fit: f32, max_zoom: f32) {
+    fn pan_zoom(&mut self, frame: &Frame, pan: &engine::ui_skin::Hit, hover: Option<Pos2>, vp: Rect, fit: f32) {
         let Some(p) = hover else { return };
         let ctx = frame.ui.ctx();
         let scroll = pan.wheel.y;
         if scroll.abs() > 0.1 {
             let before = self.to_map(p, vp, fit);
-            self.zoom = (self.zoom * (1.0 + scroll * 0.0025)).clamp(1.0, max_zoom);
+            // Three wheel notches double the scale, three back halve it.
+            self.zoom_to(self.zoom * (scroll / 120.).exp2());
             let after = self.to_map(p, vp, fit);
             self.centre[0] += before[0] - after[0];
             self.centre[1] += before[1] - after[1];
@@ -1873,7 +1957,7 @@ impl MapUi {
         }
         if zoom >= 3.0 {
             if let Some(uses) = &self.uses {
-                let size = (10.0 + zoom * 3.0).min(30.0);
+                let size = town_icon_size(zoom);
                 let mut drawn: Vec<Pos2> = Vec::new();
                 for u in uses.all() {
                     let p = to_ui(u.at);
@@ -1944,6 +2028,7 @@ impl MapUi {
         if vp.contains(me) {
             ui.map_pin(me, MapPin::You(bearing(v.yaw_deg)), 1.0);
         }
+        destination::page(ui, v, *vp, to_ui, use_tip);
     }
 
     /// Tooltips: the peril under the pointer, a town's usable place, or the hovered place's card.
@@ -2095,6 +2180,10 @@ impl MapUi {
                 if rank == 3 && zoom < 1.8 {
                     continue;
                 }
+                // Once the streets fill the page, leave the market and its pins clear.
+                if zoom >= NEAR_ZOOM && place.kind == "settlement" && charting.found(place) {
+                    continue;
+                }
                 let s =
                     [64.0, 50.0, 38.0, 30.0][rank as usize] * (1.0 + (zoom - 1.0) * 0.08).min(1.4);
                 let icon_rect = Rect::from_min_size(p - vec2(s * 0.5, s * 0.78), vec2(s, s));
@@ -2183,11 +2272,7 @@ impl MapUi {
 
     /// The scale: two steps of a round length that keeps the bar near 220 px.
     fn draw_scale(&mut self, mpu: f32, page: &Rect, ui: &SkinUi<'_>, book: &engine::ui_skin::Book) {
-        // The scale: two steps of a round length that keeps the bar near 220 px.
-        let step_m = [50.0, 100.0, 250.0, 500.0, 1000.0, 2000.0]
-            .into_iter()
-            .find(|m| m / mpu >= 100.0)
-            .unwrap_or(2000.0);
+        let step_m = scale_step(mpu);
         let px = step_m / mpu;
         let bar = page.left_bottom() + vec2(40.0, -38.0);
         let (unit, per) = if step_m >= 1000.0 {
@@ -2323,6 +2408,28 @@ mod tests {
     use solvane_rules::quests::QuestBook;
     use solvane_rules::Rules;
     use std::path::PathBuf;
+
+    #[test]
+    fn near_me_frames_the_smithy_and_street_zoom_separates_adjacent_posts() {
+        use super::{map_fit, scale_step, town_icon_size, vec2, AtlasMeta, MapUi, MAX_ZOOM, NEAR_ZOOM};
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets/map/veridia");
+        let bounds = AtlasMeta::load(&dir).unwrap().bounds;
+        for gm in [false, true] {
+            let (page, _, _) = MapUi::layout(bounds, vec2(1600., 900.), gm);
+            let vp = page.shrink(4.);
+            let fit = map_fit(bounds, vp);
+            // From the scales to the smithy in Cinderwick, and back.
+            assert!(157. / (fit / NEAR_ZOOM) + town_icon_size(NEAR_ZOOM) < vp.width() / 2.);
+            // Street posts can be just 1.5 m apart. Even the larger building tokens fit.
+            let mpu = fit / MAX_ZOOM;
+            assert!(1.5 / mpu > town_icon_size(MAX_ZOOM));
+            for zoom in [1., NEAR_ZOOM, MAX_ZOOM] {
+                let mpu = fit / zoom;
+                let bar = 2. * scale_step(mpu) / mpu;
+                assert!(bar > 150. && bar + 100. < vp.width());
+            }
+        }
+    }
 
     #[test]
     fn embassy_marks_collapse_only_the_hub() {

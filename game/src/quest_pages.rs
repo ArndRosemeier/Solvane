@@ -7,6 +7,8 @@ use solvane_rules::{inventory::Inventory, quests::QuestDef};
 #[derive(Default)]
 pub(super) struct Pages {
     pub tracked: Option<String>,
+    pub(super) folded: bool,
+    pub(super) hud_page: usize,
     pub(super) reward: Option<usize>,
     completed: bool,
     start: usize,
@@ -124,7 +126,13 @@ impl QuestUi {
             0.,
         );
         at.y += 34.;
-        let (h, _) = ui.ink_text(page, at, w, &self.reward_text(book, log, q), "ink_note", 0.2);
+        let mut reward = self.reward_text(book, log, q);
+        if q.equipment {
+            if let Ok(class) = self.rules.class(&inv.owner.class) {
+                reward.insert_str(0, &format!("{} · ", class.name));
+            }
+        }
+        let (h, _) = ui.ink_text(page, at, w, &reward, "ink_note", 0.2);
         at.y += h + 14.;
         let Some(cards) = reward_cards(self.rules, inv, q) else {
             ui.label(at, Align2::LEFT_TOP, "Equipment unavailable.", "tip");
@@ -385,7 +393,7 @@ impl QuestUi {
             if confirming {
                 self.pages.confirm = None;
             } else {
-                self.pages.tracked = (!tracked).then(|| q.id.clone());
+                self.pages.toggle_tracking(&q.id);
             }
         }
         if ui

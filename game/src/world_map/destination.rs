@@ -1,0 +1,181 @@
+//! Draw the current contact after the other markers. Keep the person's post
+//! and the distance readable even when the dial cannot separate neighbours.
+use super::*;
+
+fn label(person: &MapPerson, me: [f32; 2]) -> String {
+    let dx = person.at[0] - me[0];
+    let dz = person.at[1] - me[1];
+    let place = match person.destination.unwrap_or_default().split(':').next() {
+        Some("smithy") => "Smithy · ",
+        Some("market") => "Market · ",
+        _ => "",
+    };
+    let metres = dx.hypot(dz);
+    if metres < 1. {
+        return format!("{place}Here");
+    }
+    let direction = crate::pockets::cardinal_name(dx.atan2(dz).to_degrees());
+    format!("{place}{metres:.0} m {direction}")
+}
+
+fn on_dial(delta: Vec2, metres: f32) -> (Vec2, Option<f32>) {
+    let offset = delta * (MINI_RADIUS / metres);
+    // Keep a close destination just outside the character arrow. The
+    // distance label always uses the real post, including within reach.
+    if delta.length() >= 1. && offset.length() < 22. {
+        (offset.normalized() * 22., None)
+    } else if offset.length() <= MINI_RADIUS - 12. {
+        (offset, None)
+    } else {
+        let angle = crate::attractions::screen_bearing([delta.x, delta.y]);
+        (delta.normalized() * (MINI_RADIUS - 15.), Some(angle))
+    }
+}
+
+fn pin(ui: &SkinUi, p: Pos2, me: Pos2) {
+    // At arm's length don't cover the player's heading arrow.
+    if p.distance(me) >= 18. {
+        ui.glass_panel(Rect::from_center_size(p, Vec2::splat(22.)), [11.; 4]);
+        ui.map_pin(p, MapPin::Quest, 1.);
+    }
+}
+
+pub(super) fn dial(
+    ui: &SkinUi,
+    v: &MapView,
+    c: Pos2,
+    metres: f32,
+    plaque: Rect,
+    tip: &mut Option<(Pos2, String)>,
+) {
+    let Some(m) = v.people.iter().find(|m| m.destination.is_some()) else {
+        return;
+    };
+    let delta = vec2(m.at[0] - v.me[0], m.at[1] - v.me[1]);
+    let (offset, pointer) = on_dial(delta, metres);
+    if let Some(angle) = pointer {
+        let at = c + delta.normalized() * (MINI_RADIUS + 8.);
+        ui.map_pin(at, MapPin::Pointer(angle), 1.);
+    }
+    let p = c + offset;
+    pin(ui, p, c);
+    let line = label(m, v.me);
+    let width = (ui.text_width(m.name, "tip") + 26.).max(ui.text_width(&line, "small"));
+    let panel = location_plaque(pos2(c.x, plaque.bottom() + 26.), ui.size().x, width);
+    ui.glass_panel(panel, [6.; 4]);
+    let at = panel.center() - vec2(0., 9.);
+    ui.map_pin(
+        at - vec2(ui.text_width(m.name, "tip") * 0.5 + 6., 0.),
+        MapPin::Quest,
+        1.,
+    );
+    ui.label(at + vec2(11., 0.), Align2::CENTER_CENTER, m.name, "tip");
+    ui.label(
+        panel.center() + vec2(0., 10.),
+        Align2::CENTER_CENTER,
+        &line,
+        "small",
+    );
+    if ui
+        .pointer()
+        .is_some_and(|h| h.distance(p) < 12. || panel.contains(h))
+    {
+        *tip = Some((panel.left_center(), m.name.to_owned()));
+    }
+}
+
+pub(super) fn page(
+    ui: &SkinUi,
+    v: &MapView,
+    vp: Rect,
+    to_ui: &dyn Fn([f32; 2]) -> Pos2,
+    tip: &mut Option<(Pos2, String)>,
+) {
+    let Some(m) = v.people.iter().find(|m| m.destination.is_some()) else {
+        return;
+    };
+    let p = to_ui(m.at);
+    if !vp.shrink(2.).contains(p) {
+        return;
+    }
+    let me = to_ui(v.me);
+    pin(ui, p, me);
+    let text = format!("{} · {}", m.name, label(m, v.me));
+    let width = ui.text_width(&text, "small") + 40.;
+    let y = if p.y < vp.top() + 45. || (me.y < p.y && p.y - me.y < 48. && p.y < vp.bottom() - 45.) {
+        p.y + 29.
+    } else {
+        p.y - 29.
+    };
+    let half = (width / 2.).min(vp.width() / 2.);
+    let x = p.x.clamp(vp.left() + half, vp.right() - half);
+    let panel = Rect::from_center_size(pos2(x, y), vec2(width, 26.));
+    ui.glass_panel(panel, [6.; 4]);
+    ui.map_pin(panel.left_center() + vec2(14., 0.), MapPin::Quest, 1.);
+    ui.label(
+        panel.center() + vec2(10., 0.),
+        Align2::CENTER_CENTER,
+        &text,
+        "small",
+    );
+    if ui
+        .pointer()
+        .is_some_and(|h| h.distance(p) < 12. || panel.contains(h))
+    {
+        *tip = Some((p, m.name.to_owned()));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{field_guide::BADGE_QUEST, host::Kit};
+    use solvane_rules::Rules;
+
+    #[test]
+    fn boro_has_priority_over_mili_and_points_back_to_rissa() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let rules = Rules::load(&root).unwrap();
+        let book = QuestBook::load(root.join("world/veridia/quests.json"), &rules).unwrap();
+        let mut kit = Kit::new("warrior", "human", 1);
+        let market = [-1503.7, 3474.6];
+        let smithy = [-1660.4, 3502.7];
+        let contact = |kit: &Kit| book.current_contact(&kit.quests, BADGE_QUEST);
+        assert!(contact(&kit).is_none());
+        kit.quests
+            .active
+            .insert(BADGE_QUEST.into(), Default::default());
+        assert!(book.quest_pin(&kit.quests, kit.quest_access(1), "boro_rivet"));
+        let target = contact(&kit);
+        assert_eq!(target, Some("boro_rivet"));
+        let people = [
+            MapPerson::live(&rules, &book, "boro_rivet", smithy, None, &kit, 1, target).unwrap(),
+            MapPerson::live(
+                &rules,
+                &book,
+                "mili_tongs",
+                [-1658.65, 3502.35],
+                None,
+                &kit,
+                1,
+                target,
+            )
+            .unwrap(),
+        ];
+        assert_eq!(sorted_people(&people)[0].name, "Mili Tongs");
+        let m = people.iter().find(|m| m.destination.is_some()).unwrap();
+        assert_eq!(m.name, "Boro Rivet");
+        assert_eq!(label(m, market), "Smithy · 159 m west");
+        let delta = vec2(smithy[0] - market[0], smithy[1] - market[1]);
+        let (p, arrow) = on_dial(delta, MINI_RADII_M[0]);
+        assert!(p.x < 0. && p.y > 0. && p.length() < MINI_RADIUS);
+        assert!((-110. ..-90.).contains(&arrow.unwrap()));
+        assert!(on_dial(delta, MINI_RADII_M[1]).1.is_none());
+        let (close, rim) = on_dial(vec2(-2., 0.), MINI_RADII_M[0]);
+        assert!(close.x < -18. && rim.is_none());
+        kit.quests.active.get_mut(BADGE_QUEST).unwrap().step = 1;
+        assert_eq!(contact(&kit), Some("rissa_brass"));
+        kit.quests.active.clear();
+        assert!(contact(&kit).is_none());
+    }
+}

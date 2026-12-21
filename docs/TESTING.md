@@ -36,8 +36,9 @@ character collision, upper trading posts, pool levels and eviction. The
 The field guide runs for saved heroes during ordinary play. Demos suppress it.
 Use the question mark beside the player portrait to browse lessons, mute tips
 or restart them. Check that Escape closes the reader before the game menu.
-Close a hint or leave it up for twelve seconds. Both should silence that
-card across reloads. Only closing it sets the dismissal flag. Try equipping
+Close an ordinary hint or leave it up for twelve seconds. Both should silence that
+card across reloads. The opening badge directions stay up until dismissed or advanced.
+Only closing a hint sets the dismissal flag. Try equipping
 something unsuitable, then equip a valid item. Only the successful action
 should demonstrate the gear lesson. A character can also earn that credit
 with tips muted. Older saves keep their quiet cards without gaining credit.
@@ -48,6 +49,20 @@ dismisses all local recruits. The fast tests cover guide actions, the combat
 fade, resource selection and collecting a spider drop after another seat
 takes its own pile. Use the filters `field_guide`, `recruiting_after`,
 `group_rows` and `spider_clear` in the `solvane_game` library.
+
+## Finding the smithy in 0.758
+
+Take **One Badge, Two Owners** at the market scales. Close the conversation. With guide tips
+muted, the **Active quests** header and first objective should still appear below the dial.
+Fold the header and check that Boro’s name, bearing and distance remain. At the smallest
+radius the dial should point beyond its western rim. On the big map choose **Near me**,
+then zoom over the smithy until Boro and Mili separate. Use **World** to zoom out again.
+
+Hail Boro beside Mili. Check that the pointer turns back towards Rissa, the list says
+**Ready**, and the equipment offer names your class. Check the first reward in your bags.
+With no active quests the list should disappear. With four, try the page arrows, hover
+for full directions and click a row to track it. Check the same choice in the journal,
+then click the tracked row again to return to automatic selection.
 
 ## The one idea: a test plays through intents
 
@@ -748,7 +763,7 @@ All optional; combine freely with a demo.
 | `SOLVANE_SHOT=face` | Camera on the player's face, no HUD (portraits). |
 | `SOLVANE_HERD=<n>` or `<stock>[:<n>]` | Camera on the n-th nearest planted herd (`sheep`, `swine:1`, ...). |
 | `SOLVANE_CAT=<n>` or `perched[:n]` | Camera on the n-th nearest town cat. |
-| `SOLVANE_MAP=open` or `<zoom 1..6>` | The world map open at the start. |
+| `SOLVANE_MAP=open` or `<zoom 1..512>` | Open the world map at the start. Use 32 for **Near me** or 512 to inspect adjacent pins. |
 | `SOLVANE_CHEAT_SHOT=<page>` | The cheat menu open on `player`, `world` or `logs`. |
 | `SOLVANE_OPTIONS_SHOT=<page>` | The Settings screen open on that page. |
 | `SOLVANE_TITLE_CAM=ex,ey,ez,lx,ly,lz` | A still camera in the title room. |
