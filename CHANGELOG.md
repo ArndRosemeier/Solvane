@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.728 (2026-12-21)
+
+- A click on a dungeon chest, reliquary or key altar opens it (Arnd found a chest on the Abyssal Maw floor where clicking did nothing: its body is a plain collider box, which names no chest to the click; `DelveSet::clicked_at` finds the fixture by where the click landed). An emptied chest says "There is nothing to loot", whether clicked or worked with the Talk key.
+
 ## 0.727 (2026-12-21)
 
 - Roads in the Veil-Scarred Basin wind instead of running ruled-straight between hard corners (Arnd: "completely straight and rectangular"). A map road can now ask for `wind_m`: its corners become curves and it wanders gently along its runs, leaning to the low side of the land so it follows the valley floor and the foot of a slope rather than climbing it. It keeps to its drawn line at its ends, bridges and fords, junctions, places and beside rivers, lakes and the coast (`areas/src/world/winding.rs`, laid as the continent is made). The Glass Road and the Third Fire Walk wind (40 m); other roads can follow by adding `wind_m` in map.json. The world map art is baked again.

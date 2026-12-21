@@ -1584,6 +1584,9 @@ impl Host {
                 why: Refused::UnknownPlace,
             });
         };
+        if matches!(m.action, Action::Cache { .. }) {
+            return self.loot_cache(who, id, None);
+        }
         if let Err(why) = self.reach_fixture(who, m) {
             return self.emit(Event::Refused { who, why });
         }
@@ -1648,8 +1651,8 @@ impl Host {
                     return self.emit(Event::ItemRefused { who, why });
                 }
             }
-            // Everything that fits; the loot window picks one thing at a time.
-            Action::Cache { .. } => return self.loot_cache(who, id, None),
+            // Taken by loot_cache before the reach checks.
+            Action::Cache { .. } => return,
         }
         self.restore_fixtures(&[id.to_owned()]);
         if let Some((key_name, pulled)) = found_key {
@@ -2005,10 +2008,16 @@ mod tests {
         assert!(inv.cells().into_iter().any(|(_, slot)| slot
             .and_then(|s| s.thing.gear()).is_some_and(|i| i.aspect.is_some())));
         assert_eq!(h.treasure_distance(feet, 50.), None);
-        // An empty chest says so and opens no window.
+        // An empty chest opens no window: the host says there is nothing to loot.
         let mut late = LootClick::default();
-        assert!(matches!(late.fixture(&h, a, Intent::Interact("box".into())), Fixture::Window(Clicked::Said(_))));
+        let again = Intent::Interact("box".into());
+        assert_eq!(late.fixture(&h, a, again.clone()), Fixture::Send(again.clone()));
         assert_eq!(late.open(), None);
+        assert_eq!((h.near_mechanism(a), h.emptied_cache_near(a)), (None, Some("box")));
+        h.take_events();
+        h.apply_intent(a, again);
+        assert!(h.take_events().iter().any(|e| matches!(e.event,
+            Event::Refused { who, why: Refused::NothingToLoot } if who == a)));
         let saved = h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test");
         let mut resumed = host();
         resumed.restore_world(&WorldSave::from_json(&saved.to_json(), "test").unwrap());
