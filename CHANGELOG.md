@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.764 (2026-12-21)
+
+- The lamps on the Underways' ladders hang from the ladder now. Each brass lamp is clamped to the right-hand rail by a collar and a short iron arm under its cap. Before, it was placed 0.8 m beside the rail with nothing holding it, so at the foot of the market grate, where the shaft opens into the runoff chamber and no wall is near, it hung in mid-air (Arnd: "In the start of the sewers something floats close to the ladder").
+- Guard: `every_rung_lamp_is_clamped_to_its_rail`.
+
 ## 0.763 (2026-12-21)
 
 - Tivik knows the world as it is now. Ask him about Sylvaris and he warns you that the Second Tuning has turned the city's wardens on its people. Moon-Tide Harbor and the lower town are safe, and the guards at each light-well tell you what waits above. His long history tells how Orelian's cell retuned the spire, what holds each district and what the Eclipse does (Arnd: "The historian does not seem to know that Sylvaris is now a dangerous place where monsters roam").
