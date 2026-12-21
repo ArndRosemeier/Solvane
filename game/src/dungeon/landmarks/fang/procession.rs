@@ -35,14 +35,16 @@ pub(super) fn road(m: &mut Casting, p: Vec3, rng: &mut Rng) -> EngineResult<()> 
                 if j % 2 == 0 { lava() } else { rgb(138, 85, 58) },
             )?;
             m.stops.push((a, half));
-            m.enamel
-                .add_box(a + Y * 2.04, half * 2. + v(0.65, -3.65, 0.65), jade())?;
+            let cap = half + v(0.325, -1.825, 0.325);
+            m.enamel.add_box(a + Y * 2.04, cap * 2., jade())?;
+            m.stops.push((a + Y * 2.04, cap));
             for i in 0..9 {
                 let edge = a - X * 11.4 + Y * 2.33 + Z * rng.range([-half.z, half.z]);
                 ivy(m, edge, rng, Z)?;
                 if i % 2 == 0 {
-                    m.stone
-                        .add_box(edge + X * 1.6, v(3.2, rng.range([0.6, 3.8]), 3.3), lava())?;
+                    let size = v(3.2, rng.range([0.6, 3.8]), 3.3);
+                    m.stone.add_box(edge + X * 1.6, size, lava())?;
+                    m.stops.push((edge + X * 1.6, size * 0.5));
                 }
             }
         }
@@ -51,16 +53,13 @@ pub(super) fn road(m: &mut Casting, p: Vec3, rng: &mut Rng) -> EngineResult<()> 
             let h = rng.range([0.4, 2.6]);
             let (s, c) = rng.range([-0.65, 0.65]).sin_cos();
             let up = Y * c + X * s;
-            add_turned_box(
-                &mut m.stone,
-                a,
-                [X * c - Y * s, up, Z],
-                v(h * 1.5, h, h * 0.84),
-                lava(),
-            )?;
-            if h > 0.6 {
-                m.stops.push((a, v(h, h, h * 0.78)));
-            }
+            let half = v(h * 1.5, h, h * 0.84);
+            add_turned_box(&mut m.stone, a, [X * c - Y * s, up, Z], half, lava())?;
+            // Even the smallest stands higher than a stride.
+            m.turned.push((
+                Place::new(a.x, a.y, a.z).with_roll_deg((-s).atan2(c).to_degrees()),
+                half,
+            ));
             for _ in 0..8 {
                 let d = X * rng.range([-1., 1.]) + Z * rng.range([-1., 1.]);
                 let base = a + d * h;
@@ -135,6 +134,18 @@ pub(super) fn stair(m: &mut Casting, t: &Terraces, rng: &mut Rng) -> EngineResul
         let n = (t.run() / 0.6).ceil() as usize;
         let step = t.run() / n as f32;
         let drop = (t.summit[1] - t.lowest()) / n as f32;
+        // The jade kerbs: one box each, tilted down the whole flight.
+        let fall = t.summit[1] - t.lowest();
+        let pitch = fall.atan2(t.run());
+        for k in BOTH {
+            let mid = d * (t.half_m + t.run() * 0.5) - Y * (fall * 0.5 + 0.23) + side * 6.28 * k;
+            m.turned.push((
+                Place::new(mid.x, mid.y, mid.z)
+                    .with_yaw_deg(d.x.atan2(d.z).to_degrees())
+                    .with_pitch_deg(pitch.to_degrees()),
+                v(0.38, 0.85 * pitch.cos(), t.run().hypot(fall) * 0.5),
+            ));
+        }
         for j in 0..n {
             let a = d * (t.half_m + (j as f32 + 0.5) * step) - Y * (j as f32 + 0.5) * drop;
             for i in -2..=2 {

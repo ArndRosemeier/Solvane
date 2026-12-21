@@ -220,7 +220,12 @@ fn altar(m: &mut Casting, rng: &mut Rng) -> EngineResult<()> {
             v(1.6, h * 0.54, 2.84),
             lava(),
         )?;
-        m.stops.push((p + Y * h * 0.5, v(2.1, h * 0.5, 2.1)));
+        // The slab and the jade post on its inner face, turned with them.
+        let at = p - d * 0.455 + Y * h * 0.47;
+        m.turned.push((
+            Place::new(at.x, at.y, at.z).with_yaw_deg(side.x.atan2(side.z).to_degrees()),
+            v(2.055, h * 0.54, 2.84),
+        ));
         let b = p - d * 1.7;
         beam(&mut m.enamel, b, b + Y * h, 0.81, jade())?;
         for k in BOTH {
