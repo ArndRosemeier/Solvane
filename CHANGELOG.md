@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.750 (2026-12-21)
+
+- The training dojo in the ability dialog keeps its picture for Mesmerize and every other spell used from a distance. Its camera went back to keep the copy and the dummy in view and passed through the room's back wall, so the pane showed the wall. It now stops inside the room and rises instead.
+
 ## 0.749 (2026-12-21)
 
 - All new characters now start and bind at the Brass Quays market in Cinderwick, in solo play and on dedicated servers. Guests still join friends where they are. Existing characters keep their locations and binds. A traveller standing over a new opening steps onto the clear lip.

@@ -21,12 +21,12 @@ pub struct Piece {
 }
 
 /// The room's walls: x across, z from behind the copy to the far wall.
-const X0: f32 = -9.0;
-const X1: f32 = 9.0;
-const Z0: f32 = -7.0;
-const Z1: f32 = 16.0;
+pub(crate) const X0: f32 = -9.0;
+pub(crate) const X1: f32 = 9.0;
+pub(crate) const Z0: f32 = -7.0;
+pub(crate) const Z1: f32 = 16.0;
 /// The ceiling's underside.
-const CEILING: f32 = 5.3;
+pub(crate) const CEILING: f32 = 5.3;
 /// The doorway in the far wall: half its width and its height.
 const DOOR_HALF: f32 = 2.4;
 const DOOR_H: f32 = 3.6;
