@@ -1,12 +1,10 @@
 //! Equipment and scripted finds share the existing world fixture latch.
 //! The host prepares contents once, before accepting any interaction.
-use super::{Action, Host, Mechanism, Mechanisms, Pos};
+//! Players take from a cache like from a corpse: one thing or all that fits.
+use super::{interaction_distance, Action, Event, Host, Mechanism, Mechanisms, PlayerId, Pos, Refused};
 use crate::host::{items::take_loot, named::camp_seed, spawner::camp_cell};
 use engine::glam::Vec3;
-use solvane_rules::{
-    inventory::{Inventory, Refusal, Thing},
-    Rules,
-};
+use solvane_rules::inventory::Thing;
 use std::collections::BTreeMap;
 
 /// Authored relics (including the drained vault) keep their original reward.
@@ -40,23 +38,109 @@ pub(super) fn prepare_rewards(
     Ok(())
 }
 
-/// A full pack must leave the entire cache available. Stage the operations
-/// on a copy so a refused second item cannot duplicate the first one.
-pub(super) fn claim(
-    rules: &Rules,
-    inventory: &mut Inventory,
-    rewards: &[Thing],
-) -> Result<String, Refusal> {
-    let mut next = inventory.clone();
-    for item in rewards {
-        take_loot(rules, &mut next, item.clone(), 1)?;
+/// The opened-fixture mark of the thing at `index` taken from cache `id`.
+/// Marks ride the world's opened list, so a half-emptied chest is saved,
+/// reloaded and sent to guests like any other latch. The cache's own id
+/// joins the list once it is empty: its lid opens and its sense fades.
+fn taken_mark(id: &str, index: usize) -> String {
+    format!("{id}#{index}")
+}
+
+impl Host {
+    /// What cache `id` still holds, each thing with its place in the cache;
+    /// `None` when `id` is no cache or nothing is left in it.
+    pub fn cache_pile(&self, id: &str) -> Option<Vec<(usize, &Thing)>> {
+        let m = self.mechanisms.by_id.get(id)?;
+        let Action::Cache { rewards, .. } = &m.action else {
+            return None;
+        };
+        if self.mechanism_open(id) {
+            return None;
+        }
+        let left: Vec<(usize, &Thing)> = (rewards.iter().enumerate())
+            .filter(|(i, _)| !self.mechanism_open(&taken_mark(id, *i)))
+            .collect();
+        (!left.is_empty()).then_some(left)
     }
-    *inventory = next;
-    Ok(rewards
-        .iter()
-        .map(Thing::name)
-        .collect::<Vec<_>>()
-        .join(", "))
+
+    /// The cache's name in a sentence ("chest", "reliquary").
+    pub fn cache_noun(&self, id: &str) -> Option<&'static str> {
+        match &self.mechanisms.by_id.get(id)?.action {
+            Action::Cache { label, .. } => Some(label.strip_prefix("Open ").unwrap_or(label)),
+            _ => None,
+        }
+    }
+
+    /// Whether `who` may look into cache `id` now: in reach, in sight, ready
+    /// (a drained reliquary) and not emptied; the distance to its handle.
+    pub fn cache_reach(&self, who: PlayerId, id: &str) -> Result<f32, Refused> {
+        let m = self.mechanisms.by_id.get(id).ok_or(Refused::UnknownPlace)?;
+        if !matches!(m.action, Action::Cache { .. }) {
+            return Err(Refused::CantNow);
+        }
+        self.reach_fixture(who, m)
+    }
+
+    /// How far `who` stands from the handle of cache `id`, metres.
+    pub fn cache_distance(&self, who: PlayerId, id: &str) -> Option<f32> {
+        let feet = self.players.get(&who)?.feet;
+        let m = self.mechanisms.by_id.get(id)?;
+        Some(interaction_distance(feet, m.handle(feet)))
+    }
+
+    /// `who` takes from cache `id`: the thing at `index`, or everything that
+    /// fits. A full pack leaves what did not fit in the cache, for anyone.
+    pub(crate) fn loot_cache(&mut self, who: PlayerId, id: &str, index: Option<usize>) {
+        if self.mirror {
+            return;
+        }
+        if let Err(why) = self.cache_reach(who, id) {
+            return self.emit(Event::Refused { who, why });
+        }
+        if self.players.get(&who).is_some_and(|p| p.exchange.is_some()) {
+            return self.emit(Event::Refused {
+                who,
+                why: Refused::CantNow,
+            });
+        }
+        let Some(left) = self.cache_pile(id) else {
+            return self.emit(Event::Refused {
+                who,
+                why: Refused::NothingToLoot,
+            });
+        };
+        let picks: Vec<(usize, Thing)> = (left.iter())
+            .filter(|(i, _)| index.is_none_or(|k| k == *i))
+            .map(|(i, t)| (*i, (*t).clone()))
+            .collect();
+        let remaining = left.len();
+        let p = self.players.get_mut(&who).expect("reachable player");
+        let (mut names, mut marks, mut refusal) = (vec![], vec![], None);
+        for (i, thing) in picks {
+            match take_loot(self.rules, &mut p.inventory, thing.clone(), 1) {
+                Ok(()) => {
+                    names.push(thing.name().to_string());
+                    marks.push(taken_mark(id, i));
+                }
+                Err(why) => refusal = Some(why),
+            }
+        }
+        if marks.len() == remaining {
+            marks = vec![id.to_owned()];
+        }
+        if !names.is_empty() {
+            self.restore_fixtures(&marks);
+            self.emit(Event::CacheLooted {
+                who,
+                name: names.join(", "),
+                fixture: id.to_owned(),
+            });
+        }
+        if let Some(why) = refusal {
+            self.emit(Event::ItemRefused { who, why });
+        }
+        self.quest_items(who);
+    }
 }
 
 /// Index permanent handles once, including wild chests. Both the prompt
@@ -107,11 +191,12 @@ impl Host {
         self.mechanisms
             .near(feet, radius)
             .filter(|m| {
-                matches!(&m.action, Action::Cache { rewards, after_drain, .. }
-                if (!*after_drain || self.sluice().revealed())
-                    && rewards.iter().any(|r| r.gear().is_some()))
+                matches!(&m.action, Action::Cache { after_drain, .. }
+                if !*after_drain || self.sluice().revealed())
             })
-            .filter(|m| !self.mechanism_open(&m.id))
+            .filter(|m| {
+                (self.cache_pile(&m.id)).is_some_and(|left| left.iter().any(|(_, r)| r.gear().is_some()))
+            })
             .map(|m| Vec3::from(feet).distance_squared(Vec3::from(m.at)))
             .filter(|&d| d <= radius * radius)
             .min_by(f32::total_cmp)

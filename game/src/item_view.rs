@@ -6,9 +6,9 @@
 
 use crate::host::{Host, LOOT_RANGE_M};
 use crate::intent::PlayerId;
+use crate::loot_click::LootFrom;
 use solvane_rules::augments::AugmentDef;
 use solvane_rules::data::{Attr, Rarity};
-use solvane_rules::fight::UnitId;
 use solvane_rules::inventory::{coin_text, Goods, ItemId, Loc, Stack, Thing, PAPERDOLL};
 use solvane_rules::items::{ItemStat, Slot};
 use solvane_rules::loot::Item;
@@ -184,12 +184,14 @@ pub struct BagView {
     pub used: usize,
 }
 
-/// The loot window of one corpse.
+/// The loot window of one corpse or cache.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LootView {
-    pub corpse: u32,
+    pub from: LootFrom,
     pub title: String,
     pub things: Vec<Card>,
+    /// Each row's place in the corpse or the cache (what a take names).
+    pub places: Vec<u32>,
 }
 
 fn pct_name(name: &str) -> (bool, &str) {
@@ -675,9 +677,9 @@ fn attributes(host: &Host, who: PlayerId) -> Vec<AttrView> {
     .collect()
 }
 
-/// The inventory screen of `who`, with the loot window of the corpse they
-/// opened (`looting`, see [`crate::loot_click`]).
-pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<InventoryView> {
+/// The inventory screen of `who`, with the loot window of the corpse or
+/// cache they opened (`looting`, see [`crate::loot_click`]).
+pub fn inventory(host: &Host, who: PlayerId, looting: Option<&LootFrom>) -> Option<InventoryView> {
     let rules = host.rules();
     let p = host.player(who)?;
     let inv = host.inventory(who)?;
@@ -756,22 +758,36 @@ pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<
     })
 }
 
-/// The loot window of `corpse`, while it holds loot for `who`.
-pub fn loot(host: &Host, who: PlayerId, corpse: UnitId) -> Option<LootView> {
-    let c = host
-        .corpses()
-        .find(|(u, c)| *u == corpse && c.owner == who)?
-        .1;
+/// The loot window of `from`, while it holds loot for `who`.
+pub fn loot(host: &Host, who: PlayerId, from: &LootFrom) -> Option<LootView> {
+    let (title, things): (String, Vec<(u32, &Thing, u32)>) = match from {
+        LootFrom::Corpse(corpse) => {
+            let c = host
+                .corpses()
+                .find(|(u, c)| u == corpse && c.owner == who)?
+                .1;
+            let things = (c.things.iter().enumerate())
+                .map(|(i, (t, n))| (i as u32, t, *n))
+                .collect();
+            (host.unit_name(*corpse).to_string(), things)
+        }
+        LootFrom::Cache(id) => {
+            let noun = host.cache_noun(id)?;
+            let things = (host.cache_pile(id)?.into_iter())
+                .map(|(i, t)| (i as u32, t, 1))
+                .collect();
+            (capitalised(noun), things)
+        }
+    };
     let rules = host.rules();
     let inv = host.inventory(who)?;
-    let things = c
-        .things
+    let cards = things
         .iter()
         .enumerate()
-        .map(|(i, (t, n))| {
+        .map(|(i, (_, t, n))| {
             let s = Stack {
                 id: ItemId(u64::MAX - i as u64),
-                thing: t.clone(),
+                thing: (*t).clone(),
                 count: *n,
                 durability: rules.items.durability.max,
             };
@@ -793,10 +809,17 @@ pub fn loot(host: &Host, who: PlayerId, corpse: UnitId) -> Option<LootView> {
         })
         .collect();
     Some(LootView {
-        corpse: corpse as u32,
-        title: host.unit_name(corpse).to_string(),
-        things,
+        from: from.clone(),
+        title,
+        things: cards,
+        places: things.iter().map(|(place, _, _)| *place).collect(),
     })
+}
+
+fn capitalised(word: &str) -> String {
+    let mut c = word.chars();
+    c.next()
+        .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
 }
 
 /// Loot can be opened within this distance.

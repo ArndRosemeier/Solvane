@@ -995,7 +995,7 @@ mod tests {
             h.mobs.get_mut(&body).unwrap().underground = true;
             h.reward_kill(body, h.player(friend).unwrap().unit);
             h.fight.lay_dead(body);
-            assert!(crate::item_view::loot(&h, far, body).is_none());
+            assert!(crate::item_view::loot(&h, far, &crate::loot_click::LootFrom::Corpse(body)).is_none());
             h.loot(friend, body, None);
             if id == "deep_web" {
                 assert!(h.corpses().any(|(u, c)| u == body && c.owner == hero
@@ -1004,10 +1004,10 @@ mod tests {
                 c.things.iter().any(|(t, _)| matches!(t, Thing::Goods(g) if g.name == "Spider Silk"))) {
                 silk += 1;
             }
-            if crate::item_view::loot(&h, hero, body).is_some() {
+            if crate::item_view::loot(&h, hero, &crate::loot_click::LootFrom::Corpse(body)).is_some() {
                 assert_eq!(LootClick::default().corpse(&h, hero, body), Clicked::Opened);
                 h.loot(hero, body, None);
-                assert!(crate::item_view::loot(&h, hero, body).is_none());
+                assert!(crate::item_view::loot(&h, hero, &crate::loot_click::LootFrom::Corpse(body)).is_none());
             }
         }
         assert!(silk > 0);
@@ -1437,8 +1437,8 @@ mod tests {
         stand(&mut h, me, [0.0, 0.0, 0.0]);
         assert_eq!(click.corpse(&h, me, full), Clicked::Opened);
         click.tick(&h, me);
-        assert_eq!(click.open(), Some(full));
-        assert!(crate::item_view::loot(&h, me, full).is_some_and(|l| !l.things.is_empty()));
+        assert_eq!(click.corpse_open(), Some(full));
+        assert!(crate::item_view::loot(&h, me, &crate::loot_click::LootFrom::Corpse(full)).is_some_and(|l| !l.things.is_empty()));
         stand(&mut h, me, [40.0, 0.0, 0.0]);
         click.tick(&h, me);
         assert_eq!(click.open(), None);
