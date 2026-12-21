@@ -2,10 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.722 (2026-12-21)
+## 0.723 (2026-12-21)
 
 - Explore the four wings of Bel-Khaz, from the ore works to Thorek’s hammer. Watch for the pressure vents, search for six rare foes, and engage the lower station from the furnace rail. Rust-Spanner’s key shortens the journey. The long gallery stays open.
 - Each eligible adventurer now keeps personal Veil-Seal credit. The party shares keys, levers and opened caches. A blocked hoist gives riders time to clear the crossing and saves them on the last dry landing.
+
+## 0.722 (2026-12-21)
+
+- Hills are no longer round heightmap domes with rock only painted on (Arnd: "rocky terrain should never be round and also not just faked with texture"). Every region but Duskhollow Fen has a `relief.rugged` recipe: where the broad land is steep, or along a ridge's crest, its rock breaks through as real geometry: flat crag faces on joints at the region's strike, and bedded ledges with steep risers, uneven beds and blocks along the joints, so a hillside reads as stepped rock under thin soil, not as a smooth lump. How steep land must be, how much of it is rock, the bed height, strike and dip are data per region (`areas/src/continent/rugged.rs`).
+- Slabs stick out: flat-faced stone plates jut from the lips of those ledges (`game/src/land/ledge_slabs.rs`, a solid you can stand under), as many as each region's `slabs` asks for.
+- Woods thin out on bare rock and keep off the barest of it, so a broken hillside shows its rock instead of growing a forest on every ledge.
+- Mini mesas and buttes stand sharper: cliffs at 0.82 (was 0.6) and narrower talus, so the small buttes are no longer round lumps.
+- The rock keeps off towns, pockets, delves, monuments and destinations (40 m past their footprint, fading in over 90 m), so their camps, rounds and fields keep the map's level ground.
 
 ## 0.721 (2026-12-20)
 

@@ -234,6 +234,11 @@ pub struct ReliefSpec {
     /// Mutate only via the relief recipe, sampled by continent::relieve.
     #[serde(default)]
     pub(crate) crags_m: Option<[f32; 3]>,
+    /// Rock breaking through the land: crags and ledges where it is steep
+    /// or on a ridge's crest (Arnd, 2026-12-20: round heightmap hills are
+    /// the exception; rock is real shape, never paint on a round hill).
+    #[serde(default)]
+    pub rugged: Option<RuggedSpec>,
     /// Rolling swells: their height either way of the mean, metres.
     #[serde(default)]
     pub swell_m: f32,
@@ -277,6 +282,58 @@ pub struct ReliefSpec {
     /// with narrow winding ridges between (needs `hollow_scale_m`).
     #[serde(default)]
     pub maze: f32,
+}
+
+/// Where and how rock breaks through a region's land
+/// ([`ReliefSpec::rugged`]), sampled by `continent::rugged`. The steeper the
+/// land (before the rock), the more of it is rock: broken into planes along
+/// joints (crags) and stepped into beds that stand out as ledges.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuggedSpec {
+    #[serde(default)]
+    pub note: Option<String>,
+    /// Slope of the land (rise per metre) where rock starts to break
+    /// through, and where it is all rock.
+    pub slope: [f32; 2],
+    /// Share of the hillsides where rock may show, 0..1 (soil elsewhere).
+    #[serde(default = "rugged_share")]
+    pub share: f32,
+    /// Size of the rocky and the soil-covered stretches, metres.
+    #[serde(default = "rugged_patch")]
+    pub patch_m: f32,
+    /// Broken rock: [how far its planes stand out and cut in, metres; how
+    /// far apart its joints lie, metres].
+    pub crag_m: [f32; 2],
+    /// Thickness of the beds that stand out as ledges, metres (0: none).
+    #[serde(default)]
+    pub bed_m: f32,
+    /// Share of the beds hard enough to stand as a ledge, 0..1.
+    #[serde(default = "rugged_hard")]
+    pub hard: f32,
+    /// Bearing of the beds' strike, degrees from +X.
+    #[serde(default)]
+    pub strike_deg: f32,
+    /// How steeply the beds dip across their strike (rise per metre).
+    #[serde(default)]
+    pub dip: f32,
+    /// How much of a map ridge's crest breaks as rock, 0..1.
+    #[serde(default)]
+    pub ridges: f32,
+    /// Share of the ledges' lips, 0..1, where a slab of the hard bed juts
+    /// out over the riser below (solid rock, drawn as meshes).
+    #[serde(default)]
+    pub slabs: f32,
+}
+
+fn rugged_share() -> f32 {
+    1.0
+}
+fn rugged_patch() -> f32 {
+    240.0
+}
+fn rugged_hard() -> f32 {
+    0.55
 }
 
 impl ReliefSpec {

@@ -67,6 +67,7 @@
     ]
   },
   "relief": {
+    "rugged": {"slope": [0.188, 0.552], "share": 0.85, "patch_m": 260, "crag_m": [7, 30], "bed_m": 5, "hard": 0.35, "strike_deg": 59, "dip": 0.08, "ridges": 0.6, "slabs": 0.35},
     "crags_m": [
       65,
       64,

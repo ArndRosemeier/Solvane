@@ -61,6 +61,7 @@
     ]
   },
   "relief": {
+    "rugged": {"slope": [0.105, 0.408], "share": 0.85, "patch_m": 220, "crag_m": [7, 24], "bed_m": 5, "hard": 0.4, "strike_deg": 80, "dip": 0.03, "ridges": 0.7, "slabs": 0.4},
     "note": "Wind-scoured clifftop downs: low swells and many rocky knolls, so the turf is never a lawn.",
     "swell_m": 5.0,
     "swell_scale_m": 360.0,
@@ -181,9 +182,9 @@
     "cover": 0.1,
     "height_m": 9.0,
     "tiers": 1,
-    "cliff": 0.6,
+    "cliff": 0.82,
     "cliff_m": 2.5,
-    "talus_m": 12.0,
+    "talus_m": 7.2,
     "ragged": 0.55,
     "clear_m": 25.0,
     "max_slope": 0.2
