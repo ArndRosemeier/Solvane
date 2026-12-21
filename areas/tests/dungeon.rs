@@ -225,6 +225,23 @@ fn no_brazier_or_fire_stands_in_the_water() {
     }
 }
 
+/// Arnd (2026-12-21): stones and bones hung in the air in the Pale
+/// Conclave's tunnels, laid on shelves jutting from the walls.
+#[test]
+#[ignore = "slow"]
+fn no_litter_of_the_pale_conclave_lies_on_a_shelf() {
+    use solvane_areas::litter::{litter, SHELF_MIN_M};
+    let w = Warren::load(&data().join("dungeons"), "vault_of_the_pale_conclave").unwrap();
+    let shelves: Vec<_> = litter(&w)
+        .into_iter()
+        .filter(|l| {
+            let [x, y, z] = l.at;
+            (1..=5).any(|i| w.open([x, y - SHELF_MIN_M * i as f32 / 5.0, z]) > 0.0)
+        })
+        .collect();
+    assert!(shelves.is_empty(), "on shelves: {shelves:?}");
+}
+
 #[test]
 #[ignore = "slow"]
 fn gnollcrag_floors_are_strewn_with_litter() {

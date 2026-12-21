@@ -96,6 +96,17 @@ impl Leaf {
         }
     }
 
+    /// Metres from `p` to the leaf (0 on or in it).
+    fn distance(&self, p: Pos) -> f32 {
+        let (s, c) = self.yaw.to_radians().sin_cos();
+        let (dx, dz) = (p[0] - self.at[0], p[2] - self.at[2]);
+        // Across the opening (+X after yaw) and through the leaf (+Z).
+        let across = (dx * c - dz * s).abs() - self.width * 0.5;
+        let through = (dx * s + dz * c).abs() - Mechanism::HALF_DEPTH;
+        let up = (p[1] - self.at[1] - self.height * 0.5).abs() - self.height * 0.5;
+        Vec3::new(across.max(0.), up.max(0.), through.max(0.)).length()
+    }
+
     fn side(&self, p: Pos) -> f32 {
         let (s, c) = self.yaw.to_radians().sin_cos();
         (p[0] - self.at[0]) * s + (p[2] - self.at[2]) * c
@@ -136,6 +147,9 @@ enum Action {
         rewards: Vec<Thing>,
     },
 }
+
+/// A click on the world names a fixture this near its handle or leaf, metres.
+pub const CLICK_SLACK_M: f32 = 1.2;
 
 /// The prompt at a shut barred return seen from the side without its lever.
 pub const BARRED_OUTSIDE: &str = "Barred: opened from the other side";
@@ -359,6 +373,16 @@ impl Mechanism {
                 } => !key_source_id.trim().is_empty() && !locked_hint.trim().is_empty(),
                 Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre => true,
             }
+    }
+
+    /// Metres from a click on the world at `point` to this fixture: to its
+    /// handle (a lever, a pyre, a cache), or to the leaf of a door.
+    fn click_distance(&self, point: Pos, feet: Pos) -> f32 {
+        let handle = Vec3::from_array(self.handle(feet)).distance(Vec3::from_array(point));
+        match &self.action {
+            Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => handle.min(l.distance(point)),
+            _ => handle,
+        }
     }
 
     fn handle(&self, feet: Pos) -> Pos {
@@ -1514,6 +1538,26 @@ impl Host {
             .map(|(_, id)| id)
     }
 
+    /// The fixture a click on the world at `point` lands on: the nearest whose
+    /// handle or door leaf lies within [`CLICK_SLACK_M`] of it, and whether
+    /// `who` can work it from where they stand. Out of reach it is still
+    /// named, so the host's refusal says why. A grate, and a fixture already
+    /// worked (an emptied cache excepted: it says it is empty), take no clicks.
+    pub fn mechanism_at(&self, who: PlayerId, point: Pos) -> Option<(&str, bool)> {
+        let feet = self.players.get(&who)?.feet;
+        if !point.iter().all(|v| v.is_finite()) {
+            return None;
+        }
+        // Wide enough for the far edge of a broad door leaf.
+        (self.mechanisms.near(point, CLICK_SLACK_M + 3.))
+            .filter(|m| !matches!(m.action, Action::Grate(_)))
+            .filter(|m| matches!(m.action, Action::Cache { .. }) || !self.mechanism_open(&m.id))
+            .map(|m| (m.click_distance(point, feet), m))
+            .filter(|(d, _)| *d <= CLICK_SLACK_M)
+            .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)))
+            .map(|(_, m)| (m.id.as_str(), self.reach_fixture(who, m).is_ok()))
+    }
+
     pub fn mechanism_hint(&self, who: PlayerId) -> Option<&str> {
         let Some(id) = self.near_mechanism(who) else {
             return self.barred_outside(who).then_some(BARRED_OUTSIDE);
@@ -1714,6 +1758,23 @@ mod tests {
             value: 0,
             weight: 0.,
         })
+    }
+
+    #[test]
+    fn a_click_names_the_lever_or_door_under_it_and_says_if_it_is_in_reach() {
+        let mut h = host();
+        let who = h.join("Ada", [0., 0., 2.], 0.);
+        h.install_mechanism(barred()).unwrap();
+        h.install_mechanism(Mechanism::keyed("keep/door", [6., 0., 0.], 0., 2., 3., "iron_key")).unwrap();
+        h.install_mechanism(Mechanism::grate("keep/grate", [-6., 0., 0.], 0., 2., 3.)).unwrap();
+        // The lever, from inside: named and in reach.
+        assert_eq!(h.mechanism_at(who, [0.3, 0.6, 1.2]), Some((BAR, true)));
+        // A click on the door's leaf far from its handle names the door, out of reach.
+        assert_eq!(h.mechanism_at(who, [6.9, 2.5, 0.]), Some(("keep/door", false)));
+        // Open ground, a grate and a bad point name nothing.
+        for miss in [[3., 0., 3.], [-6., 1., 0.], [f32::NAN, 0., 0.]] {
+            assert_eq!(h.mechanism_at(who, miss), None);
+        }
     }
 
     #[test]

@@ -1,5 +1,6 @@
 """Build the player payload from a clean checkout, a portable solvane.exe and
-the standalone server's solvane-server.exe beside it."""
+the standalone server's solvane-server.exe beside it (on macOS: solvane and
+solvane-server, packed with `--macos` under their own manifest)."""
 import hashlib
 from pathlib import Path
 import re
@@ -8,6 +9,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = "solvane-manifest.txt"
+# The Mac launcher reads its own list from the same release. Packages with the
+# same contents have the same name, so both lists share the game data.
+MAC_MANIFEST = "solvane-manifest-macos.txt"
 # Shared with website/package.py. Keep the offline manual and the site it links
 # to together, without including installer sources or release tooling.
 SITE = ("index.html", "mark.svg", "site.css", "site.js", "callings.js",
@@ -20,9 +24,10 @@ GROUPS = (
     ("calibration/assets/textures",),
     ("assets",),
 )
+MAC_GROUPS = (("solvane", "solvane-server", "game/coop.json", "data"),) + GROUPS[1:]
 
 
-def package(root, output, tag, limit=192 * 1024**2, *, manual=None):
+def package(root, output, tag, limit=192 * 1024**2, *, manual=None, macos=False):
     if not re.fullmatch(r"windows-[0-9]+\.[0-9]+\.[0-9]+", tag):
         raise ValueError("Expected windows-MAJOR.MINOR.BUILD")
     output.mkdir(parents=True, exist_ok=False)
@@ -50,7 +55,7 @@ def package(root, output, tag, limit=192 * 1024**2, *, manual=None):
         files.clear()
         size = 0
 
-    for group in GROUPS:
+    for group in MAC_GROUPS if macos else GROUPS:
         for name in group:
             item = root / name
             paths = [item] if item.is_file() else sorted(p for p in item.rglob("*") if p.is_file())
@@ -63,11 +68,13 @@ def package(root, output, tag, limit=192 * 1024**2, *, manual=None):
                 size += length
                 files.append(path)
         flush()
-    (output / MANIFEST).write_bytes(("\n".join(manifest) + "\n").encode("ascii"))
+    (output / (MAC_MANIFEST if macos else MANIFEST)).write_bytes(("\n".join(manifest) + "\n").encode("ascii"))
     print(f"{len(manifest) - 1} packages, {sum(p.stat().st_size for p in output.iterdir()):,} bytes")
 
 
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT / "tools"))
     from build_manual import script
-    package(ROOT, Path(sys.argv[1]), sys.argv[2], manual=script(packaged=True).encode("utf-8"))
+    args = [a for a in sys.argv[1:] if a != "--macos"]
+    package(ROOT, Path(args[0]), args[1], manual=script(packaged=True).encode("utf-8"),
+            macos="--macos" in sys.argv[1:])

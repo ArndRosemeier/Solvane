@@ -2,6 +2,38 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.736 (2026-12-21)
+
+- Every road in Veridia winds now, not only the basin's (Arnd: "lets have other roads inherit that too"). Corners are curves and the runs wander gently toward the low ground; built flagstone roads such as the King's Causeway wind half as much. Roads keep their drawn line where something was built for it: at towns out to where their gates are read, along the last 250 m into a dungeon yard, round the hand-built Suncoast patch, on canopy towns' approaches and in district country, whose gorges and tunnels are cut along the roads. The Ember Stair, Bath Walk and the Outer Isle's tracks (already drawn bend by bend) stay as drawn. The world map art is baked again.
+- A wound road is graded on the drawn road's own points where it keeps its line, so the roads meet the patch's and the sites' levels exactly as before.
+- Two road patrols are only planned to clash when both set off towards each other.
+
+## 0.735 (2026-12-21)
+
+- No more stones and bones hanging in the air in dungeons (Arnd, the Astrolabe Chamber wing of the Pale Conclave). The litter rule laid them on rock shelves jutting from the tunnel and chamber walls 1.5 to 2 m up; a shelf thinner than the voxels was not drawn at all, so its litter floated. Litter now lies only on the floor proper: at most 0.8 m over the dug floor, with at least 1.25 m of rock under it (`areas/src/litter.rs`; a root walk's deck still counts as floor). Where two pieces overlap, a cell's floor gets its litter once (a few pieces lay doubled). Guards: fast `litter_lies_on_the_floor_never_on_a_shelf_of_the_wall`, slow `no_litter_of_the_pale_conclave_lies_on_a_shelf`.
+- The authored-warrens calibration scene builds again, and takes `GNOLL_EYE`/`GNOLL_LOOK` for a view of its own and `GNOLL_LANTERN` for light.
+- The fast test `tunnel_frames_stand_in_carved_air` checks each dungeon on its own thread (with the new dungeons it had grown past 100 ms).
+
+## 0.734 (2026-12-21)
+
+- **No more blind gorges in the chalk country** (Arnd stood at a dead end in a Suncoast slot while the minimap showed the way on). Where a high plateau met a lower bench of another block, the plateau's slope ran out over the cleft between them as if over open land and filled it up to half the walls: the cleft hung as a crack 70 m up in the tops, and the cut at its mouth ended in a blind slot under it. The plateau now keeps to the cleft, so the cleft stands open to the floor. Arnd's slot runs on as a narrow gorge into the big gorge north of it (-397,1089 to -439,952). Across the Suncoast and the Bloodsteppe, 10 of 36 gorge mouths led nowhere. Now none do: slow test `every_suncoast_cleft_mouth_leads_into_an_open_cleft`. One Bloodsteppe tunnel would have run along the rim of a newly opened slot, with the day beside it all the way, so a tunnel now needs stations well in from its block's edges. That tunnel moved a little east, and the other nine stay where they were. The world map art is baked again.
+
+## 0.733 (2026-12-21)
+
+- The release workflow's Mac job runs on GitHub's `macos-latest` (Apple silicon): GitHub refused the `macos-14` machine the first Mac build asked for.
+
+## 0.732 (2026-12-21)
+
+- A click does what the Talk key (F) does, wherever that is safe (Arnd: "a click is usually more intuitive"). F still works everywhere. Click a named person in reach (quest giver, merchant, banker, innkeeper, grave-keeper, guild master, a companion to recruit) to talk, trade or use their service; the one clicked stays the one talked to while in reach, even with another nearer. A person too far away says so. Click a lever, pyre, sluice, chest or locked door (`Host::mechanism_at`: within 1.2 m of its handle or door leaf) to work it; out of reach the host says why. A person or fixture in reach turns the pointer into a hand. A foe or body on the same spot still wins (a click targets or loots as before), so fights and looting are unchanged.
+- Still F only: trading with another player (a click on a player targets them) and inspecting notes in the Veridia pockets.
+- The field guide's lessons say "Click a named person, or press F" (and the same for merchants, levers and caches).
+
+## 0.731 (2026-12-21)
+
+- An experimental Mac download (Arnd: "make a mac installer ... so when I get the chance to try it on a Mac I can"): a small "Mac download, experimental" link under the Windows button on the web page fetches `Play-Solvane-macOS.zip` from the latest release. `Play Solvane.app` (website/download/mac) installs and updates the game like Play-Solvane.exe, from a Mac list of its own that shares the game data packages. The release workflow builds the game for Apple silicon on `macos-14`, tests the launcher and adds the Mac files to the draft. Not run on a Mac yet; not signed by Apple (Open Anyway once).
+- Saves on macOS go to `~/Library/Application Support/Solvane`; memory figures (hitch.log, cheat menu) read the Mach task and VM statistics there instead of the missing /proc.
+- Engine 0.451: builds for Apple silicon without an error, and reads Metal's memory budget so memory pressure works on a Mac.
+
 ## 0.730 (2026-12-21)
 
 - Perched mobs stand on their perch, not inside the rock under it (Arnd saw two harpies of Harpy Ledges inside the tor: only their names showed). A perched mob's body was put on the land when it appeared and when it came home, and the land under a tor lies several metres inside the stone; now a mob at a home up on a perch stands on it (`MapTowns::mob_y`, also for its far view). Perches themselves are set on the top of the rocks really laid there (`habitat_pockets::settle_perches`, from the same rock list the dressing places): the planned heights were up to 0.4 m inside a crown's stone or up to 2.7 m above it (drake nest, Cinderwick and Solkara harpy roosts).

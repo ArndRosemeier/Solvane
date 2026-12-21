@@ -683,6 +683,14 @@ impl Warren {
         gorge.max(yard)
     }
 
+    /// Whether `p` stands on a raised root walk's deck (not on the rock).
+    pub fn on_root_deck(&self, p: [f32; 3]) -> bool {
+        self.file
+            .root_spans
+            .iter()
+            .any(|s| s.below([p[0], p[1] + 0.01, p[2]], p[1] - 0.01).is_some())
+    }
+
     /// The floor under `p` inside the carved air (rock or a raised root walk),
     /// `None` if `p` is in rock or no floor is found within `reach`.
     pub fn floor_below(&self, p: [f32; 3], reach: f32) -> Option<f32> {

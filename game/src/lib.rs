@@ -130,6 +130,7 @@ pub mod spell_card;
 pub mod spell_text;
 pub mod swim_check;
 mod sylvaris;
+pub mod talk_click;
 pub mod target_mark;
 pub mod title;
 pub mod top_bar;

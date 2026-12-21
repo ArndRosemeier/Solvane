@@ -37,7 +37,7 @@ and the player's saves are outside the launcher's installation directory.
 See [player instructions](download/README.txt).
 
 For a release, push a tag named `windows-<VERSION>.<build>` (for example
-`windows-0.384.1`) on the reviewed commit. The Windows alpha workflow builds
+`windows-0.384.1`) on the reviewed commit. The alpha release workflow builds
 the portable game with static CRT, compiles the WinForms launcher, packages
 runtime files and tests installation with the game’s `--check-install`.
 It creates a **draft**. Verify the run and publish that draft as latest to
@@ -51,6 +51,29 @@ cache reuses unchanged content across releases. The launcher checks the
 staged game before switching its current version. An offline update check
 offers to start the installed version. Keep release permissions restricted.
 The build does not sign executables. Windows may show a publisher warning.
+
+## Mac download (experimental)
+
+The small link under the Windows button points to `Play-Solvane-macOS.zip` on
+the latest release: `Play Solvane.app`, a shell script launcher
+(`download/mac/play-solvane.sh`) that does what the Windows launcher does
+with the tools macOS ships (curl, shasum, unzip, osascript). It installs into
+`~/Library/Application Support/SolvaneAlpha/Player` from
+`solvane-manifest-macos.txt`. That list names the Mac build's own package
+(the `solvane` and `solvane-server` binaries with the rules) and the game
+data packages, which have the same names and contents as the Windows ones,
+so a release holds the data once. Apple silicon only; nobody has run it on a
+Mac yet.
+
+The same workflow's `macos` job (on `macos-latest`, Apple silicon) builds the game for Apple
+silicon, runs `--check-install`, tests the launcher against a local fixture
+release (`python3 -B website/download/mac/test_launcher.py`, also on Linux),
+packs with `pack.py dist-mac <tag> --macos`, builds the app with
+`download/mac/make_app.sh` and, on a release tag, adds the files the draft
+lacks once the Windows job has staged it. The app is signed ad hoc, not by an
+Apple developer ID: macOS refuses it on the first try, then System Settings ›
+Privacy & Security offers **Open Anyway**. Notarizing needs Apple's developer
+programme. A run started by hand keeps the zip as the `macos-launcher` artifact.
 
 ## Art and audio
 
