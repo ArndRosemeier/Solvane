@@ -9,6 +9,7 @@
 //! stand where) and the game's still water read the same corners.
 
 use super::{Pool, Warren};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 /// Corners of the flood grid, metres apart.
 pub const FLOOD_CELL_M: f32 = 0.5;
@@ -43,9 +44,52 @@ pub struct Flood {
     lo: [usize; 2],
 }
 
-/// Corners a search from one spot looks at before it leaves the question
-/// to the whole fill ([`Flood::wet_near`]).
-const NEAR_LIMIT: usize = 4096;
+/// Density samples a pool's questions may take from their spots
+/// ([`Flood::wet_near`]) before the pool is filled once for all: a
+/// fraction of a large pool's fill, so asking never costs much more than
+/// filling would have.
+const NEAR_BUDGET: usize = 8192;
+
+/// A pool's water as the warren keeps it: filled on the first question
+/// that needs the fill, the questions before it answered from their spots
+/// while their samples stay within [`NEAR_BUDGET`].
+#[derive(Debug, Default)]
+pub(super) struct Water {
+    fill: std::sync::OnceLock<Flood>,
+    sampled: AtomicUsize,
+}
+
+impl Clone for Water {
+    fn clone(&self) -> Self {
+        Self {
+            fill: self.fill.clone(),
+            sampled: AtomicUsize::new(self.sampled.load(Relaxed)),
+        }
+    }
+}
+
+impl Water {
+    /// The fill, made on the first call.
+    pub(super) fn flood(&self, warren: &Warren, pool: &Pool) -> &Flood {
+        self.fill.get_or_init(|| Flood::of(warren, pool))
+    }
+
+    /// Whether the water stands over (x, z): [`Flood::wet_at`] of the fill.
+    pub(super) fn wet_at(&self, warren: &Warren, pool: &Pool, x: f32, z: f32) -> bool {
+        if let Some(flood) = self.fill.get() {
+            return flood.wet_at(x, z);
+        }
+        let left = NEAR_BUDGET.saturating_sub(self.sampled.load(Relaxed));
+        let (near, samples) = Flood::wet_near(warren, pool, x, z, left);
+        self.sampled.fetch_add(samples, Relaxed);
+        near.unwrap_or_else(|| self.flood(warren, pool).wet_at(x, z))
+    }
+
+    #[cfg(test)]
+    pub(super) fn filled(&self) -> bool {
+        self.fill.get().is_some()
+    }
+}
 
 /// The corners a pool's fill may look at: `n` by `n` of them round its
 /// middle, corner `half` on each side of it, corner (0, 0) at `origin`.
@@ -123,38 +167,49 @@ impl Flood {
     /// the corners the water could have come through, answers it while
     /// they are few: rock at the level, a sealed hollow, a dry ledge. A
     /// handful of density samples where the fill of a lake takes tens of
-    /// thousands. `None` when the search outgrows [`NEAR_LIMIT`] corners
-    /// (the spot is in or beside a large water): ask the fill.
-    pub(super) fn wet_near(warren: &Warren, pool: &Pool, x: f32, z: f32) -> Option<bool> {
+    /// thousands. `None` when the search would take more than `limit`
+    /// density samples (the spot is in or beside a large water): ask the
+    /// fill. Also gives the samples it took.
+    pub(super) fn wet_near(
+        warren: &Warren,
+        pool: &Pool,
+        x: f32,
+        z: f32,
+        limit: usize,
+    ) -> (Option<bool>, usize) {
         let g = Grid::of(pool);
         let [i, j] = g.nearest(x, z);
         let n = g.n as i64;
         if !(0..n).contains(&i) || !(0..n).contains(&j) {
-            return Some(false);
+            return (Some(false), 0);
         }
+        let mut samples = 0;
         // Per corner of the grid: 0 not asked, AIR or ROCK, and FOUND once
         // the search has reached it.
         const AIR: u8 = 1;
         const ROCK: u8 = 2;
         const FOUND: u8 = 4;
         let mut state = vec![0u8; g.n * g.n];
-        let air = |state: &mut [u8], i: usize, j: usize| {
+        let air = |state: &mut [u8], samples: &mut usize, i: usize, j: usize| {
             let k = j * g.n + i;
             if state[k] & (AIR | ROCK) == 0 {
+                *samples += 1;
                 state[k] |= if g.air(warren, pool, i, j) { AIR } else { ROCK };
             }
             state[k] & AIR != 0
         };
         let from = (i as usize, j as usize);
-        if !air(&mut state, from.0, from.1) {
-            return Some(false);
+        if limit == 0 {
+            return (None, 0);
         }
-        let start = g.start(pool, |i, j| air(&mut state, i, j));
-        let mut found = 1;
+        if !air(&mut state, &mut samples, from.0, from.1) {
+            return (Some(false), 1);
+        }
+        let start = g.start(pool, |i, j| air(&mut state, &mut samples, i, j));
         let mut todo = vec![from];
         while let Some((i, j)) = todo.pop() {
             if start == Some((i, j)) {
-                return Some(true);
+                return (Some(true), samples);
             }
             let next = [
                 (i.wrapping_sub(1), j),
@@ -166,17 +221,16 @@ impl Flood {
                 if a >= g.n || b >= g.n || !g.inner(a, b) || state[b * g.n + a] & FOUND != 0 {
                     continue;
                 }
-                if air(&mut state, a, b) {
-                    if found == NEAR_LIMIT {
-                        return None;
-                    }
-                    found += 1;
+                if samples >= limit {
+                    return (None, samples);
+                }
+                if air(&mut state, &mut samples, a, b) {
                     state[b * g.n + a] |= FOUND;
                     todo.push((a, b));
                 }
             }
         }
-        Some(false)
+        (Some(false), samples)
     }
 
     /// Fill `pool` over `warren`'s carved air.

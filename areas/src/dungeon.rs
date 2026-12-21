@@ -407,7 +407,7 @@ pub struct Warren {
     max: [f32; 3],
     /// Where each pool's water stands, in the order of the file's pools:
     /// each filled on the first question that needs it.
-    floods: Vec<std::sync::OnceLock<Flood>>,
+    floods: Vec<flood::Water>,
 }
 
 /// Wall roughness (metres) and how deep the floor noise goes.
@@ -577,17 +577,14 @@ impl Warren {
     /// The water's surface at (x, z) inside the warren's pools: wherever
     /// a pool's flood stands (see [`Flood`]).
     ///
-    /// A pool not filled yet is filled only when a question needs it: a
-    /// spot in the rock or in a hollow of its own is answered from the
-    /// spot ([`Flood::wet_near`], the same answer).
+    /// A pool is filled only when the questions need it: a spot in the
+    /// rock or in a hollow of its own is answered from the spot, the same
+    /// answer, until such answers have cost a fraction of a fill
+    /// (`flood::Water`).
     pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
-        (self.file.pools.iter().enumerate())
-            .find(|&(i, pool)| match self.floods[i].get() {
-                Some(flood) => flood.wet_at(x, z),
-                None => Flood::wet_near(self, pool, x, z)
-                    .unwrap_or_else(|| self.flood(i).wet_at(x, z)),
-            })
-            .map(|(_, pool)| pool.level)
+        (self.file.pools.iter().zip(&self.floods))
+            .find(|(pool, water)| water.wet_at(self, pool, x, z))
+            .map(|(pool, _)| pool.level)
     }
 
     /// Pools whose water finds no hollow at their middle, or runs on out of
@@ -623,7 +620,7 @@ impl Warren {
     /// The water of the file's pool `index` (see [`Self::floods`]), filled
     /// on the first call.
     pub fn flood(&self, index: usize) -> &Flood {
-        self.floods[index].get_or_init(|| Flood::of(self, &self.file.pools[index]))
+        self.floods[index].flood(self, &self.file.pools[index])
     }
 
     /// The site's shaping of the ground height (gorge and yard), applied
@@ -2031,16 +2028,14 @@ mod tests {
             (7.0, 0.0),
             (0.25, 0.75),
         ];
-        let near: Vec<_> = spots
-            .iter()
-            .map(|&(x, z)| Flood::wet_near(&w, pool, x, z))
-            .collect();
-        assert!(w.floods[0].get().is_none(), "no fill yet");
-        for (&(x, z), near) in spots.iter().zip(near) {
-            assert_eq!(near, Some(w.flood(0).wet_at(x, z)), "at {x}, {z}");
+        let asked: Vec<_> = spots.iter().map(|&(x, z)| w.water_level(x, z)).collect();
+        assert!(!w.floods[0].filled(), "no fill yet");
+        for (&(x, z), asked) in spots.iter().zip(asked) {
+            let filled = w.flood(0).wet_at(x, z).then_some(pool.level);
+            assert_eq!(asked, filled, "at {x}, {z}");
         }
-        assert_eq!(pool_rooms().water_level(12.0, 0.0), None);
-        assert_eq!(pool_rooms().water_level(3.5, 0.0), Some(1.2));
+        // A search past its budget leaves the question to the fill.
+        assert_eq!(Flood::wet_near(&w, pool, 3.5, 0.0, 3).0, None);
     }
 
     #[test]
