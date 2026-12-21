@@ -183,6 +183,9 @@ pub struct Topic {
     /// Said instead once that quest is done.
     #[serde(default)]
     pub after: Option<String>,
+    /// The long history this answer links to (`histories.json`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<String>,
 }
 
 /// What a quest asks before it is offered.
@@ -394,6 +397,9 @@ pub struct QuestFile {
     pub lines: Lines,
     pub people: Vec<Person>,
     pub quests: Vec<QuestDef>,
+    /// The long histories topics link (`histories.json` beside the file, read by `QuestBook::load`).
+    #[serde(skip)]
+    pub histories: Histories,
 }
 
 /// A quest under way.
@@ -507,6 +513,9 @@ pub struct Reply {
     pub review: Vec<String>,
     #[serde(default)]
     pub keyword: Option<String>,
+    /// A long history the answer links to (`QuestBook::history`).
+    #[serde(default)]
+    pub history: Option<String>,
 }
 
 /// Why a quest could not be taken.
@@ -566,6 +575,8 @@ pub struct QuestBook {
 }
 
 mod validate;
+mod histories;
+pub use histories::{Histories, History};
 mod objectives;
 pub use objectives::{Access, Goal, Objective, StandingGate};
 
@@ -591,10 +602,12 @@ impl QuestBook {
             .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
         let file: QuestFile = serde_json::from_str(&text)
             .map_err(|e| LoadError(format!("{}: {e}", path.display())))?;
+        let mut file = file;
+        file.histories = Histories::load(&path.with_file_name("histories.json"))?;
         Self::new(file, rules).map_err(|e| LoadError(format!("{}: {}", path.display(), e.0)))
     }
 
-    /// Checks a file's content against the rules.
+    /// Checks a file's content (and the histories its topics link) against the rules.
     pub fn new(file: QuestFile, rules: &Rules) -> Result<QuestBook, LoadError> {
         let err = |m: String| Err(LoadError(m));
         let mut people = BTreeMap::new();
@@ -802,6 +815,7 @@ impl QuestBook {
             givers: BTreeSet::new(),
             thresholds: BTreeMap::new(),
         };
+        book.check_histories()?;
         book.check_dialogue()?;
         book.check_paths(rules)?;
         book.check_objectives(rules)?;
@@ -1054,7 +1068,9 @@ impl QuestBook {
             return Ok(self.reply(p, &self.file.lines.unknown, who));
         };
         let Some(offer) = &t.offer else {
-            return Ok(self.reply(p, &t.say, who));
+            let mut r = self.reply(p, &t.say, who);
+            r.history = t.history.clone();
+            return Ok(r);
         };
         match self.can_take(log, offer, access) {
             Ok(()) => {

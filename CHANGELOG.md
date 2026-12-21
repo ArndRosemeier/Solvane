@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.745 (2026-12-21)
+
+- Tivik, the historian of the Grand Athenaeum in Cinderwick, now talks like one (Arnd: "I want the historian to be the one guy that people who want to know about history to ask"). Ask him about any place in Veridia, the far shores or the four Ages: he gives a short traveller's answer, and under it a link, **Read Tivik's history of ...**, opens a two-page book with the long account (founding, turns of fortune, what is left today, and his margin note). Turn the pages with the buttons or the wheel; Escape closes the book and leaves the talk open. 63 histories, from the First Sculpting to the Root-Maw.
+- The histories are a new world bible chapter, `world_bible/07_histories_of_places.md`, written where the bible had little or nothing (now canon). `tools/build_histories.py` makes the game's `data/world/veridia/histories.json` from it, and `tools/check.py` fails while that file is out of date. A topic links one by `history`.
+
 ## 0.744 (2026-12-21)
 
 - The dressed stone of the Ziggurat of the Shattered Fang is solid (Arnd: "There are some walk through dressed stones here."). The facing of every terrace, its jade coping, the ribs at the foot of the outer wall, the kerbs of both climbs, the slabs round the Rift-Altar and the blocks on the retaining walls now stop walkers; you can stand on the coping at a terrace's edge. Litter keeps clear of a long wall along its length instead of a circle round its middle.
