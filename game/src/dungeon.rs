@@ -625,6 +625,8 @@ fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> 
         // Keep the deep floor dark below the keeper's window.
         let mut skip = suppressed.clone();
         skip.insert(underways::ABYSS.into());
+        // Wall lights keep the apprentice's lunge clear of fire bowls.
+        skip.insert("salt_cellar".into());
         return warren.light_spots_without_braziers(&skip);
     }
     warren.light_spots_without_braziers(suppressed)
@@ -758,6 +760,9 @@ impl DressingBatch {
             rotors = mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?;
         }
         let reveal = underways::Prepared::prepare(warren, &mut solids)?;
+        if warren.id() == underways::ID {
+            lamps.extend(underways::apprentice::lamps());
+        }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;
         fire_meshes(&mut glows, flames, coals)?;

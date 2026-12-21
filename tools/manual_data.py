@@ -205,7 +205,7 @@ def manual_data(root: Path) -> dict:
     session = read("session")
     death = read("death")
     world = "world/veridia/"
-    starts = read(world + "starts")["peoples"]
+    starts = read(world + "starts")
     places = {p["id"]: p["name"] for p in read(world + "map")["places"]}
     trainers = {p["id"]: p for p in read(world + "quests")["people"]}
     book = {
@@ -213,7 +213,7 @@ def manual_data(root: Path) -> dict:
         "start_level": character["start"]["level"],
         "level_cap": progression["level_cap"],
         "races": [
-            _race(r, character["races"][r["id"]], starts[r["id"]], places)
+            _race(r, character["races"][r["id"]], starts["peoples"][starts.get("default_from") or r["id"]], places)
             for r in read("races")
         ],
         "classes": [

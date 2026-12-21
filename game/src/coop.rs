@@ -887,11 +887,11 @@ impl HeadlessHost {
     ) -> Vec<Notice> {
         let out = self.side.poll(&mut self.host, |h, _| {
             let p = h.player(PlayerId(0)).expect("the host plays");
-            if let Some(at) = h.hoist_landing(PlayerId(0)) { return (at, p.yaw_deg); }
             let y = p.yaw_deg.to_radians();
             let x = p.feet[0] - y.cos() * 2.5;
             let z = p.feet[2] + y.sin() * 2.5;
-            ([x, ground(x, z), z], p.yaw_deg)
+            let at = h.guest_landing(PlayerId(0), [x, z]).unwrap_or_else(|| [x, ground(x, z), z]);
+            (at, p.yaw_deg)
         });
         for _ in 0..steps {
             self.host.tick();

@@ -1,9 +1,11 @@
 //! Follow the broken white balusters to the gap in the west rail. Look
 //! through the timber repair for a keeper crossing one amber window.
-//! Only the opt-in Underways gantry carries this view. The window is a
+//! The Underways gantry frames this view. The window is a
 //! surface on the tower, never a screen-space light or another population.
 
+pub mod apprentice;
 pub(crate) mod cheese;
+pub mod slime;
 pub mod sluice;
 
 use super::{bad, glow, weather};
@@ -107,6 +109,7 @@ pub(super) struct Prepared {
     view: View,
     meshes: [PreparedMesh; 4],
     cheese: cheese::Plan,
+    apprentice: apprentice::Plan,
 }
 
 impl Prepared {
@@ -121,6 +124,7 @@ impl Prepared {
         Ok(Some(Self {
             view,
             cheese: cheese::Plan::prepare(w, solids)?,
+            apprentice: apprentice::Plan::prepare(w)?,
             meshes: [
                 parapet()?.prepare(),
                 tower(view.window.y - view.floor)?.prepare(),
@@ -154,6 +158,7 @@ impl Prepared {
             ids,
             visible: false,
             cheese: self.cheese.spawn(world, entities)?,
+            apprentice: self.apprentice.spawn(world, entities)?,
         })
     }
 }
@@ -167,6 +172,7 @@ pub struct Reveal {
     ids: [EntityId; 4],
     visible: bool,
     cheese: cheese::Scene,
+    apprentice: apprentice::Scene,
 }
 
 impl Reveal {
@@ -179,6 +185,7 @@ impl Reveal {
     }
 
     pub fn sync(&mut self, world: &mut World, seconds: f32) -> EngineResult<()> {
+        self.apprentice.sync(world)?;
         let visible = self.view.in_view(world.camera().eye());
         if visible != self.visible {
             for id in self.ids {
@@ -349,7 +356,7 @@ mod tests {
 
     fn prototype() -> Warren {
         Warren::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia"),
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons"),
             "underways",
         )
         .unwrap()

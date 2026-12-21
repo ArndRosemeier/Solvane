@@ -48,11 +48,13 @@ class ManualDataTests(unittest.TestCase):
 
     def test_companions_and_new_characters_have_real_towns(self):
         world = ROOT / "data/world/veridia"
-        starts = read(world / "starts.json")["peoples"]
+        starts = read(world / "starts.json")
         places = {p["id"]: p["name"] for p in read(world / "map.json")["places"]}
         classes = {c["id"] for c in self.book["classes"]}
         for race in self.book["races"]:
-            self.assertEqual(race["start"], places[starts[race["id"]]["place"]])
+            self.assertIn(race["id"], starts["peoples"])
+            self.assertEqual(race["start"], places["cinderwick"])
+            self.assertEqual(race["spot"], "market")
             self.assertTrue(set(race["classes"]) <= classes)
         raw = {p["name"]: p for p in read(world / "companions.json")}
         people = {p["id"]: p for p in read(world / "quests.json")["people"]}

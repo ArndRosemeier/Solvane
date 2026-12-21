@@ -13,6 +13,15 @@ mod footfall_fx;
 #[path = "player_motion.rs"]
 mod player_motion;
 
+impl MobBody {
+    fn matches_mob(&self, mob: &solvane_game::host::Mob) -> bool {
+        self.identity.0 == mob.camp
+            && self.identity.1 == mob.variant
+            && self.identity.2 == mob.creature
+            && self.identity.3 == mob.veteran
+    }
+}
+
 pub(super) struct PlayLoop {
     pub(super) add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>,
     pub(super) air_follow: Option<solvane_game::look::AirFollow>,
@@ -88,6 +97,7 @@ pub(super) struct PlayLoop {
     pub(super) rotors: Vec<solvane_game::dungeon::tide::Rotor>,
     pub(super) reveal: Option<solvane_game::dungeon::underways::Reveal>,
     pub(super) grille: Option<solvane_game::dungeon::underways::sluice::Grille>,
+    pub(super) slime: Option<solvane_game::dungeon::underways::slime::Warning>,
     pub(super) ladders: Vec<solvane_game::dungeon::ladder::Ladder>,
     pub(super) shafts: Vec<solvane_game::dungeon::hoist::Shaft>,
     pub(super) delve_set: Option<solvane_game::dungeon::delves::DelveSet>,
@@ -627,6 +637,17 @@ impl PlayLoop {
         )?;
         self.herd_cat_wild_shots(world, t, move_player_out)?;
         self.camp_shot(world, t, intents_out, move_player_out)?;
+        if let Some(slime) = &mut self.slime {
+            let trail = self.host.apprentice_trail();
+            let snail = trail.and_then(|t| {
+                let body = self.mob_bodies.get(&t.unit)?;
+                let mob = self.host.mob(t.unit)?;
+                (!mob.gone && self.host.fight().unit(t.unit).alive()
+                    && mob.creature == "escaped_apprentice" && body.matches_mob(mob))
+                    .then_some(body.entity)
+            });
+            slime.sync(world, trail, snail)?;
+        }
         if let Some(grille) = &mut self.grille {
             grille.sync(world, &self.host, frame.dt)?;
         }
@@ -816,13 +837,14 @@ impl PlayLoop {
                 notices.extend(hs.poll(host, |h, w| {
                     if let Some(at) = roster.pending_at() { return at; }
                     let p = h.player(lead).expect("the host plays");
-                    if let Some(at) = h.hoist_landing(lead) { return (at, p.yaw_deg); }
                     // Guests stand beside the host, left and right in turn.
                     let side = if w.0 % 2 == 1 { 1.0 } else { -1.0 };
                     let off = 2.2 * w.0.div_ceil(2) as f32 * side;
                     let y = p.yaw_deg.to_radians();
                     let (x, z) = (p.feet[0] - y.cos() * off, p.feet[2] + y.sin() * off);
-                    ([x, map_towns.ground_under([x, p.feet[1], z]) + 0.05, z], p.yaw_deg)
+                    let at = h.guest_landing(lead, [x, z]).unwrap_or_else(||
+                        [x, map_towns.ground_under([x, p.feet[1], z]) + 0.05, z]);
+                    (at, p.yaw_deg)
                 }));
             }
             Session::Guest(g) => {
@@ -1182,6 +1204,7 @@ impl PlayLoop {
                     self.grille = shown.grille;
                 }
                 if shown.reveal.is_some() {
+                    self.slime = Some(solvane_game::dungeon::underways::slime::Warning::new(world)?);
                     self.reveal = shown.reveal;
                 }
                 self.ladders.extend(shown.ladders);
@@ -2675,12 +2698,7 @@ impl PlayLoop {
                 Self::despawn_mob_body(world, mob_bodies, u);
                 continue;
             }
-            if mob_bodies.get(&u).is_some_and(|b| {
-                b.identity.0 != m.camp
-                    || b.identity.1 != m.variant
-                    || b.identity.2 != m.creature
-                    || b.identity.3 != m.veteran
-            }) {
+            if mob_bodies.get(&u).is_some_and(|b| !b.matches_mob(m)) {
                 Self::despawn_mob_body(world, mob_bodies, u);
             }
             // A humanoid waits for its faction's looks to be dressed.

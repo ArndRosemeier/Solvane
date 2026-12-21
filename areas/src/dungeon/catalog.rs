@@ -65,37 +65,6 @@ impl Warren {
         Ok(sites)
     }
 
-    /// The optional town pilot lives outside the normal dungeon directory.
-    /// Only an explicit request on Veridia may introduce its two floor cuts.
-    pub fn underways_pilot(data: &Path, land: &Continent) -> Result<Self, WarrenError> {
-        Self::underways_for(data, &land.map.id)
-    }
-
-    fn underways_for(data: &Path, continent: &str) -> Result<Self, WarrenError> {
-        if !continent.eq_ignore_ascii_case("veridia") {
-            return Err(WarrenError(format!(
-                "{continent}: the Underways require Veridia"
-            )));
-        }
-        let site = Self::load(&data.join("world/veridia"), "underways")?;
-        let entries = site.town_entries();
-        if site.id() != "underways"
-            || site.file().place != "cinderwick"
-            || entries.len() != 2
-            || !entries
-                .iter()
-                .any(|e| e.pin == "underways_market" && e.building.is_none() && !e.barred)
-            || !entries
-                .iter()
-                .any(|e| e.pin == "underways_inn" && e.building.is_some() && e.barred)
-        {
-            return Err(WarrenError(
-                "underways: expected Cinderwick's market grate and barred inn hatch".into(),
-            ));
-        }
-        Ok(site)
-    }
-
     /// The wildlife survey compares the same terrain with and without the
     /// starter hollows. It must use the same source as the full game.
     pub fn starter_hollows(data: &Path, land: &Continent) -> Result<Vec<Self>, WarrenError> {
@@ -108,14 +77,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_veridia_can_opt_into_the_town_cuts() {
+    fn veridias_authored_dungeons_include_both_cinderwick_openings() {
         let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        assert!(Warren::underways_for(&data, "empty_draft").is_err());
-        assert_eq!(
-            Warren::underways_for(&data, "Veridia").unwrap().id(),
-            "underways"
-        );
-        assert!(!data.join("dungeons/underways.json").exists());
+        let sources = DungeonFiles::select(&data, "Veridia", Path::try_exists).unwrap();
+        let site = Warren::load(&sources.authored.unwrap(), "underways").unwrap();
+        assert_eq!(site.id(), "underways");
+        assert_eq!(site.file().place, "cinderwick");
+        let [market, inn] = site.town_entries() else {
+            panic!("expected the market grate and inn hatch");
+        };
+        assert_eq!(market.pin, "underways_market");
+        assert!(market.building.is_none() && !market.barred);
+        assert_eq!(inn.pin, "underways_inn");
+        assert!(inn.building.is_some() && inn.barred);
     }
 
     #[test]

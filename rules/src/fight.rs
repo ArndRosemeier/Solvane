@@ -20,6 +20,8 @@
 //! never steps and takes every unit's state from the host instead.
 
 mod lessons;
+mod lunge;
+pub use lunge::{Lunge, Posture};
 
 use crate::data::*;
 use crate::load::Rules;
@@ -341,6 +343,7 @@ struct Charmed {
 
 #[derive(Debug, Clone)]
 pub struct Unit {
+    posture: Option<Posture>,
     sheet: Sheet,
     side: Side,
     /// Which mob band it fights for ([`Fight::set_team`]): mobs of two teams
@@ -549,6 +552,7 @@ impl Unit {
             sat_at: pos,
             locked_until: 0.0,
             cast: None,
+            posture: None,
             swing_ready: 0.0,
             target: None,
             threat: Default::default(),
@@ -587,6 +591,7 @@ impl Unit {
             sat_at: [0.0; 3],
             locked_until: 0.0,
             cast: None,
+            posture: None,
             swing_ready: 0.0,
             target: None,
             threat: Default::default(),
@@ -1084,6 +1089,7 @@ impl<'r> Fight<'r> {
     pub fn disengage(&mut self, id: UnitId) {
         self.end_pet_encounter(id);
         let u = &mut self.units[id];
+        u.posture = None;
         let was = u.engaged;
         u.engaged = false;
         if u.controlled && u.side == Side::Players {
@@ -3423,7 +3429,7 @@ impl<'r> Fight<'r> {
         if self.has_tag(target, "undead") || self.has_tag(target, "blighted") {
             m *= (1.0 + self.stat(user, Stat::BaneDamagePct)).max(0.0);
         }
-        m * self.pet_power(user)
+        m * self.pet_power(user) * self.posture_multiplier(user, target, ctx.periodic)
     }
 
     fn above_control_cap(&self, user: UnitId, target: UnitId, cc: Cc) -> bool {
@@ -3965,6 +3971,9 @@ impl<'r> Fight<'r> {
             }
             self.choose_target(id);
             self.update_close(id);
+            if self.units[id].posture.is_some() {
+                continue;
+            }
             self.decide(id);
             self.move_unit(id);
             if let Some((lo, hi)) = self.bounds {

@@ -2,16 +2,21 @@
 
 [Design brief](https://github.com/ArndRosemeier/Solvane/blob/codex/cinderwick-first-adventures/docs/dungeons/underways.md) · [Review](https://github.com/ArndRosemeier/Solvane/pull/811#issuecomment-7914714829) · [Route concepts](../../calibration/underways/concept/README.md)
 
-## Walkable pilot
+## The walk from market to inn
 
-Enable the [Underways walk](../TESTING.md#underways-walk) to try the
-[19-piece route](../../data/world/veridia/underways.json) in a separate
-world. The ordinary Veridia catalogue still omits the site. The pilot adds
-[The Great Cheese Robbery](../../data/world/veridia/underways_quests.json)
-at Cora Cork’s market stall and [three encounters](../../data/world/veridia/underways_encounters.json)
-along the lower channel. Anyone can explore. The host saves the repair,
-and each quest holder can inspect it at the court. The window sketch
-belongs to the character who saw it. Deeper districts remain a separate decision.
+The [Underways walk](../TESTING.md#underways-walk) is part of Veridia.
+The [21 pieces](../../data/dungeons/underways.json) link two entrances,
+the optional parapet and the salt cellar. Ask Cora Cork about cheese at
+level 3 or Tiz Flux about her snail at level 4. The [quests](../../data/world/veridia/quests.json)
+are independent. Anyone can explore. The host saves the repair and each
+quest holder can inspect it at the court. The window sketch belongs to
+the character who saw it. Deeper districts remain a separate decision.
+
+The [encounters](../../data/encounters.json) include three pulls on the
+lower channel. The fourth is down a side passage from the loft. Violet
+drops lead to the [salt cellar](../../calibration/underways/concept/salt-cellar.md).
+The apprentice can charge up to 8 m. Both ends of the charge stay within
+6 m of home, leaving a clear floor for the full 1.25 m hit radius.
 
 The market grate and inn hatch use bounded cuts instead of the wide
 daylight approaches. The inn's floorboards, foundation, collision and
@@ -75,7 +80,7 @@ The horizontal bounds must stay clear of every existing Warren, even at differen
 
 The same two marks serve as eyes and targets. Each view samples the centre, corners and edge midpoints of a 3 × 4 m vertical rectangle through [Warren::clear_line](../../areas/src/dungeon.rs). The 63 m horizontal run and 147 m drop give a steep 66.8° angle. At 720p and 70° vertical field of view, a standing 2 m figure projects to about 2.5 pixels high near the centre of the frame. Test sideways motion against the amber opening before adding detail.
 
-## Playtest before widening access
+## Gameplay checks
 
 1. Keep the automatic floor and route checks green. Verify the camera in each shaft and the map pins during a continuous walk. Check that the open market grate looks distinct from the dangerous Bilge Grate.
 2. Walk a short and a tall character and a companion down and back, including a guest joining after the host unbars the hatch from below. Check the closed floor, the open ladder, both landings, all nearby shops, the original street route and a reload on each side. Require a dry path out past the fixed pool.

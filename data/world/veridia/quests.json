@@ -2591,8 +2591,15 @@
       "body": "f",
       "town": "cinderwick",
       "post": "stall:2",
-      "hail": "Bread keeps for days. Keep it out of the mist.",
-      "trade": "provisioner"
+      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you?",
+      "trade": "provisioner",
+      "topics": {
+        "cheese": {
+          "say": "My best wheel rolled up the gutter this morning. Uphill, mind you. Six little tails sticking out behind it. I followed the scrape marks to the market grate and a rat with a teaspoon tried to charge me a toll. Find out what they want with my cheese. Take your pick of the gear I keep for the night watch.",
+          "offer": "great_cheese_robbery",
+          "after": "See that little slice by the scales? Drainage tax. His Majesty sends a spoon for it every morning."
+        }
+      }
     },
     {
       "id": "nip_scale",
@@ -2624,8 +2631,13 @@
       "body": "m",
       "town": "cinderwick",
       "post": "inn",
-      "hail": "A warm bunk above the boiler, or a quiet one for the same price.",
-      "serves": "innkeeper"
+      "hail": "A warm bunk above the boiler, or a quiet one for the same price. Hear that rumble under the boards? Sounds like a [wheel] going round.",
+      "serves": "innkeeper",
+      "topics": {
+        "wheel": {
+          "say": "Cora stamps every wheel with a bell. Same stamp as the heads of my barrels. My mother made both dies, back when we still had a cooper downstairs."
+        }
+      }
     },
     {
       "id": "kiri_lowtide",
@@ -2693,9 +2705,16 @@
       "body": "f",
       "town": "cinderwick",
       "post": "workshop:2",
-      "hail": "Wizards, magicians and enchanters, please extinguish any stray sparks.",
+      "hail": "Wizards, magicians and enchanters, please extinguish any stray sparks. Has anyone seen my [snail]?",
       "serves": "trainer",
-      "hall": "arcane"
+      "hall": "arcane",
+      "topics": {
+        "snail": {
+          "say": "I called him my apprentice. He kept my flasks spotless. Then I brewed a growth tonic and forgot to rinse the glass. Now he’s the size of a carriage. Hunt him down before he cracks the supports under the cooper’s loft. When he withdraws, dodge the bright stripe of slime before he lunges. Lure him across the salt spill and strike his soft flank. The dry recess is your way out.",
+          "offer": "escaped_apprentice",
+          "after": "I’ve hired a new apprentice. Wooden handle, stiff bristles. I keep it on a very short leash."
+        }
+      }
     },
     {
       "id": "sen_soot",
@@ -6396,6 +6415,61 @@
       "back": "Report to Erel on the quay at Moon-Tide Harbor.",
       "done": "This morning a wooden fish came down with no address at all. Inside was a shopping list. Eggs, thread, two pears. I have never been so glad to go to market.",
       "emblem": "tower"
+    },
+    {
+      "id": "great_cheese_robbery",
+      "title": "The Great Cheese Robbery",
+      "level": 3,
+      "size": "big",
+      "equipment": true,
+      "giver": "cora_cork",
+      "requires": {
+        "level": 3
+      },
+      "summary": "Follow a stolen cheese wheel into the drains beneath Cinderwick.",
+      "offer": "Six rats rolled my best wheel uphill and down the market grate. Look for my bell stamp on the rind. If someone got there first, see what the wheel left behind.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "underways/wheel",
+          "text": "Climb down the market grate. Trade the ring from the fork to the rat king, fetch the loft’s bung or take the guard’s key in the lower channel. Secure the court outlet. Inspect the wheel or its imprint."
+        },
+        {
+          "kind": "talk",
+          "to": "pax_bell",
+          "keyword": "wheel",
+          "text": "Follow the casks from the court and unbar the inn hatch from below, or go back up the grate. Ask Pax Bell at the Cinderwick inn about the wheel.",
+          "reply": "A bell stamped in the cheese and a crack in the stone behind it? Mother used to pack those cracks with oak. Said if she ever missed a leak, a keeper far below would light a window. Tell Cora what her cheese was holding back."
+        }
+      ],
+      "back": "Tell Cora Cork at her Cinderwick market stall why the rats took her cheese.",
+      "done": "They were keeping my stall dry? Well, that makes us business partners. Go on, pick a piece of gear. And if you see that keeper’s light, wake me. I sleep above the shop.",
+      "emblem": "eye"
+    },
+    {
+      "id": "escaped_apprentice",
+      "title": "The Escaped Apprentice",
+      "level": 4,
+      "size": "big",
+      "equipment": true,
+      "giver": "tiz_flux",
+      "requires": {
+        "level": 4
+      },
+      "summary": "Hunt the giant snail in the chamber off the cooper’s loft.",
+      "offer": "Follow the drains from the market grate to the cooper’s loft. My apprentice is in a side chamber. When he withdraws, step clear of the bright slime stripe before he lunges. Lure him across the salt spill, then attack his soft flank. Retreat to the dry recess if you need room.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "escaped_apprentice"
+          ],
+          "text": "Defeat the escaped apprentice in the chamber off the cooper’s loft. Dodge the slime stripe, lure the snail across salt and strike its flank."
+        }
+      ],
+      "back": "Report to Tiz Flux at the workshop in Cinderwick.",
+      "done": "The loft is still standing. Thank you, {name}. Choose something from the hall’s stores. I’ll put a little brass plaque above his shelf. He did leave the glassware beautifully clean.",
+      "emblem": "skull"
     }
   ]
 }
