@@ -1130,7 +1130,7 @@ impl QuestBook {
         if let Some(r) = self.talk_step(rules, log, p, None, who) {
             return self.then_hand_in(rules, log, p, r, who, access.day);
         }
-        if let Some(line) = p.greeting(rules, log, who, access.race) {
+        if let Some(line) = p.greeting(rules, self, log, who, access.race) {
             return Ok(self.reply(p, &format!("{line} {}", p.hail), who));
         }
         Ok(self.reply(p, &p.hail, who))

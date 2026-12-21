@@ -2475,6 +2475,7 @@
       "post": "smithy:2",
       "hail": "Mind the steam. I handle [charter] and [crew] claims, [crabs], [beach] soundings and [auction] seals. Business at the [hall], the [galley] or [inland]?",
       "greetings": [
+        {"ready": "one_badge_two_owners", "say": "Still here? Head east along Salvage Road to Rissa Brass at the market scales. Tell her about the crab."},
         {"after": "a_debt_in_brass", "say": "I stamped the last wage for Old Overtime's cook. The brass receipt's at the Good Aunt by the stranded boiler on Salvage Beach."},
         {"after": "a_place_at_the_table", "say": "I riveted your spoon above the Good Aunt's counter. Look for the striped sail by the stranded boiler on Salvage Beach."},
         {"after": "clocking_off", "say": "Got the rivets ready. Tell me where Rissa's sending that spoon."},
@@ -5052,7 +5053,7 @@
           "kind": "talk",
           "to": "boro_rivet",
           "text": "Follow Salvage Road west from Cinderwick market for about 160 m. Hail Inspector Boro Rivet outside the smithy on your left, beside Mili Tongs.",
-          "reply": "A shore crab dragged a boiler past the scale with your badge on it. It paid the weight fee in mussels. If you're partners, I owe you six mussels."
+          "reply": "A shore crab dragged a boiler past the scale with your badge on it. It paid the weight fee in mussels. If you're partners, I owe you six mussels. Take Salvage Road back east to Rissa Brass at the market scales. Tell her you share the badge with a crab."
         }
       ],
       "back": "Follow Salvage Road east to Rissa Brass at the Cinderwick market scales.",
