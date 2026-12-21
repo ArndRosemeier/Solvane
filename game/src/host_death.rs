@@ -204,7 +204,7 @@ impl Host {
     pub(super) fn raise_fight_event(&mut self, e: &FightEvent) {
         let (unit, ability, done) = match e {
             FightEvent::Used { unit, ability, .. } => (*unit, ability.as_str(), true),
-            FightEvent::CastStopped { unit, ability } => (*unit, ability.as_str(), false),
+            FightEvent::CastStopped { unit, ability, .. } => (*unit, ability.as_str(), false),
             FightEvent::Interrupted { unit, .. } => (*unit, "", false),
             _ => return,
         };

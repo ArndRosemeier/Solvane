@@ -2,7 +2,7 @@
 //! The live HUD observes the local seat only and never issues gameplay intents.
 mod lessons;
 
-use crate::host::Event;
+use crate::host::{Event, ItemAction};
 use crate::intent::PlayerId;
 use crate::options::Keys;
 use crate::top_bar::Window as Menu;
@@ -82,23 +82,24 @@ impl FieldGuide {
         self.review.is_some()
     }
 
-    // These controls are learned on use. A sheet rebuild also fires on load,
-    // and mechanisms such as sluices have no personal success event.
+    fn inventory_lesson(action: ItemAction) -> Lesson {
+        match action {
+            ItemAction::Wear => Gear,
+            ItemAction::Bank => Bank,
+            ItemAction::Loot => Loot,
+        }
+    }
+
+    // The host can still refuse the request.
     pub fn action(book: &mut GuideProgress, intent: &crate::intent::Intent) {
         use crate::intent::Intent;
         match intent {
-            Intent::Item(
-                solvane_rules::inventory::ItemOp::Equip { .. }
-                | solvane_rules::inventory::ItemOp::Move {
-                    to: solvane_rules::inventory::Loc::Worn(_),
-                    ..
-                },
-            ) => {
-                book.complete(Gear.id());
+            Intent::Item(op) => {
+                if let Some(action) = ItemAction::of(op) {
+                    book.try_action(Self::inventory_lesson(action).id());
+                }
             }
-            Intent::Interact(_) => {
-                book.complete(Mechanism.id());
-            }
+            Intent::Interact(_) => book.try_action(Mechanism.id()),
             _ => {}
         }
     }
@@ -112,6 +113,7 @@ impl FieldGuide {
         hostile: impl Fn(UnitId) -> bool,
     ) {
         let learned = match event {
+            Event::ItemHandled { who, action } if *who == me => Self::inventory_lesson(*action),
             Event::RunesMoved { who, set, .. } if *who == me && !set.is_empty() => Rune,
             Event::AugmentsSet { who, .. } if *who == me => Augment,
             Event::BarsSet { who, .. } if *who == me => Bars,
@@ -141,9 +143,14 @@ impl FieldGuide {
             Event::Exchanged { players, .. } if players.contains(&me) => Exchange,
             Event::Quest { who, .. } if *who == me => Quest,
             Event::Recovered { who, .. } if *who == me => Recovery,
-            Event::PortalChannel { who, .. } if *who == me => Portal,
+            Event::PortalChannel { who, .. } if *who == me => {
+                book.try_action(Portal.id());
+                return;
+            }
+            Event::DoorOpened(door) if door.by == Some(me) => Portal,
             Event::Released { who } | Event::Raised { who, .. } if *who == me => Death,
-            Event::CacheLooted { who, .. } if *who == me => Mechanism,
+            Event::CacheLooted { who, .. } | Event::ProgressKeyFound { who, .. }
+                if *who == me => Mechanism,
             Event::Fight(
                 FightEvent::Used {
                     unit: actor,
@@ -174,19 +181,27 @@ impl FieldGuide {
             (Faction, c.factions),
             (Target, c.foe),
             (Meditate, c.meditating),
+            (Companion, c.local_party),
+            (Lantern, c.changed_light),
+            (Wonders, c.wonders),
+        ] {
+            if did {
+                b.complete(lesson.id());
+            }
+        }
+        // Opening a window is enough for a lesson about finding that
+        // window. A lesson about trading or spending needs a result.
+        for (lesson, opened) in [
             (Loot, c.loot_open),
             (Vendor, c.trading),
             (Bank, c.banking),
             (Bars, c.bars),
             (Augment, c.augments),
-            (Companion, c.local_party),
             (Chat, c.party && c.chatting),
-            (Lantern, c.changed_light),
-            (Wonders, c.wonders),
             (Settings, c.settings),
         ] {
-            if did {
-                b.complete(lesson.id());
+            if opened {
+                b.try_action(lesson.id());
             }
         }
         self.spent |= c.power.is_some_and(|p| p < 0.88);
@@ -197,16 +212,16 @@ impl FieldGuide {
             return None;
         }
         if c.swimming {
-            return (!b.done(Swim.id())).then_some(Swim);
+            return (!b.quiet(Swim.id())).then_some(Swim);
         }
         if c.fighting || c.meditating {
             return None;
         }
         if c.climbing {
-            return (!b.done(Climb.id())).then_some(Climb);
+            return (!b.quiet(Climb.id())).then_some(Climb);
         }
         if c.foe {
-            return (!b.done(Attack.id())).then_some(Attack);
+            return (!b.quiet(Attack.id())).then_some(Attack);
         }
         let town = c.near && !c.vendor;
         let elapsed = self.played;
@@ -244,13 +259,13 @@ impl FieldGuide {
             (Settings, elapsed > 150. && c.level == 1),
         ]
         .into_iter()
-        .find(|(lesson, ready)| *ready && !b.done(lesson.id()))
+        .find(|(lesson, ready)| *ready && !b.quiet(lesson.id()))
         .map(|(l, _)| l)
     }
 
-    fn dismiss(&mut self, b: &mut GuideProgress) {
+    fn retire(&mut self, b: &mut GuideProgress, dismissed: bool) {
         if let Some(l) = self.showing.take() {
-            b.complete(l.id());
+            b.retire(l.id(), dismissed);
         }
         self.visible = 0.;
         self.delay = 8.;
@@ -291,8 +306,14 @@ impl FieldGuide {
         if self.showing.is_some() && !hovering {
             self.visible += dt;
             if self.visible >= 12. {
-                self.dismiss(b);
+                self.retire(b, false);
             }
+        }
+    }
+
+    fn toggle_review(&mut self) {
+        if self.review.take().is_none() {
+            self.review = Some(ALL.iter().position(|l| Some(*l) == self.showing).unwrap_or(0));
         }
     }
 
@@ -344,20 +365,13 @@ impl FieldGuide {
             );
         }
         if help.clicked {
-            self.review = if self.review.is_some() {
-                None
-            } else {
-                Some(
-                    ALL.iter()
-                        .position(|l| Some(*l) == self.showing)
-                        .unwrap_or(0),
-                )
-            };
+            self.toggle_review();
         }
         let review = self.review;
         let Some(lesson) = review.map(|i| ALL[i]).or(self.showing) else {
             return;
         };
+        b.see(lesson.id());
         let rect = if review.is_some() {
             Rect::from_min_size(at, vec2(card.width(), 276.))
         } else {
@@ -424,8 +438,9 @@ impl FieldGuide {
             )
             .clicked
         {
-            self.review = None;
-            self.dismiss(b);
+            if self.review.take().is_none() {
+                self.retire(b, true);
+            }
             return;
         }
         let button = |id: &str, x: f32, y: f32, w: f32, text: &str| {
@@ -564,7 +579,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_local_attack_or_deliberate_gear_action_counts() {
+    fn only_a_local_result_demonstrates_an_action() {
         use crate::intent::Intent;
         use solvane_rules::inventory::{ItemOp, Loc};
         let (mut g, mut b) = (FieldGuide::default(), GuideProgress::default());
@@ -585,11 +600,16 @@ mod tests {
                 to: Loc::Worn(0),
             }),
         );
-        assert!(drag.done(Gear.id()));
+        assert!(drag.lesson(Gear.id()).tried && !drag.done(Gear.id()));
         FieldGuide::action(&mut b, &Intent::Item(ItemOp::Equip { from: Loc::Pack(0) }));
+        assert!(b.lesson("gear").tried && !b.done("gear"));
+        let wore = |who| Event::ItemHandled { who, action: ItemAction::Wear };
+        g.event(&mut b, &wore(PlayerId(2)), me, 0, |_| false);
+        assert!(!b.done("gear"));
+        g.event(&mut b, &wore(me), me, 0, |_| false);
         assert!(b.done("gear"));
         FieldGuide::action(&mut b, &Intent::Interact("sluice".into()));
-        assert!(b.done("mechanism"));
+        assert!(b.lesson("mechanism").tried && !b.done("mechanism"));
         for (unit, target, expected) in [(0, 1, false), (1, 2, false), (0, 2, true)] {
             g.event(
                 &mut b,
@@ -599,6 +619,29 @@ mod tests {
                 |id| id == 2,
             );
             assert_eq!(b.done(Attack.id()), expected);
+        }
+    }
+
+    #[test]
+    fn closing_a_card_silences_it_without_teaching_the_action() {
+        let (mut g, mut b) = (ready(), GuideProgress::default());
+        let c = Context { vendor: true, ..Default::default() };
+        g.advance(&mut b, &c, 0.1, false);
+        assert_eq!(g.showing, Some(Vendor));
+        g.retire(&mut b, true);
+        assert!(b.lesson("vendor").dismissed && !b.done("vendor"));
+        assert_ne!(g.choose(&b, &c), Some(Vendor));
+    }
+
+    #[test]
+    fn opening_a_window_only_counts_as_trying_the_transaction() {
+        let (mut g, mut b) = (ready(), GuideProgress::default());
+        g.observe(&mut b, &Context {
+            loot_open: true, trading: true, banking: true, augments: true,
+            bars: true, chatting: true, party: true, ..Default::default()
+        });
+        for lesson in [Loot, Vendor, Bank, Augment, Bars, Chat] {
+            assert!(b.lesson(lesson.id()).tried && !b.done(lesson.id()));
         }
     }
 
@@ -640,6 +683,10 @@ mod tests {
         for _ in 0..125 {
             g.advance(&mut b, &c, 0.1, false);
         }
+        assert!(b.quiet("loot") && !b.done("loot"));
+        assert!(!b.lesson("loot").dismissed);
+        g.event(&mut b, &Event::ItemHandled { who: PlayerId(0), action: ItemAction::Loot },
+            PlayerId(0), 0, |_| false);
         assert!(b.done("loot"));
         b.set_muted(true);
         c.swimming = true;

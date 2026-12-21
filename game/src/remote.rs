@@ -436,7 +436,8 @@ impl Others {
             FightEvent::Swing { unit, .. }
             | FightEvent::CastStarted { unit, .. }
             | FightEvent::Used { unit, .. }
-            | FightEvent::CastStopped { unit, .. } => *unit,
+            | FightEvent::CastStopped { unit, .. }
+            | FightEvent::Interrupted { unit, .. } => *unit,
             _ => return Ok(()),
         };
         let Some(o) = self.bodies.values_mut().find(|o| o.appearance.unit == unit) else {

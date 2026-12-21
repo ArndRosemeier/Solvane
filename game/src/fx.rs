@@ -938,7 +938,7 @@ impl SpellFx {
             FightEvent::CastStarted { .. } | FightEvent::Used { .. } => {
                 self.on_use(world, event, bodies, fight, rifts, now);
             }
-            FightEvent::CastStopped { unit, ability: id }
+            FightEvent::CastStopped { unit, ability: id, .. }
             | FightEvent::Interrupted {
                 unit, ability: id, ..
             } => {

@@ -20,6 +20,25 @@ use solvane_rules::save::CharacterSave;
 use solvane_rules::{Rules, Sheet, UnitId};
 use std::collections::BTreeSet;
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum ItemAction {
+    Wear,
+    Bank,
+    Loot,
+}
+
+impl ItemAction {
+    pub fn of(op: &ItemOp) -> Option<Self> {
+        match op {
+            ItemOp::Move { from, to } if from == to => None,
+            ItemOp::Equip { .. } | ItemOp::Move { to: Loc::Worn(_), .. } => Some(Self::Wear),
+            ItemOp::Move { from, to } | ItemOp::Split { from, to, .. }
+                if from.banked() || to.banked() => Some(Self::Bank),
+            _ => None,
+        }
+    }
+}
+
 /// Shared transfer for loot taken from either a body or a world fixture.
 /// A failed take leaves the source available. A new bag goes on the back if possible.
 pub(super) fn take_loot(
@@ -468,6 +487,7 @@ impl Host {
             }
         }
         if !taken.is_empty() {
+            self.emit(Event::ItemHandled { who, action: ItemAction::Loot });
             self.emit(Event::Looted {
                 who,
                 corpse,
@@ -499,8 +519,12 @@ impl Host {
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
+        let action = ItemAction::of(&op);
         match p.inventory.apply(self.rules, op) {
             Ok(done) => {
+                if let Some(action) = action {
+                    self.emit(Event::ItemHandled { who, action });
+                }
                 if done.worn_changed {
                     self.refit(who);
                 }
@@ -1341,6 +1365,8 @@ mod tests {
         assert!(ev.iter().any(|e| matches!(e, Event::Equipped { .. })));
         h.apply_intent(me, Intent::Item(ItemOp::Equip { from: Loc::Pack(0) }));
         assert_eq!(h.fight().unit(unit).sheet().armor, armor);
+        assert!(h.take_events().iter().any(|e| matches!(e.event,
+            Event::ItemHandled { who, action: ItemAction::Wear } if who == me)));
         // A player cannot conjure coin or loot through an intent.
         h.apply_intent(me, Intent::Item(ItemOp::Coin(1_000_000)));
         assert_eq!(h.inventory(me).unwrap().coin(), 0);
@@ -1353,6 +1379,7 @@ mod tests {
                 ..
             }
         )));
+        assert!(!ev.iter().any(|e| matches!(e, Event::ItemHandled { .. })));
         assert!(ev.iter().any(|e| matches!(e, Event::ItemRefused { .. })));
     }
 

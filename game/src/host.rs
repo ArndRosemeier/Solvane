@@ -102,7 +102,7 @@ pub use trade::{Sold, Stall, TradeOp, BUYBACK_KEPT, TRADE_M};
 pub use climb::{yaw_into_wall, Climbing};
 pub use factions::Stance;
 pub use items::{
-    player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
+    player_may, sheet_for, starting_inventory, upgrades, Corpse, ItemAction, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
 pub use life::{Life, LifeLook, Spot};
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
@@ -499,6 +499,12 @@ pub enum Event {
     /// A corpse has nothing left.
     LootEmpty {
         corpse: UnitId,
+    },
+    /// A deliberate, successful inventory action. Passive rewards and
+    /// sheet rebuilds do not imply that the player used these controls.
+    ItemHandled {
+        who: PlayerId,
+        action: ItemAction,
     },
     /// What `who` wears changed (their sheet and look are rebuilt).
     Equipped {
@@ -2403,7 +2409,7 @@ impl Host {
             .cast_bar(self.fight.time())
             .is_some_and(|(ab, ..)| !ab.cast_while_moving);
         if moving_on_purpose && breaks {
-            self.fight.stop_cast(unit);
+            self.fight.moved_during_cast(unit);
             self.drain_fight();
         }
         self.update_site(who);

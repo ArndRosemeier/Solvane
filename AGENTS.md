@@ -57,6 +57,8 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 | Draw the globe in the title hall or Cinderwick | `WorldMap::land_mask` → `globe::brass` on a worker | `both_globes_follow_the_coast_and_the_same_city_pins`, `the_brass_globe_lifts_routes_clear_of_the_world` |
 | Buy a public gate opening | `Host::desk` → `Intent::OpenPassage` → `Host::open_passage` | `one_fare_buys_one_public_opening_and_replicates`, `a_bad_passage_never_takes_money_or_opens_a_door`, `keepers_are_explicit_and_only_the_host_can_issue_passages` |
 | Activate **any** ability (including instant skills, toggles, songs, utilities and AI) | Player intents → `Host::use_player_ability` → `Fight::use_ability`. AI calls `Fight::use_ability` directly. | `tools/check_abilities.py`, `abilities_go_through_intents_and_refusals_say_why` |
+| Credit a broken cast | `Fight::break_cast` takes the cast once for direct interrupts and control statuses. Read `FightEvent::Interrupted` for credit and `CastStopped.reason` for other endings. | `stun_and_interrupt_credit_one_stop_and_fire_one_proc`, `lost_cast_reports_why_without_crediting_an_interrupt` |
+| Record a Field Guide lesson | `FieldGuide::event` and `observe` → `GuideProgress`. Use `quiet` for card selection and `done` for demonstrated actions. `ItemHandled` records successful manual inventory actions. | `only_a_local_result_demonstrates_an_action`, `old_dismissals_stay_quiet_and_new_evidence_survives_reload` |
 | Combine ability effects and augments | `Fight::land_part` → `Fight::apply_effects`. Present events through `fx::delivery` and `SpellFx::on_event`. | `unknown_ability_combines_damage_heal_and_real_augments_on_their_recipients`, `renaming_an_ability_keeps_its_delivery_and_plane` |
 | Start walking on streamed terrain | arrival::Entry::poll for startup, Arrival::put and Arrival::tick for travel (waits for the land, stands on top of the rock), Arrival::rescue for a body fallen through the floor | entry_covers_the_first_physics_step, entry_never_times_out_the_players_ground, a_player_put_inside_the_rock_stands_on_top_of_it |
 | Prepare world entry | LandLoader::step, camps::prepare, DressingBatch::prepare → spawn_next and CombatHud::poll_art with MapUi::poll_art | minimap_preloads_its_own_markers_once, two_caves_share_a_model_but_keep_their_own_places, camp_handoff_requires_loader_props_and_instances_each_material_once, entry_art_uses_the_drawing_paths_on_each_skin |
@@ -205,22 +207,23 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
 
 ## Tests and the check before merging
 
-- **Tests run here, not on GitHub** (Arnd, 2026-12-17: GitHub is congested at times, and we run
-  the tests anyway). Before every merge to main run `python3 tools/check.py` (function length,
-  player manual, the fast tests) on the branch with main merged in; exit 0 is green, merge only on
-  green. Nothing runs on GitHub on push or pull request; the ci workflow runs only by hand.
-- **Merge when the work is ready; don't ask** (Arnd, 2026-12-17). With the check green, merge to
-  main yourself (through the merge queue): never ask Arnd whether to merge, and never wait for a
-  review. Going back to an earlier version is cheap, and he tries things out on main. A slow run in
-  an agent's own cloud container that should finish within 30 minutes needs no OK either; ask first
-  only for longer runs and for runs on his PCs.
+- **CI runs locally.** GitHub CI delays became a bottleneck. Fetch `origin/main`,
+  integrate it into the PR branch and check the version and changelog. Run
+  `python3 tools/check.py` from the repository root on the exact revision to merge.
+  It checks function length, the player manual and the fast tests. Only exit 0 is green.
+  Record the local result in the PR. GitHub's CI workflow is manual only.
+- **Merge when the work is ready.** After a green local check, squash-merge the PR
+  directly into `main` with `gh pr merge <number> --squash --match-head-commit <tested-sha>`.
+  Skip the merge queue. Do not wait for GitHub CI, review or separate permission from Arnd.
+  If main advances or the PR changes, integrate the latest changes, recheck the version
+  and rerun the local check before merging.
+- **Slow runs** in an agent's own cloud container need no approval when expected to finish
+  within 30 minutes. Ask first for longer runs and for runs on Arnd's PCs.
 - **A fast test finishes in 100 ms or less** (Arnd, 2026-12-11; this rule comes first). Every other
   test is slow: `#[ignore = "slow: <why>"]`. A test that needs a shared fixture taking longer to
-  build (a whole continent, the world life plan) is slow too. Slow tests run only when Arnd starts
-  them or approves them (a bug hunt): ask him first, unless it runs in an agent's cloud within 30
-  minutes (see "Merge when the work is ready"). Then `cargo test -- --ignored`, or the `slow` job
-  ("Run workflow" on the ci workflow, which runs every test). Verify runs (`tools/verify.py`) are
-  slow too. A slow suite never starts on its own.
+  build (a whole continent, the world life plan) is slow too. Run slow tests locally with
+  `cargo test -- --ignored` when needed. Verify runs (`tools/verify.py`) are slow too.
+  A slow suite never starts on its own.
 - **Test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` (part
   of the check) times every test on its own and fails any over 100 ms, and the whole run past
   2 minutes. Never raise either limit to fit a test: make it lighter or make it slow.

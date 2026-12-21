@@ -1233,7 +1233,7 @@ impl SoundBook {
                         return;
                     }
                     MissKind::Resist => &m.resist,
-                    MissKind::Immune => &m.immune,
+                    MissKind::Immune | MissKind::InterruptHardened => &m.immune,
                     MissKind::PassesThrough => &m.passes_through,
                 };
                 out.push(Cue::at(set, *target));
@@ -2927,13 +2927,16 @@ mod tests {
         );
         assert!(cues(FightEvent::CastStopped {
             unit,
+            reason: solvane_rules::fight::CastStop::Cancelled,
             ability: ability(),
         })
         .is_empty());
         assert_eq!(
             sets(&cues(FightEvent::Interrupted {
                 unit,
+                status: None,
                 by: ME,
+                cause: None,
                 ability: ability(),
             })),
             ["spell/fizzle"]

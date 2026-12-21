@@ -144,6 +144,24 @@ pub enum MissKind {
     Immune,
     /// Spectral foes ignore mundane weapons.
     PassesThrough,
+    /// Repeated interrupts have hardened this caster.
+    InterruptHardened,
+}
+
+/// A cast that ended without an interrupt. Older event streams lack the reason.
+#[derive(serde::Serialize, serde::Deserialize, Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum CastStop {
+    #[default]
+    Unknown,
+    Cancelled,
+    Movement,
+    Disengaged,
+    Death,
+    PetLost,
+    TargetDead,
+    InvalidTarget,
+    OutOfRange,
+    OutOfSight,
 }
 
 /// Something that happened in the fight: the one stream the game's
@@ -166,10 +184,12 @@ pub enum FightEvent {
         target: UnitId,
         seconds: f32,
     },
-    /// A cast bar ended without the ability (interrupted, stunned, out of range).
+    /// A cast bar ended without a release or an attributed interrupt.
     CastStopped {
         unit: UnitId,
         ability: String,
+        #[serde(default)]
+        reason: CastStop,
     },
     /// An ability went off (instant, or at the end of its cast). `distance`:
     /// metres to the target then (a bolt's look can travel that far; the
@@ -230,6 +250,12 @@ pub enum FightEvent {
         unit: UnitId,
         by: UnitId,
         ability: String,
+        /// The interrupting ability or proc, when known.
+        #[serde(default)]
+        cause: Option<Cause>,
+        /// The control status that actually broke the cast, if any.
+        #[serde(default)]
+        status: Option<String>,
     },
     /// A forced move (the unit's place in the fight jumped; Engine follows).
     Moved {
@@ -753,6 +779,11 @@ struct Ctx {
     auto: bool,
 }
 
+#[cfg(test)]
+fn test_ctx() -> Ctx {
+    Ctx { spell: false, threat_mult: 1., depth: 0, periodic: false, auto: false }
+}
+
 const EV_PARRY: u8 = 0;
 const EV_BLOCK: u8 = 1;
 const EV_DODGE: u8 = 2;
@@ -1060,10 +1091,7 @@ impl<'r> Fight<'r> {
             u.target = None;
         }
         self.combat_refs.remove(&id);
-        if let Some(c) = u.cast.take() {
-            let ability = c.ability.id.clone();
-            self.emit(|_| FightEvent::CastStopped { unit: id, ability });
-        }
+        self.end_cast(id, CastStop::Disengaged);
         for &o in &self.combat_refs {
             if o != id {
                 self.units[o].threat.set(id, 0.0);
@@ -1247,8 +1275,8 @@ impl<'r> Fight<'r> {
         }
         u.meditating = false;
         u.hp = 0.0;
-        u.cast = None;
         u.statuses.clear();
+        self.end_cast(id, CastStop::Death);
     }
 
     /// Walls at `lo` and `hi`: nobody moves past them (a room; kiting has an end).
@@ -2565,7 +2593,7 @@ impl<'r> Fight<'r> {
         }
         for s in &fx.statuses {
             for holder in self.who(user, target, s.on) {
-                self.apply_status(user, holder, s);
+                self.apply_status(user, holder, s, ctx);
             }
         }
         for r in &fx.resources {
@@ -2828,11 +2856,22 @@ impl<'r> Fight<'r> {
         }
     }
 
-    /// The unit stops its cast (it moved, or its player cancelled it).
+    /// A voluntary cancellation (including a change of pet orders).
     pub fn stop_cast(&mut self, id: UnitId) {
+        self.end_cast(id, CastStop::Cancelled);
+    }
+
+    pub fn moved_during_cast(&mut self, id: UnitId) {
+        self.end_cast(id, CastStop::Movement);
+    }
+
+    fn end_cast(&mut self, id: UnitId, reason: CastStop) {
         if let Some(c) = self.units[id].cast.take() {
-            let ability = c.ability.id.clone();
-            self.emit(|_| FightEvent::CastStopped { unit: id, ability });
+            self.emit(|_| FightEvent::CastStopped {
+                unit: id,
+                ability: c.ability.id.clone(),
+                reason,
+            });
         }
     }
 
@@ -2859,23 +2898,40 @@ impl<'r> Fight<'r> {
         if e.1 >= steps {
             let who = self.units[target].sheet.name.clone();
             self.say(|| format!("{who} is hardened against interrupts for now"));
+            self.emit(|f| FightEvent::Missed {
+                user,
+                target,
+                kind: MissKind::InterruptHardened,
+                cause: f.cause(),
+                status: None,
+            });
             return;
         }
         e.1 += 1;
+        self.break_cast(user, target, None, ctx);
+    }
+
+    // A landed control effect has already passed its own resistance and
+    // diminishing returns. Only the effect taking the cast earns credit.
+    fn break_cast(&mut self, user: UnitId, target: UnitId, status: Option<&str>, ctx: Ctx) {
         if let Some(c) = self.units[target].cast.take() {
             let who = self.units[target].sheet.name.clone();
             let name = c.ability.name.clone();
             self.say(|| format!("{who}'s {name} is interrupted"));
             self.lock_out(target, &c.ability);
             let ability = c.ability.id.clone();
-            self.emit(|_| FightEvent::Interrupted {
+            self.emit(|f| FightEvent::Interrupted {
                 unit: target,
                 by: user,
                 ability,
+                cause: f.cause.clone(),
+                status: status.map(str::to_owned),
             });
             let t = self.t;
             self.units[user].events.insert(EV_STUNNED, t);
-            self.fire_procs(user, target, Trigger::OnInterrupt, ctx);
+            if self.foes(user, target) {
+                self.fire_procs(user, target, Trigger::OnInterrupt, ctx);
+            }
         }
     }
 
@@ -3027,7 +3083,7 @@ impl<'r> Fight<'r> {
         })
     }
 
-    fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef) {
+    fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef, ctx: Ctx) {
         if !self.units[holder].alive {
             return;
         }
@@ -3205,14 +3261,7 @@ impl<'r> Fight<'r> {
             });
         }
         if matches!(def.cc, Some(Cc::Stun) | Some(Cc::Mez) | Some(Cc::Fear)) {
-            if let Some(c) = self.units[holder].cast.take() {
-                self.lock_out(holder, &c.ability);
-                let ability = c.ability.id.clone();
-                self.emit(|_| FightEvent::CastStopped {
-                    unit: holder,
-                    ability,
-                });
-            }
+            self.break_cast(user, holder, Some(&def.id), ctx);
             self.units[user].events.insert(EV_STUNNED, now);
         }
         let who = self.units[holder].sheet.name.clone();
@@ -3970,19 +4019,27 @@ impl<'r> Fight<'r> {
         // The target has the entire wind-up to find cover. CastStopped
         // cancels the projectile before any of its hits enter the stage.
         let dodgeable = c.ability.dodgeable && c.ability.target == TargetKind::Enemy;
-        let lost_target = c.ability.caster_pulse().is_none()
-            && c.target != id
-            && (!self.units[c.target].alive
-                || (c.ability.target == TargetKind::Enemy && !self.can_target_foe(id, c.target))
-                || self.distance(id, c.target) > self.cast_range(id, &c.ability) + 1.0
-                || ((dodgeable || c.ability.target == TargetKind::Ally)
-                    && !self.sees(id, c.target)));
-        if pet_lost || lost_target {
+        let reason = if pet_lost {
+            Some(CastStop::PetLost)
+        } else if c.ability.caster_pulse().is_some() || c.target == id {
+            None
+        } else if !self.units[c.target].alive {
+            Some(CastStop::TargetDead)
+        } else if c.ability.target == TargetKind::Enemy && !self.can_target_foe(id, c.target) {
+            Some(CastStop::InvalidTarget)
+        } else if self.distance(id, c.target) > self.cast_range(id, &c.ability) + 1.0 {
+            Some(CastStop::OutOfRange)
+        } else if (dodgeable || c.ability.target == TargetKind::Ally) && !self.sees(id, c.target) {
+            Some(CastStop::OutOfSight)
+        } else {
+            None
+        };
+        if let Some(reason) = reason {
             if dodgeable && !pet_lost && self.units[c.target].alive {
                 self.start_cooldown(id, &c.ability);
             }
             let ability = c.ability.id.clone();
-            self.emit(|_| FightEvent::CastStopped { unit: id, ability });
+            self.emit(|_| FightEvent::CastStopped { unit: id, ability, reason });
             return;
         }
         self.finish(id, &c.ability, c.target);
@@ -5024,7 +5081,7 @@ mod tests {
             f.aggro(boss, target);
         }
         assert_eq!(f.unit(boss).target(), Some(pet));
-        f.apply_status(boss, owner, &mist);
+        f.apply_status(boss, owner, &mist, test_ctx());
         let full = f.unit(owner).hp();
         f.set_aggro_off(owner, true);
         assert!(f.unit(boss).engaged());
