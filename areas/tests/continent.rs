@@ -1555,6 +1555,62 @@ fn the_suncoast_gorges_open_onto_the_land_and_ways_lead_up_to_the_tops() {
     assert!(high >= 3, "only {high} ways climb 40 m or more");
 }
 
+/// A cleft's mouth leads into the cleft: past the inner end of its cut the
+/// floor goes on at the level of the land. A cap's scarp that ran out over
+/// a bench's cleft as if over open land filled the cleft to half its
+/// walls' height, so the cut at its mouth ended in a blind slot under a
+/// crack hanging high in the tops (Arnd, 2026-12-21: "I am in a gorge at a
+/// dead end but the minimap suggests that there is a way forward").
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn every_suncoast_cleft_mouth_leads_into_an_open_cleft() {
+    let c = veridia();
+    let mouths: Vec<_> = c.districts.iter().flat_map(|d| d.mouth_cuts()).collect();
+    assert!(mouths.len() >= 3, "only {} gorge mouths are cut open", mouths.len());
+    let mut blind = vec![];
+    for line in &mouths {
+        // Walk the floor from the cut's inner end on a 2 m grid, behind the
+        // mouth (away from the land the cut leads out to), never climbing
+        // more than a few metres over the cut's floor (a little talus at a
+        // junction is no wall): a cleft leads on, a blind slot stops at
+        // once under the wall.
+        let (a, mid, out) = (line[0], line[1], line[line.len() - 1]);
+        let len = (out[0] - mid[0]).hypot(out[1] - mid[1]);
+        let u = [(out[0] - mid[0]) / len, (out[1] - mid[1]) / len];
+        let floor = c.height(a[0], a[1]);
+        const STEP: f32 = 2.0;
+        const N: i32 = 30;
+        let at = |i: i32, j: i32| [a[0] + i as f32 * STEP, a[1] + j as f32 * STEP];
+        let open = |p: [f32; 2]| {
+            (p[0] - mid[0]) * u[0] + (p[1] - mid[1]) * u[1] <= 0.0 && c.height(p[0], p[1]) <= floor + 10.0
+        };
+        let mut seen = std::collections::HashSet::from([(0, 0)]);
+        let (mut stack, mut farthest) = (vec![(0, 0)], 0.0f32);
+        while let Some((i, j)) = stack.pop() {
+            let p = at(i, j);
+            farthest = farthest.max((p[0] - mid[0]).hypot(p[1] - mid[1]));
+            for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (ni, nj) = (i + di, j + dj);
+                if ni.abs() <= N && nj.abs() <= N && !seen.contains(&(ni, nj)) && open(at(ni, nj)) {
+                    seen.insert((ni, nj));
+                    stack.push((ni, nj));
+                }
+            }
+        }
+        if farthest < 15.0 {
+            blind.push((a, farthest));
+        }
+    }
+    assert!(
+        blind.is_empty(),
+        "{} of {} cleft mouths end in a blind slot (the floor goes on no more than {:.0} m behind the mouth), the first at {:?}",
+        blind.len(),
+        mouths.len(),
+        blind.iter().map(|b| b.1).fold(f32::MAX, f32::min),
+        blind.first()
+    );
+}
+
 /// Over a gorge the sky stays open: the top bed's lips stop short of its
 /// middle, and nothing of a higher wall juts below its rims. Lips that met
 /// were a roof whose free end stood over the gorge as a slab 8 m thick cut
