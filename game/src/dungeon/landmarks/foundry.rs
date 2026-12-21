@@ -72,7 +72,15 @@ impl Casting {
         let normal = Y.cross(dir);
         for i in 0..(from.distance(to) / 3.).ceil() as usize {
             let at = from + dir * (i as f32 * 3.);
-            hoop(&mut self.bronze, at, Y, normal, radius + 0.07, 0.12, gold())?;
+            hoop(
+                &mut self.bronze,
+                at,
+                Y,
+                normal,
+                radius + 0.085,
+                0.12,
+                gold(),
+            )?;
             hoop(
                 &mut self.bronze,
                 at + dir * 0.25,
@@ -106,7 +114,8 @@ impl Casting {
                     cold(),
                 )?;
             }
-            self.banner(base + Y * 8. + X * k * 1.3, 1.25, teal())?;
+            // Hung in front of the main below it, not through it.
+            self.banner(base + Y * 8. + X * k * 1.3 + Z * 0.55, 1.25, teal())?;
             self.lamps.push((base + Y * 4. + Z * 3., cold(), 10., 15.));
         }
         self.stone
@@ -203,7 +212,7 @@ impl Casting {
     fn quench(&mut self) -> EngineResult<()> {
         let back = -Z * 7.;
         self.stone
-            .add_box(back + p(0., 12.32, -5.), p(11., 1.24, 10.), iron())?;
+            .add_box(back + p(0., 12.3, -5.), p(11., 1.24, 10.), iron())?;
         self.bronze
             .add_box(back + Y * 12.88, p(10.3, 0.24, 0.46), gold())?;
         for side in BOTH {
@@ -261,7 +270,8 @@ impl Casting {
             }
             self.lamps.push((root + Y * 7. + Z * 3., warm(), 18., 22.));
         }
-        self.bronze.add_box(Y * 15., p(14., 2., 2.), iron())?;
+        // Its top stays under the piers' caps.
+        self.bronze.add_box(Y * 14.97, p(14., 2., 2.), iron())?;
         self.toothed(Y * 15. + Z * 1.2, X, Y, 3.5, 36)?;
         for (y, size, c) in [
             (0.7, p(8., 1.6, 5.), iron()),

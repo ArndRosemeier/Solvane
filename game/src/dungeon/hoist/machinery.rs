@@ -17,7 +17,7 @@ fn ring(m: &mut Mesh, x: f32, r: f32, w: f32, h: f32, color: Color) -> EngineRes
     }
     Ok(())
 }
-pub(super) fn wheel(radius: f32, water: bool) -> EngineResult<PreparedMesh> {
+pub(super) fn wheel(radius: f32, water: bool) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let w = if water { 1.7 } else { 0.38 };
     let n = if water { 36 } else { 40 };
@@ -74,15 +74,15 @@ pub(super) fn wheel(radius: f32, water: bool) -> EngineResult<PreparedMesh> {
                 &mut m,
                 d * (radius + 0.73) - t * 0.27,
                 [X, d, t],
-                v(w, 0.11, 0.36),
+                v(w + 0.02, 0.11, 0.36),
                 brass(),
             )?;
         }
     }
-    metal(m)
+    Ok(m)
 }
 
-pub(super) fn chain() -> EngineResult<PreparedMesh> {
+pub(super) fn chain() -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     for i in 0..(RUN / 0.8) as usize {
         let p = Y * (i as f32 * 0.8);
@@ -104,23 +104,26 @@ pub(super) fn chain() -> EngineResult<PreparedMesh> {
             )?;
         }
     }
-    metal(m)
+    Ok(m)
 }
 
-pub(super) fn basket(freight: bool) -> EngineResult<PreparedMesh> {
+pub(super) fn basket(freight: bool) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     m.add_box(-Y * 0.15, v(4.8, 0.3, 3.8), iron())?;
     for j in -8..=8 {
         m.add_box(v(0., 0., j as f32 * 0.21), v(4.7, 0.02, 0.035), copper())?;
     }
+    // Rails stand a centimetre past the deck and the posts, so no face
+    // shares a plane with theirs. The lowest row hangs below the deck.
     for s in BOTH {
-        for y in [-0.24, 0.13, 1.25, 3.25] {
+        for y in [-0.25, 0.13, 1.25, 3.25] {
             let col = if y > 1. { brass() } else { copper() };
-            m.add_box(v(0., y, s * 1.82), v(4.8, 0.12, 0.15), col)?;
+            m.add_box(v(0., y, s * 1.825), v(4.82, 0.12, 0.16), col)?;
             if y > 3. || y < 0. {
                 m.add_box(v(s * 2.31, y, 0.), v(0.17, 0.12, 3.77), col)?;
+            } else if s > 0. {
+                m.add_box(v(2.31, y, 0.), v(0.16, 0.12, 3.7), col)?;
             }
-            m.add_box(v(2.31, y, 0.), v(0.16, 0.12, 3.7), col)?;
         }
         for k in BOTH {
             let p = v(k * 2.29, 0., s * 1.8);
@@ -149,7 +152,8 @@ pub(super) fn basket(freight: bool) -> EngineResult<PreparedMesh> {
             copper(),
         )?;
     }
-    m.add_box(v(1.6, 4., 0.), v(3.3, 0.34, 0.34), iron())?;
+    // The hanger rides on a sprocket tooth (0.34 thick): keep it thicker.
+    m.add_box(v(1.6, 4., 0.), v(3.3, 0.36, 0.36), iron())?;
     if freight {
         m.add_box(Y * 0.64, v(4., 1.26, 3.), copper())?;
         for i in -3..=3 {
@@ -161,9 +165,9 @@ pub(super) fn basket(freight: bool) -> EngineResult<PreparedMesh> {
             )?;
         }
     }
-    metal(m)
+    Ok(m)
 }
-pub(super) fn gate() -> EngineResult<PreparedMesh> {
+pub(super) fn gate() -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     for i in -5..=5 {
         let p = Z * i as f32 * 0.32;
@@ -196,5 +200,5 @@ pub(super) fn gate() -> EngineResult<PreparedMesh> {
             copper(),
         )?;
     }
-    metal(m)
+    Ok(m)
 }

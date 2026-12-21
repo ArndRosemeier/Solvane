@@ -95,6 +95,14 @@ impl Foundry {
             shine(self.light),
         ])
     }
+    #[cfg(test)]
+    pub fn meshes(&self) -> [(&'static str, &Mesh); 3] {
+        [
+            ("drum stone", &self.stone),
+            ("drum metal", &self.alloy),
+            ("drum light", &self.light),
+        ]
+    }
     fn solid(&mut self, p: Vec3, size: Vec3) {
         self.solids.push((place(p), size * 0.5));
     }
@@ -104,10 +112,18 @@ impl Foundry {
         self.solid(c, size);
         self.stone.add_box(c, size, rgb(94, 99, 112))?;
         for z in [l, r] {
-            self.alloy
-                .add_box(c.with_z(z) - Y * 0.2, v(size.x, 0.52, 0.17), copper())?;
-            self.alloy
-                .add_box(c.with_z(z) - Y * 0.41, v(size.x, 0.09, 0.22), brass())?;
+            // The trims stand past the slab's ends, each by its own amount:
+            // a shared end plane would flicker.
+            self.alloy.add_box(
+                c.with_z(z) - Y * 0.2,
+                v(size.x + 0.02, 0.52, 0.17),
+                copper(),
+            )?;
+            self.alloy.add_box(
+                c.with_z(z) - Y * 0.41,
+                v(size.x + 0.03, 0.09, 0.22),
+                brass(),
+            )?;
         }
         Ok(())
     }
@@ -158,8 +174,8 @@ impl Foundry {
                 iron(),
             )?;
             self.alloy.add_box(
-                at - Y * 0.02 - X * 0.18 * d.y.signum(),
-                v(0.06, 0.04, 3.56),
+                at - Y * 0.015 - X * 0.18 * d.y.signum(),
+                v(0.06, 0.04, 3.3),
                 brass(),
             )?;
         }
@@ -206,7 +222,8 @@ impl Foundry {
         self.rail(v(-22., y, -7.6), v(-2.7, y, -7.6))?;
         self.rail(v(-13., y, 7.6), v(-2.7, y, 7.6))?;
         self.rail(v(-22., y, 7.6), v(-20., y, 7.6))?;
-        self.rail(v(-2.7, y, -R + 1.79), v(-2.7, y, R - 1.79))?;
+        // Its ends run into the gate jambs.
+        self.rail(v(-2.7, y, -R + 1.85), v(-2.7, y, R - 1.85))?;
         for s in BOTH {
             let at = v(-2.85, y, s * R);
             for side in BOTH {
@@ -275,7 +292,8 @@ impl Foundry {
             }
             self.lamps.push((at - X * 2. + Y * 3., color, 6., 11.));
             for x in [-19., -13., -7.] {
-                let p = v(x, y + 1.38, s * 7.58);
+                // Standing on the hand rail, bottom 2 cm under its top bar.
+                let p = v(x, y + 1.4, s * 7.58);
                 if s < 0. || x > -13. {
                     self.light.add_box(p, v(0.21, 0.42, 0.21), color)?;
                 }
@@ -331,10 +349,11 @@ impl Foundry {
                 if mouth && LEVELS.contains(&y) {
                     continue;
                 }
+                // 2 cm under the landings that rest on it, so their tops never share a plane.
                 block(
                     &mut self.stone,
                     0.,
-                    y - 0.55,
+                    y - 0.57,
                     24.,
                     5.94,
                     1.1,
@@ -423,7 +442,7 @@ impl Foundry {
                     let q = n * 22.4 + Y * y + t * (side * 1.9);
                     beam(&mut self.alloy, q, q + Y * 1.26, 0.13, brass())?;
                 }
-                block(&mut self.alloy, 0., y + 1.23, 22.4, 5.2, 0.12, 0.17, iron())?;
+                block(&mut self.alloy, 0., y + 1.26, 22.4, 5.2, 0.12, 0.17, iron())?;
             }
             if i % 2 == 0 {
                 self.vault_rib(n)?;
@@ -476,7 +495,7 @@ impl Foundry {
                     .add_box(p - Y * 17., v(2.4, 70., 2.4), rgb(80, 87, 104))?;
                 for y in [-47., -39., -31., -23., -15., -7., 1., 9., 17.] {
                     self.alloy
-                        .add_box(p + Y * y, v(2.85, 0.66, 2.85), copper())?;
+                        .add_box(p + Y * y, v(2.85, 0.62, 2.85), copper())?;
                     self.alloy
                         .add_box(p + Y * (y + 0.34), v(3., 0.1, 3.), brass())?;
                     self.light.add_box(
@@ -519,11 +538,16 @@ impl Foundry {
                 }
             }
         }
+        // The trough's floor 2 cm under the water's lip (y 15), so the sheet
+        // of water running out over it never shares its plane.
         self.stone
-            .add_box(v(11., 14.5, -21.5), v(4.5, 1., 11.), iron())?;
+            .add_box(v(11., 14.48, -21.5), v(4.5, 1., 11.), iron())?;
         for s in BOTH {
-            self.alloy
-                .add_box(v(11. + s * 2.15, 15.46, -21.5), v(0.38, 1.6, 11.), copper())?;
+            self.alloy.add_box(
+                v(11. + s * 2.15, 15.46, -21.5),
+                v(0.38, 1.6, 10.96),
+                copper(),
+            )?;
             self.stone
                 .add_box(v(11. + s * 2.4, -12., -19.), v(0.48, 2., 13.), iron())?;
         }
@@ -569,12 +593,18 @@ impl Foundry {
         for i in 0..=10 {
             let a = i as f32 * std::f32::consts::PI / 10.;
             let dir = t * a.cos() + Y * a.sin();
+            // The brass keystone stands 2 cm proud of the copper voussoirs.
+            let (depth, color) = if i == 5 {
+                (0.52, brass())
+            } else {
+                (0.5, copper())
+            };
             add_turned_box(
                 &mut self.alloy,
                 c + dir * 1.53,
                 [dir, n.cross(dir), n],
-                v(0.22, 0.27, 0.5),
-                if i == 5 { brass() } else { copper() },
+                v(0.22, 0.27, depth),
+                color,
             )?;
         }
         for i in -4..=4 {

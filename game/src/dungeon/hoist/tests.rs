@@ -423,3 +423,47 @@ impl Shaft {
         solids
     }
 }
+/// No two front faces of the drum or the machine share a plane and overlap,
+/// docked with the gates up or between landings.
+#[test]
+fn no_face_of_the_shaft_flickers() {
+    let shaft = setup();
+    let d = &shaft.drive;
+    for t in [0., d.cycle.gate_s + 1., d.period() - d.cycle.travel_s * 0.5] {
+        let mut check = engine::zfight::ZFightCheck::new();
+        for (name, mesh, to) in installation::scene(d.sample(t)).unwrap() {
+            check.add_built(name, &mesh.build(), to);
+        }
+        check.run().assert_clean();
+    }
+}
+/// At any frame rate the shown chain moves every frame and stays within a
+/// tick of the host's clock, though the host ticks only 20 times a second.
+#[test]
+fn the_chain_glides_between_host_ticks() {
+    let tick = 1. / crate::host::TICK_HZ;
+    for fps in [30., 75., 144.] {
+        let mut shaft = setup();
+        let dt = 1. / fps;
+        let (mut now, mut goal) = (0f32, 0f32);
+        for _ in 0..(fps * 6.) as usize {
+            now += dt;
+            if now - goal >= tick {
+                goal += tick;
+            }
+            let step = shaft.display_step(goal, dt);
+            assert!(step > dt * 0.5, "{fps} fps: the chain stalled ({step})");
+            shaft.elapsed += step;
+            assert!(
+                (shaft.elapsed - now).abs() < tick * 1.5,
+                "{fps} fps: {} vs {now}",
+                shaft.elapsed
+            );
+        }
+        // A held gate: the goal stops, and so does the chain within a tick.
+        for _ in 0..30 {
+            shaft.elapsed += shaft.display_step(goal, dt);
+        }
+        assert!(shaft.elapsed <= goal + tick + 0.0001);
+    }
+}

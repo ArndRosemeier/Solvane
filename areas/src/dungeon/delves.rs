@@ -514,6 +514,9 @@ pub enum FixtureKind {
 pub struct LeverMount {
     pub yaw_deg: f32,
     pub gap_m: f32,
+    /// No wall: the lever stands on its own iron post on the floor (a
+    /// machine's control in the open floor of a hall). `gap_m` is then 0.
+    pub stand: bool,
 }
 
 /// Height of a wall lever's pivot above the floor.
@@ -534,6 +537,7 @@ pub fn wall_lever(
         LeverMount {
             yaw_deg: m.yaw_deg,
             gap_m: m.gap,
+            stand: false,
         },
     ))
 }
