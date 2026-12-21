@@ -295,7 +295,8 @@ or the server’s `--saves` directory.
 
 #### The Escaped Apprentice
 
-1. At level 4, ask **Tiz Flux** about **snail** at the Hall of the Arcane.
+1. At level 4, ask **Tiz Flux** of the Hall of the Arcane about **snail**
+   at her workshop.
    Try this before accepting the cheese errand. At the cooper’s loft follow
    the violet drops to the dry bend. The snail should first see you after
    you turn the corner. Check the [cellar views](../calibration/underways/concept/salt-cellar.md).
@@ -386,8 +387,8 @@ judge whether a player can learn to manage a pair or find the way home.
    can explain and whether they can show a friend the way back unaided.
 
 The [Underways survey](dungeons/underways-survey.md) records the first
-entrance and sightline checks. To try the route, enable the separate
-[Underways walk](#underways-walk).
+entrance and sightline checks. Start the [Underways walk](#underways-walk)
+at the market grate in the same world.
 
 ## Summoned pets
 
