@@ -4,6 +4,13 @@
 
 use engine::prelude::*;
 
+/// Ease the camera arm and colour grade separately. A high cavern is
+/// sheltered for colour, but still has room for a long camera arm.
+pub fn ease_cover(previous: f32, covered: bool, dt: f32) -> f32 {
+    let target = if covered { 1. } else { 0. };
+    previous + (target - previous) * (1. - (-dt * 4.).exp())
+}
+
 /// Sweep from the player, then check only the half metre *below the eye*.
 /// A roof overhead cannot lift the view. Neither camera needs the player's
 /// ground height or a guess about which side of an entrance they are on.

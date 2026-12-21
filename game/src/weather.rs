@@ -632,6 +632,13 @@ impl Default for WeatherState {
 }
 
 impl WeatherState {
+    /// A roof close enough to shorten the camera arm, or solid rock above
+    /// the eye. Ease their union so changing ceiling height cannot expose
+    /// a frame of outdoor light between two sheltered spaces.
+    pub fn grade_cover(&self, previous: f32, near_roof: bool, dt: f32) -> f32 {
+        crate::camera::ease_cover(previous, near_roof || self.under_rock, dt)
+    }
+
     // The bolt remains visible in the sky and its thunder travels through
     // rock, but the flash should not light the walls underground.
     fn local_flash(&self, flash: Lightning) -> Lightning {
@@ -2799,6 +2806,47 @@ mod tests {
             played += due.len();
         }
         assert_eq!(played, 1, "queued thunder should arrive after delay_s");
+    }
+
+    #[test]
+    #[ignore = "slow: builds Veridia and the actual Underways"]
+    fn the_underways_stay_sheltered_across_the_camera_probe_limit() {
+        let area = crate::land::game_area().unwrap();
+        let c = crate::land::game_continent(&data_dir(), area, 8.).unwrap();
+        let weather = WeatherSystem::new(load_weather(), None);
+        let w = c.dungeons.iter().find(|w| w.id() == "underways").unwrap();
+        let mut crossings = 0;
+        for piece in &w.file().pieces {
+            let solvane_areas::dungeon::PieceKind::Chamber { at, size, .. } = &piece.kind else {
+                continue;
+            };
+            if size[1] < 12. {
+                continue;
+            }
+            let mut last = None;
+            for step in -18..=18 {
+                let from = Vec3::from_array(*at) + Vec3::X * (size[0] * step as f32 / 20.);
+                let eye = from + Vec3::Y * 1.7;
+                if w.open(eye.to_array()) <= 0. {
+                    last = None;
+                    continue;
+                }
+                // Sample the short probe against the authored void without
+                // needing to stream the collision mesh or open a window.
+                let near = (0..=36).any(|i| {
+                    w.open((from + Vec3::Y * (2.15 + i as f32 * 0.25)).to_array()) <= 0.
+                });
+                let wx = weather.sample(&c, 0., eye, near);
+                assert!(wx.under_rock, "{} {eye:?}", piece.id);
+                assert_eq!(wx.grade_cover(1., near, 1. / 60.), 1.);
+                if last.is_some_and(|was| was != near) {
+                    crossings += 1;
+                }
+                last = Some(near);
+            }
+        }
+        assert!(crossings > 0);
+        eprintln!("{crossings} changes in ceiling reach");
     }
 
     #[test]

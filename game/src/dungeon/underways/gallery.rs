@@ -36,7 +36,7 @@ pub(in crate::dungeon) fn build(
         } else {
             rgb(185, 173, 149)
         };
-        m.add_box(p - Y * 0.04, [stride - 0.018, 0.08, span.width_m], shade)?;
+        m.add_box(p - Y * 0.04, [stride - 0.018, 0.08, span.width_m + 0.04], shade)?;
         for side in [-1., 1.] {
             let at = p + Z * side * (half - 0.15);
             m.add_box(at + Y * 0.58, [0.25, 1.22, 0.25], slate)?;
@@ -65,7 +65,7 @@ pub(in crate::dungeon) fn build(
     let sill = b - centre - x * 0.095;
     stop(sill + Y * 1.5, Vec3::new(0.25, 3., span.width_m));
     m.add_box(sill + Y * 0.285, [0.41, 0.57, span.width_m], slate)?;
-    m.add_box(sill + Y * 0.58, [0.48, 0.09, span.width_m], brass)?;
+    m.add_box(sill + Y * 0.58, [0.48, 0.09, span.width_m + 0.04], brass)?;
     weather::metal().apply_scaled(&mut m, 1.4)?;
     batches.push((m.prepare(), vec![place(centre)]));
     Ok(())
@@ -104,13 +104,13 @@ pub(in crate::dungeon) fn shelf(
         }
     }
     m.add_box(
-        Vec3::X * (length * 0.5) - Y * 0.072,
+        Vec3::X * (length * 0.5) - Y * 0.052,
         [0.22, 0.144, span.width_m + 0.1],
         gold,
     )?;
     for side in [-1., 1.] {
         let end = Z * side * (span.width_m * 0.5);
-        m.add_box(end - Y * 0.08, [length, 0.16, 0.09], rust)?;
+        m.add_box(end - Y * 0.07, [length - 0.04, 0.16, 0.09], rust)?;
     }
     batches.push((m.prepare(), vec![pose]));
     Ok(())

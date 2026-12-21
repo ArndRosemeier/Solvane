@@ -300,7 +300,7 @@ fn throne() -> EngineResult<Mesh> {
             &mut m,
             at - X * 0.37 + Y * 0.77,
             at + X * 0.36 + Y * 0.77,
-            0.12,
+            0.14,
             brass(),
         )?;
     }
@@ -461,7 +461,8 @@ fn culvert() -> EngineResult<Mesh> {
             &mut m,
             Y * 1.29 + outward * 1.08,
             [X * c - Y * s, outward, Z],
-            Vec3::new(0.255, 0.22, 0.31),
+            // The pale voussoirs stand proud of their darker neighbours.
+            Vec3::new(0.255, 0.22, if i % 2 == 0 { 0.33 } else { 0.31 }),
             if i % 2 == 0 { stone } else { rgb(90, 107, 115) },
         )?;
     }
