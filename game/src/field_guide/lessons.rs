@@ -43,7 +43,7 @@ lessons! {
         format!("Open the map with {}. Scroll to zoom.", key(A::Map)),
         "Drag to find towns and their services.";
     Talk => "talk", "Meet the locals",
-        format!("Press {} by a named person to talk.", key(A::Talk)),
+        format!("Click a named person, or press {}.", key(A::Talk)),
         "At a shop, look for the Talk button.";
     Quest => "quest", "Ask about work",
         "Click red words to ask about a lead.",
@@ -73,7 +73,7 @@ lessons! {
         format!("{} opens bags. A green ▲ marks upgrades.", key(A::Bags)),
         "Double-click gear to wear it.";
     Vendor => "vendor", "Buy and sell",
-        format!("Press {} by a merchant to trade.", key(A::Talk)),
+        format!("Click a merchant or press {} to trade.", key(A::Talk)),
         "Pick an item to see the deal first.";
     Bank => "bank", "Store valuables",
         format!("Press {} by a banker for your vault.", key(A::Talk)),
@@ -118,7 +118,7 @@ lessons! {
         "Your belt lantern lights in the dark.",
         format!("Press {} to switch it on or off.", key(A::Lantern));
     Mechanism => "mechanism", "Explore a dungeon",
-        format!("Use {} at a gate, sluice or cache.", key(A::Talk)),
+        format!("Click a lever or cache, or press {}.", key(A::Talk)),
         "Your party shares keys found inside.";
     Wonders => "wonders", "Seek a wonder",
         format!("Press {} for the Wonders of Veridia.", key(A::Wonders)),
