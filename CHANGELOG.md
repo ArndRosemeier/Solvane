@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.759 (2026-12-21)
+
+- Boro tells you how to get back to Rissa and what to tell her about the crab. Ask him again before collecting your reward and he repeats the directions.
+
 ## 0.758 (2026-12-21)
 
 - Active quests appear below the minimap. Fold the list, hover for full directions or click a quest to track it. Equipment offers show your class.
