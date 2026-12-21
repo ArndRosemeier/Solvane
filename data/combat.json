@@ -421,6 +421,9 @@
       "silence"
     ],
     "resist_cap": 0.25,
+    "miss_share": {
+      "mez": 0.2
+    },
     "charm_break_chance": 0.06,
     "charm_check": 6.0,
     "root_break_standard": 0.15,

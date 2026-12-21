@@ -2,10 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.764 (2026-12-21)
+## 0.765 (2026-12-21)
 
 - The lamps on the Underways' ladders hang from the ladder now. Each brass lamp is clamped to the right-hand rail by a collar and a short iron arm under its cap. Before, it was placed 0.8 m beside the rail with nothing holding it, so at the foot of the market grate, where the shaft opens into the runoff chamber and no wall is near, it hung in mid-air (Arnd: "In the start of the sewers something floats close to the ladder").
 - Guard: `every_rung_lamp_is_clamped_to_its_rail`.
+
+## 0.764 (2026-12-21)
+
+- Mesmerize is reliable now. It used to miss about one cast in five on a mob of your level, more as you levelled. Now it misses a fifth as often as other spells: about one cast in twenty-five on an even or lower mob, and about one in fourteen on a mob three levels above you at level 60. Kelin's Lullaby, the Bard's mez, gets the same. Other crowd control, and a mob's mez on you, are unchanged. (Arnd: "Mez is resisted way too often".)
+- `combat.json` `cc.miss_share` sets this per kind of crowd control. Guard: `mesmerize_lands_reliably_on_a_mob_a_level_below`.
 
 ## 0.763 (2026-12-21)
 
