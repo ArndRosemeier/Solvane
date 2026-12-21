@@ -156,7 +156,6 @@ mod tests {
 
     #[test]
     fn the_key_is_carried_by_the_shelf_guard_and_survives_a_pre_quest_kill() {
-        let mut h = host();
         let w = site();
         let file =
             EncountersFile::load_for_dungeons(&data().join("encounters.json"), std::iter::once(&w))
@@ -167,31 +166,43 @@ mod tests {
             .find(|c| c.id == UNDERWAYS_GUARD)
             .unwrap();
         assert_eq!(guard.mobs.len(), 1);
-        let mut other = guard.clone();
-        other.id = "unrelated_camp".into();
-        other.at[0] += 60.;
-        h.spawn_camps(vec![other, guard], |_, _, y| Ok(y.unwrap()))
-            .unwrap();
-        let unit = |index| h.mobs().find(|m| m.camp == index).unwrap().unit;
-        let (decoy, keeper) = (unit(0), unit(1));
-        let [x, y, z] = h.mobs[&keeper].feet;
-        let who = h
-            .join_as("Ava", Kit::new("warrior", "human", 20), [x, y, z - 1.], 0.)
-            .unwrap();
-        h.drop_progress_key(decoy, who);
-        assert!(!h.mechanism_open(OUTLET_KEY));
-        h.apply_intent(who, Intent::Target(Some(keeper as u32)));
-        h.apply_intent(who, Intent::AutoAttack(true));
-        for _ in 0..400 {
-            h.tick();
-            if h.mechanism_open(OUTLET_KEY) {
-                break;
+        // The three opening pilots start in melee range with their level 3
+        // abilities. This probes the optional fight, not navigation or training.
+        for class in ["warrior", "wizard", "enchanter"] {
+            let mut h = host();
+            let mut other = guard.clone();
+            other.id = "unrelated_camp".into();
+            other.at[0] += 60.;
+            h.spawn_camps(vec![other, guard.clone()], |_, _, y| Ok(y.unwrap()))
+                .unwrap();
+            let unit = |index| h.mobs().find(|m| m.camp == index).unwrap().unit;
+            let (decoy, keeper) = (unit(0), unit(1));
+            let [x, y, z] = h.mobs[&keeper].feet;
+            let who = h
+                .join_as("Ava", Kit::new(class, "goblin", 3), [x, y, z - 1.], 0.)
+                .unwrap();
+            h.drop_progress_key(decoy, who);
+            assert!(!h.mechanism_open(OUTLET_KEY));
+            h.apply_intent(who, Intent::Target(Some(keeper as u32)));
+            h.apply_intent(who, Intent::AutoAttack(true));
+            let me = h.player(who).unwrap().unit;
+            for _ in 0..1200 {
+                if !h.fight().unit(me).casting() {
+                    if let Some(id) = h.fight().suggested_ability(me).map(str::to_owned) {
+                        h.apply_intent(who, Intent::UseAbility(id));
+                    }
+                }
+                h.tick();
+                if h.mechanism_open(OUTLET_KEY) || !h.fight().unit(me).alive() {
+                    break;
+                }
             }
+            assert!(h.fight().unit(me).alive(), "{class}");
+            assert!(!h.fight().unit(keeper).alive(), "{class}");
+            assert!(h.mechanism_open(OUTLET_KEY));
+            use_at(&mut h, who, WHEEL_AT, WHEEL);
+            assert!(h.mechanism_open(WHEEL));
         }
-        assert!(!h.fight().unit(keeper).alive());
-        assert!(h.mechanism_open(OUTLET_KEY));
-        use_at(&mut h, who, WHEEL_AT, WHEEL);
-        assert!(h.mechanism_open(WHEEL));
     }
 
     fn take_job(h: &mut Host, name: &str) -> PlayerId {
