@@ -1,7 +1,11 @@
+fn drift(key: f32, time: f32) -> vec3<f32> {
+    let phase = key * 2.71 + time * 0.62;
+    return vec3<f32>(cos(phase)*0.3, sin(phase)*1.15, sin(phase*0.5)*0.48);
+}
+
 fn vertex_offset(p: vec3<f32>, n: vec3<f32>, uv: vec2<f32>, color: vec4<f32>, time: f32) -> vec3<f32> {
     if uv.x > 8.0 {
-        let phase = uv.x * 2.71 + time * 0.62;
-        return vec3<f32>(cos(phase)*0.3, sin(phase)*1.15, sin(phase*0.5)*0.48);
+        return drift(uv.x, time);
     }
     let sky = uv.x > 2.0;
     let a = uv.y * 1.12 - 3.4*time;
@@ -28,7 +32,16 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     let u = m.uv.x;
     if u>8.0 {
         let rim=pow(1.0-clamp(abs(dot(m.normal,m.view_dir)),0.0,1.0),4.0);
-        o.color=vec4<f32>(base.color.rgb,1.);
+        // Remove the rigid drift so mineral seams stay on the broken masonry.
+        let p = m.object_pos - drift(u, m.time);
+        let plane = p.xy + p.z * vec2<f32>(0.62, -0.37);
+        let mottling = fang_noise(plane * 2.6);
+        let grit = fang_noise(plane * 13.0);
+        let fault = abs(fang_noise(plane * vec2<f32>(1.2, 3.1) + 0.19 * grit) - 0.5);
+        let seam = smoothstep(0.0, 0.065, fault);
+        let clay = mix(base.color.rgb, vec3<f32>(0.21, 0.09, 0.045), 0.72 * mottling);
+        o.color = vec4<f32>(clay * (0.32 + 0.84 * grit + 0.41 * mottling) * (0.38 + 0.62 * seam), 1.0);
+        o.roughness = 0.88;
         o.emission=vec3<f32>(0.05,0.58,0.27)*rim;
         return o;
     }
