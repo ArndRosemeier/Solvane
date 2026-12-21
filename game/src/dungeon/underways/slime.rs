@@ -15,7 +15,7 @@ pub struct Warning {
 }
 
 impl Warning {
-    /// Installed once when the pilot's cave dressing enters the world.
+    /// Installed once when the Underways dressing enters the world.
     pub fn new(world: &mut World) -> EngineResult<Self> {
         Ok(Self {
             brushes: Brushes::new(world)?,
