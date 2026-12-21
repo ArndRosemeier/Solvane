@@ -2660,6 +2660,7 @@ impl PlayLoop {
             let Some(o) = o else {
                 continue;
             };
+            let home = host.mob(u).map_or([f32::MAX; 3], |m| m.home);
             let mb = body;
             // Round trunks, rocks, fences and walls (a guest's mobs go
             // where the host's already went).
@@ -2674,7 +2675,7 @@ impl PlayLoop {
             if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
                 // On the ground; in deep water it swims after you, back and head out.
                 let tall = creature_models.models[&mb.model].height_m;
-                f.y = map_towns.body_y(f.to_array(), tall);
+                f.y = map_towns.mob_y(home, f.to_array(), tall);
             }
             let speed = mb
                 .stride
@@ -2731,7 +2732,7 @@ impl PlayLoop {
             // On the land, on a dungeon's floor or afloat, as when it moves.
             let at = Vec3::new(
                 m.feet[0],
-                map_towns.body_y(m.feet, cm.height_m),
+                map_towns.mob_y(m.home, m.feet, cm.height_m),
                 m.feet[2],
             );
             let e = world.spawn_animated_shared(
@@ -5730,7 +5731,8 @@ impl PlayLoop {
             // Where the land, a dungeon's floor or the water holds it (the
             // height the mob loop puts it at).
             let tall = creature_models.models[&b.model].height_m;
-            let want = map_towns.body_y(p.to_array(), tall);
+            let home = host.mob(*u).map_or([f32::MAX; 3], |m| m.home);
+            let want = map_towns.mob_y(home, p.to_array(), tall);
             let on_land = (p.y - want).abs() < 0.3;
             if !on_land && !mob_gap_told {
                 // The first one that went wrong, for the verify report.

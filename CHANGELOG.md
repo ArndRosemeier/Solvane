@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.730 (2026-12-21)
+
+- Perched mobs stand on their perch, not inside the rock under it (Arnd saw two harpies of Harpy Ledges inside the tor: only their names showed). A perched mob's body was put on the land when it appeared and when it came home, and the land under a tor lies several metres inside the stone; now a mob at a home up on a perch stands on it (`MapTowns::mob_y`, also for its far view). Perches themselves are set on the top of the rocks really laid there (`habitat_pockets::settle_perches`, from the same rock list the dressing places): the planned heights were up to 0.4 m inside a crown's stone or up to 2.7 m above it (drake nest, Cinderwick and Solkara harpy roosts).
+
 ## 0.729 (2026-12-21)
 
 - The red rock on the Veil-Scarred Basin's mountains glows too (Arnd picked "the red patches too"): a dense molten crust of hot cracks over the red sandstone tops, beside the thinner glowing cracks in the black basalt (basin recipe `top` glow).

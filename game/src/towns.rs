@@ -266,6 +266,35 @@ struct PreparedCover {
     walk: Vec<Arc<crate::nav::WalkMap>>,
 }
 
+/// A mob's height at `feet` over `ground`: its `home`'s when it stands at
+/// a home up on a perch.
+fn perched_y(home: [f32; 3], feet: [f32; 3], ground: f32) -> f32 {
+    let at_home = (feet[0] - home[0]).hypot(feet[2] - home[2]) < PERCH_REACH_M;
+    if at_home && home[1] > ground + PERCH_LIFT_M {
+        home[1]
+    } else {
+        ground
+    }
+}
+
+#[test]
+fn a_perched_mob_stands_on_its_perch_and_lands_when_it_leaves() {
+    let perch = [10.0, 56.2, 20.0];
+    // At its perch over a tor whose land lies 4 m below: up on the stone.
+    assert_eq!(perched_y(perch, [10.0, 52.0, 20.0], 52.0), 56.2);
+    assert_eq!(perch_y_once_left(perch), 52.0);
+    // A home on the land is the land.
+    assert_eq!(perched_y([0.0, 7.0, 0.0], [0.0, 7.0, 0.0], 7.05), 7.05);
+    fn perch_y_once_left(perch: [f32; 3]) -> f32 {
+        perched_y(perch, [13.0, 56.2, 20.0], 52.0)
+    }
+}
+
+/// How near its home a perched mob still stands on its perch (m).
+const PERCH_REACH_M: f32 = 0.6;
+/// How far a home stands over the ground before it counts as a perch (m).
+const PERCH_LIFT_M: f32 = 0.25;
+
 /// Every settlement of the map that Engine builds as a town, planned on
 /// demand: the same plan draws the town ([`NearTowns`]) and paints its
 /// streets and fields into the streamed ground ([`MapTowns::paint`]).
@@ -567,6 +596,13 @@ impl MapTowns {
     pub fn body_y(&self, [x, y, z]: [f32; 3], tall: f32) -> f32 {
         self.raised_floor([x, y, z])
             .unwrap_or_else(|| crate::dungeon::body_y(&self.land, x, z, y, tall))
+    }
+
+    /// Where a mob's body stands at `feet`: as [`Self::body_y`], except at
+    /// its `home` when that is up on a perch (the top of a rock, a monolith):
+    /// there it stands on the perch, not on the land inside the stone.
+    pub fn mob_y(&self, home: [f32; 3], feet: [f32; 3], tall: f32) -> f32 {
+        perched_y(home, feet, self.body_y(feet, tall))
     }
 
     pub fn ground_under(&self, [x, y, z]: [f32; 3]) -> f32 {
