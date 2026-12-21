@@ -66,6 +66,9 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
     let rows = if outer { 7 } else { 2 };
     let h = drop / rows as f32;
     for out in [-X, Z, X, -Z] {
+        // Each unbroken run of facing is laid on its own, then made solid
+        // as far as its stone reaches: the wall below, the coping on top.
+        let mut runs: Vec<(Mesh, Mesh)> = vec![];
         let side = out.cross(Y);
         let ascends = t.climbs.contains(&[out.x as i8, out.z as i8]);
         let gap = if outer && out == -X {
@@ -77,6 +80,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
         };
         for row in 0..rows {
             let mut a = -r - 2.;
+            let mut run = 0;
             while a < r + 2. {
                 let mut b = (a + rng.range([3.8, 8.2])).min(r + 2.);
                 if a < -gap && b > -gap {
@@ -84,6 +88,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                 }
                 if a >= -gap && a < gap {
                     a = gap;
+                    run += 1;
                     continue;
                 }
                 if tier + 1 == t.steps && out == X {
@@ -92,9 +97,14 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                     }
                     if (-80. ..-66.).contains(&a) {
                         a = -66.;
+                        run += 1;
                         continue;
                     }
                 }
+                if runs.len() <= run {
+                    runs.push(Default::default());
+                }
+                let (wall, coping) = &mut runs[run];
                 let u = (a + b) * 0.5;
                 let depth = if outer { 3.8 } else { 2.6 };
                 let base = Y * (top - h * (row as f32 + 0.5)) + side * u;
@@ -108,7 +118,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                 ][(rng.f32() * 4.99) as usize];
                 let width = (b - a).max(0.1);
                 add_turned_box(
-                    &mut m.stone,
+                    wall,
                     face - out * 2.,
                     [out, Y, side],
                     v(2., h * 0.506, width * 0.499),
@@ -118,7 +128,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                     if outer {
                         let p = face - Y * 0.35;
                         add_turned_box(
-                            &mut m.enamel,
+                            coping,
                             p,
                             [out, Y, side],
                             v(0.61, 1.3, width * 0.498),
@@ -140,7 +150,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                     }
                     let ledge = face + Y * (h * 0.5 - 0.44);
                     add_turned_box(
-                        &mut m.enamel,
+                        coping,
                         ledge - out * 1.95,
                         [out, Y, side],
                         v(2.24, 0.48, width * 0.496),
@@ -163,9 +173,11 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                     }
                 }
                 if outer && row == 3 && width > 3. {
+                    // The ribs come down to the foot of the wall.
                     let a = face + out * 0.38;
+                    let mut post = Mesh::new();
                     rib(
-                        &mut m.stone,
+                        &mut post,
                         [
                             (a - Y * 13., 1.54),
                             (a + Y * 10., 0.91),
@@ -173,9 +185,17 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                         ],
                         c,
                     )?;
+                    m.solid(&post);
+                    m.stone.append_translated(&post, Vec3::ZERO)?;
                 }
                 a = b;
             }
+        }
+        for (wall, coping) in runs {
+            m.solid(&wall);
+            m.solid(&coping);
+            m.stone.append_translated(&wall, Vec3::ZERO)?;
+            m.enamel.append_translated(&coping, Vec3::ZERO)?;
         }
     }
     Ok(())
@@ -377,4 +397,61 @@ fn mask(m: &mut Casting, p: Vec3, s: Vec3) -> EngineResult<()> {
         hoop(&mut m.bronze, cheek - X * 3.12, Y, Z, r, 0.38, gold())?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn walk(stops: &[(Vec3, Vec3)], floor: (Vec3, Vec3), from: Vec3, go: Vec3) -> Vec<Vec3> {
+        let mut world = World::new();
+        for &(c, half) in stops.iter().chain([&floor]) {
+            world
+                .add_collider_box(Place::new(c.x, c.y, c.z), half)
+                .unwrap();
+        }
+        let id = world.spawn_pivot(Place::new(from.x, from.y + 0.06, from.z));
+        world.add_character(id, Character::default()).unwrap();
+        (0..150)
+            .map(|_| {
+                world.walk(id, go).unwrap();
+                world.tick_physics(1. / 60.);
+                let c = world.character(id).unwrap();
+                if c.grounded {
+                    c.feet
+                } else {
+                    Vec3::NAN
+                }
+            })
+            .collect()
+    }
+
+    /// The facing stands proud of the step in the land: a walker below
+    /// meets its stone, one above walks out onto the coping.
+    #[test]
+    fn the_facing_stops_walkers_below_and_carries_them_above() {
+        let t = Terraces {
+            summit: [0., 0., 0.],
+            half_m: 10.,
+            tread_m: 10.,
+            rise_m: 4.,
+            steps: 1,
+            foot_y: -12.,
+            climbs: vec![],
+            open: vec![],
+            exits: vec![],
+        };
+        let mut m = Casting::default();
+        course(&mut m, &t, 0, &mut Rng::new(7)).unwrap();
+        let radius = Character::default().radius;
+        let below = (Vec3::new(0., -4.5, 0.), Vec3::new(40., 0.5, 40.));
+        let end = walk(&m.stops, below, Vec3::new(20., -4., 0.), -X * 4.);
+        let x = end.last().unwrap().x - radius;
+        // Every stone's face is between 12.46 and 13.2 m out.
+        assert!((12.45..13.3).contains(&x), "stopped at {x}");
+        let above = (Vec3::new(-5., -0.5, 0.), Vec3::new(15., 0.5, 40.));
+        let path = walk(&m.stops, above, Vec3::new(5., 0., 0.), X * 4.);
+        let on_coping = path.iter().find(|p| p.x > 12.3).unwrap();
+        assert!(on_coping.y > -0.1, "fell through the coping at {on_coping}");
+    }
 }

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.744 (2026-12-21)
+
+- The dressed stone of the Ziggurat of the Shattered Fang is solid (Arnd: "There are some walk through dressed stones here."). The facing of every terrace, its jade coping, the ribs at the foot of the outer wall, the kerbs of both climbs, the slabs round the Rift-Altar and the blocks on the retaining walls now stop walkers; you can stand on the coping at a terrace's edge. Litter keeps clear of a long wall along its length instead of a circle round its middle.
+
 ## 0.743 (2026-12-21)
 
 - Each calling gets short hints on ready abilities during the first five levels. Automatic defence leaves sleeping enemies alone.
