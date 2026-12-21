@@ -468,6 +468,10 @@
       "note": "Wraiths and doubled tick speed modelled as +35% damage."
     }
   ],
+  "first_lessons": [
+    {"ability": "animate_bone_servant", "description": "Call a servant to fight", "outcome": "summon", "when": [{"if": "pet_absent"}, {"if": "out_of_combat"}]},
+    {"ability": "vampiric_lifetap", "description": "Drain life to recover", "outcome": "hit", "when": [{"if": "self_hp_below", "pct": 0.75}, {"if": "pet_present"}]}
+  ],
   "rotation": [
     {
       "ability": "animate_bone_servant",

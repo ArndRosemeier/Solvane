@@ -592,6 +592,10 @@
       }
     }
   ],
+  "first_lessons": [
+    {"ability": "briar_snare", "description": "Slow a foe inside bow range", "outcome": {"status": "briar_snare"}, "when": [{"if": "has_aggro"}, {"if": "distance_below", "m": 5}]},
+    {"ability": "flame_fletched_shot", "description": "Fire while you have room", "outcome": "hit", "when": [{"if": "target_has", "tag": "briar_snare"}]}
+  ],
   "rotation": [
     {
       "ability": "wind_vault",

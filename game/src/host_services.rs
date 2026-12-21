@@ -50,6 +50,15 @@ pub struct Lesson {
     pub not_now: Option<String>,
 }
 
+/// A live quote from the nearest willing hall master with a known post.
+/// Only the desk checks whether the player is close enough to buy.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrainingLead {
+    pub master: String,
+    pub feet: [f32; 3],
+    pub lesson: Lesson,
+}
+
 /// One offer as the player sees it now.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DeskOffer {
@@ -185,6 +194,31 @@ impl Host {
                 .unwrap_or("Scroll")
                 .to_string(),
         })
+    }
+
+    /// The newest outstanding lesson, quoted exactly as at the desk.
+    pub fn training_lead(&self, who: PlayerId) -> Option<TrainingLead> {
+        let p = self.player(who)?;
+        if p.kit.untrained.is_empty() || p.dead_since.is_some() {
+            return None;
+        }
+        let (hall, _) = self.rules.hall_of(&p.kit.class)?;
+        let (_, master, feet, modifier, standing) = self.quests()?.file.people.iter()
+            .filter(|n| n.serves.as_deref() == Some("trainer") && n.hall.as_deref() == Some(hall))
+            .filter_map(|n| {
+                let feet = self.quest_person(&n.id)?;
+                let standing = n.faction.as_deref().map(|f| self.standing_of(who, f));
+                let modifier = self.rules.trade_mod(standing, &p.kit.race)?;
+                let distance = flat(p.feet, feet).hypot(p.feet[1] - feet[1]);
+                standing_allows_training(self.rules, standing)
+                    .then_some((distance, &n.id, feet, modifier, standing))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))?;
+        let (lessons, _, _) = self.lessons(who, hall, modifier, standing).ok()?;
+        let lesson = lessons.into_iter().rev().find(|l|
+            l.level <= p.kit.level && p.kit.untrained.contains(&l.ability)
+        )?;
+        Some(TrainingLead { master: master.clone(), feet, lesson })
     }
 
     /// What the master of `hall` can teach `who` at price modifier `m`.
@@ -584,6 +618,33 @@ mod tests {
             .all(|o| o.offer == Offer::Recall));
         h.set_quest_person("bess_marlowe", [50.0, 0.0, 0.0]);
         assert!(h.desk(me, "bess_marlowe").is_err());
+    }
+
+    #[test]
+    fn training_lead_uses_the_placed_master_and_the_real_desk_quote() {
+        use crate::host::{Kit, XpFrom};
+        let (mut h, _) = host_at_inn();
+        let me = h.join_as("Brann", Kit::new("paladin", "human", 10), [0.; 3], 0.).unwrap();
+        let master = "sergeant_hale_brack";
+        h.set_quest_person(master, [0., 4., 0.]);
+        h.set_quest_person("magister_ilsa_crane", [0.; 3]);
+        assert!(h.training_lead(me).is_none());
+        let need = rules().xp_to_next(10) + rules().xp_to_next(11);
+        h.grant_xp(me, need, XpFrom::Quest { id: "test".into() });
+        let lead = h.training_lead(me).unwrap();
+        assert_eq!(lead.master, master);
+        assert_eq!(lead.feet[1], 4.);
+        assert!(h.desk(me, master).is_err());
+        assert!(lead.lesson.not_now.is_some());
+        h.set_quest_person(master, [0.; 3]);
+        h.grant_coin(me, 10_000_000);
+        let lesson = h.training_lead(me).unwrap().lesson;
+        assert!(lesson.price > 0 && lesson.not_now.is_none());
+        assert!(h.desk(me, master).unwrap().lessons.contains(&lesson));
+        h.apply_intent(me, Intent::Service(ServiceOp {
+            person: master.into(), offer: Offer::Train, ability: Some(lesson.ability.clone()),
+        }));
+        assert!(h.training_lead(me).is_none_or(|next| next.lesson.ability != lesson.ability));
     }
 
     #[test]

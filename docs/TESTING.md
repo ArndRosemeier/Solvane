@@ -253,6 +253,75 @@ player's damage, healing and actions at the magician's first offensive cast.
 cargo test --locked -p solvane_game --test party -- --ignored --nocapture
 ```
 
+### Cinderwick opening pilot
+
+For a fresh solo character or a dedicated server, set `SOLVANE_OPENING=pilot`
+and `SOLVANE_MUTE=1` before launch. Leave `SOLVANE_START` and `SOLVANE_WILD`
+unset. Clear `SOLVANE_OPENING` to return to the six regional starts.
+The pilot selects the Brass Quays market from [starts.json](../data/world/veridia/starts.json)
+for first arrivals. A saved position on this map takes precedence. A guest
+joining a hosted game still arrives by the host. A fresh character's initial
+bind persists after the switch is cleared.
+
+Run the following slow checks from the repository root under the same PC
+rules as the baseline. Both checks select their own fixtures.
+
+```powershell
+cargo test --locked -p solvane_game --bin solvane every_new_character_is_welcome_on_both_sides_of_the_comb_claim -- --ignored --nocapture
+cargo run --locked -p solvane_game --example first_hour -- "$env:TEMP\cinderwick.json" --cinderwick
+```
+
+The access audit covers 261 legal combinations of people, calling and patron,
+each before the claim and after either choice. It checks the shared arrival,
+bind, saved return, watch, gear, shops, bank, recovery offers, first quest,
+trainer, recruitment eligibility and a free embassy round trip. It samples
+a floor near each post and rejects a visit from the storey below a master.
+It places the character at each stop and grants XP and coin to check later
+eligibility. Assess paths and affordability separately.
+
+The pilot driver uses three solo goblins and both claim choices. It buys the
+first affordable lesson, applies the first available augment, and reports
+each quote, scripted decision, confirmation and subsequent cast. Look in
+`pilot.missed` for purchases with no subsequent use. These are simulated
+choices. Recruitment, dungeons and Wonders are outside this run.
+
+Both branches gave the same times in seconds on 0.743. All six hours
+completed. The first gear offer came at 76 s and the upgrade at 81 s.
+
+| Calling | Level 2 | First return after kill | Training | First use | Augment set / used | Last hand-in | Deaths | End level |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| Warrior | 149 | 356 | Bash at 381 | Unused | 214 / 453 | 595 | 0 | 8 |
+| Wizard | 168 | 239 | Ember Dart at 257 | 523 | 426 / 582 | 713 | 9 | 6 |
+| Enchanter | 152 | 208 | Psychic Lash at 226 | 476 | 395 / 476 | 622 | 21 | 5 |
+
+All deaths occurred during subsequent hunts. Inspect the Wizard from
+1,810 s and the Enchanter from 1,271 s. The script turns on auto-attack
+and uses the suggested rotation against one target at a time. It cannot
+judge whether a player can learn to manage a pair or find the way home.
+
+#### Hands-on checks before changing defaults
+
+1. On a real GPU, measure loading to first control, RAM, card memory and
+   `hitch.log` on the Brass Quays with the opening dialog visible. Try a
+   halfling and a giantkin. Check the market from the return direction too.
+2. Skip the tour, change a binding, move an ability to the other bar and
+   try actions before any hint. Check one short cue on an available slot,
+   silence on a second opportunity and no prompts with tips off. Reload.
+3. Right-click a learned attack or heal and choose **Try it**. In the
+   Mesmerize exercise, sleep one dummy, switch target and damage the other.
+   Check **Reset** and **Watch**. Private practice must leave world
+   resources, cooldowns, inventory, XP and guide credit alone.
+4. Compare the three offers against worn gear, including a hand swap.
+   Gain a level while entering a place. Check the XP reminder against
+   the actual trainer's quote. Fall solo and in a mixed party, then
+   recover on the correct floor and check that the grave marker clears.
+5. Check an early embassy departure, a late guest, and a save resumed
+   with the pilot disabled. Record which decisions a first-time player
+   can explain and whether they can show a friend the way back unaided.
+
+The [Underways survey](dungeons/underways-survey.md) records the first
+entrance and sightline checks. The town-floor route remains unbuilt.
+
 ## Summoned pets
 
 The pet panel appears while your summon lives. Hover over the six icons for

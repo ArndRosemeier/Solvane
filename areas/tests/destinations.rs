@@ -38,6 +38,20 @@ fn every_people_starts_in_a_settlement_of_the_map() {
 }
 
 #[test]
+fn the_shared_opening_is_opt_in_and_keeps_all_regional_starts_available() {
+    let starts = Starts::load(&data(), "veridia").unwrap();
+    let pilot = starts.clone().opening(Some("pilot")).unwrap();
+    let people = peoples();
+    assert!(pilot.problems(&veridia(), people.iter().map(String::as_str)).is_empty());
+    for id in &people {
+        assert_eq!(pilot.of(id).unwrap(), starts.of("goblin").unwrap());
+    }
+    assert!(pilot.of("mermaid").is_err());
+    assert!(starts.clone().opening(Some("typo")).is_err());
+    assert_eq!(starts.clone().opening(None).unwrap(), starts);
+}
+
+#[test]
 fn woodland_peoples_arrive_on_the_pineward_gate_road() {
     let starts = Starts::load(&data(), "veridia").unwrap();
     let map = veridia();

@@ -565,6 +565,8 @@ fn window(
 pub struct MapView<'a> {
     /// The player's feet (x, z) and heading (Engine yaw, degrees).
     pub me: [f32; 2],
+    /// Local player's unrecovered stone after release, including storey.
+    pub grave: Option<[f32; 3]>,
     pub yaw_deg: f32,
     /// The party's other members (x, z).
     pub party: &'a [[f32; 2]],
@@ -953,6 +955,13 @@ struct Mark<'p> {
     name: Rect,
     style: &'static str,
     alpha: f32,
+}
+
+fn grave_pin(ui: &SkinUi<'_>, at: Pos2) {
+    ui.map_pin(at, MapPin::Spot, 1.);
+    let plaque = Rect::from_center_size(at - vec2(0., 18.), vec2(60., 22.));
+    ui.glass_panel(plaque, [4.; 4]);
+    ui.label(plaque.center(), Align2::CENTER_CENTER, "Grave", "small");
 }
 
 impl MapUi {
@@ -1390,15 +1399,15 @@ impl MapUi {
                 tip = Some((p, n.tip()));
             }
         }
-        for f in v.foes {
-            if let Some(p) = to(*f) {
-                ui.map_pin(p, MapPin::Foe, 0.9);
-            }
+        for p in v.foes.iter().filter_map(|f| to(*f)) {
+            ui.map_pin(p, MapPin::Foe, 0.9);
         }
-        for f in v.party {
-            if let Some(p) = to(*f) {
-                ui.map_pin(p, MapPin::Friend, 1.0);
-            }
+        for p in v.party.iter().filter_map(|f| to(*f)) {
+            ui.map_pin(p, MapPin::Friend, 1.0);
+        }
+        let grave = v.grave.filter(|at| floor.is_none_or(|f| f.shows(*at)));
+        if let Some(p) = grave.and_then(|[x, _, z]| to([x, z])) {
+            grave_pin(&ui, p);
         }
         ui.map_pin(c, MapPin::You(bearing(v.yaw_deg)), 1.0);
         ui.dial("minimap", c, r, 0.0);
@@ -1919,6 +1928,12 @@ impl MapUi {
             let p = to_ui(*f);
             if vp.contains(p) {
                 ui.map_pin(p, MapPin::Friend, 1.0);
+            }
+        }
+        if let Some([x, _, z]) = v.grave {
+            let at = to_ui([x, z]);
+            if vp.shrink(30.).contains(at) {
+                grave_pin(ui, at);
             }
         }
         let me = to_ui(v.me);

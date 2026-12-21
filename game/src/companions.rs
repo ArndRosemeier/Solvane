@@ -700,3 +700,6 @@ mod tests {
         assert_eq!(roster.people[i].save.xp, 0);
     }
 }
+
+#[cfg(test)]
+mod cinderwick;

@@ -1103,6 +1103,39 @@ pub struct Behaviour {
     pub kite_from_delta: Option<i32>,
 }
 
+/// Ordered, optional opportunities on the visible action bar. Conditions use
+/// the same resolved recipient as the ability, including an ally spell on self.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct OpeningLesson {
+    pub ability: String,
+    pub description: String,
+    pub outcome: LessonOutcome,
+    #[serde(default)]
+    pub when: Vec<Condition>,
+    #[serde(default)]
+    pub pressure: Pressure,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum LessonOutcome {
+    Hit,
+    Heal,
+    Status(String),
+    Summon,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Pressure {
+    #[default]
+    Any,
+    Single,
+    Pair,
+    Pet,
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ClassDef {
@@ -1131,6 +1164,8 @@ pub struct ClassDef {
     pub skills: BTreeMap<String, f32>,
     pub behaviour: Behaviour,
     pub abilities: Vec<Ability>,
+    #[serde(default)]
+    pub first_lessons: Vec<OpeningLesson>,
     /// Priority list: the first usable entry is used.
     pub rotation: Vec<RotationStep>,
     /// The three Specialization / Mastery Paths (06 Part II, GAPS PRG-07).

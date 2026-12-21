@@ -558,6 +558,10 @@
       }
     }
   ],
+  "first_lessons": [
+    {"ability": "glacial_shackles", "description": "Root a closing foe", "outcome": {"status": "glacial_shackles"}, "when": [{"if": "has_aggro"}, {"if": "distance_below", "m": 8}]},
+    {"ability": "spark_lance", "description": "Cast while you have room", "outcome": "hit", "when": [{"if": "distance_above", "m": 8}]}
+  ],
   "rotation": [
     {
       "ability": "arcane_counterspell"

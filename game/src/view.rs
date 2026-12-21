@@ -126,31 +126,6 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
                     age_s: a,
                 });
             }
-            Event::LevelUp {
-                who: w,
-                level,
-                learned,
-                to_train,
-            } if *w == who && banner.is_none() => {
-                let names = |ids: &[String]| -> String {
-                    let n: Vec<String> = ids
-                        .iter()
-                        .map(|id| ability_or_status_name(host, id))
-                        .collect();
-                    n.join(", ")
-                };
-                banner = Some(Banner {
-                    title: format!("Level {level}"),
-                    subtitle: Some(if !learned.is_empty() {
-                        format!("You learned {}", names(learned))
-                    } else if !to_train.is_empty() {
-                        format!("New at your hall master: {}", names(to_train))
-                    } else {
-                        "You grow stronger".into()
-                    }),
-                    age_s: a,
-                });
-            }
             Event::Refused { who: w, why } if *w == who && refusal.is_none() && a < 2.0 => {
                 refusal = Some((why.message(), a));
             }
@@ -257,6 +232,7 @@ pub struct SlotView {
     pub cooldown_total: f32,
     pub cast_s: f32,
     pub range_m: f32,
+    pub recipient: Option<UnitId>,
     pub usable: bool,
     /// An on/off power that is on now (a song, a form): using it turns it off.
     pub active: bool,
@@ -451,6 +427,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             cooldown_total: a.cooldown,
             cast_s: a.cast,
             range_m: if a.range > 0.0 { a.range } else { sheet.reach },
+            recipient: state.recipient,
             usable: state.usable,
             active: state.active,
             description: if state.requires_pet {
@@ -866,8 +843,16 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
             level,
             learned,
             to_train,
+            hp_gain,
         } if *w == who => {
             let mut line = format!("You have reached level {level}!");
+            if hp_gain.round() > 0. {
+                line.push_str(&format!(" +{hp_gain:.0} max health."));
+            }
+            if host.player(who).is_some_and(|p| host.rules().augment_levels(&p.kit.class, *level)
+                .is_ok_and(|levels| levels.contains(level))) {
+                line.push_str(" You earned an augment point.");
+            }
             for id in learned {
                 line.push_str(&format!(
                     " You learned {}.",
@@ -1222,7 +1207,7 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
 /// A readable name for an ability or status id ("sun_lance_smite" ->
 /// "Sun-Lance Smite" from the class data, else the id in words).
 /// Whether `who` carries the scroll of their class ability `id`.
-fn carries_scroll(host: &Host, who: PlayerId, id: &str) -> bool {
+pub(crate) fn carries_scroll(host: &Host, who: PlayerId, id: &str) -> bool {
     let (Some(p), Some(inv)) = (host.player(who), host.inventory(who)) else {
         return false;
     };

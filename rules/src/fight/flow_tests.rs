@@ -767,3 +767,19 @@ fn lost_cast_reports_why_without_crediting_an_interrupt() {
         assert!(!events.iter().any(|e| matches!(e, FightEvent::Interrupted { .. })));
     }
 }
+
+#[test]
+fn defensive_swings_spare_a_sleeper_until_the_player_attacks() {
+    let (mut f, me, foe) = setup(1);
+    f.set_pos(foe, [1., 0., 0.]);
+    f.aggro(foe, me);
+    assert_eq!(f.unit(me).swings, Swings::Defend);
+    let sleep = &rules().class_ability("enchanter", "mesmerize").unwrap().effects.statuses[0];
+    f.give_status(foe, sleep);
+    assert!(f.has_cc(foe, Cc::Mez));
+    f.auto_attack(me);
+    assert_eq!(f.unit(me).metrics.swings, 0);
+    f.set_auto_attack(me, true);
+    f.auto_attack(me);
+    assert_eq!(f.unit(me).metrics.swings, 1);
+}

@@ -117,6 +117,11 @@ impl Rules {
         let mut classes = BTreeMap::new();
         for p in &paths {
             let c: ClassDef = read_json(p)?;
+            for lesson in &c.first_lessons {
+                if !lesson.valid_for(&c) {
+                    return err(format!("{}: invalid opening lesson for {}", p.display(), lesson.ability));
+                }
+            }
             let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
             if c.id != stem {
                 return err(format!(

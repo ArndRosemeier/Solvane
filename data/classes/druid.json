@@ -593,6 +593,9 @@
       }
     }
   ],
+  "first_lessons": [
+    {"ability": "grasping_vines", "description": "Root the approaching foe", "outcome": {"status": "grasping_vines"}, "when": [{"if": "has_aggro"}, {"if": "distance_above", "m": 3}]}
+  ],
   "rotation": [
     {
       "ability": "spirit_of_the_wolf",

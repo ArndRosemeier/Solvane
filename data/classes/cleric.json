@@ -565,6 +565,10 @@
       }
     }
   ],
+  "first_lessons": [
+    {"ability": "sacred_mend", "description": "Use the faster cast to heal", "outcome": "heal", "when": [{"if": "target_hp_below", "pct": 0.75}, {"if": "self_has", "tag": "graceful_echo"}]},
+    {"ability": "solar_bolt", "description": "Speed up your next cast", "outcome": "hit"}
+  ],
   "rotation": [
     {
       "ability": "dawnlight_renewal",

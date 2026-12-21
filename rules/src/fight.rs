@@ -19,6 +19,8 @@
 //! exception is a co-op guest's copy of the host's fight ([`mirror`]): it
 //! never steps and takes every unit's state from the host instead.
 
+mod lessons;
+
 use crate::data::*;
 use crate::load::Rules;
 use crate::rng::Rng;
@@ -758,6 +760,7 @@ pub enum Used {
 /// Read-only combat feedback for one action slot, from Fight::ability_states.
 #[derive(Clone, Copy, Debug)]
 pub struct AbilityState {
+    pub recipient: Option<UnitId>,
     pub usable: bool,
     pub active: bool,
     pub requires_pet: bool,
@@ -2147,8 +2150,10 @@ impl<'r> Fight<'r> {
     ) -> impl Iterator<Item = (&Ability, AbilityState)> + '_ {
         let mut visible = None;
         self.units[user].sheet.abilities.iter().map(move |a| {
+            let recipient = self.can_use(user, a, target, &mut visible).ok();
             let state = AbilityState {
-                usable: self.can_use(user, a, target, &mut visible).is_ok(),
+                recipient,
+                usable: recipient.is_some(),
                 active: self.switch_is_on(user, &a.effects),
                 requires_pet: a.requires_pet(),
             };
@@ -3103,16 +3108,11 @@ impl<'r> Fight<'r> {
                     });
                     return;
                 }
-                let rules = &self.rules.combat.cc;
-                if let Some(cap) = rules.level_cap.get(&cc) {
-                    let over =
-                        self.units[holder].sheet.level as i32 - self.units[user].sheet.level as i32;
-                    if over > *cap {
-                        let who = self.units[holder].sheet.name.clone();
-                        self.say(|| format!("{who} is too high level for {cc:?}"));
-                        self.units[user].metrics.resisted += 1;
-                        return;
-                    }
+                if self.above_control_cap(user, holder, cc) {
+                    let who = self.units[holder].sheet.name.clone();
+                    self.say(|| format!("{who} is too high level for {cc:?}"));
+                    self.units[user].metrics.resisted += 1;
+                    return;
                 }
             }
             let mut land = self.land_chance(user, holder, self.status_channel(def));
@@ -3143,10 +3143,7 @@ impl<'r> Fight<'r> {
                     + self.attr_bonus(user, Derived::CcDuration))
                 .clamp(0.0, rules.duration_cap);
             }
-            if rules.dr_kinds.contains(&cc)
-                || (self.units[user].uses_reserves()
-                    && self.rules.combat.flow.dr_kinds.contains(&cc))
-            {
+            if self.diminishes(user, cc) {
                 let now = self.t;
                 let e = self.units[holder].dr.entry(cc).or_insert((now, 0));
                 if now - e.0 > rules.dr_window {
@@ -3427,6 +3424,17 @@ impl<'r> Fight<'r> {
             m *= (1.0 + self.stat(user, Stat::BaneDamagePct)).max(0.0);
         }
         m * self.pet_power(user)
+    }
+
+    fn above_control_cap(&self, user: UnitId, target: UnitId, cc: Cc) -> bool {
+        self.rules.combat.cc.level_cap.get(&cc).is_some_and(|cap| {
+            self.units[target].sheet.level as i32 - self.units[user].sheet.level as i32 > *cap
+        })
+    }
+
+    fn diminishes(&self, user: UnitId, cc: Cc) -> bool {
+        self.rules.combat.cc.dr_kinds.contains(&cc)
+            || (self.units[user].uses_reserves() && self.rules.combat.flow.dr_kinds.contains(&cc))
     }
 
     /// The share of a hostile `cc`'s land chance that gets past `holder`'s
@@ -4599,6 +4607,11 @@ impl<'r> Fight<'r> {
             }
         }
         let u = &self.units[id];
+        // An automatic defensive swing must not wake a sleeper. Deliberate
+        // attacks can still break control.
+        if u.swings == Swings::Defend && self.has_cc(t, Cc::Mez) {
+            return;
+        }
         if u.swings == Swings::Defend
             && !self.units[t].holds_threat(id, self.pet_of(id))
             && !self.unnoticed(id)

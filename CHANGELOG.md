@@ -2,9 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.743 (2026-12-21)
+## 0.744 (2026-12-21)
 
 - The dressed stone of the Ziggurat of the Shattered Fang is solid (Arnd: "There are some walk through dressed stones here."). The facing of every terrace, its jade coping, the ribs at the foot of the outer wall, the kerbs of both climbs, the slabs round the Rift-Altar and the blocks on the retaining walls now stop walkers; you can stand on the coping at a terrace's edge. Litter keeps clear of a long wall along its length instead of a circle round its middle.
+
+## 0.743 (2026-12-21)
+
+- Each calling gets short hints on ready abilities during the first five levels. Automatic defence leaves sleeping enemies alone.
+- Choose **Try it** in a learned attack or healing demonstration to practise with your own action bar. Reset the exercise or return to watching at any time.
+- Compare quest rewards with worn gear before handing in. Level gains show health and training information. After defeat, check the last blow, recovery choices and your grave on the map.
+- Try the shared Cinderwick market start with `SOLVANE_OPENING=pilot` in solo play or on a dedicated server. The six regional starts remain the default.
 
 ## 0.742 (2026-12-21)
 

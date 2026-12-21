@@ -112,6 +112,15 @@ impl Dojo {
         self.run.as_ref().map(|r| r.ability.as_str())
     }
 
+    /// Combat keys belong to this isolated drill while the player takes over.
+    pub fn practicing(&self) -> bool {
+        self.run.as_ref().is_some_and(|r| r.drill.practicing())
+    }
+
+    pub(crate) fn drill(&mut self) -> Option<&mut Drill> {
+        self.run.as_mut().map(|r| &mut r.drill)
+    }
+
     /// Times the ability went off in this drill, and why the last try was
     /// refused (for the dialog's line and the checks).
     pub fn rounds(&self) -> (u32, Option<String>) {
@@ -454,7 +463,13 @@ fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f
         out.push(Mark {
             at: pos2(p.x, p.y),
             // A friend on the bench is a party member drawn as a dummy.
-            text: if run.dummies.contains_key(u) { "Training dummy".to_string() } else { unit.sheet().name.clone() },
+            text: if !run.dummies.contains_key(u) {
+                unit.sheet().name.clone()
+            } else if run.drill.practicing() && me.is_some_and(|m| fight.unit(m).target() == Some(*u)) {
+                "Selected dummy".into()
+            } else {
+                "Training dummy".into()
+            },
             color,
             bar: Some(unit.hp() / max),
             alpha: 1.0,

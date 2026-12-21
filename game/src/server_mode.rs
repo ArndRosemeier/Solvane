@@ -87,7 +87,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
         Arc::new(solvane_game::ambient::CritterLand { area: area.clone(), continent: continent.clone() }),
         looks, rules, floor,
     ).with_encounters(&mut host, camps, &encounters);
-    let homes = homes(rules, &continent, &map_towns, &encounters)?;
+    let homes = homes(rules, &continent, &map_towns, &encounters, &opening_starts(&continent.map.id)?)?;
     let (keep, clock_s) = keep(rules, args, &mut host, &area)?;
     let server = open(rules, args, &mut host)?;
     let ground = {
@@ -112,8 +112,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
 
 /// Every people's start (starts.json), worked out once: a new character
 /// arrives in its people's town, as in the game.
-fn homes(rules: &'static Rules, continent: &Arc<Continent>, map_towns: &Arc<solvane_game::towns::MapTowns>, encounters: &EncountersFile) -> EngineResult<BTreeMap<String, ([f32; 3], f32)>> {
-    let starts = Starts::load(&root().join("../data"), &continent.map.id.to_lowercase()).map_err(bad)?;
+pub(super) fn homes(rules: &'static Rules, continent: &Arc<Continent>, map_towns: &Arc<solvane_game::towns::MapTowns>, encounters: &EncountersFile, starts: &Starts) -> EngineResult<BTreeMap<String, ([f32; 3], f32)>> {
     let spots = solvane_game::gate::Land::new(continent.clone(), map_towns.clone(), encounters);
     let mut out = BTreeMap::new();
     for people in rules.races.keys() {
@@ -130,7 +129,7 @@ fn homes(rules: &'static Rules, continent: &Arc<Continent>, map_towns: &Arc<solv
 
 /// Where a joining character stands: where it was on this map, else its
 /// people's town.
-fn arrival(c: &CharacterSave, map_id: &str, towns: &solvane_game::towns::MapTowns, homes: &BTreeMap<String, ([f32; 3], f32)>) -> ([f32; 3], f32) {
+pub(super) fn arrival(c: &CharacterSave, map_id: &str, towns: &solvane_game::towns::MapTowns, homes: &BTreeMap<String, ([f32; 3], f32)>) -> ([f32; 3], f32) {
     if let Some(p) = c.place.as_ref().filter(|p| p.map == map_id) {
         let y = towns.restore_floor(p.feet) + 0.05;
         return ([p.feet[0], y, p.feet[2]], p.yaw_deg);
