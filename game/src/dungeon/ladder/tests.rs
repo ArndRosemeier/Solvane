@@ -146,7 +146,14 @@ fn stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs() -> EngineResult<(
     let w = underways();
     let e = w.town_entries().iter().find(|e| e.pin == "underways_market").unwrap();
     let mut world = World::new();
-    let mut l = prepare(&w, e, &mut vec![], &mut vec![])?.spawn(&mut world)?;
+    // An open grate: the rungs alone, without the fittings' meshes.
+    let mut l = Ladder {
+        entry: e.clone(),
+        lid: world.spawn_pivot(lid_pose(e, 1.)),
+        opened: 1.,
+        synced: true,
+        hold: None,
+    };
     let (height, dt) = (1.8, 1. / 30.);
     // Just through the lip, back to the rungs, as when stepping backwards
     // off the deck to climb down.
