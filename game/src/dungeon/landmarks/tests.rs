@@ -376,3 +376,28 @@ fn forge_interior() {
         assert!((y - floor).abs() < 0.45, "{}: {floor}", f.id);
     }
 }
+
+/// The castings of the Sunken Forge, the mouths and the arcades show no
+/// two front faces in one plane.
+#[test]
+#[ignore = "slow: builds and checks every forge casting"]
+fn no_face_of_a_forge_casting_flickers() {
+    let look =
+        DungeonLooks::load(&data().join("looks/dungeons"), "sunken_forge_of_bel_khaz").unwrap();
+    let mut forms: BTreeSet<Form> = look.landmarks.iter().map(|s| s.form).collect();
+    forms.extend([Form::Sunrise, Form::Watch, Form::Arcade]);
+    for form in forms {
+        let c = Casting::make(form).unwrap();
+        let mut check = engine::zfight::ZFightCheck::new();
+        for (n, m) in [
+            ("stone", &c.stone),
+            ("bronze", &c.bronze),
+            ("enamel", &c.enamel),
+            ("lens", &c.lens),
+            ("light", &c.light),
+        ] {
+            check.add(format!("{form:?} {n}"), m, Place::default());
+        }
+        check.run().assert_clean();
+    }
+}

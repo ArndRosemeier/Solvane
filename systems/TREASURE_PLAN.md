@@ -9,8 +9,10 @@ the underlying systems. Game data owns the numbers.
   including repeated kinds, through the combat evaluator. Old single records still load.
 - [Site selection](../game/src/dungeon/delves/treasure.rs) uses existing occupants,
   real camp plans, sheltered passages and habitat pockets. [Tune the weights](../data/world/treasure.json).
-  A [claim](../game/src/host_cache.rs) is atomic and shared once per world. Relics
-  keep their scripted reward alongside gear. Keys and quest items stay separate.
+  Opening a cache shows its [loot window](../game/src/loot_click.rs), as on a corpse:
+  players [take](../game/src/host_cache.rs) one thing or all that fits, each thing once
+  per world, shared; a toast names what they took. Relics keep their scripted reward
+  alongside gear. Keys and quest items stay separate.
 - Borrowed Stature covers spell illusions while the ring is intact and worn. Spell
   time continues underneath. Removing the ring reveals any remaining spell or the
   original character. The disguise affects looks and faction recognition. The

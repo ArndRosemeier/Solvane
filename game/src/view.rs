@@ -1076,7 +1076,7 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
         Event::SealEarned { who: w, name } if *w == who => {
             return Some((format!("You earned the {name}"), Tone::Reward));
         }
-        Event::CacheLooted { who: w, name } if *w == who => {
+        Event::CacheLooted { who: w, name, .. } if *w == who => {
             return Some((format!("You loot {name}"), Tone::Reward));
         }
         Event::ProgressKeyFound {

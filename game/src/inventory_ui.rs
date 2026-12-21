@@ -7,8 +7,9 @@
 //! from the player's fight sheet. Drag and drop moves things. Double-click
 //! carried gear to wear it or click a worn item to take it off.
 //!
-//! The loot window shows when the player stands by their loot: click a thing
-//! to take it, or "Take all".
+//! The loot window shows when the player stands by their loot (a body or an
+//! opened chest): click a thing to take it, or "Take all". What they take
+//! shows as a toast on the right.
 //!
 //! Draws from [`InventoryView`]; answers with intents, never edits anything.
 
@@ -26,6 +27,11 @@ use solvane_rules::inventory::{ItemId, ItemOp, Loc, PAPERDOLL};
 use solvane_rules::items::Slot;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+/// Where the loot toasts start and how far apart they stand (design units):
+/// under the tracked quest's note on the right.
+pub const LOOT_TOAST_TOP: f32 = 500.0;
+pub const LOOT_TOAST_STEP: f32 = 76.0;
 
 /// Height of the attribute row over the character sheet.
 const ATTR_ROW_H: f32 = 58.0;
@@ -576,6 +582,21 @@ impl InventoryUi {
         }
     }
 
+    /// The loot toasts: what the player just took (title, where from, age
+    /// in seconds), in glass panes on the right, over the rest of the UI.
+    pub fn loot_toasts(&self, frame: &Frame, toasts: &[(&str, &str, f32)]) {
+        if toasts.is_empty() {
+            return;
+        }
+        let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+        let top = ui.above();
+        let x = ui.size().x - 250.0;
+        for (i, (title, detail, age)) in toasts.iter().enumerate() {
+            let at = pos2(x, LOOT_TOAST_TOP + i as f32 * LOOT_TOAST_STEP);
+            top.notice(at, title, detail, *age, crate::loot_click::TOAST_S);
+        }
+    }
+
     fn loot_window(
         &mut self,
         frame: &Frame,
@@ -602,7 +623,7 @@ impl InventoryUi {
         // A click on the window is not a click on the world behind it;
         // Escape or its close button shut it.
         if ui
-            .window(Window::glass(("loot", l.corpse), panel, [6.0, 30.0, 6.0, 6.0]))
+            .window(Window::glass(("loot", l.from.key()), panel, [6.0, 30.0, 6.0, 6.0]))
             .closed
         {
             self.loot_closed = true;
@@ -620,7 +641,7 @@ impl InventoryUi {
             let top = y + 84.0 + i as f32 * row;
             let rect = Rect::from_min_size(pos2(x + 20.0, top), vec2(54.0, 54.0));
             let hit = ui.item_cell(
-                ("loot", l.corpse, i),
+                ("loot", l.from.key(), i),
                 10_000 + i as u64,
                 rect,
                 &SlotView {
@@ -654,27 +675,21 @@ impl InventoryUi {
                 ui.label(pos2(x + 86.0, top + 38.0), Align2::LEFT_CENTER, text, style);
             }
             if hit.clicked {
-                out.push(Intent::Loot {
-                    corpse: l.corpse,
-                    index: Some(i as u32),
-                });
+                out.push(l.from.take(Some(l.places[i])));
             }
             if hit.hovered {
                 tip = Some((c, rect.right_top() + vec2(250.0, 0.0)));
             }
         }
         let b = ui.round_button(
-            ("take_all", l.corpse),
+            ("take_all", l.from.key()),
             pos2(x + 160.0, y + h - 40.0),
             22.0,
             Glyph::Bag,
             "Take all",
         );
         if b.clicked {
-            out.push(Intent::Loot {
-                corpse: l.corpse,
-                index: None,
-            });
+            out.push(l.from.take(None));
         }
         if let Some((c, at)) = tip {
             let lines: Vec<(&str, &str)> = c.lines.iter().map(|(t, s)| (t.as_str(), *s)).collect();

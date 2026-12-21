@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.725 (2026-12-21)
+
+- **Bel-Khaz without flicker** (Arnd: "sweep the new dungeon bel khaz for z-fighting"). Engine's z-fighting finder went over the Great Shaft, its moving hoist at three phases, every forge casting and, with `ENGINE_ZFIGHT`, the running shaft and wings with their cave rock. Fixed: stair nosings flush with the treads, landing ledges level with the landings, deck rails flush with the deck and posts, the boarding plates flush with landing and deck, the hanger on the sprocket tooth, the waterwheel's paddle lips, the kiln keystones, the signal lamps on the hand rails, the leat under the waterfall, the anvil's beam on its piers, the flume over the quench, a banner through a pressure main, and the pale voussoirs and copper edging of every dungeon gate and arcade. Two slow tests keep the shaft and the castings clean (`no_face_of_the_shaft_flickers`, `no_face_of_a_forge_casting_flickers`). Left: the waterfalls' own overlapping sheets (Engine's waterfall mesh).
+- Chests and key pedestals placed by hand in a dungeon file stand on the carved floor (some hovered up to 24 cm). Hand-placed levers stand on an iron post of their own instead of a wall bracket hanging in the air.
+- The ash-charred dwarven dead, Halgrum, the Keeper of the Fourth Mold and Runesmith Thorek are dwarf-sized (1.35 to 1.55 m; they were 1.9 to 2.6 m). Thorek is a dwarven skeleton now, not a hill giant.
+- The hoist glides: the cages move on the frame's own clock, steered by the host's 20 ticks a second, instead of stopping between ticks, so riders no longer judder.
+
+## 0.724 (2026-12-21)
+
+- Chests and reliquaries open a loot window, like a body (Arnd: "the player should be able to select what he wants, like looting a corpse"): click a thing to take it, or Take all. What does not fit stays in the chest for anyone in the party, also after a reload and for co-op guests. A toast on the right names whatever you take from a chest or a body.
+
 ## 0.723 (2026-12-21)
 
 - Explore the four wings of Bel-Khaz, from the ore works to Thorek’s hammer. Watch for the pressure vents, search for six rare foes, and engage the lower station from the furnace rail. Rust-Spanner’s key shortens the journey. The long gallery stays open.

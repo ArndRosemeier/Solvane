@@ -288,12 +288,8 @@ impl Shaft {
             }
             return Ok(());
         }
-        // Interpolate at frame rate, at most one host tick behind. A stalled
-        // gate supplies the same goal every frame, including to a late joiner.
-        let cycle = self.drive.period() * CAGES as f32;
-        let delta = (goal - self.elapsed).rem_euclid(cycle);
-        if delta > 0.00001 && delta < cycle * 0.5 && dt > 0. {
-            let step = delta.min((dt + (delta - 0.05).max(0.) * 0.2).min(0.1));
+        let step = self.display_step(goal, dt);
+        if step.abs() > 0.00001 {
             self.advance(
                 world,
                 step,
@@ -301,6 +297,25 @@ impl Shaft {
             )?;
         }
         Ok(())
+    }
+    /// How far to move the shown chain this frame. It runs on the frame's
+    /// own clock, so riders glide every frame; the host's ticks (20 a
+    /// second) only steer it. The true time lies up to one tick past the
+    /// last tick heard, so the chain may lead it by that much and no more:
+    /// a held gate (the same goal every frame) stops it within a tick. Far
+    /// behind or ahead (a late joiner, a restarted run) it jumps.
+    fn display_step(&self, goal: f32, dt: f32) -> f32 {
+        let tick = 1. / crate::host::TICK_HZ;
+        let cycle = self.drive.period() * CAGES as f32;
+        let behind = (goal - self.elapsed + cycle * 0.5).rem_euclid(cycle) - cycle * 0.5;
+        if behind.abs() > 1. {
+            return behind;
+        }
+        if dt <= 0. {
+            return 0.;
+        }
+        let catch_up = behind.max(0.) * (dt * 8.).min(1.);
+        (dt + catch_up).min(behind + tick).max(0.)
     }
     pub fn advance(&mut self, world: &mut World, dt: f32, blocked: bool) -> EngineResult<()> {
         let Some(active) = self.active.as_mut() else {

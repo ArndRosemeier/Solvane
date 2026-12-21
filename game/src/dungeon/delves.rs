@@ -1070,6 +1070,17 @@ fn lever_bracket(at: Vec3, m: &LeverMount) -> EngineResult<(PreparedMesh, Place)
     let iron = rgb(IRON[0], IRON[1], IRON[2]);
     let back = m.gap_m + 0.25;
     let mut mesh = Mesh::new();
+    if m.stand {
+        // A post behind the pivot, clear of the handle's swing, on a foot
+        // plate sunk a little into the floor; a short arm out to the pivot.
+        let post = -0.22;
+        let pivot = LEVER_PIVOT_M;
+        mesh.add_box([0.0, -pivot * 0.5 + 0.06, post], [0.16, pivot + 0.12, 0.16], iron)?;
+        mesh.add_box([0.0, -pivot + 0.02, post], [0.5, 0.08, 0.5], iron)?;
+        mesh.add_box([0.0, 0.0, post * 0.5], [0.12, 0.12, -post + 0.1], iron)?;
+        let pose = Place::new(at.x, at.y + pivot, at.z).with_yaw_deg(m.yaw_deg);
+        return Ok((mesh.prepare(), pose));
+    }
     // Local +Z faces out of the wall; the rock face is `gap_m` behind the pivot.
     mesh.add_box([0.0, 0.0, -back * 0.5], [0.16, 0.16, back], iron)?;
     mesh.add_box([0.0, 0.0, -m.gap_m], [0.42, 0.62, 0.08], iron)?;

@@ -1596,7 +1596,6 @@ impl Host {
             });
         }
         let finder_name = p.name.clone();
-        let mut took = None;
         let mut found_key = None;
         match &m.action {
             Action::Grate(_) => {
@@ -1649,12 +1648,8 @@ impl Host {
                     return self.emit(Event::ItemRefused { who, why });
                 }
             }
-            Action::Cache { rewards, .. } => {
-                match cache::claim(self.rules, &mut p.inventory, rewards) {
-                    Ok(names) => took = Some(names),
-                    Err(why) => return self.emit(Event::ItemRefused { who, why }),
-                }
-            }
+            // Everything that fits; the loot window picks one thing at a time.
+            Action::Cache { .. } => return self.loot_cache(who, id, None),
         }
         self.restore_fixtures(&[id.to_owned()]);
         if let Some((key_name, pulled)) = found_key {
@@ -1665,9 +1660,6 @@ impl Host {
                 key_name,
                 pulled,
             });
-        }
-        if let Some(name) = took {
-            self.emit(Event::CacheLooted { who, name });
         }
         self.quest_items(who);
     }
@@ -1943,7 +1935,8 @@ mod tests {
     }
 
     #[test]
-    fn relic_cache_is_atomic_shared_and_sensed_only_until_claimed() {
+    fn a_relic_cache_opens_a_loot_window_and_is_shared_thing_by_thing() {
+        use crate::loot_click::{Clicked, Fixture, LootClick, LootFrom};
         let chest = || {
             let Thing::Goods(mut item) = goods("prism") else {
                 unreachable!()
@@ -1959,29 +1952,63 @@ mod tests {
         assert_eq!(h.near_mechanism(a), Some("box"));
         assert_eq!(h.treasure_distance(feet, 1.), Some(1.));
         assert_eq!(h.treasure_distance([0.5, 20., 0.], 2.), None);
+        // Working the chest opens its window and hands nothing over.
+        let mut click = LootClick::default();
+        let before = h.players[&a].inventory.clone();
+        let open = click.fixture(&h, a, Intent::Interact("box".into()));
+        assert_eq!(open, Fixture::Window(Clicked::Opened));
+        assert_eq!(click.open(), Some(&LootFrom::Cache("box".into())));
+        assert_eq!(h.players[&a].inventory, before);
+        let view = crate::item_view::loot(&h, a, &LootFrom::Cache("box".into())).unwrap();
+        assert_eq!((view.title.as_str(), view.places.as_slice()), ("Chest", &[0, 1][..]));
+        let bar = Intent::Interact(BAR.into());
+        assert_eq!(click.fixture(&h, a, bar.clone()), Fixture::Send(bar));
+        // A pack with one free cell takes the relic and leaves the gear.
         let from = fill_pack(&mut h, a);
         h.apply_intent(a, Intent::Item(ItemOp::Destroy { from }));
-        let before = h.players[&a].inventory.clone();
         h.apply_intent(a, Intent::Interact("box".into()));
-        assert_eq!(h.players[&a].inventory, before);
+        assert!(carried_key(&h.players[&a].inventory, "prism").is_some());
+        for e in h.take_events() {
+            click.toast_event(&h, &e.event, a);
+        }
+        assert_eq!(click.toasts(3.), [("prism", "from the chest", 0.)]);
         assert!(!h.mechanism_open("box"));
+        assert_eq!(h.cache_pile("box").map(|left| left.len()), Some(1));
+        assert_eq!(h.treasure_distance(feet, 1.), Some(1.));
+        let view = crate::item_view::loot(&h, a, &LootFrom::Cache("box".into())).unwrap();
+        assert_eq!(view.places, [1]);
+        assert_eq!(view.from.take(Some(1)), Intent::LootCache { id: "box".into(), index: Some(1) });
+        // Half a chest is saved, reloaded and sent to a guest as it is.
+        let saved = h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test");
+        let mut resumed = host();
+        resumed.restore_world(&WorldSave::from_json(&saved.to_json(), "test").unwrap());
+        resumed.install_mechanism(chest()).unwrap();
+        assert_eq!(resumed.cache_pile("box").map(|left| left[0].0), Some(1));
         let mut net = Publisher::new();
         let snap = net.snapshot(&h, 0.);
         let mut guest =
             Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, b).unwrap();
         guest.install_mechanism(chest()).unwrap();
+        assert_eq!(guest.cache_pile("box").map(|left| left.len()), Some(1));
         assert_eq!(guest.treasure_distance(feet, 1.), Some(1.));
-        h.apply_intent(b, Intent::Interact("box".into()));
+        // The relic is gone for everyone; the gear goes to whoever takes it.
+        let gear_before = h.players[&b].inventory.clone();
+        h.apply_intent(b, Intent::LootCache { id: "box".into(), index: Some(0) });
+        assert_eq!(h.players[&b].inventory, gear_before);
+        h.apply_intent(b, Intent::LootCache { id: "box".into(), index: Some(1) });
         h.apply_intent(a, Intent::Interact("box".into()));
         guest.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
         assert_eq!(guest.treasure_distance(feet, 1.), None);
-        assert_eq!(h.players[&a].inventory, before);
+        assert!(guest.cache_pile("box").is_none() && guest.mechanism_open("box"));
         assert!(h.mechanism_open("box"));
         let inv = &h.players[&b].inventory;
-        assert!(carried_key(inv, "prism").is_some());
         assert!(inv.cells().into_iter().any(|(_, slot)| slot
             .and_then(|s| s.thing.gear()).is_some_and(|i| i.aspect.is_some())));
         assert_eq!(h.treasure_distance(feet, 50.), None);
+        // An empty chest says so and opens no window.
+        let mut late = LootClick::default();
+        assert!(matches!(late.fixture(&h, a, Intent::Interact("box".into())), Fixture::Window(Clicked::Said(_))));
+        assert_eq!(late.open(), None);
         let saved = h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test");
         let mut resumed = host();
         resumed.restore_world(&WorldSave::from_json(&saved.to_json(), "test").unwrap());
