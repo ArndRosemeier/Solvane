@@ -4,6 +4,11 @@ The map starts as what every citizen of Veridia knows, drawn in ink on vellum, a
 in colour wherever the player has walked. Press **M** for the world map; the minimap sits in
 the top right corner while playing (click it to open the map, + and − zoom it).
 
+On the world map, **Near me** centres a town-sized view on your character (32×).
+Roll the wheel over a street to separate nearby pins, up to 512×. Drag to pan.
+**World** returns to the whole continent. At 32× and closer, region names and
+the symbols of visited settlements give way to the streets and their pins.
+
 ## Peril
 
 The atlas starts with a faint wash that compares outdoor threats to the viewing hero's
@@ -60,16 +65,24 @@ dungeons on the world map).
 ## What one can use in a town
 
 The minimap shows each town's inn, smithy, bakery, temple, town hall, market, stable and the
-workshops one can walk into as small engraved tokens (at its widest zoom only inn, temple, market
-and hall), and quest givers as gold pins; hovering names them. The world map shows the same when
+workshops one can walk into as small engraved tokens (at its widest zoom only inn, temple, market,
+smithy and hall). Gold pins mark offers, current contacts and hand-ins. Hover to read a name. The world map shows the same when
 zoomed in (zoom 3 and closer), where the player has been. `game/src/town_uses.rs` finds them in
 the same town plans the game draws, on a thread of its own, nearest town first. Icons:
 `game/ui/img/map/use/` (README there).
 
+The active quest list and the journal share a tracking choice. In automatic mode the badge
+quest comes first, then the first active journal entry. Folding the list leaves tracking on.
+`QuestBook::current_contact` selects the next speaker or the person waiting for a hand-in.
+For a nearby contact on the current floor the maps draw that destination last, above other
+posts. The dial names the person, gives a distance and compass direction, and adds a pointer
+past the rim. It uses live posts, so it only reaches nearby people. For objectives without a
+speaker the list still shows the journal directions.
+
 ## GM layers
 
 With the GM switch on (cheat menu, Ctrl+Shift+F12) the map screen gets a **GM layers** panel left
-of the page, zooms in to 24x, and reads the land itself rather than the baked atlas (Arnd,
+of the page and reads the land itself rather than the baked atlas (Arnd,
 2026-12-18: "everything that helps to understand the areas").
 
 - **Land** (one wash at a time): relief (height tint and hillshade, roads, water), slope (15°,
@@ -106,5 +119,5 @@ of the page, zooms in to 24x, and reads the land itself rather than the baked at
 
 ## Checking it
 
-`SOLVANE_MAP=open` (or a zoom 1..6, e.g. `SOLVANE_MAP=4`) opens the map at once in a verify run;
+`SOLVANE_MAP=open` (or a zoom 1..512, e.g. `SOLVANE_MAP=32`) opens the map at once in a verify run;
 the check "the world map shows its land" needs tiles drawn.

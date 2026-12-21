@@ -2390,7 +2390,7 @@
       "faction": "cinderwick_trade_cartels",
       "topics": {
         "badge": {
-          "say": "Your badge went for three copper at breakfast. I put it in your hand myself. So why did Boro just stamp it a second time? Ask him by the smithy.",
+          "say": "Your badge went for three copper at breakfast. I put it in your hand myself. So why did Boro just stamp it a second time? Follow Salvage Road west from the scales. Boro stands outside the smithy on your left, beside Mili Tongs.",
           "offer": "one_badge_two_owners",
           "after": "One stamp for you and one for the crab. Read the [charter] or stand with the [crew]."
         },
@@ -5046,16 +5046,16 @@
         "level": 1
       },
       "summary": "Find out who else wears your salvage badge.",
-      "offer": "Your badge went for three copper at breakfast. I put it in your hand myself. So why did Boro just stamp it a second time? Ask him by the smithy.",
+      "offer": "Your badge went for three copper at breakfast. I put it in your hand myself. So why did Boro just stamp it a second time? Follow Salvage Road west from the scales. Boro stands outside the smithy on your left, beside Mili Tongs.",
       "steps": [
         {
           "kind": "talk",
           "to": "boro_rivet",
-          "text": "Stay in Cinderwick. Hail Inspector Boro Rivet beside the smithy.",
+          "text": "Follow Salvage Road west from Cinderwick market for about 160 m. Hail Inspector Boro Rivet outside the smithy on your left, beside Mili Tongs.",
           "reply": "A shore crab dragged a boiler past the scale with your badge on it. It paid the weight fee in mussels. If you're partners, I owe you six mussels."
         }
       ],
-      "back": "Return to Rissa Brass at Cinderwick market.",
+      "back": "Follow Salvage Road east to Rissa Brass at the Cinderwick market scales.",
       "done": "I see. You bought a share in the comb, and the crab bought a share in you. We've got two ways of dividing the catch. Choose the [charter] or the [crew].",
       "emblem": "letter",
       "equipment": true

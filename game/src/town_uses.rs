@@ -25,7 +25,7 @@ pub struct TownUse {
 impl TownUse {
     /// The minimap shows the main ones only when it shows a wide area.
     pub fn major(&self) -> bool {
-        matches!(self.kind, "inn" | "temple" | "market" | "hall")
+        matches!(self.kind, "inn" | "temple" | "market" | "hall" | "smithy")
     }
 }
 
@@ -44,13 +44,14 @@ fn kind_of(kind: BuildingKind) -> Option<(&'static str, &'static str)> {
 
 /// The usable places of one town plan.
 pub fn uses_of(town: &str, plan: &TownPlan) -> Vec<TownUse> {
-    // The town itself, not the farms round it (their stables and barns).
+    // Keep smithies on the approach roads. Named posts can use these
+    // forges beyond the town radius. Omit isolated farm stables and barns.
     let [mx, mz] = plan.centre;
     let in_town = |x: f64, z: f64| (x - mx).hypot(z - mz) <= plan.radius;
     let mut out: Vec<TownUse> = plan
         .buildings
         .iter()
-        .filter(|b| in_town(b.cx, b.cz))
+        .filter(|b| b.kind == BuildingKind::Smithy || in_town(b.cx, b.cz))
         .filter_map(|b| {
             let (kind, name) = kind_of(b.kind)?;
             Some(TownUse {
@@ -229,7 +230,7 @@ mod tests {
     }
 
     /// Every town the game builds has somewhere to stay or trade, and its
-    /// places lie inside the town.
+    /// places lie inside the town or at its real roadside forge.
     #[test]
     #[ignore = "slow"]
     fn every_town_has_an_inn_or_a_market() {
@@ -254,11 +255,19 @@ mod tests {
                 "{} has neither",
                 place.id
             );
+            if place.id == "cinderwick" {
+                assert!(uses.iter().any(|u| u.kind == "smithy" && u.major()));
+            }
             let r = planned.plan.radius as f32 + 1.0;
             let [px, pz] = planned.plan.centre;
             for u in &uses {
                 let d = (u.at[0] - px as f32).hypot(u.at[1] - pz as f32);
-                assert!(d < r, "{} of {} lies {d:.0} m out", u.name, place.id);
+                if u.kind == "smithy" {
+                    assert!(planned.plan.buildings.iter().any(|b| b.kind == BuildingKind::Smithy
+                        && [b.cx as f32, b.cz as f32] == u.at));
+                } else {
+                    assert!(d < r, "{} of {} lies {d:.0} m out", u.name, place.id);
+                }
             }
         }
         assert!(built >= 5, "{built} towns built");

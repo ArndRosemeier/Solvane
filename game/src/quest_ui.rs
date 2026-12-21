@@ -15,6 +15,7 @@ mod pages;
 #[path = "history_book.rs"]
 mod history;
 mod overlook;
+mod tracker;
 
 use crate::host::{Event, Host};
 use crate::intent::{Intent, PlayerId};
@@ -109,6 +110,11 @@ impl QuestUi {
         })
     }
 
+    /// Keep the same destination even with the active list folded.
+    pub fn map_contact<'a>(&self, book: &'a QuestBook, log: &QuestLog) -> Option<&'a str> {
+        book.current_contact(log, self.pages.preferred(log)?)
+    }
+
     /// True while a talk, the journal or a history book is open (the game's keys wait).
     pub fn open(&self) -> bool {
         self.talk.is_some() || self.journal || self.reading.is_some()
@@ -159,6 +165,14 @@ impl QuestUi {
                 });
             }
             Event::Quest { who, news } if *who == me => {
+                if let News::Completed { quest, .. } | News::Abandoned { quest } = news {
+                    if self.pages.tracked.as_ref() == Some(quest) {
+                        self.pages.toggle_tracking(quest);
+                    }
+                    if self.picked.as_ref() == Some(quest) {
+                        self.picked = None;
+                    }
+                }
                 let text = match news {
                     News::Accepted { quest } => format!("Quest taken: {}", title(quest)),
                     News::Progress {
@@ -177,9 +191,6 @@ impl QuestUi {
                         }
                     }
                     News::Completed { quest, reward } => {
-                        if self.picked.as_deref() == Some(quest) {
-                            self.picked = None;
-                        }
                         format!(
                             "Quest done: {} (+{:.0} XP, {})",
                             title(quest),
@@ -271,14 +282,6 @@ impl QuestUi {
         }
         if let Some(t) = self.talk.clone() {
             self.talk_page(&ui, book, log, access, &t, now, &p.inventory, &mut out);
-        } else if !self.journal {
-            if let Some(id) = self.pages.tracked.as_deref() {
-                if let Some((q, line)) = book.quest(id).zip(book.journal_line(log, id)) {
-                    let at = pos2(size.x - 338., 350.);
-                    ui.label(at, Align2::LEFT_TOP, &format!("Lv {}   {}", q.level, q.title), "tip");
-                    ui.paragraph(at + vec2(0., 32.), 310., &line, "body");
-                }
-            }
         }
         if self.journal {
             self.journal_book(&ui, book, log, host, who, &mut out);

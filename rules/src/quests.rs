@@ -991,14 +991,28 @@ impl QuestBook {
         self.givers.contains(id)
     }
 
-    /// Only available offers and ready hand-ins take priority over a service pin.
+    /// The person the player needs now, even when they have no jobs to offer.
+    /// No marker for a later step or for an unfinished non-conversation goal.
+    pub fn current_contact(&self, log: &QuestLog, id: &str) -> Option<&str> {
+        let q = self.quest(id)?;
+        let active = log.active.get(id)?;
+        if active.ready(q) {
+            Some(self.turn_in_of(q))
+        } else {
+            q.steps.get(active.step)?.to.as_deref()
+        }
+    }
+
+    /// Current speakers and ready hand-ins take priority over service pins,
+    /// even if the person has no new work to offer.
     pub fn quest_pin<'a>(&self, log: &QuestLog, level: impl Into<Access<'a>>, person: &str) -> bool {
+        if log.active.keys().any(|id| self.current_contact(log, id) == Some(person)) {
+            return true;
+        }
         let level = level.into();
-        self.gives_quests(person) && (self.person(person).is_some_and(|p|
+        self.gives_quests(person) && self.person(person).is_some_and(|p|
             p.topics.values().filter_map(|t| t.offer.as_deref())
                 .any(|id| self.can_take(log, id, level).is_ok()))
-            || log.active.iter().any(|(id, active)| self.quest(id).is_some_and(|q|
-                active.ready(q) && self.turn_in_of(q) == person)))
     }
 
     pub fn quest(&self, id: &str) -> Option<&QuestDef> {

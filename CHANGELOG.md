@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.758 (2026-12-21)
+
+- Active quests appear below the minimap. Fold the list, hover for full directions or click a quest to track it. Equipment offers show your class.
+- Rissa gives directions to the smithy. The minimap names the next nearby contact and points to them beyond the rim. On the world map, **Near me** frames the town and you can zoom down to individual neighbours. **World** brings the continent back.
+
 ## 0.757 (2026-12-21)
 
 - After the power tour, the Field Guide points you to Rissa Brass at the market scales. It shows distance, direction and how to ask about your badge, then guides you to Boro and back for your reward. You can dismiss it or find the first clue in your empty journal.

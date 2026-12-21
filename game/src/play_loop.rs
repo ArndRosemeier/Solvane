@@ -4395,10 +4395,11 @@ impl PlayLoop {
                 .map(|m| [m.feet[0], m.feet[2]])
                 .collect();
             let day = host.trade_day();
+            let contact = host.player(who).and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests));
             let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
                 .filter(|g| floor.as_ref().map_or(!g.in_underways(), |f| f.shows(g.feet.to_array())))
-                .filter_map(|g| MapPerson::live(rules, &quest_book, &g.id, [g.feet.x, g.feet.z], my_hall, &host.player(who)?.kit, day))
+                .filter_map(|g| MapPerson::live(rules, &quest_book, &g.id, [g.feet.x, g.feet.z], my_hall, &host.player(who)?.kit, day, contact))
                 .collect();
             let player = host.player(who);
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
@@ -5337,6 +5338,10 @@ impl PlayLoop {
                 || quest_ui.open() || cheat_ui.open || exchange.is_some() || service_ui.open().is_some()
                 || portal_menu.is_some() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
             field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
+            // Ordinary HUD for every playing character, independent of tip preferences.
+            if !guide.blocked && !guide.dead && !field_guide.reviewing() {
+                quest_ui.draw_tracker(frame, quest_book, &p.kit.quests);
+            }
         }
         parts.mark(world, "screens: loot, trade, death");
         Ok(())

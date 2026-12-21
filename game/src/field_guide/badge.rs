@@ -50,8 +50,14 @@ impl BadgeLead {
                     .ok()?;
                 (Visit::Offer, q.giver.as_str())
             }
-            Some(a) if a.ready(q) => (Visit::Reward, q.turn_in.as_deref().unwrap_or(&q.giver)),
-            Some(a) => (Visit::Inspector, q.steps.get(a.step)?.to.as_deref()?),
+            Some(a) => {
+                let visit = if a.ready(q) {
+                    Visit::Reward
+                } else {
+                    Visit::Inspector
+                };
+                (visit, book.current_contact(log, QUEST)?)
+            }
         };
         let to = host.quest_person(person)?;
         let approach = approach(p.feet, yaw, to, near == Some(person))?;
