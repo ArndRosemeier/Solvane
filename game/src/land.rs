@@ -3314,6 +3314,7 @@ impl Land {
             || self.camps.as_ref().is_some_and(|c| c.clear(x, z))
             || self.towns.as_ref().is_some_and(|towns| {
                 crate::towns::landmarks::clears(x, z)
+                    || towns.galley_clear(x, z)
                     || towns.keep.is_some_and(|site| site.clear(x, z))
             })
     }

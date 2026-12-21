@@ -13,6 +13,7 @@ mod embassy;
 pub(super) mod circle;
 mod brambleford;
 mod cinderwick;
+pub(super) use cinderwick::galley;
 pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
 mod solkara;
@@ -126,6 +127,7 @@ pub(crate) struct Art {
     // Plot ids reserved by the harbour. Consumed on the planning worker.
     pub(super) industrial_roofs: Vec<usize>,
     archive: Option<athenaeum::Desk>,
+    galley: Option<Box<galley::Logbook>>,
     canopy: Option<Box<super::canopy::Build>>,
     meshes: Vec<(Pieces, Place, Motion)>,
     // The batch in `meshes` that holds every piece with its own levels of
@@ -512,6 +514,9 @@ impl Art {
             }
             self.canopy = None;
         }
+        if let Some(book) = self.galley.take() {
+            here.galley = Some(book);
+        }
         if let Some(desk) = self.archive.take() {
             here.reader = Some(desk.spawn(world, here)?);
             return Ok(false);
@@ -618,7 +623,9 @@ impl Art {
             };
             let id = world.place_prepared(mesh, initial)?;
             here.spawned.panes.push(id);
-            if !matches!(motion, Motion::Still) {
+            if let Motion::Galley(detail) = motion {
+                here.galley.as_mut().expect("galley without log").register(world, id, detail)?;
+            } else if !matches!(motion, Motion::Still) {
                 here.wheels.push(Wheel {
                     id,
                     place,
@@ -640,6 +647,7 @@ enum Motion {
     Cargo,
     Cable,
     Dial(Instrument),
+    Galley(galley::Detail),
 }
 
 /// One clock for both moving parts, even when they arrive on different
@@ -714,7 +722,7 @@ impl Wheel {
             {
                 return Ok(())
             }
-            Motion::Still => return Ok(()),
+            Motion::Still | Motion::Galley(_) => return Ok(()),
             Motion::Float => {
                 self.phase = (self.phase + dt * 0.94).rem_euclid(std::f32::consts::TAU);
                 next.position.y += self.phase.sin() * 0.075;
@@ -894,6 +902,10 @@ mod tests {
             include_str!("landmarks/concord/refuge.rs"),
             include_str!("landmarks/concord/refuge/instruments.rs"),
             include_str!("landmarks/cinderwick.rs"),
+            include_str!("landmarks/cinderwick/galley.rs"),
+            include_str!("landmarks/cinderwick/galley/counter.rs"),
+            include_str!("landmarks/cinderwick/galley/sign.rs"),
+            include_str!("landmarks/cinderwick/galley/hull.rs"),
             include_str!("landmarks/bazaar.rs"),
             include_str!("landmarks/valenport/street/market.rs"),
             include_str!("landmarks/cinderwick/trail.rs"),

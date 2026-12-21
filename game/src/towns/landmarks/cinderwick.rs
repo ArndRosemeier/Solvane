@@ -9,6 +9,7 @@ use engine::settlement::town::{BuildingKind, TownBuilding, TownPlan};
 use solvane_areas::continent::Continent;
 use std::f32::consts::TAU;
 
+pub(in crate::towns) mod galley;
 mod roof;
 mod trail;
 pub(in crate::towns::landmarks) use trail::springs::bowl;
@@ -396,5 +397,6 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     }
     foundries(art, plan, &cranes)?;
     super::bazaar::build(plan, land, art)?;
+    galley::build(land, art)?;
     trail::build(land, art)
 }

@@ -1831,7 +1831,8 @@ impl PlayLoop {
             } else if let Some(id) = use_fixture.then(|| host.emptied_cache_near(who).map(str::to_owned)).flatten() {
                 session.act(host, who, Intent::Interact(id)); // the host says there is nothing left
             }
-            let player_near = (talk_near.is_none() && !fixture)
+            let galley = self.towns.galley_log(host.player(who));
+            let player_near = (talk_near.is_none() && !fixture && galley.is_none() && !pocket_inspect.is_open())
                 .then(|| player_near(&host, who))
                 .flatten();
             if let Some(i) = trade_ui.exchange_keys(
@@ -1857,10 +1858,8 @@ impl PlayLoop {
                 session.act(host, who, i);
             }
             }
-            if !inv_ui.open && !map_ui.open && !quest_ui.open() {
-                let inspect_near = pocket_world
-                    .as_ref()
-                    .and_then(|pw| pw.inspect_near([me_xz.x, me_xz.z]));
+            if !inv_ui.open && !map_ui.open && !quest_ui.open() && host.exchange(who).is_none() {
+                let inspect_near = galley.or_else(|| pocket_world.as_ref().and_then(|pw| pw.inspect_near([me_xz.x, me_xz.z])));
                 pocket_inspect.update(
                     &frame.input,
                     [me_xz.x, me_xz.z],
@@ -2326,6 +2325,7 @@ impl PlayLoop {
             if frozen { 0. } else { frame.dt },
             host.mechanism_open(solvane_game::towns::TIDE_DIAL),
             daylight,
+            host.player(who),
         )?;
         towns.tick_animals(world, frame.dt, feet, daylight)?;
         solvane_game::towns::set_window_daylight(world, daylight)?;
@@ -5018,7 +5018,9 @@ impl PlayLoop {
                 trade_ui.hint(frame, &p.name);
             }
         } else if let (Some(p), None, false) = (
-            (talk_near.is_none() && host.near_mechanism(who).is_none()).then(|| player_near(&host, who)).flatten(),
+            (talk_near.is_none() && host.near_mechanism(who).is_none()
+                && self.towns.galley_log(host.player(who)).is_none() && !self.pocket_inspect.is_open())
+                .then(|| player_near(&host, who)).flatten(),
             &exchange,
             inv_ui.open,
         ) {
@@ -5131,9 +5133,8 @@ impl PlayLoop {
                 session.act(host, who, i);
             }
             if !map_ui.open && !quest_ui.open() && !hide_hud {
-                let inspect_near = pocket_world
-                    .as_ref()
-                    .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
+                let inspect_near = self.towns.galley_log(host.player(who))
+                    .or_else(|| pocket_world.as_ref().and_then(|pw| pw.inspect_near([feet.x, feet.z])));
                 let hint = talk_near.is_none().then(|| {
                     hinges.request(world, me, feet, None).map(|_| "Open door").or_else(|| host.mechanism_hint(who))
                 }).flatten();

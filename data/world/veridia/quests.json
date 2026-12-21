@@ -2365,8 +2365,14 @@
       "body": "f",
       "town": "cinderwick",
       "post": "market",
-      "hail": "Show me your [badge], {name}. Ask for [plates] at level 3 and the [auction] at 4. I also keep the island [ledger] and arrange [passage].",
+      "hail": "My books are open, {name}. Your [badge], [plates] at level 3, the [auction] at 4. Need the island [ledger] or [passage]?",
       "greetings": [
+        {"after": "a_debt_in_brass", "say": "Eighteen families got their back pay at the [hall]. Mother hung the brass receipt at the Good Aunt by the stranded boiler on Salvage Beach."},
+        {"after": "a_place_at_the_table", "say": "The night crew reads a name off your spoon before supper. Visit the Good Aunt's [galley] by the stranded boiler on Salvage Beach."},
+        {"after": "clocking_off", "say": "Mother knew every hand on that spoon. Back pay at the [hall] or supper for the next shift in the [galley]?"},
+        {"after": "the_punch_clock", "say": "Mother always set a bowl aside for Old [Overtime]. Your count at the wheel tells me why."},
+        {"after": "nineteen_and_a_half", "say": "Boro has the Good Aunt's receipt. Ask him about the works at the smithy."},
+        {"after": "the_price_of_a_kitchen", "say": "You saved Mother's kitchen. The Good Aunt's open by the stranded boiler on Salvage Beach. Now there's an extra bowl on her [invoice]."},
         {"after": "the_cartels_mark", "say": "Empty net this morning. The Cartel still owes you a full wage. Boro has the [beach] tally."},
         {"after": "the_crews_mark", "say": "The night crew left your share by the scales. The crab took its half in mussels. Boro has the [beach] tally."},
         {"after": "one_badge_two_owners", "say": "Two owners, one catch. Fixed wages under the [charter] or shares with the night [crew]?"},
@@ -2407,9 +2413,9 @@
           "after": "Those dents in the wax match the plates. Bring Boro's sounding for the [auction]."
         },
         "auction": {
-          "say": "The Good Aunt is back on the block. The auctioneer wants to sell her for scrap, but that sounding puts her galley above water at low tide. Ask Boro to read the wax impressions aloud at the smithy.",
+          "say": "The auctioneer calls the Good Aunt scrap. Your sounding proves we can float her again. Ask Boro to read the wax impressions aloud at the smithy.",
           "offer": "the_price_of_a_kitchen",
-          "after": "The Good Aunt still serves breakfast. The [ledger] has work on both sides of the island."
+          "after": "Take the west road past the Way-Spire and follow it south to Salvage Beach. Look for a copper crab in a brass ladle by the stranded boiler. The [ledger] has work on both sides of the island."
         },
         "passage": {
           "say": "For free passage, head northwest to the Circle of Nations. Nine gates, and each one takes you back the same way. Mind the watch on the far side. Ell Quayside at the western spire can also send you to Valenport or Solkara. On foot, follow Concord Rise east and turn south on the bridge."
@@ -2438,17 +2444,17 @@
         "overtime": {
           "say": "My mother sent that extra dinner to Old Overtime every night. He'd stop the wheel so everyone could eat. He's still counting the hands who never came back. Take him off duty down in the Drowned Dynamo.",
           "offer": "clocking_off",
-          "after": "The spoon belongs at the [hall] or in the [galley]. Ask Boro to mount it once you've chosen."
+          "after": "The spoon carries the names. The [hall] keeps the wage book and the [galley] keeps the cook's log. Boro handles the rivets."
         },
         "hall": {
           "say": "Each name on that spoon has a claim. Hang it at the hall and the Cartel owes eighteen families a wage. Tell Boro 'hall' to file it, or hear the [galley] plan.",
           "offer": "a_debt_in_brass",
-          "after": "The families have their pay. I'll see you at breakfast."
+          "after": "The families have their pay. Mother put the brass receipt up at the Good Aunt. Still looking for work? Try the [ledger]."
         },
         "galley": {
-          "say": "Hang the spoon in the galley. Anyone who reads a name aloud gets a hot dinner on the night crew's account. Tell Boro 'galley', or file for wages at the [hall].",
+          "say": "Hang the spoon in the galley. The night crew will feed the next shift in memory of those hands. Tell Boro 'galley', or file for wages at the [hall].",
           "offer": "a_place_at_the_table",
-          "after": "The galley served nineteen dinners last night. And half a bowl of mussels."
+          "after": "Nineteen dinners last night. And half a bowl of mussels. The cook wrote it all down. Need my [ledger] too?"
         },
         "wax": {
           "say": "This seal is cold as a tomb. If you're an Enchanter, take the Lost [Assay] case and see whose hand pressed the wax."
@@ -2463,7 +2469,15 @@
       "body": "m",
       "town": "cinderwick",
       "post": "smithy:2",
-      "hail": "Mind the steam. Are you with the [charter] or the [crew]? I pay for [crabs] and a sounding at the [beach] before the [auction]. More work [inland]. Here to fit a sign at the [hall] or in the [galley]?",
+      "hail": "Mind the steam. I handle [charter] and [crew] claims, [crabs], [beach] soundings and [auction] seals. Business at the [hall], the [galley] or [inland]?",
+      "greetings": [
+        {"after": "a_debt_in_brass", "say": "I stamped the last wage for Old Overtime's cook. The brass receipt's at the Good Aunt by the stranded boiler on Salvage Beach."},
+        {"after": "a_place_at_the_table", "say": "I riveted your spoon above the Good Aunt's counter. Look for the striped sail by the stranded boiler on Salvage Beach."},
+        {"after": "clocking_off", "say": "Got the rivets ready. Tell me where Rissa's sending that spoon."},
+        {"after": "the_punch_clock", "say": "Eighteen strokes and a pause. Ask Rissa at the market about overtime. She'll know whose supper was in that extra bowl."},
+        {"after": "nineteen_and_a_half", "say": "That stamp on the Good Aunt's receipt is mine. Check the [works] and take the [clinker] job along."},
+        {"after": "the_price_of_a_kitchen", "say": "You saved the Good Aunt. Read the cook's log at the counter by the stranded boiler on Salvage Beach. Boiler [Sink] lies just west."}
+      ],
       "faction": "cinderwick_trade_cartels",
       "topics": {
         "charter": {
@@ -2478,12 +2492,12 @@
           "after": "One comb back in service. Can you take a sounding at the [beach]?"
         },
         "beach": {
-          "say": "A crab has made a home in the diving bell of the Good Aunt. It hauled the bell up to Salvage Beach. Take a sounding there and we'll see how deep the wreck lies.",
+          "say": "A crab hauled the Good Aunt's diving bell up to Salvage Beach. The crew dragged the galley up beside it for the sale. Take a sounding there. Can we float her back out?",
           "offer": "soundings_at_salvage_beach",
-          "after": "Rissa will need that for the [auction]. Head back out past the beach for Boiler [Sink]."
+          "after": "Rissa keeps the sounding with the [auction] papers. Head back out past the beach for Boiler [Sink]."
         },
         "auction": {
-          "say": "No sale until Rissa at the market has the two seals and I've got a sounding from the [beach]."
+          "say": "Two seals and a sounding from the [beach]. That's what we need to stop the sale. Rissa keeps the papers at the market."
         },
         "inland": {
           "say": "Boiler [Sink] is out past the beach. Beyond the west ridge, Penny [Springs]. After Rissa's invoice, take both the [works] survey and the [clinker] job on the same trip."
@@ -2501,7 +2515,7 @@
         "works": {
           "say": "The timekeeper punched that receipt. We called him Old Overtime. Find the great wheel at Last Shift Works and count the strokes between its teeth. Take the [clinker] job along if you like.",
           "offer": "the_punch_clock",
-          "after": "Old Overtime is still on duty. Talk to Rissa at market about overtime."
+          "after": "Rissa knows why the wheel stopped for supper. Ask her at the market about overtime."
         },
         "clinker": {
           "say": "When the shift walked out, I banked the fire for the next morning. A coal just walked into the yard on two legs. Break up a Shift clinker before one finds its way down to the market.",
@@ -2509,10 +2523,10 @@
           "after": "Cool enough to touch. For the great wheel, see the [works] survey."
         },
         "hall": {
-          "say": "Rissa handles claims at the market. Ask her what to do with the spoon."
+          "say": "The Cartel records back pay at the hall. Rissa keeps a copy of every claim at the market."
         },
         "galley": {
-          "say": "Rissa's mother ran the galley. Ask Rissa at market about the spoon."
+          "say": "Rissa's mother ran the Good Aunt's galley. Follow the west road south to Salvage Beach. The stranded boiler marks the spot."
         }
       }
     },
@@ -4936,7 +4950,7 @@
         "after_choice": "comb_claim"
       },
       "summary": "Read the tide at Salvage Beach.",
-      "offer": "A crab has made a home in the diving bell of the Good Aunt. It hauled the bell up to Salvage Beach. Take a sounding there and we'll see how deep the wreck lies.",
+      "offer": "A crab hauled the Good Aunt's diving bell up to Salvage Beach. The crew dragged the galley up beside it for the sale. Take a sounding there. Can we float her back out?",
       "steps": [
         {
           "kind": "explore",
@@ -4945,7 +4959,7 @@
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
-      "done": "Four fathoms? The galley should clear the water at low tide. Take that to Rissa at the market. Ask her about the plates and the [auction].",
+      "done": "Four fathoms? Enough to float her even at low tide. Take that to Rissa at the market. Ask her about the plates and the [auction].",
       "emblem": "eye",
       "faction": "cinderwick_trade_cartels"
     },
@@ -4993,18 +5007,18 @@
         ]
       },
       "summary": "Stop the auction before the kitchen goes for scrap.",
-      "offer": "The Good Aunt is back on the block. The auctioneer wants to sell her for scrap, but that sounding puts her galley above water at low tide. Ask Boro to read the wax impressions aloud at the smithy.",
+      "offer": "The auctioneer calls the Good Aunt scrap. Your sounding proves we can float her again. Ask Boro to read the wax impressions aloud at the smithy.",
       "steps": [
         {
           "kind": "talk",
           "to": "boro_rivet",
           "keyword": "auction",
           "text": "Find Boro Rivet beside the smithy. Say 'auction'.",
-          "reply": "The kitchen's still in service! The crew ate there last night. The crab paid for everyone's soup. Take my seal to Rissa."
+          "reply": "GOOD AUNT. Both seals match. That's the kitchen by the stranded boiler on Salvage Beach. The crab paid for everyone's soup last night. Take my seal to Rissa."
         }
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",
-      "done": "One vote to sell, eighteen to keep her. And half a vote for more mussels. Try the Lost [Assay] east of town, or look into this [invoice] out west. Boro still pays for Boiler Sink. For Valenport, ask me about [passage].",
+      "done": "One vote to sell, eighteen to keep her. Half a vote for mussels. The galley they hauled up Salvage Beach is open again, by the stranded boiler. Try the Lost [Assay] east, this [invoice] west or ask about [passage].",
       "emblem": "letter",
       "equipment": true,
       "faction": "cinderwick_trade_cartels"
@@ -5270,7 +5284,7 @@
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
-      "done": "That last wage is Old Overtime's. I've sent it to his cook.",
+      "done": "That last wage is Old Overtime's. I've sent it to his cook. See the brass receipt at the Good Aunt by the stranded boiler on Salvage Beach.",
       "emblem": "letter",
       "faction": "cinderwick_trade_cartels",
       "turn_in": "boro_rivet"
@@ -5289,7 +5303,7 @@
         "choice": "last_shift_spoon"
       },
       "summary": "Give the spoon to the Good Aunt's crew.",
-      "offer": "Hang the spoon in the galley. Anyone who reads a name aloud gets a hot dinner on the night crew's account. Tell Boro 'galley', or file for wages at the [hall].",
+      "offer": "Hang the spoon in the galley. The night crew will feed the next shift in memory of those hands. Tell Boro 'galley', or file for wages at the [hall].",
       "steps": [
         {
           "kind": "talk",
@@ -5300,7 +5314,7 @@
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
-      "done": "Someone's scratched your name on the handle, {name}. Say it loud.",
+      "done": "Someone's scratched your name on the handle, {name}. The night crew read it out at supper. See the spoon at the Good Aunt by the stranded boiler on Salvage Beach.",
       "emblem": "letter",
       "faction": "cinderwick_night_market",
       "turn_in": "boro_rivet"
