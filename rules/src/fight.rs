@@ -3123,7 +3123,7 @@ impl<'r> Fight<'r> {
             }
             let mut land = self.land_chance(user, holder, self.status_channel(def));
             if let Some(cc) = def.cc {
-                land *= self.cc_kept(holder, cc);
+                land = self.cc_land(user, land, cc) * self.cc_kept(holder, cc);
             }
             if !self.rng.chance(land) {
                 self.units[user].metrics.resisted += 1;
@@ -3441,6 +3441,17 @@ impl<'r> Fight<'r> {
     fn diminishes(&self, user: UnitId, cc: Cc) -> bool {
         self.rules.combat.cc.dr_kinds.contains(&cc)
             || (self.units[user].uses_reserves() && self.rules.combat.flow.dr_kinds.contains(&cc))
+    }
+
+    /// A hostile `cc`'s land chance once its kind's `miss_share` has taken
+    /// away part of the misses (`combat.json` cc `miss_share`). Only the
+    /// players' side casts it so surely; a mob's mez on a player is unchanged.
+    fn cc_land(&self, user: UnitId, land: f32, cc: Cc) -> f32 {
+        if self.units[user].side != Side::Players {
+            return land;
+        }
+        let share = self.rules.combat.cc.miss_share.get(&cc).copied().unwrap_or(1.0);
+        1.0 - (1.0 - land) * share
     }
 
     /// The share of a hostile `cc`'s land chance that gets past `holder`'s

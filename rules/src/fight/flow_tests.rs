@@ -783,3 +783,30 @@ fn defensive_swings_spare_a_sleeper_until_the_player_attacks() {
     f.auto_attack(me);
     assert_eq!(f.unit(me).metrics.swings, 1);
 }
+
+#[test]
+fn mesmerize_lands_reliably_on_a_mob_a_level_below() {
+    let r = rules();
+    let mut f = Fight::new(r, 21, r.combat.tick);
+    let me = f.add_unit(
+        r.player_sheet("enchanter", "human", 20, gear(20), "normal").unwrap(),
+        Side::Players,
+        0.,
+    );
+    let foe = f.add_unit(r.mob_sheet("gnoll", Rank::Standard, 19, "normal").unwrap(), Side::Mobs, 12.);
+    let sleep = r.class_ability("enchanter", "mesmerize").unwrap().effects.statuses[0].clone();
+    let mut plain = sleep.clone();
+    plain.cc = None;
+    let mut misses = |def: &StatusDef| {
+        f.units[me].metrics.resisted = 0;
+        for _ in 0..400 {
+            f.apply_status(me, foe, def, test_ctx());
+            f.units[foe].statuses.clear();
+        }
+        f.units[me].metrics.resisted
+    };
+    let (mez, other) = (misses(&sleep), misses(&plain));
+    // Another arcane spell misses about one cast in seven here; Mesmerize a fifth as often.
+    assert!(mez <= 24, "Mesmerize missed {mez} of 400");
+    assert!(other >= 40 && other > 3 * mez, "a plain arcane status missed {other}, Mesmerize {mez}");
+}
