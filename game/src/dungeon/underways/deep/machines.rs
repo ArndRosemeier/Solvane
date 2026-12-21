@@ -13,10 +13,11 @@ pub(super) fn wheel(r: &mut Room, p: Vec3, radius: f32) -> EngineResult<()> {
         let a = edge(i);
         let b = edge(i + 1);
         beam(&mut r.metal, a, b, radius * 0.14, bronze())?;
+        // Stop the gold trim just short of the bronze end faces.
         beam(
             &mut r.metal,
-            a + Z * radius * 0.07,
-            b + Z * radius * 0.07,
+            a.lerp(b, 0.02) + Z * radius * 0.07,
+            b.lerp(a, 0.02) + Z * radius * 0.07,
             radius * 0.036,
             gold(),
         )?;

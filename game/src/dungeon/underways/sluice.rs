@@ -71,6 +71,11 @@ impl Site {
     fn gate(self, lift: f32) -> Place {
         place(self.sill + Y * (self.half.y + 4.5 * lift)).with_yaw_deg(self.yaw)
     }
+
+    fn wheel_pose(self, turn: f32) -> Place {
+        // Seat the hub in the pipe but let the rim clear its brass collars.
+        place(self.wheel - Z * 0.1).with_roll_deg(270. * turn)
+    }
 }
 
 /// A guest can operate either handle for the party. From the cooper's
@@ -136,7 +141,7 @@ impl Prepared {
             stand,
             Body::fixed().shape(BodyShape::Box(Vec3::new(0.39, 1.07, 0.32))),
         )?;
-        let wheel = world.place_prepared(self.wheel, place(s.wheel))?;
+        let wheel = world.place_prepared(self.wheel, s.wheel_pose(0.))?;
         let float = world.place_prepared(self.float, place(s.float))?;
         let gate = world.place_prepared(self.gate, s.gate(0.))?;
         world.add_body(gate, Body::kinematic().shape(BodyShape::Box(s.half)))?;
@@ -181,10 +186,7 @@ impl Grille {
         let turn = advance(VALVE, self.turn);
         let lift = advance(GRILLE, self.lift);
         if turn != self.turn {
-            world.set_place(
-                self.wheel,
-                place(self.site.wheel).with_roll_deg(270. * turn),
-            )?;
+            world.set_place(self.wheel, self.site.wheel_pose(turn))?;
             world.set_place(self.float, place(self.site.float + Y * turn * 1.12))?;
             if self.synced && (turn * 3.).floor() > (self.turn * 3.).floor() {
                 world.play_sound_at(&self.clang, self.site.float + Y);
@@ -309,7 +311,8 @@ pub(super) fn grille(half: Vec3, opaque: bool) -> EngineResult<PreparedMesh> {
     // Dark backing behind the ribs stops sight on both sides, matching
     // the host's opaque progress door. Bright straps mark its lifting edge.
     if opaque {
-        m.add_box(Vec3::ZERO, [w, half.y * 2., 0.06], patina())?;
+        // Recess all four edges behind the ribs and straps.
+        m.add_box(Vec3::ZERO, [w - 0.04, half.y * 2. - 0.04, 0.06], patina())?;
     }
     let count = (w / 0.32).ceil() as usize;
     for i in 0..count {

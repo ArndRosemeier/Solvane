@@ -98,11 +98,13 @@ pub(super) fn arch(
         let (s, c) = ((i as f32 + 0.5) * std::f32::consts::PI / 19.).sin_cos();
         let outward = axis * c + Y * s;
         let size = if i == 9 { thick * 0.77 } else { thick * 0.50 };
+        // The blocks overlap at the intrados. Step their faces along the arch.
+        let depth = thick * if i % 2 == 0 { 0.61 } else { 0.63 };
         crate::dungeon::add_turned_box(
             &mut r.stone,
             p + outward * span,
             [axis * s - Y * c, outward, axis.cross(Y)],
-            v((span + thick * 0.38) * 0.083, size, thick * 0.62),
+            v((span + thick * 0.38) * 0.083, size, depth),
             if i == 9 {
                 cream()
             } else {

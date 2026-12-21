@@ -753,6 +753,7 @@ impl PlayLoop {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
             let init_wx = weather_sys.sample(&continent, hour, feet0 + Vec3::Y * 1.7, false);
+            self.cam.grade_cover = if init_wx.under_rock { 1. } else { 0. };
             if let Some(mut sky) = world.physical_sky() {
                 sky.weather = init_wx.sky_weather(air_follow.is_some(), light.air);
                 world.set_physical_sky(Some(sky));
@@ -1675,15 +1676,17 @@ impl PlayLoop {
                     .into_iter()
                     .map(|(r, w)| (continent.map.regions[r].biome.as_str(), w))
                     .collect();
-                // A region's own light (a fen's cold grey), gone indoors.
-                let outdoors = 1.0 - cam.indoors.clamp(0.0, 1.0);
+                // Keep one continuous grade from a low passage into a high
+                // vault. A genuine opening to daylight still fades smoothly.
+                cam.grade_cover = wx.state.grade_cover(cam.grade_cover, cam.near_roof, frame.dt);
+                let outdoors = 1.0 - cam.grade_cover;
                 let shift = solvane_game::look::GradeShift::mix(
                     parts
                         .iter()
                         .map(|(id, w)| (region_grades.get(*id), *w * outdoors))
-                        .chain([(None, cam.indoors.clamp(0.0, 1.0))]),
+                        .chain([(None, cam.grade_cover)]),
                 );
-                apply_grade(world, &light, cam.indoors, &shift)?;
+                apply_grade(world, &light, cam.grade_cover, &shift)?;
                 let pocket_water = pocket_world
                     .as_ref()
                     .and_then(|pw| pw.plan().water_tint_at(eye.x, eye.z));

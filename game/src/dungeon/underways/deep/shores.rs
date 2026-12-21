@@ -153,7 +153,8 @@ pub(super) fn market(r: &mut Room, w: &Warren) -> EngineResult<()> {
         for s in BOTH {
             let at = across(6) + X * s * 0.7;
             let roof = r.roof(w, at)?;
-            beam(&mut r.metal, at, roof, 0.088, iron())?;
+            // Seat the hanger below the adjacent railing post, inside the deck.
+            beam(&mut r.metal, at - Y * 0.04, roof, 0.088, iron())?;
         }
     }
     Ok(())
