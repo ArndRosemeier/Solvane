@@ -2,10 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.765 (2026-12-21)
+## 0.766 (2026-12-21)
 
 - Stepping into an Underways hatch to climb down puts the whole character on the ladder. It goes down until its hands hold the top rung, instead of hanging with the upper body above the opening holding nothing (Arnd: "Starting to climb a ladder should put the character completely on the ladder"). Forward still climbs straight back out.
 - Guard: `stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs` checks that a climber caught just under the lip settles with the head below it.
+
+## 0.765 (2026-12-21)
+
+- Tall dungeon chambers keep the same warm lamplight as their approach tunnels at night. The camera can still pull back where there is room.
+- Cleared flicker on Cinderwick’s sewer grates, sluices, arches, gantries, machinery and signal gallery. A headless Engine test checks the dressed Underways and Under-Vaults for overlapping surfaces.
 
 ## 0.764 (2026-12-21)
 

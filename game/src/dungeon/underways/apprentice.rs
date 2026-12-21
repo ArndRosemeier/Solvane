@@ -122,7 +122,7 @@ fn cage(wood: &mut Mesh, glass: &mut Mesh, at: Vec3, wall: Vec3) -> EngineResult
     let iron = rgb(65, 53, 49);
     let bar = p + Y * 0.49;
     beam(wood, bar - wall * 0.17, bar + wall * 3.2, 0.14, rgb(117, 69, 37))?;
-    beam(wood, bar, p, 0.06, iron)?;
+    beam(wood, bar, p, 0.045, iron)?;
     cylinder(glass, p, Y, 0.198, 0.39, rgb(255, 185, 71))?;
     for y in [-0.206, 0.206] {
         cylinder(wood, p + Y * y, Y, 0.257, 0.06, brass)?;

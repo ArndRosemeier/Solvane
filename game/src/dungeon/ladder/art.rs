@@ -65,11 +65,12 @@ pub(in crate::dungeon) fn prepare(
         )?;
         metal.add_box(
             v(0., -0.035, sign * (0.5 * d + 0.05)),
-            v(w, 0.1, 0.12),
+            v(w, 0.12, 0.12),
             copper,
         )?;
         let strap = sign * 0.34 * d;
-        cover.add_box(v(0., 0., strap), v(w, 2. * LID_HALF, 0.14), iron)?;
+        // Stop the straps short of the end grain of the outer planks.
+        cover.add_box(v(0., 0., strap), v(w - 0.02, 2. * LID_HALF, 0.14), iron)?;
         for j in -2..=2 {
             cover.add_box(
                 v(j as f32 * w * 0.22, 0., strap),
@@ -83,6 +84,10 @@ pub(in crate::dungeon) fn prepare(
     let inn = e.building.is_some();
     let bars = if inn { 8 } else { 14 };
     for i in 0..bars {
+        // The grate's two outer bars are copper, with no iron core.
+        if !inn && (i == 0 || i == bars - 1) {
+            continue;
+        }
         let x = ((i as f32 + 0.5) / bars as f32 - 0.5) * w;
         let width = if inn { w / bars as f32 - 0.004 } else { 0.075 };
         let tint = if inn {
@@ -102,7 +107,7 @@ pub(in crate::dungeon) fn prepare(
         weather::wood().apply_triplanar(&mut cover)?;
     } else {
         for x in [-0.46, 0., 0.46] {
-            cover.add_box(v(x * w, 0., 0.), v(0.12, 0.12, d), copper)?;
+            cover.add_box(v(x * w, 0., 0.), v(0.12, 0.11, d), copper)?;
         }
         cover.add_box(Vec3::ZERO, v(w, 0.124, 0.11), iron)?;
         weather::metal().apply_triplanar(&mut cover)?;

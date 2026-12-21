@@ -47,8 +47,10 @@ impl Plan {
         entities: &mut Vec<EntityId>,
     ) -> EngineResult<Scene> {
         let mut ids = Vec::new();
-        for mesh in self.meshes {
-            let id = world.place_prepared(mesh, place(self.sill))?;
+        let [gutter, vent, crab] = self.meshes;
+        let ledge = self.sill + scuttle(4.).expect("the crab pauses in the gap");
+        for (mesh, at) in [(gutter, self.sill), (vent, self.sill), (crab, ledge)] {
+            let id = world.place_prepared(mesh, place(at))?;
             world.set_casts_shadow(id, false)?;
             world.set_unseen(id, true)?;
             entities.push(id);
@@ -148,7 +150,7 @@ fn gutter() -> EngineResult<Mesh> {
     // The sill below the vent carries the crab all the way into the
     // recess behind the northern shield. Keep everything below the deck.
     m.add_box([-0.29, -1.87, -1.3], [0.81, 0.13, 10.], rim)?;
-    m.add_box([-0.75, -1.15, -4.98], [0.13, 1.57, 2.67], metal)?;
+    m.add_box([-0.75, -1.15, -4.98], [0.16, 1.54, 2.67], metal)?;
     for z in [-6.19, -3.76] {
         m.add_box([-0.32, -0.46, z], [0.99, 0.13, 0.15], rim)?;
     }
