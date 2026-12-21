@@ -1056,6 +1056,7 @@ mod tests {
     /// `InterfloorBreach`, `ImpassableStair`, `UnsafeDrop`, `ClimbableDrop`,
     /// `TrappedHazard`, and `MandatoryHazard`.
     #[test]
+    #[ignore = "slow: builds every delve of Veridia first (over 100 ms)"]
     fn stage_two_negative_validators_catch_all_phase_2b_failure_rules() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../data/world/veridia/delves.json");

@@ -6,6 +6,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 - Town guards keep to their own streets. A guard no longer turns on a monster more than 8 m above or below it, and feuding factions keep to their own floor the same way, so Cinderwick's Brass Quay wardens stop running after the rats and beasts in the sewers and vaults under the market and the inn (Arnd: "the brass quay wardens are chasing phantoms. I guess they sense mobs below them in the sewers").
 - Guard: `a_town_guard_leaves_the_monsters_in_the_sewers_below_alone`.
+- `stage_two_negative_validators_catch_all_phase_2b_failure_rules` builds every delve first and now takes 105 to 117 ms, so it moves to the slow suite.
 
 ## 0.768 (2026-12-21)
 
