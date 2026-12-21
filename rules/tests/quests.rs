@@ -380,7 +380,8 @@ fn the_abbot_contract_is_independent_of_the_evidence_choice() {
 #[test]
 fn broken_content_is_refused_with_a_reason() {
     let text = std::fs::read_to_string(data().join("world/veridia/quests.json")).unwrap();
-    let base: QuestFile = serde_json::from_str(&text).unwrap();
+    let mut base: QuestFile = serde_json::from_str(&text).unwrap();
+    base.histories = book().file.histories;
     let refused = |f: QuestFile, needle: &str| {
         let e = QuestBook::new(f, rules()).expect_err("must be refused").0;
         assert!(e.contains(needle), "{e}");
@@ -1308,4 +1309,27 @@ fn the_four_expeditions_pay_in_either_order_and_the_hunts_are_optional() {
             assert!(log.done.contains(id));
         }
     }
+}
+
+#[test]
+fn tivik_links_a_long_history_for_every_place_he_names() {
+    let b = book();
+    let tivik = b.person("tivik").expect("the historian");
+    let linked: Vec<_> = tivik.topics.iter().filter(|(_, t)| t.history.is_some()).collect();
+    assert!(linked.len() >= 60, "{} histories linked", linked.len());
+    let mut log = QuestLog::default();
+    for (k, t) in linked {
+        let r = b.say(rules(), &mut log, "tivik", k, &me(10)).unwrap();
+        assert_eq!(r.history, t.history, "{k}");
+        let h = b.history(t.history.as_deref().unwrap()).unwrap();
+        assert!(!h.era.is_empty() && h.paragraphs.len() >= 3, "{k}: the long history is thin");
+    }
+    // A topic may only link a history the continent has.
+    let mut file = b.file.clone();
+    let p = file.people.iter_mut().find(|p| p.id == "tivik").unwrap();
+    p.topics.get_mut("valenport").unwrap().history = Some("atlantis".into());
+    assert!(QuestBook::new(file, rules()).is_err());
+    let mut bare = b.file.clone();
+    bare.histories = Default::default();
+    assert!(QuestBook::new(bare, rules()).is_err(), "links need the histories");
 }
