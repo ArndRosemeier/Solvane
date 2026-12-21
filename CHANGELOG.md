@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.729 (2026-12-21)
+
+- The red rock on the Veil-Scarred Basin's mountains glows too (Arnd picked "the red patches too"): a dense molten crust of hot cracks over the red sandstone tops, beside the thinner glowing cracks in the black basalt (basin recipe `top` glow).
+
 ## 0.728 (2026-12-21)
 
 - A click on a dungeon chest, reliquary or key altar opens it (Arnd found a chest on the Abyssal Maw floor where clicking did nothing: its body is a plain collider box, which names no chest to the click; `DelveSet::clicked_at` finds the fixture by where the click landed). An emptied chest says "There is nothing to loot", whether clicked or worked with the Talk key.
