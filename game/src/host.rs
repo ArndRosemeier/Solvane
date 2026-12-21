@@ -1375,6 +1375,8 @@ impl Host {
     ) -> Result<PlayerId, String> {
         let name = name.into();
         let mut kit = kit;
+        let mut inventory = inventory;
+        inventory.refresh_requirements(self.rules);
         Self::fill_standing(self.rules, &mut kit)?;
         // An illusion is a status, and statuses do not outlast the session.
         kit.illusion = None;

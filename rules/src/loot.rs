@@ -279,6 +279,14 @@ impl RankLoot {
 }
 
 impl Rules {
+    /// The level a character needs to wear an item of `ilvl` (items.json
+    /// `required_level`). Items made under an older rule get it again as
+    /// they load ([`crate::inventory::Inventory::refresh_requirements`]).
+    pub fn required_level(&self, ilvl: u32) -> u32 {
+        let rl = &self.items.required_level;
+        ((ilvl as i32 + rl.offset).max(1) as u32).min(rl.max)
+    }
+
     pub fn base(&self, id: &str) -> Result<&BaseDef, LoadError> {
         self.items
             .bases
@@ -902,8 +910,7 @@ impl Rules {
             }
             None => self.item_name(b, &material, &affix_ids),
         };
-        let rl = &self.items.required_level;
-        let required_level = ((spec.ilvl as i32 + rl.offset).max(1) as u32).min(rl.max);
+        let required_level = self.required_level(spec.ilvl);
         Ok(Item {
             seed,
             name,
