@@ -165,6 +165,7 @@ impl Site {
             gates: vec![],
             wings: vec![],
             entrances: vec![],
+            town_entries: vec![],
             bridges: vec![],
         })
         .map_err(crate::dungeon::bad)

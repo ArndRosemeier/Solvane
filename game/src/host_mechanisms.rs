@@ -4,11 +4,12 @@
 
 use super::{interaction_distance, Event, Host, PlayerId, Pos, Refused, Space};
 use crate::{
+    dungeon::ladder,
     nav::WalkMap,
     space::{cover_hides, eye, TownCover},
 };
 use engine::{glam::Vec3, settlement::solids::SolidBox};
-use solvane_areas::dungeon::{HazardKind, HazardPhase, HazardZone};
+use solvane_areas::dungeon::{HazardKind, HazardPhase, HazardZone, TownEntry};
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Thing};
 use solvane_rules::sluice::Cycle;
 use std::{collections::BTreeMap, sync::Arc};
@@ -79,6 +80,7 @@ struct Leaf {
     yaw: f32,
     width: f32,
     height: f32,
+    half_depth: f32,
 }
 
 impl Leaf {
@@ -89,7 +91,7 @@ impl Leaf {
             half: [
                 self.width as f64 * 0.5,
                 self.height as f64 * 0.5,
-                Mechanism::HALF_DEPTH as f64,
+                self.half_depth as f64,
             ],
             yaw_deg: self.yaw as f64,
             pitch_deg: 0.,
@@ -102,7 +104,7 @@ impl Leaf {
         let (dx, dz) = (p[0] - self.at[0], p[2] - self.at[2]);
         // Across the opening (+X after yaw) and through the leaf (+Z).
         let across = (dx * c - dz * s).abs() - self.width * 0.5;
-        let through = (dx * s + dz * c).abs() - Mechanism::HALF_DEPTH;
+        let through = (dx * s + dz * c).abs() - self.half_depth;
         let up = (p[1] - self.at[1] - self.height * 0.5).abs() - self.height * 0.5;
         Vec3::new(across.max(0.), up.max(0.), through.max(0.)).length()
     }
@@ -116,6 +118,7 @@ impl Leaf {
 enum Action {
     /// A remote lever, reachable only on the inside (+Z after yaw).
     Raise(Leaf, &'static str),
+    Hatch(Leaf),
     Unlock(Leaf, String),
     /// Permanent iron grate: admits sight, blocks crossing and reaching, never opens.
     Grate(Leaf),
@@ -178,6 +181,7 @@ impl Mechanism {
                     at,
                     yaw: yaw_deg,
                     width,
+                    half_depth: Self::HALF_DEPTH,
                     height,
                 },
                 "Pull lever",
@@ -203,6 +207,7 @@ impl Mechanism {
                 at,
                 yaw: yaw_deg,
                 width,
+                half_depth: Self::HALF_DEPTH,
                 height,
             }),
         }
@@ -281,6 +286,7 @@ impl Mechanism {
                     at,
                     yaw: yaw_deg,
                     width,
+                    half_depth: Self::HALF_DEPTH,
                     height,
                 },
                 key_source_id: key_source_id.into(),
@@ -302,6 +308,7 @@ impl Mechanism {
                     at,
                     yaw: yaw_deg,
                     width,
+                    half_depth: Self::HALF_DEPTH,
                     height,
                 },
                 key.into(),
@@ -336,6 +343,7 @@ impl Mechanism {
     fn leaf(&self) -> Option<&Leaf> {
         match &self.action {
             Action::Raise(l, _)
+            | Action::Hatch(l)
             | Action::Unlock(l, _)
             | Action::Grate(l)
             | Action::ProgressDoor { leaf: l, .. } => Some(l),
@@ -353,14 +361,19 @@ impl Mechanism {
                 l.at.into_iter().all(f32::is_finite)
                     && l.yaw.is_finite()
                     && (0.25..=64.).contains(&l.width)
-                    && (0.25..=64.).contains(&l.height)
+                    && l.half_depth.is_finite() && l.half_depth > 0.
+                    && if matches!(self.action, Action::Hatch(_)) {
+                        l.height == 2. * ladder::LID_HALF
+                    } else {
+                        (0.25..=64.).contains(&l.height)
+                    }
             })
             && match &self.action {
                 Action::Raise(l, hint) => {
                     !hint.trim().is_empty() && l.side(self.at) > Self::HALF_DEPTH
                 }
                 Action::Unlock(_, key) => !key.trim().is_empty(),
-                Action::Grate(_) => true,
+                Action::Grate(_) | Action::Hatch(_) => true,
                 Action::KeySource {
                     label, key_name, ..
                 } => {
@@ -380,7 +393,7 @@ impl Mechanism {
     fn click_distance(&self, point: Pos, feet: Pos) -> f32 {
         let handle = Vec3::from_array(self.handle(feet)).distance(Vec3::from_array(point));
         match &self.action {
-            Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => handle.min(l.distance(point)),
+            Action::Hatch(l) | Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => handle.min(l.distance(point)),
             _ => handle,
         }
     }
@@ -591,6 +604,8 @@ pub(super) struct DoorSignal {
 pub(super) struct Mechanisms {
     /// Mutate only via Host::open_door and Host::sync_doors, in arrival order.
     doors: Vec<DoorSignal>,
+    /// Mutate only via Host::install_town_entries.
+    town_entries: Vec<TownEntry>,
     by_id: BTreeMap<String, Mechanism>,
     boss_keys: BTreeMap<String, (String, String)>,
     handles: cache::HandleIndex,
@@ -619,6 +634,7 @@ impl Mechanisms {
     pub(super) fn new(base: impl Space + 'static) -> Self {
         Self {
             doors: vec![],
+            town_entries: vec![],
             by_id: BTreeMap::new(),
             boss_keys: BTreeMap::new(),
             handles: cache::HandleIndex::default(),
@@ -1303,6 +1319,37 @@ impl Host {
         Ok(())
     }
 
+    /// Use the same lid for picking, line of sight and the saved party latch.
+    /// The handle is at the climber's feet on the last few rungs.
+    pub fn install_town_entries(&mut self, entries: &[TownEntry]) -> Result<(), String> {
+        let height = 2. * ladder::LID_HALF;
+        for e in entries.iter().filter(|e| e.barred) {
+            let [x, y, z] = e.at;
+            let lid = Leaf {
+                at: [x, y - height, z],
+                yaw: e.yaw_deg,
+                width: e.width_m,
+                height,
+                half_depth: e.depth_m * 0.5,
+            };
+            self.register_fixtures([Mechanism {
+                id: e.pin.clone(),
+                at: [x, y - ladder::CLEARANCE, z],
+                action: Action::Hatch(lid),
+            }], None)?;
+        }
+        self.mechanisms.town_entries = entries.to_vec();
+        Ok(())
+    }
+
+    pub fn town_entries(&self) -> &[TownEntry] {
+        &self.mechanisms.town_entries
+    }
+
+    pub fn town_hatch_open(&self, pin: &str) -> bool {
+        self.mechanism_open(pin)
+    }
+
     pub fn mechanism_open(&self, id: &str) -> bool {
         self.opened_fixtures().iter().any(|s| s == id)
     }
@@ -1360,7 +1407,7 @@ impl Host {
             }
             if let Some(l) = m.leaf() {
                 closed.push(l.bounds());
-                if matches!(m.action, Action::Unlock(..) | Action::ProgressDoor { .. }) {
+                if matches!(m.action, Action::Hatch(_) | Action::Unlock(..) | Action::ProgressDoor { .. }) {
                     opaque.push(l.bounds());
                 }
             }
@@ -1495,6 +1542,8 @@ impl Host {
         }
         let (feet, at, d) = self.reach_handle(who, |feet| m.handle(feet))?;
         let ready = match &m.action {
+            Action::Hatch(_) => (feet[1] - at[1]).abs() <= 0.85
+                && self.town_entries().iter().any(|e| e.pin == m.id && e.contains(feet[0], feet[2])),
             Action::Sluice { .. } => self.sluice().can_pull(),
             Action::Pyre => self.pyre_remaining(&m.id) == 0.0,
             Action::Cache {
@@ -1565,6 +1614,7 @@ impl Host {
         let m = &self.mechanisms.by_id[id];
         Some(match &m.action {
             Action::Grate(_) => return None,
+            Action::Hatch(_) => "Unbar the hatch",
             Action::Raise(_, hint) => *hint,
             Action::Sluice { .. } => "Release the sluice",
             Action::Pyre => "Light the pyre",
@@ -1609,6 +1659,9 @@ impl Host {
             return false;
         };
         self.mechanisms.leaves().any(|m| match &m.action {
+            Action::Hatch(l) if !self.mechanism_open(&m.id) => {
+                p.feet[1] >= l.at[1] && l.distance(p.feet) < 1.2
+            }
             Action::Raise(l, _) if !self.mechanism_open(&m.id) => {
                 let side = l.side(p.feet);
                 let d = interaction_distance(p.feet, l.at);
@@ -1663,7 +1716,7 @@ impl Host {
                 self.mechanisms.sluice.pull(*blocked);
                 return;
             }
-            Action::Raise(..) => (),
+            Action::Raise(..) | Action::Hatch(_) => (),
             Action::KeySource {
                 key_name, lever, ..
             } => {
@@ -1862,6 +1915,55 @@ mod tests {
         h.put_player(outside, [0.; 3], 0.);
         h.apply_intent(inside, Intent::Interact(BAR.into()));
         assert!(h.mechanism_open(BAR), "never close on the second player");
+    }
+
+    #[test]
+    fn underways_hatch_opens_from_the_rungs_for_the_whole_world() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia");
+        let w = solvane_areas::dungeon::Warren::load(&dir, "underways").unwrap();
+        let entries = w.town_entries();
+        let e = entries.iter().find(|e| e.barred).unwrap();
+        let id = e.pin.as_str();
+        let [x, y, z] = e.at;
+        let mut h = host();
+        h.install_town_entries(entries).unwrap();
+        let who = h.join("Ash", e.at, 0.);
+        let pull = Intent::Interact(e.pin.clone());
+        assert!(!h.mechanisms.space.sees(e.landing(), e.at));
+        assert_eq!(h.mechanism_hint(who), Some(BARRED_OUTSIDE));
+        let [u, v] = e.world_xz(e.width_m * 0.5 + 0.1, 0.);
+        for bad in [e.at, e.landing(), [u, y - 3.2, v], [x, y - 4.5, z]] {
+            h.put_player(who, bad, 0.);
+            h.apply_intent(who, pull.clone());
+            assert!(!h.town_hatch_open(id));
+        }
+        let [u, v] = e.world_xz(0., 0.5 * e.depth_m - ladder::GRIP_INSET);
+        h.put_player(who, [u, y - ladder::CLEARANCE, v], e.yaw_deg);
+        assert_eq!(h.mechanism_hint(who), Some("Unbar the hatch"));
+        assert_eq!(h.mechanism_at(who, e.at), Some((id, true)));
+        let mut net = Publisher::new();
+        let mirror = |h: &Host, net: &mut Publisher| {
+            let snap = net.snapshot(h, 0.);
+            let mut guest = Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, who).unwrap();
+            guest.install_town_entries(entries).unwrap();
+            guest
+        };
+        let mut guest = mirror(&h, &mut net);
+        assert!(!guest.town_hatch_open(id));
+        h.apply_intent(who, pull);
+        assert!(h.town_hatch_open(id));
+        assert!(h.mechanisms.space.sees(e.landing(), e.at));
+        assert_eq!(h.mechanism_hint(who), None);
+        guest.apply_tick(&net.tick(&h, &[], 0.), who).unwrap();
+        assert!(guest.town_hatch_open(id));
+        assert!(mirror(&h, &mut net).town_hatch_open(id));
+
+        let save = h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test");
+        let mut restored = host();
+        restored.install_town_entries(entries).unwrap();
+        restored.restore_world(&WorldSave::from_json(&save.to_json(), "test").unwrap());
+        assert!(restored.town_hatch_open(id));
+        assert!(!host().town_hatch_open(id));
     }
 
     #[test]

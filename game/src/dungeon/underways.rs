@@ -1,0 +1,380 @@
+//! Follow the broken white balusters to the gap in the west rail. Look
+//! through the timber repair for a keeper crossing one amber window.
+//! Only the opt-in Underways gantry carries this view. The window is a
+//! surface on the tower, never a screen-space light or another population.
+
+use super::{bad, glow, weather};
+use engine::prelude::*;
+use solvane_areas::dungeon::{PieceKind, SpanKind, Warren};
+
+pub(super) const ID: &str = "underways";
+pub(super) const ABYSS: &str = "abyss";
+const Y: Vec3 = Vec3::Y;
+const Z: Vec3 = Vec3::Z;
+
+/// The dock's usual 31 m hangers would end at +5 m, above parts of
+/// Cinderwick. Sink each end just into the first rock over its post.
+pub(super) fn anchor(w: &Warren, from: Vec3, to: Vec3) -> EngineResult<Vec3> {
+    let steps = (from.distance(to) * 2.).ceil() as usize;
+    (1..=steps)
+        .map(|i| from.lerp(to, i as f32 / steps as f32))
+        .find(|at| w.open(at.to_array()) < -0.15)
+        .ok_or_else(|| bad("Underways gantry hanger has no roof"))
+}
+
+/// The existing gantry owns the deck, timber rails, collision and lanterns.
+/// Attach the broken stone to its west rail. The tower rises from the
+/// actual chamber floor, with its signal facing east.
+#[derive(Clone, Copy)]
+struct View {
+    sill: Vec3,
+    window: Vec3,
+    floor: f32,
+}
+
+impl View {
+    fn locate(w: &Warren) -> EngineResult<Self> {
+        let [span] = &w.file().crossings[..] else {
+            return Err(bad("Underways needs its single overlook"));
+        };
+        let a = Vec3::from_array(span.from);
+        let b = Vec3::from_array(span.to);
+        if span.kind != SpanKind::Gantry || a.x != b.x || a.z <= b.z {
+            return Err(bad("Underways needs a northbound gantry"));
+        }
+        let sill = (a + b) * 0.5 - Vec3::X * (span.width_m * 0.5 - 0.075);
+        let Some(PieceKind::Chamber { at, .. }) = w
+            .file()
+            .pieces
+            .iter()
+            .find(|p| p.id == ABYSS)
+            .map(|p| &p.kind)
+        else {
+            return Err(bad("Underways has no abyss"));
+        };
+        let window = Vec3::from_array(*at) + Vec3::new(-60., 66., 0.);
+        Ok(Self {
+            sill,
+            window,
+            floor: at[1],
+        })
+    }
+
+    fn in_view(&self, eye: Vec3) -> bool {
+        // Exclude the surface even while terrain streams. Normal depth
+        // testing still applies throughout the approach and reverse view.
+        eye.y < self.sill.y + 8.
+            && eye.y > self.floor - 1.
+            && eye.x > self.window.x - 12.
+            && eye.x < self.sill.x + 16.
+            && (eye.z - self.sill.z).abs() < 30.
+    }
+}
+
+pub(super) struct Prepared {
+    view: View,
+    meshes: [PreparedMesh; 4],
+}
+
+impl Prepared {
+    pub(super) fn prepare(w: &Warren) -> EngineResult<Option<Self>> {
+        if w.id() != ID {
+            return Ok(None);
+        }
+        let view = View::locate(w)?;
+        Ok(Some(Self {
+            view,
+            meshes: [
+                parapet()?.prepare(),
+                tower(view.window.y - view.floor)?.prepare(),
+                window()?.prepare(),
+                silhouette()?.prepare(),
+            ],
+        }))
+    }
+
+    pub(super) fn spawn(
+        self,
+        world: &mut World,
+        entities: &mut Vec<EntityId>,
+    ) -> EngineResult<Reveal> {
+        let view = self.view;
+        let [stone, tower, glass, shadow] = self.meshes;
+        let ids = [
+            // The broadest stone reaches the same inside edge as the guard.
+            world.place_prepared(stone, place(view.sill - Vec3::X * 0.075))?,
+            world.place_prepared(tower, place(view.window))?,
+            world.place_prepared(glass, place(view.window))?,
+            world.place_prepared(shadow, place(view.window))?,
+        ];
+        for id in ids {
+            world.set_casts_shadow(id, false)?;
+            world.set_unseen(id, true)?;
+            entities.push(id);
+        }
+        Ok(Reveal {
+            view,
+            ids,
+            visible: false,
+        })
+    }
+}
+
+fn place(p: Vec3) -> Place {
+    Place::new(p.x, p.y, p.z)
+}
+
+pub struct Reveal {
+    view: View,
+    ids: [EntityId; 4],
+    visible: bool,
+}
+
+impl Reveal {
+    pub fn sync(&mut self, world: &mut World, seconds: f32) -> EngineResult<()> {
+        let visible = self.view.in_view(world.camera().eye());
+        if visible != self.visible {
+            for id in self.ids {
+                world.set_unseen(id, !visible)?;
+            }
+            self.visible = visible;
+        }
+        if visible {
+            world.set_place(self.ids[3], place(self.view.window + crossing(seconds)))?;
+        }
+        Ok(())
+    }
+}
+
+/// A hooded keeper crosses, disappears behind the thick jamb, returns.
+/// The host clock gives a late guest the same phase without simulation.
+fn crossing(seconds: f32) -> Vec3 {
+    let walk = (seconds.rem_euclid(12.) - 6.).abs().min(4.);
+    Vec3::new(
+        0.16,
+        -1.74 + 0.055 * (walk * std::f32::consts::TAU).sin().abs(),
+        1.15 * walk - 2.3,
+    )
+}
+
+/// Low courses of fired brick and old stone over the timber posts. Leave
+/// the centre of one bay clear all the way down to the existing guard.
+fn parapet() -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let marble = rgb(238, 226, 205);
+    let aged = rgb(164, 166, 152);
+    for side in [-1., 1.] {
+        let run = if side < 0. { 3.35 } else { 2.82 };
+        let end = if side < 0. { 0.66 } else { 0.87 };
+        let strip = Z * side * (run + end) * 0.5;
+        m.add_box(strip + Y * 0.08, [0.34, 0.21, run - end], aged)?;
+        m.add_box(strip + Y * 1.13, [0.35, 0.21, run - end], marble)?;
+        m.add_box(
+            strip + Y * 1.25,
+            [0.28, 0.05, run - end],
+            rgb(255, 244, 227),
+        )?;
+        for i in 0..4 {
+            let at = Z * side * (end + 0.19 + i as f32 * 0.56);
+            if i == 0 && side > 0. {
+                m.add_box(at + Y * 0.29, [0.25, 0.24, 0.24], aged)?;
+                continue;
+            }
+            for (height, radius, length, tint) in [
+                (0.23, 0.16, 0.13, aged),
+                (0.38, 0.127, 0.19, marble),
+                (0.72, 0.091, 0.55, marble),
+                (0.91, 0.133, 0.065, aged),
+                (1.01, 0.16, 0.14, marble),
+            ] {
+                m.append_translated(
+                    &Mesh::cylinder(at + Y * height, Y, radius, length, 8, tint)?,
+                    Vec3::ZERO,
+                )?;
+            }
+        }
+        // The breach steps back unevenly. Keep every brick on the course
+        // below, with the older flood line visible on the two lowest rows.
+        for row in 0..(if side < 0. { 7 } else { 4 }) {
+            for j in 0..(4 - row / 2) {
+                let p =
+                    Z * side * (run - 0.22 - j as f32 * 0.43) + Y * (1.381 + row as f32 * 0.215);
+                let tint = if row < 2 {
+                    rgb(116, 72, 60)
+                } else if (row + j) % 3 == 0 {
+                    rgb(189, 89, 53)
+                } else {
+                    rgb(153, 63, 42)
+                };
+                m.add_box(p, [0.31, 0.215, 0.422], tint)?;
+            }
+        }
+    }
+    weather::ruin().apply_scaled(&mut m, 1.31)?;
+    Ok(m)
+}
+
+/// Most of the tower is eclipsed by its own high roof. Set the eaves back
+/// from the light so they cannot mask it on the steep view down the shaft.
+fn tower(height: f32) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let slate = rgb(31, 48, 62);
+    let rim = rgb(68, 87, 94);
+    m.add_box(
+        [-3.12, (3.4 - height) * 0.5, 0.],
+        [6.16, height + 3.4, 6.6],
+        slate,
+    )?;
+    for side in [-1., 1.] {
+        m.add_box([0.11, 0., side * 2.4], [0.66, 6.8, 1.8], slate)?;
+        m.add_box(
+            [0.12, (3.65 - height) * 0.5, side * 3.19],
+            [1.32, height + 3.65, 0.78],
+            rim,
+        )?;
+        m.add_box([0.12, 4.3, side * 3.19], [0.53, 1.6, 0.53], slate)?;
+    }
+    m.add_box([0.18, -2.13, 0.], [0.63, 0.26, 6.8], rim)?;
+    m.add_box([0.08, 3.29, 0.], [0.36, 0.28, 6.84], rim)?;
+    let apex = m.add_point([-3., 11.6, 0.])?;
+    m.set_point_color(apex, rim)?;
+    let mut corners = vec![];
+    for (x, z) in [(0.23, 3.54), (0.23, -3.54), (-6.54, -3.54), (-6.54, 3.54)] {
+        let pt = m.add_point([x, 3.4, z])?;
+        m.set_point_color(pt, slate)?;
+        corners.push(pt);
+    }
+    for i in 0..4 {
+        m.add_triangle(corners[i], corners[(i + 1) % 4], apex)?;
+    }
+    m.add_box([-3., 11.8, 0.], [0.19, 2.6, 0.19], rim)?;
+    Ok(m)
+}
+
+/// A single emissive arch with warm edges. Keep the centre uninterrupted
+/// for the crossing, roughly ten pixels across at 720p.
+fn window() -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    panel(&mut m, -2., 1.5, 0.78, 1.5, rgb(255, 163, 54))?;
+    panel(&mut m, 0.78, 1.5, 1.61, 0.95, rgb(255, 134, 28))?;
+    panel(&mut m, 1.61, 0.95, 2., 0.17, rgb(254, 102, 19))?;
+    m.set_surface_material(glow(2.4));
+    Ok(m)
+}
+
+/// Faceted cards face east. Widths are half-extents in z.
+fn panel(
+    m: &mut Mesh,
+    low: f32,
+    bottom: f32,
+    high: f32,
+    top: f32,
+    color: Color,
+) -> EngineResult<()> {
+    let mut points = vec![];
+    for (y, z) in [(low, -bottom), (high, -top), (high, top), (low, bottom)] {
+        let id = m.add_point([0., y, z])?;
+        m.set_point_color(id, color)?;
+        points.push(id);
+    }
+    m.add_face(&points)
+}
+
+fn silhouette() -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let ink = rgb(9, 8, 15);
+    for (lo, base, hi, top) in [
+        (0., 0.4, 0.96, 0.28),
+        (0.96, 0.28, 1.42, 0.42),
+        (1.42, 0.42, 1.61, 0.18),
+        (1.61, 0.18, 1.87, 0.25),
+        (1.87, 0.25, 2.1, 0.095),
+    ] {
+        panel(&mut m, lo, base, hi, top, ink)?;
+    }
+    Ok(m)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    fn prototype() -> Warren {
+        Warren::load(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia"),
+            "underways",
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn hangers_stop_in_rock_below_the_street() {
+        let w = prototype();
+        let v = View::locate(&w).unwrap();
+        let from = v.sill + Y;
+        let roof = anchor(&w, from, from + Y * 30.).unwrap();
+        assert!(roof.y < 0. && w.open(roof.to_array()) < 0.);
+        assert!(anchor(&w, from, from + Y * 0.5).is_err());
+    }
+
+    #[test]
+    fn both_sides_see_the_same_amber_arch_between_the_rails() {
+        let w = prototype();
+        let view = View::locate(&w).unwrap();
+        let eye = Vec3::new(-1455.33, -24.4, 3442.);
+        let spots = super::super::cave_spots(&w, &Default::default());
+        assert!(!spots.is_empty());
+        assert!(spots.iter().all(|s| s.at[1] > view.window.y));
+        assert_eq!(view.window, Vec3::new(-1550., -146., 3442.));
+        assert!(view.in_view(eye) && view.in_view(view.window));
+        // The middle of an odd number of bays is clear of dock posts.
+        let span = &w.file().crossings[0];
+        assert_eq!((span.length() / 2.5).round() as u32 % 2, 1);
+        for y in [-2., 0., 2.] {
+            for z in [-1.5, 0., 1.5] {
+                let target = view.window + Y * y + Z * z;
+                assert!(w.clear_line(eye.to_array(), target.to_array()));
+                assert!(w.clear_line(target.to_array(), eye.to_array()));
+                // Both faces of the gantry's timber guards, with clearance
+                // for the marble fragments extending in from both sides.
+                for side in [-0.075, 0.075] {
+                    let t = (view.sill.x + side - eye.x) / (target.x - eye.x);
+                    let p = eye.lerp(target, t) - view.sill;
+                    assert!(p.z.abs() < 0.6 && (0.55..1.07).contains(&p.y), "{p:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_single_moving_card_goes_dark_on_return_to_town() {
+        let mut world = World::new();
+        let mut entities = Vec::new();
+        let w = prototype();
+        let view = Prepared::prepare(&w).unwrap().unwrap();
+        assert_eq!(view.meshes[2].triangle_count(), 6);
+        assert_eq!(view.meshes[3].triangle_count(), 10);
+        let mut reveal = view.spawn(&mut world, &mut entities).unwrap();
+        assert_eq!(entities.len(), 4);
+        assert!(entities.iter().all(|id| world.is_unseen(*id)));
+        let v = reveal.view;
+        world.look_at_up(v.sill + Y * 1.6, v.window, Y);
+        reveal.sync(&mut world, 0.).unwrap();
+        assert!(entities.iter().all(|id| !world.is_unseen(*id)));
+        let start = world.world_transform(entities[3]).unwrap();
+        reveal.sync(&mut world, 4.).unwrap();
+        assert_ne!(world.world_transform(entities[3]).unwrap(), start);
+        assert!(crossing(0.).z > 1.9 && crossing(6.).z < -1.9);
+        assert_eq!(crossing(4.), crossing(16.));
+        for entry in w.town_entries() {
+            world.look_at_up(Vec3::from_array(entry.at) + Y * 1.6, v.window, Y);
+            reveal.sync(&mut world, 9.).unwrap();
+            assert!(entities.iter().all(|id| world.is_unseen(*id)));
+        }
+        let mut file = w.file().clone();
+        file.id = "different_site".into();
+        let other = Warren::new(file).unwrap();
+        assert!(Prepared::prepare(&other).unwrap().is_none());
+    }
+}

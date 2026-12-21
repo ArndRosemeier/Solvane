@@ -143,7 +143,7 @@ pub(super) fn arrival(c: &CharacterSave, map_id: &str, towns: &solvane_game::tow
 
 /// The server's own world save, loaded into the host; and the world clock.
 fn keep(rules: &'static Rules, args: &ServerArgs, host: &mut Host, area: &Arc<solvane_areas::Area>) -> EngineResult<(Keep, f64)> {
-    let dir = args.saves.clone().unwrap_or_else(|| default_save_root().join("server"));
+    let dir = land::save_root(args.saves.clone().unwrap_or_else(|| default_save_root().join("server")));
     let saves = SaveDir::new(dir.clone(), rules);
     let base = match saves.load_world(SERVER_WORLD, version()).map_err(bad)? {
         Some(w) => {

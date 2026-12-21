@@ -139,7 +139,9 @@ fn yaw_off_roads(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
 fn keep_dungeon_approaches_clear(continent: &Continent, keep: &mut Vec<KeepOut>) {
     // Keep habitat reshaping, pools and dressings clear of cuts and roofs.
     for w in &continent.dungeons {
-        if !w.is_walk_in() {
+        // The settlement footprint already excludes wild camps at a hatch.
+        // Its buried rooms need no extra keep-out on the surface.
+        if !w.is_walk_in() || !w.town_entries().is_empty() {
             continue;
         }
         // The land above a deep network remains usable. Only its

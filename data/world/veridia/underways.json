@@ -1,0 +1,49 @@
+{
+  "id": "underways",
+  "name": "The Underways",
+  "place": "cinderwick",
+  "seed": 1,
+  "note": "The market runoff descends to the west. A dry maintenance passage bypasses the settling pool. Beyond the cooper’s loft, follow the casks east to the inn or take the inspection walk north to the broken parapet.",
+  "lookouts": [],
+  "site": {
+    "yard": {"at": [-1497, 8.388178, 3472], "radius_m": 2, "wall_steep": 2},
+    "gorge": {"from": [-1497, 8.388178, 3468], "to": [-1497, 8.388178, 3472], "width_m": [3, 3], "wall_steep": 2}
+  },
+  "town_entries": [
+    {"pin": "underways_market", "name": "Market grate", "at": [-1497, 8.388178, 3472], "width_m": 3, "depth_m": 4, "yaw_deg": 0, "drop_m": 18.388178},
+    {"pin": "underways_inn", "name": "Inn cellar", "at": [-1495.1146, 2.1945999, 3582.378], "width_m": 2, "depth_m": 2, "yaw_deg": 140.786296, "drop_m": 15.1945999, "building": 16, "local": [2.25, -2.75], "barred": true}
+  ],
+  "wings": [
+    {"name": "Crooked Drains", "levels": [3, 5], "pieces": ["grate", "runoff", "split", "low_channel", "sluices", "settling_pool", "shelf", "maintenance", "loft", "overflow", "court", "inspection", "parapet", "end_stop"]},
+    {"name": "Forgotten Cellars", "levels": [4, 5], "pieces": ["cask_run", "cooperage", "barrel_ramp", "taproom"]}
+  ],
+  "pools": [
+    {"id": "settling_water", "at": [-1538, 3521], "radius_m": 5, "level": -22.25}
+  ],
+  "crossings": [
+    {"from": [-1453.5, -26, 3461], "to": [-1453.5, -26, 3423], "kind": "gantry", "width_m": 5}
+  ],
+  "pieces": [
+    {"id": "grate", "kind": "chamber", "at": [-1497, -10, 3472], "size": [7, 5, 6], "pillars": []},
+    {"id": "runoff", "kind": "tunnel", "points": [[-1497, -10, 3472], [-1506, -10, 3468], [-1521, -13, 3469], [-1535, -17, 3484], [-1535, -17, 3491]], "width_m": 6, "widths": [6, 5, 4.5, 5, 6], "height_m": 5},
+    {"id": "split", "kind": "chamber", "at": [-1535, -17, 3491], "size": [8, 6, 7], "pillars": []},
+    {"id": "low_channel", "kind": "tunnel", "points": [[-1535, -17, 3491], [-1543, -17, 3495], [-1549, -20.5, 3507], [-1547, -22, 3513], [-1547, -22, 3521]], "width_m": 5, "height_m": 5},
+    {"id": "sluices", "kind": "chamber", "at": [-1547, -22, 3521], "size": [11, 9, 9], "pillars": []},
+    {"id": "settling_pool", "kind": "chamber", "at": [-1538, -22.75, 3521], "size": [4, 6, 5], "pillars": []},
+    {"id": "shelf", "kind": "tunnel", "points": [[-1547, -22, 3521], [-1544, -22, 3529], [-1531, -20, 3539], [-1524, -20, 3541]], "width_m": 6, "height_m": 5},
+    {"id": "maintenance", "kind": "tunnel", "points": [[-1535, -17, 3491], [-1528, -17, 3494], [-1515, -15, 3503], [-1501, -15, 3514], [-1505, -16, 3523], [-1515, -18, 3529], [-1521, -20, 3535], [-1524, -20, 3541]], "width_m": 5, "widths": [5, 4.5, 4, 5, 4, 4.5, 5, 5], "height_m": 5},
+    {"id": "loft", "kind": "chamber", "at": [-1524, -20, 3541], "size": [8, 7, 7], "pillars": []},
+    {"id": "overflow", "kind": "tunnel", "points": [[-1524, -20, 3541], [-1516, -20, 3543], [-1504, -22, 3538], [-1495, -22, 3531], [-1486, -22, 3531]], "width_m": 6, "height_m": 5.5},
+    {"id": "court", "kind": "chamber", "at": [-1486, -22, 3531], "size": [10, 9, 9], "pillars": []},
+
+    {"id": "cask_run", "kind": "tunnel", "points": [[-1486, -22, 3531], [-1479, -22, 3539], [-1464, -20, 3547], [-1459, -17, 3555], [-1459, -17, 3562]], "width_m": 6, "height_m": 5},
+    {"id": "cooperage", "kind": "chamber", "at": [-1459, -17, 3562], "size": [8, 6, 7], "pillars": []},
+    {"id": "barrel_ramp", "kind": "tunnel", "points": [[-1459, -17, 3562], [-1463, -17, 3569], [-1476, -15, 3579], [-1488, -13, 3582.378], [-1495.1146, -13, 3582.378]], "width_m": 5, "height_m": 5},
+    {"id": "taproom", "kind": "chamber", "at": [-1495.1146, -13, 3582.378], "size": [6, 5, 6], "pillars": []},
+
+    {"id": "inspection", "kind": "tunnel", "points": [[-1486, -22, 3531], [-1478, -22, 3524], [-1470, -24, 3514], [-1470, -26, 3496], [-1453.5, -26, 3474], [-1453.5, -26, 3461]], "width_m": 5, "height_m": 5},
+    {"id": "parapet", "kind": "tunnel", "points": [[-1453.5, -26, 3461], [-1453.5, -26, 3423]], "width_m": 4, "height_m": 6},
+    {"id": "end_stop", "kind": "chamber", "at": [-1453.5, -26, 3423], "size": [4, 6, 3], "pillars": []},
+    {"id": "abyss", "kind": "chamber", "at": [-1490, -212, 3442], "size": [80, 200, 12], "pillars": []}
+  ]
+}

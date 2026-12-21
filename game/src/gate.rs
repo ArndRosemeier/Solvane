@@ -218,6 +218,15 @@ impl Land {
             let e = land.estate().ok_or("Thornwall Estate does not end its lane")?;
             return built(e.world([0.0, 0.0]), e.yaw());
         }
+        if let Some(e) = land.dungeons.iter().flat_map(|w| w.town_entries()).find(|e| e.pin == id) {
+            // Face the opening from the same clear spot used to step off the ladder.
+            let [x, z] = e.world_xz(0., 0.5 * e.depth_m + crate::dungeon::ladder::STEP_OUT);
+            let floor = if e.building.is_some() { e.at[1] } else { land.height(x, z) };
+            return Ok(DoorEnd {
+                at: [x, floor, z],
+                yaw_deg: (e.yaw_deg + 180.).rem_euclid(360.),
+            });
+        }
         if let Some(m) = land.dungeons.iter().flat_map(|w| w.mouths()).find(|m| m.id == id) {
             return self.before([m.at[0], m.at[2]], None, back_m.unwrap_or(BEFORE_YARD_M), m.yaw());
         }
@@ -588,8 +597,8 @@ fn dungeon_lines<'a>(
 ) -> Vec<(&'a str, solvane_areas::destinations::Destination)> {
     use solvane_areas::destinations::Destination;
     let mut out = Vec::new();
-    for w in continent.dungeons.iter().filter(|w| !w.file().entrances.is_empty()) {
-        for m in w.mouths() {
+    for w in continent.dungeons.iter().filter(|w| !w.file().entrances.is_empty() || !w.town_entries().is_empty()) {
+        for m in w.discovery_pins() {
             out.push((w.id(), Destination {
                 id: m.id.to_string(),
                 name: m.name.to_string(),
@@ -661,7 +670,7 @@ fn dungeon_of<'a>(spot: &Spot, continent: &'a Continent, encounters: &'a Encount
     }
     if let Some(id) = &spot.entrance {
         return (continent.dungeons.iter())
-            .find(|w| w.id() == id || w.mouths().any(|m| m.id == id))
+            .find(|w| w.id() == id || w.discovery_pins().any(|m| m.id == id))
             .map(|w| w.id())
             .or_else(|| (encounters.maps.keys()).find(|k| *k == id).map(String::as_str));
     }

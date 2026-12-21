@@ -12,9 +12,11 @@ use std::path::Path;
 
 pub mod delves;
 pub mod hoist;
+pub mod ladder;
 mod hollow;
 mod landmarks;
 pub mod tide;
+pub mod underways;
 mod weather;
 pub(crate) use hollow::in_route;
 mod fittings;
@@ -369,7 +371,9 @@ pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
 
 /// What a dungeon put into Engine.
 pub struct DungeonShown {
+    pub ladders: Vec<ladder::Ladder>,
     pub rotors: Vec<tide::Rotor>,
+    pub reveal: Option<underways::Reveal>,
     pub lamps: Vec<LampId>,
     pub entities: Vec<EntityId>,
     /// How many props stand in it.
@@ -450,8 +454,10 @@ pub struct DressingBatch {
 }
 
 struct PreparedCave {
+    ladders: Vec<ladder::Prepared>,
     current: Option<(PreparedMesh, Place)>,
     rotors: Vec<tide::Wheel>,
+    reveal: Option<underways::Prepared>,
     id: String,
     seen: f32,
     lamps: Vec<Lamp>,
@@ -583,6 +589,9 @@ fn litter_clearance(
         }
     }
     anchors.reserve(&mut keep_clear);
+    for e in warren.town_entries() {
+        keep_clear.push((Vec3::from_array(e.landing()), e.width_m.max(e.depth_m)));
+    }
     if let Some(plan) = warren.delve() {
         delves::reserve_deck(plan, &mut keep_clear);
     }
@@ -605,6 +614,31 @@ fn fire_meshes(
             Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.3, 0.04, 10, rgb(255, 120, 40))?;
         ember.set_surface_material(glow(3.0));
         glows.push((ember.prepare(), coals));
+    }
+    Ok(())
+}
+
+fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> {
+    if warren.id() == underways::ID {
+        // Keep the deep floor dark below the keeper's window.
+        let mut skip = suppressed.clone();
+        skip.insert(underways::ABYSS.into());
+        return warren.light_spots_without_braziers(&skip);
+    }
+    warren.light_spots_without_braziers(suppressed)
+}
+
+fn prepare_bridges(
+    warren: &Warren,
+    surfaces: &mut Vec<(PreparedMesh, Place)>,
+    solids: &mut Vec<(Place, Vec3)>,
+) -> EngineResult<()> {
+    // Rope bridges over the drops, walkable: a deck of boxes along the sag,
+    // and the hand ropes as walls so nobody walks off the side.
+    for b in &warren.file().bridges {
+        let (mesh, boxes) = rope_bridge(b)?;
+        surfaces.push((mesh.prepare(), Place::new(b.from[0], b.from[1], b.from[2])));
+        solids.extend(boxes);
     }
     Ok(())
 }
@@ -646,7 +680,7 @@ impl DressingBatch {
         // The flames' and coals' glow: one small shape, many places.
         let mut flames: Vec<Place> = vec![];
         let mut coals: Vec<Place> = vec![];
-        let mut spots = warren.light_spots_without_braziers(suppressed_braziers);
+        let mut spots = cave_spots(warren, suppressed_braziers);
         // Keep the generated fire bowls and their colliders off the walkable centreline.
         spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
         let mut fixtures = cave_lights(&spots, looks, &mut rings, &mut lamps, &mut fires)?;
@@ -724,21 +758,19 @@ impl DressingBatch {
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;
         fire_meshes(&mut glows, flames, coals)?;
-        // Rope bridges over the drops, walkable: a deck of boxes along the sag,
-        // and the hand ropes as walls so nobody walks off the side.
-        for b in &warren.file().bridges {
-            let (mesh, boxes) = rope_bridge(b)?;
-            surfaces.push((mesh.prepare(), Place::new(b.from[0], b.from[1], b.from[2])));
-            solids.extend(boxes);
-        }
+        prepare_bridges(warren, &mut surfaces, &mut solids)?;
         // Still water in the pools (the land's water window would pour it down
         // the tunnels): Engine's still water, drawn like the lakes and swum in.
         let waters = (0..warren.file().pools.len())
             .map(|i| pool_water(warren, i))
             .collect::<EngineResult<Vec<_>>>()?;
         self.pending.push_back(PreparedCave {
+            ladders: warren.town_entries().iter()
+                .map(|entry| ladder::prepare(entry, &mut surfaces, &mut lamps))
+                .collect::<EngineResult<_>>()?,
             current,
             rotors,
+            reveal: underways::Prepared::prepare(warren)?,
             id: warren.id().to_owned(),
             seen: dress.seen_m,
             lamps,
@@ -776,7 +808,9 @@ impl DressingBatch {
             ));
         }
         let mut shown = DungeonShown {
+            ladders: vec![],
             rotors: vec![],
+            reveal: None,
             lamps: vec![],
             entities: vec![],
             props: 0,
@@ -784,8 +818,10 @@ impl DressingBatch {
             fires: vec![],
         };
         let PreparedCave {
+            ladders,
             current,
             rotors,
+            reveal,
             id: _,
             seen,
             lamps,
@@ -806,10 +842,18 @@ impl DressingBatch {
             world.set_casts_shadow(id, false)?;
             shown.entities.push(id);
         }
+        if let Some(view) = reveal {
+            shown.reveal = Some(view.spawn(world, &mut shown.entities)?);
+        }
         for wheel in rotors {
             let rotor = wheel.spawn(world)?;
             shown.entities.push(rotor.entity);
             shown.rotors.push(rotor);
+        }
+        for prepared in ladders {
+            let ladder = prepared.spawn(world)?;
+            shown.entities.push(ladder.lid);
+            shown.ladders.push(ladder);
         }
         shown.fires = fires;
         for (mesh, at) in rings {

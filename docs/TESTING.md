@@ -253,6 +253,42 @@ player's damage, healing and actions at the magician's first offensive cast.
 cargo test --locked -p solvane_game --test party -- --ignored --nocapture
 ```
 
+### Underways walk
+
+Set `SOLVANE_UNDERWAYS=1` on the host and every guest. For a fresh character
+at the Brass Quays add `SOLVANE_OPENING=pilot`. A quick inspection can use
+`SOLVANE_START=cinderwick:market`. Keep test runs muted.
+
+The Underways switch adds `underways-pilot` under the selected save directory,
+including a server's `--saves` directory. The co-op build name gains
+`-underways` so clients with different terrain cannot join. Clear the switch
+to return to ordinary saves. The opening selector works independently.
+
+1. Find the upright grate at the market. Step into the opening, release
+   movement to hold a rung, then move backward to descend. Move forward
+   to climb. Check both character heights and a following companion.
+2. Follow the runoff to the split. Take either passage to the cooper’s loft.
+   Follow the casks to the cellar. Climb until the lid stops you and use
+   **Unbar the hatch**. Climb onto the inn floor. Try the reverse journey.
+3. Save halfway up, below and above. Reload, then join as a guest. The
+   lid should stay open. In a fresh world it should be barred from above.
+   Check the innkeeper, shop posts and street routes before and after.
+4. Take the north branch at the casks. Check the [keeper's window](../calibration/underways/README.md)
+   on a real GPU, including the view from below, and inspect `hitch.log`
+   with the party split. The lower camera is a calibration view only.
+
+The [survey](dungeons/underways-survey.md) separates the earlier probe from
+the pilot. Focused checks from the repository root include the slow terrain
+and world setup tests.
+
+```sh
+cargo test --locked -p solvane_areas --test underways
+cargo test --locked -p solvane_game --lib underways -- --include-ignored
+cargo test --locked -p solvane_game --lib dungeon::ladder -- --include-ignored
+cargo test --locked -p solvane_game --lib town_openings_are_discovered
+cargo test --locked -p solvane_game --bin solvane underways_host -- --ignored
+```
+
 ### Cinderwick opening pilot
 
 For a fresh solo character or a dedicated server, set `SOLVANE_OPENING=pilot`
@@ -320,7 +356,8 @@ judge whether a player can learn to manage a pair or find the way home.
    can explain and whether they can show a friend the way back unaided.
 
 The [Underways survey](dungeons/underways-survey.md) records the first
-entrance and sightline checks. The town-floor route remains unbuilt.
+entrance and sightline checks. To try the route, enable the separate
+[Underways walk](#underways-walk).
 
 ## Summoned pets
 

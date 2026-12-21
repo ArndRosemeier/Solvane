@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.746 (2026-12-21)
+
+- Try the first [Underways walk](docs/TESTING.md#underways-walk) with `SOLVANE_UNDERWAYS=1`. Climb through the Cinderwick market grate, take the settling pool or the dry passage, then follow the casks up to the inn. Unbar the hatch from below to open a shortcut for everyone in the world. Take the other turn at the casks for a look down from the gantry.
+- The pilot uses its own save folder and requires matching co-op settings. Ordinary worlds and starting locations stay unchanged. Engine 0.453 cuts the inn floor and its foundation together.
+
 ## 0.745 (2026-12-21)
 
 - Tivik, the historian of the Grand Athenaeum in Cinderwick, now talks like one (Arnd: "I want the historian to be the one guy that people who want to know about history to ask"). Ask him about any place in Veridia, the far shores or the four Ages: he gives a short traveller's answer, and under it a link, **Read Tivik's history of ...**, opens a two-page book with the long account (founding, turns of fortune, what is left today, and his margin note). Turn the pages with the buttons or the wheel; Escape closes the book and leaves the talk open. 63 histories, from the First Sculpting to the Root-Maw.

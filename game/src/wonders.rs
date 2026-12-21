@@ -2397,6 +2397,7 @@ impl Wonders {
                 // Found only by seeing it: never by passing within the
                 // chart's place reach (the map marks it once found).
                 footprint_m: -1000.0,
+                discovery_m: None,
             })
             .collect()
     }
