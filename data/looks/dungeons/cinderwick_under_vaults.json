@@ -1,0 +1,199 @@
+{
+  "entrance_style": "sluice",
+  "views": {
+    "shaft": {
+      "eye": [
+        -1228.3,
+        -11.22,
+        3403.02
+      ],
+      "look": [
+        -1220,
+        -17,
+        3415
+      ]
+    },
+    "loft": {
+      "eye": [
+        -1274,
+        -18.24,
+        3490.65
+      ],
+      "look": [
+        -1250,
+        -23,
+        3508
+      ]
+    },
+    "keel": {
+      "eye": [
+        -1237,
+        -52.25,
+        3530
+      ],
+      "look": [
+        -1251,
+        -42,
+        3508
+      ]
+    },
+    "deck": {
+      "eye": [
+        -1233,
+        -29.3,
+        3508
+      ],
+      "look": [
+        -1271,
+        -28.3,
+        3508
+      ]
+    }
+  },
+  "lights": {
+    "torch": {
+      "color": [
+        255,
+        164,
+        76
+      ],
+      "strength": 1.5,
+      "reach_m": 7.0
+    },
+    "brazier": {
+      "color": [
+        69,
+        218,
+        226
+      ],
+      "strength": 2.6,
+      "reach_m": 8.0
+    },
+    "fire": {
+      "color": [
+        255,
+        128,
+        56
+      ],
+      "strength": 3.4,
+      "reach_m": 10.0
+    }
+  },
+  "eye_brighter_stops": 2.5,
+  "eye_compensation_stops": 0.0,
+  "landmarks": [
+    {
+      "chamber": "sieve",
+      "form": "aqueduct",
+      "at": [
+        0,
+        0
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "chamber": "gauges",
+      "form": "aqueduct",
+      "at": [
+        0,
+        0
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "chamber": "counting",
+      "form": "aqueduct",
+      "at": [
+        0,
+        0
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "chamber": "clutch",
+      "form": "aqueduct",
+      "at": [
+        0,
+        0
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "chamber": "customs",
+      "form": "aqueduct",
+      "at": [
+        0,
+        0
+      ],
+      "yaw_deg": -90
+    },
+    {
+      "chamber": "pump_house",
+      "form": "aqueduct",
+      "at": [
+        0,
+        0
+      ],
+      "yaw_deg": -90
+    },
+    {
+      "chamber": "deed",
+      "form": "count_house",
+      "at": [
+        0,
+        0
+      ],
+      "yaw_deg": -90
+    },
+    {
+      "chamber": "keel",
+      "form": "count_house",
+      "at": [
+        0.45,
+        0.55
+      ],
+      "yaw_deg": 0
+    },
+    {
+      "chamber": "keel",
+      "form": "count_house",
+      "at": [
+        -0.38,
+        0.42
+      ],
+      "yaw_deg": 0
+    }
+  ],
+  "dressing": {
+    "props": {
+      "torch": {
+        "file": "gnoll/torch.glb",
+        "scale": 1.15
+      },
+      "brazier": {
+        "file": "gnoll/brazier.glb",
+        "solid": [
+          0.4,
+          0.6,
+          0.4
+        ]
+      }
+    },
+    "torch": "torch",
+    "brazier": "brazier",
+    "seen_m": 155,
+    "places": [],
+    "frame": null
+  },
+  "tide_mill": {
+    "chamber": "axle",
+    "at": [
+      0,
+      -0.18
+    ],
+    "clutch": "tide_clutch",
+    "height_m": 41,
+    "radius_m": 8.7,
+    "period_s": 27
+  }
+}

@@ -120,6 +120,32 @@ fn a_relic_and_a_champion_for_each_wing() {
     assert_eq!(champions.len(), 5);
 }
 
+fn check_drops(id: &str, level: u32) {
+    let rules = super::super::host_rules();
+    let b = rules.boss(id).unwrap();
+    let sheet = rules.boss_sheet(&b.id, "normal").unwrap();
+    assert_eq!(sheet.level, level);
+    let loot = rules
+        .drop_context(&b.id, level, b.dungeon.is_some())
+        .unwrap();
+    assert!(!loot.seeded_pool.is_empty(), "{}", b.id);
+    let names: BTreeSet<_> = loot
+        .seeded_pool
+        .iter()
+        .map(|id| {
+            let item = rules
+                .loot(&solvane_rules::LootSource::Seeded { id }, 17)
+                .and_then(|d| d.one())
+                .unwrap();
+            assert!(item.aspect.is_some());
+            item.name
+        })
+        .collect();
+    for name in &b.relic_templates {
+        assert!(names.iter().any(|s| s.starts_with(name.as_str())), "{name}");
+    }
+}
+
 /// Follow the authored targets instead of keeping a second list of boss ids.
 /// Check the same camp lookup and combat sheet used by the host.
 #[test]
@@ -152,27 +178,7 @@ fn relic_fights_have_one_live_home_each() {
                 }
                 let b = rules.boss(&m.creature).unwrap();
                 assert!(found.insert(b.id.as_str()), "duplicate {}", b.id);
-                let sheet = rules.boss_sheet(&b.id, "normal").unwrap();
-                assert_eq!(sheet.level, m.level);
-                let loot = rules
-                    .drop_context(&b.id, m.level, b.dungeon.is_some())
-                    .unwrap();
-                assert!(!loot.seeded_pool.is_empty(), "{}", b.id);
-                let names: BTreeSet<_> = loot
-                    .seeded_pool
-                    .iter()
-                    .map(|id| {
-                        let item = rules
-                            .loot(&solvane_rules::LootSource::Seeded { id }, 17)
-                            .and_then(|d| d.one())
-                            .unwrap();
-                        assert!(item.aspect.is_some());
-                        item.name
-                    })
-                    .collect();
-                for name in &b.relic_templates {
-                    assert!(names.iter().any(|s| s.starts_with(name.as_str())), "{name}");
-                }
+                check_drops(&b.id, m.level);
                 let p = [
                     camp.at[0] + m.at[0],
                     camp.y.unwrap() + 1.,
@@ -403,32 +409,42 @@ fn root_maw_three_routes_share_a_vault() {
 fn root_maw_walks() {
     let w = root_maw();
     check_routes(&w, None);
-    let mut world = World::new();
     let mut stops = vec![];
-    let span = &w.file().root_spans[0];
+    let span = &w.file().crossings[0];
     roots::crossing(span, &mut vec![], &mut vec![], &mut stops).unwrap();
+    walk_span(span, stops);
+}
+
+fn walk_span(span: &solvane_areas::dungeon::Crossing, stops: Stops) {
+    let mut world = World::new();
     for (pose, half) in stops {
         world.add_collider_box(pose, half).unwrap();
     }
-    for y in [span.from[1], span.from[1] - span.depth_m] {
-        let start = span.from[0] + 1.;
-        let id = world.spawn_pivot(Place::new(start, y + 0.06, span.from[2]));
+    let from = Vec3::from_array(span.from);
+    let forward = (Vec3::from_array(span.to) - from).normalize();
+    let lower = (span.depth_m > 0.).then_some(span.depth_m);
+    for depth in std::iter::once(0.).chain(lower) {
+        let start = from + forward - Y * depth;
+        let id = world.spawn_pivot(Place::new(start.x, start.y + 0.06, start.z));
         world.add_character(id, Character::default()).unwrap();
         for _ in 0..40 {
             world.tick_physics(1. / 60.);
         }
-        for _ in 0..1200 {
-            world.walk(id, X * 4.).unwrap();
+        let ticks = ((span.length() - 2.) * 60. / 4.) as usize;
+        for _ in 0..ticks {
+            world.walk(id, forward * 4.).unwrap();
             world.tick_physics(1. / 60.);
             let c = world.character(id).unwrap();
-            assert!(c.grounded && (c.feet.y - y).abs() < 0.1, "{:?}", c.feet);
+            assert!(
+                c.grounded && (c.feet.y - start.y).abs() < 0.1,
+                "{:?}",
+                c.feet
+            );
         }
-        assert!(world.character(id).unwrap().feet.x > span.to[0] - 5.);
+        assert!((world.character(id).unwrap().feet - from).dot(forward) > span.length() - 5.);
     }
 }
 
-/// The castings of the Sunken Forge, the mouths and the arcades show no
-/// two front faces in one plane.
 #[test]
 #[ignore = "slow: builds and checks every forge casting"]
 fn no_face_of_a_forge_casting_flickers() {
@@ -449,5 +465,35 @@ fn no_face_of_a_forge_casting_flickers() {
             check.add(format!("{form:?} {n}"), m, Place::default());
         }
         check.run().assert_clean();
+    }
+}
+
+#[test]
+#[ignore = "slow: cross each dressed span and check both dry approaches"]
+fn cinderwick_walks() {
+    let w = Warren::load(&data().join("dungeons"), "cinderwick_under_vaults").unwrap();
+    connected(&w, 19, 2);
+    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
+    let mobs = || book.maps[w.id()].camps.iter().flat_map(|c| &c.mobs);
+    let rules = super::super::host_rules();
+    let mut fights = 0;
+    for boss in &rules.bestiary.bosses {
+        if boss.dungeon.as_deref() == Some(w.id()) {
+            let mut placed = mobs().filter(|m| m.creature == boss.id);
+            check_drops(&boss.id, placed.next().expect("missing encounter").level);
+            assert!(placed.next().is_none());
+            fights += 1;
+        }
+    }
+    assert_eq!(fights, 3);
+    check_routes(&w, None);
+    let at = |y| [-1250., y, 3508.];
+    assert_eq!(w.wing_index(at(-30.)), Some(2));
+    assert_eq!(w.wing_index(at(-53.)), Some(3));
+    assert!(!w.clear_line(at(-30.), at(-52.)));
+    for span in &w.file().crossings {
+        let mut stops = vec![];
+        dock::crossing(span, &mut vec![], &mut vec![], &mut stops).unwrap();
+        walk_span(span, stops);
     }
 }

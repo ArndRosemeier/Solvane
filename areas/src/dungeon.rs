@@ -20,8 +20,8 @@
 
 mod catalog;
 mod lookup;
-mod root_span;
-pub use root_span::RootSpan;
+mod crossing;
+pub use crossing::{Crossing, SpanKind};
 mod mouths;
 pub use mouths::{Entrance, Mouth};
 mod cyclic;
@@ -104,8 +104,8 @@ pub struct WarrenFile {
     pub wings: Vec<Wing>,
     #[serde(default)]
     pub bridges: Vec<Bridge>,
-    #[serde(default)]
-    pub root_spans: Vec<RootSpan>,
+    #[serde(default, alias = "root_spans")]
+    pub crossings: Vec<Crossing>,
 }
 
 /// A rope bridge of planks over a drop (the ravine in front of a mouth):
@@ -442,7 +442,9 @@ impl Warren {
     }
 
     pub fn new(file: WarrenFile) -> Result<Self, WarrenError> {
-        for span in &file.root_spans { span.validate()?; }
+        for span in &file.crossings {
+            span.validate()?;
+        }
         let mut pieces = vec![];
         let mut min = [f32::MAX; 3];
         let mut max = [f32::MIN; 3];
@@ -683,7 +685,7 @@ impl Warren {
         gorge.max(yard)
     }
 
-    /// The floor under `p` inside the carved air (rock or a raised root walk),
+    /// The floor under `p` inside the carved air (rock or a raised deck),
     /// `None` if `p` is in rock or no floor is found within `reach`.
     pub fn floor_below(&self, p: [f32; 3], reach: f32) -> Option<f32> {
         if self.open(p) <= 0.0 {
@@ -693,7 +695,7 @@ impl Warren {
         let end = p[1] - reach;
         let deck = self
             .file
-            .root_spans
+            .crossings
             .iter()
             .filter_map(|s| s.below(p, end))
             .reduce(f32::max);
@@ -721,7 +723,7 @@ impl Warren {
     /// Whether the straight line a..b stays in the carved air (eyes to eyes:
     /// the caller adds eye height).
     pub fn clear_line(&self, a: [f32; 3], b: [f32; 3]) -> bool {
-        if self.file.root_spans.iter().any(|s| s.blocks(a, b)) {
+        if self.file.crossings.iter().any(|s| s.blocks(a, b)) {
             return false;
         }
         let len = ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2) + (b[2] - a[2]).powi(2)).sqrt();

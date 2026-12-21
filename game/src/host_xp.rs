@@ -171,40 +171,87 @@ mod relic_visits {
     use solvane_areas::{dungeon::Warren, world::WorldMap};
     use std::sync::Arc;
     #[test]
+    #[ignore = "slow: discover the Under-Vaults and open the tide clutch as a party"]
+    fn cinderwick_pilot_and_clutch() {
+        check_party(
+            "cinderwick_under_vaults",
+            ["rogue", "rogue"],
+            &[("tide_pawl", "tide_clutch"), ("tide_drain", "tide_return")],
+        );
+    }
+
+    #[test]
     #[ignore = "slow: discover Root-Maw from both openings and share its return gate"]
     fn root_maw_exploration_and_return() {
+        check_party(
+            "root_maw_abyss",
+            ["druid", "ranger"],
+            &[("maw_knot", "maw_return")],
+        );
+    }
+
+    fn check_party(dungeon: &str, classes: [&str; 2], gates: &[(&str, &str)]) {
         let root = crate::game_root().join("../data");
-        let w = Arc::new(Warren::load(&root.join("dungeons"), "root_maw_abyss").unwrap());
+        let w = Arc::new(Warren::load(&root.join("dungeons"), dungeon).unwrap());
         let rules = crate::dungeon::host_rules();
         let map = Arc::new(WorldMap::load(&root, "veridia").unwrap());
         let fixtures = crate::dungeon::delves::DelveRules::from_warrens(std::slice::from_ref(&w));
-        let mut h = Host::new(rules, OpenGround, "Root", vec![w.arrival_site()])
+        let mut h = Host::new(rules, OpenGround, dungeon, vec![w.arrival_site()])
             .with_world_map(map.clone());
         fixtures.install(&mut h).unwrap();
         let mut visitors = vec![];
-        for (mouth, class) in w.mouths().zip(["druid", "ranger"]) {
-            let line = rules.quests.relics.lines.iter().find(|line| line.class == class).unwrap();
+        for (mouth, class) in w.mouths().zip(classes) {
+            let line = rules
+                .quests
+                .relics
+                .lines
+                .iter()
+                .find(|line| line.class == class)
+                .unwrap();
             let step = &line.steps[0];
             assert_eq!(step.kind, "explore");
             assert_eq!(step.target, w.id());
             let site = map.places.iter().find(|p| p.id == step.target).unwrap();
-            let who = h.join_as(class, Kit::new(class, "human", 30), mouth.at, 0.).unwrap();
+            let who = h
+                .join_as(
+                    if visitors.is_empty() {
+                        "Scout"
+                    } else {
+                        "Guard"
+                    },
+                    Kit::new(class, "human", 30),
+                    mouth.at,
+                    0.,
+                )
+                .unwrap();
             h.tick();
             assert!(h.player(who).unwrap().kit.discovered.contains(&site.name));
             visitors.push(who);
         }
         let (scout, guard) = (visitors[0], visitors[1]);
-        h.put_player(guard, [8848., 140., 1393.], 0.);
-        h.interact(guard, "maw_return");
-        assert!(!h.mechanism_open("maw_return"));
-        h.put_player(scout, [8859., 137., 1388.], 0.);
-        h.interact(scout, "maw_knot");
-        h.interact(guard, "maw_return");
-        assert!(h.mechanism_open("maw_return"));
-        let mut restored = Host::new(rules, OpenGround, "Root", vec![]);
+        for &(lever, door) in gates {
+            let approach = |id: &str| {
+                let f = w.fittings.fixtures.iter().find(|f| f.id == id).unwrap();
+                // One metre in front of the handle. The leaf itself blocks reach.
+                let [x, y, z] = f.at;
+                let (s, c) = f.yaw_deg.to_radians().sin_cos();
+                [x + s, y, z + c]
+            };
+            h.put_player(guard, approach(door), 0.);
+            h.interact(guard, door);
+            assert!(!h.mechanism_open(door));
+            h.put_player(scout, approach(lever), 0.);
+            h.interact(scout, lever);
+            assert!(h.mechanism_open(lever), "{lever}");
+            h.interact(guard, door);
+            assert!(h.mechanism_open(door), "{door}");
+        }
+        let mut restored = Host::new(rules, OpenGround, dungeon, vec![]);
         fixtures.install(&mut restored).unwrap();
         restored.restore_fixtures(h.opened_fixtures());
-        assert!(restored.mechanism_open("maw_return"));
+        for &(_, door) in gates {
+            assert!(restored.mechanism_open(door));
+        }
     }
 
     #[test]

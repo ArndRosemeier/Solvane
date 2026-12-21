@@ -14,6 +14,7 @@
   },
   "life_note": "No lying-down loop exists in either clip library: sleepers doze sitting.",
   "factions": {
+    "red_sail_corsairs": {"peoples": {"goblin": 1.0}, "women": 0.42, "colours": {"med-tunic": ["#a24038", "#832c27"], "med-mantle": ["#411d22", "#da953a"], "med-hose": ["#312634"], "med-belt": ["#90572a"]}},
     "house_drath": {"peoples": {"umbral": 1.0}, "women": 0.6, "colours": {"med-tunic": ["#4d315f", "#312139"], "med-mantle": ["#855496", "#50305e"], "med-hose": ["#302638"], "wizard-robe": ["#432757", "#392b50"]}},
     "ember_blood_houses": {
       "peoples": {
@@ -307,6 +308,8 @@
     }
   },
   "creatures": {
+    "red_sail_cutthroat": {"style": "one_hand", "main": "sword_1h", "wear": [["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "leather-helmet"], ["briefs", "med-tunic", "med-jerkin", "med-hose", "ankle-boots"], ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"]]},
+    "bilge_baron_skrixx": {"style": "one_hand_shield", "main": "scimitar", "off": "buckler", "variants": 1, "wear": [["briefs", "med-tunic", "med-jerkin", "med-hose", "med-belt", "medieval-boots", "med-mantle", "leather-helmet"]]},
     "drath_assassin": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "med-tunic", "med-hose", "med-belt", "med-mantle", "ankle-boots"]]},
     "drath_shadow_binder": {"style": "staff", "main": "staff", "wear": [["briefs", "wizard-robe", "ankle-boots", "med-mantle"]]},
     "arch_weaver_vexis": {"style": "staff", "main": "staff", "wear": [["briefs", "wizard-robe", "ankle-boots", "med-mantle", "med-belt"]]},

@@ -1,6 +1,10 @@
 {
   "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height. A model with a `figure` is a body made of its element (the fire, air and water summons: `data/looks/summons.json`, game/src/element_body.rs): its file is never drawn, it only lends its clip timings.",
   "models": {
+    "tide-clockwork_arachnid": {"walk_mps": 0.873, "run_mps": 2.519, "glb": "creature_forest_spider", "scale": 1.31, "tint": [247, 167, 73]},
+    "tide-drowned_pirate": {"walk_mps": 0.916, "run_mps": 3.959, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton_bog", "scale": 1.03, "tint": [132, 197, 173]},
+    "tide-tide_clock_automaton": {"walk_mps": 0.918, "run_mps": 3.627, "hit_at": 0.44, "volumes": [{"look": "smoke", "at": [0, 0.12, 0], "radius": 0.5, "color": [171, 125, 69], "density": 0.24, "flow": [0, 0.29, 0], "detail": 7, "turbulence": 0.9, "erosion": 0.77, "opacity": 0.48}], "glb": "creature_earth_elemental", "scale": 1.58, "tint": [227, 152, 74]},
+    "tide-captain_marlowe": {"walk_mps": 0.91, "run_mps": 3.806, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton", "scale": 1.37, "tint": [118, 222, 230]},
     "maw-crystal_spider": {"walk_mps": 0.873, "run_mps": 2.519, "glb": "creature_forest_spider", "scale": 1.22, "tint": [121, 202, 255]},
     "maw-bark_warden": {"walk_mps": 0.6, "run_mps": 2.512, "glb": "creature_briar_spriggan", "scale": 1.32, "tint": [163, 192, 115]},
     "maw-mind_leech": {"walk_mps": 0.8, "run_mps": 2.2, "clips": {"idle": "Idle", "walk": "Drift", "run": "Drift", "attack": "Lunge", "death": "Death"}, "glb": "creature_murkwatcher", "scale": 0.82, "tint": [201, 133, 250]},
@@ -337,6 +341,11 @@
     "deep-den-rare": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.507, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}, "tint": [246, 192, 143]}
   },
   "creatures": {
+    "tidal_elemental": {"models": ["element_water"]},
+    "clockwork_arachnid": {"models": ["tide-clockwork_arachnid"]},
+    "drowned_pirate": {"models": ["tide-drowned_pirate"]},
+    "tide_clock_automaton": {"models": ["tide-tide_clock_automaton"]},
+    "captain_marlowe": {"models": ["tide-captain_marlowe"]},
     "crystal_spider": {"models": ["maw-crystal_spider"]},
     "bark_warden": {"models": ["maw-bark_warden"]},
     "mind_leech": {"models": ["maw-mind_leech"]},

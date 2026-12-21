@@ -85,6 +85,7 @@ pub(super) struct PlayLoop {
     pub(super) death_demo: bool,
     pub(super) death_ui: solvane_game::death_ui::DeathUi,
     pub(super) delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
+    pub(super) rotors: Vec<solvane_game::dungeon::tide::Rotor>,
     pub(super) shafts: Vec<solvane_game::dungeon::hoist::Shaft>,
     pub(super) delve_set: Option<solvane_game::dungeon::delves::DelveSet>,
     pub(super) demo: bool,
@@ -1151,6 +1152,7 @@ impl PlayLoop {
             while cave_cursor < count {
                 let w = &continent.dungeons[cave_cursor];
                 let shown = caves.spawn_next(world, w, &dungeon_props[cave_cursor])?;
+                self.rotors.extend(shown.rotors);
                 hinges.install(world, w)?;
                 cave_lamps += shown.lamps.len();
                 cave_props += shown.props;
@@ -1521,6 +1523,12 @@ impl PlayLoop {
         }
         if let Some(ref mut delves) = delve_set {
             delves.sync(world, &host, frame.dt)?;
+        }
+        if let Some(player) = world.character(t.me) {
+            let feet = player.feet;
+            for rotor in &mut self.rotors {
+                rotor.sync(world, feet, host.time_s(), host.mechanism_open(rotor.clutch()))?;
+            }
         }
         for shaft in &mut self.shafts {
             shaft.sync(world, host, t.me, if intents_out.frozen { 0. } else { frame.dt })?;

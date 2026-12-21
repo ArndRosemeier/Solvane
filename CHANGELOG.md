@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.734 (2026-12-21)
+
+- Enter the Cinderwick Under-Vaults from the Bilge Grate or the Smugglers’ Sea-Arch. Pass the tide mill, cross a Red-Sail brig and follow the water beneath its keel to the Governor’s Drowned Treasury (levels 28–40).
+- Hunt Bilge-Baron Skrixx, the Tide-Clock Automaton and Captain Marlowe. Release the clutch and open a dry way back to the Gear-Works.
+
 ## 0.733 (2026-12-21)
 
 - The release workflow's Mac job runs on GitHub's `macos-latest` (Apple silicon): GitHub refused the `macos-14` machine the first Mac build asked for.

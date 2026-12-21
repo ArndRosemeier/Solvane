@@ -3056,6 +3056,7 @@
   {"id": "nyx_vael", "name": "Nyx-Vael · The Under-Roots", "kind": "landmark", "region": "the_chasm_of_falling_roots", "at": [8230, 1378], "ground": "keep"},
   {"id": "watch_tree_circle", "name": "Watch-Tree Star-Circle", "kind": "star_circle", "region": "the_whispering_deepwood", "at": [7840, -330], "footprint_m": 24, "ground": "pad"},
   {"id": "sunken_forge_of_bel_khaz", "name": "The Sunken Forge of Bel-Khaz", "kind": "dungeon", "region": "the_ironspine_highlands", "at": [9680, -140], "footprint_m": 24, "ground": "cut"},
+  {"id": "cinderwick_under_vaults", "name": "Cinderwick Under-Vaults", "kind": "dungeon", "region": "cinderwick_the_brass_quays", "at": [-1325, 3470], "footprint_m": 21, "ground": "cut"},
   {"id": "root_maw_abyss", "name": "The Root-Maw Abyss", "kind": "dungeon", "region": "the_chasm_of_falling_roots", "at": [8765, 1435], "footprint_m": 24, "ground": "cut"},
   {"id": "ironspine_spire", "name": "Ironspine Way-Spire", "kind": "way_spire", "region": "the_ironspine_highlands", "at": [9370, 190], "footprint_m": 24, "ground": "pad"},
   {"id": "verdant_landing", "local_work": "rain_garden", "name": "Verdant Landing", "kind": "settlement", "people": "drakeborn", "region": "the_verdant_rim_jungles", "at": [1060, 6390], "footprint_m": 86, "ground": "pad", "street_courts": 4, "cross_lanes": 1, "size": "village", "street_style": "terrace", "culture": "coastal", "palette": "fired_glass", "farmland": false},
