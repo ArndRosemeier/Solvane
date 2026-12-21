@@ -1,5 +1,7 @@
 # Dungeons beyond the starter hollows
 
+[The Underways](underways.md) is the proposed level 3–26 dungeon for [new arrivals in Cinderwick](../NEW_PLAYER_EXPERIENCE.md). The existing [Cinderwick Under-Vaults](cinderwick.md) serve levels 28–40.
+
 [Playable work and open questions](https://github.com/ArndRosemeier/Solvane/issues/372) · [Claude's proposals](missing-dungeons-ideas-claude-opus-5.5.md) · [Neon's proposals](../dungeon_ideas_neon_gemini.md)
 
 The two proposals are snapshots. Check the world and encounter data before adopting names, levels, locations or drops. In particular, the starter routes changed in [0.383](https://github.com/ArndRosemeier/Solvane/pull/436).
