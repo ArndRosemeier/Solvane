@@ -13,6 +13,15 @@ mod footfall_fx;
 #[path = "player_motion.rs"]
 mod player_motion;
 
+impl MobBody {
+    fn matches_mob(&self, mob: &solvane_game::host::Mob) -> bool {
+        self.identity.0 == mob.camp
+            && self.identity.1 == mob.variant
+            && self.identity.2 == mob.creature
+            && self.identity.3 == mob.veteran
+    }
+}
+
 pub(super) struct PlayLoop {
     pub(super) add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>,
     pub(super) air_follow: Option<solvane_game::look::AirFollow>,
@@ -88,6 +97,7 @@ pub(super) struct PlayLoop {
     pub(super) rotors: Vec<solvane_game::dungeon::tide::Rotor>,
     pub(super) reveal: Option<solvane_game::dungeon::underways::Reveal>,
     pub(super) grille: Option<solvane_game::dungeon::underways::sluice::Grille>,
+    pub(super) slime: Option<solvane_game::dungeon::underways::slime::Warning>,
     pub(super) ladders: Vec<solvane_game::dungeon::ladder::Ladder>,
     pub(super) shafts: Vec<solvane_game::dungeon::hoist::Shaft>,
     pub(super) delve_set: Option<solvane_game::dungeon::delves::DelveSet>,
@@ -627,6 +637,17 @@ impl PlayLoop {
         )?;
         self.herd_cat_wild_shots(world, t, move_player_out)?;
         self.camp_shot(world, t, intents_out, move_player_out)?;
+        if let Some(slime) = &mut self.slime {
+            let trail = self.host.apprentice_trail();
+            let snail = trail.and_then(|t| {
+                let body = self.mob_bodies.get(&t.unit)?;
+                let mob = self.host.mob(t.unit)?;
+                (!mob.gone && self.host.fight().unit(t.unit).alive()
+                    && mob.creature == "escaped_apprentice" && body.matches_mob(mob))
+                    .then_some(body.entity)
+            });
+            slime.sync(world, trail, snail)?;
+        }
         if let Some(grille) = &mut self.grille {
             grille.sync(world, &self.host, frame.dt)?;
         }
@@ -816,13 +837,14 @@ impl PlayLoop {
                 notices.extend(hs.poll(host, |h, w| {
                     if let Some(at) = roster.pending_at() { return at; }
                     let p = h.player(lead).expect("the host plays");
-                    if let Some(at) = h.hoist_landing(lead) { return (at, p.yaw_deg); }
                     // Guests stand beside the host, left and right in turn.
                     let side = if w.0 % 2 == 1 { 1.0 } else { -1.0 };
                     let off = 2.2 * w.0.div_ceil(2) as f32 * side;
                     let y = p.yaw_deg.to_radians();
                     let (x, z) = (p.feet[0] - y.cos() * off, p.feet[2] + y.sin() * off);
-                    ([x, map_towns.ground_under([x, p.feet[1], z]) + 0.05, z], p.yaw_deg)
+                    let at = h.guest_landing(lead, [x, z]).unwrap_or_else(||
+                        [x, map_towns.ground_under([x, p.feet[1], z]) + 0.05, z]);
+                    (at, p.yaw_deg)
                 }));
             }
             Session::Guest(g) => {
@@ -1182,6 +1204,7 @@ impl PlayLoop {
                     self.grille = shown.grille;
                 }
                 if shown.reveal.is_some() {
+                    self.slime = Some(solvane_game::dungeon::underways::slime::Warning::new(world)?);
                     self.reveal = shown.reveal;
                 }
                 self.ladders.extend(shown.ladders);
@@ -2675,12 +2698,7 @@ impl PlayLoop {
                 Self::despawn_mob_body(world, mob_bodies, u);
                 continue;
             }
-            if mob_bodies.get(&u).is_some_and(|b| {
-                b.identity.0 != m.camp
-                    || b.identity.1 != m.variant
-                    || b.identity.2 != m.creature
-                    || b.identity.3 != m.veteran
-            }) {
+            if mob_bodies.get(&u).is_some_and(|b| !b.matches_mob(m)) {
                 Self::despawn_mob_body(world, mob_bodies, u);
             }
             // A humanoid waits for its faction's looks to be dressed.
@@ -5088,11 +5106,9 @@ impl PlayLoop {
         events_out: &mut EventsOut,
         loot_and_trade_out: &mut LootAndTradeOut,
     ) -> EngineResult<()> {
-        let PlayLoop { aug_demo, mut aug_demo_from, ref mut aug_demo_rune, mut aug_demo_set,
-            ref mut aug_ui, mut bar_shown, ref mut bar_ui, bars_demo, mut bars_demo_from,
-            ref mut combat_hud, ref mut death_ui, ref mut gravestones, hide_hud, ref mut hinges,
-            ref mut host, ref mut inv_ui, ref mut kit, ref mut map_ui, ref mut pocket_inspect,
-            ref mut pocket_world, ref mut quest_book, ref mut quest_ui, ref mut roster, rules,
+        let PlayLoop { ref mut death_ui, ref mut gravestones, hide_hud, ref mut hinges,
+            ref mut host, ref mut inv_ui, ref mut map_ui, ref mut pocket_inspect,
+            ref mut pocket_world, ref mut quest_book, ref mut quest_ui, ref mut roster,
             ref mut service_ui, ref mut session, ref mut talk_near, ref mut trade_ui, who, .. } = *self;
         let Tick { me, now, .. } = *t;
         let LevelsOut { ref mut keys, .. } = *levels_out;
@@ -5128,9 +5144,23 @@ impl PlayLoop {
                     trade_ui.action_hint(frame, keys.get(Action::Talk).as_str(), action);
                 }
                 let npc_near = talk_near.is_some() || hint.is_some();
+                if !npc_near && inspect_near.is_none() && !self.doorways.travelling() {
+                    if let Some(text) = host.embassy_hint(who, self.folk.spec()) {
+                        trade_ui.action_hint(frame, "Walk through to", &text);
+                    }
+                }
                 pocket_inspect.draw(frame, inspect_near, npc_near, keys.get(Action::Talk));
             }
         }
+        self.action_windows(world, frame, keys, now);
+        Ok(())
+    }
+
+    fn action_windows(&mut self, world: &mut World, frame: &Frame, keys: &Keys, now: f32) {
+        let PlayLoop { aug_demo, mut aug_demo_from, ref mut aug_demo_rune, mut aug_demo_set,
+            ref mut aug_ui, mut bar_shown, ref mut bar_ui, bars_demo, mut bars_demo_from,
+            ref mut combat_hud, ref mut host, ref mut inv_ui, ref mut kit, rules,
+            ref mut session, who, .. } = *self;
         // A rune clicked in the bags: the augment book opens on it.
         if let Some(at) = inv_ui.rune_clicked.take() {
             let pick = (host.inventory(who).and_then(|inv| inv.get(at)))
@@ -5226,7 +5256,6 @@ impl PlayLoop {
         self.aug_demo_set = aug_demo_set;
         self.bar_shown = bar_shown;
         self.bars_demo_from = bars_demo_from;
-        Ok(())
     }
 
     /// The field guide's progress.

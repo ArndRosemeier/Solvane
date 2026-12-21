@@ -2,9 +2,25 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.749 (2026-12-21)
+## 0.752 (2026-12-21)
 
 - The monster density lever on the title screen now gives a soft clunk as it drops into its notch (Arnd: "A not so loud clunk would be apprciated"). The hit is the loudest part and the bounce back in is far softer. A lever let go beside its notch still clicks in quietly. The two takes are `ui.lever` in data/sounds.json. The screenshot shutter and the lever load their sound the same way (`sounds::UiSound`).
+
+## 0.751 (2026-12-21)
+
+- Character creation names every calling and shows how it plays. Switch to Figure to see your starting weapon. The class overview labels simulated equipment, and you can open the player manual before choosing.
+- Your homeland is shown inside the ring of crests. Open **Arrival & factions** to check where you begin and how guards will react to your people, calling and deity.
+- Rissa Brass greets all ten peoples at the scales and remembers who backed the Cartel or the night crew. Ask about **passage** for directions to the Circle of Nations. Face an embassy gate to check the destination, return route and any warning from the local watch.
+
+## 0.750 (2026-12-21)
+
+- The training dojo in the ability dialog keeps its picture for Mesmerize and every other spell used from a distance. Its camera went back to keep the copy and the dummy in view and passed through the room's back wall, so the pane showed the wall. It now stops inside the room and rises instead.
+
+## 0.749 (2026-12-21)
+
+- All new characters now start and bind at the Brass Quays market in Cinderwick, in solo play and on dedicated servers. Guests still join friends where they are. Existing characters keep their locations and binds. A traveller standing over a new opening steps onto the clear lip.
+- The [Underways](docs/TESTING.md#underways-walk) and The Great Cheese Robbery are part of ordinary Veridia. No launch settings are needed. Earlier test saves remain in their separate folder.
+- Ask Tiz Flux about her **snail** at level 4. Follow the violet drops from the cooper’s loft to the salt cellar. Step out of the slime stripe, circle the plated head and lure the escaped apprentice across spilled salt for a longer opening.
 
 ## 0.748 (2026-12-21)
 

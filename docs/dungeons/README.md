@@ -47,6 +47,8 @@ The two plans show sampled cave openings grouped by wing. They share the same co
 
 ### Authoring more entrances
 
+For short descents through town paving or a building, use `town_entries` as in the [Cinderwick Underways](underways-survey.md). Each opening has its own discovery pin and ladder. The surveyed cuts preserve the surrounding streets. The daylight tunnel rules below apply to outdoor mouths.
+
 Declare `entrances` in the dungeon file. Each entry names a daylight tunnel and a display name. Run the first flat segment inward from 3 m behind the threshold. Start with at least 5 m of level floor. The first threshold coincides with the site's yard and keeps the dungeon ID. Later thresholds use the tunnel IDs as permanent keys for map discovery and travel. Leave at least 128 m between thresholds so the terrain shoulders do not overlap.
 
 Keep layout and wing membership in `data/dungeons/`, encounters in `data/encounters.json`, and the set of chamber fittings and camera views in `data/looks/dungeons/`. In long level arcades the first and last spans belong to their rooms. Only internal spans receive ribs. Rotate fittings with `yaw_deg` to leave the approach paths open. The [calibration notes](../../calibration/hollow_sun/reference/README.md) cover visual review.

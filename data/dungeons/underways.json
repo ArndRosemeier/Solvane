@@ -3,7 +3,7 @@
   "name": "The Underways",
   "place": "cinderwick",
   "seed": 1,
-  "note": "The market runoff descends to the west. A dry maintenance passage bypasses the settling pool. Beyond the cooper’s loft, follow the casks east to the inn or take the inspection walk north to the broken parapet.",
+  "note": "The market runoff descends to the west. A dry maintenance passage bypasses the settling pool. At the cooper’s loft, turn southwest for the salt cellar or follow the casks east to the court. From there the inspection walk leads north to the broken parapet.",
   "lookouts": [],
   "site": {
     "yard": {"at": [-1497, 8.388178, 3472], "radius_m": 2, "wall_steep": 2},
@@ -14,7 +14,7 @@
     {"pin": "underways_inn", "name": "Inn cellar", "at": [-1495.1146, 2.1945999, 3582.378], "width_m": 2, "depth_m": 2, "yaw_deg": 140.786296, "drop_m": 15.1945999, "building": 16, "local": [2.25, -2.75], "barred": true}
   ],
   "wings": [
-    {"name": "Crooked Drains", "levels": [3, 5], "pieces": ["grate", "runoff", "split", "low_channel", "sluices", "settling_pool", "shelf", "maintenance", "loft", "overflow", "court", "inspection", "parapet", "end_stop"]},
+    {"name": "Crooked Drains", "levels": [3, 5], "pieces": ["grate", "runoff", "split", "low_channel", "sluices", "settling_pool", "shelf", "maintenance", "loft", "salt_run", "salt_cellar", "overflow", "court", "inspection", "parapet", "end_stop"]},
     {"name": "Forgotten Cellars", "levels": [4, 5], "pieces": ["cask_run", "cooperage", "barrel_ramp", "taproom"]}
   ],
   "pools": [
@@ -44,6 +44,9 @@
     {"id": "inspection", "kind": "tunnel", "points": [[-1486, -22, 3531], [-1478, -22, 3524], [-1470, -24, 3514], [-1470, -26, 3496], [-1453.5, -26, 3474], [-1453.5, -26, 3461]], "width_m": 5, "height_m": 5},
     {"id": "parapet", "kind": "tunnel", "points": [[-1453.5, -26, 3461], [-1453.5, -26, 3423]], "width_m": 4, "height_m": 6},
     {"id": "end_stop", "kind": "chamber", "at": [-1453.5, -26, 3423], "size": [4, 6, 3], "pillars": []},
-    {"id": "abyss", "kind": "chamber", "at": [-1490, -212, 3442], "size": [80, 200, 12], "pillars": []}
+    {"id": "abyss", "kind": "chamber", "at": [-1490, -212, 3442], "size": [80, 200, 12], "pillars": []},
+
+    {"id": "salt_run", "kind": "tunnel", "points": [[-1524, -20, 3541], [-1532, -20, 3551], [-1540, -22, 3551], [-1540, -22, 3564], [-1557, -22, 3564]], "width_m": 5, "height_m": 5},
+    {"id": "salt_cellar", "kind": "chamber", "at": [-1557, -22, 3564], "size": [12, 7, 10], "pillars": []}
   ]
 }

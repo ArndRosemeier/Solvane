@@ -7,7 +7,7 @@ use crate::{
 fn chamber() -> (Warren, Site, Host) {
     let w = Warren::new(
         serde_json::from_str(include_str!(
-            "../../../../../data/world/veridia/underways.json"
+            "../../../../../data/dungeons/underways.json"
         ))
         .unwrap(),
     )

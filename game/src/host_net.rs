@@ -173,6 +173,8 @@ impl Seen {
 /// The whole world, for a guest arriving.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WorldSnap {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) lane: Option<super::apprentice::Lane>,
     #[serde(
         default,
         skip_serializing_if = "solvane_rules::data::Challenge::is_normal"
@@ -204,6 +206,8 @@ pub struct WorldSnap {
 /// One rules tick of the host's world.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 pub struct NetTick {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) lane: Option<super::apprentice::Lane>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hoist_runs: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     #[serde(
@@ -420,6 +424,7 @@ impl Publisher {
         self.corpses = host.corpses.clone();
         self.clock_sent = Some(host.tick);
         let snap = WorldSnap {
+            lane: host.hunt.lane,
             difficulty: host.fight.difficulty(),
             tick: host.tick,
             fight_s: host.fight.time(),
@@ -609,6 +614,7 @@ impl Publisher {
     /// changed.
     pub fn tick(&mut self, host: &Host, events: &[Stamped], clock_s: f64) -> NetTick {
         let mut t = NetTick {
+            lane: host.hunt.lane,
             difficulty: host.fight.difficulty(),
             tick: host.tick,
             fight_s: host.fight.time(),
@@ -829,6 +835,7 @@ impl Host {
             }
         }
         h.corpses = snap.corpses.iter().cloned().collect();
+        h.hunt.lane = snap.lane;
         h.restore_sluice(snap.sluice);
         h.sync_pyres(&snap.pyre_deadlines);
         h.sync_doors(&snap.door_signals);
@@ -1109,6 +1116,7 @@ impl Host {
         }
         self.fight.set_difficulty(t.difficulty);
         self.sync_clock(t.tick, t.hoist_runs.as_ref());
+        self.hunt.lane = t.lane;
         if let Some(sluice) = t.sluice {
             self.sync_sluice(sluice);
         }

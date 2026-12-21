@@ -851,12 +851,7 @@ const ROOFED_NIGHT_LIFT: f32 = 0.8;
 const VERSION: &str = include_str!("../../VERSION");
 
 fn version() -> &'static str {
-    // The existing co-op handshake rejects different terrain before spawning.
-    static BUILD: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    BUILD.get_or_init(|| {
-        let suffix = if land::underways_enabled() { "-underways" } else { "" };
-        format!("{}{suffix}", VERSION.trim())
-    })
+    VERSION.trim()
 }
 
 /// The play loop: one per-frame closure, made when a character enters the world.
@@ -1600,7 +1595,7 @@ fn start_direct_play(rules: &'static Rules, front: &mut Option<Front>, play: &mu
         },
     };
     if let Some(name) = setting("SOLVANE_PLAY") {
-        let saves = SaveDir::new(land::save_root(default_save_root()), rules);
+        let saves = SaveDir::new(default_save_root(), rules);
         let c = saves
             .load_character(&solvane_rules::save::slug(&name), version())
             .map_err(bad)?;
@@ -1853,12 +1848,11 @@ fn enter_text(name: &str) -> String {
 /// The client and the dedicated server select the same arrival table.
 fn opening_starts(continent: &str) -> EngineResult<Starts> {
     Starts::load(&root().join("../data"), continent)
-        .and_then(|s| s.opening(setting("SOLVANE_OPENING").as_deref()))
         .map_err(bad)
 }
 
 /// Plan the likely town early, from the place in
-/// `SOLVANE_START`, or a new character's home town (`starts.json`). `None`
+/// `SOLVANE_START`, or a new character's start town (`starts.json`). `None`
 /// for a saved character (it stands where it was) and a guest.
 fn start_town_hint(
     here: &str,
@@ -2165,7 +2159,7 @@ fn prepare_play(
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
         coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
-        ladders: vec![], rotors: vec![], reveal: None, grille: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
+        ladders: vec![], rotors: vec![], reveal: None, grille: None, slime: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
@@ -2272,15 +2266,6 @@ struct Land {
 
 /// The co-op demo flags, the continent and the land, humanoid mobs, every dungeon's camps and the world's life.
 fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &Coop) -> EngineResult<Land> {
-    prepare_land_with_openings(rules, character, coop, land::underways_enabled())
-}
-
-fn prepare_land_with_openings(
-    rules: &'static Rules,
-    character: Option<CharacterSave>,
-    coop: &Coop,
-    underways: bool,
-) -> EngineResult<Land> {
     // SOLVANE_DEMO=coop: a friend joins from this same process and fights
     // beside the bot; coop-guest: this screen is the guest of a host world
     // that runs in this process without a screen.
@@ -2323,12 +2308,7 @@ fn prepare_land_with_openings(
     let continent_id = map_id.to_lowercase();
     // The land the game plays on: the patch set into its continent, the
     // dungeons carved into it (data/dungeons: the Gnollcrag Warrens).
-    let build = if underways {
-        land::game_continent_with_underways
-    } else {
-        land::game_continent
-    };
-    let base_continent = build(&root().join("../data"), area.clone(), 8.0)?;
+    let base_continent = land::game_continent(&root().join("../data"), area.clone(), 8.0)?;
     startup_mark("continent");
     let pockets_plan = Arc::new(
         solvane_areas::pockets::PocketPlan::load(
@@ -2345,9 +2325,7 @@ fn prepare_land_with_openings(
     let humanoid_spec =
         solvane_game::humanoids::HumanoidSpec::load(&root().join("../data")).map_err(bad)?;
     humanoid_spec.register(&mut looks);
-    let encounters = EncountersFile::load_for_continent(
-        &root().join("../data/encounters.json"), &base_continent,
-    ).map_err(bad)?;
+    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
     let mut camps = encounters.sources(&area.map.id);
     if continent_id == "veridia" && base_continent.map.places.iter().any(|p| p.id == keep::SITE) {
         camps.extend(encounters.sources(keep::SITE));
@@ -2479,6 +2457,12 @@ fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters:
     // city takes seconds (Valenport 8 s on the laptop).
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
     let starts = opening_starts(&continent.map.id)?;
+    // The faction demo specifically visits the Valenport and Pineward watches.
+    let starts = if setting("SOLVANE_DEMO").as_deref() == Some("factions") {
+        starts.regional()
+    } else {
+        starts
+    };
     if let Some(id) = start_town_hint(&map_id, &starts, character.as_ref(), joining) {
         let towns = map_towns.clone();
         engine::parallel::spawn_background("start town plan", move || {
@@ -3125,13 +3109,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 /// The world's named people's quests, the passages and the towns' markets,
 /// on the host (the game and the standalone server alike).
 fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Arc<QuestBook>> {
-    let path = world_dir.join("quests.json");
-    let book = if continent.dungeons.iter().any(|w| w.id() == solvane_game::dungeon::underways::ID) {
-        QuestBook::load_with_underways(path, rules)
-    } else {
-        QuestBook::load(path, rules)
-    };
-    let quest_book = Arc::new(book.map_err(bad)?);
+    let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     host.set_quests(quest_book.clone());
     host.validate_passages().map_err(bad)?;
     host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
@@ -3164,7 +3142,7 @@ struct GateAndStart {
 
 /// Where characters are put down: the Gate's destinations and SOLVANE_START.
 fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::towns::MapTowns>, encounters: &EncountersFile, camp_floors: &Vec<(String, [f32; 2], Option<f32>)>, continent_id: &String, starts: &Starts, rules: &'static Rules, start: &mut solvane_areas::data::Start) -> EngineResult<GateAndStart> {
-    // Where characters are put down (gate.rs): a new character's home town
+    // Where characters are put down (gate.rs): a new character's start town
     // (starts.json) and the GM gate's destinations (destinations.json).
     let spots = Arc::new(
         solvane_game::gate::Land::new(continent.clone(), map_towns.clone(), &encounters)
@@ -3402,9 +3380,9 @@ struct StartPlace {
     veyn_walk: bool,
 }
 
-/// Where the player starts: its people's town, the road, or where a saved character stood.
+/// Where the player starts: the shared market, the road, or where a saved character stood.
 fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool, starts: &Starts, spots: &Arc<solvane_game::gate::Land>, start: &mut solvane_areas::data::Start, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, start_floor: &mut Option<f32>, map_towns: &Arc<solvane_game::towns::MapTowns>, rules: &'static Rules) -> EngineResult<StartPlace> {
-    // A new character begins in its people's town (starts.json); a saved
+    // A new character begins in the shared market (starts.json); a saved
     // one stands where it was, and SOLVANE_START and SOLVANE_WILD put the
     // start elsewhere for development. (A guest arrives in the host's world.)
     let new_here = character.as_ref().is_some_and(|c| {
@@ -3472,7 +3450,7 @@ fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool
         start.at[1],
     );
     // A saved character stands where it was (on this map), else at the start.
-    let saves = SaveDir::new(land::save_root(default_save_root()), rules);
+    let saves = SaveDir::new(default_save_root(), rules);
     let world_save = match &character {
         Some(_) if !joining => saves
             .load_world(front::WORLD, version())
@@ -3490,6 +3468,7 @@ fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool
         feet0 = Vec3::new(p.feet[0], map_towns.restore_floor(p.feet) + 0.05, p.feet[2]);
         start.yaw_deg = p.yaw_deg;
     }
+    let feet0 = Vec3::from_array(map_towns.safe_arrival(feet0.to_array()));
     Ok(StartPlace { feet0, saves, world_save, hollow_walk, keep_walk, start_pitch, harbour_walk, veyn_walk })
 }
 
@@ -4764,7 +4743,7 @@ fn all_population_sources_resolve_on_real_floors() {
 #[ignore = "slow: build Veridia, world life, host and town entrances"]
 fn underways_host_installs_two_distinct_arrivals() -> EngineResult<()> {
     let rules = test_rules();
-    let land = prepare_land_with_openings(rules, None, &Coop::Serve, true)?;
+    let land = prepare_land(rules, None, &Coop::Serve)?;
     let towns = Arc::new(solvane_game::towns::MapTowns::new(land.continent.clone()));
     let mut world = world_host(
         &towns, &land.continent, &land.camps, &land.overland_guidelines,
@@ -4773,6 +4752,8 @@ fn underways_host_installs_two_distinct_arrivals() -> EngineResult<()> {
     world_books(&mut world.host, &land.continent, rules, &root().join("../data/world/veridia"))?;
     let book = world.host.quests().expect("installed quest book");
     assert!(book.quest("great_cheese_robbery").is_some());
+    assert!(book.quest("escaped_apprentice").is_some());
+    assert!(book.has_talk("tiz_flux"));
     assert!(book.has_talk("pax_bell") && book.has_talk("cora_cork"));
     let camps = land.encounters.sources("underways");
     assert!(camps.iter().any(|c| c.id == solvane_game::encounters::UNDERWAYS_GUARD));
@@ -4786,7 +4767,22 @@ fn underways_host_installs_two_distinct_arrivals() -> EngineResult<()> {
     }
     let entries = world.host.town_entries();
     assert_eq!(entries.len(), 2);
-    let travel = solvane_game::gate::Land::new(land.continent.clone(), towns, &land.encounters);
+    let travel = Arc::new(solvane_game::gate::Land::new(land.continent.clone(), towns.clone(), &land.encounters));
+    let starts = opening_starts(&land.map_id)?;
+    let hero = demo_character(rules, "Rill", "elf", "magician", 1)?;
+    assert_eq!(start_town_hint(&land.map_id, &starts, Some(&hero), false).as_deref(), Some("cinderwick"));
+    let mut start = land.area.map.start.clone().unwrap();
+    let placed = place_start(
+        &Some(hero), &land.map_id, false, &starts, &travel, &mut start, &land.area,
+        &land.continent, &mut None, &towns, rules,
+    )?;
+    let homes = server_mode::homes(rules, &land.continent, &towns, &land.encounters, &starts)?;
+    let market = Vec3::from_array(homes["goblin"].0);
+    assert!(placed.feet0.distance(market) < 0.5, "solo elf {:?}, server goblin {market:?}", placed.feet0);
+    for (feet, _) in homes.values() {
+        assert_eq!(*feet, market.to_array());
+        assert!(!entries.iter().any(|e| e.contains(feet[0], feet[2])));
+    }
     let pins = solvane_game::attractions::hollow_map_places(&land.continent.dungeons);
     for e in entries {
         let end = travel.entrance(&e.pin, None).map_err(bad)?;

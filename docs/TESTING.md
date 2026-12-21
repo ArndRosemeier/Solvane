@@ -203,7 +203,7 @@ $env:SOLVANE_MUTE = "1"
 cargo run --locked -p solvane_game --example first_hour -- "$env:TEMP\first-hour.json"
 ```
 
-The driver runs a fresh character in each of the six starting towns. The
+The baseline driver explicitly selects the six historical starts. The
 goblin Warrior takes the Cartel claim through *The Price of a Kitchen*.
 The drakeborn Wizard does the cup errand and uses the Concord tide dial
 through the host. The human Paladin, elf Magician, halfling Ranger and orc
@@ -255,14 +255,11 @@ cargo test --locked -p solvane_game --test party -- --ignored --nocapture
 
 ### Underways walk
 
-Set `SOLVANE_UNDERWAYS=1` on the host and every guest. For a fresh character
-at the Brass Quays add `SOLVANE_OPENING=pilot`. A quick inspection can use
-`SOLVANE_START=cinderwick:market`. Keep test runs muted.
-
-The Underways switch adds `underways-pilot` under the selected save directory,
-including a server's `--saves` directory. The co-op build name gains
-`-underways` so clients with different terrain cannot join. Clear the switch
-to return to ordinary saves. The opening selector works independently.
+The market grate and inn hatch are part of Veridia in solo play and on
+servers. Use a disposable save directory and `SOLVANE_MUTE=1`. The two
+old opening switches are gone. Earlier test saves stay separate. To resume
+one, select its existing `underways-pilot` directory as `SOLVANE_SAVES`
+or the server’s `--saves` directory.
 
 1. At level 3, talk to **Cora Cork** at the market and ask about **cheese**.
    Start the timer at the grate. Record the time back at Cora, including
@@ -271,7 +268,7 @@ to return to ordinary saves. The opening selector works independently.
 2. Follow the spoons to the upright grate. Step into the opening, release
    movement to hold a rung, then move backward to descend. Move forward
    to climb. Check both character heights and a following companion.
-3. Try each solution in a fresh pilot world. Check the prompts and the
+3. Try each solution in a fresh world. Check the prompts and the
    change from a wheel to a bell-stamped repair at the court outlet.
    - Take the high walk and fetch the bung at the cooper’s bench.
      Check that you can get through with a lantern and without a fight.
@@ -296,29 +293,58 @@ to return to ordinary saves. The opening selector works independently.
    outlet to get personal credit, then visit Pax and Cora. Check that
    standing overhead on the street gives no credit.
 
-The [survey](dungeons/underways-survey.md) separates the earlier probe from
-the pilot. Focused checks from the repository root include the slow terrain
-and world setup tests.
+#### The Escaped Apprentice
+
+1. At level 4, ask **Tiz Flux** of the Hall of the Arcane about **snail**
+   at her workshop.
+   Try this before accepting the cheese errand. At the cooper’s loft follow
+   the violet drops to the dry bend. The snail should first see you after
+   you turn the corner. Check the [cellar views](../calibration/underways/concept/salt-cellar.md).
+2. Stand on the bright stripe until the snail withdraws. Sidestep before
+   the 2.4 s warning ends. Check the locked direction, both rounded ends,
+   the head plate and soft flank. A second player in the stripe should take
+   one hit. Join halfway through the warning and compare both screens.
+3. Aim the next charge across the white crystals. Look for foam and check
+   that the rest lasts 5 s instead of 2.5 s. Retreat around the dry bend
+   and check that the snail turns back before reaching the loft.
+4. Defeat it, return to Tiz and choose one reward. Confirm the trainer
+   still offers normal services and the cheese quest is independent.
+
+The [survey](dungeons/underways-survey.md) records the route and sightline.
+Focused checks include the slow terrain and world setup tests.
 
 ```sh
-cargo test --locked -p solvane_areas --test underways
-cargo test --locked -p solvane_rules --lib quests::underways
-cargo test --locked -p solvane_game --lib only_a_personal_sighting
-cargo test --locked -p solvane_game --lib underways -- --include-ignored
-cargo test --locked -p solvane_game --lib dungeon::ladder -- --include-ignored
-cargo test --locked -p solvane_game --lib town_openings_are_discovered
+cargo test --locked -p solvane_areas --test underways --test destinations
+cargo test --locked -p solvane_rules --lib -- quests::underways fight::lunge
+cargo test --locked -p solvane_game --lib -- underways apprentice only_a_personal_sighting dungeon::ladder town_openings_are_discovered --include-ignored
 cargo test --locked -p solvane_game --bin solvane underways_host -- --ignored
 ```
 
-### Cinderwick opening pilot
+### Cinderwick opening
 
-For a fresh solo character or a dedicated server, set `SOLVANE_OPENING=pilot`
-and `SOLVANE_MUTE=1` before launch. Leave `SOLVANE_START` and `SOLVANE_WILD`
-unset. Clear `SOLVANE_OPENING` to return to the six regional starts.
-The pilot selects the Brass Quays market from [starts.json](../data/world/veridia/starts.json)
-for first arrivals. A saved position on this map takes precedence. A guest
-joining a hosted game still arrives by the host. A fresh character's initial
-bind persists after the switch is cleared.
+In New character, pick an elf. Check Sylvaris under Homeland, then open
+**Arrival & factions**. The first town is Cinderwick. Compare the watch
+reactions after changing deity and calling. Human characters can take a
+gate to either homeland. Umbral characters have no direct gate to Nyx-Vael.
+Check the labels at 4:3 and 16:9, including disabled callings. Try the
+manual with no existing save. On Figure, switch between a Ranger and a
+Warrior. Compare the held weapon with the one in play. Class overview
+uses simulated gear.
+
+Start an elf or sylvan without any launch options that override location.
+Use a scratch save folder and mute the run. Confirm the first view and
+initial bind are at the Brass Quays market in solo play and on a dedicated
+server. A guest joining a hosted game still arrives by the host. Load a
+previous Oakhaven character and check that their position and bind remain
+there. On a pre-0.749 save directly over a new opening, expect the nearest
+safe step off the ladder. A save halfway down should still be on the rungs.
+
+Ask Rissa about **passage** and turn towards a gate at the Circle of
+Nations. A traveller with hostile standing should see a warning before
+crossing. Check both players’ views with different standings. Walk back
+through the gate and verify the bind. Complete either claim with Boro
+and return to Rissa. A friend who chose differently should get a different
+greeting even in the same world. Save and return to check both greetings.
 
 Run the following slow checks from the repository root under the same PC
 rules as the baseline. Both checks select their own fixtures.
@@ -336,7 +362,7 @@ a floor near each post and rejects a visit from the storey below a master.
 It places the character at each stop and grants XP and coin to check later
 eligibility. Assess paths and affordability separately.
 
-The pilot driver uses three solo goblins and both claim choices. It buys the
+The Cinderwick driver uses three solo goblins and both claim choices. It buys the
 first affordable lesson, applies the first available augment, and reports
 each quote, scripted decision, confirmation and subsequent cast. Look in
 `pilot.missed` for purchases with no subsequent use. These are simulated
@@ -356,7 +382,7 @@ All deaths occurred during subsequent hunts. Inspect the Wizard from
 and uses the suggested rotation against one target at a time. It cannot
 judge whether a player can learn to manage a pair or find the way home.
 
-#### Hands-on checks before changing defaults
+#### Hands-on checks
 
 1. On a real GPU, measure loading to first control, RAM, card memory and
    `hitch.log` on the Brass Quays with the opening dialog visible. Try a
@@ -372,13 +398,13 @@ judge whether a player can learn to manage a pair or find the way home.
    Gain a level while entering a place. Check the XP reminder against
    the actual trainer's quote. Fall solo and in a mixed party, then
    recover on the correct floor and check that the grave marker clears.
-5. Check an early embassy departure, a late guest, and a save resumed
-   with the pilot disabled. Record which decisions a first-time player
+5. Check an early embassy departure, a late guest, and an older regional save
+   resumed in its original town. Record which decisions a first-time player
    can explain and whether they can show a friend the way back unaided.
 
 The [Underways survey](dungeons/underways-survey.md) records the first
-entrance and sightline checks. To try the route, enable the separate
-[Underways walk](#underways-walk).
+entrance and sightline checks. Start the [Underways walk](#underways-walk)
+at the market grate in the same world.
 
 ## Summoned pets
 

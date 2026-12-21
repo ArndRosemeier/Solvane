@@ -117,6 +117,9 @@ pub struct Person {
     pub hall: Option<String>,
     /// What they say when hailed; `[keywords]` lead on.
     pub hail: String,
+    /// The first matching greeting precedes the common hail.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub greetings: Vec<Greeting>,
     /// What they say to each keyword (lower case).
     #[serde(default)]
     pub topics: BTreeMap<String, Topic>,
@@ -575,11 +578,27 @@ pub struct QuestBook {
 }
 
 mod validate;
+mod greetings;
+pub use greetings::Greeting;
+#[cfg(test)]
 mod underways;
 mod histories;
 pub use histories::{Histories, History};
 mod objectives;
 pub use objectives::{Access, Goal, Objective, StandingGate};
+
+#[cfg(test)]
+fn catalogue() -> (&'static Rules, &'static QuestBook) {
+    use std::sync::OnceLock;
+    static DATA: OnceLock<(Rules, QuestBook)> = OnceLock::new();
+    let (r, b) = DATA.get_or_init(|| {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(&data).unwrap();
+        let b = QuestBook::load(data.join("world/veridia/quests.json"), &r).unwrap();
+        (r, b)
+    });
+    (r, b)
+}
 
 /// Discoverable quest sites. The game places these same identifiers.
 pub mod fixtures {
@@ -592,31 +611,19 @@ pub mod fixtures {
     pub(super) const ALL: &[&str] = &[NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WHEEL];
 }
 
-fn read_file<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
-    serde_json::from_str(&text).map_err(|e| LoadError(format!("{}: {e}", path.display())))
-}
-
 impl QuestBook {
     /// Reads and checks `path` (a continent's `quests.json`).
     pub fn load(path: impl AsRef<Path>, rules: &Rules) -> Result<QuestBook, LoadError> {
         // Thin generic shell, so the parsing is compiled once (see Rules::load).
-        Self::load_path(path.as_ref(), rules, false)
+        Self::load_path(path.as_ref(), rules)
     }
 
-    /// The Veridia pilot takes the usual quests.json path. Only this entry
-    /// point adds the neighbouring underways_quests.json before validation.
-    pub fn load_with_underways(path: impl AsRef<Path>, rules: &Rules) -> Result<QuestBook, LoadError> {
-        Self::load_path(path.as_ref(), rules, true)
-    }
-
-    fn load_path(path: &Path, rules: &Rules, underways: bool) -> Result<QuestBook, LoadError> {
-        let mut file: QuestFile = read_file(path)?;
+    fn load_path(path: &Path, rules: &Rules) -> Result<QuestBook, LoadError> {
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
+        let mut file: QuestFile = serde_json::from_str(&text)
+            .map_err(|e| LoadError(format!("{}: {e}", path.display())))?;
         file.histories = Histories::load(&path.with_file_name("histories.json"))?;
-        if underways {
-            file.add_underways(&path.with_file_name("underways_quests.json"))?;
-        }
         Self::new(file, rules).map_err(|e| LoadError(format!("{}: {}", path.display(), e.0)))
     }
 
@@ -829,7 +836,7 @@ impl QuestBook {
             thresholds: BTreeMap::new(),
         };
         book.check_histories()?;
-        book.check_dialogue()?;
+        book.check_dialogue(rules)?;
         book.check_paths(rules)?;
         book.check_objectives(rules)?;
         Ok(book)
@@ -837,7 +844,7 @@ impl QuestBook {
 
     /// Build the same dialogue index for service desks, shops and the map
     /// while checking the words a player can hear.
-    fn check_dialogue(&mut self) -> Result<(), LoadError> {
+    fn check_dialogue(&mut self, rules: &Rules) -> Result<(), LoadError> {
         let err = |m: String| Err(LoadError(m));
         let (file, quests) = (&self.file, &self.quests);
         for q in &file.quests {
@@ -848,6 +855,10 @@ impl QuestBook {
         // Every keyword a person says is one of their topics; offers name quests of theirs.
         for p in &file.people {
             let mut texts = vec![p.hail.as_str()];
+            for greeting in &p.greetings {
+                greeting.check(&p.id, rules, quests)?;
+                texts.push(&greeting.say);
+            }
             texts.extend(p.topics.values().map(|t| t.say.as_str()));
             texts.extend(p.topics.values().filter_map(|t| t.after.as_deref()));
             for q in file.quests.iter() {
@@ -1045,6 +1056,9 @@ impl QuestBook {
         }
         if let Some(r) = self.talk_step(rules, log, p, None, who) {
             return self.then_hand_in(rules, log, p, r, who, access.day);
+        }
+        if let Some(line) = p.greeting(rules, log, who, access.race) {
+            return Ok(self.reply(p, &format!("{line} {}", p.hail), who));
         }
         Ok(self.reply(p, &p.hail, who))
     }

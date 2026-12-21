@@ -417,6 +417,22 @@ fn aim(run: &mut Run, dt: f32) {
     let others: Vec<Vec3> = (cast.foes.iter().chain(&cast.friends))
         .map(|u| Vec3::from_array(fight.unit(*u).pos()))
         .collect();
+    let (eye, target) = shot(feet, &others);
+    let k = 1.0 - (-dt * 3.0).exp();
+    run.eye += (eye - run.eye) * k;
+    run.target += (target - run.target) * k;
+}
+
+/// Metres the eye keeps from the room's walls and ceiling.
+const WALL_CLEAR: f32 = 0.6;
+
+/// Where the camera stands and looks for the copy at `feet` and those it
+/// aims at: behind it and a little to the right, farther back the farther
+/// they stand. Always inside the room: where the wall behind the copy stops
+/// it going back (a spell used from 9 m off), it rises instead, so the
+/// picture still holds the copy and the dummies, never the back of a wall.
+fn shot(feet: Vec3, others: &[Vec3]) -> (Vec3, Vec3) {
+    use crate::dojo_room::{CEILING, X0, X1, Z0, Z1};
     let middle = if others.is_empty() {
         feet + Vec3::Z * 2.0
     } else {
@@ -425,11 +441,16 @@ fn aim(run: &mut Run, dt: f32) {
     };
     let reach = others.iter().map(|p| p.distance(feet)).fold(3.0, f32::max);
     let back = 3.5 + reach * 0.45;
-    let eye = Vec3::new(feet.x + 1.4, feet.y + 2.2 + reach * 0.12, feet.z - back);
-    let target = middle + Vec3::Y * 1.0;
-    let k = 1.0 - (-dt * 3.0).exp();
-    run.eye += (eye - run.eye) * k;
-    run.target += (target - run.target) * k;
+    let at = Vec3::from_array(DOJO_AT);
+    let want = Vec3::new(feet.x + 1.4, feet.y + 2.2 + reach * 0.12, feet.z - back);
+    let z = want.z.clamp(at.z + Z0 + WALL_CLEAR, at.z + Z1 - WALL_CLEAR);
+    let lost = (z - want.z).max(0.0);
+    let eye = Vec3::new(
+        want.x.clamp(at.x + X0 + WALL_CLEAR, at.x + X1 - WALL_CLEAR),
+        (want.y + lost * 0.6).clamp(at.y + 0.5, at.y + CEILING - WALL_CLEAR),
+        z,
+    );
+    (eye, middle + Vec3::Y * 1.0)
 }
 
 /// Numbers, names and health bars over the picture, in design units.
@@ -515,4 +536,32 @@ fn sash_mesh() -> EngineResult<Mesh> {
     Ok(m)
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dojo_room::{CEILING, X0, X1, Z0, Z1};
 
+    /// Mesmerize, any spell used from 9 m off: the camera went back behind
+    /// the room's back wall and the pane showed the wall (Arnd 2026-12-21).
+    #[test]
+    fn the_dojo_camera_stays_inside_the_room() {
+        let at = Vec3::from_array(DOJO_AT);
+        let p = |ahead: f32, right: f32| at + Vec3::new(right, 0.0, ahead);
+        let scenes: [(Vec3, Vec<Vec3>); 5] = [
+            (p(0.0, 0.0), vec![p(9.0, 0.0)]),
+            (p(0.0, 0.0), vec![p(9.0, 0.0), p(10.0, -2.6)]),
+            (p(0.0, 0.0), vec![p(9.0, 0.0), p(10.0, -2.6), p(10.0, 2.6)]),
+            (p(7.5, 0.0), vec![p(9.0, 0.0)]),
+            (p(0.0, 0.0), vec![]),
+        ];
+        for (feet, others) in scenes {
+            let (eye, target) = shot(feet, &others);
+            let l = eye - at;
+            assert!(
+                l.x > X0 && l.x < X1 && l.z > Z0 && l.z < Z1 && l.y > 0.0 && l.y < CEILING,
+                "{feet:?} {others:?}: eye at {l:?} is outside the room"
+            );
+            assert!(target.z > eye.z, "it looks ahead, at the bench");
+        }
+    }
+}

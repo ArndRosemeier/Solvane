@@ -1,6 +1,7 @@
 {
   "id": "warrior",
   "name": "Warrior",
+  "description": "Shield your allies by keeping the enemy focused on you.",
   "armor": "plate",
   "weapon": {
     "style": "one_hand_shield",

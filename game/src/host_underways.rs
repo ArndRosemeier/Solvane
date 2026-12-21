@@ -20,6 +20,7 @@ impl Host {
             return Err(format!("{} is not the Underways", w.id()));
         }
         sluice::install(self, w)?;
+        self.enable_hunt();
         self.register_fixtures(
             [
                 Mechanism::key_source(
@@ -83,7 +84,7 @@ mod tests {
     }
 
     fn site() -> Warren {
-        Warren::load(&data().join("world/veridia"), ID).unwrap()
+        Warren::load(&data().join("dungeons"), ID).unwrap()
     }
 
     fn host() -> Host {
@@ -156,17 +157,14 @@ mod tests {
 
     #[test]
     fn the_key_is_carried_by_the_shelf_guard_and_survives_a_pre_quest_kill() {
-        let w = site();
-        let file =
-            EncountersFile::load_for_dungeons(&data().join("encounters.json"), std::iter::once(&w))
-                .unwrap();
+        let file = EncountersFile::load(&data().join("encounters.json")).unwrap();
         let guard = file
             .sources(ID)
             .into_iter()
             .find(|c| c.id == UNDERWAYS_GUARD)
             .unwrap();
         assert_eq!(guard.mobs.len(), 1);
-        // The three opening pilots start in melee range with their level 3
+        // The three test characters start in melee range with their level 3
         // abilities. This probes the optional fight, not navigation or training.
         for class in ["warrior", "wizard", "enchanter"] {
             let mut h = host();
@@ -223,7 +221,7 @@ mod tests {
     fn each_traveller_can_read_the_bung_repair_then_claim_gear_once() {
         let mut h = host();
         let book =
-            QuestBook::load_with_underways(data().join("world/veridia/quests.json"), h.rules)
+            QuestBook::load(data().join("world/veridia/quests.json"), h.rules)
                 .unwrap();
         h.set_quests(Arc::new(book));
         h.set_quest_person("cora_cork", MARKET);

@@ -506,7 +506,7 @@ mod tests {
     #[test]
     fn every_handle_stays_dry_and_clear_of_the_scene() {
         let site = Warren::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia"),
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons"),
             "underways",
         )
         .unwrap();

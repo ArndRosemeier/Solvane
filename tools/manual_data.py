@@ -177,6 +177,7 @@ def _race(row, creation, start, places):
     return {
         **_fields(row, "id", "name", "attributes", "size", "vision"),
         **_fields(creation, "classes"),
+        "homelands": [places[town] for town in creation["homeland"]],
         "start": places[start["place"]],
         "spot": start["spot"],
     }
@@ -205,7 +206,7 @@ def manual_data(root: Path) -> dict:
     session = read("session")
     death = read("death")
     world = "world/veridia/"
-    starts = read(world + "starts")["peoples"]
+    starts = read(world + "starts")
     places = {p["id"]: p["name"] for p in read(world + "map")["places"]}
     trainers = {p["id"]: p for p in read(world + "quests")["people"]}
     book = {
@@ -213,7 +214,7 @@ def manual_data(root: Path) -> dict:
         "start_level": character["start"]["level"],
         "level_cap": progression["level_cap"],
         "races": [
-            _race(r, character["races"][r["id"]], starts[r["id"]], places)
+            _race(r, character["races"][r["id"]], starts["peoples"][starts.get("default_from") or r["id"]], places)
             for r in read("races")
         ],
         "classes": [
@@ -250,8 +251,11 @@ def manual_data(root: Path) -> dict:
         c["role"] = looks["classes"][c["id"]]["role"]
         hall, = [h for h, row in services["halls"].items() if c["id"] in row["classes"]]
         c["hall"] = services["halls"][hall]["name"]
-        c["teachers"] = [{"name": t["name"], "town": places[t["town"]]} for t in trainers.values()
-                         if t.get("hall") == hall and t.get("serves") == "trainer"]
+        c["teachers"] = [
+            {"name": t["name"], "town": places[t["town"]],
+             "post": "" if t["post"].startswith("venue:") else t["post"].split(":")[0]}
+            for t in trainers.values() if t.get("hall") == hall and t.get("serves") == "trainer"
+        ]
     book["sites"] = [
         {**_fields(site, "id", "name"), "town": places[site["town"]], "theme": site["theme"],
          "levels": site.get("levels") or [site["level"]]}

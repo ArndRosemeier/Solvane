@@ -801,6 +801,83 @@ mod tests {
     }
 
     #[test]
+    fn embassy_hint_is_only_for_a_walker_facing_the_front_of_the_arch() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let folk = crate::townsfolk::FolkSpec::load(&root).unwrap();
+        let map = solvane_areas::world::WorldMap::load(&root.join("../data"), "veridia").unwrap();
+        let mut h = embassy_host().with_world_map(std::sync::Arc::new(map));
+        let me = h.join("Walker", [0., 0., 8.], 180.);
+        // Sylvaris has no posted watch. Promise nothing about road safety.
+        assert_eq!(
+            h.embassy_hint(me, &folk).unwrap(),
+            "Sylvaris · Same gate back · Bind unchanged"
+        );
+        for (feet, yaw) in [
+            ([0., 0., 15.], 180.), // plaza
+            ([0., 0., 2.], 0.),    // landing, facing away
+            ([0., 0., -1.], 180.), // behind the doorway
+            ([0., 4., 1.], 180.),  // roof
+            ([4., 0., 2.], 180.),  // side gallery
+        ] {
+            h.put_player(me, feet, yaw);
+            assert!(h.embassy_hint(me, &folk).is_none());
+        }
+    }
+
+    #[test]
+    fn embassy_hint_tracks_the_walkers_own_standing_without_blocking_the_gate() {
+        use solvane_rules::society::Guards;
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let folk = crate::townsfolk::FolkSpec::load(&root).unwrap();
+        let map = std::sync::Arc::new(
+            solvane_areas::world::WorldMap::load(&root.join("../data"), "veridia").unwrap(),
+        );
+        let stations: Vec<_> = solvane_areas::embassies::markers(&map)
+            .filter(|s| s.city == "valenport")
+            .collect();
+        let mut h = Host::new(rules(), OpenGround, "Gatehouse", vec![]).with_world_map(map.clone());
+        h.install_embassies(&stations, [2.5, 3.6]).unwrap();
+        let door = h.doorways()[0].clone();
+        let yaw = door.near.yaw_deg + 180.;
+        let (s, c) = door.near.yaw_deg.to_radians().sin_cos();
+        let [x, y, z] = door.near.at;
+        let here = [x + s, y, z + c];
+        let friend = h.join("Friend", here, yaw);
+        let me = h.join("Walker", here, yaw);
+        let faction = crate::embassies::watch_faction(rules(), &folk, "valenport").unwrap();
+        assert_eq!(faction, "valenport_guard");
+        let before = h.embassy_hint(friend, &folk).unwrap();
+        assert_eq!(h.embassy_hint(me, &folk).unwrap(), before);
+        for (guards, text) in [
+            (Guards::Warn, "Guards warn, then attack"),
+            (Guards::Attack, "Guards attack on sight"),
+        ] {
+            let tier = rules()
+                .factions
+                .tiers
+                .iter()
+                .find(|t| t.guards == guards)
+                .unwrap();
+            let delta = tier.min - h.standing_of(me, faction);
+            h.change_standing(me, &[(faction.into(), delta)]);
+            let hint = h.embassy_hint(me, &folk).unwrap();
+            assert!(
+                hint.starts_with("Valenport") && hint.contains(text),
+                "{hint}"
+            );
+            assert_eq!(h.embassy_hint(friend, &folk).unwrap(), before);
+        }
+        let snap = crate::host::Publisher::new().snapshot(&h, 0.);
+        let guest = Host::from_snapshot(rules(), OpenGround, "Gatehouse", vec![], None, &snap, me)
+            .unwrap()
+            .with_world_map(map);
+        assert_eq!(guest.embassy_hint(me, &folk), h.embassy_hint(me, &folk));
+        h.apply_intent(me, embassy_step([x - s, y, z - c]));
+        assert!(flat(h.player(me).unwrap().feet, door.far.at) < 3.);
+        assert_eq!(h.player(me).unwrap().home, here);
+    }
+
+    #[test]
     fn every_embassy_is_free_permanent_and_walkable_both_ways() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
@@ -808,7 +885,10 @@ mod tests {
         let size = crate::portals::PortalLooks::load(&data.join("looks/portals.json"))
             .unwrap()
             .doorway;
-        let mut h = Host::new(rules(), OpenGround, "Gatehouse", vec![]);
+        let folk =
+            crate::townsfolk::FolkSpec::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let mut h = Host::new(rules(), OpenGround, "Gatehouse", vec![])
+            .with_world_map(std::sync::Arc::new(map));
         h.install_embassies(&stations, [size.width_m, size.height_m])
             .unwrap();
         assert_eq!(h.doorways().len(), 9);
@@ -830,13 +910,26 @@ mod tests {
             assert!(stations
                 .iter()
                 .any(|p| !p.hub && p.feet == door.far.at && p.city == city));
-            h.put_player(me, offset(door.near, 0.2), 180.);
+            h.put_player(me, offset(door.near, 0.2), door.near.yaw_deg + 180.);
             h.move_order(me);
             for (a, b) in [(door.near, door.far), (door.far, door.near)] {
+                let name = stations
+                    .iter()
+                    .find(|s| s.feet == a.at)
+                    .unwrap()
+                    .destination_name();
+                let hint = h.embassy_hint(me, &folk).unwrap();
+                assert!(
+                    hint.starts_with(name) && hint.contains("Same gate back"),
+                    "{hint}"
+                );
+                assert!(hint.ends_with("Bind unchanged") && hint.chars().count() <= 72);
                 h.apply_intent(me, embassy_step(offset(a, -0.1)));
                 let to = h.move_order(me).unwrap().teleport.unwrap();
                 assert!(flat(to, offset(b, 2.)) < 0.01);
                 assert_eq!(h.embassy_facing(to), Some(b.yaw_deg));
+                assert_eq!(h.player(me).unwrap().home, [0.; 3]);
+                assert!(h.embassy_hint(me, &folk).is_none());
                 let unit = h.player(me).unwrap().unit;
                 assert!(h.fight.unnoticed(unit));
                 assert!(h.fight.transit_blocks(unit, unit));
@@ -844,6 +937,9 @@ mod tests {
                 assert!(!h.fight.unnoticed(unit));
                 assert!(!h.fight.transit_blocks(unit, unit));
                 h.portal_tick(1000.);
+                // Turn to read the return gate.
+                h.put_player(me, to, b.yaw_deg + 180.);
+                h.move_order(me);
             }
         }
         assert_eq!(h.doorways().len(), 9);

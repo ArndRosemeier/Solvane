@@ -643,6 +643,7 @@ impl CampLife {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Ai {
+    pub lunge: crate::fight::Lunge,
     pub note: String,
     pub aggro: Aggro,
     pub light: AiLight,
@@ -655,6 +656,13 @@ pub struct Ai {
     pub day_night: DayNight,
     pub camp_life: CampLife,
     pub factions: FactionAi,
+}
+
+impl Ai {
+    pub(crate) fn validate(&self) -> Result<(), LoadError> {
+        self.camp_life.validate()?;
+        self.lunge.validate()
+    }
 }
 
 /// How faction mobs meet players by standing, and each other (`ai.json` →

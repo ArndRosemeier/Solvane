@@ -1,6 +1,7 @@
 {
   "id": "shadowknight",
   "name": "Shadowknight",
+  "description": "Draw enemies close and drain life from them to stay standing.",
   "armor": "plate",
   "weapon": {
     "style": "two_hand",
