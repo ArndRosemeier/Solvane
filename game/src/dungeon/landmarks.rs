@@ -78,6 +78,9 @@ struct Casting {
     lens: Mesh,
     light: Mesh,
     stops: Vec<(Vec3, Vec3)>,
+    /// Stops with a turn of their own, as local places: the yaw adds to the
+    /// casting's, the pitch and roll are the box's own.
+    turned: Vec<(Place, Vec3)>,
     lamps: Vec<(Vec3, Color, f32, f32)>,
 }
 const X: Vec3 = Vec3::X;
@@ -195,6 +198,13 @@ pub(super) fn prepare(
 }
 
 impl Casting {
+    /// Stop walkers at the box round everything in `part` (laid square to
+    /// the casting's axes).
+    fn solid(&mut self, part: &Mesh) {
+        if let Some((lo, hi)) = part.bounds() {
+            self.stops.push(((lo + hi) * 0.5, (hi - lo) * 0.5));
+        }
+    }
     fn make(form: Form) -> EngineResult<Self> {
         let mut m = Self::default();
         match form {
@@ -234,6 +244,14 @@ impl Casting {
             for (v, half) in &self.stops {
                 let mut at = *p;
                 at.position = world(*v);
+                solids.push((at, *half));
+            }
+            for (local, half) in &self.turned {
+                let mut at = *p;
+                at.position = world(local.position);
+                at.yaw_degrees += local.yaw_degrees;
+                at.pitch_degrees = local.pitch_degrees;
+                at.roll_degrees = local.roll_degrees;
                 solids.push((at, *half));
             }
             for &(v, c, power, r) in &self.lamps {
