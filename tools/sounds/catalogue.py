@@ -227,6 +227,7 @@ S("ui/error", "a soft low muted double knock on thick glass, a gentle refusal, s
 S("ui/target", "a single soft quick glass ping, a clean short select tone", 2, cap=0.5, **UI)
 S("ui/not_ready", "a single dull soft click of a lever that will not move, very short", 2, cap=0.4, **UI)
 S("ui/shutter", "a single crisp mechanical camera shutter click, a soft quick snap of an old film camera, very short", 3, cap=0.5, **UI)
+S("ui/lever", "a heavy cast-iron lever dropping into its notch, a single soft muffled metal clunk with a faint spring click, close and dry, not loud", 2, cap=0.6, level=-27, end=FX)
 S("ui/item_pick", "a small object picked up from a wooden table, a single quick soft lift and rustle", 2, cap=0.5, **UI)
 S("ui/item_metal", "a metal weapon set down on a wooden table, a single short clank", 3, cap=0.7, **UI)
 S("ui/item_leather", "a piece of leather armour dropped on a wooden table, a single soft flop and creak", 2, cap=0.7, **UI)

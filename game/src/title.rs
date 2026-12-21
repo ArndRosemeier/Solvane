@@ -673,6 +673,8 @@ pub struct Title {
     emitters: Vec<engine::particles::EmitterId>,
     band: Option<EntityId>,
     slide: population::Slide,
+    /// The soft clunk of the density lever dropping into a notch (`ui.lever`).
+    clunk: crate::sounds::UiSound,
     band_yaw: f32,
     band_vel: f32,
     plates: Vec<Plate>,
@@ -984,6 +986,7 @@ impl Title {
             emitters: vec![],
             band: None,
             slide: population::Slide::default(),
+            clunk: crate::sounds::UiSound::start(root, "lever")?,
             band_yaw: 0.0,
             band_vel: 0.0,
             plates: vec![],

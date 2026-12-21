@@ -441,6 +441,7 @@ pub const UI_SOUNDS: &[&str] = &[
     "close",
     "error",
     "shutter",
+    "lever",
     "not_ready",
     "target",
     "coins",
@@ -2572,6 +2573,92 @@ fn variant_of(file: &str) -> u32 {
 /// Where the sound files are (`assets/sounds` of the repository).
 pub fn sounds_dir(root: &Path) -> PathBuf {
     root.join("../assets/sounds")
+}
+
+/// One interface sound (`ui.<name>` in data/sounds.json) for a screen that
+/// plays it without the whole sound module: the screenshot shutter, the
+/// title's density lever. Its takes are decoded on a background thread.
+pub struct UiSound {
+    loading: Option<engine::parallel::Job<Result<UiTakes, String>>>,
+    takes: Option<UiTakes>,
+    plays: u32,
+}
+
+/// A set's takes, decoded, with its volume and pitch range.
+struct UiTakes {
+    takes: Vec<Sound>,
+    volume: f32,
+    pitch: [f32; 2],
+}
+
+impl UiSound {
+    /// Starts decoding `ui.<name>` (the game folder is `root`).
+    pub fn start(root: &Path, name: &'static str) -> EngineResult<Self> {
+        let root = root.to_path_buf();
+        let loading = engine::parallel::Job::start("ui sound", move || UiTakes::load(&root, name))
+            .map_err(|e| EngineError::InvalidValue(format!("ui sound `{name}` thread: {e}")))?;
+        Ok(UiSound {
+            loading: Some(loading),
+            takes: None,
+            plays: 0,
+        })
+    }
+
+    /// Picks up the decoded takes. A file that will not load is an error.
+    pub fn poll(&mut self) -> EngineResult<()> {
+        let Some(job) = &self.loading else {
+            return Ok(());
+        };
+        if let Some(done) = job.poll() {
+            self.loading = None;
+            self.takes = Some(done.and_then(|r| r).map_err(EngineError::InvalidValue)?);
+        }
+        Ok(())
+    }
+
+    /// The next take by turns on the interface bus, at `gain` times the
+    /// set's volume, tuned at `tune` (0 .. 1) inside the set's pitch range.
+    /// Nothing plays before the takes are decoded.
+    pub fn play(&mut self, world: &mut World, gain: f32, tune: f32) {
+        let Some(set) = &self.takes else {
+            return;
+        };
+        if let Some(take) = set.takes.get(self.plays as usize % set.takes.len().max(1)) {
+            let pitch = set.pitch[0] + (set.pitch[1] - set.pitch[0]) * tune.clamp(0.0, 1.0);
+            world.play_sound(take, PlaySound::ui().volume(set.volume * gain).pitch(pitch));
+        }
+        self.plays = self.plays.wrapping_add(1);
+    }
+
+    /// How many times it was asked to play.
+    pub fn plays(&self) -> u32 {
+        self.plays
+    }
+}
+
+impl UiTakes {
+    fn load(root: &Path, name: &str) -> Result<UiTakes, String> {
+        let book = SoundBook::load(root)?;
+        let set = book
+            .ui
+            .get(name)
+            .ok_or_else(|| format!("data/sounds.json: no ui sound `{name}`"))?;
+        let def = book
+            .sets
+            .get(set)
+            .ok_or_else(|| format!("data/sounds.json: unknown set `{set}`"))?;
+        let dir = sounds_dir(root);
+        let takes = book
+            .files(set)
+            .iter()
+            .map(|f| Sound::load(dir.join(f)).map_err(|e| e.to_string()))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(UiTakes {
+            takes,
+            volume: def.volume,
+            pitch: def.pitch,
+        })
+    }
 }
 
 /// The sound files the book names that are missing, for the start check.

@@ -5982,6 +5982,22 @@
    "take": "ui/learn.t2",
    "mode": "one"
   },
+  "ui/lever_1.ogg": {
+   "seconds": 0.6,
+   "peak_db": -10.3,
+   "rms_db": -30.0,
+   "prompt": "The sound of a heavy cast-iron lever dropping into its notch, a single soft muffled metal clunk with a faint spring click, close and dry, not loud, no voices, no music",
+   "take": "ui/lever.t2",
+   "mode": "one"
+  },
+  "ui/lever_2.ogg": {
+   "seconds": 0.6,
+   "peak_db": -10.1,
+   "rms_db": -29.9,
+   "prompt": "The sound of a heavy cast-iron lever dropping into its notch, a single soft muffled metal clunk with a faint spring click, close and dry, not loud, no voices, no music",
+   "take": "ui/lever.t3",
+   "mode": "one"
+  },
   "ui/loot_exquisite_1.ogg": {
    "seconds": 2.2,
    "peak_db": -2.8,

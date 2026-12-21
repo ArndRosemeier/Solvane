@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.749 (2026-12-21)
+
+- The monster density lever on the title screen now gives a soft clunk as it drops into its notch (Arnd: "A not so loud clunk would be apprciated"). The hit is the loudest part and the bounce back in is far softer. A lever let go beside its notch still clicks in quietly. The two takes are `ui.lever` in data/sounds.json. The screenshot shutter and the lever load their sound the same way (`sounds::UiSound`).
+
 ## 0.748 (2026-12-21)
 
 - At level 3, ask Cora Cork about **cheese** in the [Underways pilot](docs/TESTING.md#underways-walk). Follow the spoons to the rat king and find out why a wheel went uphill. Bargain for his seal, fetch a cooper’s bung or fight for the outlet key. Each visitor can read the repair, ask Pax Bell about the wheel and choose gear from Cora.
