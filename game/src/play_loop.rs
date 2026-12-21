@@ -290,6 +290,7 @@ pub(super) struct PlayLoop {
     pub(super) swim_check: Option<solvane_game::swim_check::SwimCheck>,
     pub(super) swim_demo: bool,
     pub(super) swing_n: usize,
+    pub(super) talk_click: solvane_game::talk_click::TalkClick,
     pub(super) talk_near: Option<String>,
     pub(super) target_marks: Option<solvane_game::target_mark::TargetMarks>,
     pub(super) target_marks_seen: usize,
@@ -1678,10 +1679,13 @@ impl PlayLoop {
             ref mut is_banker, ref mut loot_click, ref mut map_ui, mut paused, ref mut pocket_inspect,
             ref mut pocket_world, ref mut prefs, ref mut quest_book, ref mut quest_ui,
             ref mut roster, ref mut service_ui, ref mut session, mut settings_from_bar,
-            ref mut talk_near, ref mut trade_ui, who, ref mut wonders_ui, .. } = *self;
+            ref mut talk_click, ref mut talk_near, ref mut trade_ui, who, ref mut wonders_ui, .. } = *self;
         let Tick { me, now, .. } = *t;
         let IntentsOut { chatting, .. } = *intents_out;
         let LevelsOut { ref mut keys, .. } = *levels_out;
+        // A click on a person last frame stands in for the Talk key once (and
+        // is dropped if chat or a menu took the frame).
+        let talk_clicked = talk_click.take_press();
         if !demo && !paused && !chatting {
             let me_xz = world.world_transform(me)?.w_axis.truncate();
             map_ui.keys(frame, [me_xz.x, me_xz.z], keys.get(Action::Map));
@@ -1703,9 +1707,12 @@ impl PlayLoop {
                 settings_from_bar = true;
                 prefs.borrow_mut().ui.show();
             }
+            // The Talk key, or a click on the person in reach (last frame's pick).
+            let talk_key = frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input();
+            let talk_pressed = talk_clicked || talk_key;
             let recruit = talk_near.as_deref().and_then(|id| roster.at(id));
             if let Some(i) = recruit {
-                if frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input()
+                if talk_pressed
                     && !inv_ui.open && !map_ui.open && !quest_ui.open()
                     && trade_ui.open().is_none() && service_ui.open().is_none()
                     && (matches!(session, Session::Solo) || companion)
@@ -1719,7 +1726,7 @@ impl PlayLoop {
             let vendor_near = (talk_near.as_deref())
                 .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()))
                 .filter(|_| !talking);
-            if trade_ui.keys(&frame.input, frame.ui.ctx(), vendor_near, keys.get(Action::Talk))
+            if trade_ui.keys(vendor_near, keys.get(Action::Talk), talk_pressed)
                 && trade_ui.open().is_some()
             {
                 inv_ui.open = false;
@@ -1731,13 +1738,13 @@ impl PlayLoop {
                 .filter(|id| !talking && !is_banker(id));
             // By a banker, the vaults.
             let banker_near = (talk_near.as_deref()).filter(|id| is_banker(id));
-            if trade_ui.bank_keys(&frame.input, frame.ui.ctx(), banker_near, keys.get(Action::Talk))
+            if trade_ui.bank_keys(banker_near, talk_pressed)
                 && trade_ui.bank_open().is_some()
             {
                 quest_ui.close_talk();
                 service_ui.close();
             }
-            if service_ui.keys(&frame.input, frame.ui.ctx(), service_near, keys.get(Action::Talk))
+            if service_ui.keys(service_near, keys.get(Action::Talk), talk_pressed)
                 && service_ui.open().is_some()
             {
                 inv_ui.open = false;
@@ -1750,7 +1757,7 @@ impl PlayLoop {
             let use_fixture = talk_near.is_none() && !inv_ui.open && !map_ui.open && !quest_ui.open()
                 && trade_ui.open().is_none() && trade_ui.bank_open().is_none()
                 && service_ui.open().is_none() && host.exchange(who).is_none()
-                && frame.input.pressed(keys.get(Action::Talk)) && !frame.ui.ctx().wants_keyboard_input();
+                && talk_key;
             if use_fixture && fixture {
                 if let Some(intent) = nearby_door.or_else(|| host.near_mechanism(who).map(|id| Intent::Interact(id.into()))) {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
@@ -1782,6 +1789,7 @@ impl PlayLoop {
                 speak_near,
                 keys.get(Action::Journal),
                 keys.get(Action::Talk),
+                talk_pressed,
             ) {
                 session.act(host, who, i);
             }
@@ -2136,7 +2144,7 @@ impl PlayLoop {
     ) -> EngineResult<TownsfolkOut> {
         let PlayLoop { ref mut overland, clock_s, companion, ref mut continent,
             faction_demo, ref mut folk, forest_start, ref mut host,
-            played_s, ref mut roster, rules, ref mut session, ref mut talk_near, ref mut towns,
+            played_s, ref mut roster, rules, ref mut session, ref mut talk_click, ref mut talk_near, ref mut towns,
             watch_demo, mut watch_stood, who, .. } = *self;
         let Tick { now, ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
@@ -2169,12 +2177,11 @@ impl PlayLoop {
             for g in folk.givers().iter().filter(|g| roster.at(&g.id).is_none()) {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
-            *talk_near = folk.givers().iter()
+            // The nearest person in reach, or the one clicked while still in reach.
+            *talk_near = talk_click.near(folk.givers().iter()
                 .filter(|g| g.entity.is_some() || roster.at(&g.id).is_none())
-                .map(|g| (solvane_game::host::interaction_distance(g.feet.to_array(), feet.to_array()), g))
-                .filter(|(d, _)| *d <= solvane_game::host::TALK_M)
-                .min_by(|a, b| a.0.total_cmp(&b.0))
-                .map(|(_, g)| g.id.clone());
+                .map(|g| (solvane_game::host::interaction_distance(g.feet.to_array(), feet.to_array()), g.id.as_str()))
+                .filter(|(d, _)| *d <= solvane_game::host::TALK_M));
             if world.is_verifying() {
                 world.report("quest_givers", folk.givers().len());
                 let (guards, up) = (host.mobs())
@@ -3215,9 +3222,9 @@ impl PlayLoop {
         bodies_out: &mut BodiesOut,
     ) -> EngineResult<ClicksOut> {
         let PlayLoop { ref mut character, mut clicks_right, mut clicks_tried, ref mut cloister,
-            ref mut combat_hud, ref mut delve_set, demo, front_demo, ref mut gatehouse, ref mut headless, hide_hud,
+            ref mut combat_hud, ref mut delve_set, demo, ref mut folk, front_demo, ref mut gatehouse, ref mut headless, hide_hud,
             ref mut hinges, ref mut host, ref mut items_check, ref mut loot_click, mut most_looking, my_unit,
-            ref mut session, who, ref mut wildlife, .. } = *self;
+            paused, ref mut session, ref mut talk_click, ref mut talk_near, who, ref mut wildlife, .. } = *self;
         let Tick { me, .. } = *t;
         let AbilityBarOut { mut click_at, .. } = *ability_bar_out;
         let MovePlayerOut { feet, .. } = *move_player_out;
@@ -3227,35 +3234,66 @@ impl PlayLoop {
         let view_px = Vec2::new(frame.width as f32, frame.height as f32);
         let ppp = frame.ui.ctx().pixels_per_point();
         let mut clicked_corpse: Option<UnitId> = None;
+        let fixtures = ClickFixtures { hinges, cloister, gatehouse, delve_set };
+        // Over something a click works (a person or a fixture in reach), the
+        // pointer becomes a hand.
+        let hover = (!demo && !paused && click_at.is_none() && !frame.ui.pointer_over_ui()
+            && !frame.input.mouse_down(MouseButton::Left) && !frame.input.mouse_down(MouseButton::Right))
+            .then(|| frame.input.cursor()).flatten();
+        if let Some(at) = hover {
+            let (eye, ray) = world.camera().ray_through(at.x, at.y, view_px.x, view_px.y);
+            let hit = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me);
+            let usable = hit.as_ref().is_some_and(|hit| {
+                fixtures.hit(world, me, feet, hit).is_some() && hit.point.distance(feet) <= HOVER_REACH_M
+            }) || click_person(world, view_px, ppp, at, folk, me)
+                .is_some_and(|(_, d, _)| d <= solvane_game::host::TALK_M)
+                || hit.is_some_and(|hit| host.mechanism_at(who, hit.point.to_array()).is_some_and(|(_, ok)| ok));
+            if usable {
+                frame.ui.ctx().set_cursor_icon(engine::egui::CursorIcon::PointingHand);
+            }
+        }
         // The actual body identifies the clicked door. Never substitute a
         // neighbouring latch. Progress, reach and side checks stay on the host.
+        let mut hit = None;
         if let Some(at) = click_at {
             let (eye, ray) = world.camera().ray_through(at.x, at.y, view_px.x, view_px.y);
-            if let Some(hit) = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me) {
-                let action = hit.entity.and_then(|entity| hinges.request(world, me, feet, Some(entity)).or_else(|| {
-                    cloister.as_ref().and_then(|s| s.clicked(entity))
-                        .or_else(|| gatehouse.as_ref().and_then(|s| s.clicked(entity)))
-                        .or_else(|| delve_set.as_ref().and_then(|s| s.clicked(entity)))
-                        .map(|id| Intent::Interact(id.into()))
-                })).or_else(|| delve_set.as_ref().and_then(|s| s.clicked_at(hit.point)).map(|id| Intent::Interact(id.into())));
-                if let Some(intent) = action {
-                    if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
-                        solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
-                    }
-                    work_fixture(loot_click, combat_hud, host, session, who, intent);
-                    click_at = None;
+            hit = world.cast_ray_ignoring(eye, ray, CLICK_RANGE_M, me);
+            if let Some(intent) = hit.as_ref().and_then(|hit| fixtures.hit(world, me, feet, hit)) {
+                if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
+                    solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
                 }
+                work_fixture(loot_click, combat_hud, host, session, who, intent);
+                click_at = None;
             }
         }
         if let Some(at) = click_at {
             let targets = click_targets(world, &host, &bodies, &wildlife, my_unit);
-            if let Some(p) = click_pick(world, view_px, ppp, at, &targets, &bodies, me) {
+            let unit = click_pick(world, view_px, ppp, at, &targets, |u| bodies.get(u).map(|b| b.entity), me);
+            // A named person in front of the unit wins: the click talks.
+            let person = click_person(world, view_px, ppp, at, folk, me)
+                .filter(|(ray_m, _, _)| unit.is_none_or(|p| *ray_m < p.distance));
+            if let Some((_, reach_m, i)) = person {
+                let g = &folk.givers()[i];
+                if reach_m <= solvane_game::host::TALK_M {
+                    talk_click.clicked(&g.id);
+                    *talk_near = Some(g.id.clone());
+                } else {
+                    combat_hud.say(format!("{} is too far away to talk to.", g.name), view::Tone::Quiet.style());
+                }
+            } else if let Some(p) = unit {
                 if p.alive || host.mob(p.unit).is_none() {
                     session.act(host, who, Intent::Target(Some(p.unit as u32)));
                 } else {
                     // loot: dead unit clicked
                     clicked_corpse = Some(p.unit);
                 }
+            } else if let Some((id, _)) = hit.and_then(|hit| host.mechanism_at(who, hit.point.to_array())) {
+                // A lever, a pyre, a cache: as the Talk key by it (the host says if out of reach).
+                let intent = Intent::Interact(id.into());
+                if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
+                    solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
+                }
+                work_fixture(loot_click, combat_hud, host, session, who, intent);
             }
         }
         // The items demo clicks its kill the way the mouse does: at the body on
@@ -3267,7 +3305,7 @@ impl PlayLoop {
                 .find(|p| p.unit == kill)
                 .and_then(|p| world.screen_point(p.feet + Vec3::Y * 0.15, view_px.x, view_px.y));
             clicked_corpse = at
-                .and_then(|at| click_pick(world, view_px, ppp, at, &targets, &bodies, me))
+                .and_then(|at| click_pick(world, view_px, ppp, at, &targets, |u| bodies.get(u).map(|b| b.entity), me))
                 .filter(|p| !p.alive)
                 .map(|p| p.unit);
             world.report("demo corpse click", format!("{kill} -> {clicked_corpse:?}"));
@@ -3288,7 +3326,7 @@ impl PlayLoop {
                     .filter(|p| p.x > 0.0 && p.y > 0.0 && p.x < view_px.x && p.y < view_px.y);
                 if let Some(at) = on_screen {
                     clicks_tried += 1;
-                    let got = click_pick(world, view_px, ppp, at, &targets, &bodies, me);
+                    let got = click_pick(world, view_px, ppp, at, &targets, |u| bodies.get(u).map(|b| b.entity), me);
                     if got.map(|p| p.unit) == Some(t) {
                         clicks_right += 1;
                     }
@@ -6355,6 +6393,56 @@ fn out_of_the_floor(
         );
     }
     Ok(rescued)
+}
+
+/// A pointer over a fixture this near the player's feet becomes a hand, metres.
+const HOVER_REACH_M: f32 = 3.5;
+
+/// The fixtures a click names by the body it hits: a door's leaf, a
+/// dungeon's fittings, a delve's chest (or the plain box it stands on).
+struct ClickFixtures<'a> {
+    hinges: &'a solvane_game::doors::Doors,
+    cloister: &'a Option<solvane_game::dungeon::veyn::Yard>,
+    gatehouse: &'a Option<solvane_game::dungeon::keep::Gatehouse>,
+    delve_set: &'a Option<solvane_game::dungeon::delves::DelveSet>,
+}
+
+impl ClickFixtures<'_> {
+    fn hit(&self, world: &World, me: EntityId, feet: Vec3, hit: &RayHit) -> Option<Intent> {
+        let by_body = hit.entity.and_then(|entity| {
+            self.hinges.request(world, me, feet, Some(entity)).or_else(|| {
+                (self.cloister.as_ref().and_then(|s| s.clicked(entity)))
+                    .or_else(|| self.gatehouse.as_ref().and_then(|s| s.clicked(entity)))
+                    .or_else(|| self.delve_set.as_ref().and_then(|s| s.clicked(entity)))
+                    .map(|id| Intent::Interact(id.into()))
+            })
+        });
+        by_body.or_else(|| (self.delve_set.as_ref())
+            .and_then(|s| s.clicked_at(hit.point))
+            .map(|id| Intent::Interact(id.into())))
+    }
+}
+
+/// The named person a click at `at` lands on: metres along the ray, metres
+/// from the player (as the Talk key measures), and their place in
+/// `Folk::givers`.
+fn click_person(
+    world: &World,
+    view_px: Vec2,
+    ppp: f32,
+    at: Vec2,
+    folk: &solvane_game::townsfolk::Folk,
+    me: EntityId,
+) -> Option<(f32, f32, usize)> {
+    let people = person_targets(world, folk);
+    if people.is_empty() {
+        return None;
+    }
+    let givers = folk.givers();
+    let p = click_pick(world, view_px, ppp, at, &people, |i| givers.get(i)?.entity, me)?;
+    let feet = world.world_transform(me).ok()?.w_axis.truncate();
+    let g = givers.get(p.unit)?;
+    Some((p.distance, solvane_game::host::interaction_distance(g.feet.to_array(), feet.to_array()), p.unit))
 }
 
 /// A fixture worked by key or click: a chest or reliquary opens its loot

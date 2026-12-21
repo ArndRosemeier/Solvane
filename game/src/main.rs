@@ -402,16 +402,28 @@ fn click_targets(
     v
 }
 
+/// The named people of the towns near (quest givers, keepers, recruits)
+/// a click can land on, by their place in `Folk::givers`.
+fn person_targets(world: &World, folk: &solvane_game::townsfolk::Folk) -> Vec<Pickable> {
+    (folk.givers().iter().enumerate())
+        .filter_map(|(i, g)| {
+            let feet = world.world_transform(g.entity?).ok()?.w_axis.truncate();
+            Some(Pickable { unit: i, feet, height_m: 1.8, radius_m: 0.45, alive: true })
+        })
+        .collect()
+}
+
 /// The unit a click at `cursor` lands on (pixels from the top left of a
 /// `size` view, `ppp` pixels to an egui point): the body under it unless a
-/// wall or a hill stands between, else the nameplate under it.
+/// wall or a hill stands between, else the nameplate under it. `entity_of`
+/// names a target's body (its label and its own collider).
 fn click_pick(
     world: &World,
     size: Vec2,
     ppp: f32,
     cursor: Vec2,
     targets: &[Pickable],
-    bodies: &Bodies,
+    entity_of: impl Fn(UnitId) -> Option<EntityId>,
     me: EntityId,
 ) -> Option<Picked> {
     let (eye, dir) = world
@@ -422,9 +434,9 @@ fn click_pick(
         dir,
         CLICK_RANGE_M,
         targets,
-        || click_nameplate(world, size, ppp, cursor, targets, bodies, eye),
+        || click_nameplate(world, size, ppp, cursor, targets, &entity_of, eye),
         |unit, at, allowance| {
-            let own = bodies.get(unit).map(|b| b.entity);
+            let own = entity_of(unit);
             let delta = at - eye;
             let distance = delta.length();
             distance <= allowance
@@ -442,13 +454,13 @@ fn click_nameplate(
     ppp: f32,
     cursor: Vec2,
     targets: &[Pickable],
-    bodies: &Bodies,
+    entity_of: &impl Fn(UnitId) -> Option<EntityId>,
     eye: Vec3,
 ) -> Option<Picked> {
     let plates: Vec<Plate> = targets
         .iter()
         .filter_map(|t| {
-            let label = world.get::<Label>(bodies.get(t.unit)?.entity)?;
+            let label = world.get::<Label>(entity_of(t.unit)?)?;
             let at = t.feet + Vec3::Y * label.above;
             let distance = at.distance(eye);
             let p = world.screen_point(at, size.x, size.y)?;
@@ -2189,7 +2201,7 @@ fn prepare_play(
         services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
         shot_herd, shot_view, shot_wild, since_save, sky_speed, slot_ids, solids_check, solids_demo,
         sounds, soundtrack, spell_demo, spell_fx, spells, stage, start, states_seen, stepped_out,
-        steps, style_holds, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_near,
+        steps, style_holds, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_click: Default::default(), talk_near,
         target_marks, target_marks_seen, thornwall_plan, to_menu, top_bar, tour, towns,
         towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,

@@ -195,14 +195,16 @@ impl QuestUi {
         }
     }
 
-    /// F talks to `near` (a person in reach), J toggles the journal (keys as
-    /// bound in Settings). Escape and the close buttons shut their windows.
+    /// F (or a click on the person: `talk_pressed`) talks to `near` (a person
+    /// in reach), J toggles the journal (keys as bound in Settings). Escape
+    /// and the close buttons shut their windows.
     pub fn keys(
         &mut self,
         input: &Input,
         near: Option<&str>,
         journal: Key,
         talk: Key,
+        talk_pressed: bool,
     ) -> Vec<Intent> {
         self.key = crate::top_bar::key_name(journal);
         self.talk_key = crate::top_bar::key_name(talk);
@@ -211,7 +213,7 @@ impl QuestUi {
             self.pages.confirm = None;
             self.journal = !self.journal;
         }
-        if input.pressed(talk) {
+        if talk_pressed {
             if let Some(p) = near {
                 out.push(Intent::converse(p, None));
             }

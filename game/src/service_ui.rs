@@ -87,17 +87,11 @@ impl ServiceUi {
         self.open = None;
     }
 
-    /// The talk key by a service person opens or shuts their window; true
-    /// when it took the key.
-    pub fn keys(
-        &mut self,
-        input: &Input,
-        ctx: &engine::egui::Context,
-        near: Option<&str>,
-        talk: Key,
-    ) -> bool {
+    /// The talk key (or a click on the person: `pressed`) by a service
+    /// person opens or shuts their window; true when it was taken.
+    pub fn keys(&mut self, near: Option<&str>, talk: Key, pressed: bool) -> bool {
         self.key = crate::top_bar::key_name(talk);
-        if !input.pressed(talk) || ctx.wants_keyboard_input() {
+        if !pressed {
             return false;
         }
         let Some(p) = near else { return false };
