@@ -1606,7 +1606,15 @@ fn tier_edges(
         let mid = |s: &Slab| f.xz((s.u[0] + s.u[1]) * 0.5, (s.v[0] + s.v[1]) * 0.5);
         let (ma, mb) = (mid(a), mid(b));
         let n = [mb[0] - ma[0], mb[1] - ma[1]];
-        let (gap, level) = if ia != ib {
+        // A cap beside a bench of another plateau (or a stack) meets it
+        // across the bench tier's cleft. Its own scarp keeps to that
+        // cleft: run out over it as an open edge, it fills the cleft up
+        // to half the wall's height and leaves a crack hanging high in
+        // the tops, while the cleft's mouth is cut at the land's level
+        // and ends in a blind slot (Arnd, 2026-12-21: "a gorge at a dead
+        // end but the minimap suggests that there is a way forward").
+        let split = a.group != b.group || a.stack || b.stack;
+        let (gap, level) = if ia != ib && !(split && a.stand != Stand::Out && b.stand != Stand::Out) {
             let l = level(if ia { a } else { b });
             (0.0, [l, l])
         } else if a.group != b.group {

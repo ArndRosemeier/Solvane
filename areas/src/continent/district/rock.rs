@@ -12,6 +12,13 @@ use crate::noise::{noise2, smoothstep};
 use crate::world::P2;
 use std::collections::{HashMap, HashSet};
 
+/// How far in from its block's edges a passage lies under a roof that
+/// shuts the day out, metres (`Continent::roof_top` looks for the open in steps
+/// of 6 m).
+const ROOF_IN_M: f32 = 8.0;
+/// The fewest stations of a passage that lie that far in.
+const LEAST_DEEP: usize = 5;
+
 /// The survey's cells and the spacing of its samples, metres.
 const PEAK_CELL_M: f32 = 32.0;
 const PEAK_STEP_M: f32 = 8.0;
@@ -176,8 +183,12 @@ impl District {
     /// Would the blocks roof this passage well enough? A good part of its
     /// way lies under rock, and that rock is thick: a tunnel through a
     /// tall block, not a slab over a gully. (Asked while the passages are
-    /// traced, before any is cut.)
+    /// traced, before any is cut.) And some of it lies well in from the
+    /// block's edges: a way that only runs along the rim of a cleft has the
+    /// sky a few steps aside all along, and is no tunnel but a ledge in
+    /// half light.
     pub(super) fn roofs(&self, p: &Passage) -> bool {
+        let mut deep = 0;
         let mut roofs: Vec<f32> = p
             .line
             .iter()
@@ -185,10 +196,12 @@ impl District {
                 let col = self.column(s.at[0], s.at[1])?;
                 let whole = self.uncut(&col, s.at[0], s.at[1]);
                 let roof = whole.rise - s.height_m;
-                (whole.talus < 0.05 && roof >= LEAST_ROOF_M + 5.0).then_some(roof)
+                let roofed = whole.talus < 0.05 && roof >= LEAST_ROOF_M + 5.0;
+                deep += (roofed && col.tiers[..col.n].iter().any(|t| t.e >= ROOF_IN_M)) as usize;
+                roofed.then_some(roof)
             })
             .collect();
-        if roofs.len() * 3 < p.line.len() || roofs.len() < 6 {
+        if roofs.len() * 3 < p.line.len() || roofs.len() < 6 || deep < LEAST_DEEP {
             return false;
         }
         // Both ends come out under the sky, not under a neighbouring block
@@ -367,13 +380,15 @@ impl District {
     /// metres of the middle line: one level per tier that faces a wall of
     /// its own there, above the district's base. Over a gorge the sky stays
     /// open, so no rock belongs at or below a rim there (for checks).
+    /// (Beyond the middle a point lies on the far wall's side: over a
+    /// bench, where a cap's cleft meets a bench, and past it.)
     pub fn gorge_rims(&self, x: f32, z: f32, within: f32) -> Vec<f32> {
         let Some(col) = self.column(x, z) else {
             return vec![];
         };
         col.tiers[..col.n]
             .iter()
-            .filter(|t| t.e < 0.0 && t.gap < OPEN_GAP * 0.5 && -t.e >= t.gap - within && t.full >= LEAST_SCARP_M)
+            .filter(|t| t.e < 0.0 && t.gap < OPEN_GAP * 0.5 && (-t.e - t.gap).abs() <= within && t.full >= LEAST_SCARP_M)
             .map(|t| t.full)
             .collect()
     }
