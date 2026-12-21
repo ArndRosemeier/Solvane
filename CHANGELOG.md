@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.764 (2026-12-21)
+
+- Town guards keep to their own streets. A guard no longer turns on a monster more than 8 m above or below it, and feuding factions keep to their own floor the same way, so Cinderwick's Brass Quay wardens stop running after the rats and beasts in the sewers and vaults under the market and the inn (Arnd: "the brass quay wardens are chasing phantoms. I guess they sense mobs below them in the sewers").
+- Guard: `a_town_guard_leaves_the_monsters_in_the_sewers_below_alone`.
+
 ## 0.763 (2026-12-21)
 
 - Tivik knows the world as it is now. Ask him about Sylvaris and he warns you that the Second Tuning has turned the city's wardens on its people. Moon-Tide Harbor and the lower town are safe, and the guards at each light-well tell you what waits above. His long history tells how Orelian's cell retuned the spire, what holds each district and what the Eclipse does (Arnd: "The historian does not seem to know that Sylvaris is now a dangerous place where monsters roam").
