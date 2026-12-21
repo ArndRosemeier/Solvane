@@ -72,7 +72,7 @@ fn main() -> EngineResult<()> {
             10 => (polar(15., 17.3, 1.7), polar(16.6, 17.3, 1.85)),
             _ => (pos(1.6, 1.6, 30.), pos(0., 7.4, 10.)),
         };
-        towns.tick_landmarks(world, 0.12, false, 0.6)?;
+        towns.tick_landmarks(world, 0.12, false, 0.6, None)?;
         world.look_at_up(eye, target, Vec3::Y);
         frame_no += 1;
         Ok(())

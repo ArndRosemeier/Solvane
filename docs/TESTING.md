@@ -402,6 +402,30 @@ judge whether a player can learn to manage a pair or find the way home.
    resumed in its original town. Record which decisions a first-time player
    can explain and whether they can show a friend the way back unaided.
 
+#### The Good Aunt on Salvage Beach
+
+Follow the west road past the Way-Spire and turn south. Find the striped
+sail beside the stranded boiler. Compare the view from the road with the
+[galley study](../calibration/outer_isle/concept/good-aunt.md). Walk to
+the counter and use Talk to read the cook’s log. Check a short and a tall
+character. Behind the cabin the prompt should disappear.
+
+- Before the sale, look for the locked shutters and a sealed notice under
+  the ladle. Take the sounding and recover both plate impressions.
+- Finish **The Price of a Kitchen** with Rissa and Boro. Return to the same
+  counter. Check the open hatch, two pots, bowls and first breakfast entry.
+- After **Clocking Off**, try each choice on separate characters. The hall
+  puts a brass receipt above the hatch. The galley gets the riveted spoon.
+  Compare the log and both greetings after saving and returning.
+- Bring a friend still facing the auction. Compare views side by side,
+  check that Talk opens each log without offering a trade and walk around
+  the same hull. Leave the island and come back together.
+
+```powershell
+cargo test --locked -p solvane_game --lib galley -- --include-ignored
+cargo test --locked -p solvane_rules --lib both_claims_reopen_the_good_aunt
+```
+
 The [Underways survey](dungeons/underways-survey.md) records the first
 entrance and sightline checks. Start the [Underways walk](#underways-walk)
 at the market grate in the same world.

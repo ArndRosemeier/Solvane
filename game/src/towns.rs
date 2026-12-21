@@ -308,6 +308,7 @@ pub struct MapTowns {
     /// Thornwall's roofed buildings: their storeys and stairs.
     estate: Option<Arc<crate::dungeon::thornwall::Floors>>,
     concord: Option<landmarks::Concord>,
+    galley: Option<engine::prelude::Place>,
     land: Arc<Continent>,
     towns: Vec<MapTown>,
     // Mutate only via MapTowns::new. Most body queries are far from a port.
@@ -374,12 +375,21 @@ impl MapTowns {
             keep: crate::dungeon::keep::Site::find(&land),
             estate: land.estate().map(|e| Arc::new(crate::dungeon::thornwall::Floors::new(e))),
             concord: landmarks::Concord::find(&land),
+            galley: landmarks::galley::anchor(&land),
             ports,
             steps: landmarks::step_bounds(&land),
             land,
             towns,
             pineward: OnceLock::new(),
         }
+    }
+
+    /// Reserve the hull, hanging sign and apron before scattering rocks and trees.
+    pub(crate) fn galley_clear(&self, x: f32, z: f32) -> bool {
+        self.galley.is_some_and(|at| {
+            let p = at.position;
+            (x - p.x).powi(2) + (z - p.z).powi(2) < 4. * 4.
+        })
     }
 
     /// Reject distant tiles and saved positions before asking for a town plan.
@@ -1041,6 +1051,7 @@ struct Here {
     spawned: SpawnedTown,
     wheels: Vec<landmarks::Wheel>,
     tide: landmarks::TideDial,
+    galley: Option<Box<landmarks::galley::Logbook>>,
     reader: Option<landmarks::athenaeum::Reader>,
     effects: effects::Effects,
     door_links: Vec<Option<OpeningId>>,
@@ -1189,6 +1200,7 @@ impl NearTowns {
         dt: f32,
         dial_open: bool,
         daylight: f32,
+        observer: Option<&crate::host::Avatar>,
     ) -> EngineResult<()> {
         for stage in &mut self.stage {
             // Synchronise the sight as each piece arrives. Other machinery
@@ -1199,12 +1211,24 @@ impl NearTowns {
                 _ => continue,
             };
             here.effects.tick(world, daylight)?;
+            if let Some(log) = &mut here.galley {
+                log.sync(world, observer.map(|p| &p.kit.quests))?;
+            }
             let tide = here.tide.advance(dial_open, dt);
             for wheel in &mut here.wheels {
                 wheel.advance(world, running, tide)?;
             }
         }
         Ok(())
+    }
+
+    /// Only the outside of the serving board offers the cook’s log.
+    pub fn galley_log(&self, observer: Option<&crate::host::Avatar>) -> Option<&crate::pockets::Inspectable> {
+        let p = observer.filter(|p| p.dead_since.is_none())?;
+        self.stage.iter().find_map(|stage| match stage {
+            Stage::Drawn(here) => here.galley.as_ref()?.near(p.feet, &p.kit.quests),
+            _ => None,
+        })
     }
 
     /// Only complete towns participate. No work is deferred to the first
@@ -2050,7 +2074,7 @@ mod tests {
         assert!(world.entity_count() > entities + 100, "the town is drawn");
         let hearth = towns.fires_inside("oakhaven")[0];
         world.look_orbit(hearth, 0., 1., 0.5);
-        towns.tick_landmarks(&mut world, 0., false, 0.).unwrap();
+        towns.tick_landmarks(&mut world, 0., false, 0., None).unwrap();
         assert!(world.lamps().count() > lamps, "its lamps are lit");
         assert_eq!(
             towns.linked_doors().filter(|(_, r)| r.is_some()).count(),
