@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.746 (2026-12-21)
+
+- Monster density on the title screen is a heavy cast-iron throw lever instead of three plates that looked like buttons (Arnd: "a clunky 3d switch with these three settings"). Drag its brass grip, or click a tab and it throws itself there: it gathers speed, knocks into its notch, bounces back a little and the latch drops. The tabs show one, two or three beast heads under LOW, NORMAL and HIGH. The + and - keys still work.
+
 ## 0.745 (2026-12-21)
 
 - Tivik, the historian of the Grand Athenaeum in Cinderwick, now talks like one (Arnd: "I want the historian to be the one guy that people who want to know about history to ask"). Ask him about any place in Veridia, the far shores or the four Ages: he gives a short traveller's answer, and under it a link, **Read Tivik's history of ...**, opens a two-page book with the long account (founding, turns of fortune, what is left today, and his margin note). Turn the pages with the buttons or the wheel; Escape closes the book and leaves the talk open. 63 histories, from the First Sculpting to the Root-Maw.
