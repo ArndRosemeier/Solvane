@@ -149,9 +149,7 @@ fn check_drops(id: &str, level: u32) {
 /// Follow the authored targets instead of keeping a second list of boss ids.
 /// Check the same camp lookup and combat sheet used by the host.
 #[test]
-#[ignore = "slow: loads every dungeon; one (the Cinderwick Under-Vaults, 0.736) takes over 100 ms at opt-level 0"]
 fn relic_fights_have_one_live_home_each() {
-    let rules = super::super::host_rules();
     let quests: serde_json::Value =
         serde_json::from_slice(&std::fs::read(data().join("quests.json")).unwrap()).unwrap();
     let targets: BTreeSet<_> = quests["relics"]["lines"]
@@ -168,17 +166,18 @@ fn relic_fights_have_one_live_home_each() {
     crate::humanoids::HumanoidSpec::load(&data())
         .unwrap()
         .register(&mut models);
-    let mut found = BTreeSet::new();
-    for w in Warren::load_all(&data().join("dungeons")).unwrap() {
+    // Each dungeon on a thread of its own; the first to need the rules
+    // loads them while the others are still carving.
+    let found = super::super::each_warren(|w| {
+        let rules = super::super::host_rules();
         let camps = book.dungeon_camps(&w, rules, &models).unwrap();
-        let mut count = 0;
+        let mut found = vec![];
         for camp in &camps {
             for m in &camp.mobs {
                 if !targets.contains(m.creature.as_str()) {
                     continue;
                 }
                 let b = rules.boss(&m.creature).unwrap();
-                assert!(found.insert(b.id.as_str()), "duplicate {}", b.id);
                 check_drops(&b.id, m.level);
                 let p = [
                     camp.at[0] + m.at[0],
@@ -194,15 +193,20 @@ fn relic_fights_have_one_live_home_each() {
                         .mouths()
                         .any(|e| (e.at[0] - p[0]).hypot(e.at[2] - p[2]) < 90.));
                 }
-                count += 1;
+                found.push(b.id.clone());
             }
         }
-        if count > 0 {
+        if !found.is_empty() {
             assert!(w.mouths().all(|m| m.id != w.file().place));
             connected(&w, 1, 1);
         }
+        found
+    });
+    let mut homes = BTreeSet::new();
+    for id in found.iter().flatten() {
+        assert!(homes.insert(id.as_str()), "duplicate {id}");
     }
-    assert_eq!(found, targets);
+    assert_eq!(homes, targets);
 }
 
 #[test]

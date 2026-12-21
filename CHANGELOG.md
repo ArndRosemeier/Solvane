@@ -6,6 +6,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 - Loot windows wrap long item names (Arnd: "Loot windows need to wrap text for items with wide texts"). A name too wide for its row runs onto more lines and the row grows to fit; a quest item's mark or a rune's power sits under the name. A loot toast with a long name stays on the screen.
 - Engine 0.452: `ui.paragraph_colored` (wrapped text in a colour of its own) and `ui.paragraph_height` (its height, measured before drawing).
+- The three dungeon tests that load every dungeon are fast again and back in the check (`relic_fights_have_one_live_home_each`, `dungeon_dressing_finds_its_floors`, `tunnel_frames_stand_in_carved_air`: 170-280 ms, now 30-45 ms). Loading the Under-Vaults filled its 54 m brine pool (about 135 ms in the fast build) only to see that two chests in the treasury stand on dry floor. A dungeon's pool is now filled on the first question that needs it: a spot in the rock or in a hollow of its own is answered from the spot, the same answer as the fill's, until such answers have cost a quarter of what filling it takes (`flood::Water`, `Flood::wet_near`). The tests check each dungeon on a thread of its own (`each_warren`). Guard: `water_asked_from_the_spot_is_the_water_of_the_fill`.
 
 ## 0.738 (2026-12-21)
 
