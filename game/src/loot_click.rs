@@ -1,10 +1,13 @@
-//! Looting by hand: a click on a corpse opens its loot, and corpses that
-//! hold loot for the player glint in the colour of their best thing.
+//! Looting by hand: a click on a corpse, or opening a chest, shows its loot
+//! to pick from; corpses that hold loot for the player glint in the colour
+//! of their best thing, and whatever the player takes shows as a toast.
 //!
-//! The loot itself lives on the host ([`crate::host_items`]); this is the
-//! client's side: which corpse's window is open, what a click answers when
-//! there is nothing to open, and the glints. The click comes from the world
-//! pick in `main.rs` (a dead unit under the cursor).
+//! The loot itself lives on the host ([`crate::host_items`] for corpses,
+//! `host_cache` for chests and reliquaries); this is the client's side:
+//! which loot window is open, what a click answers when there is nothing to
+//! open, the glints and the toasts. The corpse click comes from the world
+//! pick in `main.rs` (a dead unit under the cursor); a chest opens through
+//! [`LootClick::fixture`], from the Talk key or a click on its body.
 
 use std::collections::BTreeMap;
 
@@ -14,12 +17,63 @@ use solvane_rules::fight::{FightEvent, UnitId};
 use solvane_rules::inventory::coin_text;
 
 use crate::host::{Event, Host, Refused, Stamped, LOOT_RANGE_M, TICK_HZ};
-use crate::intent::PlayerId;
+use crate::intent::{Intent, PlayerId};
 use crate::item_view::rarity_rgb;
 
 /// The window stays open this much past the loot range, so a step back
 /// does not shut it.
 const KEEP_OPEN_M: f32 = 1.5;
+
+/// How long a loot toast shows, seconds.
+pub const TOAST_S: f32 = 4.0;
+
+/// Where an open loot window takes from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LootFrom {
+    /// A dead mob's body (its unit id).
+    Corpse(UnitId),
+    /// A chest or reliquary (its fixture id).
+    Cache(String),
+}
+
+impl LootFrom {
+    /// A stable number for the window's widget ids.
+    pub fn key(&self) -> u64 {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        match self {
+            LootFrom::Corpse(u) => *u as u64,
+            LootFrom::Cache(id) => {
+                let mut h = DefaultHasher::new();
+                id.hash(&mut h);
+                h.finish() | 1 << 63
+            }
+        }
+    }
+
+    /// The intent that takes the thing at `index` (its place in the corpse
+    /// or the cache), or everything when `None`.
+    pub fn take(&self, index: Option<u32>) -> Intent {
+        match self {
+            LootFrom::Corpse(u) => Intent::Loot {
+                corpse: *u as u32,
+                index,
+            },
+            LootFrom::Cache(id) => Intent::LootCache {
+                id: id.clone(),
+                index,
+            },
+        }
+    }
+}
+
+/// What working a fixture came to on this side.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Fixture {
+    /// Not a cache: send this to the host.
+    Send(Intent),
+    /// A cache: its loot window opened, or a line says why not.
+    Window(Clicked),
+}
 
 /// What a click on a corpse did.
 #[derive(Clone, Debug, PartialEq)]
@@ -33,7 +87,9 @@ pub enum Clicked {
 /// The player's loot window and the glints on their corpses.
 #[derive(Default)]
 pub struct LootClick {
-    open: Option<UnitId>,
+    open: Option<LootFrom>,
+    // Newest last; a toast's time is set when it is first drawn.
+    toasts: Vec<(String, String, Option<f32>)>,
     // Mutate only via LootClick::on_event. A receipt belongs to one player and one death.
     receipts: BTreeMap<UnitId, Receipt>,
     glints: BTreeMap<UnitId, (EmitterId, Option<Rarity>)>,
@@ -109,9 +165,17 @@ impl LootClick {
         Clicked::Said(format!("There is nothing left to loot on {name}"))
     }
 
+    /// Whose loot window is open.
+    pub fn open(&self) -> Option<&LootFrom> {
+        self.open.as_ref()
+    }
+
     /// The corpse whose loot window is open.
-    pub fn open(&self) -> Option<UnitId> {
-        self.open
+    pub fn corpse_open(&self) -> Option<UnitId> {
+        match self.open {
+            Some(LootFrom::Corpse(u)) => Some(u),
+            _ => None,
+        }
     }
 
     /// Shuts the loot window.
@@ -136,19 +200,88 @@ impl LootClick {
         if distance(host, who, unit).is_none_or(|d| d > LOOT_RANGE_M) {
             return Clicked::Said("You are too far away to loot that".into());
         }
-        self.open = Some(unit);
+        self.open = Some(LootFrom::Corpse(unit));
         Clicked::Opened
+    }
+
+    /// `who` works a fixture: a chest or reliquary opens its loot window
+    /// (like a corpse) instead of handing its things over; anything else
+    /// goes to the host as it is.
+    pub fn fixture(&mut self, host: &Host, who: PlayerId, intent: Intent) -> Fixture {
+        let Intent::Interact(id) = &intent else {
+            return Fixture::Send(intent);
+        };
+        let Some(noun) = host.cache_noun(id) else {
+            return Fixture::Send(intent);
+        };
+        if let Err(why) = host.cache_reach(who, id) {
+            return Fixture::Window(Clicked::Said(why.message().into()));
+        }
+        if host.cache_pile(id).is_none() {
+            return Fixture::Window(Clicked::Said(format!("The {noun} is empty")));
+        }
+        self.open = Some(LootFrom::Cache(id.clone()));
+        Fixture::Window(Clicked::Opened)
     }
 
     /// Every frame: the window shuts when its loot is gone or the player
     /// walked off.
     pub fn tick(&mut self, host: &Host, who: PlayerId) {
-        let Some(unit) = self.open else { return };
-        let holds = host.corpses().any(|(u, c)| u == unit && c.owner == who);
-        let near = distance(host, who, unit).is_some_and(|d| d <= LOOT_RANGE_M + KEEP_OPEN_M);
-        if !holds || !near {
+        let keep = match &self.open {
+            None => return,
+            Some(LootFrom::Corpse(unit)) => {
+                let unit = *unit;
+                host.corpses().any(|(u, c)| u == unit && c.owner == who)
+                    && distance(host, who, unit).is_some_and(|d| d <= LOOT_RANGE_M + KEEP_OPEN_M)
+            }
+            Some(LootFrom::Cache(id)) => {
+                host.cache_pile(id).is_some()
+                    && host.cache_distance(who, id).is_some_and(|d| d <= LOOT_RANGE_M + KEEP_OPEN_M)
+            }
+        };
+        if !keep {
             self.open = None;
         }
+    }
+
+    /// A toast for each thing `who` takes from a body or a cache (coin paid
+    /// at a kill goes to the purse and the log without one).
+    pub fn toast_event(&mut self, host: &Host, e: &Event, who: PlayerId) {
+        let toast = match e {
+            Event::Looted {
+                who: w,
+                corpse,
+                things,
+                ..
+            } if *w == who && !things.is_empty() => {
+                (things.join(", "), format!("from {}", host.unit_name(*corpse)))
+            }
+            Event::CacheLooted {
+                who: w,
+                name,
+                fixture,
+            } if *w == who => {
+                let noun = host.cache_noun(fixture).unwrap_or("chest");
+                (name.clone(), format!("from the {noun}"))
+            }
+            _ => return,
+        };
+        self.toasts.push((toast.0, toast.1, None));
+        if self.toasts.len() > 3 {
+            self.toasts.remove(0);
+        }
+    }
+
+    /// The toasts still showing at `now`, oldest first: title, line under
+    /// it and age in seconds.
+    pub fn toasts(&mut self, now: f32) -> Vec<(&str, &str, f32)> {
+        self.toasts.retain(|(_, _, at)| at.is_none_or(|at| now - at < TOAST_S));
+        (self.toasts.iter_mut())
+            .map(|(title, detail, at)| {
+                let at = *at.get_or_insert(now);
+                (title.as_str(), detail.as_str(), now - at)
+            })
+            .collect()
     }
 
     /// Every frame: a glint over each corpse that holds loot for `who`, in
@@ -281,6 +414,15 @@ mod tests {
         );
         assert_eq!(reply(&click, ME, false), paid);
         assert_eq!(reply(&click, FRIEND, false), empty);
+    }
+
+    #[test]
+    fn a_loot_toast_shows_from_its_first_frame_for_its_time() {
+        let mut click = LootClick::default();
+        click.toasts.push(("Rusted Mace".into(), "from the chest".into(), None));
+        assert_eq!(click.toasts(10.), [("Rusted Mace", "from the chest", 0.)]);
+        assert_eq!(click.toasts(12.)[0].2, 2.);
+        assert!(click.toasts(10. + TOAST_S).is_empty());
     }
 
     #[test]

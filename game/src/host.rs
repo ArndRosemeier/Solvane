@@ -472,10 +472,13 @@ pub enum Event {
         who: PlayerId,
         name: String,
     },
-    /// A successful transfer from a fixed chest or reliquary.
+    /// A successful transfer from a fixed chest or reliquary: what was
+    /// taken, joined, from the fixture `fixture`.
     CacheLooted {
         who: PlayerId,
         name: String,
+        #[serde(default)]
+        fixture: String,
     },
     /// A player found a shared world-progress delve key (shown to the whole party).
     ProgressKeyFound {
@@ -1758,6 +1761,7 @@ impl Host {
         let unit = p.unit;
         match intent {
             Intent::Interact(id) => self.interact(who, &id),
+            Intent::LootCache { id, index } => self.loot_cache(who, &id, index.map(|i| i as usize)),
             Intent::OpenDoor(at) => self.open_door(who, at),
             Intent::Ride => self.toggle_ride(who),
             Intent::PortalArrived => self.end_journey(who),
@@ -1933,9 +1937,7 @@ impl Host {
                 }
             }
             Intent::Release => self.release(who),
-            Intent::Loot { corpse, index } => {
-                self.loot(who, corpse as UnitId, index.map(|i| i as usize))
-            }
+            Intent::Loot { corpse, index } => self.loot(who, corpse as UnitId, index.map(|i| i as usize)),
             Intent::Converse { person, keyword, choices } =>
                 self.talk(who, &person, keyword.as_deref(), Some(&choices)),
             Intent::Hail { person } => self.talk(who, &person, None, None),
