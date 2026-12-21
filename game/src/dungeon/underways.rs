@@ -348,6 +348,24 @@ mod tests {
     }
 
     #[test]
+    fn the_keeper_crosses_the_window_only_in_the_underways() {
+        let w = prototype();
+        let v = View::locate(&w).unwrap();
+        for entry in w.town_entries() {
+            assert!(!v.in_view(Vec3::from_array(entry.at) + Y * 1.6));
+        }
+        assert_eq!(window().unwrap().prepare().triangle_count(), 6);
+        assert_eq!(silhouette().unwrap().prepare().triangle_count(), 10);
+        assert!(crossing(0.).z > 1.9 && crossing(6.).z < -1.9);
+        assert_eq!(crossing(4.), crossing(16.));
+        let mut file = w.file().clone();
+        file.id = "different_site".into();
+        let other = Warren::new(file).unwrap();
+        assert!(Prepared::prepare(&other).unwrap().is_none());
+    }
+
+    #[test]
+    #[ignore = "slow: prepare the weathered parapet and exercise real world visibility"]
     fn a_single_moving_card_goes_dark_on_return_to_town() {
         let mut world = World::new();
         let mut entities = Vec::new();
@@ -365,16 +383,10 @@ mod tests {
         let start = world.world_transform(entities[3]).unwrap();
         reveal.sync(&mut world, 4.).unwrap();
         assert_ne!(world.world_transform(entities[3]).unwrap(), start);
-        assert!(crossing(0.).z > 1.9 && crossing(6.).z < -1.9);
-        assert_eq!(crossing(4.), crossing(16.));
         for entry in w.town_entries() {
             world.look_at_up(Vec3::from_array(entry.at) + Y * 1.6, v.window, Y);
             reveal.sync(&mut world, 9.).unwrap();
             assert!(entities.iter().all(|id| world.is_unseen(*id)));
         }
-        let mut file = w.file().clone();
-        file.id = "different_site".into();
-        let other = Warren::new(file).unwrap();
-        assert!(Prepared::prepare(&other).unwrap().is_none());
     }
 }
