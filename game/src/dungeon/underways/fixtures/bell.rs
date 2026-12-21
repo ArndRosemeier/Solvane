@@ -96,7 +96,7 @@ fn emblem(gear: bool) -> EngineResult<PreparedMesh> {
         rgb(69, 245, 204)
     };
     let mut m = Mesh::new();
-    m.add_box(-Y * 0.43, [0.155, 0.53, 0.14], brass())?;
+    m.add_box(-Y * 0.43, [0.155, 0.53, 0.11], brass())?;
     if gear {
         m.append_translated(
             &Mesh::cylinder(Vec3::ZERO, Z, 0.416, 0.14, 24, bright)?,
@@ -113,7 +113,7 @@ fn emblem(gear: bool) -> EngineResult<PreparedMesh> {
                 &mut m,
                 axis * 0.45,
                 [axis, Z.cross(axis), Z],
-                Vec3::new(0.1, 0.069, 0.061),
+                Vec3::new(0.1, 0.06, 0.061),
                 bright,
             )?;
         }

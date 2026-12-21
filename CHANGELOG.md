@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.765 (2026-12-21)
+
+- Tall dungeon chambers keep the same warm lamplight as their approach tunnels at night. The camera can still pull back where there is room.
+- Cleared flicker on Cinderwick’s sewer grates, sluices, arches, gantries, machinery and signal gallery. A headless Engine test checks the dressed Underways and Under-Vaults for overlapping surfaces.
+
 ## 0.764 (2026-12-21)
 
 - Mesmerize is reliable now. It used to miss about one cast in five on a mob of your level, more as you levelled. Now it misses a fifth as often as other spells: about one cast in twenty-five on an even or lower mob, and about one in fourteen on a mob three levels above you at level 60. Kelin's Lullaby, the Bard's mez, gets the same. Other crowd control, and a mob's mez on you, are unchanged. (Arnd: "Mez is resisted way too often".)

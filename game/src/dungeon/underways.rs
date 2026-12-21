@@ -193,7 +193,7 @@ impl Prepared {
             world.place_prepared(stone, place(view.sill - Vec3::X * 0.075))?,
             world.place_prepared(tower, place(view.window))?,
             world.place_prepared(glass, place(view.window))?,
-            world.place_prepared(shadow, place(view.window))?,
+            world.place_prepared(shadow, place(view.window + crossing(0.)))?,
         ];
         for id in ids {
             world.set_casts_shadow(id, false)?;
@@ -312,10 +312,10 @@ fn parapet() -> EngineResult<Mesh> {
         let end = if side < 0. { 0.66 } else { 0.87 };
         let strip = Z * side * (run + end) * 0.5;
         m.add_box(strip + Y * 0.08, [0.34, 0.21, run - end], aged)?;
-        m.add_box(strip + Y * 1.13, [0.35, 0.21, run - end], marble)?;
+        m.add_box(strip + Y * 1.12, [0.35, 0.21, run - end], marble)?;
         m.add_box(
             strip + Y * 1.25,
-            [0.28, 0.05, run - end],
+            [0.28, 0.05, run - end - 0.04],
             rgb(255, 244, 227),
         )?;
         for i in 0..4 {
@@ -364,11 +364,11 @@ fn tower(height: f32) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let slate = rgb(31, 48, 62);
     let rim = rgb(68, 87, 94);
-    // Stop the masonry at the gallery floor. The chamber behind
+    // Tuck the masonry under the gallery paving. The chamber behind
     // the jambs opens west onto the keeper’s approach.
     m.add_box(
-        [-3.12, (-2. - height) * 0.5, 0.],
-        [6.16, height - 2., 6.6],
+        [-3.12, (-2.04 - height) * 0.5, 0.],
+        [6.16, height - 2.04, 6.6],
         slate,
     )?;
     m.add_box([-3.12, 3.22, 0.], [6.16, 0.36, 6.6], slate)?;
@@ -376,12 +376,12 @@ fn tower(height: f32) -> EngineResult<Mesh> {
         m.add_box([0.11, 0., side * 2.4], [0.66, 6.8, 1.8], slate)?;
         m.add_box(
             [0.12, (3.65 - height) * 0.5, side * 3.19],
-            [1.32, height + 3.65, 0.78],
+            [1.32, height + 3.73, 0.78],
             rim,
         )?;
         m.add_box([0.12, 4.3, side * 3.19], [0.53, 1.6, 0.53], slate)?;
     }
-    m.add_box([0.18, -2.13, 0.], [0.63, 0.26, 6.8], rim)?;
+    m.add_box([0.18, -2.10, 0.], [0.63, 0.26, 6.8], rim)?;
     m.add_box([0.08, 3.29, 0.], [0.36, 0.28, 6.84], rim)?;
     let apex = m.add_point([-3., 11.6, 0.])?;
     m.set_point_color(apex, rim)?;

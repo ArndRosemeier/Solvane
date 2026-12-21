@@ -306,6 +306,18 @@ old opening switches are gone. Earlier test saves stay separate. To resume
 one, select its existing `underways-pilot` directory as `SOLVANE_SAVES`
 or the server’s `--saves` directory.
 
+At midnight, walk from the low tunnel into Lanterncap and back.
+The camera can pull back, but the colour and exposure should stay
+steady. Climb out to check the gradual return of moonlight. Look along
+the closed grates, sluice, bridge rails and signal gallery at a shallow
+angle while moving. Check the valve and hatch again in motion.
+
+Run `cargo test -p solvane_game --test sewer_zfight -- --ignored --nocapture`
+for Engine's headless scan of the dressed Underways and Under-Vaults.
+It includes the detailed instanced geometry and the initial poses of moving
+parts. It does not cover terrain, water or every animation frame. A truncated
+scan fails. Engine lists duplicate faces of one material separately.
+
 1. At level 3, talk to **Cora Cork** at the market and ask about **cheese**.
    Start the timer at the grate. Record the time back at Cora, including
    reading and any wrong turns. The target is 10–15 minutes. Anyone can
