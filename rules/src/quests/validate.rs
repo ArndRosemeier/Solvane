@@ -33,6 +33,9 @@ impl QuestBook {
                 if seen.insert(k.clone()) {
                     let t = &p.topics[&k]; // check_dialogue resolved every link
                     words.extend(keywords(&t.say));
+                    if let Some(line) = &t.say_after {
+                        words.extend(keywords(&line.say));
+                    }
                     if t.offer.is_some() {
                         if let Some(after) = &t.after {
                             words.extend(keywords(after));

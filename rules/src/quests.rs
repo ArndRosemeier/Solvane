@@ -185,11 +185,30 @@ impl Person {
     }
 }
 
+/// A different lead once the listener has already done the suggested job.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AfterQuest {
+    pub quest: String,
+    pub say: String,
+}
+
+impl AfterQuest {
+    fn line<'a>(log: &QuestLog, usual: &'a str, other: &'a Option<Self>) -> &'a str {
+        other
+            .as_ref()
+            .filter(|line| log.done.contains(&line.quest))
+            .map_or(usual, |line| line.say.as_str())
+    }
+}
+
 /// An answer to a keyword.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Topic {
     pub say: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub say_after: Option<AfterQuest>,
     /// The quest this topic offers.
     #[serde(default)]
     pub offer: Option<String>,
@@ -382,9 +401,18 @@ pub struct QuestDef {
     pub back: String,
     /// What the turn-in person says when it is handed in.
     pub done: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub done_after: Option<AfterQuest>,
     /// The journal's little ink picture (`gnoll`, `wolf`, `letter`, `eye`, ...).
     #[serde(default)]
     pub emblem: String,
+}
+
+impl QuestDef {
+    /// The hand-in and completed journal share the same current lead.
+    pub fn completion<'a>(&'a self, log: &QuestLog) -> &'a str {
+        AfterQuest::line(log, &self.done, &self.done_after)
+    }
 }
 
 /// Lines every person may need.
@@ -880,6 +908,9 @@ impl QuestBook {
                 greeting.check(&p.id, rules, quests)?;
                 texts.push(&greeting.say);
             }
+            let mut alternate: Vec<_> = p.topics.values()
+                .filter_map(|t| t.say_after.as_ref())
+                .collect();
             texts.extend(p.topics.values().map(|t| t.say.as_str()));
             texts.extend(p.topics.values().filter_map(|t| t.after.as_deref()));
             for q in file.quests.iter() {
@@ -893,6 +924,7 @@ impl QuestBook {
                 }
                 if q.turn_in.as_ref().unwrap_or(&q.giver) == &p.id {
                     texts.push(&q.done);
+                    alternate.extend(&q.done_after);
                 }
                 for s in q
                     .steps
@@ -903,6 +935,12 @@ impl QuestBook {
                         texts.push(r);
                     }
                 }
+            }
+            for line in alternate {
+                if !quests.contains_key(&line.quest) || line.say.trim().is_empty() {
+                    return err(format!("{}: invalid line after quest `{}`", p.id, line.quest));
+                }
+                texts.push(&line.say);
             }
             for t in texts {
                 for k in keywords(t) {
@@ -1115,18 +1153,19 @@ impl QuestBook {
         let Some(t) = p.topics.get(&k) else {
             return Ok(self.reply(p, &self.file.lines.unknown, who));
         };
+        let say = AfterQuest::line(log, &t.say, &t.say_after);
         let Some(offer) = &t.offer else {
-            let mut r = self.reply(p, &t.say, who);
+            let mut r = self.reply(p, say, who);
             r.history = t.history.clone();
             return Ok(r);
         };
         match self.can_take(log, offer, access) {
             Ok(()) => {
-                let mut r = self.reply(p, &t.say, who);
+                let mut r = self.reply(p, say, who);
                 r.offer = Some(offer.clone());
                 Ok(r)
             }
-            Err(QuestRefusal::Done) => Ok(self.reply(p, t.after.as_deref().unwrap_or(&t.say), who)),
+            Err(QuestRefusal::Done) => Ok(self.reply(p, t.after.as_deref().unwrap_or(say), who)),
             Err(QuestRefusal::OnIt) => Ok(self.reply(p, &self.file.lines.on_it, who)),
             Err(why @ QuestRefusal::Chosen(_)) => Ok(self.reply(p, &why.message(), who)),
             Err(QuestRefusal::TooLow(l)) => Ok(self.reply(
@@ -1199,7 +1238,7 @@ impl QuestBook {
         log.active.remove(id);
         log.done.insert(id.to_string());
         Ok(Some((
-            q.done.clone(),
+            q.completion(log).to_owned(),
             News::Completed {
                 quest: id.to_string(),
                 reward,

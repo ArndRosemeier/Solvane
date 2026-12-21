@@ -3,7 +3,8 @@
 use super::{Host, Mechanism};
 use crate::dungeon::underways::{
     cheese::{
-        BENCH, BUNG, BUNG_AT, KING, KING_AT, NEST, PIPE, RING, RING_AT, THRONE, WHEEL, WHEEL_AT,
+        BENCH, BUNG, BUNG_AT, KING, KING_AT, NEST, OUTLET_KEY, PIPE, RING, RING_AT, THRONE, WHEEL,
+        WHEEL_AT,
     },
     fixtures::*,
     sluice, ID,
@@ -12,7 +13,6 @@ use crate::encounters::UNDERWAYS_GUARD;
 use engine::prelude::Vec3;
 use solvane_areas::dungeon::Warren;
 
-const OUTLET_KEY: &str = "underways/outlet_key";
 const REGENT: &str = "uw_pressure_regent";
 const GOVERNOR: &str = "underways/governor";
 
@@ -503,19 +503,54 @@ mod tests {
         let mut late =
             Host::from_snapshot(h.rules, OpenGround, "Veridia", vec![], None, &snap, b).unwrap();
         late.install_underways(&site()).unwrap();
+        let visitor = reload.join("Cai", BUNG_AT, 0.);
+        assert_eq!(reload.mechanism_hint(visitor), None);
+        for world in [&h, &late] {
+            assert_eq!(world.mechanism_at(b, (BENCH + Vec3::Y).to_array()), None);
+        }
         for id in [KING, RING, WHEEL] {
             assert!(late.mechanism_open(id) && reload.mechanism_open(id));
         }
     }
 
-    #[test]
-    fn the_key_is_carried_by_the_shelf_guard_and_survives_a_pre_quest_kill() {
-        let file = EncountersFile::load(&data().join("encounters.json")).unwrap();
-        let guard = file
+    fn shelf_guard() -> crate::encounters::Camp {
+        EncountersFile::load(&data().join("encounters.json"))
+            .unwrap()
             .sources(ID)
             .into_iter()
             .find(|c| c.id == UNDERWAYS_GUARD)
+            .unwrap()
+    }
+
+    #[test]
+    fn repairing_the_outlet_retires_spare_parts_and_late_interactions() {
+        let mut h = host();
+        let a = h.join("Ash", BUNG_AT, 0.);
+        let b = h.join("Bea", RING_AT, 0.);
+        use_at(&mut h, a, BUNG_AT, BUNG);
+        assert_eq!(h.near_mechanism(b), Some(RING));
+        use_at(&mut h, a, WHEEL_AT, WHEEL);
+        // A guest may already have pressed Use before seeing the repair.
+        for (id, at, prop) in [
+            (RING, RING_AT, NEST + Vec3::Y * 0.66),
+            (KING, KING_AT, THRONE + Vec3::Y * 1.7),
+        ] {
+            h.put_player(b, at, 0.);
+            assert_eq!(h.mechanism_hint(b), None);
+            assert_eq!(h.mechanism_at(b, prop.to_array()), None);
+            h.apply_intent(b, Intent::Interact(id.into()));
+            assert!(!h.mechanism_open(id));
+        }
+        h.spawn_camps(vec![shelf_guard()], |_, _, y| Ok(y.unwrap()))
             .unwrap();
+        let keeper = h.mobs().next().unwrap().unit;
+        h.drop_progress_key(keeper, b);
+        assert!(!h.mechanism_open(OUTLET_KEY));
+    }
+
+    #[test]
+    fn the_key_is_carried_by_the_shelf_guard_and_survives_a_pre_quest_kill() {
+        let guard = shelf_guard();
         assert_eq!(guard.mobs.len(), 1);
         // The three test characters start in melee range with their level 3
         // abilities. This probes the optional fight, not navigation or training.

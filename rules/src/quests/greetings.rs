@@ -136,6 +136,58 @@ mod tests {
         }
     }
 
+    #[test]
+    fn rissa_only_sends_you_for_a_missing_sounding_in_either_quest_order() {
+        let (r, b) = catalogue();
+        let who = Speaker { level: 4, ..Default::default() };
+        let plates = "brass_in_the_bilge";
+        let sounding = "soundings_at_salvage_beach";
+        for order in [[sounding, plates], [plates, sounding]] {
+            let mut log = QuestLog::default();
+            log.done.insert("the_crews_mark".into());
+            for job in order {
+                let (npc, word) = if job == plates { (RISSA, "plates") } else { (BORO, "beach") };
+                let offer = b.say(r, &mut log, npc, word, &who).unwrap();
+                assert_eq!(offer.offer.as_deref(), Some(job));
+                b.accept(&mut log, job, who.level).unwrap();
+                if job == plates {
+                    b.on_items(&mut log, &|step| step.count);
+                } else {
+                    b.on_reach(&mut log, "salvage_beach");
+                }
+                let paid = b.hail(r, &mut log, npc, &who).unwrap();
+                assert_eq!(paid.text, b.quest(job).unwrap().completion(&log));
+                if job == plates {
+                    assert_eq!(paid.keywords.iter().any(|k| k == "beach"), job == order[0]);
+                }
+                let lead = b.say(r, &mut log, RISSA, "beach", &who).unwrap();
+                assert_eq!(lead.text.contains("Boro"), !log.done.contains(sounding));
+                if job == order[1] {
+                    assert_eq!(paid.keywords, ["auction"]);
+                }
+            }
+            let restored: QuestLog = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
+            assert!(!b.quest(plates).unwrap().completion(&restored).contains("[beach]"));
+            let auction = b.say(r, &mut log, RISSA, "auction", &who).unwrap();
+            assert_eq!(auction.offer.as_deref(), Some("the_price_of_a_kitchen"));
+        }
+    }
+
+    #[test]
+    fn alternate_leads_require_valid_quests_and_keywords() {
+        let (r, b) = catalogue();
+        let mut copy = b.clone();
+        let at = copy.quests["brass_in_the_bilge"];
+        copy.file.quests[at].done_after.as_mut().unwrap().quest = "missing_sounding".into();
+        assert!(copy.check_dialogue(r).unwrap_err().0.contains("missing_sounding"));
+
+        let mut copy = b.clone();
+        let at = copy.people[RISSA];
+        let topic = copy.file.people[at].topics.get_mut("beach").unwrap();
+        topic.say_after.as_mut().unwrap().say = "Ask about [badtopic].".into();
+        assert!(copy.check_dialogue(r).unwrap_err().0.contains("badtopic"));
+    }
+
     fn save_kitchen(claim: &str, who: &Speaker) -> QuestLog {
         let (r, b) = catalogue();
         let mut log = QuestLog::default();

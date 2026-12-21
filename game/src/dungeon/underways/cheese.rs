@@ -13,6 +13,14 @@ use std::f32::consts::TAU;
 pub(crate) const KING: &str = "underways/king";
 pub(crate) const RING: &str = "underways/ring";
 pub(crate) const BUNG: &str = "underways/bung";
+pub(crate) const OUTLET_KEY: &str = "underways/outlet_key";
+
+/// The shared repair ends the hunt for spare parts. Keep the actual finds
+/// distinct so a restored throne only shows a ring the King received.
+pub(crate) fn retired(id: &str, opened: impl Fn(&str) -> bool) -> bool {
+    matches!(id, RING | KING | BUNG | OUTLET_KEY) && opened(WHEEL)
+}
+
 // The interaction points are on the approach side. Keep them walkable.
 pub(crate) const KING_AT: [f32; 3] = [-1481., -22., 3530.];
 pub(crate) const WHEEL_AT: [f32; 3] = [-1486., -22., 3536.];
@@ -45,7 +53,7 @@ impl Show {
     fn active(self, opened: impl Fn(&str) -> bool) -> bool {
         match self {
             Self::Always => true,
-            Self::Before(id) => !opened(id),
+            Self::Before(id) => !opened(id) && !retired(id, opened),
             Self::After(id) => opened(id),
         }
     }
@@ -544,7 +552,11 @@ mod tests {
             assert!(visible(&world, id, false));
         }
         assert!(!visible(&world, KING, true));
-        // Rehydrating a completed world swaps just the pieces involved.
+        // A guard-key repair leaves both pickups unused and the throne bare.
+        scene.update(&mut world, |id| id == WHEEL).unwrap();
+        assert!(visible(&world, WHEEL, true));
+        assert!(!visible(&world, KING, true));
+        assert!(!visible(&world, RING, false) && !visible(&world, BUNG, false));
         scene.update(&mut world, |_| true).unwrap();
         assert!(visible(&world, KING, true) && visible(&world, WHEEL, true));
         for id in [WHEEL, RING, BUNG] {

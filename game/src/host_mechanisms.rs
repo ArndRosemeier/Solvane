@@ -4,7 +4,7 @@
 
 use super::{interaction_distance, Event, Host, PlayerId, Pos, Refused, Space};
 use crate::{
-    dungeon::ladder,
+    dungeon::{ladder, underways::cheese},
     nav::WalkMap,
     space::{cover_hides, eye, TownCover},
 };
@@ -1316,7 +1316,7 @@ impl Host {
         let Some((id, key_name)) = key else {
             return;
         };
-        if self.mechanism_open(id) {
+        if self.mechanism_open(id) || cheese::retired(id, |key| self.mechanism_open(key)) {
             return;
         }
         let Some(p) = self.players.get(&who) else {
@@ -1601,6 +1601,7 @@ impl Host {
 
     fn inactive_handle(&self, m: &Mechanism) -> bool {
         matches!(m.action, Action::Grate(_) | Action::Evidence)
+            || cheese::retired(&m.id, |key| self.mechanism_open(key))
             || matches!(m.action, Action::KeySource { record: Some(id), .. } if self.mechanism_open(id))
     }
 
