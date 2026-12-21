@@ -969,12 +969,10 @@ impl Rules {
     fn validate_pass3(&self) -> Result<(), LoadError> {
         let c = &self.combat;
         let cc = &c.cc;
-        if cc.dr_steps.is_empty() || cc.dr_steps.iter().any(|f| !(*f > 0.0 && *f <= 1.0)) {
-            return err("combat.json: cc.dr_steps must be fractions in (0, 1]");
-        }
         if cc.dr_window <= 0.0 || cc.charm_check <= 0.0 {
             return err("combat.json: cc.dr_window and cc.charm_check must be positive");
         }
+        check_cc_fractions(cc)?;
         if !(0.0..=30.0).contains(&cc.interrupt_lockout) {
             return err("combat.json: cc.interrupt_lockout must be 0 to 30 seconds");
         }
@@ -1494,4 +1492,16 @@ pub(crate) fn check_effects(
         }
     }
     Ok(())
+}
+
+/// `cc.dr_steps` are fractions in (0, 1]; each `cc.miss_share` is the share
+/// of misses a kind keeps, a fraction.
+fn check_cc_fractions(cc: &crate::data::CcRules) -> Result<(), LoadError> {
+    if cc.dr_steps.is_empty() || cc.dr_steps.iter().any(|f| !(*f > 0.0 && *f <= 1.0)) {
+        return err("combat.json: cc.dr_steps must be fractions in (0, 1]");
+    }
+    match cc.miss_share.iter().find(|(_, v)| !(0.0..=1.0).contains(*v)) {
+        Some((k, v)) => err(format!("combat.json: cc.miss_share {k:?} = {v} must be a fraction")),
+        None => Ok(()),
+    }
 }
