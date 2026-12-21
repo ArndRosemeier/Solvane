@@ -829,8 +829,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.450.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=9186f0da050815e7cf5043256e34b0512f3f23e3#9186f0da050815e7cf5043256e34b0512f3f23e3"
+version = "0.451.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=cb38e7639281c89566dc004825d38a5386b0e955#cb38e7639281c89566dc004825d38a5386b0e955"
 dependencies = [
  "ab_glyph",
  "ash",
@@ -867,7 +867,7 @@ dependencies = [
 [[package]]
 name = "engine_canopy"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=9186f0da050815e7cf5043256e34b0512f3f23e3#9186f0da050815e7cf5043256e34b0512f3f23e3"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=cb38e7639281c89566dc004825d38a5386b0e955#cb38e7639281c89566dc004825d38a5386b0e955"
 dependencies = [
  "engine",
 ]
@@ -875,7 +875,7 @@ dependencies = [
 [[package]]
 name = "engine_procgen"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=9186f0da050815e7cf5043256e34b0512f3f23e3#9186f0da050815e7cf5043256e34b0512f3f23e3"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=cb38e7639281c89566dc004825d38a5386b0e955#cb38e7639281c89566dc004825d38a5386b0e955"
 dependencies = [
  "glam 0.33.12",
 ]
@@ -883,7 +883,7 @@ dependencies = [
 [[package]]
 name = "engine_waterfalls"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=9186f0da050815e7cf5043256e34b0512f3f23e3#9186f0da050815e7cf5043256e34b0512f3f23e3"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=cb38e7639281c89566dc004825d38a5386b0e955#cb38e7639281c89566dc004825d38a5386b0e955"
 dependencies = [
  "engine",
 ]
@@ -1224,7 +1224,7 @@ dependencies = [
 [[package]]
 name = "gpu-alloc"
 version = "0.6.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=9186f0da050815e7cf5043256e34b0512f3f23e3#9186f0da050815e7cf5043256e34b0512f3f23e3"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=cb38e7639281c89566dc004825d38a5386b0e955#cb38e7639281c89566dc004825d38a5386b0e955"
 dependencies = [
  "bitflags 2.13.2",
  "gpu-alloc-types",
@@ -3222,6 +3222,7 @@ dependencies = [
  "engine_canopy",
  "engine_waterfalls",
  "image",
+ "libc",
  "ring",
  "serde",
  "serde_json",
@@ -4041,7 +4042,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=9186f0da050815e7cf5043256e34b0512f3f23e3#9186f0da050815e7cf5043256e34b0512f3f23e3"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=cb38e7639281c89566dc004825d38a5386b0e955#cb38e7639281c89566dc004825d38a5386b0e955"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4068,7 +4069,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=9186f0da050815e7cf5043256e34b0512f3f23e3#9186f0da050815e7cf5043256e34b0512f3f23e3"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=cb38e7639281c89566dc004825d38a5386b0e955#cb38e7639281c89566dc004825d38a5386b0e955"
 dependencies = [
  "arrayvec",
  "bit-set",

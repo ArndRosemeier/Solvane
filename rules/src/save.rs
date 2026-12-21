@@ -700,13 +700,19 @@ pub struct SaveDir {
 }
 
 /// The default save folder: `SOLVANE_SAVES` if set, else `%APPDATA%\Solvane`
-/// on Windows, `$XDG_DATA_HOME/solvane` or `~/.local/share/solvane` elsewhere.
+/// on Windows, `~/Library/Application Support/Solvane` on macOS,
+/// `$XDG_DATA_HOME/solvane` or `~/.local/share/solvane` elsewhere.
 pub fn default_save_root() -> PathBuf {
     if let Some(p) = std::env::var_os("SOLVANE_SAVES").filter(|p| !p.is_empty()) {
         return PathBuf::from(p);
     }
     if let Some(p) = std::env::var_os("APPDATA").filter(|p| !p.is_empty()) {
         return PathBuf::from(p).join("Solvane");
+    }
+    if cfg!(target_os = "macos") {
+        if let Some(home) = std::env::var_os("HOME").filter(|p| !p.is_empty()) {
+            return PathBuf::from(home).join("Library/Application Support/Solvane");
+        }
     }
     if let Some(p) = std::env::var_os("XDG_DATA_HOME").filter(|p| !p.is_empty()) {
         return PathBuf::from(p).join("solvane");
