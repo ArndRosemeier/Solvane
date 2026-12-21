@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.757 (2026-12-21)
+
+- After the power tour, the Field Guide points you to Rissa Brass at the market scales. It shows distance, direction and how to ask about your badge, then guides you to Boro and back for your reward. You can dismiss it or find the first clue in your empty journal.
+
 ## 0.756 (2026-12-21)
 
 - Rissa and Boro remember whether you brought back the sounding or the brass impressions first. Their hand-ins and your journal now point to the auction once both jobs are done.

@@ -163,6 +163,11 @@ impl AbilityDialog {
         self.shown.as_ref().map(|s| s.id.as_str())
     }
 
+    /// The HUD runs before the first call to knows, which queues the tour.
+    pub fn ready_for_guide(&self) -> bool {
+        self.known.is_some() && !self.is_open()
+    }
+
     /// Shown, or about to be.
     pub fn is_open(&self) -> bool {
         self.shown.is_some() || !self.queue.is_empty()
@@ -681,6 +686,24 @@ mod tests {
             0,
             "a character already played sees none at first"
         );
+    }
+
+    #[test]
+    fn guide_waits_for_the_whole_starting_queue_or_skip() {
+        let mut d = AbilityDialog::default();
+        assert!(!d.ready_for_guide());
+        d.knows(&["a".into(), "b".into()], true);
+        d.next(shown);
+        assert!(!d.ready_for_guide());
+        d.close_current();
+        assert!(!d.ready_for_guide());
+        d.next(shown);
+        assert!(!d.ready_for_guide());
+        d.close_current();
+        assert!(d.ready_for_guide());
+        d.request("c");
+        d.close_all();
+        assert!(d.ready_for_guide());
     }
 
     #[test]

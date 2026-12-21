@@ -1,5 +1,8 @@
 //! Contextual field guide. A character keeps learned lessons in its normal save.
 //! The live HUD observes the local seat only and never issues gameplay intents.
+mod badge;
+pub use badge::BadgeLead;
+pub(crate) use badge::QUEST as BADGE_QUEST;
 pub mod calling;
 mod lessons;
 
@@ -17,6 +20,7 @@ use solvane_rules::{fight::FightEvent, save::GuideProgress, UnitId};
 #[derive(Default)]
 pub struct Context {
     pub blocked: bool,
+    pub badge: Option<BadgeLead>,
     pub tips_off: bool,
     pub dead: bool,
     pub fighting: bool,
@@ -143,7 +147,15 @@ impl FieldGuide {
             }
             Event::PartyChat { who, .. } if *who == me => Chat,
             Event::Exchanged { players, .. } if players.contains(&me) => Exchange,
-            Event::Quest { who, .. } if *who == me => Quest,
+            Event::Quest { who, news } if *who == me => {
+                use solvane_rules::quests::News;
+                match news {
+                    News::Completed { quest, .. } if quest == BADGE_QUEST => book.complete(Badge.id()),
+                    News::Abandoned { quest } if quest == BADGE_QUEST => book.retire(Badge.id(), false),
+                    _ => {}
+                }
+                Quest
+            }
             Event::Recovered { who, .. } if *who == me => Recovery,
             Event::PortalChannel { who, .. } if *who == me => {
                 book.try_action(Portal.id());
@@ -231,6 +243,7 @@ impl FieldGuide {
         [
             (Recovery, c.grave),
             (Loot, c.loot),
+            (Badge, c.badge.is_some()),
             (Meditate, low && !c.moving),
             (Mechanism, c.mechanism),
             (Move, elapsed > 2. && c.level == 1),
@@ -301,11 +314,11 @@ impl FieldGuide {
             }
             self.showing = None;
             self.visible = 0.;
-            if self.delay == 0. || matches!(next, Some(Swim | Climb)) {
+            if self.delay == 0. || matches!(next, Some(Swim | Climb | Badge)) {
                 self.showing = next;
             }
         }
-        if self.showing.is_some() && !hovering {
+        if self.showing.is_some() && self.showing != Some(Badge) && !hovering {
             self.visible += dt;
             if self.visible >= 12. {
                 self.retire(b, false);
@@ -316,6 +329,28 @@ impl FieldGuide {
     fn toggle_review(&mut self) {
         if self.review.take().is_none() {
             self.review = Some(ALL.iter().position(|l| Some(*l) == self.showing).unwrap_or(0));
+        }
+    }
+
+    fn draw_lesson(ui: &SkinUi, at: engine::egui::Pos2, lesson: Lesson, c: &Context, keys: &Keys) {
+        let (title, lines) = match (lesson, c.badge) {
+            (Badge, Some(lead)) => lead.copy(keys),
+            _ => (lesson.title(), lesson.lines(keys)),
+        };
+        ui.label_colored(
+            at + vec2(58., 25.),
+            Align2::LEFT_CENTER,
+            title,
+            "name",
+            ui.skin().color("brass_hi"),
+        );
+        for (i, line) in lines.iter().enumerate() {
+            ui.label(
+                at + vec2(18., 58. + i as f32 * 22.),
+                Align2::LEFT_CENTER,
+                line,
+                "small",
+            );
         }
     }
 
@@ -415,21 +450,7 @@ impl FieldGuide {
         if badge.clicked && review.is_none() {
             self.review = ALL.iter().position(|l| *l == lesson);
         }
-        ui.label_colored(
-            at + vec2(58., 25.),
-            Align2::LEFT_CENTER,
-            lesson.title(),
-            "name",
-            ui.skin().color("brass_hi"),
-        );
-        for (i, line) in lesson.lines(keys).iter().enumerate() {
-            ui.label(
-                at + vec2(18., 58. + i as f32 * 22.),
-                Align2::LEFT_CENTER,
-                line,
-                "small",
-            );
-        }
+        Self::draw_lesson(&ui, at, lesson, c, keys);
         if ui
             .round_button(
                 "guide-close",
@@ -471,7 +492,7 @@ impl FieldGuide {
         // Chapters jump directly to their first topic, even after a reset.
         for (i, (name, first)) in [
             ("Travel", Move),
-            ("Quests", Talk),
+            ("Quests", Badge),
             ("Combat", Target),
             ("Items", Loot),
             ("Party", Pet),

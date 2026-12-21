@@ -5119,6 +5119,12 @@ impl PlayLoop {
         let EventsOut { ref mut guide, .. } = *events_out;
         let LootAndTradeOut { talking, ref mut vendor_near, exchanging, ref mut service_near,
             ref mut banker_near, .. } = *loot_and_trade_out;
+        // Surface leads should not follow a player down into the Underways.
+        if events_out.guiding && move_player_out.carved_at.is_none() {
+            guide.badge = solvane_game::field_guide::BadgeLead::sample(
+                host, quest_book, who, self.cam.yaw, talk_near.as_deref(),
+            );
+        }
         gravestones.sync(world, &host, who)?;
         if let Some(i) = death_ui.draw(frame, &host, who) {
             session.act(host, who, i);
@@ -5326,7 +5332,7 @@ impl PlayLoop {
             guide.quests = !p.kit.quests.active.is_empty() || !p.kit.quests.done.is_empty();
             guide.train = !p.kit.untrained.is_empty();
             guide.discovered = !p.kit.discovered.is_empty();
-            guide.blocked = paused || chatting || inv_ui.open || guide.loot_open || guide.map
+            guide.blocked = !self.ability_dialog.ready_for_guide() || paused || chatting || inv_ui.open || guide.loot_open || guide.map
                 || guide.bars || guide.augments || guide.wonders || guide.trading || guide.banking
                 || quest_ui.open() || cheat_ui.open || exchange.is_some() || service_ui.open().is_some()
                 || portal_menu.is_some() || frame.ui.windows_open() > usize::from(field_guide.reviewing());

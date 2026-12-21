@@ -246,6 +246,8 @@ impl QuestUi {
         if ids.is_empty() {
             let text = if self.pages.completed {
                 "No quests completed yet."
+            } else if log.done.is_empty() && book.quest(crate::field_guide::BADGE_QUEST).is_some() {
+                "Looking for work? Find Rissa Brass at the market scales in Cinderwick. Click the red word “badge” and choose “Take it”."
             } else {
                 "Ask about work in town. Merchants and keepers also have a Talk button."
             };
