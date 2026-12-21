@@ -50,6 +50,24 @@ fade, resource selection and collecting a spider drop after another seat
 takes its own pile. Use the filters `field_guide`, `recruiting_after`,
 `group_rows` and `spider_clear` in the `solvane_game` library.
 
+## Following a quest in 0.761
+
+Stand at the scales with **One Badge, Two Owners** active. Turn in place. The arrow
+beside the quest title should turn with your view and disappear in talking range.
+After Boro checks the badge it should point back to Rissa. A visit to Salvage Beach
+should point to the beach until you reach it.
+
+Take **Teeth of the Comb** after either claim. There should be no arrow to a crab.
+Go south from the smithy and follow the water west. Look for lone level 1 crabs
+below the quays, by the Way-Spire and along Salvage Beach. Fold the quest list.
+Kill one without looting. Check for **Shore crab 1/2** below the target, then open
+the bags. Close them and check that the notice resumes. Kill another and check for
+**2/2** and **Return to Boro Rivet**. Unfold the list and follow the arrow back.
+
+Compare falls at levels 1 and 5. Both should name a known attacker and allow release.
+Only the latter should leave coin, a stone, an Echo penalty and XP debt. Also check
+that a level 1 character can still retrieve a stone from an older save.
+
 ## Finding the smithy in 0.758
 
 Take **One Badge, Two Owners** at the market scales. Close the conversation. With guide tips

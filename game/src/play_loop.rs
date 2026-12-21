@@ -682,7 +682,7 @@ impl PlayLoop {
             ability_bar_out,
             &mut events_out,
         )?;
-        self.chat_and_map(
+        let map_floor = self.chat_and_map(
             world,
             frame,
             t,
@@ -717,6 +717,7 @@ impl PlayLoop {
             report_motion_out,
             &mut events_out,
             &mut loot_and_trade_out,
+            map_floor.as_ref(),
         )?;
         self.top_bar(world, frame, t, levels_out, move_player_out)?;
         self.dialog_demo(world, t)?;
@@ -4182,7 +4183,9 @@ impl PlayLoop {
                 })
                 .collect();
             let bar_keys: Vec<&str> = keys.abilities().iter().map(|k| k.as_str()).collect();
-            guide.foe = v.target.as_ref().is_some_and(|t| t.foe && !t.dead);
+            // A red target can be a town guard under a quest giver's nameplate.
+            // Never replace arrival directions with a prompt to attack it.
+            guide.foe = v.target.as_ref().is_some_and(|t| t.foe && !t.dead && t.con != solvane_game::bodies::Con::Red);
             guide.power = v.power;
             guide.meditating = v.meditation == Some(true);
             guide.pet = v.pet.is_some();
@@ -4354,7 +4357,7 @@ impl PlayLoop {
         intents_out: &mut IntentsOut,
         move_player_out: &mut MovePlayerOut,
         marks_numbers_chart_out: &mut MarksNumbersChartOut,
-    ) -> EngineResult<()> {
+    ) -> EngineResult<Option<solvane_game::world_map::Floor>> {
         let PlayLoop { ref mut cam, ref mut charting, clock_s, ref mut continent, drawn_yaw,
             ref mut dungeon_looks, ref mut folk, hide_hud, ref mut host, ref mut inv_ui,
             ref mut map_shot, ref mut map_ui, ref mut menu_skin, my_hall, ref mut party_ui,
@@ -4373,8 +4376,9 @@ impl PlayLoop {
         parts.mark(world, "hud: chat");
         // The minimap over the HUD, or the map screen instead of it.
         let mut gm_go = None;
+        let mut floor = None;
         if !inv_ui.open && !hide_hud {
-            let floor = if map_ui.open {
+            floor = if map_ui.open {
                 None
             } else {
                 let room = veyn_rules.inside(feet)
@@ -4449,7 +4453,7 @@ impl PlayLoop {
         }
 
         parts.mark(world, "hud: map");
-        Ok(())
+        Ok(floor)
     }
 
     /// Doorways, the Gate and the portal and illusion menus.
@@ -5278,6 +5282,7 @@ impl PlayLoop {
         report_motion_out: &mut ReportMotionOut,
         events_out: &mut EventsOut,
         loot_and_trade_out: &mut LootAndTradeOut,
+        floor: Option<&solvane_game::world_map::Floor>,
     ) -> EngineResult<()> {
         let PlayLoop { ref mut aug_ui, ref mut bar_ui, ref mut belt_lantern, ref mut character,
             ref mut cheat_ui, companion, ref mut field_guide, ref mut gate_spells, ref mut host,
@@ -5340,7 +5345,10 @@ impl PlayLoop {
             field_guide.draw(frame, &menu_skin, &mut c.guide, &guide, &keys, rules, &p.kit.class, &mut prefs.borrow_mut());
             // Ordinary HUD for every playing character, independent of tip preferences.
             if !guide.blocked && !guide.dead && !field_guide.reviewing() {
-                quest_ui.draw_tracker(frame, quest_book, &p.kit.quests);
+                let compass = solvane_game::quest_ui::Compass {
+                    host, floor, givers: self.folk.givers(), feet: p.feet, yaw: self.cam.yaw,
+                };
+                quest_ui.draw_tracker(frame, quest_book, &p.kit.quests, &compass);
             }
         }
         parts.mark(world, "screens: loot, trade, death");

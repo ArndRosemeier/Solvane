@@ -1587,6 +1587,17 @@ impl Host {
         }
     }
 
+    /// An evidence stand is a destination only after somebody has set
+    /// the shared outcome. Never point at the gauge to choose a valve.
+    pub(crate) fn quest_fixture(&self, id: &str) -> Option<Pos> {
+        let m = self.mechanisms.by_id.get(id)?;
+        match m.action {
+            Action::KeySource { .. } | Action::Raise(..) => Some(m.at),
+            Action::Evidence if self.mechanism_open(id) => Some(m.at),
+            _ => None,
+        }
+    }
+
     /// An already shared discovery remains readable at its stand for a late arrival.
     pub(super) fn can_study(&self, who: PlayerId, id: &str) -> bool {
         let Some(m) = self.mechanisms.by_id.get(id) else {

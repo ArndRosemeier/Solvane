@@ -617,6 +617,7 @@ mod tests {
             ("briarjaw_hollow", "grey_latch"),
             ("the_copper_lode", "keel_nine_nails"),
             ("silkroot_grotto", "bellspindle"),
+            ("silk_salt", "bellspindle"),
             ("greybough_deep", "heatherback"),
             ("the_ash_vault", "senn_ash_clad"),
             ("emberweb_rift", "red_whorl"),

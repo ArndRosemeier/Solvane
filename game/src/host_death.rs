@@ -1,8 +1,8 @@
 //! Death on the host, as `data/death.json` has it (the numbers are the
 //! rules', `solvane_rules::death`).
 //!
-//! From the first debt level, a fall leaves a gravestone with the coin of
-//! their purse in it, and is Tether-Fractured until they recover it (their
+//! From the first debt level, a fallen hero leaves their purse in a
+//! gravestone and is Tether-Fractured until they recover it (their
 //! sheet is rebuilt with the echo penalty: `sheet_for` reads the stone on the
 //! kit). They may wait at the body for a resurrection up to
 //! `release.wait_limit` seconds, or release at once ([`Intent::Release`]):

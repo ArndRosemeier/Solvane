@@ -142,6 +142,11 @@ impl Host {
         self.quest_places = places;
     }
 
+    /// Use the same centre and arrival radius for guidance and quest credit.
+    pub(crate) fn quest_place(&self, id: &str) -> Option<&QuestPlace> {
+        self.quest_places.iter().find(|p| p.id == id)
+    }
+
     /// Where a named person stands, if they are in the world.
     pub fn quest_person(&self, id: &str) -> Option<[f32; 3]> {
         self.quest_people.feet.get(id).copied()
@@ -916,6 +921,70 @@ mod tests {
         }
         assert!(!h.fight().unit(prey).alive());
         prey
+    }
+
+    #[test]
+    fn quest_arrows_turn_with_the_view_and_stop_on_arrival() {
+        use crate::quest_ui::Compass;
+        use crate::townsfolk::Giver;
+        use solvane_rules::quests::Destination::*;
+        let mut h = host();
+        h.set_quest_places(vec![QuestPlace {
+            id: "salvage_beach".into(), at: [0., 50.], radius: 25.,
+        }]);
+        h.install_mechanism(crate::host::Mechanism::key_source(
+            "test/dial", [12., 0., 0.], "Read", "Dial",
+        )).unwrap();
+        let givers = [Giver {
+            id: "boro_rivet".into(), name: "Boro Rivet".into(), entity: None,
+            feet: [-160., 0., 0.].into(), yaw_deg: 0., town: "cinderwick".into(),
+        }];
+        let mut view = Compass {
+            host: &h, floor: None, givers: &givers, feet: [0.; 3], yaw: 0.,
+        };
+        let boro = Person("boro_rivet");
+        let beach = Place("salvage_beach");
+        assert_eq!(view.bearing(Person("unknown")), None);
+        assert_eq!(view.bearing(boro), Some(90.));
+        assert_eq!(view.bearing(beach), Some(0.));
+        assert_eq!(view.bearing(Fixture("test/dial")), Some(-90.));
+        view.yaw = -90.;
+        assert_eq!(view.bearing(boro), Some(0.));
+        view.feet = [0., 0., 26.];
+        assert_eq!(view.bearing(beach), None);
+        view.feet = [-159., 0., 0.];
+        assert_eq!(view.bearing(boro), None);
+        view.feet = [0., 5., 0.];
+        assert_eq!(view.bearing(Fixture("test/dial")), None);
+    }
+
+    #[test]
+    fn both_shore_crabs_report_progress_before_looting() {
+        let mut h = host();
+        let me = h.join("Ava", [0.; 3], 0.);
+        let id = "teeth_of_the_comb";
+        let log = &mut h.player_mut_for_test(me).kit.quests;
+        log.done.insert("the_crews_mark".into());
+        h.set_quest_person("boro_rivet", [1., 0., 0.]);
+        h.apply_intent(me, Intent::AcceptQuest(id.into()));
+        assert!(h.player(me).unwrap().kit.quests.active.contains_key(id));
+        let mut ui = crate::quest_ui::QuestUi::new(
+            &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"), rules(), Default::default(),
+        ).unwrap();
+        for count in 1..=2 {
+            kill(&mut h, me, "shore_crab");
+            let lines: Vec<_> = events(&mut h).iter()
+                .filter_map(|e| ui.on_event(e, me, h.quests().unwrap(), 0.))
+                .collect();
+            let log = &h.player(me).unwrap().kit.quests;
+            if count == 1 {
+                assert_eq!(log.active[id].have, 1);
+                assert_eq!(lines.last().unwrap(), "Teeth of the Comb · Shore crab 1/2");
+            } else {
+                assert_eq!(h.quests().unwrap().current_contact(log, id), Some("boro_rivet"));
+                assert_eq!(lines.last().unwrap(), "Teeth of the Comb · Return to Boro Rivet 2/2");
+            }
+        }
     }
 
     fn count_of(h: &Host, me: PlayerId, name: &str) -> u32 {

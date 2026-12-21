@@ -845,6 +845,7 @@ fn main() -> Result<(), String> {
     } else {
         ROUTES.to_vec()
     };
+    let authored = encounters.sources(&area.map.id);
     // Build one shared world survey. Each route owns a separate host.
     let run = |(people, class, line): (&str, &str, &[&str])| -> Result<Record, String> {
         let spot = starts.of(people).unwrap();
@@ -869,6 +870,7 @@ fn main() -> Result<(), String> {
         let camps: Vec<_> = plan
             .camps
             .iter()
+            .chain(&authored)
             .filter(|c| c.starter && dist([c.at[0], 0., c.at[1]], start) < 1000.)
             .cloned()
             .collect();

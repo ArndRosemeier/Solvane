@@ -72,9 +72,9 @@ pub struct Camp {
     /// their posts and fight every foe that comes into the town.
     #[serde(skip)]
     pub watch: Option<TownWatch>,
-    /// Part of a start town's ring (`starter_rings.json`): its mobs come
-    /// back after `ai.json` respawn.starter seconds, whatever their rank.
-    #[serde(skip)]
+    /// Newcomer patrols, generated or placed by hand, share the shorter
+    /// `ai.json` respawn.starter time.
+    #[serde(default)]
     pub starter: bool,
     /// Out only part of the time (a start town's roamer): `[every_s,
     /// out_s, phase_s]` of the host's clock; `None`: whenever `active` says.

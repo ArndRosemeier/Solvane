@@ -56,6 +56,46 @@ fn keywords_are_found_in_order_and_lower_case() {
 }
 
 #[test]
+fn the_current_stop_never_points_to_a_hunt_or_an_arbitrary_choice() {
+    use solvane_rules::quests::Destination::*;
+    let b = book();
+    let mut log = QuestLog::default();
+    let crabs = "teeth_of_the_comb";
+    let badge = "one_badge_two_owners";
+    for id in [crabs, badge, "brass_in_the_bilge", "soundings_at_salvage_beach",
+               "great_cheese_robbery", "a_runners_boots", "the_empty_skin"] {
+        log.active.insert(id.into(), Default::default());
+    }
+    assert_eq!(b.destination(&log, crabs), None);
+    b.on_kill(&mut log, "shore_crab");
+    assert_eq!(b.destination(&log, crabs), None);
+    b.on_kill(&mut log, "shore_crab");
+    assert_eq!(b.destination(&log, crabs), Some(Person("boro_rivet")));
+    assert_eq!(b.destination(&log, badge), Some(Person("boro_rivet")));
+    log.active.get_mut(badge).unwrap().step = 1;
+    assert_eq!(b.destination(&log, badge), Some(Person("rissa_brass")));
+    assert_eq!(b.destination(&log, "brass_in_the_bilge"), None);
+    assert_eq!(b.destination(&log, "soundings_at_salvage_beach"), Some(Place("salvage_beach")));
+    assert_eq!(b.destination(&log, "great_cheese_robbery"), Some(Fixture("underways/wheel")));
+    log.active.get_mut("a_runners_boots").unwrap().step = 1;
+    assert!(matches!(b.destination(&log, "a_runners_boots"), Some(Place(_))));
+    assert_eq!(b.destination(&log, "the_empty_skin"), None);
+}
+
+#[test]
+fn either_salt_loom_guardian_completes_the_shuttle() {
+    let b = book();
+    let id = "salt_on_the_shuttle";
+    for guardian in ["bellspindle", "deep_web"] {
+        let mut log = QuestLog::default();
+        b.accept(&mut log, id, 2).unwrap();
+        assert!(b.on_kill(&mut log, "forest_spider").is_empty());
+        b.on_kill(&mut log, guardian);
+        assert_eq!(b.current_contact(&log, id), Some("rath_pilot"));
+    }
+}
+
+#[test]
 fn a_kill_quest_runs_from_hail_to_hand_in() {
     let (r, b) = (rules(), book());
     let mut log = QuestLog::default();
@@ -450,6 +490,7 @@ fn veridias_objectives_have_real_places_and_encounters() {
     // quest explicitly takes us to on the way. Random substitutes never count.
     // These sites exist independently of a region's optional camp recipes.
     let mut keepers = std::collections::BTreeSet::new();
+    let mut substitutes = std::collections::BTreeMap::new();
     for (kind, foe) in [("hollows", "guardian"), ("delves", "climax")] {
         let sites = world_data(&format!("world/veridia/{kind}.json"));
         for site in sites["sites"].as_array().unwrap() {
@@ -457,6 +498,15 @@ fn veridias_objectives_have_real_places_and_encounters() {
             let theme = site["theme"].as_str().unwrap();
             let target = encounters[kind][theme][foe].as_str().unwrap();
             keepers.insert((town.to_owned(), target.to_owned()));
+            if kind == "hollows" {
+                let level = site["level"].as_u64().unwrap() as u32;
+                for named in encounters[kind][theme]["named"].as_array().unwrap() {
+                    let name = named.as_str().unwrap();
+                    if rules().boss(name).unwrap().level.abs_diff(level) <= 1 {
+                        substitutes.insert((town.to_owned(), name.to_owned()), target.to_owned());
+                    }
+                }
+            }
         }
     }
     // The occupied canopy is a fixed site above the town. Exclude optional
@@ -495,6 +545,13 @@ fn veridias_objectives_have_real_places_and_encounters() {
                 continue;
             }
             let town = &b.person(&q.giver).unwrap().town;
+            // A named replacement counts only as an alternative to the
+            // guaranteed guardian of that very hollow, on the same step.
+            if let Some(base) = substitutes.get(&(town.clone(), id.clone())) {
+                if q.steps.iter().any(|s| s.targets.contains(id) && s.targets.contains(base)) {
+                    continue;
+                }
+            }
             let prior = q.steps.iter().take_while(|s| !s.targets.contains(id))
                 .filter_map(|s| s.place.as_ref());
             if std::iter::once(town).chain(prior)

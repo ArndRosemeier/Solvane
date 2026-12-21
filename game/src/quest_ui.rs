@@ -16,6 +16,9 @@ mod pages;
 mod history;
 mod overlook;
 mod tracker;
+mod compass;
+pub use compass::Compass;
+mod progress;
 
 use crate::host::{Event, Host};
 use crate::intent::{Intent, PlayerId};
@@ -72,7 +75,8 @@ pub struct QuestUi {
     keyword: String,
     choices: Vec<(String, u32)>,
     history: Vec<Talk>,
-    /// Short notes (quest taken, 2/4, done) and when they came.
+    progress: Vec<progress::Notice>,
+    /// Short notes (quest taken, done) and when they came.
     notes: Vec<(String, f32)>,
     /// A long history open in its book (Tivik's link).
     reading: Option<history::Reading>,
@@ -105,6 +109,7 @@ impl QuestUi {
             keyword: String::new(),
             choices: vec![],
             history: vec![],
+            progress: vec![],
             notes: vec![],
             reading: None,
         })
@@ -166,6 +171,7 @@ impl QuestUi {
             }
             Event::Quest { who, news } if *who == me => {
                 if let News::Completed { quest, .. } | News::Abandoned { quest } = news {
+                    self.progress.retain(|n| &n.quest != quest);
                     if self.pages.tracked.as_ref() == Some(quest) {
                         self.pages.toggle_tracking(quest);
                     }
@@ -175,20 +181,17 @@ impl QuestUi {
                 }
                 let text = match news {
                     News::Accepted { quest } => format!("Quest taken: {}", title(quest)),
-                    News::Progress {
-                        quest, have, need, ..
-                    } if *need > 1 => format!("{}: {have}/{need}", title(quest)),
+                    News::Progress { quest, step, have, need } if *need > 1 => {
+                        return Some(self.show_count(book, quest, *step, *have, *need));
+                    }
                     News::Progress { .. } => return None,
                     News::Advanced { quest, step } => {
-                        let line = book
-                            .quest(quest)
-                            .map(|q| q.title.clone())
-                            .unwrap_or_default();
-                        if book.quest(quest).is_some_and(|q| *step >= q.steps.len()) {
-                            format!("{line}: ready to turn in")
-                        } else {
-                            format!("{line}: new directions in your journal")
+                        let line = self.next_instruction(book, quest, *step);
+                        if let Some(n) = self.progress.iter_mut().find(|n| &n.quest == quest && n.full()) {
+                            n.detail = line;
+                            return Some(n.line());
                         }
+                        format!("{}: {line}", title(quest))
                     }
                     News::Completed { quest, reward } => {
                         format!(
@@ -287,10 +290,11 @@ impl QuestUi {
             self.journal_book(&ui, book, log, host, who, &mut out);
         }
         self.history_book(&ui, book);
-        // Notes, newest at the bottom, each for a few seconds, below the target's frame.
+        // Leave the first two rows for counted progress during play.
+        let skip = if self.progress.is_empty() || self.open() { 0 } else { 2 };
         self.notes.retain(|(_, at)| now - at < 5.0);
-        for (i, (text, at)) in self.notes.iter().rev().take(3).enumerate() {
-            ui.toast(pos2(size.x * 0.5, NOTE_TOP + i as f32 * NOTE_STEP), text, now - at);
+        for (i, (text, at)) in self.notes.iter().rev().take(3 - skip).enumerate() {
+            ui.toast(pos2(size.x * 0.5, NOTE_TOP + (i + skip) as f32 * NOTE_STEP), text, now - at);
         }
         out
     }
