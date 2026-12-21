@@ -26,3 +26,5 @@ SOLVANE_MUTE=1 ENGINE_VERIFY=/tmp/fang ENGINE_WIDTH=1280 ENGINE_HEIGHT=720 \
 The camera order lives in [the example](../../game/examples/shattered_fang.rs). Adjust the [view positions](../../data/looks/dungeons/ziggurat_of_the_shattered_fang.json) to inspect another angle. Each camera holds for six frames. The animation phase depends on frame time.
 
 Compared with the first gate, the revised masonry carries more colour variation, tarnish and plant growth. The painted reference still has finer tooth fractures and heavier growth below the ledges. Judge the silhouette against the volcanic slopes in the live world before changing its proportions.
+
+The high reverse view reveals long, bare treads between the green coping stones. Inspect them on the island, especially beside the north descent. Keep both channels and the playable stair clear if adding broken courses, debris or vegetation.
