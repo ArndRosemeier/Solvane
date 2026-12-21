@@ -65,7 +65,7 @@ data packages, which have the same names and contents as the Windows ones,
 so a release holds the data once. Apple silicon only; nobody has run it on a
 Mac yet.
 
-The same workflow's `macos` job (on `macos-14`) builds the game for Apple
+The same workflow's `macos` job (on `macos-latest`, Apple silicon) builds the game for Apple
 silicon, runs `--check-install`, tests the launcher against a local fixture
 release (`python3 -B website/download/mac/test_launcher.py`, also on Linux),
 packs with `pack.py dist-mac <tag> --macos`, builds the app with

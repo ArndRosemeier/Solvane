@@ -94,11 +94,12 @@ jobs:
           $notes = 'Download and open Play-Solvane.exe for 64-bit Windows 10 or 11. It installs the game, checks for updates and starts Solvane. Keep the launcher for next time. Allow 10 GB of free space. Experimental: Play-Solvane-macOS.zip does the same on a Mac with Apple silicon (M1 or later, 16 GB memory); it is not signed by Apple, so open it once through System Settings > Privacy & Security > Open Anyway. The .svpack files are game data for the launchers and retain their original licences.'
           gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title "Solvane Alpha $env:GITHUB_REF_NAME" --notes $notes @files
   macos:
-    # Experimental. Builds the game for Apple silicon, tests the Mac launcher
+    # Experimental. Builds the game for Apple silicon (macos-latest is Apple
+    # silicon; GitHub retires named images such as macos-14), tests the Mac launcher
     # with the real macOS tools, and on a release tag adds the Mac packages
     # and Play-Solvane-macOS.zip to the draft the Windows build stages.
     if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 120
     permissions:
       contents: write
