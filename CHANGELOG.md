@@ -2,11 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.762 (2026-12-21)
+## 0.763 (2026-12-21)
 
 - Tivik knows the world as it is now. Ask him about Sylvaris and he warns you that the Second Tuning has turned the city's wardens on its people. Moon-Tide Harbor and the lower town are safe, and the guards at each light-well tell you what waits above. His long history tells how Orelian's cell retuned the spire, what holds each district and what the Eclipse does (Arnd: "The historian does not seem to know that Sylvaris is now a dangerous place where monsters roam").
 - He has nine new histories: the Underways, the Hollow Sun, the Hall of the Frost-Thane, the Sky-Roost of Vaelryx, Moon-Tide Harbor, Morrow Post, Verdant Landing, Auntie's Acre and Sulfur Basin. Cinderwick, Valenport, the Under-Vaults, the Vault of the Pale Conclave, the Shattered Fang, Thornwall, the Last Fire, Bel-Khaz, the Root-Maw, Gnollcrag and Saint Veyn now match the game. The Pale Conclave's vault is open to the strongest adventurers, Valenport's colossi and aqueduct appear in its history, and each dungeon's history names who holds it now.
 - Guard: `tivik_knows_every_settlement_and_dungeon_as_it_is_now` checks that every settlement and dungeon on the map has a history Tivik can open, and that each dungeon's history names its deepest master. A history names its map places with `{#id places=...}` (world bible chapter 7, AGENTS.md spine).
+
+## 0.762 (2026-12-21)
+
 - Active quests now sit below your portrait and party on the left, leaving the pet controls clear on the right. When space is tight, hover a quest for its full directions.
 
 ## 0.761 (2026-12-21)
