@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.739 (2026-12-21)
+
+- The three dungeon tests that load every dungeon are fast again and back in the check (`relic_fights_have_one_live_home_each`, `dungeon_dressing_finds_its_floors`, `tunnel_frames_stand_in_carved_air`: 170-280 ms, now 30-45 ms). Loading the Under-Vaults filled its 54 m brine pool (about 135 ms in the fast build) only to see that two chests in the treasury stand on dry floor. A dungeon's pool is now filled on the first question that needs it: a spot in the rock or in a hollow of its own is answered from the spot, the same answer as the fill's, until such answers have cost a quarter of what filling it takes (`flood::Water`, `Flood::wet_near`). The tests check each dungeon on a thread of its own (`each_warren`). Guard: `water_asked_from_the_spot_is_the_water_of_the_fill`.
+
 ## 0.738 (2026-12-21)
 
 - Every road in Veridia winds now, not only the basin's (Arnd: "lets have other roads inherit that too"). Corners are curves and the runs wander gently toward the low ground; built flagstone roads such as the King's Causeway wind half as much. Roads keep their drawn line where something was built for it: at towns out to where their gates are read, along the last 250 m into a dungeon yard, round the hand-built Suncoast patch, on canopy towns' approaches and in district country, whose gorges and tunnels are cut along the roads. The Ember Stair, Bath Walk and the Outer Isle's tracks (already drawn bend by bend) stay as drawn. The world map art is baked again.
