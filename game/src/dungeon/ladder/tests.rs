@@ -309,3 +309,27 @@ fn underways_guests_get_a_floor_on_the_leaders_side_of_the_hatch() {
         assert_eq!(h.guest_landing(hero, edge), None);
     }
 }
+
+/// A rung lamp hangs from the rail, never in the air beside the ladder:
+/// rail, collar, arm, cap and body each touch the next.
+#[test]
+fn every_rung_lamp_is_clamped_to_its_rail() {
+    use super::art::{rung_lamp, RAIL_HALF, RAIL_X};
+    let touch = |(a, sa): (Vec3, Vec3), (b, sb): (Vec3, Vec3)| {
+        ((a - b).abs() - (sa + sb) * 0.5).max_element() <= 1e-4
+    };
+    let rail_z = 1.82;
+    for y in [-1.25, -16.] {
+        let rail = (
+            Vec3::new(RAIL_X, y, rail_z),
+            Vec3::new(2. * RAIL_HALF.x, 40., 2. * RAIL_HALF.z),
+        );
+        let [collar, arm, cap, body] = rung_lamp(y, rail_z);
+        assert!(touch(rail, collar), "the collar grips the rail");
+        assert!(touch(collar, arm) && touch(arm, cap) && touch(cap, body));
+        assert!(touch(arm, body), "the arm reaches the lamp");
+        let (inner, outer) = (body.0.x - body.1.x * 0.5, body.0.x + body.1.x * 0.5);
+        assert!(inner > RAIL_X + RAIL_HALF.x, "the lamp clears the rail");
+        assert!(outer < 1.0, "inside the narrowest shaft");
+    }
+}
