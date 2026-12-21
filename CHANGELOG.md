@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.737 (2026-12-21)
+
+- Climb the Ziggurat of the Shattered Fang from the serpent gate through the drowned temples to the open sky. Raise the return sluice, follow the rising water and choose between two climbs to the Rift-Altar (levels 35–48).
+
 ## 0.736 (2026-12-21)
 
 - Enter the Cinderwick Under-Vaults from the Bilge Grate or the Smugglers’ Sea-Arch. Pass the tide mill, cross a Red-Sail brig and follow the water beneath its keel to the Governor’s Drowned Treasury (levels 28–40).

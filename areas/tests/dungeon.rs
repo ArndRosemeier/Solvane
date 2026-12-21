@@ -264,3 +264,26 @@ fn gnollcrag_floors_are_strewn_with_litter() {
         }
     }
 }
+
+#[test]
+fn shattered_fang_climbs_follow_daylight_both_ways() {
+    let w = Warren::load(&data().join("dungeons"), "ziggurat_of_the_shattered_fang").unwrap();
+    let t = w.file().terraces.as_ref().unwrap();
+    let [x, y, z] = t.summit;
+    assert_eq!(t.climbs.len(), 2);
+    for [dx, dz] in &t.climbs {
+        for i in 0..=t.run() as usize {
+            let r = t.half_m + i as f32;
+            let floor = y - (y - t.lowest()) * i as f32 / t.run();
+            for side in [-4., 0., 4.] {
+                let px = x + r * *dx as f32 + side * *dz as f32;
+                let pz = z + r * *dz as f32 - side * *dx as f32;
+                assert!((w.shape_height(px, pz, 50.) - floor).abs() < 0.02);
+                assert!(w.carve([px, floor + 1., pz], -1.) < 0.);
+                assert!(w.carve([px, floor - 0.6, pz], 0.6) > 0.);
+            }
+        }
+    }
+    assert_eq!(w.shape_height(x, z, 50.), y);
+    assert_eq!(w.shape_height(x + 300., z, 50.), 50.);
+}

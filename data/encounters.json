@@ -133,15 +133,25 @@
     },
     "ziggurat_of_the_shattered_fang": {
       "camps": [
-        {"id": "ziggurat_drowned_crossing", "name": "Drowned Crossing", "at": [3785, 7122], "y": 75, "mobs": [{"creature": "gorge_king_vorak", "level": 44, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "ziggurat_drowned_crossing", "name": "Drowned Crossing", "at": [3785, 7122], "mobs": [{"creature": "gorge_king_vorak", "level": 44, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "ziggurat_forecourt", "name": "Forecourt", "at": [3907, 7080], "y": 72, "mobs": [{"creature": "scale_kin_spear_guard", "level": 37, "at": [0, -2], "yaw_deg": -90}, {"creature": "scale_kin_spear_guard", "level": 38, "at": [0, 2], "yaw_deg": -90}]},
         {"id": "ziggurat_jade_locks", "name": "Jade Locks", "at": [3965, 7129], "y": 72, "mobs": [{"creature": "jade_serpent_construct", "level": 40, "at": [0, -2], "yaw_deg": -90}, {"creature": "naga_priestess", "level": 39, "at": [0, 2], "yaw_deg": -90}]},
         {"id": "ziggurat_shed_scales", "name": "Shed Scales", "at": [3974, 7020], "y": 79, "mobs": [{"creature": "high_hierophant_ssketh", "level": 43, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "ziggurat_sluice_vault", "name": "Sluice Vault", "at": [4035, 7141], "y": 68, "mobs": [{"creature": "kaelor_rift_scarred", "level": 45, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "ziggurat_split_stair", "name": "Split Stair", "at": [4048, 7063], "y": 80, "mobs": [{"creature": "veil_spawn", "level": 46, "at": [0, 0], "yaw_deg": -90}]},
-        {"id": "ziggurat_rift_altar", "name": "Rift Altar", "at": [4125, 7063], "y": 88, "mobs": [{"creature": "azzaroth", "level": 48, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "ziggurat_rift_altar", "name": "Rift Altar", "at": [3970, 7080], "mobs": [{"creature": "azzaroth", "level": 48, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "ziggurat_forecourt_to_shed_scales", "name": "Scale-Kin Round", "at": [3920.41, 7067.99], "y": 72.0, "patrol": {"route": [[0.0, 0.0], [34.97, -31.31]], "pause_s": [3, 8], "floors": [72.0, 79.0]}, "mobs": [{"creature": "scale_kin_spear_guard", "level": 38, "at": [0, 0.0]}, {"creature": "scale_kin_spear_guard", "level": 39, "at": [0, 3.0]}]},
-        {"id": "ziggurat_jade_locks_to_sluice_vault", "name": "Construct Walk", "at": [3983.73, 7132.21], "y": 72.0, "patrol": {"route": [[0.0, 0.0], [26.63, 4.57]], "pause_s": [3, 8], "floors": [72.0, 68.0]}, "mobs": [{"creature": "jade_serpent_construct", "level": 41, "at": [0, 0.0]}, {"creature": "jade_serpent_construct", "level": 42, "at": [0, 3.0]}]}
+        {"id": "ziggurat_jade_locks_to_sluice_vault", "name": "Construct Walk", "at": [3983.73, 7132.21], "y": 72.0, "patrol": {"route": [[0.0, 0.0], [26.63, 4.57]], "pause_s": [3, 8], "floors": [72.0, 68.0]}, "mobs": [{"creature": "jade_serpent_construct", "level": 41, "at": [0, 0.0]}, {"creature": "jade_serpent_construct", "level": 42, "at": [0, 3.0]}]},
+        {"id": "fang_eye", "name": "Moss-Eye", "at": [3882, 7080], "mobs": [{"creature": "emerald_basilisk", "level": 36, "at": [0, 0], "yaw_deg": 90}], "y": 73},
+        {"id": "fang_toll", "name": "Sunken Toll", "at": [3914, 7090], "mobs": [{"creature": "emerald_basilisk", "level": 39, "at": [0, 0], "yaw_deg": 90}], "y": 72},
+        {"id": "fang_guard", "name": "Valve Guard", "at": [3965, 7150], "mobs": [{"creature": "scale_kin_spear_guard", "level": 41, "at": [0, 0], "yaw_deg": 90}], "y": 72},
+        {"id": "fang_keeper", "name": "Silt Keeper", "at": [3994, 7171], "mobs": [{"creature": "naga_priestess", "level": 42, "at": [0, 0], "yaw_deg": 90}], "y": 70},
+        {"id": "fang_ash", "name": "The Exile\u2019s Retinue", "at": [4028, 7155], "mobs": [{"creature": "scale_kin_spear_guard", "level": 44, "at": [0, 0], "yaw_deg": 90}], "y": 68},
+        {"id": "fang_chain", "name": "The Last Chain", "at": [4022, 7005], "mobs": [{"creature": "veil_spawn", "level": 46, "at": [0, 0], "yaw_deg": 90}], "y": 97},
+        {"id": "fang_watch", "name": "Breach Watch", "at": [4089, 7006], "mobs": [{"creature": "naga_priestess", "level": 45, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "fang_wall", "name": "Rain Seekers", "at": [4051, 6957], "mobs": [{"creature": "veil_spawn", "level": 46, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "fang_north", "name": "North Ascent", "at": [3970, 6957], "mobs": [{"creature": "naga_priestess", "level": 47, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "fang_east", "name": "East Ascent", "at": [4095, 7078], "mobs": [{"creature": "veil_spawn", "level": 47, "at": [0, 0], "yaw_deg": 90}]}
       ]
     },
     "vault_of_the_pale_conclave": {

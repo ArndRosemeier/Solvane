@@ -1,0 +1,380 @@
+//! A single stepped earthwork supports all the art. Origin at the summit,
+//! west towards the old channel. Geometry and wear are baked on the land worker.
+use super::super::{hoist, weather};
+use super::*;
+use solvane_areas::{dungeon::Terraces, noise::Rng};
+
+mod current;
+mod procession;
+mod temple;
+pub(in crate::dungeon) use current::material;
+const fn v(x: f32, y: f32, z: f32) -> Vec3 {
+    Vec3::new(x, y, z)
+}
+fn jade() -> Color {
+    rgb(56, 158, 124)
+}
+fn bone() -> Color {
+    rgb(244, 214, 158)
+}
+fn lava() -> Color {
+    rgb(109, 66, 54)
+}
+
+pub(in crate::dungeon) fn prepare(
+    w: &Warren,
+    batches: &mut Batch,
+    lamps: &mut Vec<Lamp>,
+    solids: &mut Stops,
+) -> EngineResult<(PreparedMesh, Place)> {
+    let t = w
+        .file()
+        .terraces
+        .as_ref()
+        .ok_or_else(|| bad("serpent gate needs terraces"))?;
+    let [x, y, z] = t.summit;
+    let site = Place::new(x, y, z);
+    let mut m = Casting::default();
+    let mut rng = Rng::new(w.file().seed);
+    for tier in 0..=t.steps {
+        course(&mut m, t, tier, &mut rng)?;
+    }
+    let mouth = Vec3::from_array(w.file().site.yard.at) - site.position;
+    maw(&mut m, mouth)?;
+    procession::road(&mut m, mouth, &mut rng)?;
+    procession::stair(&mut m, t, &mut rng)?;
+    let mut flow = current::channels(t, &mut rng)?;
+    temple::sanctuary(&mut m, &mut flow, w, site.position, &mut rng)?;
+    weather::ruin().apply_scaled(&mut m.stone, 5.3)?;
+    weather::metal().apply_scaled(&mut m.bronze, 2.4)?;
+    weather::canvas().apply_scaled(&mut m.enamel, 1.8)?;
+    m.publish(vec![site], batches, lamps, solids)?;
+    Ok((flow.prepare(), site))
+}
+
+// Recess every other course and break the joints. Leave the two climbs,
+// the daylight breach and the old river mouth open through the facing.
+fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResult<()> {
+    let r = t.half_m + tier as f32 * t.tread_m;
+    let top = -(tier as f32) * t.rise_m;
+    let outer = tier == t.steps;
+    let drop = if outer {
+        t.lowest() - t.foot_y
+    } else {
+        t.rise_m
+    };
+    let rows = if outer { 7 } else { 2 };
+    let h = drop / rows as f32;
+    for out in [-X, Z, X, -Z] {
+        let side = out.cross(Y);
+        let ascends = t.climbs.contains(&[out.x as i8, out.z as i8]);
+        let gap = if outer && out == -X {
+            7.4
+        } else if !outer && ascends {
+            10.
+        } else {
+            0.
+        };
+        for row in 0..rows {
+            let mut a = -r - 2.;
+            while a < r + 2. {
+                let mut b = (a + rng.range([3.8, 8.2])).min(r + 2.);
+                if a < -gap && b > -gap {
+                    b = -gap;
+                }
+                if a >= -gap && a < gap {
+                    a = gap;
+                    continue;
+                }
+                if tier + 1 == t.steps && out == X {
+                    if a < -80. && b > -80. {
+                        b = -80.;
+                    }
+                    if (-80. ..-66.).contains(&a) {
+                        a = -66.;
+                        continue;
+                    }
+                }
+                let u = (a + b) * 0.5;
+                let depth = if outer { 3.8 } else { 2.6 };
+                let base = Y * (top - h * (row as f32 + 0.5)) + side * u;
+                let face = base + out * (depth + r + rng.range([-0.14, 0.53]) + 0.07 * row as f32);
+                let c = [
+                    lava(),
+                    rgb(131, 74, 59),
+                    rgb(100, 62, 54),
+                    rgb(149, 85, 61),
+                    rgb(103, 71, 63),
+                ][(rng.f32() * 4.99) as usize];
+                let width = (b - a).max(0.1);
+                add_turned_box(
+                    &mut m.stone,
+                    face - out * 2.,
+                    [out, Y, side],
+                    v(2., h * 0.506, width * 0.499),
+                    c,
+                )?;
+                if row == 0 {
+                    if outer {
+                        let p = face - Y * 0.35;
+                        add_turned_box(
+                            &mut m.enamel,
+                            p,
+                            [out, Y, side],
+                            v(0.61, 1.3, width * 0.498),
+                            jade(),
+                        )?;
+                        for k in BOTH {
+                            let q = p + out * 0.69 + Y * 1.24 * k;
+                            beam(
+                                &mut m.bronze,
+                                q - side * width * 0.5,
+                                q + side * width * 0.5,
+                                0.18,
+                                gold(),
+                            )?;
+                        }
+                        if width > 3. {
+                            hoop(&mut m.bronze, p + out * 0.65, Y, side, 0.93, 0.22, gold())?;
+                        }
+                    }
+                    let ledge = face + Y * (h * 0.5 - 0.44);
+                    add_turned_box(
+                        &mut m.enamel,
+                        ledge - out * 1.95,
+                        [out, Y, side],
+                        v(2.24, 0.48, width * 0.496),
+                        if rng.f32() < 0.25 {
+                            rgb(68, 95, 75)
+                        } else {
+                            jade()
+                        },
+                    )?;
+                    let p = ledge + out * 0.34;
+                    if width > 3. {
+                        let d = side * (width * 0.42);
+                        for k in BOTH {
+                            beam(&mut m.bronze, p + k * d, p + Y * 0.37, 0.11, gold())?;
+                            beam(&mut m.bronze, p + k * d, p - Y * 0.37, 0.11, gold())?;
+                        }
+                    }
+                    if rng.f32() < 0.7 {
+                        ivy(m, p + Y * 0.46, rng, side)?;
+                    }
+                }
+                if outer && row == 3 && width > 3. {
+                    let a = face + out * 0.38;
+                    rib(
+                        &mut m.stone,
+                        [
+                            (a - Y * 13., 1.54),
+                            (a + Y * 10., 0.91),
+                            (a + Y * 12., 1.23),
+                        ],
+                        c,
+                    )?;
+                }
+                a = b;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn ivy(m: &mut Casting, edge: Vec3, rng: &mut Rng, side: Vec3) -> EngineResult<()> {
+    for j in 0..4 {
+        let count = rng.range([4., 19.]) as usize;
+        let mut a = edge + side * (j as f32 * 0.35);
+        for i in 0..count {
+            let b = a - Y * 0.38 + side * rng.range([-0.22, 0.22]);
+            let d = side * if i % 2 == 0 { 1. } else { -1. };
+            let color = if rng.f32() < 0.4 {
+                rgb(137, 153, 49)
+            } else {
+                rgb(66, 109, 38)
+            };
+            rib(
+                &mut m.enamel,
+                [(a, 0.12), (b, 0.085), (b + d * 0.34 - Y * 0.25, 0.02)],
+                color,
+            )?;
+            a = b;
+        }
+    }
+    Ok(())
+}
+
+fn maw(m: &mut Casting, p: Vec3) -> EngineResult<()> {
+    for k in BOTH {
+        let s = Z * k;
+        let face = |x, h, w| p + X * x + Y * h + s * w;
+        for j in 0..7 {
+            let h = j as f32;
+            let a = face(3., 1.85 + 3.46 * h, 10.7 + 0.42 * h);
+            m.stone.add_box(a, v(8., 3.6, 7.3 + 0.88 * h), lava())?;
+            for i in 0..3 {
+                let b = a - X * 4.1 + s * (i as f32 - 1.) * 2.35;
+                rib(
+                    &mut m.enamel,
+                    [
+                        (b + Y * 1.9, 1.33),
+                        (b - X * 0.5, 1.55),
+                        (b - Y * 2.35, 0.12),
+                    ],
+                    if (i + j) % 3 == 0 {
+                        jade()
+                    } else {
+                        rgb(95, 112, 81)
+                    },
+                )?;
+            }
+        }
+        m.stops.push((face(2., 9., 10.8), v(4.5, 9., 3.55)));
+        mask(m, p, s)?;
+        for j in 0..6 {
+            let a = face(-6.3, 14.4, 0.58 + j as f32 * 1.07);
+            rib(
+                &mut m.enamel,
+                [
+                    (a, 0.84),
+                    (a - Y * 1.4, 0.53),
+                    (a - Y * (2.6 + (j % 3) as f32 * 0.55), 0.05),
+                ],
+                bone(),
+            )?;
+        }
+        let root = face(-3., 14.6, 7.5);
+        rib(
+            &mut m.bronze,
+            [
+                (root + Y * 2., 3.),
+                (root, 2.59),
+                (root - Y * 1.52 - X * 0.72, 2.05),
+            ],
+            gold(),
+        )?;
+        let tooth =
+            |u: f32| root - X * (u * 11. - u * u * 5.) - Y * u * 13.9 + s * (2.6 * u - 3.4 * u * u);
+        for j in 0..9 {
+            let u = j as f32 / 9.;
+            let r = |q: f32| 2.22 * (1. - q * q) + 0.04;
+            let end = u + 1. / 9.;
+            rib(
+                &mut m.enamel,
+                [
+                    (tooth(u), r(u)),
+                    (tooth(u + 0.036), r(u) * 0.985),
+                    (tooth(end), r(end) * 0.946),
+                ],
+                if j % 3 == 1 {
+                    rgb(215, 180, 123)
+                } else {
+                    bone()
+                },
+            )?;
+        }
+        m.stops.push((tooth(0.84), v(0.88, 2., 0.86)));
+        for i in 0..3 {
+            let a = face(-12. - 9. * i as f32, 0., 10.4 + 1.6 * i as f32);
+            temple::bowl(m, a, 3.8 - i as f32 * 0.67)?;
+        }
+    }
+    for j in 0..4 {
+        m.stone.add_box(
+            p + Y * (13.7 + 3.4 * j as f32) + X * (1. + j as f32),
+            v(13., 3.6, 17. + 2. * j as f32),
+            lava(),
+        )?;
+    }
+    for i in -3i32..=3 {
+        let f = i as f32;
+        let b = p - X * (5. - 0.21 * f * f) + Y * (19.5 - 0.29 * f * f) + Z * f * 2.;
+        rib(
+            &mut m.stone,
+            [(b + X * 4., 3.), (b, 2.7), (b - X * 3.5 - Y, 1.7)],
+            rgb(155, 132, 94),
+        )?;
+        if i.abs() == 2 {
+            rib(
+                &mut m.enamel,
+                [(b - X * 4., 0.96), (b - X * 3.6 + Y, 0.8)],
+                iron(),
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn mask(m: &mut Casting, p: Vec3, s: Vec3) -> EngineResult<()> {
+    let face = |x: f32, h: f32, w: f32| p + X * x + Y * h + s * w;
+    let brow = face(-2., 18., 10.4);
+    rib(
+        &mut m.stone,
+        [
+            (face(1., 11., 16.6), 2.6),
+            (brow, 4.7),
+            (face(-4., 19., 2.8), 4.3),
+        ],
+        rgb(143, 118, 83),
+    )?;
+    let eye = brow - X * 3.5;
+    for (r, dx, c) in [
+        (3.5, 0., iron()),
+        (3.12, -0.36, gold()),
+        (2.74, -0.65, jade()),
+    ] {
+        hoop(&mut m.bronze, eye + X * dx, Y, Z, r, 0.65, c)?;
+    }
+    let socket = eye - X * 1.35;
+    rib(
+        &mut m.enamel,
+        [(socket + X * 1.1, 2.86), (socket, 2.61)],
+        rgb(49, 31, 20),
+    )?;
+    let line = (s + Y * 0.52).normalize();
+    let lid = (Y - s * 0.52).normalize();
+    let c = socket - X * 0.16;
+    rib(
+        &mut m.light,
+        [(c - line * 1.95, 0.12), (c, 0.56), (c + line * 1.9, 0.08)],
+        rgb(255, 104, 19),
+    )?;
+    rib(
+        &mut m.bronze,
+        [
+            (c - line * 3. - lid * 0.4, 0.51),
+            (c - lid * 1.63, 0.76),
+            (c + line * 3., 0.46),
+        ],
+        gold(),
+    )?;
+    let crest = c + lid * 2.35 - X;
+    for i in -3..=4 {
+        let at = crest + line * 1.43 * i as f32;
+        add_turned_box(
+            &mut m.stone,
+            at,
+            [X, lid, X.cross(lid)],
+            v(2.42, 1.98, 0.695),
+            if i % 2 == 0 {
+                rgb(141, 108, 73)
+            } else {
+                rgb(120, 98, 72)
+            },
+        )?;
+    }
+    let cheek = face(-4., 12.4, 14.);
+    rib(
+        &mut m.enamel,
+        [
+            (c - line * 2.1 - Y * 2., 1.32),
+            (cheek, 3.54),
+            (cheek + s * 3., 2.78),
+        ],
+        jade(),
+    )?;
+    for r in [1.32, 2.35] {
+        hoop(&mut m.bronze, cheek - X * 3.12, Y, Z, r, 0.38, gold())?;
+    }
+    Ok(())
+}

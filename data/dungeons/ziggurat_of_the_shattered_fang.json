@@ -10,26 +10,56 @@
   ],
   "wings": [
     {"name": "The Waterfall Forecourt & Serpent Steps", "levels": [35, 40], "pieces": ["forecourt", "serpent_steps"]},
-    {"name": "The Drowned Sluice-Temples", "levels": [38, 45], "pieces": ["jade_locks", "forecourt_to_jade_locks", "sluice_vault", "jade_locks_to_sluice_vault"]},
-    {"name": "The Hall of Shed Scales", "levels": [41, 46], "pieces": ["shed_scales", "split_stair", "forecourt_to_shed_scales", "shed_scales_to_split_stair", "sluice_vault_to_split_stair"]},
-    {"name": "The Open-Air Rift-Altar Summit", "levels": [45, 48], "pieces": ["rift_altar", "split_stair_to_rift_altar"]}
+    {"name": "The Drowned Sluice-Temples", "levels": [38, 45], "pieces": ["jade_locks", "forecourt_to_jade_locks", "sluice_vault", "jade_locks_to_sluice_vault", "shale", "salt_drain", "spillway"]},
+    {"name": "The Hall of Shed Scales", "levels": [41, 46], "pieces": ["shed_scales", "split_stair", "forecourt_to_shed_scales", "shed_scales_to_split_stair", "sluice_vault_to_split_stair", "winding_house", "winder", "reflux"]},
+    {"name": "The Open-Air Rift-Altar Summit", "levels": [45, 48], "pieces": ["watch", "east_lip", "north_lip", "rift_altar", "breach", "rim", "return_wall", "high_course", "lost_course"]}
   ],
   "pools": [
-    {"id": "sluice_vault_water", "at": [4035, 7141], "level": 68.38, "radius_m": 22}
+    {"id": "sluice_vault_water", "at": [4035, 7141], "level": 68.38, "radius_m": 22},
+    {"id": "scales_pool", "at": [3974, 7020], "level": 79.14, "radius_m": 27}
   ],
   "pieces": [
-    {"id": "forecourt", "kind": "chamber", "at": [3907, 72, 7080], "size": [17, 13, 17], "pillars": []},
-    {"id": "serpent_steps", "kind": "tunnel", "points": [[3833, 78, 7080], [3840, 78, 7080], [3888, 72, 7080], [3907, 72, 7080]], "width_m": 10, "height_m": 6, "daylight": true},
-    {"id": "jade_locks", "kind": "chamber", "at": [3965, 72, 7129], "size": [18, 14, 18], "pillars": []},
-    {"id": "shed_scales", "kind": "chamber", "at": [3974, 79, 7020], "size": [24, 20, 24], "pillars": []},
-    {"id": "sluice_vault", "kind": "chamber", "at": [4035, 68, 7141], "size": [24, 19, 24], "pillars": []},
-    {"id": "split_stair", "kind": "chamber", "at": [4048, 80, 7063], "size": [17, 16, 17], "pillars": []},
-    {"id": "rift_altar", "kind": "chamber", "at": [4125, 88, 7063], "size": [31, 26, 31], "pillars": []},
+    {"id": "forecourt", "kind": "chamber", "at": [3907, 72, 7080], "size": [21, 16, 19], "pillars": []},
+    {"id": "serpent_steps", "kind": "tunnel", "points": [[3833, 78, 7080], [3840, 78, 7080], [3888, 72, 7080], [3907, 72, 7080]], "width_m": 14, "height_m": 12, "daylight": true, "widths": [14, 14, 8, 11], "heights": [12, 12, 7, 9]},
+    {"id": "jade_locks", "kind": "chamber", "at": [3965, 72, 7129], "size": [13, 14, 20], "pillars": []},
+    {"id": "shed_scales", "kind": "chamber", "at": [3974, 79, 7020], "size": [28, 21, 21], "pillars": []},
+    {"id": "sluice_vault", "kind": "chamber", "at": [4035, 68, 7141], "size": [25, 22, 24], "pillars": []},
+    {"id": "split_stair", "kind": "chamber", "at": [4048, 80, 7063], "size": [15, 16, 13], "pillars": []},
+    {"id": "rift_altar", "kind": "chamber", "at": [3970, 132, 7080], "size": [30, 28, 30], "pillars": []},
     {"id": "forecourt_to_jade_locks", "kind": "tunnel", "points": [[3907, 72, 7080], [3920.75, 72, 7091.62], [3950.49, 72, 7116.74], [3965, 72, 7129]], "width_m": 10, "height_m": 8},
-    {"id": "forecourt_to_shed_scales", "kind": "tunnel", "points": [[3907, 72, 7080], [3920.41, 72, 7067.99], [3955.38, 79, 7036.68], [3974, 79, 7020]], "width_m": 10, "height_m": 8},
+    {"id": "forecourt_to_shed_scales", "kind": "tunnel", "points": [[3907, 72, 7080], [3920.41, 72, 7067.99], [3955.38, 79.7, 7036.68], [3974, 79, 7020]], "width_m": 10, "height_m": 8},
     {"id": "jade_locks_to_sluice_vault", "kind": "tunnel", "points": [[3965, 72, 7129], [3983.73, 72, 7132.21], [4010.36, 68, 7136.78], [4035, 68, 7141]], "width_m": 10, "height_m": 8},
-    {"id": "shed_scales_to_split_stair", "kind": "tunnel", "points": [[3974, 79, 7020], [3995.62, 79, 7032.56], [4032.44, 80, 7053.96], [4048, 80, 7063]], "width_m": 10, "height_m": 8},
+    {"id": "shed_scales_to_split_stair", "kind": "tunnel", "points": [[3974, 79, 7020], [3995.62, 79.42, 7032.56], [4032.44, 80, 7053.96], [4048, 80, 7063]], "width_m": 10, "height_m": 8},
     {"id": "sluice_vault_to_split_stair", "kind": "tunnel", "points": [[4035, 68, 7141], [4039.11, 68, 7116.34], [4045.04, 80, 7080.76], [4048, 80, 7063]], "width_m": 10, "height_m": 8},
-    {"id": "split_stair_to_rift_altar", "kind": "tunnel", "points": [[4048, 80, 7063], [4066.0, 80, 7063.0], [4093.0, 88, 7063.0], [4125, 88, 7063]], "width_m": 10, "height_m": 8}
+    {"id": "winding_house", "kind": "chamber", "at": [4020, 97, 7007], "size": [12, 10, 9], "pillars": []},
+    {"id": "watch", "kind": "chamber", "at": [4090, 104, 7007], "size": [8, 11, 9], "pillars": []},
+    {"id": "east_lip", "kind": "chamber", "at": [4096, 104, 7080], "size": [5, 11, 9], "pillars": []},
+    {"id": "north_lip", "kind": "chamber", "at": [3970, 104, 6954], "size": [9, 9, 5], "pillars": []},
+    {"id": "winder", "kind": "tunnel", "points": [[4048, 80, 7063], [4048, 80, 7049], [4039, 82, 7040], [4017, 89, 7035], [4009, 92, 7026], [4014, 97, 7011], [4020, 97, 7007]], "width_m": 8, "height_m": 8},
+    {"id": "breach", "kind": "tunnel", "points": [[4020, 97, 7007], [4032, 97, 7007], [4046, 101, 7007], [4064, 104, 7007], [4090, 104, 7007]], "width_m": 10, "height_m": 16},
+    {"id": "rim", "kind": "tunnel", "points": [[4090, 104, 7007], [4096, 104, 7025], [4096, 104, 7056], [4096, 104, 7080]], "width_m": 10, "height_m": 8},
+    {"id": "return_wall", "kind": "tunnel", "points": [[4090, 104, 7007], [4093, 104, 6963], [4084, 104, 6955], [4037, 104, 6958], [4005, 104, 6954], [3970, 104, 6954]], "width_m": 10, "height_m": 8},
+    {"id": "high_course", "kind": "tunnel", "points": [[4096, 104, 7080], [4090, 104, 7080], [4006, 132, 7080], [3970, 132, 7080]], "width_m": 11, "height_m": 8},
+    {"id": "lost_course", "kind": "tunnel", "points": [[3970, 104, 6954], [3970, 104, 6960], [3970, 132, 7044], [3970, 132, 7080]], "width_m": 11, "height_m": 8},
+    {"id": "reflux", "kind": "tunnel", "points": [[3907, 72, 7080], [3930, 72, 7080], [3968, 76, 7080], [4004, 80, 7063], [4028, 80, 7063], [4048, 80, 7063]], "width_m": 6, "height_m": 6},
+    {"id": "shale", "kind": "chamber", "at": [3994, 70, 7171], "size": [12, 11, 11], "pillars": []},
+    {"id": "salt_drain", "kind": "tunnel", "points": [[3965, 72, 7129], [3965, 72, 7148], [3988, 70, 7163], [3994, 70, 7171]], "width_m": 7, "height_m": 6},
+    {"id": "spillway", "kind": "tunnel", "points": [[3994, 70, 7171], [4010, 70, 7170], [4029, 68, 7162], [4035, 68, 7141]], "width_m": 8, "height_m": 7}
+  ],
+  "lookouts": [],
+  "terraces": {"summit": [3970, 132, 7080], "half_m": 36, "tread_m": 24, "rise_m": 7, "steps": 4, "foot_y": 78, "climbs": [[1, 0], [0, -1]], "open": ["watch", "east_lip", "north_lip", "rift_altar", "rim", "return_wall", "high_course", "lost_course"], "exits": ["breach"]},
+  "fittings": [
+    {"kind": "door", "id": "fang_return", "at": [3941, 73.16, 7080], "name": "Return sluice", "key": "fang_dog", "yaw": 90},
+    {"kind": "mark", "id": "fang_dog", "at": [4043, 80, 7068], "name": "Return sluice", "label": "Raise the grate to the forecourt", "lever": 90},
+    {"kind": "mark", "id": "fang_writ", "at": [3991, 70, 7176], "name": "Exile writ \u00b7 The Ash-Throne broke his horns. Kaelor sold the last two condensers to buy them back in bronze.", "label": "Read the writ"},
+    {"kind": "mark", "id": "fang_rule", "at": [4015, 97, 7002], "name": "Keeper\u2019s warning \u00b7 Bolt the tables down. Chain the lamps. Pour no libation beneath the split sky.", "label": "Read the warning"},
+    {"kind": "cache", "id": "fang_mouth", "at": [3897, 72, 7088], "name": "Oath Box", "yaw": 90},
+    {"kind": "cache", "id": "fang_locks", "at": [3971, 72, 7136], "name": "Toll of the Coil", "yaw": 90},
+    {"kind": "cache", "id": "fang_shale", "at": [3998, 70, 7175], "name": "The Exile\u2019s Pay", "yaw": 90},
+    {"kind": "cache", "id": "fang_scales", "at": [4040, 80, 7057], "name": "Cast Skin", "yaw": 90},
+    {"kind": "cache", "id": "fang_vault", "at": [4043, 70, 7110], "name": "Drowned Offering", "yaw": 90},
+    {"kind": "cache", "id": "fang_drum", "at": [4016, 97, 7011], "name": "Ratchet Case", "yaw": 90},
+    {"kind": "cache", "id": "fang_wall", "at": [4073, 104, 6959], "name": "Raincatcher", "yaw": 90},
+    {"kind": "cache", "id": "fang_peak", "at": [3956, 132, 7090], "name": "The Final Moulting", "yaw": 90}
   ]
 }

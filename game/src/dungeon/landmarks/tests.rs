@@ -181,7 +181,10 @@ fn relic_fights_have_one_live_home_each() {
                 check_drops(&b.id, m.level);
                 let p = [
                     camp.at[0] + m.at[0],
-                    camp.y.unwrap() + 1.,
+                    camp.y.unwrap_or_else(|| {
+                        let t = w.file().terraces.as_ref().expect("outdoor temple");
+                        t.height(camp.at[0], camp.at[1], t.foot_y)
+                    }) + 1.,
                     camp.at[1] + m.at[1],
                 ];
                 if let Some(site) = &b.dungeon {
@@ -233,7 +236,7 @@ fn hollow_sun_interior() {
 }
 
 fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) {
-    let height = |x, z| land.map_or(100., |c| c.height(x, z));
+    let height = |x, z| land.map_or_else(|| w.shape_height(x, z, 100.), |c| c.height(x, z));
     let look = DungeonLooks::for_warren(&data().join("looks/dungeons"), w).unwrap();
     let mut batch = super::super::DressingBatch::default();
     batch.prepare(w, &look, &height, &BTreeSet::new()).unwrap();
@@ -266,9 +269,10 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
     for camp in &book.maps[w.id()].camps {
         for mob in &camp.mobs {
             let (x, z) = (camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]);
-            let y = match land {
-                Some(c) => super::super::camp_floor(c, x, z, camp.y.unwrap()).unwrap(),
-                None => w.floor_below([x, camp.y.unwrap() + 2., z], 8.).unwrap(),
+            let y = match (land, camp.y) {
+                (Some(c), Some(h)) => super::super::camp_floor(c, x, z, h).unwrap(),
+                (None, Some(h)) => w.floor_below([x, h + 2., z], 8.).unwrap(),
+                (_, None) => height(x, z),
             };
             solid_free(&camp.id, Vec3::new(x, y + 1., z));
         }
@@ -496,4 +500,14 @@ fn cinderwick_walks() {
         dock::crossing(span, &mut vec![], &mut vec![], &mut stops).unwrap();
         walk_span(span, stops);
     }
+}
+
+#[test]
+#[ignore = "slow: builds the ziggurat and walks every route"]
+fn fang_walks() {
+    let w = Warren::load(&data().join("dungeons"), "ziggurat_of_the_shattered_fang").unwrap();
+    let issues = w.problems(|x, z| w.shape_height(x, z, 80.));
+    assert!(issues.is_empty(), "{issues:?}");
+    connected(&w, 10, 1);
+    check_routes(&w, None);
 }
