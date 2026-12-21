@@ -1,4 +1,4 @@
-name: Windows alpha
+name: Alpha release (Windows, experimental macOS)
 on:
   workflow_dispatch:
   push:
@@ -91,5 +91,80 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $files = (Get-ChildItem dist -File).FullName
-          $notes = 'Download and open Play-Solvane.exe for 64-bit Windows 10 or 11. It installs the game, checks for updates and starts Solvane. Keep the launcher for next time. Allow 10 GB of free space. The .svpack files are game data for the launcher and retain their original licences.'
+          $notes = 'Download and open Play-Solvane.exe for 64-bit Windows 10 or 11. It installs the game, checks for updates and starts Solvane. Keep the launcher for next time. Allow 10 GB of free space. Experimental: Play-Solvane-macOS.zip does the same on a Mac with Apple silicon (M1 or later, 16 GB memory); it is not signed by Apple, so open it once through System Settings > Privacy & Security > Open Anyway. The .svpack files are game data for the launchers and retain their original licences.'
           gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title "Solvane Alpha $env:GITHUB_REF_NAME" --notes $notes @files
+  macos:
+    # Experimental. Builds the game for Apple silicon (macos-latest is Apple
+    # silicon; GitHub retires named images such as macos-14), tests the Mac launcher
+    # with the real macOS tools, and on a release tag adds the Mac packages
+    # and Play-Solvane-macOS.zip to the draft the Windows build stages.
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/world_bible/
+            !/calibration/
+            /calibration/*/Cargo.toml
+            /calibration/*/src/
+            /calibration/assets/textures/
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build standalone game
+        run: cargo build --locked --release -p solvane_game --bin solvane --bin solvane-server --features portable
+      - name: Verify the shipped game paths without a GPU
+        env:
+          SOLVANE_MUTE: '1'
+        run: |
+          cp target/release/solvane target/release/solvane-server .
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/solvane" --check-install
+      - name: Test the Mac launcher
+        run: python3 -B website/download/mac/test_launcher.py
+      - name: Package the game and the launcher
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          tag="windows-$version.0"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+            case "$tag" in "windows-$version."*) ;; *) echo "::error::Tag must match VERSION"; exit 1;; esac
+          fi
+          cargo clean --release
+          python3 website/download/pack.py dist-mac "$tag" --macos
+          bash website/download/mac/make_app.sh dist-mac
+      - uses: actions/upload-artifact@v6
+        with:
+          name: macos-launcher
+          path: dist-mac/Play-Solvane-macOS.zip
+          if-no-files-found: error
+      - name: Add the Mac files to the draft
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The Windows build stages the draft; wait for it (up to 40 minutes).
+          for i in $(seq 80); do
+            if gh release view "$GITHUB_REF_NAME" --json assets -q '.assets[].name' > have.txt 2>/dev/null \
+               && grep -q '^solvane-manifest.txt$' have.txt; then break; fi
+            sleep 30
+          done
+          grep -q '^solvane-manifest.txt$' have.txt || { echo "::error::No draft for $GITHUB_REF_NAME"; exit 1; }
+          # Packages with the same contents have the same name: upload only new ones.
+          files=()
+          for f in dist-mac/*; do
+            grep -qx "$(basename "$f")" have.txt || files+=("$f")
+          done
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}"

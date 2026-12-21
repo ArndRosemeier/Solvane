@@ -38,3 +38,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg"] }
 ring = "0.17"
 # Actors' clip library and retargeter (the private Mixamo clips on the MetaHuman), pinned by commit.
 actors-core = { git = "https://github.com/ArndRosemeier/Actors", rev = "932264ea35d7268774a68c38183bdfce530fc652" }
+
+# macOS memory figures for memory_watch (Mach task and VM statistics).
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"

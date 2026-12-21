@@ -165,19 +165,13 @@ impl TradeUi {
         }
     }
 
-    /// The talk key opens (or shuts) the window with a vendor in reach
-    /// (`near`); returns true when the key was taken. Escape and the close
-    /// button shut its window.
-    pub fn keys(
-        &mut self,
-        input: &Input,
-        ctx: &engine::egui::Context,
-        near: Option<&str>,
-        talk: Key,
-    ) -> bool {
+    /// The talk key (or a click on the vendor: `pressed`) opens or shuts the
+    /// window with a vendor in reach (`near`); returns true when it was
+    /// taken. Escape and the close button shut its window.
+    pub fn keys(&mut self, near: Option<&str>, talk: Key, pressed: bool) -> bool {
         self.key = crate::top_bar::key_name(talk);
         let mut took = false;
-        if input.pressed(talk) && !ctx.wants_keyboard_input() {
+        if pressed {
             if let Some(v) = near {
                 if self.open.as_deref() == Some(v) {
                     self.close();

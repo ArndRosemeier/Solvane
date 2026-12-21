@@ -2,6 +2,26 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.733 (2026-12-21)
+
+- The release workflow's Mac job runs on GitHub's `macos-latest` (Apple silicon): GitHub refused the `macos-14` machine the first Mac build asked for.
+
+## 0.732 (2026-12-21)
+
+- A click does what the Talk key (F) does, wherever that is safe (Arnd: "a click is usually more intuitive"). F still works everywhere. Click a named person in reach (quest giver, merchant, banker, innkeeper, grave-keeper, guild master, a companion to recruit) to talk, trade or use their service; the one clicked stays the one talked to while in reach, even with another nearer. A person too far away says so. Click a lever, pyre, sluice, chest or locked door (`Host::mechanism_at`: within 1.2 m of its handle or door leaf) to work it; out of reach the host says why. A person or fixture in reach turns the pointer into a hand. A foe or body on the same spot still wins (a click targets or loots as before), so fights and looting are unchanged.
+- Still F only: trading with another player (a click on a player targets them) and inspecting notes in the Veridia pockets.
+- The field guide's lessons say "Click a named person, or press F" (and the same for merchants, levers and caches).
+
+## 0.731 (2026-12-21)
+
+- An experimental Mac download (Arnd: "make a mac installer ... so when I get the chance to try it on a Mac I can"): a small "Mac download, experimental" link under the Windows button on the web page fetches `Play-Solvane-macOS.zip` from the latest release. `Play Solvane.app` (website/download/mac) installs and updates the game like Play-Solvane.exe, from a Mac list of its own that shares the game data packages. The release workflow builds the game for Apple silicon on `macos-14`, tests the launcher and adds the Mac files to the draft. Not run on a Mac yet; not signed by Apple (Open Anyway once).
+- Saves on macOS go to `~/Library/Application Support/Solvane`; memory figures (hitch.log, cheat menu) read the Mach task and VM statistics there instead of the missing /proc.
+- Engine 0.451: builds for Apple silicon without an error, and reads Metal's memory budget so memory pressure works on a Mac.
+
+## 0.730 (2026-12-21)
+
+- Perched mobs stand on their perch, not inside the rock under it (Arnd saw two harpies of Harpy Ledges inside the tor: only their names showed). A perched mob's body was put on the land when it appeared and when it came home, and the land under a tor lies several metres inside the stone; now a mob at a home up on a perch stands on it (`MapTowns::mob_y`, also for its far view). Perches themselves are set on the top of the rocks really laid there (`habitat_pockets::settle_perches`, from the same rock list the dressing places): the planned heights were up to 0.4 m inside a crown's stone or up to 2.7 m above it (drake nest, Cinderwick and Solkara harpy roosts).
+
 ## 0.729 (2026-12-21)
 
 - The red rock on the Veil-Scarred Basin's mountains glows too (Arnd picked "the red patches too"): a dense molten crust of hot cracks over the red sandstone tops, beside the thinner glowing cracks in the black basalt (basin recipe `top` glow).

@@ -402,16 +402,28 @@ fn click_targets(
     v
 }
 
+/// The named people of the towns near (quest givers, keepers, recruits)
+/// a click can land on, by their place in `Folk::givers`.
+fn person_targets(world: &World, folk: &solvane_game::townsfolk::Folk) -> Vec<Pickable> {
+    (folk.givers().iter().enumerate())
+        .filter_map(|(i, g)| {
+            let feet = world.world_transform(g.entity?).ok()?.w_axis.truncate();
+            Some(Pickable { unit: i, feet, height_m: 1.8, radius_m: 0.45, alive: true })
+        })
+        .collect()
+}
+
 /// The unit a click at `cursor` lands on (pixels from the top left of a
 /// `size` view, `ppp` pixels to an egui point): the body under it unless a
-/// wall or a hill stands between, else the nameplate under it.
+/// wall or a hill stands between, else the nameplate under it. `entity_of`
+/// names a target's body (its label and its own collider).
 fn click_pick(
     world: &World,
     size: Vec2,
     ppp: f32,
     cursor: Vec2,
     targets: &[Pickable],
-    bodies: &Bodies,
+    entity_of: impl Fn(UnitId) -> Option<EntityId>,
     me: EntityId,
 ) -> Option<Picked> {
     let (eye, dir) = world
@@ -422,9 +434,9 @@ fn click_pick(
         dir,
         CLICK_RANGE_M,
         targets,
-        || click_nameplate(world, size, ppp, cursor, targets, bodies, eye),
+        || click_nameplate(world, size, ppp, cursor, targets, &entity_of, eye),
         |unit, at, allowance| {
-            let own = bodies.get(unit).map(|b| b.entity);
+            let own = entity_of(unit);
             let delta = at - eye;
             let distance = delta.length();
             distance <= allowance
@@ -442,13 +454,13 @@ fn click_nameplate(
     ppp: f32,
     cursor: Vec2,
     targets: &[Pickable],
-    bodies: &Bodies,
+    entity_of: &impl Fn(UnitId) -> Option<EntityId>,
     eye: Vec3,
 ) -> Option<Picked> {
     let plates: Vec<Plate> = targets
         .iter()
         .filter_map(|t| {
-            let label = world.get::<Label>(bodies.get(t.unit)?.entity)?;
+            let label = world.get::<Label>(entity_of(t.unit)?)?;
             let at = t.feet + Vec3::Y * label.above;
             let distance = at.distance(eye);
             let p = world.screen_point(at, size.x, size.y)?;
@@ -2189,7 +2201,7 @@ fn prepare_play(
         services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
         shot_herd, shot_view, shot_wild, since_save, sky_speed, slot_ids, solids_check, solids_demo,
         sounds, soundtrack, spell_demo, spell_fx, spells, stage, start, states_seen, stepped_out,
-        steps, style_holds, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_near,
+        steps, style_holds, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_click: Default::default(), talk_near,
         target_marks, target_marks_seen, thornwall_plan, to_menu, top_bar, tour, towns,
         towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
@@ -2373,6 +2385,10 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
         &camp_pads,
     ));
     let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan));
+    // Perches were planned on the un-shaped land: stand them on the rocks laid there.
+    for camp in &mut camps {
+        solvane_game::life_camps::settle_camp_perches(&continent, camp).map_err(bad)?;
+    }
     let veyn_plan = veyn::Plan::prepare(&continent)?;
     let veyn_rules = veyn_plan.rules();
     camps.extend(veyn_rules.population_sources(&encounters));
@@ -4653,6 +4669,32 @@ fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerI
 fn test_rules() -> &'static Rules {
     static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
     RULES.get_or_init(|| Rules::load(root().join("../data")).unwrap())
+}
+
+/// Arnd (2026-12-21): two harpies of Harpy Ledges stood inside the tor.
+/// Every perched mob of the world's camps stands on the top of the stone.
+#[test]
+#[ignore = "slow: builds the world and the rocks of every perch"]
+fn every_perched_mob_stands_on_the_top_of_its_rock() {
+    let Land { continent, camps, .. } = prepare_land(test_rules(), None, &Coop::Solo).unwrap();
+    let mut checked = 0;
+    for camp in camps.iter().filter(|c| !c.perches.is_empty()) {
+        for (i, m) in camp.mobs.iter().enumerate() {
+            let ([x, z], _) = camp.home(i);
+            let feet = m.perch_y.expect("a perch camp's mobs are perched");
+            let top = solvane_game::habitat_pockets::rock_top(&continent, x, z).unwrap();
+            if let Some(top) = top {
+                assert!(
+                    (top - feet).abs() < 0.05,
+                    "{} mob {i} at ({x:.1}, {z:.1}): feet {feet:.2}, rock top {top:.2}",
+                    camp.id
+                );
+                checked += 1;
+            }
+        }
+    }
+    eprintln!("{checked} perched mobs stand on their rocks");
+    assert!(checked > 0);
 }
 
 /// Catch a bad authored patrol or generator offline, even if the calibration
