@@ -54,6 +54,9 @@ pub(super) struct Slide {
     lift: f32,
     /// 1 at a knock, fading: the tab flashes and the stand jolts.
     knock: f32,
+    /// The lever has knocked since it last moved off its notch: a bounce
+    /// after that sounds only if it is a real one.
+    rang: bool,
     pub(super) dragging: bool,
     changed: bool,
     /// Scripted throws for a verify run: (title age, value).
@@ -96,6 +99,18 @@ impl Swing {
     fn drag(&mut self, to: f32, dt: f32) {
         glide(&mut self.deg, &mut self.speed, to.clamp(-STOP - 7.0, STOP + 7.0), 90.0, dt);
     }
+}
+
+/// How loud the clunk of a knock at `speed` (degrees a second) plays, if at
+/// all (Arnd: "a not so loud clunk"). The first knock of a fall always sounds,
+/// so a lever let go beside its notch still clicks in; a bounce sounds only
+/// if it is a real one, and far softer.
+fn clunk_gain(speed: f32, first: bool) -> Option<f32> {
+    if speed <= 0. || (!first && speed < 30.) {
+        return None;
+    }
+    let gain = (speed / THROW_TOP).min(1.).powf(0.75);
+    Some(if first { gain.max(0.3) } else { gain })
 }
 
 fn stop(value: Population) -> f32 {
@@ -447,6 +462,8 @@ impl Title {
             knock = slide.swing.fall(stop(next), dt);
             next
         };
+        let ring = clunk_gain(knock, !slide.rang);
+        slide.rang = (slide.rang || knock > 0.) && !held && next == slide.value;
         slide.dragging = down;
         slide.changed |= next != slide.value;
         slide.value = next;
@@ -476,6 +493,12 @@ impl Title {
         }
         let (deg, jolt) = (slide.swing.deg, slide.knock * 0.006);
         world.set_place(case, self.stand_place(jolt))?;
+        self.clunk.poll()?;
+        if let Some(gain) = ring {
+            let tune = engine::rng::lowbias32(self.clunk.plays()) as f32 / u32::MAX as f32;
+            self.clunk.play(world, gain, tune);
+        }
+        world.report("density_lever_clunks", self.clunk.plays());
         world.check("the density lever stays on its quadrant", deg.abs() <= SPAN);
         world.report("wilderness_density", next as u32);
         world.report("density_lever_deg", deg);
@@ -511,6 +534,21 @@ mod tests {
             // It never goes through the stop.
             assert!(past < 1e-3, "{past}");
         }
+    }
+
+    #[test]
+    fn a_thrown_lever_clunks_once_loud_and_once_soft() {
+        let (_, knocks, _) = throw(-STOP, STOP);
+        let gains: Vec<f32> = knocks
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &k)| clunk_gain(k, i == 0))
+            .collect();
+        assert_eq!(gains.len(), 2, "{knocks:?} -> {gains:?}");
+        assert!(gains[0] > 0.8 && gains[1] < 0.5, "{gains:?}");
+        // Let go beside its notch, it still clicks in, quietly.
+        assert_eq!(clunk_gain(20., true), Some(0.3));
+        assert_eq!(clunk_gain(0., true), None);
     }
 
     #[test]

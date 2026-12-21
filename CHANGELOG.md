@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.753 (2026-12-21)
+
+- The monster density lever on the title screen now gives a soft clunk as it drops into its notch (Arnd: "A not so loud clunk would be apprciated"). The hit is the loudest part and the bounce back in is far softer. A lever let go beside its notch still clicks in quietly. The two takes are `ui.lever` in data/sounds.json. The screenshot shutter and the lever load their sound the same way (`sounds::UiSound`).
+
 ## 0.752 (2026-12-21)
 
 - Look for the Good Aunt’s striped sail beside the stranded boiler on Salvage Beach. Read the cook’s log at the counter before and after **The Price of a Kitchen**. Saving the galley opens the shutters and brings breakfast back.
