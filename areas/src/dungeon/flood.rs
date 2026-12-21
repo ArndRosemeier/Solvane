@@ -36,49 +36,164 @@ pub struct Flood {
     wet: Vec<bool>,
     /// The water reached its reach: the hollow is not closed.
     pub spilled: bool,
+    /// Corner (0, 0) of the fill's whole grid, and where the kept corners
+    /// begin on it: the corner nearest a spot is found on that grid, the
+    /// same corner [`Flood::wet_near`] finds.
+    origin: [f32; 2],
+    lo: [usize; 2],
 }
 
-impl Flood {
-    /// Fill `pool` over `warren`'s carved air.
-    pub(super) fn of(warren: &Warren, pool: &Pool) -> Self {
+/// Corners a search from one spot looks at before it leaves the question
+/// to the whole fill ([`Flood::wet_near`]).
+const NEAR_LIMIT: usize = 4096;
+
+/// The corners a pool's fill may look at: `n` by `n` of them round its
+/// middle, corner `half` on each side of it, corner (0, 0) at `origin`.
+struct Grid {
+    half: i64,
+    n: usize,
+    origin: [f32; 2],
+}
+
+impl Grid {
+    fn of(pool: &Pool) -> Self {
         let c = FLOOD_CELL_M;
         let half = ((pool.radius_m + FLOOD_REACH_M) / c).ceil() as i64;
-        let n = (2 * half + 1) as usize;
-        let origin = [pool.at[0] - half as f32 * c, pool.at[1] - half as f32 * c];
-        // Air just under the level means a floor under it: one question a
-        // corner (the floor's height is the sheet's business, see
-        // [`Flood::sheet_floor`]).
-        let air = |i: usize, j: usize| {
-            let p = [
-                origin[0] + i as f32 * c,
-                pool.level - 0.05,
-                origin[1] + j as f32 * c,
-            ];
-            warren.open(p) > 0.0
-        };
-        let mut seen: Vec<Option<bool>> = vec![None; n * n];
-        let get = |i: usize, j: usize, seen: &mut Vec<Option<bool>>| {
-            *seen[j * n + i].get_or_insert_with(|| air(i, j))
-        };
-        // Start at the wet corner nearest the middle, within its radius.
-        let mid = half as usize;
-        let ring = (pool.radius_m / c).ceil() as usize;
-        let mut start = None;
-        'find: for r in 0..=ring.min(mid) {
+        Self {
+            half,
+            n: (2 * half + 1) as usize,
+            origin: [pool.at[0] - half as f32 * c, pool.at[1] - half as f32 * c],
+        }
+    }
+
+    /// Air just under the level at corner (i, j) means a floor under it:
+    /// one question a corner (the floor's height is the sheet's business,
+    /// see [`Flood::sheet_floor`]). Only such a corner can be wet.
+    fn air(&self, warren: &Warren, pool: &Pool, i: usize, j: usize) -> bool {
+        let c = FLOOD_CELL_M;
+        let p = [
+            self.origin[0] + i as f32 * c,
+            pool.level - 0.05,
+            self.origin[1] + j as f32 * c,
+        ];
+        warren.open(p) > 0.0
+    }
+
+    /// The corner nearest (x, z), on or off the grid.
+    fn nearest(&self, x: f32, z: f32) -> [i64; 2] {
+        [
+            ((x - self.origin[0]) / FLOOD_CELL_M).round() as i64,
+            ((z - self.origin[1]) / FLOOD_CELL_M).round() as i64,
+        ]
+    }
+
+    /// Whether the fill goes on from corner (i, j) to its neighbours: not
+    /// from the grid's edge, where the water counts as spilled.
+    fn inner(&self, i: usize, j: usize) -> bool {
+        i > 0 && j > 0 && i + 1 < self.n && j + 1 < self.n
+    }
+
+    /// Where the fill starts: the corner with air nearest the middle,
+    /// within the pool's radius.
+    fn start(
+        &self,
+        pool: &Pool,
+        mut air: impl FnMut(usize, usize) -> bool,
+    ) -> Option<(usize, usize)> {
+        let mid = self.half as usize;
+        let ring = (pool.radius_m / FLOOD_CELL_M).ceil() as usize;
+        for r in 0..=ring.min(mid) {
             for j in mid - r..=mid + r {
                 for i in mid - r..=mid + r {
-                    if i.abs_diff(mid).max(j.abs_diff(mid)) == r && get(i, j, &mut seen) {
-                        start = Some((i, j));
-                        break 'find;
+                    if i.abs_diff(mid).max(j.abs_diff(mid)) == r && air(i, j) {
+                        return Some((i, j));
                     }
                 }
             }
         }
+        None
+    }
+}
+
+impl Flood {
+    /// Whether `pool`'s water stands over (x, z), the answer of
+    /// [`Self::wet_at`] on the whole fill, found from (x, z) itself. The
+    /// fill wets a corner it can reach from its start through corners with
+    /// air under the level; so a search back from (x, z)'s corner, over
+    /// the corners the water could have come through, answers it while
+    /// they are few: rock at the level, a sealed hollow, a dry ledge. A
+    /// handful of density samples where the fill of a lake takes tens of
+    /// thousands. `None` when the search outgrows [`NEAR_LIMIT`] corners
+    /// (the spot is in or beside a large water): ask the fill.
+    pub(super) fn wet_near(warren: &Warren, pool: &Pool, x: f32, z: f32) -> Option<bool> {
+        let g = Grid::of(pool);
+        let [i, j] = g.nearest(x, z);
+        let n = g.n as i64;
+        if !(0..n).contains(&i) || !(0..n).contains(&j) {
+            return Some(false);
+        }
+        // Per corner of the grid: 0 not asked, AIR or ROCK, and FOUND once
+        // the search has reached it.
+        const AIR: u8 = 1;
+        const ROCK: u8 = 2;
+        const FOUND: u8 = 4;
+        let mut state = vec![0u8; g.n * g.n];
+        let air = |state: &mut [u8], i: usize, j: usize| {
+            let k = j * g.n + i;
+            if state[k] & (AIR | ROCK) == 0 {
+                state[k] |= if g.air(warren, pool, i, j) { AIR } else { ROCK };
+            }
+            state[k] & AIR != 0
+        };
+        let from = (i as usize, j as usize);
+        if !air(&mut state, from.0, from.1) {
+            return Some(false);
+        }
+        let start = g.start(pool, |i, j| air(&mut state, i, j));
+        let mut found = 1;
+        let mut todo = vec![from];
+        while let Some((i, j)) = todo.pop() {
+            if start == Some((i, j)) {
+                return Some(true);
+            }
+            let next = [
+                (i.wrapping_sub(1), j),
+                (i + 1, j),
+                (i, j.wrapping_sub(1)),
+                (i, j + 1),
+            ];
+            for (a, b) in next {
+                if a >= g.n || b >= g.n || !g.inner(a, b) || state[b * g.n + a] & FOUND != 0 {
+                    continue;
+                }
+                if air(&mut state, a, b) {
+                    if found == NEAR_LIMIT {
+                        return None;
+                    }
+                    found += 1;
+                    state[b * g.n + a] |= FOUND;
+                    todo.push((a, b));
+                }
+            }
+        }
+        Some(false)
+    }
+
+    /// Fill `pool` over `warren`'s carved air.
+    pub(super) fn of(warren: &Warren, pool: &Pool) -> Self {
+        let c = FLOOD_CELL_M;
+        let g = Grid::of(pool);
+        let (n, origin) = (g.n, g.origin);
+        let air = |i: usize, j: usize| g.air(warren, pool, i, j);
+        let mut seen: Vec<Option<bool>> = vec![None; n * n];
+        let mut get = |i: usize, j: usize| *seen[j * n + i].get_or_insert_with(|| air(i, j));
+        // Start at the wet corner nearest the middle, within its radius.
+        let start = g.start(pool, &mut get);
         let mut wet = vec![false; n * n];
         let mut spilled = false;
         let mut todo: Vec<(usize, usize)> = start.into_iter().collect();
         while let Some((i, j)) = todo.pop() {
-            if wet[j * n + i] || !get(i, j, &mut seen) {
+            if wet[j * n + i] || !get(i, j) {
                 continue;
             }
             wet[j * n + i] = true;
@@ -104,6 +219,8 @@ impl Flood {
                 air: vec![],
                 wet: vec![],
                 spilled,
+                origin,
+                lo: [0, 0],
             };
         }
         let lo = [
@@ -131,6 +248,8 @@ impl Flood {
             air: looked,
             wet: kept,
             spilled,
+            origin,
+            lo,
         }
     }
 
@@ -149,9 +268,9 @@ impl Flood {
 
     /// The corner nearest (x, z), `None` off the grid.
     fn corner(&self, x: f32, z: f32) -> Option<usize> {
-        let i = ((x - self.min[0]) / FLOOD_CELL_M).round();
-        let j = ((z - self.min[1]) / FLOOD_CELL_M).round();
-        if !(i >= 0.0 && j >= 0.0 && (i as usize) < self.nx && (j as usize) < self.nz) {
+        let i = ((x - self.origin[0]) / FLOOD_CELL_M).round() as i64 - self.lo[0] as i64;
+        let j = ((z - self.origin[1]) / FLOOD_CELL_M).round() as i64 - self.lo[1] as i64;
+        if !(i >= 0 && j >= 0 && (i as usize) < self.nx && (j as usize) < self.nz) {
             return None;
         }
         Some(j as usize * self.nx + i as usize)
