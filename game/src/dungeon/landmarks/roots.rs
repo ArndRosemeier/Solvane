@@ -13,10 +13,10 @@ fn violet() -> Color {
 fn wood() -> Color {
     rgb(154, 138, 139)
 }
-fn bark(mesh: &mut Mesh) -> EngineResult<()> {
+fn bark() -> EngineResult<TextureLayer> {
     let mut layer = TextureLayer::load(crate::land::textures_dir().join("bark"), 2.45)?;
     layer.limit_texture_size(512);
-    layer.apply_triplanar(mesh)
+    Ok(layer)
 }
 
 pub(super) fn crossing(
@@ -34,11 +34,13 @@ pub(super) fn crossing(
     let length = span.length();
     let width = span.width_m;
     let depth = span.depth_m;
+    let mut surface = Mesh::new();
     for floor in [0., -depth] {
         let p = Y * (floor - 0.44);
         let size = Vec3::new(length, 0.88, width);
-        m.enamel.add_box(p, size, rgb(114, 105, 117))?;
-        m.grain(floor, length, width)?;
+        m.enamel
+            .add_box(p - Y * 0.02, size - Y * 0.04, rgb(114, 105, 117))?;
+        Casting::grain(&mut surface, floor, length, width)?;
         m.stops.push((p, size * 0.5));
         for s in BOTH {
             let at = Y * floor + Z * (width * 0.5 + 0.14) * s;
@@ -51,7 +53,7 @@ pub(super) fn crossing(
     let bays = (length / 8.).round() as usize;
     for i in 0..bays {
         let f = i as f32;
-        let x = length * ((f + 0.5 + 0.19 * (f * 8.3).sin()) / bays as f32 - 0.5);
+        let x = length * ((f + 0.5 + 0.29 * (f * 8.3).sin()) / bays as f32 - 0.5);
         let bound = i % 4 == 1;
         m.growth_ring(x, depth, width * 0.5, bound)?;
         let side = if i % 2 == 0 { 1. } else { -1. };
@@ -61,7 +63,7 @@ pub(super) fn crossing(
         m.lamps.push((X * x + Y * 3. + Z * side, honey(), 9., 10.));
         for k in BOTH {
             let shoulder = base + Z * (width * 0.5 + 0.8) * k;
-            let seed = f * 7. + k;
+            let seed = f * 9.73 + k * 1.94;
             let anchor = shoulder - Z * k * 1.04 - Y * 0.49;
             m.shelf(
                 anchor,
@@ -96,34 +98,45 @@ pub(super) fn crossing(
             m.crown(X * x, width * 0.5 + 1., false)?;
         }
     }
-    bark(&mut m.enamel)?;
+    let layer = bark()?;
+    layer.apply_uv(&mut surface)?;
+    layer.apply_triplanar(&mut m.enamel)?;
+    batches.push((surface.prepare(), vec![place]));
     m.publish(vec![place], batches, lamps, solids)
 }
 
 impl Casting {
     /// Worn wood follows the fibres of the trunk. Keep the relief within
     /// three centimetres of the flat collider down the middle of the walk.
-    fn grain(&mut self, y: f32, length: f32, width: f32) -> EngineResult<()> {
-        use engine::architecture::{sweep, Section};
-        let profile: [_; 6] = std::array::from_fn(|i| Vec2::from_angle(TAU * i as f32 / 6.));
-        let count = (width / 0.39).ceil() as usize;
-        for i in 0..count {
-            let f = i as f32;
-            let seed = 1.77 * f + y;
-            let z = width * ((f + 0.5) / count as f32 - 0.5);
-            let path: [_; 97] = std::array::from_fn(|j| {
-                let x = length * (j as f32 / 96. - 0.5);
-                let vein = 0.19 * (x * 0.63 + f * 0.41).sin() + 0.09 * (x * 1.14 + seed).sin();
-                let radius = 0.25 + 0.105 * (x * 0.84 + seed).cos();
-                Section {
-                    center: X * x + Y * (y - 0.012) + Z * (z + vein),
-                    scale: Vec2::new(radius, 0.038),
+    /// One skin follows the whole walk. Its UVs turn the bark grain along
+    /// the root and bend around knots. Shared edges leave no overlapping strips.
+    fn grain(mesh: &mut Mesh, y: f32, length: f32, width: f32) -> EngineResult<()> {
+        let lanes = (width / 0.14).ceil() as usize;
+        let steps = (length / 0.6).ceil() as usize;
+        let mut previous = Vec::new();
+        let mut row = Vec::with_capacity(lanes + 1);
+        for i in 0..=steps {
+            let x = length * (i as f32 / steps as f32 - 0.5);
+            for j in 0..=lanes {
+                let t = j as f32 / lanes as f32;
+                let z = width * (t - 0.5);
+                let wave = 0.21 * (0.54 * x + z + y).sin() + 0.1 * (x + 1.53 * z).sin();
+                let h = (z * 16. + x * 0.41 + 2.7 * wave).cos();
+                let p = Vec3::new(x, y + 0.024 * h, z + wave * (PI * t).sin());
+                let point = mesh.add_point(p)?;
+                let shade = (143. + 13. * h + 18. * (z * 3. + 0.48 * x).sin()) as u8;
+                mesh.set_point_color(point, rgb(shade, shade - 5, shade - 10))?;
+                mesh.set_point_uv(
+                    point,
+                    [z / 3.3 + wave * 0.24, x / 7.6 + 0.16 * (z + x * 0.47).sin()],
+                )?;
+                row.push(point);
+                if i > 0 && j > 0 {
+                    mesh.add_face(&[previous[j - 1], previous[j], point, row[j - 1]])?;
                 }
-            });
-            let c = (20. * seed.sin() + 18.) as i32;
-            let tint = rgb((136 + c) as u8, (119 + c) as u8, (109 + c) as u8);
-            self.enamel
-                .append_translated(&sweep(&profile, &path, Y, tint)?, Vec3::ZERO)?;
+            }
+            std::mem::swap(&mut previous, &mut row);
+            row.clear();
         }
         Ok(())
     }
@@ -225,8 +238,12 @@ impl Casting {
             std::array::from_fn(|i| {
                 let a = PI * i as f32 / 18.;
                 let t = a.sin();
-                let p = X * (x + (a * 3. + k + x).sin() * 1.55)
-                    + Z * k * (r + 0.7 + t * (1.75 + 0.65 * (x + a * 4.).cos()) + offset)
+                let lean = 2.45 * (x * 0.36 + k).sin();
+                let p = X * (x + (a * 3. + k + x).sin() * 1.55 + lean * a.cos())
+                    + Z * k
+                        * (r + 0.7
+                            + t * (1.88 + 1.15 * (x + a * 4.).cos() + 0.73 * (x * k + 1.2).sin())
+                            + offset)
                     + Y * ((t * 0.25 - 0.5 - a.cos() * (depth * 0.5 + 0.6)) - depth * 0.5);
                 (p, 1.04 + 0.34 * (a * 2.).cos() + 0.21 * (x + a * 7.).sin())
             })
@@ -238,10 +255,11 @@ impl Casting {
                 path(s, -0.82).map(|(p, _)| (p, 0.057)),
                 if bound { violet() } else { honey() },
             )?;
+            let host = path(s, 0.12);
             for dir in BOTH {
                 let fork: [_; 13] = std::array::from_fn(|i| {
                     let t = i as f32 / 12.;
-                    let (p, _) = path(s, 0.12)[i + 4];
+                    let (p, _) = host[i + 4];
                     (
                         p + X * dir * (t * 3.8 + (t * 8. + x).sin() * 0.48) - Z * s * t * t * 1.75,
                         0.65 - 0.47 * t,
@@ -402,6 +420,6 @@ impl Casting {
             self.stops.push((Y * 2.4, Vec3::new(1.35, 2.4, 1.35)));
             self.lamps.push((Y * 4., hue, 25., 11.));
         }
-        bark(&mut self.enamel)
+        bark()?.apply_triplanar(&mut self.enamel)
     }
 }

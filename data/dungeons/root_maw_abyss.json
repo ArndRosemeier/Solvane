@@ -79,6 +79,6 @@
     {"kind": "cache", "id": "maw_drain", "at": [8899, 111.89, 1445], "name": "Drath Wick Case", "yaw": 110},
     {"kind": "cache", "id": "maw_brood", "at": [8982, 83.82, 1354], "name": "Empty Chrysalis", "yaw": -90},
     {"kind": "cache", "id": "maw_well", "at": [8837, 75.89, 1384], "name": "The Well-Keeper’s Lamp", "yaw": 0},
-    {"kind": "cache", "id": "maw_tears", "at": [8879, 57.86, 1307], "name": "Tears of the Deep Root", "yaw": 0}
+    {"kind": "cache", "id": "maw_tears", "at": [8919, 63, 1323], "name": "Tears of the Deep Root", "yaw": 0}
   ]
 }

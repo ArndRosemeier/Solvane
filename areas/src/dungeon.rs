@@ -475,8 +475,9 @@ impl Warren {
         if pieces.is_empty() {
             return Err(WarrenError(format!("{}: no pieces", file.id)));
         }
-        Ok(Self {
-            fittings: Fittings::build(&file)?,
+        let fittings = Fittings::build(&file)?;
+        let mut warren = Self {
+            fittings: Fittings::default(),
             approaches: mouths::survey(&file)?,
             lookup: lookup::Lookup::build(&file, &pieces, min, max),
             hollow: None,
@@ -486,7 +487,9 @@ impl Warren {
             min,
             max,
             floods: std::sync::OnceLock::new(),
-        })
+        };
+        warren.fittings = fittings.mounted(&warren)?;
+        Ok(warren)
     }
 
     pub fn id(&self) -> &str {

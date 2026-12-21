@@ -327,25 +327,28 @@ impl Casting {
             let d = X * a.cos() + Y * a.sin();
             let tangent = X * a.sin() - Y * a.cos();
             let p = Y * h + d * r;
-            let col = if i % 3 == 0 {
-                rgb(144, 134, 119)
+            // The pale voussoirs stand 2 cm proud: neighbours overlap at
+            // the joint, and two colours in one plane would flicker.
+            let (col, depth) = if i % 3 == 0 {
+                (rgb(144, 134, 119), 0.7)
             } else {
-                rgb(109, 108, 110)
+                (rgb(109, 108, 110), 0.68)
             };
             add_turned_box(
                 &mut self.stone,
                 p,
                 [tangent, d, Z],
-                Vec3::new(r * 0.061, 0.47, 0.68),
+                Vec3::new(r * 0.061, 0.47, depth),
                 col,
             )?;
             // Copper edging follows both faces of the voussoirs.
             for k in BOTH {
                 let edge = p + Z * (k * 0.696) - d * 0.27;
+                // Ends short of the stone's joints, so their caps stand clear.
                 beam(
                     &mut self.bronze,
-                    edge - tangent * (r * 0.06),
-                    edge + tangent * (r * 0.06),
+                    edge - tangent * (r * 0.055),
+                    edge + tangent * (r * 0.055),
                     0.065,
                     gold(),
                 )?;
