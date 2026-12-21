@@ -2373,6 +2373,10 @@ fn prepare_land(rules: &'static Rules, character: Option<CharacterSave>, coop: &
         &camp_pads,
     ));
     let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan));
+    // Perches were planned on the un-shaped land: stand them on the rocks laid there.
+    for camp in &mut camps {
+        solvane_game::life_camps::settle_camp_perches(&continent, camp).map_err(bad)?;
+    }
     let veyn_plan = veyn::Plan::prepare(&continent)?;
     let veyn_rules = veyn_plan.rules();
     camps.extend(veyn_rules.population_sources(&encounters));
@@ -4653,6 +4657,32 @@ fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerI
 fn test_rules() -> &'static Rules {
     static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
     RULES.get_or_init(|| Rules::load(root().join("../data")).unwrap())
+}
+
+/// Arnd (2026-12-21): two harpies of Harpy Ledges stood inside the tor.
+/// Every perched mob of the world's camps stands on the top of the stone.
+#[test]
+#[ignore = "slow: builds the world and the rocks of every perch"]
+fn every_perched_mob_stands_on_the_top_of_its_rock() {
+    let Land { continent, camps, .. } = prepare_land(test_rules(), None, &Coop::Solo).unwrap();
+    let mut checked = 0;
+    for camp in camps.iter().filter(|c| !c.perches.is_empty()) {
+        for (i, m) in camp.mobs.iter().enumerate() {
+            let ([x, z], _) = camp.home(i);
+            let feet = m.perch_y.expect("a perch camp's mobs are perched");
+            let top = solvane_game::habitat_pockets::rock_top(&continent, x, z).unwrap();
+            if let Some(top) = top {
+                assert!(
+                    (top - feet).abs() < 0.05,
+                    "{} mob {i} at ({x:.1}, {z:.1}): feet {feet:.2}, rock top {top:.2}",
+                    camp.id
+                );
+                checked += 1;
+            }
+        }
+    }
+    eprintln!("{checked} perched mobs stand on their rocks");
+    assert!(checked > 0);
 }
 
 /// Catch a bad authored patrol or generator offline, even if the calibration

@@ -198,20 +198,19 @@ impl OverlandStreamer {
                         let camps = planned
                             .into_iter()
                             .filter_map(|p| {
-                                let camp = camp_from_planned(
+                                camp_from_planned(
                                     p,
                                     &continent,
                                     planner.guidelines().life(),
                                     rules,
-                                );
-                                worker
-                                    .prepare(camp)
-                                    .map_err(|e| {
-                                        crate::gnote!(
-                                            "population: skipped overland camp in ({x}, {z}): {e}"
-                                        )
-                                    })
-                                    .ok()
+                                )
+                                .and_then(|camp| worker.prepare(camp))
+                                .map_err(|e| {
+                                    crate::gnote!(
+                                        "population: skipped overland camp in ({x}, {z}): {e}"
+                                    )
+                                })
+                                .ok()
                             })
                             .collect();
                         ((x, z), camps)

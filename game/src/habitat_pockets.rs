@@ -29,6 +29,9 @@ use solvane_areas::Piece;
 use crate::land::{add_box, Looks, Models, WallSet};
 use crate::pockets::PocketAssets;
 
+pub use perch_rocks::{rock_top, settle_perches};
+
+mod perch_rocks;
 mod rocks;
 mod ruins;
 mod water;
@@ -173,6 +176,14 @@ fn prepare_rock_levels(r: &RockModel, k: f32) -> Vec<(PreparedMesh, f32)> {
 /// Build sharp-faceted jointed Engine rock LODs textured with a real PBR
 /// `TextureLayer` (`granite`, `bedded_limestone`, `sandstone_boulder`, `limestone`),
 /// clearing dark grey vertex colors first so the texture renders crisp and true.
+/// The model seeds of the jointed habitat rocks: granite, limestone and
+/// sandstone (by [`RockFamily`]), each as block, slab and boulder.
+const ROCK_SEEDS: [[&[u32]; 3]; 3] = [
+    [&[641, 642, 643], &[644, 645], &[646, 647]],
+    [&[651, 652, 653], &[654, 655], &[656, 657]],
+    [&[671, 672, 673], &[674, 675], &[676, 677]],
+];
+
 fn build_textured_rocks(
     looks: &Looks,
     shape: RockShape,
@@ -569,7 +580,7 @@ impl PreparedHabitatModels {
         let granite_block = build_textured_rocks(
             looks,
             RockShape::Block,
-            &[641, 642, 643],
+            ROCK_SEEDS[0][0],
             "granite",
             granite_g,
             1.25,
@@ -577,7 +588,7 @@ impl PreparedHabitatModels {
         let granite_slab = build_textured_rocks(
             looks,
             RockShape::Slab,
-            &[644, 645],
+            ROCK_SEEDS[0][1],
             "granite",
             granite_g,
             1.25,
@@ -585,7 +596,7 @@ impl PreparedHabitatModels {
         let granite_boulder = build_textured_rocks(
             looks,
             RockShape::Boulder,
-            &[646, 647],
+            ROCK_SEEDS[0][2],
             "granite",
             granite_g,
             1.2,
@@ -594,7 +605,7 @@ impl PreparedHabitatModels {
         let limestone_block = build_textured_rocks(
             looks,
             RockShape::Block,
-            &[651, 652, 653],
+            ROCK_SEEDS[1][0],
             "bedded_limestone",
             limestone_g,
             1.25,
@@ -602,7 +613,7 @@ impl PreparedHabitatModels {
         let limestone_slab = build_textured_rocks(
             looks,
             RockShape::Slab,
-            &[654, 655],
+            ROCK_SEEDS[1][1],
             "bedded_limestone",
             limestone_g,
             1.25,
@@ -610,7 +621,7 @@ impl PreparedHabitatModels {
         let limestone_boulder = build_textured_rocks(
             looks,
             RockShape::Boulder,
-            &[656, 657],
+            ROCK_SEEDS[1][2],
             "bedded_limestone",
             limestone_g,
             1.2,
@@ -619,7 +630,7 @@ impl PreparedHabitatModels {
         let sandstone_block = build_textured_rocks(
             looks,
             RockShape::Block,
-            &[671, 672, 673],
+            ROCK_SEEDS[2][0],
             "sandstone_boulder",
             sandstone_g,
             1.25,
@@ -627,7 +638,7 @@ impl PreparedHabitatModels {
         let sandstone_slab = build_textured_rocks(
             looks,
             RockShape::Slab,
-            &[674, 675],
+            ROCK_SEEDS[2][1],
             "sandstone_boulder",
             sandstone_g,
             1.25,
@@ -635,7 +646,7 @@ impl PreparedHabitatModels {
         let sandstone_boulder = build_textured_rocks(
             looks,
             RockShape::Boulder,
-            &[676, 677],
+            ROCK_SEEDS[2][2],
             "sandstone_boulder",
             sandstone_g,
             1.2,
@@ -938,6 +949,42 @@ fn place_model_in_tile(
     }
 }
 
+/// One rock of a pocket: where and how it lies. The dressing places it and
+/// perches are settled on its top ([`perch_rocks`]), so both use one list.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct RockPiece {
+    /// `"block"`, `"slab"` or anything else for a boulder.
+    pub shape: &'static str,
+    /// Picks the model of its family and shape (`k % models`).
+    pub k: u64,
+    pub at: [f32; 2],
+    /// The ground it is seated in (before `sink`).
+    pub ground_y: f32,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub roll: f32,
+    pub stretch: Vec3,
+    /// The share of its stretched height sunk into the ground.
+    pub sink: f32,
+}
+
+impl RockPiece {
+    pub fn place(&self) -> Place {
+        Place::new(self.at[0], self.ground_y - self.stretch.y * self.sink, self.at[1])
+            .with_yaw_deg(self.yaw)
+            .with_pitch_deg(self.pitch)
+            .with_roll_deg(self.roll)
+            .with_stretch(self.stretch)
+    }
+}
+
+fn place_piece(tile: &mut Tile, hab: &HabitatModels, rl: &RegionLook<'_>, p: &RockPiece, solid: bool) {
+    place_rock_in_tile(
+        tile, hab, rl, p.shape, p.k, p.at[0], p.at[1], p.ground_y, p.yaw, p.pitch, p.roll, p.stretch,
+        p.sink, solid,
+    );
+}
+
 /// Place a sharp-faceted PBR-textured jointed rock (`granite`, `bedded_limestone`,
 /// or `red_sandstone`) seated cleanly into terrain at `(x, z)`.
 #[allow(clippy::too_many_arguments)]
@@ -972,11 +1019,18 @@ fn place_rock_in_tile(
         (RockFamily::Granite, _) => &hab.granite_boulder,
     };
     let lod = set[(k as usize) % set.len()];
-    let place = Place::new(x, y_ground - stretch.y * sink_frac, z)
-        .with_yaw_deg(yaw)
-        .with_pitch_deg(pitch)
-        .with_roll_deg(roll)
-        .with_stretch(stretch);
+    let place = RockPiece {
+        shape: "",
+        k,
+        at: [x, z],
+        ground_y: y_ground,
+        yaw,
+        pitch,
+        roll,
+        stretch,
+        sink: sink_frac,
+    }
+    .place();
     let solid_shape = (want_solid && stretch.y >= 0.55).then(|| {
         Solid::post(
             Vec3::new(x, y_ground, z),

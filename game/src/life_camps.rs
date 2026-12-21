@@ -333,7 +333,7 @@ pub fn camp_from_planned(
     continent: &Continent,
     life: &LifeData,
     rules: &Rules,
-) -> Camp {
+) -> Result<Camp, String> {
     let yaw = yaw_toward_road(continent, p.at, p.seed);
     let is_perch = life
         .habitats
@@ -345,12 +345,37 @@ pub fn camp_from_planned(
     let mut camp = camp_of_oriented(p, yaw);
     if is_perch {
         assign_perches_compiled(continent, &mut camp);
+        settle_camp_perches(continent, &mut camp)?;
     }
     if walks {
         camp.roam = roam_ring(continent, camp.at, seed, &rules.veterans.roam);
     }
     camp.sleeps = true;
-    camp
+    Ok(camp)
+}
+
+/// Puts a perch camp's perches on the top of the rocks really laid there
+/// (`continent` with its habitat pockets attached), and its mobs on them.
+/// Planned perches only guess how tall the stones stand.
+pub fn settle_camp_perches(continent: &Continent, camp: &mut Camp) -> Result<(), String> {
+    if camp.perches.is_empty() {
+        return Ok(());
+    }
+    crate::habitat_pockets::settle_perches(continent, &mut camp.perches)
+        .map_err(|e| format!("camp {}: perches: {e}", camp.id))?;
+    perch_mobs(camp);
+    Ok(())
+}
+
+/// Mob `i` of a perch camp takes perch `i` (round again when there are fewer).
+fn perch_mobs(camp: &mut Camp) {
+    let at = camp.at;
+    for (i, m) in camp.mobs.iter_mut().enumerate() {
+        let p = camp.perches[i % camp.perches.len()];
+        m.at = [p.at[0] - at[0], p.at[2] - at[1]];
+        m.yaw_deg = p.yaw_deg;
+        m.perch_y = Some(p.at[1]);
+    }
 }
 
 fn assign_perches_compiled(continent: &Continent, camp: &mut Camp) {
@@ -365,13 +390,8 @@ fn assign_perches_compiled(continent: &Continent, camp: &mut Camp) {
     if perches.is_empty() {
         return;
     }
-    for (i, m) in camp.mobs.iter_mut().enumerate() {
-        let p = perches[i % perches.len()];
-        m.at = [p.at[0] - camp.at[0], p.at[2] - camp.at[1]];
-        m.yaw_deg = p.yaw_deg;
-        m.perch_y = Some(p.at[1]);
-    }
     camp.perches = perches;
+    perch_mobs(camp);
 }
 
 /// The ring a veteran of the camp at `at` roams (`veterans.json` roam):
@@ -441,13 +461,8 @@ fn assign_perches(
     if perches.is_empty() {
         return;
     }
-    for (i, m) in camp.mobs.iter_mut().enumerate() {
-        let p = perches[i % perches.len()];
-        m.at = [p.at[0] - camp.at[0], p.at[2] - camp.at[1]];
-        m.yaw_deg = p.yaw_deg;
-        m.perch_y = Some(p.at[1]);
-    }
     camp.perches = perches;
+    perch_mobs(camp);
 }
 
 /// A named rare of the world's plan (`data/world/<map>/rares.json`).
