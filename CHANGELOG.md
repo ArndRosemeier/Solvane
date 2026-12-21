@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.769 (2026-12-21)
+
+- Invisibility and every other way of hiding (Hide, Camouflage, Shroud of the Grave and the like) now end as soon as you interact with something: open a chest, pull a lever, open a door, loot a corpse, talk to someone, trade, use a service or your home stone. Before, only an attack, a cast or a run ended them. An interaction the game turns down (too far away, nobody there) leaves you hidden. (Arnd: "invisibility needs to drop as soon as any interaction is done".)
+
 ## 0.768 (2026-12-21)
 
 - Cinderwick’s Underways and Under-Vaults now have walls of weathered cut stone and worn limestone paving. Damp patches still catch the lamplight.
