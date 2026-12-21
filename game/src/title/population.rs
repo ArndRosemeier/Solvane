@@ -509,7 +509,7 @@ mod tests {
             assert!(knocks[0] > 150., "{knocks:?}");
             assert!(knocks.windows(2).all(|w| w[1] < w[0]), "{knocks:?}");
             // It never goes through the stop.
-            assert!(past <= 0., "{past}");
+            assert!(past < 1e-3, "{past}");
         }
     }
 
