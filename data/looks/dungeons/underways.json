@@ -1,0 +1,33 @@
+{
+  "note": "The last warm torch marks each way back up. Casks lead to the taproom. Leave the far tower alone in the dark.",
+  "entrance_style": "sluice",
+  "views": {
+    "market": {"eye": [-1497, 10, 3469], "look": [-1497, 7, 3473]},
+    "split": {"eye": [-1535, -15.4, 3489], "look": [-1535, -16, 3495]},
+    "overlook": {"eye": [-1455.33, -24.4, 3442], "look": [-1550, -146, 3442]},
+    "return": {"eye": [-1549.95, -146, 3442], "look": [-1455.33, -24.4, 3442]},
+    "cellar": {"eye": [-1492, -11.4, 3582], "look": [-1495, -9, 3582]}
+  },
+  "lights": {
+    "torch": {"color": [255, 170, 88], "strength": 1.5, "reach_m": 7},
+    "brazier": {"color": [115, 191, 186], "strength": 2.2, "reach_m": 8},
+    "fire": {"color": [255, 128, 56], "strength": 3.4, "reach_m": 10}
+  },
+  "eye_brighter_stops": 2.5,
+  "dressing": {
+    "props": {
+      "torch": {"file": "gnoll/torch.glb", "scale": 1.15},
+      "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+      "cask": {"file": "pockets/prop_barrel.glb", "solid": [0.4, 0.5, 0.4]}
+    },
+    "torch": "torch",
+    "brazier": "brazier",
+    "seen_m": 155,
+    "places": [
+      {"prop": "cask", "in": "court", "at": [0.73, 0.31], "yaw_deg": 25},
+      {"prop": "cask", "in": "cooperage", "at": [-0.73, 0.23], "yaw_deg": 15},
+      {"prop": "cask", "in": "cooperage", "at": [-0.68, 0.43], "yaw_deg": 60},
+      {"prop": "cask", "in": "taproom", "at": [-0.62, -0.5]}
+    ]
+  }
+}

@@ -86,6 +86,8 @@ pub(super) struct PlayLoop {
     pub(super) death_ui: solvane_game::death_ui::DeathUi,
     pub(super) delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
     pub(super) rotors: Vec<solvane_game::dungeon::tide::Rotor>,
+    pub(super) reveal: Option<solvane_game::dungeon::underways::Reveal>,
+    pub(super) ladders: Vec<solvane_game::dungeon::ladder::Ladder>,
     pub(super) shafts: Vec<solvane_game::dungeon::hoist::Shaft>,
     pub(super) delve_set: Option<solvane_game::dungeon::delves::DelveSet>,
     pub(super) demo: bool,
@@ -366,6 +368,7 @@ pub(super) struct AbilityBarOut {
 
 /// What the `move_player` step of a frame hands to the later steps.
 pub(super) struct MovePlayerOut {
+    ladder: Option<Vec3>,
     feet: Vec3,
     carved_at: Option<usize>,
     order: solvane_game::host::MoveOrder,
@@ -623,6 +626,9 @@ impl PlayLoop {
         )?;
         self.herd_cat_wild_shots(world, t, move_player_out)?;
         self.camp_shot(world, t, intents_out, move_player_out)?;
+        if let Some(reveal) = &mut self.reveal {
+            reveal.sync(world, self.host.time_s())?;
+        }
         let mut marks_numbers_chart_out = self.marks_numbers_chart(
             world,
             frame,
@@ -1159,6 +1165,10 @@ impl PlayLoop {
                 let w = &continent.dungeons[cave_cursor];
                 let shown = caves.spawn_next(world, w, &dungeon_props[cave_cursor])?;
                 self.rotors.extend(shown.rotors);
+                if shown.reveal.is_some() {
+                    self.reveal = shown.reveal;
+                }
+                self.ladders.extend(shown.ladders);
                 hinges.install(world, w)?;
                 cave_lamps += shown.lamps.len();
                 cave_props += shown.props;
@@ -1956,7 +1966,15 @@ impl PlayLoop {
             // A slip: the hands lose the wall (host_climb.rs).
             world.let_go(me)?;
         }
-        if !arrival.waiting() && self.doorways.travelling() {
+        let ladder = solvane_game::dungeon::ladder::drive(
+            &mut self.ladders, world, host, me, &order, frame.dt,
+            !arrival.waiting() && !self.doorways.travelling() && host.player(who).is_some_and(|p| p.dead_since.is_none()),
+        )?;
+        if ladder.is_some() {
+            if host.player(who).is_some_and(|p| !p.climb.holding()) {
+                self.combat_hud.say("Ladder · Forward climbs, back descends. Release to hold.".into(), "gold");
+            }
+        } else if !arrival.waiting() && self.doorways.travelling() {
             world.walk(me, Vec3::ZERO)?;
         } else if !arrival.waiting() {
             world.walk(me, Vec3::from_array(order.velocity))?;
@@ -2040,7 +2058,7 @@ impl PlayLoop {
         self.out_of_rock = out_of_rock;
         self.last_feet = last_feet;
         self.stepped_out = stepped_out;
-        Ok(MovePlayerOut { feet, carved_at, order })
+        Ok(MovePlayerOut { feet, carved_at, order, ladder })
     }
 
     fn arrival_lighting(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<usize>> {
@@ -2893,6 +2911,10 @@ impl PlayLoop {
         let MovePlayerOut { feet, .. } = *move_player_out;
         // 3. ... and reports back.
         let mut state = world.character(me).unwrap_or_default();
+        if let Some(normal) = move_player_out.ladder {
+            state.climbing = true;
+            state.wall_normal = normal;
+        }
         // On a wall is out of the water (Engine keeps the last swim report).
         if state.climbing || state.mantling {
             state.swimming = false;

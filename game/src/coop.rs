@@ -650,7 +650,7 @@ impl BotGuest {
         &self.copy
     }
 
-    fn ride_with_leader(&mut self, me: PlayerId) -> bool {
+    fn ride_with_leader(&mut self, me: PlayerId, dt: f32) -> bool {
         let (Some(leader), Some(p)) = (self.copy.player(PlayerId(0)), self.copy.player(me)) else {
             return false;
         };
@@ -663,18 +663,19 @@ impl BotGuest {
                     && !self.copy.hoist_runs.iter().any(|r| r.inside(leader.feet))))
             && f.distance(leader.unit, p.unit) < 18.
             && (leader.feet[1] - p.feet[1]).abs() < 5.;
-        if escort.is_some() || ordinary_lift {
+        let ladder = crate::dungeon::ladder::escort(&self.copy, me, self.travel.following(), dt);
+        if escort.is_some() || ordinary_lift || ladder.is_some() {
             let at = escort.unwrap_or(leader.feet);
             let grounded = escort.is_some() || leader.grounded;
             self.plan = tactics::Plan::Follow;
             self.awaiting_cast = false;
             self.copy.report_motion(
                 me,
-                crate::host::Motion {
+                ladder.unwrap_or(crate::host::Motion {
                     feet: at,
                     grounded,
                     ..Default::default()
-                },
+                }),
             );
             self.side.report(&self.copy, self.t);
             return true;
@@ -754,7 +755,7 @@ impl BotGuest {
             return out;
         };
         self.read_events(me);
-        if self.ride_with_leader(me) {
+        if self.ride_with_leader(me, dt) {
             return out;
         }
         let (Some(leader), Some(p)) = (self.copy.player(PlayerId(0)), self.copy.player(me)) else {

@@ -62,11 +62,15 @@ impl Host {
     /// Count the metres a climber moved on the wall, and end a slip once
     /// the feet are on the ground or afloat (from `report_motion`).
     pub(super) fn grip_report(&mut self, who: PlayerId, m: &Motion) {
+        // A ladder has positive footholds. Do not accrue wall-slip distance
+        // on its rungs, even when the character is in the guest's mirror.
+        let wall = m.climb.climbing && !self.town_entries().iter()
+            .any(|e| crate::dungeon::ladder::on_rungs(e, m.feet));
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
         let g = &mut p.grip;
-        if m.climb.climbing {
+        if wall {
             if let Some(l) = g.last {
                 let d = (0..3)
                     .map(|i| (m.feet[i] - l[i]).powi(2))

@@ -139,7 +139,7 @@ pub(super) fn prepare(
     for span in &w.file().crossings {
         match span.kind {
             SpanKind::HollowRoot => roots::crossing(span, batches, lamps, solids)?,
-            SpanKind::Brig | SpanKind::Gantry => dock::crossing(span, batches, lamps, solids)?,
+            SpanKind::Brig | SpanKind::Gantry => dock::crossing(w, span, batches, lamps, solids)?,
         }
     }
     for s in &looks.landmarks {

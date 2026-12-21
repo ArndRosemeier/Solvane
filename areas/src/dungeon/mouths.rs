@@ -87,7 +87,10 @@ pub(super) fn survey(file: &WarrenFile) -> Result<Vec<Approach>, WarrenError> {
 
 impl Warren {
     pub fn is_walk_in(&self) -> bool {
-        !self.approaches.is_empty() || self.hollow.is_some() || self.delve.is_some()
+        !self.approaches.is_empty()
+            || !self.town_entries().is_empty()
+            || self.hollow.is_some()
+            || self.delve.is_some()
     }
 
     /// The original pin keeps its save key. Other mouths are discovered independently.

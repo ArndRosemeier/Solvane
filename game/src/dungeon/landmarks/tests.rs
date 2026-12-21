@@ -240,6 +240,13 @@ fn hollow_sun_interior() {
     check_routes(&sun(), None);
 }
 
+#[test]
+#[ignore = "slow: walks the dressed pilot and both entrances"]
+fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
+    let w = Warren::load(&data().join("world/veridia"), "underways").unwrap();
+    check_routes(&w, None);
+}
+
 fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) {
     let height = |x, z| land.map_or_else(|| w.shape_height(x, z, 100.), |c| c.height(x, z));
     let look = DungeonLooks::for_warren(&data().join("looks/dungeons"), w).unwrap();
@@ -271,7 +278,13 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         }
     };
     let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
-    for camp in &book.maps[w.id()].camps {
+    // The pilot exercises travel before a population is introduced.
+    let camps = match book.maps.get(w.id()) {
+        Some(map) => map.camps.as_slice(),
+        None if w.id() == "underways" => &[],
+        None => panic!("missing encounters for {}", w.id()),
+    };
+    for camp in camps {
         for mob in &camp.mobs {
             let (x, z) = (camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]);
             let y = match (land, camp.y) {
@@ -289,6 +302,12 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 .map(|(q, y)| [camp.at[0] + q[0], *y, camp.at[1] + q[1]])
                 .collect();
             walk_line(w, &camp.id, &path, &fixed, &mut solid_free);
+        }
+    }
+    for entry in w.town_entries() {
+        let base = Vec3::from_array(entry.landing());
+        for i in 0..=entry.drop_m.ceil() as usize {
+            solid_free(&entry.pin, base + Y * (i as f32 + 1.));
         }
     }
     for m in w.mouths().filter(|_| land.is_some()) {
@@ -502,7 +521,7 @@ fn cinderwick_walks() {
     assert!(!w.clear_line(at(-30.), at(-52.)));
     for span in &w.file().crossings {
         let mut stops = vec![];
-        dock::crossing(span, &mut vec![], &mut vec![], &mut stops).unwrap();
+        dock::crossing(&w, span, &mut vec![], &mut vec![], &mut stops).unwrap();
         walk_span(span, stops);
     }
 }
