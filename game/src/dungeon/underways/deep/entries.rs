@@ -94,8 +94,11 @@ pub(super) fn build(e: &TownEntry) -> EngineResult<Option<Room>> {
                     [0.613, 2.4 - foot, 0.79],
                     rgb(168, 72, 48),
                 )?;
-                r.stone
-                    .add_box(axle + v(x, 2.71, 0.), [0.612, 0.65, 0.9], rgb(185, 91, 65))?;
+                r.stone.add_box(
+                    axle + v(x, 2.4 + 0.325, 0.),
+                    [0.61, 0.65, 0.9],
+                    rgb(185, 91, 65),
+                )?;
             }
             for (foot, h) in [(a, 0.83), (b, 1.3)] {
                 shores::cap(&mut r, foot + Y * 1.205 + Z * 0.45, h)?;

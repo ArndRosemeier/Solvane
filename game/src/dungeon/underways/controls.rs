@@ -64,7 +64,7 @@ impl Plan {
         for (h, r) in [(0.01, 0.42), (0.14, 0.31), (0.21, 0.23)] {
             disk(&mut stem, Y * h, Y, r, 0.17, patina())?;
         }
-        beam(&mut stem, Y * 0.26, Y * 0.92, 0.08, rgb(122, 194, 71))?;
+        beam(&mut stem, Y * 0.26, Y * 0.92, 0.125, rgb(122, 194, 71))?;
         let mut flower = Mesh::ball(Vec3::ZERO, 0.13, rgb(255, 199, 67))?;
         for i in 0..8 {
             let (s, c) = (TAU * i as f32 / 8.).sin_cos();

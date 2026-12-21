@@ -81,7 +81,8 @@ impl Plan {
                 rgb(250, 211, 133),
             )?;
             let back = m.gap + 0.29;
-            face.add_box(-Z * back * 0.5, [0.26, 0.31, back], patina())?;
+            // End the wall bracket inside the brass plate, behind the lettering.
+            face.add_box(-Z * (back * 0.5 + 0.068), [0.26, 0.31, back], patina())?;
             face.add_box(-Z * 0.068, [1.44, 0.55, 0.105], brass())?;
             face.add_box(-Z * 0.033, [1.37, 0.47, 0.048], patina())?;
             let mut studs = Mesh::new();

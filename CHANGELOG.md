@@ -2,10 +2,35 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.764 (2026-12-21)
+## 0.769 (2026-12-21)
 
 - Town guards keep to their own streets. A guard no longer turns on a monster more than 8 m above or below it, and feuding factions keep to their own floor the same way, so Cinderwick's Brass Quay wardens stop running after the rats and beasts in the sewers and vaults under the market and the inn (Arnd: "the brass quay wardens are chasing phantoms. I guess they sense mobs below them in the sewers").
 - Guard: `a_town_guard_leaves_the_monsters_in_the_sewers_below_alone`.
+
+## 0.768 (2026-12-21)
+
+- Cinderwick’s Underways and Under-Vaults now have walls of weathered cut stone and worn limestone paving. Damp patches still catch the lamplight.
+- Dungeons can share named wall and floor finishes. The land loads only those in use. Unlined caves keep their natural rock. Uses Engine 0.454.
+
+## 0.767 (2026-12-21)
+
+- Stepping into an Underways hatch to climb down puts the whole character on the ladder. It goes down until its hands hold the top rung, instead of hanging with the upper body above the opening holding nothing (Arnd: "Starting to climb a ladder should put the character completely on the ladder"). Forward still climbs straight back out.
+- Guard: `stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs` checks that a climber caught just under the lip settles with the head below it.
+
+## 0.766 (2026-12-21)
+
+- The lamps on the Underways' ladders hang from the ladder now. Each brass lamp is clamped to the right-hand rail by a collar and a short iron arm under its cap. Before, it was placed 0.8 m beside the rail with nothing holding it, so at the foot of the market grate, where the shaft opens into the runoff chamber and no wall is near, it hung in mid-air (Arnd: "In the start of the sewers something floats close to the ladder").
+- Guard: `every_rung_lamp_is_clamped_to_its_rail`.
+
+## 0.765 (2026-12-21)
+
+- Tall dungeon chambers keep the same warm lamplight as their approach tunnels at night. The camera can still pull back where there is room.
+- Cleared flicker on Cinderwick’s sewer grates, sluices, arches, gantries, machinery and signal gallery. A headless Engine test checks the dressed Underways and Under-Vaults for overlapping surfaces.
+
+## 0.764 (2026-12-21)
+
+- Mesmerize is reliable now. It used to miss about one cast in five on a mob of your level, more as you levelled. Now it misses a fifth as often as other spells: about one cast in twenty-five on an even or lower mob, and about one in fourteen on a mob three levels above you at level 60. Kelin's Lullaby, the Bard's mez, gets the same. Other crowd control, and a mob's mez on you, are unchanged. (Arnd: "Mez is resisted way too often".)
+- `combat.json` `cc.miss_share` sets this per kind of crowd control. Guard: `mesmerize_lands_reliably_on_a_mob_a_level_below`.
 
 ## 0.763 (2026-12-21)
 

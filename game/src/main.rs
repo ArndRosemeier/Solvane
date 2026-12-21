@@ -646,6 +646,10 @@ struct Cam {
     /// close, so it stands in the room with the player and not out in the
     /// street looking in through the door.
     indoors: f32,
+    /// The local roof probe controls framing. Colour also follows the
+    /// mountain above the eye, even when the ceiling is out of reach.
+    near_roof: bool,
+    grade_cover: f32,
     /// Smoothed change in eye height when mounting and dismounting.
     saddle: f32,
     /// 0 on land, 1 swimming (eased): the camera comes down and close,
@@ -715,9 +719,8 @@ impl Cam {
         lift += (1.6 - lift) * self.wall;
         let pivot = feet + Vec3::Y * lift;
         // A roof overhead (a ceiling, a cave): come close.
-        let roofed = world.cast_ray_ignoring(pivot, Vec3::Y, 9.0, me).is_some();
-        let to = if roofed { 1.0 } else { 0.0 };
-        self.indoors += (to - self.indoors) * (1.0 - (-dt * 4.0).exp());
+        self.near_roof = world.cast_ray_ignoring(pivot, Vec3::Y, 9.0, me).is_some();
+        self.indoors = solvane_game::camera::ease_cover(self.indoors, self.near_roof, dt);
         // A low lintel can force the camera right against the head.
         // Frame at shoulder height indoors. Keep the roof probe above
         // the head so the change in framing cannot toggle the probe.
@@ -812,7 +815,7 @@ fn air_at(
 
 /// The region's colour grade, blended towards its night grade as the sun
 /// goes down (`data/looks/light.json` `grade.night`). Called every frame.
-/// Under a roof (`roofed` 0..1, the camera's) the night grade mostly gives
+/// Under a roof or rock cover (`roofed` 0..1) the night grade mostly gives
 /// way: a lamp-lit room at night is warm and readable, not moonlit grey.
 fn apply_grade(
     world: &mut World,
@@ -4148,6 +4151,8 @@ fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rule
         distance: 6.2,
         yaw: start.yaw_deg,
         indoors: 0.0,
+        near_roof: false,
+        grade_cover: 0.,
         saddle: 0.0,
         swim: 0.0,
         under: 0.0,
@@ -4737,6 +4742,52 @@ fn all_population_sources_resolve_on_real_floors() {
         ids.len(),
         host.awake_mobs().len()
     );
+}
+
+#[test]
+fn the_night_grade_holds_from_a_low_tunnel_into_a_tall_vault() -> EngineResult<()> {
+    use solvane_game::look::GradeShift;
+    use solvane_game::weather::WeatherState;
+    let light = light_file()?;
+    let region = light.region("suncoast_downs").unwrap();
+    let mut world = World::new();
+    world.set_physical_sky(Some(PhysicalSky::at_hour(0.)));
+    world.set_eye_adaptation(Some(EyeAdaptation::default()));
+    let mut cover = 1.;
+    let mut sample = |near, rock| -> EngineResult<_> {
+        let wx = WeatherState {
+            under_rock: rock,
+            ..Default::default()
+        };
+        cover = wx.grade_cover(cover, near, 1. / 60.);
+        let shift = GradeShift::mix([
+            (light.grade_shift.get("cinderwick_the_brass_quays"), 1. - cover),
+            (None, cover),
+        ]);
+        apply_grade(&mut world, region, cover, &shift)?;
+        let grade = world.color_grade();
+        Ok((
+            grade.temperature,
+            grade.exposure,
+            world.eye_adaptation().unwrap().range_stops(),
+        ))
+    };
+    let tunnel = sample(true, true)?;
+    for near in [false, true, false, true] {
+        for _ in 0..90 {
+            assert_eq!(sample(near, true)?, tunnel);
+        }
+    }
+    assert_eq!(sample(true, false)?, tunnel);
+    let threshold = sample(false, false)?;
+    let mut outdoors = threshold;
+    for _ in 0..180 {
+        outdoors = sample(false, false)?;
+    }
+    assert!(tunnel.0 > threshold.0 && threshold.0 > outdoors.0);
+    assert!(tunnel.1 > threshold.1 && threshold.1 > outdoors.1);
+    eprintln!("Night grade under cover {tunnel:?}, outdoors {outdoors:?}");
+    Ok(())
 }
 
 #[test]

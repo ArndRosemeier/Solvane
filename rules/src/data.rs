@@ -1836,6 +1836,12 @@ pub struct CcRules {
     /// Kinds the target's `cc_resist` (Resonance) makes less likely to land, up to `resist_cap`.
     pub resisted: Vec<Cc>,
     pub resist_cap: f32,
+    /// Kinds that miss less often than other spells when the players' side
+    /// casts them: the share of the land chance's misses each keeps (Arnd,
+    /// 2026-12-21: Mesmerize should be a reliable spell). A kind not listed
+    /// keeps all of them.
+    #[serde(default)]
+    pub miss_share: BTreeMap<Cc, f32>,
     /// Charm (game only; the 1v1 simulator refuses Charm): a check every
     /// `charm_check` s breaks it with this chance × (1 − the charmer's `cc_duration`).
     pub charm_break_chance: f32,

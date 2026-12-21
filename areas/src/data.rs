@@ -190,8 +190,19 @@ pub struct Paint {
     /// floors wear these sets, not the paint of the land above.
     #[serde(default)]
     pub under_land: Option<UnderLandSpec>,
+    /// Finishes selected by built dungeons on this land.
+    #[serde(default)]
+    pub linings: BTreeMap<String, Lining>,
     #[serde(default)]
     pub note: Option<String>,
+}
+
+/// A named pair of texture sets. Dampness follows the surrounding caves.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lining {
+    pub walls: PaintSet,
+    pub floors: PaintSet,
 }
 
 /// Cave walls and floors under the land: Engine's `ground_paint::UnderLand`.

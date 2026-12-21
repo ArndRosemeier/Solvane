@@ -15,6 +15,8 @@ pub(crate) const GRIP_INSET: f32 = RAIL_INSET + 0.54;
 pub(crate) const LID_HALF: f32 = 0.065;
 pub(crate) const CLEARANCE: f32 = 2.7;
 pub(crate) const STEP_OUT: f32 = 0.52;
+/// Hands of the hanging and climbing clips above the feet, per metre of body.
+const REACH_PER_M: f32 = 1.1;
 
 pub(super) struct Prepared {
     entry: TownEntry,
@@ -35,6 +37,9 @@ struct Hold {
     // back out. Wait for the player to release forward once.
     entering: bool,
     over: bool,
+    // Caught from the deck: going down until the hands hold the top rung,
+    // so no part of the body hangs above the hatch holding nothing.
+    settling: bool,
 }
 
 fn pose(e: &TownEntry, x: f32, y: f32, z: f32) -> Place {
@@ -94,6 +99,13 @@ pub(crate) fn exit(e: &TownEntry) -> [f32; 3] {
         .to_array()
 }
 
+/// Feet of a body of `height` whose hands hold the top rung, the highest
+/// a climber rests below the lip.
+pub(crate) fn hang(e: &TownEntry, height: f32) -> f32 {
+    let top_rung = e.at[1] - art::first_rung(e.drop_m);
+    (top_rung - REACH_PER_M * height).max(e.landing()[1])
+}
+
 /// The short step over the lip is still supported. Do not forgive slips
 /// elsewhere on the walls of the landing chamber.
 pub(crate) fn on_rungs(e: &TownEntry, [x, y, z]: [f32; 3]) -> bool {
@@ -106,7 +118,7 @@ pub(crate) fn on_rungs(e: &TownEntry, [x, y, z]: [f32; 3]) -> bool {
 }
 
 /// Apply the same latch on a host and its mirrors. Only the local walker
-/// needs steering. Return a wall normal for the usual climb motion report,
+/// (a body `height` tall) needs steering. Return a wall normal for the usual climb motion report,
 /// camera and rig, leaving the actual sweeps to Engine as for transit::Ride.
 pub fn drive(
     ladders: &mut [Ladder],
@@ -114,6 +126,7 @@ pub fn drive(
     host: &Host,
     id: EntityId,
     order: &MoveOrder,
+    height: f32,
     dt: f32,
     active: bool,
 ) -> EngineResult<Option<Vec3>> {
@@ -125,7 +138,7 @@ pub fn drive(
         if !active || order.teleport.is_some() {
             ladder.hold = None;
         } else if let Some(state) = world.character(id) {
-            if let Some(n) = ladder.walk(world, id, state, order, dt)? {
+            if let Some(n) = ladder.walk(world, id, state, order, height, dt)? {
                 normal = Some(n);
             }
         }
@@ -158,6 +171,7 @@ impl Ladder {
         id: EntityId,
         state: CharacterState,
         order: &MoveOrder,
+        height: f32,
         dt: f32,
     ) -> EngineResult<Option<Vec3>> {
         let e = &self.entry;
@@ -190,15 +204,23 @@ impl Ladder {
             if state.climbing {
                 world.let_go(id)?;
             }
+            let rest = hang(e, height).min(ceiling);
+            let settling = above && p.y > rest + 0.05;
             self.hold = Some(Hold {
-                y: p.y.min(top - 0.8),
+                y: if settling { rest } else { p.y.min(top - 0.8) },
                 entering: above && p.y > top - 1. && up > 0.,
                 over: false,
+                settling,
             });
         }
         let h = self.hold.as_mut().unwrap();
         h.entering &= up > 0.;
         let up = if h.entering { 0. } else { up };
+        // Forward after the first release climbs straight back out.
+        if h.settling && up > 0. {
+            h.y = p.y;
+        }
+        h.settling &= up <= 0. && p.y > h.y + 0.05;
         h.over |= open && p.y > top + 0.13;
         if (h.over && z >= lip + STEP_OUT - 0.03) || (p.y <= bottom + 0.15 && up < 0.) {
             self.hold = None;
@@ -213,6 +235,8 @@ impl Ladder {
         // Keep the target near the feet if an obstacle prevents progress.
         h.y = if h.over {
             ceiling
+        } else if h.settling {
+            h.y
         } else {
             (h.y + up * dt)
                 .clamp(p.y - 0.45, p.y + 0.45)

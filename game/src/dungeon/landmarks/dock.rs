@@ -188,7 +188,7 @@ impl Casting {
             for y in [-0.46, 0.48, 1.14] {
                 self.enamel.add_box(
                     edge + Y * y,
-                    Vec3::new(len, 0.14, 0.15),
+                    Vec3::new(len, 0.14, 0.13),
                     if y > 1. { timber() } else { pitch() },
                 )?;
             }
@@ -204,13 +204,13 @@ impl Casting {
                     self.bronze
                         .add_box(strap, Vec3::new(0.31, 0.19, 0.252), iron())?;
                     self.bronze
-                        .add_box(strap - Z * side * 0.13, Vec3::splat(0.072), gold())?;
+                        .add_box(strap - Z * side * 0.14, Vec3::splat(0.072), gold())?;
                 }
                 if i % 6 == 2 {
                     for j in -2..=2 {
                         hoop(
                             &mut self.enamel,
-                            foot + Y * 0.86 - Z * side * (0.17 + j as f32 * 0.028),
+                            foot + Y * 0.86 - Z * side * (0.20 + j as f32 * 0.028),
                             X,
                             Y,
                             0.31,
