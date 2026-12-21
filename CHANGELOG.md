@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.736 (2026-12-21)
+
+- Enter the Cinderwick Under-Vaults from the Bilge Grate or the Smugglers’ Sea-Arch. Pass the tide mill, cross a Red-Sail brig and follow the water beneath its keel to the Governor’s Drowned Treasury (levels 28–40).
+- Hunt Bilge-Baron Skrixx, the Tide-Clock Automaton and Captain Marlowe. Release the clutch and open a dry way back to the Gear-Works.
+
 ## 0.735 (2026-12-21)
 
 - No more stones and bones hanging in the air in dungeons (Arnd, the Astrolabe Chamber wing of the Pale Conclave). The litter rule laid them on rock shelves jutting from the tunnel and chamber walls 1.5 to 2 m up; a shelf thinner than the voxels was not drawn at all, so its litter floated. Litter now lies only on the floor proper: at most 0.8 m over the dug floor, with at least 1.25 m of rock under it (`areas/src/litter.rs`; a root walk's deck still counts as floor). Where two pieces overlap, a cell's floor gets its litter once (a few pieces lay doubled). Guards: fast `litter_lies_on_the_floor_never_on_a_shelf_of_the_wall`, slow `no_litter_of_the_pale_conclave_lies_on_a_shelf`.

@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
 mod clock;
+mod dock;
 mod foundry;
 mod relics;
 mod roots;
@@ -36,6 +37,9 @@ pub struct Setting {
 #[serde(rename_all = "snake_case")]
 enum Form {
     RootArch,
+    SluiceArch,
+    CountHouse,
+    Aqueduct,
     Conks,
     Tangle,
     Stall,
@@ -108,28 +112,41 @@ impl Setting {
 type Batch = Vec<(PreparedMesh, Vec<Place>)>;
 type Stops = Vec<(Place, Vec3)>;
 
+/// Portals belong to a place, independently of the bridges inside it.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntranceStyle {
+    #[default]
+    Processional,
+    Root,
+    Sluice,
+}
+
 pub(super) fn prepare(
     w: &Warren,
-    settings: &[Setting],
+    looks: &super::DungeonLooks,
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
 ) -> EngineResult<()> {
     let mut groups = BTreeMap::<Form, Vec<Place>>::new();
-    for span in &w.file().root_spans {
-        roots::crossing(span, batches, lamps, solids)?;
+    use solvane_areas::dungeon::SpanKind;
+    for span in &w.file().crossings {
+        match span.kind {
+            SpanKind::HollowRoot => roots::crossing(span, batches, lamps, solids)?,
+            SpanKind::Brig | SpanKind::Gantry => dock::crossing(span, batches, lamps, solids)?,
+        }
     }
-    for s in settings {
+    for s in &looks.landmarks {
         groups.entry(s.form).or_default().push(s.pose(w)?);
     }
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
-        let form = if !w.file().root_spans.is_empty() {
-            Form::RootArch
-        } else if i == 0 {
-            Form::Sunrise
-        } else {
-            Form::Watch
+        let form = match looks.entrance_style {
+            EntranceStyle::Root => Form::RootArch,
+            EntranceStyle::Sluice => Form::SluiceArch,
+            EntranceStyle::Processional if i == 0 => Form::Sunrise,
+            EntranceStyle::Processional => Form::Watch,
         };
         groups.entry(form).or_default().push(
             Place::new(at.x, at.y, at.z)
@@ -185,6 +202,7 @@ impl Casting {
             Form::Rail => m.rail()?,
             Form::Forge => m.balance()?,
             Form::RootArch | Form::Conks | Form::Tangle => m.grove(form)?,
+            Form::SluiceArch | Form::CountHouse | Form::Aqueduct => m.quays(form)?,
             Form::Turntable => m.turntable()?,
             Form::Regulator => m.regulator()?,
             Form::FurnaceOne => m.furnace(1)?,
@@ -224,18 +242,18 @@ impl Casting {
         }
         // Keep the alloy's colour. Only the hammered normal and roughness
         // come from the iron layer, shared by every casting.
-        if self.bronze.face_count() > 0 {
+        if self.bronze.face_count() > 0 && self.bronze.material_maps().is_none() {
             self.bronze
                 .set_material_maps(texgen::layer(MedievalLayer::Iron).material_maps())?;
+            self.bronze.set_surface_material(SurfaceMaterial {
+                metallic: 0.66,
+                roughness: 0.52,
+                ..Default::default()
+            });
         }
         self.lens.set_surface_material(SurfaceMaterial {
             metallic: 0.96,
             roughness: 0.58,
-            ..Default::default()
-        });
-        self.bronze.set_surface_material(SurfaceMaterial {
-            metallic: 0.66,
-            roughness: 0.52,
             ..Default::default()
         });
         self.light.set_surface_material(glow(1.34));

@@ -19,9 +19,9 @@ Follow the western wall to the lashings at the foot of the root. Release them to
 
 ## Building another crossing
 
-The centre lines in the dungeon file describe the **air** to carve. A `root_spans` entry supplies the **floors** across the void. Give it two level endpoints in metres, a walk width and the vertical separation of the two decks. Extend both ends into supported ground. Give each route a tunnel in its own wing. Keep the enclosing chamber in the wing that owns the lower floor.
+The centre lines in the dungeon file describe the **air** to carve. A `crossings` entry of kind `hollow_root` (the original `root_spans` key still loads) supplies the **floors** across the void. Give it two level endpoints in metres, a walk width and the vertical separation of the two decks. Extend both ends into supported ground. Give each route a tunnel in its own wing. Keep the enclosing chamber in the wing that owns the lower floor.
 
-- `areas/src/dungeon/root_span.rs` tests the footprint and whether a sightline crosses a deck. `Warren::floor_below` picks the higher of terrain and the first reachable deck. The raised route takes precedence over the shared vault for wing labels.
+- `areas/src/dungeon/crossing.rs` tests the footprint and whether a sightline crosses a deck. `Warren::floor_below` picks the higher of terrain and the first reachable deck. The raised route takes precedence over the shared vault for wing labels.
 - `game/src/dungeon/landmarks/roots.rs` builds root meshes and rail and floor collision in one local frame on the dressing worker. The room settings in `data/looks/dungeons/root_maw_abyss.json` choose fungi and bound roots. Combat, loot, keys, caches, discovery and the cheat list use the existing game systems.
 - Run the game tests filtered to `root_maw` with `--include-ignored`, plus `walk_authored_wings` for the terrain survey. The latter checks all approaches and walks the centre lines with the dungeon dressing in place.
 

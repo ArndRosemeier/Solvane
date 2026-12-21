@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1198" viewBox="0 0 1280 1198" role="img" aria-labelledby="name detail">
+<title id="name">Cinderwick Under-Vaults</title>
+<desc id="detail">Route diagram. The two sewer paths meet at the gauges. Cross the mill and enter the sail loft from either end. The Sea-Arch leads directly to the winch. From the bow descend to the brine, then follow the loop to the treasury.</desc>
+<rect width="1280" height="1198" fill="#101c21"/>
+<g fill="#f3e8cd" font-family="DejaVu Sans, sans-serif" font-size="18">
+<text x="54" y="58" font-family="DejaVu Serif, serif" font-size="37">Cinderwick Under-Vaults</text>
+<text x="1226" y="52" text-anchor="end" fill="#a2c2bf" font-size="15" letter-spacing="3">ASHEN ARCHIPELAGO</text>
+<path d="M653 190V453" stroke="#ad8053" stroke-width="26" opacity=".27"/>
+<g fill="none" stroke="#ad8053" stroke-width="8" opacity=".32">
+<ellipse cx="653" cy="214" rx="94" ry="17"/><ellipse cx="653" cy="313" rx="94" ry="17"/><ellipse cx="653" cy="406" rx="94" ry="17"/>
+</g>
+<g fill="#8f4136" opacity=".72">
+<path d="M375 762 L855 762 L761 840 L438 840Z"/>
+<path d="M442 614H601Q576 664 601 705H442Q462 666 442 614M641 647H786Q766 682 779 707H641Q657 684 641 647"/>
+<path stroke="#b37c54" stroke-width="9" d="M518 590V754 M708 628V754"/>
+</g>
+<text x="650" y="555" fill="#ffb394" text-anchor="middle">Loft walk   ·   −20 m</text>
+<text x="650" y="821" text-anchor="middle">Red-Sail brig   ·   −31 m</text>
+<text x="493" y="979" fill="#83d3ce" text-anchor="middle">Brine   ·   −54 m</text>
+<text x="663" y="163" text-anchor="middle">High walk   ·   −13 m</text>
+<text x="628" y="331" text-anchor="end">Chain walk   ·   −28 m</text>
+<text x="106" y="630" text-anchor="middle" fill="#91dcd7" transform="rotate(-80 106 630)">Dry return</text>
+<text x="624" y="715" text-anchor="middle" font-weight="bold" stroke="#101c21" stroke-width="6" paint-order="stroke">Bilge-Baron Skrixx  ·  34</text>
+<text x="1210" y="1133" text-anchor="end" fill="#adc4c8" font-size="15">Schematic   /   Dashed routes have gates</text>
+<text x="55" y="104" fill="#ffd580">Bilge Sewers   ·   28–32</text>
+<path d="M60 185 L213 185" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M60 185 L213 185" fill="none" stroke="#ffd580" stroke-width="5"/>
+<path d="M213 185 Q265 154 363 154" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M213 185 Q265 154 363 154" fill="none" stroke="#ffd580" stroke-width="5"/>
+<path d="M363 154 Q461 154 515 185" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M363 154 Q461 154 515 185" fill="none" stroke="#ffd580" stroke-width="5"/>
+<path d="M213 185 Q265 232 363 232" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M213 185 Q265 232 363 232" fill="none" stroke="#ffd580" stroke-width="5"/>
+<path d="M363 232 Q461 232 515 185" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M363 232 Q461 232 515 185" fill="none" stroke="#ffd580" stroke-width="5"/>
+<text x="369" y="104" fill="#ed965b">Gear-Works   ·   31–36</text>
+<path d="M515 185 L811 185" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M515 185 L811 185" fill="none" stroke="#ed965b" stroke-width="5"/>
+<path d="M811 185 Q1033 187 1064 295" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M811 185 Q1033 187 1064 295" fill="none" stroke="#ed965b" stroke-width="5"/>
+<path d="M1064 295 Q1029 356 811 356" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M1064 295 Q1029 356 811 356" fill="none" stroke="#ed965b" stroke-width="5"/>
+<path d="M811 356 L515 356" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M811 356 L515 356" fill="none" stroke="#ed965b" stroke-width="5" stroke-dasharray="14 8"/>
+<path d="M811 356 Q806 441 650 448" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M811 356 Q806 441 650 448" fill="none" stroke="#ed965b" stroke-width="5"/>
+<path d="M811 185 Q801 270 650 270" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M811 185 Q801 270 650 270" fill="none" stroke="#ed965b" stroke-width="5"/>
+<path d="M650 270 L650 448" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M650 270 L650 448" fill="none" stroke="#ed965b" stroke-width="5"/>
+<text x="683" y="104" fill="#ff7676">Drydock   ·   33–38</text>
+<path d="M515 356 Q335 435 327 577" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M515 356 Q335 435 327 577" fill="none" stroke="#ff7676" stroke-width="5"/>
+<path d="M327 577 L916 577" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M327 577 L916 577" fill="none" stroke="#ff7676" stroke-width="5"/>
+<path d="M916 577 Q1032 664 916 749" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M916 577 Q1032 664 916 749" fill="none" stroke="#ff7676" stroke-width="5"/>
+<path d="M327 577 Q212 664 327 749" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M327 577 Q212 664 327 749" fill="none" stroke="#ff7676" stroke-width="5"/>
+<path d="M327 749 L916 749" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M327 749 L916 749" fill="none" stroke="#ff7676" stroke-width="5"/>
+<path d="M1059 491 L916 577" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M1059 491 L916 577" fill="none" stroke="#ff7676" stroke-width="5"/>
+<path d="M1156 410 L1059 491" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M1156 410 L1059 491" fill="none" stroke="#ff7676" stroke-width="5"/>
+<path d="M1210 185 Q1225 346 1156 410" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M1210 185 Q1225 346 1156 410" fill="none" stroke="#ff7676" stroke-width="5"/>
+<path d="M811 356 Q815 513 916 577" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M811 356 Q815 513 916 577" fill="none" stroke="#ff7676" stroke-width="5"/>
+<text x="997" y="104" fill="#72d9d4">Treasury   ·   36–40</text>
+<path d="M916 749 Q1033 853 901 939" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M916 749 Q1033 853 901 939" fill="none" stroke="#72d9d4" stroke-width="5"/>
+<path d="M901 939 L624 939" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M901 939 L624 939" fill="none" stroke="#72d9d4" stroke-width="5"/>
+<path d="M624 939 Q713 963 714 1029" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M624 939 Q713 963 714 1029" fill="none" stroke="#72d9d4" stroke-width="5"/>
+<path d="M714 1029 Q681 1094 452 1094" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M714 1029 Q681 1094 452 1094" fill="none" stroke="#72d9d4" stroke-width="5"/>
+<path d="M452 1094 Q209 1094 162 939" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M452 1094 Q209 1094 162 939" fill="none" stroke="#72d9d4" stroke-width="5"/>
+<path d="M162 939 L624 939" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M162 939 L624 939" fill="none" stroke="#72d9d4" stroke-width="5"/>
+<path d="M162 939 C90 853 30 380 515 356" fill="none" stroke="#101c21" stroke-width="14"/>
+<path d="M162 939 C90 853 30 380 515 356" fill="none" stroke="#72d9d4" stroke-width="5" stroke-dasharray="14 8"/>
+<circle cx="60" cy="185" r="10" stroke="#ffd580" stroke-width="4" fill="#101c21"/>
+<text x="60" y="161" text-anchor="start" stroke="#101c21" stroke-width="6" paint-order="stroke">Bilge Grate</text>
+<circle cx="213" cy="185" r="10" stroke="#ffd580" stroke-width="4" fill="#101c21"/>
+<text x="213" y="235" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Sieve</text>
+<circle cx="363" cy="154" r="10" stroke="#ffd580" stroke-width="4" fill="#101c21"/>
+<text x="363" y="132" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Oil locks</text>
+<circle cx="363" cy="232" r="10" stroke="#ffd580" stroke-width="4" fill="#101c21"/>
+<text x="363" y="266" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Counting room</text>
+<circle cx="515" cy="185" r="10" stroke="#ffd580" stroke-width="4" fill="#101c21"/>
+<text x="515" y="160" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Gauges</text>
+<circle cx="811" cy="185" r="10" stroke="#ed965b" stroke-width="4" fill="#101c21"/>
+<text x="811" y="160" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Ratchet</text>
+<circle cx="1064" cy="295" r="10" stroke="#ed965b" stroke-width="4" fill="#101c21"/>
+<text x="1102" y="337" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Release pawl</text>
+<circle cx="811" cy="356" r="10" stroke="#ed965b" stroke-width="4" fill="#101c21"/>
+<text x="811" y="324" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Clutch</text>
+<circle cx="515" cy="356" r="10" stroke="#ed965b" stroke-width="4" fill="#101c21"/>
+<text x="515" y="396" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Drum</text>
+<circle cx="650" cy="270" r="10" stroke="#ed965b" stroke-width="4" fill="#101c21"/>
+<text x="625" y="266" text-anchor="end" stroke="#101c21" stroke-width="6" paint-order="stroke">Ballast</text>
+<circle cx="650" cy="448" r="10" stroke="#ed965b" stroke-width="4" fill="#101c21"/>
+<text x="650" y="489" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Tide-Clock Automaton  ·  37</text>
+<circle cx="327" cy="577" r="10" stroke="#ff7676" stroke-width="4" fill="#101c21"/>
+<text x="306" y="583" text-anchor="end" stroke="#101c21" stroke-width="6" paint-order="stroke">Sail loft</text>
+<circle cx="916" cy="577" r="10" stroke="#ff7676" stroke-width="4" fill="#101c21"/>
+<text x="954" y="583" text-anchor="start" stroke="#101c21" stroke-width="6" paint-order="stroke">Winch</text>
+<circle cx="327" cy="749" r="10" stroke="#ff7676" stroke-width="4" fill="#101c21"/>
+<text x="306" y="755" text-anchor="end" stroke="#101c21" stroke-width="6" paint-order="stroke">Cabin</text>
+<circle cx="916" cy="749" r="10" stroke="#ff7676" stroke-width="4" fill="#101c21"/>
+<text x="937" y="756" text-anchor="start" stroke="#101c21" stroke-width="6" paint-order="stroke">Bow</text>
+<circle cx="1059" cy="491" r="10" stroke="#ff7676" stroke-width="4" fill="#101c21"/>
+<text x="1095" y="526" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Customs</text>
+<circle cx="1156" cy="410" r="10" stroke="#ff7676" stroke-width="4" fill="#101c21"/>
+<text x="1133" y="389" text-anchor="end" stroke="#101c21" stroke-width="6" paint-order="stroke">Smokehouse</text>
+<circle cx="1210" cy="185" r="10" stroke="#ff7676" stroke-width="4" fill="#101c21"/>
+<text x="1210" y="161" text-anchor="end" stroke="#101c21" stroke-width="6" paint-order="stroke">Smugglers’ Sea-Arch</text>
+<circle cx="624" cy="939" r="10" stroke="#72d9d4" stroke-width="4" fill="#101c21"/>
+<text x="624" y="909" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Under the keel</text>
+<circle cx="901" cy="939" r="10" stroke="#72d9d4" stroke-width="4" fill="#101c21"/>
+<text x="925" y="945" text-anchor="start" stroke="#101c21" stroke-width="6" paint-order="stroke">Pump house</text>
+<circle cx="714" cy="1029" r="10" stroke="#72d9d4" stroke-width="4" fill="#101c21"/>
+<text x="738" y="1036" text-anchor="start" stroke="#101c21" stroke-width="6" paint-order="stroke">Coin steps</text>
+<circle cx="162" cy="939" r="10" stroke="#72d9d4" stroke-width="4" fill="#101c21"/>
+<text x="196" y="909" text-anchor="start" stroke="#101c21" stroke-width="6" paint-order="stroke">Drain lever</text>
+<circle cx="452" cy="1094" r="10" stroke="#72d9d4" stroke-width="4" fill="#101c21"/>
+<text x="452" y="1140" text-anchor="middle" stroke="#101c21" stroke-width="6" paint-order="stroke">Captain Marlowe  ·  40</text>
+<path d="M610 749L624 735L638 749L624 763Z" fill="#ffd580" stroke="#101c21" stroke-width="3"/></g></svg>
