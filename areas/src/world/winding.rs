@@ -34,8 +34,6 @@ const END_EASE_M: f32 = 140.0;
 const CALM_EASE_M: f32 = 90.0;
 /// How far past a cut site's footprint (`ground: cut`) roads keep their line.
 const CUT_SITE_KEEP_M: f32 = 250.0;
-/// How far round a kept ring (`wind_roads`' `keep`) roads stay calm.
-const KEEP_M: f32 = 30.0;
 
 /// Where a road keeps to its drawn line: a point or a line it must not wander
 /// near, with the distance it keeps entirely calm.
@@ -61,17 +59,17 @@ impl Calm<'_> {
 }
 
 /// Wind every road of the map that asks for it, over the broad land
-/// `height` (metres at x, z). Inside the rings of `keep` (and `KEEP_M` round
-/// them) every road keeps its drawn line: ground laid out for the roads as
-/// drawn, such as a hand-built patch or a district whose gorges and tunnels
-/// are cut along them.
-pub fn wind_roads(map: &mut WorldMap, keep: &[Vec<P2>], height: &dyn Fn(f32, f32) -> f32) {
+/// `height` (metres at x, z). Inside the rings of `keep` (and the distance
+/// given with each round it) every road keeps its drawn line: ground laid
+/// out for the roads as drawn, such as a hand-built patch or a district
+/// whose gorges and tunnels are cut along them.
+pub fn wind_roads(map: &mut WorldMap, keep: &[(Vec<P2>, f32)], height: &dyn Fn(f32, f32) -> f32) {
     let wound: Vec<Option<Vec<P2>>> = (0..map.roads.len())
         .map(|i| {
             let road = &map.roads[i];
             (road.wind_m > 0.0).then(|| {
                 let mut calm = calms(map, i);
-                calm.extend(keep.iter().map(|ring| Calm::Within(ring, KEEP_M)));
+                calm.extend(keep.iter().map(|(ring, m)| Calm::Within(ring, *m)));
                 wind(road, &calm, seed(&road.id), height)
             })
         })
@@ -108,7 +106,11 @@ fn calms(map: &WorldMap, i: usize) -> Vec<Calm<'_>> {
     for p in &map.places {
         // A site cut to its own levels (a dungeon's yard) meets the road at
         // the height the drawn road climbs to: its whole approach stays.
-        let keep = if p.ground == "cut" { CUT_SITE_KEEP_M } else { 30.0 };
+        let keep = if p.ground == "cut" {
+            CUT_SITE_KEEP_M
+        } else {
+            30.0
+        };
         // Towns read their roads' bearings a little past their footprint
         // (where their gates go): the road keeps its line out to there.
         let reach = p.footprint_m.unwrap_or(0.0) * 1.15 + keep;
@@ -237,7 +239,9 @@ fn round_corners(line: &[P2], reach: f32, calms: &[Calm]) -> Vec<P2> {
                 return 0.0;
             }
             let (a, v, b) = (line[k - 1], line[k], line[k + 1]);
-            let mut r = reach.min(dist(a, v) * CORNER_SHARE).min(dist(v, b) * CORNER_SHARE)
+            let mut r = reach
+                .min(dist(a, v) * CORNER_SHARE)
+                .min(dist(v, b) * CORNER_SHARE)
                 * freedom(calms, v);
             // The whole curve keeps out of calm ground, not only its corner.
             for _ in 0..4 {
@@ -262,7 +266,8 @@ fn round_corners(line: &[P2], reach: f32, calms: &[Calm]) -> Vec<P2> {
         let n = ((len / STEP_M).ceil() as usize).max(1);
         for i in 0..n {
             let along = len * i as f32 / n as f32;
-            if (i == 0 && reaches[k] == 0.0) || (along > reaches[k] && len - along > reaches[k + 1]) {
+            if (i == 0 && reaches[k] == 0.0) || (along > reaches[k] && len - along > reaches[k + 1])
+            {
                 let t = i as f32 / n as f32;
                 out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
             }

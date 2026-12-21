@@ -3878,7 +3878,7 @@ fn lay_winding_roads(
     grid: &Grid,
     base: &[f32],
     relief: &[f32],
-    keep: &[Vec<P2>],
+    keep: &[(Vec<P2>, f32)],
 ) -> (WorldMap, Vec<(Vec<P2>, f32, f32, [f32; 4])>) {
     let ridges = ridge_bands(&map);
     let (land_rules, seed) = (map.land.clone(), map.seed);
@@ -3889,26 +3889,28 @@ fn lay_winding_roads(
 }
 
 /// How far past the patch's edge roads keep their drawn line, metres.
-const PATCH_ROAD_KEEP_M: f32 = 150.0;
+const PATCH_ROAD_KEEP_M: f32 = 180.0;
 
 /// Ground laid out for the roads as drawn, where no road winds: the
 /// hand-built patch, the canopy towns' approaches, and the regions of
 /// district country, whose gorges, ways up and made tunnels are cut along
 /// the drawn roads.
-fn laid_out(map: &WorldMap, patch: Option<&Patch>, recipes: &RegionRecipes) -> Vec<Vec<P2>> {
+fn laid_out(map: &WorldMap, patch: Option<&Patch>, recipes: &RegionRecipes) -> Vec<(Vec<P2>, f32)> {
     // The patch's road meets the continent's at its edge: a road graded
     // over a different line would reach the edge at another height.
-    let pad = PATCH_ROAD_KEEP_M;
     let boxes = patch.map(|p| {
         let b = p.bounds;
-        let (x0, z0, x1, z1) = (b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad);
-        vec![[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
+        (vec![[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], PATCH_ROAD_KEEP_M)
     });
+    let canopies = canopy::grounds(map).into_iter().map(|ring| (ring, 30.0));
+    // A district reaches past its region's outline as far as the region's
+    // weight does (the land's blend).
+    let reach = map.land.blend_m * 3.0;
     let districts = map.regions.iter().enumerate().flat_map(|(ri, r)| {
         let district = recipes.recipes.get(ri).and_then(Option::as_ref).and_then(|s| s.district.as_ref());
-        district.map_or(vec![], |_| r.outline.clone())
+        district.map_or(vec![], |_| r.outline.iter().map(|ring| (ring.clone(), reach)).collect())
     });
-    boxes.into_iter().chain(canopy::grounds(map)).chain(districts).collect()
+    boxes.into_iter().chain(canopies).chain(districts).collect()
 }
 
 /// The broad land at a point (base, relief noise and ridges) and how much
