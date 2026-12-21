@@ -406,11 +406,10 @@ a floor near each post and rejects a visit from the storey below a master.
 It places the character at each stop and grants XP and coin to check later
 eligibility. Assess paths and affordability separately.
 
-The Cinderwick driver uses three solo goblins and both claim choices. It buys the
-first affordable lesson, applies the first available augment, and reports
-each quote, scripted decision, confirmation and subsequent cast. Look in
-`pilot.missed` for purchases with no subsequent use. These are simulated
-choices. Recruitment, dungeons and Wonders are outside this run.
+The Cinderwick driver uses three solo goblins and both claim choices.
+It follows the same training policy as `--callings` below. The historical
+runs used only the first affordable lesson. Recruitment, dungeons and
+Wonders are outside the simulation.
 
 Both branches gave the same times in seconds on 0.743. All six hours
 completed. The first gear offer came at 76 s and the upgrade at 81 s.
@@ -441,6 +440,38 @@ different target. Inspect any leashed opponents and stalled fights.
 The driver samples an action bar and uses flat travel. A recorded cue
 says nothing about whether a new player understood it.
 
+Between errands and hunts the character visits the master whenever a
+level brings new lessons. The driver asks the desk for the current price
+after each purchase. If the purse falls short, the character walks to
+a neutral merchant, sells hunting trophies and spare Common gear, then
+asks the master again. Only carried gear that is usable at the current
+level and offers no upgrade is eligible. The driver keeps magical,
+conjured, seeded and light-bearing items, scrolls and runes. It retries
+when the purse and remaining saleable loot cover the quote.
+It spends the first available augment point.
+
+Before hunting, the character tries a learned summon from the calling’s
+rotation. If the pet is missing, the summon is unavailable and mana is
+below full, the character tries to meditate. Recovery ends when the
+summon becomes available, mana fills or a threat interrupts. This can
+take up to two minutes, including the usual 45-second healing window.
+Pets follow their normal orders. All waiting counts against the hour.
+
+When the home stone shortens a training trip, the character opens it
+using `Intent::HomeStone`. The driver walks to the opening, checks the
+host’s active doorway and reports motion at the other end. During hunts
+the character walks back through the same door if it is still open.
+The host owns the bind, three-minute opening and thirty-minute cooldown.
+The flat simulation skips terrain, portal rendering and camera motion.
+
+Read `pilot.training` for the first purchase and use, `pilot.learned`
+for all confirmations and uses, and `pilot.outstanding` for unlocked
+skills still waiting at the end. `pilot.missed` identifies unused skills
+and missed lesson opportunities. `pilot.home_trips` records crossings.
+`pilot.sale_income_copper` counts proceeds confirmed by the host.
+Check `pilot.pets` for the first live sighting, first damaging hit and
+counts of hits dealt and received while the pet was alive.
+
 Right-click a starting ability used in that calling’s exercise. Choose
 **Challenge**, fail deliberately, reset, then solve it. Try waking the
 sleeper before hitting the second target. Check the exercise with remapped
@@ -448,6 +479,54 @@ controls and a second action bar. On an affordable augment draft choose
 **Try in dojo**, then compare **Try current** and **Try proposed**. Leave
 without applying the draft. Check points, gear, world cooldowns and Field
 Guide credit before and after.
+
+##### Returning to train in 0.755
+
+The driver can now revisit the hall throughout the hour. The Wizard
+opened a home door at 45:50, paid 59 copper for Rune of the Spire at
+45:59 and stepped back through the door at 46:06. The first cast came
+at 47:20. Sale proceeds for the hour were 80 copper.
+
+Each row represents one character. Both claim choices gave the same
+figures. **Learned** counts new skills, **Used** counts how many of
+those the character actually cast, and **Waiting** counts unlocked
+skills still untrained at the hour mark. **Trips** counts outward
+stone crossings to train. The earlier run stopped after one purchase.
+
+| Calling | Learned | Used | Waiting | Trips | Deaths 0.754 | Deaths 0.755 | End level |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bard | 3 | 2 | 0 | 2 | 6 | 4 | 6 |
+| Cleric | 2 | 2 | 0 | 1 | 5 | 6 | 6 |
+| Druid | 1 | 1 | 0 | 1 | 8 | 8 | 5 |
+| Enchanter | 3 | 2 | 0 | 1 | 21 | 2 | 7 |
+| Magician | 5 | 2 | 0 | 2 | 8 | 4 | 7 |
+| Monk | 4 | 1 | 0 | 2 | 0 | 0 | 8 |
+| Necromancer | 3 | 2 | 0 | 1 | 0 | 0 | 7 |
+| Paladin | 2 | 2 | 0 | 1 | 0 | 0 | 7 |
+| Ranger | 3 | 2 | 0 | 2 | 3 | 3 | 6 |
+| Rogue | 3 | 2 | 0 | 2 | 0 | 1 | 7 |
+| Shadowknight | 1 | 1 | 0 | 1 | 0 | 4 | 6 |
+| Shaman | 1 | 1 | 0 | 0 | 4 | 4 | 5 |
+| Warrior | 4 | 0 | 0 | 2 | 0 | 0 | 8 |
+| Wizard | 3 | 3 | 0 | 2 | 9 | 8 | 6 |
+
+The Enchanter reached level five at 18:20. The home stone was still
+cooling down from a trip at 3:27, so the character walked to Tiz, paid
+43 copper at 19:41 and summoned Mirror-Thrall at 19:43. The first pet
+hit landed at 20:28. Across five summons the pet landed 400 hits and
+took 337 recorded hits while alive. The first player death was at 40:51.
+
+The Magician learned Mend Elemental at 15:00, cast it at 30:31 and
+summoned an elemental five times. In a separate run with the same
+training policy but only the old health check before hunting, the
+Magician summoned twice, never cast Mend Elemental and died 17 times.
+The Enchanter died six times in that run.
+
+Treat these as examples of what the script does. The same seed under
+two claims gives little evidence about how often a player would die.
+Training trips change encounter timing, the driver now prepares summons
+before hunting and forced movement can finish after a step crosses the
+landing point. These runs cannot isolate the effect of any one skill.
 
 ##### Simulated first hour in 0.754
 
@@ -479,7 +558,7 @@ finished on isolated replay. The kill took 125 seconds. The driver now
 times out after two minutes without a new low
 in enemy health. The driver reports lengthy kills in `long_fights`.
 
-Inspect the Enchanter’s repeated deaths during later hunts. The scripted
+In this older run the Enchanter never learned Mirror-Thrall. The scripted
 rotation never attempted Backstab or Sacred Mend, nor did it use the newly
 trained Bash or Quick Shot or the Rogue’s augmented Quick-Stab later.
 Check those opportunities with live controls before judging the cues.

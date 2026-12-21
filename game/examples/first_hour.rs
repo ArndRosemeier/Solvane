@@ -76,8 +76,16 @@ struct Record {
 impl Record {
     fn leash(&mut self, now: u32, creature: &str) -> Result<(), String> {
         self.leashes.push((now, creature.into(), self.kills));
-        if self.leashes.iter().rev().nth(2).is_some_and(|l| l.2 == self.kills) {
-            return Err(format!("three consecutive leashes without a kill, last {creature}"));
+        if self
+            .leashes
+            .iter()
+            .rev()
+            .nth(2)
+            .is_some_and(|l| l.2 == self.kills)
+        {
+            return Err(format!(
+                "three consecutive leashes without a kill, last {creature}"
+            ));
         }
         Ok(())
     }
@@ -102,7 +110,10 @@ impl FightProgress {
 
 #[test]
 fn the_timeout_counts_time_without_a_new_low_in_enemy_health() {
-    let mut progress = FightProgress { lowest_hp: 400., last_gain_s: 0. };
+    let mut progress = FightProgress {
+        lowest_hp: 400.,
+        last_gain_s: 0.,
+    };
     assert!(!progress.stalled(118., 27.));
     assert!(!progress.stalled(121., 17.));
     assert!(!progress.stalled(225., 40.));
@@ -341,7 +352,9 @@ impl Route {
             if progress.stalled(self.h.time_s(), self.h.fight().unit(u).hp()) {
                 return Err(format!(
                     "120 s without progress with {} at level {} ({} m away, {:.0} hp remaining)",
-                    mob.creature, self.level(), dist(mob.feet, self.feet()).round(),
+                    mob.creature,
+                    self.level(),
+                    dist(mob.feet, self.feet()).round(),
                     self.h.fight().unit(u).hp(),
                 ));
             }
@@ -391,7 +404,9 @@ impl Route {
         let mob = self.h.mob(u).unwrap();
         let elapsed = self.h.time_s() - began;
         if elapsed > 120. {
-            self.log.long_fights.push((began as u32, mob.creature.clone(), elapsed as u32));
+            self.log
+                .long_fights
+                .push((began as u32, mob.creature.clone(), elapsed as u32));
         }
         let at = mob.feet;
         if self.threat().is_none() {
@@ -408,12 +423,22 @@ impl Route {
         let me = self.h.player(ME).unwrap().unit;
         self.walk(self.feet(), 0.);
         let began = self.h.time_s();
-        while self.h.fight().unit(me).hp() < self.h.fight().max_hp(me) * 0.95
-            && self.h.time_s() - began < 45.
-            && self.threat().is_none()
-        {
+        let mut sat = false;
+        while self.threat().is_none() {
+            let elapsed = self.h.time_s() - began;
+            let heal =
+                elapsed < 45. && self.h.fight().unit(me).hp() < self.h.fight().max_hp(me) * 0.95;
+            let summon = elapsed < 120. && self.recover_for_pet();
+            if !heal && !summon {
+                break;
+            }
+            if summon && !sat {
+                self.act(Intent::Meditate);
+                sat = true;
+            }
             self.tick("recovery")?;
         }
+        self.prepare_pet()?;
         let here = self.feet();
         // A sleeping camp may have no units at all. Rank the permanent slots,
         // then resolve the live unit again on each step (unit IDs are recycled).
@@ -637,13 +662,15 @@ impl Route {
     }
     fn play(&mut self, line: &[&str]) -> Result<(), String> {
         while self.h.tick_count() < HOUR {
-            let result = self.pilot_break().and_then(|_| {
-                if let Some(id) = line.get(self.log.quests.len()) {
-                    self.quest(id)
-                } else {
-                    self.hunt(&[])
-                }
-            });
+            let result = self
+                .pilot_break(self.log.quests.len() >= line.len())
+                .and_then(|_| {
+                    if let Some(id) = line.get(self.log.quests.len()) {
+                        self.quest(id)
+                    } else {
+                        self.hunt(&[])
+                    }
+                });
             if self.h.player(ME).unwrap().dead_since.is_some() {
                 self.act(Intent::Release);
                 self.walk(self.feet(), 0.);
@@ -670,6 +697,15 @@ impl Route {
                 .push(format!("next quest {}", line[r.quests.len()]));
         }
         if let Some(pilot) = &mut r.pilot {
+            pilot.outstanding = self
+                .h
+                .player(ME)
+                .unwrap()
+                .kit
+                .untrained
+                .iter()
+                .cloned()
+                .collect();
             pilot.finish(&mut r.problems);
         }
         if r.first_gear_offer_s.is_none() {
@@ -795,7 +831,12 @@ fn main() -> Result<(), String> {
     let map = Arc::new(continent.map.clone());
     let mut records = vec![];
     let routes = if all {
-        pilot::callings(rules, only.as_deref().map(|s| s.to_str().ok_or(usage)).transpose()?)?
+        pilot::callings(
+            rules,
+            only.as_deref()
+                .map(|s| s.to_str().ok_or(usage))
+                .transpose()?,
+        )?
     } else if pilot {
         ["warrior", "wizard", "enchanter"]
             .into_iter()
@@ -804,7 +845,8 @@ fn main() -> Result<(), String> {
     } else {
         ROUTES.to_vec()
     };
-    for (people, class, line) in routes {
+    // Build one shared world survey. Each route owns a separate host.
+    let run = |(people, class, line): (&str, &str, &[&str])| -> Result<Record, String> {
         let spot = starts.of(people).unwrap();
         let town = spot.place.as_deref().unwrap();
         let mut start = land.start(spot)?.at;
@@ -879,8 +921,22 @@ fn main() -> Result<(), String> {
             start,
         }
         .finish(line);
-        println!("{}", serde_json::to_string(&result).unwrap());
-        records.push(result);
+        Ok(result)
+    };
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    for batch in routes.chunks(workers) {
+        std::thread::scope(|scope| -> Result<(), String> {
+            let jobs: Vec<_> = batch
+                .iter()
+                .map(|&route| scope.spawn(move || run(route)))
+                .collect();
+            for job in jobs {
+                let result = job.join().expect("first-hour worker panicked")?;
+                println!("{}", serde_json::to_string(&result).unwrap());
+                records.push(result);
+            }
+            Ok(())
+        })?;
     }
     let passed = records.iter().all(|r| r.problems.is_empty());
     let report = serde_json::json!({
