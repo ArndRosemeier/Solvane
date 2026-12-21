@@ -53,6 +53,17 @@ pub(super) const WATCH_AT_POST_M: f32 = 0.8;
 /// How far a town guard sees a foe come in, as a share over `feud_radius`.
 const WATCH_SIGHT: f32 = 1.6;
 
+/// Guards and feuding factions keep to the floor they stand on: a foe more
+/// than this many metres above or below is on another floor (the sewers and
+/// vaults under Cinderwick lie 15 m and more below its market), which they
+/// can neither reach nor rightly see through the paving.
+const FLOOR_M: f32 = 8.0;
+
+/// Whether two feet stand on the same floor (see `FLOOR_M`).
+fn same_floor(a: [f32; 3], b: [f32; 3]) -> bool {
+    (a[1] - b[1]).abs() <= FLOOR_M
+}
+
 /// How a unit stands to a player (the colour of the sign on a target).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stance {
@@ -296,6 +307,7 @@ impl Host {
                         && !ou.charmed()
                         && inside(o.feet)
                         && flat(o.feet, at) <= sight
+                        && same_floor(o.feet, at)
                         && self.fight.foes(g, o.unit)
                         && self.fight.sees(g, o.unit)
                 })
@@ -346,6 +358,7 @@ impl Host {
                 if (a.3 && b.3)
                     || a.1 == b.1
                     || flat(a.2, b.2) > feud_m
+                    || !same_floor(a.2, b.2)
                     || !self.fight.foes(a.0, b.0)
                     || !self.fight.sees(a.0, b.0)
                 {
@@ -921,6 +934,30 @@ mod tests {
             .spawn_mob("valenport_yeoman", 9, [0.0, 0.0, 300.0], 0.0, 7, 0)
             .unwrap();
         assert!(!h.fight.foes(yeoman, outside));
+    }
+
+    #[test]
+    fn a_town_guard_leaves_the_monsters_in_the_sewers_below_alone() {
+        let mut h = host();
+        let guard = watched_town(&mut h);
+        // Right under the market, in the sewers: not the watch's.
+        let below = h
+            .spawn_mob("redjaw_scout", 9, [6.0, -18.0, 0.0], 0.0, 5, 0)
+            .unwrap();
+        // As a camp in a dungeon is (its `y` in the encounters file).
+        h.mobs.get_mut(&below).unwrap().underground = true;
+        run(&mut h, 5);
+        assert!(
+            !h.fight.unit(guard).engaged() && !h.fight.unit(below).engaged(),
+            "the guard chases nothing it cannot reach"
+        );
+        // Up the steps and onto the street it is.
+        let up = h
+            .spawn_mob("redjaw_scout", 9, [12.0, 3.0, 0.0], 0.0, 6, 0)
+            .unwrap();
+        run(&mut h, 2);
+        assert_eq!(h.fight.unit(guard).target(), Some(up));
+        assert!(!h.fight.unit(below).engaged());
     }
 
     #[test]
