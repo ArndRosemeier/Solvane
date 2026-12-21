@@ -277,14 +277,12 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
             }
         }
     };
-    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
-    // The pilot exercises travel before a population is introduced.
-    let camps = match book.maps.get(w.id()) {
-        Some(map) => map.camps.as_slice(),
-        None if w.id() == "underways" => &[],
-        None => panic!("missing encounters for {}", w.id()),
-    };
-    for camp in camps {
+    let book = EncountersFile::load_for_dungeons(
+        &data().join("encounters.json"),
+        std::iter::once(w),
+    )
+    .unwrap();
+    for camp in &book.maps[w.id()].camps {
         for mob in &camp.mobs {
             let (x, z) = (camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]);
             let y = match (land, camp.y) {

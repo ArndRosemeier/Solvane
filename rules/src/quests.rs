@@ -575,6 +575,7 @@ pub struct QuestBook {
 }
 
 mod validate;
+mod underways;
 mod histories;
 pub use histories::{Histories, History};
 mod objectives;
@@ -587,23 +588,35 @@ pub mod fixtures {
     pub const BOOK: &str = "saint_veyn/ledger";
     pub const SEAL: &str = "saint_veyn/dispensary";
     pub const TIDE_DIAL: &str = "concord/tide_dial";
-    pub(super) const ALL: &[&str] = &[NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL];
+    pub const WHEEL: &str = "underways/wheel";
+    pub(super) const ALL: &[&str] = &[NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WHEEL];
+}
+
+fn read_file<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
+    serde_json::from_str(&text).map_err(|e| LoadError(format!("{}: {e}", path.display())))
 }
 
 impl QuestBook {
     /// Reads and checks `path` (a continent's `quests.json`).
     pub fn load(path: impl AsRef<Path>, rules: &Rules) -> Result<QuestBook, LoadError> {
         // Thin generic shell, so the parsing is compiled once (see Rules::load).
-        Self::load_path(path.as_ref(), rules)
+        Self::load_path(path.as_ref(), rules, false)
     }
 
-    fn load_path(path: &Path, rules: &Rules) -> Result<QuestBook, LoadError> {
-        let text = std::fs::read_to_string(path)
-            .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
-        let file: QuestFile = serde_json::from_str(&text)
-            .map_err(|e| LoadError(format!("{}: {e}", path.display())))?;
-        let mut file = file;
+    /// The Veridia pilot takes the usual quests.json path. Only this entry
+    /// point adds the neighbouring underways_quests.json before validation.
+    pub fn load_with_underways(path: impl AsRef<Path>, rules: &Rules) -> Result<QuestBook, LoadError> {
+        Self::load_path(path.as_ref(), rules, true)
+    }
+
+    fn load_path(path: &Path, rules: &Rules, underways: bool) -> Result<QuestBook, LoadError> {
+        let mut file: QuestFile = read_file(path)?;
         file.histories = Histories::load(&path.with_file_name("histories.json"))?;
+        if underways {
+            file.add_underways(&path.with_file_name("underways_quests.json"))?;
+        }
         Self::new(file, rules).map_err(|e| LoadError(format!("{}: {}", path.display(), e.0)))
     }
 

@@ -1095,13 +1095,16 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             finder,
             key_name,
             pulled,
-            ..
+            fixture_id,
         } => {
-            let text = match (*w == who, *pulled) {
-                (true, false) => format!("You found the {key_name} (shared with your party)"),
-                (false, false) => format!("{finder} found the {key_name}"),
-                (true, true) => format!("You pulled the {key_name} (for your whole party)"),
-                (false, true) => format!("{finder} pulled the {key_name}"),
+            use crate::dungeon::underways::cheese::{KING, WHEEL};
+            let text = match (*w == who, *pulled, fixture_id.as_str()) {
+                (true, false, KING) => "His Majesty slips the ring onto his spoon. “My royal seal. Press firmly.”".into(),
+                (true, false, WHEEL) => "The wheel comes free. One last drop falls. A bell is stamped in the rind.".into(),
+                (true, false, _) => format!("You found the {key_name} (shared with your party)"),
+                (false, false, _) => format!("{finder} found the {key_name}"),
+                (true, true, _) => format!("You pulled the {key_name} (for your whole party)"),
+                (false, true, _) => format!("{finder} pulled the {key_name}"),
             };
             return Some((text, Tone::Reward));
         }

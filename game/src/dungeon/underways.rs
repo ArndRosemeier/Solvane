@@ -3,11 +3,14 @@
 //! Only the opt-in Underways gantry carries this view. The window is a
 //! surface on the tower, never a screen-space light or another population.
 
+pub(crate) mod cheese;
+pub mod sluice;
+
 use super::{bad, glow, weather};
 use engine::prelude::*;
 use solvane_areas::dungeon::{PieceKind, SpanKind, Warren};
 
-pub(super) const ID: &str = "underways";
+pub const ID: &str = "underways";
 pub(super) const ABYSS: &str = "abyss";
 const Y: Vec3 = Vec3::Y;
 const Z: Vec3 = Vec3::Z;
@@ -60,6 +63,35 @@ impl View {
         })
     }
 
+    fn sighting(&self, feet: Vec3, eye: Vec3, direction: Vec3) -> bool {
+        // A tour camera on its own cannot earn a sketch. Require a walker
+        // in the open bay and a downward look through the repaired guard.
+        let at = feet - self.sill;
+        if !self.in_view(eye)
+            || eye.distance_squared(feet) > 12. * 12.
+            || !(0.1..=4.8).contains(&at.x)
+            || at.y.abs() > 0.6
+            || at.z.abs() > 1.16
+        {
+            return false;
+        }
+        let ray = self.window - eye;
+        if ray.normalize().dot(direction) < 0.94 {
+            return false;
+        }
+        // The beam has depth, so test the full vertical interval cut
+        // through it, not just the centreline.
+        let at_face = |x| eye + ray * ((self.sill.x + x - eye.x) / ray.x) - self.sill;
+        let near = at_face(0.075);
+        let far = at_face(-0.075);
+        eye.x > self.sill.x
+            && near.z.abs().max(far.z.abs()) < 0.65
+            && far.y > 0.0
+            && [(0.41, 0.55), (1.07, 1.21)]
+                .iter()
+                .all(|(low, high)| near.y < *low || far.y > *high)
+    }
+
     fn in_view(&self, eye: Vec3) -> bool {
         // Exclude the surface even while terrain streams. Normal depth
         // testing still applies throughout the approach and reverse view.
@@ -74,16 +106,21 @@ impl View {
 pub(super) struct Prepared {
     view: View,
     meshes: [PreparedMesh; 4],
+    cheese: cheese::Plan,
 }
 
 impl Prepared {
-    pub(super) fn prepare(w: &Warren) -> EngineResult<Option<Self>> {
+    pub(super) fn prepare(
+        w: &Warren,
+        solids: &mut Vec<(Place, Vec3)>,
+    ) -> EngineResult<Option<Self>> {
         if w.id() != ID {
             return Ok(None);
         }
         let view = View::locate(w)?;
         Ok(Some(Self {
             view,
+            cheese: cheese::Plan::prepare(w, solids)?,
             meshes: [
                 parapet()?.prepare(),
                 tower(view.window.y - view.floor)?.prepare(),
@@ -116,6 +153,7 @@ impl Prepared {
             view,
             ids,
             visible: false,
+            cheese: self.cheese.spawn(world, entities)?,
         })
     }
 }
@@ -128,9 +166,18 @@ pub struct Reveal {
     view: View,
     ids: [EntityId; 4],
     visible: bool,
+    cheese: cheese::Scene,
 }
 
 impl Reveal {
+    pub fn sync_cheese(&self, world: &mut World, host: &crate::host::Host) -> EngineResult<()> {
+        self.cheese.sync(world, host)
+    }
+
+    pub fn sighting(&self, feet: Vec3, eye: Vec3, direction: Vec3) -> bool {
+        self.view.sighting(feet, eye, direction)
+    }
+
     pub fn sync(&mut self, world: &mut World, seconds: f32) -> EngineResult<()> {
         let visible = self.view.in_view(world.camera().eye());
         if visible != self.visible {
@@ -328,6 +375,13 @@ mod tests {
         assert!(spots.iter().all(|s| s.at[1] > view.window.y));
         assert_eq!(view.window, Vec3::new(-1550., -146., 3442.));
         assert!(view.in_view(eye) && view.in_view(view.window));
+        let ray = (view.window - eye).normalize();
+        let feet = eye - Y * 1.6;
+        assert!(view.sighting(feet, eye, ray));
+        assert!(!view.sighting(feet, eye, -ray));
+        assert!(!view.sighting(feet + Z * 6., eye, ray));
+        assert!(!view.sighting(feet, eye + Z * 2., ray));
+        assert!(!view.sighting(feet, eye - Y * 0.34, ray));
         // The middle of an odd number of bays is clear of dock posts.
         let span = &w.file().crossings[0];
         assert_eq!((span.length() / 2.5).round() as u32 % 2, 1);
@@ -361,7 +415,7 @@ mod tests {
         let mut file = w.file().clone();
         file.id = "different_site".into();
         let other = Warren::new(file).unwrap();
-        assert!(Prepared::prepare(&other).unwrap().is_none());
+        assert!(Prepared::prepare(&other, &mut vec![]).unwrap().is_none());
     }
 
     #[test]
@@ -370,11 +424,12 @@ mod tests {
         let mut world = World::new();
         let mut entities = Vec::new();
         let w = prototype();
-        let view = Prepared::prepare(&w).unwrap().unwrap();
+        let view = Prepared::prepare(&w, &mut vec![]).unwrap().unwrap();
         assert_eq!(view.meshes[2].triangle_count(), 6);
         assert_eq!(view.meshes[3].triangle_count(), 10);
         let mut reveal = view.spawn(&mut world, &mut entities).unwrap();
-        assert_eq!(entities.len(), 4);
+        assert!(entities.len() > 4);
+        let entities = &entities[..4];
         assert!(entities.iter().all(|id| world.is_unseen(*id)));
         let v = reveal.view;
         world.look_at_up(v.sill + Y * 1.6, v.window, Y);

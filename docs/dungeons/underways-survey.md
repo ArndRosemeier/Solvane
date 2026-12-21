@@ -6,8 +6,12 @@
 
 Enable the [Underways walk](../TESTING.md#underways-walk) to try the
 [19-piece route](../../data/world/veridia/underways.json) in a separate
-world. The ordinary Veridia catalogue still omits the site. Hold the
-cheese quest and deeper districts until the outing passes a playtest.
+world. The ordinary Veridia catalogue still omits the site. The pilot adds
+[The Great Cheese Robbery](../../data/world/veridia/underways_quests.json)
+at Cora Cork’s market stall and [three encounters](../../data/world/veridia/underways_encounters.json)
+along the lower channel. Anyone can explore. The host saves the repair,
+and each quest holder can inspect it at the court. The window sketch
+belongs to the character who saw it. Deeper districts remain a separate decision.
 
 The market grate and inn hatch use bounded cuts instead of the wide
 daylight approaches. The inn's floorboards, foundation, collision and
@@ -71,7 +75,7 @@ The horizontal bounds must stay clear of every existing Warren, even at differen
 
 The same two marks serve as eyes and targets. Each view samples the centre, corners and edge midpoints of a 3 × 4 m vertical rectangle through [Warren::clear_line](../../areas/src/dungeon.rs). The 63 m horizontal run and 147 m drop give a steep 66.8° angle. At 720p and 70° vertical field of view, a standing 2 m figure projects to about 2.5 pixels high near the centre of the frame. Test sideways motion against the amber opening before adding detail.
 
-## Before adding the quest
+## Playtest before widening access
 
 1. Keep the automatic floor and route checks green. Verify the camera in each shaft and the map pins during a continuous walk. Check that the open market grate looks distinct from the dangerous Bilge Grate.
 2. Walk a short and a tall character and a companion down and back, including a guest joining after the host unbars the hatch from below. Check the closed floor, the open ladder, both landings, all nearby shops, the original street route and a reload on each side. Require a dry path out past the fixed pool.

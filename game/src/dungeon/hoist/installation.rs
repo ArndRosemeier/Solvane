@@ -20,7 +20,7 @@ pub(super) struct Parts {
     bell: Sound,
     clank: Sound,
 }
-pub(super) fn strike(hz: f32, decay: f32) -> EngineResult<Sound> {
+pub(in crate::dungeon) fn strike(hz: f32, decay: f32) -> EngineResult<Sound> {
     let samples = (0..(22050. * decay * 5.) as usize)
         .map(|i| {
             let t = i as f32 / 22050.;

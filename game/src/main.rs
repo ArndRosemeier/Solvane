@@ -1943,6 +1943,7 @@ fn start_play(
 /// Mutate only via WorldSites::install.
 #[derive(Clone)]
 struct WorldSites {
+    underways: Option<Arc<solvane_areas::dungeon::Warren>>,
     entries: Vec<solvane_areas::dungeon::TownEntry>,
     keep: solvane_game::dungeon::keep::SiteRules,
     abbey: solvane_game::dungeon::veyn::SiteRules,
@@ -1960,6 +1961,9 @@ impl WorldSites {
         self.estate.install(host)?;
         self.delves.install(host)?;
         host.install_town_entries(&self.entries)?;
+        if let Some(w) = &self.underways {
+            host.install_underways(w)?;
+        }
         if let Some(at) = self.dial {
             host.install_tide_dial(at)?;
         }
@@ -2161,7 +2165,7 @@ fn prepare_play(
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
         coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
-        ladders: vec![], rotors: vec![], reveal: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
+        ladders: vec![], rotors: vec![], reveal: None, grille: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
@@ -2341,7 +2345,9 @@ fn prepare_land_with_openings(
     let humanoid_spec =
         solvane_game::humanoids::HumanoidSpec::load(&root().join("../data")).map_err(bad)?;
     humanoid_spec.register(&mut looks);
-    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
+    let encounters = EncountersFile::load_for_continent(
+        &root().join("../data/encounters.json"), &base_continent,
+    ).map_err(bad)?;
     let mut camps = encounters.sources(&area.map.id);
     if continent_id == "veridia" && base_continent.map.places.iter().any(|p| p.id == keep::SITE) {
         camps.extend(encounters.sources(keep::SITE));
@@ -2587,6 +2593,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
     let portal_looks =
         PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
     let world_sites = WorldSites {
+        underways: continent.dungeons.iter().find(|w| w.id() == solvane_game::dungeon::underways::ID).cloned(),
         entries: continent.dungeons.iter().flat_map(|w| w.town_entries().iter().cloned()).collect(),
         stations: Arc::new(solvane_game::embassies::stations(continent)),
         opening: [portal_looks.doorway.width_m, portal_looks.doorway.height_m],
@@ -3118,7 +3125,13 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 /// The world's named people's quests, the passages and the towns' markets,
 /// on the host (the game and the standalone server alike).
 fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Arc<QuestBook>> {
-    let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
+    let path = world_dir.join("quests.json");
+    let book = if continent.dungeons.iter().any(|w| w.id() == solvane_game::dungeon::underways::ID) {
+        QuestBook::load_with_underways(path, rules)
+    } else {
+        QuestBook::load(path, rules)
+    };
+    let quest_book = Arc::new(book.map_err(bad)?);
     host.set_quests(quest_book.clone());
     host.validate_passages().map_err(bad)?;
     host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
@@ -4758,6 +4771,19 @@ fn underways_host_installs_two_distinct_arrivals() -> EngineResult<()> {
         &land.area, rules, &land.veyn_rules, &land.thornwall_rules,
     )?;
     world_books(&mut world.host, &land.continent, rules, &root().join("../data/world/veridia"))?;
+    let book = world.host.quests().expect("installed quest book");
+    assert!(book.quest("great_cheese_robbery").is_some());
+    assert!(book.has_talk("pax_bell") && book.has_talk("cora_cork"));
+    let camps = land.encounters.sources("underways");
+    assert!(camps.iter().any(|c| c.id == solvane_game::encounters::UNDERWAYS_GUARD));
+    for camp in &camps {
+        assert!(land.camps.iter().any(|c| c.id == camp.id));
+        for i in 0..camp.mobs.len() {
+            let ([x, z], y) = camp.home(i);
+            let floor = towns.camp_floor(x, z, y).map_err(bad)?;
+            assert!((floor - y.unwrap()).abs() < 0.5, "{}", camp.id);
+        }
+    }
     let entries = world.host.town_entries();
     assert_eq!(entries.len(), 2);
     let travel = solvane_game::gate::Land::new(land.continent.clone(), towns, &land.encounters);

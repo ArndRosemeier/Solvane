@@ -16,6 +16,8 @@ use std::{collections::BTreeMap, sync::Arc};
 
 #[path = "host_cache.rs"]
 mod cache;
+#[path = "host_underways.rs"]
+mod underways;
 
 /// Static wall index and walk raster. Prepare on the same worker as the geometry.
 #[derive(Clone)]
@@ -115,6 +117,8 @@ impl Leaf {
     }
 }
 
+type Alternatives = &'static [(&'static str, &'static str)];
+
 enum Action {
     /// A remote lever, reachable only on the inside (+Z after yaw).
     Raise(Leaf, &'static str),
@@ -126,6 +130,11 @@ enum Action {
     KeySource {
         label: String,
         key_name: String,
+        /// Prerequisite fixture and action offered when available, in priority order.
+        /// Empty for a discovery that can always be made.
+        alternatives: Alternatives,
+        /// Visible centre when the prop stands away from the reach point.
+        display: Pos,
         /// A lever pulled for the party rather than a key taken from an altar.
         lever: bool,
     },
@@ -227,9 +236,27 @@ impl Mechanism {
             action: Action::KeySource {
                 label: label.into(),
                 key_name: key_name.into(),
+                alternatives: &[],
+                display: at,
                 lever: false,
             },
         }
+    }
+
+    /// Picking the prop still checks reach and sight at the approach.
+    fn displayed_at(mut self, centre: Vec3) -> Self {
+        if let Action::KeySource { display, .. } = &mut self.action {
+            *display = centre.to_array();
+        }
+        self
+    }
+
+    /// Each prerequisite unlocks a different action at the same shared object.
+    fn after_any(mut self, paths: Alternatives) -> Self {
+        if let Action::KeySource { alternatives, .. } = &mut self.action {
+            *alternatives = paths;
+        }
+        self
     }
 
     /// Make a key source a lever on the wall: the party is told it was pulled,
@@ -375,9 +402,10 @@ impl Mechanism {
                 Action::Unlock(_, key) => !key.trim().is_empty(),
                 Action::Grate(_) | Action::Hatch(_) => true,
                 Action::KeySource {
-                    label, key_name, ..
+                    label, key_name, display, ..
                 } => {
                     !label.trim().is_empty() && !key_name.trim().is_empty()
+                        && Vec3::from_array(*display).is_finite()
                 }
                 Action::ProgressDoor {
                     key_source_id,
@@ -394,6 +422,9 @@ impl Mechanism {
         let handle = Vec3::from_array(self.handle(feet)).distance(Vec3::from_array(point));
         match &self.action {
             Action::Hatch(l) | Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => handle.min(l.distance(point)),
+            Action::KeySource { display, .. } => {
+                handle.min(Vec3::from_array(*display).distance(Vec3::from_array(point)))
+            }
             _ => handle,
         }
     }
@@ -608,6 +639,8 @@ pub(super) struct Mechanisms {
     town_entries: Vec<TownEntry>,
     by_id: BTreeMap<String, Mechanism>,
     boss_keys: BTreeMap<String, (String, String)>,
+    // Camp-specific keys never drop from unrelated creatures of the same kind.
+    camp_keys: BTreeMap<&'static str, (String, String)>,
     handles: cache::HandleIndex,
     opened: Vec<String>,
     sluice: Cycle,
@@ -637,6 +670,7 @@ impl Mechanisms {
             town_entries: vec![],
             by_id: BTreeMap::new(),
             boss_keys: BTreeMap::new(),
+            camp_keys: BTreeMap::new(),
             handles: cache::HandleIndex::default(),
             opened: vec![],
             sluice: Cycle::default(),
@@ -1253,7 +1287,11 @@ impl Host {
         let Some(m) = self.mobs.get(&unit) else {
             return;
         };
-        let Some((id, key_name)) = self.mechanisms.boss_keys.get(&m.creature) else {
+        let key = self.mechanisms.boss_keys.get(&m.creature).or_else(|| {
+            let camp = self.camps.get(m.camp)?;
+            self.mechanisms.camp_keys.get(camp.id.as_str())
+        });
+        let Some((id, key_name)) = key else {
             return;
         };
         if self.mechanism_open(id) {
@@ -1607,6 +1645,10 @@ impl Host {
             .map(|(_, m)| (m.id.as_str(), self.reach_fixture(who, m).is_ok()))
     }
 
+    fn available_action(&self, paths: Alternatives) -> Option<&'static str> {
+        paths.iter().find_map(|(id, action)| self.mechanism_open(id).then_some(*action))
+    }
+
     pub fn mechanism_hint(&self, who: PlayerId) -> Option<&str> {
         let Some(id) = self.near_mechanism(who) else {
             return self.barred_outside(who).then_some(BARRED_OUTSIDE);
@@ -1622,7 +1664,9 @@ impl Host {
                 Refused::NeedsKey.message()
             }
             Action::Unlock(..) => "Unlock door",
-            Action::KeySource { label, .. } => label.as_str(),
+            Action::KeySource { label, alternatives, .. } => self
+                .available_action(alternatives)
+                .unwrap_or(label.as_str()),
             Action::ProgressDoor { locked_hint, .. } => {
                 if self.progress_door_usable(who, m) {
                     "Unlock door"
@@ -1686,6 +1730,13 @@ impl Host {
         }
         if let Err(why) = self.reach_fixture(who, m) {
             return self.emit(Event::Refused { who, why });
+        }
+        // The hint and the host use the same evidence, including for a guest
+        // who sent an interaction before the prerequisite reached their mirror.
+        if let Action::KeySource { alternatives, .. } = &m.action {
+            if !alternatives.is_empty() && self.available_action(alternatives).is_none() {
+                return self.emit(Event::Refused { who, why: Refused::NotReady });
+            }
         }
         let has_progress_key = self.progress_door_usable(who, m);
         let p = self.players.get_mut(&who).expect("reachable player");
