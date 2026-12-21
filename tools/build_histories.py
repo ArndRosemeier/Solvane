@@ -7,7 +7,8 @@ JSON (rules/src/quests/histories.rs). Edit the chapter, then run this:
     python3 -B tools/build_histories.py           # write the JSON
     python3 -B tools/build_histories.py --check   # exit 1 if the JSON is out of date (tools/check.py)
 
-Format of the chapter: `### Title {#id}` starts a history, its first `*italic*` line is the era
+Format of the chapter: `### Title {#id}` starts a history (`{#id places=a,b}` names the map
+places and dungeons it tells of besides the one whose id it shares), its first `*italic*` line is the era
 line, paragraphs follow (blank lines between), lines starting with `>` are Tivik's margin note.
 `##` headings group histories; everything before the first `##` is the chapter's introduction.
 """
@@ -20,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "world_bible" / "07_histories_of_places.md"
 TARGET = ROOT / "data" / "world" / "veridia" / "histories.json"
-HEAD = re.compile(r"^### (.+?) \{#([a-z0-9_]+)\}\s*$")
+HEAD = re.compile(r"^### (.+?) \{#([a-z0-9_]+)(?: places=([a-z0-9_,]+))?\}\s*$")
 
 
 def parse(text: str) -> list[dict]:
@@ -45,10 +46,12 @@ def parse(text: str) -> list[dict]:
             end_para()
             m = HEAD.match(line)
             if not m:
-                raise SystemExit(f"{SOURCE.name}:{n}: a history heading is `### Title {{#id}}`")
+                raise SystemExit(f"{SOURCE.name}:{n}: a history heading is `### Title {{#id}}` "
+                                 "or `### Title {{#id places=map_id,other_id}}`")
             if group is None:
                 raise SystemExit(f"{SOURCE.name}:{n}: a history needs a `##` group above it")
             cur = {"id": m.group(2), "title": m.group(1).strip(), "group": group,
+                   "places": [p for p in (m.group(3) or "").split(",") if p],
                    "era": "", "paragraphs": [], "note": ""}
             out.append(cur)
             continue
