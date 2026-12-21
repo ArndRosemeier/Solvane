@@ -45,4 +45,8 @@ The keeper takes 12 seconds per cycle and passes the centre at seconds 4 and 8 o
 
 Unset `SOLVANE_TOUR`. Walk the inspection passage with the normal camera and belt lantern. Try the west rail with short and tall characters, then cross back with a companion. Watch for a timber rail covering the signal as the eye height changes. Return to the surface during a crossing and check that nothing shines through the street. Repeat after reloading and with a guest still on the gantry. Check draw counts, memory and `hitch.log` on the round trip. If the light disappears behind the timber at ordinary height, review the gap and camera clearance before changing the brightness.
 
+The tour alone cannot earn the sketch. Stand at the broken rail and look down through the gap until **One lit window** appears. Open the journal, switch between Sketch and Quests and check the title and drawing at 720p. Have a guest look away at the same spot. Check that each character keeps their own result after rejoining.
+
+For a separate court comparison use `-1485,-20.4,3530,-1479.85,-20.75,3530` for the spoon throne and `-1486,-20.4,3533,-1486,-21.45,3536.75` for the outlet. Repeat after trading the ring and releasing the cheese. Look for the blue ring on the king’s spoon and a legible bell mark on the repair.
+
 The local geometry and visibility tests run with `cargo test --locked -p solvane_game --lib dungeon::underways`. They check the lines through the two rail faces, the unlit floor below the signal, the moving mesh and the surface visibility switch. Judging the shot still requires the live view.

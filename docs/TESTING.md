@@ -264,18 +264,37 @@ including a server's `--saves` directory. The co-op build name gains
 `-underways` so clients with different terrain cannot join. Clear the switch
 to return to ordinary saves. The opening selector works independently.
 
-1. Find the upright grate at the market. Step into the opening, release
+1. At level 3, talk to **Cora Cork** at the market and ask about **cheese**.
+   Start the timer at the grate. Record the time back at Cora, including
+   reading and any wrong turns. The target is 10–15 minutes. Anyone can
+   go down before accepting the job.
+2. Follow the spoons to the upright grate. Step into the opening, release
    movement to hold a rung, then move backward to descend. Move forward
    to climb. Check both character heights and a following companion.
-2. Follow the runoff to the split. Take either passage to the cooper’s loft.
-   Follow the casks to the cellar. Climb until the lid stops you and use
-   **Unbar the hatch**. Climb onto the inn floor. Try the reverse journey.
-3. Save halfway up, below and above. Reload, then join as a guest. The
+3. Try each solution in a fresh pilot world. Check the prompts and the
+   change from a wheel to a bell-stamped repair at the court outlet.
+   - Take the high walk and fetch the bung at the cooper’s bench.
+     Check that you can get through with a lantern and without a fight.
+   - Take the blue ring at the fork. Trade it for the rat king’s seal
+     at his spoon throne. Check where the ring ends up.
+   - Follow the lower channel. Expect a lone scavenger, then a pair over
+     a spoon. Turn the brass valve by the fixed pool, watch the floats
+     rise and use the grille to lift it. Defeat the guard for the key.
+     Check that the grille also opens from the loft side without the valve.
+4. Take the optional north branch at the casks. Check the
+   [keeper’s window](../calibration/underways/README.md) on a real GPU.
+   Only the player who looks through the gap should gain **Sketch** in
+   their journal. Reload and look again. Check for duplicate notices and
+   inspect `hitch.log` with the party split.
+5. Follow the casks to the cellar. Climb until the lid stops you and use
+   **Unbar the hatch**. Climb onto the inn floor. Ask **Pax Bell** about
+   the **wheel**. Return to Cora, choose gear and verify one payout.
+   Try the inn and shop services as well.
+6. Save halfway up, below and above. Reload, then join as a guest. The
    lid should stay open. In a fresh world it should be barred from above.
-   Check the innkeeper, shop posts and street routes before and after.
-4. Take the north branch at the casks. Check the [keeper's window](../calibration/underways/README.md)
-   on a real GPU, including the view from below, and inspect `hitch.log`
-   with the party split. The lower camera is a calibration view only.
+   Take the quest after a party has finished. Approach the repaired
+   outlet to get personal credit, then visit Pax and Cora. Check that
+   standing overhead on the street gives no credit.
 
 The [survey](dungeons/underways-survey.md) separates the earlier probe from
 the pilot. Focused checks from the repository root include the slow terrain
@@ -283,6 +302,8 @@ and world setup tests.
 
 ```sh
 cargo test --locked -p solvane_areas --test underways
+cargo test --locked -p solvane_rules --lib quests::underways
+cargo test --locked -p solvane_game --lib only_a_personal_sighting
 cargo test --locked -p solvane_game --lib underways -- --include-ignored
 cargo test --locked -p solvane_game --lib dungeon::ladder -- --include-ignored
 cargo test --locked -p solvane_game --lib town_openings_are_discovered

@@ -374,6 +374,7 @@ pub struct DungeonShown {
     pub ladders: Vec<ladder::Ladder>,
     pub rotors: Vec<tide::Rotor>,
     pub reveal: Option<underways::Reveal>,
+    pub grille: Option<underways::sluice::Grille>,
     pub lamps: Vec<LampId>,
     pub entities: Vec<EntityId>,
     /// How many props stand in it.
@@ -458,6 +459,7 @@ struct PreparedCave {
     current: Option<(PreparedMesh, Place)>,
     rotors: Vec<tide::Wheel>,
     reveal: Option<underways::Prepared>,
+    grille: Option<underways::sluice::Prepared>,
     id: String,
     seen: f32,
     lamps: Vec<Lamp>,
@@ -755,6 +757,7 @@ impl DressingBatch {
         if let Some(mill) = &looks.tide_mill {
             rotors = mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?;
         }
+        let reveal = underways::Prepared::prepare(warren, &mut solids)?;
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;
         fire_meshes(&mut glows, flames, coals)?;
@@ -770,7 +773,8 @@ impl DressingBatch {
                 .collect::<EngineResult<_>>()?,
             current,
             rotors,
-            reveal: underways::Prepared::prepare(warren)?,
+            reveal,
+            grille: underways::sluice::Prepared::prepare(warren)?,
             id: warren.id().to_owned(),
             seen: dress.seen_m,
             lamps,
@@ -811,6 +815,7 @@ impl DressingBatch {
             ladders: vec![],
             rotors: vec![],
             reveal: None,
+            grille: None,
             lamps: vec![],
             entities: vec![],
             props: 0,
@@ -822,6 +827,7 @@ impl DressingBatch {
             current,
             rotors,
             reveal,
+            grille,
             id: _,
             seen,
             lamps,
@@ -841,6 +847,9 @@ impl DressingBatch {
             world.set_custom_material(id, mat)?;
             world.set_casts_shadow(id, false)?;
             shown.entities.push(id);
+        }
+        if let Some(gate) = grille {
+            shown.grille = Some(gate.spawn(world, &mut shown.entities)?);
         }
         if let Some(view) = reveal {
             shown.reveal = Some(view.spawn(world, &mut shown.entities)?);

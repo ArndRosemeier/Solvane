@@ -14,6 +14,7 @@ mod factions;
 mod pages;
 #[path = "history_book.rs"]
 mod history;
+mod overlook;
 
 use crate::host::{Event, Host};
 use crate::intent::{Intent, PlayerId};
@@ -65,6 +66,7 @@ pub struct QuestUi {
     pub key: String,
     picked: Option<String>,
     pages: pages::Pages,
+    sketch: overlook::Sketch,
     talk_key: String,
     keyword: String,
     choices: Vec<(String, u32)>,
@@ -97,6 +99,7 @@ impl QuestUi {
             key: crate::top_bar::key_name(crate::options::Action::Journal.default_key()),
             picked: None,
             pages: Default::default(),
+            sketch: Default::default(),
             talk_key: crate::top_bar::key_name(crate::options::Action::Talk.default_key()),
             keyword: String::new(),
             choices: vec![],
@@ -469,12 +472,21 @@ impl QuestUi {
             self.factions.draw(ui, &page, host, who, &self.key);
             return;
         }
+        if self.sketch.draw(ui, &page, switch) {
+            return;
+        }
+        let title = crate::top_bar::titled("Quests", &self.key);
+        let available = switch.left() - l.x - self.sketch.tab_width() - 8.;
+        let style = ["ink_title", "ink_region", "ink_label"]
+            .into_iter()
+            .find(|s| ui.text_width(&title, s) <= available)
+            .unwrap_or("ink_place");
         ui.ink_label(
             &page,
             l,
             Align2::LEFT_TOP,
-            &crate::top_bar::titled("Quests", &self.key),
-            "ink_title",
+            &title,
+            style,
             0.0,
             0.0,
         );

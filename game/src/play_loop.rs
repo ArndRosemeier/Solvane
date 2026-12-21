@@ -87,6 +87,7 @@ pub(super) struct PlayLoop {
     pub(super) delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
     pub(super) rotors: Vec<solvane_game::dungeon::tide::Rotor>,
     pub(super) reveal: Option<solvane_game::dungeon::underways::Reveal>,
+    pub(super) grille: Option<solvane_game::dungeon::underways::sluice::Grille>,
     pub(super) ladders: Vec<solvane_game::dungeon::ladder::Ladder>,
     pub(super) shafts: Vec<solvane_game::dungeon::hoist::Shaft>,
     pub(super) delve_set: Option<solvane_game::dungeon::delves::DelveSet>,
@@ -626,8 +627,20 @@ impl PlayLoop {
         )?;
         self.herd_cat_wild_shots(world, t, move_player_out)?;
         self.camp_shot(world, t, intents_out, move_player_out)?;
+        if let Some(grille) = &mut self.grille {
+            grille.sync(world, &self.host, frame.dt)?;
+        }
         if let Some(reveal) = &mut self.reveal {
             reveal.sync(world, self.host.time_s())?;
+            reveal.sync_cheese(world, &self.host)?;
+            let eye = world.camera().eye();
+            let direction = (world.camera().target() - eye).normalize_or_zero();
+            let feet = move_player_out.feet;
+            let seen = !report_motion_out.dead && reveal.sighting(feet, eye, direction);
+            let at = seen.then_some([feet.x, feet.z]);
+            if let Some(note) = self.quest_ui.note_overlook(&mut self.charting, at) {
+                self.combat_hud.say(note, "gold");
+            }
         }
         let mut marks_numbers_chart_out = self.marks_numbers_chart(
             world,
@@ -1165,6 +1178,9 @@ impl PlayLoop {
                 let w = &continent.dungeons[cave_cursor];
                 let shown = caves.spawn_next(world, w, &dungeon_props[cave_cursor])?;
                 self.rotors.extend(shown.rotors);
+                if shown.grille.is_some() {
+                    self.grille = shown.grille;
+                }
                 if shown.reveal.is_some() {
                     self.reveal = shown.reveal;
                 }

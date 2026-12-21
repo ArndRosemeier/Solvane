@@ -5,6 +5,9 @@
 //! the models [`CreatureLooks`] names.
 
 mod hollows;
+mod underways;
+
+pub use underways::UNDERWAYS_GUARD;
 
 use serde::Deserialize;
 use solvane_rules::world_rules::LifeAct;

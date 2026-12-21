@@ -160,6 +160,7 @@ mod foundry;
 mod hammer;
 mod installation;
 mod machinery;
+pub(super) use installation::strike;
 pub(super) use machinery::wheel;
 pub(crate) mod party;
 use crate::host::Host;

@@ -1,0 +1,32 @@
+{
+  "camps": [
+    {
+      "id": "underways_scavenger",
+      "name": "The first crumbs",
+      "at": [-1546.5, 3502],
+      "y": -19.04,
+      "mobs": [
+        {"creature": "wharf_rat", "level": 2, "yaw_deg": 153}
+      ]
+    },
+    {
+      "id": "underways_spoons",
+      "name": "A spoon to share",
+      "at": [-1547, 3517],
+      "y": -22,
+      "mobs": [
+        {"creature": "wharf_rat", "level": 3, "at": [-0.95, 0], "yaw_deg": 90},
+        {"creature": "wharf_rat", "level": 3, "at": [0.95, 0], "yaw_deg": -90}
+      ]
+    },
+    {
+      "id": "underways_guard",
+      "name": "The King's key keeper",
+      "at": [-1539.45, 3532.5],
+      "y": -21.3,
+      "mobs": [
+        {"creature": "shaft_rat", "level": 4, "yaw_deg": -128}
+      ]
+    }
+  ]
+}

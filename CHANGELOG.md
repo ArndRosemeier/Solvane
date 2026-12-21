@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.748 (2026-12-21)
+
+- At level 3, ask Cora Cork about **cheese** in the [Underways pilot](docs/TESTING.md#underways-walk). Follow the spoons to the rat king and find out why a wheel went uphill. Bargain for his seal, fetch a cooper’s bung or fight for the outlet key. Each visitor can read the repair, ask Pax Bell about the wheel and choose gear from Cora.
+- The lower channel has a brass valve, a lifting grille and three groups of rats. The high walk lets you reach the court without a fight. Look down through the broken rail to draw the keeper’s window in your journal.
+
 ## 0.747 (2026-12-21)
 
 - Monster density on the title screen is a heavy cast-iron throw lever instead of three plates that looked like buttons (Arnd: "a clunky 3d switch with these three settings"). Drag its brass grip, or click a tab and it throws itself there: it gathers speed, knocks into its notch, bounces back a little and the latch drops. The tabs show one, two or three beast heads under LOW, NORMAL and HIGH. The + and - keys still work.
