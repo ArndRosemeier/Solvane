@@ -1825,6 +1825,10 @@ struct OpenRule {
     sink: f32,
 }
 
+/// Woods thin out over this range of rockiness ([`Continent::bedrock_at`]),
+/// in 4 m clumps, and keep off rock past its top.
+const BARE_ROCK: [f32; 2] = [0.4, 0.9];
+
 struct PlantingSite {
     foot: f32,
     brush_ground: Option<(f32, f32)>,
@@ -2493,6 +2497,17 @@ impl Land {
         // the open land's lone trees and groves came up there, crowding
         // the walls' feet like everything else.)
         if [FOREST.salt, GROVE.salt, LONE.salt].contains(&rule.salt) && c.gorge_shade(x, z) > 0.5 {
+            return None;
+        }
+        // Nor on bare rock: where a hillside breaks into crags and ledges
+        // the trees keep to its soil, so the rock shows (woods that grew on
+        // the ledges' treads hid a whole broken mountainside from afar).
+        if [FOREST.salt, GROVE.salt].contains(&rule.salt)
+            && c.bedrock_at(x, z).is_some_and(|(rock, _)| {
+                let bare = ((rock - BARE_ROCK[0]) / (BARE_ROCK[1] - BARE_ROCK[0])).clamp(0.0, 1.0);
+                noise::unit(noise::hash3(0xBA2E_0C4, (x * 0.25) as i64, (z * 0.25) as i64)) < bare
+            })
+        {
             return None;
         }
         let h = height.unwrap_or_else(|| c.height(x, z));

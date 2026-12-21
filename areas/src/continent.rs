@@ -1013,18 +1013,7 @@ impl Continent {
                 }
             })
             .collect();
-        let ridges = map
-            .ridges
-            .iter()
-            .map(|r| {
-                (
-                    r.line.clone(),
-                    r.height_m,
-                    r.half_width_m,
-                    bbox(&r.line, r.half_width_m * 2.5),
-                )
-            })
-            .collect();
+        let ridges = ridge_bands(&map);
         let patch = patch.map(|area| Patch::placed(&map, area));
         let mesas = own
             .iter()
@@ -1035,9 +1024,8 @@ impl Continent {
             })
             .collect();
         let (relief_grid, relief_fields) = relief_fields(&map, &recipes);
-        let rock_room = rock_room(&map, &recipes, &relief_grid);
         let mut c = Continent {
-            rock_room,
+            rock_room: rock_room(&map, &recipes, &relief_grid),
             recipes,
             mesas,
             districts: vec![],
@@ -4097,6 +4085,17 @@ impl LakeShape {
 const ROCK_CLEAR_M: f32 = 40.0;
 const ROCK_FADE_M: f32 = 90.0;
 
+/// The map's ridges with their heights, half widths and boxes.
+fn ridge_bands(map: &WorldMap) -> Vec<(Vec<P2>, f32, f32, [f32; 4])> {
+    map.ridges
+        .iter()
+        .map(|r| {
+            let b = bbox(&r.line, r.half_width_m * 2.5);
+            (r.line.clone(), r.height_m, r.half_width_m, b)
+        })
+        .collect()
+}
+
 /// Where rugged rock may break through, on the relief grid (0..1).
 fn rock_room(map: &WorldMap, recipes: &RegionRecipes, g: &Grid) -> Vec<f32> {
     let mut room = vec![1.0f32; g.len()];
@@ -4291,19 +4290,7 @@ fn relieve(
     lay: Option<rugged::Lay>,
 ) -> f32 {
     let seed = relief_seed(seed, region);
-    let mut add = 0.0;
-    if s.swell_m > 0.0 {
-        let sc = s.swell_scale_m.max(1.0);
-        add += s.swell_m * fbm2(seed, x / sc, z / sc, 3);
-    }
-    // (The wet hollows are dug last, by `Continent::pond_at`, so that each
-    // pool lies at one flat level.)
-    if s.knoll_m > 0.0 {
-        let v = knoll_v(seed, s, x, z);
-        let c = s.knoll_cover.clamp(0.01, 1.0);
-        let t = ((v - (1.0 - c)) / (c * 0.7)).clamp(0.0, 1.0);
-        add += s.knoll_m * t * t * (3.0 - 2.0 * t);
-    }
+    let mut add = swell_and_knoll(seed, s, x, z);
     // Fracture the high rock without shifting the lowland town, road or
     // beach. Fade in by height and use the same surface for play and art.
     add += crag(s, seed, x, z, h).rise;
@@ -4319,6 +4306,24 @@ fn relieve(
         out += (stepped - out) * k;
     }
     out
+}
+
+/// A region's broad swells and its knolls at a point (m), on its relief seed.
+fn swell_and_knoll(seed: u64, s: &recipes::ReliefSpec, x: f32, z: f32) -> f32 {
+    let mut add = 0.0;
+    if s.swell_m > 0.0 {
+        let sc = s.swell_scale_m.max(1.0);
+        add += s.swell_m * fbm2(seed, x / sc, z / sc, 3);
+    }
+    // (The wet hollows are dug last, by `Continent::pond_at`, so that each
+    // pool lies at one flat level.)
+    if s.knoll_m > 0.0 {
+        let v = knoll_v(seed, s, x, z);
+        let c = s.knoll_cover.clamp(0.01, 1.0);
+        let t = ((v - (1.0 - c)) / (c * 0.7)).clamp(0.0, 1.0);
+        add += s.knoll_m * t * t * (3.0 - 2.0 * t);
+    }
+    add
 }
 
 /// Rapids carry momentum beyond a bend or a break in grade. Cut into

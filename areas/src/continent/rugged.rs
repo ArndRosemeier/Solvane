@@ -81,7 +81,10 @@ pub(crate) fn rise(seed: u64, s: &RuggedSpec, x: f32, z: f32, h: f32, lay: Lay) 
     }
     // Ledges show a little before the crags do: bands of rock across a
     // hillside that is still mostly soil.
-    let w = early.max(crest) * shown * lay.calm;
+    // On land already steep the crags are the rock: stepping it as well
+    // laid level treads that grew grass and trees, and a mountainside of
+    // broken faces read greener and smoother from afar than before.
+    let w = early.max(crest) * shown * lay.calm * (1.0 - smoothstep(0.85, 1.3, lay.slope));
     add + w * ledge(seed, s, x, z, h + add, lay.slope)
 }
 
