@@ -11,7 +11,7 @@
 //! lands. The numbers and health bars go back to the dialog as marks.
 //!
 //! ```ignore
-//! dojo.show(world, rules, &me_avatar, "spark_lance")?;   // on open / next
+//! dojo.show(world, rules, &spells, &me_avatar, "spark_lance", || Some(copy))?; // on open / next
 //! let marks = dojo.frame(world, rules, &models, pane, (w, h), dt)?;
 //! dojo.hide(world);                                        // on close
 //! ```
@@ -25,7 +25,7 @@ use crate::host::{Avatar, Event, Stamped};
 use crate::intent::PlayerId;
 use crate::items_look::ItemLooks;
 use crate::pet_bodies::Pets;
-use crate::remote::Others;
+use crate::remote::{BodyCopy, Others};
 use crate::rifts::Rifts;
 use engine::egui::{pos2, Color32};
 use engine::prelude::*;
@@ -131,7 +131,10 @@ impl Dojo {
     }
 
     /// Starts the drill of `ability` for a copy of `of` (the room is made
-    /// the first time). The copy's body stays from the last drill.
+    /// the first time). The copy's body stays from the last drill; when
+    /// there is none, `body` hands over the player's drawn body (copied
+    /// whole, dressed, so it never shows up bare). None: made on a thread
+    /// (an illusion is drawn on the player, the copy shows them as they are).
     pub fn show(
         &mut self,
         world: &mut World,
@@ -139,6 +142,7 @@ impl Dojo {
         spells: &SpellFx,
         of: &Avatar,
         ability: &str,
+        body: impl FnOnce() -> Option<BodyCopy>,
     ) -> EngineResult<()> {
         if self.showing() == Some(ability) {
             return Ok(());
@@ -155,6 +159,12 @@ impl Dojo {
         };
         self.room_when_ready(world, space)?;
         let drill = Drill::new(rules, of, ability, DOJO_AT).map_err(EngineError::InvalidValue)?;
+        let copy = drill.tester();
+        if self.others.lacks(copy) {
+            if let Some(b) = body() {
+                self.others.offer(rules, drill.host(), copy, b)?;
+            }
+        }
         let at = Vec3::from_array(DOJO_AT);
         self.run = Some(Run {
             ability: ability.to_string(),
