@@ -683,6 +683,7 @@ impl PlayLoop {
             &mut events_out,
         )?;
         let map_floor = self.chat_and_map(
+            events_out.guide.tracker,
             world,
             frame,
             t,
@@ -4227,6 +4228,8 @@ impl PlayLoop {
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
                 },
             );
+            guide.tracker = out.left_column.filter(|_| guiding && !chatting && !self.quest_ui.open()
+                && host.player(who).is_some_and(|p| !p.kit.quests.active.is_empty()));
             parts.mark(world, "hud: frames and bars");
             Self::hud_actions(world, frame, keys, &out, paused, chatting, session, host, who, &v, menu_skin, pet_ui, pets, companion_ui, hud_demo, hud_check, now, &party, peer, roster, rules, hud_pick, parts)?;
             // The HUD's own CPU time (building the egui shapes; a running
@@ -4351,6 +4354,7 @@ impl PlayLoop {
     /// Chat, the minimap or the map screen.
     fn chat_and_map(
         &mut self,
+        tracker: Option<engine::egui::Rect>,
         world: &mut World,
         frame: &Frame,
         t: &mut Tick,
@@ -4369,7 +4373,7 @@ impl PlayLoop {
         let MarksNumbersChartOut { peril_enabled, .. } = *marks_numbers_chart_out;
         let carved = carved_at.map(|i| (&continent.dungeons[i], &dungeon_looks[i]));
         if show_chat && !paused {
-            if let Some(intent) = party_ui.draw(frame, &menu_skin, party) {
+            if let Some(intent) = party_ui.draw(frame, &menu_skin, party, tracker) {
                 session.act(host, who, intent);
             }
         }
@@ -5348,7 +5352,7 @@ impl PlayLoop {
                 let compass = solvane_game::quest_ui::Compass {
                     host, floor, givers: self.folk.givers(), feet: p.feet, yaw: self.cam.yaw,
                 };
-                quest_ui.draw_tracker(frame, quest_book, &p.kit.quests, &compass);
+                quest_ui.draw_tracker(frame, quest_book, &p.kit.quests, &compass, guide.tracker);
             }
         }
         parts.mark(world, "screens: loot, trade, death");
