@@ -36,6 +36,30 @@ pub(crate) fn host_rules() -> &'static solvane_rules::Rules {
     })
 }
 
+/// Every dungeon in `data/dungeons`, each loaded and handed to `check` on
+/// a thread of its own, the answers in the order of the file names: the
+/// list of dungeons grows, a fast test's 100 ms does not.
+#[cfg(test)]
+pub(crate) fn each_warren<T: Send>(check: impl Fn(Warren) -> T + Sync) -> Vec<T> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+    let mut ids: Vec<String> = (std::fs::read_dir(&dir).unwrap())
+        .filter_map(|e| {
+            let name = e.unwrap().file_name();
+            Some(name.to_str()?.strip_suffix(".json")?.to_owned())
+        })
+        .collect();
+    ids.sort();
+    let (dir, check) = (&dir, &check);
+    std::thread::scope(|s| {
+        let runs: Vec<_> = (ids.iter())
+            .map(|id| s.spawn(move || check(Warren::load(dir, id).unwrap())))
+            .collect();
+        (runs.into_iter())
+            .map(|run| run.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+            .collect()
+    })
+}
+
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct DungeonLooks {
@@ -990,7 +1014,7 @@ pub(crate) fn rope_bridge_parts(
 /// wanders round the carved one by up to a voxel, still cuts it.
 fn pool_water(warren: &Warren, index: usize) -> EngineResult<StillWater> {
     let pool = &warren.file().pools[index];
-    let flood = &warren.floods()[index];
+    let flood = warren.flood(index);
     const BANK: u32 = 3;
     if flood.spilled {
         return Err(EngineError::InvalidValue(format!(
@@ -1188,58 +1212,36 @@ mod tests {
     /// Every dungeon's dressing names props that exist, every piece placed
     /// in a chamber finds the chamber's floor.
     #[test]
-    #[ignore = "slow: loads and dresses every dungeon, about 130 ms at opt-level 0 even one thread a dungeon"]
     fn dungeon_dressing_finds_its_floors() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let props = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
-        // One thread a dungeon, loading included: the list grows, the 100 ms
-        // budget does not.
-        let dir = data.join("dungeons");
-        let ids: Vec<String> = std::fs::read_dir(&dir)
-            .unwrap()
-            .filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".json").map(str::to_owned))
-            .collect();
-        std::thread::scope(|s| {
-            for id in &ids {
-                let (data, props, dir) = (&data, &props, &dir);
-                s.spawn(move || {
-                    let w = &Warren::load(dir, id).unwrap();
-                    let looks = DungeonLooks::load(&data.join("looks/dungeons"), w.id()).unwrap();
-                    let d = &looks.dressing;
-                    for (name, look) in &d.props {
-                        assert!(props.join(&look.file).exists(), "{name}: no {}", look.file);
-                    }
-                    for p in &d.places {
-                        assert!(d.props.contains_key(&p.prop), "no prop {:?}", p.prop);
-                        if let Some(c) = &p.chamber {
-                            let (at, _) = w.chamber_spot(c, p.at).unwrap();
-                            clear_of_pillars(w, at, &format!("{} in {c}", p.prop));
-                        }
-                    }
-                });
+        each_warren(|w| {
+            let looks = DungeonLooks::load(&data.join("looks/dungeons"), w.id()).unwrap();
+            let d = &looks.dressing;
+            for (name, look) in &d.props {
+                assert!(props.join(&look.file).exists(), "{name}: no {}", look.file);
+            }
+            for p in &d.places {
+                assert!(d.props.contains_key(&p.prop), "no prop {:?}", p.prop);
+                if let Some(c) = &p.chamber {
+                    let (at, _) = w.chamber_spot(c, p.at).unwrap();
+                    clear_of_pillars(&w, at, &format!("{} in {c}", p.prop));
+                }
             }
         });
     }
 
     /// Check the timber rules even in dungeons whose current look omits frames.
     #[test]
-    #[ignore = "slow: loads every dungeon; one (the Cinderwick Under-Vaults, 0.736) takes over 100 ms at opt-level 0"]
     fn tunnel_frames_stand_in_carved_air() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        // One thread a dungeon: the list grows, the 100 ms budget does not.
-        let warrens = Warren::load_all(&data.join("dungeons")).unwrap();
-        std::thread::scope(|s| {
-            for w in &warrens {
-                s.spawn(move || {
-                    let frames = w.frame_spots();
-                    assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
-                    for f in frames {
-                        assert!(
-                            w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
-                            "{f:?} in rock"
-                        );
-                    }
-                });
+        each_warren(|w| {
+            let frames = w.frame_spots();
+            assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
+            for f in frames {
+                assert!(
+                    w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
+                    "{f:?} in rock"
+                );
             }
         });
     }

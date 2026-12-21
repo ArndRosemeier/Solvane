@@ -590,8 +590,10 @@ impl InventoryUi {
         }
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let top = ui.above();
-        let x = ui.size().x - 250.0;
         for (i, (title, detail, age)) in toasts.iter().enumerate() {
+            // A long name keeps its pane on the screen.
+            let half = ui.text_width(title, "tip_title").max(ui.text_width(detail, "small")) * 0.5 + 24.0;
+            let x = (ui.size().x - 250.0).min(ui.size().x - half - 16.0);
             let at = pos2(x, LOOT_TOAST_TOP + i as f32 * LOOT_TOAST_STEP);
             top.notice(at, title, detail, *age, crate::loot_click::TOAST_S);
         }
@@ -607,8 +609,9 @@ impl InventoryUi {
         let icons: Vec<Option<String>> = l.things.iter().map(|c| self.icon(&c.icon)).collect();
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let size = ui.size();
-        let row = 64.0;
-        let h = 92.0 + l.things.len() as f32 * row + 70.0;
+        // Long names wrap, and their rows grow to fit (Arnd, 2026-12-21).
+        let rows: Vec<(f32, f32, f32)> = l.things.iter().map(|c| loot_row(&ui, c)).collect();
+        let h = 92.0 + rows.iter().map(|r| r.2).sum::<f32>() + 70.0;
         let x = if beside_inventory {
             size.x * 0.29 - 160.0
         } else {
@@ -637,8 +640,12 @@ impl InventoryUi {
         );
         ui.label(pos2(x + 20.0, y + 54.0), Align2::LEFT_TOP, "Loot", "quiet");
         let mut tip = None;
+        let mut top = y + 84.0;
         for (i, c) in l.things.iter().enumerate() {
-            let top = y + 84.0 + i as f32 * row;
+            let (name_h, note_h, row_h) = rows[i];
+            let row_top = top;
+            top += row_h;
+            let top = row_top;
             let rect = Rect::from_min_size(pos2(x + 20.0, top), vec2(54.0, 54.0));
             let hit = ui.item_cell(
                 ("loot", l.from.key(), i),
@@ -656,23 +663,11 @@ impl InventoryUi {
                 rgb32(rarity_rgb(r))
             });
             upgrade_mark(&ui, rect, c);
-            let note = if c.quest {
-                Some(("Quest item", "key"))
-            } else if c.is_rune() {
-                c.lines.first().map(|(text, style)| (text.as_str(), *style))
-            } else {
-                None
-            };
-            let name_y = if note.is_some() { top + 18.0 } else { top + 27.0 };
-            ui.label_colored(
-                pos2(x + 86.0, name_y),
-                Align2::LEFT_CENTER,
-                &c.name,
-                "body",
-                colour,
-            );
-            if let Some((text, style)) = note {
-                ui.label(pos2(x + 86.0, top + 38.0), Align2::LEFT_CENTER, text, style);
+            // The name and its note, centred beside the icon when they fit it.
+            let text_y = top + ((54.0 - name_h - note_h) * 0.5).max(0.0);
+            ui.paragraph_colored(pos2(x + 86.0, text_y), LOOT_TEXT_W, &c.name, "body", colour);
+            if let Some((text, style)) = loot_note(c) {
+                ui.paragraph(pos2(x + 86.0, text_y + name_h), LOOT_TEXT_W, text, style);
             }
             if hit.clicked {
                 out.push(l.from.take(Some(l.places[i])));
@@ -705,6 +700,27 @@ impl InventoryUi {
             );
         }
     }
+}
+
+/// Width of a loot row's text beside its icon (design units).
+const LOOT_TEXT_W: f32 = 214.0;
+
+/// The line under a loot row's name: a quest item's mark or a rune's power.
+fn loot_note(c: &Card) -> Option<(&str, &'static str)> {
+    if c.quest {
+        Some(("Quest item", "key"))
+    } else if c.is_rune() {
+        c.lines.first().map(|(text, style)| (text.as_str(), *style))
+    } else {
+        None
+    }
+}
+
+/// A loot row's wrapped name height, note height and row height.
+fn loot_row(ui: &engine::ui_skin::SkinUi, c: &Card) -> (f32, f32, f32) {
+    let name_h = ui.paragraph_height(LOOT_TEXT_W, &c.name, "body");
+    let note_h = loot_note(c).map_or(0.0, |(text, style)| ui.paragraph_height(LOOT_TEXT_W, text, style));
+    (name_h, note_h, (name_h + note_h + 14.0).max(64.0))
 }
 
 fn card_at(v: &InventoryView, key: u64) -> Option<&Card> {

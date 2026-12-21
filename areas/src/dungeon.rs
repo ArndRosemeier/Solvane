@@ -409,8 +409,9 @@ pub struct Warren {
     /// Everything carved, x z (min, max) and the lowest floor.
     min: [f32; 3],
     max: [f32; 3],
-    /// Where each pool's water stands, filled on the first question.
-    floods: std::sync::OnceLock<Vec<Flood>>,
+    /// Where each pool's water stands, in the order of the file's pools:
+    /// each filled on the first question that needs it.
+    floods: Vec<flood::Water>,
 }
 
 /// Wall roughness (metres) and how deep the floor noise goes.
@@ -485,6 +486,7 @@ impl Warren {
             return Err(WarrenError(format!("{}: no pieces", file.id)));
         }
         let fittings = Fittings::build(&file)?;
+        let floods = file.pools.iter().map(|_| Default::default()).collect();
         let mut warren = Self {
             fittings: Fittings::default(),
             approaches: mouths::survey(&file)?,
@@ -495,7 +497,7 @@ impl Warren {
             pieces,
             min,
             max,
-            floods: std::sync::OnceLock::new(),
+            floods,
         };
         warren.fittings = fittings.mounted(&warren)?;
         Ok(warren)
@@ -569,6 +571,10 @@ impl Warren {
     /// stands on it: a brazier or a fire is never set in the water.
     pub fn dry_floor_below(&self, q: [f32; 3], reach: f32) -> Option<f32> {
         let f = self.floor_below(q, reach)?;
+        // No pool stands that high: no water to ask about.
+        if self.file.pools.iter().all(|p| p.level <= f - 0.05) {
+            return Some(f);
+        }
         match self.water_level(q[0], q[2]) {
             Some(w) if w > f - 0.05 => None,
             _ => Some(f),
@@ -577,8 +583,15 @@ impl Warren {
 
     /// The water's surface at (x, z) inside the warren's pools: wherever
     /// a pool's flood stands (see [`Flood`]).
+    ///
+    /// A pool is filled only when the questions need it: a spot in the
+    /// rock or in a hollow of its own is answered from the spot, the same
+    /// answer, until such answers have cost a fraction of a fill
+    /// (`flood::Water`).
     pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
-        self.floods().iter().find(|f| f.wet_at(x, z)).map(|f| f.level)
+        (self.file.pools.iter().zip(&self.floods))
+            .find(|(pool, water)| water.wet_at(self, pool, x, z))
+            .map(|(pool, _)| pool.level)
     }
 
     /// Pools whose water finds no hollow at their middle, or runs on out of
@@ -607,9 +620,14 @@ impl Warren {
 
     /// Each pool's water, in the order of the file's pools: the carved
     /// hollow under its level joined to its middle.
-    pub fn floods(&self) -> &[Flood] {
-        self.floods
-            .get_or_init(|| self.file.pools.iter().map(|p| Flood::of(self, p)).collect())
+    pub fn floods(&self) -> impl Iterator<Item = &Flood> {
+        (0..self.file.pools.len()).map(|i| self.flood(i))
+    }
+
+    /// The water of the file's pool `index` (see [`Self::floods`]), filled
+    /// on the first call.
+    pub fn flood(&self, index: usize) -> &Flood {
+        self.floods[index].flood(self, &self.file.pools[index])
     }
 
     /// The site's shaping of the ground height (gorge and yard), applied
@@ -2064,7 +2082,7 @@ mod tests {
     #[test]
     fn a_pool_fills_its_hollow_to_the_walls() {
         let w = pool_rooms();
-        let flood = &w.floods()[0];
+        let flood = w.flood(0);
         assert!(!flood.is_empty() && !flood.spilled);
         assert_eq!(w.water_level(0.0, 0.0), Some(1.2));
         assert_eq!(w.water_level(3.5, 0.0), Some(1.2), "past its radius, still the room");
@@ -2076,6 +2094,35 @@ mod tests {
         assert_eq!(flood.sheet_floor(&w, 0.0, 7.0), Some(2.2));
         assert!(flood.sheet_floor(&w, 0.0, 0.0).is_some_and(|f| f < 0.3));
         assert!(w.problems(|_, _| 50.0).iter().all(|p| !p.starts_with("pool")));
+    }
+
+    /// Asked from the spot before any fill (a dungeon's chests are set on
+    /// dry floor while it loads), the water stands where the fill puts it.
+    #[test]
+    fn water_asked_from_the_spot_is_the_water_of_the_fill() {
+        let mut w = pool_rooms();
+        let pool = &w.file().pools[0].clone();
+        let spots = [
+            (0.0, 0.0),
+            (3.5, 0.0),
+            (0.0, -3.5),
+            (-4.75, 4.25),
+            (12.0, 0.0),
+            (13.5, 1.25),
+            (0.0, 8.0),
+            (7.0, 0.0),
+            (0.25, 0.75),
+        ];
+        for &(x, z) in &spots {
+            let near = Flood::wet_near(&w, pool, x, z, usize::MAX).0;
+            assert!(!w.floods[0].filled(), "asked from the spot, no fill");
+            let fresh = pool_rooms().water_level(x, z);
+            assert_eq!(near, Some(w.flood(0).wet_at(x, z)), "at {x}, {z}");
+            assert_eq!(fresh, near.unwrap().then_some(pool.level), "at {x}, {z}");
+            w.floods[0] = Default::default();
+        }
+        // A search past its budget leaves the question to the fill.
+        assert_eq!(Flood::wet_near(&w, pool, 3.5, 0.0, 3).0, None);
     }
 
     #[test]
