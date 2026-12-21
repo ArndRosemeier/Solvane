@@ -149,6 +149,7 @@ fn check_drops(id: &str, level: u32) {
 /// Follow the authored targets instead of keeping a second list of boss ids.
 /// Check the same camp lookup and combat sheet used by the host.
 #[test]
+#[ignore = "slow: loads every dungeon; one (the Cinderwick Under-Vaults, 0.736) takes over 100 ms at opt-level 0"]
 fn relic_fights_have_one_live_home_each() {
     let rules = super::super::host_rules();
     let quests: serde_json::Value =

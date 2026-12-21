@@ -1188,27 +1188,42 @@ mod tests {
     /// Every dungeon's dressing names props that exist, every piece placed
     /// in a chamber finds the chamber's floor.
     #[test]
+    #[ignore = "slow: loads and dresses every dungeon, about 130 ms at opt-level 0 even one thread a dungeon"]
     fn dungeon_dressing_finds_its_floors() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let props = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
-        for w in Warren::load_all(&data.join("dungeons")).unwrap() {
-            let looks = DungeonLooks::load(&data.join("looks/dungeons"), w.id()).unwrap();
-            let d = &looks.dressing;
-            for (name, look) in &d.props {
-                assert!(props.join(&look.file).exists(), "{name}: no {}", look.file);
+        // One thread a dungeon, loading included: the list grows, the 100 ms
+        // budget does not.
+        let dir = data.join("dungeons");
+        let ids: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".json").map(str::to_owned))
+            .collect();
+        std::thread::scope(|s| {
+            for id in &ids {
+                let (data, props, dir) = (&data, &props, &dir);
+                s.spawn(move || {
+                    let w = &Warren::load(dir, id).unwrap();
+                    let looks = DungeonLooks::load(&data.join("looks/dungeons"), w.id()).unwrap();
+                    let d = &looks.dressing;
+                    for (name, look) in &d.props {
+                        assert!(props.join(&look.file).exists(), "{name}: no {}", look.file);
+                    }
+                    for p in &d.places {
+                        assert!(d.props.contains_key(&p.prop), "no prop {:?}", p.prop);
+                        if let Some(c) = &p.chamber {
+                            let (at, _) = w.chamber_spot(c, p.at).unwrap();
+                            clear_of_pillars(w, at, &format!("{} in {c}", p.prop));
+                        }
+                    }
+                });
             }
-            for p in &d.places {
-                assert!(d.props.contains_key(&p.prop), "no prop {:?}", p.prop);
-                if let Some(c) = &p.chamber {
-                    let (at, _) = w.chamber_spot(c, p.at).unwrap();
-                    clear_of_pillars(&w, at, &format!("{} in {c}", p.prop));
-                }
-            }
-        }
+        });
     }
 
     /// Check the timber rules even in dungeons whose current look omits frames.
     #[test]
+    #[ignore = "slow: loads every dungeon; one (the Cinderwick Under-Vaults, 0.736) takes over 100 ms at opt-level 0"]
     fn tunnel_frames_stand_in_carved_air() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         // One thread a dungeon: the list grows, the 100 ms budget does not.

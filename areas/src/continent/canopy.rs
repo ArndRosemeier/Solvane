@@ -102,6 +102,26 @@ pub const FALLS: [Drop; 4] = [
     },
 ];
 
+/// How far a grove's ground reaches from its origin: across (x) and back
+/// and ahead (z).
+const REACH_X: f32 = 360.;
+const REACH_Z: [f32; 2] = [-220., 525.];
+
+/// The ground each canopy town of the map lays out (as [`Grove::contains`]),
+/// as rings, before the land is made: its approach is built for its road as
+/// drawn, so no road winds there.
+pub(super) fn grounds(map: &crate::world::WorldMap) -> Vec<Vec<[f32; 2]>> {
+    map.places
+        .iter()
+        .filter_map(|p| {
+            let o = p.canopy.as_ref()?.origin(p.at, 0.);
+            let (x0, x1) = (o[0] - REACH_X, o[0] + REACH_X);
+            let (z0, z1) = (o[2] + REACH_Z[0], o[2] + REACH_Z[1]);
+            Some(vec![[x0, z0], [x1, z0], [x1, z1], [x0, z1]])
+        })
+        .collect()
+}
+
 impl Grove {
     pub(super) fn survey(c: &Continent) -> Vec<Self> {
         c.map
@@ -146,7 +166,7 @@ impl Grove {
 
     pub fn contains(&self, x: f32, z: f32) -> bool {
         let dz = z - self.origin[2];
-        (x - self.origin[0]).abs() <= 360. && (-220. ..=525.).contains(&dz)
+        (x - self.origin[0]).abs() <= REACH_X && (REACH_Z[0]..=REACH_Z[1]).contains(&dz)
     }
 
     pub fn water(&self, x: f32, z: f32) -> Option<f32> {
