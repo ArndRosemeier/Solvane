@@ -1,27 +1,12 @@
 //! The two optional outings in Veridia’s ordinary quest catalogue.
 use super::*;
 use crate::LootSource;
-use std::{path::PathBuf, sync::OnceLock};
 
 const QUEST: &str = "great_cheese_robbery";
 const CORA: &str = "cora_cork";
 const PAX: &str = "pax_bell";
 const TIZ: &str = "tiz_flux";
 const HUNT: &str = "escaped_apprentice";
-
-fn data() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
-
-fn catalogue() -> (&'static Rules, &'static QuestBook) {
-    static DATA: OnceLock<(Rules, QuestBook)> = OnceLock::new();
-    let (r, b) = DATA.get_or_init(|| {
-        let r = Rules::load(data()).unwrap();
-        let b = QuestBook::load(data().join("world/veridia/quests.json"), &r).unwrap();
-        (r, b)
-    });
-    (r, b)
-}
 
 #[test]
 fn the_two_outings_keep_cinderwicks_services_and_posts() {

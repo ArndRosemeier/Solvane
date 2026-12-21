@@ -155,6 +155,25 @@ pub fn place_of(m: Mat4) -> Place {
         .with_scale((s.x + s.y + s.z) / 3.0)
 }
 
+/// Attach a worn item to the same hand, in the same grip, on the dais and in play.
+pub(crate) fn worn_grip(
+    model: &AnimatedModel,
+    marks: &BTreeMap<String, GripMark>,
+    slot: u8,
+    shield: bool,
+    holds: &StyleHolds,
+) -> Option<(&'static str, Place)> {
+    let (side, bone, hold) = if slot == MAIN_HAND {
+        ("r", "hand_r", holds.main.unwrap_or_default())
+    } else {
+        let mut h = holds.off.unwrap_or_default();
+        h.strap = shield && marks.contains_key("strap");
+        ("l", "hand_l", h)
+    };
+    let local = hand_local(model, side, marks.get("grip")?, &hold, marks.get("strap"))?;
+    Some((bone, place_of(local)))
+}
+
 /// What the player holds now, kept in step with their inventory.
 pub struct Held {
     glimmer: glimmer::Glimmer,
@@ -182,7 +201,7 @@ pub(crate) fn read_model(root: &Path, file: &str) -> Result<HeldModel, String> {
 
 /// Follow the sheet's choice of active gear, even with both sets equipped.
 /// Keep the real slot for identity. The ranged style uses the off (left) hand.
-fn displayed_items(
+pub(crate) fn displayed_items(
     ranged: bool,
     worn: impl Fn(u8) -> Option<ItemId> + Clone,
 ) -> impl Iterator<Item = (u8, ItemId)> + Clone {
@@ -358,20 +377,8 @@ impl Held {
             let Some(m) = self.cache.get(&file).cloned() else {
                 continue;
             };
-            let Some(grip) = m.marks.get("grip") else {
-                continue;
-            };
-            let (side, hold) = match i {
-                MAIN_HAND => ("r", holds.main.unwrap_or_default()),
-                _ => {
-                    let shield = item.block > 0.0;
-                    let mut h = holds.off.unwrap_or_default();
-                    h.strap = shield && m.marks.contains_key("strap");
-                    ("l", h)
-                }
-            };
-            let Some(local) = hand_local(model, side, grip, &hold, m.marks.get("strap")) else {
-                crate::glog!("solvane: the character has no {side} hand with finger bones");
+            let Some((bone, local)) = worn_grip(model, &m.marks, i, item.block > 0.0, holds) else {
+                crate::glog!("solvane: cannot fit the grip of {file} to the character's hand");
                 continue;
             };
             let mut parts = vec![];
@@ -382,7 +389,7 @@ impl Held {
                         .finish(rules, &self.looks.enchantments, item, &mut part);
                 }
                 let e = world.spawn(part);
-                world.attach_to_bone(e, body, &format!("hand_{side}"), place_of(local))?;
+                world.attach_to_bone(e, body, bone, local)?;
                 parts.push(e);
             }
             self.shown.push((i, id, active, parts));

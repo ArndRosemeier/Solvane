@@ -63,6 +63,7 @@ function quickLinks(){
 function origin(r) {
   const local = D.sites.filter(s=>s.town===r.start).sort((a,b)=>a.levels[0]-b.levels[0]);
   return `<h3>${html(r.start)}</h3>
+  <p>Ask Rissa Brass at the scales about your badge. Her first job takes you to Boro at the smithy. Choose fixed wages with the Cartel or a share of the catch with the night crew.</p>
   <p>At level 3, talk to Cora Cork about the missing cheese. At level 4, visit Tiz Flux at the workshop to hunt an escaped snail in the Underways. You can take either job on its own.</p>
   ${rows(local.map(s=>[link("travel/site-"+s.id,s.name),title(s.theme),"Level "+levels(s.levels)]))}
   <p class="muted">Local companions · ${D.companions.filter(p=>p.location===r.start).map(p=>link("party/recruit-"+p.name,p.name)).join(", ")}</p>`;
@@ -114,7 +115,7 @@ function keyboard(){
 page("start",0,"First steps","Welcome to Veridia","crown","A field guide to Solvane. Start with a new hero or look up a question from the road.",[
   ["arrival","Your first evening",()=>`<p>New heroes arrive at Cinderwick’s Brass Quays market in solo play and on dedicated servers. When you join a friend’s game, you arrive near your host.</p>
     ${steps([
-    "<strong>Choose your hero.</strong> Select New character, then pick a people. The available classes change with that choice. Open the class overview to see how a calling develops before you commit.",
+    "<strong>Choose your hero.</strong> Select New character, then pick a people. The available classes change with that choice. The figure holds your starting weapon. Class overview shows how the calling develops with a simulated kit. Check Arrival &amp; factions before you press Begin.",
     "Find the inn on your minimap. Approach the innkeeper, press "+key("talk")+" and <strong>bind</strong>. If you fall, you can wake up here.",
     "Look for a gold pin and talk to the person there. Open "+key("journal")+" to check your quest and faction standing. Use "+key("map")+" to get your bearings.",
     "Take the road out. Find a lone enemy near your own level. Use "+key("next_target")+" to select it, then use an ability on your arc. Click the glinting body for loot.",
@@ -148,12 +149,13 @@ page("challenge",0,"Difficulty","Difficulty & rest","frost","Compare enemy stren
 page("people",1,"Peoples & origins","Peoples & origins","veridia","Compare senses, attributes and the classes open to each people.",[
   ["heritage","Choose a people",r=>`<div class="actions">${picker("race","People",races,r.id)}</div>
   <div class="panel"><h3>${html(r.name)}</h3><p>${html(r.lore)}</p>
+  <p><strong>Homeland</strong> · ${r.homelands.map(html).join(" and ")}</p>
   ${stats([["Starting town",r.start],["Arrival",title(r.spot)],["Vision",title(r.vision)],["Size",title(r.size)]])}
   <p class="caption">Attribute adjustments</p>
   ${stats(Object.entries(r.attributes).map(([k,v])=>[k.toUpperCase(),v>0?"+"+v:String(v)]))}</div>
   <p>The numbers above are adjustments to the class profile. The character screen shows the combined result. Choose a calling below to see its equipment, teachers and abilities.</p>
   ${chipClasses(r.classes)}`],
-  ["faith","Faith & appearance",()=>`<p>Choose a deity from those available to your people and calling. Faith can change your standing with factions. Check the journal before assuming a settlement will welcome you.</p>
+  ["faith","Faith & appearance",()=>`<p>Choose a deity from those available to your people and calling. Select <strong>Arrival &amp; factions</strong> to see how each watch will react to your choice. After you arrive, check the journal for your current standing.</p>
     <p>Pick a body and use the close view to check your face in motion. Expressions are previews. You can try another hairstyle and return to native leaves or a crest using the same selector.</p>`]
 ]);
 page("classes",1,"Classes & abilities","Classes & abilities","delve","Find a calling, see who teaches it and browse the abilities you can learn.",[
@@ -164,7 +166,7 @@ page("classes",1,"Classes & abilities","Classes & abilities","delve","Find a cal
     <p class="caption">Available to</p><p>${D.races.filter(r=>r.classes.includes(c.id)).map(r=>link("people/"+r.id,r.name)).join(" · ")}</p></div>`],
   ["booklet","Ability book",spellbook],
   ["trainers","Find a trainer",c=>`<p>Seek the <strong>${html(c.hall)}</strong>. A guild master offers lessons when you reach the required level and have sufficient standing. You can buy a scroll early and click it in your bags once you qualify.</p>
-  ${rows(c.teachers.map(t=>[html(t.name),html(t.town),icon("towns")]))}
+  ${rows(c.teachers.map(t=>[html(t.name),html(t.town)+(t.post?" · "+title(t.post):""),icon("towns")]))}
   ${chips([["combat/bars","Arrange action bars"],["augments","Improve abilities"]])}`]
 ]);
 page("combat",1,"Combat & bars","Combat & action bars","crags","Control the start of the fight. Know where your next action will land.",[
@@ -206,6 +208,8 @@ page("travel",2,"Maps & exploration","Beyond the gates","veridia","Read the map,
     <p>These are estimates for the surface. Patrols wander, and dungeons have dangers of their own. Click <strong>Peril</strong> in the legend to hide or restore the colours. Your choice carries across characters.</p>
     <p>Hover over town tokens for buildings and gold pins for quests. Use the journal ${key("journal")} to review objectives. Open ${key("wonders")} for discoveries. At night, toggle your belt lantern with ${key("lantern")}.</p>
     <p>Brass pointers on the rim lead toward nearby places worth exploring. In mapped interiors the minimap switches to a floor plan. Gold outlines walls, ochre marks open ground and blue marks pools.</p>`],
+  ["circle","Circle of Nations",()=>`<p>From the Brass Quays market, go northwest to the Circle of Nations. Its nine embassy gates are free from your first day. Face a gate to see where it leads. Watch for a warning if the local guards are hostile.</p>
+    <p>Walk back through the same gate to return. Your bind stays where you set it. If you plan to stay abroad, ask an innkeeper to change it.</p>`],
   ["rings","Hunt near town",()=>`<p>Wandering groups grow tougher away from the starting settlements. Here are the bands used to place them. Patrols can cross these boundaries, so always check your target.</p>
     ${rows(D.bands.map(b=>["Level "+levels(b.levels),"Groups up to "+b.most+" · "+pct(b.singles)+" solo","To "+b.to_m+" m"]))}
     <h3>Veterans</h3><p>About ${pct(D.veterans.chance)} of the creatures in the wild camps come back as a veteran each time they return. A veteran has its own name, edged in silver, and stands a little taller. It roams around its camp alone. It is much tougher than its kin and worth more experience. It always carries a keepsake named after it, and its other loot is better too.</p>`],
@@ -424,7 +428,7 @@ function buildIndex(){
       entry(p.id+"/"+key,label,p.name,extract.textContent);
     }
   }
-  for(const r of D.races)entry("people/"+r.id,r.name,"People · "+r.start,r.lore);
+  for(const r of D.races)entry("people/"+r.id,r.name,"People · "+r.start,[...r.homelands,r.lore].join(" "));
   for(const c of D.classes){
     entry("classes/"+c.id,c.name,"Class · "+c.hall,c.role);
     entry("classes/"+c.id+"/trainers",c.name+" trainers",c.hall,c.teachers.map(t=>t.name+" "+t.town).join(" "));

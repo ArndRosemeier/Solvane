@@ -2,10 +2,12 @@
 //! report supplies a short step through the sill, never a choice of exit.
 
 use super::{flat, DoorEnd, DoorLook, Doorway, Event, Host, PlayerId, Refused};
-use crate::embassies::Station;
+use crate::embassies::{watch_faction, Station, HUB};
 use crate::host::{interaction_distance, Motion, Stance};
+use crate::townsfolk::FolkSpec;
 use engine::glam::{Mat4, Vec3};
 use engine::portal::{segment_crosses_opening, PortalPlane};
+use solvane_rules::society::Guards;
 use std::collections::BTreeMap;
 
 const EXIT_M: f32 = 2.;
@@ -23,6 +25,19 @@ impl DoorEnd {
         let [x, y, z] = self.at;
         let (sin, cos) = self.yaw_deg.to_radians().sin_cos();
         [x + sin * EXIT_M, y, z + cos * EXIT_M]
+    }
+
+    // Give a walker time to read before the last stride. Stay quiet at the
+    // writing desks, behind the wall, and while walking away after a crossing.
+    fn approaching(self, feet: [f32; 3], yaw: f32, width: f32) -> bool {
+        let [dx, dy, dz] = (Vec3::from_array(feet) - Vec3::from_array(self.at)).to_array();
+        if dy.abs() > 0.6 || dx * dx + dz * dz > 10. * 10. {
+            return false;
+        }
+        let (s, c) = self.yaw_deg.to_radians().sin_cos();
+        dx * s + dz * c >= 0.
+            && (dx * c - dz * s).abs() <= width
+            && (yaw - self.yaw_deg).to_radians().cos() < -0.5
     }
 
     fn crossed(self, from: [f32; 3], to: [f32; 3], width: f32) -> bool {
@@ -123,6 +138,42 @@ impl Host {
         self.doorways()
             .iter()
             .filter(|d| d.look == DoorLook::Embassy)
+    }
+
+    /// Advice for the current traveller, never a travel check. This describes
+    /// the town watch only. Other dangers on the road can change at any time.
+    pub fn embassy_hint(&self, who: PlayerId, folk: &FolkSpec) -> Option<String> {
+        let p = self.player(who)?;
+        if p.dead_since.is_some() || self.fight.unit(p.unit).engaged() {
+            return None;
+        }
+        let town = self.embassy_doors().find_map(|door| {
+            let width = door.size?[0];
+            if door.near.approaching(p.feet, p.yaw_deg, width) {
+                door.to.as_deref()
+            } else if door.far.approaching(p.feet, p.yaw_deg, width) {
+                Some(HUB)
+            } else {
+                None
+            }
+        })?;
+        let place = self
+            .world_map
+            .as_ref()?
+            .places
+            .iter()
+            .find(|p| p.id == town)?;
+        let guards = watch_faction(self.rules, folk, town)
+            .map(|f| self.rules.tier_of(self.standing_of(who, f)).guards);
+        let warning = match guards {
+            Some(Guards::Attack) => " · Guards attack on sight",
+            Some(Guards::Warn) => " · Guards warn, then attack",
+            _ => "",
+        };
+        Some(format!(
+            "{}{warning} · Same gate back · Bind unchanged",
+            place.name
+        ))
     }
 
     /// The host sends the ordinary PutAt for both local and remote walkers.

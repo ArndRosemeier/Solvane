@@ -2,21 +2,11 @@
 //! navigation is kept here, so changed reputations and guest updates show up immediately.
 use super::*;
 use crate::host::Host;
-use crate::view::standing_score as score;
+use crate::view::{guard_reaction as reaction, standing_score as score};
 use engine::ui_skin::{Book, InkMark};
 use solvane_rules::society::{FactionDef, Guards};
 
 const PER_PAGE: usize = 10;
-
-fn reaction(guards: Guards) -> &'static str {
-    match guards {
-        Guards::Aid => "Their guards will help you against their enemies.",
-        Guards::Ignore => "Their guards will let you pass.",
-        Guards::Watch => "Their guards watch you closely but let you pass.",
-        Guards::Warn => "Their guards warn you away. Stay close and they will attack.",
-        Guards::Attack => "Their guards attack on sight.",
-    }
-}
 
 #[derive(Default)]
 pub(super) struct FactionPage {

@@ -56,11 +56,20 @@ impl Visits {
 
     fn claim(&self, h: &mut Host, word: &str, quest: &str, faction: &str) {
         let badge = "one_badge_two_owners";
-        assert!(self
-            .talk(h, RISSA, None, None)
-            .keywords
+        let hello = self.talk(h, RISSA, None, None);
+        let race = &h.player(ME).unwrap().kit.race;
+        let rissa = h.quests().unwrap().person(RISSA).unwrap();
+        let welcome = rissa
+            .greetings
             .iter()
-            .any(|k| k == "badge"));
+            .find(|g| g.race.as_ref() == Some(race))
+            .unwrap();
+        assert!(hello.text.starts_with(&welcome.say));
+        assert_eq!(hello.keywords[0], "badge");
+        assert!(self
+            .talk(h, RISSA, Some("passage"), None)
+            .text
+            .contains("Circle of Nations"));
         assert_eq!(
             self.talk(h, RISSA, Some("badge"), None).offer.as_deref(),
             Some(badge)
@@ -86,6 +95,15 @@ impl Visits {
         self.talk(h, BORO, Some(word), Some(quest));
         assert!(h.player(ME).unwrap().kit.quests.done.contains(quest));
         assert!(h.standing_of(ME, faction) > before);
+        let remembered = self.talk(h, RISSA, None, None);
+        let rissa = h.quests().unwrap().person(RISSA).unwrap();
+        let claim = rissa
+            .greetings
+            .iter()
+            .find(|g| g.after.as_deref() == Some(quest))
+            .unwrap();
+        assert!(remembered.text.starts_with(&claim.say));
+        assert_eq!(remembered.keywords[0], "beach");
         assert_eq!(
             self.talk(h, BORO, Some("crabs"), None).offer.as_deref(),
             Some("teeth_of_the_comb")

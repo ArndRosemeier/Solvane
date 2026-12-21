@@ -1,6 +1,7 @@
 {
   "id": "necromancer",
   "name": "Necromancer",
+  "description": "Raise a skeleton to hold foes while your curses drain them.",
   "armor": "cloth",
   "weapon": {
     "style": "staff",

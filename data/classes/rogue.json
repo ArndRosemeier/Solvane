@@ -1,6 +1,7 @@
 {
   "id": "rogue",
   "name": "Rogue",
+  "description": "Slip behind a distracted foe and strike from the shadows.",
   "armor": "leather",
   "weapon": {
     "style": "dual_wield",

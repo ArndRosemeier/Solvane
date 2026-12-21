@@ -1,6 +1,7 @@
 {
   "id": "enchanter",
   "name": "Enchanter",
+  "description": "Put one foe to sleep while your party fights another.",
   "armor": "cloth",
   "weapon": {
     "style": "staff",

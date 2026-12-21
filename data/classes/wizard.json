@@ -1,6 +1,7 @@
 {
   "id": "wizard",
   "name": "Wizard",
+  "description": "Build ley charges with spells, then spend them in a burst.",
   "armor": "cloth",
   "weapon": {
     "style": "staff",

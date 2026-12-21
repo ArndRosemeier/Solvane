@@ -56,6 +56,11 @@ class ManualDataTests(unittest.TestCase):
             self.assertEqual(race["start"], places["cinderwick"])
             self.assertEqual(race["spot"], "market")
             self.assertTrue(set(race["classes"]) <= classes)
+        elf = next(r for r in self.book["races"] if r["id"] == "elf")
+        self.assertEqual(elf["homelands"], [places["sylvaris"]])
+        for calling in self.book["classes"]:
+            master, = [t for t in calling["teachers"] if t["town"] == places["cinderwick"]]
+            self.assertTrue(master["post"])
         raw = {p["name"]: p for p in read(world / "companions.json")}
         people = {p["id"]: p for p in read(world / "quests.json")["people"]}
         self.assertEqual(len(raw), len(self.book["companions"]))
