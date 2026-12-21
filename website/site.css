@@ -199,6 +199,11 @@ section:not(#home).chapter .spread p{margin-inline:0;text-wrap:pretty}
 .comparison figcaption span{color:#d4d7dc;font:18px Alegreya,sans-serif;letter-spacing:normal}
 .end{background:linear-gradient(#040b14cc,#040b1499),url(media/views/cinderwick.webp) center/cover}
 .end h2{margin-bottom:.8em}
+.end .mac{display:flex;align-items:center;justify-content:center;gap:.55em;width:max-content;margin:2.2em auto 0;font-size:13px;letter-spacing:.04em;color:var(--brass);opacity:.8;text-decoration:none;border-bottom:1px solid var(--rule);padding-bottom:.2em}
+.end .mac:hover,.end .mac:focus-visible{opacity:1}
+.end .mac svg{width:15px;height:15px}
+.end .mac em{font-style:normal;font-size:10px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--rule);padding:.15em .55em;margin-left:.2em}
+section.end:not(#home) .mac-note{max-width:40em;margin:.8em auto 0;font-size:12px;line-height:1.5;opacity:.7}
 footer{justify-content:center;flex-wrap:wrap;gap:1.5em 3em;font-size:13px;padding:2.5em 4vw;color:var(--brass)}
 footer a{gap:1em}
 dialog{background:#07121e;color:#f1ece3;border:1px solid var(--rule);padding:0}

@@ -31,8 +31,8 @@ use std::time::Duration;
 /// How the process and the system stand, in bytes (0 where unknown).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Snapshot {
-    /// Memory the process has committed (Windows: private bytes; Linux:
-    /// resident, the nearest figure there).
+    /// Memory the process has committed (Windows: private bytes; Linux and
+    /// macOS: resident, the nearest figure there).
     pub process: u64,
     /// What of it is in RAM now.
     pub working_set: u64,
@@ -434,7 +434,7 @@ mod os {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(all(not(windows), not(target_os = "macos")))]
 mod os {
     use super::Snapshot;
 
@@ -490,6 +490,82 @@ mod os {
         // SAFETY: a write of a live slice to fd 2.
         unsafe {
             write(2, bytes.as_ptr().cast(), bytes.len());
+        }
+    }
+
+    pub fn uptime_s() -> u64 {
+        use std::sync::OnceLock;
+        use std::time::Instant;
+        static START: OnceLock<Instant> = OnceLock::new();
+        // Only `watch` (outside the allocator) makes the first call.
+        START.get_or_init(Instant::now).elapsed().as_secs()
+    }
+}
+
+/// macOS has no /proc: the task's resident size from Mach, the machine's RAM
+/// from sysctl and free pages from the VM statistics. It has no commit limit
+/// (swap grows as needed), so the commit figures repeat RAM.
+#[cfg(target_os = "macos")]
+mod os {
+    use super::Snapshot;
+    use core::mem::{size_of, zeroed};
+
+    #[allow(deprecated)] // libc points to the mach2 crate for these calls.
+    pub fn snapshot() -> Snapshot {
+        let mut s = Snapshot::default();
+        // SAFETY: each call fills a zeroed struct of the size it is told.
+        unsafe {
+            let mut task: libc::mach_task_basic_info = zeroed();
+            let mut count = (size_of::<libc::mach_task_basic_info>() / size_of::<libc::natural_t>())
+                as libc::mach_msg_type_number_t;
+            if libc::task_info(
+                libc::mach_task_self(),
+                libc::MACH_TASK_BASIC_INFO,
+                (&mut task as *mut libc::mach_task_basic_info).cast(),
+                &mut count,
+            ) == libc::KERN_SUCCESS
+            {
+                s.process = task.resident_size;
+                s.working_set = task.resident_size;
+                s.peak = task.resident_size_max;
+            }
+            let mut ram: u64 = 0;
+            let mut len = size_of::<u64>();
+            if libc::sysctlbyname(
+                c"hw.memsize".as_ptr(),
+                (&mut ram as *mut u64).cast(),
+                &mut len,
+                core::ptr::null_mut(),
+                0,
+            ) == 0
+            {
+                s.ram = ram;
+            }
+            let mut vm: libc::vm_statistics64 = zeroed();
+            let mut count = (size_of::<libc::vm_statistics64>() / size_of::<libc::integer_t>())
+                as libc::mach_msg_type_number_t;
+            if libc::host_statistics64(
+                libc::mach_host_self(),
+                libc::HOST_VM_INFO64,
+                (&mut vm as *mut libc::vm_statistics64).cast(),
+                &mut count,
+            ) == libc::KERN_SUCCESS
+            {
+                let page = libc::sysconf(libc::_SC_PAGESIZE).max(0) as u64;
+                let free = u64::from(vm.free_count) + u64::from(vm.inactive_count)
+                    + u64::from(vm.purgeable_count);
+                s.ram_free = free * page;
+            }
+        }
+        s.commit_limit = s.ram;
+        s.commit_free = s.ram_free;
+        s
+    }
+
+    pub fn stderr(bytes: &[u8]) {
+        // SAFETY: a write of a live slice to fd 2.
+        unsafe {
+            libc::write(2, bytes.as_ptr().cast(), bytes.len());
         }
     }
 
