@@ -1673,9 +1673,9 @@ impl PlayLoop {
         intents_out: &mut IntentsOut,
         levels_out: &mut LevelsOut,
     ) -> EngineResult<()> {
-        let PlayLoop { ref mut aug_ui, mut bar_shown, ref mut bar_ui, ref mut character,
+        let PlayLoop { ref mut aug_ui, mut bar_shown, ref mut bar_ui, ref mut character, ref mut combat_hud,
             companion, demo, front_demo, hide_hud, ref mut hinges, ref mut host, ref mut inv_ui,
-            ref mut is_banker, ref mut map_ui, mut paused, ref mut pocket_inspect,
+            ref mut is_banker, ref mut loot_click, ref mut map_ui, mut paused, ref mut pocket_inspect,
             ref mut pocket_world, ref mut prefs, ref mut quest_book, ref mut quest_ui,
             ref mut roster, ref mut service_ui, ref mut session, mut settings_from_bar,
             ref mut talk_near, ref mut trade_ui, who, ref mut wonders_ui, .. } = *self;
@@ -1756,7 +1756,7 @@ impl PlayLoop {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                         solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
                     }
-                    session.act(host, who, intent);
+                    work_fixture(loot_click, combat_hud, host, session, who, intent);
                 }
             }
             let player_near = (talk_near.is_none() && !fixture)
@@ -3044,6 +3044,7 @@ impl PlayLoop {
                 field_guide.event(&mut c.guide, &e.event, who, my_unit, |id| host.mob(id).is_some());
             }
             loot_click.on_event(e, who);
+            loot_click.toast_event(&host, &e.event, who);
             party_ui.on_event(&e.event, now);
             if let Event::PartyChat { who: speaker, .. } = &e.event {
                 if *speaker == who {
@@ -3211,8 +3212,8 @@ impl PlayLoop {
         bodies_out: &mut BodiesOut,
     ) -> EngineResult<ClicksOut> {
         let PlayLoop { ref mut character, mut clicks_right, mut clicks_tried, ref mut cloister,
-            ref mut delve_set, demo, front_demo, ref mut gatehouse, ref mut headless, hide_hud,
-            ref mut hinges, ref mut host, ref mut items_check, mut most_looking, my_unit,
+            ref mut combat_hud, ref mut delve_set, demo, front_demo, ref mut gatehouse, ref mut headless, hide_hud,
+            ref mut hinges, ref mut host, ref mut items_check, ref mut loot_click, mut most_looking, my_unit,
             ref mut session, who, ref mut wildlife, .. } = *self;
         let Tick { me, .. } = *t;
         let AbilityBarOut { mut click_at, .. } = *ability_bar_out;
@@ -3238,7 +3239,7 @@ impl PlayLoop {
                     if let Some(c) = character.as_mut().filter(|_| !demo && !front_demo && !hide_hud) {
                         solvane_game::field_guide::FieldGuide::action(&mut c.guide, &intent);
                     }
-                    session.act(host, who, intent);
+                    work_fixture(loot_click, combat_hud, host, session, who, intent);
                     click_at = None;
                 }
             }
@@ -4845,6 +4846,7 @@ impl PlayLoop {
                 loot_click.close();
             }
         }
+        inv_ui.loot_toasts(frame, &loot_click.toasts(frame.time));
         // The trading window: shut when its vendor is out of reach (or the
         // player died); otherwise their table laid out and drawn.
         let talking = quest_ui.talking_to().is_some() && quest_ui.talking_to() == talk_near.as_deref();
@@ -5568,7 +5570,7 @@ impl PlayLoop {
             bot_done = done;
         }
         if demo {
-            for i in items_check.demo(&host, who, inv_ui, bot_done, loot_click.open(), now) {
+            for i in items_check.demo(&host, who, inv_ui, bot_done, loot_click.corpse_open(), now) {
                 session.act(host, who, i);
             }
         }
@@ -6349,4 +6351,14 @@ fn out_of_the_floor(
         );
     }
     Ok(rescued)
+}
+
+/// A fixture worked by key or click: a chest or reliquary opens its loot
+/// window to pick from; anything else goes to the host.
+fn work_fixture(loot_click: &mut LootClick, combat_hud: &mut CombatHud, host: &mut Host, session: &mut Session, who: PlayerId, intent: Intent) {
+    match loot_click.fixture(host, who, intent) {
+        solvane_game::loot_click::Fixture::Send(i) => session.act(host, who, i),
+        solvane_game::loot_click::Fixture::Window(Clicked::Said(line)) => combat_hud.say(line, view::Tone::Quiet.style()),
+        solvane_game::loot_click::Fixture::Window(Clicked::Opened) => {}
+    }
 }

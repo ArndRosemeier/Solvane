@@ -921,7 +921,7 @@ mod tests {
         assert!(!fetish_on(&h, c), "two lie unlooted already: no third");
         assert!(quest_news(&events(&mut h)).is_empty());
         // The loot window marks it as a quest item.
-        let view = crate::item_view::loot(&h, me, a).unwrap();
+        let view = crate::item_view::loot(&h, me, &crate::loot_click::LootFrom::Corpse(a)).unwrap();
         let card = view
             .things
             .iter()

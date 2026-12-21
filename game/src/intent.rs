@@ -118,6 +118,10 @@ pub enum Intent {
     Meditate,
     /// A fixed dungeon fixture. Only the host knows its position, cost and contents.
     Interact(String),
+    /// Take from an opened chest or reliquary (its fixture id): one thing,
+    /// by its place in the cache, or everything that fits. `Interact` on a
+    /// cache takes everything too; the game opens its loot window instead.
+    LootCache { id: String, index: Option<u32> },
     /// Base centre of an ordinary swinging door. No lock or fixture authority.
     OpenDoor([f32; 3]),
     /// Use the home stone: a doorway to the player's bind point
