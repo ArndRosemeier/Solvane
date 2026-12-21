@@ -37,7 +37,7 @@
   "game/src/encampment.rs::sunken_village": 194,
   "game/src/encampment.rs::watch_camp": 241,
   "game/src/exchange_ui.rs::TradeUi::draw_exchange": 164,
-  "game/src/field_guide.rs::FieldGuide::draw": 205,
+  "game/src/field_guide.rs::FieldGuide::draw": 191,
   "game/src/front/appearance.rs::State::appearance": 216,
   "game/src/habitat_pockets.rs::PreparedHabitatModels::prepare": 208,
   "game/src/host.rs::Host::apply_intent": 218,

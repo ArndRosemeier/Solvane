@@ -570,6 +570,15 @@ Check those opportunities with live controls before judging the cues.
 
 #### Hands-on checks
 
+Start with a player who has never heard of Rissa. Finish the power tour
+and stand still for 20 seconds without opening a menu. Can they find
+the market scales, get the job, reach the smithy and pick a reward
+without being told a name or keyword? Check that turning the camera
+changes the direction. Stand closer to a neighbour and check that the
+guide offers a click on the intended person. Repeat after skipping the
+tour and rebinding movement and Talk. Close the tip and look for the
+same lead in the empty journal.
+
 1. On a real GPU, measure loading to first control, RAM, card memory and
    `hitch.log` on the Brass Quays with the opening dialog visible. Try a
    halfling and a giantkin. Check the market from the return direction too.

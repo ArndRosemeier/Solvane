@@ -42,6 +42,9 @@ lessons! {
     Map => "map", "Find your bearings",
         format!("Open the map with {}. Scroll to zoom.", key(A::Map)),
         "Drag to find towns and their services.";
+    Badge => "cinderwick_badge", "First job in Cinderwick",
+        "Find Rissa Brass at the market scales.",
+        "Click the red “badge”, then “Take it”.";
     Talk => "talk", "Meet the locals",
         format!("Click a named person, or press {}.", key(A::Talk)),
         "At a shop, look for the Talk button.";

@@ -2,6 +2,7 @@
 //! place the player next to each post, without testing pathfinding or rendering.
 use super::*;
 use crate::test_rules as rules;
+use solvane_game::field_guide::BadgeLead;
 use solvane_game::host::{services::Lore, DoorEnd, OpenGround, Stance, XpFrom};
 use solvane_rules::{quests::Reply, services::Offer, trade::Market};
 
@@ -9,6 +10,11 @@ const TOWN: &str = "cinderwick";
 const RISSA: &str = "rissa_brass";
 const BORO: &str = "boro_rivet";
 const ME: PlayerId = PlayerId(0);
+
+fn lead(h: &Host, yaw: f32, near: Option<&str>) -> Option<(&'static str, [String; 2])> {
+    let keys = solvane_game::options::Controls::default().keys();
+    Some(BadgeLead::sample(h, h.quests()?, ME, yaw, near)?.copy(&keys))
+}
 
 // Sample the player's floor beside each post independently of the NPC.
 struct Visits(BTreeMap<String, [f32; 3]>);
@@ -56,6 +62,9 @@ impl Visits {
 
     fn claim(&self, h: &mut Host, word: &str, quest: &str, faction: &str) {
         let badge = "one_badge_two_owners";
+        let (_, lines) = lead(h, 0., Some(RISSA)).unwrap();
+        assert!(lines[0].contains("Press F") && lines[1].contains("badge"));
+        assert!(lead(h, 0., Some(BORO)).unwrap().1[0].contains("Click Rissa Brass"));
         let hello = self.talk(h, RISSA, None, None);
         let race = &h.player(ME).unwrap().kit.race;
         let rissa = h.quests().unwrap().person(RISSA).unwrap();
@@ -75,9 +84,13 @@ impl Visits {
             Some(badge)
         );
         h.apply_intent(ME, Intent::AcceptQuest(badge.into()));
+        assert!(lead(h, 0., None).unwrap().0.contains("Boro Rivet"));
         self.talk(h, BORO, None, None);
+        assert!(lead(h, 0., None).unwrap().0.contains("Return to Rissa"));
         assert_eq!(self.talk(h, RISSA, None, None).review, [badge]);
+        assert!(lead(h, 0., Some(RISSA)).unwrap().1[1].contains("Hand in"));
         self.talk(h, RISSA, None, Some(badge));
+        assert!(lead(h, 0., Some(RISSA)).is_none());
         assert!(h.player(ME).unwrap().kit.quests.done.contains(badge));
         let inv = h.inventory(ME).unwrap();
         assert!(inv
@@ -383,6 +396,11 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
                     let (feet, yaw) = server_mode::arrival(&hero, &map.id, &towns, &homes);
                     h.join_saved(&hero, feet, yaw).unwrap();
                     assert_eq!(h.player(ME).unwrap().home, homes[people].0);
+                    // Before visiting anyone or moving, the player needs a destination.
+                    let (title, lines) = lead(&h, yaw, None).unwrap();
+                    assert!(title.contains("Rissa Brass"));
+                    assert!(lines[0].contains("Market scales") && lines[0].contains("left"));
+                    assert!(lines[1].contains("Hold W"));
                     visits.visit(&mut h, RISSA);
                     let saved = h
                         .character_save(ME, &hero, "Veridia", &map.id, 0., 0, "test")
