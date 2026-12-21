@@ -316,7 +316,7 @@ impl QuestUi {
             (
                 "Journal",
                 active.and_then(|_| book.journal_line(log, &q.id))
-                    .unwrap_or_else(|| q.done.clone()),
+                    .unwrap_or_else(|| q.completion(log).to_owned()),
             ),
             ("Reward", self.reward_text(book, log, q)),
             ("Offered", q.offer.clone()),

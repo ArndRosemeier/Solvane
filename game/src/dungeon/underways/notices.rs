@@ -179,3 +179,27 @@ fn read_directions_from_the_floor_in_front_of_each_sign() {
     }
     assert!(unique.len() >= 22);
 }
+
+#[test]
+fn the_marble_street_notice_follows_the_first_turn_of_the_white_stair() {
+    let dir = crate::game_root().join("../data");
+    let text: Vec<Notice> =
+        crate::data_file::read_json(&dir.join("world/veridia/underways_signs.json")).unwrap();
+    let notice = text.iter().find(|n| n.piece == "marble_street").unwrap();
+    let w = Warren::load(&dir.join("dungeons"), super::ID).unwrap();
+    let piece = |id: &str| &w.file().pieces.iter().find(|p| p.id == id).unwrap().kind;
+    let PieceKind::Chamber { at, .. } = piece("marble_street") else {
+        panic!()
+    };
+    let PieceKind::Tunnel { points, .. } = piece("white_stair") else {
+        panic!()
+    };
+    let mut path = points.iter().rev();
+    assert_eq!(path.next(), Some(at));
+    let west = path.next().unwrap();
+    assert!(west[0] < at[0] && west[2] == at[2]);
+    assert!(path.find(|p| p[2] != at[2]).unwrap()[2] < at[2]);
+    assert!(notice
+        .body
+        .contains("west, then north to the courts and ferry"));
+}

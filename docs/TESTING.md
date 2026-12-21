@@ -291,7 +291,10 @@ or the server’s `--saves` directory.
    lid should stay open. In a fresh world it should be barred from above.
    Take the quest after a party has finished. Approach the repaired
    outlet to get personal credit, then visit Pax and Cora. Check that
-   standing overhead on the street gives no credit.
+   standing overhead on the street gives no credit. Revisit the fork, loft
+   and throne with a guest after reloading. The unused parts should be
+   gone and the King should no longer offer a trade. Defeating the guard
+   now should give no outlet key.
 
 #### The Escaped Apprentice
 
@@ -336,7 +339,9 @@ and use Talk. Step behind the wall or onto a different floor to lose the prompt.
    three hand statues together and come back after the chest is empty.
 3. Try the short swim from the sea cave and the dry towpath from the
    market. Send the other player by the oil cellar and the Inverted Towers.
-   Open the tower return. Reach the boulevard from both ends.
+   Open the tower return. Reach the boulevard from both ends. At Marble Street
+   follow the notice back to the courts. The white stair starts west and
+   bends north.
 4. Visit Orr via the west stair. Look up to the rail, then visit the
    gantry. Reverse the order with a friend. Only personal sightings should
    add drawings. Compare the [window views](../calibration/underways/README.md)
@@ -592,7 +597,10 @@ the counter and use Talk to read the cook’s log. Check a short and a tall
 character. Behind the cabin the prompt should disappear.
 
 - Before the sale, look for the locked shutters and a sealed notice under
-  the ladle. Take the sounding and recover both plate impressions.
+  the ladle. Take the sounding and recover both plate impressions. Try
+  each hand-in order. After both, check the last reply, the journal and
+  Rissa’s **beach** topic for an auction lead. None should send you to
+  Boro for another sounding.
 - Finish **The Price of a Kitchen** with Rissa and Boro. Return to the same
   counter. Check the open hatch, two pots, bowls and first breakfast entry.
 - After **Clocking Off**, try each choice on separate characters. The hall

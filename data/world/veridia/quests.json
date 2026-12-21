@@ -2373,8 +2373,8 @@
         {"after": "the_punch_clock", "say": "Mother always set a bowl aside for Old [Overtime]. Your count at the wheel tells me why."},
         {"after": "nineteen_and_a_half", "say": "Boro has the Good Aunt's receipt. Ask him about the works at the smithy."},
         {"after": "the_price_of_a_kitchen", "say": "You saved Mother's kitchen. The Good Aunt's open by the stranded boiler on Salvage Beach. Now there's an extra bowl on her [invoice]."},
-        {"after": "the_cartels_mark", "say": "Empty net this morning. The Cartel still owes you a full wage. Boro has the [beach] tally."},
-        {"after": "the_crews_mark", "say": "The night crew left your share by the scales. The crab took its half in mussels. Boro has the [beach] tally."},
+        {"after": "the_cartels_mark", "say": "Empty net this morning. The Cartel still owes you a full wage. I keep the [beach] tally beside the [plates]."},
+        {"after": "the_crews_mark", "say": "The night crew left your share by the scales. The crab took its half in mussels. I keep the [beach] tally beside the [plates]."},
         {"after": "one_badge_two_owners", "say": "Two owners, one catch. Fixed wages under the [charter] or shares with the night [crew]?"},
         {"race": "human", "say": "Valenport sent you to price the wreck? Good. I've got two buyers with the same name."},
         {"race": "elf", "say": "Your letter from Sylvaris says you're tracing a lost cargo. So is someone using your number."},
@@ -2397,20 +2397,24 @@
         "charter": {
           "say": "File under the Cartel charter. The owner gets salvage rights, the beach hands get a fixed wage. Three meals on a good day or a bad one. Tell Boro 'charter' at the smithy, or hear out the [crew].",
           "offer": "the_cartels_mark",
-          "after": "Boro has the charter. Ask him about the [beach]."
+          "after": "Boro has the charter. The [beach] tally goes in my book."
         },
         "crew": {
           "say": "Sign the night crew's book. Split every find among the hands. On a lean tide, they'll go hungry. Tell Boro 'crew' at the smithy, or read the [charter] again.",
           "offer": "the_crews_mark",
-          "after": "Your name's in the night book. Ask Boro about the [beach]."
+          "after": "Your name's in the night book. The [beach] tally goes in my book."
         },
         "beach": {
-          "say": "Boro Rivet keeps the tide tables by the smithy. Ask him about the beach and the crabs. Then come see me for [plates]."
+          "say": "Boro Rivet keeps the tide tables by the smithy. Ask him about the beach sounding. I keep the [plates] here.",
+          "say_after": {
+            "quest": "soundings_at_salvage_beach",
+            "say": "Four fathoms. I’ve filed your sounding. The [plates] prove it’s the Good Aunt we’re bidding for at the [auction]."
+          }
         },
         "plates": {
           "say": "We press the ship's brass nameplates into sealing wax before a sale. Rats and bilge oozes got into the seal box. Find two impressions while we can still read them.",
           "offer": "brass_in_the_bilge",
-          "after": "Those dents in the wax match the plates. Bring Boro's sounding for the [auction]."
+          "after": "Both seals match. They go beside Boro’s sounding in the [auction] book."
         },
         "auction": {
           "say": "The auctioneer calls the Good Aunt scrap. Your sounding proves we can float her again. Ask Boro to read the wax impressions aloud at the smithy.",
@@ -2489,7 +2493,7 @@
         "crabs": {
           "say": "Little shore crabs keep jamming the beach combs. Clear two. Mind the great steaming one. We call her Kettleback, and she's eaten bigger folk than us.",
           "offer": "teeth_of_the_comb",
-          "after": "One comb back in service. Can you take a sounding at the [beach]?"
+          "after": "One comb back in service. I keep the [beach] soundings here too."
         },
         "beach": {
           "say": "A crab hauled the Good Aunt's diving bell up to Salvage Beach. The crew dragged the galley up beside it for the sale. Take a sounding there. Can we float her back out?",
@@ -5164,6 +5168,10 @@
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
       "done": "Four fathoms? Enough to float her even at low tide. Take that to Rissa at the market. Ask her about the plates and the [auction].",
+      "done_after": {
+        "quest": "brass_in_the_bilge",
+        "say": "Four fathoms? We can float her even at low tide. Rissa has both seals. Meet her at the market for the [auction]."
+      },
       "emblem": "eye",
       "faction": "cinderwick_trade_cartels"
     },
@@ -5192,7 +5200,11 @@
         }
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",
-      "done": "GOOD on one, AUNT on the other. My mother ran a kitchen on that boat. Boro has a job for you at the [beach]. I'll see you at the [auction].",
+      "done": "GOOD on one, AUNT on the other. My mother ran a kitchen on that boat. Ask Boro by the smithy about the [beach] sounding. We’ll need it at the [auction].",
+      "done_after": {
+        "quest": "soundings_at_salvage_beach",
+        "say": "GOOD on one, AUNT on the other. My mother ran a kitchen on that boat. Four fathoms under her keel, you said? Let’s save her at the [auction]."
+      },
       "emblem": "eye",
       "faction": "cinderwick_night_market"
     },
