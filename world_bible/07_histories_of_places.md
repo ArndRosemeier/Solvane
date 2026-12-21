@@ -14,9 +14,16 @@ and are now canon. They keep to Chapter 1's Four Ages, Chapter 3's gazetteer and
 place notes already in the data (`pockets.json`, `athenaeum.json`, the quests). Tivik is a careful
 historian with opinions: where his sources disagree he says so, and the disagreement is canon too.
 
-**Format.** `### Title {#id}` starts a history (the id is what a topic's `history` names). The
+**Format.** `### Title {#id}` starts a history (the id is what a topic's `history` names; give it
+the id of the map place or dungeon it tells of, or name those as `{#id places=map_id,other_id}`). The
 first line in `*italics*` is its era line. Paragraphs follow. Lines starting with `>` are Tivik's
 margin note, drawn last in red ink. `##` headings group the histories and are not shown in the game.
+
+**Keep them current.** Tivik tells of places as the game has them now. When a place changes in the
+game (a town is overrun, a dungeon opens, a new master takes it), change its history and Tivik's
+short answer in the same change. Every settlement and dungeon on the map has a history, and every
+dungeon's history names whoever holds its deepest room: the quest tests refuse anything less
+(`tivik_knows_every_settlement_and_dungeon_as_it_is_now`).
 
 ---
 
@@ -87,7 +94,7 @@ Fewer than half are lit today. The rest wait on the ridges and in the jungles fo
 
 > The Keepers say a spire hums a little before it carries you. My clerk swears each one hums a different note. He has written them down. If anyone can read music, the Athenaeum would be grateful.
 
-### The Star-Circles {#star_circles}
+### The Star-Circles {#star_circles places=whispering_meadow_star_circle,blight_edged_star_circle}
 *Age II, from about 2,600 BS · the druids' answer to the spires*
 
 When the mages of Mirelle began to raise the Way-Spires, the Root-Singers of Vael-Root and the druids of Sylvara objected. A spire, they said, takes the Loom where a city wants it to go. A grove lets it go where it goes. They planted their reply: rings of standing stones and silver-oaks at the old wild sanctuaries, tuned to one another by song over generations, so that a druid at one circle could step through to another.
@@ -122,11 +129,11 @@ The Iron Quarantine Wall, the pyres of Ashbury and the sealed Abbey of Saint Vey
 
 Valenport began as a beach. The first human traders of the Valen mouth hauled their boats up on the sand under the white cliffs of Sapphire Bay, because the reefs broke the swell and the river brought down timber. By about 6,800 BS there was a stockade, a shrine to Solarius on the headland where the Bastion Spire now stands, and a market where the fishermen of the bay traded with the coral-kin who lived beneath it. The Pelagians still come to the Exchange Wharf with pearls. They remember the beach better than we do.
 
-In 3,200 BS Valenport sent one of the four envoys who swore the Silver Concord, and the next three thousand years made it rich. The Concord built the limestone terraces you see, the Grand Sea-Wall and an aqueduct that brought sweet water forty miles across the Suncoast Downs to cisterns under the hill. Late in the age the Valen Kings ruled from the upper ward, and their King's Causeway ran east to the river crossings. They were not grand kings. Their charters begin "by leave of the guilds", and the guilds made sure of it.
+In 3,200 BS Valenport sent one of the four envoys who swore the Silver Concord, and the next three thousand years made it rich, and then made it vain. The Concord city was built for people who expected to be looked at. It had the limestone terraces and the Grand Sea-Wall; the Long Aqueduct, which brought sweet water forty miles across the Suncoast Downs and strode into the city over the roofs on two tiers of arches; the Sea Road, a colonnade from the market to the Sea Gate, with a triumphal arch at its head; the Rotunda and its great dome; and two colossal kings at the ends of the quay, each taller than any tower in the city, so that every ship coming in passed between them. Late in the age the Valen Kings ruled from the upper ward, and their King's Causeway ran east to the river crossings. They were not grand kings, whatever their statues say. Their charters begin "by leave of the guilds", and the guilds made sure of it.
 
-The Sundering nearly ended the city. The surge of Year 0 came over the sea-wall at night and drowned the lower ward to the second terrace. The last Valen King, Aurel the Fourth, was in the lower ward. The aqueduct broke on the downs; the cisterns filled with silt and the bones of the drowned. When the survivors rebuilt, they built on top. The Undercroft, where smugglers and worse now keep out of the Watch's way, is the old city, still standing under the new one, arch for arch.
+The Sundering nearly ended the city. The surge of Year 0 came over the sea-wall at night and drowned the lower ward to the second terrace. The last Valen King, Aurel the Fourth, was in the lower ward. The aqueduct broke on the downs; the cisterns filled with silt and the bones of the drowned. When the survivors rebuilt, they built on top. The Undercroft, where smugglers and worse now keep out of the Watch's way, is the old city, still standing under the new one, arch for arch. The giants above ground fared no better. The surge threw down the colossus on the far shore, whose head still lies in the bay across the river mouth, and cracked the Rotunda's dome, which has been under scaffolding for as long as anyone can remember.
 
-Valenport governed itself after that, through the Admiralty, the guild halls and a council of magistrates, and it governed well enough to lead the First Lanterns. Its artificers stood with the ley-weavers of Sylvaris in 341 AS when the first spire was re-lit, and the Valenport Charter still sets the rules for every Keeper in the world. Today the city is the heart of the Bastion Accord: proud, lawful, crowded and very wary of anyone it cannot tax.
+Valenport governed itself after that, through the Admiralty, the guild halls and a council of magistrates, and it governed well enough to lead the First Lanterns. Its artificers stood with the ley-weavers of Sylvaris in 341 AS when the first spire was re-lit, and the Valenport Charter still sets the rules for every Keeper in the world. The merchant city of today lives inside the bones of the old one. Shops lean against the colonnade, washing hangs from the aqueduct, and the guilds patch Concord marble with timber and argue about who pays for the scaffolding. Valenport is the heart of the Bastion Accord: proud, lawful, crowded and very wary of anyone it cannot tax.
 
 > The Admiralty's own history says the city was never taken in seven thousand years. That is true if you do not count the sea. The sea took it once and handed it back.
 
@@ -221,9 +228,20 @@ Brambleford signed the Silver Concord around 2,600 BS, after four hundred years 
 
 In the Centuries of Ash the vale did something no other people managed. It disappeared. The druids of the Whispering Meadow drew Sylvara's mists down over the hills, the hearth-priests of Aurelia warded every door, and for two hundred years travellers on the Causeway found a fog where the vale should be and went round it. The halflings ate badly, kept warm and kept quiet. When the mists lifted in about 220 AS, Brambleford had lost fewer people than any realm in Veridia, and had invented eleven new recipes for turnip.
 
-The Great Mill on the river bend was built in 371 AS and serves as council chamber, tavern and granary at once, which tells you how halflings govern. Today the Shire-Wardens keep the bounds against gnolls and boars, and the vale welcomes almost anyone who wipes their feet.
+The Great Mill on the river bend was built in 371 AS and serves as council chamber, tavern and granary at once, which tells you how halflings govern. Today the Shire-Wardens keep the bounds against gnolls and boars, and the vale welcomes almost anyone who wipes their feet. In the hills to the west the Wardens keep one more watch, over the Hollow Sun, an old clock under the ground that the vale would rather not talk about.
 
 > I counted six homes on the hill above the mill in the painting. The miller counted eleven. We were both right: five of the doors open into the same burrow. Halflings consider this obvious.
+
+### The Hollow Sun {#hollow_sun}
+*An underground sun-clock in the hills west of Brambleford · built about 880 BS · stopped on the last day of summer*
+
+In about 880 BS a priestess of Solarius named Solenne persuaded the Moot of the Vale, the Concord's astronomers and a remarkable number of halfling stonemasons to build her a clock under the hill. A mirror shaft brought the noon sun down into a court where a great dial told the hours; a water clock kept them through the night; and in the Ephemeris, a library of brass charts, the astronomers recorded every eclipse that had been and every eclipse to come. The halflings called it the Hollow Sun and set their market days by it for eight hundred years.
+
+The clock's end is a halfling story, which means that it is told kindly and that the facts are in the footnotes. Solenne lived very long, as priests of Solarius sometimes do. In her last years she could not bear to let the summer go, and on the last day of one summer she stopped the clock. The vale says she would not bury the last day of summer, so she buried the sun instead. The Ephemeris showed an eclipse due the next morning. Archivist Ved, her clerk, struck its date from every chart but one, and the eclipse came anyway, and the mirror shaft brought the black sun down into the court. When the Sundering came, the water clock overflowed, and the lower halls have been flooded ever since.
+
+The Shire-Wardens kept a watch at the clock until the night watch ended at sunrise and nobody came to relieve the last warden, Meret, who has stood there since. Above the drowned water clock the watch cut a dry inspection way; the Watch Gate leads in by it. The Pickers' Gate leads into the arcade, where scavengers prise hours off the small copy of the dial. Their leader, Nix the Sunpicker, has taken eleven of them and wears the twelfth. Further in, the counterweight of the dry cistern has learned to walk, and beyond the flood the oldest meridian still points to the black sun, where Solenne the Unsetting waits.
+
+> The Moot's record of the clock's last day is one line long: "The sun did not come up in the Hollow today. Market postponed." Halflings have a gift for proportion. I envy it.
 
 ### Cider-Press Commons {#cider_press_commons}
 *Orchard village of Brambleford Vale · a common press since 1,400 BS*
@@ -238,7 +256,7 @@ In autumn the whole vale smells of the Commons. The press runs day and night, th
 
 > The Concord tax roll lists Grandmother Russet as "one apple-tree, old, of no value". She has outlived the Concord, the roll and the clerk. I like to think she knows.
 
-### Briar-Hollow Thicket {#briar_hollow}
+### Briar-Hollow Thicket {#briar_hollow places=briar_hollow_thicket}
 *Bramble wilds of Brambleford Vale · fey ground since before the halflings*
 
 Briar-Hollow is older than the hedges of the vale and older, the druids think, than the halflings. Bramble walls taller than a rider close around a mossy hollow where rings of toadstools come and go overnight. Halfling children are told the thorns move when nobody looks. Halfling parents believe it too, which is why nobody has ever tried to clear the thicket, and why the vale's hedges end politely a long stone's throw from its edge.
@@ -264,14 +282,14 @@ Fort Oakhaven today is the frontier garrison of Veridia's north. The rangers wat
 
 > The painter sent a pressed oak leaf in the bill for her picture of Oakhaven. Our clerk filed it under timber imports. I went to look for it last spring and found it, and found that someone had also filed the bill under botany.
 
-### Gnollcrag Warrens {#gnollcrag}
+### Gnollcrag Warrens {#gnollcrag places=gnollcrag_warrens}
 *Under the Pineward March · a Concord signal-tower and cistern · a Redjaw den for three generations*
 
 The limestone tooth north of Oakhaven was a Concord work long before it was a den. Around 2,200 BS the Concord built a signal-tower on the crag to guard the northern timber pass, and cut a great cistern beneath it so that the garrison could hold out through a siege. The tower spoke to Oakhaven by mirror in the day and fire at night; the cistern held enough water for a hundred soldiers for a year. It was never besieged.
 
 After the Sundering the garrison went home and did not come back. For six hundred years the tower crumbled and the cistern filled with rain, and the only residents were bats and the ivory dead of the watchmen who had not gone home. Then, about three generations ago, in the 530s AS, the Redjaw gnolls came down from the north ridges, found the cistern and started digging.
 
-They dug well. The Redjaws have turned the Concord's vaults into a spiralling warren, a shaft and a flooded brewery, with kennels for their war-hyenas and a hall for their chief. From it they raid Oakhaven's logging camps and Brambleford's orchards, and every few years the rangers and militia go in and drive them deeper, which so far has only made the warren larger. The present war-chief, Ironmaw, carries a Concord greatsword taken from the old garrison's armoury. The gnolls believe it makes him unkillable. So far the evidence is on their side.
+They dug well. The Redjaws have turned the Concord's vaults into a spiralling warren, a shaft and a flooded brewery, with kennels for their war-hyenas and a hall for their chief. From it they raid Oakhaven's logging camps and Brambleford's orchards, and every few years the rangers and militia go in and drive them deeper, which so far has only made the warren larger. Their present chief, whom the rangers call War-Chief Ironmaw, carries a Concord greatsword taken from the old garrison's armoury. The gnolls believe it makes him unkillable. So far the evidence is on their side.
 
 The rangers mark the way down by the scraps of red cloth the gnolls tie at every turning. The red, I am told, is a warning to other packs. To us it is a map.
 
@@ -318,7 +336,7 @@ The Rest is the Guild's house in all but name. Its innkeeper is always a Guild o
 
 > The binding stone in the yard was a Concord milestone before it was a binding stone. The distance to Valenport is still cut into its face. It is wrong by three miles, and has been since the Causeway was re-routed in 433 AS. Nobody has ever complained.
 
-### Three-Arches Toll Bridge {#three_arches}
+### Three-Arches Toll Bridge {#three_arches places=three_arches_toll_bridge}
 *Concord stone over the lower Valen · older than the Causeway it carries*
 
 The bridge is three arches of grey Concord stone, and it is older than the road on top of it. Concord engineers built it around 2,300 BS to carry the river road over the Valen. When the Valen Kings laid the King's Causeway some two thousand years later, they simply widened the deck and ran the new road across. If you look under the eastern arch you can see the join: grey Concord stone below, yellow Valen limestone above, and the masons' marks of both.
@@ -331,7 +349,7 @@ The toll-keeper will tell you the river takes its own toll from anyone who tries
 
 > Hesk's bill of sale is in the Guild archive. It sells "the bridge, the towers, the toll and the river under it". The Guild has never tried to collect on the river. Hesk was a better lawyer than they knew.
 
-### Thornwall Estate {#thornwall}
+### Thornwall Estate {#thornwall places=thornwall_estate}
 *A haunted garden ruin above the Valen · a Concord villa · the Thornwalls' house from 431 to 579 AS*
 
 The house on the terrace above the river was built in the last century of the Concord as the summer villa of a Valenport merchant-prince, Casimir Oleander, who wanted his gardens to look down on the river and his guests to look down on everyone else. He built the long garden wall, the fountain with the bronze Lady and the glass orangery whose broken dome you can see from the Causeway. The Sundering emptied the house, and for four hundred years the gardens grew wild.
@@ -340,11 +358,11 @@ In 431 AS the house was bought by the Thornwalls, a family of river-carriers who
 
 The last Lady of the house, Maribel Thornwall, was a hedge-witch, and she loved her gardens more than anything in the house. In her later years she tried to make them grow for ever, and bound the estate to the briar with something of her own, which the servants said was her heart and which I think was only partly a figure of speech. On the family's last evening, in the autumn of 579 AS, the household sat down to dinner and did not get up. The servants who knew what the Lady had done were found later in the cellar cells, where they had been put the week before. Her son Rook, disowned for running with the Red-Briars, was not at the table, which may be why he is still alive.
 
-The ghosts replay that last evening still, from the servants' stair to the dining hall. The Red-Briars hold the dry outbuildings and will not go past the low wall into the haunted court. The roses in the gardens bloom in every season. That is the one thing about Thornwall that everyone agrees on, and it should frighten you more than the ghosts.
+The ghosts replay that last evening still, from the servants' stair to the dining hall, and the household walks the upper court and the family plot. Captain Rook Thornwall has come home. He holds his family's coach house, with a hedge witch of his mother's school at his back, and the Red-Briars hold the lodge and the stable yard. None of them will go past the low wall into the haunted court. The roses in the gardens bloom in every season. That is the one thing about Thornwall that everyone agrees on, and it should frighten you more than the ghosts.
 
 > Someone paid handsomely for a painting of the house with its roof whole. The artist gave the money back. How else, she asked, would you know where the rain comes in?
 
-### Red-Briar Bandit Fort {#red_briar_fort}
+### Red-Briar Bandit Fort {#red_briar_fort places=red_briar_bandit_fort}
 *A stockade off the river road · the Red-Briar company since 461 AS*
 
 The Red-Briar company began as a smuggling crew and became an army by accident. Its first captain, a deserter from the Valenport Yeomanry named Jory Brand, gathered a crew in 461 AS to move goods past the Guild's tolls, and took his badge from the wild red briar that grows along the Valen's banks. For a generation the Red-Briars were a quiet business partner of the Thornwalls and a nuisance to everyone else.
@@ -426,7 +444,7 @@ Lions come down to the waterhole at dusk. The outriders keep watch from further 
 
 > I asked an outrider why the seventh cup is set aside. "For the one still riding," she said. "And if nobody comes?" "Then someone always is." It is the best answer to a historian's question I have ever had.
 
-### The Shattered Pillar of Korrath {#pillar_of_korrath}
+### The Shattered Pillar of Korrath {#pillar_of_korrath places=shattered_pillar_of_korrath}
 *An Age I pillar of the Storm-Tide on the Bloodsteppe · broken by lightning about 3,400 BS*
 
 The pillar was raised in the First Sculpting by Stoneborn giants, which is the only fact about it that every source accepts. It is a single shaft of basalt, banded and fluted, that stood some forty metres high before it broke. The giants cut storm-sigils into its drums: waves, lightning and the spiral the orcs call the Eye of Korrath. Whether they worshipped the Storm-Tide or merely feared him is a question I would not put to a giantkin after supper.
@@ -482,7 +500,7 @@ The Dawnwarden have tried to break the keep four times, in 214, 377, 466 and 590
 
 > Wat Hollin's account was taken down by a Valenport clerk in 61 AS. In the margin the clerk wrote: "Boy says the baron wept." Every later copy leaves that out. I have put it back.
 
-### Hanging-Tree Crossroads {#hanging_tree}
+### Hanging-Tree Crossroads {#hanging_tree places=hanging_tree_crossroads}
 *Watch-camp of the Dawnwarden Inquisitors · on the Fen and Blight Road since 566 AS*
 
 The crossroads is where the road south from Wayfarer's Rest meets the old Duskhollow causeway and the track east to the Ashen Marches. The oak that gives it its name is older than the Sundering. In the barony's day the Vanes hanged poachers from it; in the Centuries of Ash the fen-folk hanged the walking dead from it, to keep them off the road; and the Dawnwarden, when they came, used it for both, with a gibbet cage for whatever did not fit the other categories.
@@ -534,20 +552,20 @@ The Marches are not dead. Their people are stubborn, and the birches put out new
 
 > In the abbey's old accounts the Marches pay their tithe in linen, honey and "white bark for the scriptorium". The monks wrote on birch bark when vellum ran short. Some of their bark letters survive in the Athenaeum. They are mostly complaints about the weather, which I find very reassuring.
 
-### The Blighted Abbey of Saint Veyn {#saint_veyn}
+### The Blighted Abbey of Saint Veyn {#saint_veyn places=blighted_abbey_of_saint_veyn}
 *A house of Aurelia and Solarius in the Ashen Marches · founded about 1,100 BS · sealed since 571 AS*
 
 The abbey was founded around 1,100 BS by Veyn of the Linen-Fields, a weaver's daughter who nursed the sick of the White Marches through a summer fever and was made a saint for it by the village before the temples heard of her. Her sisters and brothers built a house of Aurelia and Solarius on the hill where she had kept her sickroom: a cloister, an infirmary, a herb-garden under glass and a nave whose candles were never allowed to go out. Every abbot since has taken her name on election. The man the abbey now belongs to is the forty-first Abbot Veyn.
 
 For more than a thousand years the abbey was what Saint Veyn meant it to be, the place the sick of eastern Veridia were carried. It survived the Sundering, fed the Marches through the Centuries of Ash and kept its candles burning through all of it. In 509 AS it took in the first sufferers of what the Marches called the wasting, a slow sickness of grey skin and failing breath that came with ash-years. Most recovered. The abbey's apothecaries were proud of their record.
 
-Then came the Red Ashfall and the Blight proper. By 568 AS the infirmary was full, the cloister was full and the sick were lying in the nave. The abbey's cures stopped working. In 571 AS Abbot Veyn shut the gates, sealed the abbey from within, and turned his apothecaries to remedies whispered to him, the survivors say, in the nave at night by a voice that was not Aurelia's. The quarantine held. What survived inside is no longer holy. The abbot still prays, the Matron still makes her rounds of the infirmary, and the discharge register still records patients as "sent home well" who never left.
+Then came the Red Ashfall and the Blight proper. By 568 AS the infirmary was full, the cloister was full and the sick were lying in the nave. The abbey's cures stopped working. In 571 AS Abbot Veyn shut the gates, sealed the abbey from within, and turned his apothecaries to remedies whispered to him, the survivors say, in the nave at night by a voice that was not Aurelia's. The quarantine held. What survived inside is no longer holy. Abbot Veyn the Undying still prays in the nave, Apothecary-General Corvus still tends the glasshouse, the Matron still makes her rounds of the infirmary, and the discharge register still records patients as "sent home well" who never left.
 
 Since 600 AS the Wardens and the Silver Beak have been finding out what that register hides, name by name. Every name they recover is a grave that can be marked. It is slow work, and the kindest work I know of being done anywhere in Veridia.
 
 > The painter of our Saint Veyn canvas said the Matron was already standing in the picture when she turned it to the light. She never painted her. Then she went home, and has not painted since. I have not hung the picture where it catches the evening sun.
 
-### Ashbury and the Pyre-Fields {#ashbury}
+### Ashbury and the Pyre-Fields {#ashbury places=pyre_fields}
 *The last living village of the Ashen Marches · dyers and weavers since the Concord · the pyres since 570 AS*
 
 Ashbury was called Birchbury until 572 AS. It was a dyers' village on the slow stream below the birch woods, famous for a blue so deep that the Valenport magistrates wore it by law. The dye-vats, the drying-greens and the weavers' sheds made it the richest village in the White Marches, and its market drew buyers from as far as the Riverlands.
@@ -603,7 +621,7 @@ The spire still points at the drowned vault, and the Scholars believe it is stil
 
 > The Bloodsteppe Keepers kept the second man's boots, which arrived some hours after he did. They are on a shelf in the spire, labelled "unclaimed". The Keepers have a dry sense of humour.
 
-### The Wreck of the Silver Sovereign {#silver_sovereign}
+### The Wreck of the Silver Sovereign {#silver_sovereign places=wreck_of_the_silver_sovereign}
 *On the rocks south of Valenport · a Valenport galleon lost in 602 AS*
 
 The Silver Sovereign was the pride of the Valenport Admiralty, a four-masted galleon launched in 588 AS to carry passengers and silver between Valenport, Sylvaris and Cinderwick. She was fast, she was lucky and she was, by every account, very well run. On the night of the ninth of Mistrise, 602 AS, she left Valenport for Sylvaris in calm weather and a following wind, and was found the next morning on the rocks two and a half miles south of the city, nearly due south of the harbour, with her masts gone and her hull broken in two.
@@ -629,14 +647,16 @@ On calm nights, when the sirens are quiet, you can still read the dedication on 
 
 > A Cinderwick captain once sailed past the arch with his crew's ears stuffed with cotton and a band of goblin drummers on deck playing as loud as they could. The sirens stopped singing to listen. I am told they have since asked about the drummers.
 
-### The Vault of the Pale Conclave {#pale_conclave}
+### The Vault of the Pale Conclave {#pale_conclave places=vault_of_the_pale_conclave,tidal_causeway}
 *The Shattered Conclave's sanctum · drowned off the Sundered Coast in Year 0 AS*
 
 This is where the Moon was broken. The Shattered Conclave built its sanctum on a headland of the Silver Shore in the last century of the Concord, disguised as an observatory of Mirelle: white marble, gilded domes, a lens-house for watching Orelis, and beneath it a deep vault where the twelve could work unseen. On the night of Year 0 they gathered in the vault, drew on the master spires and began the rite.
 
 When Orelis broke, the surge that followed struck the sanctum first. The headland went into the sea and the whole citadel with it, down to the bottom of the straits. But it did not flood. The wards the twelve had raised to protect their rite held, and they still hold: arcane air-domes, straining and shimmering, keep the sea out of the vault six hundred years later. Inside, the moment of catastrophe is preserved. Shards of lunar star-ash float in the air where they stopped. Corridors end in clean shears of marble. Planar guardians bound by the rite still keep their posts. And some of the twelve, or what is left of them, are still there, gilded liches trying to finish what they started.
 
-The vault can be reached at low tide by the Tidal Causeway, a line of Concord rocks that leads out from the cliffs to a submerged air-lock, or by water-breathing for those who can manage it. The Scholars of Mirelle discourage both, firmly, and with good reason: the Veil-Tear above the vault has been widening since 598 AS, and the Scholars believe the twelve inside are the ones widening it.
+The vault can be reached at low tide by the Tidal Causeway, a line of Concord rocks that leads out from the cliffs to the air-lock in the drowned seawall, or by water-breathing for those who can manage it. For a long time the Scholars of Mirelle turned everyone back. Since the Veil-Tear above the vault began to widen in 598 AS they have changed their minds, because they believe the twelve inside are the ones widening it. They let through those who are among the strongest in the world, and they ask them to come back and say what they saw.
+
+What they say is consistent. Beyond the air-lock the sea has got into the catalogue. North of the tide line the Hall of Fractured Mirrors still answers anyone who looks into it; south of it the Ley-Siphon Conservatory still draws on the spires. Arch-Librarian Seraphine, an elven scholar gilded into a lich, keeps the Conclave's books in order. A titan of star-ash, bound by the rite, holds the way down. And in the Astrolabe Chamber of the Sundering, Magister Malveron, First of the Conclave, stands where he stood on the night of Year 0, holding the astrolabe's key, still trying to finish the sentence.
 
 Of all the places in this book, it is the one I most want to see and least want to visit.
 
@@ -659,7 +679,7 @@ Visitors are welcome at the camp, within reason. The Scholars are glad of help, 
 
 ## The Far Shores: the Ashen Archipelago
 
-### Cinderwick {#cinderwick}
+### Cinderwick {#cinderwick places=salvage_beach,last_shift,penny_springs,contraband_cove}
 *Goblin capital in a volcanic caldera · warrens from about 6,000 BS · never a Concord signatory*
 
 My home, so you must forgive me if I am fond of it. Cinderwick began as a scrap-heap. When the goblins quickened among the volcanic scree of the Archipelago, the richest scree was the inside of this caldera, where an Elder War battle had left the bones of a dragon and the wreck of a Stoneborn siege-engine the size of a hill. The first goblins lived inside the engine. By about 6,000 BS they had tunnelled out through the caldera walls, and the workshop-warrens of Cinderwick are their tunnels, extended by every generation since. Some of the oldest streets still have giant rivets in the walls.
@@ -670,9 +690,24 @@ In the Centuries of Ash Cinderwick did well, and I will not pretend otherwise. T
 
 The Cinderwick of today is run by the Trade Cartels, which compete with each other in everything from salvage to steam, and govern by auction. On the Outer Isle the Brass Quays were built out over the water in the 450s AS, so that a crane could swing a ship's cargo straight from the hold into a foundry. The Grand Athenaeum, where I keep my desk, stands at the Circle of Nations between the gates of the dwarves and the giantkin, which tells you exactly how Cinderwick sees itself: at the centre of things, with a good view of everyone's door.
 
+Those doors are open now. The nine embassies on the Circle each keep a gate that takes anyone to their capital and back for nothing, which makes Cinderwick the one city in the world where a traveller can reach every other for free. The Cartels are still working out how to charge for it. Meanwhile the town goes on as it always has. The beach hands on Salvage Beach fight the Cartel over the old galley the Good Aunt, the night shift's great wheel at Last Shift Works still turns with nobody to clock it out, and under the market the city's drains go down further than anyone has measured. We call them the Underways, and they are where most young adventurers of Cinderwick learn their trade.
+
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
 
-### The Concord Span {#concord_span}
+### The Underways {#underways}
+*Beneath Cinderwick's market · a buried Concord harbour town and every drain built over it since*
+
+When a Cinderwick drain collapses, the Cartels charge for a new one a little higher up. A flooded workshop becomes a cellar; its roof becomes a street; a generation later that street makes an excellent foundation for another. The city has been climbing out of its own water like this for two thousand years, and the Underways are everything it has climbed over: the Crooked Drains under the market, the Forgotten Cellars, the glowing mushroom groves of Lanterncap Wood, the Rustworks where the first foundries drowned, and Blackwater, where the old ferry still has a toll.
+
+At the bottom lies a town that was never ours. When the Concord taxed the goblin guilds out of its harbours, it kept one open, a trading town on the caldera shore below the warrens, with marble streets, a tollbridge and a bell-tower that rang the high water. The Concord called it a free port. We called it the last place they let us sell a lens. The surges of Year 0 drowned it and the ash buried it, and the goblins built on top, as goblins do. Our earliest pumps drank from its canals without knowing whose they were. Now it is the Buried City, and its towers hang upside down in the dark where the ground fell away beneath them.
+
+Three things down there are worth knowing about. One window still burns in a tower of the Buried City, and Keeper Orr, who calls himself the last Bellman of the Concord, still sends two strokes of his lamp for high water every night. I have no explanation for Keeper Orr, and he has declined to give me one. The tollkeeper of the old bridge still collects. And beneath it all the Cartels built a flood engine to keep the water out of the market, the Heart of the Machine, which the Pressure Regent now runs for its own reasons. One pull of its lever decides whether the water turns the flumes or feeds the growers' beds, and the whole Underways argues about it.
+
+Start at the market grate, or ask at the inn about the hatch in its floor. The upper drains are a fine first outing. The deep is where the city's old hands still go, and some of them come back with stories I have had to put in the vault.
+
+> "Dropped a copper down there forty years ago. Still waiting for the splash." The old goblin who says this fishes through the market grate most mornings. He is my uncle. He has not caught anything, and he has not stopped.
+
+### The Concord Span {#concord_span places=concord_abutment}
 *A Concord bridge over the caldera channel at Cinderwick · broken in Year 0 AS · mended by goblins*
 
 The Concord built the Span around 1,500 BS, during one of the brief centuries when it was pretending to like Cinderwick. It is a bridge of grey stone on nine piers that crosses the sea channel between the caldera and the Outer Isle, high enough for a galleon to pass under at full sail. The Concord built it so that its customs-house on the Outer Isle could watch every ship that came into the caldera, and so that its tax collectors would not have to take a boat.
@@ -692,13 +727,13 @@ Long before the goblins built the city above, Concord engineers bored tidal vaul
 
 The Cartels took over the vaults during the First Lanterns, bolted steam turbines onto the Concord gears and used them to power half the foundries of the Brass Quays. The lower cisterns, which nobody wanted, were taken by smugglers and Red-Sail corsairs, who turned them into a harbour beneath the harbour, with a sea-gate out under the Emerald Reef. For three hundred years the arrangement suited everyone: the Cartels got power, the smugglers got privacy, and the Admiralty got to complain.
 
-In 597 AS an ancient tidal vault, sealed by the Concord for reasons nobody had recorded, gave way. The sea came in; and so did what the seal had been keeping out. Bronze automatons of the Concord woke in the gear-works. The drowned dead of the smugglers' harbour began to walk. And tentacled things from the volcanic trenches came up the sea-gate. The sewer grates into the vaults were sealed by Cartel order the same year, and the Cartels now pay adventurers to go down and see what can be saved.
+In 597 AS an ancient tidal vault, sealed by the Concord for reasons nobody had recorded, gave way. The sea came in; and so did what the seal had been keeping out. Bronze automatons of the Concord woke in the gear-works. The drowned dead of the smugglers' harbour began to walk. And tentacled things from the volcanic trenches came up the sea-gate. The sewer grates under the city were sealed by Cartel order the same year. The ways in now are on the headland east of the Brass Quays: the Bilge Grate, and the Smugglers' Sea-Arch where the corsairs used to come and go. The Cartels pay adventurers to go down and see what can be saved.
 
-The Governor's Drowned Treasury, at the bottom, still holds Concord gold. The Cartels would very much like it back. So would Captain Marlowe the Drowned, who considers it his.
+Expect company. Bilge-Baron Skrixx, a goblin with a steam-fired swivel-cannon and more ambition than sense, holds the smugglers' brig in the drydock cove; the ship ran aground on a beacon, and the captain's orders, still in his cabin, were false. The Tide-Clock Automaton, four metres of ley-bronze, keeps the shaft floor of the gear-works as if the Concord were coming back to inspect it. And past the coin steps at the bottom, the Governor's Drowned Treasury still holds Concord gold. The Cartels would very much like it back. So would Captain Marlowe the Drowned, who considers it his.
 
 > The Concord's sealing order for that vault was found in 599 AS, too late. It gives the reason in one word, "listening". We still do not know what was.
 
-### Solkara {#solkara}
+### Solkara {#solkara places=sun_terrace,solkara_landing}
 *Drakeborn capital on the Ember Terraces · founded about 5,100 BS · a Concord founder in 3,200 BS*
 
 The drakeborn are the descendants of mortal champions who swore blood-oaths with Scalebound dragons around 5,200 BS to guard the ley-ziggurats of the Verdant Rim. When their patrons withdrew to the Frozen Crown at the end of the Elder War, the oath-bound stayed behind with the fire in their blood and nothing to guard. Around 5,100 BS they gathered on a volcanic ridge above the sea and raised Solkara, a city of crimson sandstone and black basalt, terraced down the slope so that the volcano's heat would warm every house.
@@ -737,7 +772,7 @@ Today the isles are shared, uneasily, between Solkara, Cinderwick, the Red-Sail 
 
 > The ship that brought us the first sketch of the isles had a new reef marked on the back of it by the captain. I paid for a painting and got a chart as well. The reef is on the official charts now. It is named after our clerk, who was seasick the whole way.
 
-### The Ziggurat of the Shattered Fang {#shattered_fang}
+### The Ziggurat of the Shattered Fang {#shattered_fang places=ziggurat_of_the_shattered_fang,third_fire_circle}
 *Scale-Kin temple-city in the Veil-Scarred Basin · torn open by a Veil-Tear in Year 0 AS*
 
 Long before the drakeborn, the jungles of the southern rim were ruled by the Scale-Kin, a serpent people who worshipped the echoes of the Scalebound dragons. Their empire was at its height in the First Sculpting and the early Concord, and its grandest work was the ziggurat in the volcanic basin: a stepped temple of dragon-carved basalt, draped in waterfalls, with a fang of black glass at its summit that the Scale-Kin said was a tooth of the first dragon.
@@ -746,15 +781,37 @@ On the night of Year 0 a Veil-Tear opened directly over the ziggurat. The fang s
 
 In the last fifty years the Scale-Kin have come back. A new order of blood-priests has reclaimed the ziggurat and begun channelling the raw Veil-fire into the Rift-Altar at its summit. They are trying to summon a draconic avatar through the tear: a god, they say, to replace the dragons who abandoned them. The drakeborn of Solkara, who know a great deal about dragons, believe the priests will summon something and are very worried about what.
 
-Solkara keeps a besieged forward camp at the basin's edge and hires veteran adventurers to storm the terraces. It is, I am told, very well paid work, and nobody does it twice.
+Solkara's forward post is Verdant Landing, the drakeborn rain-garden village on the jungle rim, and the walk from there runs by the Third Fire star-circle to the serpent gate. The priests have a temple's worth of help. High Hierophant Ssketh keeps the Hall of Shed Scales and feeds something on the summit; the skins it sheds grow larger every week, and wash down the falls to the Landing, where the outfitter cuts cloaks from them. Kaelor the Rift-Scarred, a drakeborn warlord who went over to the priests, holds the siphon wheels. On the summit something already answers: Azzaroth, an echo of the Shattered Fang itself. Outside, by the old crossing, Gorge-King Vorak, a crocodile the size of a barge, waits for whoever comes out. Solkara pays veteran adventurers very well to storm the terraces, and nobody does it twice.
 
 > A shard of the fang is in the Athenaeum's vault. It is warm to the touch and always faces south. I keep it in a drawer with the names of the twelve. The drawer is getting crowded.
+
+### Verdant Landing {#verdant_landing}
+*A drakeborn village on the Verdant Rim · Solkara's forward post against the Scale-Kin since 563 AS*
+
+When the Scale-Kin priests came back to the ziggurat, Solkara needed eyes on the basin, and in 563 AS the Ember-Blood Houses sent a company of rangers and gardeners to the jungle rim with orders to build a post that could feed itself. They built Verdant Landing in terraces, as the drakeborn build everything, and caught the jungle's rain in glazed cisterns from roof to roof down the slope, so that every terrace waters the garden below it. Visitors call it the rain garden. The rangers call it the post, and keep the watch.
+
+It is a place where people go out and come back with things. The outfitter, Kett Shard, cuts cloaks from the serpent skins that wash down from the temple and keeps a shard from the summit that will not cool. The Keeper of Names at the inn records every adventurer who goes up the basin road, and crosses them off when they come back. Nemi, the rim ranger, follows the basilisks to the Sloughing Ground, where they shed their skins, and finds her mother's mark on them: her mother fed the young ones fish cut in the shape of a flame. Nobody at the Landing thinks this odd.
+
+The Glass Road runs from the Landing to the Soot-Glass spire, past the Third Fire star-circle, and on to the sea-cliffs at Auntie's Acre. The Third Fire is a druids' circle, but every traveller on the road counts its three stones as they pass, for luck.
+
+> Kett Shard sent the Athenaeum one of the serpent cloaks as a gift. It was too large for the cloakroom, so it hangs in the stairwell. It is warm in winter. It also moves when nobody is near it, which our porter has asked me to stop mentioning to visitors.
+
+### Auntie's Acre {#aunties_acre}
+*A shipwrights' village on the Emerald Reef sea-cliffs · founded about 488 AS*
+
+The Acre was a widow's garden before it was a village. In about 488 AS Merope Galt, a ship's cook out of Cinderwick, came ashore here with the timber of her husband's wrecked cutter and a sack of plum stones, and refused to leave. She planted the stones on the only level acre of the cliff top, built a slip from the timber, and fed every crew that put in to wait out the reef-winds. Crews came back for the cooking. Some stayed to build boats on her slip, and the village grew round the plum trees. Everybody called her Auntie. When she died, her niece took the name with the orchard, and the custom has held: there is always an Auntie at the Acre.
+
+The shipwrights of the Acre build for the reef, low and shallow and quick to turn, and Cinderwick's salvage crews buy their boats when they can afford them. The old Cartel galley the Good Aunt was built here, and the name is not a coincidence.
+
+The Acre is the end of the Glass Road from Verdant Landing, and travellers who come down it bring the Auntie whatever they found on the way, because she has the best eyes on the coast and will tell them what it is. The present Auntie, Auntie Mer, keeps the stores and the orchard. She says the salt wind has most of the acre now. She is right: the cliff loses a little every winter, and the plum trees stand closer to the edge than they did.
+
+> The Auntie gives every visitor a plum. I asked what happens when the orchard reaches the cliff. "Then we plant on the other side," she said. "That's what the other side is for."
 
 ---
 
 ## The Far Shores: the Frozen Crown
 
-### Kraghold {#kraghold}
+### Kraghold {#kraghold places=winter_moot}
 *Giantkin capital on the South Rim Fjord · taken from the Stoneborn about 5,150 BS*
 
 The giantkin were slaves before they were a people. In the First Sculpting the Stoneborn giants of the Frozen Crown bred mortal thralls with mountain blood to work their forges and haul their rune-sledges, and collared them with runes. Around 5,200 BS the thralls of the southern rim rose, broke their collars, and over fifty years of war drove their masters north. In about 5,150 BS they took the Stoneborn fortress on the South Rim Fjord and made it their own. They called it Kraghold, "the Rock We Keep", and they have kept it ever since.
@@ -776,16 +833,51 @@ The fjord was quiet then. The Elder War had been frozen for three thousand years
 
 Since 598 AS the fjord has woken. The Stoneborn fortress walls blaze with furnace-braziers again; dragons fly from the eastern crags; and the fjord between them has become the battleground of the Elder Thaw. The Last Fire is now the last mortal hearth before the war. Adventurers come through on their way to Camp Star-Ash and the Brazier-Gate, and the village feeds them, counts them and sets a bowl for them until they come back.
 
+Up the hill the war has come to dinner. The nearest of the Stoneborn fortresses is the Hall of the Frost-Thane, and since its braziers were lit again its masters have remembered the old tribute of the fjord. Every frost the smith, the jarlkona and the king each demand a place at the village table. The village sets three empty plates and carries half its stores up the hill. Lately a runner came down for a fourth. Varr Coal, who keeps the stores, says this ends now, and I believe her.
+
 The village has been asked to leave many times, by Kraghold, by the Scholars, by the expedition captains. It always says the same thing. The fire is for the boats. The boats still go out.
 
 > A whaler asked us to hang the painting of the Last Fire low enough for his daughter to find the whale in it. She saw it before we had the wrapping off. She also found two seals and a boat we had missed.
+
+### The Hall of the Frost-Thane {#hall_of_the_frost_thane}
+*A Stoneborn fortress above the Sundered Fjord · raised in the First Sculpting · manned again since 598 AS*
+
+The Stoneborn built the hall in the First Sculpting, when the giants of the Frozen Crown fought the Scalebound dragons for the ley of the north, and they built it to be seen from the dragon roosts across the fjord: ramparts of black basalt crowned with brazier-cups each the size of a cottage, a gate hung with the skulls of drakes, a mead-hall for a thousand, barracks and a rune-forge, and at the top the throne of the Frost-Thane, the war-king of the giants on this shore. When the Elder War froze into the Long Stare in 3,200 BS, the giants put out the braziers and slept in their halls, and for three thousand years the fortress was a ruin that whalers used as a landmark.
+
+In 598 AS the braziers were lit again, and the Thane woke with his court. King Torvald, the Frost-Thane, is a runic monarch twelve metres high who has not forgotten a single insult of the Elder War. Under him the hall has split into two feasting companies that face each other across the ramparts. War-Smith Hrungnir, an obsidian giant, keeps the north furnace lit in the Rune-Anvil Barracks and forges for the coming war. Jarlkona Skadi, the Glacier-Breaker, a storm-shaman of the frost giants, drinks to the south in the Great Mead-Hall of the Jotun and argues for striking first. The king listens to both, which the giantkin of Kraghold say is the only reason the dragons have not yet been attacked.
+
+The giantkin know these people. The Stoneborn were their masters before Kraghold was Kraghold, and the emissaries who come to the Winter Moot offering reunion against the dragons come from this hall. Adventurers who go up the hill go through the Brazier Ramparts and the Gate of Skulls, and most of them pass through the Last Fire first, where the village counts them and sets a bowl.
+
+> Torvald's runes are carved on the gate in letters a metre high. The giantkin scholar who read them for me translated them as "Hall of the Frost-Thane", then, after some thought, as "Wipe Your Feet". She said both were correct.
+
+### The Sky-Roost of Vaelryx {#sky_roost_of_vaelryx places=last_table_circle}
+*The crown of the Frozen Crown, above the Last Table · a dragon roost since the First Sculpting · awake since 598 AS*
+
+The Last Table is a slab of white stone on the Crown Rim, a druids' star-circle now, where in 3,200 BS the Elder Dragons and the Stoneborn sat down for the last time to end their war. The parley lasted eleven days and ended without a treaty. Neither side would leave the table first, so both stayed where they were, staring at each other across the Crown, and that is the Long Stare that froze the Elder War for three thousand years. The giantkin say the table is still laid.
+
+Above it, under the crown of the mountain, is the roost of Vaelryx the Pale-Crowned, eldest of the Scalebound dragons who stayed in the north. The roost is a split in the mountain with two drafts. The hot one climbs west to the Hoard-Caverns of Frozen Gold, where Aurelion the Cinder-Wing, a molten elder, lies on a hoard that has been accumulating since before there were coins. The cold one runs east to the Gallery of Fallen Titans, where the Stoneborn who stormed the roost in the Elder War still stand frozen where they fell. Wyverns nest along the Wind-Bridge that leads up to it all, and on the Crown-Rim Perch at the top, Vaelryx watches the south.
+
+Since the Thaw of 598 AS the roost has been awake, and the storm-dragon Kaelithra, the Warden of the Veil-Gate, guards something there that the Scholars of Mirelle want very badly to look at. Every drakeborn in Solkara feels the pull of the blood-oath when Vaelryx turns its head. That is the most dangerous fact I know.
+
+> I am often asked what is in the hoard. The honest answer is: everything anybody ever lost in the north, and three Concord treasury ships. The dishonest answer, which I give to Cartel bankers, is: not enough to be worth the trip.
+
+### Sulfur Basin Outpost {#sulfur_basin}
+*A giantkin outpost in the Steam-Vent Valleys · Kraghold's sulphur works since 522 AS*
+
+Kraghold's alchemists need sulphur, and the Steam-Vent Valleys east of the fjord have more of it than anywhere in the north. In 522 AS a Kraghold clan built a longhouse beside the hottest springs of the basin, roofed it with whalebone, and started cutting yellow crust out of the vents. The work is miserable and pays well, which describes most of the Frozen Crown. The outpost has never grown beyond a few longhouses, a store and the springs, and it takes its water upstream of the vents, because below them it tastes of bad eggs.
+
+The crust-cutters are free-clan giantkin, and proud of it. They came out here to work for wages instead of for a clan-hall, and the outpost has never sent a speaker to the Winter Moot, on the grounds that it would only be asked to agree with someone. In winter the hot springs keep the longhouses warm and the store full of travellers waiting out the passes, and Kraghold's alchemists, who like the sulphur and dislike the smell, pay well for loads delivered to the fjord.
+
+Since the Thaw the vents have been behaving oddly. Some have gone cold. The heat has to go somewhere, and the giantkin say a sleeping dragon is turning over under the basin. One of them came down from the hills, put his thumb against the wall of the store and said "that high", pointing above the roof. Pella Salt, who keeps the store, has asked the outpost to think about the high road.
+
+> The outpost's tally of sulphur loads is cut into a post by the door, one notch a load, since 522 AS. The notches stopped for a week in 598 AS. The post has a single word cut beside the gap. It means "shaking".
 
 ---
 
 ## The Far Shores: the Emerald Reach and the Under-Roots
 
-### Sylvaris {#sylvaris}
-*Elf capital on the Emerald Reach · founded about 7,400 BS · a Concord founder in 3,200 BS*
+### Sylvaris {#sylvaris places=prism_ascent}
+*Elf capital on the Emerald Reach · founded about 7,400 BS · a Concord founder in 3,200 BS · held by the Second Tuning since the spring of 612 AS*
 
 The elves awakened at the silver ley-springs of the Emerald Reach under Mirelle's starlight, and Sylvaris grew up around the greatest of those springs, on a white cliff above an emerald bay. The elves say the city was not built but grown, and that is partly true: the first towers were raised by singing the white stone up out of the cliff, and the silver-barked trees of the city were planted beside them in the same years, so that tree and tower grew together. Most of the towers are seven thousand years old. Some of the trees are older.
 
@@ -793,11 +885,30 @@ Sylvaris was one of the four realms that swore the Silver Concord in 3,200 BS, a
 
 The Sundering cracked the city's spire and silenced its wells for a century. Sylvaris survived on its gardens and its fleet, and in the First Lanterns its galleons were the first to sail again. In 341 AS its ley-weavers, with Valenport's artificers and a box of goblin lenses, re-lit the first spire since the Sundering. Sylvaris regards that as its finest hour, and mentions the lenses only when pressed.
 
-Sylvaris today is aloof, beautiful and suspicious of almost everyone. Its High Council distrusts umbrals, orcs and goblins, and has a long memory for academies that harbour cults. But its light-wells still lift travellers up through the city on columns of light, its harbour still welcomes galleons from three continents, and its libraries are the only ones in the world I would trade for mine.
+Until last winter I would have told you that Sylvaris was aloof, beautiful and suspicious of almost everyone, that its High Council had a long memory for academies that harbour cults, and that its libraries were the only ones in the world I would trade for mine. The Council's memory, it turns out, was not long enough.
 
-> An elf taught me the trick of the light-wells. Jump again while you are still in the air. When you want to come home, stand quite still. She said it was also good advice for life. Elves say that sort of thing.
+In the spring of 612 AS a cell of the Shattered Conclave, the cult that keeps the twelve archmages' memory the way other people keep a saint's, got into the Spire of the Star-Weaver with a case of Star-Ash lenses. Their leader was Orelian, an Arch-Tuner of the spire who had been passed over for the Council and had never stopped saying so. They retuned the city's ley-network through the spire. The elves call it the Second Tuning, the first being the one that wove the Way-Spires. It was meant to give the cult the city's wells and wards. What it gave them was a city that obeys a single order, the last one the spire understood: preserve every name. The spire repeats it day and night, and Sylvaris does its best to obey. Wardens who kept the peace for centuries now treat the citizens as intruders. The choir in the Hall of Faith has held the same phrase for weeks, and in the breaths between, Cantor-Prelate Syril crosses names out of the register. Warden-Captain Caleth sends the living bills for their own burials. In the Mirror Archives a Refracted Curator files false copies of the records under honest seals. And House Drath, which never misses a fire it can loot, is hauling the city's archives out through the roots while nobody is counting.
 
-### Vael-Root {#vael_root}
+The upper city is lost for now, district by district, and the higher you climb the worse it gets: the Bleached Quarter and its briar-keepers, the Prism Ascent and the bank gatehouses, the feral Sky-Orchards in the old training courts, the Cataract Gorge where Siphon-Lord Vexis works the pumps for Drath, Crown Crossing and its choir, the Mirror Archives, and at the top the Dusk Lodge under the Hollowed Spire. The lower town holds: the market, the trainers, the bank's night vault turned into a dormitory, and Moon-Tide Harbor, where the post still goes out. The light-wells still lift travellers, and nothing can touch you while you ride in the light. But every well has guards on the ground before it, and the guards are the honest warning. What stands at the foot tells you what waits at the top.
+
+Every quarter of an hour or so the city remembers itself. The rain-bowls sound up the hill, an amber line climbs the spire, the choir falls silent, and broken arches rise back into place. The elves call it the Eclipse. While it lasts, a magistrate who was hostile can speak sense, a bridge of light completes itself, and beneath the court a palace hangs upside down, with the queen's audience hall at the bottom of a chandelier chain. Then the choir takes up its phrase again, one voice at a time.
+
+I do not know how this ends. The surviving Council keeps to the archive stair behind a choir school's ward, the people who stay do so because the city still works well enough to live in, and somebody will have to climb to the Crown Observatory and stop Orelian reading that order to the city. Whoever does, I hope they bring back the libraries.
+
+> An elf taught me the trick of the light-wells: jump again while you are still in the air, and when you want to come home, stand quite still. She wrote last month. The guards at the foot of her own well no longer know her. Read the guards before you ride, she says. She thinks it is also good advice for life. Elves say that sort of thing.
+
+### Moon-Tide Harbor {#moon_tide_harbor}
+*Sylvaris's harbour on the west coast of the Emerald Reach · a Concord port from about 2,900 BS · the city's lifeline since 612 AS*
+
+Moon-Tide is older than the name. The elves have moored ships in the lee of the white cliff since before the Concord, but the quays we know were laid around 2,900 BS, when the Concord made Sylvaris its western port and needed somewhere to put the galleons. The Concord's harbour-masters timed the bar by the tides of Orelis and Vespera together, and called the place Moon-Tide for that. After Year 0 there was only one moon to time it by, and the harbour-masters spent a generation relearning their own bar.
+
+The harbour has its own little customs. The post goes up into the city by water: letters ride in wooden fish, which are dropped into the falls and turn themselves on their fins towards the right sluice. The post loft above the quay has its own short column of light, and every porter in Sylvaris learned to ride a well there. The Way-Spire stands a short walk inland, and its keeper, Oris Reed, will send you on to Valenport at the city's expense, a courtesy the Council has kept up through everything.
+
+Since the Second Tuning the harbour is how Sylvaris breathes. The galleons still come in, the trainers and the bank keep their doors open in the lower town, and Erel the harbour copyist still sorts the post at the quay. The fish have been coming back empty lately. Erel believes Drath has a man behind the split falls, and would like him out of her sorting room. North of the town the poachers of the Glade of Fallen Leaves have taken to stealing ledgers, which tells you what is worth more than venison in Sylvaris this year.
+
+> Erel keeps the original of every letter and sends the copies up. Someone above the barricades still answers them. She will not tell me who. I respect that, and I have not stopped asking.
+
+### Vael-Root {#vael_root places=bough_ascent}
 *Sylvan capital in the Golden Canopy · grown from Sylvara's First Grove · a Concord signatory*
 
 The sylvans sprouted from Sylvara's First Grove in the heart of the Emerald Reach, bark-furrowed and crowned with living leaves, and Vael-Root is the First Grove still. Its three great redwoods, the World-Boughs, were already ancient when the sylvans woke beneath them, and the sylvans have lived in their crowns ever since, sixty to ninety metres above the forest floor. Root stairs spiral up from the ground; rope-and-living-root bridges run between the crowns; and at night amber sap-lanterns trace the paths between them.
@@ -810,7 +921,7 @@ Today Vael-Root is the heart of the Verdant Compact, peaceful and stubborn. Its 
 
 > Our surveyor drew the bridges of Vael-Root in summer. When he came back the trees had grown, and the ropes needed letting out again. A map with a birthday! I have it framed.
 
-### Khaz-Dûrn {#khaz_durn}
+### Khaz-Dûrn {#khaz_durn places=iron_gate}
 *Dwarf capital in the Ironspine · its first vaults cut about 7,300 BS · a Concord founder in 3,200 BS*
 
 The dwarves were tempered by Vaelor from living ore and hearth-fire beneath the mountain spines, and they began cutting the vaults of Khaz-Dûrn into the flank of Mount Ironspine almost as soon as they woke, around 7,300 BS. The dwarves date the city's founding to the striking of the first forge, the Founders' Fire, which they say has burned in the deep halls ever since. The two stone kings who flank the Great Gate are the Founders, Durn and Khaz, a married pair; the dwarves are mildly annoyed that every other people assumes they were brothers.
@@ -823,7 +934,7 @@ Khaz-Dûrn today is the bastion of the east: staunch ally of Valenport and Sylva
 
 > A mason told me the hardest part of the stone kings was making both of them look down at the same traveller. He said it took eleven years. I asked how they knew it was right. "We stood there," he said, "and felt looked at."
 
-### The Sunken Forge of Bel-Khaz {#bel_khaz}
+### The Sunken Forge of Bel-Khaz {#bel_khaz places=sunken_forge_of_bel_khaz}
 *The deepest foundry in the Ironspine · Clan Bel-Khaz, about 600 BS to Year 0 AS*
 
 In the golden twilight of the Concord, Clan Bel-Khaz did something no dwarf had dared: it dug down to the mountain's own fire. Their foundry, begun around 600 BS, followed a magma vent into the roots of the Ironspine and built a great crucible around it, tiered down a shaft deeper than any mine in the world. The heat of the mountain fired their furnaces with no fuel at all, and the star-metal weapons they tempered there were carried by the finest warriors of elves and dwarves alike.
@@ -832,7 +943,7 @@ The clan were proud of their forge, and their pride was in the hoists. To move o
 
 The Sundering shook the peaks and cracked the foundry floor. Glacial meltwater came down the upper shafts and magma came up from below, and where they met, the lower tiers became a scalding hell of steam and slag. Most of the clan escaped up the hoist. Its runesmiths did not. Runesmith Thorek Ash-Beard had sworn an oath to his anvil, and his smiths with him, and they kept it. Ash-charred revenants with eyes like furnace coals, they are still hammering at the bottom of the shaft.
 
-Today the forge is a three-way war between goblin scavengers stripping the brass, fire and steam elementals born from the vent, and the dead smiths who will not leave. Khaz-Dûrn pays well for any dwarf of Bel-Khaz laid to rest. The clan's descendants, who now live in Khaz-Dûrn, go down with the adventurers, to hear what the dead have to say.
+Today the forge is a three-way war between goblin scavengers stripping the brass, fire and steam elementals born from the vent, and the dead smiths who will not leave. Foreman Rust-Spanner, a goblin engineer, runs the scavengers from the Clockwork Sluice-Gates and keeps the only key to them; Pour-Master Halgrum still pours on the Great Crucible Floor; a slag colossus walks Furnace Four; and Runesmith Thorek Ash-Beard keeps his anvil at the bottom of the shaft, beside the Keeper of the Fourth Mold. The ledgers down there hold one puzzle nobody has solved: a docket for twelve nursery lamps, stamped with an open hand, and an order to divert the nursery copper to Furnace Four. Khaz-Dûrn pays well for any dwarf of Bel-Khaz laid to rest. The clan's descendants, who now live in Khaz-Dûrn, go down with the adventurers, to hear what the dead have to say.
 
 > The hoist still runs, on its own clockwork, six hundred years after the last smith wound it. The dwarves say it runs because the dead wind it. The goblins say it runs because it was very well made. I suspect both.
 
@@ -862,14 +973,25 @@ The surface paints the city under a moon. There is no moon in the Under-Roots. T
 
 > An umbral visitor to the Athenaeum told us our painter had the glow right and the sky nonsense. We kept both the picture and her letter. Her letter is longer than most of the books in the vault. It is also much better written.
 
-### The Root-Maw Abyss {#root_maw}
+### Morrow Post {#morrow}
+*An umbral village in the Chasm of Falling Roots · the surface gate of Nyx-Vael · founded 489 AS*
+
+Morrow is the door of Nyx-Vael, the one place where the umbral city comes up to meet the daylight. It was founded in 489 AS under the Under-Roots Accord, which allowed the Shadow Houses one neutral post on the surface for trade and letters, and the houses chose the floor of the Chasm of Falling Roots, where Vael-Root's roots come down through the cavern roof and bring a little light with them. The post is a ferry across the chasm river, a gate-hold facing south into the deep, a few slate houses, and a rolling register of every name that goes down and every name that comes back.
+
+The umbrals of Morrow are not like the umbrals of the Houses. They are keepers: the Keeper of Quiet Ways, who will teach you to walk down the stairs of the deep without being heard; the Keeper of Seals, whose seals remember the warmth of their owners; and the Keeper of the Last Lamp, who gathers the daylight that falls down the roots and saves it for those going home. The post is also the end of the line for the wooden-fish letters from Sylvaris, and a post carver here cuts names back onto the roll when the deep has rubbed them out.
+
+Morrow has been neutral for more than a century, which in the Under-Roots is a kind of miracle. It has managed it by keeping very careful records and never reading them aloud. Since House Drath began its work in the Root-Maw, a few hundred paces away, the keepers have been reading a little more of them than usual.
+
+> The Keeper of Quiet Ways told me to count the echoes of my heel on the slate, and take another step only when the last one was gone. It took me a long time to get anywhere. I suspect that was the point.
+
+### The Root-Maw Abyss {#root_maw places=root_maw_abyss}
 *Where Vael-Root's taproots break into the Under-Roots · a sung frontier, poisoned by House Drath*
 
 Where the deepest taproots of Vael-Root's World-Boughs punch through the cavern roof of the Under-Roots, a living vertical frontier was born: a sinkhole of braided redwood root, plunging from the golden canopy far above into the teal fog of the deep. For thousands of years the sylvans walked down the roots on bridges of their own growing and sang along them, songs of peace to keep the dark below where it belonged. The Concord called the place the Singing Stair.
 
 The singing kept the peace until the Centuries of Ash, when House Drath of Nyx-Vael found that the sap of the taproots could carry shadow upward. Drath's shadow-binders poisoned the lower sap-veins with captured shadow, and the poison rose. The root-wardens of the sylvans, the singers who lived on the stair, went mad one by one. Eyeless horrors woke in the fungal deep and climbed. By the time Vael-Root understood what was happening, the lower stair was lost.
 
-The sylvans now call it the Root-Maw, and they no longer sing on it. It is a war zone: corrupted bark-wardens, Drath assassins, crystal-spiders, mind-leeches and, at the bottom, coiled around the deepest taproot, a colossal fungal leviathan that the Drath may have woken and certainly cannot control. Vael-Root and Sylvaris pay for every Drath agent stopped; rival umbral houses pay for the same thing, for their own reasons.
+The sylvans now call it the Root-Maw, and they no longer sing on it. It is a war zone: corrupted bark-wardens, Drath assassins, crystal-spiders, mind-leeches and, at the bottom, coiled around the deepest taproot, the Mycelial Leviathan, which the Drath may have woken and certainly cannot control. Drath's shadow-binders answer to Arch-Weaver Vexis, an umbral enchanter who works the lower stair like a loom. The ways in are the Crown, at the top of the roots, and the Spore Drain on the eastern wall; across the chasm the umbrals of Morrow Post keep the ferry and an eye on both. Vael-Root and Sylvaris pay for every Drath agent stopped; rival umbral houses pay for the same thing, for their own reasons.
 
 The Thorn-Warden Briarsong, once the Root-Maw's chief singer, still walks the Sap-Weeping Gallery. She was the last to go mad, and the sylvans say she held out for forty years. Her old songs are still sung in Vael-Root, by children who do not know where they came from.
 

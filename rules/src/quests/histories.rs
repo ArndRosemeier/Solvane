@@ -12,6 +12,9 @@ use std::sync::Arc;
 pub struct History {
     pub id: String,
     pub title: String,
+    /// Map places and dungeons it tells of besides the one whose id it shares.
+    #[serde(default)]
+    pub places: Vec<String>,
     /// The chapter's heading it stands under ("Veridia: the Amber Riverlands").
     pub group: String,
     /// When and what, in one line ("Concord stone over the lower Valen ...").
@@ -20,6 +23,21 @@ pub struct History {
     /// Tivik's margin note, drawn last; may be empty.
     #[serde(default)]
     pub note: String,
+}
+
+impl History {
+    /// Whether this history tells of a map place or dungeon (`id` as the map or bestiary has it).
+    pub fn covers(&self, place: &str) -> bool {
+        self.id == place || self.places.iter().any(|p| p == place)
+    }
+
+    /// Everything Tivik says in it, era, text and note, for searches.
+    pub fn text(&self) -> String {
+        let mut all = vec![self.era.as_str()];
+        all.extend(self.paragraphs.iter().map(String::as_str));
+        all.push(&self.note);
+        all.join("\n")
+    }
 }
 
 #[derive(Deserialize)]
@@ -64,6 +82,11 @@ impl Histories {
 
     pub fn get(&self, id: &str) -> Option<&History> {
         self.0.get(id)
+    }
+
+    /// Every history, in id order.
+    pub fn iter(&self) -> impl Iterator<Item = &History> {
+        self.0.values()
     }
 
     pub fn len(&self) -> usize {

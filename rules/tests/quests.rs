@@ -1390,3 +1390,58 @@ fn tivik_links_a_long_history_for_every_place_he_names() {
     bare.histories = Default::default();
     assert!(QuestBook::new(bare, rules()).is_err(), "links need the histories");
 }
+
+/// Tivik is the one to ask about history (Arnd, 2026-12-21), so he must know the world as the game
+/// has it: every settlement and dungeon has a history he can open, and a dungeon's history names
+/// whoever holds its deepest room. A new place or a new master means a new line in
+/// world_bible/07_histories_of_places.md.
+#[test]
+fn tivik_knows_every_settlement_and_dungeon_as_it_is_now() {
+    let b = book();
+    let histories = b.histories();
+    let tivik = b.person("tivik").expect("the historian");
+    for h in histories.iter() {
+        let opened = tivik.topics.values().any(|t| t.history.as_deref() == Some(h.id.as_str()));
+        assert!(opened, "no topic of Tivik's opens the history `{}`", h.id);
+    }
+    let map: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(data().join("world/veridia/map.json")).expect("map.json"),
+    )
+    .expect("map.json parses");
+    let mut places: Vec<String> = map["places"]
+        .as_array()
+        .expect("places")
+        .iter()
+        .filter(|p| matches!(p["kind"].as_str(), Some("settlement" | "dungeon")))
+        .map(|p| p["id"].as_str().expect("id").to_string())
+        .collect();
+    let bestiary = &rules().bestiary;
+    places.extend(bestiary.dungeons.iter().map(|d| d.id.clone()));
+    for place in &places {
+        assert!(
+            histories.iter().any(|h| h.covers(place)),
+            "Tivik has no history of `{place}`: write one in world_bible/07_histories_of_places.md"
+        );
+    }
+    let short = |name: &str| {
+        let name = name.split(',').next().unwrap_or(name).trim().to_lowercase();
+        name.strip_prefix("the ").map(str::to_string).unwrap_or(name)
+    };
+    for d in &bestiary.dungeons {
+        let bosses: Vec<_> =
+            bestiary.bosses.iter().filter(|x| x.dungeon.as_deref() == Some(d.id.as_str())).collect();
+        let Some(top) = bosses.iter().map(|x| x.level).max() else { continue };
+        let told: String = histories
+            .iter()
+            .filter(|h| h.covers(&d.id))
+            .map(|h| h.text().to_lowercase())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let deepest: Vec<_> = bosses.iter().filter(|x| x.level == top).map(|x| x.name.as_str()).collect();
+        assert!(
+            deepest.iter().any(|name| told.contains(&short(name))),
+            "Tivik's history of `{}` does not name {deepest:?}, who holds it now",
+            d.id
+        );
+    }
+}
