@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.721 (2026-12-20)
+
+- The Ore Trace now leads from Root Descent to the first public galleries of Bel-Khaz. Ride the water-powered chain between the ore gantry and crusher gallery, or take the workers’ stairs. A goblin scrap crew has claimed the Salvage Scales off the approach. The deeper wings and their encounters are still in development.
+
 ## 0.720 (2026-12-20)
 
 - **Releasing your body is a journey too** (Arnd: "There is another teleport in the game that needs a tunnel animation... when the player releases his body."). On release a doorway opens at your body, the camera is drawn through it and you fly down a pale, slow spirit passage of silver light, like the travel gates' flight, until the land, town and people at your bind point are in; then the exit opens onto home. Before, the view cut straight to the bind point, often before its ground had loaded. Also when the wait at the body runs out or the whole party falls. The look is the `release` journey in `data/looks/portals.json` (`Portals::wake_at_home`).

@@ -969,6 +969,8 @@ pub struct MobOrder {
 }
 
 pub struct Host {
+    pub(crate) hoists: Vec<(engine::prelude::Vec3, crate::dungeon::hoist::Drive)>,
+    pub(crate) hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     rules: &'static Rules,
     speeds: Speeds,
     region: String,
@@ -1124,6 +1126,8 @@ impl Host {
             continent: None,
             sites,
             world_map: None,
+            hoists: vec![],
+            hoist_runs: vec![],
             players: BTreeMap::new(),
             companions: Default::default(),
             fallen_companions: Vec::new(),
@@ -2554,6 +2558,7 @@ impl Host {
             return;
         }
         self.tick += 1;
+        crate::dungeon::hoist::clock::update(self);
         self.sync_doors(&[]);
         let now = self.time_s();
         self.sleep_tick();
