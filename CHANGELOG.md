@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.724 (2026-12-21)
+
+- Chests and reliquaries open a loot window, like a body (Arnd: "the player should be able to select what he wants, like looting a corpse"): click a thing to take it, or Take all. What does not fit stays in the chest for anyone in the party, also after a reload and for co-op guests. A toast on the right names whatever you take from a chest or a body.
+
 ## 0.723 (2026-12-21)
 
 - Explore the four wings of Bel-Khaz, from the ore works to Thorek’s hammer. Watch for the pressure vents, search for six rare foes, and engage the lower station from the furnace rail. Rust-Spanner’s key shortens the journey. The long gallery stays open.
