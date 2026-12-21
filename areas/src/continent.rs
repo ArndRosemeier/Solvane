@@ -1014,8 +1014,7 @@ impl Continent {
             })
             .collect();
         let patch = patch.map(|area| Patch::placed(&map, area));
-        let keep = laid_out(&map, patch.as_ref(), &recipes);
-        let (map, ridges) = lay_winding_roads(map, &grid, &base, &relief, &keep);
+        let (map, ridges) = lay_winding_roads(map, &grid, &base, &relief, patch.as_ref(), &recipes);
         let mesas = own
             .iter()
             .filter_map(|(ri, w)| {
@@ -3878,11 +3877,13 @@ fn lay_winding_roads(
     grid: &Grid,
     base: &[f32],
     relief: &[f32],
-    keep: &[(Vec<P2>, f32)],
+    patch: Option<&Patch>,
+    recipes: &RegionRecipes,
 ) -> (WorldMap, Vec<(Vec<P2>, f32, f32, [f32; 4])>) {
     let ridges = ridge_bands(&map);
+    let keep = laid_out(&map, patch, recipes);
     let (land_rules, seed) = (map.land.clone(), map.seed);
-    crate::world::winding::wind_roads(&mut map, keep, &|x, z| {
+    crate::world::winding::wind_roads(&mut map, &keep, &|x, z| {
         broad_at(&land_rules, seed, grid, base, relief, &ridges, x, z).0
     });
     (map, ridges)
