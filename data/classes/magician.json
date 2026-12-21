@@ -568,6 +568,10 @@
       "note": "The Avatar is modelled as an empowered pet."
     }
   ],
+  "first_lessons": [
+    {"ability": "summon_elemental", "description": "Call an earth guardian", "outcome": "summon", "when": [{"if": "pet_absent"}, {"if": "out_of_combat"}]},
+    {"ability": "elemental_bolt", "description": "Strike while your pet holds it", "outcome": "hit", "pressure": "pet"}
+  ],
   "rotation": [
     {
       "ability": "stoneskin_charm",

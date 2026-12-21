@@ -11,11 +11,46 @@
 //! `ENGINE_*` variables stay debug overrides on top (they beat these, as
 //! Engine documents); the game never depends on them.
 
+use crate::intent::Intent;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 use solvane_rules::bars::SLOTS;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+/// The fight keys (as bound in Settings): Tab targets the next foe, 1..8 (the bar shown)
+/// use the abilities on the arc, the auto-attack key (` by default) toggles auto-attack,
+/// Escape (when no window took it) clears the target.
+pub fn combat_intents(
+    input: &Input,
+    escape_for_game: bool,
+    bar: &[Option<String>],
+    auto_attack: bool,
+    keys: &Keys,
+) -> (Vec<Intent>, Vec<bool>) {
+    let mut out = vec![];
+    if input.pressed(keys.get(Action::NextTarget)) {
+        out.push(Intent::TabTarget);
+    }
+    // 1..8 by default (Settings, Controls): the slots of the bar shown.
+    let abilities = keys.abilities();
+    let mut held = vec![false; bar.len()];
+    for (i, k) in abilities.iter().enumerate().take(bar.len()) {
+        let Some(id) = &bar[i] else { continue };
+        held[i] = input.down(*k);
+        if input.pressed(*k) {
+            out.push(Intent::UseAbility(id.clone()));
+        }
+    }
+    let esc = escape_for_game;
+    if input.pressed(keys.get(Action::AutoAttack)) {
+        out.push(Intent::AutoAttack(!auto_attack));
+    }
+    if esc {
+        out.push(Intent::Target(None));
+    }
+    (out, held)
+}
 
 /// The file the settings live in.
 pub const FILE: &str = "options.json";

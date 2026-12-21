@@ -1,6 +1,9 @@
 //! Accelerated first-hour route. The host owns combat, equipment, quest
 //! progress, spawns and rewards. Travel is a flat, unobstructed lower bound.
-//! See docs/TESTING.md for the scope of the measurement.
+//! Pass REPORT.json for the six starts or REPORT.json --cinderwick for the
+//! three pilot callings on both sides of the claim. See docs/TESTING.md.
+#[path = "first_hour/pilot.rs"]
+mod pilot;
 use serde::Serialize;
 use solvane_areas::destinations::Starts;
 use solvane_game::{
@@ -58,6 +61,8 @@ struct Record {
     interrupts: u32,
     quests: Vec<String>,
     abilities: BTreeMap<String, u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pilot: Option<pilot::Pilot>,
     problems: Vec<String>,
 }
 struct Route {
@@ -173,6 +178,9 @@ impl Route {
         }
         let me = self.h.player(ME).unwrap().unit;
         for e in self.h.take_events() {
+            if let Some(pilot) = &mut self.log.pilot {
+                pilot.observe(&self.h, &e.event, self.log.kills > 0)?;
+            }
             match e.event {
                 Event::Said { who: ME, reply } if !reply.review.is_empty() => {
                     self.claim(reply)?;
@@ -562,11 +570,13 @@ impl Route {
     }
     fn play(&mut self, line: &[&str]) -> Result<(), String> {
         while self.h.tick_count() < HOUR {
-            let result = if let Some(id) = line.get(self.log.quests.len()) {
-                self.quest(id)
-            } else {
-                self.hunt(&[])
-            };
+            let result = self.pilot_break().and_then(|_| {
+                if let Some(id) = line.get(self.log.quests.len()) {
+                    self.quest(id)
+                } else {
+                    self.hunt(&[])
+                }
+            });
             if self.h.player(ME).unwrap().dead_since.is_some() {
                 self.act(Intent::Release);
                 self.walk(self.feet(), 0.);
@@ -592,6 +602,9 @@ impl Route {
             r.problems
                 .push(format!("next quest {}", line[r.quests.len()]));
         }
+        if let Some(pilot) = &mut r.pilot {
+            pilot.finish(&mut r.problems);
+        }
         if r.first_gear_offer_s.is_none() {
             r.problems.push("no equipment preview".into());
         }
@@ -604,19 +617,23 @@ impl Route {
         self.log
     }
 }
+const fn cinderwick(claim: &'static str) -> [&'static str; 6] {
+    [
+        "one_badge_two_owners",
+        claim,
+        "teeth_of_the_comb",
+        "soundings_at_salvage_beach",
+        "brass_in_the_bilge",
+        "the_price_of_a_kitchen",
+    ]
+}
+
+const CARTEL_CLAIM: &str = "the_cartels_mark";
+const CREW_CLAIM: &str = "the_crews_mark";
+const CARTEL: &[&str] = &cinderwick(CARTEL_CLAIM);
+const CREW: &[&str] = &cinderwick(CREW_CLAIM);
 const ROUTES: &[(&str, &str, &[&str])] = &[
-    (
-        "goblin",
-        "warrior",
-        &[
-            "one_badge_two_owners",
-            "the_cartels_mark",
-            "teeth_of_the_comb",
-            "soundings_at_salvage_beach",
-            "brass_in_the_bilge",
-            "the_price_of_a_kitchen",
-        ],
-    ),
+    ("goblin", "warrior", CARTEL),
     ("drakeborn", "wizard", &["the_third_cup", "a_third_glimmer"]),
     (
         "human",
@@ -670,7 +687,16 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
 
 fn main() -> Result<(), String> {
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-    let path = std::env::args_os().nth(1).ok_or("pass a report path")?;
+    let mut args = std::env::args_os().skip(1);
+    let path = args
+        .next()
+        .filter(|path| path != "--cinderwick")
+        .ok_or("pass a report path before --cinderwick")?;
+    let pilot = match args.next() {
+        None => false,
+        Some(flag) if flag == "--cinderwick" && args.next().is_none() => true,
+        _ => return Err("usage: first_hour REPORT.json [--cinderwick]".into()),
+    };
     let rules: &'static Rules = Box::leak(Box::new(
         Rules::load(data.clone()).map_err(|e| e.to_string())?,
     ));
@@ -682,7 +708,9 @@ fn main() -> Result<(), String> {
     let encounters =
         EncountersFile::load(&data.join("encounters.json")).map_err(|e| e.to_string())?;
     let land = Land::new(continent.clone(), towns.clone(), &encounters);
-    let starts = Starts::load(&data, "veridia").map_err(|e| e.to_string())?;
+    let starts = Starts::load(&data, "veridia")
+        .and_then(|s| s.opening(pilot.then_some("pilot")))
+        .map_err(|e| e.to_string())?;
     let book = Arc::new(
         QuestBook::load(data.join("world/veridia/quests.json"), rules)
             .map_err(|e| e.to_string())?,
@@ -698,7 +726,15 @@ fn main() -> Result<(), String> {
     let (plan, _) = life_camps::fixed_camps(&data, &ground, rules, &looks)?;
     let map = Arc::new(continent.map.clone());
     let mut records = vec![];
-    for &(people, class, line) in ROUTES {
+    let routes = if pilot {
+        ["warrior", "wizard", "enchanter"]
+            .into_iter()
+            .flat_map(|class| [("goblin", class, CARTEL), ("goblin", class, CREW)])
+            .collect()
+    } else {
+        ROUTES.to_vec()
+    };
+    for (people, class, line) in routes {
         let spot = starts.of(people).unwrap();
         let town = spot.place.as_deref().unwrap();
         let mut start = land.start(spot)?.at;
@@ -758,6 +794,7 @@ fn main() -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         h.join_saved(&hero, start, 0.)?;
         let log = Record {
+            pilot: pilot.then(pilot::Pilot::default),
             class: class.into(),
             town: town.into(),
             people: people.into(),
@@ -779,7 +816,7 @@ fn main() -> Result<(), String> {
     let report = serde_json::json!({
         "passed": passed,
         "routes": records,
-        "scope": "Flat travel, generated starter rings, solo host, 5 s per dialogue. Scripted first upgrade or first item. Release at bind after death. No training, augments, recruitment, dungeons or Wonders."
+        "scope": if pilot { pilot::SCOPE } else { "Flat travel, generated starter rings, solo host, 5 s per dialogue. Scripted first upgrade or first item. Release at bind after death. No training, augments, recruitment, dungeons or Wonders." }
     });
     std::fs::write(path, serde_json::to_vec_pretty(&report).unwrap()).map_err(|e| e.to_string())?;
     if !passed {

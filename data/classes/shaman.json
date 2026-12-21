@@ -544,6 +544,9 @@
       "note": "Storm-Bear pet upgrade and free Cannibalize not modelled."
     }
   ],
+  "first_lessons": [
+    {"ability": "spirit_shield", "description": "Absorb the first blows", "outcome": {"status": "spirit_shield"}, "when": [{"if": "in_combat"}]}
+  ],
   "rotation": [
     {
       "ability": "spirit_shield",

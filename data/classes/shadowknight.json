@@ -505,6 +505,10 @@
       "note": "The Lich-Knight pet upgrade is not modelled."
     }
   ],
+  "first_lessons": [
+    {"ability": "vampiric_embrace", "description": "Spend Dread to drain on blows", "outcome": {"status": "vampiric_embrace"}, "when": [{"if": "in_combat"}]},
+    {"ability": "siphon_strike", "description": "Build Dread", "outcome": "hit"}
+  ],
   "rotation": [
     {
       "ability": "dark_ward",

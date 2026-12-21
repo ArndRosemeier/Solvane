@@ -1,5 +1,6 @@
 //! Contextual field guide. A character keeps learned lessons in its normal save.
 //! The live HUD observes the local seat only and never issues gameplay intents.
+pub mod calling;
 mod lessons;
 
 use crate::host::{Event, ItemAction};
@@ -64,6 +65,7 @@ pub struct Context {
 
 #[derive(Default)]
 pub struct FieldGuide {
+    pub calling: calling::Calling,
     // Mutate only via FieldGuide::advance, including dismissal and review.
     showing: Option<Lesson>,
     visible: f32,

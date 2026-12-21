@@ -221,6 +221,25 @@ impl StandingPost {
         None
     }
 
+    /// Place a resident on the same floor used by the visible town.
+    pub fn giver(
+        &self,
+        person: Person,
+        plan: &TownPlan,
+        ground: &dyn Fn(f32, f32) -> f32,
+    ) -> EngineResult<Giver> {
+        let [x, z, yaw] = self.spot;
+        let y = self.height(plan, ground)?;
+        Ok(Giver {
+            id: person.id,
+            name: person.name,
+            entity: None,
+            town: person.town,
+            feet: Vec3::new(x as f32, y, z as f32),
+            yaw_deg: plan_yaw_deg(yaw),
+        })
+    }
+
     pub(crate) fn height(&self, plan: &TownPlan, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<f32> {
         match self.deck {
             Some(RaisedPost::Pineward(n)) => {
@@ -1140,16 +1159,7 @@ impl Folk {
     fn put_out(&mut self, w: Waiting, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
         let plan = &w.planned.plan;
         for (p, post) in w.posts {
-            let [x, z, yaw] = post.spot;
-            let y = post.height(plan, ground)?;
-            self.givers.push(Giver {
-                id: p.id,
-                name: p.name,
-                entity: None,
-                town: w.place.clone(),
-                feet: Vec3::new(x as f32, y, z as f32),
-                yaw_deg: plan_yaw_deg(yaw),
-            });
+            self.givers.push(post.giver(p, plan, ground)?);
         }
         Ok(())
     }

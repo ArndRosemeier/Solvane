@@ -9,7 +9,7 @@ use crate::intent::PlayerId;
 use crate::loot_click::LootFrom;
 use solvane_rules::augments::AugmentDef;
 use solvane_rules::data::{Attr, Rarity};
-use solvane_rules::inventory::{coin_text, Goods, ItemId, Loc, Stack, Thing, PAPERDOLL};
+use solvane_rules::inventory::{coin_text, Goods, Inventory, ItemId, Loc, Stack, Thing, PAPERDOLL};
 use solvane_rules::items::{ItemStat, Slot};
 use solvane_rules::loot::Item;
 use solvane_rules::quests::{Wanted, QUEST_KIND};
@@ -324,44 +324,81 @@ pub fn item_lines(
     }
     let sells = rules.sell_price(item.value, 1, 0.0);
     out.push((format!("Sells for {}", coin_text(sells)), "quiet"));
-    if let Some(w) = worn {
-        if w != item {
-            out.push(("Compared with what you wear:".into(), "quiet"));
-            let mut diffs: Vec<(String, f32, bool)> = vec![];
-            let dps = |i: &Item| i.weapon.as_ref().map_or(0.0, |w| w.dps);
-            diffs.push(("damage per second".into(), dps(item) - dps(w), true));
-            diffs.push(("armour".into(), item.armor - w.armor, false));
-            let (mine, theirs) = (all_stats(rules, item), all_stats(rules, w));
-            let mut keys: Vec<ItemStat> = mine.keys().chain(theirs.keys()).copied().collect();
-            keys.sort();
-            keys.dedup();
-            for k in keys {
-                let d = mine.get(&k).copied().unwrap_or(0.0) - theirs.get(&k).copied().unwrap_or(0.0);
-                let (_, name) = pct_name(&rules.items.stats[&k].name);
-                diffs.push((name.to_string(), d, rules.items.stats[&k].decimals > 0));
-            }
-            for (name, d, frac) in diffs {
-                if d.abs() < 0.05 {
-                    continue;
-                }
-                let n = if frac {
-                    format!("{:+.1}", d)
-                } else {
-                    format!("{:+.0}", d)
-                };
-                if n == "+0" || n == "-0" {
-                    continue;
-                }
-                out.push((format!("{n} {name}"), if d > 0.0 { "good" } else { "bad" }));
+    if let Some(w) = worn.filter(|w| *w != item) {
+        compare(rules, item, [Some(w), None], &mut out);
+    }
+    out
+}
+
+/// Add up the live pieces being replaced, including an off-hand item displaced
+/// by a two-hander. Show item values, before character-wide modifiers.
+fn compare(rules: &Rules, item: &Item, pieces: [Option<&Item>; 2], out: &mut Vec<Line>) {
+    let worn = || pieces.into_iter().flatten();
+    for old in worn() {
+        out.push((format!("Replacing {}", old.name), "quiet"));
+    }
+    let start = out.len();
+    let mut delta = |name: &str, d: f32, frac: bool, pct: bool| {
+        if d.abs() < if frac { 0.05 } else { 0.5 } { return; }
+        let n = if frac { format!("{d:+.1}") } else { format!("{d:+.0}") };
+        let suffix = if pct { "%" } else { "" };
+        out.push((format!("{n}{suffix} {name}"), if d > 0.0 { "good" } else { "bad" }));
+    };
+    let dps = |i: &Item| i.weapon.as_ref().map_or(0.0, |w| w.dps);
+    let mut weapon = dps(item);
+    let mut stats = all_stats(rules, item);
+    let mut block = item.block;
+    for (i, old) in pieces.into_iter().enumerate() {
+        let Some(old) = old else { continue };
+        let scale = if i == 1 && old.slot == Slot::MainHand {
+            rules.items.off_hand_weapon
+        } else {
+            1.
+        };
+        weapon -= dps(old) * scale;
+        block -= old.block;
+        for (k, v) in all_stats(rules, old) {
+            *stats.entry(k).or_default() -= v;
+        }
+    }
+    delta("damage per second", weapon, true, false);
+    delta("base block", 100. * block, true, true);
+    for (k, d) in stats {
+        let def = &rules.items.stats[&k];
+        let (pct, name) = pct_name(&def.name);
+        delta(name, d, def.decimals > 0, pct);
+    }
+    let aspect = rules.item_aspect(item);
+    for old in worn().filter_map(|i| rules.item_aspect(i)) {
+        if aspect.is_none_or(|new| old.id != new.id) {
+            out.push((format!("Lose {}", old.name), "bad"));
+            if !old.description.is_empty() {
+                out.push((old.description.clone(), "quiet"));
             }
         }
     }
-    out
+    if let Some(new) = aspect {
+        if !worn().filter_map(|i| rules.item_aspect(i)).any(|a| a.id == new.id) {
+            out.push((format!("Gain {}", new.name), "good"));
+        }
+    }
+    let silvered = pieces.into_iter().enumerate().any(|(i, old)| {
+        old.is_some_and(|w| w.magic && (w.slot == Slot::TwoHand || (i == 0 && w.slot == Slot::MainHand)))
+    });
+    match (item.magic, silvered) {
+        (true, false) => out.push(("Gain silvered attacks".into(), "good")),
+        (false, true) => out.push(("Lose silvered attacks".into(), "bad")),
+        _ => {}
+    }
+    if out.len() == start {
+        out.push(("Same bonuses".into(), "quiet"));
+    }
 }
 
 /// An item's rolled stats and its base's property together: everything it adds when worn.
 fn all_stats(rules: &Rules, item: &Item) -> std::collections::BTreeMap<ItemStat, f32> {
     let mut all = item.stats.clone();
+    *all.entry(ItemStat::Armor).or_default() += item.armor;
     for (s, v) in rules.item_property(item) {
         *all.entry(s).or_insert(0.0) += v;
     }
@@ -508,39 +545,62 @@ fn rune_card(rules: &Rules, class: &str, g: &Goods, id: ItemId, count: u32) -> O
     })
 }
 
+/// A quest preview, a drop and a carried item all use this same card.
+/// Only a piece already on the paperdoll omits the equip comparison.
+pub(crate) fn gear_card(
+    rules: &Rules,
+    inv: &Inventory,
+    item: &Item,
+    id: ItemId,
+    durability: f32,
+    upgrade: bool,
+    equipped: bool,
+) -> Card {
+    let owner = &inv.owner;
+    let mut lines = item_lines(rules, item, durability, &owner.class, owner.level, None);
+    if !equipped {
+        let pieces = inv.replaced_by(item.slot);
+        if pieces[0].is_none() {
+            lines.push((format!("{} slot empty", slot_kind(item.slot)), "quiet"));
+        }
+        let live = pieces.map(|stack| {
+            let stack = stack?;
+            let old = stack.thing.gear()?;
+            if stack.durability <= rules.items.durability.broken_at {
+                lines.push((format!("Replacing {} (broken)", old.name), "quiet"));
+                None
+            } else {
+                Some(old)
+            }
+        });
+        if live.iter().any(Option::is_some) {
+            compare(rules, item, live, &mut lines);
+        }
+    }
+    Card {
+        id,
+        name: item.name.clone(),
+        icon: item.base.clone(),
+        rarity: Some(item.rarity),
+        count: 1,
+        lines,
+        upgrade,
+        wear: wear_indices(rules, &owner.class, item.slot),
+        broken: durability <= rules.items.durability.broken_at,
+        quest: false,
+        set_rune: false,
+        scribe: false,
+    }
+}
+
 fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
     let rules = host.rules();
     let inv = host.inventory(who)?;
-    let (class, level) = (&inv.owner.class, inv.owner.level);
+    let class = &inv.owner.class;
     Some(match &s.thing {
         Thing::Gear(item) => {
-            let worn_here = wear_indices(rules, class, item.slot)
-                .into_iter()
-                .filter_map(|i| inv.worn_at(i))
-                .find(|w| w.id != s.id)
-                .and_then(|w| w.thing.gear());
-            let is_worn = inv.find(s.id).is_some_and(|l| matches!(l, Loc::Worn(_)));
-            Card {
-                id: s.id,
-                name: item.name.clone(),
-                icon: item.base.clone(),
-                rarity: Some(item.rarity),
-                count: 1,
-                lines: item_lines(
-                    rules,
-                    item,
-                    s.durability,
-                    class,
-                    level,
-                    if is_worn { None } else { worn_here },
-                ),
-                upgrade,
-                wear: wear_indices(rules, class, item.slot),
-                broken: s.durability <= rules.items.durability.broken_at,
-                quest: false,
-                set_rune: false,
-                scribe: false,
-            }
+            let equipped = inv.find(s.id).is_some_and(|l| matches!(l, Loc::Worn(_)));
+            gear_card(rules, inv, item, s.id, s.durability, upgrade, equipped)
         }
         Thing::Goods(g) if rules.rune_augment(g).is_some() => {
             rune_card(rules, class, g, s.id, s.count)?
@@ -791,21 +851,8 @@ pub fn loot(host: &Host, who: PlayerId, from: &LootFrom) -> Option<LootView> {
                 count: *n,
                 durability: rules.items.durability.max,
             };
-            let mut cd = card(host, who, &s, false).expect("the player exists");
-            if let Thing::Gear(item) = t {
-                let worn = wear_indices(rules, &inv.owner.class, item.slot)
-                    .into_iter()
-                    .find_map(|i| inv.worn_at(i).and_then(|w| w.thing.gear()));
-                cd.lines = item_lines(
-                    rules,
-                    item,
-                    s.durability,
-                    &inv.owner.class,
-                    inv.owner.level,
-                    worn,
-                );
-            }
-            cd
+            let upgrade = t.gear().is_some_and(|item| inv.is_upgrade(rules, item));
+            card(host, who, &s, upgrade).expect("the player exists")
         })
         .collect();
     Some(LootView {

@@ -451,7 +451,7 @@ impl AugmentUi {
         }
     }
 
-    /// Notes for `me`: a level that brings a point, a change started, done or refused.
+    /// Notes for `me`: a change started, done or refused.
     pub fn on_event(&mut self, ev: &Event, me: PlayerId, class: &str, now: f32) {
         let name = |id: &str| {
             self.rules
@@ -461,16 +461,6 @@ impl AugmentUi {
                 .map_or(id.to_string(), |a| a.name.clone())
         };
         let text = match ev {
-            Event::LevelUp { who, level, .. } if *who == me => {
-                let gives = self
-                    .rules
-                    .augment_levels(class, *level)
-                    .is_ok_and(|v| v.contains(level));
-                if !gives {
-                    return;
-                }
-                "A new augment point: open the augment book (K)".to_string()
-            }
             Event::AugmentStarted {
                 who,
                 ability,

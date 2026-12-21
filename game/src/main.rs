@@ -486,40 +486,6 @@ fn click_nameplate(
     })
 }
 
-/// The fight keys (as bound in Settings): Tab targets the next foe, 1..8 (the bar shown)
-/// use the abilities on the arc, the auto-attack key (` by default) toggles auto-attack,
-/// Escape (when no window took it) clears the target.
-fn combat_intents(
-    input: &Input,
-    escape_for_game: bool,
-    bar: &[Option<String>],
-    auto_attack: bool,
-    keys: &Keys,
-) -> (Vec<Intent>, Vec<bool>) {
-    let mut out = vec![];
-    if input.pressed(keys.get(Action::NextTarget)) {
-        out.push(Intent::TabTarget);
-    }
-    // 1..8 by default (Settings, Controls): the slots of the bar shown.
-    let abilities = keys.abilities();
-    let mut held = vec![false; bar.len()];
-    for (i, k) in abilities.iter().enumerate().take(bar.len()) {
-        let Some(id) = &bar[i] else { continue };
-        held[i] = input.down(*k);
-        if input.pressed(*k) {
-            out.push(Intent::UseAbility(id.clone()));
-        }
-    }
-    let esc = escape_for_game;
-    if input.pressed(keys.get(Action::AutoAttack)) {
-        out.push(Intent::AutoAttack(!auto_attack));
-    }
-    if esc {
-        out.push(Intent::Target(None));
-    }
-    (out, held)
-}
-
 /// The stride follows net horizontal motion, so alternating slide
 /// corrections cancel. Mutate only via MobStride::advance.
 #[derive(Default)]
@@ -1879,7 +1845,14 @@ fn enter_text(name: &str) -> String {
     format!("{name} enters {}...", front::WORLD)
 }
 
-/// The town a play is likely to start in, to plan it early: the place of
+/// The client and the dedicated server select the same arrival table.
+fn opening_starts(continent: &str) -> EngineResult<Starts> {
+    Starts::load(&root().join("../data"), continent)
+        .and_then(|s| s.opening(setting("SOLVANE_OPENING").as_deref()))
+        .map_err(bad)
+}
+
+/// Plan the likely town early, from the place in
 /// `SOLVANE_START`, or a new character's home town (`starts.json`). `None`
 /// for a saved character (it stands where it was) and a guest.
 fn start_town_hint(
@@ -2478,7 +2451,7 @@ fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters:
     // creature models load: the start spot needs its plan, and planning a
     // city takes seconds (Valenport 8 s on the laptop).
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
-    let starts = Starts::load(&root().join("../data"), &continent.map.id.to_lowercase()).map_err(bad)?;
+    let starts = opening_starts(&continent.map.id)?;
     if let Some(id) = start_town_hint(&map_id, &starts, character.as_ref(), joining) {
         let towns = map_towns.clone();
         engine::parallel::spawn_background("start town plan", move || {

@@ -521,6 +521,34 @@ fn cave_lights<'a>(
     Ok(fixtures)
 }
 
+/// Circles that keep litter clear of a solid box, strung along it when it
+/// is long (a wall), so they do not sweep a whole room.
+fn clear_of_box(place: &Place, half: Vec3) -> Vec<(Vec3, f32)> {
+    let (short, long, axis) = if half.x >= half.z {
+        (half.z, half.x, Vec3::X)
+    } else {
+        (half.x, half.z, Vec3::Z)
+    };
+    let r = short.max(0.25);
+    let n = (long / r).ceil().max(1.) as usize;
+    if n <= 2 {
+        return vec![(place.position, long + 0.3)];
+    }
+    let along = place
+        .to_matrix()
+        .transform_vector3(axis)
+        .normalize_or_zero();
+    (0..=n)
+        .map(|i| {
+            let t = (i as f32 / n as f32 * 2. - 1.) * (long - r);
+            (
+                place.position + along * t,
+                r * std::f32::consts::SQRT_2 + 0.3,
+            )
+        })
+        .collect()
+}
+
 fn litter_clearance(
     warren: &Warren,
     dress: &Dressing,
@@ -539,7 +567,7 @@ fn litter_clearance(
         }
     }
     for (place, half) in solids {
-        keep_clear.push((place.position, half.x.max(half.z) + 0.3));
+        keep_clear.extend(clear_of_box(place, *half));
     }
     for s in spots {
         let r = match s.kind {

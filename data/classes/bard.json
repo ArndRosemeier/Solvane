@@ -643,6 +643,10 @@
       "note": "+50% song potency modelled as +25% damage."
     }
   ],
+  "first_lessons": [
+    {"ability": "hymn_of_restoration", "description": "Sing to mend wounds", "outcome": {"status": "hymn_of_restoration"}, "when": [{"if": "target_hp_below", "pct": 0.75}]},
+    {"ability": "chant_of_flame", "description": "Sing to deal damage", "outcome": {"status": "chant_of_flame"}, "when": [{"if": "in_combat"}, {"if": "self_hp_above", "pct": 0.75}]}
+  ],
   "rotation": [
     {
       "ability": "selos_accelerando",

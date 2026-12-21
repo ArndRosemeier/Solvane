@@ -554,17 +554,7 @@ impl InventoryUi {
             }
         }
         if let Some((c, at)) = tip {
-            let lines: Vec<(&str, &str)> = c.lines.iter().map(|(t, s)| (t.as_str(), *s)).collect();
-            ui.tooltip(
-                ("item", c.id.0),
-                at,
-                &Tooltip {
-                    title: &c.name,
-                    title_color: c.rarity.map(|r| rgb32(rarity_rgb(r))),
-                    lines: &lines,
-                    width: 280.0,
-                },
-            );
+            item_tip(&ui, ("item", c.id.0), at, c, 280.0);
         }
         // Modal: over the whole screen it belongs to.
         self.overview.draw(&ui, self.rules);
@@ -687,17 +677,7 @@ impl InventoryUi {
             out.push(l.from.take(None));
         }
         if let Some((c, at)) = tip {
-            let lines: Vec<(&str, &str)> = c.lines.iter().map(|(t, s)| (t.as_str(), *s)).collect();
-            ui.tooltip(
-                ("loot-tip", c.id.0),
-                at,
-                &Tooltip {
-                    title: &c.name,
-                    title_color: c.rarity.map(|r| rgb32(rarity_rgb(r))),
-                    lines: &lines,
-                    width: 280.0,
-                },
-            );
+            item_tip(&ui, ("loot-tip", c.id.0), at, c, 280.0);
         }
     }
 }
@@ -817,6 +797,21 @@ impl CarryClicks {
         }
         None
     }
+}
+
+/// The same item card for a quest offer, carried gear and a loot drop.
+pub(crate) fn item_tip(ui: &SkinUi, id: impl std::hash::Hash, at: Pos2, c: &Card, width: f32) {
+    let lines: Vec<(&str, &str)> = c.lines.iter().map(|(t, s)| (t.as_str(), *s)).collect();
+    ui.tooltip(
+        id,
+        at,
+        &Tooltip {
+            title: &c.name,
+            title_color: c.rarity.map(|r| rgb32(rarity_rgb(r))),
+            lines: &lines,
+            width,
+        },
+    );
 }
 
 /// The same upgrade marker in a bag, a loot window and a vendor row.

@@ -621,6 +621,10 @@
       }
     }
   ],
+  "first_lessons": [
+    {"ability": "second_wind", "description": "Spend Momentum to recover", "outcome": "heal", "when": [{"if": "target_hp_below", "pct": 0.75}]},
+    {"ability": "strike_of_iron", "description": "Build Momentum", "outcome": "hit"}
+  ],
   "rotation": [
     {
       "ability": "second_wind",

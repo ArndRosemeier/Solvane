@@ -12,6 +12,8 @@
 mod factions;
 #[path = "quest_pages.rs"]
 mod pages;
+#[path = "history_book.rs"]
+mod history;
 
 use crate::host::{Event, Host};
 use crate::intent::{Intent, PlayerId};
@@ -69,6 +71,8 @@ pub struct QuestUi {
     history: Vec<Talk>,
     /// Short notes (quest taken, 2/4, done) and when they came.
     notes: Vec<(String, f32)>,
+    /// A long history open in its book (Tivik's link).
+    reading: Option<history::Reading>,
 }
 
 /// Words for a quest that cannot be taken.
@@ -98,12 +102,13 @@ impl QuestUi {
             choices: vec![],
             history: vec![],
             notes: vec![],
+            reading: None,
         })
     }
 
-    /// True while a talk or the journal is open (the game's keys wait).
+    /// True while a talk, the journal or a history book is open (the game's keys wait).
     pub fn open(&self) -> bool {
-        self.talk.is_some() || self.journal
+        self.talk.is_some() || self.journal || self.reading.is_some()
     }
 
     pub fn showing_factions(&self) -> bool {
@@ -137,6 +142,7 @@ impl QuestUi {
             Event::Said { who, reply } if *who == me => {
                 self.keyword.clear();
                 self.choices.clear();
+                self.pages.reward = None;
                 if let Some(old) = self.talk.take().filter(|t| t.person == reply.person) {
                     if self.history.len() >= 16 { self.history.remove(0); }
                     if old.reply.review.is_empty() { self.history.push(old); }
@@ -274,6 +280,7 @@ impl QuestUi {
         if self.journal {
             self.journal_book(&ui, book, log, host, who, &mut out);
         }
+        self.history_book(&ui, book);
         // Notes, newest at the bottom, each for a few seconds, below the target's frame.
         self.notes.retain(|(_, at)| now - at < 5.0);
         for (i, (text, at)) in self.notes.iter().rev().take(3).enumerate() {
@@ -347,6 +354,7 @@ impl QuestUi {
             out.push(Intent::converse(&t.person, Some(k.to_lowercase())));
         }
         let mut y = l.y + 98.0 + said.height + 22.0;
+        y += self.history_link(ui, &page, book, t, pos2(l.x, y - 8.0), said.end);
         if !t.reply.review.is_empty() {
             y = self.review(ui, &page, book, log, t, inventory, pos2(l.x, y), w, out);
         }

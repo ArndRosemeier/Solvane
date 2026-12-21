@@ -16,6 +16,8 @@
 //! else the mock's `ui/img/ab_<id>.webp`, else the socket stays empty.
 //! Portraits are indexed during loading from `img/portraits/`.
 
+mod levels;
+
 use crate::numbers::{Note, NumberKind, Numbers};
 use crate::view::{CombatView, HudView, Pace, PartyView};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
@@ -34,6 +36,7 @@ fn fade(c: Color32, a: f32) -> Color32 {
 /// screen knows (keys held, which model a mob wears).
 pub struct HudInput<'a> {
     pub combat: &'a CombatView,
+    pub cue: Option<crate::field_guide::calling::Cue>,
     /// The walking part: heading, places, arrival banner, refusals.
     pub walk: Option<&'a HudView>,
     pub party: &'a [PartyView],
@@ -197,6 +200,7 @@ fn thousands(v: f32) -> String {
 
 /// What the HUD keeps between frames.
 pub struct CombatHud {
+    pub levels: levels::LevelFeedback,
     skin: UiSkin,
     // Mutate only via CombatHud::index_icons on the play preparation worker.
     icons: BTreeMap<String, BTreeMap<String, String>>,
@@ -244,6 +248,7 @@ impl CombatHud {
         target_debuffs: solvane_rules::endgame::TargetDebuffs,
     ) -> EngineResult<Self> {
         Ok(CombatHud {
+            levels: Default::default(),
             skin: UiSkin::load(ui_dir.join("skin.json"))?,
             icons: BTreeMap::new(),
             dir: ui_dir.to_path_buf(),
@@ -625,8 +630,9 @@ impl CombatHud {
         );
         out.ability = bar.clicked;
         out.ability_details = bar.secondary_clicked;
+        Self::draw_lesson(&ui, input, spread, cx);
         Self::draw_bar_ends(spread, cx, input, &ui, &mut out, v, &bar);
-        Self::draw_breath_and_xp(v, cx, &ui);
+        self.draw_breath_and_xp(v, cx, &ui);
 
         self.draw_log(&ui);
 
@@ -977,6 +983,21 @@ impl CombatHud {
     }
 
     /// The ends of the ability arc: which bar is shown, auto-attack, and the slot's tooltip.
+    fn draw_lesson(ui: &SkinUi<'_>, input: &HudInput<'_>, spread: f32, cx: f32) {
+        let Some(cue) = &input.cue else { return };
+        let i = cue.socket;
+        let Some(slot) = input.bar[i].and_then(|j| input.combat.slots.get(j)) else { return };
+        let key = input.keys.get(i).copied().unwrap_or("");
+        let step = 2. * spread / (input.bar.len() - 1).max(1) as f32;
+        let angle = (step * i as f32 - spread).to_radians();
+        let at = pos2(cx, 2280.) + vec2(angle.sin(), -angle.cos()) * 1500.;
+        let gold = fade(ui.skin().color("brass_hi"), cue.alpha);
+        let text = format!("[{key}]  {}", slot.name);
+        ui.label_colored(at - vec2(0., 82.), Align2::CENTER_CENTER, cue.description, "body", gold);
+        ui.label_colored(at - vec2(0., 58.), Align2::CENTER_CENTER, &text, "name", gold);
+        ui.label_colored(at - vec2(0., 39.), Align2::CENTER_CENTER, "▼", "number", gold);
+    }
+
     fn draw_bar_ends(spread: f32, cx: f32, input: &HudInput<'_>, ui: &SkinUi<'_>, out: &mut HudOut, v: &CombatView, bar: &engine::ui_skin::HotbarHit) {
         // Which bar is shown, at the arc's left end; clicking it shows the other.
         {
@@ -1085,7 +1106,7 @@ impl CombatHud {
     }
 
     /// Breath under water, the experience notches and the auto-attack glow.
-    fn draw_breath_and_xp(v: &CombatView, cx: f32, ui: &SkinUi<'_>) {
+    fn draw_breath_and_xp(&self, v: &CombatView, cx: f32, ui: &SkinUi<'_>) {
         // Breath, while it is not full: a bar over the ability arc that
         // empties under water and turns red as it runs out.
         if let Some(b) = v.breath {
@@ -1112,10 +1133,18 @@ impl CombatHud {
                 ui.skin().color("bad"),
             );
         }
-        if ui
-            .pointer()
-            .is_some_and(|p| xp_bar.expand2(vec2(4.0, 8.0)).contains(p))
-        {
+        let mut hover = xp_bar.expand2(vec2(4.0, 8.0));
+        if let Some(label) = self.levels.label {
+            ui.label_colored(
+                xp_bar.left_center() - vec2(10.0, 0.0),
+                Align2::RIGHT_CENTER,
+                label,
+                "small",
+                ui.skin().color("brass_hi"),
+            );
+            hover.min.x -= 100.;
+        }
+        if ui.pointer().is_some_and(|p| hover.contains(p)) {
             let title = format!("Level {}", v.xp.level);
             let progress = if v.xp.need > 0.0 {
                 format!(
@@ -1135,14 +1164,15 @@ impl CombatHud {
             if v.xp.debt > 0.5 {
                 lines.push((debt.as_str(), "tip"));
             }
+            lines.extend(self.levels.lines.iter().map(|line| (line.as_str(), "tip")));
             ui.tooltip(
                 "xp",
-                pos2(cx - 140.0, XP_BAR_Y - 110.0),
+                pos2(cx - 210.0, XP_BAR_Y - 72.0 - 24.0 * lines.len() as f32),
                 &Tooltip {
                     title: &title,
                     title_color: None,
                     lines: &lines,
-                    width: 280.0,
+                    width: 420.0,
                 },
             );
         }

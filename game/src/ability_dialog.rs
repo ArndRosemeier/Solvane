@@ -11,10 +11,13 @@
 //! ```ignore
 //! dialog.request("spark_lance");
 //! dialog.next(|id| shown_for(id));             // when none is shown
-//! let out = dialog.draw(&ui, rules, &status, &marks);
+//! let out = dialog.draw(&ui, rules, &status, &marks, dojo, &frame.input, keys, bar);
 //! world.set_screen_view(out.pane.map(|p| view_of(p)))?;
 //! ```
 
+use crate::dojo::Dojo;
+use crate::options::{self, Action, Keys};
+use engine::Input;
 use crate::spell_card::{details, PetInfo};
 use crate::spell_text::AbilityDetails;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
@@ -154,7 +157,17 @@ impl AbilityDialog {
     /// Draws the dialog (and the pet's window over it) while one is shown.
     /// `status`: a line under the dojo (what it is doing); `marks`: numbers,
     /// names and bars over its picture.
-    pub fn draw(&mut self, ui: &SkinUi, rules: &Rules, status: &str, marks: &[Mark]) -> DialogOut {
+    pub fn draw(
+        &mut self,
+        ui: &SkinUi,
+        rules: &Rules,
+        status: &str,
+        marks: &[Mark],
+        dojo: &mut Dojo,
+        input: &Input,
+        keys: &Keys,
+        bar: &[Option<String>],
+    ) -> DialogOut {
         let Some(s) = &self.shown else {
             return DialogOut { pane: None };
         };
@@ -222,15 +235,22 @@ impl AbilityDialog {
                 m.color.gamma_multiply(m.alpha),
             );
         }
-        ui.label(
-            pos2(pane.min.x, pane.max.y + 22.0),
-            Align2::LEFT_CENTER,
-            status,
-            "quiet",
+        if !self.pet.is_open() && !w.closed {
+            practice_controls(ui, pane, s, dojo, input, keys, bar);
+        }
+        let practicing = dojo.practicing();
+        let feedback = practice_feedback(dojo, keys);
+        let waiting = !practicing && !self.queue.is_empty();
+        let width = if waiting { pane.width() - 390. } else { pane.width() };
+        ui.paragraph(
+            pos2(pane.min.x, pane.max.y + 12.),
+            width.max(80.),
+            feedback.as_deref().unwrap_or(status),
+            "small",
         );
-        // The queue: the next ability, or none of the rest.
+        // Resume the tour after switching back to the demonstration.
         let mut closed = w.closed;
-        if !self.queue.is_empty() {
+        if waiting {
             let next =
                 Rect::from_min_size(pos2(win.max.x - 226.0, win.max.y - 56.0), vec2(200.0, 38.0));
             let label = format!("Next ({} more)", self.queue.len());
@@ -274,6 +294,72 @@ impl AbilityDialog {
         }
         DialogOut {
             pane: (!closed).then_some(shares),
+        }
+    }
+}
+
+/// Current values on the private sheet, including a builder's second pool.
+fn practice_feedback(dojo: &mut Dojo, keys: &Keys) -> Option<String> {
+    let d = dojo.drill()?;
+    let note = d.feedback()?;
+    let host = d.host();
+    let unit = host.player(d.tester())?.unit;
+    let me = host.fight().unit(unit);
+    let mut pools: Vec<_> = me.sheet().pools.iter().map(|p| {
+        let name = crate::augment_ui::resource_name(p.resource);
+        let current = me.pool(p.resource);
+        let limit = host.fight().pool_limit(unit, p.resource);
+        format!("{name} {current:.0}/{limit:.0}")
+    }).collect();
+    if d.cast().foes.len() > 1 {
+        pools.push(format!("[{}] Switch target", keys.get(Action::NextTarget).as_str()));
+    }
+    Some(format!("{note}\n{}", pools.join("   ")))
+}
+
+/// Keep the right-click demonstration and offer a hands-on round in its pane.
+/// Action keys refer to the current bar. The shown skill is also clickable,
+/// so a new lesson can be tried before assigning it a slot.
+fn practice_controls(
+    ui: &SkinUi,
+    pane: Rect,
+    shown: &Shown,
+    dojo: &mut Dojo,
+    input: &Input,
+    keys: &Keys,
+    bar: &[Option<String>],
+) {
+    let Some(drill) = dojo.drill().filter(|d| d.can_practice()) else { return };
+    let row = pane.shrink(10.);
+    let button = |id, x, width, text: &str, kind| {
+        let rect = Rect::from_min_size(pos2(x, row.bottom() - 40.), vec2(width, 40.));
+        ui.button(("dojo", id), rect, text, kind, true).clicked
+    };
+    if !drill.practicing() {
+        if button("take", row.right() - 132., 132., "Try it", ButtonKind::Primary) {
+            drill.restart(true);
+        }
+        return;
+    }
+    let bindings = keys.abilities();
+    let key = bar.iter().zip(bindings).find_map(|(id, key)| {
+        (id.as_deref() == Some(shown.id.as_str())).then_some(key.as_str())
+    });
+    let label = match key {
+        Some(k) => format!("[{k}]  {}", shown.details.name),
+        None => shown.details.name.clone(),
+    };
+    if button("watch", row.right() - 106., 106., "Watch", ButtonKind::Normal) {
+        drill.restart(false);
+    } else if button("reset", row.right() - 220., 106., "Reset", ButtonKind::Normal) {
+        drill.restart(true);
+    } else if button("use", row.left(), row.width() - 228., &label, ButtonKind::Primary) {
+        drill.practice_input(crate::intent::Intent::UseAbility(shown.id.clone()));
+    } else {
+        let h = drill.host();
+        let auto = h.player(drill.tester()).is_some_and(|p| h.fight().unit(p.unit).auto_attacking());
+        for intent in options::combat_intents(input, false, bar, auto, keys).0 {
+            drill.practice_input(intent);
         }
     }
 }

@@ -64,6 +64,7 @@ impl Host {
             return;
         }
         // New abilities wait at the hall master (services.json halls).
+        let mut unlocks = Vec::new();
         for level in gain.levels {
             // Bots cannot interact with a trainer. Refit unlocks their new actions.
             let (learned, to_train) = if self.companions.contains(&who) {
@@ -74,14 +75,20 @@ impl Host {
             if let Some(p) = self.players.get_mut(&who) {
                 p.kit.untrained.extend(to_train.iter().cloned());
             }
+            unlocks.push((level, learned, to_train));
+        }
+        let before = self.fight.max_hp(unit);
+        self.refit(who);
+        let gained = self.fight.max_hp(unit) - before;
+        for (level, learned, to_train) in unlocks {
             self.emit(Event::LevelUp {
                 who,
                 level,
                 learned,
                 to_train,
+                hp_gain: if level == prog.level { gained } else { 0.0 },
             });
         }
-        self.refit(who);
         if self.rules.progression.level_up.refill {
             self.fight.refill(unit);
         }

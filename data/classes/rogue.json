@@ -545,6 +545,11 @@
       }
     }
   ],
+  "first_lessons": [
+    {"ability": "backstab", "description": "Strike from hiding", "outcome": "hit", "when": [{"if": "self_has", "tag": "stealth"}]},
+    {"ability": "hide", "description": "Conceal your approach", "outcome": {"status": "stealth"}, "when": [{"if": "out_of_combat"}]},
+    {"ability": "rupture", "description": "Spend Edge on a bleed", "outcome": {"status": "rupture"}, "when": [{"if": "target_hp_above", "pct": 0.55}]}
+  ],
   "rotation": [
     {
       "ability": "venom_craft_coating",
