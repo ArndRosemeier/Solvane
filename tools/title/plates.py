@@ -102,18 +102,41 @@ def write_plate(key, m, b, size=None):
     print(OUT / f"plate_{key}.png")
 
 
+# The monster-density lever's tabs: a word over one, two or three beast heads. The head is
+# `beast_head.png` beside this script, a silhouette by meta/muse-image-2 (seed 1, 1:1) from
+# HEAD_PROMPT, thresholded.
+HEAD = Path(__file__).with_name("beast_head.png")
+HEAD_PROMPT = (
+    "A single game icon: the head of a horned fantasy beast (a snarling gnoll or demon), seen from the "
+    "front, symmetric, bold simple silhouette with two curved horns, two pointed ears and an open fanged "
+    "mouth shown by small negative-space cuts, eyes as two small holes. Solid flat white shape on a pure "
+    "flat black background. No shading, no gradient, no outline, no text, no frame, nothing else. "
+    "Centered, filling most of the square.")
+DENSITY_HEADS = {"low": 1, "normal": 2, "high": 3}
+
+
 def density_plates():
-    """The small switch uses the game's engraved capitals at a uniform cap height."""
+    """The lever's title plate and its three tabs, in the game's engraved capitals."""
     font = ImageFont.truetype(str(ROOT / "game/ui/fonts/Cinzel-Bold.ttf"), 157)
-    for key in ("monster_density", "low", "normal", "high"):
-        title = key == "monster_density"
-        w = W * 2 if title else W
-        m = Image.new("L", (w, H), 0)
-        label = key.replace("_", " ").upper()
-        ImageDraw.Draw(m).text((w // 2, H // 2), label, font=font, anchor="mm", fill=255,
-                               stroke_width=2)
-        b = border().resize(m.size, Image.LANCZOS)
-        write_plate(key, m, b, (512, 64 if title else 128))
+    m = Image.new("L", (W * 2, H), 0)
+    ImageDraw.Draw(m).text((W, H // 2), "MONSTER DENSITY", font=font, anchor="mm", fill=255,
+                           stroke_width=2)
+    write_plate("monster_density", m, border().resize(m.size, Image.LANCZOS), (512, 64))
+    head = Image.open(HEAD).convert("L")
+    tab_w, tab_h = W, W // 2
+    for key, n in DENSITY_HEADS.items():
+        m = Image.new("L", (tab_w, tab_h), 0)
+        ImageDraw.Draw(m).text((tab_w // 2, int(tab_h * 0.31)), key.upper(), font=font, anchor="mm",
+                               fill=255, stroke_width=2)
+        size = int(tab_h * 0.36)
+        face = head.resize((round(head.width * size / head.height), size), Image.LANCZOS)
+        gap = int(face.width * 0.18)
+        row = n * face.width + (n - 1) * gap
+        x = (tab_w - row) // 2
+        for _ in range(n):
+            m.paste(face, (x, int(tab_h * 0.49)), face)
+            x += face.width + gap
+        write_plate(key, m, border().resize(m.size, Image.LANCZOS), (512, 256))
 
 
 def main():

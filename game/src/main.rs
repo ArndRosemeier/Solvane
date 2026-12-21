@@ -1537,8 +1537,12 @@ fn open_title(front: &mut Option<Front>, front_demo: bool, light: &LightFile, ti
                 };
                 // SOLVANE_TITLE_PICK=none: no pick, the room plays on
                 // (to shoot the griffin's whole flight).
-                if setting("SOLVANE_TITLE_PICK").as_deref() != Some("none") {
-                    t.script(vec![(8.0, None), (12.0, Some(pick))]);
+                // SOLVANE_TITLE_PICK=lever: no pick; the density lever is
+                // thrown to High at 6.5 s and to Low at 8 s (shots of a throw).
+                match setting("SOLVANE_TITLE_PICK").as_deref() {
+                    Some("none") => {}
+                    Some("lever") => t.script_lever(vec![(6.5, Population::High), (8.0, Population::Low)]),
+                    _ => t.script(vec![(8.0, None), (12.0, Some(pick))]),
                 }
                 t.cat_awake();
             }

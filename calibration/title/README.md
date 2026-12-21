@@ -72,3 +72,16 @@ from the turn's pull (atan(v²κ/g)), nose along the path, heavy beats off the l
 climb or when slow, Dive when steep, Glide between, Flare for the last 9 m while it slows, then
 it steps round on the ledge (Walk). It comes back across the opening, not hidden behind the
 wall. Clips cross-fade over 0.45 s. New AssetGenerator clips Dive and Flare.
+
+## Monster density lever (2026-12-21)
+Arnd: monster density should be "a clunky 3d switch with these three settings", not buttons.
+Four concepts from the description alone (meta/muse-image-2, 16:9; throw lever, ship's
+telegraph, rotary knob, knife switch); he picked the signal-box throw lever
+(`concept/density_lever.webp`: a cast-iron lever with a brass ball grip in an arched, notched
+quadrant, three engraved tabs with one, two and three beast heads). The blockout frame was
+repainted by meta/muse-image-2 with `--ref` ("repaint this same frame ... keep every shape",
+seed 1) into `reference/po_density_lever.webp`; what it added and we took: rivets round the tab
+frames and along the crown, ribs cast on the rim, a lighter iron quadrant. Shots before, at
+rest, mid-throw and at High: `shots/density_lever.jpg` (`SOLVANE_DEMO=title
+SOLVANE_TITLE_PICK=lever`, frames 380, 398, 440). Room above it is tight: the crown must stay
+under the CONTINUE plate (top at about y 0.94) and the title plate above the bottom edge.
