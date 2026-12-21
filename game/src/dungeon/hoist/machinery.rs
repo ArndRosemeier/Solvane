@@ -17,7 +17,7 @@ fn ring(m: &mut Mesh, x: f32, r: f32, w: f32, h: f32, color: Color) -> EngineRes
     }
     Ok(())
 }
-pub(super) fn wheel(radius: f32, water: bool) -> EngineResult<Mesh> {
+pub(in crate::dungeon) fn wheel(radius: f32, water: bool) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let w = if water { 1.7 } else { 0.38 };
     let n = if water { 36 } else { 40 };

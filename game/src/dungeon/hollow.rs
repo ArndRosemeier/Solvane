@@ -63,7 +63,9 @@ impl Recipe {
     fn delve(dir: &Path, theme: &str) -> EngineResult<Self> {
         let mut themes: BTreeMap<String, Self> =
             crate::data_file::read_json(&dir.join("delves.json")).map_err(bad)?;
-        themes.remove(theme).ok_or_else(|| bad(format!("no delve dressing for {theme}")))
+        themes
+            .remove(theme)
+            .ok_or_else(|| bad(format!("no delve dressing for {theme}")))
     }
 
     fn validate(&self, id: &str) -> EngineResult<()> {
@@ -138,6 +140,8 @@ impl Recipe {
         }
         Ok(DungeonLooks {
             hoist: None,
+            tide_mill: None,
+            entrance_style: Default::default(),
             note: w.file().name.clone(),
             views: BTreeMap::new(),
             landmarks: Vec::new(),
@@ -237,7 +241,11 @@ fn wall_reach(w: &Warren, id: &str, dir: [f32; 2]) -> Option<f32> {
     let (s, c) = yaw.to_radians().sin_cos();
     let open_at = |r: f32| {
         let (lx, lz) = (dir[0] * r * size[0], dir[1] * r * size[2]);
-        w.open([mid[0] + lx * c + lz * s, floor + 0.6, mid[2] - lx * s + lz * c]) >= CLEAR_M
+        w.open([
+            mid[0] + lx * c + lz * s,
+            floor + 0.6,
+            mid[2] - lx * s + lz * c,
+        ]) >= CLEAR_M
     };
     // Rock thinner than a pillar is passed over: a pillar stands in the
     // room, the wall is behind it.

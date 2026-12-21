@@ -2,7 +2,7 @@
 //! shoulders. The hollow below has open bays between its buttresses.
 use super::*;
 use crate::towns::architecture::panel;
-use solvane_areas::dungeon::RootSpan;
+use solvane_areas::dungeon::Crossing;
 
 fn honey() -> Color {
     rgb(255, 164, 47)
@@ -20,7 +20,7 @@ fn bark() -> EngineResult<TextureLayer> {
 }
 
 pub(super) fn crossing(
-    span: &RootSpan,
+    span: &Crossing,
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,

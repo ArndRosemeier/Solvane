@@ -2,11 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.736 (2026-12-21)
+## 0.737 (2026-12-21)
 
 - Every road in Veridia winds now, not only the basin's (Arnd: "lets have other roads inherit that too"). Corners are curves and the runs wander gently toward the low ground; built flagstone roads such as the King's Causeway wind half as much. Roads keep their drawn line where something was built for it: at towns out to where their gates are read, along the last 250 m into a dungeon yard, round the hand-built Suncoast patch, on canopy towns' approaches and in district country, whose gorges and tunnels are cut along the roads. The Ember Stair, Bath Walk and the Outer Isle's tracks (already drawn bend by bend) stay as drawn. The world map art is baked again.
 - A wound road is graded on the drawn road's own points where it keeps its line, so the roads meet the patch's and the sites' levels exactly as before.
 - Two road patrols are only planned to clash when both set off towards each other.
+
+## 0.736 (2026-12-21)
+
+- Enter the Cinderwick Under-Vaults from the Bilge Grate or the Smugglers’ Sea-Arch. Pass the tide mill, cross a Red-Sail brig and follow the water beneath its keel to the Governor’s Drowned Treasury (levels 28–40).
+- Hunt Bilge-Baron Skrixx, the Tide-Clock Automaton and Captain Marlowe. Release the clutch and open a dry way back to the Gear-Works.
 
 ## 0.735 (2026-12-21)
 

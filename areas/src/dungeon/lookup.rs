@@ -91,7 +91,7 @@ impl Warren {
         // chamber belongs to the wing on the floor far below.
         let on_walk = self
             .file
-            .root_spans
+            .crossings
             .iter()
             .any(|s| s.below(p, p[1] - 5.).is_some());
         let mut best = None;

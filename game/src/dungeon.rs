@@ -11,19 +11,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub mod delves;
+pub mod hoist;
 mod hollow;
 mod landmarks;
-pub mod hoist;
+pub mod tide;
+mod weather;
 pub(crate) use hollow::in_route;
 mod fittings;
-mod linen;
 pub mod keep;
-pub mod thornwall;
-pub mod veyn;
+mod linen;
 pub(crate) mod sluice;
-mod webs;
 #[cfg(test)]
 mod survey;
+pub mod thornwall;
+pub mod veyn;
+mod webs;
 
 #[cfg(test)]
 pub(crate) fn host_rules() -> &'static solvane_rules::Rules {
@@ -40,11 +42,15 @@ pub struct DungeonLooks {
     #[serde(default)]
     pub hoist: Option<hoist::Drive>,
     #[serde(default)]
+    pub tide_mill: Option<tide::Mill>,
+    #[serde(default)]
     pub note: String,
     /// Calibration cameras: absolute eye and look points.
     pub views: BTreeMap<String, View>,
     #[serde(default)]
     pub landmarks: Vec<landmarks::Setting>,
+    #[serde(default)]
+    pub entrance_style: landmarks::EntranceStyle,
     /// The light of its torches, braziers and fires.
     pub lights: Lights,
     /// How far the eye may open up inside, in stops: low, so the dark
@@ -339,6 +345,7 @@ pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
 
 /// What a dungeon put into Engine.
 pub struct DungeonShown {
+    pub rotors: Vec<tide::Rotor>,
     pub lamps: Vec<LampId>,
     pub entities: Vec<EntityId>,
     /// How many props stand in it.
@@ -419,6 +426,7 @@ pub struct DressingBatch {
 }
 
 struct PreparedCave {
+    rotors: Vec<tide::Wheel>,
     id: String,
     seen: f32,
     lamps: Vec<Lamp>,
@@ -471,14 +479,8 @@ fn cave_lights<'a>(
             LightKind::Fire => {
                 let mut ring =
                     Shape::cylinder((0.0, 0.08, 0.0), Vec3::Y, 0.7, 0.16, 12, rgb(90, 86, 80))?;
-                let mut embers = Shape::cylinder(
-                    (0.0, 0.0, 0.0),
-                    Vec3::Y,
-                    0.5,
-                    0.05,
-                    10,
-                    rgb(255, 120, 40),
-                )?;
+                let mut embers =
+                    Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.5, 0.05, 10, rgb(255, 120, 40))?;
                 embers.set_surface_material(glow(3.0));
                 ring.append_translated(&embers, Vec3::new(0.0, 0.17, 0.0))?;
                 rings.push((ring.prepare(), Place::new(p.x, p.y, p.z)));
@@ -532,6 +534,26 @@ fn litter_clearance(
         delves::reserve_deck(plan, &mut keep_clear);
     }
     keep_clear
+}
+
+fn fire_meshes(
+    glows: &mut Vec<(PreparedMesh, Vec<Place>)>,
+    flames: Vec<Place>,
+    coals: Vec<Place>,
+) -> EngineResult<()> {
+    // (Small and not too hot: close by, a brighter one burns out to white.)
+    if !flames.is_empty() {
+        let mut flame = Shape::ball((0.0, 0.0, 0.0), 0.06, rgb(255, 150, 60))?;
+        flame.set_surface_material(glow(2.2));
+        glows.push((flame.prepare(), flames));
+    }
+    if !coals.is_empty() {
+        let mut ember =
+            Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.3, 0.04, 10, rgb(255, 120, 40))?;
+        ember.set_surface_material(glow(3.0));
+        glows.push((ember.prepare(), coals));
+    }
+    Ok(())
 }
 
 impl DressingBatch {
@@ -634,23 +656,16 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
-        if !looks.landmarks.is_empty() || !warren.file().root_spans.is_empty() {
-            landmarks::prepare(warren, &looks.landmarks, &mut glows, &mut lamps, &mut solids)?;
+        if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
+            landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
+        }
+        let mut rotors = Vec::new();
+        if let Some(mill) = &looks.tide_mill {
+            rotors = mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?;
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;
-        // (Small and not too hot: close by, a brighter one burns out to white.)
-        if !flames.is_empty() {
-            let mut flame = Shape::ball((0.0, 0.0, 0.0), 0.06, rgb(255, 150, 60))?;
-            flame.set_surface_material(glow(2.2));
-            glows.push((flame.prepare(), flames));
-        }
-        if !coals.is_empty() {
-            let mut ember =
-                Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.3, 0.04, 10, rgb(255, 120, 40))?;
-            ember.set_surface_material(glow(3.0));
-            glows.push((ember.prepare(), coals));
-        }
+        fire_meshes(&mut glows, flames, coals)?;
         // Rope bridges over the drops, walkable: a deck of boxes along the sag,
         // and the hand ropes as walls so nobody walks off the side.
         for b in &warren.file().bridges {
@@ -664,6 +679,7 @@ impl DressingBatch {
             .map(|i| pool_water(warren, i))
             .collect::<EngineResult<Vec<_>>>()?;
         self.pending.push_back(PreparedCave {
+            rotors,
             id: warren.id().to_owned(),
             seen: dress.seen_m,
             lamps,
@@ -701,6 +717,7 @@ impl DressingBatch {
             ));
         }
         let mut shown = DungeonShown {
+            rotors: vec![],
             lamps: vec![],
             entities: vec![],
             props: 0,
@@ -708,6 +725,7 @@ impl DressingBatch {
             fires: vec![],
         };
         let PreparedCave {
+            rotors,
             id: _,
             seen,
             lamps,
@@ -721,6 +739,11 @@ impl DressingBatch {
             surfaces,
             waters,
         } = self.pending.pop_front().expect("checked above");
+        for wheel in rotors {
+            let rotor = wheel.spawn(world)?;
+            shown.entities.push(rotor.entity);
+            shown.rotors.push(rotor);
+        }
         shown.fires = fires;
         for (mesh, at) in rings {
             shown.entities.push(world.place_prepared(mesh, at)?);
@@ -1012,16 +1035,31 @@ mod tests {
         assert_eq!(water.level(), 1.2);
         assert_eq!(water.surface_at(0.0, 0.0), Some(1.2));
         for (x, z) in [(3.5, 0.0), (-3.5, 0.0), (0.0, 3.5), (2.5, -2.5)] {
-            assert_eq!(water.surface_at(x, z), Some(1.2), "dry floor under the level at {x}, {z}");
-            assert_eq!(warren.water_level(x, z), Some(1.2), "the warren disagrees at {x}, {z}");
+            assert_eq!(
+                water.surface_at(x, z),
+                Some(1.2),
+                "dry floor under the level at {x}, {z}"
+            );
+            assert_eq!(
+                warren.water_level(x, z),
+                Some(1.2),
+                "the warren disagrees at {x}, {z}"
+            );
         }
         assert_eq!(water.surface_at(12.0, 0.0), None, "the side room floods");
         for k in 0..8 {
             let a = k as f32 * std::f32::consts::FRAC_PI_4;
             let (x, z) = (a.cos() * 8.0, a.sin() * 8.0);
-            assert_eq!(water.depth_at(x, z), None, "the sheet runs on past its bank at {x}, {z}");
+            assert_eq!(
+                water.depth_at(x, z),
+                None,
+                "the sheet runs on past its bank at {x}, {z}"
+            );
         }
-        let code = include_str!("dungeon.rs").split("mod tests {").next().unwrap();
+        let code = include_str!("dungeon.rs")
+            .split("mod tests {")
+            .next()
+            .unwrap();
         assert!(
             !code.contains("fn pool_sheet("),
             "pools are Engine water, not a sheet"
@@ -1050,7 +1088,8 @@ mod tests {
                 for i in 0..camp.mobs.len() {
                     let ([x, z], near) = camp.home(i);
                     let y = near.expect("a dungeon camp's mobs stand near a floor");
-                    let f = camp_floor(&c, x, z, y).unwrap_or_else(|e| panic!("{}", camp.floor_error(i, e)));
+                    let f = camp_floor(&c, x, z, y)
+                        .unwrap_or_else(|e| panic!("{}", camp.floor_error(i, e)));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
                     clear_of_pillars(w, [x, f, z], &camp.id);
                 }

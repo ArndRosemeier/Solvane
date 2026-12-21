@@ -1,19 +1,31 @@
-//! A hollow root connects two pairs of landings. Both walks are level.
+//! A level crossing over an open chamber. A hollow root carries two walks.
 //! Rendering, collision and creature footing use this same cross section.
 use super::WarrenError;
 use serde::Deserialize;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpanKind {
+    #[default]
+    HollowRoot,
+    Brig,
+    Gantry,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RootSpan {
+pub struct Crossing {
     /// Centreline of the upper walk in world metres.
     pub from: [f32; 3],
     pub to: [f32; 3],
     pub width_m: f32,
+    #[serde(default)]
+    pub kind: SpanKind,
+    #[serde(default)]
     pub depth_m: f32,
 }
 
-impl RootSpan {
+impl Crossing {
     pub fn length(&self) -> f32 {
         (self.to[0] - self.from[0]).hypot(self.to[2] - self.from[2])
     }
@@ -22,11 +34,20 @@ impl RootSpan {
         if self.from[1] != self.to[1]
             || !(12.0..=160.0).contains(&self.length())
             || !(3.0..=9.0).contains(&self.width_m)
-            || !(8.0..=18.0).contains(&self.depth_m)
+            || match self.kind {
+                SpanKind::HollowRoot => !(8.0..=18.0).contains(&self.depth_m),
+                SpanKind::Brig => self.depth_m != 0. || self.length() < 55. || self.width_m < 7.,
+                SpanKind::Gantry => self.depth_m != 0.,
+            }
         {
-            return Err(WarrenError(format!("invalid hollow root span {self:?}")));
+            return Err(WarrenError(format!("invalid crossing {self:?}")));
         }
         Ok(())
+    }
+
+    fn floors(&self) -> impl Iterator<Item = f32> {
+        let y = self.from[1];
+        std::iter::once(y).chain((self.depth_m > 0.).then_some(y - self.depth_m))
     }
 
     /// Reject a sightline crossing either walk even in a completely open vault.
@@ -34,8 +55,7 @@ impl RootSpan {
         if a[1] == b[1] {
             return false;
         }
-        let top = self.from[1];
-        [top, top - self.depth_m].into_iter().any(|h| {
+        self.floors().any(|h| {
             let t = (h - a[1]) / (b[1] - a[1]);
             if !(0.0..=1.0).contains(&t) {
                 return false;
@@ -46,7 +66,7 @@ impl RootSpan {
     }
 
     pub(super) fn below(&self, [x, y, z]: [f32; 3], end: f32) -> Option<f32> {
-        let [a, top, b] = self.from;
+        let [a, _, b] = self.from;
         let (u, v) = (self.to[0] - a, self.to[2] - b);
         let d = self.length();
         let along = (x - a) * u + (z - b) * v;
@@ -54,17 +74,16 @@ impl RootSpan {
         if along < 0. || along > u * u + v * v || across.abs() > self.width_m * 0.5 * d {
             return None;
         }
-        [top, top - self.depth_m]
-            .into_iter()
-            .find(|h| (end..=y).contains(h))
+        self.floors().find(|h| (end..=y).contains(h))
     }
 }
 
 #[test]
 fn hollow_has_two_floors_and_open_air_below() {
-    let mut r = RootSpan {
+    let mut r = Crossing {
         from: [1., 32., 2.],
         to: [31., 32., 42.],
+        kind: SpanKind::HollowRoot,
         depth_m: 12.,
         width_m: 5.,
     };
@@ -83,4 +102,20 @@ fn hollow_has_two_floors_and_open_air_below() {
     assert!(!r.blocks([24., 21., 22.], [24., 19., 22.]));
     r.to[1] += 1.;
     assert!(r.validate().is_err());
+}
+
+#[test]
+fn the_hold_is_open_under_a_single_deck() {
+    let brig = Crossing {
+        kind: SpanKind::Brig,
+        from: [-40., -31., 3.],
+        to: [40., -31., 3.],
+        width_m: 8.,
+        depth_m: 0.,
+    };
+    assert!(brig.validate().is_ok());
+    assert_eq!(brig.below([0., -30., 4.], -60.), Some(-31.));
+    assert_eq!(brig.below([0., -32., 4.], -60.), None);
+    assert!(brig.blocks([0., -30., 4.], [1., -40., 4.]));
+    assert!(!brig.blocks([0., -30., 12.], [0., -40., 12.]));
 }

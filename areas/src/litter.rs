@@ -189,7 +189,7 @@ fn floor_guesses(k: &PieceKind) -> Vec<[f32; 3]> {
 /// The floor at (x, z) near height `y` (the piece's own floor there), or
 /// `None`: rock there, a sliver too thin to lie on, or a shelf of the wall
 /// (higher than [`RAISED_MAX_M`] over the floor, or on less than
-/// [`SHELF_MIN_M`] of rock). A root walk's deck is a floor of its own.
+/// [`SHELF_MIN_M`] of rock). A raised deck is a floor of its own.
 fn floor_near(w: &Warren, x: f32, y: f32, z: f32) -> Option<f32> {
     let start = [1.6, 0.6, 2.6]
         .into_iter()
@@ -201,7 +201,7 @@ fn floor_near(w: &Warren, x: f32, y: f32, z: f32) -> Option<f32> {
         f <= y + RAISED_MAX_M
             && (1..=5).all(|i| w.open([x, f - SHELF_MIN_M * i as f32 / 5.0, z]) <= 0.0)
     };
-    (clear && (w.on_root_deck([x, f, z]) || on_rock())).then_some(f)
+    (clear && (w.on_raised_deck([x, f, z]) || on_rock())).then_some(f)
 }
 
 #[cfg(test)]
