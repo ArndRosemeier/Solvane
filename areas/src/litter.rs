@@ -9,10 +9,18 @@
 
 use crate::dungeon::{chamber_to_map, PieceKind, Warren};
 use crate::noise::{hash3, noise2, unit};
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 /// How far apart the rules look at the floor (metres).
 pub const STEP_M: f32 = 0.45;
+
+/// Litter lies on the dug floor, at most this far above the piece's own
+/// floor: never on a shelf of rock jutting from a wall at chest height.
+pub const RAISED_MAX_M: f32 = 0.8;
+
+/// Solid rock under a piece of litter at least this deep: a thinner shelf
+/// is lost between the voxels, and its litter would hang in the air.
+pub const SHELF_MIN_M: f32 = 1.25;
 
 /// What a piece of litter is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -55,26 +63,28 @@ pub struct Litter {
 /// The litter of `w`'s floors, in a fixed order for its seed.
 pub fn litter(w: &Warren) -> Vec<Litter> {
     let seed = w.file().seed ^ 0x6c69_7474;
-    let mut seen: BTreeSet<(i64, i64, i64)> = BTreeSet::new();
+    // The floors already looked at in each cell (pieces overlap where they
+    // join): one look per floor, whichever piece finds it first.
+    let mut seen: BTreeMap<(i64, i64), Vec<f32>> = BTreeMap::new();
     let mut out = vec![];
     for piece in &w.file().pieces {
         let chamber = matches!(piece.kind, PieceKind::Chamber { .. });
         for guess in floor_guesses(&piece.kind) {
-            // One look per cell of the floor (pieces overlap where they join).
             let (cx, cz) = (
                 (guess[0] / STEP_M).floor() as i64,
                 (guess[2] / STEP_M).floor() as i64,
             );
-            let key = (cx, cz, (guess[1] / 2.0).round() as i64);
-            if !seen.insert(key) {
-                continue;
-            }
             let h = |k: i64| unit(hash3(seed ^ k as u64, cx, cz));
             let x = (cx as f32 + 0.15 + 0.7 * h(1)) * STEP_M;
             let z = (cz as f32 + 0.15 + 0.7 * h(2)) * STEP_M;
             let Some(floor) = floor_near(w, x, guess[1], z) else {
                 continue;
             };
+            let floors = seen.entry((cx, cz)).or_default();
+            if floors.iter().any(|f| (f - floor).abs() < 1.0) {
+                continue;
+            }
+            floors.push(floor);
             if w.water_level(x, z).is_some_and(|l| l > floor - 0.05) {
                 continue;
             }
@@ -176,16 +186,57 @@ fn floor_guesses(k: &PieceKind) -> Vec<[f32; 3]> {
     out
 }
 
-/// The floor at (x, z) near height `y`, or `None` (rock there, or a sliver
-/// too thin to lie on).
+/// The floor at (x, z) near height `y` (the piece's own floor there), or
+/// `None`: rock there, a sliver too thin to lie on, or a shelf of the wall
+/// (higher than [`RAISED_MAX_M`] over the floor, or on less than
+/// [`SHELF_MIN_M`] of rock). A raised deck is a floor of its own.
 fn floor_near(w: &Warren, x: f32, y: f32, z: f32) -> Option<f32> {
     let start = [1.6, 0.6, 2.6]
         .into_iter()
         .map(|d| y + d)
         .find(|&s| w.open([x, s, z]) > 0.05)?;
     let f = w.floor_below([x, start, z], start - y + 1.5)?;
-    [0.1, 0.3, 0.6]
-        .iter()
-        .all(|d| w.open([x, f + d, z]) > 0.02)
-        .then_some(f)
+    let clear = [0.1, 0.3, 0.6].iter().all(|d| w.open([x, f + d, z]) > 0.02);
+    let on_rock = || {
+        f <= y + RAISED_MAX_M
+            && (1..=5).all(|i| w.open([x, f - SHELF_MIN_M * i as f32 / 5.0, z]) <= 0.0)
+    };
+    (clear && (w.on_raised_deck([x, f, z]) || on_rock())).then_some(f)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dungeon::WarrenFile;
+
+    /// A shaft whose ramp is a shelf `thick_m` deep, starting at y = -10
+    /// due south of the shaft's middle (0, 0).
+    fn shaft(thick_m: f32) -> Warren {
+        let file: WarrenFile = serde_json::from_value(serde_json::json!({
+            "id": "s", "name": "S", "place": "s", "seed": 7,
+            "site": {
+                "gorge": { "from": [0, 0, -100], "to": [0, 0, -60], "width_m": [10, 20], "wall_steep": 2.5 },
+                "yard": { "at": [0, 0, -60], "radius_m": 15, "wall_steep": 2.5 }
+            },
+            "pieces": [
+                { "id": "s", "kind": "shaft", "at": [0, -30, 0], "radius_m": 12, "ramp_m": 5,
+                  "ramp_from_y": -10, "ramp_to_y": -28, "turns": 1, "start_deg": 180,
+                  "ramp_thick_m": thick_m }
+            ]
+        }))
+        .unwrap();
+        Warren::new(file).unwrap()
+    }
+
+    #[test]
+    fn litter_lies_on_the_floor_never_on_a_shelf_of_the_wall() {
+        // A deep ramp at its own floor is floor.
+        let deep = shaft(3.0);
+        let f = floor_near(&deep, 0.0, -10.0, -9.5).expect("the ramp is a floor");
+        assert!((f + 10.0).abs() < 0.3, "{f}");
+        // The same ramp 1.5 m over the floor looked for is a shelf.
+        assert_eq!(floor_near(&deep, 0.0, -11.5, -9.5), None);
+        // A ramp too thin for the voxels to draw holds nothing.
+        assert_eq!(floor_near(&shaft(0.5), 0.0, -10.0, -9.5), None);
+    }
 }

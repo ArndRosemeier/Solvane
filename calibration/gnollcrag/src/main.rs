@@ -8,7 +8,10 @@
 //! every view (`GNOLL_VIEW=tour:a,b,c` only those, in that order) for `GNOLL_FRAMES` (40) frames each (a software renderer
 //! needs about 40 to mesh a deep cave's rock: shoot the last frames), in the file's order, so
 //! one verify run with `--shots` takes them all (the run reports which view
-//! each frame range shows). `GNOLL_HOUR` sets the hour (15.5).
+//! each frame range shows). `GNOLL_HOUR` sets the hour (15.5). `GNOLL_EYE` and
+//! `GNOLL_LOOK` ("x,y,z") add a view named `here` (`GNOLL_VIEW=here`);
+//! `GNOLL_LANTERN=1` carries the player's lantern at the camera (`=<metres>`: a
+//! bright work light reaching that far).
 //!
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
 use engine::glam::Vec2;
@@ -70,6 +73,20 @@ fn main() -> EngineResult<()> {
             )
         })
         .collect();
+    // GNOLL_EYE and GNOLL_LOOK ("x,y,z" each) add a view of their own, "here".
+    let mut all = all;
+    if let (Some(eye), Some(look)) = (setting("GNOLL_EYE"), setting("GNOLL_LOOK")) {
+        let v = |s: &str| -> EngineResult<Vec3> {
+            let n: Vec<f32> = s
+                .split(',')
+                .map(|n| n.trim().parse().map_err(bad))
+                .collect::<EngineResult<_>>()?;
+            (n.len() == 3)
+                .then(|| Vec3::new(n[0], n[1], n[2]))
+                .ok_or_else(|| bad(format!("not x,y,z: {s}")))
+        };
+        all.push(("here".into(), (v(&eye)?, v(&look)?)));
+    }
     let view = setting("GNOLL_VIEW").unwrap_or_else(|| "tour".into());
     let per: u64 = setting("GNOLL_FRAMES")
         .and_then(|v| v.parse().ok())
@@ -105,6 +122,7 @@ fn main() -> EngineResult<()> {
         .quality(Quality::High);
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
+    let mut lantern: Option<LampId> = None;
     Engine::run_with_settings(
         "Solvane calibration: authored warrens",
         settings,
@@ -146,7 +164,12 @@ fn main() -> EngineResult<()> {
                         until: None,
                         size: Some(size),
                     };
-                    doorways.on_event(world, &Event::DoorOpened(door), frame.time)?;
+                    doorways.on_event(
+                        world,
+                        &Event::DoorOpened(door),
+                        solvane_game::intent::PlayerId(0),
+                        frame.time,
+                    )?;
                 }
                 for (i, (k, _)) in views.iter().enumerate() {
                     world.report(
@@ -171,6 +194,23 @@ fn main() -> EngineResult<()> {
             let yaw = d.x.atan2(d.z).to_degrees();
             let pitch = d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees();
             world.look_first_person(eye, yaw, pitch);
+            // GNOLL_LANTERN=1: the player's lantern at the camera's hip;
+            // GNOLL_LANTERN=<metres>: a bright white work light that far.
+            if let Some(v) = setting("GNOLL_LANTERN") {
+                let at = eye - Vec3::Y * 0.7;
+                match lantern {
+                    Some(lamp) => world.set_lamp_position(lamp, at)?,
+                    None => {
+                        let lamp = match v.parse::<f32>() {
+                            Ok(reach) if reach > 1.0 => {
+                                Lamp::point(at, rgb(255, 255, 255), 8.0, reach)
+                            }
+                            _ => solvane_game::lantern::light(at),
+                        };
+                        lantern = Some(world.add_lamp(lamp)?);
+                    }
+                }
+            }
             if name != shown_view {
                 // Deep caves are many voxel chunks a column: give the stream
                 // time (a software renderer is slow), and say how long it took.
