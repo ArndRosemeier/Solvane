@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.732 (2026-12-21)
+
+- The release workflow's Mac job runs on GitHub's `macos-latest` (Apple silicon): GitHub refused the `macos-14` machine the first Mac build asked for.
+
 ## 0.731 (2026-12-21)
 
 - An experimental Mac download (Arnd: "make a mac installer ... so when I get the chance to try it on a Mac I can"): a small "Mac download, experimental" link under the Windows button on the web page fetches `Play-Solvane-macOS.zip` from the latest release. `Play Solvane.app` (website/download/mac) installs and updates the game like Play-Solvane.exe, from a Mac list of its own that shares the game data packages. The release workflow builds the game for Apple silicon on `macos-14`, tests the launcher and adds the Mac files to the draft. Not run on a Mac yet; not signed by Apple (Open Anyway once).
