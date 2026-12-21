@@ -241,9 +241,9 @@ fn hollow_sun_interior() {
 }
 
 #[test]
-#[ignore = "slow: walks the dressed pilot and both entrances"]
+#[ignore = "slow: walks the dressed Underways and both entrances"]
 fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
-    let w = Warren::load(&data().join("world/veridia"), "underways").unwrap();
+    let w = Warren::load(&data().join("dungeons"), "underways").unwrap();
     check_routes(&w, None);
 }
 
@@ -277,11 +277,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
             }
         }
     };
-    let book = EncountersFile::load_for_dungeons(
-        &data().join("encounters.json"),
-        std::iter::once(w),
-    )
-    .unwrap();
+    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
     for camp in &book.maps[w.id()].camps {
         for mob in &camp.mobs {
             let (x, z) = (camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]);

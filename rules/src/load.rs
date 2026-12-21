@@ -725,7 +725,7 @@ impl Rules {
     }
 
     fn validate_world(&self) -> Result<(), LoadError> {
-        self.ai.camp_life.validate()?;
+        self.ai.validate()?;
         let stone = &self.world.bind.home_stone;
         if !(stone.open_s > 0.0 && stone.rest_s >= stone.open_s && stone.here_m >= 0.0)
             || ![stone.open_s, stone.rest_s, stone.here_m]

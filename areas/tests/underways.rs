@@ -6,7 +6,7 @@ type Point = [f32; 3];
 
 fn underways() -> Warren {
     Warren::load(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia"),
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons"),
         "underways",
     )
     .unwrap()
@@ -143,4 +143,35 @@ fn the_inspection_walk_reaches_a_gantry_embedded_at_both_ends() {
     ];
     assert!(bare.floor_below(eye, 150.).is_none());
     assert_eq!(w.floor_below(eye, 2.), Some(span.from[1]));
+}
+
+#[test]
+fn the_salt_cellar_has_a_dry_blind_bend_and_room_to_sidestep() {
+    let w = underways();
+    let loft = tunnel(&w, "overflow")[0];
+    let [x, y, z] = walk(&w, loft, &["salt_run"]);
+    let ([cx, floor, cz], yaw) = w.chamber_spot("salt_cellar", [0., 0.]).unwrap();
+    assert_eq!([cx, cz, yaw], [x, z, 0.]);
+    assert!((floor - y).abs() < 0.4);
+    // The last turn allows a look down the attack lane. Stepping back
+    // around it puts solid rock between the hunter and the apprentice.
+    let eyes = [x, y + 1.5, z];
+    assert!(w.clear_line(eyes, [-1540., -20.5, 3564.]));
+    for dx in [-0.5, 0., 0.5] {
+        let refuge = [-1540. + dx, -20.5, 3558.];
+        assert!(!w.clear_line(eyes, refuge), "exposed at {refuge:?}");
+        assert!(w.dry_floor_below(refuge, 3.).is_some());
+    }
+    // Both endpoints can be six metres from centre. Reserve another
+    // 1.25 m for the full width of a hit, including the salt spill.
+    for i in 0..48 {
+        let (s, c) = (std::f32::consts::TAU * i as f32 / 48.).sin_cos();
+        for r in [2., 4., 6., 7.25] {
+            let [a, b] = [x + r * s, z + r * c];
+            let f = w.dry_floor_below([a, y + 1.5, b], 3.).unwrap();
+            assert!((f - y).abs() < 0.4, "uneven floor at {a},{b}");
+            assert!(w.open([a, f + 2.55, b]) > 0.5, "cramped at {a},{b}");
+            assert!(w.clear_line(eyes, [a, f + 1.5, b]), "blocked at {a},{b}");
+        }
+    }
 }

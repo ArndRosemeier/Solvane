@@ -25,35 +25,48 @@ fn peoples() -> Vec<String> {
 }
 
 #[test]
-fn every_people_starts_in_a_settlement_of_the_map() {
+fn every_people_starts_in_cinderwick_market() {
     let starts = Starts::load(&data(), "veridia").expect("starts.json loads");
     let peoples = peoples();
     let problems = starts.problems(&veridia(), peoples.iter().map(String::as_str));
     assert!(problems.is_empty(), "{problems:#?}");
-    assert_eq!(
-        starts.of("halfling").unwrap().place.as_deref(),
-        Some("brambleford")
-    );
+    for id in &peoples {
+        let start = starts.of(id).unwrap();
+        assert_eq!(start.place.as_deref(), Some("cinderwick"), "{id}");
+        assert_eq!(start.spot.as_deref(), Some("market"), "{id}");
+    }
     assert!(starts.of("mermaid").is_err());
 }
 
 #[test]
-fn the_shared_opening_is_opt_in_and_keeps_all_regional_starts_available() {
-    let starts = Starts::load(&data(), "veridia").unwrap();
-    let pilot = starts.clone().opening(Some("pilot")).unwrap();
-    let people = peoples();
-    assert!(pilot.problems(&veridia(), people.iter().map(String::as_str)).is_empty());
-    for id in &people {
-        assert_eq!(pilot.of(id).unwrap(), starts.of("goblin").unwrap());
-    }
-    assert!(pilot.of("mermaid").is_err());
-    assert!(starts.clone().opening(Some("typo")).is_err());
-    assert_eq!(starts.clone().opening(None).unwrap(), starts);
+fn an_invalid_shared_start_is_reported_instead_of_falling_back() {
+    let mut starts = Starts::load(&data(), "veridia").unwrap();
+    starts.default_from = Some("mermaid".into());
+    assert!(starts.of("elf").is_err());
+    let errors = starts.problems(&veridia(), peoples().iter().map(String::as_str));
+    assert!(errors
+        .iter()
+        .any(|e| e.contains("default_from") && e.contains("mermaid")));
 }
 
 #[test]
-fn woodland_peoples_arrive_on_the_pineward_gate_road() {
+fn the_shared_start_preserves_the_regional_destinations() {
     let starts = Starts::load(&data(), "veridia").unwrap();
+    let regional = starts.clone().regional();
+    assert_eq!(starts.default_from.as_deref(), Some("goblin"));
+    for (people, spot) in &starts.peoples {
+        assert_eq!(regional.of(people).unwrap(), spot);
+        assert_eq!(starts.of(people).unwrap(), regional.of("goblin").unwrap());
+    }
+    assert_eq!(
+        regional.of("halfling").unwrap().place.as_deref(),
+        Some("brambleford")
+    );
+}
+
+#[test]
+fn regional_woodland_arrivals_are_on_the_pineward_gate_road() {
+    let starts = Starts::load(&data(), "veridia").unwrap().regional();
     let map = veridia();
     for people in ["elf", "sylvan"] {
         let start = starts.of(people).unwrap();

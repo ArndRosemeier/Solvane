@@ -4,10 +4,7 @@ use solvane_areas::dungeon::Warren;
 
 fn underways() -> Warren {
     Warren::new(
-        serde_json::from_str(include_str!(
-            "../../../../data/world/veridia/underways.json"
-        ))
-        .unwrap(),
+        serde_json::from_str(include_str!("../../../../data/dungeons/underways.json")).unwrap(),
     )
     .unwrap()
 }
@@ -227,4 +224,63 @@ fn companions_follow_the_climb_and_wait_for_the_latch() {
         host.fight().unit(host.player(bot).unwrap().unit).hp(),
         host.fight().max_hp(host.player(bot).unwrap().unit)
     );
+}
+
+#[test]
+fn underways_guests_get_a_floor_on_the_leaders_side_of_the_hatch() {
+    use crate::host::{Motion, OpenGround};
+    use crate::intent::Intent;
+
+    let w = underways();
+    let mut h = Host::new(
+        crate::dungeon::host_rules(),
+        OpenGround,
+        "Cinderwick",
+        vec![],
+    );
+    h.install_town_entries(w.town_entries()).unwrap();
+    let hero = h.join("Wick", [0.; 3], 0.);
+    let move_to = |h: &mut Host, feet| {
+        h.report_motion(
+            hero,
+            Motion {
+                feet,
+                ..Default::default()
+            },
+        );
+    };
+    for e in w.town_entries() {
+        let lip = e.depth_m * 0.5;
+        let mut high = exit(e);
+        high[1] += 0.05;
+        let mut low = e.landing();
+        low[1] += 0.05;
+        let off = e.world_xz(2.5, 0.);
+        // At the foot and top of the climb, a lateral guest offset is rock.
+        move_to(
+            &mut h,
+            pose(e, 0., -e.drop_m + 2., lip - GRIP_INSET)
+                .position
+                .to_array(),
+        );
+        assert_eq!(h.guest_landing(hero, off), Some(low));
+        let high_rung = pose(e, 0., -CLEARANCE, lip - GRIP_INSET)
+            .position
+            .to_array();
+        move_to(&mut h, high_rung);
+        if e.barred {
+            assert_eq!(h.guest_landing(hero, off), Some(low));
+            h.apply_intent(hero, Intent::Interact(e.pin.clone()));
+            assert!(h.town_hatch_open(&e.pin));
+        }
+        assert_eq!(h.guest_landing(hero, off), Some(high));
+        // A leader clear of the opening may still have the ordinary
+        // beside/behind offset intersect its edge. Leave safe offsets alone.
+        move_to(&mut h, high);
+        let edge = e.world_xz(e.width_m * 0.5 + 0.1, 0.);
+        assert_eq!(h.guest_landing(hero, edge), Some(high));
+        assert_eq!(h.guest_landing(hero, off), None);
+        move_to(&mut h, [high[0], high[1] + 3., high[2]]);
+        assert_eq!(h.guest_landing(hero, edge), None);
+    }
 }

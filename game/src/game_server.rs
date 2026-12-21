@@ -307,21 +307,16 @@ fn beside_the_host(
     _who: PlayerId,
     _: &solvane_rules::save::CharacterSave,
 ) -> ([f32; 3], f32) {
-    match host
-        .player(PlayerId(0))
-        .or_else(|| host.players().next().map(|(_, p)| p))
-    {
-        Some(p) => {
-            if let Some(at) = host.hoist_landing(PlayerId(0)) {
-                return (at, p.yaw_deg);
-            }
+    match host.players().next() {
+        Some((lead, p)) => {
             let y = p.yaw_deg.to_radians();
             let feet = [
                 p.feet[0] - y.sin() * 2.5,
                 p.feet[1],
                 p.feet[2] - y.cos() * 2.5,
             ];
-            (feet, p.yaw_deg)
+            let at = host.guest_landing(lead, [feet[0], feet[2]]).unwrap_or(feet);
+            (at, p.yaw_deg)
         }
         None => ([0.0; 3], 0.0),
     }

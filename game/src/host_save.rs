@@ -5,10 +5,48 @@
 //! is the host's).
 
 use super::{Host, Kit};
+use crate::dungeon::ladder;
 use crate::intent::PlayerId;
 use solvane_rules::save::{CharacterSave, DeadMob, Whereabouts, WorldSave};
 
 impl Host {
+    /// A party offset can put a guest in solid rock beside the leader's
+    /// ladder, or over the opening while the leader stands on the street.
+    /// The caller still owns ordinary arrivals outside those two cases.
+    pub fn guest_landing(&self, lead: PlayerId, [x, z]: [f32; 2]) -> Option<[f32; 3]> {
+        if let Some(at) = self.hoist_landing(lead) {
+            return Some(at);
+        }
+        let feet = self.player(lead)?.feet;
+        self.town_landing(feet)
+            .or_else(|| self.town_landing([x, feet[1], z]))
+    }
+
+    /// Keep a bind or new arrival on a permanent floor. A shut hatch
+    /// separates the inn from the upper rungs, even close to the lid.
+    pub(super) fn town_landing(&self, feet: [f32; 3]) -> Option<[f32; 3]> {
+        for e in self.town_entries() {
+            let at_top = ladder::at_lip(e, feet);
+            let in_shaft = feet[1] > e.landing()[1] + 0.5
+                && feet[1] < e.at[1] - 0.5
+                && e.contains(feet[0], feet[2]);
+            if !at_top && !in_shaft {
+                continue;
+            }
+            let upper = at_top || (feet[1] > e.at[1] - e.drop_m * 0.5
+                && (!e.barred || self.town_hatch_open(&e.pin)));
+            let [x, y, z] = if upper { ladder::exit(e) } else { e.landing() };
+            // The inn floor is above the terrain and may still be streaming.
+            let floor = if upper && e.building.is_some() {
+                y
+            } else {
+                self.fixture_floor([x, y, z])
+            };
+            return Some([x, floor + 0.05, z]);
+        }
+        None
+    }
+
     /// A saved character joins at `feet` (where it stood, or the map's start).
     pub fn join_saved(
         &mut self,
@@ -68,14 +106,19 @@ impl Host {
             feet,
             yaw_deg,
         )?;
+        // A pre-opening bind may now be over a shaft. Retain the actual
+        // saved position, including a climber partway down the ladder.
+        let home = save.bind.as_ref().map_or(feet, |b| b.feet);
+        let home = match (&save.bind, self.continent()) {
+            (Some(b), Some(map)) if b.map != map => home,
+            _ => self.town_landing(home).unwrap_or(home),
+        };
         if let Some(p) = self.players.get_mut(&who) {
             p.look = Some(super::PlayerLook {
                 people: save.people.clone(),
                 look: save.look.clone(),
             });
-            if let Some(b) = &save.bind {
-                p.home = b.feet;
-            }
+            p.home = home;
             p.kit.gravestone = save.gravestone.clone();
             p.kit.untrained = save.untrained.clone();
             if !save.utility_lessons {
@@ -440,6 +483,39 @@ mod tests {
             seed: 5,
         };
         rules().new_character(&n, "test", 1).unwrap()
+    }
+
+    #[test]
+    fn underways_old_bind_moves_to_the_lip_without_moving_a_saved_climber() {
+        let map = "Veridia";
+        let dir = crate::game_root().join("../data/dungeons");
+        let w = solvane_areas::dungeon::Warren::load(&dir, "underways").unwrap();
+        let mut h = Host::new(rules(), OpenGround, "Cinderwick", vec![])
+            .with_continent(Some(map.into()));
+        h.install_town_entries(w.town_entries()).unwrap();
+        let e = w.town_entries().iter().find(|e| !e.barred).unwrap();
+        let [x, y, z] = e.at;
+        let rung = [x, y - 4., z];
+        let mut c = grakka();
+        c.bind = Some(Whereabouts {
+            map: map.into(),
+            world: map.into(),
+            feet: e.at,
+            yaw_deg: 0.,
+        });
+        let me = h.join_saved(&c, rung, 0.).unwrap();
+        let saved = h.character_save(me, &c, map, map, 0., 1, "test").unwrap();
+        assert_eq!(saved.place.unwrap().feet, rung);
+        let mut safe = crate::dungeon::ladder::exit(e);
+        safe[1] += 0.05;
+        assert_eq!(saved.bind.unwrap().feet, safe);
+        // Keep binds outside the cut, including on another floor or map.
+        for (area, at) in [(map, safe), (map, [x, y + 3., z]), ("Elsewhere", e.at)] {
+            c.bind.as_mut().unwrap().map = area.into();
+            c.bind.as_mut().unwrap().feet = at;
+            let guest = h.join_saved(&c, safe, 0.).unwrap();
+            assert_eq!(h.player(guest).unwrap().home, at);
+        }
     }
 
     #[test]

@@ -11,6 +11,28 @@ impl MapTowns {
             .flat_map(|&(_, i)| self.land.dungeons[i].town_entries())
     }
 
+    /// A saved walker may have stood on paving that is now a grate.
+    /// Move arrivals overlapping a lip to the ladder's clear step-off,
+    /// including the usual 5 cm lift. Keep actual climbers on their rung.
+    pub fn safe_arrival(&self, feet: [f32; 3]) -> [f32; 3] {
+        use crate::dungeon::ladder;
+        let Some(entry) = self
+            .cellars
+            .iter()
+            .flat_map(|&(_, i)| self.land.dungeons[i].town_entries())
+            .find(|e| ladder::at_lip(e, feet))
+        else {
+            return feet;
+        };
+        let [x, y, z] = ladder::exit(entry);
+        let floor = if entry.building.is_some() {
+            y
+        } else {
+            self.land.height(x, z)
+        };
+        [x, floor + 0.05, z]
+    }
+
     /// After the town's final building layout, before deriving any meshes,
     /// collision, furniture or cover. An authored cut must still fit its room.
     pub(super) fn cut_floors(&self, town: usize, plan: &mut TownPlan) -> Result<(), String> {
@@ -127,7 +149,7 @@ impl MapTowns {
 #[ignore = "slow: draw Cinderwick on the carved continent and probe both exits"]
 fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> EngineResult<()> {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-    let land = Arc::new(crate::land::game_continent_with_underways(
+    let land = Arc::new(crate::land::game_continent(
         &data,
         crate::land::game_area()?,
         8.,
@@ -165,6 +187,7 @@ fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> En
             .unwrap();
         for height in [y, 0.5 * (y + top), top - 0.8] {
             let at = [x, height, z];
+            assert_eq!(towns.safe_arrival(at), at);
             for floor in [
                 towns.restore_floor(at),
                 towns.body_y(at, 1.7),
@@ -197,6 +220,11 @@ fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> En
             land.height(a, b)
         };
         let exit = Vec3::new(a, floor, b);
+        let safe = [a, floor + 0.05, b];
+        assert_eq!(towns.safe_arrival(safe), safe);
+        assert_eq!(towns.safe_arrival([x, top + 0.05, z]), safe);
+        let [near_x, near_z] = e.world_xz(e.width_m * 0.5 + 0.15, 0.);
+        assert_eq!(towns.safe_arrival([near_x, top, near_z]), safe);
         assert!(
             !world.solid_blocks(exit, crate::land::BODY_RADIUS_M),
             "{} obstructed exit at {exit:?}",

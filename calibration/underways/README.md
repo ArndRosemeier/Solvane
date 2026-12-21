@@ -2,7 +2,7 @@
 
 Follow the broken white balusters to the gap in the west rail. Look between the two timber rails for a keeper crossing one amber window.
 
-[Route concepts](concept/README.md) · [Site survey](../../docs/dungeons/underways-survey.md) · [Scene checks](../../docs/SCENE_QUALITY.md) · [Prototype geometry](../../data/world/veridia/underways.json)
+[Route concepts](concept/README.md) · [Site survey](../../docs/dungeons/underways-survey.md) · [Scene checks](../../docs/SCENE_QUALITY.md) · [Prototype geometry](../../data/dungeons/underways.json)
 
 The lower left concept sets three targets. The red brick has fallen away unevenly. An older pale balustrade frames the break. The only warm light in the drop has a moving shadow. The prototype uses an existing timber gantry, a tower rising from the chamber floor and a single emissive arch. The original survey measured a temporary empty chamber. The playable approach moved the eye onto the gantry. The new sightline runs 94.67 m west and 121.6 m down, about 154.1 m in all.
 
@@ -13,7 +13,6 @@ The lower left concept sets three targets. The red brick has fallen away unevenl
 Use [the run procedure](../../docs/TESTING.md) with a fresh verify output folder and disposable saves. Record both repository revisions, the GPU, measured pixel dimensions and when the terrain settles. Use Veridia, Underways seed 1. Run the built game from `game/` with the following PowerShell settings.
 
 ```powershell
-$env:SOLVANE_UNDERWAYS = '1'
 $env:SOLVANE_START = 'cinderwick:market'
 $env:SOLVANE_SHOT = 'landscape'
 $env:SOLVANE_MUTE = '1'
@@ -50,3 +49,8 @@ The tour alone cannot earn the sketch. Stand at the broken rail and look down th
 For a separate court comparison use `-1485,-20.4,3530,-1479.85,-20.75,3530` for the spoon throne and `-1486,-20.4,3533,-1486,-21.45,3536.75` for the outlet. Repeat after trading the ring and releasing the cheese. Look for the blue ring on the king’s spoon and a legible bell mark on the repair.
 
 The local geometry and visibility tests run with `cargo test --locked -p solvane_game --lib dungeon::underways`. They check the lines through the two rail faces, the unlit floor below the signal, the moving mesh and the surface visibility switch. Judging the shot still requires the live view.
+
+
+## Salt cellar
+
+Use the [cellar concepts](concept/salt-cellar.md) and [hunt procedure](../../docs/TESTING.md#the-escaped-apprentice). From the dry bend, face west down the last passage. Compare the view from `-1545,-20.4,3564,-1557,-20.9,3564` with the flank view from `-1553,-20.4,3559,-1557,-20.8,3564`. Check that the warning stays visible across the floor and that the charge ends at the crystals when it strikes salt. Repeat during normal play with a guest and inspect the first attack in `hitch.log`.

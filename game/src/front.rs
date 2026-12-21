@@ -405,7 +405,7 @@ impl Front {
             .map_err(|e| bad(format!("data/looks/peoples.json: {e}")))?;
         let looks: PeoplesFile = serde_json::from_str(&text)
             .map_err(|e| bad(format!("data/looks/peoples.json: {e}")))?;
-        let saves = SaveDir::new(crate::land::save_root(default_save_root()), rules);
+        let saves = SaveDir::new(default_save_root(), rules);
         let list = saves.characters(game);
         let screen = if list.is_empty() {
             Screen::Create

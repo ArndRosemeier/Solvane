@@ -4,7 +4,7 @@
 //! The data says *where* with a [`Spot`] (`areas::destinations`: a town's
 //! market, the door of its inn, a mob camp, a herd, a point). [`Land`] turns
 //! a spot into feet and a facing: it knows the ground, the town plans and
-//! the camps. A new character begins on its people's spot of `starts.json`.
+//! the camps. A new character begins at the spot selected by `starts.json`.
 //!
 //! The [`Gate`] is the GM power `gm_gate` (`data/gm.json`) on the game's
 //! side: it works out where every destination of `destinations.json` is and
@@ -1060,7 +1060,7 @@ mod tests {
             let place = spot.place.as_deref().unwrap_or_default();
             assert!(
                 built(place),
-                "{people} starts in {place}, which the game does not build"
+                "{people} regional destination {place} is not built"
             );
         }
         for d in list.destinations.iter().filter(|d| d.spot.spot.is_some()) {
@@ -1132,7 +1132,7 @@ mod tests {
     #[ignore = "slow: plan the Oakhaven watch approach on Veridia"]
     fn pineward_starts_on_foot_with_a_clear_route_under_the_crossing() {
         let land = land();
-        let starts = Starts::load(&data(), "veridia").unwrap();
+        let starts = Starts::load(&data(), "veridia").unwrap().regional();
         let elf = land.start(starts.of("elf").unwrap()).unwrap();
         let sylvan = land.start(starts.of("sylvan").unwrap()).unwrap();
         assert_eq!(elf.at, sylvan.at);
@@ -1244,7 +1244,7 @@ mod tests {
         let starts = Starts::load(&data(), "veridia").unwrap();
         for (people, spot) in &starts.peoples {
             match land.start(spot) {
-                Ok(end) => println!("{people} starts at {:?} yaw {:.0}", end.at, end.yaw_deg),
+                Ok(end) => println!("{people} regional arrival at {:?} yaw {:.0}", end.at, end.yaw_deg),
                 Err(why) => bad.push(format!("start of {people}: {why}")),
             }
         }

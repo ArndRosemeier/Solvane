@@ -27,6 +27,9 @@ use solvane_rules::world_rules::{AggroInput, LifeAct};
 use solvane_rules::{Fight, Rules, Side, UnitId};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "host_apprentice.rs"]
+mod apprentice;
+pub use apprentice::Trail;
 #[path = "host_cheat.rs"]
 mod cheat;
 #[path = "host_mechanisms.rs"]
@@ -985,6 +988,7 @@ pub struct MobOrder {
 }
 
 pub struct Host {
+    hunt: apprentice::Hunt,
     rooms: std::sync::Arc<population::rooms::Rooms>,
     pub(crate) landings: std::collections::BTreeMap<PlayerId, [f32; 3]>,
     pub(crate) hoists: Vec<(engine::prelude::Vec3, crate::dungeon::hoist::Drive)>,
@@ -1139,6 +1143,7 @@ impl Host {
         let teams = factions::teams(rules, &mut fight);
         Host {
             rules,
+            hunt: Default::default(),
             speeds: Speeds::from_rules(rules),
             region: region.into(),
             continent: None,
@@ -2480,8 +2485,8 @@ impl Host {
         } else {
             false
         };
-        let m = self.mobs.get(&unit)?;
         if respawned {
+            let m = self.mobs.get(&unit)?;
             self.routes.clear(unit);
             return Some(MobOrder {
                 velocity: [0.0; 3],
@@ -2490,6 +2495,12 @@ impl Host {
                 act: LifeAct::Idle,
             });
         }
+        if self.hunt.lane.is_some() {
+            if let Some(order) = self.rush_order(unit, dt) {
+                return Some(order);
+            }
+        }
+        let m = self.mobs.get(&unit)?;
         let u = self.fight.unit(unit);
         // The game moves wild animals, except one that stood its ground
         // and is in a fight (or walking back from one).
@@ -2608,6 +2619,7 @@ impl Host {
         self.feud_notice();
         self.watch_notice();
         self.forget_warnings();
+        self.hunt_tick();
         self.fight.step();
         self.riding_tick();
         self.follow_pets();
@@ -2795,7 +2807,7 @@ impl Host {
             if trapped && self.fight.lose_unreachable_target(m.unit, calm) {
                 self.routes.clear(m.unit);
             }
-            if (far && calm) || !self.fight.has_opponent(m.unit) {
+            if apprentice::past_cellar(m) || (far && calm) || !self.fight.has_opponent(m.unit) {
                 give_up.push(m.unit);
             }
         }

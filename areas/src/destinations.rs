@@ -148,14 +148,14 @@ impl Spot {
     }
 }
 
-/// `starts.json`: the town each people's new characters begin in.
+/// `starts.json`: regional destinations and an optional shared start.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Starts {
     pub note: String,
-    /// Reuse this people's arrival spot when testing a shared opening.
+    /// When set, every new character arrives at this people's destination.
     #[serde(default)]
-    pub pilot_from: Option<String>,
+    pub default_from: Option<String>,
     /// By people (`races.json` id).
     pub peoples: BTreeMap<String, Spot>,
 }
@@ -164,33 +164,36 @@ impl Starts {
     /// Loads `data/world/<continent>/starts.json`.
     pub fn load(data: &Path, continent: &str) -> Result<Starts, AreaError> {
         let folder = continent.to_lowercase();
-        read(&data.join("world").join(folder).join("starts.json"))
+        let starts: Self = read(&data.join("world").join(folder).join("starts.json"))?;
+        starts.shared()?;
+        Ok(starts)
     }
 
-    /// Keep the set of known peoples and the regular validation and resolution
-    /// path. Saved locations and guest arrivals never consult this table.
-    pub fn opening(mut self, name: Option<&str>) -> Result<Self, AreaError> {
-        match name {
-            None => Ok(self),
-            Some("pilot") => {
-                let source = self.pilot_from.as_deref().ok_or_else(|| {
-                    AreaError("starts.json: this continent has no pilot opening".into())
-                })?;
-                let spot = self.of(source)?.clone();
-                for home in self.peoples.values_mut() {
-                    home.clone_from(&spot);
-                }
-                Ok(self)
-            }
-            Some(other) => Err(AreaError(format!("SOLVANE_OPENING: unknown opening `{other}`"))),
-        }
+    fn shared(&self) -> Result<Option<&Spot>, AreaError> {
+        self.default_from
+            .as_ref()
+            .map(|id| {
+                self.peoples
+                    .get(id)
+                    .ok_or_else(|| AreaError(format!("starts.json: unknown default_from `{id}`")))
+            })
+            .transpose()
     }
 
-    /// Where a new character of `people` begins.
+    /// Keep historical routes available for regional tests and comparisons.
+    pub fn regional(mut self) -> Self {
+        self.default_from = None;
+        self
+    }
+
+    /// Where a new character of `people` begins. A shared start must never
+    /// let a misspelled or unconfigured people past validation.
     pub fn of(&self, people: &str) -> Result<&Spot, AreaError> {
-        self.peoples
+        let regional = self
+            .peoples
             .get(people)
-            .ok_or_else(|| AreaError(format!("starts.json: no start for the people `{people}`")))
+            .ok_or_else(|| AreaError(format!("starts.json: no start for the people `{people}`")))?;
+        Ok(self.shared()?.unwrap_or(regional))
     }
 
     /// What is wrong, as sentences: every one of `peoples` starts somewhere,
@@ -201,6 +204,9 @@ impl Starts {
         peoples: impl IntoIterator<Item = &'a str>,
     ) -> Vec<String> {
         let mut out = vec![];
+        if let Err(e) = self.shared() {
+            out.push(e.0);
+        }
         let known: BTreeSet<&str> = peoples.into_iter().collect();
         for p in &known {
             if !self.peoples.contains_key(*p) {

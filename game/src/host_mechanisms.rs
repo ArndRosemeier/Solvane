@@ -1970,7 +1970,7 @@ mod tests {
 
     #[test]
     fn underways_hatch_opens_from_the_rungs_for_the_whole_world() {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia");
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
         let w = solvane_areas::dungeon::Warren::load(&dir, "underways").unwrap();
         let entries = w.town_entries();
         let e = entries.iter().find(|e| e.barred).unwrap();

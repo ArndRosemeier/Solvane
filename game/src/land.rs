@@ -861,25 +861,6 @@ pub fn patch_continent(area: &Area) -> EngineResult<&str> {
 /// at `cell_m`, and the dungeons carved into it. Tests that place things on
 /// the real ground (towns on mesas, posts in them) start from here.
 pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult<Continent> {
-    build_continent(data, area, cell_m, false)
-}
-
-/// Load the experimental cut only when explicitly selected. Keep ordinary
-/// terrain, saves and calibration tools on the published catalogue.
-pub fn game_continent_with_underways(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult<Continent> {
-    build_continent(data, area, cell_m, true)
-}
-
-pub fn underways_enabled() -> bool {
-    engine::env::text("SOLVANE_UNDERWAYS").as_deref() == Some("1")
-}
-
-/// Characters saved on a ladder must never reload inside uncut ground.
-pub fn save_root(root: std::path::PathBuf) -> std::path::PathBuf {
-    if underways_enabled() { root.join("underways-pilot") } else { root }
-}
-
-fn build_continent(data: &Path, area: Arc<Area>, cell_m: f32, underways: bool) -> EngineResult<Continent> {
     // The map names it for the HUD ("Veridia"); its folder is lower case
     // (Linux file names are case-sensitive).
     let id = patch_continent(&area)?.to_lowercase();
@@ -890,21 +871,6 @@ fn build_continent(data: &Path, area: Arc<Area>, cell_m: f32, underways: bool) -
         if let Some(site) = crate::dungeon::keep::Site::find(&land) {
             warrens.push(site.crypt()?);
         }
-    }
-    if underways {
-        let site = Warren::underways_pilot(data, &land)
-            .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
-        // Continent::dungeon_at chooses a single site for the whole column.
-        let (min, max) = site.bounds();
-        for other in &warrens {
-            let (lo, hi) = other.bounds();
-            if [0, 2].into_iter().all(|i| min[i] <= hi[i] && max[i] >= lo[i]) {
-                return Err(EngineError::InvalidValue(format!(
-                    "Underways overlaps the footprint of {}", other.id()
-                )));
-            }
-        }
-        warrens.push(site);
     }
     let sites = checked_dungeons(&id, warrens, |place| {
         land.map.places.iter().any(|p| p.id == place)
@@ -941,6 +907,19 @@ fn checked_dungeons(
             return Err(EngineError::InvalidValue(format!(
                 "{id}: dungeon '{}' refers to unknown place '{place}'", w.id()
             )));
+        }
+    }
+    // dungeon_at chooses a single site for the whole column. A town's
+    // floor openings must always lead into their own carve.
+    for site in warrens.iter().filter(|w| !w.town_entries().is_empty()) {
+        let (min, max) = site.bounds();
+        for other in warrens.iter().filter(|w| w.id() != site.id()) {
+            let (lo, hi) = other.bounds();
+            if [0, 2].into_iter().all(|i| min[i] <= hi[i] && max[i] >= lo[i]) {
+                return Err(EngineError::InvalidValue(format!(
+                    "{} overlaps the footprint of {}", site.id(), other.id()
+                )));
+            }
         }
     }
     Ok(warrens.into_iter().map(Arc::new).collect())
@@ -5114,6 +5093,22 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_town_opening_cannot_share_its_column_with_another_dungeon() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+        let site = Warren::load(&dir, "underways").unwrap();
+        let mut other = site.file().clone();
+        other.id = "other".into();
+        for entry in &mut other.town_entries {
+            entry.pin.push_str("_other");
+        }
+        let sites = vec![Warren::new(other).unwrap(), site];
+        let Err(error) = checked_dungeons("veridia", sites, |id| id == "cinderwick") else {
+            panic!("overlap allowed");
+        };
+        assert!(error.to_string().contains("overlaps the footprint"));
     }
 
     #[test]

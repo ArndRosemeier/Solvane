@@ -48,6 +48,7 @@ pub fn world_snap<L: Link>(view: &View<Solvane, L>) -> Option<WorldSnap> {
     let (tick, fight_s) = clocks(shared, view.tick());
     let last = view.units().map(|(u, _)| unit(u)).max()?;
     let mut snap = WorldSnap {
+        lane: shared.lane,
         difficulty: shared.difficulty,
         tick,
         fight_s,
@@ -107,6 +108,7 @@ impl Host {
         let shared = view.shared().ok_or("the server has sent no world state")?;
         let (tick, fight_s) = clocks(shared, view.tick());
         let mut t = NetTick {
+            lane: shared.lane,
             difficulty: shared.difficulty,
             tick,
             fight_s,
