@@ -103,7 +103,14 @@ See [the spring recipe](../game/src/towns/landmarks/cinderwick/trail/springs.rs)
   is laid with its corners rounded into curves and a gentle wander that
   keeps to the low ground (`areas::world::winding`, done as the continent
   is made). It keeps to its drawn line at its ends, bridges and fords,
-  junctions, places and beside rivers, lakes and the coast.
+  junctions, places (out to 1.15 times a footprint, where towns read their
+  gates; 250 m past a cut site such as a dungeon yard), beside rivers, lakes
+  and the coast, and inside ground laid out for the drawn road: the
+  hand-built patch (and 150 m round it), canopy towns' approaches and
+  district country. Every Veridia road winds (40, built flagstone roads
+  20) except a few laid as built or drawn bend by bend (`wind_m` 0: the
+  Ember Stair, Bath Walk and the Outer Isle's tracks). Draw a new road
+  with `wind_m` too, and re-bake the atlas after changing any.
 - Connect intersecting roads with an identical vertex so the grade is
   shared. Use the actual gate, door or quay as the last waypoint. Walk from
   outside the wall to the market and back. Check the reverse view from the

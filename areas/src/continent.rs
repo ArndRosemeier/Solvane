@@ -1013,8 +1013,8 @@ impl Continent {
                 }
             })
             .collect();
-        let (map, ridges) = lay_winding_roads(map, &grid, &base, &relief);
         let patch = patch.map(|area| Patch::placed(&map, area));
+        let (map, ridges) = lay_winding_roads(map, &grid, &base, &relief, patch.as_ref(), &recipes);
         let mesas = own
             .iter()
             .filter_map(|(ri, w)| {
@@ -3533,7 +3533,9 @@ impl Continent {
         // Each road's profile before its bridges raised it.
         let mut graded: Vec<Vec<f32>> = vec![];
         for r in &self.map.roads {
-            let line = densify(&r.line, STEP_M);
+            // A wound road already has its points at most a step apart, on
+            // the drawn road's own points where it keeps its line.
+            let line = if r.wind_m > 0.0 { r.line.clone() } else { densify(&r.line, STEP_M) };
             // Over a lake the road runs on an earthen causeway above the water.
             let raw: Vec<f32> = line
                 .iter()
@@ -3875,13 +3877,41 @@ fn lay_winding_roads(
     grid: &Grid,
     base: &[f32],
     relief: &[f32],
+    patch: Option<&Patch>,
+    recipes: &RegionRecipes,
 ) -> (WorldMap, Vec<(Vec<P2>, f32, f32, [f32; 4])>) {
     let ridges = ridge_bands(&map);
+    let keep = laid_out(&map, patch, recipes);
     let (land_rules, seed) = (map.land.clone(), map.seed);
-    crate::world::winding::wind_roads(&mut map, &|x, z| {
+    crate::world::winding::wind_roads(&mut map, &keep, &|x, z| {
         broad_at(&land_rules, seed, grid, base, relief, &ridges, x, z).0
     });
     (map, ridges)
+}
+
+/// How far past the patch's edge roads keep their drawn line, metres.
+const PATCH_ROAD_KEEP_M: f32 = 180.0;
+
+/// Ground laid out for the roads as drawn, where no road winds: the
+/// hand-built patch, the canopy towns' approaches, and the regions of
+/// district country, whose gorges, ways up and made tunnels are cut along
+/// the drawn roads.
+fn laid_out(map: &WorldMap, patch: Option<&Patch>, recipes: &RegionRecipes) -> Vec<(Vec<P2>, f32)> {
+    // The patch's road meets the continent's at its edge: a road graded
+    // over a different line would reach the edge at another height.
+    let boxes = patch.map(|p| {
+        let b = p.bounds;
+        (vec![[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], PATCH_ROAD_KEEP_M)
+    });
+    let canopies = canopy::grounds(map).into_iter().map(|ring| (ring, 30.0));
+    // A district reaches past its region's outline as far as the region's
+    // weight does (the land's blend).
+    let reach = map.land.blend_m * 3.0;
+    let districts = map.regions.iter().enumerate().flat_map(|(ri, r)| {
+        let district = recipes.recipes.get(ri).and_then(Option::as_ref).and_then(|s| s.district.as_ref());
+        district.map_or(vec![], |_| r.outline.iter().map(|ring| (ring.clone(), reach)).collect())
+    });
+    boxes.into_iter().chain(canopies).chain(districts).collect()
 }
 
 /// The broad land at a point (base, relief noise and ridges) and how much
