@@ -135,6 +135,7 @@ pub const TARGET_DROP_M: f32 = 100.0;
 
 /// How fast Engine may carry out a forced move (charge, knockback), m/s.
 pub const FORCED_MPS: f32 = 24.0;
+const FORCED_ARRIVAL_M: f32 = 0.3;
 
 /// Mobs keep their centre this far from whoever they fight, so bodies don't
 /// overlap (well inside melee reach).
@@ -2212,7 +2213,7 @@ impl Host {
         }
         if let Some(to) = p.forced {
             let d = flat(p.feet, to);
-            if d > 0.3 {
+            if d > FORCED_ARRIVAL_M {
                 let v = [
                     (to[0] - p.feet[0]) / d * FORCED_MPS,
                     0.0,
@@ -2367,6 +2368,16 @@ impl Host {
         if m.swimming {
             p.peak_y = m.feet[1];
         }
+        // A charge can cross its destination between reports. Checking only
+        // the new feet makes the next order reverse and cross it again.
+        // This last step still belongs to the charge for cast interruption.
+        let forced = p.forced.is_some();
+        if let Some(to) = p.forced {
+            let xz = |[x, _, z]: [f32; 3]| [x, z];
+            if solvane_areas::world::seg_dist(xz(to), xz(p.feet), xz(m.feet)).0 <= FORCED_ARRIVAL_M {
+                p.forced = None;
+            }
+        }
         if self.mirror {
             // A guest moves its own character; the host decides what that
             // means (casts broken, places reached).
@@ -2403,7 +2414,7 @@ impl Host {
             };
         }
         let unit = p.unit;
-        let moving_on_purpose = p.forced.is_none() && p.speed_mps > 0.8;
+        let moving_on_purpose = !forced && p.speed_mps > 0.8;
         self.fight.set_pos(unit, m.feet);
         if m.grounded && !was_grounded {
             let fall_m = (self.players[&who].peak_y - m.feet[1]).max(0.0);
@@ -3147,6 +3158,24 @@ mod tests {
             points: vec![[10.0, 0.0]],
         }];
         Host::new(rules(), OpenGround, "Downs", sites)
+    }
+
+    #[test]
+    fn a_kick_ends_when_one_motion_step_crosses_its_destination() {
+        let mut h = host();
+        let who = h.join("Rill", [0.; 3], 0.);
+        // At 20 Hz the last 1.2 m step skips the whole 0.3 m landing radius.
+        h.players.get_mut(&who).unwrap().forced = Some([10., 0., 0.]);
+        for _ in 0..9 {
+            let start = h.player(who).unwrap().feet;
+            let order = h.move_order(who).unwrap();
+            assert!(order.velocity[0] > 0.);
+            let feet = [start[0] + order.velocity[0] / TICK_HZ, 0., 0.];
+            h.report_motion(who, Motion {
+                feet, velocity: order.velocity, grounded: true, ..Default::default()
+            });
+        }
+        assert_eq!(h.move_order(who).unwrap().velocity, [0.; 3]);
     }
 
     #[test]

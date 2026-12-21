@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.755 (2026-12-21)
+
+- The Cinderwick first-hour simulation now returns to the hall for every affordable skill, including the Enchanter’s Mirror-Thrall. It uses the home stone for shorter trips, checks the return doorway, and reports what each character paid, cast and left unlearned. It sells hunting trophies and spare Common gear when short of coin, meditates to replace a lost pet and tracks pet activity in combat.
+- Fixed a movement bug revealed by the Monk’s first-hour run. Flying Kick and other forced moves can now finish when one step passes the landing point. Previously the next step could reverse direction and leave the character oscillating in place.
+
 ## 0.754 (2026-12-21)
 
 - Follow the brass notices below Cinderwick through Lanterncap Wood or the Rustworks to the Below Market. The aqueduct, factory, farm well and sea cave give four more ways in. Find Nettle’s inn, choose who gets the water and look for the way into the locked shop vault.
