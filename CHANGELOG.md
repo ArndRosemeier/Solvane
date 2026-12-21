@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.726 (2026-12-21)
+
+- Two openings in the Chasm of Falling Roots lead into the Root-Maw Abyss (levels 25–38). Cross the crown of the great root, follow the sap back through its hollow and look for the Drath lashings below. The Spore Drain opens straight into the third wing.
+- Seek Thorn-Warden Briarsong, Arch-Weaver Vexis and the Mycelial Leviathan. Their treasures include the Heartwood Bow of the Weeping Bough and Shadow-Vein Silk Robes.
+
 ## 0.725 (2026-12-21)
 
 - **Bel-Khaz without flicker** (Arnd: "sweep the new dungeon bel khaz for z-fighting"). Engine's z-fighting finder went over the Great Shaft, its moving hoist at three phases, every forge casting and, with `ENGINE_ZFIGHT`, the running shaft and wings with their cave rock. Fixed: stair nosings flush with the treads, landing ledges level with the landings, deck rails flush with the deck and posts, the boarding plates flush with landing and deck, the hanger on the sprocket tooth, the waterwheel's paddle lips, the kiln keystones, the signal lamps on the hand rails, the leat under the waterfall, the anvil's beam on its piers, the flume over the quench, a banner through a pressure main, and the pale voussoirs and copper edging of every dungeon gate and arcade. Two slow tests keep the shaft and the castings clean (`no_face_of_the_shaft_flickers`, `no_face_of_a_forge_casting_flickers`). Left: the waterfalls' own overlapping sheets (Engine's waterfall mesh).

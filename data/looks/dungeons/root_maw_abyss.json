@@ -1,0 +1,198 @@
+{
+  "views": {
+    "crown": {
+      "eye": [
+        8859,
+        178.7,
+        1379
+      ],
+      "look": [
+        8892,
+        178,
+        1380
+      ]
+    },
+    "hollow": {
+      "eye": [
+        8914,
+        166.75,
+        1381
+      ],
+      "look": [
+        8890,
+        168,
+        1379
+      ]
+    },
+    "below": {
+      "eye": [
+        8890,
+        138.6,
+        1405
+      ],
+      "look": [
+        8895,
+        166,
+        1380
+      ]
+    }
+  },
+  "lights": {
+    "torch": {
+      "color": [
+        87,
+        246,
+        202
+      ],
+      "strength": 1.5,
+      "reach_m": 7.0
+    },
+    "brazier": {
+      "color": [
+        255,
+        172,
+        78
+      ],
+      "strength": 2.6,
+      "reach_m": 8.0
+    },
+    "fire": {
+      "color": [
+        186,
+        109,
+        245
+      ],
+      "strength": 3.4,
+      "reach_m": 10.0
+    }
+  },
+  "eye_brighter_stops": 2.5,
+  "eye_compensation_stops": 0.0,
+  "landmarks": [
+    {
+      "chamber": "great_root",
+      "form": "conks",
+      "at": [
+        0.48,
+        0.42
+      ]
+    },
+    {
+      "chamber": "great_root",
+      "form": "tangle",
+      "at": [
+        -0.52,
+        -0.41
+      ]
+    },
+    {
+      "chamber": "knot",
+      "form": "tangle",
+      "at": [
+        -0.42,
+        -0.52
+      ]
+    },
+    {
+      "chamber": "bird_nest",
+      "form": "tangle",
+      "at": [
+        0.34,
+        0.52
+      ]
+    },
+    {
+      "chamber": "sap",
+      "form": "conks",
+      "at": [
+        -0.51,
+        -0.47
+      ]
+    },
+    {
+      "chamber": "briar_shrine",
+      "form": "tangle",
+      "at": [
+        -0.35,
+        0.55
+      ]
+    },
+    {
+      "chamber": "conch",
+      "form": "conks",
+      "at": [
+        0.23,
+        0.59
+      ]
+    },
+    {
+      "chamber": "spinner",
+      "form": "tangle",
+      "at": [
+        -0.54,
+        -0.48
+      ]
+    },
+    {
+      "chamber": "spores",
+      "form": "conks",
+      "at": [
+        0.56,
+        -0.39
+      ]
+    },
+    {
+      "chamber": "cistern",
+      "form": "conks",
+      "at": [
+        0.45,
+        0.42
+      ]
+    },
+    {
+      "chamber": "black_pool",
+      "form": "conks",
+      "at": [
+        -0.51,
+        -0.45
+      ]
+    },
+    {
+      "chamber": "black_pool",
+      "form": "tangle",
+      "at": [
+        0.54,
+        -0.38
+      ]
+    },
+    {
+      "chamber": "gills",
+      "form": "conks",
+      "at": [
+        -0.57,
+        0.23
+      ]
+    }
+  ],
+  "dressing": {
+    "props": {
+      "torch": {
+        "file": "gnoll/torch.glb",
+        "scale": 1.15
+      },
+      "brazier": {
+        "file": "gnoll/brazier.glb",
+        "solid": [
+          0.4,
+          0.6,
+          0.4
+        ]
+      }
+    },
+    "torch": "torch",
+    "brazier": "brazier",
+    "seen_m": 95,
+    "places": [],
+    "frame": null
+  }
+}

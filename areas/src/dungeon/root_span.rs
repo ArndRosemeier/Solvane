@@ -1,0 +1,86 @@
+//! A hollow root connects two pairs of landings. Both walks are level.
+//! Rendering, collision and creature footing use this same cross section.
+use super::WarrenError;
+use serde::Deserialize;
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RootSpan {
+    /// Centreline of the upper walk in world metres.
+    pub from: [f32; 3],
+    pub to: [f32; 3],
+    pub width_m: f32,
+    pub depth_m: f32,
+}
+
+impl RootSpan {
+    pub fn length(&self) -> f32 {
+        (self.to[0] - self.from[0]).hypot(self.to[2] - self.from[2])
+    }
+
+    pub(super) fn validate(&self) -> Result<(), WarrenError> {
+        if self.from[1] != self.to[1]
+            || !(12.0..=160.0).contains(&self.length())
+            || !(3.0..=9.0).contains(&self.width_m)
+            || !(8.0..=18.0).contains(&self.depth_m)
+        {
+            return Err(WarrenError(format!("invalid hollow root span {self:?}")));
+        }
+        Ok(())
+    }
+
+    /// Reject a sightline crossing either walk even in a completely open vault.
+    pub(super) fn blocks(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        if a[1] == b[1] {
+            return false;
+        }
+        let top = self.from[1];
+        [top, top - self.depth_m].into_iter().any(|h| {
+            let t = (h - a[1]) / (b[1] - a[1]);
+            if !(0.0..=1.0).contains(&t) {
+                return false;
+            }
+            let at = |i: usize| a[i] + (b[i] - a[i]) * t;
+            self.below([at(0), h, at(2)], h).is_some()
+        })
+    }
+
+    pub(super) fn below(&self, [x, y, z]: [f32; 3], end: f32) -> Option<f32> {
+        let [a, top, b] = self.from;
+        let (u, v) = (self.to[0] - a, self.to[2] - b);
+        let d = self.length();
+        let along = (x - a) * u + (z - b) * v;
+        let across = (x - a) * v - (z - b) * u;
+        if along < 0. || along > u * u + v * v || across.abs() > self.width_m * 0.5 * d {
+            return None;
+        }
+        [top, top - self.depth_m]
+            .into_iter()
+            .find(|h| (end..=y).contains(h))
+    }
+}
+
+#[test]
+fn hollow_has_two_floors_and_open_air_below() {
+    let mut r = RootSpan {
+        from: [1., 32., 2.],
+        to: [31., 32., 42.],
+        depth_m: 12.,
+        width_m: 5.,
+    };
+    assert!(r.validate().is_ok());
+    assert_eq!(r.below([16., 35., 22.], 0.), Some(32.));
+    assert_eq!(r.below([16., 23., 22.], 0.), Some(20.));
+    for (p, end) in [
+        ([16., 19., 22.], 0.),
+        ([16., 25., 22.], 21.),
+        ([20., 34., 22.], 0.),
+        ([0., 34., 1.], 0.),
+    ] {
+        assert_eq!(r.below(p, end), None);
+    }
+    assert!(r.blocks([16., 21., 22.], [16., 19., 22.]));
+    assert!(!r.blocks([24., 21., 22.], [24., 19., 22.]));
+    r.to[1] += 1.;
+    assert!(r.validate().is_err());
+}

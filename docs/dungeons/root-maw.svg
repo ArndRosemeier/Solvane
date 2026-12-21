@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1110" height="1060" viewBox="0 0 1110 1060" role="img" aria-labelledby="name detail">
+<title id="name">The Root-Maw Abyss</title>
+<desc id="detail">Route diagram. The upper entrance climbs to the Crown. Return through the Hollow and descend past Briarsong to the vault floor. The Spore Drain joins the third wing. Reach the bottom by the Feeding Fan or the Brood.</desc>
+<rect width="1110" height="1060" fill="#101c21"/>
+<g fill="#f3e8cd" font-family="DejaVu Sans, sans-serif" font-size="18">
+<text x="54" y="58" font-family="DejaVu Serif, serif" font-size="37">The Root-Maw Abyss</text>
+<text x="1056" y="52" text-anchor="end" fill="#a2c2bf" font-size="15" letter-spacing="3">EMERALD REACH</text>
+<text x="55" y="98" font-size="17" fill="#ffcc6f">Root-Bridges   ·   25–29</text>
+<text x="343" y="98" font-size="17" fill="#f39265">Sap Gallery   ·   28–33</text>
+<text x="578" y="98" font-size="17" fill="#73dacc">Spore Throat   ·   31–36</text>
+<text x="835" y="98" font-size="17" fill="#b49af4">Maw Floor   ·   34–38</text>
+<path d="M55 115H1055" stroke="#39494d"/>
+<g text-anchor="middle" letter-spacing="3" font-size="15">
+<text x="535" y="211" fill="#ffcc6f">CROWN   ·   177 m   →</text>
+<text x="535" y="302" fill="#f39265">←   HOLLOW   ·   165 m</text>
+</g>
+<g stroke="#ffcc6f" stroke-width="5" stroke-linecap="round" fill="none">
+<path d="M68 494Q100 225 285 225"><title>Rim</title></path>
+<path d="M285 225L785 225"><title>Crown</title></path>
+<path d="M285 225Q355 160 535 160"><title>Sun Walk</title></path>
+<path d="M535 160Q715 160 785 225"><title>Toll</title></path>
+</g>
+<g stroke="#f39265" stroke-width="5" stroke-linecap="round" fill="none">
+<path d="M785 225Q881 225 910 274"><title>Split</title></path>
+<path d="M910 274Q881 323 785 323"><title>Curl</title></path>
+<path d="M785 323L285 323"><title>Heartwood</title></path>
+<path d="M285 323L285 406"><title>Wax Run</title></path>
+<path d="M285 406Q368 369 579 424"><title>Weep</title></path>
+<path d="M579 424C782 466 710 472 535 494"><title>Unbound</title></path>
+<path d="M535 494Q345 494 285 406" stroke-dasharray="6 10"><title>Green Return</title></path>
+</g>
+<g stroke="#73dacc" stroke-width="5" stroke-linecap="round" fill="none">
+<path d="M68 705Q218 705 369 649"><title>East Drain</title></path>
+<path d="M535 494L535 566"><title>Underhook</title></path>
+<path d="M535 566Q664 522 826 577"><title>Blue Gills</title></path>
+<path d="M826 577Q936 605 959 668"><title>Silk Drop</title></path>
+<path d="M959 668L670 668"><title>Creel</title></path>
+<path d="M670 668Q539 719 369 649"><title>Snares</title></path>
+<path d="M670 668Q531 677 535 566"><title>Thread</title></path>
+</g>
+<g stroke="#b49af4" stroke-width="5" stroke-linecap="round" fill="none">
+<path d="M369 649Q310 782 425 782"><title>Lumen</title></path>
+<path d="M425 782Q301 782 267 857"><title>Lake Walk</title></path>
+<path d="M267 857Q253 976 535 976"><title>Undercut</title></path>
+<path d="M535 976Q795 976 813 880"><title>Tide Line</title></path>
+<path d="M813 880L875 782"><title>Brood</title></path>
+<path d="M875 782L425 782"><title>Spawn</title></path>
+<path d="M959 668Q963 782 875 782"><title>Rift</title></path>
+</g>
+<circle cx="285" cy="225" r="8" fill="#101c21" stroke="#ffcc6f" stroke-width="4"/>
+<text x="265" y="207" text-anchor="end">Knot</text>
+<circle cx="785" cy="225" r="8" fill="#101c21" stroke="#ffcc6f" stroke-width="4"/>
+<text x="803" y="207" text-anchor="start">Empty Nest</text>
+<circle cx="535" cy="160" r="8" fill="#101c21" stroke="#ffcc6f" stroke-width="4"/>
+<text x="535" y="140" text-anchor="middle">Drath sentries</text>
+<path d="M58 504v-10a10 10 0 0 1 20 0v10Z" fill="#101c21" stroke="#ffcc6f" stroke-width="4"/>
+<text x="68" y="529" text-anchor="start" font-weight="bold">Crown entrance</text>
+<circle cx="785" cy="323" r="8" fill="#101c21" stroke="#f39265" stroke-width="4"/>
+<text x="803" y="352" text-anchor="start">Roost</text>
+<circle cx="285" cy="323" r="8" fill="#101c21" stroke="#f39265" stroke-width="4"/>
+<text x="265" y="329" text-anchor="end">Amber Guard</text>
+<circle cx="910" cy="274" r="8" fill="#101c21" stroke="#f39265" stroke-width="4"/>
+<text x="929" y="280" text-anchor="start">Silver niche</text>
+<circle cx="285" cy="406" r="8" fill="#101c21" stroke="#f39265" stroke-width="4"/>
+<text x="265" y="412" text-anchor="end">Scar</text>
+<path d="M579 408l16 16 -16 16 -16 -16Z" stroke="#f39265" stroke-width="3" fill="#141e24"/><circle cx="579" cy="424" r="6" fill="#f39265"/>
+<text x="595" y="390" text-anchor="middle" font-weight="bold">Briarsong  ·  31</text>
+<circle cx="535" cy="566" r="8" fill="#101c21" stroke="#73dacc" stroke-width="4"/>
+<text x="516" y="556" text-anchor="end">Cold seam</text>
+<circle cx="826" cy="577" r="8" fill="#101c21" stroke="#73dacc" stroke-width="4"/>
+<text x="836" y="546" text-anchor="middle">Listening shell</text>
+<path d="M959 652l16 16 -16 16 -16 -16Z" stroke="#73dacc" stroke-width="3" fill="#141e24"/><circle cx="959" cy="668" r="6" fill="#73dacc"/>
+<text x="1011" y="641" text-anchor="middle" font-weight="bold">Vexis  ·  35</text>
+<circle cx="670" cy="668" r="8" fill="#101c21" stroke="#73dacc" stroke-width="4"/>
+<text x="685" y="713" text-anchor="middle">Thread Cutters</text>
+<circle cx="369" cy="649" r="8" fill="#101c21" stroke="#73dacc" stroke-width="4"/>
+<text x="344" y="646" text-anchor="end">Spore beds</text>
+<path d="M58 715v-10a10 10 0 0 1 20 0v10Z" fill="#101c21" stroke="#73dacc" stroke-width="4"/>
+<text x="68" y="740" text-anchor="start" font-weight="bold">Spore Drain</text>
+<circle cx="535" cy="494" r="8" fill="#101c21" stroke="#73dacc" stroke-width="4"/>
+<text x="565" y="514" text-anchor="start">Vault floor</text>
+<circle cx="425" cy="782" r="8" fill="#101c21" stroke="#b49af4" stroke-width="4"/>
+<text x="425" y="758" text-anchor="middle">Feeding fan</text>
+<circle cx="267" cy="857" r="8" fill="#101c21" stroke="#b49af4" stroke-width="4"/>
+<text x="247" y="849" text-anchor="end">Cistern</text>
+<path d="M535 960l16 16 -16 16 -16 -16Z" stroke="#b49af4" stroke-width="3" fill="#141e24"/><circle cx="535" cy="976" r="6" fill="#b49af4"/>
+<text x="535" y="1021" text-anchor="middle" font-weight="bold">Mycelial Leviathan  ·  38</text>
+<circle cx="813" cy="880" r="8" fill="#101c21" stroke="#b49af4" stroke-width="4"/>
+<text x="838" y="897" text-anchor="start">Gills</text>
+<circle cx="875" cy="782" r="8" fill="#101c21" stroke="#b49af4" stroke-width="4"/>
+<text x="890" y="812" text-anchor="start">Brood</text>
+<text x="218" y="477" fill="#f39265" font-size="16">Drath lashings</text>
+<text x="218" y="499" fill="#d7bbad" font-size="15">Open from below</text>
+<text x="535" y="462" fill="#a2c2bf" text-anchor="middle" font-size="15">137 m</text>
+<text x="535" y="943" fill="#b49af4" text-anchor="middle" font-size="15" letter-spacing="2">BLACK POOL   ·   58 m</text>
+<text x="55" y="1020" fill="#a2c2bf" font-size="14">Routes are schematic</text>
+<text x="1055" y="1020" fill="#a2c2bf" text-anchor="end" font-size="14">Height in world metres</text>
+</g>
+</svg>
