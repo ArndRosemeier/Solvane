@@ -267,6 +267,7 @@ impl Host {
             owner,
             sharers,
         };
+        self.drop_progress_key(unit, owner);
         self.roll_loot(&credit);
         self.kill_xp(&credit);
         self.kill_standing(&credit);
@@ -1454,5 +1455,85 @@ mod tests {
         click.tick(&h, me);
         assert_eq!(click.open(), None);
         assert!(matches!(click.corpse(&h, me, full), Clicked::Said(_)));
+    }
+}
+
+#[cfg(test)]
+mod forge_rewards {
+    use super::*;
+    use crate::{dungeon::delves::DelveRules, host::OpenGround};
+    use solvane_areas::dungeon::Warren;
+    use std::sync::Arc;
+
+    #[test]
+    #[ignore = "loads the campaign, installs the forge fixtures and kills three bosses"]
+    fn personal_seal_and_shared_sluice_key() {
+        let root = crate::game_root().join("../data");
+        let w = Arc::new(Warren::load(&root.join("dungeons"), "sunken_forge_of_bel_khaz").unwrap());
+        let rules = crate::dungeon::host_rules();
+        let mut h = Host::new(rules, OpenGround, "Forge", vec![]);
+        DelveRules::from_warrens(&[w]).install(&mut h).unwrap();
+        let gate = [9837., 100., -55.];
+        let me = h.join("Ada", gate, 0.);
+        let other = h.join("Fin", gate, 0.);
+        let above = h.join("Lin", [9837., 129., -55.], 0.);
+        h.interact(other, "khaz_service");
+        assert!(!h.mechanism_open("khaz_service"));
+        for (creature, level) in [
+            ("foreman_rust_spanner", 23),
+            ("slag_colossus", 27),
+            ("runesmith_thorek", 30),
+        ] {
+            let ctx = rules.drop_context(creature, level, true).unwrap();
+            assert_eq!(ctx.seeded_pool.len(), 1);
+            let unit = h
+                .spawn_mob(creature, level, gate, 0., usize::MAX, 0)
+                .unwrap();
+            h.reward_kill(unit, h.player(me).unwrap().unit);
+            if level == 23 {
+                assert!(h.mechanism_open("khaz_sluice_key"));
+                h.interact(other, "khaz_service");
+                assert!(h.mechanism_open("khaz_service"));
+            }
+            for who in [me, other, above] {
+                let log = &h.player(who).unwrap().kit.quests;
+                assert_eq!(
+                    log.seals.contains("seal_of_the_forge"),
+                    level == 30 && who != above
+                );
+            }
+        }
+        let old: solvane_rules::quests::QuestLog = serde_json::from_str("{}").unwrap();
+        assert!(old.seals.is_empty());
+    }
+
+    #[test]
+    #[ignore = "operate both independent assay gates and persist the furnace clutch"]
+    fn forge_assay_and_return() {
+        let root = crate::game_root().join("../data");
+        let w = Warren::load(&root.join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
+        let mut h = Host::new(crate::dungeon::host_rules(), OpenGround, "Forge", vec![]);
+        let rules = DelveRules::from_warrens(&[std::sync::Arc::new(w)]);
+        rules.install(&mut h).unwrap();
+        let me = h.join("Ash", [9933., 81., 62.], 0.);
+        for (id, x, at) in [(0, 9933., [9908., 88., 8.]), (1, 9941., [9900., 81., 68.])] {
+            let lock = format!("khaz_lock{id}");
+            h.put_player(me, [x, 81., 62.], 0.);
+            h.interact(me, &lock);
+            assert!(!h.mechanism_open(&lock));
+            h.put_player(me, at, 0.);
+            h.interact(me, &format!("khaz_feed{id}"));
+            h.put_player(me, [x, 81., 62.], 0.);
+            h.interact(me, &lock);
+            assert!(h.mechanism_open(&lock));
+        }
+        h.put_player(me, [9728., 97., -13.], 0.);
+        h.interact(me, "khaz_furnace_clutch");
+        let mut cold = Host::new(crate::dungeon::host_rules(), OpenGround, "Forge", vec![]);
+        rules.install(&mut cold).unwrap();
+        cold.restore_fixtures(h.opened_fixtures());
+        for id in ["khaz_lock0", "khaz_lock1", "khaz_furnace_clutch"] {
+            assert!(cold.mechanism_open(id));
+        }
     }
 }

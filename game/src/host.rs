@@ -468,6 +468,10 @@ pub enum Event {
         coin: u64,
         things: Vec<String>,
     },
+    SealEarned {
+        who: PlayerId,
+        name: String,
+    },
     /// A successful transfer from a fixed chest or reliquary.
     CacheLooted {
         who: PlayerId,
@@ -969,6 +973,8 @@ pub struct MobOrder {
 }
 
 pub struct Host {
+    rooms: std::sync::Arc<population::rooms::Rooms>,
+    pub(crate) landings: std::collections::BTreeMap<PlayerId, [f32; 3]>,
     pub(crate) hoists: Vec<(engine::prelude::Vec3, crate::dungeon::hoist::Drive)>,
     pub(crate) hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     rules: &'static Rules,
@@ -1126,6 +1132,8 @@ impl Host {
             continent: None,
             sites,
             world_map: None,
+            rooms: Default::default(),
+            landings: Default::default(),
             hoists: vec![],
             hoist_runs: vec![],
             players: BTreeMap::new(),
@@ -2113,6 +2121,19 @@ impl Host {
         }
     }
 
+    pub(crate) fn update_deck_protection(&mut self) {
+        let tick = self.tick_count();
+        self.fight
+            .moving_decks(self.hoist_runs.iter().flat_map(|run| run.bounds(tick)));
+    }
+
+    pub(crate) fn clear_threshold(&mut self, who: PlayerId, to: [f32; 3]) {
+        if let Some(p) = self.player(who) {
+            self.put_player(who, to, p.yaw_deg);
+            self.emit(Event::PutAt { who, to });
+        }
+    }
+
     fn end_journey(&mut self, who: PlayerId) {
         if let Some(p) = self.players.get(&who) {
             self.fight.set_journey(p.unit, None);
@@ -2275,6 +2296,14 @@ impl Host {
     /// Engine's report of where a player went. Landings, falls and arrivals
     /// at named places come out of here.
     pub fn report_motion(&mut self, who: PlayerId, m: Motion) {
+        if !self.hoist_runs.is_empty() && !self.is_mirror() {
+            if let Some(p) = self.player(who) {
+                if let Some(to) = crate::dungeon::hoist::clock::rejected(self, p.feet, m.feet) {
+                    self.clear_threshold(who, to);
+                    return;
+                }
+            }
+        }
         if !self.is_mirror() && self.embassy_step(who, &m) {
             return;
         }

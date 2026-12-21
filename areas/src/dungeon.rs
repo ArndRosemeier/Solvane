@@ -77,6 +77,11 @@ pub const MAX_FLOOR_GRADE: f32 = 0.36;
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct WarrenFile {
+    /// Opt in to room-local populations. Extra lookout pairs can see one another.
+    #[serde(default)]
+    pub lookouts: Option<Vec<[String; 2]>>,
+    #[serde(default)]
+    pub fittings: Vec<Fitting>,
     pub id: String,
     pub name: String,
     /// The map place this dungeon is (`map.json` `places`).
@@ -386,6 +391,7 @@ struct Dig {
 /// A dungeon carved into the ground.
 #[derive(Clone, Debug)]
 pub struct Warren {
+    pub fittings: Fittings,
     approaches: Vec<mouths::Approach>,
     lookup: lookup::Lookup,
     hollow: Option<Hollow>,
@@ -465,6 +471,7 @@ impl Warren {
             return Err(WarrenError(format!("{}: no pieces", file.id)));
         }
         Ok(Self {
+            fittings: Fittings::build(&file)?,
             approaches: mouths::survey(&file)?,
             lookup: lookup::Lookup::build(&file, &pieces, min, max),
             hollow: None,
@@ -2001,3 +2008,6 @@ mod tests {
         assert!(w.shape_height(60.0, -60.0, 50.0) > 20.0, "walls round it");
     }
 }
+
+mod fittings;
+pub use fittings::{Fitting, Fittings};

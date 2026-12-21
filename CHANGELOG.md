@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.722 (2026-12-21)
+
+- Explore the four wings of Bel-Khaz, from the ore works to Thorek’s hammer. Watch for the pressure vents, search for six rare foes, and engage the lower station from the furnace rail. Rust-Spanner’s key shortens the journey. The long gallery stays open.
+- Each eligible adventurer now keeps personal Veil-Seal credit. The party shares keys, levers and opened caches. A blocked hoist gives riders time to clear the crossing and saves them on the last dry landing.
+
 ## 0.721 (2026-12-20)
 
 - The Ore Trace now leads from Root Descent to the first public galleries of Bel-Khaz. Ride the water-powered chain between the ore gantry and crusher gallery, or take the workers’ stairs. A goblin scrap crew has claimed the Salvage Scales off the approach. The deeper wings and their encounters are still in development.

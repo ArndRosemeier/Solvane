@@ -369,6 +369,8 @@ impl DelveSetPlan {
             });
         }
         self.rules.sites.push(SiteRules {
+            drops: vec![],
+            levels: Default::default(),
             id: "sylvaris".into(),
             treasure_level: 36,
             covers: Vec::new(),

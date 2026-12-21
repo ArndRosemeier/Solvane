@@ -307,13 +307,30 @@ impl Host {
     /// A mob died: it counts for everyone who shares its XP (the party in range).
     pub(super) fn quest_kill(&mut self, credit: &super::items::KillCredit) {
         let unit = credit.unit();
-        let Some(book) = self.quest_book.clone() else {
-            return;
-        };
         let Some(m) = self.mobs.get(&unit) else {
             return;
         };
         let creature = m.creature.clone();
+        for seal in &self.rules.endgame.access.seals {
+            if !seal.bosses.contains(&creature) {
+                continue;
+            }
+            for &who in credit.sharers() {
+                if self.is_companion(who) {
+                    continue;
+                }
+                let p = self.players.get_mut(&who).expect("kill recipient");
+                if p.kit.quests.seals.insert(seal.id.clone()) {
+                    self.emit(Event::SealEarned {
+                        who,
+                        name: seal.name.clone(),
+                    });
+                }
+            }
+        }
+        let Some(book) = self.quest_book.clone() else {
+            return;
+        };
         // The body holds the quest things of the player whose loot it is
         // (`roll_loot`). The others who share the kill get theirs straight
         // into their bags: collect credit goes to everyone on the quest.

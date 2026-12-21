@@ -148,6 +148,9 @@ pub struct Mechanism {
 }
 
 impl Mechanism {
+    pub(crate) fn fixture_id(&self) -> &str {
+        &self.id
+    }
     /// Half the leaf thickness in metres for the body, route raster and reach checks.
     pub const HALF_DEPTH: f32 = 0.1;
 
@@ -565,6 +568,7 @@ pub(super) struct Mechanisms {
     /// Mutate only via Host::open_door and Host::sync_doors, in arrival order.
     doors: Vec<DoorSignal>,
     by_id: BTreeMap<String, Mechanism>,
+    boss_keys: BTreeMap<String, (String, String)>,
     handles: cache::HandleIndex,
     opened: Vec<String>,
     sluice: Cycle,
@@ -592,6 +596,7 @@ impl Mechanisms {
         Self {
             doors: vec![],
             by_id: BTreeMap::new(),
+            boss_keys: BTreeMap::new(),
             handles: cache::HandleIndex::default(),
             opened: vec![],
             sluice: Cycle::default(),
@@ -1186,6 +1191,48 @@ impl Host {
     }
 
     /// The dungeon's level takes precedence over the country above it.
+    pub(crate) fn install_key_drop(
+        &mut self,
+        boss: &str,
+        id: &str,
+        name: &str,
+    ) -> Result<(), String> {
+        if self.rules.boss(boss).is_err()
+            || self.mechanisms.boss_keys.contains_key(boss)
+            || self.mechanisms.by_id.contains_key(id)
+        {
+            return Err(format!("invalid key {id} on {boss}"));
+        }
+        self.mechanisms
+            .boss_keys
+            .insert(boss.into(), (id.into(), name.into()));
+        Ok(())
+    }
+
+    pub(super) fn drop_progress_key(&mut self, unit: solvane_rules::UnitId, who: PlayerId) {
+        let Some(m) = self.mobs.get(&unit) else {
+            return;
+        };
+        let Some((id, key_name)) = self.mechanisms.boss_keys.get(&m.creature) else {
+            return;
+        };
+        if self.mechanism_open(id) {
+            return;
+        }
+        let Some(p) = self.players.get(&who) else {
+            return;
+        };
+        let event = Event::ProgressKeyFound {
+            who,
+            finder: p.name.clone(),
+            fixture_id: id.clone(),
+            key_name: key_name.clone(),
+            pulled: false,
+        };
+        self.mechanisms.opened.push(id.clone());
+        self.emit(event);
+    }
+
     pub(crate) fn install_delve_fixture(&mut self, m: Mechanism, level: u32) -> Result<(), String> {
         self.register_fixtures([m], Some(level))
     }

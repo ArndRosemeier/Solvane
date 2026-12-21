@@ -413,6 +413,9 @@ pub struct Active {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct QuestLog {
+    /// Personal boss credit toward the Loom-Key, independent of active errands.
+    #[serde(default)]
+    pub seals: BTreeSet<String>,
     #[serde(default)]
     pub paid_day: BTreeMap<String, u64>,
     #[serde(default)]

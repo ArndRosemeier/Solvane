@@ -121,6 +121,7 @@ impl Host {
         }
         let players: Vec<_> = self.population_players().map(|(_, p)| p.feet).collect();
         let candidates = self.camps_in_bubble(&players, WAKE_M);
+        let visible = self.rooms.visible(&players);
         let mut to_sleep = Vec::new();
         let mut to_watch = Vec::new();
         let mut to_wake = Vec::new();
@@ -136,21 +137,25 @@ impl Host {
                 .patrols
                 .get(&c)
                 .map_or([camp.at[0], camp.y.unwrap_or(0.0), camp.at[1]], |p| p.at);
-            let near = players
-                .iter()
-                .map(|p| {
-                    // A watch can span a whole city. Its first gate can be far
-                    // outside the sleep radius of a player at another post.
-                    if camp.watch.is_some() {
-                        camp.mobs
-                            .iter()
-                            .map(|m| flat(*p, [at[0] + m.at[0], 0.0, at[2] + m.at[1]]))
-                            .fold(f32::INFINITY, f32::min)
-                    } else {
-                        camp_dist(*p, at, has_y)
-                    }
-                })
-                .fold(f32::INFINITY, f32::min);
+            let near = if has_y && !visible.allows(&camp.id) {
+                f32::INFINITY
+            } else {
+                players
+                    .iter()
+                    .map(|p| {
+                        // A watch can span a whole city. Its first gate can be far
+                        // outside the sleep radius of a player at another post.
+                        if camp.watch.is_some() {
+                            camp.mobs
+                                .iter()
+                                .map(|m| flat(*p, [at[0] + m.at[0], 0.0, at[2] + m.at[1]]))
+                                .fold(f32::INFINITY, f32::min)
+                        } else {
+                            camp_dist(*p, at, has_y)
+                        }
+                    })
+                    .fold(f32::INFINITY, f32::min)
+            };
             let out = camp.out(self.hour, self.time_s());
             if camp.watch.is_some() && out {
                 // Keep one persistent camp and its save IDs. Each post can

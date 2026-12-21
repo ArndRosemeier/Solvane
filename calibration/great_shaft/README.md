@@ -1,19 +1,55 @@
 # The Great Shaft of Bel-Khaz
 
-Use the game’s **Dungeons → Bel-Khaz · Ore Gantry** destination for the approach from Ironspine. The example runs the same hoist, waterfall and lamps in isolation. It omits the surrounding voxel cave, dungeon exposure and people.
+For the full game, use **Dungeons → Bel-Khaz · Ore Gantry** and climb the freight tunnel. [Section drawing](section.svg) · [Player route and technical plan](../../docs/dungeons/bel-khaz-implementation.md) · [Cameras](../../data/looks/dungeons/sunken_forge_of_bel_khaz.json)
+
+## Reproduce the views
+
+Run from the Solvane root. The default example isolates the machine, water and lamps. Frames 5, 11, 17, 23 and 29 show the gantry, boarding threshold, inspection view, crusher gallery and return turn.
 
 ```sh
 ENGINE_VERIFY=/tmp/bel-khaz ENGINE_VERIFY_FRAMES=30 ENGINE_VERIFY_SHOTS=5,11,17,23,29 \
   cargo run -p solvane_game --example great_shaft
 ```
 
-For a continuous run at game speed use `SOLVANE_SHAFT_TOUR=1 cargo run -p solvane_game --example great_shaft`. The cameras repeat every 16 seconds while the chain keeps running. For a clip use `ENGINE_FIXED_DT=0.0625` and capture frames 1–256 at 16 fps.
+Set one of these variables before starting the example.
 
-Frames 5, 11, 17, 23 and 29 show the gantry, boarding threshold, inspection view, lower rail and return turn. Positions are in [the dungeon look](../../data/looks/dungeons/sunken_forge_of_bel_khaz.json). For physical tests run `cargo test -p solvane_game --lib hoist -- --include-ignored`. The travel tests use the actual walker and installed colliders. The terrain survey builds Veridia separately.
+| Variable | View |
+| --- | --- |
+| `SOLVANE_FORGE_WINGS=1` | Same frame numbers for the scales, mill, pressure line, furnace and heart. Loads the dungeon fittings, lights and a local cut of the voxel terrain for each view. These studies omit the party, live encounters and surrounding overworld. |
+| `SOLVANE_SHAFT_TOUR=1` | The four inspection cameras repeat every 16 seconds while the chain runs at game speed. |
+| `SOLVANE_SHAFT_RIDE=1` | Eye height on passenger cage zero. Add `SOLVANE_SHAFT_LAP_FRAMES=320` to fit a complete circuit into 320 frames. Only the hoist clock accelerates. |
+| `SOLVANE_SHAFT_PROBE=1` | Without a GPU, move from outside the site to the gantry and back twice. Each stop samples 1,800 updates. The probe checks live entity and physics body counts after installation and retirement. |
+
+For a stationary control, repeat the default camera run with `SOLVANE_SHAFT_STATIC=1`. Keep resolution and frame count identical. Use `ENGINE_CPU_TRACE=1` to record timings. Run `cargo test -p solvane_game --lib hoist -- --include-ignored` for the support and party checks, and `cargo test -p solvane_game --test server_world bel_khaz_udp -- --ignored` for a loopback visit.
 
 ## Engine captures
 
-[Crusher gallery](shots/crusher.png) and [inspection view](shots/inspection.png) were rendered with Engine 0.448 on Vulkan at 1280×720. Use the inspection view to check deck alignment from above and the crusher view to see whether the signals read at eye level.
+[Crusher gallery](shots/crusher.png) and [inspection view](shots/inspection.png) show the original two-stop machine on Engine 0.448, Vulkan, 1280×720. Use the inspection view to check deck alignment and the crusher view to read the signals at eye level.
+
+Engine 0.449 on Vulkan, 1280×720, High with TAA, captured the [regulator](shots/regulator.png), [Furnace Four](shots/furnace.png) and [Thorek’s hammer](shots/anvil.png). The cave cut uses the game’s limestone texture at 512 pixels. The regulator repeats in the mill and pressure line. Check whether it is easy to tell these rooms apart on a first visit.
+
+## Checks on the three-stop layout
+
+- The support test uses a physical walker for the complete circuit. The greatest measured displacement from the chain was 4 cm. The separate rider camera samples the moving deck directly. It shows the full 114.4 s flight in 20 s at 16 fps with the 320-frame setting.
+- The UDP loopback test joins through the real server, polls every fourth tick, leaves with a held gate, then joins during descent. It checks the dry spawn and the guest’s view of the protected deck. Run the entire `server_world` test binary to cover the standalone server too.
+- Two near visits with the headless probe each installed 76 drawable entities and 52 bodies. Each departure took both counts back to zero. This mode skips the app’s end-of-frame texture sweep. For texture counts, use `SOLVANE_SHAFT_PROBE=render` with `ENGINE_VERIFY_FRAMES=18` and an `ENGINE_VERIFY` output directory. This second check mounts the machine synchronously, then uses the normal retirement path and compares resources on frames 4, 8, 12 and 16.
+- For human review, start at the foot of the Ore Trace without directions. Try the signals in both directions, miss a stop with a companion, wipe beyond Furnace Four and walk back from the entrance. Check route recognition, the seal reward and the return to dry ground. Test two actual PCs under delay and packet loss. Loopback and automated movement do not settle these questions.
+
+### Performance review
+
+Measured on Linux using Engine 0.449, Vulkan llvmpipe and an optimized development build. The 60-frame fixed camera sequence ran at 512×288 with the machine held still and then with moving cages. The two runs kept the same camera cuts. Excluding the first five frames for startup gave these results.
+
+| Metric | Stationary | Moving |
+| --- | ---: | ---: |
+| Median wall frame on the software GPU | 556.8 ms | 603.9 ms |
+| Median main-thread update CPU time | 0.2 ms | 0.2 ms |
+| Multi-draw count per frame | 37 | 37 |
+| Mesh creations / rebuilds per frame | 0 / 0 | 0 / 0 |
+| Transforms touched per frame | 0 | 71 |
+
+These are isolated machine measurements. The software renderer spends most of its time in submission. A single pair of runs cannot predict frame rate or establish the cost on a player’s GPU. On the rendered retirement check, frames 4 and 12 each had 76 entities, 52 bodies and 35 textures. Frames 8 and 16 had zero of all three. No GPU memory counter was available.
+
+The cold probe originally measured 69.9 ms in the worst installation call. With `ENGINE_LOG_PIPELINES=1`, 57.1 ms of that was waterfall shader validation. The covered world load now registers the shared material before play. The foundry and the moving cages still build only on approach.
 
 ## Art studies
 

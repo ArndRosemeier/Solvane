@@ -43,6 +43,8 @@ const HAZARD_SITE_MARGIN_M: f32 = 48.0;
 #[derive(Clone)]
 struct SiteRules {
     id: String,
+    drops: Vec<(String, String, String)>,
+    levels: std::collections::BTreeMap<String, u32>,
     treasure_level: u32,
     covers: Vec<BuiltCover>,
     fixtures: Vec<FixtureRule>,
@@ -191,12 +193,41 @@ impl DelveRules {
     pub fn from_warrens(warrens: &[Arc<Warren>]) -> Self {
         let mut sites = Vec::new();
         for w in warrens {
-            let Some(plan) = w.delve() else {
-                continue;
-            };
-            sites.push(SiteRules::from_plan(plan));
+            if let Some(plan) = w.delve() {
+                sites.push(SiteRules::from_plan(plan));
+            }
+            let f = &w.fittings;
+            if !f.fixtures.is_empty() || !f.hazards.is_empty() {
+                let boxes = f
+                    .fixtures
+                    .iter()
+                    .filter_map(|fx| fx.frame.as_ref())
+                    .flat_map(|frame| frame.infill.iter())
+                    .map(infill_solid_box)
+                    .collect::<Vec<_>>();
+                let covers = f
+                    .fixtures
+                    .iter()
+                    .filter(|fx| fx.frame.is_some())
+                    .map(|fx| BuiltCover::new(boxes.clone(), fx.at[1]))
+                    .collect();
+                let mut site = SiteRules::new(w.id(), 1, covers, &f.fixtures, &f.hazards);
+                site.drops = f.drops.clone();
+                for fx in &f.fixtures {
+                    let [x, y, z] = fx.at;
+                    let level = w.wing_index([x, y + 1., z]).map_or(1, |i| {
+                        let [a, b] = w.file.wings[i].levels;
+                        a.midpoint(b)
+                    });
+                    site.levels.insert(fx.id.clone(), level);
+                }
+                sites.push(site);
+            }
         }
-        Self { sites, ..Self::default() }
+        Self {
+            sites,
+            ..Self::default()
+        }
     }
 
     pub fn install(&self, host: &mut Host) -> Result<(), String> {
@@ -208,7 +239,16 @@ impl DelveRules {
                 host.install_built_cover(cover.clone());
             }
             for fx in &site.fixtures {
-                host.install_delve_fixture(fx.to_mechanism(), site.treasure_level)?;
+                let m = fx.to_mechanism();
+                let level = site
+                    .levels
+                    .get(m.fixture_id())
+                    .copied()
+                    .unwrap_or(site.treasure_level);
+                host.install_delve_fixture(m, level)?;
+            }
+            for (boss, id, name) in &site.drops {
+                host.install_key_drop(boss, id, name)?;
             }
             if let Some((center, radius_m, zones)) = &site.hazard_site {
                 host.install_hazard_site(site.id.clone(), *center, *radius_m, zones.clone())?;
@@ -234,8 +274,22 @@ impl SiteRules {
             .map(|fy| BuiltCover::new(all_solids.clone(), fy))
             .collect();
 
-        let fixtures = plan
-            .fixtures
+        Self::new(
+            &plan.id,
+            plan.levels[0].midpoint(plan.levels[1]),
+            covers,
+            &plan.fixtures,
+            &plan.hazards,
+        )
+    }
+    fn new(
+        id: &str,
+        treasure_level: u32,
+        covers: Vec<BuiltCover>,
+        parts: &[solvane_areas::dungeon::DelveFixture],
+        zones: &[HazardZone],
+    ) -> Self {
+        let fixtures = parts
             .iter()
             .map(|fx| match &fx.kind {
                 FixtureKind::Grate { rail_height_m, .. } => {
@@ -284,9 +338,9 @@ impl SiteRules {
                         height: h,
                         key_source_id: key_source_id.clone(),
                         key_name: key_name.clone(),
-                        by_lever: plan.fixture(key_source_id).is_some_and(|src| {
-                            matches!(src.kind, FixtureKind::KeySource { lever: Some(_), .. })
-                        }),
+                        by_lever: parts.iter().find(|q| &q.id == key_source_id).is_some_and(
+                            |src| matches!(src.kind, FixtureKind::KeySource { lever: Some(_), .. }),
+                        ),
                     }
                 }
                 FixtureKind::BarredReturn { lever, .. } => {
@@ -324,18 +378,17 @@ impl SiteRules {
             })
             .collect();
 
-        let hazard_site = if plan.hazards.is_empty() {
+        let hazard_site = if zones.is_empty() {
             None
         } else {
-            let n = plan.hazards.len() as f32;
+            let n = zones.len() as f32;
             let mut center = [0.0f32; 3];
-            for h in &plan.hazards {
+            for h in zones {
                 center[0] += h.center[0] / n;
                 center[1] += h.center[1] / n;
                 center[2] += h.center[2] / n;
             }
-            let max_r = plan
-                .hazards
+            let max_r = zones
                 .iter()
                 .map(|h| {
                     let dx = h.center[0] - center[0];
@@ -344,12 +397,14 @@ impl SiteRules {
                     (dx * dx + dy * dy + dz * dz).sqrt() + h.radius_m
                 })
                 .fold(0.0f32, f32::max);
-            Some((center, max_r + HAZARD_SITE_MARGIN_M, plan.hazards.clone()))
+            Some((center, max_r + HAZARD_SITE_MARGIN_M, zones.to_vec()))
         };
 
         Self {
-            id: plan.id.clone(),
-            treasure_level: plan.levels[0].midpoint(plan.levels[1]),
+            id: id.into(),
+            drops: vec![],
+            levels: Default::default(),
+            treasure_level,
             covers,
             fixtures,
             hazard_site,
@@ -506,6 +561,65 @@ pub struct DelveSetPlan {
     rules: DelveRules,
 }
 
+impl PreparedFixture {
+    fn make(
+        fx: &solvane_areas::dungeon::DelveFixture,
+        scenery: &mut Vec<(PreparedMesh, Place)>,
+    ) -> EngineResult<Self> {
+        let kind = match &fx.kind {
+            FixtureKind::Grate { rail_height_m, .. } => {
+                let (leaf_w, leaf_h) = match rail_height_m {
+                    Some(rh) => (
+                        fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
+                        *rh,
+                    ),
+                    None => fx
+                        .frame
+                        .as_ref()
+                        .map_or((2.6, 3.1), DoorwayFrame::leaf_size),
+                };
+                PreparedFixtureKind::Grate { leaf_w, leaf_h }
+            }
+            FixtureKind::KeySource { lever, .. } => {
+                if let Some(m) = lever {
+                    scenery.push(lever_bracket(Vec3::from_array(fx.at), m)?);
+                }
+                PreparedFixtureKind::KeySource { lever: *lever }
+            }
+            FixtureKind::ProgressDoor { .. } => {
+                let f = fx.frame.as_ref();
+                PreparedFixtureKind::ProgressDoor {
+                    open_w: f.map_or(2.5, |d| d.opening_width_m),
+                    open_h: f.map_or(3.0, |d| d.opening_height_m),
+                }
+            }
+            FixtureKind::BarredReturn { lever, mount } => {
+                let (leaf_w, leaf_h) = fx
+                    .frame
+                    .as_ref()
+                    .map_or((2.6, 3.1), DoorwayFrame::leaf_size);
+                if let Some(m) = mount {
+                    scenery.push(lever_bracket(Vec3::from_array(*lever), m)?);
+                }
+                PreparedFixtureKind::BarredReturn {
+                    leaf_w,
+                    leaf_h,
+                    lever: Vec3::from_array(*lever),
+                    mount: *mount,
+                }
+            }
+            FixtureKind::Chest { .. } => PreparedFixtureKind::Chest,
+            FixtureKind::Reliquary { .. } => PreparedFixtureKind::Reliquary,
+        };
+        Ok(Self {
+            id: fx.id.clone(),
+            at: Vec3::from_array(fx.at),
+            yaw_deg: fx.yaw_deg,
+            kind,
+        })
+    }
+}
+
 impl DelveSetPlan {
     /// Prepare masonry jambs, cantilevered drop lips, cut-stone stairs, `#373`
     /// dungeon props, hazard visuals, and host rules off the frame thread for
@@ -548,103 +662,59 @@ impl DelveSetPlan {
         };
 
         for w in &land.dungeons {
-            let Some(plan) = w.delve() else {
-                continue;
+            let (parts, zones, stone_tint) = if let Some(plan) = w.delve() {
+                ship::prepare(plan, &mut scenery, &mut solids, &mut scenery_lamps)?;
+                dynamo::prepare(plan, &mut scenery, &mut scenery_lamps)?;
+                let stone_tint = match plan.theme.as_str() {
+                    "basalt_sump" => rgb(126, 118, 114),
+                    "dynamo" => rgb(114, 132, 133),
+                    "reliquary" => rgb(154, 162, 174),
+                    _ => rgb(168, 178, 184),
+                };
+                for d in &plan.drops {
+                    push_slab(&mut scenery, &mut solids, &mut seed, &d.slab, stone_tint)?;
+                    push_slab(
+                        &mut scenery,
+                        &mut solids,
+                        &mut seed,
+                        &d.back_wall,
+                        stone_tint,
+                    )?;
+                }
+                for slab in &plan.landing_slabs {
+                    push_slab(&mut scenery, &mut solids, &mut seed, slab, stone_tint)?;
+                }
+                for (idx, st) in plan.stairs.iter().enumerate() {
+                    let (part, mut pose, step_solids) =
+                        stair_world_solids(st, 2201u32.wrapping_add(idx as u32))?;
+                    let mut mesh = part.into_mesh();
+                    stone.apply_scaled(&mut mesh, 1.4)?;
+                    mesh.set_growth(Growth {
+                        moss: 0.32,
+                        lichen: 0.22,
+                        stains: 0.45,
+                    })?;
+                    pose.tint = stone_tint;
+                    scenery.push((mesh.prepare(), pose));
+                    solids.extend(step_solids);
+                }
+                (&plan.fixtures, &plan.hazards, stone_tint)
+            } else {
+                (
+                    &w.fittings.fixtures,
+                    &w.fittings.hazards,
+                    rgb(130, 123, 118),
+                )
             };
-            ship::prepare(plan, &mut scenery, &mut solids, &mut scenery_lamps)?;
-            dynamo::prepare(plan, &mut scenery, &mut scenery_lamps)?;
-            let stone_tint = match plan.theme.as_str() {
-                "basalt_sump" => rgb(126, 118, 114),
-                "dynamo" => rgb(114, 132, 133),
-                "reliquary" => rgb(154, 162, 174),
-                _ => rgb(168, 178, 184),
-            };
-            for fx in &plan.fixtures {
+            for fx in parts {
                 if let Some(frame) = &fx.frame {
                     for b in &frame.infill {
                         push_slab(&mut scenery, &mut solids, &mut seed, b, stone_tint)?;
                     }
                 }
-                let kind = match &fx.kind {
-                    FixtureKind::Grate { rail_height_m, .. } => {
-                        let (leaf_w, leaf_h) = match rail_height_m {
-                            Some(rh) => (
-                                fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
-                                *rh,
-                            ),
-                            None => fx
-                                .frame
-                                .as_ref()
-                                .map_or((2.6, 3.1), DoorwayFrame::leaf_size),
-                        };
-                        PreparedFixtureKind::Grate { leaf_w, leaf_h }
-                    }
-                    FixtureKind::KeySource { lever, .. } => {
-                        if let Some(m) = lever {
-                            scenery.push(lever_bracket(Vec3::from_array(fx.at), m)?);
-                        }
-                        PreparedFixtureKind::KeySource { lever: *lever }
-                    }
-                    FixtureKind::ProgressDoor { .. } => {
-                        let f = fx.frame.as_ref();
-                        PreparedFixtureKind::ProgressDoor {
-                            open_w: f.map_or(2.5, |d| d.opening_width_m),
-                            open_h: f.map_or(3.0, |d| d.opening_height_m),
-                        }
-                    }
-                    FixtureKind::BarredReturn { lever, mount } => {
-                        let (leaf_w, leaf_h) = fx
-                            .frame
-                            .as_ref()
-                            .map_or((2.6, 3.1), DoorwayFrame::leaf_size);
-                        if let Some(m) = mount {
-                            scenery.push(lever_bracket(Vec3::from_array(*lever), m)?);
-                        }
-                        PreparedFixtureKind::BarredReturn {
-                            leaf_w,
-                            leaf_h,
-                            lever: Vec3::from_array(*lever),
-                            mount: *mount,
-                        }
-                    }
-                    FixtureKind::Chest { .. } => PreparedFixtureKind::Chest,
-                    FixtureKind::Reliquary { .. } => PreparedFixtureKind::Reliquary,
-                };
-                fixtures.push(PreparedFixture {
-                    id: fx.id.clone(),
-                    at: Vec3::from_array(fx.at),
-                    yaw_deg: fx.yaw_deg,
-                    kind,
-                });
+                fixtures.push(PreparedFixture::make(fx, &mut scenery)?);
             }
-            for d in &plan.drops {
-                push_slab(&mut scenery, &mut solids, &mut seed, &d.slab, stone_tint)?;
-                push_slab(
-                    &mut scenery,
-                    &mut solids,
-                    &mut seed,
-                    &d.back_wall,
-                    stone_tint,
-                )?;
-            }
-            for slab in &plan.landing_slabs {
-                push_slab(&mut scenery, &mut solids, &mut seed, slab, stone_tint)?;
-            }
-            for (idx, st) in plan.stairs.iter().enumerate() {
-                let (part, mut pose, step_solids) =
-                    stair_world_solids(st, 2201u32.wrapping_add(idx as u32))?;
-                let mut mesh = part.into_mesh();
-                stone.apply_scaled(&mut mesh, 1.4)?;
-                mesh.set_growth(Growth {
-                    moss: 0.32,
-                    lichen: 0.22,
-                    stains: 0.45,
-                })?;
-                pose.tint = stone_tint;
-                scenery.push((mesh.prepare(), pose));
-                solids.extend(step_solids);
-            }
-            for h in &plan.hazards {
+            for h in zones {
                 let plate = hazard_fissure_geometry(h.radius_m)?.prepare();
                 hazards.push(PreparedHazard {
                     id: h.id.clone(),

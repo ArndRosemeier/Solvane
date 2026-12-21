@@ -2474,22 +2474,30 @@ fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters:
         Some(map_towns.clone()),
         true,
     );
-    let WorldHost { mut host, world_map, sites, keep_plan, camp_plans, delve_plan, world_sites, portal_looks } =
-        world_host(&map_towns, continent, camps, guide, area, rules, veyn_rules, thornwall_rules)?;
+    let WorldHost {
+        shafts,
+        mut dungeon_looks,
+        host,
+        world_map,
+        sites,
+        keep_plan,
+        camp_plans,
+        delve_plan,
+        world_sites,
+        portal_looks,
+    } = world_host(
+        &map_towns,
+        continent,
+        camps,
+        guide,
+        area,
+        rules,
+        veyn_rules,
+        thornwall_rules,
+    )?;
     let gatehouse = None;
     let delve_set = None;
     let doorways = Portals::load(portal_looks, &root().join("assets/fx"))?;
-    // How each dungeon looks inside (data/looks/dungeons/<id>.json).
-    let mut dungeon_looks = continent
-        .dungeons
-        .iter()
-        .map(|w| {
-            solvane_game::dungeon::DungeonLooks::for_warren(
-                &root().join("../data/looks/dungeons"),
-                w,
-            )
-        })
-        .collect::<EngineResult<Vec<_>>>()?;
     if light_ab()?.dim_fires {
         for l in &mut dungeon_looks {
             for f in [
@@ -2507,10 +2515,6 @@ fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters:
     let dungeon_props = solvane_game::dungeon::DungeonProps::load_all(
         &dungeon_looks, &root().join("assets/props"),
     )?;
-    let shafts = continent.dungeons.iter().zip(&dungeon_looks)
-        .filter_map(|(w, look)| look.hoist.as_ref().map(|d| solvane_game::dungeon::hoist::Shaft::new(w, d)))
-        .collect::<EngineResult<Vec<_>>>()?;
-    for shaft in &shafts { shaft.register(&mut host); }
     Ok(Places { shafts, world_sites, camp_plans, dungeon_looks, loader, map_towns, host, starts, world_map, sites, delve_plan, delve_set, doorways, dungeon_props, gatehouse, keep_plan })
 }
 
@@ -2518,6 +2522,8 @@ fn prepare_places(continent: &Arc<Continent>, camps: &[solvane_game::encounters:
 /// standalone server: the host with its towns, sites, travel nodes and
 /// dungeon gates, and the plans the rest of the setup draws on.
 struct WorldHost {
+    shafts: Vec<solvane_game::dungeon::hoist::Shaft>,
+    dungeon_looks: Vec<solvane_game::dungeon::DungeonLooks>,
     host: Host,
     world_map: Arc<solvane_areas::world::WorldMap>,
     sites: Vec<solvane_areas::Site>,
@@ -2588,7 +2594,42 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
             host.add_gate(near, far, size);
         }
     }
-    Ok(WorldHost { host, world_map, sites, keep_plan, camp_plans, delve_plan, world_sites, portal_looks })
+    // How each dungeon looks inside (data/looks/dungeons/<id>.json).
+    let dungeon_looks = continent
+        .dungeons
+        .iter()
+        .map(|w| {
+            solvane_game::dungeon::DungeonLooks::for_warren(
+                &root().join("../data/looks/dungeons"),
+                w,
+            )
+        })
+        .collect::<EngineResult<Vec<_>>>()?;
+    let shafts = continent
+        .dungeons
+        .iter()
+        .zip(&dungeon_looks)
+        .filter_map(|(w, look)| {
+            look.hoist
+                .as_ref()
+                .map(|_| solvane_game::dungeon::hoist::Shaft::new(w, look))
+        })
+        .collect::<EngineResult<Vec<_>>>()?;
+    for shaft in &shafts {
+        shaft.register(&mut host);
+    }
+    Ok(WorldHost {
+        shafts,
+        dungeon_looks,
+        host,
+        world_map,
+        sites,
+        keep_plan,
+        camp_plans,
+        delve_plan,
+        world_sites,
+        portal_looks,
+    })
 }
 
 /// What `prepare_life` hands on to the rest of the setup.

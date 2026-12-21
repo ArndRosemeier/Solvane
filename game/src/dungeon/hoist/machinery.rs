@@ -84,7 +84,7 @@ pub(super) fn wheel(radius: f32, water: bool) -> EngineResult<PreparedMesh> {
 
 pub(super) fn chain() -> EngineResult<PreparedMesh> {
     let mut m = Mesh::new();
-    for i in 0..40 {
+    for i in 0..(RUN / 0.8) as usize {
         let p = Y * (i as f32 * 0.8);
         let side = if i % 2 == 0 { X } else { Z };
         for s in BOTH {

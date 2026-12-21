@@ -229,9 +229,19 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
     let mut batch = super::super::DressingBatch::default();
     batch.prepare(w, &look, &height, &BTreeSet::new()).unwrap();
     let plan = batch.pending.front().unwrap();
+    let fixed = look
+        .hoist
+        .as_ref()
+        .map(|_| {
+            crate::dungeon::hoist::Shaft::new(w, &look)
+                .unwrap()
+                .survey_solids()
+        })
+        .unwrap_or_default();
     let obstacles: Vec<_> = plan
         .solids
         .iter()
+        .chain(&fixed)
         .map(|(pose, half)| (pose.position, pose.to_matrix().inverse(), *half))
         .collect();
     let mut blocked = BTreeSet::new();
@@ -260,7 +270,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 .zip(patrol.floors.as_ref().unwrap())
                 .map(|(q, y)| [camp.at[0] + q[0], *y, camp.at[1] + q[1]])
                 .collect();
-            walk_line(w, &camp.id, &path, &mut solid_free);
+            walk_line(w, &camp.id, &path, &fixed, &mut solid_free);
         }
     }
     for m in w.mouths().filter(|_| land.is_some()) {
@@ -278,19 +288,36 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         let PieceKind::Tunnel { points, .. } = &piece.kind else {
             continue;
         };
-        walk_line(w, &piece.id, points, &mut solid_free);
+        walk_line(w, &piece.id, points, &fixed, &mut solid_free);
     }
     assert!(blocked.is_empty(), "{blocked:#?}");
 }
 
-fn walk_line(w: &Warren, id: &str, points: &[[f32; 3]], solid_free: &mut impl FnMut(&str, Vec3)) {
+fn walk_line(
+    w: &Warren,
+    id: &str,
+    points: &[[f32; 3]],
+    fixed: &[(engine::prelude::Place, Vec3)],
+    solid_free: &mut impl FnMut(&str, Vec3),
+) {
     let mut last = None::<f32>;
     for segment in points.windows(2) {
         let [a, b] = [segment[0], segment[1]].map(Vec3::from_array);
         let steps = a.distance(b).ceil() as usize;
         for k in 0..=steps {
             let p = a.lerp(b, k as f32 / steps as f32);
-            let floor = w.floor_below((p + Y * 1.5).to_array(), 3.).unwrap();
+            let rock = w.floor_below((p + Y * 1.5).to_array(), 3.);
+            let decks = fixed.iter().filter_map(|(pose, half)| {
+                let local = pose.to_matrix().inverse().transform_point3(p);
+                let top = pose.position.y + half.y;
+                (local.x.abs() <= half.x && local.z.abs() <= half.z && (top - p.y).abs() <= 0.4)
+                    .then_some(top)
+            });
+            let floor = rock
+                .into_iter()
+                .chain(decks)
+                .reduce(f32::max)
+                .unwrap_or_else(|| panic!("{id} has no support at {p:?}"));
             if let Some(y) = last {
                 assert!((floor - y).abs() < 0.72, "{} {p:?} {floor} {y}", id);
             }
@@ -333,5 +360,19 @@ fn the_two_suns_share_an_axis_but_have_separate_floors() {
     for p in [a, b] {
         let y = w.floor_below([p[0], p[1] + 1.5, p[2]], 3.).unwrap();
         assert!((y - p[1]).abs() < 0.5);
+    }
+}
+
+#[test]
+#[ignore = "build and survey every casting and camp in the full forge"]
+fn forge_interior() {
+    let w = Warren::load(&data().join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
+    check_routes(&w, None);
+    for f in &w.fittings.fixtures {
+        let [x, y, z] = f.at;
+        let floor = w
+            .floor_below([x, y + 1., z], 2.)
+            .unwrap_or_else(|| panic!("no floor {}", f.id));
+        assert!((y - floor).abs() < 0.45, "{}: {floor}", f.id);
     }
 }
