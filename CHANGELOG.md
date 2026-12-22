@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.784 (2026-12-22)
+## 0.785 (2026-12-22)
 
 The first round of the visual sweep: what flickers, what hangs in the air, what looks torn.
 
@@ -13,6 +13,16 @@ The first round of the visual sweep: what flickers, what hangs in the air, what 
 - Stones and bones in dungeons lie on the floor as it is drawn and tilt with it; none hang over a hollow or stick in a slope, and none lie where they would roll off.
 - Loose bones and skulls are models of their own, no longer a pile that hung together.
 - For the next sweep: `SOLVANE_DEMO=look` puts the player down in every town, dungeon and camp, and lists what flickers and what hangs in the air (docs/TESTING.md). The slow test `no_face_of_a_town_flickers` checks the towns' stone without a window.
+
+## 0.784 (2026-12-22)
+
+Fewer hitches when a place or a crowd comes near, with the same picture (Engine 0.469):
+
+- The materials that first show in the middle of play (a doorway opening, a town's glass and falls) have their shader code checked on a loading thread; before, the first one of each held up a frame for 20 to 30 ms in the cloud (`materials_ahead`).
+- A town that comes near brings at most one picture new to the graphics card per frame, and a new crowd's pictures and buffers go up within the frame's budget.
+- The heap counter behind the memory readout is split over the threads. All cores took turns at one number on every allocation; with four of them allocating at once, each allocation is now three to four times as fast.
+- Hosting for friends: each message is no longer written out twice more only to count its bytes.
+- The survey of which creatures are near no longer copies hundreds of names four times a second.
 
 ## 0.783 (2026-12-22)
 

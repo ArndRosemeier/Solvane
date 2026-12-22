@@ -127,6 +127,11 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("gnoll_totem", "gnoll/totem.glb"),
 ];
 
+/// The shards of the Star-Glass Thicket.
+pub(crate) fn star_glass() -> CustomMaterial {
+    CustomMaterial::new("star_glass", STAR_GLASS_WGSL).see_through()
+}
+
 /// Smoky amethyst glass for the Star-Glass Thicket shards: a dark, see-through
 /// body, a silver Fresnel rim and sharp sun glints. A bright body (the first
 /// version) read as opaque white plastic in the calibration shots.
@@ -816,9 +821,7 @@ impl InstanceBatch {
                 let mat_id = match star_glass_mat {
                     Some(id) => id,
                     None => {
-                        let id = world.add_material(
-                            CustomMaterial::new("star_glass", STAR_GLASS_WGSL).see_through(),
-                        )?;
+                        let id = world.add_material(star_glass())?;
                         star_glass_mat = Some(id);
                         id
                     }
