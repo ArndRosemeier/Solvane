@@ -263,9 +263,9 @@ fn sylvaris_survey() -> EngineResult<()> {
     let b = d.prepare(&land)?;
     let mut world = World::new();
     world.add_solids(b.solids)?;
-    for mesh in [b.deck.unwrap(), b.wells.unwrap().0] {
+    for (solid, mesh) in [b.deck.unwrap(), b.wells.unwrap().0] {
         let id = world.place_prepared(mesh, b.at)?;
-        world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+        world.add_body(id, Body::fixed().shape(solid))?;
     }
     let mut failed = false;
     for w in &d.city.wells {

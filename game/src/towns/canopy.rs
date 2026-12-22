@@ -194,9 +194,15 @@ impl District {
             place.position += offset;
         }
         let (pools, falls) = river::prepare(land, self.site)?;
+        let at = Place::new(offset.x, offset.y, offset.z);
+        let solid = |mesh: &PreparedMesh| SolidMesh::new(mesh, &at).map(BodyShape::Solid);
+        let wells = match wells {
+            Some((deck, glow, skin)) => Some(((solid(&deck)?, deck), glow, skin)),
+            None => None,
+        };
         Ok(Build {
-            at: Place::new(offset.x, offset.y, offset.z),
-            deck: Some(b.deck),
+            at,
+            deck: Some((solid(&b.deck)?, b.deck)),
             wells,
             solids: b.solids,
             trees,
@@ -213,8 +219,8 @@ impl District {
 
 pub(super) struct Build {
     at: Place,
-    deck: Option<PreparedMesh>,
-    wells: Option<(PreparedMesh, PreparedMesh, PreparedMesh)>,
+    deck: Option<(BodyShape, PreparedMesh)>,
+    wells: Option<((BodyShape, PreparedMesh), PreparedMesh, PreparedMesh)>,
     solids: Vec<Solid>,
     trees: Vec<(Vec<(PreparedMesh, f32)>, Place)>,
     opaque: Vec<PreparedMesh>,
@@ -266,15 +272,15 @@ impl Build {
         here: &mut Here,
         materials: &mut super::landmarks::TownMaterials,
     ) -> EngineResult<bool> {
-        if let Some(mesh) = self.deck.take() {
+        if let Some((solid, mesh)) = self.deck.take() {
             let id = world.place_prepared(mesh, self.at)?;
             here.spawned.panes.push(id);
-            world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+            world.add_body(id, Body::fixed().shape(solid))?;
             here.canopy_solids = Some(world.add_solids(std::mem::take(&mut self.solids))?);
-        } else if let Some((deck, glow, skin)) = self.wells.take() {
+        } else if let Some(((solid, deck), glow, skin)) = self.wells.take() {
             let id = world.place_prepared(deck, self.at)?;
             here.spawned.panes.push(id);
-            world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+            world.add_body(id, Body::fixed().shape(solid))?;
             here.spawned
                 .panes
                 .push(world.place_prepared(glow, self.at)?);
