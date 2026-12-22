@@ -410,6 +410,12 @@ pub struct QuestDef {
 }
 
 impl QuestDef {
+    /// Stable subject of a Continue row, also replayed when confirming a
+    /// reward. Several errands at one speaker can share the same spoken word.
+    pub fn step_subject(&self, step: usize) -> String {
+        format!("quest/{}/{step}", self.id)
+    }
+
     /// The hand-in and completed journal share the same current lead.
     pub fn completion<'a>(&'a self, log: &QuestLog) -> &'a str {
         AfterQuest::line(log, &self.done, &self.done_after)
@@ -1202,9 +1208,12 @@ impl QuestBook {
         let hit = log.active.iter().find_map(|(id, a)| {
             let q = self.quest(id)?;
             let s = q.steps.get(a.step)?;
+            // The named route is bound to this exact journal step. Validate
+            // the recipient and the witness's class just as for spoken topics.
+            let selected = keyword.is_some_and(|k| k.starts_with("quest/") && k == q.step_subject(a.step));
             let fits = s.kind == StepKind::Talk
                 && s.to.as_deref() == Some(p.id.as_str())
-                && s.keyword.as_deref() == keyword;
+                && (selected || s.keyword.as_deref() == keyword);
             if fits {
                 return Some((id.clone(), s.reply.clone()));
             }
@@ -1212,7 +1221,7 @@ impl QuestBook {
             // the data id here and use the same advancement and hand-in.
             let w = s.witnesses.iter().find(|w| {
                 w.to == p.id
-                    && keyword == Some(w.keyword.as_str())
+                    && (selected || keyword == Some(w.keyword.as_str()))
                     && rules
                         .classes
                         .get(&w.class)

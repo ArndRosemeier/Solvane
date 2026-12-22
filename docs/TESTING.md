@@ -22,7 +22,7 @@ cargo test --locked -p solvane_game --lib -- shallows waterproof_contract --incl
 
 The slow test builds Veridia including its terrain pockets, places the reef, checks the approach and depth, scans the assembled meshes for z-fighting and samples a circuit of each fish. The host test checks the surface refusal, two independent divers, both discovery orders, the return bearing and Boro’s follow-up.
 
-For the camera pass use a fresh level 1 character with no water breathing. Ask Rissa Brass about **book** at Cinderwick market. Check the buoy from the Good Aunt on Salvage Beach, then swim east towards it. Compare [these three views](../calibration/outer_isle/concept/shallows.md) at normal camera distance. Look for shoals parting and regrouping, visible markings, rooted grass, a book legible against the shell and a clear way up. With default controls hold **C** to dive under the buoy, press **F** to inspect and hold **Space** to rise. Swim back west without the HUD. Check Rissa’s hand-in and ask Boro about **valve**. Repeat with a guest who finds the book before talking to Rissa. Verify personal credit after reconnecting.
+For the camera pass use a fresh level 1 character with no water breathing. Select **A Thoroughly Waterproof Contract** with Rissa Brass at Cinderwick market. Check the buoy from the Good Aunt on Salvage Beach, then swim east towards it. Compare [these three views](../calibration/outer_isle/concept/shallows.md) at normal camera distance. Look for shoals parting and regrouping, visible markings, rooted grass, a book legible against the shell and a clear way up. With default controls hold **C** to dive under the buoy, press **F** to inspect and hold **Space** to rise. Swim back west without the HUD. Check Rissa’s hand-in and ask Boro about **valve**. Repeat with a guest who finds the book before talking to Rissa. Verify personal credit after reconnecting.
 
 ### Beyond the buoy
 
@@ -75,6 +75,12 @@ dismisses all local recruits. The fast tests cover guide actions, the combat
 fade, resource selection and collecting a spider drop after another seat
 takes its own pile. Use the filters `field_guide`, `recruiting_after`,
 `group_rows` and `spider_clear` in the `solvane_game` library.
+
+## Picking a quest in conversation
+
+Run `cargo test --locked -p solvane_game --lib -- quest_ui::offers --include-ignored` for direct previews, eligibility, shared speakers and a headless pointer pass through Rissa’s book.
+
+At level 1 talk to Rissa Brass by the market scales. Compare the first two quests without accepting either. The salvage claims should name the badge prerequisite. **Brass in the Bilge** should show its recommended level of 4 and its minimum of 3. Check both pages, then select **One Badge, Two Owners** and choose **Take it**. Visit Boro and return to Rissa. Confirm one reward and compare the two claims. Choose one and check that the other disappears. At Boro choose **Continue** beside the selected claim. Recheck a lore link and a volume at Tivik’s desk.
 
 ## Following a quest in 0.761
 

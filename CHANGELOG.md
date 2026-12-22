@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.786 (2026-12-22)
+
+- Talk to a quest giver to see their quests by title and recommended level. Available work comes first. Locked jobs show what you need. Pick a title to compare rewards before choosing Take it.
+- Choose Continue beside a quest to give an answer or question a witness. Even when two jobs use the same words, only the selected errand advances. You can still follow links to local stories and directions.
+
 ## 0.785 (2026-12-22)
 
 The first round of the visual sweep: what flickers, what hangs in the air, what looks torn.
