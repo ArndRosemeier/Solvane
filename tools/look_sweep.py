@@ -31,6 +31,8 @@ def main():
         flags = "" if p["ready"] else "  NEVER LOADED"
         if abs(p["feet"][1] - p["ground"]) > 0.5:
             flags += f"  feet {p['feet'][1] - p['ground']:+.1f} m off the ground"
+        if p.get("eyes", 60) < 12:
+            flags += f"  only {p['eyes']} eyes: nothing seen from behind means nothing"
         if p["notes"]:
             flags += "  " + " | ".join(p["notes"])
         print(f"{p['place']:<48} {p['flickering']:>5} flicker {p['hanging']:>5} hang {p.get('behind', 0):>5} behind{flags}")
