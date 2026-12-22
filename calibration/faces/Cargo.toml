@@ -1,0 +1,15 @@
+[package]
+name = "faces"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Random faces of each people side by side: how much they differ, how good they look"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+solvane_base = { path = "../../base" }
+solvane_game = { path = "../../game" }
+solvane_rules = { path = "../../rules" }

@@ -308,6 +308,7 @@ impl PlayerRig {
         PlayerRig {
             saddle: self.saddle.on_foot(),
             fit: self.fit,
+            shift: self.shift.clone(),
             model: self.model.clone(),
             kind: self.kind,
             graph: self.graph.clone(),

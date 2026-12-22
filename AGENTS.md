@@ -126,6 +126,8 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 | Reach a named person on the same floor | `interaction_distance` | `the_tree_house_shop_cannot_be_used_from_below` |
 | Read a character, creature or garment file (once for everyone; a finished copy goes out of RAM with `AnimatedModel::pack`) | `character::model_shelf::load` | `a_file_is_shared_while_used_and_goes_when_idle` |
 | Read or change who a unit is angry at | `fight::threat::Threat` (`set`, `add`, `clear`) | `threat_keeps_only_those_it_is_held_against` |
+| Make faces differ (shape, skin, brows), or put something on a head | `character::roll_face` for every random face. `Look::face` holds `feature.NN` weights that `features::shape` works into the head while dressing. What is put on a head later goes through its `Shift` (`Wardrobe::fitted`). `Look::complexion` → `skins::wear`, by `data/looks/skins.json`. Look at them with [`faces`](calibration/faces/README.md) | `random_faces_of_every_base_are_different_people` (slow), `what_sits_on_the_head_goes_along_and_what_hangs_far_off_stays`, `every_skin_offered_is_one_of_a_kind_and_its_files_are_there` |
+| Draw hair and beards as strands | `portrait::strands::comb` over `assets/hair/` (`tools/hair/strands.py`) | `a_closed_layer_frays_at_its_edge_and_covers_inside_it` |
 | Fit the player's exposed tunic | `Wardrobe::fitted` and `Closet::dress_layered` | `every_player_export_has_a_non_inverting_fit`, `starter_leggings_stay_covered` |
 | Compare worn gear with a reward or bag item | `Inventory::is_upgrade` | `upgrade_marker_obeys_budget_and_eligibility` |
 | Apply a player action | `Host::apply_intent` | `running_forward_goes_where_the_player_faces` |

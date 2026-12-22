@@ -1048,6 +1048,8 @@ mod tests {
                     hair_colour: Some(engine::srgb::Srgb([0x14, 0x12, 0x12])),
                     eye_colour: Some(engine::srgb::Srgb([0xe0, 0xb0, 0x20])),
                     skin_colour: None,
+                    brows: String::new(),
+                    complexion: String::new(),
                 },
                 world: "Veridia".into(),
                 seed: 5,

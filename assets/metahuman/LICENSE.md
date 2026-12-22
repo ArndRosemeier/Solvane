@@ -11,7 +11,9 @@ Actors ([ArndRosemeier/Actors](https://github.com/ArndRosemeier/Actors),
 - `actors-player.glb`: the default player (spec: `actors-player.spec.json`).
 - `peoples/<people>-<f|m>/`: the ten peoples' base bodies (`character.glb`, `look.json` with
   the face sliders, colours and hair list), their hair (`hair/`, MetaHuman grooms as cards)
-  and the garments fitted to each body (`garments/`).
+  and the garments fitted to each body (`garments/`). `features.bin`: how the heads of other
+  MetaHuman Creator characters differ from the base's.
+- `skins/`: MetaHuman skin scans at 512 texels, brought to one tone (`tools/skins/build.py`).
 - `garments/`: the garments fitted to `actors-player.glb` (see `garments/README.md`).
 
 The garments are Actors wardrobe items (patterns from MakeHuman's CC0 assets) fitted to the
