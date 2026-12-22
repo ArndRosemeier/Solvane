@@ -879,6 +879,8 @@ impl Host {
         p.auto_run = o.auto_run;
         p.feet = o.feet;
         p.climb = o.climb;
+        p.grip = o.grip;
+        p.swim = o.swim;
         p.grounded = o.grounded;
         p.speed_mps = o.speed_mps;
         p.peak_y = o.peak_y;
@@ -887,7 +889,21 @@ impl Host {
         let unit = p.unit;
         let feet = p.feet;
         self.fight.set_pos(unit, feet);
+        // The new copy says every open door opened. The old one already told
+        // of those it had, and of none that closed in between.
+        self.journal.clear();
         self.journal.carry_on(&old.journal);
+        let now = self.doorways().to_vec();
+        for d in old.doorways() {
+            if !now.contains(d) {
+                self.emit(Event::DoorClosed { id: d.id });
+            }
+        }
+        for d in now {
+            if !old.doorways().contains(&d) {
+                self.emit(Event::DoorOpened(d));
+            }
+        }
     }
 
     /// Adds the unit `b` describes; it must get the next unit id.

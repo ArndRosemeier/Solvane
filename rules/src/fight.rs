@@ -4294,6 +4294,8 @@ impl<'r> Fight<'r> {
             }
         }
         let max = self.max_hp(id);
+        // A buff that raised the most they can have is gone, and what it gave with it.
+        self.units[id].hp = self.units[id].hp.min(max);
         // A training dummy (tag `no_regen`) keeps every point it lost.
         let mends = !self.units[id]
             .sheet

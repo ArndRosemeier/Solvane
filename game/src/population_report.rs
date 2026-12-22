@@ -26,27 +26,24 @@ fn wilderness_census() {
     };
     let rings = &guide.life().starters;
     for town in rings.towns.keys() {
-        let mut index = 0;
-        for band in &rings.bands {
-            for _ in 0..band.count {
-                let id = format!("{town}_start_{index}");
-                let group = land
-                    .camps
-                    .iter()
-                    .find(|c| c.id == id)
-                    .unwrap_or_else(|| panic!("missing {id}"));
-                assert!(!group.mobs.is_empty() && group.mobs.len() <= band.most as usize);
-                assert!(
-                    group
-                        .mobs
-                        .iter()
-                        .all(|m| (band.levels[0]..=band.levels[1]).contains(&m.level)),
-                    "{id}"
-                );
-                index += 1;
-            }
+        let place = c.map.places.iter().find(|p| &p.id == town).unwrap();
+        let from = place.footprint_m.unwrap_or(0.) + rings.inner_m;
+        let mut placed = vec![0u32; rings.bands.len()];
+        for group in land.camps.iter().filter(|c| c.starter && c.id.starts_with(&format!("{town}_start_"))) {
+            let d = solvane_areas::world::dist(group.at, place.at) - from;
+            let b = rings.bands.iter().position(|b| d <= b.to_m + 1.).unwrap_or_else(|| panic!("{} lies outside its ring", group.id));
+            let band = &rings.bands[b];
+            placed[b] += 1;
+            assert!(!group.mobs.is_empty() && group.mobs.len() <= band.most as usize);
+            assert!(
+                group.mobs.iter().all(|m| (band.levels[0]..=band.levels[1]).contains(&m.level)),
+                "{}",
+                group.id
+            );
         }
-        eprintln!("{town} has {index} starter groups");
+        // Cliffs and water may leave a band short, but never by more than half.
+        eprintln!("{town} has {placed:?} starter groups");
+        assert!(placed.iter().zip(&rings.bands).all(|(n, b)| n * 2 >= b.count), "{town}: {placed:?}");
     }
     no_camp_by_the_circle(&land.camps, &c);
 
@@ -226,6 +223,10 @@ fn no_camp_by_the_circle(
 ) {
     let near_circle = |p: [f32; 2]| c.embassy_clearance(p[0], p[1], EMBASSY_M - 1.);
     for camp in camps {
+        // The Underways run beneath Cinderwick's streets, and the Circle with them.
+        if camp.y.is_some_and(|y| y < c.height(camp.at[0], camp.at[1]) - 6.) {
+            continue;
+        }
         let route = camp.patrol.iter().flat_map(|p| &p.route);
         let mut walk = route.map(|q| [camp.at[0] + q[0], camp.at[1] + q[1]]);
         assert!(

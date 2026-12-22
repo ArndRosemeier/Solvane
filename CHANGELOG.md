@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.781 (2026-12-22)
+
+- A friend whose character cannot join is told why and leaves the seat free; before, they waited for a world that never came.
+- A guest that receives something from the host it cannot read ends the session with the reason, instead of asking for the world again and again without a word.
+- When the world is sent to a guest anew, doorways that closed in between are gone, those already open do not hum and announce themselves again, and a diver stays under.
+- Health never stays above its maximum when a buff that raised it ends.
+- Beginner creatures round a start town keep 110 m from much tougher camps at a landmark. By Cinderwick, level 1 ones stood 50 m from level 15 ones at the Slag Tooth.
+- A Scale-Kin patrol at the ziggurat no longer walks into the rock, and the roof of the Lost Assay is as thick as every other hollow's.
+- Slow tests that had fallen behind the world (camps, rares, starter rings, the wilderness census, the map's danger) check it as it is now.
+
 ## 0.780 (2026-12-22)
 
 The performance round of the code sweep. Everything comes out the same, bit for bit; it only takes less time.
