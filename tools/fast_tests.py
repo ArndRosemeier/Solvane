@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The fast tests, with Arnd's limits (2026-12-11): every fast test finishes in 100 ms or
 less, and the whole run in 2 minutes. A test over 100 ms fails the run: make it lighter or mark
-it #[ignore = "slow: ..."] (the slow suite, run by hand: cargo test -- --ignored).
+it #[ignore = "slow: ..."] (the slow suite, run by hand: cargo test -- --ignored). A really
+important test may stay over 100 ms for a good reason (Arnd, 2026-12-22), written in the line
+right above its #[test]: `// Over budget: <reason>`. The run prints each one with its reason.
 
     python tools/fast_tests.py            # part of tools/check.py, the check before a merge
     python tools/fast_tests.py --opt1     # at the local dev opt-levels (the check builds at 0)
@@ -21,6 +23,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 CRATES = ["solvane_base", "solvane_rules", "solvane_sim", "solvane_coop", "solvane_server", "solvane_areas", "solvane_game", "solvane_song"]
 LIMIT_S = 0.100
@@ -32,6 +35,11 @@ FAST_BUILD = [
     "profile.dev.package.engine.opt-level=0",
     "profile.dev.package.wgpu.opt-level=0",
     "profile.dev.package.wgpu-core.opt-level=0",
+    # Every test with a fight reads all the rules' data first, most of a light test's time at 0.
+    "profile.dev.package.solvane_rules.opt-level=1",
+    # A panic still names its line; the full debug information made each of the 51 test
+    # binaries 1 GB, slow to link and enough to fill a cloud container's disk.
+    "profile.dev.debug=\"line-tables-only\"",
 ]
 BUDGET_S = 120.0
 LINE = re.compile(r"^test (\S+) \.\.\. (\w+)(?: <([\d.]+)s>)?")
@@ -67,6 +75,17 @@ def run(name: str, exe: str, cwd: str):
 
 
 def alone(exe: str, cwd: str, test: str) -> float:
+    """The best of up to five runs of a test on its own: what the test costs, not what
+    another program on the machine or a cold disk cache added to it."""
+    best = float("inf")
+    for _ in range(5):
+        best = min(best, alone_once(exe, cwd, test))
+        if best <= LIMIT_S:
+            break
+    return best
+
+
+def alone_once(exe: str, cwd: str, test: str) -> float:
     """A test run again on its own, in a new process: its own time, fixtures included, without
     what the first test of a binary or a cold disk cache added to it in the full run."""
     env = dict(os.environ, RUSTC_BOOTSTRAP="1", CARGO_MANIFEST_DIR=cwd)
@@ -79,6 +98,23 @@ def alone(exe: str, cwd: str, test: str) -> float:
         if m and m.group(1) == test and m.group(3):
             return float(m.group(3))
     return float("inf")
+
+
+def reason_over_budget(test: str, crate: str) -> str | None:
+    """The reason in the `// Over budget: ...` line above the test's #[test], if it has one."""
+    fn = re.compile(rf"^\s*(?:pub )?fn {re.escape(test.rsplit('::', 1)[-1])}\s*\(")
+    for path in Path(crate).rglob("*.rs"):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if not fn.match(line):
+                continue
+            above = i - 1
+            while above >= 0 and lines[above].strip().startswith("#["):
+                above -= 1
+            mark = "// Over budget:"
+            if above >= 0 and lines[above].strip().startswith(mark):
+                return lines[above].strip()[len(mark):].strip() or None
+    return None
 
 
 def main() -> int:
@@ -148,14 +184,25 @@ def main() -> int:
                 failed.append(name)
                 print(f"--- {name} failed:\n{out}")
     # Over the limit in the full run: judged by a run on its own (as Engine's tools/test.py does).
-    over = [(alone(exe, cwd, test), test, name) for _, test, name, exe, cwd in over]
-    over = [o for o in over if o[0] > LIMIT_S]
+    alone_s = [(alone(exe, cwd, test), test, name, cwd) for _, test, name, exe, cwd in over]
+    over, allowed = [], []
+    for secs, test, name, cwd in alone_s:
+        if secs <= LIMIT_S:
+            continue
+        reason = reason_over_budget(test, cwd)
+        if reason:
+            allowed.append((secs, test, reason))
+        else:
+            over.append((secs, test, name))
     total = time.monotonic() - start
     print(f"fast tests: {count} in {len(bins)} binaries, {total:.1f} s (budget {BUDGET_S:.0f} s)")
     for secs, test in sorted(times, reverse=True)[:3]:
         print(f"  slowest: {test} {secs * 1000:.0f} ms")
+    for secs, test, reason in sorted(allowed, reverse=True):
+        print(f"over 100 ms, allowed: {test} {secs * 1000:.0f} ms: {reason}")
     for secs, test, name in sorted(over, reverse=True):
-        print(f"over 100 ms: {test} in {name}: {secs * 1000:.0f} ms (make it lighter or #[ignore = \"slow: ...\"])")
+        print(f"over 100 ms: {test} in {name}: {secs * 1000:.0f} ms (make it lighter or #[ignore = \"slow: ...\"]; "
+              "a really important one may write `// Over budget: <reason>` above its #[test])")
     if failed:
         print("failed:", ", ".join(failed))
     if total > BUDGET_S:

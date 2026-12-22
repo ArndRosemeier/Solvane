@@ -247,7 +247,8 @@ impl Fight<'_> {
 
     /// Where status `id` on unit `holder` (put there by `source`) comes from:
     /// what is on it already, the source's and the holder's sheets, then
-    /// every sheet in the fight and the world's statuses.
+    /// every sheet in the fight, then the data (a mob out of the guest's sight
+    /// put it on a friend far away, or its giver no longer has the ability).
     fn find_status(&self, holder: UnitId, source: UnitId, id: &str) -> Option<Arc<StatusDef>> {
         if let Some(s) = self.units[holder].statuses.iter().find(|s| s.def.id == id) {
             return Some(s.def.clone());
@@ -278,11 +279,7 @@ impl Fight<'_> {
                 return Some(d);
             }
         }
-        self.rules
-            .world
-            .statuses
-            .get(id)
-            .map(|s| Arc::new(s.clone()))
+        self.rules.status(id).cloned()
     }
 
     /// Puts the host's state of unit `id` on this copy. Fails (and changes
@@ -357,9 +354,7 @@ impl Fight<'_> {
         } else {
             super::Swings::Off
         };
-        if m.meditating && !u.meditating {
-            u.sat_at = u.pos;
-        }
+        u.sat_at = None;
         u.meditating = m.meditating;
         u.close = m.close;
         u.owner = m.owner;

@@ -232,6 +232,45 @@ mod tests {
             .is_some());
     }
 
+    /// What lies in the bank is reached at a banker, not at a shop's counter
+    /// or over a trade between players.
+    #[test]
+    fn banked_things_are_neither_sold_nor_traded_away_from_a_banker() {
+        use crate::host::ExchangeOp;
+        use crate::host::TradeOp;
+        let (mut h, me) = host();
+        let from = carried(&mut h, me);
+        let bo = h.join("Bo", [0.0, 0.0, 2.0], 180.0);
+        let vendor = "odran_flint";
+        h.set_quest_person(vendor, [80.0, 0.0, 0.0]);
+        // Laid on the table, then taken to the bank: it is not on the table any more.
+        let x = |h: &mut Host, who, op| h.apply_intent(who, Intent::Exchange(op));
+        x(&mut h, me, ExchangeOp::Ask { with: bo });
+        x(&mut h, bo, ExchangeOp::Answer { accept: true });
+        x(&mut h, me, ExchangeOp::Put { from, count: 1 });
+        h.apply_intent(me, mv(from, Loc::Vault(0)));
+        let banked = |h: &Host| h.inventory(me).unwrap().get(Loc::Vault(0)).is_some();
+        assert!(banked(&h));
+        x(&mut h, me, ExchangeOp::Accept(true));
+        x(&mut h, bo, ExchangeOp::Accept(true));
+        assert!(banked(&h), "not handed over out of the vault");
+        x(&mut h, me, ExchangeOp::Remove { index: 0 });
+        x(&mut h, me, ExchangeOp::Put { from: Loc::Vault(0), count: 1 });
+        assert!(h.exchange(me).unwrap().sides[0].things.is_empty());
+        x(&mut h, me, ExchangeOp::Cancel);
+        // Far from the banker, at a shop.
+        h.put_player(me, [80.0, 0.0, 0.0], 0.0);
+        let sell = |from| Intent::Trade(TradeOp::Sell { vendor: vendor.into(), from, count: 1 });
+        h.apply_intent(me, sell(Loc::Vault(0)));
+        assert!(banked(&h), "not sold out of the vault");
+        // The same thing out of the bags does sell there.
+        h.put_player(me, [0.0, 0.0, 0.0], 0.0);
+        h.apply_intent(me, mv(Loc::Vault(0), from));
+        h.put_player(me, [80.0, 0.0, 0.0], 0.0);
+        h.apply_intent(me, sell(from));
+        assert!(h.inventory(me).unwrap().get(from).is_none());
+    }
+
     #[test]
     fn the_heirloom_chest_is_only_where_it_was_laid_in() {
         let (mut h, me) = host();

@@ -770,6 +770,17 @@ With the chat open, use the character's name and a comma. Try
 resume assisting against a visible foe you are fighting. Guests choose their
 own actions. Waiting allows self-defence. Walk around tricky corners together.
 
+### A random party
+
+`cargo test -p solvane_game --test fuzz -- --ignored --nocapture` plays random parties of three
+through the real host for a minute each: spells, targets, pets, loot, items, trades, deaths,
+levels, summoned mobs. Every few ticks a co-op guest's copy must show what the host's world
+holds, over the relay and over the game server, and a character saved and loaded must be the
+same. A failure names its seed: `FUZZ_SEED=4 FUZZ_TELL=1` plays it again and prints what
+everyone does. `FUZZ_SEEDS` and `FUZZ_TICKS` play more and longer (12 seeds take about a minute
+over the relay and five to ten on the server). Run it after a change to the fight, to what
+travels to guests or to the save. New state guests need goes into `facts` there.
+
 ### Temporary demo guest
 
 For a manual check in an open area set `SOLVANE_DEMO=0` and
