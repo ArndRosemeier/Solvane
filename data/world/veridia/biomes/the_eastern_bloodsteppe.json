@@ -100,8 +100,8 @@
   },
   "gpu_scatter": [
     {
-      "note": "Sun-baked ochre and shale pebbles across steppe earth, talus, tracks and verges.",
-      "kind": "pebble",
+      "note": "Sun-split ochre shale across steppe earth, talus, tracks and verges (the Red Crags' rule, shared).",
+      "kind": "shard",
       "roles": ["floor", "talus", "road", "verge"],
       "min_layer_weight": 0.28,
       "density": 0.46,

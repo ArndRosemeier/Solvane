@@ -1,9 +1,10 @@
 //! `SOLVANE_DEMO=look`: the look sweep. The game goes from place to place
 //! (towns, dungeon rooms, hollows, pockets, landmarks), and at each one
 //! Engine's finders go over everything the player would see: faces that
-//! flicker ([`World::find_z_fighting_with`]) and things that hang in the
-//! air ([`World::find_floating_with`]). It also takes pictures from eye
-//! height, for somebody to look at.
+//! flicker ([`World::find_z_fighting_with`]), things that hang in the air
+//! ([`World::find_floating_with`]) and faces seen from behind, where they
+//! are not drawn ([`World::find_seen_from_behind`]). It also takes pictures
+//! from eye height, for somebody to look at.
 //!
 //! ```text
 //! SOLVANE_DEMO=look SOLVANE_LOOK=towns,rooms:hollow_sun,saint_veyn cargo run -p solvane_game --bin solvane
@@ -21,7 +22,7 @@
 //! - `SOLVANE_LOOK_SHOTS`: pictures a place, round about (default 4).
 //!
 //! - `SOLVANE_LOOK_CLOSE`: findings of each kind shot from near by at a
-//!   place (default 3; `...-hangs-1.png`, `...-flickers-1.png`).
+//!   place (default 3; `...-hangs-1.png`, `...-flickers-1.png`, `...-behind-1.png`).
 //!
 //! It is a tool for a sweep now and then: a place takes seconds to minutes.
 
@@ -29,6 +30,7 @@ use crate::dungeon::ground_under;
 use crate::gate::{Gate, Stand};
 use crate::host::Host;
 use crate::intent::{Cheat, Intent, PlayerId};
+use engine::behind::{self, Behind};
 use engine::floating::Island;
 use engine::prelude::*;
 use engine::world::FloatScan;
@@ -55,6 +57,16 @@ const MAX_TRIANGLES: usize = 16_000_000;
 /// Findings written down for a place, of each kind.
 const KEEP: usize = 60;
 const EYE_M: f32 = 1.9;
+/// How far one walks round a place to look for faces seen from behind, and
+/// from how many spots.
+const WALK_M: f32 = 40.0;
+const EYES: usize = 60;
+/// With fewer eyes than this, nothing found from behind means nothing.
+const FEW_EYES: usize = 12;
+/// The panes of a walk-in house, as Engine tints them.
+const PANE: &str = "#d0dcd6";
+/// What is nearer than this to something that stands does not look loose.
+const HELD_M: f32 = 0.06;
 
 /// How far the land is drawn on a sweep, and how far off things stand on
 /// it: a place comes in much sooner, and what the finders look at is near.
@@ -116,6 +128,8 @@ enum Step {
 struct Finding {
     at: Vec3,
     across: f32,
+    /// Where it shows best from, when the finder knows.
+    eye: Option<Vec3>,
     name: String,
 }
 
@@ -130,6 +144,7 @@ pub struct LookSweep {
     step: Step,
     flickers: usize,
     hanging: usize,
+    behind: usize,
     /// Findings of this place to shoot, how many a place, and where
     /// findings were shot (rooms of a dungeon see each other's).
     findings: Vec<Finding>,
@@ -183,6 +198,7 @@ impl LookSweep {
             step: Step::Go,
             flickers: 0,
             hanging: 0,
+            behind: 0,
             findings: vec![],
             close: number("SOLVANE_LOOK_CLOSE", 3)? as usize,
             shown: vec![],
@@ -256,6 +272,9 @@ impl LookSweep {
             println!("look sweep: {} places", stops.len());
             self.total = stops.len();
             self.stops = Some(stops);
+            // Without a graphics card every frame is slow: pictures must
+            // not show the coarser forms a slow machine falls back to.
+            world.set_target_fps(None)?;
         }
         let stops = self.stops.take().expect("planned above");
         let done = match stops.get(self.next) {
@@ -266,6 +285,7 @@ impl LookSweep {
         world.report("look_places", self.next as u32);
         world.report("look_flickering_spots", self.flickers as u32);
         world.report("look_hanging_things", self.hanging as u32);
+        world.report("look_seen_from_behind", self.behind as u32);
         if done? {
             world.request_exit();
         }
@@ -350,7 +370,7 @@ impl LookSweep {
             }
             Step::Close(k, lit) => {
                 let f = &self.findings[k];
-                let eye = beside(world, f);
+                let eye = f.eye.unwrap_or_else(|| beside(world, f));
                 world.look_at_up(eye, f.at, Vec3::Y);
                 if lit == 0 {
                     // Caves are dark: a work light over the camera's shoulder.
@@ -382,17 +402,24 @@ impl LookSweep {
     }
 
     /// The findings of a place worth a picture: the largest not shot yet.
-    fn pick(&mut self, hanging: &[&Island], spots: &[engine::zfight::Clash]) {
+    fn pick(&mut self, hanging: &[&Island], spots: &[engine::zfight::Clash], backs: &[Behind]) {
         self.findings.clear();
-        let hung = (hanging.iter()).map(|i| (i.centre(), (i.hi - i.lo).max_element(), "hangs"));
-        let flat =
-            (spots.iter()).map(|s| (s.at.as_vec3(), (s.area as f32).sqrt().max(0.5), "flickers"));
-        for (all, most) in [
-            (hung.collect::<Vec<_>>(), self.close),
-            (flat.collect(), self.close),
-        ] {
+        let hung = (hanging.iter())
+            .map(|i| (i.centre(), (i.hi - i.lo).max_element(), "hangs", None))
+            .collect::<Vec<_>>();
+        let flat = (spots.iter())
+            .map(|s| {
+                let across = (s.area as f32).sqrt().max(0.5);
+                (s.at.as_vec3(), across, "flickers", None)
+            })
+            .collect();
+        let behind = (backs.iter())
+            .map(|b| (b.at.as_vec3(), 1.0, "behind", Some(b.eye.as_vec3())))
+            .collect();
+        for all in [hung, flat, behind] {
+            let most = self.close;
             let mut n = 0;
-            for (at, across, what) in all {
+            for (at, across, what, eye) in all {
                 if n == most {
                     break;
                 }
@@ -404,6 +431,7 @@ impl LookSweep {
                 self.findings.push(Finding {
                     at,
                     across,
+                    eye,
                     name: format!("{what}-{n}"),
                 });
             }
@@ -430,8 +458,17 @@ impl LookSweep {
         });
         // What the player carries hangs on the player.
         let mine = |i: &Island| i.centre().distance(here.feet + Vec3::Y) < 1.3;
-        let hanging: Vec<_> = f.hanging().filter(|i| !mine(i)).collect();
-        self.pick(&hanging, &spots);
+        // A leaf a finger's breadth off its twig looks held by it.
+        let held = |i: &Island| i.nearest.is_some_and(|m| m < HELD_M);
+        let hanging: Vec<_> = (f.hanging()).filter(|i| !mine(i) && !held(i)).collect();
+        let eyes = world.eyes_round(here.feet, EYE_M, WALK_M, EYES, 1);
+        let b = world.find_seen_from_behind(&scan, &eyes, &behind::Options::default());
+        // Open houses show their panes to the room only, so one can look in.
+        let backs: Vec<Behind> = (b.found.iter().copied())
+            .filter(|f| engine::zfight::hex(f.color) != PANE)
+            .collect();
+        self.pick(&hanging, &spots, &backs);
+        self.behind += backs.len();
         self.flickers += spots.len();
         self.hanging += hanging.len();
         let p = |v: Vec3| [v.x, v.y, v.z].map(|c| (c * 100.0).round() / 100.0);
@@ -446,6 +483,16 @@ impl LookSweep {
             "notes": notes,
             "flickering": spots.len(),
             "hanging": hanging.len(),
+            "eyes": b.eyes,
+            "behind": backs.len(),
+            "backs": backs.iter().take(KEEP).map(|f| json!({
+                "at": p(f.at.as_vec3()),
+                "eye": p(f.eye.as_vec3()),
+                "share": f.share,
+                "eyes": f.eyes,
+                "color": engine::zfight::hex(f.color),
+                "of": b.source_name(f.source),
+            })).collect::<Vec<Value>>(),
             "spots": spots.iter().take(KEEP).map(|s| json!({
                 "at": p(s.at.as_vec3()),
                 "facing": p(s.normal.as_vec3()),
@@ -465,14 +512,20 @@ impl LookSweep {
             })).collect::<Vec<Value>>(),
         });
         println!(
-            "look sweep {}/{}: {} · {} flickering spots, {} things hang in the air{} ({:.1} s)",
+            "look sweep {}/{}: {} · {} flickering spots, {} things hang in the air, {} seen from behind by {} eyes{} ({:.1} s)",
             self.next + 1,
             self.total,
             stop.id,
             spots.len(),
             hanging.len(),
-            if ready { "" } else { " · NEVER LOADED" },
-            (z.elapsed + f.elapsed).as_secs_f32(),
+            backs.len(),
+            b.eyes,
+            match (ready, b.eyes < FEW_EYES) {
+                (false, _) => " · NEVER LOADED",
+                (_, true) => " · TOO FEW EYES to tell what shows from behind",
+                _ => "",
+            },
+            (z.elapsed + f.elapsed + b.elapsed).as_secs_f32(),
         );
         let path = self.out.join("found.jsonl");
         std::fs::OpenOptions::new()

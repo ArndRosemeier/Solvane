@@ -14,6 +14,8 @@ from pathlib import Path
 
 
 def alike(kind, f):
+    if kind == "behind":
+        return (f["color"], f["of"].split(" around")[0] if f["of"].startswith("LOD") else f["of"])
     if kind == "hanging":
         return ("x".join(f"{v:.1f}" for v in sorted(f["size"])), f["triangles"])
     return tuple(sorted(f["colors"]))
@@ -29,19 +31,21 @@ def main():
         flags = "" if p["ready"] else "  NEVER LOADED"
         if abs(p["feet"][1] - p["ground"]) > 0.5:
             flags += f"  feet {p['feet'][1] - p['ground']:+.1f} m off the ground"
+        if p.get("eyes", 60) < 12:
+            flags += f"  only {p['eyes']} eyes: nothing seen from behind means nothing"
         if p["notes"]:
             flags += "  " + " | ".join(p["notes"])
-        print(f"{p['place']:<48} {p['flickering']:>5} flicker {p['hanging']:>5} hang{flags}")
-    for kind, key in (("flickering", "spots"), ("hanging", "islands")):
+        print(f"{p['place']:<48} {p['flickering']:>5} flicker {p['hanging']:>5} hang {p.get('behind', 0):>5} behind{flags}")
+    for kind, key in (("flickering", "spots"), ("hanging", "islands"), ("behind", "backs")):
         seen, groups = set(), defaultdict(list)
         for p in places:
-            for f in p[key]:
+            for f in p.get(key, []):
                 # The same thing, seen from the next place.
                 spot = tuple(round(v) for v in f["at"]) + alike(kind, f)
                 if spot not in seen:
                     seen.add(spot)
                     groups[alike(kind, f)].append((p["place"], f))
-        weight = (lambda f: f["area"]) if kind == "flickering" else (lambda f: max(f["size"]))
+        weight = {"flickering": lambda f: f["area"], "hanging": lambda f: max(f["size"]), "behind": lambda f: f["share"]}[kind]
         order = sorted(groups.items(), key=lambda g: -sum(weight(f) for _, f in g[1]))
         print(f"\n{kind}: {len(seen)} in {len(groups)} kinds")
         for what, found in order[: args.top]:
@@ -53,6 +57,9 @@ def main():
                 at = " ".join(f"{v:.1f}" for v in f["at"])
                 if kind == "flickering":
                     print(f"      {f['area']:.2f} m2, gap {f['gap'] * 1000:.1f} mm at {at} facing {f['facing']}: {' / '.join(f['of'])}")
+                elif kind == "behind":
+                    eye = " ".join(f"{v:.1f}" for v in f["eye"])
+                    print(f"      {f['share'] * 100:.1f} % of the view at {at} from {eye}, seen by {f['eyes']} eyes: {f['of']}")
                 else:
                     near = "nothing near" if f["nearest"] is None else f"{f['nearest']:.2f} m off"
                     drop = "no ground" if f["drop"] is None else f"{f['drop']:.2f} m up"

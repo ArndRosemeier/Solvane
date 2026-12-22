@@ -345,6 +345,8 @@ pub enum GpuScatterKind {
     Reed,
     /// A fen tussock: a moss cushion under a tuft of sedge.
     Tussock,
+    /// Broken, flat-faced stone (dry land, screes; a `pebble` is worn by water).
+    Shard,
 }
 
 /// One data-driven rule for GPU biome scatter (Engine's `ScatterRule`).
@@ -382,6 +384,11 @@ pub struct GpuScatterSpec {
     pub wind: Option<f32>,
     #[serde(default)]
     pub seed: Option<u32>,
+    /// Only inside this biome's own region. A rule goes by the ground's
+    /// texture set, and regions share sets: without this the fen's sedge
+    /// stands on every mossy town green of the continent.
+    #[serde(default)]
+    pub only_here: bool,
     #[serde(default)]
     pub note: Option<String>,
 }

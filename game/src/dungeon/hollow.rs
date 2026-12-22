@@ -1,7 +1,7 @@
 //! The same approach, passages and chambers as the Warren. The yard
 //! arrangement turns with the entry. Wall groups follow the actual cut rock
 //! and stay clear of crossings, creatures, lights and one another.
-use super::{bad, Dress, Dressing, DungeonLooks, Lights};
+use super::{bad, webs, Dress, Dressing, DungeonLooks, Lights, PropLook};
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::{
@@ -133,7 +133,7 @@ impl Recipe {
                     0., 30., -30., 60., -60., 90., -90., 120., -120., 150., -150., 180.,
                 ] {
                     if let Some((group, at)) =
-                        wall_group(w, id, size, set, start + angle, &occupied)
+                        wall_group(w, id, size, set, start + angle, &occupied, &d.props)
                     {
                         d.places.extend(group);
                         occupied.push(at);
@@ -160,6 +160,8 @@ impl Recipe {
 /// A group faces inward from a point on the chamber's ellipse. A blocked
 /// group moves as one so the cocoons stay together and the wagons keep
 /// their cargo. Its centre also reserves space towards the other groups.
+/// A web that finds no rock for all its ends moves its group on, too: it
+/// would be left out when the room is dressed.
 pub(super) fn wall_group(
     w: &Warren,
     id: &str,
@@ -167,6 +169,7 @@ pub(super) fn wall_group(
     set: &[Dress],
     yaw: f32,
     occupied: &[[f32; 3]],
+    props: &BTreeMap<String, PropLook>,
 ) -> Option<(Vec<Dress>, [f32; 3])> {
     let [sin, cos] = flat::toward(yaw);
     // Back off from the wall a little at a time; where the wall is crowded
@@ -175,7 +178,10 @@ pub(super) fn wall_group(
     (0..4)
         .filter_map(|k| reach.map(|r| r - k as f32 * 0.07))
         .chain([0.69])
-        .find_map(|r| place_group(w, id, size, set, yaw, r, occupied))
+        .find_map(|r| {
+            place_group(w, id, size, set, yaw, r, occupied)
+                .filter(|(group, _)| group.iter().all(|d| webs::hold(w, d, props)))
+        })
 }
 
 fn place_group(

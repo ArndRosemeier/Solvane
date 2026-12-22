@@ -67,6 +67,39 @@ fn the_nine_embassies_fit_their_plots() {
     }
 }
 
+/// The halls are boxes laid on each other: no two faces may share a plane.
+#[test]
+#[ignore = "slow: build all nine dressed halls and their rooflines"]
+fn no_face_of_an_embassy_flickers() {
+    let mut worst = (0., "");
+    for city in CITIES {
+        let mut art = Art::default();
+        let mut e = Embassy::new(&mut art, &sample(city)).unwrap();
+        e.hall().unwrap();
+        e.crown().unwrap();
+        let mut check = engine::zfight::ZFightCheck::new();
+        let w = &e.w;
+        for (name, mesh) in [
+            ("cut", &w.cut),
+            ("light", &w.light),
+            ("metal", &w.metal),
+            ("fine", &w.fine),
+            ("wood", &e.wood),
+            ("roof", &e.roof),
+        ] {
+            check.add(name, mesh, Place::default());
+        }
+        let found = check.run();
+        println!("{city}: {}", found.summary(25));
+        for s in found.spots(2.) {
+            if s.area > worst.0 {
+                worst = (s.area, city);
+            }
+        }
+    }
+    assert!(worst.0 < 0.05, "{:.2} m² flickers in {}", worst.0, worst.1);
+}
+
 #[test]
 fn embassy_letters_cover_every_route() {
     let dispatches = inscriptions::letters();

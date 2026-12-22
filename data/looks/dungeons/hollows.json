@@ -128,7 +128,7 @@
       "places": [
         {"prop": "star_glass_cluster", "at": [-4.67, 1.98], "yaw_deg": -17, "scale": 1.78},
         {"prop": "star_glass_cluster", "at": [4.64, 1.93], "yaw_deg": 8, "scale": 1.33},
-        {"prop": "spider_web_span", "at": [-3.8, 1.3], "yaw_deg": 98, "scale": 0.91},
+        {"prop": "spider_web_span", "at": [-4.8, 1.3], "yaw_deg": 98, "scale": 0.91},
         {"prop": "spider_web_span", "at": [3.57, 1.15], "yaw_deg": -103, "scale": 0.81},
         {"prop": "spider_web_funnel", "at": [-3.66, -2.79], "yaw_deg": 9, "scale": 0.91},
         {"prop": "spider_cocoon", "at": [3.47, -1.61], "yaw_deg": 146},

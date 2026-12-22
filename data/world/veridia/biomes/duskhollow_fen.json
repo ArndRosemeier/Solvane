@@ -87,6 +87,7 @@
     {
       "note": "Sedge tussocks on moss cushions, the fen's main ground plant: sickly olive at the foot, straw-dead tips.",
       "kind": "tussock",
+      "only_here": true,
       "roles": [
         "floor",
         "scrub"

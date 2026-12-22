@@ -7,7 +7,9 @@ impl Embassy<'_> {
         self.paving()?;
         self.destination_board()?;
         let d = self.w.dye;
-        self.masonry(v(0., EAVE * 0.5, 2.15), v(10.3, EAVE, 0.52), d.stone)?;
+        // The wall ends inside the slab that lies on it.
+        let wall = EAVE - 0.05;
+        self.masonry(v(0., wall * 0.5, 2.15), v(10.3, wall, 0.52), d.stone)?;
         self.masonry(v(0., EAVE - 0.1, -1.32), v(10.7, 0.2, 8.26), d.shadow)?;
         // A held-open arch, independent of the portal's visibility or animation.
         let radius = 1.65;
@@ -52,7 +54,7 @@ impl Embassy<'_> {
             for edge in SIDES {
                 self.w
                     .metal
-                    .add_box(rail + V::X * edge * 0.12, v(0.035, 0.02, 5.76), d.bronze)?;
+                    .add_box(rail + V::X * edge * 0.12, v(0.035, 0.026, 5.775), d.bronze)?;
             }
             for i in 0..8 {
                 let p = rail + v(0., 0.01, 2.53 - i as f32 * 0.72);
