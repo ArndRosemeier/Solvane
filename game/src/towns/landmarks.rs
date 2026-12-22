@@ -164,6 +164,9 @@ struct Part {
     at: Place,
     levels: Vec<(PreparedMesh, f32)>,
     detail: bool,
+    /// Also the floor of the homes that stand on it, seen from indoors
+    /// when every door is shut.
+    indoors: bool,
 }
 
 enum Location {
@@ -194,7 +197,7 @@ impl Part {
 
 struct Home {
     at: Place,
-    half: Vec3,
+    space: Room,
     door: DoorSite,
     shell: Vec<(PreparedMesh, f32)>,
     trim: Vec<(PreparedMesh, f32)>,
@@ -203,13 +206,14 @@ struct Home {
 
 impl Home {
     fn spawn(self, world: &mut World, here: &mut Here) -> EngineResult<()> {
-        let frame = self.at.to_matrix();
-        let h = self.half;
-        let room = world.add_room(
-            Room::new(frame.transform_point3(Vec3::Y * h.y), h)
-                .rotated(Quat::from_rotation_y(self.at.yaw_degrees.to_radians())),
-        )?;
+        let room = world.add_room(Room {
+            center: self.at.to_matrix().transform_point3(self.space.center),
+            rotation: Quat::from_rotation_y(self.at.yaw_degrees.to_radians()),
+            ..self.space
+        })?;
         here.cottages.push(room);
+        // The door is the only way to look in or out: the walls are solid
+        // behind the panes, whose glow and daylight are painted on both sides.
         let d = self.door;
         let normal = Quat::from_rotation_y(d.yaw_deg.to_radians()) * Vec3::Z;
         let id = world.add_opening(
@@ -217,35 +221,19 @@ impl Home {
             true,
         )?;
         here.spawned.doors.push((d.at, id));
-        // Enclose both styles of lancet, including the recessed frame.
-        let mut window = |centre: Vec3, axis: Vec3, width, height| -> EngineResult<()> {
-            let at = frame.transform_point3(centre);
-            world.add_opening(
-                Opening::rect(room, None, at, frame.transform_vector3(axis), width, height),
-                true,
-            )?;
-            Ok(())
-        };
-        for s in [-1., 1.] {
-            window(Vec3::new(h.x * s, 0.65, 0.), Vec3::X, 1.8, 1.6)?;
-            for z in [-h.z, h.z] {
-                window(Vec3::new(1.4 * s, 0.65, z), Vec3::Z, 1.25, 1.6)?;
-            }
-        }
-        if h.z > 1.5 {
-            window(Vec3::new(0., 2.5, -h.z), Vec3::Z, 1., 1.)?;
-        }
         // The enclosing walls and window frames are seen from both sides.
         Part {
             at: self.at,
             levels: self.shell,
             detail: false,
+            indoors: true,
         }
         .spawn(world, here, Location::Shared)?;
         Part {
             at: self.at,
             levels: self.trim,
             detail: true,
+            indoors: true,
         }
         .spawn(world, here, Location::Shared)?;
         for mesh in self.inside {
@@ -253,6 +241,7 @@ impl Home {
                 at: self.at,
                 levels: vec![(mesh, 70.)],
                 detail: false,
+                indoors: true,
             }
             .spawn(world, here, Location::Inside(room))?;
         }
@@ -337,10 +326,16 @@ impl Art {
         self.fixed(mesh, place, false);
     }
 
+    /// A deck that is the floor of the homes on it too: it stays drawn while
+    /// the camera is in one of them with the door shut.
+    pub(crate) fn deck(&mut self, mesh: Mesh, place: Place) {
+        self.split(mesh, place, false, true);
+    }
+
     pub(crate) fn home(
         &mut self,
         at: Place,
-        half: Vec3,
+        space: Room,
         door: DoorSite,
         [shell, trim, lining, furniture]: [Mesh; 4],
     ) {
@@ -352,7 +347,7 @@ impl Art {
         self.homes.push(Home {
             shell: vec![(shell.prepare(), 185.), (far.prepare(), 850.)],
             at,
-            half,
+            space,
             door,
             trim: vec![(trim.prepare(), 120.), (panes.prepare(), 850.)],
             inside: [lining.prepare(), furniture.prepare()],
@@ -362,6 +357,10 @@ impl Art {
     // Keep material batches on the worker, split their draw bounds into
     // local cells. Only explicitly disposable decoration loses its shadow.
     fn fixed(&mut self, mesh: Mesh, place: Place, detail: bool) {
+        self.split(mesh, place, detail, false);
+    }
+
+    fn split(&mut self, mesh: Mesh, place: Place, detail: bool, indoors: bool) {
         #[cfg(test)]
         crate::flicker::placed(place);
         let mut parts = Vec::new();
@@ -376,7 +375,7 @@ impl Art {
             } else {
                 levels.push((part.prepare(), if detail { 95. } else { 2400. }));
             }
-            parts.push(Part { at, levels, detail });
+            parts.push(Part { at, levels, detail, indoors });
         }
         if !parts.is_empty() {
             self.meshes
@@ -392,7 +391,7 @@ impl Art {
         #[cfg(test)]
         crate::flicker::placed(at);
         let levels = levels.into_iter().map(|(m, reach)| (m.prepare(), reach)).collect();
-        let part = Part { at, levels, detail: false };
+        let part = Part { at, levels, detail: false, indoors: false };
         let batch = *self.sets.get_or_insert_with(|| {
             self.meshes.push((Pieces::Fixed(Vec::new()), at, Motion::Still));
             self.meshes.len() - 1
@@ -641,7 +640,8 @@ impl Art {
                     .iter()
                     .map(|(m, _)| m.vertex_count())
                     .sum::<usize>();
-                part.spawn(world, here, Location::Outside)?;
+                let location = if part.indoors { Location::Shared } else { Location::Outside };
+                part.spawn(world, here, location)?;
                 if vertices >= 50000 || world.picture_budget_spent() {
                     break;
                 }
