@@ -1254,12 +1254,12 @@
           "say": "Out through the land gate, east on the King's Causeway for about 1.4 km to Millwright's Crossing. Old Tobin at the well pays for a good pair of eyes. The Watch-Road turns north there for Oakhaven. Ask for Aldric at the gate."
         },
         "customs": {
-          "say": "One bell calls the Admiralty. They'll seize the salt and pay the watch, but the hands lose their wages. Tell Ysolde ‘customs’ at the land gate. Or hear out the [crew] first.",
+          "say": "One bell calls the Admiralty. They'll seize the salt and pay the watch, but the hands lose their wages. Report to Ysolde for customs at the land gate. Or hear out the [crew] first.",
           "offer": "linnet_customs",
           "after": "One bell. You'll hear the watch singing over their supper. Ask Ysolde by the land gate about the seal and the lighthouse. I've work with [wax] at level 3."
         },
         "crew": {
-          "say": "Two bells call the Mariners' Guild. They'll pay the duty if I stand surety. If the crew runs, I lose this stall. Tell Ysolde ‘crew’ at the land gate, or take it to [customs].",
+          "say": "Two bells call the Mariners' Guild. They'll pay the duty if I stand surety. If the crew runs, I lose this stall. Speak for the crew with Ysolde at the land gate, or take it to [customs].",
           "offer": "linnet_crew",
           "after": "Six hands paid me back before the tide turned. Ask Ysolde at the land gate about the seal and the lighthouse. I've work with [wax] at level 3."
         },
@@ -1305,12 +1305,12 @@
           "say": "Follow Shire Lane south-west to Millwright's Crossing. Old Tobin at the well knows the downs. From the Crossing take the Watch-Road north to Oakhaven. Ask for Captain Thorne at the gate."
         },
         "hedge": {
-          "say": "The Shire-Wardens would fence the last strip. We lose a row of barley, but the ewes can lamb in peace. Give Ludo the word ‘hedge’, or ask me about a [furrow].",
+          "say": "The Shire-Wardens would fence the last strip. We lose a row of barley, but the ewes can lamb in peace. Tell Ludo to plant the hedge, or ask me about a [furrow].",
           "offer": "common_hedge",
           "after": "There's a ewe asleep under my window. Loudest thing in the vale. Ask Ludo what's been trampled. You might like the [meadow]."
         },
         "furrow": {
-          "say": "The Merchant Guild will lend us seed if we plant right up to the lane. The ewes will have to lamb uphill. Tell Ludo ‘furrow’ if you'll risk it. Or we could plant a [hedge].",
+          "say": "The Merchant Guild will lend us seed if we plant right up to the lane. The ewes will have to lamb uphill. Tell Ludo to plough the strip if you'll risk it. Or we could plant a [hedge].",
           "offer": "common_furrow",
           "after": "The Guild sent us a shovel with the loan papers. Heavy hint. Ludo knows what's been trampled. Ready for the [meadow]?"
         },
@@ -1399,12 +1399,12 @@
           "say": "Wait for strong company. Take Crag Road south to the Steppe Highway. Go west to Wayfarer's Rest. Pick up the Pineward Track north out of town and follow it north-west to Oakhaven. Aldric Thorne keeps the gate."
         },
         "watch": {
-          "say": "Mail hot enough to fry meat on. Give the last cool jar to the Iron-Tusks on the wall and the traders will pass us by. Tell Vek ‘watch’ at the gate or ask about the [caravan].",
+          "say": "Mail hot enough to fry meat on. Give the last cool jar to the Iron-Tusks on the wall and the traders will pass us by. See Vek for the watch at the gate or ask about the [caravan].",
           "offer": "jar_watch",
           "after": "The watch held through the noon sun. Salt's dear. Vek has tracks to show you. How about the [wells]?"
         },
         "caravan": {
-          "say": "The Cinderwick drivers have crossed a day's bare stone. Give them the cool jar and our own will have to drink warm. Tell Vek ‘caravan’ at the gate or hear about the [watch].",
+          "say": "The Cinderwick drivers have crossed a day's bare stone. Give them the cool jar and our own will have to drink warm. Speak for the caravan with Vek at the gate or hear about the [watch].",
           "offer": "jar_caravan",
           "after": "The drivers left us a block of salt. Vek took his share up the wall. Ask him about tracks and me about the [wells]."
         },
@@ -1500,12 +1500,12 @@
           "after": "They'll have to find another way to run down a scout now."
         },
         "lanterns": {
-          "say": "The militia can set a wick in every notch of the palisade. Kit will see her way back. So will every Redjaw in the woods. Tell Aldric ‘lanterns’ or hear the case for [silence].",
+          "say": "The militia can set a wick in every notch of the palisade. Kit will see her way back. So will every Redjaw in the woods. Take the lamps to Aldric or hear the case for [silence].",
           "offer": "watchers_lanterns",
           "after": "We used every drop. You could see the smoke on the rim of her bowl. Ask Aldric at the gate about the echo. Any luck with the [work]?"
         },
         "silence": {
-          "say": "The Rangers want shaded lamps in their hides. They'll catch whoever's calling. Kit will have to find her own way back. Tell Aldric ‘silence’, or spend the oil on [lanterns].",
+          "say": "The Rangers want shaded lamps in their hides. They'll catch whoever's calling. Kit will have to find her own way back. Ask Aldric to shade the lamps, or spend the oil on [lanterns].",
           "offer": "watchers_silence",
           "after": "I sat with her bowl in the dark. I heard a lot of things I wish I hadn't. Ask Aldric about the echo, and me about [work]."
         },
@@ -2526,12 +2526,12 @@
           "after": "I paid out for the binding. The clam can keep the paper. Ask Boro Rivet at the smithy about the valve order. Tilda Tin runs a diving society at the helmet shed east of the Good Aunt."
         },
         "charter": {
-          "say": "File under the Cartel charter. The owner gets salvage rights, the beach hands get a fixed wage. Three meals on a good day or a bad one. Tell Boro 'charter' at the smithy, or hear out the [crew].",
+          "say": "File under the Cartel charter. The owner gets salvage rights, the beach hands get a fixed wage. Three meals on a good day or a bad one. File the charter with Boro at the smithy, or hear out the [crew].",
           "offer": "the_cartels_mark",
           "after": "Boro has the charter. The [beach] tally goes in my book."
         },
         "crew": {
-          "say": "Sign the night crew's book. Split every find among the hands. On a lean tide, they'll go hungry. Tell Boro 'crew' at the smithy, or read the [charter] again.",
+          "say": "Sign the night crew's book. Split every find among the hands. On a lean tide, they'll go hungry. Sign up with Boro at the smithy, or read the [charter] again.",
           "offer": "the_crews_mark",
           "after": "Your name's in the night book. The [beach] tally goes in my book."
         },
@@ -2582,12 +2582,12 @@
           "after": "The spoon carries the names. The [hall] keeps the wage book and the [galley] keeps the cook's log. Boro handles the rivets."
         },
         "hall": {
-          "say": "Each name on that spoon has a claim. Hang it at the hall and the Cartel owes eighteen families a wage. Tell Boro 'hall' to file it, or hear the [galley] plan.",
+          "say": "Each name on that spoon has a claim. Hang it at the hall and the Cartel owes eighteen families a wage. See Boro to file it, or hear the [galley] plan.",
           "offer": "a_debt_in_brass",
           "after": "The families have their pay. Mother put the brass receipt up at the Good Aunt. Still looking for work? Try the [ledger]."
         },
         "galley": {
-          "say": "Hang the spoon in the galley. The night crew will feed the next shift in memory of those hands. Tell Boro 'galley', or file for wages at the [hall].",
+          "say": "Hang the spoon in the galley. The night crew will feed the next shift in memory of those hands. Ask Boro to hang it there, or file for wages at the [hall].",
           "offer": "a_place_at_the_table",
           "after": "Nineteen dinners last night. And half a bowl of mussels. The cook wrote it all down. Need my [ledger] too?"
         },
@@ -3853,7 +3853,7 @@
         {
           "kind": "talk",
           "to": "rath_pilot",
-          "text": "Tell Rath ‘court’ by the smithy in Solkara.",
+          "text": "Talk to Rath by the smithy in Solkara. Choose Continue to file the testimony with the court.",
           "reply": "Read every word. Especially the part about the woman in the window.",
           "keyword": "court"
         }
@@ -3883,7 +3883,7 @@
         {
           "kind": "talk",
           "to": "rath_pilot",
-          "text": "Tell Rath ‘pilots’ by the smithy in Solkara.",
+          "text": "Talk to Rath by the smithy in Solkara. Choose Continue to return the frame to the pilots.",
           "reply": "I’ll scratch the bearing on every brass plate myself.",
           "keyword": "pilots"
         }
@@ -4251,10 +4251,10 @@
       "faction": "quarantine_wardens",
       "requires": { "done": ["the_seventh_niche"], "choice": "lysa_marr" },
       "summary": "Pledge the cuff to the Wardens for the public record.",
-      "offer": "Let the families see what the abbey did. The cloth will be sealed behind glass. There will be no sample for Tessa. Ask me to publish again when you're sure.",
+      "offer": "Let the families see what the abbey did. The cloth will be sealed behind glass. There will be no sample for Tessa. Choose Continue when you're sure.",
       "carries": "Lysa's indigo cuff",
       "steps": [
-        { "kind": "talk", "to": "oren_vale", "keyword": "publish", "text": "Speak to Oren at Ashbury market. Say 'publish' to commit the cloth to the Wardens.", "reply": "Here, take my pen." }
+        { "kind": "talk", "to": "oren_vale", "keyword": "publish", "text": "Speak to Oren at Ashbury market. Choose Continue to commit the cloth to the Wardens.", "reply": "Here, take my pen." }
       ],
       "back": "Speak to Oren Vale at Ashbury market.",
       "done": "Lysa Marr, dyer of Ashbury. Now where it says discharged, we write buried. I'll leave room below it for the other six.",
@@ -4269,10 +4269,10 @@
       "faction": "order_of_the_silver_beak",
       "requires": { "done": ["the_seventh_niche"], "choice": "lysa_marr" },
       "summary": "Let the Silver Beak dissolve the evidence to study the blight.",
-      "offer": "A thread won't do. I need the whole cuff. Oren will have no proof for the public record. Ask for the sample again when you're sure.",
+      "offer": "A thread won't do. I need the whole cuff. Oren will have no proof for the public record. Choose Continue when you're sure.",
       "carries": "Lysa's indigo cuff",
       "steps": [
-        { "kind": "talk", "to": "tessa_wynne", "keyword": "sample", "text": "Speak to Tessa at Ashbury market. Say 'sample' to commit the cloth to the Silver Beak.", "reply": "Watch the dye lift." }
+        { "kind": "talk", "to": "tessa_wynne", "keyword": "sample", "text": "Speak to Tessa at Ashbury market. Choose Continue to commit the cloth to the Silver Beak.", "reply": "Watch the dye lift." }
       ],
       "back": "Speak to Tessa Wynne at Ashbury market.",
       "done": "Look at the black grit in the bowl. Star-ash in the very draught he gave them. Now we know what to strain out.",
@@ -4714,13 +4714,13 @@
         "choice": "linnet"
       },
       "summary": "Choose the Admiralty. The crew loses its claim.",
-      "offer": "One bell calls the Admiralty. They'll seize the salt and pay the watch, but the hands lose their wages. Tell Ysolde ‘customs’ at the land gate. Or hear out the [crew] first.",
+      "offer": "One bell calls the Admiralty. They'll seize the salt and pay the watch, but the hands lose their wages. Report to Ysolde for customs at the land gate. Or hear out the [crew] first.",
       "steps": [
         {
           "kind": "talk",
           "to": "ysolde_varre",
           "keyword": "customs",
-          "text": "Find Ysolde Varre just inside the gate. Say ‘customs’.",
+          "text": "Find Ysolde Varre just inside the gate. Choose Continue beside this quest.",
           "reply": "I'll sign it. Salt to the watch kitchen, six wages in bond. That bell carries all the way to the quay."
         }
       ],
@@ -4744,13 +4744,13 @@
         "choice": "linnet"
       },
       "summary": "Choose the Mariners' Guild. Nellis stakes her stall.",
-      "offer": "Two bells call the Mariners' Guild. They'll pay the duty if I stand surety. If the crew runs, I lose this stall. Tell Ysolde ‘crew’ at the land gate, or take it to [customs].",
+      "offer": "Two bells call the Mariners' Guild. They'll pay the duty if I stand surety. If the crew runs, I lose this stall. Speak for the crew with Ysolde at the land gate, or take it to [customs].",
       "steps": [
         {
           "kind": "talk",
           "to": "ysolde_varre",
           "keyword": "crew",
-          "text": "Find Ysolde Varre just inside the gate. Say ‘crew’.",
+          "text": "Find Ysolde Varre just inside the gate. Choose Continue beside this quest.",
           "reply": "Two bells? I knew she'd risk it. Here. Six thumbprints on the bond. No gaol for the hands today."
         }
       ],
@@ -4853,7 +4853,7 @@
           "kind": "talk",
           "to": "ysolde_varre",
           "keyword": "verdict",
-          "text": "Find Ysolde Varre just inside the gate. Say ‘verdict’.",
+          "text": "Find Ysolde Varre just inside the gate. Choose Continue beside this quest.",
           "reply": "See this cord inside the bell? Pull it and the clapper goes quiet. That's how he did it. He's admitted the lot. Take it back to Nellis."
         }
       ],
@@ -4877,13 +4877,13 @@
         "choice": "night_watch"
       },
       "summary": "Give the oil to the Militia. The scouts will have to move.",
-      "offer": "The militia can set a wick in every notch of the palisade. Kit will see her way back. So will every Redjaw in the woods. Tell Aldric ‘lanterns’ or hear the case for [silence].",
+      "offer": "The militia can set a wick in every notch of the palisade. Kit will see her way back. So will every Redjaw in the woods. Take the lamps to Aldric or hear the case for [silence].",
       "steps": [
         {
           "kind": "talk",
           "to": "aldric_thorne",
           "keyword": "lanterns",
-          "text": "Find Aldric Thorne just inside the gate. Say ‘lanterns’.",
+          "text": "Find Aldric Thorne just inside the gate. Choose Continue beside this quest.",
           "reply": "Light them, then. I shall pull the scouts back from the bright ground. I hope that girl looks up."
         }
       ],
@@ -4907,13 +4907,13 @@
         "choice": "night_watch"
       },
       "summary": "Back the Rangers. The wall stays dark.",
-      "offer": "The Rangers want shaded lamps in their hides. They'll catch whoever's calling. Kit will have to find her own way back. Tell Aldric ‘silence’, or spend the oil on [lanterns].",
+      "offer": "The Rangers want shaded lamps in their hides. They'll catch whoever's calling. Kit will have to find her own way back. Ask Aldric to shade the lamps, or spend the oil on [lanterns].",
       "steps": [
         {
           "kind": "talk",
           "to": "aldric_thorne",
           "keyword": "silence",
-          "text": "Find Aldric Thorne just inside the gate. Say ‘silence’.",
+          "text": "Find Aldric Thorne just inside the gate. Choose Continue beside this quest.",
           "reply": "No lights on the wall. Pass the oil down to the hides. We'll listen in the dark."
         }
       ],
@@ -5003,7 +5003,7 @@
           "kind": "talk",
           "to": "aldric_thorne",
           "keyword": "password",
-          "text": "Find Aldric Thorne just inside the gate. Say ‘password’.",
+          "text": "Find Aldric Thorne just inside the gate. Choose Continue beside this quest.",
           "reply": "What's for supper? Burnt onions, same as yesterday. Ha! We'll change the question with the menu. Tell Bryn all five scouts passed."
         }
       ],
@@ -5027,13 +5027,13 @@
         "choice": "last_strip"
       },
       "summary": "Give the Wardens the common strip for a lambing fold.",
-      "offer": "The Shire-Wardens would fence the last strip. We lose a row of barley, but the ewes can lamb in peace. Give Ludo the word ‘hedge’, or ask me about a [furrow].",
+      "offer": "The Shire-Wardens would fence the last strip. We lose a row of barley, but the ewes can lamb in peace. Tell Ludo to plant the hedge, or ask me about a [furrow].",
       "steps": [
         {
           "kind": "talk",
           "to": "ludo_tongs",
           "keyword": "hedge",
-          "text": "Find Ludo Tongs at the smithy door. Say ‘hedge’.",
+          "text": "Find Ludo Tongs at the smithy door. Choose Continue beside this quest.",
           "reply": "Gate hinges, then. I'll set them high enough to swing over the spring mud."
         }
       ],
@@ -5057,13 +5057,13 @@
         "choice": "last_strip"
       },
       "summary": "Take the Merchant Guild's seed loan. The fold moves uphill.",
-      "offer": "The Merchant Guild will lend us seed if we plant right up to the lane. The ewes will have to lamb uphill. Tell Ludo ‘furrow’ if you'll risk it. Or we could plant a [hedge].",
+      "offer": "The Merchant Guild will lend us seed if we plant right up to the lane. The ewes will have to lamb uphill. Tell Ludo to plough the strip if you'll risk it. Or we could plant a [hedge].",
       "steps": [
         {
           "kind": "talk",
           "to": "ludo_tongs",
           "keyword": "furrow",
-          "text": "Find Ludo Tongs at the smithy door. Say ‘furrow’.",
+          "text": "Find Ludo Tongs at the smithy door. Choose Continue beside this quest.",
           "reply": "A ploughshare! I'll beat the old hinges flat and turn them up sharp at the toe."
         }
       ],
@@ -5155,7 +5155,7 @@
           "kind": "talk",
           "to": "ludo_tongs",
           "keyword": "harvest",
-          "text": "Find Ludo Tongs at the smithy door. Say ‘harvest’.",
+          "text": "Find Ludo Tongs at the smithy door. Choose Continue beside this quest.",
           "reply": "A hole through the hinge, a tin tongue from the kettle, and there. Every time the gate opens you'll hear it right across the fields. Mind the wind."
         }
       ],
@@ -5288,13 +5288,13 @@
         "choice": "first_draw"
       },
       "summary": "Stand with the Iron-Tusks. Forego the caravan's trade.",
-      "offer": "Mail hot enough to fry meat on. Give the last cool jar to the Iron-Tusks on the wall and the traders will pass us by. Tell Vek ‘watch’ at the gate or ask about the [caravan].",
+      "offer": "Mail hot enough to fry meat on. Give the last cool jar to the Iron-Tusks on the wall and the traders will pass us by. See Vek for the watch at the gate or ask about the [caravan].",
       "steps": [
         {
           "kind": "talk",
           "to": "vek_sixcups",
           "keyword": "watch",
-          "text": "Find Vek Six-Cups just inside the gate. Say ‘watch’.",
+          "text": "Find Vek Six-Cups just inside the gate. Choose Continue beside this quest.",
           "reply": "Watch first. I'll carry the jar up myself. I hope the market can do without salt this week."
         }
       ],
@@ -5318,13 +5318,13 @@
         "choice": "first_draw"
       },
       "summary": "Honor the Cinderwick traders. The watch drinks warm.",
-      "offer": "The Cinderwick drivers have crossed a day's bare stone. Give them the cool jar and our own will have to drink warm. Tell Vek ‘caravan’ at the gate or hear about the [watch].",
+      "offer": "The Cinderwick drivers have crossed a day's bare stone. Give them the cool jar and our own will have to drink warm. Speak for the caravan with Vek at the gate or hear about the [watch].",
       "steps": [
         {
           "kind": "talk",
           "to": "vek_sixcups",
           "keyword": "caravan",
-          "text": "Find Vek Six-Cups just inside the gate. Say ‘caravan’.",
+          "text": "Find Vek Six-Cups just inside the gate. Choose Continue beside this quest.",
           "reply": "Iron-Tusks can drink hot water. I can, anyway. Give the strangers the shade too."
         }
       ],
@@ -5412,7 +5412,7 @@
           "kind": "talk",
           "to": "vek_sixcups",
           "keyword": "trial",
-          "text": "Find Vek Six-Cups just inside the gate. Say ‘trial’.",
+          "text": "Find Vek Six-Cups just inside the gate. Choose Continue beside this quest.",
           "reply": "My six went to the people in the queue. The seventh? Look at the one standing behind the jar. When did you last see my mother take a drink?"
         }
       ],
@@ -5913,13 +5913,13 @@
         "choice": "comb_claim"
       },
       "summary": "Take the Cartel's fixed wage.",
-      "offer": "File under the Cartel charter. The owner gets salvage rights, the beach hands get a fixed wage. Three meals on a good day or a bad one. Tell Boro 'charter' at the smithy, or hear out the [crew].",
+      "offer": "File under the Cartel charter. The owner gets salvage rights, the beach hands get a fixed wage. Three meals on a good day or a bad one. File the charter with Boro at the smithy, or hear out the [crew].",
       "steps": [
         {
           "kind": "talk",
           "to": "boro_rivet",
           "keyword": "charter",
-          "text": "Follow Salvage Road west about 160 m from the scales. Tell Boro Rivet 'charter' outside the smithy.",
+          "text": "Follow Salvage Road west about 160 m from the scales. Talk to Boro Rivet outside the smithy. Choose Continue to file the charter.",
           "reply": "I'll sign for you. The crab has already made its mark."
         }
       ],
@@ -5943,13 +5943,13 @@
         "choice": "comb_claim"
       },
       "summary": "Split the salvage with the night crew.",
-      "offer": "Sign the night crew's book. Split every find among the hands. On a lean tide, they'll go hungry. Tell Boro 'crew' at the smithy, or read the [charter] again.",
+      "offer": "Sign the night crew's book. Split every find among the hands. On a lean tide, they'll go hungry. Sign up with Boro at the smithy, or read the [charter] again.",
       "steps": [
         {
           "kind": "talk",
           "to": "boro_rivet",
           "keyword": "crew",
-          "text": "Follow Salvage Road west about 160 m from the scales. Tell Boro Rivet 'crew' outside the smithy.",
+          "text": "Follow Salvage Road west about 160 m from the scales. Talk to Boro Rivet outside the smithy. Choose Continue to sign for the crew.",
           "reply": "Eighteen hands, and we'll count the claw as half."
         }
       ],
@@ -6068,7 +6068,7 @@
           "kind": "talk",
           "to": "boro_rivet",
           "keyword": "auction",
-          "text": "Find Boro Rivet beside the smithy. Say 'auction'.",
+          "text": "Find Boro Rivet beside the smithy. Choose Continue to seal the auction.",
           "reply": "GOOD AUNT. Both seals match. That's the kitchen by the stranded boiler on Salvage Beach. The crab paid for everyone's soup last night. Take my seal to Rissa."
         }
       ],
@@ -6126,7 +6126,7 @@
             "lady_morren"
           ],
           "count": 1,
-          "text": "Take Concord Rise east, then Assay Lane. Keep east when the lane bends south. Defeat the Crypt seneschal or Lady Morren deep in the Lost Assay. Enchanters can instead ask Rissa at market about the ledger, then the wax.",
+          "text": "Take Concord Rise east, then Assay Lane. Keep east when the lane bends south. Defeat the Crypt seneschal or Lady Morren deep in the Lost Assay. Enchanters can instead speak to Rissa at market and choose Continue to inspect the wax.",
           "witnesses": [
             {
               "to": "rissa_brass",
@@ -6330,13 +6330,13 @@
         "choice": "last_shift_spoon"
       },
       "summary": "File the names with the Cartel for back pay.",
-      "offer": "Each name on that spoon has a claim. Hang it at the hall and the Cartel owes eighteen families a wage. Tell Boro 'hall' to file it, or hear the [galley] plan.",
+      "offer": "Each name on that spoon has a claim. Hang it at the hall and the Cartel owes eighteen families a wage. See Boro to file it, or hear the [galley] plan.",
       "steps": [
         {
           "kind": "talk",
           "to": "boro_rivet",
           "keyword": "hall",
-          "text": "Tell Boro Rivet 'hall' beside the smithy in Cinderwick.",
+          "text": "Talk to Boro Rivet beside the smithy in Cinderwick. Choose Continue to file the wage claim.",
           "reply": "A stamp beside each name. And one more."
         }
       ],
@@ -6360,13 +6360,13 @@
         "choice": "last_shift_spoon"
       },
       "summary": "Give the spoon to the Good Aunt's crew.",
-      "offer": "Hang the spoon in the galley. The night crew will feed the next shift in memory of those hands. Tell Boro 'galley', or file for wages at the [hall].",
+      "offer": "Hang the spoon in the galley. The night crew will feed the next shift in memory of those hands. Ask Boro to hang it there, or file for wages at the [hall].",
       "steps": [
         {
           "kind": "talk",
           "to": "boro_rivet",
           "keyword": "galley",
-          "text": "Tell Boro Rivet 'galley' beside the smithy in Cinderwick.",
+          "text": "Talk to Boro Rivet beside the smithy in Cinderwick. Choose Continue to give the spoon to the galley.",
           "reply": "I'll rivet it over the serving hatch."
         }
       ],
@@ -7705,7 +7705,7 @@
           "kind": "talk",
           "to": "pip_tallow",
           "keyword": "beds",
-          "text": "At Below Market, tell Pip Tallow 'beds' to reserve the overflow for the growers.",
+          "text": "At Below Market, talk to Pip Tallow. Choose Continue to reserve the overflow for the growers.",
           "reply": "A night without freight, then. I'll put my mark here. Take it to Tess Reed."
         }
       ],
@@ -7732,7 +7732,7 @@
           "kind": "talk",
           "to": "nettle_wick",
           "keyword": "flumes",
-          "text": "Tell Nettle Wick 'flumes' at the Below Market inn to reserve water for freight.",
+          "text": "Talk to Nettle Wick at the Below Market inn. Choose Continue to reserve water for freight.",
           "reply": "Give me the bucket, then. There's my mark. Tess Reed keeps both copies."
         }
       ],
@@ -7860,7 +7860,7 @@
           "kind": "talk",
           "to": "nettle_wick",
           "keyword": "letter",
-          "text": "Tell Nettle Wick 'letter' at the Below Market inn.",
+          "text": "Talk to Nettle Wick at the Below Market inn. Choose Continue to deliver the letter.",
           "reply": "That's my brother's hand. 'Found the door. No handle. Gone round by the roof.' Thirty years he's been after that door. Tell Tess to draw a grille east of the map stairs."
         }
       ],

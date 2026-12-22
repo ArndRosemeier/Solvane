@@ -63,7 +63,7 @@ function quickLinks(){
 function origin(r) {
   const local = D.sites.filter(s=>s.town===r.start).sort((a,b)=>a.levels[0]-b.levels[0]);
   return `<h3>${html(r.start)}</h3>
-  <p>Ask Rissa Brass at the scales about your badge. Her first job takes you to Boro at the smithy. Choose fixed wages with the Cartel or a share of the catch with the night crew.</p>
+  <p>Talk to Rissa Brass at the scales. Select <b>One Badge, Two Owners</b> from her quest list and choose <b>Take it</b>. Her first job takes you to Boro at the smithy. Choose fixed wages with the Cartel or a share of the catch with the night crew.</p>
   <p>At level 3, talk to Cora Cork about the missing cheese. At level 4, visit Tiz Flux at the workshop to hunt an escaped snail in the Underways. You can take either job on its own.</p>
   ${rows(local.map(s=>[link("travel/site-"+s.id,s.name),title(s.theme),"Level "+levels(s.levels)]))}
   <p class="muted">Local companions · ${D.companions.filter(p=>p.location===r.start).map(p=>link("party/recruit-"+p.name,p.name)).join(", ")}</p>`;
@@ -117,7 +117,7 @@ page("start",0,"First steps","Welcome to Veridia","crown","A field guide to Solv
     ${steps([
     "<strong>Choose your hero.</strong> Select New character, then pick a people. The available classes change with that choice. The figure holds your starting weapon. Class overview shows how the calling develops with a simulated kit. Check Arrival &amp; factions before you press Begin.",
     "Find the inn on your minimap. Approach the innkeeper, press "+key("talk")+" and <strong>bind</strong>. If you fall, you can wake up here.",
-    "Look for a gold pin and talk to the person there. Open "+key("journal")+" to check your quest and faction standing. Use "+key("map")+" to get your bearings.",
+    "Talk to someone with a gold pin. The quest list shows recommended levels and any unmet requirements. Pick a title to preview the rewards, then choose Take it. Choose Continue when a job needs a reply. Open "+key("journal")+" to check your quest and faction standing. Use "+key("map")+" to get your bearings.",
     "Take the road out. Find a lone enemy near your own level. Use "+key("next_target")+" to select it, then use an ability on your arc. Click the glinting body for loot.",
     "Move out of danger. Press "+key("sit")+" to meditate. Check your new gear with "+key("inventory")+" and return to your class trainer when a lesson becomes available."
   ])}`],

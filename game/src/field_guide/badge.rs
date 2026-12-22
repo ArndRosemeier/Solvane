@@ -71,7 +71,7 @@ impl BadgeLead {
                 "First job · Rissa Brass",
                 "Rissa Brass",
                 "Market scales",
-                "Click the red “badge”, then “Take it”.",
+                "Pick “One Badge, Two Owners”, then Take it.",
             ),
             Visit::Inspector => (
                 "Find Boro Rivet",

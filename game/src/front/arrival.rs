@@ -89,7 +89,7 @@ impl Arrival {
     fn invitation(&self, rules: &Rules, people: &str) -> String {
         let homes = &rules.character.races[people].homeland;
         if homes.contains(&self.start[people]) {
-            return "You’re on home ground. Find Rissa Brass by the scales and ask about your badge.".into();
+            return "You’re on home ground. Find Rissa Brass by the scales and choose “One Badge, Two Owners”.".into();
         }
         let gates = homes
             .iter()

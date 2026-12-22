@@ -44,12 +44,12 @@ lessons! {
         "Drag to find towns and their services.";
     Badge => "cinderwick_badge", "First job in Cinderwick",
         "Find Rissa Brass at the market scales.",
-        "Click the red “badge”, then “Take it”.";
+        "Pick “One Badge, Two Owners”, then Take it.";
     Talk => "talk", "Meet the locals",
         format!("Click a named person, or press {}.", key(A::Talk)),
         "At a shop, look for the Talk button.";
     Quest => "quest", "Ask about work",
-        "Click red words to ask about a lead.",
+        "Choose an available quest by level.",
         "Choose Take it to accept a quest.";
     Journal => "journal", "Follow a quest",
         format!("Open your journal with {}.", key(A::Journal)),
