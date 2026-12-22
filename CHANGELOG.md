@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.779 (2026-12-22)
+
+- Dive beneath the yellow buoy off Salvage Beach for **A Thoroughly Waterproof Contract**. Ask Rissa Brass about the book at level 1 or find it first. Take an impression back to the market and ask Boro about the delivery address.
+- Three species of fish swim over beds of seagrass and coral at the first inlet. [Cinderwick and the Brass Coast](docs/BRASS_COAST.md) lays out the town, coast and deeper dives to come.
+
 ## 0.778 (2026-12-22)
 
 - Every camp and station is laid out through one builder (`Layout`, `game/src/camps/layout.rs`), which alone turns a camp's own metres into the world: eight layouts each had their own copy of placing, grounding, lighting and walk-blocking. Every camp stands exactly as before (212,686 lines of plans compared).

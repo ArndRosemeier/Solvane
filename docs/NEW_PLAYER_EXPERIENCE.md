@@ -2,7 +2,7 @@
 
 **New player experience · Design decision and implementation brief · 21 December 2026**
 
-[The Underways](dungeons/underways.md) · [Starting a continent](CONTINENT_CREATION.md) · [Starter hollows](HOLLOWS.md) · [Test guide](TESTING.md)
+[The Underways](dungeons/underways.md) · [Starting a continent](CONTINENT_CREATION.md) · [Starter hollows](HOLLOWS.md) · [Test guide](TESTING.md) · [Cinderwick and the Brass Coast](BRASS_COAST.md)
 
 > “I slept the other one while you fought. I found a door into the inn from underneath. There’s a light down there I want to go back for.”
 

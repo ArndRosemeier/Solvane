@@ -2,7 +2,7 @@
 
 **Cinderwick’s great starter dungeon · Design brief · 21 December 2026**
 
-[New player experience](../NEW_PLAYER_EXPERIENCE.md) · [Existing Under-Vaults](cinderwick.md) · [Vertical routes](verticality.md) · [Excavation](excavation.md)
+[New player experience](../NEW_PLAYER_EXPERIENCE.md) · [Existing Under-Vaults](cinderwick.md) · [Vertical routes](verticality.md) · [Excavation](excavation.md) · [Cinderwick and the Brass Coast](../BRASS_COAST.md)
 
 > “Dropped a copper down there forty years ago. Still waiting for the splash.”
 >

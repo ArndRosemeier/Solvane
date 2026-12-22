@@ -2401,7 +2401,7 @@
       "body": "f",
       "town": "cinderwick",
       "post": "market",
-      "hail": "My books are open, {name}. Your [badge], [plates] at level 3, the [auction] at 4. Need the island [ledger] or [passage]?",
+      "hail": "My books are open, {name}. Your [badge], a sunken [book], [plates] at level 3, the [auction] at 4. Need the island [ledger] or [passage]?",
       "greetings": [
         {"after": "a_debt_in_brass", "say": "Eighteen families got their back pay at the [hall]. Mother hung the brass receipt at the Good Aunt by the stranded boiler on Salvage Beach."},
         {"after": "a_place_at_the_table", "say": "The night crew reads a name off your spoon before supper. Visit the Good Aunt's [galley] by the stranded boiler on Salvage Beach."},
@@ -2429,6 +2429,11 @@
           "say": "Your badge went for three copper at breakfast. I put it in your hand myself. So why did Boro just stamp it a second time? Follow Salvage Road west from the scales. Boro stands outside the smithy on your left, beside Mili Tongs.",
           "offer": "one_badge_two_owners",
           "after": "One stamp for you and one for the crab. Read the [charter] or stand with the [crew]."
+        },
+        "book": {
+          "say": "A merchant dropped his order book overboard. Guaranteed waterproof, he says. The binding, he adds. Take an impression of the brass cover below the yellow buoy off Salvage Beach. Already got one? Sign here and speak to me again.",
+          "offer": "waterproof_contract",
+          "after": "I paid out for the binding. The clam can keep the paper. Ask Boro Rivet at the smithy about the valve order."
         },
         "charter": {
           "say": "File under the Cartel charter. The owner gets salvage rights, the beach hands get a fixed wage. Three meals on a good day or a bad one. Tell Boro 'charter' at the smithy, or hear out the [crew].",
@@ -2509,7 +2514,7 @@
       "body": "m",
       "town": "cinderwick",
       "post": "smithy:2",
-      "hail": "Mind the steam. I handle [charter] and [crew] claims, [crabs], [beach] soundings and [auction] seals. Business at the [hall], the [galley] or [inland]?",
+      "hail": "Mind the steam. I handle [charter] and [crew] claims, [crabs], [beach] soundings, [valve] orders and [auction] seals. Business at the [hall], the [galley] or [inland]?",
       "greetings": [
         {"ready": "one_badge_two_owners", "say": "Still here? Head east along Salvage Road to Rissa Brass at the market scales. Tell her about the crab."},
         {"after": "a_debt_in_brass", "say": "I stamped the last wage for Old Overtime's cook. The brass receipt's at the Good Aunt by the stranded boiler on Salvage Beach."},
@@ -2526,6 +2531,13 @@
         },
         "crew": {
           "say": "The hands take their chances with the tide. Sign up at Rissa's market stall."
+        },
+        "valve": {
+          "say": "Every valve that leaves this shop gets my stamp. Rissa at the market keeps the orders. Ask her about the sunken book.",
+          "say_after": {
+            "quest": "waterproof_contract",
+            "say": "That's my grandfather's stamp. Twelve sluice valves for Lower Copper Street. See the delivery depth? That street's below sea level. And somebody signed for all twelve. I’d check the [beach] soundings."
+          }
         },
         "crabs": {
           "say": "Little shore crabs keep jamming the beach combs. Head south from the smithy to the water. Clear two on the sand below the quays or along the shore to Salvage Beach. Give the big steaming one a wide berth. That's Kettleback.",
@@ -5097,6 +5109,32 @@
       "done": "I see. You bought a share in the comb, and the crab bought a share in you. We've got two ways of dividing the catch. Choose the [charter] or the [crew].",
       "emblem": "letter",
       "equipment": true
+    },
+    {
+      "id": "waterproof_contract",
+      "title": "A Thoroughly Waterproof Contract",
+      "level": 1,
+      "size": "small",
+      "giver": "rissa_brass",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Read a merchant’s order book in the jaws of a giant clam.",
+      "offer": "A merchant dropped his order book overboard. Guaranteed waterproof, he says. The binding, he adds. Take an impression of the brass cover below the yellow buoy off Salvage Beach. Already got one? Sign here and speak to me again.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "shallows/waterproof_book",
+          "text": "Find the yellow buoy. Follow Salvage Road west, then south to Salvage Beach. The buoy is about 90 m east of the Good Aunt. By default, hold C to dive, press F to inspect the book in the giant clam and hold Space to rise."
+        }
+      ],
+      "back": "Return to Rissa Brass at the Cinderwick market scales with the impression.",
+      "done": "The pages are pulp, but he pressed hard enough to leave the last order in the brass. Twelve sluice valves. Take that stamp to Boro Rivet outside the smithy west of here. Ask him about the valve order.",
+      "done_after": {
+        "quest": "the_crews_mark",
+        "say": "Let me make a rubbing for the night crew before I file this. Twelve sluice valves, pressed right through the paper into the brass. Ask Boro Rivet outside the smithy west of here about the valve order."
+      },
+      "emblem": "letter"
     },
     {
       "id": "the_cartels_mark",
