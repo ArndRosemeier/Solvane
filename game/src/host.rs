@@ -18,8 +18,6 @@ use crate::intent::{Intent, Logged, PlayerId};
 use serde::{Deserialize, Serialize};
 use solvane_areas::{Site, SiteKind};
 use solvane_base::flat::{self, Frame};
-use solvane_rules::data::Rank;
-use solvane_rules::data::Stat;
 #[cfg(test)]
 use solvane_rules::data::TargetKind;
 use solvane_rules::data::Rank;

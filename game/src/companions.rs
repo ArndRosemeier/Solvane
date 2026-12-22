@@ -467,7 +467,6 @@ impl Roster {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_rules as rules;
     use solvane_base::flat;
     use solvane_game::host::{OpenGround, XpFrom};
     use crate::test_rules as rules;

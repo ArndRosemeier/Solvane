@@ -24,8 +24,6 @@ use crate::character::{self, Base};
 use crate::clipbake;
 use crate::cliplib;
 use solvane_base::flat;
-use solvane_base::rng::{name_hash, Rng};
-use solvane_base::srgb::Srgb;
 pub(crate) mod below_market;
 // Full animated shopkeepers. Keep a hysteresis band even under pressure.
 const WAKE_M: f32 = 120.;
