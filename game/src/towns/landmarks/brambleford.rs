@@ -216,6 +216,9 @@ fn wheel() -> EngineResult<Mesh> {
     Ok(m)
 }
 
+/// How far a gable stands before its cheek walls' front.
+const PROUD: f32 = 0.012;
+
 impl Shop {
     /// A glazed porthole between the heavy oak posts. Its sill is a herb
     /// box, with small trailing leaves and a few clumps of flowers.
@@ -545,8 +548,7 @@ impl Shop {
                 let normal = Vec3::Z * d;
                 quad(
                     &mut self.render,
-                    // Just before the cheek walls' front.
-                    &(frame * Mat4::from_translation(normal * 0.012)),
+                    &(frame * Mat4::from_translation(normal * PROUD)),
                     [
                         Vec3::new(-span, start, depth * d),
                         Vec3::new(span, start, depth * d),
