@@ -118,17 +118,26 @@ mod tests {
         }
     }
 
+    // Each pull needs a fresh host, but every camp stands on the same
+    // carved floor. Resolve each distinct 3D query once per test.
+    fn camp_floor(w: &Warren) -> impl Fn(f32, f32, Option<f32>) -> Result<f32, String> + '_ {
+        let floors = std::cell::RefCell::new(std::collections::BTreeMap::new());
+        move |x, z, y| {
+            let at = [x, y.unwrap() + 2., z];
+            floors.borrow_mut().entry(at.map(f32::to_bits))
+                .or_insert_with(|| w.dry_floor_below(at, 8.))
+                .ok_or_else(|| "wet or unsupported".into())
+        }
+    }
+
     #[test]
     #[ignore = "slow: isolates every deep pull in the actual stacked carve"]
     fn underways_ladders_refuges_and_deep_pulls_are_separate() {
         let (w, camps) = setup();
+        let floor_at = camp_floor(&w);
         let check = |feet, target: Option<&Camp>| {
             let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
-            host.spawn_camps(camps.clone(), |x, z, y| {
-                w.dry_floor_below([x, y.unwrap() + 2., z], 8.)
-                    .ok_or_else(|| "wet or unsupported".into())
-            })
-            .unwrap();
+            host.spawn_camps(camps.clone(), &floor_at).unwrap();
             let level = target.map_or(1, |camp| camp.mobs[0].level);
             host.join_as("Ava", Kit::new("warrior", "human", level), feet, 0.)
                 .unwrap();
@@ -173,6 +182,7 @@ mod tests {
     #[test]
     fn underways_pulls_one_then_two_then_the_keeper() {
         let (w, camps) = setup();
+        let floor_at = camp_floor(&w);
         for (start, id, count) in [
             ([-1544., -17.6, 3497.], "underways_scavenger", 1),
             // From the pool, only the nearer rat is inside its 9 m notice
@@ -184,11 +194,7 @@ mod tests {
             ([-1548., -22., 3564.], HUNT, 1),
         ] {
             let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
-            host.spawn_camps(camps.clone(), |x, z, y| {
-                w.dry_floor_below([x, y.unwrap() + 2., z], 8.)
-                    .ok_or_else(|| "wet or unsupported".into())
-            })
-            .unwrap();
+            host.spawn_camps(camps.clone(), &floor_at).unwrap();
             let [x, y, z] = start;
             let floor = w.dry_floor_below([x, y + 1.5, z], 3.).unwrap();
             host.join_as("Ava", Kit::new("warrior", "human", 3), [x, floor, z], 0.)
