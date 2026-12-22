@@ -16,4 +16,4 @@ What they teach:
 - Clothing: muted ochre, russet, moss green, undyed linen; aprons for trades; guards in gambeson with spears.
 - Dusk: people gather at the inn (bench outside, door light), guards at the gate with lanterns, shopkeepers close up; streets thin out.
 - Dialogue: the giver's words in dark ink with red glowing keywords (EverQuest hail + keywords), name as a heading, accept/decline as ink buttons. Journal: quest list left with emblems, selected quest right with the giver's words, a sketch map, tally progress, rewards.
-- No floating markers anywhere (quests.json journal rule).
+- See [the quest signs](quest-marks.md) for the brass and moon-glass punctuation above speakers.

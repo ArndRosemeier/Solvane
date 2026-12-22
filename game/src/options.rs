@@ -177,6 +177,10 @@ pub struct Interface {
     pub onboarding_tips: bool,
     /// Relative danger on the atlas and the outdoor location plaque.
     pub map_peril: bool,
+    /// Animated punctuation over quest contacts.
+    pub quest_signs: bool,
+    /// Include jobs gated by level or earlier work on the maps and in town.
+    pub locked_quests: bool,
 }
 
 impl Default for Graphics {
@@ -224,6 +228,8 @@ impl Default for Interface {
             show_fps: false,
             onboarding_tips: true,
             map_peril: true,
+            quest_signs: true,
+            locked_quests: false,
         }
     }
 }
@@ -644,6 +650,10 @@ mod tests {
         o.interface.onboarding_tips = false;
         assert!(o.interface.map_peril);
         o.interface.map_peril = false;
+        assert!(o.interface.quest_signs);
+        assert!(!o.interface.locked_quests);
+        o.interface.quest_signs = false;
+        o.interface.locked_quests = true;
         let saved = serde_json::to_string(&o).unwrap();
         assert_eq!(serde_json::from_str::<Options>(&saved).unwrap(), o);
     }

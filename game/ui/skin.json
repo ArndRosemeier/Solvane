@@ -20,6 +20,27 @@
     ]
   },
   "text": {
+    "quest_talk": {
+      "font": "bold",
+      "size": 21,
+      "color": "#66DAFF",
+      "outline": "outline",
+      "outline_width": 2.0
+    },
+    "quest_return": {
+      "font": "bold",
+      "size": 21,
+      "color": "gold",
+      "outline": "outline",
+      "outline_width": 2.0
+    },
+    "quest_locked": {
+      "font": "bold",
+      "size": 21,
+      "color": "#BEC3CF",
+      "outline": "outline",
+      "outline_width": 2.0
+    },
     "banner": {
       "font": "title",
       "size": 34,
