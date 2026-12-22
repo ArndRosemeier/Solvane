@@ -226,12 +226,16 @@ pub struct CombatHud {
 /// The HUD parts of `data/ui.json` that hide out of combat.
 fn hide_list(ui_dir: &Path) -> Vec<String> {
     let path = ui_dir.join("../../data/ui.json");
-    let read = || -> Option<Vec<String>> {
-        let v: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(&path).ok()?).ok()?;
-        serde_json::from_value(v.get("hud")?.get("hide_out_of_combat")?.clone()).ok()
+    let read = || -> Result<Vec<String>, String> {
+        let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        serde_json::from_value(v["hud"]["hide_out_of_combat"].clone())
+            .map_err(|e| format!("hud.hide_out_of_combat: {e}"))
     };
-    read().unwrap_or_default()
+    read().unwrap_or_else(|e| {
+        crate::glog!("solvane: {}: {e}; every HUD part stays shown", path.display());
+        vec![]
+    })
 }
 
 fn shown(calm_s: f32, hide: &[String], part: &str) -> bool {

@@ -632,7 +632,13 @@ impl Host {
         let has_perches = spec.has_perches;
 
         let (sheet, name, rank, faction, boss) =
-            self.build_mob_sheet(&cm.creature, cm.level).ok()?;
+            match self.build_mob_sheet(&cm.creature, cm.level) {
+                Ok(made) => made,
+                Err(e) => {
+                    crate::glog!("solvane: camp {c} stands without {}: {e}", cm.creature);
+                    return None;
+                }
+            };
         let level = sheet.level;
         let team = if is_watch {
             self.watch_team(faction.as_deref()?)
@@ -689,7 +695,10 @@ impl Host {
                 m.yaw_deg = yaw;
             }
         } else if has_site_life {
-            let _ = self.settle_mob_in_camp(c, unit, cm.role.clone(), look.clone());
+            // It stands where it spawned then, with no camp life.
+            if let Err(e) = self.settle_mob_in_camp(c, unit, cm.role.clone(), look.clone()) {
+                crate::glog!("solvane: {e}");
+            }
         } else if has_perches {
             if let Some(spots) = self.camp_spots.get_mut(c) {
                 if !spots.is_empty() {

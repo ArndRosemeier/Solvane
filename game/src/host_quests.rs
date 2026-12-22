@@ -215,7 +215,8 @@ impl Host {
         };
         let mut reply: Reply = match r {
             Ok(r) => r,
-            Err(_) => {
+            Err(e) => {
+                crate::glog!("solvane: talking to {person}: {e}");
                 self.emit(Event::Refused {
                     who,
                     why: Refused::NoOne,
@@ -549,7 +550,10 @@ impl Host {
     fn quest_news(&mut self, who: PlayerId, news: News) {
         if let News::Abandoned { quest } = &news {
             if let (Some(book), Some(p)) = (&self.quest_book, self.players.get_mut(&who)) {
-                let _ = Self::quest_things_leave(self.rules, book, &mut p.inventory, quest, false);
+                let left = Self::quest_things_leave(self.rules, book, &mut p.inventory, quest, false);
+                if let Err(e) = left {
+                    crate::glog!("solvane: {quest} was given up but its things stay: {e}");
+                }
                 for pile in self.corpses.values_mut().flatten().filter(|c| c.owner == who) {
                     pile.things.retain(|(t, _)| !matches!(t, Thing::Goods(g)
                         if book.takes(quest).iter().any(|s| s.trophy.is_none() && s.takes(g))));

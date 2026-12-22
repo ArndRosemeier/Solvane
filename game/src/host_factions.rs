@@ -609,7 +609,12 @@ mod tests {
         h.tick();
         assert!(h.fight.unit(yeoman).engaged() && h.fight.unit(bandit).engaged());
         assert_eq!(h.fight.unit(yeoman).target(), Some(bandit));
-        run(&mut h, 3000);
+        for _ in 0..3000 {
+            run(&mut h, 1);
+            if !(h.fight.unit(yeoman).alive() && h.fight.unit(bandit).alive()) {
+                break;
+            }
+        }
         let (y, b) = (h.fight.unit(yeoman).alive(), h.fight.unit(bandit).alive());
         assert!(y != b, "one of them won: yeoman {y}, bandit {b}");
         assert!(

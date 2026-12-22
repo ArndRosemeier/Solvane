@@ -75,6 +75,8 @@ mod world_only_tests;
 mod close_arms_tests;
 #[cfg(test)]
 mod gear_stat_tests;
+#[cfg(test)]
+mod slot_tests;
 
 pub type UnitId = usize;
 
@@ -166,6 +168,8 @@ pub enum CastStop {
     InvalidTarget,
     OutOfRange,
     OutOfSight,
+    /// The pool ran dry before the cast was done.
+    OutOfPower,
 }
 
 /// Something that happened in the fight: the one stream the game's
@@ -358,7 +362,9 @@ pub struct Unit {
     meditating: bool,
     /// Where the unit sat down: meditation ends only on leaving it, not on the
     /// standing body's small settling.
-    sat_at: Pos,
+    /// None on a guest's copy: there a rest ends when the host says so, however
+    /// far the shown body is still easing into its place.
+    sat_at: Option<Pos>,
     /// Earliest next action after an instant release or failed feign.
     locked_until: f32,
     cast: Option<Cast>,
@@ -549,7 +555,7 @@ impl Unit {
             statuses: Vec::new(),
             ready_at: BTreeMap::new(),
             meditating: false,
-            sat_at: pos,
+            sat_at: Some(pos),
             locked_until: 0.0,
             cast: None,
             posture: None,
@@ -588,7 +594,7 @@ impl Unit {
             statuses: Vec::new(),
             ready_at: BTreeMap::new(),
             meditating: false,
-            sat_at: [0.0; 3],
+            sat_at: Some([0.0; 3]),
             locked_until: 0.0,
             cast: None,
             posture: None,
@@ -1005,11 +1011,11 @@ impl<'r> Fight<'r> {
     pub fn set_pos(&mut self, id: UnitId, pos: Pos) {
         if pos.iter().all(|v| v.is_finite()) {
             let u = &mut self.units[id];
-            let (dx, dz) = (pos[0] - u.sat_at[0], pos[2] - u.sat_at[2]);
-            if u.meditating
-                && (dx * dx + dz * dz > SIT_DRIFT_M * SIT_DRIFT_M
-                    || (pos[1] - u.sat_at[1]).abs() > SIT_DRIFT_M)
-            {
+            let walked_off = u.sat_at.is_some_and(|sat| {
+                let (dx, dz) = (pos[0] - sat[0], pos[2] - sat[2]);
+                dx * dx + dz * dz > SIT_DRIFT_M * SIT_DRIFT_M || (pos[1] - sat[1]).abs() > SIT_DRIFT_M
+            });
+            if walked_off {
                 u.meditating = false;
             }
             u.pos = pos;
@@ -1028,7 +1034,7 @@ impl<'r> Fight<'r> {
             && self.t + 1e-4 >= u.locked_until;
         self.units[id].meditating = on;
         if on {
-            self.units[id].sat_at = self.units[id].pos;
+            self.units[id].sat_at = Some(self.units[id].pos);
         }
         on
     }
@@ -1193,13 +1199,17 @@ impl<'r> Fight<'r> {
     /// Back on its feet with this share of its health (a revival, a respawn).
     pub fn revive(&mut self, id: UnitId, hp_share: f32) {
         self.disengage(id);
-        let max = self.max_hp(id);
         let u = &mut self.units[id];
         u.alive = true;
-        u.hp = (max * hp_share.clamp(0.01, 1.0)).max(1.0);
+        u.hp = 1.0;
         u.cast = None;
         u.statuses.clear();
         self.alive_units.insert(id);
+        // Death took everything off; what the sheet itself gives (gear,
+        // class and creature passives) comes back with life.
+        self.apply_passives(id);
+        self.refresh_pet_boon(id);
+        self.units[id].hp = (self.max_hp(id) * hp_share.clamp(0.01, 1.0)).max(1.0);
         self.emit(|_| FightEvent::Revived { unit: id });
     }
 
@@ -1214,10 +1224,40 @@ impl<'r> Fight<'r> {
     /// replaces its sheet and transient maps with minimal empty placeholders
     /// so sleeping slots retain negligible RAM.
     pub fn park_unit(&mut self, id: UnitId) {
+        self.forget_slot(id);
+        self.park_out_of_sight(id);
+    }
+
+    /// As [`Fight::park_unit`], on a guest's copy: the unit lives on in the
+    /// host's world, so what others have to do with it (a wound it left, a
+    /// target it is) stays as the host said.
+    pub fn park_out_of_sight(&mut self, id: UnitId) {
         self.lay_dead(id);
         self.combat_refs.remove(&id);
         self.alive_units.remove(&id);
         self.units[id] = Unit::parked();
+    }
+
+    /// Nobody keeps pointing at slot `id`, which soon belongs to another
+    /// unit: a wound it left would be that stranger's doing, and a cast or a
+    /// selection aimed at it would jump across the world.
+    fn forget_slot(&mut self, id: UnitId) {
+        let others: Vec<UnitId> = self.alive_units.iter().copied().filter(|o| *o != id).collect();
+        for o in others {
+            while let Some(i) = self.units[o].statuses.iter().position(|s| s.source == id) {
+                let gone = self.units[o].statuses.remove(i);
+                self.emit(|_| FightEvent::StatusOff {
+                    unit: o,
+                    status: gone.def.id.clone(),
+                });
+            }
+            if self.units[o].cast.as_ref().is_some_and(|c| c.target == id) {
+                self.end_cast(o, CastStop::TargetDead);
+            }
+            if self.units[o].target == Some(id) {
+                self.units[o].target = None;
+            }
+        }
     }
 
     /// Which life of slot `id` this is: 0 for the unit first made there, one
@@ -1415,6 +1455,12 @@ impl<'r> Fight<'r> {
             || current.power != sheet.power
             || current.pet_boons != sheet.pet_boons;
         self.units[id].sheet = sheet;
+        // Nobody goes on casting what they no longer know (a respec, a level
+        // set): co-op guests know a cast only by the sheet it is on.
+        let u = &self.units[id];
+        if (u.cast.as_ref()).is_some_and(|c| !u.sheet.abilities.iter().any(|a| a.id == c.ability.id)) {
+            self.end_cast(id, CastStop::Cancelled);
+        }
         let mut pools = BTreeMap::new();
         for p in self.units[id].sheet.pools.clone() {
             let share = shares
@@ -1438,9 +1484,11 @@ impl<'r> Fight<'r> {
         }
         if refit {
             if let Some(p) = self.pet_of(id) {
-                let kind = self.units[p].pet_kind().expect("summoned from a template");
-                let sheet = self.summon_sheet(id, kind).expect("existing summon");
-                self.set_sheet(p, sheet);
+                // A charmed mob came from no template: it keeps its own sheet.
+                if let Some(kind) = self.units[p].pet_kind() {
+                    let sheet = self.summon_sheet(id, kind).expect("existing summon");
+                    self.set_sheet(p, sheet);
+                }
             }
             self.refresh_pet_boon(id);
         }
@@ -2302,11 +2350,8 @@ impl<'r> Fight<'r> {
                 });
             }
         }
-        // Turning a power off costs nothing.
-        for c in ab.costs.iter().filter(|_| !off) {
-            if self.cost_value(user, ab, c) > self.available(user, c.resource) + 1e-4 {
-                return Err(Refused::Cost);
-            }
+        if !self.can_pay(user, ab) {
+            return Err(Refused::Cost);
         }
         if target != user {
             let in_range = match ab.caster_pulse() {
@@ -2324,6 +2369,14 @@ impl<'r> Fight<'r> {
             }
         }
         Ok(target)
+    }
+
+    /// Every pool holds what `ab` costs now. Turning a power off costs nothing.
+    fn can_pay(&self, user: UnitId, ab: &Ability) -> bool {
+        self.switch_is_on(user, &ab.effects)
+            || ab.costs.iter().all(|c| {
+                self.cost_value(user, ab, c) <= self.available(user, c.resource) + 1e-4
+            })
     }
 
     fn cost_value(&self, user: UnitId, ab: &Ability, c: &Cost) -> f32 {
@@ -2355,22 +2408,10 @@ impl<'r> Fight<'r> {
         if self.transit_blocks(user, target) {
             return;
         }
-        // Costs are paid when the ability lands; a cast can fail if the pool ran dry.
+        // Costs are paid when the ability lands (`finish_cast` checked them).
         // Turning a power off costs nothing.
         let off = self.switch_is_on(user, &ab.effects);
         let costs: &[Cost] = if off { &[] } else { &ab.costs };
-        for c in costs {
-            let v = self.cost_value(user, ab, c);
-            if v > self.available(user, c.resource) + 1e-4 {
-                self.units[user]
-                    .metrics
-                    .refused
-                    .entry(format!("{} (cost at finish)", ab.id))
-                    .and_modify(|n| *n += 1)
-                    .or_insert(1);
-                return;
-            }
-        }
         for c in costs {
             let v = self.cost_value(user, ab, c);
             *self.units[user]
@@ -2988,10 +3029,9 @@ impl<'r> Fight<'r> {
     }
 
     fn apply_passive_statuses(&mut self, id: UnitId, statuses: Vec<StatusDef>) {
-        if statuses.is_empty() {
-            return;
+        if !self.units[id].alive {
+            return; // `revive` puts them back
         }
-        let fx = Effects { statuses, ..Effects::default() };
         let ctx = Ctx {
             spell: false,
             threat_mult: 0.0,
@@ -2999,7 +3039,15 @@ impl<'r> Fight<'r> {
             periodic: false,
             auto: false,
         };
-        self.apply_effects(id, id, &fx, ctx);
+        // Not through `apply_effects`: nothing may refuse what a unit wears,
+        // not even a passage that keeps everyone else's spells out.
+        for s in &statuses {
+            for holder in self.who(id, id, s.on) {
+                if holder == id || !self.transit_blocks(id, holder) {
+                    self.apply_status(id, holder, s, ctx);
+                }
+            }
+        }
     }
 
     /// A saved summon can only come back beside a living owner who knows
@@ -3104,20 +3152,14 @@ impl<'r> Fight<'r> {
                 if self.units[holder].sheet.immune.contains(&cc) {
                     let who = self.units[holder].sheet.name.clone();
                     self.say(|| format!("{who} is immune to {cc:?}"));
-                    let status = Some(def.id.clone());
-                    self.emit(|f| FightEvent::Missed {
-                        user,
-                        target: holder,
-                        kind: MissKind::Immune,
-                        cause: f.cause(),
-                        status,
-                    });
+                    self.emit_immune(user, holder, &def.id);
                     return;
                 }
                 if self.above_control_cap(user, holder, cc) {
                     let who = self.units[holder].sheet.name.clone();
                     self.say(|| format!("{who} is too high level for {cc:?}"));
                     self.units[user].metrics.resisted += 1;
+                    self.emit_immune(user, holder, &def.id);
                     return;
                 }
             }
@@ -3162,6 +3204,7 @@ impl<'r> Fight<'r> {
                     None => {
                         let who = self.units[holder].sheet.name.clone();
                         self.say(|| format!("{who} is hardened against {cc:?} for now"));
+                        self.emit_immune(user, holder, &def.id);
                         return;
                     }
                 }
@@ -3248,6 +3291,10 @@ impl<'r> Fight<'r> {
             s.per_tick = per_tick.max(s.per_tick);
             s.absorb_left = absorb.max(s.absorb_left);
             s.source = user;
+            // The new cast's own terms: a rank or an augment may have changed them.
+            s.proc_ready.resize(def.procs.len(), 0.0);
+            s.tick = tick;
+            s.def = def.clone();
         } else {
             let procs = def.procs.len();
             u.statuses.push(Status {
@@ -3279,6 +3326,17 @@ impl<'r> Fight<'r> {
         if hostile && def.cc == Some(Cc::Charm) {
             self.charm(user, holder);
         }
+    }
+
+    /// Tells the caster that `holder` cannot take `status` (now).
+    fn emit_immune(&mut self, user: UnitId, holder: UnitId, status: &str) {
+        self.emit(|f| FightEvent::Missed {
+            user,
+            target: holder,
+            kind: MissKind::Immune,
+            cause: f.cause(),
+            status: Some(status.to_string()),
+        });
     }
 
     /// `id` (a mob a charm just took hold of) fights for `owner` as its
@@ -3899,9 +3957,9 @@ impl<'r> Fight<'r> {
         if ctx.depth >= 2 || !self.units[holder].alive {
             return;
         }
-        let mut fire: Vec<(usize, usize, Arc<StatusDef>)> = Vec::new();
+        let mut fire: Vec<(usize, Arc<StatusDef>)> = Vec::new();
         let hp_pct = self.units[holder].hp / self.max_hp(holder);
-        for (si, s) in self.units[holder].statuses.iter().enumerate() {
+        for s in &self.units[holder].statuses {
             for (pi, p) in s.def.procs.iter().enumerate() {
                 if p.trigger != trigger || s.proc_ready[pi] > self.t {
                     continue;
@@ -3914,15 +3972,17 @@ impl<'r> Fight<'r> {
                         continue;
                     }
                 }
-                fire.push((si, pi, s.def.clone()));
+                fire.push((pi, s.def.clone()));
             }
         }
-        for (si, pi, def) in fire {
+        for (pi, def) in fire {
             let p = &def.procs[pi];
             if !self.rng.chance(p.chance) {
                 continue;
             }
-            if let Some(s) = self.units[holder].statuses.get_mut(si) {
+            // By id: an earlier proc may have ended a status before this one.
+            let held = &mut self.units[holder].statuses;
+            if let Some(s) = held.iter_mut().find(|s| s.def.id == def.id) {
                 if s.proc_ready.len() > pi {
                     s.proc_ready[pi] = self.t + p.icd;
                 }
@@ -3974,7 +4034,10 @@ impl<'r> Fight<'r> {
             }
             self.finish_cast(id);
             self.tick_statuses(id);
-            self.regen(id);
+            // The dead do not mend.
+            if self.units[id].alive {
+                self.regen(id);
+            }
         }
         for &id in &active {
             if !self.units[id].alive {
@@ -4059,6 +4122,14 @@ impl<'r> Fight<'r> {
             Some(CastStop::OutOfRange)
         } else if (dodgeable || c.ability.target == TargetKind::Ally) && !self.sees(id, c.target) {
             Some(CastStop::OutOfSight)
+        } else if c.ability.target == TargetKind::Ally && !self.friends(id, c.target) {
+            // A charm broke during the cast: the pet is a foe again.
+            Some(CastStop::InvalidTarget)
+        } else if self.transit_blocks(id, c.target) {
+            Some(CastStop::InvalidTarget)
+        } else if !self.can_pay(id, &c.ability) {
+            // Songs or a foe drained the pool meanwhile.
+            Some(CastStop::OutOfPower)
         } else {
             None
         };
@@ -4082,7 +4153,10 @@ impl<'r> Fight<'r> {
             }
         }
         for i in due {
-            let Some(s) = self.units[id].statuses.get_mut(i) else {
+            // An earlier tick may have ended a status (damage wakes a sleeper)
+            // and moved the next ones up: never tick one that is not due.
+            let Some(s) = self.units[id].statuses.get_mut(i).filter(|s| s.next_tick <= now)
+            else {
                 continue;
             };
             s.next_tick += s.tick;

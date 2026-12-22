@@ -12,6 +12,7 @@ use crate::world_rules::{Ai, Death, Economy, PriceLevel, Quests, Session};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// The shortest cooldown a player ability may have: reserves pace the
 /// rotation, and only a big spell gets a lockout.
@@ -62,6 +63,8 @@ pub struct Rules {
     pub services: crate::services::ServicesFile,
     /// Veterans of the world's camps (`veterans.json`, see `crate::veterans`).
     pub veterans: crate::veterans::VeteransFile,
+    /// Every status of the data by its id (see [`Rules::status`]).
+    statuses: BTreeMap<String, Arc<StatusDef>>,
 }
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
@@ -193,8 +196,14 @@ impl Rules {
             augments,
             services,
             veterans,
+            statuses: BTreeMap::new(),
         };
         rules.bind_base_pools()?;
+        let mut statuses = BTreeMap::new();
+        for s in rules.status_sources().into_iter().flat_map(|(_, list)| list) {
+            statuses.entry(s.id.clone()).or_insert_with(|| Arc::new(s.clone()));
+        }
+        rules.statuses = statuses;
         rules.validate()?;
         rules.validate_items()?;
         rules.validate_world()?;
@@ -210,6 +219,105 @@ impl Rules {
         rules.validate_veterans()?;
         rules.check_trades()?;
         Ok(rules)
+    }
+
+    /// Every status in the data, by where it is written: classes, augments,
+    /// perks, mobs, pets, bosses, aspects, the world's own.
+    fn status_sources(&self) -> Vec<(String, Vec<&StatusDef>)> {
+        let mut sources: Vec<(String, Vec<&StatusDef>)> = Vec::new();
+        fn kit(what: String, abs: &[Ability]) -> (String, Vec<&StatusDef>) {
+            let mut v = Vec::new();
+            for a in abs {
+                walk_statuses(&a.effects, &mut v);
+            }
+            (what, v)
+        }
+        for (id, cl) in &self.classes {
+            sources.push(kit(format!("classes/{id}.json"), &cl.abilities));
+            sources.push(kit(format!("classes/{id}.json utility spells"), &cl.utility_spells));
+            let mut v = Vec::new();
+            for p in &cl.passives {
+                walk_status(&p.status, &mut v);
+            }
+            sources.push((format!("classes/{id}.json passives"), v));
+            let mut v = Vec::new();
+            for m in &cl.masteries {
+                for t in &m.tiers {
+                    for p in &t.passives {
+                        walk_status(p, &mut v);
+                    }
+                    for a in &t.augments {
+                        if let Some(fx) = &a.effects {
+                            walk_statuses(fx, &mut v);
+                        }
+                    }
+                }
+            }
+            sources.push((format!("classes/{id}.json masteries"), v));
+            let mut v = Vec::new();
+            for ut in &cl.utilities {
+                if let Some(st) = &ut.status {
+                    walk_status(st, &mut v);
+                }
+            }
+            sources.push((format!("classes/{id}.json utilities"), v));
+        }
+        let families = self
+            .mobs
+            .families
+            .iter()
+            .map(|f| ("family", &f.id, &f.abilities, &f.passives));
+        let pets = self
+            .mobs
+            .pets
+            .iter()
+            .map(|p| ("pet", &p.id, &p.abilities, &p.passives));
+        for (kind, id, abilities, passives) in families.chain(pets) {
+            let (what, mut v) = kit(format!("mobs.json {kind} `{id}`"), abilities);
+            for p in passives {
+                walk_status(p, &mut v);
+            }
+            sources.push((what, v));
+        }
+        for b in &self.bestiary.bosses {
+            let (what, mut v) = kit(format!("bestiary.json boss `{}`", b.id), &b.abilities);
+            for p in &b.passives {
+                walk_status(p, &mut v);
+            }
+            sources.push((what, v));
+        }
+        let mut v = Vec::new();
+        for r in self.races.values() {
+            for p in &r.perks {
+                if let Some(a) = &p.ability {
+                    walk_statuses(&a.effects, &mut v);
+                }
+            }
+        }
+        sources.push(("races.json perks".into(), v));
+        let mut v = Vec::new();
+        for a in &self.loot.aspects {
+            walk_status(&a.status, &mut v);
+        }
+        sources.push(("loot.json aspects".into(), v));
+        let mut v = Vec::new();
+        for a in &self.augments.augments {
+            walk_statuses(&a.effects, &mut v);
+        }
+        sources.push(("augments.json".into(), v));
+        sources.push(kit("gm.json".into(), &self.gm.abilities));
+        let mut v = Vec::new();
+        walk_status(&self.services.meal.status, &mut v);
+        for s in self.world.statuses.values() {
+            walk_status(s, &mut v);
+        }
+        sources.push(("services.json meal and world.json statuses".into(), v));
+        sources
+    }
+
+    /// The status `id` as the data has it, whoever gives it.
+    pub fn status(&self, id: &str) -> Option<&Arc<StatusDef>> {
+        self.statuses.get(id)
     }
 
     fn validate(&self) -> Result<(), LoadError> {
@@ -1005,80 +1113,14 @@ impl Rules {
             }
         }
 
-        // Every status anywhere: classes, masteries, perks, mobs, pets, aspects.
-        let mut sources: Vec<(String, Vec<&StatusDef>)> = Vec::new();
-        fn kit(what: String, abs: &[Ability]) -> (String, Vec<&StatusDef>) {
-            let mut v = Vec::new();
-            for a in abs {
-                walk_statuses(&a.effects, &mut v);
-            }
-            (what, v)
-        }
-        for (id, cl) in &self.classes {
-            sources.push(kit(format!("classes/{id}.json"), &cl.abilities));
-            let mut v = Vec::new();
-            for m in &cl.masteries {
-                for t in &m.tiers {
-                    for p in &t.passives {
-                        walk_status(p, &mut v);
-                    }
-                    for a in &t.augments {
-                        if let Some(fx) = &a.effects {
-                            walk_statuses(fx, &mut v);
-                        }
-                    }
-                }
-            }
-            sources.push((format!("classes/{id}.json masteries"), v));
-            let mut v = Vec::new();
-            for ut in &cl.utilities {
-                if let Some(st) = &ut.status {
-                    walk_status(st, &mut v);
-                }
-            }
-            sources.push((format!("classes/{id}.json utilities"), v));
-        }
-        let families = self
-            .mobs
-            .families
-            .iter()
-            .map(|f| ("family", &f.id, &f.abilities, &f.passives));
-        let pets = self
-            .mobs
-            .pets
-            .iter()
-            .map(|p| ("pet", &p.id, &p.abilities, &p.passives));
-        for (kind, id, abilities, passives) in families.chain(pets) {
-            let (what, mut v) = kit(format!("mobs.json {kind} `{id}`"), abilities);
-            for p in passives {
-                if !p.toggle {
-                    return err(format!("{what}: passive `{}` must be a toggle", p.id));
-                }
-                walk_status(p, &mut v);
-            }
-            sources.push((what, v));
-        }
-        for b in &self.bestiary.bosses {
-            let (what, mut v) = kit(format!("bestiary.json boss `{}`", b.id), &b.abilities);
-            for p in &b.passives {
-                walk_status(p, &mut v);
-            }
-            sources.push((what, v));
-        }
-        let mut v = Vec::new();
-        for r in self.races.values() {
-            for p in &r.perks {
-                if let Some(a) = &p.ability {
-                    walk_statuses(&a.effects, &mut v);
-                }
+        let families = (self.mobs.families.iter()).map(|f| ("family", &f.id, &f.passives));
+        let pets = (self.mobs.pets.iter()).map(|p| ("pet", &p.id, &p.passives));
+        for (kind, id, passives) in families.chain(pets) {
+            if let Some(p) = passives.iter().find(|p| !p.toggle) {
+                return err(format!("mobs.json {kind} `{id}`: passive `{}` must be a toggle", p.id));
             }
         }
-        sources.push(("races.json perks".into(), v));
-        let mut v = Vec::new();
-        for a in &self.loot.aspects {
-            walk_status(&a.status, &mut v);
-        }
-        sources.push(("loot.json aspects".into(), v));
+        let sources = self.status_sources();
         for (what, list) in &sources {
             for s in list {
                 if let Some(g) = &s.group {

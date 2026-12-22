@@ -99,7 +99,7 @@ pub const CORPSE_LOOT_S: f32 = 120.0;
 /// What a kill left on its corpse for one player.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Corpse {
-    /// Whose loot it is (personal loot, `loot.json` â†’ `co_op`).
+    /// Whose loot it is (personal loot, `loot.json` → `co_op`).
     pub owner: PlayerId,
     /// Things and how many of each.
     pub things: Vec<(Thing, u32)>,
@@ -299,8 +299,12 @@ impl Host {
     fn roll_loot(&mut self, credit: &KillCredit) {
         let (unit, owner, sharers) = (credit.unit(), credit.owner(), credit.sharers());
         let m = &self.mobs[&unit];
-        let Ok(mut ctx) = self.rules.drop_context(&m.creature, m.level, m.underground) else {
-            return;
+        let mut ctx = match self.rules.drop_context(&m.creature, m.level, m.underground) {
+            Ok(ctx) => ctx,
+            Err(e) => {
+                crate::glog!("solvane: {} left no loot: {e}", m.creature);
+                return;
+            }
         };
         let creature = m.creature.clone();
         // A veteran: its rank's drops, and a keepsake named for it.
@@ -337,14 +341,15 @@ impl Host {
             } else {
                 engine::rng::mix64(seed ^ ((u64::from(who.0) + 1) << 48))
             };
-            if let Ok(drop) = self.rules.loot(&LootSource::Kill(&ctx), personal) {
-                self.leave_loot(
+            match self.rules.loot(&LootSource::Kill(&ctx), personal) {
+                Ok(drop) => self.leave_loot(
                     unit,
                     who,
                     drop,
                     &ctx.family,
                     (who == owner && sharers.contains(&who)).then_some(&creature),
-                );
+                ),
+                Err(e) => crate::glog!("solvane: {creature}'s loot for player {}: {e}", who.0),
             }
         }
     }
@@ -481,7 +486,7 @@ impl Host {
                     if m.boss && thing.gear().is_some_and(|item| item.seeded.is_some()) {
                         p.kit.boss_rewards.0.insert(m.creature.clone());
                     }
-                    taken.push(if n > 1 { format!("{name} Ã—{n}") } else { name });
+                    taken.push(if n > 1 { format!("{name} ×{n}") } else { name });
                 }
                 Err(r) => {
                     refusal = Some(r);
@@ -555,7 +560,7 @@ impl Host {
         self.emit(Event::Equipped { who });
     }
 
-    /// A player died: everything worn wears (`items.json` â†’ `durability`).
+    /// A player died: everything worn wears (`items.json` → `durability`).
     pub(super) fn death_wear(&mut self, who: PlayerId) {
         if let Some(p) = self.players.get_mut(&who) {
             if p.inventory.apply(self.rules, ItemOp::DeathWear).is_ok() {

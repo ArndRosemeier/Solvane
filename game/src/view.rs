@@ -817,6 +817,7 @@ fn stopped_reason(reason: solvane_rules::fight::CastStop) -> Option<&'static str
         InvalidTarget => "you can no longer attack that target",
         OutOfRange => "target out of range",
         OutOfSight => "target out of sight",
+        OutOfPower => "not enough power left",
         Unknown | Cancelled | Death | Disengaged => return None,
     })
 }
