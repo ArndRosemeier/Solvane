@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.770 (2026-12-21)
+
+- Invisibility and every other way of hiding (Hide, Camouflage, Shroud of the Grave and the like) now end as soon as you interact with something: open a chest, pull a lever, open a door, loot a corpse, talk to someone, trade, use a service or your home stone. Before, only an attack, a cast or a run ended them. An interaction the game turns down (too far away, nobody there) leaves you hidden. (Arnd: "invisibility needs to drop as soon as any interaction is done".)
+
 ## 0.769 (2026-12-21)
 
 - Town guards keep to their own streets. A guard no longer turns on a monster more than 8 m above or below it, and feuding factions keep to their own floor the same way, so Cinderwick's Brass Quay wardens stop running after the rats and beasts in the sewers and vaults under the market and the inn (Arnd: "the brass quay wardens are chasing phantoms. I guess they sense mobs below them in the sewers").

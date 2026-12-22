@@ -2,12 +2,13 @@
 //! resurrection or a portal): Call of the Hero, Summon Remains, Pick Locks,
 //! Gate and Translocate. And staying unseen (Hide, Camouflage, Invisibility,
 //! Shroud of the Grave): mobs do not notice a hidden player; an attack, a
-//! cast or a fight ends it, and a run ends hiding but not invisibility
+//! cast, a fight or an interaction (a chest, a door, a talk, a trade) ends
+//! it, and a run ends hiding but not invisibility
 //! (`world.json` `utility_tags`). Which class utilities a player can cast
 //! is [`utility_works`].
 
 use super::{flat, Event, Host, Refused};
-use crate::intent::PlayerId;
+use crate::intent::{Intent, PlayerId};
 use solvane_rules::data::{Effects, Rarity};
 use solvane_rules::inventory::{ItemOp, Thing};
 use solvane_rules::{FightEvent, UnitId};
@@ -48,6 +49,31 @@ const WALK_SLACK: f32 = 1.15;
 const CALLED_M: f32 = 1.5;
 /// How far in front of the caster Summon Remains sets the gravestone (m).
 const REMAINS_M: f32 = 1.6;
+
+/// Whether `intent` deals with the world or a person: a chest, a lever, a
+/// door, a corpse, a talk, a trade, a service, the home stone. One the host
+/// carries out shows a hidden player, as an attack or a cast does.
+pub(super) fn interacts(intent: &Intent) -> bool {
+    use super::ExchangeOp;
+    match intent {
+        Intent::Interact(_)
+        | Intent::LootCache { .. }
+        | Intent::OpenDoor(_)
+        | Intent::Loot { .. }
+        | Intent::Hail { .. }
+        | Intent::Ask { .. }
+        | Intent::Converse { .. }
+        | Intent::AcceptQuest(_)
+        | Intent::Trade(_)
+        | Intent::Service(_)
+        | Intent::OpenPassage { .. }
+        | Intent::HomeStone => true,
+        // Starting or taking up a trade with another player; what follows
+        // happens to one who already shows.
+        Intent::Exchange(op) => matches!(op, ExchangeOp::Ask { .. } | ExchangeOp::Answer { accept: true }),
+        _ => false,
+    }
+}
 
 fn hides(fx: &Effects) -> bool {
     fx.statuses
@@ -293,6 +319,17 @@ impl Host {
         }
     }
 
+    /// After an interaction (see [`interacts`]): unless the host turned it
+    /// down, every kind of hiding on `who` ends.
+    pub(super) fn shown_by_interaction(&mut self, who: PlayerId, unit: UnitId, seen: usize) {
+        let refused = self.events.get(seen..).unwrap_or(&[]).iter().any(|s| s.event.refuses(who));
+        if refused || !self.any_hiding(unit) {
+            return;
+        }
+        self.fight.end_tagged(unit, &ALL_HIDING);
+        self.drain_fight();
+    }
+
     /// Running (faster than a walk) shows a hidden player.
     pub(super) fn hiding_tick(&mut self) {
         let walk = self.speeds.walk_mps * WALK_SLACK;
@@ -494,6 +531,27 @@ mod tests {
             &e.event,
             Event::Fight(FightEvent::StatusOff { status, .. }) if status == "invisibility"
         )));
+    }
+
+    #[test]
+    fn opening_a_chest_or_talking_shows_the_invisible_and_the_hidden() {
+        let gold = || Thing::Goods(solvane_rules::inventory::Goods {
+            id: "gold".into(), name: "gold".into(), kind: "quest".into(), value: 0, weight: 0.,
+        });
+        for (class, level, ability) in [("wizard", 14, "invisibility"), ("rogue", 20, "hide")] {
+            let mut h = host();
+            let me = h.join_as("Ava", Kit::new(class, "human", level), [0.; 3], 0.).unwrap();
+            let unit = h.player(me).unwrap().unit;
+            h.install_mechanism(Mechanism::chest("far", [30., 0., 0.], gold())).unwrap();
+            h.install_mechanism(Mechanism::chest("box", [1., 0., 0.], gold())).unwrap();
+            cast(&mut h, me, ability);
+            assert!(h.hidden(unit), "{ability}: unseen");
+            h.apply_intent(me, Intent::Interact("far".into()));
+            h.apply_intent(me, Intent::Hail { person: "nobody".into() });
+            assert!(h.hidden(unit), "{ability}: what the host turns down shows nobody");
+            h.apply_intent(me, Intent::Interact("box".into()));
+            assert!(!h.hidden(unit), "{ability}: opening the chest shows them");
+        }
     }
 
     #[test]

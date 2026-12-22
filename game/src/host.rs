@@ -772,6 +772,23 @@ pub enum Event {
     },
 }
 
+impl Event {
+    /// Whether this turns down something `who` asked for.
+    pub fn refuses(&self, who: PlayerId) -> bool {
+        match self {
+            Event::Refused { who: w, .. }
+            | Event::BarsRefused { who: w, .. }
+            | Event::AugmentRefused { who: w, .. }
+            | Event::ServiceRefused { who: w, .. }
+            | Event::TradeRefused { who: w, .. }
+            | Event::ItemRefused { who: w, .. }
+            | Event::QuestRefused { who: w, .. }
+            | Event::HomeStoneRefused { who: w, .. } => *w == who,
+            _ => false,
+        }
+    }
+}
+
 /// An event with the rules tick it happened on.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Stamped {
@@ -1798,6 +1815,8 @@ impl Host {
             return;
         };
         let unit = p.unit;
+        // An interaction that is carried out shows a hidden player.
+        let watch = (!self.mirror && spells::interacts(&intent)).then_some(self.events.len());
         match intent {
             Intent::Interact(id) => self.interact(who, &id),
             Intent::LootCache { id, index } => self.loot_cache(who, &id, index.map(|i| i as usize)),
@@ -1921,38 +1940,7 @@ impl Host {
             Intent::Illusion { ability, people } => {
                 self.use_player_ability(who, ability, abilities::Aim { people: Some(people), ..Default::default() })
             }
-            Intent::AutoAttack(on) => {
-                if on && self.fight.unit(unit).target().is_none() {
-                    self.emit(Event::Refused {
-                        who,
-                        why: Refused::NoTarget,
-                    });
-                    return;
-                }
-                if on {
-                    if let Some(t) = self.fight.unit(unit).target() {
-                        if self.fight.unit(t).side() == Side::Players {
-                            self.emit(Event::Refused {
-                                who,
-                                why: Refused::NotAFoe,
-                            });
-                            return;
-                        }
-                    }
-                }
-                if on { p.ride.interrupt(); }
-                self.fight.set_auto_attack(unit, on);
-                // Swinging at a wild animal starts the fight with it (a camp
-                // mob has noticed the player long before it is in reach).
-                if on {
-                    if let Some(t) = self.fight.unit(unit).target() {
-                        let wild = self.mobs.get(&t).is_some_and(|m| m.wild.is_some());
-                        if wild && !self.fight.unit(t).engaged() && self.fight.unit(t).alive() {
-                            self.fight.aggro(t, unit);
-                        }
-                    }
-                }
-            }
+            Intent::AutoAttack(on) => self.auto_attack(who, unit, on),
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
             Intent::Scribe { from } => self.scribe(who, from),
             Intent::SetBars(bars) => self.set_bars(who, *bars),
@@ -2000,6 +1988,47 @@ impl Host {
                         who,
                         why: Refused::CantNow,
                     });
+                }
+            }
+        }
+        if let Some(seen) = watch {
+            self.shown_by_interaction(who, unit, seen);
+        }
+    }
+
+    /// Auto-attack on or off; on needs a foe as target.
+    fn auto_attack(&mut self, who: PlayerId, unit: UnitId, on: bool) {
+        if on && self.fight.unit(unit).target().is_none() {
+            self.emit(Event::Refused {
+                who,
+                why: Refused::NoTarget,
+            });
+            return;
+        }
+        if on {
+            if let Some(t) = self.fight.unit(unit).target() {
+                if self.fight.unit(t).side() == Side::Players {
+                    self.emit(Event::Refused {
+                        who,
+                        why: Refused::NotAFoe,
+                    });
+                    return;
+                }
+            }
+        }
+        if on {
+            if let Some(p) = self.players.get_mut(&who) {
+                p.ride.interrupt();
+            }
+        }
+        self.fight.set_auto_attack(unit, on);
+        // Swinging at a wild animal starts the fight with it (a camp
+        // mob has noticed the player long before it is in reach).
+        if on {
+            if let Some(t) = self.fight.unit(unit).target() {
+                let wild = self.mobs.get(&t).is_some_and(|m| m.wild.is_some());
+                if wild && !self.fight.unit(t).engaged() && self.fight.unit(t).alive() {
+                    self.fight.aggro(t, unit);
                 }
             }
         }
