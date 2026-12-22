@@ -1,5 +1,5 @@
 {
-  "note": "Named rares (world population plan, wave 6): two per alpha region. Each named (a bestiary `bosses` entry with its own loot in loot.json seeded_items) shares a spot with one mob of a planned camp of `recipe` in `region`: the one of creature `stands_in_for` (its placeholder), in the camp whose placeholder level lies closest to two below the named's. Only one of the two is up at a time; each time the placeholder comes back, the named comes instead with ai.json respawn.named.placeholder_chance (game/src/host_named.rs).",
+  "note": "Named rares (world population plan, wave 6): two per alpha region plus the Brass Coast hunts. Each named (a bestiary `bosses` entry with its own loot in loot.json seeded_items) shares a spot with one mob of a planned camp of `recipe` in `region`: the one of creature `stands_in_for` (its placeholder), in the camp whose placeholder level lies closest to two below the named's. Only one of the two is up at a time; each time the placeholder comes back, the named comes instead with ai.json respawn.named.placeholder_chance (game/src/host_named.rs).",
   "rares": [
     {"named": "letter_opener", "region": "sylvaris_the_alabaster_spires", "recipe": "lynx_hunting", "stands_in_for": "pine_lynx"},
     {"named": "vellum_widow", "region": "sylvaris_the_alabaster_spires", "recipe": "forest_spider_lair", "stands_in_for": "forest_spider"},
@@ -11,6 +11,11 @@
     {"named": "elsin_of_the_reeds", "region": "duskhollow_fen", "recipe": "fen_banshee", "stands_in_for": "weeping_banshee", "existing_host": true},
     {"named": "korr_of_the_lost_clutch", "region": "solkara_the_ember_terraces", "recipe": "drake_hatchlings", "stands_in_for": "canyon_drake_hatchling"},
     {"named": "sunspindle", "region": "solkara_the_ember_terraces", "recipe": "shore_crabs", "stands_in_for": "shore_crab"},
+    {"named": "dividend", "region": "cinderwick_the_brass_quays", "recipe": "bilge_ooze", "stands_in_for": "bilge_ooze"},
+    {"named": "second_signature", "region": "cinderwick_the_brass_quays", "recipe": "bleached_skeletons", "stands_in_for": "sun_bleached_skeleton"},
+    {"named": "sailcloth", "region": "cinderwick_the_brass_quays", "recipe": "drake_hatchlings", "stands_in_for": "canyon_drake_hatchling"},
+    {"named": "ninepence", "region": "cinderwick_the_brass_quays", "recipe": "penny_steam_vent", "stands_in_for": "penny_steam"},
+    {"named": "unpaid_hour", "region": "cinderwick_the_brass_quays", "recipe": "shift_pair", "stands_in_for": "shift_clinker"},
     {
       "named": "spooltail",
       "region": "cinderwick_the_brass_quays",

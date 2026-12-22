@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.783 (2026-12-22)
+
+- [The Brass Coast](docs/BRASS_COAST.md) adds 40 optional quests, seven new quest givers, six recurring events and eight named encounters. Follow the market’s argument about shade, ask Old Fenn about the dawn catch or find the diving society’s helmet shed east of the Good Aunt.
+- Swim through the Wreck Garden and kelp to Lower Copper Street. Find Pella, catch your breath under two brass domes, earn five permanent diving upgrades and hear what answers Keeper Orr. Take the two-way siphon to Blackwater or follow the last depth marker into the Blue Hole.
+- Seabed hunters stay below the surface. The use key can inspect a nearby find after you finish speaking to a resident. Each player keeps their discoveries, even before signing a contract.
+
 ## 0.782 (2026-12-22)
 
 Less work per frame, with the same picture:

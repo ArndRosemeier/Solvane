@@ -631,7 +631,7 @@ impl Host {
         let has_site_life = spec.has_site_life;
         let has_perches = spec.has_perches;
 
-        let (sheet, name, rank, faction, boss) =
+        let (sheet, name, rank, faction, boss, seabed) =
             match self.build_mob_sheet(&cm.creature, cm.level) {
                 Ok(made) => made,
                 Err(e) => {
@@ -659,6 +659,7 @@ impl Host {
             level,
             rank,
             boss,
+            seabed,
             underground,
             unit,
             camp: c,

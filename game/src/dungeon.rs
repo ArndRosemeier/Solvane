@@ -20,7 +20,7 @@ pub mod tide;
 pub mod underways;
 mod weather;
 pub(crate) use hollow::in_route;
-mod fittings;
+pub(crate) mod fittings;
 pub mod keep;
 mod linen;
 pub(crate) mod sluice;

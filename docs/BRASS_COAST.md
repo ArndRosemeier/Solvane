@@ -14,7 +14,55 @@ Two friends meet at the inn after their first evening. One followed the beach ha
 
 Ask Rissa Brass at the Cinderwick market about the **[book]** to start **A Thoroughly Waterproof Contract** at level 1. Follow Salvage Road west, then south. Look east from the Good Aunt for the yellow buoy. Swim out on the surface, dive under the buoy and inspect the book inside the giant clam. You can also find it on your own. The clam keeps the book, each swimmer takes an impression and Rissa honours it even if you sign up afterwards. Ask Boro Rivet about the **[valve]** order to find out why the delivery address worries him.
 
-The [first inlet](../game/src/shallows.rs) has two low living ridges with an open route to air, seagrass and three animated fish species. Each species shares eight swimming poses across three colours through Engine’s placement tint. See the [route and visual checks](TESTING.md#salvage-beach). The society, town events, deeper routes and later mysteries below are proposals. The first contract works without the society’s shed or special gear.
+The [first inlet](../game/src/shallows.rs) has two low living ridges with an open route to air, seagrass and three animated fish species. Each species shares eight swimming poses across three colours through Engine’s placement tint. See the [route and visual checks](TESTING.md#salvage-beach). The first contract works without joining the society or earning any gear.
+
+## Playing the expansion
+
+The expansion adds **40 optional quests** to the first dive. Twenty-four begin with residents around town. Sixteen follow the diving society, from the first bucket to a return visit after Keeper Orr’s repair. Both original salvage claims still work. You can find things before taking the corresponding jobs.
+
+| Where to start | Ask about | What to expect |
+|---|---|---|
+| Lix Shade and Bim Bright at the market | **shadow** and **credit** | Two people rent out the same patch of shade. Take the dispute to auction. |
+| Old Fenn at the harbour | **catch**, **bout**, **verse**, **landing** | Follow missing baskets, an unfinished song and the night boats at Contraband Cove. |
+| Oona Fizz by the workshops | **weight**, **accident**, **nest**, **shift** | A demonstration goes wrong. Follow the debris from the boiler to the cliffs and Last Shift. |
+| Vela Velvet at the houses | **tenants**, **wood**, **lease** | Read the charcoal burner’s tablet and investigate some surprisingly industrious tenants. |
+| Slip Plumb at the hall | **wreckage**, **road**, **cattle** | Find the old milepost and work out why the orchard is sinking. |
+| Tilda Tin at the helmet shed | **bucket**, **rescue**, **equipment**, **union** | Learn to dive, find Pella and follow the brass line the crabs have been repairing. |
+
+Each of the fourteen callings has a chance to resolve an outing by questioning a witness. Players can also finish the ordinary hunt. The [quest file](../data/world/veridia/quests.json) gives the precise requirements and return contacts.
+
+### The dive route
+
+![The society, red mast, kelp, bell and Blue Hole, original concept views](../calibration/outer_isle/concept/expedition.png)
+
+1. **Salvage Beach.** Walk east from the Good Aunt towards the helmet shed. Tilda’s practice bucket is at the open front. The book buoy lies east of the shed. Look southeast for the red mast.
+2. **Wreck Garden.** Dive to the nameplate. Pella’s furnished brass dome lies nine metres west. Enter the dome and watch your air gauge recover. Take her lease to Tilda, then visit Cora. The lead boots are south of the wreck.
+3. **Kelp Forest.** Swim south from the wreck. The current pushes east through the reeds. Brace with Walk once you have the boots. Find the green lens, inspect the brass line and stop at the second dome for air.
+4. **Drowned Quarter.** Follow the lit street south to the belfry. Read the sign, take the bell impression and turn the mirror southwest of the chain. Talk to Boro, Tilda and Tivik. The optional predator hunts are east of the three main stops. Surface swimmers can pass over them.
+5. **Blue Hole.** Ask Old Fenn about the abyss at level 8. Read the rim marker first. Refill your breath on the surface, swim 14 metres south and dive straight down to the blue lamp. The current here runs west. Tilda can turn the wick into a permanent regulator.
+6. **Blackwater.** Ask Tilda about the siphon at level 12. The brass ring six metres east and three metres south of the chain takes you to the dry eastern side of the net pier. Use the return ring to surface above the street. The ride is an explicit interaction. No new dungeon entrance replaces an existing one.
+7. **A third stroke.** After the bell survey and **The Second Stroke**, ask Tivik about the answer at level 21. Return to the pull and listen again. Everyone can study a repaired world, including a guest who arrived after the shutter was fixed.
+
+The [five diving upgrades](../rules/src/quests/dives.rs) take effect on hand-in and stay with the character. They use completed quests, take no bag or equipment slots and travel to other waters. The bucket stretches a normal 30-second breath to 45 seconds. The boots and bladder each increase the relevant vertical speed by half. The window extends underwater inspection from 2 to 2.8 metres. The regulator and water-breathing magic both refill the gauge. The society’s spear is a joke about the hunting contract. Use your own weapon.
+
+### A day in town
+
+The [six events](../data/world/veridia/quay_rounds.json) leave sealed notes for late visitors. Keepers remain available at their usual posts. The inn’s bell, meal and toast reflect the current shift and the diner’s earlier choices.
+
+| Local time | Look for |
+|---|---|
+| 05–08 | The first fish basket at the pier |
+| 09–12 | Two leases for one awning in the market |
+| 13–16 | A flotation trial by the winch |
+| 17–20 | The supper list at the inn |
+| 21–02 | Green flashes at Contraband Cove |
+| Three hours after a sea squall | New wrack by the stranded boiler |
+
+Look for fifteen small unmarked objects on the strand and below it, plus the six event traces. Eight new named encounters carry their own keepsakes. The [survey](../data/world/veridia/dives.json) contains spoilers. See [the concept notes](../calibration/outer_isle/concept/expedition.md) for the visual targets.
+
+## Design brief and future ideas
+
+The following sections preserve the wider design. The guide above describes the playable routes. A continuous underground swim, active inventory gadgets, a choice to bring Pella ashore, additional hideaways and a further expedition at level 30 remain ideas for later work.
 
 ![Existing concept for the Brass Quays, from the bridge to the beach](../calibration/outer_isle/concept/brass-quays.png)
 

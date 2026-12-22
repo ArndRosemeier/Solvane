@@ -381,6 +381,9 @@
             { "creature": "redjaw_scout", "level": 9, "at": [1.2, 2.2] }
           ]
         },
+        {"id": "brass_coast_reef_crab", "name": "Wreck Garden · the broken davit", "at": [-1707, 3820], "mobs": [{"creature": "reef_crab", "level": 3, "yaw_deg": 268}, {"creature": "old_clamps", "level": 4, "yaw_deg": 268}], "named": [[1, 0]]},
+        {"id": "brass_coast_brine_slime", "name": "Kelp Forest · the salt beds", "at": [-1715, 3864], "mobs": [{"creature": "brine_slime", "level": 4, "yaw_deg": 268}, {"creature": "green_account", "level": 5, "yaw_deg": 268}], "named": [[1, 0]]},
+        {"id": "brass_coast_drowned_tollkeeper", "name": "Drowned Quarter · the toll line", "at": [-1724, 3910], "mobs": [{"creature": "drowned_tollkeeper", "level": 6, "yaw_deg": 268}, {"creature": "mister_exact", "level": 7, "yaw_deg": 268}], "named": [[1, 0]]},
         {
           "id": "cinderwick_shore_quays_1",
           "name": "Below the brass quays",
