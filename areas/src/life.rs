@@ -132,11 +132,24 @@ pub struct StarterRings {
     pub curve: f32,
     /// Least metres between two of a ring's groups.
     pub gap_m: f32,
+    /// How far a group keeps from the tougher camps a landmark brings.
+    pub tougher: TougherGap,
     /// The ring's bands, inside out: how far each reaches past the ring's
     /// inner edge, its mob levels and group sizes, and how many groups.
     pub bands: Vec<RingBand>,
     /// By the map's place id of each start town.
     pub towns: BTreeMap<String, StarterRing>,
+}
+
+/// The level field keeps the land's own higher camps out of a ring, but a
+/// landmark's camps stand where it does, whatever the field says there.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TougherGap {
+    /// A camp counts from this many levels above the group.
+    pub levels: u32,
+    /// Least metres between the two.
+    pub gap_m: f32,
 }
 
 /// A band of every start town's ring (Arnd, 2026-12-12: a level 1
@@ -534,6 +547,8 @@ impl LifeData {
             || !(st.levels[0] >= 1.0 && st.levels[1] >= st.levels[0])
             || !(0.25..=4.0).contains(&st.curve)
             || !(st.gap_m >= 10.0)
+            || st.tougher.levels == 0
+            || !(st.tougher.gap_m >= st.gap_m)
             || st.bands.is_empty()
             || st.bands.windows(2).any(|w| w[1].to_m <= w[0].to_m)
             || st.bands.iter().any(|b| {
@@ -546,7 +561,7 @@ impl LifeData {
             })
         {
             story_why.push(
-                "starter_rings.json: gap_m >= 10; bands rising to_m > 0, levels 1 <= from <= to, most >= 1, singles 0..1, count >= 1"
+                "starter_rings.json: gap_m >= 10; tougher levels >= 1, tougher gap_m >= gap_m; bands rising to_m > 0, levels 1 <= from <= to, most >= 1, singles 0..1, count >= 1"
                     .into(),
             );
         }
@@ -1392,8 +1407,8 @@ fn place_region_life(
 
 /// Places each start town's ring (`starter_rings.json`): its groups in
 /// order, each at a spot of the ring where the level field fits it, clear
-/// of the town by the ring's `inner_m` (its rounds too) and of every other
-/// group by [`rules::GROUP_GAP_M`]. A line that finds room for fewer than
+/// of the town by the ring's `inner_m` (its rounds too), of every other
+/// group by `gap_m` and of a landmark's tougher camps by `tougher`. A line that finds room for fewer than
 /// half its groups is an error: the ring would be thin without anyone
 /// noticing.
 fn plant_starter_rings(
@@ -1446,6 +1461,12 @@ fn plant_starter_rings(
                 let t = ((r - inner) / (outer - inner)).clamp(0.0, 0.999);
                 let span = band.levels[1] - band.levels[0] + 1;
                 let lvl = band.levels[0] + (t * span as f32) as u32;
+                let tough = lvl + st.tougher.levels;
+                if out.iter().any(|c| {
+                    !c.starter && dist(c.at, p) < st.tougher.gap_m && c.mobs.iter().any(|m| m.level >= tough)
+                }) {
+                    continue;
+                }
                 // Only in the town's own region: its kinds live there (the
                 // bestiary's `where`), and a neighbour's levels may be higher.
                 let ri = continent.region_index(p[0], p[1]);

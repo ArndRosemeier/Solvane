@@ -23,6 +23,7 @@ enum Ev {
     Hit { by: Seat, target: u32, amount: i32 },
     Died { unit: u32 },
     Waved { by: Seat },
+    Heated { by: f32 },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -459,6 +460,26 @@ fn a_guest_that_misses_a_tick_asks_for_a_snapshot() {
         h.world.hp[&4] == 20 && g[0].world.as_ref() == Some(&h.world)
     });
     assert!(host.seen[asked..].contains(&HostEvent::NeedSnapshot));
+}
+
+/// A number that is none goes out as `null` and does not read as a number.
+#[test]
+fn a_tick_a_guest_cannot_read_ends_its_session_and_says_why() {
+    let relay = MemoryRelay::new();
+    let mut host = HostGame::new(Host::open(relay.connect(Some("Host")), options()));
+    let code = code_of(&mut host);
+    let mut a = GuestGame::new(Guest::join(
+        relay.connect(Some("Ann")),
+        &code,
+        "0.030",
+        hero("Ann"),
+    ));
+    run(&mut host, &mut [&mut a], |_, g| g[0].world.is_some());
+    host.tick += 1;
+    host.host.publish(host.tick, &[Ev::Heated { by: f32::NAN }]).unwrap();
+    run(&mut host, &mut [&mut a], |_, g| {
+        matches!(g[0].seen.last(), Some(GuestEvent::Lost { reason }) if reason.contains("tick"))
+    });
 }
 
 #[test]

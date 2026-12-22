@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.780 (2026-12-22)
+
+- A friend whose character cannot join is told why and leaves the seat free; before, they waited for a world that never came.
+- A guest that receives something from the host it cannot read ends the session with the reason, instead of asking for the world again and again without a word.
+- When the world is sent to a guest anew, doorways that closed in between are gone, those already open do not hum and announce themselves again, and a diver stays under.
+- Health never stays above its maximum when a buff that raised it ends.
+- A Scale-Kin patrol at the ziggurat no longer walks into the rock, and the roof of the Lost Assay is as thick as every other hollow's.
+- Slow tests that had fallen behind the world (camps, rares, starter rings, the wilderness census, the map's danger) check it as it is now.
+
 ## 0.779 (2026-12-22)
 
 - Dive beneath the yellow buoy off Salvage Beach for **A Thoroughly Waterproof Contract**. Ask Rissa Brass about the book at level 1 or find it first. Take an impression back to the market and ask Boro about the delivery address.

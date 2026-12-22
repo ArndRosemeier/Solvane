@@ -223,6 +223,10 @@ fn no_camp_by_the_circle(
 ) {
     let near_circle = |p: [f32; 2]| c.embassy_clearance(p[0], p[1], EMBASSY_M - 1.);
     for camp in camps {
+        // The Underways run beneath Cinderwick's streets, and the Circle with them.
+        if camp.y.is_some_and(|y| y < c.height(camp.at[0], camp.at[1]) - 6.) {
+            continue;
+        }
         let route = camp.patrol.iter().flat_map(|p| &p.route);
         let mut walk = route.map(|q| [camp.at[0] + q[0], camp.at[1] + q[1]]);
         assert!(

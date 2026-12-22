@@ -157,7 +157,7 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
         }
         assert!(c.sleeps, "{} sleeps while nobody is near", c.id);
     }
-    let starter_gap = ring_gap();
+    let (starter_gap, tougher) = ring_gaps();
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
             let d = flat::dist(a.at, b.at);
@@ -166,9 +166,9 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
             if a.window.is_some() || b.window.is_some() {
                 continue;
             }
-            // The camps of Sylvaris stand on its spires and spans, some 50 m
-            // over the ground its start ring lies on.
-            if a.id.starts_with("syl_") != b.id.starts_with("syl_") {
+            // The camps of Sylvaris stand on its spires and spans, floor over
+            // floor and some 50 m over the ground its start ring lies on.
+            if a.id.starts_with("syl_") || b.id.starts_with("syl_") {
                 continue;
             }
             let least = if a.starter || b.starter {
@@ -177,17 +177,26 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
                 40.0
             };
             assert!(d >= least, "{} and {} are only {d:.0} m apart", a.id, b.id);
+            // Nor does a beginners' group stand beside a landmark's hard ones.
+            let top = |c: &Camp| c.mobs.iter().map(|m| m.level).max().unwrap_or(0);
+            for (s, o) in [(a, b), (b, a)] {
+                if s.starter && !o.starter && o.id.contains("_at_") && top(o) >= top(s) + tougher.0 {
+                    assert!(d >= tougher.1, "{} is only {d:.0} m from {}", s.id, o.id);
+                }
+            }
         }
     }
 }
 
 /// Least metres between two groups of a start town's ring.
-fn ring_gap() -> f32 {
+fn ring_gaps() -> (f32, (u32, f32)) {
     let rings: serde_json::Value = serde_json::from_str(
         &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starter_rings.json")).unwrap(),
     )
     .unwrap();
-    rings["gap_m"].as_f64().unwrap() as f32 - 0.01
+    let gap = |v: &serde_json::Value| v["gap_m"].as_f64().unwrap() as f32 - 0.01;
+    let tougher = &rings["tougher"];
+    (gap(&rings), (tougher["levels"].as_u64().unwrap() as u32, gap(tougher)))
 }
 
 /// The world's plan, made once for all the tests here.
@@ -1031,7 +1040,7 @@ fn native() -> &'static (CritterLand, life_camps::WorldLife) {
 fn outer_isle_on_foot_from_the_first_ring_to_the_last_shift() {
     let (land, life) = native();
     let c = &land.continent;
-    let gap = ring_gap();
+    let (gap, _) = ring_gaps();
     let pin = |id: &str| c.map.places.iter().find(|p| p.id == id).unwrap().at;
     let town = pin("cinderwick");
     let distance = |p: [f32; 2], q: [f32; 2]| flat::dist(p, q);
