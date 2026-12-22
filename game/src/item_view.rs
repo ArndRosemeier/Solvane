@@ -120,12 +120,30 @@ pub struct InventoryView {
     pub attributes: Vec<AttrView>,
     /// The character sheet: (name, value) pairs, in order.
     pub stats: Vec<(String, String)>,
-    /// Loot within reach.
-    pub loot: Option<LootView>,
     /// Who the class overview describes: class, people, level, difficulty.
     pub calling: (String, String, u32, solvane_rules::data::Challenge),
     /// The home stone in its reserved slot (`None`: none carried).
     pub home_stone: Option<HomeStoneView>,
+}
+
+/// Things in the bags the field guide has something to say about.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BagNews {
+    pub rune: bool,
+    pub scroll: bool,
+    pub upgrade: bool,
+}
+
+impl InventoryView {
+    pub fn news(&self) -> BagNews {
+        let mut news = BagNews::default();
+        for card in self.cells.iter().filter_map(|(_, card)| card.as_ref()) {
+            news.rune |= card.set_rune;
+            news.scroll |= card.scribe;
+            news.upgrade |= card.upgrade && !card.set_rune;
+        }
+        news
+    }
 }
 
 /// One attribute on the character sheet: what it is now, what the
@@ -737,9 +755,9 @@ fn attributes(host: &Host, who: PlayerId) -> Vec<AttrView> {
     .collect()
 }
 
-/// The inventory screen of `who`, with the loot window of the corpse or
-/// cache they opened (`looting`, see [`crate::loot_click`]).
-pub fn inventory(host: &Host, who: PlayerId, looting: Option<&LootFrom>) -> Option<InventoryView> {
+/// The inventory screen of `who`: a card for every thing they carry, so not
+/// something to make in a frame that does not show it.
+pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
     let rules = host.rules();
     let p = host.player(who)?;
     let inv = host.inventory(who)?;
@@ -800,7 +818,6 @@ pub fn inventory(host: &Host, who: PlayerId, looting: Option<&LootFrom>) -> Opti
         coin: coin_text(inv.coin()),
         attributes: attributes(host, who),
         stats: sheet_stats(host, who),
-        loot: looting.and_then(|c| loot(host, who, c)),
         calling: (
             p.kit.class.clone(),
             p.kit.race.clone(),
