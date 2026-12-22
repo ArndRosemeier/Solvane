@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 /// Heights kept per thread (a power of two): five rows of the widest ground
 /// map, so the rows a slope reaches over are still there.
-const KEPT: usize = 1 << 13;
+const KEPT: usize = 8_192;
 
 /// One height: the point's bits, whose land it is (0: nobody's) and the value.
 #[derive(Clone, Copy, Default)]
