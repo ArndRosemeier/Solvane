@@ -2293,14 +2293,15 @@ impl<'r> Fight<'r> {
         let target = match ab.target {
             TargetKind::Caster => user,
             TargetKind::Ally => {
-                let t = target.or(u.target).unwrap_or(user);
-                let friend = self.units.get(t).ok_or(Refused::NoTarget)?;
-                if !self.friends(user, t) {
-                    user
-                } else if friend.alive {
-                    t
-                } else {
+                let picked = target.or(u.target);
+                if picked.is_some_and(|t| t >= self.units.len()) {
                     return Err(Refused::NoTarget);
+                }
+                match picked.filter(|&t| self.friends(user, t)) {
+                    Some(t) if t == user || self.units[t].alive => t,
+                    Some(_) => return Err(Refused::NoTarget),
+                    None if ab.pet_first => self.pet_of(user).unwrap_or(user),
+                    None => user,
                 }
             }
             TargetKind::Enemy => self
@@ -3102,18 +3103,21 @@ impl<'r> Fight<'r> {
         !gone.is_empty()
     }
 
-    /// The holder ends one of its own buffs (a click on its icon): the
-    /// status `status` on `id`, if a friend (or `id` itself) put it there.
-    /// A foe's debuff cannot be ended this way. True when one ended.
+    /// Whether the holder may end the status `status` on itself (a click on
+    /// its icon): one a friend (or `id` itself) put there. A foe's debuff stays,
+    /// and so does what it has from its class, gear or living pet.
+    pub fn can_cancel(&self, id: UnitId, status: &str) -> bool {
+        self.units.get(id).is_some_and(|u| {
+            !u.sheet.passives.iter().any(|p| p.id == status)
+                && !status.starts_with(crate::augments::PET_BOON)
+                && (u.statuses.iter()).any(|s| s.def.id == status && !self.foes(id, s.source))
+        })
+    }
+
+    /// The holder ends one of its own buffs, if it may
+    /// ([`Fight::can_cancel`]). True when one ended.
     pub fn cancel_buff(&mut self, id: UnitId, status: &str) -> bool {
-        let Some(u) = self.units.get(id) else {
-            return false;
-        };
-        let friendly = u
-            .statuses
-            .iter()
-            .any(|s| s.def.id == status && !self.foes(id, s.source));
-        if !friendly {
+        if !self.can_cancel(id, status) {
             return false;
         }
         self.units[id].statuses.retain(|s| s.def.id != status);

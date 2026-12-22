@@ -822,6 +822,7 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
     facts.push(("Cost".into(), costs(rules, ab, level)));
     let target = match ab.target {
         TargetKind::Enemy => "an enemy",
+        TargetKind::Ally if ab.pet_first => "a friend, or your pet, or yourself",
         TargetKind::Ally => "a friend, or yourself",
         TargetKind::Caster if ab.requires_pet() => "your pet",
         TargetKind::Caster => "yourself",

@@ -243,6 +243,16 @@ fn a_player_ends_their_own_buff_but_not_a_foes_debuff() {
     assert!(!f.cancel_buff(me, "invisibility"), "already gone");
 }
 
+#[test]
+fn a_click_never_takes_a_class_passive_away() {
+    let mut f = world();
+    let me = f.add_unit(player("warrior", 20), Side::Players, 0.);
+    let has = |f: &Fight| f.unit(me).status_ids().iter().any(|s| s == "iron_constitution");
+    assert!(has(&f));
+    assert!(!f.cancel_buff(me, "iron_constitution"));
+    assert!(has(&f), "gone for good until the next death or change of gear");
+}
+
 /// Everything an effects record gives a friend: by status id, by heal, by pool.
 fn gifts_on(fx: &Effects, on: &[Who], out: &mut Vec<String>) {
     for s in fx.statuses.iter().filter(|s| on.contains(&s.on)) {

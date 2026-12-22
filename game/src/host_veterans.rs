@@ -240,13 +240,16 @@ impl Host {
             return;
         }
         let (creature, level, faction) = (m.creature.clone(), m.level, m.faction.clone());
-        let Ok(def) = self.rules.creature(&creature) else {
-            return;
-        };
-        let Ok(mut sheet) =
-            (self.rules).mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
-        else {
-            return;
+        let made = self.rules.creature(&creature).and_then(|def| {
+            let key = self.fight.difficulty().key();
+            Ok((def, (self.rules).mob_sheet(&def.family, def.rank, level, key)?))
+        });
+        let (def, mut sheet) = match made {
+            Ok(made) => made,
+            Err(e) => {
+                crate::glog!("solvane: a veteran {creature} cannot become a common one again: {e}");
+                return;
+            }
         };
         sheet.name = def.name.clone();
         if let Some(f) = &faction {

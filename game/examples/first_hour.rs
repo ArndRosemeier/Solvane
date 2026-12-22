@@ -13,7 +13,7 @@ use solvane_game::{
     camps,
     encounters::{CreatureLooks, EncountersFile},
     gate::Land,
-    host::{quest_places, upgrades, Event, Host, Motion, OpenGround, XpFrom, TICK_HZ},
+    host::{upgrades, Books, Event, Host, Motion, OpenGround, XpFrom, TICK_HZ},
     humanoids::HumanoidSpec,
     intent::{Intent, PlayerId},
     life_camps,
@@ -858,13 +858,12 @@ fn main() -> Result<(), String> {
             let xz = at.spot;
             h.set_quest_person(&p.id, [xz[0] as f32, 0., xz[1] as f32]);
         }
-        h.set_quests(book.clone());
-        let places = quest_places(&map, &book)?;
-        let sites = places
+        let books = Books::of(&map, book.clone())?;
+        h.set_books(&books);
+        let sites = (books.places())
             .iter()
             .map(|p| (p.id.clone(), [p.at[0], 0., p.at[1]]))
             .collect();
-        h.set_quest_places(places);
         // Use the real starter patrols, levels, respawns and pack sizes.
         let camps: Vec<_> = plan
             .camps

@@ -194,8 +194,12 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     let mut out: Vec<Wear> = vec![];
     for item in wearable(inv, rules.items.durability.broken_at) {
         let (id, ilvl) = (&item.base, item.ilvl);
-        let Ok(base) = rules.base(id) else {
-            continue;
+        let base = match rules.base(id) {
+            Ok(base) => base,
+            Err(e) => {
+                crate::glog!("solvane: a worn {id} cannot be shown: {e}");
+                continue;
+            }
         };
         let Some(weight) = base.armor_weight else {
             continue;

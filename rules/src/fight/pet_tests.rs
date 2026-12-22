@@ -722,3 +722,28 @@ fn a_pets_killer_turns_a_little_on_its_owner() {
         assert_eq!(f.unit(mob).threat_on(owner), 0.0);
     }
 }
+
+#[test]
+fn a_spell_for_the_pet_first_goes_to_it_unless_a_friend_is_picked() {
+    let mut f = Fight::new(rules(), 7, 0.05);
+    f.set_space(Line);
+    let me = f.add_unit(player("enchanter", "elf", 30), Side::Players, 0.);
+    let friend = f.add_unit(player("warrior", "human", 30), Side::Players, 2.);
+    let foe = f.add_unit(player("warrior", "human", 30), Side::Mobs, 8.);
+    for id in [me, friend, foe] {
+        f.set_controlled(id, true);
+    }
+    let hasted = |f: &Fight, u| f.has_tag(u, "alacrity");
+    cast(&mut f, me, "summon_mirror_thrall");
+    let pet = f.pet_of(me).unwrap();
+    // A foe selected, as in any fight: the pet.
+    f.set_target(me, foe);
+    cast(&mut f, me, "alacrity");
+    assert!(hasted(&f, pet) && !hasted(&f, me));
+    f.set_target(me, friend);
+    cast(&mut f, me, "alacrity");
+    assert!(hasted(&f, friend) && !hasted(&f, me));
+    f.set_target(me, me);
+    cast(&mut f, me, "alacrity");
+    assert!(hasted(&f, me));
+}

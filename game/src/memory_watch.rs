@@ -287,20 +287,20 @@ pub fn watch() {
         return;
     }
     let started = engine::parallel::spawn_background("memory watch", || {
-            let mut ticks = 0u32;
-            loop {
-                let s = Snapshot::now();
-                if let Some(line) = step_line(&s) {
-                    crate::glog!("{line}");
-                } else if ticks.is_multiple_of(15) {
-                    let mut l = String::new();
-                    let _ = s.write(&mut l);
-                    crate::gnote!("solvane: memory: {l}");
-                }
-                ticks = ticks.wrapping_add(1);
-                std::thread::sleep(Duration::from_secs(2));
+        let mut ticks = 0u32;
+        loop {
+            let s = Snapshot::now();
+            if let Some(line) = step_line(&s) {
+                crate::glog!("{line}");
+            } else if ticks.is_multiple_of(15) {
+                let mut l = String::new();
+                let _ = s.write(&mut l);
+                crate::gnote!("solvane: memory: {l}");
             }
-        });
+            ticks = ticks.wrapping_add(1);
+            std::thread::sleep(Duration::from_secs(2));
+        }
+    });
     if let Err(e) = started {
         crate::glog!("solvane: the memory watch did not start: {e}");
     }

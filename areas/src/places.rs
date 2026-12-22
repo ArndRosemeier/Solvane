@@ -2301,10 +2301,10 @@ impl ResolvedHabitatPocket {
             }
             "boulder_field" => {
                 let mut rng = Rng::new(self.seed as u64 ^ 0x5EED_4AB1);
-                let count = (40 + ((r - 14.0).max(0.0) * 1.15) as usize).clamp(40, 56);
-                let hero_n = (count * 2 / 5).max(16).min(4);
-                let mut out = Vec::with_capacity(hero_n);
-                for i in 0..hero_n {
+                // Perches on the first four of its big rocks.
+                const PERCHES: usize = 4;
+                let mut out = Vec::with_capacity(PERCHES);
+                for i in 0..PERCHES {
                     let a = i as f32 * 2.399_96 + rng.range([-0.26, 0.26]);
                     let d = r * rng.range([0.04, 0.66]).sqrt();
                     let p = [self.at[0] + d * a.cos(), self.at[1] + d * a.sin()];

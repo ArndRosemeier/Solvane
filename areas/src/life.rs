@@ -26,7 +26,21 @@ use crate::{read, AreaError};
 use serde::Deserialize;
 use solvane_base::flat;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// The JSON files of a folder, in order; none when there is no such folder.
+fn listed(dir: &Path) -> Result<Vec<PathBuf>, AreaError> {
+    let files = std::fs::read_dir(dir)
+        .and_then(|list| list.map(|e| Ok(e?.path())).collect::<Result<Vec<_>, _>>());
+    let mut files = match files {
+        Ok(files) => files,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => vec![],
+        Err(e) => return Err(AreaError(format!("{}: cannot list: {e}", dir.display()))),
+    };
+    files.retain(|p| p.extension().is_some_and(|x| x == "json"));
+    files.sort();
+    Ok(files)
+}
 
 /// A region's life: `data/world/<continent>/regions/<id>.json`.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -452,41 +466,24 @@ impl LifeData {
                 regions.insert(r.id.clone(), read::<RegionLife>(&path)?);
             }
         }
-        if let Ok(list) = std::fs::read_dir(&dir) {
-            for e in list.flatten() {
-                let name = e.file_name().to_string_lossy().to_string();
-                let id = name.trim_end_matches(".json");
-                if name.ends_with(".json") && map.region(id).is_none() {
-                    return Err(AreaError(format!(
-                        "{}: the map has no region {id}",
-                        e.path().display()
-                    )));
-                }
+        for p in listed(&dir)? {
+            let id = p.file_stem().unwrap_or_default().to_string_lossy();
+            if map.region(&id).is_none() {
+                return Err(AreaError(format!("{}: the map has no region {id}", p.display())));
             }
         }
         let mut recipes = BTreeMap::new();
         let cdir = data.join("areas").join("camps");
-        if let Ok(list) = std::fs::read_dir(&cdir) {
-            let mut paths: Vec<_> = list.flatten().map(|e| e.path()).collect();
-            paths.sort();
-            for p in paths {
-                if p.extension().is_some_and(|x| x == "json") {
-                    let r: CampRecipe = read(&p)?;
-                    let stem = p
-                        .file_stem()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                        .to_string();
-                    if r.id != stem {
-                        return Err(AreaError(format!(
-                            "{}: id {} is not the file's name",
-                            p.display(),
-                            r.id
-                        )));
-                    }
-                    recipes.insert(r.id.clone(), r);
-                }
+        for p in listed(&cdir)? {
+            let r: CampRecipe = read(&p)?;
+            if r.id != p.file_stem().unwrap_or_default().to_string_lossy() {
+                return Err(AreaError(format!(
+                    "{}: id {} is not the file's name",
+                    p.display(),
+                    r.id
+                )));
             }
+            recipes.insert(r.id.clone(), r);
         }
         let kinds = PocketKinds::load(data)?;
         let habitats = load_habitats(data, &kinds)?;

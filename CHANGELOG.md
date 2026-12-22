@@ -2,12 +2,23 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.774 (2026-12-22)
+## 0.775 (2026-12-22)
 
 - Data files are read, and settings and saves written, in one place (`solvane_base::files`). Settings are now brought to the disk before they replace the old file, as saves already were, so a power cut cannot leave an empty `options.json`.
 - Tests and tools find the checkout through `solvane_base::repo` (about 340 hand-written paths) and share one copy of the rules, `solvane_rules::test_rules` (it was read anew in about 80 places). The player build does not contain either, so code that leans on the building machine's folders no longer compiles there.
 - Every switch from the environment is read by Engine's `env`: `1`/`on` and `0`/`off` mean the same everywhere, and a typo stops the run instead of doing nothing. Every thread of the game comes from Engine and gives way to the frame; the one that finds quest givers for guests did not.
 - A second copy of any of these stops the build and names what to use (`base/seams.rs`, Engine 0.458).
+
+## 0.774 (2026-12-22)
+
+The second round of the bug sweep. The random party now also takes quests, trades, trains, rides, travels, disguises itself and picks augments, and it stays the same for host and guest.
+
+- Playing together: a friend visiting your world had empty tables at every vendor and no direction to quest places, because the visitor's copy of the world was never given them. All a world knows of its people is now handed over in one step (`Host::set_books`), and a part of it can't be left out any more.
+- Enchanter: Alacrity says it hastens your pet, but only reached you or a selected friend. With no friend selected it now goes to your pet.
+- Clicking the icon of a passive your class always has no longer takes it away; its tooltip says "Always with you".
+- The level cheat to a lower level left augments on abilities the character no longer had, and that character could not be loaded again. They now come off and their runes come back, also for a save already in that state.
+- Errors that were swallowed are now written to the game log or shown: conjured weapons, standing for kills, a veteran becoming common again, missing portraits, outfits, an unreadable folder of characters or classes, and the game server's ticks while it closes.
+- Eight slow tests had gone stale while the world grew and test the current world again (Keep, Thornwall, rock rims, pockets, signposts, cave patrols).
 
 ## 0.773 (2026-12-22)
 

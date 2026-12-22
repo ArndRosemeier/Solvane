@@ -4,7 +4,7 @@
 //! A vendor is a named person of `quests.json` with a `trade`
 //! (`economy.json` → `trades`). Their table is laid out by the rules
 //! (`Rules::vendor_stock`) for the Solvanic day and the town's market
-//! ([`Host::set_markets`]: its region's level band, a capital or not), and
+//! ([`super::Books`]: its region's level band, a capital or not), and
 //! what is bought from it is gone until the next day. Prices come from the
 //! rules only ([`Rules::trade_mod`], `buy_price`, `sell_price`): a player
 //! never names a price, they name what they want ([`TradeOp`]).
@@ -88,7 +88,7 @@ pub struct Counter {
 impl Host {
     /// Each town's market (place id -> its region's level band, capital):
     /// where vendors' tables come from.
-    pub fn set_markets(&mut self, markets: BTreeMap<String, Market>) {
+    pub(crate) fn set_markets(&mut self, markets: BTreeMap<String, Market>) {
         self.trading.markets = markets;
     }
 

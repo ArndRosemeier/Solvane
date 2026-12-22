@@ -121,11 +121,15 @@ impl Portraits {
         let index = |folder: &str| {
             let path = format!("img/portraits/{folder}");
             let mut found = BTreeMap::new();
-            if let Ok(files) = std::fs::read_dir(ui_dir.join(&path)) {
-                for file in files.flatten() {
-                    let name = file.file_name();
-                    if let Some(key) = name.to_str().and_then(|n| n.strip_suffix(".webp")) {
-                        found.insert(key.to_string(), format!("{path}/{key}.webp"));
+            let files = std::fs::read_dir(ui_dir.join(&path)).and_then(|d| d.collect::<Result<Vec<_>, _>>());
+            match files {
+                Err(e) => crate::glog!("solvane: no portraits from {path}: {e}"),
+                Ok(files) => {
+                    for file in files {
+                        let name = file.file_name();
+                        if let Some(key) = name.to_str().and_then(|n| n.strip_suffix(".webp")) {
+                            found.insert(key.to_string(), format!("{path}/{key}.webp"));
+                        }
                     }
                 }
             }
@@ -963,7 +967,7 @@ impl CombatHud {
             );
             // A click ends one's own buff (invisibility before a pull, a
             // song); a foe's debuff stays. The tooltip says which.
-            out.cancel_buff = hit.clicked.filter(|i| v.buffs[*i].good);
+            out.cancel_buff = hit.clicked.filter(|i| v.buffs[*i].can_end);
             if let Some(i) = hit.hovered {
                 let b = &v.buffs[i];
                 let left = b.left.map_or_else(
@@ -976,8 +980,10 @@ impl CombatHud {
                         }
                     },
                 );
-                let how = if b.good {
+                let how = if b.can_end {
                     "Click to end it"
+                } else if b.good {
+                    "Always with you"
                 } else {
                     "From a foe"
                 };
