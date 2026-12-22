@@ -401,9 +401,16 @@ impl Art {
     }
 
     /// Every piece as one meets it close by, for a check of the whole town.
+    /// Of pieces that take each other's place only the first set is in it.
     #[cfg(test)]
     pub(super) fn near(&self) -> impl Iterator<Item = (Place, &PreparedMesh)> {
-        let fixed = self.meshes.iter().flat_map(|(pieces, at, _)| match pieces {
+        let instead = |m: &Motion| match m {
+            Motion::Galley(d) => *d == galley::Detail::Auction,
+            Motion::Quay(_, quays::Part::Dinner(i)) => *i > 0,
+            _ => false,
+        };
+        let there = self.meshes.iter().filter(move |(_, _, m)| !instead(m));
+        let fixed = there.flat_map(|(pieces, at, _)| match pieces {
             Pieces::Fixed(parts) => {
                 parts.iter().filter_map(|p| Some((p.at, &p.levels.first()?.0))).collect()
             }
