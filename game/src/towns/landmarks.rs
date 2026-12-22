@@ -197,7 +197,7 @@ struct Home {
     half: Vec3,
     door: DoorSite,
     shell: Vec<(PreparedMesh, f32)>,
-    trim: PreparedMesh,
+    trim: Vec<(PreparedMesh, f32)>,
     inside: [PreparedMesh; 2],
 }
 
@@ -244,7 +244,7 @@ impl Home {
         .spawn(world, here, Location::Shared)?;
         Part {
             at: self.at,
-            levels: vec![(self.trim, 120.)],
+            levels: self.trim,
             detail: true,
         }
         .spawn(world, here, Location::Shared)?;
@@ -347,12 +347,14 @@ impl Art {
         #[cfg(test)]
         crate::flicker::placed(at);
         let far = shell.simplified(0.35);
+        // The panes that glow at night go as far as the walls.
+        let panes = trim.simplified(0.35);
         self.homes.push(Home {
             shell: vec![(shell.prepare(), 185.), (far.prepare(), 850.)],
             at,
             half,
             door,
-            trim: trim.prepare(),
+            trim: vec![(trim.prepare(), 120.), (panes.prepare(), 850.)],
             inside: [lining.prepare(), furniture.prepare()],
         });
     }
@@ -418,7 +420,7 @@ impl Art {
         });
         let homes = self.homes.iter().flat_map(|h| {
             let [a, b] = &h.inside;
-            [&h.shell[0].0, &h.trim, a, b].map(|m| (h.at, m))
+            [&h.shell[0].0, &h.trim[0].0, a, b].map(|m| (h.at, m))
         });
         homes.chain(fixed)
     }

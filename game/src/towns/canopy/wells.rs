@@ -4,6 +4,10 @@ use super::*;
 use crate::sylvaris::{City, Well, R, REACH, RISE};
 use std::f32::consts::TAU;
 
+/// How far one piece stands out of another it is laid on, so that their
+/// faces never share a plane.
+pub(super) const PROUD: f32 = 0.007;
+
 pub(super) fn build(
     city: &City,
 ) -> EngineResult<Option<(PreparedMesh, PreparedMesh, PreparedMesh)>> {
@@ -53,11 +57,12 @@ fn collar(deck: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {
     let start = size - 0.6;
     let end = if w.free_standing { 14. } else { REACH + 2. };
     slab(p - dir * (end + start) * 0.5, 6., end - start, 0.44, ivory)?;
+    // The handrails wrap the walk's edge and its two ends.
     for s in [-1., 1.] {
         slab(
-            p - dir * (end + start) * 0.5 + side * s * 2.88 + Vec3::Y * 0.14,
+            p - dir * (end + start) * 0.5 + side * s * (2.88 + PROUD) + Vec3::Y * 0.14,
             0.24,
-            end - start,
+            end - start + 2. * PROUD,
             0.72,
             gold,
         )?;

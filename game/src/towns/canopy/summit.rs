@@ -50,7 +50,8 @@ pub(super) fn build(deck: &mut Mesh, glow: &mut Mesh) -> EngineResult<()> {
         let wall = center + Vec3::Z * s * 3.25;
         deck.add_box(wall + Vec3::Y * 3., Vec3::new(32., 6.1, 0.5), stone)?;
         for h in [0.2, 5.8] {
-            glow.add_box(wall + Vec3::Y * h, Vec3::new(32., 0.055, 0.54), violet)?;
+            let band = Vec3::new(32. + 2. * PROUD, 0.055, 0.54);
+            glow.add_box(wall + Vec3::Y * h, band, violet)?;
         }
     }
     deck.add_box(center + Vec3::Y * 6.4, Vec3::new(33., 0.8, 7.3), gold)?;
@@ -70,8 +71,9 @@ pub(super) fn build(deck: &mut Mesh, glow: &mut Mesh) -> EngineResult<()> {
         }
     }
     deck.add_box(
-        Vec3::new(203., base - 0.4, 374.),
-        Vec3::new(14., 0.8, 13.),
+        // From the end of the white walk on.
+        Vec3::new(204., base - 0.4, 374.),
+        Vec3::new(12., 0.8, 13.),
         stone,
     )?;
     deck.add_box(
@@ -80,7 +82,9 @@ pub(super) fn build(deck: &mut Mesh, glow: &mut Mesh) -> EngineResult<()> {
         stone,
     )?;
     let crown = Vec3::new(247., base + 32., 374.);
-    deck.add_box(crown - Vec3::Y * 0.5, Vec3::new(24., 1., 26.), white)?;
+    // A hair over the promenade and the well's collar, which both end on it.
+    let floor = crown + Vec3::Y * (PROUD - 0.5);
+    deck.add_box(floor, Vec3::new(24., 1., 26.), white)?;
     for i in 0..12 {
         let a = i as f32 * TAU / 12.;
         let ray = Vec3::new(a.cos(), 0., a.sin());
@@ -97,7 +101,7 @@ pub(super) fn build(deck: &mut Mesh, glow: &mut Mesh) -> EngineResult<()> {
     spiral(deck, glow, base)
 }
 
-use super::wells::line as rod;
+use super::wells::{line as rod, PROUD};
 
 fn spiral(deck: &mut Mesh, glow: &mut Mesh, base: f32) -> EngineResult<()> {
     let gold = rgb(212, 162, 100);
