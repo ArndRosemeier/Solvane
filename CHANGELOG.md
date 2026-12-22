@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.777 (2026-12-22)
+
+- The place ahead of someone (`solvane_base::flat::{toward, ahead}`, Engine 0.460) has one home; about 85 places wrote the sine and the cosine out by hand, and doing so now stops the build.
+- Engine 0.459: towns no longer flicker.
+
 ## 0.776 (2026-12-22)
 
 - Whether a mob is gone and the set of mobs that are awake can only be changed together (`Mobs`, `game/src/host_mobs.rs`); before, each of ten places had to remember to bring the second in line with the first. Putting a mob away and standing it up at its home again are one function each.

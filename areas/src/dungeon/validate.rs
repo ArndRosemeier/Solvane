@@ -690,17 +690,8 @@ pub fn validate_geometry(
             ));
         }
         // Bottom & top landing elevation within ±0.12 m of floor_below or landing slab.
-        let (sy, cy) = st.yaw_deg.to_radians().sin_cos();
-        let bot_probe = [
-            st.bottom_at[0] - sy * 0.35,
-            st.bottom_at[1],
-            st.bottom_at[2] - cy * 0.35,
-        ];
-        let top_probe = [
-            st.top_at[0] + sy * 0.35,
-            st.top_at[1],
-            st.top_at[2] + cy * 0.35,
-        ];
+        let bot_probe = flat::ahead(st.bottom_at, st.yaw_deg, -0.35);
+        let top_probe = flat::ahead(st.top_at, st.yaw_deg, 0.35);
         match support_elevation(warren, &plan.landing_slabs, bot_probe) {
             Some(fl) if (fl - st.bottom_at[1]).abs() <= 0.12 => {}
             other => {
@@ -805,7 +796,7 @@ pub fn validate_geometry(
         }
 
         // ClimbableDrop: cantilever overhang >= 1.4 m past back_wall into open air.
-        let (ds, dc) = drop.yaw_deg.to_radians().sin_cos();
+        let [ds, dc] = flat::toward(drop.yaw_deg);
         let slab_front = (drop.slab.center[0] - drop.back_wall.center[0]) * ds
             + (drop.slab.center[2] - drop.back_wall.center[2]) * dc
             + drop.slab.half[2];

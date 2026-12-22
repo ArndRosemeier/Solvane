@@ -1154,6 +1154,7 @@ fn hazard_fissure_geometry(radius_m: f32) -> EngineResult<Mesh> {
 
 #[cfg(test)]
 mod tests {
+    use solvane_base::flat;
     use super::*;
     use crate::intent::Intent;
     use solvane_rules::fight::{Pos, Space};
@@ -1252,7 +1253,7 @@ mod tests {
             panic!("expected barred return lever");
         };
 
-        let (gs, gc) = grate.yaw_deg.to_radians().sin_cos();
+        let [gs, gc] = flat::toward(grate.yaw_deg);
         let grate_offset = |u: f32, v: f32| -> Pos {
             [
                 grate.at[0] + u * gc + v * gs,
@@ -1329,8 +1330,7 @@ mod tests {
 
         // 5. The locked door names the sluice-gate lever, never a key, and a
         // try before it is pulled says so.
-        let (ds, dc) = door.yaw_deg.to_radians().sin_cos();
-        let door_outside = [door.at[0] - ds * 1.4, door.at[1], door.at[2] - dc * 1.4];
+        let door_outside = flat::ahead(door.at, door.yaw_deg, -1.4);
         host.put_player(ada, door_outside, door.yaw_deg);
         assert_eq!(host.mechanism_hint(ada), Some("Opened by the sluice-gate lever"));
         host.take_events();
@@ -1355,7 +1355,7 @@ mod tests {
         assert!(!cistern.clear_line(
             [key_src.at[0], key_src.at[1] + 1.15, key_src.at[2]],
             {
-                let (s, c) = mount.yaw_deg.to_radians().sin_cos();
+                let [s, c] = flat::toward(mount.yaw_deg);
                 let back = mount.gap_m + 0.3;
                 [key_src.at[0] - s * back, key_src.at[1] + 1.15, key_src.at[2] - c * back]
             },
@@ -1371,7 +1371,7 @@ mod tests {
         )));
 
         // 7. Progress door blocks sight and crossing while locked, opens once the lever is pulled.
-        let door_inside = [door.at[0] + ds * 1.4, door.at[1], door.at[2] + dc * 1.4];
+        let door_inside = flat::ahead(door.at, door.yaw_deg, 1.4);
         host.put_player(ada, door_outside, door.yaw_deg);
         host.put_player(bea, door_inside, door.yaw_deg);
         assert!(
@@ -1403,9 +1403,9 @@ mod tests {
         assert!(host.mechanism_open(&reliq.id));
 
         // 9. Barred return rejects outside interact and opens from the inside lever.
-        let (rs, rc) = ret.yaw_deg.to_radians().sin_cos();
-        let ret_outside = [ret.at[0] - rs * 1.4, ret.at[1], ret.at[2] - rc * 1.4];
-        let ret_inside = [ret.at[0] + rs * 1.4, ret.at[1], ret.at[2] + rc * 1.4];
+        let [rs, rc] = flat::toward(ret.yaw_deg);
+        let ret_outside = flat::ahead(ret.at, ret.yaw_deg, -1.4);
+        let ret_inside = flat::ahead(ret.at, ret.yaw_deg, 1.4);
         host.put_player(ada, ret_outside, ret.yaw_deg);
         assert_eq!(
             host.near_mechanism(ada),
@@ -1477,7 +1477,7 @@ mod tests {
                 )
                 .unwrap();
         }
-        let (ds, dc) = drop.yaw_deg.to_radians().sin_cos();
+        let [ds, dc] = flat::toward(drop.yaw_deg);
         let forward = Vec3::new(ds, 0.0, dc);
         // Start standing firmly on the cantilevered slab behind the lip edge.
         let start = Vec3::new(
@@ -1540,7 +1540,7 @@ mod tests {
     fn check_boarding_flight(stair: &StairFlight) {
         const DT: f32 = 1.0 / 60.0;
         let mut stair_world = World::new();
-        let (ss, sc) = stair.yaw_deg.to_radians().sin_cos();
+        let [ss, sc] = flat::toward(stair.yaw_deg);
         let up_dir = Vec3::new(ss, 0.0, sc);
         stair_world
             .add_collider_box(
@@ -1630,7 +1630,7 @@ mod tests {
         let f1 = &plan.stairs[1];
 
         let mut world = World::new();
-        let (ss, sc) = f0.yaw_deg.to_radians().sin_cos();
+        let [ss, sc] = flat::toward(f0.yaw_deg);
         let up_dir = Vec3::new(ss, 0.0, sc);
         world
             .add_collider_box(
@@ -1731,9 +1731,8 @@ mod tests {
             host.fight().sees(u_ada, u_bea),
             "r0 must see key room r3 through grate_0"
         );
-        let (gs, gc) = grate.yaw_deg.to_radians().sin_cos();
-        let g_out = [grate.at[0] - gs * 1.4, grate.at[1], grate.at[2] - gc * 1.4];
-        let g_in = [grate.at[0] + gs * 1.4, grate.at[1], grate.at[2] + gc * 1.4];
+        let g_out = flat::ahead(grate.at, grate.yaw_deg, -1.4);
+        let g_in = flat::ahead(grate.at, grate.yaw_deg, 1.4);
         assert_ne!(host.route_steer(u_ada, g_out, g_in), g_in);
 
         // Upper gallery overlook r1 sees down into lower nave r2 while rail blocks walk-off.
@@ -1743,17 +1742,9 @@ mod tests {
             host.fight().sees(u_ada, u_bea),
             "gallery r1 must see down into lower nave r2"
         );
-        let (rs, rc) = gallery.yaw_deg.to_radians().sin_cos();
-        let rail_back = [
-            gallery.at[0] - rs * 1.4,
-            gallery.at[1],
-            gallery.at[2] - rc * 1.4,
-        ];
-        let rail_over = [
-            gallery.at[0] + rs * 1.4,
-            gallery.at[1],
-            gallery.at[2] + rc * 1.4,
-        ];
+        let [rs, rc] = flat::toward(gallery.yaw_deg);
+        let rail_back = flat::ahead(gallery.at, gallery.yaw_deg, -1.4);
+        let rail_over = flat::ahead(gallery.at, gallery.yaw_deg, 1.4);
         assert_ne!(
             host.route_steer(u_ada, rail_back, rail_over),
             rail_over,
@@ -1773,8 +1764,7 @@ mod tests {
         host.put_player(ada, key_src.at, 0.0);
         host.apply_intent(ada, Intent::Interact(key_src.id.clone()));
         assert!(host.mechanism_open(&key_src.id));
-        let (ds, dc) = door.yaw_deg.to_radians().sin_cos();
-        let d_out = [door.at[0] - ds * 1.4, door.at[1], door.at[2] - dc * 1.4];
+        let d_out = flat::ahead(door.at, door.yaw_deg, -1.4);
         host.put_player(ada, d_out, door.yaw_deg);
         host.apply_intent(ada, Intent::Interact(door.id.clone()));
         assert!(host.mechanism_open(&door.id));
@@ -1988,8 +1978,7 @@ mod tests {
         DelveRules::from_warrens(std::slice::from_ref(&w)).install(&mut host).unwrap();
         let switch = plan.fixture("drowned_dynamo/key_source_0").unwrap();
         let gate = plan.fixture("drowned_dynamo/keyed_door_0").unwrap();
-        let (s, c) = gate.yaw_deg.to_radians().sin_cos();
-        let outside = [gate.at[0] - s * 1.4, gate.at[1], gate.at[2] - c * 1.4];
+        let outside = flat::ahead(gate.at, gate.yaw_deg, -1.4);
         let ada = host.join("Ada", outside, gate.yaw_deg);
         let bea = host.join("Bea", switch.at, switch.yaw_deg);
         host.apply_intent(ada, Intent::Interact(gate.id.clone()));

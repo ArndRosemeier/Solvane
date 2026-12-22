@@ -93,7 +93,7 @@ impl SolidsCheck {
             Solid::Post { .. } => (feet - mid).with_y(0.0).try_normalize()?,
             Solid::Box { yaw_deg, .. } => {
                 // Its own X runs across it.
-                let (sn, cs) = yaw_deg.to_radians().sin_cos();
+                let [sn, cs] = flat::toward(yaw_deg);
                 let across = Vec3::new(cs, 0.0, -sn);
                 if (feet - mid).dot(across) < 0.0 {
                     -across

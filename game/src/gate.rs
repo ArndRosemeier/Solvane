@@ -296,10 +296,10 @@ impl Land {
         back_m: f32,
         yaw_deg: f32,
     ) -> Result<DoorEnd, String> {
-        let r = yaw_deg.to_radians();
+        let [sin, cos] = flat::toward(yaw_deg);
         self.on_ground(
-            at[0] - r.sin() * back_m,
-            at[1] - r.cos() * back_m,
+            at[0] - sin * back_m,
+            at[1] - cos * back_m,
             y,
             yaw_deg,
         )
@@ -1171,9 +1171,8 @@ mod tests {
             if matches!(m.id, "hollow_sun" | "sun_watch_gate") {
                 let end = land.entrance(m.id, None).unwrap();
                 let [x, y, z] = end.at;
-                let yaw = end.yaw_deg.to_radians();
-                assert!((x + yaw.sin() * BEFORE_YARD_M - m.at[0]).abs() < 0.01);
-                assert!((z + yaw.cos() * BEFORE_YARD_M - m.at[2]).abs() < 0.01);
+                let yard = flat::ahead(end.at, end.yaw_deg, BEFORE_YARD_M);
+                assert!(flat::dist(yard, m.at) < 0.01);
                 assert!(land.continent.water_level(x, z).is_none_or(|level| level <= y));
                 println!("{}: {:?} yaw {}", m.name, end.at, end.yaw_deg);
                 gates.push(m.id);

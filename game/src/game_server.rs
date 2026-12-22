@@ -16,6 +16,7 @@
 //! A guest's game runs no world of its own (its `Host` is a mirror): its
 //! ticks pass straight to the mirror.
 
+use solvane_base::flat;
 use crate::coop::{Hub, HubConfig, Notice};
 use crate::host::server::{Arrive, HostWorld, Mover, Seats, Solvane};
 use crate::host::Host;
@@ -309,12 +310,7 @@ fn beside_the_host(
 ) -> ([f32; 3], f32) {
     match host.players().next() {
         Some((lead, p)) => {
-            let y = p.yaw_deg.to_radians();
-            let feet = [
-                p.feet[0] - y.sin() * 2.5,
-                p.feet[1],
-                p.feet[2] - y.cos() * 2.5,
-            ];
+            let feet = flat::ahead(p.feet, p.yaw_deg, -2.5);
             let at = host.guest_landing(lead, [feet[0], feet[2]]).unwrap_or(feet);
             (at, p.yaw_deg)
         }

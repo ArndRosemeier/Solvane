@@ -205,7 +205,7 @@ mod tests {
                 assert!((x - a).hypot(z - b) > 20.);
             }
             if p.hub {
-                let (s, c) = p.yaw.to_radians().sin_cos();
+                let [s, c] = flat::toward(p.yaw);
                 assert!(flat::dist([x + s * RADIUS, z + c * RADIUS], CENTRE) < 0.01);
             } else {
                 let town = map.places.iter().find(|q| q.id == p.city).unwrap();

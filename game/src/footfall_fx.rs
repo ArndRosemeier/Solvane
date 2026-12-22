@@ -1,5 +1,6 @@
 //! Automatic, cosmetic responses to the same grounded contacts that sound
 //! the player's run. A remote player's equipped gear comes from the host.
+use solvane_base::flat;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_game::{fx::Bodies, host::Host};
@@ -65,7 +66,7 @@ pub(super) fn contact(
         return Ok(());
     };
     let scale = (body.height_m / 1.75).clamp(0.55, 1.65);
-    let (sin, cos) = p.yaw_deg.to_radians().sin_cos();
+    let [sin, cos] = flat::toward(p.yaw_deg);
     let forward = Vec3::new(sin, 0., cos);
     let origin = Vec3::new(ankle.x, feet.y + 0.32, ankle.z) + forward * (0.055 * scale);
     if let Some(hit) = world.cast_ray_ignoring(origin, Vec3::NEG_Y, 0.64, entity) {
