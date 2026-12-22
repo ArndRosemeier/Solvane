@@ -109,7 +109,7 @@ impl Hammer {
         }
         let pull = ((self.beat - 0.64) / 3.2).clamp(0., 1.);
         let drop = ((self.beat - 4.16) / 0.84).clamp(0., 1.);
-        pose.position += Y * (4.05 + 5.9 * (pull * pull * (3. - 2. * pull) - drop * drop));
+        pose.position += Y * (4.05 + 5.9 * (engine::ease::s_curve(pull) - drop * drop));
         world.set_place(a.head, pose)?;
         world.set_lamp(
             a.light,

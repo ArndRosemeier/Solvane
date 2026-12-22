@@ -124,7 +124,7 @@ impl Cloister {
             return self.floor + cut * (Self::CRYPT_FLOOR - 1.);
         }
         let t = (d - 2.) / 7.;
-        self.floor + (h - self.floor) * t * t * (3. - 2. * t)
+        self.floor + (h - self.floor) * solvane_base::ease::s_curve(t)
     }
 }
 #[cfg(test)]

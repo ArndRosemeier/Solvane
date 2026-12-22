@@ -677,10 +677,7 @@ enum Instrument {
 
 impl Instrument {
     fn pose(self, mut at: Place, t: f32) -> Place {
-        let ease = |v: f32| {
-            let u = v.clamp(0., 1.);
-            u * u * (3. - 2. * u)
-        };
+        let ease = engine::ease::ease::<f32>;
         match self {
             Self::Hand => {
                 // Zero yaw is the surveyed bearing. The arm is modelled

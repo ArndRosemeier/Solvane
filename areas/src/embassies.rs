@@ -158,7 +158,7 @@ impl Foundations {
                 let k = ((d2.sqrt() - r) / ease).max(0.);
                 if k < closest {
                     closest = k;
-                    graded = y + (h - y) * k * k * (3. - 2. * k);
+                    graded = y + (h - y) * solvane_base::ease::s_curve(k);
                 }
             }
         }

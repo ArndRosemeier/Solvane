@@ -235,8 +235,8 @@ pub(super) fn pond(d: &mut Dress) {
     let gap0 = pk.yaw_deg.to_radians();
     let gap1 = gap0 + rng.range([2.3, 3.5]);
     let is_access = |a: f32| {
-        let d0 = ((a - gap0 + PI).rem_euclid(TAU) - PI).abs();
-        let d1 = ((a - gap1 + PI).rem_euclid(TAU) - PI).abs();
+        let d0 = engine::angle::wrap_rad(a - gap0).abs();
+        let d1 = engine::angle::wrap_rad(a - gap1).abs();
         d0 < 0.48 || d1 < 0.40
     };
     // Reeds in the shallows around the waterline.

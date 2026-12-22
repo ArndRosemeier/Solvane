@@ -18,6 +18,7 @@ pub(crate) mod headwear;
 mod hem;
 mod regalia;
 
+use engine::srgb::{self, Srgb};
 use crate::items_look::{ItemLooks, Style};
 use engine::dress::{DressStyle, Dresser, Layered};
 use engine::glam::Vec4;
@@ -39,7 +40,7 @@ const SKIN_MATERIALS: &[&str] = &["skin_body", "head"];
 
 #[derive(Deserialize, Debug, Clone)]
 struct Tint {
-    colour: String,
+    colour: Srgb,
     #[serde(rename = "meanLum")]
     mean_lum: f32,
 }
@@ -64,13 +65,13 @@ struct Garment {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Wear {
     pub id: String,
-    pub colour: Option<String>,
-    pub trim: Option<String>,
+    pub colour: Option<Srgb>,
+    pub trim: Option<Srgb>,
     pub relief: Option<(Style, Slot)>,
 }
 
 impl Wear {
-    pub fn plain(id: String, colour: Option<String>) -> Self {
+    pub fn plain(id: String, colour: Option<Srgb>) -> Self {
         Self {
             id,
             colour,
@@ -146,7 +147,7 @@ fn dyes<'a>(
     rules: &Rules,
     looks: &'a ItemLooks,
     item: &solvane_rules::Item,
-) -> Option<&'a [String; 2]> {
+) -> Option<&'a [Srgb; 2]> {
     if item.rarity == solvane_rules::data::Rarity::Common && item.aspect.is_none() {
         return None;
     }
@@ -168,7 +169,7 @@ fn add_armour(
     weight: &str,
     slot: Slot,
     tier: u32,
-    enchantment: Option<&[String; 2]>,
+    enchantment: Option<&[Srgb; 2]>,
 ) -> Option<String> {
     let key = serde_json::to_value(slot).ok()?.as_str()?.to_owned();
     let (garments, colour) = looks.armour(weight, &key, tier)?;
@@ -177,8 +178,8 @@ fn add_armour(
     for (i, g) in garments.iter().enumerate() {
         out.push(Wear {
             id: g.clone(),
-            colour: Some(pair.map_or(colour, |d| &d[0]).to_string()),
-            trim: pair.map(|d| d[1].clone()),
+            colour: Some(pair.map_or(colour, |d| d[0])),
+            trim: pair.map(|d| d[1]),
             relief: cut
                 .filter(|_| pair.is_some() && i + 1 == garments.len())
                 .map(|c| (c.style, slot)),
@@ -230,20 +231,6 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     out
 }
 
-fn srgb_hex(hex: &str) -> Option<Vec3> {
-    let h = hex.trim_start_matches('#');
-    let v = u32::from_str_radix(h, 16).ok()?;
-    let c = |s: u32| {
-        let x = ((v >> s) & 0xff) as f32 / 255.0;
-        if x <= 0.04045 {
-            x / 12.92
-        } else {
-            ((x + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    Some(Vec3::new(c(16), c(8), c(0)))
-}
-
 fn luminance(c: Vec3) -> f32 {
     c.dot(Vec3::new(0.2126, 0.7152, 0.0722))
 }
@@ -251,22 +238,8 @@ fn luminance(c: Vec3) -> f32 {
 /// An sRGB texture turned to its own luminance (alpha kept), stretched so its brightest
 /// texel is white; returns that brightest linear luminance.
 fn grey(a: &mut AlbedoMap) -> f32 {
-    let to_lin = |v: u8| {
-        let x = v as f32 / 255.0;
-        if x <= 0.04045 {
-            x / 12.92
-        } else {
-            ((x + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    let to_srgb = |x: f32| {
-        let v = if x <= 0.003_130_8 {
-            x * 12.92
-        } else {
-            1.055 * x.powf(1.0 / 2.4) - 0.055
-        };
-        (v.clamp(0.0, 1.0) * 255.0).round() as u8
-    };
+    let to_lin = |v: u8| srgb::to_linear(v as f32 / 255.0);
+    let to_srgb = |x: f32| (srgb::from_linear(x).clamp(0.0, 1.0) * 255.0).round() as u8;
     let mut px = a.rgba.texels().into_owned();
     let lum = |p: &[u8]| luminance(Vec3::new(to_lin(p[0]), to_lin(p[1]), to_lin(p[2])));
     let peak = px.chunks_exact(4).map(lum).fold(0.0f32, f32::max).max(1e-4);
@@ -714,12 +687,8 @@ impl Closet {
             let Some(gi) = l.garment else { continue };
             let w = &wear[gi];
             let g = &self.garments[&w.id];
-            let tint = w
-                .colour
-                .as_deref()
-                .and_then(srgb_hex)
-                .or_else(|| srgb_hex(&g.file.tint.colour));
-            if let Some(t) = tint {
+            let t = Vec3::from(w.colour.unwrap_or(g.file.tint.colour).linear());
+            {
                 // Actors' recolour: the texture's brightness pattern in the tier's colour,
                 // rgb = tint * lum(texel) / meanLum (the texture goes grey, the vertex colour
                 // carries the tint), with a soft cap.
@@ -728,7 +697,7 @@ impl Closet {
                 // The grey texture is stored stretched to its brightest texel (8 bits
                 // keep the pattern); the vertex colour carries that scale back.
                 let peak = m.albedo.as_mut().map_or(1.0, grey);
-                let trim = w.trim.as_deref().and_then(srgb_hex);
+                let trim = w.trim.map(|c| Vec3::from(c.linear()));
                 let mut low = f32::INFINITY;
                 let mut high = f32::NEG_INFINITY;
                 if trim.is_some() {
@@ -1171,9 +1140,9 @@ mod tests {
             skin_tone: 0.0,
             hair: "Hair_S_Clean".into(),
             beard: String::new(),
-            hair_colour: "#3b2618".into(),
-            skin_colour: String::new(),
-            eye_colour: String::new(),
+            hair_colour: Some(engine::srgb::Srgb([0x3b, 0x26, 0x18])),
+            skin_colour: None,
+            eye_colour: None,
         };
         let mut model = base.model().unwrap();
         crate::character::dress(&mut model, &base, &look).unwrap();

@@ -49,10 +49,7 @@ pub(super) fn fit(mesh: &mut SkinMesh) {
         return;
     }
     let shape = |p: Vec3| {
-        let smooth = |a: f32, b: f32, v: f32| {
-            let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
-            t * t * (3.0 - 2.0 * t)
-        };
+        let smooth = engine::ease::smoothstep::<f32>;
         let h = (p.y - lo.y) / span.y;
         let front = (p.z - lo.z) / span.z;
         if let Some(lift) = helmet_lift {

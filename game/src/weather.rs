@@ -941,7 +941,7 @@ fn spot_storm_sample(
     night_weight: f32,
 ) -> Sample {
     let nw = night_weight.clamp(0.0, 1.0);
-    let phase = hash_unit(seed ^ fnv1a_str(&spot.id)) * std::f32::consts::TAU;
+    let phase = hash_unit(seed ^ engine::rng::name_hash(0, &spot.id)) * std::f32::consts::TAU;
     // Two incommensurate slow storm swells so rain surges organically rather than holding a flat line.
     let swell = (0.5
         + 0.32 * (t_hours * 1.7 + phase).sin()
@@ -1684,7 +1684,7 @@ impl WeatherSystem {
                 } else {
                     lerp(cfg.duration_s[0], cfg.duration_s[1], next_unit(&mut self.rng))
                 };
-                let strike_seed = splitmix64(self.rng);
+                let strike_seed = engine::rng::SplitMix64(self.rng).next_u64();
                 let _ = next_unit(&mut self.rng);
                 let has_bolt = first || next_unit(&mut self.rng) < cfg.bolt_chance.max(0.55);
                 let bolt_end_y = ground_y + lerp(16.0, 38.0, next_unit(&mut self.rng));
@@ -1778,7 +1778,7 @@ impl WeatherSystem {
                     next_unit(&mut self.rng),
                 );
                 let duration = lerp(cfg.duration_s[0], cfg.duration_s[1], next_unit(&mut self.rng));
-                let strike_seed = splitmix64(self.rng);
+                let strike_seed = engine::rng::SplitMix64(self.rng).next_u64();
                 let _ = next_unit(&mut self.rng);
                 let has_bolt = next_unit(&mut self.rng) < cfg.bolt_chance;
                 let bolt_end_y = ground_y + lerp(14.0, 42.0, next_unit(&mut self.rng));
@@ -1838,7 +1838,7 @@ impl WeatherSystem {
                 let pos = Vec3::new(sx, ground_y + cloud_h, sz);
                 let intensity = lerp(1.0, 1.55, next_unit(&mut self.rng));
                 let duration = lerp(cfg.duration_s[0], cfg.duration_s[1], next_unit(&mut self.rng));
-                let strike_seed = splitmix64(self.rng);
+                let strike_seed = engine::rng::SplitMix64(self.rng).next_u64();
                 let _ = next_unit(&mut self.rng);
                 let has_bolt = next_unit(&mut self.rng) < cfg.bolt_chance;
                 let bolt_end_y = ground_y + lerp(14.0, 42.0, next_unit(&mut self.rng));
@@ -2222,8 +2222,7 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
 }
 
 fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
-    let t = ((x - edge0) / (edge1 - edge0).max(1e-6)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
+    engine::ease::ease((x - edge0) / (edge1 - edge0).max(1e-6))
 }
 
 fn bell(hour: f32, center: f32, half_width: f32) -> f32 {
@@ -2251,22 +2250,8 @@ fn clamp_elevation(dir: Vec3, el_min: f32, el_max: f32) -> Vec3 {
     dir_from_az_el(az, el)
 }
 
-fn fnv1a_str(s: &str) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for &b in s.as_bytes() {
-        h ^= u64::from(b);
-        h = h.wrapping_mul(0x0100_0000_01b3);
-    }
-    h
-}
-
-/// The splitmix64 number after `x` (a step on a copy of the state).
-fn splitmix64(mut x: u64) -> u64 {
-    engine::rng::splitmix64(&mut x)
-}
-
 fn hash_unit(x: u64) -> f32 {
-    engine::rng::unit_of_u64(splitmix64(x))
+    engine::rng::SplitMix64(x).unit()
 }
 
 fn next_unit(state: &mut u64) -> f32 {
