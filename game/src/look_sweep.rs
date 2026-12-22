@@ -523,14 +523,9 @@ fn beside(world: &World, f: &Finding) -> Vec3 {
 }
 
 fn look(world: &mut World, eye: Vec3, yaw_deg: f32) {
-    let yaw = yaw_deg.to_radians();
     // Ahead of the player's own face, looking a little down.
-    let ahead = Vec3::new(yaw.sin(), 0.0, yaw.cos());
-    world.look_at_up(
-        eye + ahead * 0.5,
-        eye + ahead * 10.0 - Vec3::Y * 1.0,
-        Vec3::Y,
-    );
+    let ahead = |far| Vec3::from(engine::flat::ahead(eye.to_array(), yaw_deg, far));
+    world.look_at_up(ahead(0.5), ahead(10.0) - Vec3::Y * 1.0, Vec3::Y);
 }
 
 fn file_name(id: &str) -> String {

@@ -119,7 +119,7 @@ fn skull_leans(variant: u32) -> (f32, f32, f32) {
 /// The pitch and roll that lay a thing turned by `yaw_deg` flat on ground
 /// that rises by `rise` per metre towards +x and +z.
 fn tilt(yaw_deg: f32, rise: [f32; 2]) -> (f32, f32) {
-    let (sin, cos) = yaw_deg.to_radians().sin_cos();
+    let [sin, cos] = engine::flat::toward(yaw_deg);
     let ahead = rise[0] * sin + rise[1] * cos;
     let aside = rise[0] * cos - rise[1] * sin;
     (-ahead.atan().to_degrees(), aside.atan().to_degrees())
