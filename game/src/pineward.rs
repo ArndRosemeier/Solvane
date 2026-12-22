@@ -211,7 +211,7 @@ impl Grove {
                 .apply_triplanar(&mut home.lining)?;
             art.home(
                 placed,
-                home.half,
+                home.space,
                 *doors.last().unwrap(),
                 [home.mesh, home.room, home.lining, home.furniture],
             );

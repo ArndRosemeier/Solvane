@@ -20,7 +20,8 @@ pub(super) struct Cottage {
     pub lining: Mesh,
     pub room: Mesh,
     pub furniture: Mesh,
-    pub half: Vec3,
+    /// What counts as indoors, around the middle of the floor.
+    pub space: Room,
     pub solids: Vec<(Place, Vec3)>,
     pub lamps: [Vec3; 2],
     pub door: DoorSite,
@@ -993,7 +994,10 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
         lining,
         room,
         furniture,
-        half: Vec3::new(HALF, WALL * 0.5, DEPTH),
+        // Open to the rafters: the camera looks down from under the ridge.
+        space: Room::new(Vec3::Y * ridge * 0.5, Vec3::new(HALF, ridge * 0.5, DEPTH))
+            .roomier_than_it_looks()
+            .walled(),
         solids,
         lamps: [porch, inside],
         door: sill(front, JAMB, HEAD),

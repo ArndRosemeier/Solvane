@@ -194,7 +194,7 @@ impl Part {
 
 struct Home {
     at: Place,
-    half: Vec3,
+    space: Room,
     door: DoorSite,
     shell: Vec<(PreparedMesh, f32)>,
     trim: Vec<(PreparedMesh, f32)>,
@@ -203,13 +203,14 @@ struct Home {
 
 impl Home {
     fn spawn(self, world: &mut World, here: &mut Here) -> EngineResult<()> {
-        let frame = self.at.to_matrix();
-        let h = self.half;
-        let room = world.add_room(
-            Room::new(frame.transform_point3(Vec3::Y * h.y), h)
-                .rotated(Quat::from_rotation_y(self.at.yaw_degrees.to_radians())),
-        )?;
+        let room = world.add_room(Room {
+            center: self.at.to_matrix().transform_point3(self.space.center),
+            rotation: Quat::from_rotation_y(self.at.yaw_degrees.to_radians()),
+            ..self.space
+        })?;
         here.cottages.push(room);
+        // The door is the only way to look in or out: the walls are solid
+        // behind the panes, whose glow and daylight are painted on both sides.
         let d = self.door;
         let normal = Quat::from_rotation_y(d.yaw_deg.to_radians()) * Vec3::Z;
         let id = world.add_opening(
@@ -217,24 +218,6 @@ impl Home {
             true,
         )?;
         here.spawned.doors.push((d.at, id));
-        // Enclose both styles of lancet, including the recessed frame.
-        let mut window = |centre: Vec3, axis: Vec3, width, height| -> EngineResult<()> {
-            let at = frame.transform_point3(centre);
-            world.add_opening(
-                Opening::rect(room, None, at, frame.transform_vector3(axis), width, height),
-                true,
-            )?;
-            Ok(())
-        };
-        for s in [-1., 1.] {
-            window(Vec3::new(h.x * s, 0.65, 0.), Vec3::X, 1.8, 1.6)?;
-            for z in [-h.z, h.z] {
-                window(Vec3::new(1.4 * s, 0.65, z), Vec3::Z, 1.25, 1.6)?;
-            }
-        }
-        if h.z > 1.5 {
-            window(Vec3::new(0., 2.5, -h.z), Vec3::Z, 1., 1.)?;
-        }
         // The enclosing walls and window frames are seen from both sides.
         Part {
             at: self.at,
@@ -340,7 +323,7 @@ impl Art {
     pub(crate) fn home(
         &mut self,
         at: Place,
-        half: Vec3,
+        space: Room,
         door: DoorSite,
         [shell, trim, lining, furniture]: [Mesh; 4],
     ) {
@@ -352,7 +335,7 @@ impl Art {
         self.homes.push(Home {
             shell: vec![(shell.prepare(), 185.), (far.prepare(), 850.)],
             at,
-            half,
+            space,
             door,
             trim: vec![(trim.prepare(), 120.), (panes.prepare(), 850.)],
             inside: [lining.prepare(), furniture.prepare()],
