@@ -308,6 +308,31 @@ fn a_guest_of_another_build_is_refused() {
     assert!(t.host.player(PlayerId(1)).is_none());
 }
 
+/// A friend whose character the world cannot take is told so and leaves the
+/// seat free, rather than waiting before a world that never comes.
+#[test]
+fn a_guest_the_world_cannot_take_is_told_why() {
+    let (mut t, _) = Table::new();
+    t.step(&mut []);
+    let mut odd = character("Odd", "human", "warrior", 1);
+    odd.class = "ratcatcher".into();
+    let mut g = GuestSide::join(
+        memory_hub(&t.relay, "Odd"),
+        t.side.code().unwrap(),
+        BUILD,
+        odd,
+    );
+    let mut copy = stand_in();
+    let mut notices = vec![];
+    for _ in 0..5 {
+        notices.extend(t.step(&mut [(&mut g, &mut copy)]));
+    }
+    assert!(g.is_over());
+    let told = |n: &Notice| matches!(n, Notice::Over { reason } if reason.contains("ratcatcher"));
+    assert!(notices.iter().any(told), "{notices:?}");
+    assert!(t.host.player(PlayerId(1)).is_none());
+}
+
 /// The friend of the co-op demo (`SOLVANE_DEMO=coop`): it joins beside the
 /// host, takes the host's foe and lands blows of its own, though the gnoll
 /// is busy with the host and never noticed it.

@@ -1021,6 +1021,41 @@ mod tests {
         assert_eq!(guest.move_order(mate).unwrap().teleport, Some(to));
     }
 
+    #[test]
+    fn a_second_snapshot_tells_only_of_doors_that_changed_and_keeps_a_diver_under() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ava", [0., 0., 0.], 0.);
+        let end = |x: f32| DoorEnd {
+            at: [x, 0., 0.],
+            yaw_deg: 0.,
+        };
+        let stays = h.add_gate(end(5.), end(50.), [2., 3.]);
+        let closes = h.add_gate(end(9.), end(90.), [2., 3.]);
+        let copy = |h: &Host| {
+            let snap = crate::host::Publisher::new().snapshot(h, 0.);
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, me).unwrap()
+        };
+        let mut old = copy(&h);
+        assert_eq!(old.take_events().len(), 2, "a newcomer hears of both");
+        old.player_mut_for_test(me).swim.under = true;
+        h.portals.live.retain(|d| d.id != closes);
+        let opens = h.add_gate(end(20.), end(200.), [2., 3.]);
+        let mut new = copy(&h);
+        new.keep_local(&old, me);
+        assert!(new.player(me).unwrap().swim.under);
+        let told: Vec<_> = new
+            .take_events()
+            .into_iter()
+            .map(|e| match e.event {
+                Event::DoorOpened(d) => (d.id, true),
+                Event::DoorClosed { id } => (id, false),
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(told, [(closes, false), (opens, true)]);
+        assert!(new.doorways().iter().any(|d| d.id == stays));
+    }
+
     fn stone(h: &mut Host, who: PlayerId) -> Result<Doorway, String> {
         h.take_events();
         h.apply_intent(who, Intent::HomeStone);

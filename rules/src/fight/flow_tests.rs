@@ -460,6 +460,21 @@ fn bear_can_leave_form_at_zero_mana_without_casting_a_spell() {
     assert_eq!(f.use_ability(p, "wildshape", None), Err(Refused::Cost));
 }
 
+/// A buff to the most health one can have takes back what it gave when it
+/// ends, in a fight too (where nothing regenerates).
+#[test]
+fn health_never_stays_above_the_most_one_can_have() {
+    let r = rules();
+    let mut f = Fight::new(r, 13, r.combat.tick);
+    let sheet = r.player_sheet("cleric", "human", 30, gear(30), "normal").unwrap();
+    let p = f.add_unit(sheet, Side::Players, 0.);
+    let most = f.max_hp(p);
+    f.units[p].hp = most * 1.3;
+    f.units[p].engaged = true;
+    f.step();
+    assert_eq!(f.unit(p).hp(), most);
+}
+
 #[test]
 fn resting_with_songs_accounts_for_upkeep_without_changing_the_singer() {
     let r = rules();

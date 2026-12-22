@@ -475,6 +475,17 @@ impl<G: Game, T: Transport> Host<G, T> {
         }
     }
 
+    /// Turns away the guest at `seat` after [`HostEvent::GuestJoined`]: its
+    /// character does not fit into this world. The guest hears `reason`.
+    pub fn refuse(&mut self, seat: Seat, reason: String) {
+        let Some(id) = (self.guests.iter()).find_map(|(id, g)| (g.seat == seat).then_some(*id)) else {
+            return;
+        };
+        self.guests.remove(&id);
+        self.tell_guest(id, &ToGuest::<G::Character>::Refused { reason });
+        self.update_meta();
+    }
+
     fn tell_guest(&mut self, to: PlayerId, msg: &ToGuest<G::Character>) {
         let data = serde_json::to_value(msg).expect("our messages encode");
         self.bytes_out += data.to_string().len() as u64;
