@@ -48,7 +48,7 @@ impl Review {
             .player(who)
             .ok_or_else(|| bad("the spell demo needs a local player"))?;
         let caster = p.unit;
-        let (s, c) = p.yaw_deg.to_radians().sin_cos();
+        let [s, c] = flat::toward(p.yaw_deg);
         let x = p.feet[0] + 6. * s;
         let z = p.feet[2] + 6. * c;
         let target = host

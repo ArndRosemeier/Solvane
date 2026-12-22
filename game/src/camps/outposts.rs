@@ -1,6 +1,7 @@
 //! Permanent stations are independent of who happens to be on patrol.
 //! Every foot, including the instrument plinth, belongs to the camp plan.
-use super::{camp_world, CampFire, CampPlan, CampProp, CampSolid};
+use super::layout::{Burn, Foot, Layout};
+use super::CampPlan;
 use engine::prelude::*;
 use solvane_areas::world::{Outpost, WorldMap};
 
@@ -27,6 +28,9 @@ pub(super) fn stations<'a>(
 pub(super) const SKY: &str = "__armillary";
 pub(super) const FLAME: &str = "__signal";
 
+/// How deep a station's things stand in the ground (m).
+const SINK_M: f32 = 0.045;
+
 fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f32) -> CampPlan {
     let survey = kind == Outpost::Survey;
     let dye = if survey {
@@ -34,25 +38,15 @@ fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f
     } else {
         rgb(166, 65, 28)
     };
-    let mut props = Vec::new();
-    let mut solids = Vec::new();
-    let mut trodden = Vec::new();
-    let mut fires = Vec::new();
-    let mut put = |key: &'static str, lx, lz, turn, radius: f64, height: f64| {
-        let (x, z) = camp_world(at, yaw, lx, lz);
-        let y = ground(x, z);
-        let mut place = Place::new(x, y - 0.045, z).with_yaw_deg(yaw + turn);
-        if matches!(key, "wall_tent" | "camp_banner" | "tent_canvas") {
-            place = place.with_tint(dye);
-        }
-        props.push(CampProp { key, place });
-        solids.push(CampSolid {
-            foot: [x as f64, y as f64, z as f64],
-            radius,
-            height,
+    let mut camp = Layout::new(at, yaw, ground);
+    let mut put = |key: &'static str, lx, lz, turn, radius: f64, height: f64| -> Foot {
+        let foot = camp.put_sunk(key, [lx, lz], turn, SINK_M, |p| match key {
+            "wall_tent" | "camp_banner" | "tent_canvas" => p.with_tint(dye),
+            _ => p,
         });
-        trodden.push([x as f64, z as f64, radius + 1.6]);
-        place.position
+        camp.solid(foot, radius, height);
+        camp.trod(foot, radius + 1.6);
+        foot
     };
     put("wall_tent", -11., -5., 78., 2.38, 2.8);
     put("supply_crates", -7., -8., 12., 0.88, 1.4);
@@ -60,14 +54,7 @@ fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f
     put("camp_banner", -6.4, -11., 180., 0.32, 2.7);
     put("firewood_heap", -9., -10.5, 35., 1.04, 0.96);
     let fire = put("campfire_ring", -6., -3.5, 0., 0.78, 0.85);
-    fires.push(CampFire {
-        pos: fire + Vec3::Y * 0.28,
-        flames: true,
-        flame_scale: 0.36,
-        smoke_scale: 0.31,
-        intensity: 6.,
-        range: 10.,
-    });
+    let mut signal = None;
     if survey {
         // The coastal road ends here. Put the observatory across the
         // square from the chart tent, leaving the sight line to the sea.
@@ -83,37 +70,35 @@ fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f
             put("stake_palisade", x, 11., 90., 1.46, 1.8);
         }
         let pos = put(FLAME, -6., 4.5, 0., 1.28, 4.55);
-        fires.push(CampFire {
-            pos: pos + Vec3::Y * 4.25,
-            flames: true,
-            flame_scale: 0.87,
-            smoke_scale: 0.7,
-            intensity: 12.,
-            range: 17.,
-        });
+        signal = Some(pos);
     }
-    CampPlan {
-        centre: at.map(f64::from),
-        radius: 18.,
-        own_radius: 18.,
-        spots: Vec::new(),
-        trodden,
-        mud: 0.,
-        fires,
-        solids,
-        props,
-        bivouac: None,
+    camp.fire(
+        fire.over(0.28 - SINK_M),
+        Burn {
+            flame: 0.36,
+            smoke: 0.31,
+            intensity: 6.,
+            range: 10.,
+        },
+    );
+    if let Some(signal) = signal {
+        camp.fire(
+            signal.over(4.25 - SINK_M),
+            Burn {
+                flame: 0.87,
+                smoke: 0.7,
+                intensity: 12.,
+                range: 17.,
+            },
+        );
     }
+    camp.done(18., 18.)
 }
 
 #[test]
 fn stations_keep_the_routes_and_arrival_point_clear() {
     use solvane_base::flat;
-    let map = WorldMap::load(
-        solvane_base::repo::data(),
-        "veridia",
-    )
-    .unwrap();
+    let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
     let plans: Vec<_> = stations(&map, |x, z| x * 0.2 + z * 0.1).collect();
     for key in [SKY, FLAME] {
         assert!(plans.iter().any(|p| p.props.iter().any(|q| q.key == key)));

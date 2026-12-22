@@ -1,5 +1,6 @@
 //! A companion's choices on its own guest mirror. Threat tables never travel
 //! over the wire. The mob's actual victim is the evidence for joining a fight.
+use solvane_base::flat;
 use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
 use crate::party_chat::Travel;
@@ -383,12 +384,12 @@ impl Plan {
             2 => 1.0,
             _ => 0.0,
         };
-        let yaw = leader.yaw_deg.to_radians();
+        let [sin, cos] = flat::toward(leader.yaw_deg);
         let back = if seat.0 >= 3 { 4.2 } else { 2.5 };
         let formation = [
-            leader.feet[0] - yaw.sin() * back + yaw.cos() * side * 2.0,
+            leader.feet[0] - sin * back + cos * side * 2.0,
             leader.feet[1],
-            leader.feet[2] - yaw.cos() * back - yaw.sin() * side * 2.0,
+            leader.feet[2] - cos * back - sin * side * 2.0,
         ];
         match self {
             Self::Follow if travel.following() => {
@@ -427,9 +428,9 @@ impl Plan {
                 } else {
                     let offset = side * sheet.reach.min(1.0) * 0.5;
                     let at = [
-                        enemy[0] + yaw.cos() * offset,
+                        enemy[0] + cos * offset,
                         enemy[1],
-                        enemy[2] - yaw.sin() * offset,
+                        enemy[2] - sin * offset,
                     ];
                     (at, sheet.reach * 0.68)
                 }

@@ -261,7 +261,7 @@ impl Host {
         // At its post and at peace a guard stands watch (its life map's
         // `watch` stance), not in its weapon's fighting stance.
         let units: Vec<UnitId> = self
-            .awake_mobs
+            .mobs.awake()
             .iter()
             .copied()
             .filter(|u| {
@@ -275,20 +275,20 @@ impl Host {
             let busy = self.fight.unit(u).engaged() || !self.fight.unit(u).alive();
             let m = self.mobs.get_mut(&u).expect("listed");
             let at_post = flat::dist(m.feet, m.home) < WATCH_AT_POST_M;
-            m.act = if !busy && !m.returning && !m.gone && at_post {
+            m.act = if !busy && !m.returning && !m.gone() && at_post {
                 LifeAct::Watch
             } else {
                 LifeAct::Idle
             };
         }
         let guards: Vec<(UnitId, [f32; 3], TownWatch)> = self
-            .awake_mobs
+            .mobs.awake()
             .iter()
             .filter_map(|u| {
                 let m = self.mobs.get(u)?;
                 let w = self.camps.get(m.camp)?.watch?;
                 let fu = self.fight.unit(m.unit);
-                (fu.alive() && !fu.engaged() && !fu.charmed() && !m.returning && !m.gone)
+                (fu.alive() && !fu.engaged() && !fu.charmed() && !m.returning && !m.gone())
                     .then_some((m.unit, m.feet, w))
             })
             .collect();
@@ -296,13 +296,13 @@ impl Host {
         for (g, at, w) in guards {
             let inside = |p: [f32; 3]| flat::dist(p, w.centre) <= w.radius;
             let foe = self
-                .awake_mobs
+                .mobs.awake()
                 .iter()
                 .filter_map(|u| self.mobs.get(u))
                 .filter(|o| {
                     let ou = self.fight.unit(o.unit);
                     o.wild.is_none()
-                        && !o.gone
+                        && !o.gone()
                         && !o.returning
                         && ou.alive()
                         && !ou.charmed()
@@ -332,14 +332,14 @@ impl Host {
         let fa = &self.rules.ai.factions;
         let (feud_m, aid_m) = (fa.feud_radius, fa.aid_radius);
         let awake: Vec<(UnitId, u16, [f32; 3], bool)> = self
-            .awake_mobs
+            .mobs.awake()
             .iter()
             .filter_map(|u| self.mobs.get(u))
             .filter(|m| {
                 m.faction.is_some()
                     && m.wild.is_none()
                     && !m.returning
-                    && !m.gone
+                    && !m.gone()
                     && self.fight.unit(m.unit).alive()
                     // A charmed mob is its charmer's pet: no feud of its own.
                     && !self.fight.unit(m.unit).charmed()
@@ -377,13 +377,13 @@ impl Host {
             .map(|(w, p)| (*w, p.unit, p.feet))
             .collect();
         for (who, pu, at) in players {
-            for &unit in &self.awake_mobs {
+            for &unit in self.mobs.awake() {
                 let m = &self.mobs[&unit];
                 let u = self.fight.unit(m.unit);
                 if m.faction.is_none()
                     || m.wild.is_some()
                     || m.returning
-                    || m.gone
+                    || m.gone()
                     || !u.alive()
                     || u.engaged()
                     || flat::dist(m.feet, at) > aid_m
@@ -393,7 +393,7 @@ impl Host {
                 }
                 // The player's foes that are this mob's foes too.
                 let foe = self
-                    .awake_mobs
+                    .mobs.awake()
                     .iter()
                     .filter_map(|o| self.mobs.get(o))
                     .find(|o| {

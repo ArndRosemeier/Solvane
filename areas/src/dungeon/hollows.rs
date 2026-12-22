@@ -816,7 +816,7 @@ pub fn survey(
                 continue;
             }
             let near_road = land.road_at(x, z).map_or(250., |r| r.distance.min(250.));
-            let (s, c) = site.yaw_deg.to_radians().sin_cos();
+            let [s, c] = flat::toward(site.yaw_deg);
             let rise = land.height(x + s * 30., z + c * 30.) - ground;
             let rank = approach + near_road * 0.02 + (rise - 5.).abs() * 0.22;
             if rank < score {

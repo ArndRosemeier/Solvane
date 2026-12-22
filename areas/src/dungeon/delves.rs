@@ -2522,7 +2522,7 @@ mod tests {
         let works = a[4].delve().unwrap();
         for w in &a {
             let [x, _, z] = w.file().site.yard.at;
-            let (s, c) = w.delve().unwrap().yaw_deg.to_radians().sin_cos();
+            let [s, c] = flat::toward(w.delve().unwrap().yaw_deg);
             for forward in [-17., 0., 3., 6.] {
                 assert!(w.entrance_lane(x + s * forward, z + c * forward));
             }

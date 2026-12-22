@@ -295,13 +295,13 @@ impl Host {
             .roams
             .keys()
             .copied()
-            .filter(|u| self.awake_mobs.contains(u))
+            .filter(|u| self.mobs.awake().contains(u))
             .collect();
         for unit in units {
             let mut w = self.roams.remove(&unit).expect("listed above");
             let m = &self.mobs[&unit];
             let u = self.fight.unit(unit);
-            let busy = !u.alive() || u.engaged() || u.charmed() || m.returning || m.gone;
+            let busy = !u.alive() || u.engaged() || u.charmed() || m.returning || m.gone();
             let ring = &self.camps[m.camp].roam;
             let (feet, n) = (m.feet, ring.len());
             let mut act = LifeAct::Idle;
@@ -455,7 +455,7 @@ mod tests {
         h.tick();
         h.tick();
         let m = &h.mobs[&u];
-        assert!(!m.gone && h.fight.unit(u).alive());
+        assert!(!m.gone() && h.fight.unit(u).alive());
         match m.veteran {
             None => {
                 assert_eq!((m.rank, m.name.as_str()), (Rank::Standard, "Redjaw scout"));

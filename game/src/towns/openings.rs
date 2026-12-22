@@ -69,7 +69,7 @@ impl MapTowns {
             let inside = plan_interior(b, InteriorUse::Own);
             let centre = in_building(b, u, inside.storeys[0].y, v);
             let axis = Vec2::new(b.vx as f32, b.vz as f32);
-            let (s, c) = entry.yaw_deg.to_radians().sin_cos();
+            let [s, c] = flat::toward(entry.yaw_deg);
             if centre.distance(Vec3::from_array(entry.at)) > 0.02
                 || axis.distance(Vec2::new(s, c)) > 0.002
             {

@@ -169,7 +169,7 @@ impl SummonDemo {
             ),
             4 if t >= 6.5 => {
                 let p = host.player(who).expect("demo caster");
-                let (s, c) = p.yaw_deg.to_radians().sin_cos();
+                let [s, c] = flat::toward(p.yaw_deg);
                 let [x, y, z] = p.feet;
                 let foe = host
                     .spawn_mob(

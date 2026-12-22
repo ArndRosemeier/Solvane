@@ -2,6 +2,25 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.779 (2026-12-22)
+
+- Dive beneath the yellow buoy off Salvage Beach for **A Thoroughly Waterproof Contract**. Ask Rissa Brass about the book at level 1 or find it first. Take an impression back to the market and ask Boro about the delivery address.
+- Three species of fish swim over beds of seagrass and coral at the first inlet. [Cinderwick and the Brass Coast](docs/BRASS_COAST.md) lays out the town, coast and deeper dives to come.
+
+## 0.778 (2026-12-22)
+
+- Every camp and station is laid out through one builder (`Layout`, `game/src/camps/layout.rs`), which alone turns a camp's own metres into the world: eight layouts each had their own copy of placing, grounding, lighting and walk-blocking. Every camp stands exactly as before (212,686 lines of plans compared).
+
+## 0.777 (2026-12-22)
+
+- The place ahead of someone (`solvane_base::flat::{toward, ahead}`, Engine 0.460) has one home; about 85 places wrote the sine and the cosine out by hand, and doing so now stops the build.
+- Engine 0.459: towns no longer flicker.
+
+## 0.776 (2026-12-22)
+
+- Whether a mob is gone and the set of mobs that are awake can only be changed together (`Mobs`, `game/src/host_mobs.rs`); before, each of ten places had to remember to bring the second in line with the first. Putting a mob away and standing it up at its home again are one function each.
+- What happens in the world goes through one list (`Journal`, `game/src/host_journal.rs`). Two bugs went with the copies: after 256 events a guest's copy could keep a line about its own doing and lose an older one for it, and a corpse that faded was missing from the last events.
+
 ## 0.775 (2026-12-22)
 
 - Data files are read, and settings and saves written, in one place (`solvane_base::files`). Settings are now brought to the disk before they replace the old file, as saves already were, so a power cut cannot leave an empty `options.json`.

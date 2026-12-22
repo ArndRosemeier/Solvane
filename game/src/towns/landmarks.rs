@@ -1155,7 +1155,7 @@ mod tests {
                 assert!(h.min_element() > 0. && p.position.is_finite());
                 let local = p.to_matrix().inverse();
                 for door in &doors {
-                    let (u, v) = door.yaw_deg.to_radians().sin_cos();
+                    let [u, v] = flat::toward(door.yaw_deg);
                     for d in [0., 1., 2., 3.] {
                         let at = door.at + Vec3::Y - Vec3::new(u, 0., v) * d;
                         let v = local.transform_point3(at).abs() - *h;

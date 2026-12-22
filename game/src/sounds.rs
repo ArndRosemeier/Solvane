@@ -2542,7 +2542,7 @@ pub fn callers(
     let fight = host.fight();
     for m in host.mobs() {
         let u = fight.unit(m.unit);
-        if m.gone || m.wild.is_some() || !u.alive() || u.engaged() || !near(m.feet[0], m.feet[2]) {
+        if m.gone() || m.wild.is_some() || !u.alive() || u.engaged() || !near(m.feet[0], m.feet[2]) {
             continue;
         }
         let Some(family) = m.family(rules) else {

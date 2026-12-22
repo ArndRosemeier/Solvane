@@ -828,7 +828,7 @@ mod tests {
             patrol.floors.as_deref(),
             Some([room.center[1]; 2].as_slice())
         );
-        let (sin, cos) = room.yaw_deg.to_radians().sin_cos();
+        let [sin, cos] = flat::toward(room.yaw_deg);
         for &[dx, dz] in &patrol.route {
             assert!((dx * sin + dz * cos).abs() < 0.001);
             for m in &watch.mobs {

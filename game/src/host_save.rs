@@ -240,11 +240,11 @@ impl Host {
                 let camp = self.camps.get(m.camp)?;
                 let (slot, left) = if let Some(p_slot) = self.lazy_named_placeholder(m.camp, m.variant) {
                     let wait = self.slot_respawn_wait(m.camp, p_slot);
-                    let left = if m.gone { m.respawn_at - t } else { died + wait - t };
+                    let left = if m.gone() { m.respawn_at - t } else { died + wait - t };
                     (p_slot, left)
                 } else {
                     let next = &self.mobs[&self.respawn_slot(m.unit)];
-                    let left = if m.gone {
+                    let left = if m.gone() {
                         m.respawn_at - t
                     } else {
                         let wait = next.respawn_wait(respawn, Some(camp));
@@ -328,10 +328,9 @@ impl Host {
             self.fight.lay_dead(u);
             if let Some(m) = self.mobs.get_mut(&u) {
                 m.dead_since = Some(t);
-                m.gone = true;
                 m.respawn_at = t + d.respawn_in_s;
             }
-            self.sync_mob_awake(u);
+            self.mobs.set_gone(u, true);
             n += 1;
         }
         n
@@ -377,10 +376,9 @@ impl Host {
             self.fight.lay_dead(u);
             if let Some(m) = self.mobs.get_mut(&u) {
                 m.dead_since = Some(t);
-                m.gone = true;
                 m.respawn_at = t + left;
             }
-            self.sync_mob_awake(u);
+            self.mobs.set_gone(u, true);
         } else {
             self.dead_timers.insert((camp_id, slot), t + left);
         }
@@ -1006,7 +1004,7 @@ mod tests {
         assert_eq!(h.restore_world(&w), 1);
         let unit = h.mobs().next().unwrap().unit;
         assert!(!h.fight().unit(unit).alive());
-        assert!(h.mob(unit).unwrap().gone);
+        assert!(h.mob(unit).unwrap().gone());
         let again = h.world_save(WorldSave::new("Veridia", "test", 1), 7.0, 2, "test");
         assert_eq!(again.dead.len(), 1, "still dead when saved again");
         assert_eq!(again.clock_s, 7.0);

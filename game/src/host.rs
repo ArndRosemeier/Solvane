@@ -52,8 +52,12 @@ mod books;
 mod host_bars;
 #[path = "host_items.rs"]
 mod items;
+#[path = "host_journal.rs"]
+mod journal;
 #[path = "host_life.rs"]
 mod life;
+#[path = "host_mobs.rs"]
+mod mobs;
 #[path = "host_named.rs"]
 mod named;
 #[path = "host_net.rs"]
@@ -930,7 +934,7 @@ pub struct Mob {
     pub returning: bool,
     pub dead_since: Option<f32>,
     /// The corpse has faded; it comes back at `respawn_at`.
-    pub gone: bool,
+    gone: mobs::Gone,
     pub respawn_at: f32,
     /// When combat began or it last took damage (for the leash).
     pub hurt_at: f32,
@@ -1028,7 +1032,8 @@ pub struct Host {
     /// Whose world this is (gravestones remember it: host_death.rs).
     world: String,
     fight: Fight<'static>,
-    mobs: BTreeMap<UnitId, Mob>,
+    /// The mobs and which of them are awake (host_mobs.rs).
+    mobs: mobs::Mobs,
     camps: Vec<Camp>,
     /// The spots of each camp that is a place (by camp index), and the
     /// hour of the day its people live by (host_life.rs).
@@ -1047,9 +1052,7 @@ pub struct Host {
     /// One personal pile per eligible player. Mutate only via the host's loot handlers.
     corpses: BTreeMap<UnitId, Vec<Corpse>>,
     tick: u64,
-    events: Vec<Stamped>,
-    /// Every event since the start, for the HUD's recent lines.
-    recent: Vec<Stamped>,
+    journal: journal::Journal,
     /// At most one message per seat per tick. Mutate only via Host::apply_intent.
     last_chat: BTreeMap<PlayerId, u64>,
     log: Vec<Logged>,
@@ -1065,8 +1068,6 @@ pub struct Host {
     mirror: bool,
     /// Players who left; their units stay in the fight (ids never move).
     departed: BTreeMap<UnitId, AvatarNet>,
-    /// A hosting host's events, kept for its guests until the next tick is sent.
-    net_events: Option<Vec<Stamped>>,
     /// The quests of the world, the named people standing in it and the
     /// places quests send players to (host_quests.rs).
     quest_book: Option<std::sync::Arc<solvane_rules::quests::QuestBook>>,
@@ -1114,10 +1115,6 @@ pub struct Host {
     cold_dead: BTreeMap<(String, usize), f32>,
     cold_named: BTreeMap<String, Vec<spawner::LazyNamedPair>>,
     dozing: std::collections::BTreeSet<UnitId>,
-    /// Mobs currently present in the world (`!m.gone`: living or lying as a
-    /// corpse). Exact 1-to-1 sync with `mobs.values().filter(|m| !m.gone)`.
-    /// Mutate only via Host::sync_mob_awake.
-    awake_mobs: std::collections::BTreeSet<UnitId>,
     /// Named rares and the placeholder each stands in for (host_named.rs),
     /// and whichever of a pair is not up now.
     // Mutate only via pair_named.
@@ -1173,7 +1170,7 @@ impl Host {
             fallen_companions: Vec::new(),
             world: String::new(),
             fight,
-            mobs: BTreeMap::new(),
+            mobs: Default::default(),
             camps: vec![],
             camp_spots: vec![],
             patrols: BTreeMap::new(),
@@ -1184,8 +1181,7 @@ impl Host {
             respawned: vec![],
             corpses: BTreeMap::new(),
             tick: 0,
-            events: vec![],
-            recent: vec![],
+            journal: Default::default(),
             last_chat: BTreeMap::new(),
             log: vec![],
             seed: 0x0501_7A4E,
@@ -1194,7 +1190,6 @@ impl Host {
             portals: portal::Registry::default(),
             mirror: false,
             departed: BTreeMap::new(),
-            net_events: None,
             quest_book: None,
             quest_people: quests::Posts::default(),
             illusion_aims: BTreeMap::new(),
@@ -1216,7 +1211,6 @@ impl Host {
             cold_dead: BTreeMap::new(),
             cold_named: BTreeMap::new(),
             dozing: Default::default(),
-            awake_mobs: Default::default(),
             named: BTreeMap::new(),
             held: Default::default(),
             roams: BTreeMap::new(),
@@ -1308,16 +1302,7 @@ impl Host {
     /// Mobs currently present in the world (`!m.gone`: living or lying as a
     /// corpse). Dozing, faded, held and parked mobs are absent.
     pub fn awake_mobs(&self) -> &std::collections::BTreeSet<UnitId> {
-        &self.awake_mobs
-    }
-
-    /// Keeps `awake_mobs` in exact 1-to-1 sync with `mobs[unit].gone`.
-    pub(super) fn sync_mob_awake(&mut self, unit: UnitId) {
-        if self.mobs.get(&unit).is_some_and(|m| !m.gone) {
-            self.awake_mobs.insert(unit);
-        } else {
-            self.awake_mobs.remove(&unit);
-        }
+        self.mobs.awake()
     }
 
     pub fn mob(&self, unit: UnitId) -> Option<&Mob> {
@@ -1552,39 +1537,35 @@ impl Host {
         let team = self.team_of(faction.as_deref());
         let unit = self.fight.add_unit_at(sheet, Side::Mobs, home);
         self.fight.set_team(unit, team);
-        self.mobs.insert(
+        self.mobs.insert(Mob {
+            creature: creature.into(),
+            name,
+            level,
+            rank,
+            boss,
+            underground: false,
             unit,
-            Mob {
-                creature: creature.into(),
-                name,
-                level,
-                rank,
-                boss,
-                underground: false,
-                unit,
-                camp,
-                variant,
-                home,
-                home_yaw: yaw_deg,
-                feet: home,
-                yaw_deg,
-                returning: false,
-                dead_since: None,
-                gone: false,
-                respawn_at: 0.0,
-                hurt_at: -1e9,
-                speed_mps: 0.0,
-                wild: None,
-                act: LifeAct::Idle,
-                life: None,
-                faction,
-                veteran: None,
-            },
-        );
+            camp,
+            variant,
+            home,
+            home_yaw: yaw_deg,
+            feet: home,
+            yaw_deg,
+            returning: false,
+            dead_since: None,
+            gone: mobs::Gone::from_the_start(false),
+            respawn_at: 0.0,
+            hurt_at: -1e9,
+            speed_mps: 0.0,
+            wild: None,
+            act: LifeAct::Idle,
+            life: None,
+            faction,
+            veteran: None,
+        });
         if camp != usize::MAX {
             self.camp_mobs.entry(camp).or_default().push(unit);
         }
-        self.sync_mob_awake(unit);
         self.bind_fixture_actor(creature, unit);
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
@@ -1606,7 +1587,7 @@ impl Host {
         let parked = self
             .mobs
             .values()
-            .find(|m| m.wild.is_some() && m.gone && m.respawn_at.is_infinite())
+            .find(|m| m.wild.is_some() && m.gone() && m.respawn_at.is_infinite())
             .map(|m| m.unit);
         self.wild_unit(parked, creature, level, at, yaw_deg, way)
     }
@@ -1640,36 +1621,32 @@ impl Host {
         // The fight never walks or swings for one that runs.
         self.fight.set_controlled(unit, way == WildWay::Flee);
         self.fight.set_auto_attack(unit, false);
-        self.mobs.insert(
+        self.mobs.insert(Mob {
+            creature: creature.into(),
+            name: def.name.clone(),
+            level,
+            rank: def.rank,
+            boss: false,
+            underground: false,
             unit,
-            Mob {
-                creature: creature.into(),
-                name: def.name.clone(),
-                level,
-                rank: def.rank,
-                boss: false,
-                underground: false,
-                unit,
-                camp: usize::MAX,
-                variant: 0,
-                home: at,
-                home_yaw: yaw_deg,
-                feet: at,
-                yaw_deg,
-                returning: false,
-                dead_since: None,
-                gone: false,
-                respawn_at: 0.0,
-                hurt_at: -1e9,
-                speed_mps: 0.0,
-                wild: Some(way),
-                act: LifeAct::Idle,
-                life: None,
-                faction: None,
-                veteran: None,
-            },
-        );
-        self.sync_mob_awake(unit);
+            camp: usize::MAX,
+            variant: 0,
+            home: at,
+            home_yaw: yaw_deg,
+            feet: at,
+            yaw_deg,
+            returning: false,
+            dead_since: None,
+            gone: mobs::Gone::from_the_start(false),
+            respawn_at: 0.0,
+            hurt_at: -1e9,
+            speed_mps: 0.0,
+            wild: Some(way),
+            act: LifeAct::Idle,
+            life: None,
+            faction: None,
+            veteran: None,
+        });
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
     }
@@ -1681,7 +1658,7 @@ impl Host {
         let Some(m) = self.mobs.get_mut(&unit) else {
             return;
         };
-        if m.wild.is_none() || m.gone {
+        if m.wild.is_none() || m.gone() {
             return;
         }
         m.feet = feet;
@@ -1703,17 +1680,47 @@ impl Host {
         let Some(m) = self.mobs.get_mut(&unit) else {
             return;
         };
-        if m.wild.is_none() || (m.gone && m.respawn_at.is_infinite()) {
+        if m.wild.is_none() || (m.gone() && m.respawn_at.is_infinite()) {
             return;
         }
-        m.gone = true;
         m.dead_since.get_or_insert(0.0);
         m.respawn_at = f32::INFINITY;
         m.returning = false;
         self.corpses.remove(&unit);
         self.fight.lay_dead(unit);
-        self.sync_mob_awake(unit);
+        self.mobs.set_gone(unit, true);
         self.emit(Event::MobGone { unit });
+    }
+
+    /// Mob `unit` stands at its home again as it did at first (its fight unit
+    /// is alive: revive it before), and Engine puts its body there.
+    fn stand_at_home(&mut self, unit: UnitId) {
+        let Some(m) = self.mobs.get_mut(&unit) else {
+            return;
+        };
+        m.dead_since = None;
+        m.returning = false;
+        m.respawn_at = 0.0;
+        m.feet = m.home;
+        m.yaw_deg = m.home_yaw;
+        self.fight.set_pos(unit, m.home);
+        self.mobs.set_gone(unit, false);
+        self.respawned.push(unit);
+    }
+
+    /// Takes mob `unit` out of the world until something brings it back: it
+    /// lies dead in the fight, leaves no corpse and has no time to return.
+    fn put_away(&mut self, unit: UnitId, now: f32) {
+        let Some(m) = self.mobs.get_mut(&unit) else {
+            return;
+        };
+        m.dead_since = Some(now);
+        m.respawn_at = f32::INFINITY;
+        m.returning = false;
+        self.mobs.set_gone(unit, true);
+        self.routes.clear(unit);
+        self.corpses.remove(&unit);
+        self.fight.lay_dead(unit);
     }
 
     pub(crate) fn has_loot(&self, unit: UnitId) -> bool {
@@ -1815,7 +1822,7 @@ impl Host {
         };
         let unit = p.unit;
         // An interaction that is carried out shows a hidden player.
-        let watch = (!self.mirror && spells::interacts(&intent)).then_some(self.events.len());
+        let watch = (!self.mirror && spells::interacts(&intent)).then_some(self.journal.fresh().len());
         match intent {
             Intent::Interact(id) => self.interact(who, &id),
             Intent::LootCache { id, index } => self.loot_cache(who, &id, index.map(|i| i as usize)),
@@ -2493,7 +2500,7 @@ impl Host {
             // walks round a wall the fight would go through. Writing the
             // body's x and z back every frame wiped the fight's step at each
             // tick, so a chasing mob ran one frame in three (Arnd, 0.077).
-            if !m.gone && m.dead_since.is_none() {
+            if !m.gone() && m.dead_since.is_none() {
                 let u = self.fight.unit(unit);
                 let p = u.pos();
                 // Out of combat the body leads a patrol, camp life and the
@@ -2741,13 +2748,13 @@ impl Host {
         // Who might notice whom, then the faction's word on it (which may
         // warn, and so needs the host).
         let mut sighted = vec![];
-        for &unit in &self.awake_mobs {
+        for &unit in self.mobs.awake() {
             let m = &self.mobs[&unit];
             let u = self.fight.unit(m.unit);
             if !u.alive()
                 || u.engaged()
                 || m.returning
-                || m.gone
+                || m.gone()
                 || m.wild.is_some()
                 || u.charmed()
                 || m.training()
@@ -2776,7 +2783,7 @@ impl Host {
         }
         // Mutate social aggro only via Host::notice. A single underground
         // camp may span a sealed vault and the guards outside its door.
-        for &unit in &self.awake_mobs {
+        for &unit in self.mobs.awake() {
             let m = &self.mobs[&unit];
             let u = self.fight.unit(m.unit);
             if u.alive() && u.engaged() && !m.returning && !u.charmed() && !m.training() {
@@ -2798,14 +2805,14 @@ impl Host {
                 // A wild animal fights alone: its kind runs (the game sees to it).
                 continue;
             }
-            for &other in &self.awake_mobs {
+            for &other in self.mobs.awake() {
                 let o = &self.mobs[&other];
                 let ou = self.fight.unit(o.unit);
                 if o.unit == mob
                     || !ou.alive()
                     || ou.engaged()
                     || o.returning
-                    || o.gone
+                    || o.gone()
                     || o.wild.is_some()
                     || ou.charmed()
                     || o.training()
@@ -2840,10 +2847,7 @@ impl Host {
     fn leash(&mut self, now: f32) {
         let l = &self.rules.ai.leash;
         let mut give_up = vec![];
-        for &unit in &self.awake_mobs {
-            let Some(m) = self.mobs.get_mut(&unit) else {
-                continue;
-            };
+        self.mobs.each_awake(|m| {
             let u = self.fight.unit(m.unit);
             if m.returning && u.alive() {
                 let arrived = if self.camps.get(m.camp).is_some_and(|c| c.watch.is_some()) {
@@ -2857,7 +2861,7 @@ impl Host {
             }
             // A training dummy never gives up (that would heal it).
             if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.training() {
-                continue;
+                return;
             }
             let far = flat::dist(m.feet, m.home) > l.outdoor;
             let calm = now - m.hurt_at > l.no_damage_for;
@@ -2871,7 +2875,7 @@ impl Host {
             if apprentice::past_cellar(m) || (far && calm) || !self.fight.has_opponent(m.unit) {
                 give_up.push(m.unit);
             }
-        }
+        });
         for unit in give_up {
             self.routes.clear(unit);
             self.fight.reset(unit);
@@ -2899,9 +2903,9 @@ impl Host {
                 } else {
                     CORPSE_S
                 };
-                if !m.gone && now - t >= fade {
+                let fades = !m.gone() && now - t >= fade;
+                if fades {
                     self.corpses.remove(&m.unit);
-                    m.gone = true;
                     gone_now.push(m.unit);
                     let base = m.respawn_wait(r, self.camps.get(m.camp));
                     // Wild animals never come back where they fell: the
@@ -2916,22 +2920,15 @@ impl Host {
                     } else if self.camp_specs.contains_key(&m.camp) {
                         lazy_faded.push((m.unit, t));
                     }
-                    let s = Stamped {
-                        tick: self.tick,
-                        event: Event::MobGone { unit: m.unit },
-                    };
-                    if let Some(n) = &mut self.net_events {
-                        n.push(s.clone());
-                    }
-                    self.events.push(s);
                 }
-                if m.gone && now >= m.respawn_at {
+                if (fades || m.gone()) && now >= m.respawn_at {
                     back.push(m.unit);
                 }
             }
         }
         for unit in gone_now {
-            self.sync_mob_awake(unit);
+            self.mobs.set_gone(unit, true);
+            self.emit(Event::MobGone { unit });
         }
         for (unit, died) in faded {
             self.named_gone(unit, died);
@@ -2962,18 +2959,8 @@ impl Host {
                 }
                 continue;
             }
-            let home = self.mobs[&unit].home;
             self.fight.revive(unit, 1.0);
-            self.fight.set_pos(unit, home);
-            if let Some(m) = self.mobs.get_mut(&unit) {
-                m.dead_since = None;
-                m.gone = false;
-                m.returning = false;
-                m.feet = home;
-                m.yaw_deg = m.home_yaw;
-            }
-            self.sync_mob_awake(unit);
-            self.respawned.push(unit);
+            self.stand_at_home(unit);
             self.emit(Event::MobSpawned { unit });
         }
         self.tick_dead_timers(now);
@@ -3099,44 +3086,34 @@ impl Host {
             tick: self.tick,
             event,
         };
-        self.recent.push(s.clone());
-        if self.recent.len() > 256 {
-            self.recent.remove(0);
-        }
-        if let Some(n) = &mut self.net_events {
-            n.push(s.clone());
-        }
-        self.events.push(s);
+        self.journal.push(s);
     }
 
     /// Events since the last call: the one stream that drives animation,
     /// sound, the log and the HUD.
     pub fn take_events(&mut self) -> Vec<Stamped> {
-        std::mem::take(&mut self.events)
+        self.journal.take()
     }
 
     /// Keep every event for co-op guests too (a hosting host), until
     /// [`Host::take_net_events`].
     pub fn enable_net_events(&mut self) {
-        self.net_events.get_or_insert_with(Vec::new);
+        self.journal.keep_for_guests(true);
     }
 
     /// Once the last local relay closes, release queued guest events.
     pub fn stop_publishing(&mut self) {
-        self.net_events = None;
+        self.journal.keep_for_guests(false);
     }
 
     /// The events since the last call, for the guests' next tick.
     pub fn take_net_events(&mut self) -> Vec<Stamped> {
-        self.net_events
-            .as_mut()
-            .map(std::mem::take)
-            .unwrap_or_default()
+        self.journal.take_for_guests()
     }
 
     /// The last events (kept after `take_events`), newest last.
     pub fn recent_events(&self) -> &[Stamped] {
-        &self.recent
+        self.journal.recent()
     }
 
     /// Every intent applied so far, for replays.
@@ -3584,7 +3561,7 @@ mod tests {
             h.fight.set_time(h.fight.time() + 4.0);
             h.tick();
             let pet = h.fight.pet_of(owner).unwrap_or_else(|| panic!("{spell}"));
-            let tick = publisher.tick(&h, &h.events, 0.0);
+            let tick = publisher.tick(&h, h.journal.fresh(), 0.0);
             let bytes = serde_json::to_vec(&tick).unwrap();
             guest
                 .apply_tick(&serde_json::from_slice(&bytes).unwrap(), me)

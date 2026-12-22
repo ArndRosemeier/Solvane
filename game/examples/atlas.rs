@@ -705,9 +705,9 @@ impl Bake<'_> {
                 continue;
             }
             let rock = def.shape == PartShape::Rock;
-            let a = p.yaw_deg.to_radians();
-            let (ux, uz) = (a.cos(), -a.sin());
-            let (vx, vz) = (a.sin(), a.cos());
+            let [sin, cos] = flat::toward(p.yaw_deg);
+            let (ux, uz) = (cos, -sin);
+            let (vx, vz) = (sin, cos);
             let corners = [(-sx, -sz), (sx, -sz), (sx, sz), (-sx, sz)]
                 .map(|(u, v)| self.px([p.pos[0] + ux * u + vx * v, p.pos[2] + uz * u + vz * v]));
             let tall = def.size[1] * p.scale[1];

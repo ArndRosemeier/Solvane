@@ -6,6 +6,7 @@ mod approach;
 mod flight;
 pub use flight::flight_shader;
 mod journey;
+use solvane_base::flat;
 use crate::host::{DoorEnd, DoorLook, Doorway, Event, TravelNode};
 use crate::intent::PlayerId;
 use crate::rng::hash_unit32 as hash;
@@ -496,8 +497,8 @@ impl Portals {
 
     /// Where the far ends load: the eye of someone just through each one.
     fn far_eye(end: &DoorEnd) -> Vec3 {
-        let y = end.yaw_deg.to_radians();
-        Vec3::from_array(end.at) + Vec3::new(y.sin(), 0.0, y.cos()) * 2.0 + Vec3::Y * 1.7
+        let [sin, cos] = flat::toward(end.yaw_deg);
+        Vec3::from_array(end.at) + Vec3::new(sin, 0.0, cos) * 2.0 + Vec3::Y * 1.7
     }
 
     /// Stream towns at the same destinations requested from Engine.
@@ -900,9 +901,9 @@ fn view_through(
     /// Half a body beside the line, and a body's length above and below.
     const BESIDE_M: f32 = 0.6;
     const ABOVE_M: f32 = 1.1;
-    let y = yaw_deg.to_radians();
-    let out = Vec3::new(y.sin(), 0.0, y.cos());
-    let right = Vec3::new(y.cos(), 0.0, -y.sin());
+    let [sin, cos] = flat::toward(yaw_deg);
+    let out = Vec3::new(sin, 0.0, cos);
+    let right = Vec3::new(cos, 0.0, -sin);
     let (a, b) = ((eye - mid).dot(out), (target - mid).dot(out));
     if (a > 0.0) == (b > 0.0) {
         return None;

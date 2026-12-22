@@ -641,6 +641,7 @@ pub mod fixtures {
     pub const REGISTER: &str = "saint_veyn/register";
     pub const BOOK: &str = "saint_veyn/ledger";
     pub const SEAL: &str = "saint_veyn/dispensary";
+    pub const WATERPROOF_BOOK: &str = "shallows/waterproof_book";
     pub const TIDE_DIAL: &str = "concord/tide_dial";
     pub const WHEEL: &str = "underways/wheel";
     pub const BLOOM: &str = "underways/bloom";
@@ -651,7 +652,7 @@ pub mod fixtures {
     pub const SIGNAL: &str = "underways/signal";
     pub const HEART: &str = "underways/heart";
     pub(super) const ALL: &[&str] = &[
-        NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
+        NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART,
     ];
 }

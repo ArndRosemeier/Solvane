@@ -151,7 +151,7 @@ impl Host {
             let Some(&camp) = self.camp_ids.get(ID) else {
                 return;
             };
-            let Some(unit) = self.awake_mobs.iter().copied().find(|id| {
+            let Some(unit) = self.mobs.awake().iter().copied().find(|id| {
                 let m = &self.mobs[id];
                 m.camp == camp && m.creature == ID
             }) else {
@@ -178,7 +178,7 @@ impl Host {
             || self
                 .mobs
                 .get(&id)
-                .is_none_or(|m| m.returning || m.gone || m.creature != ID)
+                .is_none_or(|m| m.returning || m.gone() || m.creature != ID)
         {
             if self.fight.life(id) == lane.life {
                 self.fight.hold_posture(id, None);

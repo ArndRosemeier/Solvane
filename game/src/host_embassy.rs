@@ -24,7 +24,7 @@ impl DoorEnd {
 
     fn landing(self) -> [f32; 3] {
         let [x, y, z] = self.at;
-        let (sin, cos) = self.yaw_deg.to_radians().sin_cos();
+        let [sin, cos] = flat::toward(self.yaw_deg);
         [x + sin * EXIT_M, y, z + cos * EXIT_M]
     }
 

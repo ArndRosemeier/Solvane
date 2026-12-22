@@ -59,7 +59,7 @@ pub(crate) fn round_trip(
         "{} {start:?}",
         e.pin
     );
-    let (s, c) = e.yaw_deg.to_radians().sin_cos();
+    let [s, c] = flat::toward(e.yaw_deg);
     let mut walk = |speed: f32, seconds: f32, open: bool| -> EngineResult<CharacterState> {
         let order = MoveOrder {
             velocity: [s * speed, 0., c * speed],

@@ -1,4 +1,5 @@
-//! Dungeon fixtures. Permanent in the host's world, never in the guest's character.
+//! World fixtures. Dungeon progress belongs to the world. The book in
+//! the shallows stays in place and each diver keeps a personal impression.
 //! Sluices and pyres can cycle. Latches stay open until a fresh world, so a live leaf
 //! cannot descend onto an occupant or strand the other half of a party.
 
@@ -127,6 +128,8 @@ enum Action {
     Grate(Leaf),
     /// A consequence at another site, readable but never directly actuated.
     Evidence,
+    /// The clam stays open for the next diver, even on a different contract.
+    WaterproofBook,
     /// Dedicated shared world-progress key source (never touches player inventory).
     KeySource {
         label: String,
@@ -396,6 +399,7 @@ impl Mechanism {
             | Action::ProgressDoor { leaf: l, .. } => Some(l),
             Action::KeySource { .. }
             | Action::Evidence
+            | Action::WaterproofBook
             | Action::Cache { .. }
             | Action::Sluice { .. }
             | Action::Pyre => None,
@@ -421,7 +425,7 @@ impl Mechanism {
                     !hint.trim().is_empty() && l.side(self.at) > Self::HALF_DEPTH
                 }
                 Action::Unlock(_, key) => !key.trim().is_empty(),
-                Action::Grate(_) | Action::Hatch(_) | Action::Evidence => true,
+                Action::Grate(_) | Action::Hatch(_) | Action::Evidence | Action::WaterproofBook => true,
                 Action::KeySource {
                     label, key_name, display, ..
                 } => {
@@ -455,8 +459,7 @@ impl Mechanism {
             Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => {
                 // Reach the handle on this side of the solid door, never its centre.
                 let d = (Self::HALF_DEPTH + 0.05).copysign(l.side(feet));
-                let (s, c) = l.yaw.to_radians().sin_cos();
-                [l.at[0] + s * d, l.at[1], l.at[2] + c * d]
+                flat::ahead(l.at, l.yaw, d)
             }
             _ => self.at,
         }
@@ -1585,12 +1588,21 @@ impl Host {
         }
     }
 
+    /// The same point on the brass cover drives the prompt and quest bearing.
+    pub fn install_waterproof_book(&mut self, at: Pos) -> Result<(), String> {
+        self.install_mechanism(Mechanism {
+            id: solvane_rules::quests::fixtures::WATERPROOF_BOOK.into(),
+            at,
+            action: Action::WaterproofBook,
+        })
+    }
+
     /// An evidence stand is a destination only after somebody has set
     /// the shared outcome. Never point at the gauge to choose a valve.
     pub(crate) fn quest_fixture(&self, id: &str) -> Option<Pos> {
         let m = self.mechanisms.by_id.get(id)?;
         match m.action {
-            Action::KeySource { .. } | Action::Raise(..) => Some(m.at),
+            Action::KeySource { .. } | Action::Raise(..) | Action::WaterproofBook => Some(m.at),
             Action::Evidence if self.mechanism_open(id) => Some(m.at),
             _ => None,
         }
@@ -1601,6 +1613,10 @@ impl Host {
         let Some(m) = self.mechanisms.by_id.get(id) else {
             return false;
         };
+        // An impression taken before hearing about the job is still good in town.
+        if matches!(m.action, Action::WaterproofBook) {
+            return self.players.get(&who).is_some_and(|p| p.kit.discovered.contains(id));
+        }
         self.mechanism_open(id)
             && matches!(m.action, Action::KeySource { .. } | Action::Evidence | Action::Raise(..))
             && self
@@ -1621,6 +1637,10 @@ impl Host {
         }
         let (feet, at, d) = self.reach_handle(who, |feet| m.handle(feet))?;
         let ready = match &m.action {
+            Action::WaterproofBook => {
+                let p = &self.players[&who];
+                p.swim.under && d <= 2. && !p.kit.discovered.contains(&m.id)
+            }
             Action::Hatch(_) => (feet[1] - at[1]).abs() <= 0.85
                 && self.town_entries().iter().any(|e| e.pin == m.id && e.contains(feet[0], feet[2])),
             Action::Sluice { .. } => self.sluice().can_pull(),
@@ -1708,6 +1728,7 @@ impl Host {
         let m = &self.mechanisms.by_id[id];
         Some(match &m.action {
             Action::Grate(_) | Action::Evidence => return None,
+            Action::WaterproofBook => "Inspect the brass-bound book",
             Action::Hatch(_) => "Unbar the hatch",
             Action::Raise(_, hint) => *hint,
             Action::Sluice { .. } => "Release the sluice",
@@ -1806,6 +1827,16 @@ impl Host {
                 return self.emit(Event::Refused {
                     who,
                     why: Refused::CantNow,
+                });
+            }
+            Action::WaterproofBook => {
+                p.kit.discovered.insert(id.to_owned());
+                return self.emit(Event::ProgressKeyFound {
+                    who,
+                    finder: finder_name,
+                    fixture_id: id.to_owned(),
+                    key_name: "brass-bound book".into(),
+                    pulled: false,
                 });
             }
             Action::Pyre => {
@@ -2098,8 +2129,7 @@ mod tests {
         };
         let pull = Intent::Interact(gate.id.clone());
         let claim = Intent::Interact(cache.id.clone());
-        let (sin, cos) = gate.yaw_deg.to_radians().sin_cos();
-        let offset = |at: Pos, d: f32| [at[0] + d * sin, at[1], at[2] + d * cos];
+        let offset = |at: Pos, d: f32| flat::ahead(at, gate.yaw_deg, d);
         let outside = offset(gate.at, -1.5);
         let inside = offset(gate.at, 1.5);
         let reload = |h: &Host| {
