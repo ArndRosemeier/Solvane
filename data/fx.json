@@ -22,6 +22,7 @@
     "cold": "undertow_wave",
     "fire": "steam_wave",
     "poison": "spore_wave",
+    "disease": "spore_wave",
     "pierce": "fracture_wave",
     "blunt": "fracture_wave"
   },

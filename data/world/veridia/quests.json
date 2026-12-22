@@ -8,6 +8,86 @@
   },
   "people": [
     {
+      "id": "tilda_tin",
+      "name": "Tilda Tin",
+      "title": "Secretary of the Diving Society",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "diving_society",
+      "hail": "Cinderwick Society for the Advancement of Subaquatic Commerce. Three members. One missing. Try the [bucket], help with our [rescue] or inspect the [union]. Ask about [equipment] and [expeditions]. For danger, ask about [hunts].",
+      "topics": {
+        "equipment": {
+          "say": "Pass the [bucket] test, recover the [boots] and inspect the [gauge]. For fine print try our [window]. All fittings are yours to keep. Existing breathing spells still work."
+        },
+        "expeditions": {
+          "say": "Look east for the buoy, southeast for a red mast. From the mast swim south through kelp to the [street]. Tivik at the archive wants the [bell] surveyed. Old Fenn at Cinderwick harbour knows the [abyss]."
+        },
+        "bell": {
+          "say": "Find Tivik in Cinderwick. Ask him about the bell after you have surveyed the street."
+        },
+        "abyss": {
+          "say": "At the south end of the street, follow the pale fans to a depth marker. Find Old Fenn first. He co-founded this society. He insists it was a fishing club."
+        },
+        "bucket": {
+          "say": "You put it on upside down. No, the bucket. Try the one by the door, then let me tighten the strap.",
+          "offer": "bucket_brigade",
+          "after": "A perfect seal. You now use a third less air on any dive. Try a [rescue] at level 2."
+        },
+        "rescue": {
+          "say": "Fenn and I have voted to rescue Pella. She voted against. We have a majority. Find her under the red mast and get her signature.",
+          "offer": "third_member",
+          "after": "She’s leased the seabed? Our territory has doubled. Tell Cora at the market about the [tenant]. Now, about those [boots]."
+        },
+        "tenant": {
+          "say": "Cora Cork at the market handles the deliveries. Ask her about the tenant."
+        },
+        "boots": {
+          "say": "The Free Rent carried our first pair. Salvage them from the stern. They’re marked left and also left.",
+          "offer": "two_left_boots",
+          "after": "Hold dive to descend half again as fast. Switch to walking underwater to brace against currents. Try the [window] in the kelp."
+        },
+        "union": {
+          "say": "Three picket lines. No demands. The crabs have been fitting brass scraps together. Replace a missing tooth on the southern strand.",
+          "offer": "crab_union",
+          "after": "The crabs are relaying the flood warning. I’ve made them honorary members. We’re outnumbered. Ask about the [gauge]."
+        },
+        "window": {
+          "say": "It’s a window you strap to your face. We lost the prototype when Fenn opened it.",
+          "offer": "ocean_window",
+          "after": "Keep the goggles. You can now inspect submerged finds farther away. The next dome has a [gauge]."
+        },
+        "gauge": {
+          "say": "An inflated bladder pulls you up smartly. First check whether Pella’s pumps can fill one.",
+          "offer": "up_for_air",
+          "after": "I’ve fitted a bladder to your straps. Hold rise in open sea for a faster ascent. You’re ready for the [street]."
+        },
+        "street": {
+          "say": "The Cartel claims Lower Copper Street never existed. Boro has a receipt. Fetch me a house number.",
+          "offer": "lower_copper",
+          "after": "The old town has a new tenant. Ask Tivik at Cinderwick archive about the bell."
+        },
+        "spear": {
+          "say": "It’s a spear. You may use your own weapon instead. Mind the claws east of the red mast.",
+          "offer": "negotiations",
+          "after": "Negotiations successful. Ask Fenn at the harbour about the salt beds."
+        },
+        "toll": {
+          "say": "They’re collecting bridge money twenty-six metres east of a street with no bridge.",
+          "offer": "last_collector",
+          "after": "The estate owes you a refund. Keep it. For a route to deeper water ask about the [siphon]."
+        },
+        "siphon": {
+          "say": "The broken floor beyond the bell hides a siphon. It comes up near the nets. Stay at the ring unless you’re ready for the Underways.",
+          "offer": "return_fare",
+          "after": "You made both journeys. That makes this the first profitable hole in the ground."
+        },
+        "hunts": {
+          "say": "For optional hunts try our [spear], Old Fenn’s salt beds or the [toll]. The [siphon] leads into Blackwater."
+        }
+      }
+    },
+    {
       "id": "brakka",
       "name": "Brakka",
       "title": "Master of the Hammer",
@@ -2083,8 +2163,18 @@
       "body": "m",
       "town": "cinderwick",
       "post": "archive",
-      "hail": "Mind the wet ink, {name}. History is my trade. Name a place and I'll tell you what a traveller should know, and lend you the long account if you've an evening. Start with [The Ages], the [Heartland] of Veridia or the [Far Shores]. The paintings upstairs follow three volumes: [The Low Roads], [Fire and Ice] and [Beyond the Pass].",
+      "hail": "Mind the wet ink, {name}. History is my trade. Name a place and I'll tell you what a traveller should know, and lend you the long account if you've an evening. Start with [The Ages], the [Heartland] of Veridia or the [Far Shores]. The paintings upstairs follow three volumes: [The Low Roads], [Fire and Ice] and [Beyond the Pass]. Have you heard the drowned [bell] or its [answer]?",
       "topics": {
+        "bell": {
+          "say": "Tilda’s address appears in an old warning register. Bring me the bell’s stamp and a reading from the mirror beside it.",
+          "offer": "bell_beneath",
+          "after": "That is Orr’s signal. His tower is deep in the Underways. After repairing the shutter with him, ask me about the [answer]."
+        },
+        "answer": {
+          "say": "Two notes from the market. A third at sea. I want to know who has been answering Orr.",
+          "offer": "third_stroke",
+          "after": "Three generations, one address. I shall have to move the drowning of the town out of the final chapter."
+        },
         "the low roads": {
           "say": "The first six canvases follow the roads from the quays to the abbey. [Cinderwick], [Valenport], [Brambleford], [Oakhaven], [Thornwall], [Saint Veyn]. Or turn to [Fire and Ice], [Beyond the Pass]."
         },
@@ -2433,7 +2523,7 @@
         "book": {
           "say": "A merchant dropped his order book overboard. Guaranteed waterproof, he says. The binding, he adds. Take an impression of the brass cover below the yellow buoy off Salvage Beach. Already got one? Sign here and speak to me again.",
           "offer": "waterproof_contract",
-          "after": "I paid out for the binding. The clam can keep the paper. Ask Boro Rivet at the smithy about the valve order."
+          "after": "I paid out for the binding. The clam can keep the paper. Ask Boro Rivet at the smithy about the valve order. Tilda Tin runs a diving society at the helmet shed east of the Good Aunt."
         },
         "charter": {
           "say": "File under the Cartel charter. The owner gets salvage rights, the beach hands get a fixed wage. Three meals on a good day or a bad one. Tell Boro 'charter' at the smithy, or hear out the [crew].",
@@ -2536,7 +2626,7 @@
           "say": "Every valve that leaves this shop gets my stamp. Rissa at the market keeps the orders. Ask her about the sunken book.",
           "say_after": {
             "quest": "waterproof_contract",
-            "say": "That's my grandfather's stamp. Twelve sluice valves for Lower Copper Street. See the delivery depth? That street's below sea level. And somebody signed for all twelve. I’d check the [beach] soundings."
+            "say": "That's my grandfather's stamp. Twelve sluice valves for Lower Copper Street. See the delivery depth? That street's below sea level. And somebody signed for all twelve. I’d check the [beach] soundings. Tilda at the helmet shed on Salvage Beach wants that street found."
           }
         },
         "crabs": {
@@ -2662,7 +2752,10 @@
       "body": "f",
       "town": "cinderwick",
       "post": "smithy",
-      "hail": "Hammered cold. The work goes quicker when you have eight apprentices.",
+      "hail": "Hammered cold. The work goes quicker when you have eight apprentices. Brought me any [samples]?",
+      "topics": {
+        "samples": {"say": "Oona at the workshops is my best customer. Her inventions are my second best. They keep coming back in pieces."}
+      },
       "trade": "smith"
     },
     {
@@ -2673,9 +2766,15 @@
       "body": "f",
       "town": "cinderwick",
       "post": "stall:2",
-      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you? The broken aqueduct west of town leads to the blue [caps] of Lanterncap Wood. Mind the hoppers.",
+      "hail": "Bread keeps for days. Keep it out of the mist. Keep a foot on that [cheese], would you? The broken aqueduct west of town leads to the blue [caps] of Lanterncap Wood. Mind the hoppers. Any news of the [baskets]? Or my first underwater [tenant]?",
       "trade": "provisioner",
       "topics": {
+        "tenant": {
+          "say": "She pays me in salt. Fenn says he can get a better price for it. Take him a pinch.",
+          "offer": "salt_delivery",
+          "after": "He bought it? Next week I’m sending him the kettle. Try Tilda’s diving gear at the shed."
+        },
+        "baskets": {"say": "I buy the fish from Old Fenn at the harbour. The baskets get back to him quicker than I can empty them."},
         "cheese": {
           "say": "My best wheel rolled up the gutter this morning. Uphill, mind you. Six little tails sticking out behind it. I followed the scrape marks to the market grate and a rat with a teaspoon tried to charge me a toll. Take the southeast high walk at the fork. Find out what they want with my cheese. Take your pick of the gear I keep for the night watch.",
           "offer": "great_cheese_robbery",
@@ -2718,9 +2817,10 @@
       "body": "m",
       "town": "cinderwick",
       "post": "inn",
-      "hail": "A warm bunk above the boiler, or a quiet one for the same price. Hear that rumble under the boards? Sounds like a [wheel] going round. Beyond the vats there's a [freight] line into the Rustworks. Try the abandoned factory northeast of town first. Know our [bell]?",
+      "hail": "A warm bunk above the boiler, or a quiet one for the same price. Hear that rumble under the boards? Sounds like a [wheel] going round. Beyond the vats there's a [freight] line into the Rustworks. Try the abandoned factory northeast of town first. Know our [bell]? Know the [chorus]?",
       "serves": "innkeeper",
       "topics": {
+        "chorus": {"say": "Come round at shift change, towards evening. The hands sing loud enough to peel an egg. Old Fenn down by the harbour has the tune."},
         "wheel": {
           "say": "Cora stamps every wheel with a bell. Same stamp as the heads of my barrels. My mother made both dies, back when we still had a cooper downstairs."
         },
@@ -3188,6 +3288,240 @@
           "say": "The bell bought us time. Descend from the procession and stop the Pressure Regent. One pull sets the flow for everyone. West for the flumes, east for the growers. If someone beat you to it, read the gauge.",
           "offer": "where_the_pressure_goes",
           "after": "The gauge holds. The eastern line still shakes the pipes in the Under-Vaults."
+        }
+      }
+    },
+    {
+      "id": "lix_shade",
+      "name": "Lix Shade",
+      "title": "Awning Merchant",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "stall:4",
+      "hail": "Shade by the yard! Bim says my [shadow] is trespassing. There’s the [rent] and then there’s the [auction]. Ever see a [sunbeam] served with papers?",
+      "topics": {
+        "sunbeam": {
+          "say": "Bim Bright has a deed to the sunlight between our two stalls. Come in the morning, once the breakfast rush has passed. You can watch us argue over the boundary."
+        },
+        "shadow": {
+          "say": "Bim charges me rent for the shadow of my own awning. Read his licence, then ask Slip at the hall to settle it. Best done before sundown. After sundown he charges double.",
+          "offer": "shadow_duty",
+          "after": "My nephew’s already worn out two pairs of shoes. Ask Bim about credit."
+        },
+        "rent": {
+          "say": "I paid in polished copper. The first rain carried the whole lot down the market grate. Find two of the counters, will you?",
+          "offer": "the_sun_in_arrears",
+          "after": "The counters are older than this market. I still have that [auction] notice."
+        },
+        "auction": {
+          "say": "A boiler sold five times in one afternoon without leaving the beach. The sixth buyer paid for delivery. Check the boiler, then show Mili the serial number.",
+          "offer": "the_sixth_receipt",
+          "after": "The boiler’s still on the beach. Ask Slip at the hall about cattle."
+        }
+      }
+    },
+    {
+      "id": "bim_bright",
+      "name": "Bim Bright",
+      "title": "Dealer in Daylight",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "stall:5",
+      "hail": "Buy now while it lasts. I can show you my [licence], take an order on [credit] or track a [delivery]. Want to hear my [excuse]?",
+      "topics": {
+        "licence": {
+          "say": "Direct daylight only, according to the small print. I also do moonlight on the quiet."
+        },
+        "excuse": {
+          "say": "If you think the night shift steals daylight, try watching the water next time a shadow passes overhead."
+        },
+        "credit": {
+          "say": "Lix sent me a bill for yesterday’s shade. I can pay if I sell the reflection on the sea. Ask Old Fenn which ocean it belongs to.",
+          "offer": "ray_of_credit",
+          "after": "Twice the suppliers, twice the paperwork. Lix still owes the rent."
+        },
+        "delivery": {
+          "say": "Six lamps and a whole boat gone at once. Fenn’s wick proves the lamps still work. Drive the raiders away or help me check their [excuse].",
+          "offer": "the_stolen_sun",
+          "after": "That orchard has a berth number. Slip Plumb at the hall can help."
+        }
+      }
+    },
+    {
+      "id": "slip_plumb",
+      "name": "Slip Plumb",
+      "title": "Clerk of Subsidence",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "hall:3",
+      "hail": "If your house changes address overnight, file here. Bring me the [boundary] peg. I also take reports of [wreckage], missing [cattle], an [orchard], a [road] that isn’t there and a final [survey].",
+      "topics": {
+        "boundary": {
+          "say": "My measuring string has knots a foot apart. In the lower streets the knots come out wet. The Second Signature sometimes rises with the bleached skeletons after dark. Its paperwork outlasted the rest of it."
+        },
+        "wreckage": {
+          "say": "The strand turns up a different piece of house after every squall. Even on a fine day the tide gauge tells a story. Check the beach and ask Mili how old the brass is.",
+          "offer": "number_twelve",
+          "after": "I check the strand for three hours after a squall. Bring me word of the [road]."
+        },
+        "road": {
+          "say": "Someone cut an arrow into the old milepost on Runner’s Cut. If the driver followed it, he’s missed the toll gate by a hundred years.",
+          "offer": "wrong_way_round",
+          "after": "That map makes a poor road atlas and a fine depth chart. Ask me about the [cattle]."
+        },
+        "cattle": {
+          "say": "A farmer at Penny Springs claims his cattle have sunk. The milk keeps arriving on time. Compare the hoof marks at the pools with the dealers’ records.",
+          "offer": "the_milk_float",
+          "after": "Plenty of milk now. It’s the [orchard] I’m worried about."
+        },
+        "orchard": {
+          "say": "A Penny steam has taken up residence in the flooded orchard. Every pear on the low branches comes off poached. Drive it out or help me test the [boundary] from here.",
+          "offer": "the_pears_come_in",
+          "after": "A blue spirit called Ninepence sometimes rises at the pools. Don’t let the name fool you. It costs a lot more to mend the fence."
+        },
+        "survey": {
+          "say": "Vela wants to sign. I can’t let her buy the place without a witness. Ask her to read the fine print, then take the deed to Old Fenn. He knows the neighbourhood.",
+          "offer": "a_deeper_lease",
+          "after": "The registry has a second column for depth now."
+        }
+      }
+    },
+    {
+      "id": "old_fenn",
+      "name": "Old Fenn",
+      "title": "Retired Fisherman",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "harbour",
+      "hail": "They keep asking why I own two anchors. Two oceans. Ask about the [catch], the [bout], the [landing], or the [verse]. I still teach [footwork] and I know those [nets]. For diving work, ask about [salt], the [abyss] or the [light].",
+      "topics": {
+        "abyss": {
+          "say": "Our sounder ran out of string. Find the last safe mark. Read it and come straight back up.",
+          "offer": "sound_the_rim",
+          "after": "A second ocean. I shall need a second boat. Ask me about the [light] when you’re ready."
+        },
+        "light": {
+          "say": "A blue lamp hangs under that last mark. Its wick makes air. Bring it to Tilda and she can make you a regulator.",
+          "offer": "second_ocean",
+          "after": "Certified for both oceans. Your regulator now supplies air wherever you dive. I’m still keeping the spare anchor."
+        },
+        "salt": {
+          "say": "A slime has eaten a month’s salt. There’s no profit in teaching it to spit.",
+          "offer": "green_account",
+          "after": "We’re square. Go to Tilda for the old street’s [toll]."
+        },
+        "toll": {
+          "say": "Ask Tilda at the helmet shed on Salvage Beach about the toll."
+        },
+        "footwork": {
+          "say": "Watch the gulls. Even a small bird can knock a crab over if it gets the timing right."
+        },
+        "nets": {
+          "say": "A sound net, good for a century of honest fishing. Half that if you catch anything."
+        },
+        "catch": {
+          "say": "I land fish at dawn. By breakfast the baskets come waddling back. Cora at the market knows what goes in them. Find out what comes out.",
+          "offer": "the_returning_catch",
+          "after": "We’ve agreed to share the baskets. Try a [bout] on the shore."
+        },
+        "bout": {
+          "say": "My dockhands run a prize fight on the pier. The crabs keep winning. Show us a clean victory over one on the sand. Fighters can teach us [footwork] instead.",
+          "offer": "a_fair_fight",
+          "after": "That lobster wants its own dressing room. If you like a harder job, ask me about the [landing]."
+        },
+        "landing": {
+          "say": "A light blinks twice at Contraband Cove when the night boats come in. I used to answer it. Follow the old road and find out who’s still paying for the oil. You can scout by day.",
+          "offer": "a_shuttered_light",
+          "after": "Gulls won’t roost on those cliffs any more. Ask Bim about his delivery."
+        },
+        "verse": {
+          "say": "The hands sing at the inn as the shifts change. The last line went down with my boat. Ask Pax for the chorus and see if the dead know the rest.",
+          "offer": "the_missing_verse",
+          "after": "Four for the door that’s open to all. He’d have been proud of you."
+        }
+      }
+    },
+    {
+      "id": "oona_fizz",
+      "name": "Oona Fizz",
+      "title": "Public Demonstrator",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "workshop:3",
+      "hail": "Science is a public service. Please stand farther back. Ask about the [weight], the [accident], the [nest], the [boiler] or the [shift]. All witnesses must sign the [register].",
+      "topics": {
+        "register": {
+          "say": "We had a near miss yesterday. The pavement escaped by inches. Bring a hard hat to the market winch in the early afternoon."
+        },
+        "weight": {
+          "say": "At the afternoon demonstration I strap a bladder to an iron weight and pull the cord. Last time we lost the weight. Mili found a piece in somebody’s roof.",
+          "offer": "the_flying_weight",
+          "after": "Watch the winch in the early afternoon. Mind the [accident]."
+        },
+        "accident": {
+          "say": "The boy’s tried to fix the roof with a steam hammer. Now there’s boiling water coming out of the nails. Clear the oozes and rats fouling the line. Healers and guards can sign the [register] to take a watch instead.",
+          "offer": "the_whistling_kettle",
+          "after": "The boy wants an apprenticeship in something restful. Siege engines, perhaps."
+        },
+        "boiler": {
+          "say": "A pit boss has been using our boiler certificate to wrap his lunch. I’d like the paper back before the gravy sets.",
+          "offer": "proof_of_pressure",
+          "after": "I’ve framed the certificate between two slices of bread."
+        },
+        "nest": {
+          "say": "A hatchling flew past wearing my test weight as an anklet. I’d like one piece of the strap to show the insurers. There’s a copper one called Sailcloth sometimes. Seek out the ordinary Canyon-drake hatchlings.",
+          "offer": "a_fine_updraught",
+          "after": "The hatchlings have started their own trials. Mine are still at the winch."
+        },
+        "shift": {
+          "say": "My timepiece loses an hour every shift. A clinker in the works must be hoarding them. Bring back a gear and put it beside the workshop clock.",
+          "offer": "an_hour_in_hand",
+          "after": "Pax keeps the freight line open for the late shift."
+        }
+      }
+    },
+    {
+      "id": "vela_velvet",
+      "name": "Vela Velvet",
+      "title": "Rat Catcher and Landlord",
+      "people": "goblin",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "house:2",
+      "hail": "That’s real silk, yes. I buy it by the bolt. Ask about my [tenants], their [wages], the [wood], the [lease], or my [retirement]. Read the [fine print] first.",
+      "topics": {
+        "fine print": {
+          "say": "I pay a copper a tail and charge five a head in rent. It’s a business model with a very good nose. A silver ooze called Dividend sometimes turns up in the damp hollows. I’ve never managed to collect it."
+        },
+        "tenants": {
+          "say": "Every rat in the drains pays me on the first of the month. They never bring copper. See if you can find two of their little rent notes. I’ll share the proceeds.",
+          "offer": "the_upstairs_rats",
+          "after": "A reliable source of cheese. Want to check those [wages]?"
+        },
+        "wages": {
+          "say": "Cora’s cheese is marked with a bell. The rats have their own mark. Find the wheel in the drains, then ask Pax which mark came first.",
+          "offer": "payment_in_kind",
+          "after": "I’ve raised their wages and their rent. Ask about the [wood]."
+        },
+        "wood": {
+          "say": "The charcoal burner made a rubbing of an old street plan. Something sprouted along the lines. Look for his tablet on the north side of Runner’s Cut.",
+          "offer": "the_burners_tablet",
+          "after": "Take the [lease] down to the roots. Slip at the hall has a survey of the old road."
+        },
+        "lease": {
+          "say": "I’m willing to recognise mushrooms as tenants, provided they have roots in the community. Get a cutting from the hoppers under town and take it to Cora.",
+          "offer": "a_growing_concern",
+          "after": "Slip at the hall has a copy. Ask about [retirement] after sorting out his orchard."
+        },
+        "retirement": {
+          "say": "Slip’s map of the orchard matches the roots under town. One house is missing from both drawings. Find the bronze dial under the Concord Span and take its bearing to Slip.",
+          "offer": "my_retirement_home",
+          "after": "You’ll find me in my retirement home the day I grow gills."
         }
       }
     }
@@ -5137,6 +5471,435 @@
       "emblem": "letter"
     },
     {
+      "id": "bucket_brigade",
+      "title": "Personal Atmospheric Reservation Vessel",
+      "level": 1,
+      "size": "small",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 1
+      },
+      "summary": "Try the society’s first invention on dry land.",
+      "offer": "You put it on upside down. No, the bucket. Try the one by the door, then let me tighten the strap.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/bucket",
+          "text": "Inspect the bucket at the front of the helmet shed on Salvage Beach."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "A perfect seal. You now use a third less air on any dive. Try a [rescue] at level 2.",
+      "emblem": "letter"
+    },
+    {
+      "id": "third_member",
+      "title": "The Missing Third Member",
+      "level": 2,
+      "size": "normal",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 2
+      },
+      "summary": "Find Pella under the wreck and bring back her terms.",
+      "offer": "Fenn and I have voted to rescue Pella. She voted against. We have a majority. Find her under the red mast and get her signature.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/wreck",
+          "text": "Swim southeast from the shed to the red mast. Dive to its nameplate in the open ribs of the wreck. Rise for air."
+        },
+        {
+          "kind": "discover",
+          "fixture": "coast/lease",
+          "text": "Swim nine metres west from the mast. Enter the brass air dome from the north and knock on the cabin window. Your breath refills inside."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "She’s leased the seabed? Our territory has doubled. Tell Cora at the market about the tenant. Now, about those [boots].",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "salt_delivery",
+      "title": "A Dry Address",
+      "level": 2,
+      "size": "small",
+      "giver": "cora_cork",
+      "requires": {
+        "level": 2,
+        "done": [
+          "third_member"
+        ]
+      },
+      "summary": "Take a sample of Pella’s rent to the harbour.",
+      "offer": "She pays me in salt. Fenn says he can get a better price for it. Take him a pinch.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "old_fenn",
+          "text": "Show the salt to Old Fenn at Cinderwick harbour.",
+          "reply": "That’s boiler scale. See the copper? A pump is still running down there. Tell Cora I’ll buy the next batch."
+        }
+      ],
+      "back": "Return to Cora Cork at the Cinderwick market.",
+      "done": "He bought it? Next week I’m sending him the kettle. Try Tilda’s diving gear at the shed.",
+      "emblem": "letter"
+    },
+    {
+      "id": "two_left_boots",
+      "title": "Two Left Boots",
+      "level": 3,
+      "size": "small",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 3
+      },
+      "summary": "Recover the society’s diving boots.",
+      "offer": "The Free Rent carried our first pair. Salvage them from the stern. They’re marked left and also left.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/weight",
+          "text": "At the Wreck Garden southeast of the shed, dive seven metres south of the red mast. Inspect the lead boots."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "Hold dive to descend half again as fast. Switch to walking underwater to brace against currents. Try the [window] in the kelp.",
+      "emblem": "letter"
+    },
+    {
+      "id": "crab_union",
+      "title": "The Crabs Have Unionised",
+      "level": 3,
+      "size": "normal",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 3
+      },
+      "summary": "Mend the brass line and follow its rhythm into the kelp.",
+      "offer": "Three picket lines. No demands. The crabs have been fitting brass scraps together. Replace a missing tooth on the southern strand.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/claws",
+          "text": "Walk about 25 m south along the beach from the shed. Fit the tooth in the line of brass scraps by the water."
+        },
+        {
+          "kind": "discover",
+          "fixture": "coast/line",
+          "text": "Swim east to the next line, about 23 m south of the yellow book buoy. Dive and straighten it."
+        },
+        {
+          "kind": "discover",
+          "fixture": "coast/reeds",
+          "text": "Swim south past the red mast and into the kelp, 45 m south of the wreck. Feel the brass rod below the surface."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "The crabs are relaying the flood warning. I’ve made them honorary members. We’re outnumbered. Ask about the [gauge].",
+      "emblem": "letter"
+    },
+    {
+      "id": "ocean_window",
+      "title": "Portable Ocean Window",
+      "level": 4,
+      "size": "small",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 4
+      },
+      "summary": "Salvage the green lens from the kelp.",
+      "offer": "It’s a window you strap to your face. We lost the prototype when Fenn opened it.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/lens",
+          "text": "Swim 43 m south from the red mast. Dive on the west side of the kelp line. Free the green glass from the roots."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "Keep the goggles. You can now inspect submerged finds farther away. The next dome has a [gauge].",
+      "emblem": "letter"
+    },
+    {
+      "id": "up_for_air",
+      "title": "Emergency Ascension System",
+      "level": 4,
+      "size": "small",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 4
+      },
+      "summary": "Check the supply at the southern air dome.",
+      "offer": "An inflated bladder pulls you up smartly. First check whether Pella’s pumps can fill one.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/pipe",
+          "text": "Swim south from the kelp towards the submerged street. Dive into the brass dome about 20 m beyond the kelp. Read the gauge. Stay inside to catch your breath."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "I’ve fitted a bladder to your straps. Hold rise in open sea for a faster ascent. You’re ready for the [street].",
+      "emblem": "letter"
+    },
+    {
+      "id": "lower_copper",
+      "title": "Undeliverable",
+      "level": 5,
+      "size": "normal",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 5
+      },
+      "summary": "Match the street beneath the sea to Boro’s valve order.",
+      "offer": "The Cartel claims Lower Copper Street never existed. Boro has a receipt. Fetch me a house number.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/street",
+          "text": "Swim south from the second air dome to the lamp posts. Dive and read the sign at the north end of the submerged street."
+        },
+        {
+          "kind": "talk",
+          "to": "boro_rivet",
+          "text": "Take the house number to Boro Rivet at Cinderwick smithy.",
+          "reply": "Twelve valves delivered after the flood. My grandfather charged extra for the stairs. Tell Tilda somebody paid in fresh coin."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "The old town has a new tenant. Ask Tivik at Cinderwick archive about the bell.",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "bell_beneath",
+      "title": "The Bell Beneath the Waves",
+      "level": 5,
+      "size": "normal",
+      "giver": "tivik",
+      "requires": {
+        "level": 5,
+        "done": [
+          "lower_copper"
+        ]
+      },
+      "summary": "Compare the offshore bell with the flood signal.",
+      "offer": "Tilda’s address appears in an old warning register. Bring me the bell’s stamp and a reading from the mirror beside it.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/bell",
+          "text": "Swim south from the kelp past the brass dome to the lit street. Dive to the bell chain, eight metres past the sign."
+        },
+        {
+          "kind": "discover",
+          "fixture": "coast/signal",
+          "text": "Turn the signal mirror five metres southwest of the bell. Surface before you run out of air."
+        }
+      ],
+      "back": "Return to Tivik at the Cinderwick archive.",
+      "done": "That is Orr’s signal. His tower is deep in the Underways. After repairing the shutter with him, ask me about the [answer].",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "third_stroke",
+      "title": "Who Pays the Bell Ringer?",
+      "level": 21,
+      "size": "normal",
+      "giver": "tivik",
+      "requires": {
+        "level": 21,
+        "done": [
+          "bell_beneath",
+          "the_second_stroke"
+        ]
+      },
+      "summary": "Listen for a reply after Keeper Orr’s shutter is repaired.",
+      "offer": "Two notes from the market. A third at sea. I want to know who has been answering Orr.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/echo",
+          "text": "Dive to the bell chain in Lower Copper Street, south of the kelp. Listen for the answering stroke after the shutter repair."
+        },
+        {
+          "kind": "talk",
+          "to": "tilda_tin",
+          "text": "Ask Tilda at the Salvage Beach shed to identify the new bolt.",
+          "reply": "Pella bought it last week. Look at the signature. Her grandmother has been fixing that bell since before our market was built. Show Tivik."
+        }
+      ],
+      "back": "Return to Tivik at the Cinderwick archive.",
+      "done": "Three generations, one address. I shall have to move the drowning of the town out of the final chapter.",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "sound_the_rim",
+      "title": "End of the Measuring Tape",
+      "level": 8,
+      "size": "small",
+      "giver": "old_fenn",
+      "requires": {
+        "level": 8
+      },
+      "summary": "Survey the rim of the Blue Hole.",
+      "offer": "Our sounder ran out of string. Find the last safe mark. Read it and come straight back up.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/rim",
+          "text": "Follow the submerged street south. About 46 m beyond the bell, dive to the depth marker on the north lip of the Blue Hole. Stay on the rim."
+        }
+      ],
+      "back": "Return to Old Fenn at Cinderwick harbour.",
+      "done": "A second ocean. I shall need a second boat. Ask me about the [light] when you’re ready.",
+      "emblem": "letter"
+    },
+    {
+      "id": "second_ocean",
+      "title": "The Second Ocean",
+      "level": 8,
+      "size": "normal",
+      "giver": "old_fenn",
+      "requires": {
+        "level": 8,
+        "done": [
+          "sound_the_rim"
+        ]
+      },
+      "summary": "Recover the blue lamp from the bottom of the shaft.",
+      "offer": "A blue lamp hangs under that last mark. Its wick makes air. Bring it to Tilda and she can make you a regulator.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/light",
+          "text": "Surface above the last depth marker and refill your breath. Swim 14 m south and dive to the blue lamp. Steer east against the current or use Walk with Tilda’s diving boots. Rise straight away."
+        },
+        {
+          "kind": "talk",
+          "to": "tilda_tin",
+          "text": "Show Tilda the wick at the Salvage Beach shed.",
+          "reply": "The lamp splits bubbles out of seawater. I’ve fitted its wick to your regulator. Have Fenn sign the certificate."
+        }
+      ],
+      "back": "Return to Old Fenn at Cinderwick harbour.",
+      "done": "Certified for both oceans. Your regulator now supplies air wherever you dive. I’m still keeping the spare anchor.",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "negotiations",
+      "title": "Aquatic Hostility Negotiation Device",
+      "level": 3,
+      "size": "normal",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 3
+      },
+      "summary": "Clear a predator at the broken davit east of the wreck.",
+      "offer": "It’s a spear. You may use your own weapon instead. Mind the claws east of the red mast.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "reef_crab",
+            "old_clamps"
+          ],
+          "count": 1,
+          "text": "Dive on the seabed about 25 m east of the red mast. Defeat one reef crab or Old Clamps. Rise for air between fights."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "Negotiations successful. Ask Fenn at the harbour about the salt beds.",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "green_account",
+      "title": "The Green Account",
+      "level": 4,
+      "size": "small",
+      "giver": "old_fenn",
+      "requires": {
+        "level": 4
+      },
+      "summary": "Clear the brine from a salt bed.",
+      "offer": "A slime has eaten a month’s salt. There’s no profit in teaching it to spit.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "brine_slime",
+            "green_account"
+          ],
+          "count": 1,
+          "text": "Dive about 25 m east of the kelp rod. Defeat one brine slime or the Green Account."
+        }
+      ],
+      "back": "Return to Old Fenn at Cinderwick harbour.",
+      "done": "We’re square. Go to Tilda for the old street’s toll.",
+      "emblem": "letter"
+    },
+    {
+      "id": "last_collector",
+      "title": "Exact Change Only",
+      "level": 6,
+      "size": "normal",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 6
+      },
+      "summary": "Stop the drowned toll collector.",
+      "offer": "They’re collecting bridge money twenty-six metres east of a street with no bridge.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "drowned_tollkeeper",
+            "mister_exact"
+          ],
+          "count": 1,
+          "text": "Dive 26 m east of the belfry. Defeat a drowned tollkeeper or Mister Exact."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "The estate owes you a refund. Keep it. For a route to deeper water ask about the [siphon].",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "return_fare",
+      "title": "Return Fare Included",
+      "level": 12,
+      "size": "normal",
+      "giver": "tilda_tin",
+      "requires": {
+        "level": 12
+      },
+      "summary": "Test the two-way siphon between the drowned street and Blackwater.",
+      "offer": "The broken floor beyond the bell hides a siphon. It comes up near the nets. Stay at the ring unless you’re ready for the Underways.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/hatch",
+          "text": "Dive six metres east and three south of the drowned bell to the brass floor ring. Take the siphon into Blackwater, a level 12–16 area."
+        },
+        {
+          "kind": "discover",
+          "fixture": "coast/return",
+          "text": "Use the brass ring at the landing on the east side of the net pier to return to the sea surface."
+        }
+      ],
+      "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
+      "done": "You made both journeys. That makes this the first profitable hole in the ground.",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
       "id": "the_cartels_mark",
       "title": "A Wage on an Empty Net",
       "level": 1,
@@ -5331,10 +6094,11 @@
         {
           "kind": "kill",
           "targets": [
-            "deep_mine"
+            "deep_mine",
+            "pennywick"
           ],
           "count": 1,
-          "text": "Defeat a Goblin pit boss. Follow the road west and south to Salvage Beach, then turn west into Boiler Sink. Watch for a second guard in the last chamber."
+          "text": "Defeat a Goblin pit boss or Pennywick the Counter. Follow the road west and south to Salvage Beach, then turn west into Boiler Sink. Watch for a second guard in the last chamber."
         }
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
@@ -5358,10 +6122,11 @@
         {
           "kind": "kill",
           "targets": [
-            "deep_barrow"
+            "deep_barrow",
+            "lady_morren"
           ],
           "count": 1,
-          "text": "Take Concord Rise east, then Assay Lane. Keep east when the lane bends south. Defeat the Crypt seneschal deep in the Lost Assay. Enchanters can instead ask Rissa at market about the ledger, then the wax.",
+          "text": "Take Concord Rise east, then Assay Lane. Keep east when the lane bends south. Defeat the Crypt seneschal or Lady Morren deep in the Lost Assay. Enchanters can instead ask Rissa at market about the ledger, then the wax.",
           "witnesses": [
             {
               "to": "rissa_brass",
@@ -7262,6 +8027,857 @@
           "bonus_xp": "normal"
         }
       }
+    },
+    {
+      "id": "shadow_duty",
+      "title": "An Acre of Shade",
+      "level": 2,
+      "size": "small",
+      "giver": "lix_shade",
+      "requires": {
+        "level": 2
+      },
+      "summary": "Settle the market’s shifting boundary.",
+      "offer": "Bim charges me rent for the shadow of my own awning. Read his licence, then ask Slip at the hall to settle it. Best done before sundown. After sundown he charges double.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "bim_bright",
+          "keyword": "licence",
+          "text": "Ask Bim Bright at the market stalls about his licence.",
+          "reply": "I own every sunbeam from my peg to hers. See? The signature’s faded. Occupational hazard. Tell Slip Plumb at the hall to check the boundary."
+        },
+        {
+          "kind": "talk",
+          "to": "slip_plumb",
+          "keyword": "boundary",
+          "text": "Show the boundary claim to Slip Plumb at the hall.",
+          "reply": "This deed covers the space between the pegs at noon. You’ll have to move the pegs. Give Lix my ruling at the market."
+        }
+      ],
+      "back": "Return to Lix Shade at the market stalls in Cinderwick.",
+      "done": "A moving boundary. Finally, a decent job for my nephew. He’s been walking in circles for years. Ask Bim about credit.",
+      "emblem": "letter",
+      "carries": "a very pale deed"
+    },
+    {
+      "id": "ray_of_credit",
+      "title": "One Ray on Credit",
+      "level": 2,
+      "size": "small",
+      "giver": "bim_bright",
+      "requires": {
+        "level": 2,
+        "done": [
+          "shadow_duty"
+        ]
+      },
+      "summary": "Price the light on the water for Bim.",
+      "offer": "Lix sent me a bill for yesterday’s shade. I can pay if I sell the reflection on the sea. Ask Old Fenn which ocean it belongs to.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "old_fenn",
+          "keyword": "nets",
+          "text": "Ask Old Fenn by the harbour ramp what his nets catch.",
+          "reply": "On a clear day I can see sunlight coming up through the holes. Follow Concord Rise east to the Span. Look at the water from the north end, then take your account back to Bim."
+        },
+        {
+          "kind": "explore",
+          "place": "concord_abutment",
+          "text": "Follow Concord Rise east, then south to the north end of the Concord Span. Look back towards the quays."
+        }
+      ],
+      "back": "Return to Bim Bright at the market stalls in Cinderwick.",
+      "done": "Light coming up from below? That’s two suppliers, then. I shall have to open a branch. Tell Lix the rent is due.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_sun_in_arrears",
+      "title": "The Sun in Arrears",
+      "level": 3,
+      "size": "normal",
+      "giver": "lix_shade",
+      "requires": {
+        "level": 3,
+        "done": [
+          "ray_of_credit"
+        ]
+      },
+      "summary": "Recover the rent money that ran down a drain.",
+      "offer": "I paid in polished copper. The first rain carried the whole lot down the market grate. Find two of the counters, will you?",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "wharf_rat",
+            "bilge_ooze"
+          ],
+          "count": 2,
+          "item": "Mirror-bright Counter",
+          "text": "Loot two Mirror-bright Counters from wharf rats or bilge oozes. Take the market grate into the Underways and follow the southwest channel, or hunt rats north of Salvage Beach."
+        }
+      ],
+      "back": "Return to Lix Shade at the market stalls in Cinderwick.",
+      "done": "The same face on both sides. A diver, holding a lamp. I thought that was the sun! Ask about the [auction] after choosing a salvage claim.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_sixth_receipt",
+      "title": "Going Once, Going Six Times",
+      "level": 4,
+      "size": "normal",
+      "giver": "lix_shade",
+      "requires": {
+        "level": 4,
+        "done": [
+          "the_sun_in_arrears"
+        ],
+        "after_choice": "comb_claim"
+      },
+      "summary": "Reconstruct a sale in which nothing moved.",
+      "offer": "A boiler sold five times in one afternoon without leaving the beach. The sixth buyer paid for delivery. Check the boiler, then show Mili the serial number.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "salvage_beach",
+          "text": "West on Salvage Road, then south to the stranded boiler at Salvage Beach. Copy the boiler number for Mili."
+        },
+        {
+          "kind": "talk",
+          "to": "mili_tongs",
+          "keyword": "samples",
+          "text": "Ask Mili Tongs by the smithy about samples from the boiler.",
+          "reply": "I know that number. The sixth buyer only bought the heat. There’s a pipe inland with the same stamp. Tell Lix at market I’ll testify."
+        }
+      ],
+      "back": "Return to Lix Shade at the market stalls in Cinderwick.",
+      "done": "Paid in full by the Cartel. The heat went to a farmhouse at Penny Springs. Slip at the hall has had a complaint about cattle.",
+      "emblem": "letter",
+      "done_after": {
+        "quest": "the_crews_mark",
+        "say": "Paid in full by the night crew. They sent the heat to a farmhouse at Penny Springs. Slip at the hall is looking for the cattle."
+      },
+      "equipment": true
+    },
+    {
+      "id": "the_returning_catch",
+      "title": "The Returning Catch",
+      "level": 2,
+      "size": "small",
+      "giver": "old_fenn",
+      "requires": {
+        "level": 2
+      },
+      "summary": "Find out why the catch is coming back.",
+      "offer": "I land fish at dawn. By breakfast the baskets come waddling back. Cora at the market knows what goes in them. Find out what comes out.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "cora_cork",
+          "keyword": "baskets",
+          "text": "Ask Cora Cork at the market about her baskets.",
+          "reply": "Those little feet belong to the beach crabs. They’ve been stitching up the holes themselves! Bring Fenn a sample of the thread from a shore crab."
+        },
+        {
+          "kind": "collect",
+          "targets": [
+            "shore_crab"
+          ],
+          "count": 1,
+          "item": "Salt-stiff Thread",
+          "text": "Loot Salt-stiff Thread from a shore crab on the sand south of Cinderwick or along the water at Salvage Beach."
+        }
+      ],
+      "back": "Return to Old Fenn by the harbour ramp in Cinderwick.",
+      "done": "My own fishing line! They’ve had the decency to knot it properly. Ready for a [bout]?",
+      "emblem": "letter"
+    },
+    {
+      "id": "a_fair_fight",
+      "title": "Six Legs to Spare",
+      "level": 2,
+      "size": "small",
+      "giver": "old_fenn",
+      "requires": {
+        "level": 2,
+        "done": [
+          "the_returning_catch"
+        ]
+      },
+      "summary": "Win a bout on the sand or coach the dockhands.",
+      "offer": "My dockhands run a prize fight on the pier. The crabs keep winning. Show us a clean victory over one on the sand. Fighters can teach us [footwork] instead.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "shore_crab"
+          ],
+          "count": 1,
+          "text": "Defeat one shore crab on the beach south of town. Warriors, Monks and Shadowknights can instead teach Old Fenn footwork at the harbour.",
+          "witnesses": [
+            {
+              "to": "old_fenn",
+              "keyword": "footwork",
+              "class": "warrior",
+              "reply": "You wait for the pincer to close before you step in. Gives the wrist a moment to recover. Smart."
+            },
+            {
+              "to": "old_fenn",
+              "keyword": "footwork",
+              "class": "monk",
+              "reply": "One step inside the long claw, turn the shoulder and the guard opens like a pair of shutters."
+            },
+            {
+              "to": "old_fenn",
+              "keyword": "footwork",
+              "class": "shadowknight",
+              "reply": "Let the poor thing wear itself out on the shield, keep your own strength in reserve. We’ll need a longer bell rope."
+            }
+          ]
+        }
+      ],
+      "back": "Return to Old Fenn by the harbour ramp in Cinderwick.",
+      "done": "I’ve chalked the lesson on the pier. Our next opponent is a lobster. It’s brought a stool.",
+      "emblem": "letter"
+    },
+    {
+      "id": "a_shuttered_light",
+      "title": "A Shuttered Light",
+      "level": 6,
+      "size": "big",
+      "giver": "old_fenn",
+      "requires": {
+        "level": 6
+      },
+      "summary": "Trace a smuggler’s signal on the western cliffs.",
+      "offer": "A light blinks twice at Contraband Cove when the night boats come in. I used to answer it. Follow the old road and find out who’s still paying for the oil. You can scout by day.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "contraband_cove",
+          "text": "West past the Way-Spire, follow Runner’s Cut northwest to Contraband Cove. Scout the landing at any hour."
+        },
+        {
+          "kind": "collect",
+          "targets": [
+            "cliff_bandit_cutthroat",
+            "cliff_bandit_bowman"
+          ],
+          "count": 1,
+          "item": "Greasy Wick",
+          "text": "Loot a Greasy Wick from a Cliff-Bandit cutthroat or bowman just east of the cove. They travel in groups."
+        }
+      ],
+      "back": "Return to Old Fenn by the harbour ramp in Cinderwick.",
+      "done": "That’s sail thread from my missing boat. Bim at the market lost a delivery on the same night. Tell him I sent you.",
+      "emblem": "letter",
+      "equipment": true
+    },
+    {
+      "id": "the_stolen_sun",
+      "title": "A Stolen Delivery",
+      "level": 6,
+      "size": "normal",
+      "giver": "bim_bright",
+      "requires": {
+        "level": 6,
+        "done": [
+          "a_shuttered_light"
+        ]
+      },
+      "summary": "Recover the route of the stolen lamps.",
+      "offer": "Six lamps and a whole boat gone at once. Fenn’s wick proves the lamps still work. Drive the raiders away or help me check their [excuse].",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "cliff_bandit_cutthroat",
+            "cliff_bandit_bowman"
+          ],
+          "count": 2,
+          "text": "Take Runner’s Cut northwest from Salvage Road. Defeat two Cliff-Bandit cutthroats or bowmen just east of Contraband Cove. Rangers, Rogues and Enchanters can instead ask Bim about the excuse.",
+          "witnesses": [
+            {
+              "to": "bim_bright",
+              "keyword": "excuse",
+              "class": "ranger",
+              "reply": "You’ve matched the footprints in the oil. Only one crew went down the steps, and the tracks run both ways."
+            },
+            {
+              "to": "bim_bright",
+              "keyword": "excuse",
+              "class": "rogue",
+              "reply": "A false bottom? Lift it carefully. That’s the missing waybill under the felt."
+            },
+            {
+              "to": "bim_bright",
+              "keyword": "excuse",
+              "class": "enchanter",
+              "reply": "You’ve separated the voices in the witness’s head. I knew the parrots sounded too much alike."
+            }
+          ]
+        },
+        {
+          "kind": "talk",
+          "to": "old_fenn",
+          "keyword": "nets",
+          "text": "Tell Old Fenn at the harbour what the nets missed.",
+          "reply": "My boat’s listed as delivered to an orchard. I’ll ask Slip at the hall. Take the freight charge back to Bim at market."
+        }
+      ],
+      "back": "Return to Bim Bright at the market stalls in Cinderwick.",
+      "done": "Free delivery to all navigable addresses, it says. I’m going to need a better definition of navigable. Slip Plumb keeps the land records.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_missing_verse",
+      "title": "The Missing Verse",
+      "level": 6,
+      "size": "normal",
+      "giver": "old_fenn",
+      "requires": {
+        "level": 6,
+        "done": [
+          "a_shuttered_light"
+        ]
+      },
+      "summary": "Supply a missing line in the shift song.",
+      "offer": "The hands sing at the inn as the shifts change. The last line went down with my boat. Ask Pax for the chorus and see if the dead know the rest.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "pax_bell",
+          "keyword": "chorus",
+          "text": "Ask Pax Bell at the inn for the chorus. He knows it all day.",
+          "reply": "One for the quay and two for the wall, three for the street where the drowned folk call. Go ask the dead in the Lost Assay. Or have Fenn sing the verse if you know the art."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "deep_barrow",
+            "lady_morren"
+          ],
+          "count": 1,
+          "text": "Defeat the Crypt seneschal or Lady Morren in the Lost Assay. Follow Assay Lane east. Keep east when the lane bends south. Bards and Necromancers can instead ask Old Fenn at the harbour about the verse again.",
+          "witnesses": [
+            {
+              "to": "old_fenn",
+              "keyword": "verse",
+              "class": "bard",
+              "reply": "You caught the missing beat! Four for the door that’s open to all. It fits."
+            },
+            {
+              "to": "old_fenn",
+              "keyword": "verse",
+              "class": "necromancer",
+              "reply": "That’s my brother’s voice. Four for the door that’s open to all. He always did come in a beat early."
+            }
+          ]
+        }
+      ],
+      "back": "Return to Old Fenn by the harbour ramp in Cinderwick.",
+      "done": "Four for the door that’s open to all. There’s the other ocean. If you ever find that door, leave it ajar.",
+      "emblem": "skull"
+    },
+    {
+      "id": "the_flying_weight",
+      "title": "What Goes Up",
+      "level": 2,
+      "size": "small",
+      "giver": "oona_fizz",
+      "requires": {
+        "level": 2
+      },
+      "summary": "Identify Oona’s missing test weight.",
+      "offer": "At the afternoon demonstration I strap a bladder to an iron weight and pull the cord. Last time we lost the weight. Mili found a piece in somebody’s roof.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "mili_tongs",
+          "keyword": "samples",
+          "text": "Ask Mili Tongs at the smithy about the samples from the roof.",
+          "reply": "That’s a belt clasp. Whatever came down in that roof was wearing trousers. Ask Pax at the inn about the chorus of complaints."
+        },
+        {
+          "kind": "talk",
+          "to": "pax_bell",
+          "keyword": "chorus",
+          "text": "Ask Pax Bell at the inn about the chorus of complaints.",
+          "reply": "My apprentice fell through in the middle of a verse. Claims he was trying to catch the weight. Tell Oona the boy’s fine. The roof’s in two minds."
+        }
+      ],
+      "back": "Return to Oona Fizz at the workshops in Cinderwick.",
+      "done": "Still airborne, then. I’ll put a bell on the next one. Ask about the [accident] when you’re ready.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_whistling_kettle",
+      "title": "The Whistling Kettle",
+      "level": 4,
+      "size": "normal",
+      "giver": "oona_fizz",
+      "requires": {
+        "level": 4,
+        "done": [
+          "the_flying_weight"
+        ]
+      },
+      "summary": "Make the steam line safe for Oona’s apprentice.",
+      "offer": "The boy’s tried to fix the roof with a steam hammer. Now there’s boiling water coming out of the nails. Clear the oozes and rats fouling the line. Healers and guards can sign the [register] to take a watch instead.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "bilge_ooze",
+            "wharf_rat"
+          ],
+          "count": 2,
+          "text": "Kill two bilge oozes or wharf rats beneath the market grate, southwest at the fork. Clerics, Paladins and Shamans may instead ask Oona at the workshops for the register.",
+          "witnesses": [
+            {
+              "to": "oona_fizz",
+              "keyword": "register",
+              "class": "cleric",
+              "reply": "Clean linen on the scald first. I’ve written that down. He’s already asking for the hammer."
+            },
+            {
+              "to": "oona_fizz",
+              "keyword": "register",
+              "class": "paladin",
+              "reply": "Holding that shield above the deckhand bought us enough time to shut the valve."
+            },
+            {
+              "to": "oona_fizz",
+              "keyword": "register",
+              "class": "shaman",
+              "reply": "Your leather wrapping takes the steam without blistering. Now the boy can reach the valve."
+            }
+          ]
+        }
+      ],
+      "back": "Return to Oona Fizz at the workshops in Cinderwick.",
+      "done": "He’s shut the line and patched the roof. Has anyone seen my [boiler] certificate?",
+      "emblem": "eye"
+    },
+    {
+      "id": "proof_of_pressure",
+      "title": "Proof of Pressure",
+      "level": 4,
+      "size": "big",
+      "giver": "oona_fizz",
+      "requires": {
+        "level": 4,
+        "done": [
+          "the_whistling_kettle"
+        ]
+      },
+      "summary": "Reclaim the missing boiler certificate.",
+      "offer": "A pit boss has been using our boiler certificate to wrap his lunch. I’d like the paper back before the gravy sets.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "deep_mine",
+            "pennywick"
+          ],
+          "count": 1,
+          "item": "Greaseproof Certificate",
+          "text": "Head west and south along Salvage Road to Salvage Beach. Enter Boiler Sink west of the boiler. Loot a Greaseproof Certificate from the Goblin pit boss or Pennywick the Counter."
+        }
+      ],
+      "back": "Return to Oona Fizz at the workshops in Cinderwick.",
+      "done": "Valid until the next explosion. There’s a new rider on the back. Apparently we’re insured against drakes. Ask about the [nest] at level 7.",
+      "emblem": "skull",
+      "equipment": true
+    },
+    {
+      "id": "a_fine_updraught",
+      "title": "A Fine Updraught",
+      "level": 7,
+      "size": "normal",
+      "giver": "oona_fizz",
+      "requires": {
+        "level": 7,
+        "done": [
+          "the_flying_weight"
+        ]
+      },
+      "summary": "Find out what carried off the test weight.",
+      "offer": "A hatchling flew past wearing my test weight as an anklet. I’d like one piece of the strap to show the insurers. There’s a copper one called Sailcloth sometimes. Seek out the ordinary Canyon-drake hatchlings.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "canyon_drake_hatchling"
+          ],
+          "count": 1,
+          "item": "Frayed Ankle Strap",
+          "text": "Follow Runner’s Cut northwest. Search the ledges east of Contraband Cove for Canyon-drake hatchlings by day. Loot a Frayed Ankle Strap from one."
+        }
+      ],
+      "back": "Return to Oona Fizz at the workshops in Cinderwick.",
+      "done": "A buckle on the inside. It put the thing on itself. I wonder if it’s hiring.",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_upstairs_rats",
+      "title": "An Excellent Tenant",
+      "level": 3,
+      "size": "normal",
+      "giver": "vela_velvet",
+      "requires": {
+        "level": 3
+      },
+      "summary": "Work out who pays the rats’ rent.",
+      "offer": "Every rat in the drains pays me on the first of the month. They never bring copper. See if you can find two of their little rent notes. I’ll share the proceeds.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "wharf_rat"
+          ],
+          "count": 2,
+          "item": "Gnawed Promissory Note",
+          "text": "Loot two Gnawed Promissory Notes from wharf rats. Use the market grate and go southwest at the fork, or search the grass north of Salvage Beach."
+        }
+      ],
+      "back": "Return to Vela Velvet by the houses in Cinderwick.",
+      "done": "A promise to pay the bearer one whole cheese. Signed with a bell. Ask about [wages] if you’d like to know who’s feeding them.",
+      "emblem": "paw"
+    },
+    {
+      "id": "payment_in_kind",
+      "title": "Payment in Kind",
+      "level": 3,
+      "size": "small",
+      "giver": "vela_velvet",
+      "requires": {
+        "level": 3,
+        "done": [
+          "the_upstairs_rats"
+        ]
+      },
+      "summary": "Follow the cheese from the drains to the shift supper.",
+      "offer": "Cora’s cheese is marked with a bell. The rats have their own mark. Find the wheel in the drains, then ask Pax which mark came first.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "underways/wheel",
+          "text": "Descend the market grate by the scales. Follow the southeast high walk to the loft. Carry the bung east to the court and secure the south outlet. Inspect the cheese wheel or its imprint."
+        },
+        {
+          "kind": "talk",
+          "to": "pax_bell",
+          "keyword": "chorus",
+          "text": "Ask Pax Bell at the inn whether the chorus knows the mark.",
+          "reply": "A little claw over a bell? We used to pay the night sweepers in cheese. They still turn up for the evening shift. Tell Vela they’re owed a raise."
+        }
+      ],
+      "back": "Return to Vela Velvet by the houses in Cinderwick.",
+      "done": "My tenants hold a contract older than my house. Time to look at the [wood] under the foundations.",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_burners_tablet",
+      "title": "A Street in Charcoal",
+      "level": 5,
+      "size": "normal",
+      "giver": "vela_velvet",
+      "requires": {
+        "level": 5
+      },
+      "summary": "Read a woodland map drawn by fungi.",
+      "offer": "The charcoal burner made a rubbing of an old street plan. Something sprouted along the lines. Look for his tablet on the north side of Runner’s Cut.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/woods",
+          "text": "Head west past the Way-Spire and turn northwest onto Runner’s Cut. Inspect the charcoal burner’s tablet north of the track before the Brine Run junction."
+        }
+      ],
+      "back": "Return to Vela Velvet by the houses in Cinderwick.",
+      "done": "Those are my plots! The biggest mushroom is right where the inn ought to be. Ask for the [lease] if you’re going underground.",
+      "emblem": "eye"
+    },
+    {
+      "id": "a_growing_concern",
+      "title": "A Growing Concern",
+      "level": 6,
+      "size": "normal",
+      "giver": "vela_velvet",
+      "requires": {
+        "level": 6,
+        "done": [
+          "the_burners_tablet"
+        ]
+      },
+      "summary": "Match the charcoal rubbing to a living street.",
+      "offer": "I’m willing to recognise mushrooms as tenants, provided they have roots in the community. Get a cutting from the hoppers under town and take it to Cora.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "uw_spore_hopper"
+          ],
+          "count": 1,
+          "item": "Lamp Street Cutting",
+          "text": "Descend the market grate, take the southwest channel, then west from the sluices and north to the moth nest. Loot a Lamp Street Cutting from a Lanterncap hopper."
+        },
+        {
+          "kind": "talk",
+          "to": "cora_cork",
+          "keyword": "baskets",
+          "text": "Show Cora Cork at market the cutting in your baskets.",
+          "reply": "See the blue veins? Follow them north and you’ll come to a line of old lamp sockets. Tell Vela she’s charging the council for street lighting."
+        }
+      ],
+      "back": "Return to Vela Velvet by the houses in Cinderwick.",
+      "done": "My first municipal account. I can finally think about [retirement]. Tell Slip at the hall I’ll sign his report.",
+      "emblem": "paw",
+      "equipment": true
+    },
+    {
+      "id": "number_twelve",
+      "title": "Number Twelve",
+      "level": 3,
+      "size": "small",
+      "giver": "slip_plumb",
+      "requires": {
+        "level": 3
+      },
+      "summary": "Find the street that washed up at Salvage Beach.",
+      "offer": "The strand turns up a different piece of house after every squall. Even on a fine day the tide gauge tells a story. Check the beach and ask Mili how old the brass is.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "salvage_beach",
+          "text": "West on Salvage Road, then south to the stranded boiler at Salvage Beach. Look for the tide marks beside the boiler. No storm required."
+        },
+        {
+          "kind": "talk",
+          "to": "mili_tongs",
+          "keyword": "samples",
+          "text": "Ask Mili Tongs by the smithy about the samples washed ashore.",
+          "reply": "Green door, brass twelve. See the tiny notch? Grandfather made those numbers for Lower Copper Street. Take the address back to Slip at the hall."
+        }
+      ],
+      "back": "Return to Slip Plumb at the hall in Cinderwick.",
+      "done": "I’ve got that address on an old caravan map. Ask about the [road]. And if you know a landlord, tell Vela I want her records.",
+      "emblem": "letter"
+    },
+    {
+      "id": "wrong_way_round",
+      "title": "The Last Dry Mile",
+      "level": 5,
+      "size": "normal",
+      "giver": "slip_plumb",
+      "requires": {
+        "level": 5,
+        "done": [
+          "number_twelve"
+        ]
+      },
+      "summary": "Recover the caravan route before the sea took it.",
+      "offer": "Someone cut an arrow into the old milepost on Runner’s Cut. If the driver followed it, he’s missed the toll gate by a hundred years.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/road",
+          "text": "Follow Salvage Road west past the Way-Spire. Take the northwest fork onto Runner’s Cut. Read the old milepost on the left about fifty metres along."
+        }
+      ],
+      "back": "Return to Slip Plumb at the hall in Cinderwick.",
+      "done": "He turned off towards the sea on purpose. The road used to carry livestock to market. Ask about the [cattle] at level 8.",
+      "emblem": "eye",
+      "objectives": {
+        "terminus": {
+          "text": "Optional. Follow Runner’s Cut west to Contraband Cove and survey the modern end of the road.",
+          "goal": {
+            "kind": "explore",
+            "place": "contraband_cove"
+          },
+          "bonus_xp": "small"
+        }
+      }
+    },
+    {
+      "id": "the_milk_float",
+      "title": "The Milk Float",
+      "level": 8,
+      "size": "normal",
+      "giver": "slip_plumb",
+      "requires": {
+        "level": 8,
+        "done": [
+          "wrong_way_round"
+        ]
+      },
+      "summary": "Locate the farm herd near Penny Springs.",
+      "offer": "A farmer at Penny Springs claims his cattle have sunk. The milk keeps arriving on time. Compare the hoof marks at the pools with the dealers’ records.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "penny_springs",
+          "text": "Follow Runner’s Cut northwest from Salvage Road. Before Contraband Cove take Brine Run northeast to Penny Springs. Check the ground at the pools."
+        },
+        {
+          "kind": "talk",
+          "to": "bim_bright",
+          "keyword": "licence",
+          "text": "Ask Bim Bright at the market about his licence to carry milk.",
+          "reply": "I hire a boat. The cows waded into the warm orchard and won’t come out. Slip at the hall can stop paying a dredger."
+        }
+      ],
+      "back": "Return to Slip Plumb at the hall in Cinderwick.",
+      "done": "We’ve recovered all twelve cows. Unfortunately the orchard has developed a tide. Ask me about the [orchard].",
+      "emblem": "eye"
+    },
+    {
+      "id": "the_pears_come_in",
+      "title": "When the Pears Come In",
+      "level": 8,
+      "size": "normal",
+      "giver": "slip_plumb",
+      "requires": {
+        "level": 8,
+        "done": [
+          "the_milk_float"
+        ]
+      },
+      "summary": "Stop the tide from boiling the pear harvest.",
+      "offer": "A Penny steam has taken up residence in the flooded orchard. Every pear on the low branches comes off poached. Drive it out or help me test the [boundary] from here.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "penny_steam"
+          ],
+          "count": 1,
+          "text": "Disperse a Penny steam by the pools at Penny Springs on Brine Run. Druids, Wizards and Magicians can instead ask Slip at the hall about the boundary.",
+          "witnesses": [
+            {
+              "to": "slip_plumb",
+              "keyword": "boundary",
+              "class": "druid",
+              "reply": "Those roots hold the bank. We’ll cut the new channel along the other row and leave this tree to drink."
+            },
+            {
+              "to": "slip_plumb",
+              "keyword": "boundary",
+              "class": "wizard",
+              "reply": "The frost on your measuring line stops at the culvert. That’s where we’ll close the sluice."
+            },
+            {
+              "to": "slip_plumb",
+              "keyword": "boundary",
+              "class": "magician",
+              "reply": "Your elemental has found a dry way through the culvert! I’ll send the mason along behind."
+            }
+          ]
+        }
+      ],
+      "back": "Return to Slip Plumb at the hall in Cinderwick.",
+      "done": "No more steam in the trees. The farmer’s filing a complaint about the loss of his preserves business. Ask Vela about retirement when you’ve seen her lease.",
+      "emblem": "eye"
+    },
+    {
+      "id": "my_retirement_home",
+      "title": "My Retirement Home",
+      "level": 8,
+      "size": "big",
+      "giver": "vela_velvet",
+      "requires": {
+        "level": 8,
+        "done": [
+          "a_growing_concern",
+          "the_pears_come_in"
+        ]
+      },
+      "summary": "Find the lot missing from the civic survey.",
+      "offer": "Slip’s map of the orchard matches the roots under town. One house is missing from both drawings. Find the bronze dial under the Concord Span and take its bearing to Slip.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "concord/tide_dial",
+          "text": "Follow Concord Rise east and south onto the Span. Descend the western stair opposite the ring. Use the bronze dial at the sea window below."
+        }
+      ],
+      "back": "Report to Slip Plumb at the hall in Cinderwick.",
+      "done": "This bearing runs straight through number twelve. Vela’s retirement home is in Lower Copper Street. Please tell her to read the fine print before she signs.",
+      "emblem": "eye",
+      "turn_in": "slip_plumb",
+      "equipment": true
+    },
+    {
+      "id": "a_deeper_lease",
+      "title": "A Deeper Lease",
+      "level": 8,
+      "size": "small",
+      "giver": "slip_plumb",
+      "requires": {
+        "level": 8,
+        "done": [
+          "my_retirement_home"
+        ]
+      },
+      "summary": "Settle the claim on a drowned street.",
+      "offer": "Vela wants to sign. I can’t let her buy the place without a witness. Ask her to read the fine print, then take the deed to Old Fenn. He knows the neighbourhood.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "vela_velvet",
+          "keyword": "fine print",
+          "text": "Ask Vela Velvet by the houses about the fine print.",
+          "reply": "The right to fish from the upstairs window. The obligation to rescue passers-by. That’s my kind of street. Tell Old Fenn by the harbour the first floor’s his."
+        },
+        {
+          "kind": "talk",
+          "to": "old_fenn",
+          "keyword": "nets",
+          "text": "Ask Old Fenn by the harbour ramp what his nets will cost the new landlord.",
+          "reply": "Rent-free if I keep an eye on the door. I’ll do it. Take the deed back to Slip at the hall. And if you meet a man knocking from the inside, let him out."
+        }
+      ],
+      "back": "Return to Slip Plumb at the hall in Cinderwick.",
+      "done": "Filed under occupied, pending drainage. Rissa at the market has an order book somewhere off Salvage Beach. Ask her about it if you want to know who’s been working down there.",
+      "emblem": "letter",
+      "carries": "a deed on oilskin"
+    },
+    {
+      "id": "an_hour_in_hand",
+      "title": "An Hour in Hand",
+      "level": 10,
+      "size": "normal",
+      "giver": "oona_fizz",
+      "requires": {
+        "level": 10,
+        "done": [
+          "proof_of_pressure"
+        ]
+      },
+      "summary": "Check where the works send their spare hour.",
+      "offer": "My timepiece loses an hour every shift. A clinker in the works must be hoarding them. Bring back a gear and put it beside the workshop clock.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "last_shift",
+          "text": "Follow Runner’s Cut northwest from Salvage Road. Before Contraband Cove take Brine Run northeast to Penny Springs. Keep east along Brine Run to Last Shift Works."
+        },
+        {
+          "kind": "collect",
+          "targets": [
+            "shift_clinker"
+          ],
+          "count": 1,
+          "item": "Slow Gear",
+          "text": "Loot a Slow Gear from a Shift clinker east or west of Last Shift Works. Look out for the Unpaid Hour, a much stronger clinker."
+        }
+      ],
+      "back": "Return to Oona Fizz at the workshops in Cinderwick.",
+      "done": "The clocks agree now. Something still turns below us after the whistle blows. Pax at the inn knows the freight line to the Rustworks.",
+      "emblem": "eye",
+      "equipment": true
     }
   ]
 }

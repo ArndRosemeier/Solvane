@@ -617,11 +617,13 @@ impl MapTowns {
             .unwrap_or_else(|| crate::dungeon::body_y(&self.land, x, z, y, tall))
     }
 
-    /// Where a mob's body stands at `feet`: as [`Self::body_y`], except at
-    /// its `home` when that is up on a perch (the top of a rock, a monolith):
-    /// there it stands on the perch, not on the land inside the stone.
-    pub fn mob_y(&self, home: [f32; 3], feet: [f32; 3], tall: f32) -> f32 {
-        perched_y(home, feet, self.body_y(feet, tall))
+    /// A mob can live on a perch above the terrain, swim at the surface
+    /// or hunt along the bottom. The standalone host uses the same floor.
+    pub fn mob_y(&self, mob: &crate::host::Mob, feet: [f32; 3], tall: f32) -> f32 {
+        if mob.seabed {
+            return self.ground_under(feet);
+        }
+        perched_y(mob.home, feet, self.body_y(feet, tall))
     }
 
     pub fn ground_under(&self, [x, y, z]: [f32; 3]) -> f32 {
@@ -1047,6 +1049,7 @@ struct Here {
     wheels: Vec<landmarks::Wheel>,
     tide: landmarks::TideDial,
     galley: Option<Box<landmarks::galley::Logbook>>,
+    rounds: Option<Box<landmarks::quays::Rounds>>,
     reader: Option<landmarks::athenaeum::Reader>,
     effects: effects::Effects,
     door_links: Vec<Option<OpeningId>>,
@@ -1215,6 +1218,32 @@ impl NearTowns {
             }
         }
         Ok(())
+    }
+
+    /// Use the same time and regional forecast on both sides of a visit.
+    pub fn tick_quays(
+        &mut self,
+        world: &mut World,
+        time_hours: f32,
+        weather: &crate::weather::WeatherFile,
+        observer: Option<&crate::host::Avatar>,
+    ) -> EngineResult<Option<String>> {
+        for stage in &mut self.stage {
+            if let Stage::Drawn(here) = stage {
+                if let Some(rounds) = &mut here.rounds {
+                    return rounds.tick(world, time_hours, weather, &self.towns.land, observer);
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    pub fn quay_notice(&self, observer: Option<&crate::host::Avatar>) -> Option<&crate::pockets::Inspectable> {
+        let p = observer.filter(|p| p.dead_since.is_none())?;
+        self.stage.iter().find_map(|stage| match stage {
+            Stage::Drawn(here) => here.rounds.as_ref()?.near(p.feet),
+            _ => None,
+        })
     }
 
     /// Only the outside of the serving board offers the cook’s log.

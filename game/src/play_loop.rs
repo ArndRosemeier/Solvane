@@ -2256,11 +2256,19 @@ impl PlayLoop {
             for g in folk.givers().iter().filter(|g| roster.at(&g.id).is_none()) {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
-            // The nearest person in reach, or the one clicked while still in reach.
-            *talk_near = talk_click.near(folk.givers().iter()
+            // Keep the key with a conversation through its last reply. Between
+            // conversations a closer discovery (e.g. Tilda's bucket) can use it.
+            *talk_near = talk_click.near_before_inspection(folk.givers().iter()
                 .filter(|g| g.entity.is_some() || roster.at(&g.id).is_none())
                 .map(|g| (solvane_game::host::interaction_distance(g.feet.to_array(), feet.to_array()), g.id.as_str()))
-                .filter(|(d, _)| *d <= solvane_game::host::TALK_M));
+                .filter(|(d, _)| *d <= solvane_game::host::TALK_M), || {
+                    if self.quest_ui.talking_to().is_some() || self.service_ui.open().is_some()
+                        || self.trade_ui.open().is_some() || self.trade_ui.bank_open().is_some() {
+                        return None;
+                    }
+                    let note = towns.quay_notice(host.player(who)).map(|n| n.at);
+                    host.inspection_distance(who, note)
+                });
             if world.is_verifying() {
                 world.report("quest_givers", folk.givers().len());
                 let (guards, up) = (host.mobs())
@@ -2327,7 +2335,7 @@ impl PlayLoop {
                 }
             }
         }
-        let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
+        let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
         let daylight = solvane_game::town_cats::daylight(hour);
         towns.tick_landmarks(
             world,
@@ -2336,6 +2344,11 @@ impl PlayLoop {
             daylight,
             host.player(who),
         )?;
+        parts.mark(world, "town residents");
+        if let Some(call) = towns.tick_quays(world, day * 24. + hour, self.weather_sys.file(), host.player(who))? {
+            self.combat_hud.say(call, view::Tone::Quiet.style());
+        }
+        parts.mark(world, "quay rounds");
         towns.tick_animals(world, frame.dt, feet, daylight)?;
         solvane_game::towns::set_window_daylight(world, daylight)?;
         parts.mark(world, "townsfolk");
@@ -2739,7 +2752,7 @@ impl PlayLoop {
             let Some(o) = o else {
                 continue;
             };
-            let home = host.mob(u).map_or([f32::MAX; 3], |m| m.home);
+            let Some(mob) = host.mob(u) else { continue };
             let mb = body;
             // Round trunks, rocks, fences and walls (a guest's mobs go
             // where the host's already went).
@@ -2752,9 +2765,8 @@ impl PlayLoop {
             mobs_held += held as u32;
             // A mob that stands still keeps its ground.
             if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
-                // On the ground; in deep water it swims after you, back and head out.
                 let tall = creature_models.models[&mb.model].height_m;
-                f.y = map_towns.mob_y(home, f.to_array(), tall);
+                f.y = map_towns.mob_y(mob, f.to_array(), tall);
             }
             let speed = mb
                 .stride
@@ -2811,7 +2823,7 @@ impl PlayLoop {
             // On the land, on a dungeon's floor or afloat, as when it moves.
             let at = Vec3::new(
                 m.feet[0],
-                map_towns.mob_y(m.home, m.feet, cm.height_m),
+                map_towns.mob_y(m, m.feet, cm.height_m),
                 m.feet[2],
             );
             let e = world.spawn_animated_shared(
@@ -5934,8 +5946,8 @@ impl PlayLoop {
             // Where the land, a dungeon's floor or the water holds it (the
             // height the mob loop puts it at).
             let tall = creature_models.models[&b.model].height_m;
-            let home = host.mob(*u).map_or([f32::MAX; 3], |m| m.home);
-            let want = map_towns.mob_y(home, p.to_array(), tall);
+            let Some(mob) = host.mob(*u) else { continue };
+            let want = map_towns.mob_y(mob, p.to_array(), tall);
             let on_land = (p.y - want).abs() < 0.3;
             if !on_land && !mob_gap_told {
                 // The first one that went wrong, for the verify report.
@@ -6626,5 +6638,5 @@ fn field_note<'a>(
     reveal: Option<&'a solvane_game::dungeon::underways::Reveal>,
     observer: Option<&solvane_game::host::Avatar>,
 ) -> Option<&'a solvane_game::pockets::Inspectable> {
-    towns.galley_log(observer).or_else(|| reveal?.notice(observer))
+    towns.galley_log(observer).or_else(|| towns.quay_notice(observer)).or_else(|| reveal?.notice(observer))
 }

@@ -141,6 +141,9 @@ mod tests {
             let expected = target.map_or_else(Vec::new, |c| vec![c.id.as_str(); c.mobs.len()]);
             assert_eq!(pulled, expected, "from {feet:?}");
         };
+        let [x, z] = solvane_rules::quests::dives::find("coast/return").unwrap().at;
+        let y = w.dry_floor_below([x, -96., z], 5.).unwrap();
+        check([x, y + 0.1, z], None);
         for entry in w.town_entries() {
             check(entry.landing(), None);
         }

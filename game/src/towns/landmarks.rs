@@ -14,7 +14,7 @@ mod embassy;
 pub(super) mod circle;
 mod brambleford;
 mod cinderwick;
-pub(super) use cinderwick::galley;
+pub(super) use cinderwick::{galley, quays};
 pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
 mod solkara;
@@ -129,6 +129,7 @@ pub(crate) struct Art {
     pub(super) industrial_roofs: Vec<usize>,
     archive: Option<athenaeum::Desk>,
     galley: Option<Box<galley::Logbook>>,
+    rounds: Option<Box<quays::Rounds>>,
     canopy: Option<Box<super::canopy::Build>>,
     meshes: Vec<(Pieces, Place, Motion)>,
     // The batch in `meshes` that holds every piece with its own levels of
@@ -539,6 +540,9 @@ impl Art {
             }
             self.canopy = None;
         }
+        if let Some(rounds) = self.rounds.take() {
+            here.rounds = Some(rounds);
+        }
         if let Some(book) = self.galley.take() {
             here.galley = Some(book);
         }
@@ -648,7 +652,9 @@ impl Art {
             };
             let id = world.place_prepared(mesh, initial)?;
             here.spawned.panes.push(id);
-            if let Motion::Galley(detail) = motion {
+            if let Motion::Quay(index, part) = motion {
+                here.rounds.as_mut().expect("quay without rounds").register(world, id, place, index, part)?;
+            } else if let Motion::Galley(detail) = motion {
                 here.galley.as_mut().expect("galley without log").register(world, id, detail)?;
             } else if !matches!(motion, Motion::Still) {
                 here.wheels.push(Wheel {
@@ -673,6 +679,7 @@ enum Motion {
     Cable,
     Dial(Instrument),
     Galley(galley::Detail),
+    Quay(usize, quays::Part),
 }
 
 /// One clock for both moving parts, even when they arrive on different
@@ -744,7 +751,7 @@ impl Wheel {
             {
                 return Ok(())
             }
-            Motion::Still | Motion::Galley(_) => return Ok(()),
+            Motion::Still | Motion::Galley(_) | Motion::Quay(..) => return Ok(()),
             Motion::Float => {
                 self.phase = (self.phase + dt * 0.94).rem_euclid(std::f32::consts::TAU);
                 next.position.y += self.phase.sin() * 0.075;
@@ -930,6 +937,7 @@ mod tests {
             include_str!("landmarks/cinderwick/galley/hull.rs"),
             include_str!("landmarks/bazaar.rs"),
             include_str!("landmarks/valenport/street/market.rs"),
+            include_str!("landmarks/cinderwick/quays/props.rs"),
             include_str!("landmarks/cinderwick/trail.rs"),
             include_str!("landmarks/cinderwick/trail/cove.rs"),
             include_str!("landmarks/cinderwick/trail/springs.rs"),

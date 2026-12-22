@@ -1146,6 +1146,14 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 (_, true, SHUTTER) => "The shutter strikes twice. Far above, Cinderwick’s market bell answers.".into(),
                 (_, true, FLUMES) => "The flumes take the pressure. Above the silent market bell, a brass gear rises.".into(),
                 (_, true, GROWERS) => "Water spills into the growers’ beds. A green cap rises above the silent market bell.".into(),
+                (true, false, id) if id.starts_with("coast/") => {
+                    let f = solvane_rules::quests::dives::find(id)?;
+                    if matches!(id, "coast/bell" | "coast/signal") && host.mechanism_open(SHUTTER) {
+                        "Two notes ring across Lower Copper Street. A fresh brass bolt carries Pella’s mark. Tell Tivik at the archive.".into()
+                    } else { f.text.clone() }
+                }
+                (false, false, id) if id.starts_with("coast/") => return None,
+                (false, false, solvane_rules::quests::fixtures::WATERPROOF_BOOK) => format!("{finder} copied the brass cover."),
                 (true, false, solvane_rules::quests::fixtures::WATERPROOF_BOOK) =>
                     "You copy the marks pressed into the brass. Rise for air, then ask Rissa Brass at Cinderwick market about the book.".into(),
                 (true, false, KING) => "His Majesty slips the ring onto his spoon. “My royal seal. Press firmly.”".into(),

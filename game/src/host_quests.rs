@@ -594,7 +594,7 @@ mod tests {
 
     use solvane_rules::test_rules as rules;
 
-    fn host() -> Host {
+    pub(super) fn host() -> Host {
         let book = QuestBook::load(
             solvane_base::repo::data().join("world/veridia/quests.json"),
             rules(),
@@ -910,7 +910,7 @@ mod tests {
     }
 
     /// Kills a one-hit `creature` in front of `me`; returns its unit.
-    fn kill(h: &mut Host, me: PlayerId, creature: &str) -> UnitId {
+    pub(super) fn kill(h: &mut Host, me: PlayerId, creature: &str) -> UnitId {
         let prey = h.spawn_test_prey(me, creature, 1.5).unwrap();
         h.apply_intent(me, Intent::Target(Some(prey as u32)));
         h.apply_intent(me, Intent::AutoAttack(true));
@@ -1553,3 +1553,7 @@ mod tests {
         assert_eq!(steps, 2, "both places count");
     }
 }
+
+#[cfg(test)]
+#[path = "host_quests/expedition.rs"]
+mod expedition;

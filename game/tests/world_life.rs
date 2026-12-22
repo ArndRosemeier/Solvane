@@ -676,7 +676,7 @@ fn life_comes_into_sight_often_enough() {
     );
 }
 
-/// Every alpha region has its two named rares (rares.json), each in a
+/// Every alpha region has its named rares (rares.json), each in a
 /// planned camp beside the mob it stands in for.
 #[test]
 #[ignore = "slow: 2430 ms here, over the 100 ms fast-test limit"]
@@ -700,7 +700,8 @@ fn every_alpha_region_has_its_named_rares() {
     // The regions opened later (0.6) have life but no named rares yet.
     assert_eq!(per_region.len(), 13);
     for (region, n) in per_region {
-        assert_eq!(n, 2, "{region}");
+        let expected = if region == "cinderwick_the_brass_quays" { 7 } else { 2 };
+        assert_eq!(n, expected, "{region}");
         assert!(!alpha.regions[region].life.is_empty(), "{region}");
     }
 }
@@ -1293,3 +1294,53 @@ fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
     );
 }
 
+#[test]
+#[ignore = "slow: builds Veridia and checks the actual floor beneath the diving route"]
+fn seabed_hunters_stand_below_the_water_clear_of_the_dive_lane() {
+    let (land, _) = native();
+    let towns = solvane_game::towns::MapTowns::new(land.continent.clone());
+    let data = solvane_base::repo::data();
+    let file = solvane_game::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+    let mut host = Host::new(rules(), OpenGround, "Dive", vec![]);
+    let mut count = 0;
+    for c in file.camps(&land.area.map.id, rules(), &looks()).unwrap() {
+        if !c.id.starts_with("brass_coast_") {
+            continue;
+        }
+        count += 1;
+        let [x, z] = c.at;
+        let bed = towns.camp_floor(x, z, None).unwrap();
+        let sea = land.continent.water_level(x, z).unwrap();
+        assert!(sea - bed > 1.8, "{} at {bed}", c.id);
+        assert!(flat::dist(c.at, solvane_game::shallows::book(&land.continent).unwrap()) > 50.);
+        // The channel bends west after the wreck. Check each surveyed stop
+        // and the narrower margin at the outlying optional finds.
+        for marker in solvane_rules::quests::dives::finds().iter().filter(|f| f.wet) {
+            let buffer = match marker.id.as_str() {
+                "coast/wreck" | "coast/reeds" | "coast/bell" => 5.,
+                _ => 1.,
+            };
+            assert!(
+                flat::dist(c.at, marker.at) > rules().ai.leash.seabed + buffer,
+                "{} too near {}",
+                c.id,
+                marker.id
+            );
+        }
+        assert_eq!(c.named, [[1, 0]]);
+        for m in c.mobs {
+            let at = [x, bed, z];
+            let u = host.spawn_mob(&m.creature, m.level, at, m.yaw_deg, count, 0).unwrap();
+            let mob = host.mob(u).unwrap();
+            assert!(mob.seabed);
+            assert!((towns.mob_y(mob, at, 1.6) - bed).abs() < 0.01);
+            let away = [x - 3., bed, z + 2.];
+            assert_eq!(towns.mob_y(mob, away, 1.6), towns.ground_under(away));
+            assert!(towns.body_y(away, 1.6) > towns.mob_y(mob, away, 1.6));
+            if mob.boss {
+                assert_eq!(rules().drop_context(&m.creature, m.level, false).unwrap().seeded_pool.len(), 1);
+            }
+        }
+    }
+    assert_eq!(count, 3);
+}

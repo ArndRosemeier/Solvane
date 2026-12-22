@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.783 (2026-12-22)
+## 0.784 (2026-12-22)
 
 The first round of the visual sweep: what flickers, what hangs in the air, what looks torn.
 
@@ -12,6 +12,12 @@ The first round of the visual sweep: what flickers, what hangs in the air, what 
 - Stones and bones in dungeons lie on the floor as it is drawn and tilt with it; none hang over a hollow or stick in a slope, and none lie where they would roll off.
 - Loose bones and skulls are models of their own, no longer a pile that hung together.
 - For the next sweep: `SOLVANE_DEMO=look` puts the player down in every town, dungeon and camp, and lists what flickers and what hangs in the air (docs/TESTING.md). The slow test `no_face_of_a_town_flickers` checks the towns' stone without a window.
+
+## 0.783 (2026-12-22)
+
+- [The Brass Coast](docs/BRASS_COAST.md) adds 40 optional quests, seven new quest givers, six recurring events and eight named encounters. Follow the market’s argument about shade, ask Old Fenn about the dawn catch or find the diving society’s helmet shed east of the Good Aunt.
+- Swim through the Wreck Garden and kelp to Lower Copper Street. Find Pella, catch your breath under two brass domes, earn five permanent diving upgrades and hear what answers Keeper Orr. Take the two-way siphon to Blackwater or follow the last depth marker into the Blue Hole.
+- Seabed hunters stay below the surface. The use key can inspect a nearby find after you finish speaking to a resident. Each player keeps their discoveries, even before signing a contract.
 
 ## 0.782 (2026-12-22)
 

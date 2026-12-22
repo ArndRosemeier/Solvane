@@ -162,6 +162,7 @@ impl Person {
                 return Ok(());
             }
         } else if self.passages.is_none() {
+            if self.town == "cinderwick" && self.post == "diving_society" && self.id=="tilda_tin" { return Ok(()); }
             if let Some(id) = self.underways() {
                 if self.town == "cinderwick" && self.id == id {
                     return Ok(());
@@ -636,6 +637,8 @@ fn catalogue() -> (&'static Rules, &'static QuestBook) {
 }
 
 /// Discoverable quest sites. The game places these same identifiers.
+pub mod dives;
+
 pub mod fixtures {
     pub const NICHE: &str = "saint_veyn/niche";
     pub const REGISTER: &str = "saint_veyn/register";
@@ -1535,3 +1538,6 @@ impl QuestBook {
         })
     }
 }
+
+#[cfg(test)]
+mod coast;

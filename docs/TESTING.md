@@ -24,6 +24,20 @@ The slow test builds Veridia including its terrain pockets, places the reef, che
 
 For the camera pass use a fresh level 1 character with no water breathing. Ask Rissa Brass about **book** at Cinderwick market. Check the buoy from the Good Aunt on Salvage Beach, then swim east towards it. Compare [these three views](../calibration/outer_isle/concept/shallows.md) at normal camera distance. Look for shoals parting and regrouping, visible markings, rooted grass, a book legible against the shell and a clear way up. With default controls hold **C** to dive under the buoy, press **F** to inspect and hold **Space** to rise. Swim back west without the HUD. Check Rissa’s hand-in and ask Boro about **valve**. Repeat with a guest who finds the book before talking to Rissa. Verify personal credit after reconnecting.
 
+### Beyond the buoy
+
+Run the expansion and route checks from the repository root. Several tests load full terrain or town plans.
+
+```sh
+cargo test --locked -p solvane_rules --lib -- quests::coast --include-ignored
+cargo test --locked -p solvane_game --lib -- shallows host::quests::expedition brass_coast quays:: seabed_hunters every_quest_person_has_a_look_and_a_post_in_their_town underways_ladders_refuges_and_deep_pulls_are_separate --include-ignored --nocapture
+cargo test --locked -p solvane_game --test world_life -- every_alpha_region_has_its_named_rares all_rare_hosts_survive_on_the_native_terrain outer_isle_on_foot_from_the_first_ring_to_the_last_shift seabed_hunters --ignored
+```
+
+Check [these six concept views](../calibration/outer_isle/concept/expedition.md) in both directions. Start at the shed with the HUD hidden. Look for the helmet, the yellow buoy and the red mast. Talk to Tilda and step towards the bucket. Confirm the use key switches to inspection after the conversation. Follow the broken ribs to Pella and check the breath gauge inside and just outside each dome. Cross the kelp with Walk on and off, surface over each find, then look back towards shore. Compare the bell before and after the shutter repair. Check the net pier as a fresh guest, use the return ring and verify the character surfaces. Approach the Blue Hole with full air. Check the rim, down-current view, ascent and equipped character on return. Repeat with a pet and a water-breathing companion.
+
+Check the six [event windows](BRASS_COAST.md#a-day-in-town) including a late arrival and both sides of midnight. Revisit after a storm, after each salvage claim and after leaving by gate. Confirm each event leaves a readable trace, conversation remains available and reloads preserve discoveries.
+
 ## The Hollow Sun
 
 Set `WARREN_ID=hollow_sun` for the `gnollcrag` calibration. Leave the variable unset to visit Gnollcrag. See [camera views](../calibration/hollow_sun/reference/README.md) for a tour. In game, the two travel destinations are **The Hollow Sun · Pickers’ Gate** and **The Hollow Sun · Watch Gate**. Try the first as a level 5 player and check both directions at the junction with the northern wing. The wing name should only appear in the actual tunnel or chamber.

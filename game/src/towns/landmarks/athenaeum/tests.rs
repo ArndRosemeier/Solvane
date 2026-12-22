@@ -131,8 +131,9 @@ fn tivik_can_discuss_every_canvas_from_the_desk() {
     let works = collection::load().unwrap();
     // His hail opens three doors into history, then the three painted volumes.
     assert_eq!(hail.keywords[..3], ["the ages", "heartland", "far shores"]);
-    let volumes = &hail.keywords[3..];
-    assert_eq!(volumes.len(), 3);
+    let volumes = &hail.keywords[3..6];
+    assert_eq!(volumes, ["the low roads", "fire and ice", "beyond the pass"]);
+    assert_eq!(hail.keywords[6..], ["bell", "answer"]);
     for (volume, floor) in volumes.iter().zip(works.chunks_exact(6)) {
         let index = book.say(rules, &mut log, "tivik", volume, &who).unwrap();
         for work in floor {

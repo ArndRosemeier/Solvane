@@ -1,0 +1,376 @@
+[
+  {
+    "id": "coast/road",
+    "at": [
+      -1868,
+      3494
+    ],
+    "kind": "post",
+    "label": "Read the old milepost",
+    "text": "A cart has scored a new arrow towards the sea. Take a rubbing to Slip Plumb at Cinderwick hall.",
+    "wet": false
+  },
+  {
+    "id": "coast/woods",
+    "at": [
+      -1978,
+      3436
+    ],
+    "kind": "tablet",
+    "label": "Inspect the charcoal burner’s tablet",
+    "text": "Under the soot, little mushrooms trace an old street plan. Vela Velvet by the houses in Cinderwick rents those plots.",
+    "wet": false
+  },
+  {
+    "id": "coast/bucket",
+    "at": [
+      -1802,
+      3769
+    ],
+    "kind": "bucket",
+    "label": "Try the society’s practice bucket",
+    "text": "It fits over your ears. Someone has written “THIS END DOWN” on the inside. Speak to Tilda by the shed.",
+    "wet": false
+  },
+  {
+    "id": "coast/claws",
+    "at": [
+      -1794,
+      3792
+    ],
+    "kind": "scrap",
+    "label": "Replace the missing brass tooth",
+    "text": "The shore crabs tap the tooth in time with a pulse coming from offshore. Find the next row under the green ribbons.",
+    "wet": false
+  },
+  {
+    "id": "coast/line",
+    "at": [
+      -1743,
+      3798
+    ],
+    "kind": "scrap",
+    "label": "Straighten the line of brass scraps",
+    "text": "A buried rod vibrates under the sand. The clacking travels south towards the kelp.",
+    "wet": true
+  },
+  {
+    "id": "coast/wreck",
+    "at": [
+      -1732,
+      3820
+    ],
+    "kind": "plate",
+    "label": "Read the red mast’s nameplate",
+    "text": "The wreck is the Free Rent. A forwarding address points west, to a furnished cabin under a brass dome.",
+    "wet": true
+  },
+  {
+    "id": "coast/lease",
+    "at": [
+      -1741,
+      3821
+    ],
+    "kind": "dome",
+    "label": "Knock on the cabin window",
+    "text": "“Rescue? At these rents?” Pella passes a signed lease through the air lock. “Tell Tilda I’m claiming the seabed.”",
+    "wet": true
+  },
+  {
+    "id": "coast/weight",
+    "at": [
+      -1735,
+      3827
+    ],
+    "kind": "weight",
+    "label": "Unhook the lead diving boots",
+    "text": "The left boot says DOWN. The right boot says ALSO DOWN. Take the pair to Tilda at the beach.",
+    "wet": true
+  },
+  {
+    "id": "coast/reeds",
+    "at": [
+      -1740,
+      3864
+    ],
+    "kind": "scrap",
+    "label": "Feel the toothed rod in the kelp",
+    "text": "The claws are keeping time with a warning signal. A brass line runs south towards the bell.",
+    "wet": true
+  },
+  {
+    "id": "coast/lens",
+    "at": [
+      -1746,
+      3862
+    ],
+    "kind": "lens",
+    "label": "Free the green glass from the roots",
+    "text": "Through the glass the brass line resolves into letters. LOWER COPPER STREET. Return to the society shed.",
+    "wet": true
+  },
+  {
+    "id": "coast/pipe",
+    "at": [
+      -1747,
+      3882
+    ],
+    "kind": "dome",
+    "label": "Read the air gauge",
+    "text": "A steady jet of air. The service plate reads “Pumps maintained by the last tenant”. The flooded street is south.",
+    "wet": true
+  },
+  {
+    "id": "coast/street",
+    "at": [
+      -1750,
+      3902
+    ],
+    "kind": "post",
+    "label": "Read the flooded street sign",
+    "text": "Lower Copper Street. The number under the silt matches Boro’s order. The street runs south towards the belfry.",
+    "wet": true
+  },
+  {
+    "id": "coast/bell",
+    "at": [
+      -1750,
+      3910
+    ],
+    "kind": "bell",
+    "label": "Take an impression of the bell",
+    "text": "An amber reflection crosses the clapper. A single note and then silence. Show the impression to Tivik in Cinderwick.",
+    "wet": true
+  },
+  {
+    "id": "coast/signal",
+    "at": [
+      -1755,
+      3913
+    ],
+    "kind": "glass",
+    "label": "Turn the signal mirror",
+    "text": "The mirror shows the window in the Underways. One flash. The shutter at Keeper Orr’s tower sticks on the return.",
+    "wet": true
+  },
+  {
+    "id": "coast/rim",
+    "at": [
+      -1750,
+      3956
+    ],
+    "kind": "post",
+    "label": "Read the last depth marker",
+    "text": "Beyond this marker the bottom falls away. The pilot light is directly south. Surface for air before diving again.",
+    "wet": true
+  },
+  {
+    "id": "coast/light",
+    "at": [
+      -1750,
+      3970
+    ],
+    "kind": "light",
+    "label": "Open the blue pilot lamp",
+    "text": "A wick of blue glass swings against the current. An invoice reads “One ocean, installed beneath the first. Balance outstanding.” Show Tilda.",
+    "wet": true
+  },
+  {
+    "id": "coast/hatch",
+    "at": [
+      -1744,
+      3913
+    ],
+    "kind": "hatch",
+    "label": "Ride the siphon to Blackwater · levels 12–16",
+    "text": "The siphon opens on a sheltered landing. Use the brass ring here to return.",
+    "wet": true
+  },
+  {
+    "id": "coast/return",
+    "at": [
+      -1703,
+      3480
+    ],
+    "kind": "hatch",
+    "label": "Ride the siphon back to open water",
+    "text": "The siphon brings you to the surface above Lower Copper Street.",
+    "wet": false
+  },
+  {
+    "id": "coast/echo",
+    "at": [
+      -1750,
+      3910
+    ],
+    "kind": "echo",
+    "label": "Listen for the answering stroke",
+    "text": "Two strokes and an answering knock. The newest bolt bears Pella’s mark. Tell Tivik that the drowned town still pays for repairs.",
+    "wet": true
+  },
+  {
+    "id": "coast/boot",
+    "at": [
+      -1808,
+      3760
+    ],
+    "kind": "weight",
+    "label": "Read the letter in a boot",
+    "text": "“Dearest, I have secured a dry berth.” The ink stops there.",
+    "wet": false
+  },
+  {
+    "id": "coast/invoice",
+    "at": [
+      -1805,
+      3771
+    ],
+    "kind": "lens",
+    "label": "Turn the unpaid compass",
+    "text": "The needle spins twice, then points accusingly back at the society.",
+    "wet": false
+  },
+  {
+    "id": "coast/mug",
+    "at": [
+      -1801,
+      3757
+    ],
+    "kind": "bucket",
+    "label": "Inspect the bottomless mug",
+    "text": "The publican measures drinks by time.",
+    "wet": false
+  },
+  {
+    "id": "coast/coin",
+    "at": [
+      -1798,
+      3805
+    ],
+    "kind": "scrap",
+    "label": "Turn over the dropped coin",
+    "text": "Tomorrow’s date. On the other side the market grate is still a fountain.",
+    "wet": false
+  },
+  {
+    "id": "coast/rope",
+    "at": [
+      -1797,
+      3745
+    ],
+    "kind": "plate",
+    "label": "Follow the mooring rope",
+    "text": "Both ends have been tied to the same rock. It has never escaped.",
+    "wet": false
+  },
+  {
+    "id": "coast/coal",
+    "at": [
+      -1795,
+      3778
+    ],
+    "kind": "tablet",
+    "label": "Wipe the steam gauge",
+    "text": "The needle is still warm. Somewhere a fire burns below the waterline.",
+    "wet": false
+  },
+  {
+    "id": "coast/anchor",
+    "at": [
+      -1744,
+      3785
+    ],
+    "kind": "weight",
+    "label": "Read the maker’s mark",
+    "text": "A child’s anchor. The maker has crossed out “toy” and stamped “first ship”.",
+    "wet": true
+  },
+  {
+    "id": "coast/lock",
+    "at": [
+      -1745,
+      3816
+    ],
+    "kind": "plate",
+    "label": "Read the cabin inventory",
+    "text": "One chair, two windows, three ocean views. The third is filed as a leak.",
+    "wet": true
+  },
+  {
+    "id": "coast/rung",
+    "at": [
+      -1727,
+      3830
+    ],
+    "kind": "scrap",
+    "label": "Turn over the silver rung",
+    "text": "A ladder for going down only. Up is a separate purchase.",
+    "wet": true
+  },
+  {
+    "id": "coast/tea",
+    "at": [
+      -1748,
+      3848
+    ],
+    "kind": "bucket",
+    "label": "Lift the little tea tin",
+    "text": "A dry note in a waxed tube. “The kelp does not count towards your five a day.”",
+    "wet": true
+  },
+  {
+    "id": "coast/ticket",
+    "at": [
+      -1734,
+      3869
+    ],
+    "kind": "plate",
+    "label": "Unfold the copper ticket",
+    "text": "Admit one to the last ferry. The conductor has punched it twice.",
+    "wet": true
+  },
+  {
+    "id": "coast/pot",
+    "at": [
+      -1754,
+      3887
+    ],
+    "kind": "bucket",
+    "label": "Inspect the potted seaweed",
+    "text": "An old house number on the pot. The roots have worked their way back into the street.",
+    "wet": true
+  },
+  {
+    "id": "coast/key",
+    "at": [
+      -1758,
+      3904
+    ],
+    "kind": "scrap",
+    "label": "Try the little key",
+    "text": "The lock opens a second, smaller lock. Someone has stolen the door.",
+    "wet": true
+  },
+  {
+    "id": "coast/chime",
+    "at": [
+      -1743,
+      3923
+    ],
+    "kind": "glass",
+    "label": "Tap the cracked chime",
+    "text": "The bell answers through the brass line, far too quickly for sound through water.",
+    "wet": true
+  },
+  {
+    "id": "coast/salt",
+    "at": [
+      -1757,
+      3953
+    ],
+    "kind": "tablet",
+    "label": "Brush the salt off the plinth",
+    "text": "A depth record scratched into the rock. Pella has struck out the previous record and written “still going”.",
+    "wet": true
+  }
+]

@@ -402,6 +402,8 @@ pub struct Social {
 #[serde(deny_unknown_fields)]
 pub struct Leash {
     pub outdoor: f32,
+    /// A hard limit keeps bottom dwellers off the practice lane.
+    pub seabed: f32,
     pub dungeon: f32,
     pub no_damage_for: f32,
     pub sanctuary_leash: f32,
