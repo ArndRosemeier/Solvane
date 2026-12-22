@@ -1,0 +1,182 @@
+# Cinderwick and the Brass Coast
+
+**Regional design brief · 22 December 2026 · Levels 1–8, with reasons to return at 20 and 30**
+
+[First adventures](NEW_PLAYER_EXPERIENCE.md) · [The Underways](dungeons/underways.md) · [Under-Vaults](dungeons/cinderwick.md) · [Histories](../world_bible/07_histories_of_places.md) · [Scene quality](SCENE_QUALITY.md)
+
+> “We both went looking for the book. You came back with a receipt. I came back with a house.”
+
+Two friends meet at the inn after their first evening. One followed the beach hands through a dispute about a wreck. The other followed a shoal through a broken window and found someone living under the sea. Both can take the other back there by giving directions.
+
+**Scope.** The Brass Coast is a working title for the region around the Brass Quays. Cinderwick remains the shared starting town. Keep the free gates, the two salvage claims, the Good Aunt and the existing dungeon entrances. Everything proposed below is an invitation. Players can leave straight away, take the gate stone back for training, or come in from the wrong end of a story. The [quest book](../data/world/veridia/quests.json) and [map](../data/world/veridia/map.json) record what is live.
+
+### First playable outing
+
+Ask Rissa Brass at the Cinderwick market about the **[book]** to start **A Thoroughly Waterproof Contract** at level 1. Follow Salvage Road west, then south. Look east from the Good Aunt for the yellow buoy. Swim out on the surface, dive under the buoy and inspect the book inside the giant clam. You can also find it on your own. The clam keeps the book, each swimmer takes an impression and Rissa honours it even if you sign up afterwards. Ask Boro Rivet about the **[valve]** order to find out why the delivery address worries him.
+
+The [first inlet](../game/src/shallows.rs) has two low living ridges with an open route to air, seagrass and three animated fish species. Each species shares eight swimming poses across three colours through Engine’s placement tint. See the [route and visual checks](TESTING.md#salvage-beach). The society, town events, deeper routes and later mysteries below are proposals. The first contract works without the society’s shed or special gear.
+
+![Existing concept for the Brass Quays, from the bridge to the beach](../calibration/outer_isle/concept/brass-quays.png)
+
+## A town built on the last town
+
+Cinderwick’s first workshops grew inside a wrecked Stoneborn siege engine. Later, the Concord kept a trading harbour below the goblin warrens. The surges of Year 0 drowned it. Today’s Cartels still auction anything the water gives back. Ask **why the modern quays follow the streets of a port nobody remembers surveying**. Who has been keeping those streets in repair?
+
+Give the player three ways to investigate, each enjoyable on its own.
+
+| Layer | Follow | What changes on a second visit |
+|---|---|---|
+| Streets and countryside | A suspended boiler, the smithy hammer, a procession of stamped crates | The auction, pub gossip and workers’ routines reflect whom you helped. |
+| Below the streets | The cheese thief, the broken sill and a single amber window | From Keeper Orr’s tower, look up at the parapet where you first saw him. |
+| Below the sea | Silver fish, a bell buoy and the roof of a flooded belfry | Look back along the submerged street. Its lamps point at the crane above the modern quay. |
+
+The comedy belongs to people doing their jobs earnestly. The clerk who denies that the market is sinking has raised his desk on four bricks. Let the player notice. Leave the first view of the drowned street quiet.
+
+## Give every road a destination
+
+Survey these routes against the existing island before fixing positions. Keep the beach road, first lone crabs, trainers and safe retreat visible. Give each outing a landmark, a modest discovery and a reason to go farther.
+
+| Outing | Landmark and first business | Beyond the obvious |
+|---|---|---|
+| Salvage Beach | The stranded boiler and the Good Aunt. Help the hands, hunt shore crabs or get your feet wet. | A loose plate, a rock pool and a tiny island reachable by swimming. |
+| Farmland by Penny Springs | A windlass that turns by itself. Trace missing livestock to a subsiding field. | A second line of water marks inside the well hints at the Below Market. |
+| Coastal cliffs | Follow a lighthouse beam to a disputed nest. | A smuggler’s path to Contraband Cove and a cave visible only from the water. |
+| Woods | Follow charcoal smoke to an empty burner’s camp. | Fungi grow round a shrine in the outline of an old street. |
+| Outer harbour | Track a crane load past warehouses towards Last Shift Works. | The same boiler changes hands five times without moving. Someone has removed the sixth receipt. |
+| Old road | Meet a caravan at a ruined watchtower and deal with bandits. | The driver remembers a different coastline. A route on his map runs straight into the sea. |
+| Underways | Follow Cora’s spoons from the market to the inn. | A white marble sill above an impossible drop, then a long way round to the other side. |
+
+Leave room for things found without accepting work. Hide a chest behind a waterfall, a sailor’s last letter in a boot, a named giant crab, a ladder in an ordinary house, a night trader and a magical compass that points to the nearest unpaid invoice. A shimmer, silhouette, rumour or sound should make each find explainable. Leave most off the map. A required errand still gets clear directions, visible progress and an explicit return contact. Point the HUD at a known person or fixed place only when the next step is unambiguous.
+
+## People worth returning to
+
+| Resident | What they want | How paths cross |
+|---|---|---|
+| Rissa Brass, appraiser | Keep the scales honest and the queue moving. | The Cartel and the night crew each want the first look at a damaged manifest. Remember the player’s claim. |
+| Boro Rivet, inspector | Prove his tide tables are right. | His prediction is correct. The water goes uphill anyway. Mili Tongs recognises the alloy in a broken valve. |
+| Cora Cork, provisioner | Keep her stock dry and her accounts square. | Cheese goes missing down a drain. Later she needs a delivery made to an address below sea level. |
+| Tivik, historian | Get a primary source with the date still attached. | He can overlay a rubbing, a lighthouse mark and a map. Let him admit when his own account is incomplete. |
+| Pax Bell, innkeeper | Get the pumps started before the cellar floods. | Recognises Orr’s warning. After the repair, ask him what could be answering from the bay. |
+
+Build out the cast with the diving society’s three members, the rival merchants, an implausibly wealthy rat catcher, a subsidence clerk and the old fisherman who knows about the second ocean. Let children drop coins down the grate. Let a diver find one with yesterday’s date.
+
+### Six things that happen without the player
+
+1. **Dawn catch.** Boats unload, fish scatter under the pier and stalls fill. Follow the empty baskets back to the shed.
+2. **Market quarrel.** Two traders dispute ownership of the shadow cast by an awning. The clerk moves the boundary peg with the sun.
+3. **Afternoon trial.** An inventor demonstrates emergency flotation. The test weight lands on a roof. A betting pool opens before the next attempt.
+4. **Shift change.** Workers walk from the works to the inn. A kitchen choice changes the meal and the toast.
+5. **Night landing.** A merchant lights a shuttered lamp, smugglers come ashore and different animals hunt the wrack line.
+6. **After a storm.** A new piece of wreckage, unusual shell beds or a rare visitor appears. Let players learn to check the strand after rain.
+
+Keep essential services reachable. A missed performance leaves a witness or physical clue. Use the same clock for the party, preserve personal choices and make a late arrival able to catch up.
+
+## A pleasure for every calling
+
+Use the [fourteen first lessons](NEW_PLAYER_EXPERIENCE.md) as the foundation. Build optional approaches to shared problems. Offer a lead only if the player knows the relevant ability, has a useful target and can act safely. Check pet owners with their pets present. Always leave a mundane solution. These are encounter ideas, including possible new interactions.
+
+| Situation | Different ways to shine |
+|---|---|
+| Prize fight on the pier | A Warrior times a recovery, a Monk breaks a guard, a Shadowknight sustains a long bout. |
+| Boiler accident | A Cleric tends a deckhand, a Paladin defends the rescue, a Shaman shields the first person through. |
+| Stolen delivery | A Ranger follows tracks, a Rogue finds a concealed entry, an Enchanter separates the watch with mesmerisation. |
+| Flooded orchard | A Druid holds a pursuer, a Wizard controls the crossing, a Magician sends an elemental to take first contact. |
+| The missing verse | A Bard recognises a work song’s timing. A Necromancer learns the last line from a drowned sailor. |
+
+## Cinderwick Society for the Advancement of Subaquatic Commerce
+
+Headquarters occupies a shed on the beach. Membership stands at three. One is missing. The secretary insists the society has doubled its territory since the accident.
+
+| Prototype | What the player can do with it |
+|---|---|
+| Personal Atmospheric Reservation Vessel | An upside-down bucket for a short practice dive. Show the reserve before the player leaves shore. |
+| Emergency Ascension System | Inflate a pig bladder for a quick ascent in open water. Check overhead clearance. |
+| Improved Diving Boots | Sink to the bottom and walk against a mild current. Release them immediately to swim up. |
+| Portable Ocean Window | Goggles make nearby inscriptions legible through silt. |
+| Aquatic Hostility Negotiation Device | A spear. The instructions are unusually brief. |
+
+Swimming, diving, breath and magical water breathing already exist. Use the [world’s breath rules](../data/world.json) and recognise effects such as the Enchanter’s [Enduring Breath](../data/classes/enchanter.json). Let every calling eventually earn reliable diving equipment usable elsewhere. A working spell or a trained party member can make a longer dive possible early.
+
+### From the beach to the Blue Hole
+
+| Water | Suggested level | What draws you in | How you get home |
+|---|---|---|---|
+| Shallows | 1–2 | Sunlit ripples, fish over grass, shells, lost belongings and crabs | Stand up on sand or ascend anywhere. The boiler breaks the skyline. |
+| Wreck Garden | 2–4 | Ribbed hulls, eels, a chest and a lit cabin trapped under a wreck | Surface through broken ribs. Learn what a real air pocket looks like before combat. |
+| Kelp Forest | 3–5 | Swaying fronds part around predators and a hidden passage | Follow a pale strip of sand back to open water. |
+| Drowned Quarter | 5–8 | A tower roof gives way to a whole street of doors, statues and toll marks | Broken roofs and air chambers break the swim into short legs. A dry landing precedes the deep route. |
+| Blue Hole | 8+ | A sudden absence of fish, a vertical shaft, lights beyond sight of the bottom | A level 1 swimmer can look down safely from the rim. No forced descent or current on the lip. |
+
+For the first dive, let a slow unbuffed swimmer turn round at the objective and reach air with half a breath to spare. Teach descent and ascent in sight of the surface. Show remaining air, a clear early warning and a visible exit even with sound muted. Distinguish air pockets from pretty streams of bubbles. Keep current, overhead hazards and hostile pulls out of the first practice area.
+
+Later, support movement and fighting above and below a target. Check depth, reach and line of sight through intact hulls. Give pets a safe way to follow or wait and rejoin. Let a player turn back if a breathing effect runs low. Test ascent, death, recovery, disconnects, guests joining mid-dive and two swimmers on different floors at the same map position.
+
+## Life below the surface
+
+[First dive concept and camera notes](../calibration/outer_isle/concept/shallows.md)
+
+![Proposed first dive at Salvage Beach](../calibration/outer_isle/concept/shallows.png)
+
+A player should recognise a habitat from the way the fish move before the bottom comes into view. Start with **three reusable fish shapes**. Give each a mouth, eyes, gill covers, paired fins and a tail that drives the stroke. Keep the markings readable at swimming distance. Change the shape when the animal needs a different way of moving.
+
+| Base fish | Recolours | Behaviour and habitat |
+|---|---|---|
+| Forktail, slender with a deeply split tail | Silver and blue, copper stripe, green back | Small loose shoals turn together above sand. They split round a swimmer, flash their flanks and gather again. |
+| Buttonfish, deep body and broad fins | Lemon with charcoal bars, rust and cream, turquoise | Pairs pick at growth on a reef, hover, then dart into cover. |
+| Longfin, low body with a broad head | Sand speckle, olive, slate with pale fin tips | Rest beside shells or under a ledge. Burst forward a short distance when disturbed, then settle. |
+
+Use the existing asset recolouring path. Share the base shape, motion and detail levels across variants. Keep the dark eye, pale belly and fin markings when changing the body colour. [Town cats](../game/src/town_cats.rs) show how one animal can have several coats. For subtle variation on shared scenery use Engine’s existing placement tint, as in [cave litter](../game/src/cave_litter.rs). Check all colours in shallow sun, green water and lantern light. Size, outline and behaviour carry threat information even in poor light.
+
+**Build the seabed from the ground up.**
+
+- On sheltered sand, grow seagrass in uneven meadows with bare feeding patches, scattered shells and short red weed at the margins. Root every tuft on the bed. Bend blades from the base with the local flow.
+- On rock, let encrusting growth give way to low shelves, branching coral, fans, sponges and occasional anemones. Build recognisable reef ridges with gaps, overhangs and small refuges. Break the line of a wreck with living growth while leaving its doors and markings readable.
+- In deeper light, stand tall kelp in groves. Keep a corridor wide enough for a party to turn round. Thin the canopy towards the surface. Keep fronds out of the camera at the air pockets.
+- At the drop, fade from crowded ridges to sparse pale fans and finally bare dark rock. The last fish turn back. Far below, a light moves against the current.
+
+Repeat the kit with different species mixes, palettes, water clarity and depth bands in other regions. Keep shoals in water, clear of the shore, hulls, solid reef and each other. Let small decorative fish live locally. Reserve shared simulation for catches, enemies and changes that affect players. Stream nearby detail, reduce distant motion and bound the cost per visible patch. A harbour full of swimmers must still leave room for a fight.
+
+## Four adventures that meet underwater
+
+**A Thoroughly Waterproof Contract.** A merchant drops a book into the harbour. He guarantees the binding. Follow silver tails over a sandy lane to a book held open by a clam. The pages are pulp, but pressure marks on the brass cover record shipments of machinery. Bring an impression to Rissa. If you have joined the night crew, she makes a rubbing for them. Either way, Boro recognises a valve order for a street below present sea level.
+
+**The Missing Third Member.** Two signatures authorise a rescue. Find the third member quite dry in a furnished room under the Wreck Garden. The diver refuses evacuation until the Cartel acknowledges the property claim. Carry home a signed lease or persuade the diver to come back as the society’s first landlord. The room remains a place to breathe. Cora has a new customer.
+
+**The Crabs Have Unionised.** A foreman wants to know who is organising the shore crabs. Observe three groups moving bright scraps into rows. Replace a missing piece and watch the pattern travel towards the kelp. The animals are following vibrations from the old machinery. Keep this encounter separate from Boro’s two ordinary shore crabs. Leave enough of those along the strand for several newcomers.
+
+**The Bell Beneath the Waves.** At night a single submerged note carries to the cliffs. A buoy shivers and a line of bubbles betrays the tower by day. Dive past its roof and see a street below. In the belfry, read the same mark found on the lighthouse and the farm well. Take an impression to Tivik. Let someone who found the tower first work backwards through the evidence.
+
+### What answers Keeper Orr?
+
+The bell offshore is a proposed outlying receiver of the old flood warning. Before the [existing shutter repair](../data/world/veridia/quests.json) it sounds once, then waits. After Orr’s two strokes reach the market, a second note carries back from the sea. Respect worlds where someone has already repaired the linkage. Leave a physical record of the missed beat for late arrivals. Only the existing quest repairs the shutter.
+
+| When | What the player can put together |
+|---|---|
+| First evening | Giant rivets in the walls, a ledger without ink, crabs arranging metal, one bell. |
+| Around level 5 | The old map, the valve receipts and the underwater street line up. Something still draws power below the market. |
+| Around level 20 | The answer from the sea gives Orr’s signal a direction. A modern repair sits on the far side of the drowned tower. Who signed for it? |
+| A later visit | Return with friends to follow the lights below the Blue Hole or trace the shipments beyond Cinderwick. The inn has a different story about the first expedition. |
+
+**The meeting of the routes.** Swim through a broken floor in the Drowned Quarter. Surface at a lit refuge on Blackwater. Hear the ferry chain. Through a break in the stone, recognise the amber signal first seen from Cora’s broken wall. Survey this sightline in the actual geometry. If the tower is hidden, use its reflection in a signal mirror or reveal it farther along the walk. Preserve the existing sea cave, the six [Underways entrances](dungeons/underways-survey.md) and the separate Under-Vaults. Blackwater is a later hunting ground. Keep the first landing safe, show the danger beyond and provide an immediate swim back. Verify the return before opening the connection.
+
+## Build and playtest
+
+These are **planning ranges** for the expanded region. Count a recurring person once, a quest once across its branches and a rare encounter once across recolours.
+
+| Content | Aim |
+|---|---|
+| Recurring residents | 12–15, including familiar faces |
+| Additional quests | 30–40 across several intersecting stories |
+| Unmarked finds | 20–30 |
+| Named rare encounters | 8–12 |
+| Small adventure locations | 6–8 cellars, caves, wrecks and hideaways |
+| Recurring events | 4–6 |
+| Longer threads | One complete introductory diving adventure and one mystery lasting beyond the starting levels |
+
+1. **One living inlet.** Start on the ordinary path to Salvage Beach. Build one reef, a clear sand lane, three fish shapes with recolours and a seagrass bed. See the fish from shore, swim through them, find the way home without a marker. Keep crab hunting and the Good Aunt approach intact.
+2. **One complete errand.** Add the society’s shed and the contract. Find the book first or hear about it first. Turn it in, see the receipt understood and get a useful next lead. Try every calling without water breathing, then with a trained party.
+3. **A town worth revisiting.** Follow the shift change, develop the recurring cast, add the other surface outings, class opportunities, secrets and rare encounters. Test both salvage claims and a visitor arriving by gate.
+4. **Open water.** Add the wreck, kelp, currents, air pockets, deeper combat and the remaining diving stories. Prove a safe return in both directions before connecting the Drowned Quarter to Blackwater.
+5. **Come back years later.** Test the signal before and after repair, a late guest, and a veteran returning with a newcomer. Give the Blue Hole its own expedition once players can recognise danger from the rim.
+
+For each pass use the [walking and swimming checks](TESTING.md) and [ordinary camera views](SCENE_QUALITY.md). Repeat with sound muted and the HUD hidden. Ask a first-time player to describe the way back, who would care about the discovery and what they would like to try next. A good answer is a story they can tell someone at the inn.

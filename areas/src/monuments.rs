@@ -9,6 +9,7 @@
 //! lowest ground under its footprint, less `sink_m`, so nothing floats
 //! ([`MonumentPlan::plan`]).
 
+use solvane_base::flat;
 use crate::continent::Continent;
 use crate::world::P2;
 use crate::AreaError;
@@ -328,7 +329,7 @@ impl MonumentPlan {
                     On::Ground => {
                         let [hx, hz] = p.shape.half_footprint();
                         let mid = p.shape.footprint_middle();
-                        let (ps, pc) = yaw.to_radians().sin_cos();
+                        let [ps, pc] = flat::toward(yaw);
                         let mut low = f32::MAX;
                         for u in -2..=2 {
                             for v in -2..=2 {

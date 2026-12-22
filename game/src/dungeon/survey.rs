@@ -2,6 +2,7 @@
 //! altars, chests, torches, props and mobs stand against the carved rock,
 //! and what the game says at each fixture from both sides. Writes a report
 //! and a floor map per storey to `SURVEY_OUT` for a person to read.
+use solvane_base::flat;
 use super::DungeonLooks;
 use crate::dungeon::delves::DelveRules;
 use crate::encounters::CreatureLooks;
@@ -194,7 +195,7 @@ fn survey_mini_dungeons() {
                     marks.push(serde_json::json!({"kind":"lever","id":fx.id,"at":lever}));
                 }
                 // What the prompt reads from 1.4 m on each side (along the yaw).
-                let (s, c) = fx.yaw_deg.to_radians().sin_cos();
+                let [s, c] = flat::toward(fx.yaw_deg);
                 for (side, sign) in [("front(-)", -1.0f32), ("back(+)", 1.0)] {
                     let p = [
                         fx.at[0] + s * 1.4 * sign,

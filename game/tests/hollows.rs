@@ -55,7 +55,7 @@ fn starter_hollows_are_accessible_on_the_live_land() {
         let opts = solvane_game::dungeon::DungeonLooks::for_warren(&data.join("looks/dungeons"), w)
             .unwrap();
         let [x, y, z] = w.file().site.yard.at;
-        let (s, c) = h.yaw_deg.to_radians().sin_cos();
+        let [s, c] = flat::toward(h.yaw_deg);
         println!(
             "{} {x},{y},{z} {} props {}",
             w.id(),

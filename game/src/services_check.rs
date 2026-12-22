@@ -79,10 +79,10 @@ impl ServicesCheck {
         let Some(g) = g.cloned() else {
             return false;
         };
-        let y = g.yaw_deg.to_radians();
+        let [sin, cos] = flat::toward(g.yaw_deg);
         let (ahead, side) = (
-            Vec3::new(y.sin(), 0.0, y.cos()),
-            Vec3::new(y.cos(), 0.0, -y.sin()),
+            Vec3::new(sin, 0.0, cos),
+            Vec3::new(cos, 0.0, -sin),
         );
         let at = g.feet + ahead * TALK_FRONT_M as f32 + side * 0.9;
         let to = g.feet - at;
@@ -243,8 +243,8 @@ impl ServicesCheck {
                         self.visit(host, who, folk, "trainer");
                         // The right hall's master, not the first trainer.
                         self.person = Some(g.id.clone());
-                        let y = g.yaw_deg.to_radians();
-                        let at = g.feet + Vec3::new(y.sin(), 0.0, y.cos()) * TALK_FRONT_M as f32;
+                        let [sin, cos] = flat::toward(g.yaw_deg);
+                        let at = g.feet + Vec3::new(sin, 0.0, cos) * TALK_FRONT_M as f32;
                         let to = g.feet - at;
                         host.put_player(who, at.to_array(), flat::yaw_of(to));
                         services.open_with(&g.id);

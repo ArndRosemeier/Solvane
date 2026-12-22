@@ -95,7 +95,7 @@ fn find_wall(
         else {
             continue;
         };
-        let (sn, cs) = yaw_deg.to_radians().sin_cos();
+        let [sn, cs] = flat::toward(yaw_deg);
         let (own_x, own_z) = (Vec3::new(cs, 0.0, -sn), Vec3::new(sn, 0.0, cs));
         for (n, depth, width) in [
             (own_x, half.x, half.z),

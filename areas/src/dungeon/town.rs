@@ -100,7 +100,7 @@ impl Warren {
     /// continue to use only [Self::mouths].
     pub fn discovery_pins(&self) -> impl Iterator<Item = Mouth<'_>> {
         self.mouths().chain(self.town_entries().iter().map(|e| {
-            let (s, c) = e.yaw_deg.to_radians().sin_cos();
+            let [s, c] = flat::toward(e.yaw_deg);
             Mouth {
                 id: &e.pin,
                 name: &e.name,

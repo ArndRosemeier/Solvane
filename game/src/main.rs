@@ -128,10 +128,10 @@ fn ground_at(land: &Continent, p: Vec3) -> f32 {
 /// The way round a doorway and in from behind (the portal demo): beside
 /// it, behind it, and a point through it.
 fn round_doorway(at: Vec3, yaw_deg: f32) -> [Vec3; 3] {
-    let y = yaw_deg.to_radians();
+    let [sin, cos] = flat::toward(yaw_deg);
     let (out, right) = (
-        Vec3::new(y.sin(), 0.0, y.cos()),
-        Vec3::new(y.cos(), 0.0, -y.sin()),
+        Vec3::new(sin, 0.0, cos),
+        Vec3::new(cos, 0.0, -sin),
     );
     [at + right * 3.4 + out * 0.5, at - out * 5.0, at + out * 3.0]
 }
@@ -1948,6 +1948,7 @@ struct WorldSites {
     estate: solvane_game::dungeon::thornwall::SiteRules,
     delves: solvane_game::dungeon::delves::DelveRules,
     dial: Option<[f32; 3]>,
+    book: Option<[f32; 3]>,
     stations: Arc<Vec<solvane_game::embassies::Station>>,
     opening: [f32; 2],
 }
@@ -1964,6 +1965,9 @@ impl WorldSites {
         }
         if let Some(at) = self.dial {
             host.install_tide_dial(at)?;
+        }
+        if let Some(at) = self.book {
+            host.install_waterproof_book(at)?;
         }
         // Guests get the host's permanent doors with their snapshot.
         if !host.is_mirror() {
@@ -2590,6 +2594,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         estate: thornwall_rules.clone(),
         delves: delve_rules,
         dial: map_towns.concord_dial(),
+        book: solvane_game::shallows::book(continent),
     };
     world_sites.install(&mut host).map_err(bad)?;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.

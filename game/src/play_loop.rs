@@ -845,8 +845,8 @@ impl PlayLoop {
                     // Guests stand beside the host, left and right in turn.
                     let side = if w.0 % 2 == 1 { 1.0 } else { -1.0 };
                     let off = 2.2 * w.0.div_ceil(2) as f32 * side;
-                    let y = p.yaw_deg.to_radians();
-                    let (x, z) = (p.feet[0] - y.cos() * off, p.feet[2] + y.sin() * off);
+                    let [sin, cos] = flat::toward(p.yaw_deg);
+                    let (x, z) = (p.feet[0] - cos * off, p.feet[2] + sin * off);
                     let at = h.guest_landing(lead, [x, z]).unwrap_or_else(||
                         [x, map_towns.ground_under([x, p.feet[1], z]) + 0.05, z]);
                     (at, p.yaw_deg)
@@ -2291,9 +2291,9 @@ impl PlayLoop {
                 });
                 if let (None, Some((_, yaw)), Some(home)) = (watch_stood, first, home) {
                     // In front of the post, facing it.
-                    let r = yaw.to_radians();
+                    let [sin, cos] = flat::toward(yaw);
                     let distance = if faction_demo { 3.0 } else { 8.0 };
-                    let (x, z) = (home[0] + r.sin() * distance, home[2] + r.cos() * distance);
+                    let (x, z) = (home[0] + sin * distance, home[2] + cos * distance);
                     let at = [x, continent.height(x, z) + 0.05, z];
                     if !forest_start {
                         world.report("watch_player_put", format!("{x:.1} {:.1} {z:.1}", at[1]));
@@ -4752,9 +4752,9 @@ impl PlayLoop {
                 .into_iter()
                 .map(|turn| order.yaw_deg + turn)
                 .find(|yaw: &f32| {
-                    let y = yaw.to_radians();
+                    let [sin, cos] = flat::toward(*yaw);
                     let at = feet
-                        + Vec3::new(y.sin(), 0.0, y.cos()) * solvane_game::host::DOOR_AHEAD_M;
+                        + Vec3::new(sin, 0.0, cos) * solvane_game::host::DOOR_AHEAD_M;
                     way_is_free(world, &continent, me, feet, &round_doorway(at, yaw + 180.0))
                 });
             world.check("a free way round the doorway", free.is_some());
@@ -4769,7 +4769,7 @@ impl PlayLoop {
             if let Some(at) = host.quest_person(person) {
                 let yaw = host.quests().and_then(|b| b.person(person))
                     .and_then(|p| p.passages.as_ref()).ok_or_else(|| bad("missing keeper"))?.yaw_deg;
-                let (dx, dz) = yaw.to_radians().sin_cos();
+                let [dx, dz] = flat::toward(yaw);
                 let (x, z) = (at[0] + dx * 1.4, at[2] + dz * 1.4);
                 host.put_player(who, [x, continent.height(x, z) + 0.05, z], yaw);
                 host.grant_coin(who, 10);
@@ -4891,8 +4891,8 @@ impl PlayLoop {
                 world.check("the player walked through the doorway", crossed >= 1);
                 if portal_from_behind {
                     // In from behind comes out behind the far end.
-                    let y = n.door_yaw.to_radians();
-                    let out = Vec3::new(y.sin(), 0.0, y.cos());
+                    let [sin, cos] = flat::toward(n.door_yaw);
+                    let out = Vec3::new(sin, 0.0, cos);
                     world.check(
                         "in from behind the doorway, out behind its far end",
                         (feet - Vec3::from_array(n.door)).dot(out) < -0.5,
@@ -6490,10 +6490,10 @@ fn well_hint(
 /// Leave a spell or cave doorway a step clear of its plane, still moving
 /// as before, turned with the door. Engine sets no step back in one space.
 fn exit_step(chest: Vec3, moving: Vec3, yaw: f32, sink: f32) -> Vec3 {
-    let y = yaw.to_radians();
+    let [sin, cos] = flat::toward(yaw);
     let away = Vec3::new(moving.x, 0., moving.z)
         .try_normalize()
-        .unwrap_or(Vec3::new(y.sin(), 0., y.cos()));
+        .unwrap_or(Vec3::new(sin, 0., cos));
     chest - Vec3::Y * (1. + sink) + away * 0.5
 }
 

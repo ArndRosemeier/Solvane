@@ -1226,7 +1226,7 @@ if let Some((dp, dyaw)) = pk.den_anchor() {
         let place = Place::new(dp[0], dy, dp[1])
             .with_yaw_deg(dyaw)
             .with_scale(sc);
-        let (sn, cs) = dyaw.to_radians().sin_cos();
+        let [sn, cs] = flat::toward(dyaw);
         let dsolid = solid.then(|| {
             Solid::post(
                 Vec3::new(dp[0] - sn * 0.55 * sc, dy, dp[1] - cs * 0.55 * sc),

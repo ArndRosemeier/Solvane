@@ -51,10 +51,10 @@ impl QuestCheck {
                 if let Some(g) = g {
                     // In front of them, a little to the side (so the camera
                     // behind the player sees them), facing them.
-                    let y = g.yaw_deg.to_radians();
+                    let [sin, cos] = flat::toward(g.yaw_deg);
                     let (ahead, side) = (
-                        Vec3::new(y.sin(), 0.0, y.cos()),
-                        Vec3::new(y.cos(), 0.0, -y.sin()),
+                        Vec3::new(sin, 0.0, cos),
+                        Vec3::new(cos, 0.0, -sin),
                     );
                     let at = g.feet + ahead * TALK_FRONT_M as f32 + side * 0.9;
                     let to = g.feet - at;

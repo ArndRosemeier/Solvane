@@ -16,6 +16,7 @@
 //!
 //! Looks (colours, sizes) are data: `data/looks/summons.json`.
 
+use solvane_base::flat;
 use engine::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -412,8 +413,8 @@ impl Figure {
             self.velocity += (v - self.velocity) * (1.0 - (-6.0 * dt).exp());
         }
         self.last_feet = Some(d.feet);
-        let yaw = d.yaw_deg.to_radians();
-        let fwd = Vec3::new(yaw.sin(), 0.0, yaw.cos());
+        let [sin, cos] = flat::toward(d.yaw_deg);
+        let fwd = Vec3::new(sin, 0.0, cos);
         let right = Vec3::new(fwd.z, 0.0, -fwd.x);
         let up = Vec3::Y;
         let h = height;

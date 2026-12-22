@@ -1,6 +1,7 @@
 //! The cheat menu's deeds on the host ([`crate::intent::Cheat`], the menu is
 //! `cheat_ui.rs`). For testing only: nothing here is a game rule.
 
+use solvane_base::flat;
 use super::{Event, Host};
 use solvane_rules::inventory::{ItemOp, Thing};
 use solvane_rules::LootSource::Seeded;
@@ -85,12 +86,7 @@ impl Host {
             }
             Cheat::Spawn { creature, level } => {
                 let p = &self.players[&who];
-                let y = p.yaw_deg.to_radians();
-                let at = [
-                    p.feet[0] + y.sin() * 6.0,
-                    p.feet[1],
-                    p.feet[2] + y.cos() * 6.0,
-                ];
+                let at = flat::ahead(p.feet, p.yaw_deg, 6.0);
                 let face = p.yaw_deg + 180.0;
                 match self.spawn_mob(&creature, level.max(1), at, face, usize::MAX, 0) {
                     Ok(_) => format!("Spawned {creature} (level {})", level.max(1)),
