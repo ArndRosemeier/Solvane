@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.778 (2026-12-22)
+
+- Every camp and station is laid out through one builder (`Layout`, `game/src/camps/layout.rs`), which alone turns a camp's own metres into the world: eight layouts each had their own copy of placing, grounding, lighting and walk-blocking. Every camp stands exactly as before (212,686 lines of plans compared).
+
 ## 0.777 (2026-12-22)
 
 - The place ahead of someone (`solvane_base::flat::{toward, ahead}`, Engine 0.460) has one home; about 85 places wrote the sine and the cosine out by hand, and doing so now stops the build.
