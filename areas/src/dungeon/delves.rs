@@ -1349,16 +1349,10 @@ fn build_cistern(
     // 6. Fix both levers to the carved rock: the sluice-gate lever on room_3's
     // far wall (away from room_2), the return lever on the throat's flank.
     mount_key_lever(&warren, &mut fixtures, [c3[0], floor_y, c3[2]], ahead)?;
-    mount_return_levers(
-        &warren,
-        &mut fixtures,
-        world(ret_u, GALLERY_DROP_M, 77.4),
-        frame.turn.to_world([-side, 0.0]),
-    )?;
+    let back = frame.turn.to_world([-side, 0.0]);
+    mount_return_levers(&warren, &mut fixtures, world(ret_u, GALLERY_DROP_M, 77.4), back)?;
 
-    let plan = DelvePlan::base(
-        spec, attempt, ahead, floor_y, graph, rooms, passages, fixtures,
-    );
+    let plan = DelvePlan::base(spec, attempt, ahead, floor_y, graph, rooms, passages, fixtures);
     warren.delve = Some(plan);
     Ok(warren)
 }
