@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.782 (2026-12-22)
+
+The first round of the visual sweep: what flickers, what hangs in the air, what looks torn.
+
+- Houses, landmarks and doors in all 14 towns no longer flicker: about 53,000 pairs of faces that lay in one plane (trim, string courses, shutters, door edges, floors on the ground) lie apart now or meet inside the wall. About 900 small ones are left.
+- Capes, mail hoods, belts and hems of townsfolk and guards end in even lines. They were cut along the body's triangles and looked torn (Engine 0.468).
+- Leather helmets are brown; in the sun they looked like orange skin.
+- Stones and bones in dungeons lie on the floor as it is drawn and tilt with it; none hang over a hollow or stick in a slope, and none lie where they would roll off.
+- Loose bones and skulls are models of their own, no longer a pile that hung together.
+- For the next sweep: `SOLVANE_DEMO=look` puts the player down in every town, dungeon and camp, and lists what flickers and what hangs in the air (docs/TESTING.md). The slow test `no_face_of_a_town_flickers` checks the towns' stone without a window.
+
 ## 0.781 (2026-12-22)
 
 - A friend whose character cannot join is told why and leaves the seat free; before, they waited for a world that never came.
