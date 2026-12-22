@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.788 (2026-12-22)
+
+- `Cargo.lock` names the engine's commit on its main branch (0.471). 0.787 locked the same code under the commit of a work branch, which a fresh checkout might not have found one day.
+
 ## 0.787 (2026-12-22)
 
 The second round of the visual sweep (Engine 0.471).
