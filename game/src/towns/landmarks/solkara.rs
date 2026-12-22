@@ -73,6 +73,8 @@ fn block(m: &mut Mesh, base: Vec3, size: Vec3, dye: Color) -> EngineResult<()> {
 }
 
 fn drum(m: &mut Mesh, at: Vec3, axis: Vec3, r: f32, length: f32, dye: Color) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&[at - axis * length * 0.5, at + axis * length * 0.5], r);
     m.append_translated(&Mesh::cylinder(at, axis, r, length, 20, dye)?, Vec3::ZERO)
 }
 

@@ -243,7 +243,7 @@ fn aqueduct(s: &mut Site<'_>, spring: f32) -> EngineResult<()> {
                 roost::bracken(&mut s.oak, p, 0.72 + j as f32 * 0.14)?;
             }
         }
-        let size = v(2.21, 0.44, 2.42);
+        let size = v(2.21, 0.44, 2.46);
         block(&mut s.stone, v(x, spring, REAR), size, tint)?;
         if i == 4 || i == -3 {
             // A few bonded courses of the next arch remain at each break.
@@ -286,7 +286,8 @@ fn aqueduct(s: &mut Site<'_>, spring: f32) -> EngineResult<()> {
                     &mut s.stone,
                     sample(j),
                     sample(j + 1),
-                    if j == 8 || j == 9 { 0.64 } else { 0.42 },
+                    // Neighbours overlap at the joints: no two faces level.
+                    if j == 8 || j == 9 { 0.64 } else { 0.42 } + (j % 2) as f32 * 0.016,
                     if j % 3 == 0 { rgb(204, 186, 154) } else { tint },
                 )?;
             }
@@ -362,9 +363,17 @@ fn flywheel() -> EngineResult<Mesh> {
             (0.23 + 0.43 * (t * 0.49).sin() + 0.16 * (t * 1.63).sin()).clamp(0., 1.),
         );
         beam(&mut m, point(i, 1., 0.), point(i + 1, 1., 0.), 1.33, iron())?;
+        // Plates overlap their neighbours: each end lies past the rim's own,
+        // every other one stands prouder.
+        let long = |d: f32, z: f32| {
+            let (a, b) = (point(i, d, z), point(i + 1, d, z));
+            (a.lerp(b, -0.02), a.lerp(b, 1.02))
+        };
+        let proud = (i % 2) as f32 * 0.014;
         for sign in [-1., 1.] {
             let z = sign * 0.58;
-            beam(&mut m, point(i, 1., z), point(i + 1, 1., z), 0.63, tint)?;
+            let (a, b) = long(1., z);
+            beam(&mut m, a, b, 0.63 + proud, tint)?;
             beam(
                 &mut m,
                 point(i, 0.929, z),

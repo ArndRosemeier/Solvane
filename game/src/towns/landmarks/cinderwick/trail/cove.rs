@@ -107,8 +107,8 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
             for k in [-1., 1.] {
                 block(
                     &mut s.oak,
-                    foot + Vec3::X * k * 0.48,
-                    v(0.095, 0.94, 1.08),
+                    foot + v(k * 0.48, -0.012, 0.),
+                    v(0.095, 0.964, 1.08),
                     spar,
                 )?;
                 for y in [0.09, 0.83] {
@@ -145,7 +145,7 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
         )?;
     }
     let lid = chest + Vec3::Y * 0.71;
-    drum(&mut s.metal, lid, Vec3::X, 0.43, 1.56, copper())?;
+    drum(&mut s.metal, lid, Vec3::X, 0.43, 1.53, copper())?;
     block(
         &mut s.metal,
         lid - Vec3::Y * 0.054,
@@ -167,7 +167,7 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
         block(
             &mut s.metal,
             center - Vec3::Y * 0.71,
-            v(0.104, 0.71, 0.902),
+            v(0.12, 0.71, 0.902),
             brass(),
         )?;
         for i in 0..4 {

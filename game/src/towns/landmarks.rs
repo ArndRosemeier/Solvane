@@ -344,6 +344,8 @@ impl Art {
         door: DoorSite,
         [shell, trim, lining, furniture]: [Mesh; 4],
     ) {
+        #[cfg(test)]
+        crate::flicker::placed(at);
         let far = shell.simplified(0.35);
         self.homes.push(Home {
             shell: vec![(shell.prepare(), 185.), (far.prepare(), 850.)],
@@ -358,6 +360,8 @@ impl Art {
     // Keep material batches on the worker, split their draw bounds into
     // local cells. Only explicitly disposable decoration loses its shadow.
     fn fixed(&mut self, mesh: Mesh, place: Place, detail: bool) {
+        #[cfg(test)]
+        crate::flicker::placed(place);
         let mut parts = Vec::new();
         for (offset, part, _) in mesh.spatial_parts(48., 0.) {
             let mut at = place;
@@ -383,6 +387,8 @@ impl Art {
     /// such pieces share one batch, so they arrive a few a frame under the
     /// same vertex cap as every other fixed piece.
     fn levels(&mut self, levels: Vec<(Mesh, f32)>, at: Place) {
+        #[cfg(test)]
+        crate::flicker::placed(at);
         let levels = levels.into_iter().map(|(m, reach)| (m.prepare(), reach)).collect();
         let part = Part { at, levels, detail: false };
         let batch = *self.sets.get_or_insert_with(|| {
@@ -392,6 +398,29 @@ impl Art {
         if let (Pieces::Fixed(parts), _, _) = &mut self.meshes[batch] {
             parts.push(part);
         }
+    }
+
+    /// Every piece as one meets it close by, for a check of the whole town.
+    /// Of pieces that take each other's place only the first set is in it.
+    #[cfg(test)]
+    pub(super) fn near(&self) -> impl Iterator<Item = (Place, &PreparedMesh)> {
+        let instead = |m: &Motion| match m {
+            Motion::Galley(d) => *d == galley::Detail::Auction,
+            Motion::Quay(_, quays::Part::Dinner(i)) => *i > 0,
+            _ => false,
+        };
+        let there = self.meshes.iter().filter(move |(_, _, m)| !instead(m));
+        let fixed = there.flat_map(|(pieces, at, _)| match pieces {
+            Pieces::Fixed(parts) => {
+                parts.iter().filter_map(|p| Some((p.at, &p.levels.first()?.0))).collect()
+            }
+            Pieces::Moving(m) => vec![(*at, m)],
+        });
+        let homes = self.homes.iter().flat_map(|h| {
+            let [a, b] = &h.inside;
+            [&h.shell[0].0, &h.trim, a, b].map(|m| (h.at, m))
+        });
+        homes.chain(fixed)
     }
 
     /// Fixed pieces in all batches: each is one set of levels in the world.
@@ -449,6 +478,8 @@ impl Art {
     }
 
     fn animate(&mut self, mesh: Mesh, place: Place, motion: Motion) {
+        #[cfg(test)]
+        crate::flicker::placed(place);
         self.meshes
             .push((Pieces::Moving(mesh.prepare()), place, motion));
     }

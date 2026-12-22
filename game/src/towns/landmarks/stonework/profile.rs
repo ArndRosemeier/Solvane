@@ -50,6 +50,8 @@ pub(in super::super) fn section(
         .map(|(x, z)| p + v(x, 0., z))
     };
     let (lo, hi) = (rim(a, bottom), rim(b, top));
+    #[cfg(test)]
+    crate::flicker::note(&[lo, hi].concat(), 0.);
     for i in 0..8 {
         let j = (i + 1) % 8;
         let n = (hi[i] - lo[i]).cross(lo[j] - lo[i]).normalize();
@@ -82,6 +84,8 @@ pub(in super::super) fn taper(
     c: Color,
     n: usize,
 ) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&[a, b], r.max(t));
     let axis = (b - a).normalize();
     let x = axis.any_orthonormal_vector();
     let z = axis.cross(x);

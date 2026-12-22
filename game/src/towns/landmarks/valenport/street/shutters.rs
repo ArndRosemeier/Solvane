@@ -1,6 +1,6 @@
 //! Shuttered reliefs on the exposed ends of merchant rows. Inspired by
 //! calibration/landmarks/reference/port-street.png. No actual openings.
-use super::{add_box, chalk, offset, quad, Street};
+use super::{add_box, add_box_on_wall, chalk, offset, quad, Street};
 use engine::prelude::*;
 
 const BAYS: usize = 144;
@@ -33,10 +33,10 @@ impl Budget {
         let pitch = (width - 0.55) / n as f32;
         let rise = (height * 0.51).clamp(1.42, 2.14);
         let y = (height - rise) * 0.44;
-        add_box(
+        add_box_on_wall(
             &mut s.stone,
             &offset(frame, 0., height - 0.24, 0.05),
-            Vec3::new(width, 0.14, 0.16),
+            Vec3::new(width - 0.03, 0.14, 0.16),
             chalk(),
         )?;
         for i in 0..n {
@@ -44,7 +44,7 @@ impl Budget {
             let f = offset(frame, x, y, 0.);
             // Deep shade behind pairs of folded panels, with a bright
             // sill, raised stiles and a shallow segmental arch.
-            add_box(
+            add_box_on_wall(
                 &mut s.oak,
                 &offset(f, 0., 0., 0.024),
                 Vec3::new(1.14, rise, 0.084),
@@ -79,7 +79,7 @@ impl Budget {
                     rgb(78, 64, 51),
                 )?;
             }
-            add_box(
+            add_box_on_wall(
                 &mut s.stone,
                 &offset(f, 0., -0.15, 0.108),
                 Vec3::new(1.6, 0.16, 0.26),

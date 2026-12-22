@@ -150,8 +150,8 @@ impl Batch {
         beam(&mut self.frame, p, p - Y * 0.28, 0.067, trim)?;
         beam(
             &mut self.glow,
-            p - Y * 0.26,
-            p - Y * 0.68,
+            p - Y * 0.28,
+            p - Y * 0.7,
             0.28,
             glass,
         )?;
@@ -178,8 +178,8 @@ impl Batch {
             )?;
             beam(
                 &mut self.frame,
-                at(inset) + Y * 0.16,
-                at(1. - inset) + Y * 0.16,
+                at(inset) + Y * 0.17,
+                at(1. - inset) + Y * 0.17,
                 0.088,
                 gold,
             )?;

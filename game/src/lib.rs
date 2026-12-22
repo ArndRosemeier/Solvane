@@ -60,6 +60,8 @@ pub mod dungeon_props;
 pub mod encounters;
 pub mod face;
 pub mod far_life;
+#[cfg(test)]
+mod flicker;
 pub mod front;
 pub mod fx;
 pub mod fx_bodies;
@@ -89,6 +91,7 @@ pub mod life_camps;
 pub mod livestock;
 pub mod loading;
 pub mod look;
+pub mod look_sweep;
 pub mod loot_click;
 pub mod monuments;
 pub mod nav;

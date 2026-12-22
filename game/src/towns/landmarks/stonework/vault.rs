@@ -66,8 +66,18 @@ impl Workshop {
                 (0.31, 0.33, -0.084, d.bronze, Course::Inlay),
                 (0.337, 0.38, -0.087, d.ash, Course::Stone),
             ] {
-                let lo = path(inside, front);
-                let hi = path(outside, front);
+                // A finger past the body's own faces: under it, over it, below it.
+                let proud = |t: f32| match t {
+                    0. => -0.006,
+                    0.38 => 0.386,
+                    t => t,
+                };
+                let foot = |mut rim: [V; 4]| {
+                    rim[0].y -= 0.006 * radius;
+                    rim
+                };
+                let lo = foot(path(proud(inside), front));
+                let hi = foot(path(proud(outside), front));
                 let batch = if matches!(course, Course::Inlay) {
                     &mut self.metal
                 } else {
@@ -167,7 +177,7 @@ impl Workshop {
             (0.19, 1.02),
             (0.46, 0.83),
             (0.54, 0.8),
-            (h / width - 0.64, 0.82),
+            (h / width - 0.64, 0.85),
             (h / width - 0.21, 1.03),
         ] {
             block(

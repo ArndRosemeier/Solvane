@@ -4,12 +4,14 @@
 use super::{crown::rib, Batch, Street};
 use crate::{dungeon::add_turned_box, towns::landmarks::beam};
 use engine::{
+    architecture::{sweep, Section},
     prelude::*,
     settlement::{
         building::{roof_rise, HouseShape},
         town::TownBuilding,
     },
 };
+use std::f32::consts::TAU;
 mod copper;
 mod hide;
 mod watch;
@@ -45,7 +47,12 @@ impl Bay {
             mesh,
             self.centre + Y * level,
             [self.across.normalize(), Y, self.into.normalize()],
-            Vec3::new(self.across.length() * w, half, self.into.length() * d),
+            // A finger over the walls below, whose plane it would share.
+            Vec3::new(
+                self.across.length() * w + 0.028,
+                half,
+                self.into.length() * d + 0.028,
+            ),
             c,
         )
     }
@@ -81,10 +88,12 @@ impl Bay {
                 };
                 beam(&mut b.frame, edge(i), edge(i + 1), 0.29, trim)?;
                 if self.seed % 4 == 0 {
+                    // Its ends lie past the rim's own.
+                    let (a, d) = (edge(i), edge(i + 1));
                     beam(
                         &mut b.glow,
-                        edge(i) + Y * 0.14,
-                        edge(i + 1) + Y * 0.14,
+                        a.lerp(d, -0.015) + Y * 0.14,
+                        a.lerp(d, 1.015) + Y * 0.14,
                         0.085,
                         rgb(192, 75, 18),
                     )?;
@@ -207,14 +216,9 @@ impl Bay {
             )?;
             if i == 0 || i == n {
                 beam(&mut b.wood, ridge, self.at(0., 0., z), 0.21, tone)?;
-                let boss = self.at(0., rise * 0.39, z) + self.into.normalize() * z.signum() * 0.15;
-                beam(
-                    &mut b.frame,
-                    boss,
-                    boss + self.into.normalize() * z.signum() * 0.11,
-                    if bone { 0.64 } else { 0.36 },
-                    rgb(186, 133, 66),
-                )?;
+                let out = self.into.normalize() * z.signum();
+                let at = self.at(0., rise * 0.39, z) + out * 0.1;
+                roundel(&mut b.frame, at, out, if bone { 0.42 } else { 0.27 })?;
             }
         }
         if style == Street::Quay {
@@ -271,4 +275,35 @@ impl Batch {
             Original => unreachable!("handled before roofline"),
         }
     }
+}
+
+/// A round shield on a gable's post, `r` metres across the half: a hammered
+/// rim, a painted board, four straps and a boss.
+fn roundel(mesh: &mut Mesh, at: Vec3, out: Vec3, r: f32) -> EngineResult<()> {
+    const FACETS: usize = 14;
+    let (metal, board) = (rgb(158, 112, 58), rgb(84, 50, 38));
+    let ring: [_; FACETS] =
+        std::array::from_fn(|i| Vec2::from_angle(TAU * i as f32 / FACETS as f32));
+    let mut turned = |path: &[(f32, f32)], color| {
+        #[cfg(test)]
+        crate::flicker::note(&[at + out * path[0].0], r);
+        let samples: Vec<_> = (path.iter())
+            .map(|&(along, share)| Section {
+                center: at + out * along,
+                scale: Vec2::splat(r * share),
+            })
+            .collect();
+        mesh.append_translated(&sweep(&ring, &samples, Y, color)?, Vec3::ZERO)
+    };
+    turned(&[(0., 1.), (0.07, 0.98), (0.085, 0.88)], metal)?;
+    turned(&[(0.03, 0.8), (0.095, 0.77)], board)?;
+    turned(&[(0.08, 0.27), (0.13, 0.21), (0.16, 0.07)], metal)?;
+    let side = out.cross(Y);
+    for i in 0..4 {
+        let (up, along) = (TAU * (i as f32 + 0.5) / 4.).sin_cos();
+        let way = (Y * up + side * along) * r;
+        let from = at + out * 0.095;
+        beam(mesh, from + way * 0.2, from + way * 0.85, r * 0.09, metal)?;
+    }
+    Ok(())
 }

@@ -278,13 +278,13 @@ impl Section<'_> {
     fn flight_steps(&mut self, i: usize) -> EngineResult<()> {
         let (a, b) = flight(i);
         // Keep the walker's smooth slope at the midpoint of each worn tread.
-        self.rail(a, b, -0.35, WIDTH, 0.7, shadow(), true)?;
+        self.rail(a, b, -0.35, WIDTH - 0.04, 0.7, shadow(), true)?;
         const STEPS: usize = 32;
         let run = (SOUTH - NORTH) / STEPS as f32;
         for k in 0..STEPS {
             let p = a.lerp(b, (k as f32 + 0.5) / STEPS as f32);
             let dye = if k % 7 == 1 { ashlar() } else { coping() };
-            block(&mut self.stone, p - Vec3::Y * 0.35, v(WIDTH, 0.44, run - 0.009), dye)?;
+            block(&mut self.stone, p - Vec3::Y * 0.35, v(WIDTH - 0.02, 0.44, run - 0.009), dye)?;
         }
         // Leave the return ends free. Above the lower lane the retaining wall
         // reaches all the way up to the neighbouring guard rail.
@@ -332,9 +332,10 @@ impl Section<'_> {
         }
         self.grate(pool)?;
         for x in [INNER, OUTER] {
-            self.masonry(v(x, ROOM, mid.z), v(0.7, room.y, room.z), shadow())?;
+            // The walls overhang the pier: each course ends at its own depth below.
+            self.masonry(v(x, ROOM - 0.3, mid.z), v(0.7, room.y + 0.3, room.z), shadow())?;
             for z in [DOOR + 0.8, mid.z, WINDOW - 0.8] {
-                self.masonry(v(x, ROOM, z), v(1.12, room.y, 0.84), ashlar())?;
+                self.masonry(v(x, ROOM - 0.46, z), v(1.12, room.y + 0.51, 0.84), ashlar())?;
                 for dy in [0., 3.8, 4.12] {
                     block(&mut self.stone, v(x, ROOM + dy, z), v(1.4, 0.28, 1.08), coping())?;
                 }
@@ -390,10 +391,10 @@ impl Section<'_> {
         let half = 2.94;
         for (a, b) in [(OUTER, centre.x - half), (centre.x + half, INNER)] {
             let p = v((a + b) * 0.5, ROOM, WINDOW);
-            self.masonry(p, v(b - a, 6., 0.92), ashlar())?;
-            block(&mut self.stone, p, v(b - a, 0.55, 1.1), shadow())?;
+            self.masonry(p - Vec3::Y * 0.3, v(b - a, 6.3, 0.92), ashlar())?;
+            block(&mut self.stone, p - Vec3::Y * 0.36, v(b - a + 0.03, 0.91, 1.1), shadow())?;
         }
-        self.masonry(centre, v(half * 2., 0.95, 1.05), coping())?;
+        self.masonry(centre - Vec3::Y * 0.42, v(half * 2., 1.37, 1.05), coping())?;
         let spring = centre + Vec3::Y * 2.55;
         let arch = Mat4::from_translation(spring);
         add_arch(&mut self.stone, &arch, v(half * 2., 3.45, 0.92), ashlar())?;
@@ -403,7 +404,8 @@ impl Section<'_> {
             add_box(&mut self.stone, &frame, v(0.56, 0.41, 1.26), coping())?;
         }
         for side in [-1., 1.] {
-            block(&mut self.stone, centre + Vec3::X * side * (half + 0.2), v(0.4, 2.6, 1.26), coping())?;
+            let jamb = centre + v(side * (half + 0.192), -0.48, 0.);
+            block(&mut self.stone, jamb, v(0.4, 3.08, 1.26), coping())?;
         }
         Ok(())
     }

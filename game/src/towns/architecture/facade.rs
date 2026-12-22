@@ -308,7 +308,17 @@ impl Wall {
         } else {
             rgb(134, 81, 39)
         };
-        let inside = |s: f32, t: f32| self.origin + self.along * s + Y * (self.height * t);
+        // Splayed a finger into the opening, over the edge of the window's frame.
+        let e = 0.014;
+        let (up, down) = (top - e / self.height, bottom + e / self.height);
+        let inside = |s: f32, t: f32| {
+            let (s, t) = match (l < r, bottom > 0.) {
+                (false, _) => (s, t),
+                (true, false) => (s.clamp(l + e, r - e), t.min(up)),
+                (true, true) => (s.clamp(l + e, r - e), t.clamp(down, up)),
+            };
+            self.origin + self.along * s + Y * (self.height * t)
+        };
         for pair in self.rows(bottom, top).windows(2) {
             let (a, b) = (pair[0], pair[1]);
             face(
@@ -354,6 +364,8 @@ impl Wall {
 }
 
 fn face(m: &mut Mesh, points: [Vec3; 4], color: Color) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&points, 0.);
     let [a, b, c, d] = points.map(|p| {
         let id = m.add_point(p)?;
         m.set_point_color(id, color)?;
@@ -426,7 +438,7 @@ impl Batch {
                 wall.panel(m, l, r, lower, bottom)?;
             } else if lower < 0. {
                 let edge = |s: f32, t: f32| {
-                    wall.origin + wall.along * s + wall.out * 0.068 + Y * (t * wall.height)
+                    wall.origin + wall.along * s + wall.out * 0.085 + Y * (t * wall.height)
                 };
                 face(
                     m,

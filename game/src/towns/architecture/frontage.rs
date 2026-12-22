@@ -1,7 +1,7 @@
 //! Supports and thresholds follow real gaps in the walls. Work in metres
 //! along a wall, leaving party walls, moving doors and windows untouched.
 use super::{facade::Plane, Batch, Street};
-use crate::dungeon::add_turned_box;
+use crate::dungeon::add_turned_box_on_wall;
 use crate::towns::landmarks::beam;
 use engine::{
     prelude::*,
@@ -62,6 +62,9 @@ fn supports(
     })
 }
 
+/// How much wider a string course is than what it wraps: its ends stand proud.
+const WRAP: f32 = 0.014;
+
 struct Front {
     plane: Plane,
     h: f32,
@@ -98,6 +101,7 @@ impl Front {
     }
 
     // Keep the back embedded even where the joist flares towards the road.
+    // It is left out: only the wall is behind it.
     fn wall_piece(
         &self,
         m: &mut Mesh,
@@ -108,7 +112,7 @@ impl Front {
         d: f32,
         c: Color,
     ) -> EngineResult<()> {
-        add_turned_box(
+        add_turned_box_on_wall(
             m,
             self.pos(x, y, d * 0.5 - 0.02),
             [self.plane.along, Y, -self.plane.out],
@@ -127,19 +131,21 @@ impl Front {
         let pier = |mesh: &mut Mesh, y: f32, ht: f32, width: f32, d: f32| {
             self.wall_piece(mesh, x, y, width * w, ht, d, self.body)
         };
+        // A shaft ends a finger short of the storey's own beams and floors.
         match self.style {
             StoneHall | Terrace => {
                 let depth = if self.style == StoneHall { 0.32 } else { 0.22 };
-                pier(body, h * 0.5, h, 0.68, depth)?;
-                pier(body, h * 0.13, h * 0.26, 1., depth + 0.07)?;
-                pier(body, h - 0.23, 0.46, 1., depth + 0.06)?;
+                pier(body, h * 0.5, h - 0.02, 0.68, depth)?;
+                // The foot goes into the ground, the cap ends under the storey's top.
+                pier(body, h * 0.13 - 0.015, h * 0.26 + 0.03, 1., depth + 0.07)?;
+                pier(body, h - 0.235, 0.45, 1., depth + 0.06)?;
                 for y in [h * 0.26, h - 0.46] {
-                    self.wall_piece(&mut b.frame, x, y, w, 0.072, depth + 0.085, self.trim)?;
+                    self.wall_piece(&mut b.frame, x, y, w + WRAP, 0.072, depth + 0.085, self.trim)?;
                 }
             }
             Eclipse => {
-                pier(body, h * 0.5, h, 0.85, 0.24)?;
-                pier(body, 0.24, 0.48, 1., 0.31)?;
+                pier(body, h * 0.5, h - 0.02, 0.85, 0.24)?;
+                pier(body, 0.225, 0.51, 1., 0.31)?;
                 self.wall_piece(
                     &mut b.frame,
                     x,
@@ -170,7 +176,7 @@ impl Front {
                 self.wall_piece(&mut b.wood, x, h - 0.18, w, 0.31, 0.57, self.trim)?;
             }
             Longhouse => {
-                pier(body, h * 0.5, h, 0.68, 0.18)?;
+                pier(body, h * 0.5, h - 0.02, 0.68, 0.18)?;
                 beam(
                     &mut b.wood,
                     self.pos(x, 0.04, 0.26),
@@ -183,12 +189,12 @@ impl Front {
                 }
             }
             Still => {
-                pier(body, h * 0.5, h, 0.46, 0.22)?;
+                pier(body, h * 0.5, h - 0.02, 0.46, 0.22)?;
                 for y in [0.36, h - 0.34] {
                     self.wall_piece(body, x, y, w, 0.16, 0.29, self.trim)?;
                 }
             }
-            _ => pier(body, h * 0.5, h, 0.75, 0.18)?,
+            _ => pier(body, h * 0.5, h - 0.02, 0.75, 0.18)?,
         }
         Ok(())
     }
@@ -210,7 +216,7 @@ impl Front {
             StoneHall => 0.78,
             Terrace | Longhouse | WarTent => 0.56,
             Eclipse => 0.4,
-            _ => 0.25,
+            _ => 0.26,
         });
         let head = self.h - y - 0.06;
         if w < 0.11 || head < 0.18 {
@@ -234,7 +240,7 @@ impl Front {
                     0.38,
                     self.body,
                 )?;
-                self.wall_piece(&mut b.frame, mid, bottom + ht, width, 0.08, 0.4, self.trim)?;
+                self.wall_piece(&mut b.frame, mid, bottom + ht, width + WRAP, 0.08, 0.4, self.trim)?;
                 let k = if self.style == StoneHall { 0.64 } else { 0.86 };
                 self.wall_piece(
                     &mut b.masonry,
@@ -248,9 +254,10 @@ impl Front {
                 self.wall_piece(
                     &mut b.frame,
                     mid,
-                    bottom + ht,
+                    // The keystone stands proud of both courses, above and below.
+                    bottom + ht + 0.005,
                     width * 0.14,
-                    ht * 2.,
+                    ht * 2. + 0.05,
                     0.42,
                     self.trim,
                 )?;
@@ -293,7 +300,7 @@ impl Front {
                     0.3,
                     self.body,
                 )?;
-                self.wall_piece(&mut b.frame, mid, bottom + ht, width, 0.07, 0.32, self.trim)?;
+                self.wall_piece(&mut b.frame, mid, bottom + ht + 0.036, width + WRAP, 0.07, 0.32, self.trim)?;
             }
         }
         Ok(())
@@ -340,7 +347,7 @@ impl Front {
                 self.h - 0.125,
                 len - 0.02,
                 0.21,
-                0.225,
+                0.245,
                 self.body,
             )?;
         }

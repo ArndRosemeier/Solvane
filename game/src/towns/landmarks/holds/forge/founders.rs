@@ -41,7 +41,7 @@ fn regalia(w: &mut Workshop, p: Vec3) -> EngineResult<()> {
     let belt = at(0., 17.46, -0.18);
     section(
         &mut w.cut,
-        at(0., 7.7, -0.06),
+        at(0., 7.65, -0.06),
         [10.6, 6.7],
         belt,
         [9.25, 7.28],
@@ -124,7 +124,7 @@ fn crown(w: &mut Workshop, p: Vec3, royal: bool) -> EngineResult<()> {
     let top = p + Vec3::Y * height;
     taper(&mut w.cut, p, top, 2.76, 2.41, d.stone, 12)?;
     for (q, r) in [(p, 2.79), (top, 2.47)] {
-        taper(&mut w.metal, q, q + Vec3::Y * 0.22, r, r, d.bronze, 12)?;
+        taper(&mut w.metal, q - Vec3::Y * 0.03, q + Vec3::Y * 0.22, r, r, d.bronze, 12)?;
     }
     for i in 0..12 {
         let angle = i as f32 * TAU / 12.;

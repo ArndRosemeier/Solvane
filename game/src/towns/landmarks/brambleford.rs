@@ -155,6 +155,8 @@ fn drum(
     depth: f32,
     color: Color,
 ) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&[p - axis * depth * 0.5, p + axis * depth * 0.5], radius);
     m.append_translated(
         &Mesh::cylinder(p, axis, radius, depth, 16, color)?,
         Vec3::ZERO,
@@ -213,6 +215,9 @@ fn wheel() -> EngineResult<Mesh> {
     }
     Ok(m)
 }
+
+/// How far a gable stands before its cheek walls' front.
+const PROUD: f32 = 0.012;
 
 impl Shop {
     /// A glazed porthole between the heavy oak posts. Its sill is a herb
@@ -543,7 +548,7 @@ impl Shop {
                 let normal = Vec3::Z * d;
                 quad(
                     &mut self.render,
-                    &frame,
+                    &(frame * Mat4::from_translation(normal * PROUD)),
                     [
                         Vec3::new(-span, start, depth * d),
                         Vec3::new(span, start, depth * d),

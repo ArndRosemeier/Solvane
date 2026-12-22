@@ -60,6 +60,9 @@ use std::path::Path;
 /// Carved air must stand at least this high over a walkable floor (metres):
 /// room for a big character and the camera behind it.
 pub const MIN_HEADROOM_M: f32 = 4.5;
+/// The land's voxels are this far apart (metres): what is smaller in the
+/// carve is not drawn.
+pub const VOXEL_M: f32 = 1.0;
 /// Rock over a closed piece's roof, at least (metres): thinner and the
 /// ground above breaks through, or light leaks in.
 pub const MIN_COVER_M: f32 = 8.0;
@@ -606,6 +609,39 @@ impl Warren {
         lo
     }
 
+    /// [`Self::open`] as the land draws it and walkers feel it: voxels
+    /// [`VOXEL_M`] apart with straight lines between them.
+    pub fn drawn_open(&self, p: [f32; 3]) -> f32 {
+        let q = p.map(|c| c / VOXEL_M);
+        let low = q.map(f32::floor);
+        let [u, h, v] = [q[0] - low[0], q[1] - low[1], q[2] - low[2]];
+        let line = |dy: f32, dz: f32| {
+            let at = |dx: f32| self.open([low[0] + dx, low[1] + dy, low[2] + dz].map(|c| c * VOXEL_M));
+            at(0.0) * (1.0 - u) + at(1.0) * u
+        };
+        let face = |dy: f32| line(dy, 0.0) * (1.0 - v) + line(dy, 1.0) * v;
+        if h == 0.0 {
+            return face(0.0);
+        }
+        face(0.0) * (1.0 - h) + face(1.0) * h
+    }
+
+    /// Where the rock's surface near the carve's floor `y` really is. In a
+    /// hollow or at the foot of a wall the voxels cut the corner and it lies
+    /// up to half a metre off the carve's own shape: stones, bones and
+    /// torches set on that shape hung in the air. `None` where the voxels
+    /// hold no surface near it (a shelf thinner than they can show).
+    pub fn drawn_floor(&self, x: f32, y: f32, z: f32) -> Option<f32> {
+        let base = (y / VOXEL_M).floor();
+        let levels = [-1.0, 0.0, 1.0, 2.0]
+            .map(|d| (base + d) * VOXEL_M)
+            .map(|level| (level, self.drawn_open([x, level, z])));
+        (levels.windows(2))
+            .filter(|w| w[0].1 <= 0.0 && w[1].1 > 0.0)
+            .map(|w| w[0].0 + VOXEL_M * w[0].1 / (w[0].1 - w[1].1))
+            .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
+    }
+
     /// The floor under `q` (as [`Self::floor_below`]) where no pool's water
     /// stands on it: a brazier or a fire is never set in the water.
     pub fn dry_floor_below(&self, q: [f32; 3], reach: f32) -> Option<f32> {
@@ -773,7 +809,8 @@ impl Warren {
     }
 
     /// The floor under `p` inside the carved air (rock or a raised deck),
-    /// `None` if `p` is in rock or no floor is found within `reach`.
+    /// `None` if `p` is in rock or no floor is found within `reach`. Rock
+    /// lies where it is drawn and walked on: see [`Self::drawn_floor`].
     pub fn floor_below(&self, p: [f32; 3], reach: f32) -> Option<f32> {
         if self.open(p) <= 0.0 {
             return None;
@@ -800,7 +837,7 @@ impl Warren {
                         lo = m;
                     }
                 }
-                return Some(hi);
+                return Some(self.drawn_floor(p[0], hi, p[2]).unwrap_or(hi));
             }
             y = next;
         }

@@ -175,16 +175,20 @@ fn leaf_geometry(kind: Kind, left: bool) -> EngineResult<Mesh> {
     let mut hardware = metal();
     let hand = if left { 1. } else { -1. };
     let grip = if kind == Kind::Town { -0.02 } else { -0.166 };
-    // A continuous tongue behind the seams keeps the closed door opaque.
-    m.add_box(Vec3::ZERO, (1., 1., 0.025), rgb(45, 28, 21))?;
+    // A continuous tongue behind the seams keeps the closed door opaque. Its
+    // edges lie inside the planks'.
+    m.add_box(Vec3::ZERO, (0.986, 0.986, 0.025), rgb(45, 28, 21))?;
     let pitch = 1. / planks as f32;
     for i in 0..planks {
-        let x = -0.5 + pitch * (i as f32 + 0.5);
+        // A seam between boards; the outer ones reach the leaf's edge.
+        let seam = |outer: bool| if outer { 0. } else { 0.002 };
+        let from = -0.5 + pitch * i as f32 + seam(i == 0);
+        let to = -0.5 + pitch * (i + 1) as f32 - seam(i + 1 == planks);
         let tone = wood.lerp(rgb(59, 38, 26), rng.range([0., 0.30]));
         block(
             &mut m,
-            Vec3::X * x,
-            Vec3::new(pitch - 0.004, 0.996, 0.035),
+            Vec3::X * ((from + to) * 0.5),
+            Vec3::new(to - from, 1., 0.035),
             0.005,
             tone,
         )?;

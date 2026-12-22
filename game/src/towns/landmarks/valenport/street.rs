@@ -1,6 +1,6 @@
 //! Stone stringcourses, harbour standards and sailmakers' shades along the
 //! market road. All three batches are prepared once by the town worker.
-use super::{add_box, beam, chalk, compass, gold, offset, quad, Art};
+use super::{add_box, add_box_on_wall, beam, chalk, compass, gold, offset, quad, Art};
 use engine::prelude::*;
 use engine::settlement::building::{house_shape, WallSide};
 use engine::settlement::town::{dist_to_line, BuildingKind, TownPlan};
@@ -459,7 +459,7 @@ impl Street {
             // Sit a smaller, cross-loaded case on the lower battens.
             let f = if n == 0 { f } else {
                 let yaw = if seed % 2 == 0 { 0.21 } else { -0.15 };
-                offset(f, 0.054, 0.973, -0.033)
+                offset(f, 0.054, 0.998, -0.033)
                     * Mat4::from_rotation_y(yaw)
                     * Mat4::from_scale(Vec3::splat(0.77))
             };
@@ -475,14 +475,14 @@ impl Street {
             for d in [-0.41, 0.41] {
                 add_box(
                     &mut self.canvas,
-                    &offset(f, d, 0., 0.),
-                    Vec3::new(0.082, 0.977, 0.98),
+                    &offset(f, d, -0.006, 0.),
+                    Vec3::new(0.082, 0.983, 0.98),
                     strap,
                 )?;
                 add_box(
                     &mut self.canvas,
-                    &offset(f, 0., 0.45 + d, 0.),
-                    Vec3::new(1.015, 0.113, 1.0),
+                    &offset(f, 0., 0.467 + d, 0.),
+                    Vec3::new(1.03, 0.113, 1.02),
                     if n == 0 { gold() } else { rgb(56, 131, 119) },
                 )?;
                 let pt = |x, h| f.transform_point3(Vec3::new(x, h, d.signum() * 0.49));
@@ -495,7 +495,7 @@ impl Street {
                 )?;
             }
         }
-        Ok(if count == 2 { 0.973 + 0.77 * 0.977 } else { 0.977 })
+        Ok(if count == 2 { 0.998 + 0.77 * 0.99 } else { 0.99 })
     }
 
     /// Reuse the sailmakers' scalloped fabric on the landward edge.
@@ -712,12 +712,13 @@ impl Street {
     }
 
     fn cornice(&mut self, f: Mat4, w: f32, h: f32) -> EngineResult<()> {
-        for (y, rise, depth, tint) in [
-            (h - 0.39, 0.22, 0.14, rgb(202, 167, 119)),
-            (h - 0.17, 0.12, 0.29, chalk()),
-            (h - 0.44, 0.06, 0.19, chalk()),
+        // The chalk strings wrap the band's ends.
+        for (y, rise, depth, tint, w) in [
+            (h - 0.39, 0.22, 0.14, rgb(202, 167, 119), w),
+            (h - 0.16, 0.12, 0.29, chalk(), w + 0.02),
+            (h - 0.455, 0.075, 0.19, chalk(), w + 0.02),
         ] {
-            add_box(
+            add_box_on_wall(
                 &mut self.stone,
                 &offset(f, 0., y, 0.5 * depth - 0.02),
                 Vec3::new(w, rise, depth),
@@ -745,12 +746,13 @@ impl Street {
                 continue;
             }
             for (bottom, rise, width, depth, tint) in [
-                (0.03, h - 0.65, 0.37, 0.095, rgb(222, 198, 157)),
-                (0.06, 0.36, 0.52, 0.12, chalk()),
+                // (Clear of the houses' plinths, 6 to 7.4 cm out.)
+                (0.03, h - 0.65, 0.37, 0.112, rgb(222, 198, 157)),
+                (0.06, 0.36, 0.52, 0.135, chalk()),
                 (h - 0.79, 0.18, 0.51, 0.17, rgb(209, 172, 129)),
                 (h - 0.62, 0.18, 0.62, 0.25, chalk()),
             ] {
-                add_box(
+                add_box_on_wall(
                     &mut self.stone,
                     &offset(f, x, bottom, depth * 0.5 - 0.025),
                     Vec3::new(width, rise, depth),

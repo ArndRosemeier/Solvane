@@ -1,0 +1,533 @@
+//! `SOLVANE_DEMO=look`: the look sweep. The game goes from place to place
+//! (towns, dungeon rooms, hollows, pockets, landmarks), and at each one
+//! Engine's finders go over everything the player would see: faces that
+//! flicker ([`World::find_z_fighting_with`]) and things that hang in the
+//! air ([`World::find_floating_with`]). It also takes pictures from eye
+//! height, for somebody to look at.
+//!
+//! ```text
+//! SOLVANE_DEMO=look SOLVANE_LOOK=towns,rooms:hollow_sun,saint_veyn cargo run -p solvane_game --bin solvane
+//! python3 tools/look_sweep.py look-sweep
+//! ```
+//!
+//! - `SOLVANE_LOOK`: what to visit, separated by commas: a group of the
+//!   Gate's list (`towns`, `houses`, `dungeons`, `delves`, `pockets`,
+//!   `land`, `travel`, `camps`), one destination's id, `rooms` (every
+//!   chamber of every dungeon), `rooms:<dungeon>`, or `at:<x>/<y>/<z>`.
+//! - `SOLVANE_LOOK_PART=2/5`: only the second fifth of them.
+//! - `SOLVANE_LOOK_OUT`: the folder of `found.jsonl` (a line a place) and
+//!   the pictures (default `look-sweep`).
+//! - `SOLVANE_LOOK_FAR`: metres of land drawn (default 1500).
+//! - `SOLVANE_LOOK_SHOTS`: pictures a place, round about (default 4).
+//!
+//! - `SOLVANE_LOOK_CLOSE`: findings of each kind shot from near by at a
+//!   place (default 3; `...-hangs-1.png`, `...-flickers-1.png`).
+//!
+//! It is a tool for a sweep now and then: a place takes seconds to minutes.
+
+use crate::dungeon::ground_under;
+use crate::gate::{Gate, Stand};
+use crate::host::Host;
+use crate::intent::{Cheat, Intent, PlayerId};
+use engine::floating::Island;
+use engine::prelude::*;
+use engine::world::FloatScan;
+use serde_json::{json, Value};
+use solvane_areas::continent::Continent;
+use solvane_areas::dungeon::PieceKind;
+use std::io::Write;
+use std::path::PathBuf;
+
+/// How far round the eye the finders look: outside (the voxel ground
+/// surely reaches this far), and in a dungeon, whose rooms lie close.
+const OUTSIDE_M: f32 = 110.0;
+const ROOM_M: f32 = 45.0;
+/// Frames a place gets to settle once its ground is there, and a picture
+/// gets for its light.
+const SETTLE_FRAMES: u32 = 12;
+const SHOT_FRAMES: u32 = 5;
+/// The picture's size while a place comes in.
+const WAITING_SCALE: f32 = 0.5;
+/// Give a place up after this many frames.
+const GIVE_UP_FRAMES: u32 = 900;
+/// Most triangles a scan takes in.
+const MAX_TRIANGLES: usize = 16_000_000;
+/// Findings written down for a place, of each kind.
+const KEEP: usize = 60;
+const EYE_M: f32 = 1.9;
+
+/// How far the land is drawn on a sweep, and how far off things stand on
+/// it: a place comes in much sooner, and what the finders look at is near.
+const LAND_M: f32 = 1500.0;
+const THINGS_M: f32 = 400.0;
+
+fn asked() -> bool {
+    engine::env::text("SOLVANE_DEMO").as_deref() == Some("look")
+}
+
+/// Whether meshes stay in RAM once the graphics card has them: only on a
+/// sweep, whose finders read them all.
+pub fn cpu_meshes() -> CpuMeshes {
+    if asked() {
+        CpuMeshes::Keep
+    } else {
+        CpuMeshes::Release
+    }
+}
+
+/// The land a sweep loads: `SOLVANE_LOOK_FAR` metres of it (default 1500),
+/// on every core, for nobody waits for a smooth frame.
+pub fn near_land(land: &mut engine::stream::StreamSettings) -> EngineResult<()> {
+    let text = engine::env::text;
+    if !asked() {
+        return Ok(());
+    }
+    land.view_distance = match text("SOLVANE_LOOK_FAR") {
+        None => LAND_M,
+        Some(m) => (m.parse()).map_err(|_| {
+            EngineError::InvalidValue(format!("SOLVANE_LOOK_FAR={m:?}: use metres"))
+        })?,
+    };
+    land.content_distance = land.view_distance.min(THINGS_M);
+    land.threads = std::thread::available_parallelism().map_or(2, |n| n.get());
+    land.install_budget_ms = 40.0;
+    Ok(())
+}
+
+struct Stop {
+    id: String,
+    at: Vec3,
+    yaw_deg: f32,
+    radius: f32,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Step {
+    Go,
+    /// Waiting for the place, this many frames so far, and settled for.
+    Settle(u32, u32),
+    /// The picture being lit, and frames it has had.
+    Shoot(u32, u32),
+    /// The same for a picture of a finding.
+    Close(usize, u32),
+}
+
+/// Something found, to be shot from near by.
+struct Finding {
+    at: Vec3,
+    across: f32,
+    name: String,
+}
+
+pub struct LookSweep {
+    wanted: Vec<String>,
+    part: (usize, usize),
+    out: PathBuf,
+    shots: u32,
+    stops: Option<Vec<Stop>>,
+    total: usize,
+    next: usize,
+    step: Step,
+    flickers: usize,
+    hanging: usize,
+    /// Findings of this place to shoot, how many a place, and where
+    /// findings were shot (rooms of a dungeon see each other's).
+    findings: Vec<Finding>,
+    close: usize,
+    shown: Vec<Vec3>,
+    lamp: Option<LampId>,
+}
+
+/// What the frame knows of the place that a sweep needs to go on.
+pub struct Here<'a> {
+    pub continent: &'a Continent,
+    pub gate: &'a Gate,
+    /// The land, towns and dressing round the player are all in.
+    pub loaded: bool,
+    pub feet: Vec3,
+    pub me: EntityId,
+}
+
+impl LookSweep {
+    /// The sweep `SOLVANE_DEMO=look` asks for.
+    pub fn from_settings() -> Result<Option<Self>, String> {
+        let text = engine::env::text;
+        if !asked() {
+            return Ok(None);
+        }
+        let wanted = text("SOLVANE_LOOK")
+            .ok_or("SOLVANE_DEMO=look needs SOLVANE_LOOK=<group, place id, rooms or at:x/y/z>,...")?
+            .split(',')
+            .map(|s| s.trim().to_owned())
+            .collect();
+        let part = match text("SOLVANE_LOOK_PART") {
+            None => (1, 1),
+            Some(p) => p
+                .split_once('/')
+                .and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?)))
+                .filter(|&(a, b): &(usize, usize)| a >= 1 && a <= b)
+                .ok_or_else(|| format!("SOLVANE_LOOK_PART={p:?}: use <part>/<of how many>"))?,
+        };
+        let number = |name: &str, usual: u32| match text(name) {
+            None => Ok(usual),
+            Some(n) => n.parse().map_err(|_| format!("{name}={n:?}: use a number")),
+        };
+        Ok(Some(LookSweep {
+            wanted,
+            part,
+            out: text("SOLVANE_LOOK_OUT").map_or_else(|| "look-sweep".into(), PathBuf::from),
+            shots: number("SOLVANE_LOOK_SHOTS", 4)?,
+            stops: None,
+            total: 0,
+            next: 0,
+            step: Step::Go,
+            flickers: 0,
+            hanging: 0,
+            findings: vec![],
+            close: number("SOLVANE_LOOK_CLOSE", 3)? as usize,
+            shown: vec![],
+            lamp: None,
+        }))
+    }
+
+    /// The places the settings name, in the order they were named.
+    fn plan(&self, here: &Here) -> Result<Vec<Stop>, String> {
+        let list = here.gate.destinations();
+        let mut stops: Vec<Stop> = vec![];
+        for want in &self.wanted {
+            let before = stops.len();
+            if let Some(at) = want.strip_prefix("at:") {
+                let p: Vec<f32> = at.split('/').filter_map(|v| v.parse().ok()).collect();
+                let [x, y, z] = p[..] else {
+                    return Err(format!("SOLVANE_LOOK {want:?}: use at:<x>/<y>/<z>"));
+                };
+                stops.push(Stop {
+                    id: want.clone(),
+                    at: Vec3::new(x, y, z),
+                    yaw_deg: 0.0,
+                    radius: OUTSIDE_M,
+                });
+                continue;
+            }
+            if want == "rooms" || want.starts_with("rooms:") {
+                let only = want.strip_prefix("rooms:");
+                for w in
+                    (here.continent.dungeons.iter()).filter(|w| only.is_none_or(|o| o == w.id()))
+                {
+                    stops.extend(rooms(w));
+                }
+            }
+            for d in (list.destinations.iter()).filter(|d| d.group == *want || d.id == *want) {
+                match here.gate.land().stand(&d.spot) {
+                    Ok(Stand::At(end)) => stops.push(Stop {
+                        id: d.id.clone(),
+                        at: Vec3::from_array(end.at),
+                        yaw_deg: end.yaw_deg,
+                        radius: OUTSIDE_M,
+                    }),
+                    Ok(Stand::Herd(_)) => {}
+                    Err(why) => println!("look sweep: {} left out: {why}", d.id),
+                }
+            }
+            if stops.len() == before {
+                return Err(format!("SOLVANE_LOOK: nothing is called {want:?}"));
+            }
+        }
+        let (part, of) = self.part;
+        let n = stops.len();
+        Ok((stops.into_iter().enumerate())
+            .filter(|(i, _)| i * of / n.max(1) == part - 1)
+            .map(|(_, s)| s)
+            .collect())
+    }
+
+    /// One frame, after the game's own camera.
+    pub fn frame(
+        &mut self,
+        world: &mut World,
+        host: &mut Host,
+        who: PlayerId,
+        here: &Here,
+    ) -> EngineResult<()> {
+        if self.stops.is_none() {
+            host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
+            std::fs::create_dir_all(&self.out).map_err(|e| self.bad(e))?;
+            let stops = self.plan(here).map_err(EngineError::InvalidValue)?;
+            println!("look sweep: {} places", stops.len());
+            self.total = stops.len();
+            self.stops = Some(stops);
+        }
+        let stops = self.stops.take().expect("planned above");
+        let done = match stops.get(self.next) {
+            Some(stop) => self.visit(world, host, who, here, stop).map(|()| false),
+            None => Ok(true),
+        };
+        self.stops = Some(stops);
+        world.report("look_places", self.next as u32);
+        world.report("look_flickering_spots", self.flickers as u32);
+        world.report("look_hanging_things", self.hanging as u32);
+        if done? {
+            world.request_exit();
+        }
+        Ok(())
+    }
+
+    fn bad(&self, e: impl std::fmt::Display) -> EngineError {
+        EngineError::InvalidValue(format!("{}: {e}", self.out.display()))
+    }
+
+    fn visit(
+        &mut self,
+        world: &mut World,
+        host: &mut Host,
+        who: PlayerId,
+        here: &Here,
+        stop: &Stop,
+    ) -> EngineResult<()> {
+        let eye = here.feet + Vec3::Y * EYE_M;
+        // The camera stands in the player's head.
+        let mut mine = vec![here.me];
+        while let Some(id) = mine.pop() {
+            // A pivot is not drawn: there is nothing of it to hide.
+            let _ = world.set_unseen(id, true);
+            mine.extend(world.children(id));
+        }
+        match self.step {
+            Step::Go => {
+                host.apply_intent(
+                    who,
+                    Intent::Cheat(Cheat::PutAt {
+                        feet: stop.at.to_array(),
+                        yaw_deg: stop.yaw_deg,
+                    }),
+                );
+                // Nobody looks while the place comes in: leave the time to the loading.
+                world.set_render_scale(WAITING_SCALE);
+                self.step = Step::Settle(0, 0);
+            }
+            Step::Settle(waited, settled) => {
+                look(world, eye, stop.yaw_deg);
+                let near = here.feet.distance(stop.at) < 30.0;
+                let still = world
+                    .stream()
+                    .is_none_or(|s| s.stats().jobs + s.stats().waiting == 0);
+                let settled = if here.loaded && near && still {
+                    settled + 1
+                } else {
+                    0
+                };
+                self.step = Step::Settle(waited + 1, settled);
+                if waited % 50 == 49 {
+                    println!("look sweep: {} is coming in ({waited} frames, loaded: {}, land still: {still}, there: {near})", stop.id, here.loaded);
+                }
+                if settled >= SETTLE_FRAMES || waited >= GIVE_UP_FRAMES {
+                    self.scan(world, here, stop, settled >= SETTLE_FRAMES)?;
+                    world.set_render_scale(1.0);
+                    self.step = Step::Shoot(0, 0);
+                }
+            }
+            Step::Shoot(k, _) if k >= self.shots => self.step = Step::Close(0, 0),
+            Step::Shoot(k, lit) => {
+                look(
+                    world,
+                    eye,
+                    stop.yaw_deg + 360.0 * k as f32 / self.shots as f32,
+                );
+                self.step = Step::Shoot(k, lit + 1);
+                if lit + 1 >= SHOT_FRAMES {
+                    let name = format!("{}-{k}.png", file_name(&stop.id));
+                    world.take_screenshot(
+                        Screenshot::new(self.out.join(name))
+                            .without_ui()
+                            .in_background(),
+                    );
+                    self.step = Step::Shoot(k + 1, 0);
+                }
+            }
+            Step::Close(k, _) if k >= self.findings.len() => {
+                self.step = Step::Go;
+                self.next += 1;
+            }
+            Step::Close(k, lit) => {
+                let f = &self.findings[k];
+                let eye = beside(world, f);
+                world.look_at_up(eye, f.at, Vec3::Y);
+                if lit == 0 {
+                    // Caves are dark: a work light over the camera's shoulder.
+                    self.lamp = Some(world.add_lamp(Lamp::point(
+                        eye + Vec3::Y * 0.4,
+                        rgb(255, 244, 225),
+                        6.0,
+                        14.0,
+                    ))?);
+                }
+                self.step = Step::Close(k, lit + 1);
+                if lit + 1 == SHOT_FRAMES {
+                    let name = format!("{}-{}.png", file_name(&stop.id), f.name);
+                    world.take_screenshot(
+                        Screenshot::new(self.out.join(name))
+                            .without_ui()
+                            .in_background(),
+                    );
+                }
+                if lit > SHOT_FRAMES {
+                    if let Some(lamp) = self.lamp.take() {
+                        world.remove_lamp(lamp);
+                    }
+                    self.step = Step::Close(k + 1, 0);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The findings of a place worth a picture: the largest not shot yet.
+    fn pick(&mut self, hanging: &[&Island], spots: &[engine::zfight::Clash]) {
+        self.findings.clear();
+        let hung = (hanging.iter()).map(|i| (i.centre(), (i.hi - i.lo).max_element(), "hangs"));
+        let flat =
+            (spots.iter()).map(|s| (s.at.as_vec3(), (s.area as f32).sqrt().max(0.5), "flickers"));
+        for (all, most) in [
+            (hung.collect::<Vec<_>>(), self.close),
+            (flat.collect(), self.close),
+        ] {
+            let mut n = 0;
+            for (at, across, what) in all {
+                if n == most {
+                    break;
+                }
+                if self.shown.iter().any(|p| p.distance(at) < 3.0) {
+                    continue;
+                }
+                n += 1;
+                self.shown.push(at);
+                self.findings.push(Finding {
+                    at,
+                    across,
+                    name: format!("{what}-{n}"),
+                });
+            }
+        }
+    }
+
+    /// Runs the finders where the player stands and writes a line.
+    fn scan(&mut self, world: &World, here: &Here, stop: &Stop, ready: bool) -> EngineResult<()> {
+        let scan = WorldScan {
+            radius: Some(stop.radius),
+            centre: Some(here.feet),
+            max_triangles: MAX_TRIANGLES,
+            ..WorldScan::default()
+        };
+        let z = world.find_z_fighting_with(&scan);
+        // A clash inside the ground is not seen.
+        let ground = |p: Vec3| world.voxel_terrain().is_some_and(|t| t.is_solid(p));
+        let spots: Vec<_> = (z.spots(2.0).into_iter())
+            .filter(|s| !ground((s.at + s.normal * 0.05).as_vec3()))
+            .collect();
+        let f = world.find_floating_with(&FloatScan {
+            world: scan,
+            ..FloatScan::default()
+        });
+        // What the player carries hangs on the player.
+        let mine = |i: &Island| i.centre().distance(here.feet + Vec3::Y) < 1.3;
+        let hanging: Vec<_> = f.hanging().filter(|i| !mine(i)).collect();
+        self.pick(&hanging, &spots);
+        self.flickers += spots.len();
+        self.hanging += hanging.len();
+        let p = |v: Vec3| [v.x, v.y, v.z].map(|c| (c * 100.0).round() / 100.0);
+        let notes: Vec<&String> = z.notes.iter().chain(&f.notes).collect();
+        let line = json!({
+            "place": stop.id,
+            "ready": ready,
+            "feet": p(here.feet),
+            "ground": ground_under(here.continent, here.feet.x, here.feet.z, here.feet.y),
+            "triangles": z.triangles,
+            "bodies": f.bodies,
+            "notes": notes,
+            "flickering": spots.len(),
+            "hanging": hanging.len(),
+            "spots": spots.iter().take(KEEP).map(|s| json!({
+                "at": p(s.at.as_vec3()),
+                "facing": p(s.normal.as_vec3()),
+                "area": s.area,
+                "gap": s.gap,
+                "colors": s.colors.map(engine::zfight::hex),
+                "of": s.sources.map(|k| z.source_name(k)),
+            })).collect::<Vec<Value>>(),
+            "islands": hanging.iter().take(KEEP).map(|i| json!({
+                "at": p(i.centre()),
+                "size": p(i.hi - i.lo),
+                "nearest": i.nearest,
+                "drop": i.drop,
+                "bodies": i.bodies,
+                "triangles": i.triangles,
+                "of": i.sources.iter().take(4).map(|k| f.source_name(*k)).collect::<Vec<_>>(),
+            })).collect::<Vec<Value>>(),
+        });
+        println!(
+            "look sweep {}/{}: {} · {} flickering spots, {} things hang in the air{} ({:.1} s)",
+            self.next + 1,
+            self.total,
+            stop.id,
+            spots.len(),
+            hanging.len(),
+            if ready { "" } else { " · NEVER LOADED" },
+            (z.elapsed + f.elapsed).as_secs_f32(),
+        );
+        let path = self.out.join("found.jsonl");
+        std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .and_then(|mut file| writeln!(file, "{line}"))
+            .map_err(|e| self.bad(e))
+    }
+}
+
+/// Every chamber of a dungeon, on its floor.
+fn rooms(w: &solvane_areas::dungeon::Warren) -> Vec<Stop> {
+    (w.file().pieces.iter())
+        .filter(|p| matches!(p.kind, PieceKind::Chamber { .. }))
+        .filter_map(|p| {
+            // The middle may be a pillar: then beside it.
+            let ([x, y, z], yaw_deg) = [[0.0, 0.0], [0.4, 0.0], [0.0, 0.4], [-0.4, 0.0]]
+                .into_iter()
+                .find_map(|at| w.chamber_spot(&p.id, at).ok())?;
+            Some(Stop {
+                id: format!("{}/{}", w.id(), p.id),
+                at: Vec3::new(x, y, z),
+                yaw_deg,
+                radius: ROOM_M,
+            })
+        })
+        .collect()
+}
+
+/// Where to see a finding from: the clearest of the ways round it, a
+/// little above.
+fn beside(world: &World, f: &Finding) -> Vec3 {
+    let far = (f.across * 1.6).clamp(1.2, 14.0);
+    let clear = |dir: Vec3| {
+        world
+            .cast_ray(f.at + dir * f.across * 0.55, dir, far)
+            .map_or(far, |h| h.distance - 0.2)
+    };
+    (0..16)
+        .map(|k| {
+            let a = std::f32::consts::TAU * (k % 8) as f32 / 8.0;
+            Vec3::new(a.sin(), if k < 8 { 0.25 } else { 0.8 }, a.cos()).normalize()
+        })
+        .map(|dir| (dir, clear(dir)))
+        .reduce(|best, next| if next.1 > best.1 + 0.05 { next } else { best })
+        .map_or(f.at, |(dir, m)| f.at + dir * (m.max(0.3) + f.across * 0.55))
+}
+
+fn look(world: &mut World, eye: Vec3, yaw_deg: f32) {
+    // Ahead of the player's own face, looking a little down.
+    let ahead = |far| Vec3::from(engine::flat::ahead(eye.to_array(), yaw_deg, far));
+    world.look_at_up(ahead(0.5), ahead(10.0) - Vec3::Y * 1.0, Vec3::Y);
+}
+
+fn file_name(id: &str) -> String {
+    id.replace(['/', ':'], "_")
+}

@@ -325,6 +325,7 @@ pub(super) struct PlayLoop {
     pub(super) veil_check: Option<solvane_game::veil_check::VeilCheck>,
     /// SOLVANE_DEMO=abilities: every ability of every class on the bench.
     pub(super) sweep: Option<solvane_game::ability_sweep::Sweep>,
+    pub(super) look_sweep: Option<solvane_game::look_sweep::LookSweep>,
     pub(super) veil_demo: bool,
     pub(super) veyn_plan: Option<solvane_game::dungeon::veyn::Plan>,
     pub(super) veyn_rules: solvane_game::dungeon::veyn::SiteRules,
@@ -1498,6 +1499,7 @@ impl PlayLoop {
                 && !veil_demo
                 && sweep.is_none()
                 && self.dialog_demo.is_none()
+                && self.look_sweep.is_none()
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -4625,6 +4627,11 @@ impl PlayLoop {
                 .and_then(|(user, ab, d)| spell_fx.travel_s(host.fight(), user, &ab, d));
             s.set_travel(travel);
             solvane_game::ability_sweep::show::frame(world, s, host, who, now, &ground)?;
+        }
+        if let Some(s) = self.look_sweep.as_mut() {
+            let loaded = !arrival.waiting() && self.towns.ready_near(feet);
+            let here = solvane_game::look_sweep::Here { continent, gate: &self.gate, loaded, feet, me };
+            s.frame(world, host, who, &here)?;
         }
         if let Some(c) = climb_check.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);

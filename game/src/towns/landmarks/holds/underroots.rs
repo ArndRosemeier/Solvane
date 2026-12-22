@@ -44,7 +44,8 @@ fn pinnacle(w: &mut Workshop, p: Vec3, width: f32, h: f32) -> EngineResult<()> {
         d.stone,
     )?;
     for (t, r, y, c) in [
-        (0.045, 1.14, 0.09, d.shadow),
+        // The foot reaches below the shaft it wraps.
+        (0.044, 1.14, 0.092, d.shadow),
         (0.54, 0.88, 0.04, d.ash),
         (0.59, 0.96, 0.046, d.shadow),
     ] {
@@ -116,7 +117,10 @@ fn arch(
 ) -> EngineResult<()> {
     for s in SIDES {
         for pair in rib(spring, half * s, rise).windows(2) {
-            beam(mesh, pair[0], pair[1], width, tint)?;
+            // Slimmer ribs reach further into each other, so the ends of two
+            // set side by side lie apart.
+            let past = (pair[1] - pair[0]).normalize() * (0.01 / width);
+            beam(mesh, pair[0] - past, pair[1] + past, width, tint)?;
         }
     }
     Ok(())

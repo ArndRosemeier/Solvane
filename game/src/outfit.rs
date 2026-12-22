@@ -523,6 +523,37 @@ fn trim_overlaps(indices: &mut Vec<u32>, original: &[u32], vertices: usize, mask
     });
 }
 
+/// Garments whose cut edges show, each with what hides them when worn over it.
+/// They were cut along the body's triangles, so the edges end in a zigzag:
+/// where they show they are laid even. What always lies under others (briefs,
+/// hose, gloves) or tight on them (vambraces) stays as it was: evened, more
+/// of it came through (`every_base_wears_every_kit_without_clipping`).
+const SHOWN_EDGES: [(&str, &[&str]); 6] = [
+    ("med-mantle", &[]),
+    ("med-cuirass", &[]),
+    ("med-greaves", &[]),
+    ("med-coif", &["pauldrons"]),
+    ("med-gambeson", &["hauberk", "jerkin", "cuirass"]),
+    ("med-tunic", &["hauberk", "jerkin", "cuirass"]),
+];
+
+/// Worn over everything else, so its edges are laid even on the dressed body:
+/// evened before, it holds the skirts under it a little differently and more
+/// of a coat swings through the mail.
+const BELT: &str = "med-belt";
+
+/// The end of a garment's key in the closet when its edges are laid even.
+const EVEN: &str = "/even";
+
+/// The closet's key of the garment `id` in the outfit `wear`: with its edges
+/// laid even where they show.
+fn cut_for(id: &str, wear: &[Wear]) -> String {
+    let shown = SHOWN_EDGES.iter().any(|(edge, hiders)| {
+        *edge == id && !wear.iter().any(|w| hiders.iter().any(|h| w.id.ends_with(h)))
+    });
+    format!("{id}{}", if shown { EVEN } else { "" })
+}
+
 impl Closet {
     /// Which of [`CHECK_CLIPS`] the body has; none is an error (a body with no
     /// idle cannot be checked, and is not one the game can use).
@@ -542,8 +573,10 @@ impl Closet {
 
     /// A garment of this body, loaded once. Missing or broken is an error
     /// that names the file: the game never leaves a garment off quietly.
-    fn garment(&mut self, id: &str) -> EngineResult<&Garment> {
-        if !self.garments.contains_key(id) {
+    /// `key` is its id or what [`cut_for`] makes of it.
+    fn garment(&mut self, key: &str) -> EngineResult<&Garment> {
+        if !self.garments.contains_key(key) {
+            let id = key.trim_end_matches(EVEN);
             let glb = self.dir.join(format!("{id}.glb"));
             let json = self.dir.join(format!("{id}.json"));
             for p in [&glb, &json] {
@@ -563,13 +596,16 @@ impl Closet {
             }
             // Once per garment on the dressing worker, before Engine measures cover.
             for mesh in &mut model.meshes {
+                if key.ends_with(EVEN) {
+                    engine::dress::even_rims(mesh);
+                }
                 headwear::fit(mesh);
             }
             let file = solvane_base::files::read_json(&json).map_err(EngineError::InvalidValue)?;
             self.garments
-                .insert(id.to_string(), Garment { model, file });
+                .insert(key.to_string(), Garment { model, file });
         }
-        Ok(&self.garments[id])
+        Ok(&self.garments[key])
     }
 
     fn cover_skin(
@@ -623,8 +659,9 @@ impl Closet {
     /// hose inside a tunic in every pose (a garment skinned with its own weights
     /// only fits in the rest pose).
     pub fn dress_layered(&mut self, wear: &[Wear]) -> EngineResult<(AnimatedModel, Vec<Layered>)> {
-        for w in wear {
-            self.garment(&w.id)?;
+        let keys: Vec<String> = wear.iter().map(|w| cut_for(&w.id, wear)).collect();
+        for key in &keys {
+            self.garment(key)?;
         }
         if self.dresser.is_none() {
             let style = DressStyle::skin(SKIN_MATERIALS).checked_in(&self.check_clips()?, 24);
@@ -639,11 +676,12 @@ impl Closet {
         let mut masks: Vec<(usize, &[u32])> = Vec::new();
         let loose = self.free_hem.filter(|_| hem::exposed(wear));
         if let (Some(fit), None) = (loose, &self.tunic) {
-            self.tunic = Some(fit.prepare(&self.body, &self.garments["med-tunic"].model)?);
+            let plain = self.garment(&format!("med-tunic{EVEN}"))?.model.clone();
+            self.tunic = Some(fit.prepare(&self.body, &plain)?);
         }
         let mut parts = Vec::with_capacity(wear.len());
-        for w in wear {
-            let g = &self.garments[&w.id];
+        for (w, key) in wear.iter().zip(&keys) {
+            let g = &self.garments[key];
             if let Some(b) = body_index {
                 let have = self.body.meshes[b].positions.len();
                 if g.file.body_vertices != have {
@@ -673,9 +711,9 @@ impl Closet {
             } else if self.free_hem.is_some() && hem::swings(&w.id) {
                 // A skirt fitted to the thigh stands stiff and the leg comes
                 // through it in a stride: on players it swings as cloth.
-                engine::dress::Garment::new(&w.id, &g.model, g.file.layer).cloth(true)
+                engine::dress::Garment::new(key, &g.model, g.file.layer).cloth(true)
             } else {
-                engine::dress::Garment::new(&w.id, &g.model, g.file.layer)
+                engine::dress::Garment::new(key, &g.model, g.file.layer)
             };
             parts.push(item);
         }
@@ -688,7 +726,10 @@ impl Closet {
         for l in &layers {
             let Some(gi) = l.garment else { continue };
             let w = &wear[gi];
-            let g = &self.garments[&w.id];
+            if w.id == BELT {
+                engine::dress::even_rims(&mut model.meshes[l.mesh]);
+            }
+            let g = &self.garments[&keys[gi]];
             let t = Vec3::from(w.colour.unwrap_or(g.file.tint.colour).linear());
             {
                 // Actors' recolour: the texture's brightness pattern in the tier's colour,

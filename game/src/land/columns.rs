@@ -6,7 +6,11 @@ use solvane_areas::dungeon::PieceKind;
 fn veridia() -> Land {
     let area = game_area().unwrap();
     let data = areas_dir().parent().unwrap().to_owned();
-    let continent = Arc::new(game_continent(&data, area.clone(), 8.).unwrap());
+    bare(Arc::new(game_continent(&data, area.clone(), 8.).unwrap()), area)
+}
+
+/// The land's shape alone, over a continent, for checks of what stands in it.
+pub(crate) fn bare(continent: Arc<Continent>, area: Arc<Area>) -> Land {
     Land {
         window: None,
         area,
@@ -30,6 +34,13 @@ fn veridia() -> Land {
         wall_rock: None,
         roles: vec![],
         field_walls: None,
+    }
+}
+
+impl Land {
+    /// Whether the point is inside earth or rock.
+    pub(crate) fn solid(&self, p: Vec3) -> bool {
+        self.density(p, self.height(p.x, p.z)) > 0.
     }
 }
 
@@ -58,9 +69,10 @@ fn the_same_column_keeps_the_hollow_and_the_land_above_it() {
                     .height_with(HeightQuery::FloorBelow { y: eye, reach: 5. })
                     .expect("tunnel floor");
                 // Warren::floor_below searches only the excavated air.
-                // At a covered tunnel the combined density must agree.
+                // At a covered tunnel the combined density must agree, but
+                // for the corners the voxels cut.
                 let local = w.floor_below([x, eye, z], 5.).unwrap();
-                assert!((feet - local).abs() < 0.1, "{} {feet} vs {local}", w.id());
+                assert!((feet - local).abs() < 0.4, "{} {feet} vs {local}", w.id());
                 let ceiling = here
                     .height_with(HeightQuery::CeilingAbove {
                         y: eye,

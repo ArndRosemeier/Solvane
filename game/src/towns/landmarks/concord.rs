@@ -278,7 +278,8 @@ impl Section<'_> {
                 self.rail(from, to, 1.36, 0.84, 0.14, coping(), false)?;
             }
         }
-        self.rail(a + d, b + d, -1.16, 0.84, 0.30, shadow(), false)?;
+        // Proud of the deck's edge above it.
+        self.rail(a + d, b + d, -1.16, 0.9, 0.30, shadow(), false)?;
         self.rail(a + d, b + d, -1.52, 0.60, 0.39, coping(), false)?;
         // A second arch ring projects beyond the spandrel. Dark joints and
         // a proud keystone give each opening a readable rhythm at sea level.

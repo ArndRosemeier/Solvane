@@ -59,7 +59,13 @@ pub struct Litter {
     pub size_m: f32,
     /// Which of the kind's models (0..).
     pub variant: u32,
+    /// How far the floor under it rises per metre towards +x and +z.
+    pub rise: [f32; 2],
 }
+
+/// The steepest floor loose things stay on (rise per metre, about 35
+/// degrees): on more, such as the foot of a wall or a pillar, they roll off.
+const REPOSE: f32 = 0.7;
 
 /// The litter of `w`'s floors, in a fixed order for its seed.
 pub fn litter(w: &Warren) -> Vec<Litter> {
@@ -175,12 +181,17 @@ fn what_lies(w: &Warren, seed: u64, look: &Look, floor: f32) -> Option<Litter> {
         LitterKind::Bone => 0.32 + 0.22 * r,
         LitterKind::Skull => 0.22 + 0.1 * r,
     };
+    let rise = floor_rise(w, [x, floor, z], (size_m * 0.5).max(0.25));
+    if rise[0].hypot(rise[1]) > REPOSE {
+        return None;
+    }
     Some(Litter {
         at: [x, floor, z],
         yaw_deg: h(5) * 360.0,
         kind,
         size_m,
         variant: (h(6) * 1000.0) as u32,
+        rise,
     })
 }
 
@@ -245,12 +256,32 @@ fn floor_near(w: &Warren, x: f32, y: f32, z: f32) -> Option<f32> {
         .map(|d| y + d)
         .find(|&s| w.open([x, s, z]) > 0.05)?;
     let f = w.floor_below([x, start, z], start - y + 1.5)?;
-    let clear = [0.1, 0.3, 0.6].iter().all(|d| w.open([x, f + d, z]) > 0.02);
+    // On a shelf the voxels do not draw it would hang in the air.
+    if !w.on_raised_deck([x, f, z]) {
+        w.drawn_floor(x, f, z)?;
+    }
+    let clear = [0.1, 0.3, 0.6].iter().all(|d| w.drawn_open([x, f + d, z]) > 0.02);
     let on_rock = || {
         f <= y + RAISED_MAX_M
             && (1..=5).all(|i| w.open([x, f - SHELF_MIN_M * i as f32 / 5.0, z]) <= 0.0)
     };
     (clear && (w.on_raised_deck([x, f, z]) || on_rock())).then_some(f)
+}
+
+/// How far the floor as drawn rises per metre towards +x and +z, measured
+/// `reach` to either side of `at` (to one side beside a wall). Level where
+/// no rock is drawn: a raised deck.
+fn floor_rise(w: &Warren, at: [f32; 3], reach: f32) -> [f32; 2] {
+    let floor = |dx: f32, dz: f32| w.drawn_floor(at[0] + dx, at[1] + reach, at[2] + dz);
+    [[1.0, 0.0], [0.0, 1.0]].map(|[ux, uz]| {
+        let (up, down) = (floor(ux * reach, uz * reach), floor(-ux * reach, -uz * reach));
+        match (up, down) {
+            (Some(a), Some(b)) => (a - b) / (2.0 * reach),
+            (Some(a), None) => (a - at[1]) / reach,
+            (None, Some(b)) => (at[1] - b) / reach,
+            (None, None) => 0.0,
+        }
+    })
 }
 
 #[cfg(test)]
@@ -275,6 +306,25 @@ mod tests {
         }))
         .unwrap();
         Warren::new(file).unwrap()
+    }
+
+    /// Stones hung 10 to 50 cm over the Hollow Sun's floors, set on the
+    /// carve's own shape where the voxels draw the rock lower.
+    #[test]
+    fn a_floor_is_where_the_voxels_draw_it() {
+        let w = shaft(3.0);
+        let mut off = 0.0f32;
+        for i in 0..40 {
+            let (s, c) = (i as f32 * 0.157).sin_cos();
+            for r in [2.3, 6.4, 9.7, 11.3] {
+                let (x, z) = (r * s, r * c);
+                let Some(f) = w.floor_below([x, -26.0, z], 6.0) else { continue };
+                assert!(w.drawn_open([x, f - 0.02, z]) < 0.0, "in the air at {x} {f} {z}");
+                assert!(w.drawn_open([x, f + 0.02, z]) > 0.0, "in the rock at {x} {f} {z}");
+                off = off.max(w.open([x, f, z]).abs());
+            }
+        }
+        assert!(off > 0.05, "the carve and the voxels never differ here: {off}");
     }
 
     #[test]

@@ -50,8 +50,9 @@ impl Deck {
             beam(&mut batch.frame, end(-1.), end(1.), 0.19, iron())?;
             beam(
                 &mut batch.frame,
-                end(-1.) + Y * 0.12,
-                end(1.) + Y * 0.12,
+                // Its top stands proud of the boards.
+                end(-1.) + Y * 0.132,
+                end(1.) + Y * 0.132,
                 0.061,
                 brass(),
             )?;
@@ -64,7 +65,7 @@ impl Deck {
         for i in 0..=n {
             let p = self.at(self.half * (2. * i as f32 / n as f32 - 1.), -0.09, d);
             beam(m, p, p + Y * 1.07, 0.085, patina())?;
-            beam(m, p + Y * 0.88, p + Y * 1.06, 0.13, brass())?;
+            beam(m, p + Y * 0.88, p + Y * 1.09, 0.13, brass())?;
         }
         for h in [0.46, 0.94] {
             beam(

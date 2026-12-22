@@ -176,13 +176,14 @@ fn terrace(h: &mut Hall, tier: Tier, level: usize) -> EngineResult<()> {
                 let t = j as f32;
                 let p = f * Mat4::from_translation(Vec3::new(
                     sign * (w - 0.72),
-                    -height + t * height * 0.66,
+                    // Its foot hangs a little under the core's.
+                    -height - 0.03 + t * height * 0.66,
                     -0.5 + t * 0.12,
                 ));
                 add_box(
                     stone,
                     &p,
-                    Vec3::new(1.55 - t * 0.09, height * 0.67, 1.11 - t * 0.19),
+                    Vec3::new(1.55 - t * 0.09, height * 0.67, 1.11 - t * 0.09),
                     if j == 1 { band } else { rgb(104, 88, 79) },
                 )?;
             }
