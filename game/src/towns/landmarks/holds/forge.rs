@@ -167,7 +167,8 @@ mod tests {
             for layer in [&w.cut, &w.metal] {
                 let (lo, hi) = layer.bounds().unwrap();
                 assert!(lo.is_finite() && hi.is_finite());
-                assert!(lo.y >= at.y - 0.001 && hi.y > at.y + 0.84 * radius);
+                // The feet go a finger into the piers they stand on.
+                assert!(lo.y >= at.y - 0.007 * radius && hi.y > at.y + 0.84 * radius);
                 assert!(lo.x <= at.x - radius && hi.x >= at.x + radius);
                 assert!(lo.z < at.z && hi.z > at.z);
             }

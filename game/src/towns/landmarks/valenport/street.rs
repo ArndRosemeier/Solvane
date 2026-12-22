@@ -495,7 +495,7 @@ impl Street {
                 )?;
             }
         }
-        Ok(if count == 2 { 0.973 + 0.77 * 0.977 } else { 0.977 })
+        Ok(if count == 2 { 0.998 + 0.77 * 0.99 } else { 0.99 })
     }
 
     /// Reuse the sailmakers' scalloped fabric on the landward edge.

@@ -178,7 +178,7 @@ fn frame(h: &mut Hall, base: Vec3, half: f32, top: f32) -> EngineResult<()> {
             rgb(95, 74, 63),
         )?;
         // (The lower one into the ground, past the jamb's own foot.)
-        for y in [0.17, lintel - 0.17] {
+        for y in [0.181, lintel - 0.17] {
             block(&mut h.basalt, x, y, 0.06, 0.85, 0.38, 0.27, red)?;
             block(&mut h.iron, x, y, 0.19, 0.82, 0.12, 0.052, iron)?;
         }

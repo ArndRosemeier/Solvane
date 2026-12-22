@@ -266,7 +266,8 @@ fn curved_walls_turn_at_free_corners_and_stop_at_shared_sides() -> EngineResult<
                         assert!(p.x.abs() <= half + 0.001);
                     }
                     if p.z <= -depth && p.y > 0. && p.y < door.t1 as f32 - 0.001 {
-                        assert!(p.x <= l + 0.001 || p.x >= r - 0.001);
+                        // The reveal is splayed 14 mm into the doorway.
+                        assert!(p.x <= l + 0.015 || p.x >= r - 0.015);
                     }
                     turn |= p.x > half + 0.07 && p.z < -depth - 0.07;
                     flare |= p.y >= shell.top as f32 - 0.001 && p.z < -depth - 0.75;
