@@ -63,6 +63,8 @@ const WALK_M: f32 = 40.0;
 const EYES: usize = 60;
 /// With fewer eyes than this, nothing found from behind means nothing.
 const FEW_EYES: usize = 12;
+/// The panes of a walk-in house, as Engine tints them.
+const PANE: &str = "#d0dcd6";
 /// What is nearer than this to something that stands does not look loose.
 const HELD_M: f32 = 0.06;
 
@@ -459,10 +461,14 @@ impl LookSweep {
         // A leaf a finger's breadth off its twig looks held by it.
         let held = |i: &Island| i.nearest.is_some_and(|m| m < HELD_M);
         let hanging: Vec<_> = (f.hanging()).filter(|i| !mine(i) && !held(i)).collect();
-        let eyes = eyes_beside(world, here.feet);
+        let eyes = world.eyes_round(here.feet, EYE_M, WALK_M, EYES, 1);
         let b = world.find_seen_from_behind(&scan, &eyes, &behind::Options::default());
-        self.pick(&hanging, &spots, &b.found);
-        self.behind += b.found.len();
+        // Open houses show their panes to the room only, so one can look in.
+        let backs: Vec<Behind> = (b.found.iter().copied())
+            .filter(|f| engine::zfight::hex(f.color) != PANE)
+            .collect();
+        self.pick(&hanging, &spots, &backs);
+        self.behind += backs.len();
         self.flickers += spots.len();
         self.hanging += hanging.len();
         let p = |v: Vec3| [v.x, v.y, v.z].map(|c| (c * 100.0).round() / 100.0);
@@ -478,8 +484,8 @@ impl LookSweep {
             "flickering": spots.len(),
             "hanging": hanging.len(),
             "eyes": b.eyes,
-            "behind": b.found.len(),
-            "backs": b.found.iter().take(KEEP).map(|f| json!({
+            "behind": backs.len(),
+            "backs": backs.iter().take(KEEP).map(|f| json!({
                 "at": p(f.at.as_vec3()),
                 "eye": p(f.eye.as_vec3()),
                 "share": f.share,
@@ -512,7 +518,7 @@ impl LookSweep {
             stop.id,
             spots.len(),
             hanging.len(),
-            b.found.len(),
+            backs.len(),
             b.eyes,
             match (ready, b.eyes < FEW_EYES) {
                 (false, _) => " · NEVER LOADED",
@@ -577,17 +583,4 @@ fn look(world: &mut World, eye: Vec3, yaw_deg: f32) {
 
 fn file_name(id: &str) -> String {
     id.replace(['/', ':'], "_")
-}
-
-/// Eyes for a walk round the place. It sets out beside the player, not at the
-/// player's feet: from inside their body every step is stopped at once. Of
-/// eight ways out, the one that leads to most eyes.
-fn eyes_beside(world: &World, feet: Vec3) -> Vec<Vec3> {
-    (0..8)
-        .map(|i| {
-            let out = Vec3::from(engine::flat::ahead(feet.to_array(), i as f32 * 45.0, 1.2));
-            world.eyes_round(out, EYE_M, WALK_M, EYES, 1)
-        })
-        .max_by_key(Vec::len)
-        .unwrap_or_default()
 }
