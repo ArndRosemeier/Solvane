@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.792 (2026-12-22)
+
+- Pineward's cottages are drawn only while one can look into them. A shut cottage no longer costs its furniture and its keeper from outside, and the inside no longer counts the neighbours it can't see (Engine 0.476). Lamplight stays behind the walls.
+
+## 0.791 (2026-12-22)
+
+- Look for a gold **!** over someone offering a quest. A blue **?** means you can advance a conversation and a gold **?** means you can turn a quest in. Both maps use the same signs.
+- The brass and moon-glass signs greet you as you approach. Take a job and the gold sign spins into sparks. Under **Settings → Interface** you can hide overhead signs or show a grey **!** for locked quests.
+
 ## 0.790 (2026-12-22)
 
 The third round of the visual sweep (Engine 0.475).

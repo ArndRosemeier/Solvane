@@ -4419,6 +4419,7 @@ impl PlayLoop {
                 .collect();
             let day = host.trade_day();
             let contact = host.player(who).and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests));
+            let locked = prefs.borrow().opts.interface.locked_quests;
             let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| flat::dist(g.feet, feet) < 520.0)
                 .filter(|g| {
@@ -4436,6 +4437,7 @@ impl PlayLoop {
                         &host.player(who)?.kit,
                         day,
                         contact,
+                        locked,
                     )
                 })
                 .collect();
@@ -5168,6 +5170,10 @@ impl PlayLoop {
                 host, quest_book, who, self.cam.yaw, talk_near.as_deref(),
             );
         }
+        quest_ui.world_signs(
+            world, host, who, self.folk.givers(), me, now, &self.prefs.borrow().opts.interface, hide_hud,
+        )?;
+        t.parts.mark(world, "quest signs");
         gravestones.sync(world, &host, who)?;
         if let Some(i) = death_ui.draw(frame, &host, who) {
             session.act(host, who, i);

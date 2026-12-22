@@ -82,6 +82,12 @@ Run `cargo test --locked -p solvane_game --lib -- quest_ui::offers --include-ign
 
 At level 1 talk to Rissa Brass by the market scales. Compare the first two quests without accepting either. The salvage claims should name the badge prerequisite. **Brass in the Bilge** should show its recommended level of 4 and its minimum of 3. Check both pages, then select **One Badge, Two Owners** and choose **Take it**. Visit Boro and return to Rissa. Confirm one reward and compare the two claims. Choose one and check that the other disappears. At Boro choose **Continue** beside the selected claim. Recheck a lore link and a volume at Tivik’s desk.
 
+## Checking quest signs
+
+Run `cargo test --locked -p solvane_game --lib -- quest_ui::signs world_map::destination --include-ignored` for the headless world, motion and map checks. Set `SOLVANE_SIGN_STUDIO` to an output file to export the prepared meshes and 240 frames of transforms used in the [studio previews](../calibration/townsfolk/concept/quest-marks.md).
+
+On a GPU, walk toward Rissa, pause, then accept the badge. Watch for one greeting, a spin into sparks when the book closes and a gold ! again if she has more work. Compare Boro’s blue ? and Rissa’s gold ? after the conversation on the dial, atlas and over their heads. Check the lettering stays clear at street distance and close up, including a seated keeper. Walk behind a wall, hide the HUD, try both Interface settings and revisit the market at night. Check `hitch.log` for quest signs during arrival.
+
 ## Following a quest in 0.761
 
 Stand at the scales with **One Badge, Two Owners** active. Turn in place. The arrow

@@ -10,14 +10,14 @@
     "escort"
   ],
   "journal": {
-    "floating_markers": false,
+    "floating_markers": true,
     "map_pins": "discovered places and named NPCs only",
-    "note": "A journal lists active quests with the giver's words and clues. No floating quest markers (05); directions are in the text."
+    "note": "A journal lists active quests with the giver's words and clues. Signs mark available jobs, conversations and hand-ins. The journal keeps the written directions."
   },
   "dialogue": {
-    "mode": "hail_and_keywords",
+    "mode": "hail_and_quest_list",
     "turn_in": "review",
-    "note": "Hail an NPC; it answers with text in which [keywords] are clickable (classic EverQuest), and typing a keyword works too. Review the reward at hand-in. Required items leave your bags when you confirm."
+    "note": "Hail someone to see a list of jobs with levels. Choose a title to preview the job or Continue to advance a conversation. Keywords still lead to local lore. Review the reward at hand-in. Required items leave your bags when you confirm."
   },
   "rewards": {
     "kill_equivalents": {
