@@ -14,6 +14,7 @@ pub(crate) fn bare(continent: Arc<Continent>, area: Arc<Area>) -> Land {
     Land {
         window: None,
         area,
+        heights: Some(Remembered::new(continent.clone())),
         continent: Some(continent),
         towns: None,
         camps: None,

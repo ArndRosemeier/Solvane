@@ -438,7 +438,8 @@ mod tests {
             area,
             continent: continent.clone(),
         };
-        let life = crate::life_camps::camps(&data, &land, rules, &looks).unwrap();
+        // The camps the game's own map is painted from.
+        let (life, _) = crate::life_camps::fixed_camps(&data, &land, rules, &looks).unwrap();
         let peril = Peril::survey(&continent, &life.field, &life.camps, rules);
         let mut towns: Vec<&str> = life
             .camps

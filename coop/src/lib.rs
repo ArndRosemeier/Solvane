@@ -475,6 +475,17 @@ impl<G: Game, T: Transport> Host<G, T> {
         }
     }
 
+    /// Turns away the guest at `seat` after [`HostEvent::GuestJoined`]: its
+    /// character does not fit into this world. The guest hears `reason`.
+    pub fn refuse(&mut self, seat: Seat, reason: String) {
+        let Some(id) = (self.guests.iter()).find_map(|(id, g)| (g.seat == seat).then_some(*id)) else {
+            return;
+        };
+        self.guests.remove(&id);
+        self.tell_guest(id, &ToGuest::<G::Character>::Refused { reason });
+        self.update_meta();
+    }
+
     fn tell_guest(&mut self, to: PlayerId, msg: &ToGuest<G::Character>) {
         let data = serde_json::to_value(msg).expect("our messages encode");
         self.bytes_out += data.to_string().len() as u64;
@@ -893,6 +904,14 @@ impl<G: Game, T: Transport> Guest<G, T> {
         }
     }
 
+    /// The host runs our build, so what it sends reads. Something that does
+    /// not is a fault to be told: passed over, the guest would ask for
+    /// snapshot after snapshot and nobody would know why.
+    fn unreadable(&mut self, what: &str, e: &serde_json::Error, out: &mut Vec<GuestEvent<G>>) {
+        let reason = format!("the host sent a {what} that does not read: {e}");
+        self.end(GuestEvent::Lost { reason }, out);
+    }
+
     fn end(&mut self, e: GuestEvent<G>, out: &mut Vec<GuestEvent<G>>) {
         self.held.clear();
         if self.state != GuestState::Done {
@@ -968,8 +987,12 @@ impl<G: Game, T: Transport> Guest<G, T> {
                 Event::State { data, .. } => self.start_snapshot(data, &mut out),
                 Event::Delta { data, .. } => {
                     let Some(base) = self.base else { continue };
-                    let Ok(t) = serde_json::from_value::<TickWire<G::Event>>(data) else {
-                        continue;
+                    let t = match serde_json::from_value::<TickWire<G::Event>>(data) {
+                        Ok(t) => t,
+                        Err(e) => {
+                            self.unreadable("tick", &e, &mut out);
+                            continue;
+                        }
                     };
                     if t.tick <= base {
                         continue;
@@ -1003,8 +1026,12 @@ impl<G: Game, T: Transport> Guest<G, T> {
                     self.held.clear();
                 }
                 Event::Msg { from, data } if Some(from) == self.host => {
-                    let Ok(msg) = serde_json::from_value::<ToGuest<G::Character>>(data) else {
-                        continue;
+                    let msg = match serde_json::from_value::<ToGuest<G::Character>>(data) {
+                        Ok(msg) => msg,
+                        Err(e) => {
+                            self.unreadable("message", &e, &mut out);
+                            continue;
+                        }
                     };
                     match msg {
                         ToGuest::Welcome { seat } => {

@@ -33,6 +33,7 @@ use super::bedrock::plane;
 use super::Continent;
 use crate::noise::{hash3, noise2, smoothstep, unit};
 use crate::recipes::{DistrictSpec, LandformSample};
+use crate::spread;
 use crate::world::{inside, seg_dist, P2};
 
 /// Raster cell, metres.
@@ -499,8 +500,10 @@ impl District {
         let seed = ground.seed;
         let frame = Frame::new(spec, seed);
         let (mut slabs, rows) = lay_slabs(&frame, ground.bbox);
-        for s in slabs.iter_mut() {
-            let free = slab_points(&frame, s).all(|p| !(ground.blocked)(unbend(seed, p)));
+        let free = spread::map(&slabs, |s| {
+            slab_points(&frame, s).all(|p| !(ground.blocked)(unbend(seed, p)))
+        });
+        for (s, free) in slabs.iter_mut().zip(free) {
             s.free = free;
         }
         let joints = find_joints(&frame, &slabs, &rows);
@@ -518,16 +521,14 @@ impl District {
         let world: Vec<P2> = standing.iter().map(|p| unbend(seed, *p)).collect();
         let bbox = super::bbox(&world, REACH_M + CELL_M + 0.3 * BEND_M);
         let datum_raster = Raster::new(bbox, 32.0);
-        let datum: Vec<f32> = (0..datum_raster.nx * datum_raster.nz)
-            .map(|k| {
-                let [x, z] = datum_raster.at(k);
-                let ring: f32 = [(40.0, 0.0), (-40.0, 0.0), (0.0, 40.0), (0.0, -40.0)]
-                    .iter()
-                    .map(|(dx, dz)| (ground.land)(x + dx, z + dz))
-                    .sum();
-                0.4 * (ground.land)(x, z) + 0.15 * ring
-            })
-            .collect();
+        let datum = spread::each(datum_raster.nx * datum_raster.nz, |k| {
+            let [x, z] = datum_raster.at(k);
+            let ring: f32 = [(40.0, 0.0), (-40.0, 0.0), (0.0, 40.0), (0.0, -40.0)]
+                .iter()
+                .map(|(dx, dz)| (ground.land)(x + dx, z + dz))
+                .sum();
+            0.4 * (ground.land)(x, z) + 0.15 * ring
+        });
         let mut d = District {
             region,
             spec: spec.clone(),
@@ -803,23 +804,23 @@ impl District {
     /// ([`take_down_lone`]).
     fn thin_cap(&self) -> Vec<f32> {
         let r = &self.cap_raster;
-        let (rise, roofed): (Vec<f32>, Vec<bool>) = (0..r.nx * r.nz)
-            .map(|k| {
-                // The rock's top as the sky sees it: a tunnel's roof, not
-                // its floor.
-                let [x, z] = r.at(k);
-                let Some(col) = self.column(x, z) else {
-                    return (0.0, false);
-                };
-                let whole = self.uncut(&col, x, z);
-                let land = self.pierce([x, z], whole).rise;
-                let roof = self
-                    .roof_span([x, z], whole)
-                    .filter(|[low, high]| high - low.max(land) >= rock::VAULT_M)
-                    .map(|roof| roof[1]);
-                (roof.unwrap_or(land), roof.is_some())
-            })
-            .unzip();
+        let (rise, roofed): (Vec<f32>, Vec<bool>) = spread::each(r.nx * r.nz, |k| {
+            // The rock's top as the sky sees it: a tunnel's roof, not
+            // its floor.
+            let [x, z] = r.at(k);
+            let Some(col) = self.column(x, z) else {
+                return (0.0, false);
+            };
+            let whole = self.uncut(&col, x, z);
+            let land = self.pierce([x, z], whole).rise;
+            let roof = self
+                .roof_span([x, z], whole)
+                .filter(|[low, high]| high - low.max(land) >= rock::VAULT_M)
+                .map(|roof| roof[1]);
+            (roof.unwrap_or(land), roof.is_some())
+        })
+        .into_iter()
+        .unzip();
         let worn = around(r, &rise, f32::min);
         let opened = around(r, &worn, f32::max);
         let mut cap = around(r, &opened, f32::max);
@@ -1093,11 +1094,11 @@ struct Ground<'a> {
     /// min x, min z, max x, max z of where it may stand.
     bbox: [f32; 4],
     /// Where no plateau may stand.
-    blocked: &'a dyn Fn(P2) -> bool,
+    blocked: &'a (dyn Fn(P2) -> bool + Sync),
     /// What a scarp's foot must stay off.
-    feet: &'a dyn Fn(P2) -> bool,
+    feet: &'a (dyn Fn(P2) -> bool + Sync),
     /// The land's height so far.
-    land: &'a dyn Fn(f32, f32) -> f32,
+    land: &'a (dyn Fn(f32, f32) -> f32 + Sync),
     /// That land with the coast's fall to the sea in it: what a way must
     /// not lead down.
     shored: &'a dyn Fn(f32, f32) -> f32,
@@ -1330,11 +1331,9 @@ fn around(r: &Raster, f: &[f32], pick: fn(f32, f32) -> f32) -> Vec<f32> {
 
 /// Per node of `r`, how far it is to the nearest node that `feet` keeps
 /// clear, metres (a chamfer distance, at most twice [`REACH_M`]).
-fn clearance(r: &Raster, feet: &dyn Fn(P2) -> bool) -> Vec<f32> {
+fn clearance(r: &Raster, feet: &(dyn Fn(P2) -> bool + Sync)) -> Vec<f32> {
     let (nx, nz) = (r.nx, r.nz);
-    let mut d: Vec<f32> = (0..nx * nz)
-        .map(|k| if feet(r.at(k)) { 0.0 } else { 2.0 * REACH_M })
-        .collect();
+    let mut d = spread::each(nx * nz, |k| if feet(r.at(k)) { 0.0 } else { 2.0 * REACH_M });
     let (side, diag) = (r.cell, r.cell * std::f32::consts::SQRT_2);
     let relax = |d: &mut [f32], k: usize, i: usize, j: usize, back: bool| {
         let mut best = d[k];

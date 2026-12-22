@@ -196,7 +196,21 @@ impl DungeonProps {
     /// The game decodes each unique dungeon model once. Surface models
     /// already on the land worker are linked when that worker returns.
     pub fn load_all(looks: &[DungeonLooks], dir: &Path) -> EngineResult<Vec<Self>> {
-        let mut files = BTreeMap::new();
+        let wanted: BTreeSet<&String> = looks
+            .iter()
+            .flat_map(|l| l.dressing.props.values())
+            .map(|look| &look.file)
+            .filter(|file| !file.is_empty())
+            .collect();
+        let wanted: Vec<_> = wanted.into_iter().collect();
+        let mut files: BTreeMap<_, _> = engine::parallel::on_background_threads(|| {
+            build_all(&wanted, |file| {
+                let mesh = crate::material_assets::mesh(dir.join(file), dir)?;
+                Ok(((*file).clone(), mesh.prepare()))
+            })
+        })?
+        .into_iter()
+        .collect();
         let mut rocks = None;
         looks
             .iter()

@@ -493,13 +493,7 @@ impl PreparedHabitatModels {
         props_root: &Path,
         pocket_assets: Option<&PocketAssets>,
     ) -> EngineResult<Self> {
-        let mut props = BTreeMap::new();
-        for &(key, rel) in HABITAT_PROP_FILES {
-            props.insert(
-                key,
-                crate::pockets::load_scene_prop(&props_root.join(rel), props_root, key)?,
-            );
-        }
+        let mut props = crate::pockets::load_scene_props(HABITAT_PROP_FILES, props_root)?;
         // Reuse already-decoded multi-material props from PocketAssets when
         // available; load directly only if running without PocketAssets.
         for &(key, rel) in &[

@@ -250,9 +250,13 @@ impl HostSide {
                             self.brought.insert(who, character);
                             out.push(Notice::Joined { who, name });
                         }
-                        Err(e) => out.push(Notice::Failed {
-                            reason: format!("{name} could not join: {e}"),
-                        }),
+                        Err(e) => {
+                            // Seated but in no world, the friend would wait for good.
+                            self.hub.refuse(seat, format!("{name} could not join: {e}"));
+                            out.push(Notice::Failed {
+                                reason: format!("{name} could not join: {e}"),
+                            });
+                        }
                     }
                 }
                 HostEvent::GuestLeft { seat } => {

@@ -9,7 +9,8 @@
 
 use crate::dungeon::{chamber_to_map, PieceKind, Warren};
 use crate::noise::{hash3, noise2, unit};
-use std::collections::BTreeMap;
+use crate::spread;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// How far apart the rules look at the floor (metres).
 pub const STEP_M: f32 = 0.45;
@@ -69,81 +70,129 @@ const REPOSE: f32 = 0.7;
 /// The litter of `w`'s floors, in a fixed order for its seed.
 pub fn litter(w: &Warren) -> Vec<Litter> {
     let seed = w.file().seed ^ 0x6c69_7474;
+    // (Two guesses at one height in a cell are the same look.)
+    let mut asked = BTreeSet::new();
+    let looks: Vec<Look> = w
+        .file()
+        .pieces
+        .iter()
+        .flat_map(|piece| {
+            let chamber = matches!(piece.kind, PieceKind::Chamber { .. });
+            floor_guesses(&piece.kind).into_iter().map(move |guess| Look::new(seed, chamber, guess))
+        })
+        .filter(|look| asked.insert((look.cell, look.guess_y.to_bits())))
+        .collect();
+    // Finding a floor is a walk down through the dug shape: that is nearly
+    // all of the work here, and each look's is its own.
+    let floors = spread::map(&looks, |l| floor_near(w, l.x, l.guess_y, l.z));
     // The floors already looked at in each cell (pieces overlap where they
     // join): one look per floor, whichever piece finds it first.
     let mut seen: BTreeMap<(i64, i64), Vec<f32>> = BTreeMap::new();
-    let mut out = vec![];
-    for piece in &w.file().pieces {
-        let chamber = matches!(piece.kind, PieceKind::Chamber { .. });
-        for guess in floor_guesses(&piece.kind) {
-            let (cx, cz) = (
-                (guess[0] / STEP_M).floor() as i64,
-                (guess[2] / STEP_M).floor() as i64,
-            );
-            let h = |k: i64| unit(hash3(seed ^ k as u64, cx, cz));
-            let x = (cx as f32 + 0.15 + 0.7 * h(1)) * STEP_M;
-            let z = (cz as f32 + 0.15 + 0.7 * h(2)) * STEP_M;
-            let Some(floor) = floor_near(w, x, guess[1], z) else {
-                continue;
-            };
-            let floors = seen.entry((cx, cz)).or_default();
+    let first: Vec<(Look, f32)> = looks
+        .into_iter()
+        .zip(floors)
+        .filter_map(|(look, floor)| {
+            let floor = floor?;
+            let floors = seen.entry(look.cell).or_default();
             if floors.iter().any(|f| (f - floor).abs() < 1.0) {
-                continue;
+                return None;
             }
             floors.push(floor);
-            if w.water_level(x, z).is_some_and(|l| l > floor - 0.05) {
-                continue;
-            }
-            // Near a wall the open air a metre up is less than a metre.
-            let wall = (1.0 - w.open([x, floor + 1.0, z]).clamp(0.0, 1.0)).powf(1.5);
-            // Fall drifts in patches, not an even sprinkle.
-            let patch = (0.5 + 0.9 * noise2(seed ^ 0x51, x * 0.33, z * 0.33)).clamp(0.15, 1.0);
-            let roll = h(3);
-            let mut at = 0.0;
-            let mut pick = |p: f32| {
-                let hit = roll >= at && roll < at + p;
-                at += p;
-                hit
-            };
-            let bones = if chamber { 0.07 } else { 0.015 };
-            let bones = bones
-                * (0.3 + 1.4 * (0.5 + noise2(seed ^ 0xb0, x * 0.2, z * 0.2)).clamp(0.0, 1.0));
-            let kind = if wall > 0.5 && pick(0.1 * patch) {
-                LitterKind::Block
-            } else if pick((0.03 + 0.35 * wall) * patch) {
-                LitterKind::Rubble
-            } else if pick(bones * 0.3) {
-                LitterKind::Skull
-            } else if pick(bones) {
-                LitterKind::Bone
-            } else if pick((0.12 + 0.6 * wall) * patch) {
-                LitterKind::Chip
-            } else {
-                continue;
-            };
-            let r = h(4);
-            let size_m = match kind {
-                LitterKind::Chip => 0.1 + 0.2 * r * r,
-                LitterKind::Rubble => 0.3 + 0.4 * r,
-                LitterKind::Block => 0.7 + 0.6 * r,
-                LitterKind::Bone => 0.32 + 0.22 * r,
-                LitterKind::Skull => 0.22 + 0.1 * r,
-            };
-            let rise = floor_rise(w, [x, floor, z], (size_m * 0.5).max(0.25));
-            if rise[0].hypot(rise[1]) > REPOSE {
-                continue;
-            }
-            out.push(Litter {
-                at: [x, floor, z],
-                yaw_deg: h(5) * 360.0,
-                kind,
-                size_m,
-                variant: (h(6) * 1000.0) as u32,
-                rise,
-            });
+            Some((look, floor))
+        })
+        .collect();
+    let found = spread::map(&first, |(look, floor)| what_lies(w, seed, look, *floor));
+    found.into_iter().flatten().collect()
+}
+
+/// One spot of floor the rules look at.
+struct Look {
+    chamber: bool,
+    /// The [`STEP_M`] cell of the plan it lies in, which decides all that
+    /// chance decides about it.
+    cell: (i64, i64),
+    x: f32,
+    z: f32,
+    /// The piece's own floor there, roughly.
+    guess_y: f32,
+}
+
+impl Look {
+    fn new(seed: u64, chamber: bool, guess: [f32; 3]) -> Self {
+        let cell @ (cx, cz) = (
+            (guess[0] / STEP_M).floor() as i64,
+            (guess[2] / STEP_M).floor() as i64,
+        );
+        let h = |k| chance(seed, cell, k);
+        Look {
+            chamber,
+            cell,
+            x: (cx as f32 + 0.15 + 0.7 * h(1)) * STEP_M,
+            z: (cz as f32 + 0.15 + 0.7 * h(2)) * STEP_M,
+            guess_y: guess[1],
         }
     }
-    out
+}
+
+/// The `k`th throw of the dice for a cell, 0..1.
+fn chance(seed: u64, (cx, cz): (i64, i64), k: i64) -> f32 {
+    unit(hash3(seed ^ k as u64, cx, cz))
+}
+
+/// What the rules lay on a spot of floor, if anything.
+fn what_lies(w: &Warren, seed: u64, look: &Look, floor: f32) -> Option<Litter> {
+    let Look { x, z, .. } = *look;
+    let h = |k| chance(seed, look.cell, k);
+    if w.water_level(x, z).is_some_and(|l| l > floor - 0.05) {
+        return None;
+    }
+    // Near a wall the open air a metre up is less than a metre.
+    let wall = (1.0 - w.open([x, floor + 1.0, z]).clamp(0.0, 1.0)).powf(1.5);
+    // Fall drifts in patches, not an even sprinkle.
+    let patch = (0.5 + 0.9 * noise2(seed ^ 0x51, x * 0.33, z * 0.33)).clamp(0.15, 1.0);
+    let roll = h(3);
+    let mut at = 0.0;
+    let mut pick = |p: f32| {
+        let hit = roll >= at && roll < at + p;
+        at += p;
+        hit
+    };
+    let bones = if look.chamber { 0.07 } else { 0.015 };
+    let bones = bones
+        * (0.3 + 1.4 * (0.5 + noise2(seed ^ 0xb0, x * 0.2, z * 0.2)).clamp(0.0, 1.0));
+    let kind = if wall > 0.5 && pick(0.1 * patch) {
+        LitterKind::Block
+    } else if pick((0.03 + 0.35 * wall) * patch) {
+        LitterKind::Rubble
+    } else if pick(bones * 0.3) {
+        LitterKind::Skull
+    } else if pick(bones) {
+        LitterKind::Bone
+    } else if pick((0.12 + 0.6 * wall) * patch) {
+        LitterKind::Chip
+    } else {
+        return None;
+    };
+    let r = h(4);
+    let size_m = match kind {
+        LitterKind::Chip => 0.1 + 0.2 * r * r,
+        LitterKind::Rubble => 0.3 + 0.4 * r,
+        LitterKind::Block => 0.7 + 0.6 * r,
+        LitterKind::Bone => 0.32 + 0.22 * r,
+        LitterKind::Skull => 0.22 + 0.1 * r,
+    };
+    let rise = floor_rise(w, [x, floor, z], (size_m * 0.5).max(0.25));
+    if rise[0].hypot(rise[1]) > REPOSE {
+        return None;
+    }
+    Some(Litter {
+        at: [x, floor, z],
+        yaw_deg: h(5) * 360.0,
+        kind,
+        size_m,
+        variant: (h(6) * 1000.0) as u32,
+        rise,
+    })
 }
 
 /// Points on a piece's floor as drawn (x, rough floor y, z), every

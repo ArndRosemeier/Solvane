@@ -160,8 +160,12 @@ fn barrow_on_live_land() {
     let [cx, cz] = field.at;
     assert_eq!(w.site_floor(cx, cz), 0., "apron reached cairn");
     let keep = life_camps::story_keep_outs(&data, "veridia").unwrap();
-    let dry = |a: f32, b: f32| {
-        assert!(map.water_level(a, b).is_none(), "water at {a},{b}");
+    // `h`: where one walks. A pond on the land lies on thick rock over a passage
+    // and reaches nobody in it (Engine: `a_pond_overhead_does_not_flood_a_cave_below`).
+    let dry = |a: f32, h: f32, b: f32| {
+        let land = map.height(a, b);
+        let level = map.water_level(a, b).filter(|_| land < h + 8.);
+        assert!(level.is_none(), "water at {a},{h},{b}: level {level:?}, land {land}");
         for p in &keep {
             if p.id != field.id {
                 assert!(
@@ -178,8 +182,8 @@ fn barrow_on_live_land() {
     for v in -28..=4 {
         let a = x + s * v as f32;
         let b = z + c * v as f32;
-        dry(a, b);
         let h = map.height(a, b);
+        dry(a, h, b);
         if let Some(old) = previous {
             assert!((h - old).abs() < 0.58, "surface step at {v}: {old} -> {h}");
         }
@@ -208,7 +212,7 @@ fn barrow_on_live_land() {
                 let [a, h, b] = std::array::from_fn(|k| {
                     span[0][k] + (span[1][k] - span[0][k]) * i as f32 / n as f32
                 });
-                dry(a, b);
+                dry(a, h, b);
                 let p = [a, h + 1.5, b];
                 assert!(
                     w.open([a, h + 3., b]) > 0. && w.open(p) > 0.,

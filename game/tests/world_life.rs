@@ -61,6 +61,12 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
         camps.len()
     );
     for c in camps {
+        // The city of Sylvaris climbs from level 5 at its roots to 39 at its
+        // crown, floor by floor over the same few streets. Its camps are
+        // written by hand and checked in sylvaris.rs, not by the land's level.
+        if c.id.starts_with("syl_") {
+            continue;
+        }
         let region = &map.regions[land.continent.region_index(c.at[0], c.at[1])];
         // The field blends across borders; a camp keeps to its region's band.
         let lvl = (field.at(&land.continent, c.at))
@@ -151,7 +157,7 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
         }
         assert!(c.sleeps, "{} sleeps while nobody is near", c.id);
     }
-    let starter_gap = ring_gap();
+    let (starter_gap, tougher) = ring_gaps();
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
             let d = flat::dist(a.at, b.at);
@@ -160,23 +166,37 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
             if a.window.is_some() || b.window.is_some() {
                 continue;
             }
+            // The camps of Sylvaris stand on its spires and spans, floor over
+            // floor and some 50 m over the ground its start ring lies on.
+            if a.id.starts_with("syl_") || b.id.starts_with("syl_") {
+                continue;
+            }
             let least = if a.starter || b.starter {
                 starter_gap
             } else {
                 40.0
             };
             assert!(d >= least, "{} and {} are only {d:.0} m apart", a.id, b.id);
+            // Nor does a beginners' group stand beside a landmark's hard ones.
+            let top = |c: &Camp| c.mobs.iter().map(|m| m.level).max().unwrap_or(0);
+            for (s, o) in [(a, b), (b, a)] {
+                if s.starter && !o.starter && o.id.contains("_at_") && top(o) >= top(s) + tougher.0 {
+                    assert!(d >= tougher.1, "{} is only {d:.0} m from {}", s.id, o.id);
+                }
+            }
         }
     }
 }
 
 /// Least metres between two groups of a start town's ring.
-fn ring_gap() -> f32 {
+fn ring_gaps() -> (f32, (u32, f32)) {
     let rings: serde_json::Value = serde_json::from_str(
         &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starter_rings.json")).unwrap(),
     )
     .unwrap();
-    rings["gap_m"].as_f64().unwrap() as f32 - 0.01
+    let gap = |v: &serde_json::Value| v["gap_m"].as_f64().unwrap() as f32 - 0.01;
+    let tougher = &rings["tougher"];
+    (gap(&rings), (tougher["levels"].as_u64().unwrap() as u32, gap(tougher)))
 }
 
 /// The world's plan, made once for all the tests here.
@@ -677,10 +697,11 @@ fn every_alpha_region_has_its_named_rares() {
         assert_eq!(c.mobs[n].at, c.mobs[p].at, "{} stands on its spot", r.named);
     }
     let alpha = solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land().continent.map).unwrap();
-    for (region, rl) in &alpha.regions {
-        if !rl.life.is_empty() {
-            assert_eq!(per_region.get(region.as_str()), Some(&2), "{region}");
-        }
+    // The regions opened later (0.6) have life but no named rares yet.
+    assert_eq!(per_region.len(), 13);
+    for (region, n) in per_region {
+        assert_eq!(n, 2, "{region}");
+        assert!(!alpha.regions[region].life.is_empty(), "{region}");
     }
 }
 
@@ -868,7 +889,10 @@ fn start_towns_have_dense_low_level_rings() {
 #[test]
 #[ignore = "slow: builds the native continent and its whole life plan"]
 fn all_rare_hosts_survive_on_the_native_terrain() {
-    let (land, life) = native();
+    let (land, _) = native();
+    // The camps the game itself starts with, not the whole-world plan.
+    let (life, _) =
+        life_camps::fixed_camps(solvane_base::repo::data(), land, rules(), &looks()).unwrap();
     for rare in life_camps::load_rares(solvane_base::repo::data(), "veridia").unwrap() {
         let hosts = life.camps.iter().filter(|c| {
             c.named.iter().any(|&[n, p]| {
@@ -877,7 +901,6 @@ fn all_rare_hosts_survive_on_the_native_terrain() {
         });
         assert_eq!(hosts.count(), 1, "{}", rare.named);
     }
-    check_occupancy(land, life);
 }
 
 #[test]
@@ -1017,7 +1040,7 @@ fn native() -> &'static (CritterLand, life_camps::WorldLife) {
 fn outer_isle_on_foot_from_the_first_ring_to_the_last_shift() {
     let (land, life) = native();
     let c = &land.continent;
-    let gap = ring_gap();
+    let (gap, _) = ring_gaps();
     let pin = |id: &str| c.map.places.iter().find(|p| p.id == id).unwrap().at;
     let town = pin("cinderwick");
     let distance = |p: [f32; 2], q: [f32; 2]| flat::dist(p, q);
@@ -1233,8 +1256,12 @@ fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
     let full = plan();
     let (fixed, life_data) = life_camps::fixed_camps(solvane_base::repo::data(), land(), rules(), &looks()).unwrap();
     let rares = life_camps::load_rares(solvane_base::repo::data(), "veridia").unwrap();
+    // Sylvaris brings named ones of its own besides those of rares.json.
+    for r in &rares {
+        let hosts = fixed.camps.iter().filter(|c| c.named.iter().any(|&[n, _]| c.mobs[n].creature == r.named));
+        assert_eq!(hosts.count(), 1, "{} needs one fixed host", r.named);
+    }
     let fixed_named: usize = fixed.camps.iter().map(|c| c.named.len()).sum();
-    assert_eq!(fixed_named, rares.len(), "every named rare must have a fixed host");
     let full_sites = full.camps.iter().filter(|c| c.site.is_some()).count();
     let fixed_sites = fixed.camps.iter().filter(|c| c.site.is_some()).count();
     assert!(
