@@ -67,6 +67,7 @@ impl QuestBook {
                 }
                 if s.kind == StepKind::Discover
                     && !fixtures::ALL.contains(&s.fixture.as_deref().unwrap_or(""))
+                    && s.fixture.as_deref().and_then(dives::find).is_none()
                 {
                     return Err(err("unknown discovery fixture"));
                 }

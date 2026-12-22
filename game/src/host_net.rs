@@ -1016,7 +1016,7 @@ impl Host {
 
     fn recycle_mirror_camp_mob(&mut self, m: &MobNet) -> Result<(), String> {
         let u = m.unit;
-        let (sheet, name, rank, faction, boss) = self.build_mob_sheet(&m.creature, m.level)?;
+        let (sheet, name, rank, faction, boss, seabed) = self.build_mob_sheet(&m.creature, m.level)?;
         let level = sheet.level;
         let team = if m.watch {
             faction
@@ -1035,6 +1035,7 @@ impl Host {
             level,
             rank,
             boss,
+            seabed,
             underground: m.underground,
             unit: u,
             camp: m.camp,

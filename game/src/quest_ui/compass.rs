@@ -35,6 +35,7 @@ impl Compass<'_> {
                 if !self.floor.map_or_else(
                     // The buoy marks a surface approach even from the high road.
                     || id == solvane_rules::quests::fixtures::WATERPROOF_BOOK
+                        || solvane_rules::quests::dives::find(id).is_some_and(|f| f.wet)
                         || solvane_rules::fight::same_floor(self.feet, at),
                     |f| f.shows(at),
                 ) {

@@ -1,0 +1,95 @@
+[
+  {
+    "kind": "catch",
+    "hours": [5, 8],
+    "prompt": "the fish tally",
+    "title": "The first basket",
+    "trace": "An empty basket sheds silver scales through the boards. Someone has tallied eleven dozen fish, then crossed out twelve.\n\nThe catch comes up at dawn, from five until eight. Old Fenn pays a penny for every fish that gets as far as the stall.",
+    "live": [
+      {
+        "say": "“Eleven dozen for the market!” A splash. “Ten dozen!”",
+        "body": "The first basket comes over the side with a dozen bright tails through the wicker. One quick turn and the whole bottom opens. Below the pier the shoal scatters in eleven directions.\n\nA small crab hangs on to the last fish. Old Fenn has entered it under staff meals."
+      }
+    ]
+  },
+  {
+    "kind": "shade",
+    "hours": [9, 12],
+    "prompt": "the disputed receipt",
+    "title": "One awning, two landlords",
+    "trace": "Two copies of the lease hang from one nail. The first sells the awning. The second rents out the patch of shade under it.\n\nThe surveyor measures between nine and noon. Lix Shade and Bim Bright have each supplied a ruler.",
+    "live": [
+      {
+        "say": "“Your peg is on my side!” “Wait a minute. It’ll be on yours.”",
+        "body": "Every time the awning’s shadow moves, the clerk slides the brass peg along the scale. Lix charges Bim by the inch. Bim charges Lix for the use of his inches.\n\nSomeone has chalked a third line on the paving. It belongs to the tax office."
+      }
+    ]
+  },
+  {
+    "kind": "trial",
+    "hours": [13, 16],
+    "prompt": "the betting slip",
+    "title": "Oona’s flotation trials",
+    "trace": "A smudged drawing shows a pig bladder tied to a test weight. On the back is a plan of the harbour roofs with odds against each chimney.\n\nOona Fizz runs the trials at the quay winch between one and four each afternoon.",
+    "live": [
+      {
+        "say": "“Five brass on the bakery!” A weight whistles past the top of the winch.",
+        "body": "The bladder takes the weight straight up. The crowd ducks on the way down. There is a neat round hole in the baker’s weathercock from yesterday.\n\nOona has tied a line to this one. Nobody has told the bookies."
+      }
+    ]
+  },
+  {
+    "kind": "shift",
+    "hours": [17, 20],
+    "prompt": "the supper list",
+    "title": "The second sitting",
+    "trace": "The inn keeps a bell by the door. A floury hand has chalked up the evening shift, five until eight. All the names have ticks. One has a claw print.\n\nPax Bell keeps a clean bowl ready for whoever comes off the works road last.",
+    "live": [
+      {
+        "say": "The shift bell rings. “First bowl to the last one off the works road!”",
+        "body": "Boots full of ash clatter up to the inn. Thin broth today. The shift has voted to leave one bowl untouched until the Good Aunt’s fate is settled.\n\nAt the bottom of the list a crab has made a small, emphatic cut."
+      },
+      {
+        "after": "the_price_of_a_kitchen",
+        "say": "“To the Good Aunt!” The shift raises its bowls. The smell of fish stew reaches the street.",
+        "body": "The first stew from the galley is thick enough to hold a spoon upright. Pax taps the bell and reads the list from top to bottom. There is still one more helping than there are names."
+      },
+      {
+        "after": "a_debt_in_brass",
+        "say": "“A full wage and a full bowl!” The shift toasts the eighteen families.",
+        "body": "Onion soup with a heel of bread, paid for in brass. Eighteen families have signed for their wages. The last line has a circle drawn round it. Old Overtime still gets a bowl."
+      },
+      {
+        "after": "a_place_at_the_table",
+        "say": "“Another seat for the night crew!” The shift toasts the name on the spoon.",
+        "body": "Pax sets out an extra bowl of red pepper stew and calls your name off the handle of the old spoon. A little claw taps the side of the bowl twice.\n\nSomebody has scratched your name into the supper list for good."
+      }
+    ]
+  },
+  {
+    "kind": "landing",
+    "hours": [21, 2],
+    "prompt": "the lamp keeper’s orders",
+    "title": "Two short flashes",
+    "trace": "Green wax has run down the front of the smugglers’ shelter. Behind the shutter a strip of paper says to show two flashes between nine at night and two in the morning.\n\nOld Fenn recognises the hand. He won’t say how.",
+    "live": [
+      {
+        "say": "A green light winks twice. “Keep the oars wrapped till the last crate is ashore.”",
+        "body": "Two short flashes. Two answers from beyond the rocks. A low hull scrapes the shingle. Its cargo sheet has columns for salt, sailcloth and unrelated personal cheese.\n\nBy weight, nine tenths of the boat is personal."
+      }
+    ]
+  },
+  {
+    "kind": "wrack",
+    "after_squall_hours": 3,
+    "prompt": "the tide marks",
+    "title": "A house on the strand",
+    "trace": "A scrap of green paint clings to the tide gauge beside the boiler. Slip Plumb checks the strand for fresh wreckage in the three hours after a sea squall.\n\nHe wants a second witness before he declares a whole street missing.",
+    "live": [
+      {
+        "say": "Something green has washed up beside the boiler. There’s a brass number on it.",
+        "body": "Purple mussels cling to a plank still bearing half a letter box. There’s a brass twelve and the last of a painted address. Lower Copper Street.\n\nA rent demand inside the box is dry, folded and dated tomorrow."
+      }
+    ]
+  }
+]

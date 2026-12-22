@@ -1059,6 +1059,19 @@ impl SoundBook {
                 out.push(ui("loot_open"));
                 out.push(ui("item_pick").after(0.12));
             }
+            Event::ProgressKeyFound { who, fixture_id, .. } if fixture_id.starts_with("coast/") => {
+                if *who == own {
+                    match fixture_id.as_str() {
+                        "coast/bell" => out.push(Cue::ui("ambience/bell").tuned(0.74)),
+                        "coast/echo" => {
+                            for (delay, pitch) in [(0.,0.74), (0.86,0.74), (2.12,1.08)] {
+                                out.push(Cue::ui("ambience/bell").tuned(pitch).after(delay));
+                            }
+                        }
+                        _ => out.push(ui("item_pick")),
+                    }
+                }
+            }
             Event::ProgressKeyFound { pulled: false, .. } => {
                 out.push(ui("item_pick"));
             }

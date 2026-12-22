@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.783 (2026-12-22)
+## 0.784 (2026-12-22)
 
 Fewer hitches when a place or a crowd comes near, with the same picture (Engine 0.469):
 
@@ -11,6 +11,12 @@ Fewer hitches when a place or a crowd comes near, with the same picture (Engine 
 - The heap counter behind the memory readout is split over the threads. All cores took turns at one number on every allocation; with four of them allocating at once, each allocation is now three to four times as fast.
 - Hosting for friends: each message is no longer written out twice more only to count its bytes.
 - The survey of which creatures are near no longer copies hundreds of names four times a second.
+
+## 0.783 (2026-12-22)
+
+- [The Brass Coast](docs/BRASS_COAST.md) adds 40 optional quests, seven new quest givers, six recurring events and eight named encounters. Follow the market’s argument about shade, ask Old Fenn about the dawn catch or find the diving society’s helmet shed east of the Good Aunt.
+- Swim through the Wreck Garden and kelp to Lower Copper Street. Find Pella, catch your breath under two brass domes, earn five permanent diving upgrades and hear what answers Keeper Orr. Take the two-way siphon to Blackwater or follow the last depth marker into the Blue Hole.
+- Seabed hunters stay below the surface. The use key can inspect a nearby find after you finish speaking to a resident. Each player keeps their discoveries, even before signing a contract.
 
 ## 0.782 (2026-12-22)
 

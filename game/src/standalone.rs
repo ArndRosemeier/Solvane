@@ -21,7 +21,7 @@
 use crate::coop::Notice;
 use crate::game_server::GameServer;
 use crate::host::overland::{OverlandStreamer, MAX_CELLS_PER_TICK};
-use crate::host::{Host, TICK_HZ};
+use crate::host::{Host, Mob, TICK_HZ};
 use crate::intent::PlayerId;
 use solvane_rules::save::{now_s, CharacterSave, SaveDir, WorldSave};
 use std::sync::mpsc::{channel, Receiver};
@@ -29,21 +29,19 @@ use std::time::{Duration, Instant};
 
 /// How far above its feet a moving mob looks for the floor (steps, slopes).
 pub const STEP_M: f32 = 0.6;
-/// The height a body is placed by when its own is not known.
-const BODY_M: f32 = 1.6;
 /// How often the world is saved while the server runs.
 pub const SAVE_EVERY: Duration = Duration::from_secs(120);
 /// How often the console says how the server is doing.
 const REPORT_EVERY: Duration = Duration::from_secs(60);
 
-/// Where a mob's body stands at `[x, y, z]`, for a body `tall` metres high.
-pub type Ground = Box<dyn Fn([f32; 3], f32) -> f32>;
+/// Where this mob stands at `[x, y, z]`, including its own buoyancy.
+pub type Ground = Box<dyn Fn(&Mob, [f32; 3]) -> f32>;
 /// Where a joining player stands.
 pub type ArriveFn = Box<dyn Fn(&Host, PlayerId, &CharacterSave) -> ([f32; 3], f32)>;
 
 /// Moves every awake mob that has an order for `dt` seconds, onto the floor
 /// under it (`ground`); nothing solid stops it (see the module's notes).
-pub fn move_mobs(h: &mut Host, dt: f32, ground: &dyn Fn([f32; 3], f32) -> f32) {
+pub fn move_mobs(h: &mut Host, dt: f32, ground: &dyn Fn(&Mob, [f32; 3]) -> f32) {
     let units: Vec<_> = h.awake_mobs().iter().copied().collect();
     for u in units {
         let Some(o) = h.mob_order(u, dt) else {
@@ -55,7 +53,7 @@ pub fn move_mobs(h: &mut Host, dt: f32, ground: &dyn Fn([f32; 3], f32) -> f32) {
         f[2] += o.velocity[2] * dt;
         // A mob that stands still keeps its ground.
         if f[0] != m.feet[0] || f[2] != m.feet[2] || o.teleport.is_some() {
-            f[1] = ground([f[0], f[1] + STEP_M, f[2]], BODY_M);
+            f[1] = ground(m, [f[0], f[1] + STEP_M, f[2]]);
         }
         h.report_mob(u, f, false);
     }

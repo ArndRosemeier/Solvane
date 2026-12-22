@@ -69,6 +69,9 @@ pub struct CreatureDef {
     /// Spawns only between dusk and dawn (`ai.json` day_night).
     #[serde(default)]
     pub night_only: bool,
+    /// Walks the bottom of flooded terrain instead of floating at the surface.
+    #[serde(default)]
+    pub seabed: bool,
     /// Chance a kill also leaves one plain piece of armour the looter can wear
     /// (the start towns' undead and outlaws: early gear comes from hunting).
     #[serde(default)]
@@ -91,6 +94,9 @@ pub struct BossDef {
     #[serde(default)]
     pub zone: Option<String>,
     pub place: String,
+    /// A named bottom dweller keeps its depth when it replaces its host.
+    #[serde(default)]
+    pub seabed: bool,
     /// Same fallback when a named guardian replaces a regular one.
     #[serde(default)]
     pub guarantee_gear: bool,

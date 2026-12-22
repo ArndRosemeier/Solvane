@@ -31,7 +31,20 @@ impl TalkClick {
     /// The person to talk to among those in reach (`(distance, id)`): the
     /// one clicked while still in reach, else the nearest. Out of reach,
     /// the clicked one is forgotten.
-    pub fn near<'a>(&mut self, in_reach: impl IntoIterator<Item = (f32, &'a str)>) -> Option<String> {
+    pub fn near<'a>(
+        &mut self,
+        in_reach: impl IntoIterator<Item = (f32, &'a str)>,
+    ) -> Option<String> {
+        self.near_before_inspection(in_reach, || None)
+    }
+
+    /// Between conversations, let a closer inscription or discovery have
+    /// the key. Retain the selected person for the next press after reading.
+    pub fn near_before_inspection<'a>(
+        &mut self,
+        in_reach: impl IntoIterator<Item = (f32, &'a str)>,
+        inspection: impl FnOnce() -> Option<f32>,
+    ) -> Option<String> {
         let mut nearest: Option<(f32, &str)> = None;
         let mut chosen_here = false;
         for (d, id) in in_reach {
@@ -40,12 +53,15 @@ impl TalkClick {
                 nearest = Some((d, id));
             }
         }
-        if chosen_here {
-            return self.chosen.clone();
+        if !chosen_here {
+            self.chosen = None;
+            self.pressed = false;
         }
-        self.chosen = None;
-        self.pressed = false;
-        nearest.map(|(_, id)| id.to_owned())
+        let (distance, id) = nearest?;
+        if !self.pressed && inspection().is_some_and(|d| d < distance) {
+            return None;
+        }
+        self.chosen.clone().or_else(|| Some(id.to_owned()))
     }
 }
 
@@ -58,7 +74,10 @@ mod tests {
         let mut t = TalkClick::default();
         assert_eq!(t.near([(2.0, "maren"), (1.0, "bo")]).as_deref(), Some("bo"));
         t.clicked("maren");
-        assert_eq!(t.near([(2.0, "maren"), (1.0, "bo")]).as_deref(), Some("maren"));
+        assert_eq!(
+            t.near([(2.0, "maren"), (1.0, "bo")]).as_deref(),
+            Some("maren")
+        );
         assert!(t.take_press());
         assert!(!t.take_press(), "a click presses once");
         // Walked off from Maren: the nearest again, and she is forgotten.

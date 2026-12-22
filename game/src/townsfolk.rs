@@ -335,7 +335,10 @@ impl<'a> PostSites<'a> {
         let mut venues = std::collections::BTreeSet::new();
         let mut taken = Vec::new();
         for p in book.people_of(town) {
-            let at = if let Some(id) = p.underways() {
+            let at = if p.post == "diving_society" {
+                let [x,z] = crate::shallows::SHED;
+                Some(StandingPost { spot: [(x+2.6).into(), (z-1.6).into(), 0.], deck:None })
+            } else if let Some(id) = p.underways() {
                 below_market::post(id)
             } else if p.station().is_some() {
                 // Never let the search for spare street room move a keeper

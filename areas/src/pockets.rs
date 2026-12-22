@@ -29,7 +29,18 @@ pub struct PocketsFile {
     pub note: String,
     pub pockets: Vec<PocketSpec>,
     #[serde(default)]
+    pub blue_holes: Vec<BlueHole>,
+    #[serde(default)]
     pub wayfinding: WayfindingSpec,
+}
+
+/// A submerged drop with a level foot and an unbroken swim up the middle.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlueHole {
+    at: [f32; 2],
+    radius_m: f32,
+    drop_m: f32,
 }
 
 /// Rules for deterministic road signposts and Concord stone milestones.
@@ -634,6 +645,7 @@ pub struct WayfindingPlan {
 #[derive(Debug, Clone, Default)]
 pub struct PocketPlan {
     pub pockets: Vec<PlannedPocket>,
+    pub blue_holes: Vec<BlueHole>,
     pub wayfinding: WayfindingPlan,
 }
 
@@ -683,6 +695,7 @@ impl PocketPlan {
         }
         let wayfinding = plan_wayfinding(c, &pockets, &file.wayfinding);
         PocketPlan {
+            blue_holes: file.blue_holes,
             pockets,
             wayfinding,
         }
@@ -697,6 +710,12 @@ impl PocketPlan {
     pub fn shape_height(&self, x: f32, z: f32, mut h: f32) -> f32 {
         for p in &self.pockets {
             h = p.shape_height(x, z, h);
+        }
+        for hole in &self.blue_holes {
+            if (x - hole.at[0]).abs() < hole.radius_m && (z - hole.at[1]).abs() < hole.radius_m {
+                let r = dist([x, z], hole.at) / hole.radius_m;
+                h -= hole.drop_m * (1. - smoothstep(0.35, 1., r));
+            }
         }
         h
     }

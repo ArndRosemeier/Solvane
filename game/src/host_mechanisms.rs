@@ -128,8 +128,8 @@ enum Action {
     Grate(Leaf),
     /// A consequence at another site, readable but never directly actuated.
     Evidence,
-    /// The clam stays open for the next diver, even on a different contract.
-    WaterproofBook,
+    /// Personal finds can precede their quests. A siphon remains usable after discovery.
+    Find { label: &'static str, wet: bool, passage: Option<Pos> },
     /// Dedicated shared world-progress key source (never touches player inventory).
     KeySource {
         label: String,
@@ -399,7 +399,7 @@ impl Mechanism {
             | Action::ProgressDoor { leaf: l, .. } => Some(l),
             Action::KeySource { .. }
             | Action::Evidence
-            | Action::WaterproofBook
+            | Action::Find { .. }
             | Action::Cache { .. }
             | Action::Sluice { .. }
             | Action::Pyre => None,
@@ -425,7 +425,7 @@ impl Mechanism {
                     !hint.trim().is_empty() && l.side(self.at) > Self::HALF_DEPTH
                 }
                 Action::Unlock(_, key) => !key.trim().is_empty(),
-                Action::Grate(_) | Action::Hatch(_) | Action::Evidence | Action::WaterproofBook => true,
+                Action::Grate(_) | Action::Hatch(_) | Action::Evidence | Action::Find { .. } => true,
                 Action::KeySource {
                     label, key_name, display, ..
                 } => {
@@ -1593,7 +1593,13 @@ impl Host {
         self.install_mechanism(Mechanism {
             id: solvane_rules::quests::fixtures::WATERPROOF_BOOK.into(),
             at,
-            action: Action::WaterproofBook,
+            action: Action::Find { label: "Inspect the brass-bound book", wet: true, passage: None },
+        })
+    }
+
+    pub(crate) fn install_find(&mut self, f: &'static solvane_rules::quests::dives::Find, at: Pos, passage: Option<Pos>) -> Result<(), String> {
+        self.install_mechanism(Mechanism {
+            id: f.id.clone(), at, action: Action::Find { label: &f.label, wet: f.wet, passage },
         })
     }
 
@@ -1602,7 +1608,7 @@ impl Host {
     pub(crate) fn quest_fixture(&self, id: &str) -> Option<Pos> {
         let m = self.mechanisms.by_id.get(id)?;
         match m.action {
-            Action::KeySource { .. } | Action::Raise(..) | Action::WaterproofBook => Some(m.at),
+            Action::KeySource { .. } | Action::Raise(..) | Action::Find { .. } => Some(m.at),
             Action::Evidence if self.mechanism_open(id) => Some(m.at),
             _ => None,
         }
@@ -1614,7 +1620,7 @@ impl Host {
             return false;
         };
         // An impression taken before hearing about the job is still good in town.
-        if matches!(m.action, Action::WaterproofBook) {
+        if matches!(m.action, Action::Find { .. }) {
             return self.players.get(&who).is_some_and(|p| p.kit.discovered.contains(id));
         }
         self.mechanism_open(id)
@@ -1637,9 +1643,12 @@ impl Host {
         }
         let (feet, at, d) = self.reach_handle(who, |feet| m.handle(feet))?;
         let ready = match &m.action {
-            Action::WaterproofBook => {
+            Action::Find { wet, passage, .. } => {
                 let p = &self.players[&who];
-                p.swim.under && d <= 2. && !p.kit.discovered.contains(&m.id)
+                (!wet || p.swim.under) && d <= if *wet { solvane_rules::quests::dives::survey_reach(&p.kit.quests) } else { 2. }
+                    && (passage.is_some() || !p.kit.discovered.contains(&m.id))
+                    && (m.id != "coast/echo" || self.mechanism_open(solvane_rules::quests::fixtures::SHUTTER))
+                    && (m.id != "coast/hatch" || !self.fight.unit(p.unit).engaged())
             }
             Action::Hatch(_) => (feet[1] - at[1]).abs() <= 0.85
                 && self.town_entries().iter().any(|e| e.pin == m.id && e.contains(feet[0], feet[2])),
@@ -1678,12 +1687,25 @@ impl Host {
     }
 
     pub fn near_mechanism(&self, who: PlayerId) -> Option<&str> {
+        self.nearest_fixture(who).map(|(_, m)| m.id.as_str())
+    }
+
+    /// The reading the Talk key would offer without a nearby person.
+    /// A fixed mechanism takes precedence over a note. Only a discovery
+    /// should draw the key away from a conversation, never a nearby door.
+    pub fn inspection_distance(&self, who: PlayerId, note: Option<[f32; 2]>) -> Option<f32> {
+        if let Some((d, m)) = self.nearest_fixture(who) {
+            return matches!(m.action, Action::Find { .. }).then_some(d);
+        }
+        Some(flat::dist(self.players.get(&who)?.feet, note?))
+    }
+
+    fn nearest_fixture(&self, who: PlayerId) -> Option<(f32, &Mechanism)> {
         let feet = self.players.get(&who)?.feet;
         // A door handle lies just to one side of the leaf's centre.
         self.mechanisms.near(feet, super::LOOT_RANGE_M + Mechanism::HALF_DEPTH + 0.05)
-            .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m.id.as_str())))
-            .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1)))
-            .map(|(_, id)| id)
+            .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m)))
+            .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)))
     }
 
     /// The fixture a click on the world at `point` lands on: the nearest whose
@@ -1728,7 +1750,7 @@ impl Host {
         let m = &self.mechanisms.by_id[id];
         Some(match &m.action {
             Action::Grate(_) | Action::Evidence => return None,
-            Action::WaterproofBook => "Inspect the brass-bound book",
+            Action::Find { label, .. } => label,
             Action::Hatch(_) => "Unbar the hatch",
             Action::Raise(_, hint) => *hint,
             Action::Sluice { .. } => "Release the sluice",
@@ -1829,13 +1851,18 @@ impl Host {
                     why: Refused::CantNow,
                 });
             }
-            Action::WaterproofBook => {
+            Action::Find { passage, label, .. } => {
+                let (passage, label) = (*passage, *label);
                 p.kit.discovered.insert(id.to_owned());
+                if let Some(to) = passage {
+                    self.clear_threshold(who, to);
+                    self.water_report(who, false, false);
+                }
                 return self.emit(Event::ProgressKeyFound {
                     who,
                     finder: finder_name,
                     fixture_id: id.to_owned(),
-                    key_name: "brass-bound book".into(),
+                    key_name: label.into(),
                     pulled: false,
                 });
             }

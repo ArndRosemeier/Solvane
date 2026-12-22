@@ -4,7 +4,7 @@ use crate::host::Host;
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 
-pub(super) fn boxes(parts: &[(Place, Vec3)]) -> Vec<SolidBox> {
+pub(crate) fn boxes(parts: &[(Place, Vec3)]) -> Vec<SolidBox> {
     parts
         .iter()
         .map(|(p, h)| SolidBox {
