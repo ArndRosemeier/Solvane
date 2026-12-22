@@ -13,9 +13,10 @@
 //! banners at the ring's mouth. Local frame: +Z along the road (the camp's
 //! yaw), +X towards the carts.
 
-use super::{camp_world, CampFire, CampPlan, CampProp};
+use super::layout::{jitter, Burn, Layout};
+use super::CampPlan;
 use engine::prelude::*;
-use engine::settlement::camp::{CampSolid, CampSpot, CampSpotKind};
+use engine::settlement::camp::CampSpotKind;
 use solvane_base::flat;
 
 /// Half the open lane the road keeps through the camp (m).
@@ -38,78 +39,32 @@ const WAR_RED: [u8; 3] = [158, 58, 38];
 
 /// The plan of a caravan stop at `at`, its road along `yaw` (degrees).
 pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32) -> CampPlan {
-    let mut props = Vec::new();
-    let mut solids = Vec::new();
-    let mut spots = Vec::new();
-    let mut trodden = Vec::new();
-    let mut fires = Vec::new();
-    // A jitter of a few degrees per piece, the same for the same seed.
-    let mut n = seed;
-    let mut jitter = |span: f32| {
-        n = engine::rng::lowbias32(n.wrapping_add(0x9e37_79b9));
-        (n as f32 / u32::MAX as f32 - 0.5) * span
-    };
-    let world = |lx: f32, lz: f32| camp_world(at, yaw, lx, lz);
-    let put = |props: &mut Vec<CampProp>,
-               key: &'static str,
-               lx: f32,
-               lz: f32,
-               turn: f32,
-               place: &dyn Fn(Place) -> Place| {
-        let (x, z) = world(lx, lz);
-        props.push(CampProp {
-            key,
-            place: place(
-                Place::new(x, h_at(x, z) - 0.04, z).with_yaw_deg((yaw + turn).rem_euclid(360.0)),
-            ),
-        });
-        (x, z)
-    };
-    let solid = |solids: &mut Vec<CampSolid>, (x, z): (f32, f32), radius: f64, height: f64| {
-        solids.push(CampSolid {
-            foot: [x as f64, h_at(x, z) as f64, z as f64],
-            radius,
-            height,
-        });
-    };
-    let spot = |spots: &mut Vec<CampSpot>, kind, lx: f32, lz: f32, turn: f32| {
-        let (x, z) = world(lx, lz);
-        spots.push(CampSpot {
-            kind,
-            x: x as f64,
-            z: z as f64,
-            y: h_at(x, z) as f64,
-            yaw: (yaw + turn).to_radians() as f64,
-        });
-    };
+    let mut camp = Layout::new(at, yaw, h_at);
+    let mut jitter = jitter(seed);
 
     // The cook fire in the middle of the ring: the spit's own stone pit, logs
     // to sit on beside it.
-    let fire = put(&mut props, "cook_spit", RING_X, 0.0, 90.0, &|p| p);
-    solid(&mut solids, fire, 1.2, 1.6);
-    fires.push(CampFire {
-        pos: Vec3::new(fire.0, h_at(fire.0, fire.1) + 0.2, fire.1),
-        flames: true,
-        flame_scale: 0.55,
-        smoke_scale: 0.6,
-        intensity: 8.0,
-        range: 14.0,
-    });
-    trodden.push([fire.0 as f64, fire.1 as f64, (RING_R + 2.5) as f64]);
+    let fire = camp.put("cook_spit", RING_X, 0.0, 90.0, |p| p);
+    camp.solid(fire, 1.2, 1.6);
+    camp.fire(
+        fire.over(0.2),
+        Burn {
+            flame: 0.55,
+            smoke: 0.6,
+            intensity: 8.0,
+            range: 14.0,
+        },
+    );
+    camp.trod(fire, (RING_R + 2.5) as f64);
     for (lz, turn) in [(-2.6, 90.0), (2.7, 84.0)] {
-        let log = put(
-            &mut props,
-            "__log",
-            RING_X - 0.4,
-            lz,
-            turn + jitter(14.0),
-            &|p| p.with_stretch(Vec3::new(0.6, 0.75, 0.75)),
-        );
-        solid(&mut solids, log, 0.6, 0.5);
+        let log = camp.put("__log", RING_X - 0.4, lz, turn + jitter(14.0), |p| {
+            p.with_stretch(Vec3::new(0.6, 0.75, 0.75))
+        });
+        camp.solid(log, 0.6, 0.5);
     }
-    spot(&mut spots, CampSpotKind::Sit, RING_X - 0.5, -1.7, 0.0);
-    spot(&mut spots, CampSpotKind::Sit, RING_X - 0.5, 1.8, 180.0);
-    spot(&mut spots, CampSpotKind::Cook, RING_X + 1.5, 0.0, 270.0);
+    camp.spot(CampSpotKind::Sit, RING_X - 0.5, -1.7, 0.0);
+    camp.spot(CampSpotKind::Sit, RING_X - 0.5, 1.8, 180.0);
+    camp.spot(CampSpotKind::Cook, RING_X + 1.5, 0.0, 270.0);
 
     // Hide yurts round the fire, each door to it (two sleep at every
     // other door), and small hide tents between them.
@@ -117,113 +72,74 @@ pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32
         let a = a + jitter(8.0);
         let (s, c) = a.to_radians().sin_cos();
         let (lx, lz) = (RING_X + s * RING_R, c * RING_R);
-        let yurt = put(&mut props, "orc_yurt", lx, lz, a + 180.0, &|p| p);
-        solid(&mut solids, yurt, YURT_M, 3.1);
+        let yurt = camp.put("orc_yurt", lx, lz, a + 180.0, |p| p);
+        camp.solid(yurt, YURT_M, 3.1);
         if i % 2 == 0 {
             let r = RING_R - YURT_M as f32 - 1.0;
-            spot(&mut spots, CampSpotKind::Sleep, RING_X + s * r, c * r, a);
+            camp.spot(CampSpotKind::Sleep, RING_X + s * r, c * r, a);
         }
     }
     for a in TENT_TURNS {
         let a = a + jitter(10.0);
         let (s, c) = a.to_radians().sin_cos();
         let r = RING_R - 1.5;
-        let tent = put(
-            &mut props,
-            "tent_canvas",
-            RING_X + s * r,
-            c * r,
-            a + 180.0,
-            &|p| p.with_scale(1.25).with_tint(rgb(HIDE[0], HIDE[1], HIDE[2])),
-        );
-        solid(&mut solids, tent, 1.6, 1.9);
+        let tent = camp.put("tent_canvas", RING_X + s * r, c * r, a + 180.0, |p| {
+            p.with_scale(1.25).with_tint(rgb(HIDE[0], HIDE[1], HIDE[2]))
+        });
+        camp.solid(tent, 1.6, 1.9);
     }
 
     // Round the fire: rugs to sit on, pelts drying on frames, firewood.
     for (a, d) in [(205.0f32, 4.2f32), (320.0, 4.4), (95.0, 4.0)] {
         let (s, c) = (a + jitter(12.0)).to_radians().sin_cos();
         let turn = a + 90.0 + jitter(20.0);
-        put(&mut props, "hide_rug", RING_X + s * d, c * d, turn, &|p| {
+        camp.put("hide_rug", RING_X + s * d, c * d, turn, |p| {
             p.with_scale(0.95)
         });
     }
     for (a, d) in [(60.0f32, 5.6f32), (120.0, 5.5), (185.0, 5.8)] {
         let (s, c) = (a + jitter(15.0)).to_radians().sin_cos();
         // Long side to the fire, so the frame stays between the yurts.
-        let frame = put(
-            &mut props,
-            "pelt",
-            RING_X + s * d,
-            c * d,
-            a + jitter(10.0),
-            &|p| p,
-        );
-        solid(&mut solids, frame, 0.9, 0.8);
+        let frame = camp.put("pelt", RING_X + s * d, c * d, a + jitter(10.0), |p| p);
+        camp.solid(frame, 0.9, 0.8);
     }
     let wood = {
         let (s, c) = 280.0f32.to_radians().sin_cos();
-        put(
-            &mut props,
-            "firewood_heap",
-            RING_X + s * 5.4,
-            c * 5.4,
-            10.0,
-            &|p| p,
-        )
+        camp.put("firewood_heap", RING_X + s * 5.4, c * 5.4, 10.0, |p| p)
     };
-    solid(&mut solids, wood, 1.1, 0.9);
+    camp.solid(wood, 1.1, 0.9);
 
     // The ring's mouth: braziers and war banners facing the road.
     for side in [-1.0f32, 1.0] {
-        let b = put(
-            &mut props,
-            "gnoll_brazier",
-            -ROAD_M - 1.5,
-            side * 6.5,
-            90.0,
-            &|p| p,
+        let b = camp.put("gnoll_brazier", -ROAD_M - 1.5, side * 6.5, 90.0, |p| p);
+        camp.solid(b, 0.55, 1.25);
+        camp.fire(
+            b.over(1.12),
+            Burn {
+                flame: 0.32,
+                smoke: 0.3,
+                intensity: 5.5,
+                range: 10.0,
+            },
         );
-        solid(&mut solids, b, 0.55, 1.25);
-        fires.push(CampFire {
-            pos: Vec3::new(b.0, h_at(b.0, b.1) + 1.12, b.1),
-            flames: true,
-            flame_scale: 0.32,
-            smoke_scale: 0.3,
-            intensity: 5.5,
-            range: 10.0,
-        });
-        let f = put(
-            &mut props,
+        let f = camp.put(
             "camp_banner",
             -ROAD_M - 2.6,
             side * 4.2,
             90.0 + side * 8.0,
-            &|p| {
+            |p| {
                 p.with_scale(1.2)
                     .with_tint(rgb(WAR_RED[0], WAR_RED[1], WAR_RED[2]))
             },
         );
-        solid(&mut solids, f, 0.35, 2.8);
-        spot(
-            &mut spots,
-            CampSpotKind::Guard,
-            -ROAD_M - 1.0,
-            side * 3.0,
-            90.0,
-        );
+        camp.solid(f, 0.35, 2.8);
+        camp.spot(CampSpotKind::Guard, -ROAD_M - 1.0, side * 3.0, 90.0);
     }
 
     // Across the road: three carts parked along it, goods heaped between.
     for (lz, turn) in [(-9.0, 4.0), (0.5, -6.0), (9.5, 180.0)] {
-        let cart = put(
-            &mut props,
-            "caravan_cart",
-            ROAD_M + 4.5,
-            lz,
-            turn + jitter(10.0),
-            &|p| p,
-        );
-        solid(&mut solids, cart, 1.6, 1.8);
+        let cart = camp.put("caravan_cart", ROAD_M + 4.5, lz, turn + jitter(10.0), |p| p);
+        camp.solid(cart, 1.6, 1.8);
     }
     for (key, lx, lz, scale) in [
         ("crate_prop", 8.0, -4.4, 1.05),
@@ -234,61 +150,38 @@ pub fn caravan(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32
         ("barrel", 12.2, 1.6, 0.95),
         ("crate_prop", 12.6, -1.0, 1.0),
     ] {
-        let p = put(&mut props, key, lx, lz, jitter(60.0), &move |p| {
-            p.with_scale(scale)
-        });
-        solid(&mut solids, p, 0.6, 0.95);
+        let p = camp.put(key, lx, lz, jitter(60.0), |p| p.with_scale(scale));
+        camp.solid(p, 0.6, 0.95);
     }
-    trodden.push({
-        let (x, z) = world(ROAD_M + 6.0, 0.0);
-        [x as f64, z as f64, 9.0]
-    });
-    spot(&mut spots, CampSpotKind::Stand, ROAD_M + 2.0, -4.0, 270.0);
-    spot(&mut spots, CampSpotKind::Stand, ROAD_M + 2.2, 5.0, 250.0);
-    spot(&mut spots, CampSpotKind::Chant, RING_X - 4.0, -2.2, 60.0);
+    camp.trod(camp.foot(ROAD_M + 6.0, 0.0), 9.0);
+    camp.spot(CampSpotKind::Stand, ROAD_M + 2.0, -4.0, 270.0);
+    camp.spot(CampSpotKind::Stand, ROAD_M + 2.2, 5.0, 250.0);
+    camp.spot(CampSpotKind::Chant, RING_X - 4.0, -2.2, 60.0);
 
     // What a camp leaves about: gnawed bones by the ring, rag-hung stakes
     // at its edge, a cairn where the road comes in.
     for (lx, lz) in [(RING_X + 3.6, -4.8), (RING_X - 4.4, 5.0)] {
-        put(&mut props, "bone_pile", lx, lz, jitter(180.0), &|p| {
-            p.with_scale(0.9)
-        });
+        camp.put("bone_pile", lx, lz, jitter(180.0), |p| p.with_scale(0.9));
     }
     for (lx, lz) in [
         (RING_X - RING_R - 4.5, -6.0),
         (RING_X - RING_R - 4.0, 7.0),
         (RING_X + 2.0, -RING_R - 4.0),
     ] {
-        let s = put(&mut props, "rag_stake", lx, lz, jitter(120.0), &|p| p);
-        solid(&mut solids, s, 0.3, 2.0);
+        let s = camp.put("rag_stake", lx, lz, jitter(120.0), |p| p);
+        camp.solid(s, 0.3, 2.0);
     }
-    let cairn = put(
-        &mut props,
-        "stone_cairn",
-        ROAD_M + 2.5,
-        -17.0,
-        jitter(90.0),
-        &|p| p.with_scale(0.8),
-    );
-    solid(&mut solids, cairn, 0.9, 1.2);
+    let cairn = camp.put("stone_cairn", ROAD_M + 2.5, -17.0, jitter(90.0), |p| {
+        p.with_scale(0.8)
+    });
+    camp.solid(cairn, 0.9, 1.2);
 
     // Lookouts at both ends of the camp, watching the road.
-    spot(&mut spots, CampSpotKind::Guard, ROAD_M + 1.0, 15.0, 0.0);
-    spot(&mut spots, CampSpotKind::Guard, -ROAD_M - 1.0, -15.0, 180.0);
+    camp.spot(CampSpotKind::Guard, ROAD_M + 1.0, 15.0, 0.0);
+    camp.spot(CampSpotKind::Guard, -ROAD_M - 1.0, -15.0, 180.0);
 
     let reach = RING_R - RING_X + 4.0;
-    CampPlan {
-        centre: [at[0] as f64, at[1] as f64],
-        radius: reach as f64,
-        own_radius: reach as f64,
-        spots,
-        trodden,
-        mud: 0.0,
-        fires,
-        solids,
-        props,
-        bivouac: None,
-    }
+    camp.done(reach as f64, reach as f64)
 }
 
 /// How much of the watch-camp's trodden ground is mud (it stands in the fen).
@@ -319,49 +212,8 @@ const STAKE_R: f32 = 18.5;
 /// (local +X) towards the roads that meet there, its ring of tents round a
 /// great tree in the gap between them.
 pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> f32) -> CampPlan {
-    let mut props = Vec::new();
-    let mut solids = Vec::new();
-    let mut spots = Vec::new();
-    let mut trodden = Vec::new();
-    let mut fires = Vec::new();
-    let mut n = seed;
-    let mut jitter = |span: f32| {
-        n = engine::rng::lowbias32(n.wrapping_add(0x9e37_79b9));
-        (n as f32 / u32::MAX as f32 - 0.5) * span
-    };
-    let world = |lx: f32, lz: f32| camp_world(at, yaw, lx, lz);
-    let put = |props: &mut Vec<CampProp>,
-               key: &'static str,
-               lx: f32,
-               lz: f32,
-               turn: f32,
-               place: &dyn Fn(Place) -> Place| {
-        let (x, z) = world(lx, lz);
-        props.push(CampProp {
-            key,
-            place: place(
-                Place::new(x, h_at(x, z) - 0.04, z).with_yaw_deg((yaw + turn).rem_euclid(360.0)),
-            ),
-        });
-        (x, z)
-    };
-    let solid = |solids: &mut Vec<CampSolid>, (x, z): (f32, f32), radius: f64, height: f64| {
-        solids.push(CampSolid {
-            foot: [x as f64, h_at(x, z) as f64, z as f64],
-            radius,
-            height,
-        });
-    };
-    let spot = |spots: &mut Vec<CampSpot>, kind, lx: f32, lz: f32, turn: f32| {
-        let (x, z) = world(lx, lz);
-        spots.push(CampSpot {
-            kind,
-            x: x as f64,
-            z: z as f64,
-            y: h_at(x, z) as f64,
-            yaw: (yaw + turn).to_radians() as f64,
-        });
-    };
+    let mut camp = Layout::new(at, yaw, h_at);
+    let mut jitter = jitter(seed);
     let round = |a: f32, r: f32| {
         let (s, c) = a.to_radians().sin_cos();
         (WATCH_X + s * r, c * r)
@@ -369,57 +221,49 @@ pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> 
 
     // The great tree in the middle, a gibbet cage hung from its road-side
     // limb.
-    let tree = put(
-        &mut props,
-        "hanging_oak",
-        WATCH_X,
-        0.0,
-        200.0 + jitter(20.0),
-        &|p| p,
+    let tree = camp.put("hanging_oak", WATCH_X, 0.0, 200.0 + jitter(20.0), |p| p);
+    camp.solid(tree, 2.6, 7.0);
+    camp.put_sunk(
+        "gibbet_cage",
+        [WATCH_X + 3.8, 1.6],
+        jitter(40.0),
+        -2.4,
+        |p| p,
     );
-    solid(&mut solids, tree, 2.6, 7.0);
-    let (cx, cz) = world(WATCH_X + 3.8, 1.6);
-    props.push(CampProp {
-        key: "gibbet_cage",
-        place: Place::new(cx, h_at(cx, cz) + 2.4, cz)
-            .with_yaw_deg((yaw + jitter(40.0)).rem_euclid(360.0)),
-    });
 
     // The camp fire between the tree and the mouth, logs to sit on.
     let (fx, fz) = (WATCH_X + 7.0, -1.5);
-    let fire = put(&mut props, "campfire_ring", fx, fz, jitter(90.0), &|p| p);
-    solid(&mut solids, fire, 0.8, 0.4);
-    fires.push(CampFire {
-        pos: Vec3::new(fire.0, h_at(fire.0, fire.1) + 0.25, fire.1),
-        flames: true,
-        flame_scale: 0.5,
-        smoke_scale: 0.6,
-        intensity: 8.0,
-        range: 14.0,
-    });
+    let fire = camp.put("campfire_ring", fx, fz, jitter(90.0), |p| p);
+    camp.solid(fire, 0.8, 0.4);
+    camp.fire(
+        fire.over(0.25),
+        Burn {
+            flame: 0.5,
+            smoke: 0.6,
+            intensity: 8.0,
+            range: 14.0,
+        },
+    );
     for (lx, lz, turn) in [(fx, fz - 2.4, 90.0), (fx, fz + 2.4, 90.0)] {
-        let log = put(&mut props, "__log", lx, lz, turn + jitter(14.0), &|p| {
+        let log = camp.put("__log", lx, lz, turn + jitter(14.0), |p| {
             p.with_stretch(Vec3::new(0.6, 0.75, 0.75))
         });
-        solid(&mut solids, log, 0.6, 0.5);
+        camp.solid(log, 0.6, 0.5);
     }
-    spot(&mut spots, CampSpotKind::Sit, fx, fz - 1.6, 0.0);
-    spot(&mut spots, CampSpotKind::Sit, fx, fz + 1.6, 180.0);
-    spot(&mut spots, CampSpotKind::Chant, WATCH_X + 3.6, -3.6, 300.0);
-    trodden.push({
-        let (x, z) = world(WATCH_X + 3.0, 0.0);
-        [x as f64, z as f64, (WATCH_R + 2.0) as f64]
-    });
+    camp.spot(CampSpotKind::Sit, fx, fz - 1.6, 0.0);
+    camp.spot(CampSpotKind::Sit, fx, fz + 1.6, 180.0);
+    camp.spot(CampSpotKind::Chant, WATCH_X + 3.6, -3.6, 300.0);
+    camp.trod(camp.foot(WATCH_X + 3.0, 0.0), (WATCH_R + 2.0) as f64);
 
     // Wall tents round the tree, doors to it; one sleeper at every other.
     for (i, a) in WATCH_TENTS.into_iter().enumerate() {
         let a = a + jitter(8.0);
         let (lx, lz) = round(a, WATCH_R);
-        let tent = put(&mut props, "wall_tent", lx, lz, a + 90.0, &|p| p);
-        solid(&mut solids, tent, TENT_M, 2.8);
+        let tent = camp.put("wall_tent", lx, lz, a + 90.0, |p| p);
+        camp.solid(tent, TENT_M, 2.8);
         if i % 2 == 0 {
             let (sx, sz) = round(a, WATCH_R - TENT_M as f32 - 1.2);
-            spot(&mut spots, CampSpotKind::Sleep, sx, sz, a);
+            camp.spot(CampSpotKind::Sleep, sx, sz, a);
         }
     }
 
@@ -427,87 +271,63 @@ pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> 
     for a in STAKES {
         let a = a + jitter(4.0);
         let (lx, lz) = round(a, STAKE_R);
-        let st = put(
-            &mut props,
-            "stake_palisade",
-            lx,
-            lz,
-            a + 90.0 + jitter(6.0),
-            &|p| p,
-        );
+        let st = camp.put("stake_palisade", lx, lz, a + 90.0 + jitter(6.0), |p| p);
         let (s, c) = (a + 90.0).to_radians().sin_cos();
         for k in [-1.2f32, 1.2] {
-            solid(&mut solids, (st.0 + s * k, st.1 + c * k), 0.9, 1.6);
+            camp.solid(camp.beside(st, s * k, c * k), 0.9, 1.6);
         }
     }
 
     // A watchtower by the north stakes, looking down the road.
-    let tower = put(
-        &mut props,
+    let tower = camp.put(
         "watchtower",
         WATCH_X + 6.0,
         13.5,
         90.0 + jitter(10.0),
-        &|p| p,
+        |p| p,
     );
-    solid(&mut solids, tower, 1.9, 6.5);
-    spot(&mut spots, CampSpotKind::Guard, WATCH_X + 8.6, 12.0, 90.0);
+    camp.solid(tower, 1.9, 6.5);
+    camp.spot(CampSpotKind::Guard, WATCH_X + 8.6, 12.0, 90.0);
 
     // The mouth: braziers and sun banners, guards facing the roads.
     for side in [-1.0f32, 1.0] {
-        let b = put(
-            &mut props,
-            "gnoll_brazier",
-            -ROAD_M - 2.0,
-            side * 6.0,
-            90.0,
-            &|p| p,
+        let b = camp.put("gnoll_brazier", -ROAD_M - 2.0, side * 6.0, 90.0, |p| p);
+        camp.solid(b, 0.55, 1.25);
+        camp.fire(
+            b.over(1.12),
+            Burn {
+                flame: 0.32,
+                smoke: 0.3,
+                intensity: 5.5,
+                range: 10.0,
+            },
         );
-        solid(&mut solids, b, 0.55, 1.25);
-        fires.push(CampFire {
-            pos: Vec3::new(b.0, h_at(b.0, b.1) + 1.12, b.1),
-            flames: true,
-            flame_scale: 0.32,
-            smoke_scale: 0.3,
-            intensity: 5.5,
-            range: 10.0,
-        });
-        let f = put(
-            &mut props,
+        let f = camp.put(
             "sun_banner",
             -ROAD_M - 3.0,
             side * 8.5,
             90.0 + side * 6.0,
-            &|p| p,
+            |p| p,
         );
-        solid(&mut solids, f, 0.35, 4.0);
-        spot(
-            &mut spots,
-            CampSpotKind::Guard,
-            -ROAD_M - 1.2,
-            side * 3.5,
-            90.0,
-        );
+        camp.solid(f, 0.35, 4.0);
+        camp.spot(CampSpotKind::Guard, -ROAD_M - 1.2, side * 3.5, 90.0);
     }
     for a in [300.0f32, 200.0] {
         let (lx, lz) = round(a, STAKE_R - 1.6);
-        let f = put(&mut props, "sun_banner", lx, lz, a + 90.0, &|p| {
-            p.with_scale(0.9)
-        });
-        solid(&mut solids, f, 0.35, 4.0);
+        let f = camp.put("sun_banner", lx, lz, a + 90.0, |p| p.with_scale(0.9));
+        camp.solid(f, 0.35, 4.0);
     }
 
     // A boardwalk over the churned mud from the road to the fire, two
     // sections laid end to end, a little crooked; sunk so its planks lie
     // a hand above the mud.
     for (i, lx) in BOARDWALK_X.into_iter().enumerate() {
-        put(
-            &mut props,
+        camp.put(
             "boardwalk",
             lx,
             BOARDWALK_Z + jitter(0.25),
             90.0 + jitter(3.0) + i as f32 * 180.0,
-            &|mut p| {
+            |mut p| {
                 p.position.y -= BOARDWALK_SINK_M;
                 p
             },
@@ -515,49 +335,31 @@ pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> 
     }
 
     // The crossroads' signpost, lettered when prepared (camps::SIGNPOST).
-    let sign = put(
-        &mut props,
+    let sign = camp.put(
         crate::camps::SIGNPOST,
         -ROAD_M - 1.0,
         -ROAD_M - 4.0,
         45.0 + jitter(10.0),
-        &|p| p,
+        |p| p,
     );
-    solid(&mut solids, sign, 0.35, 2.4);
+    camp.solid(sign, 0.35, 2.4);
 
     // Stores by the tents, a cart-load of the Order's crates.
     for (a, r, turn) in [(55.0f32, 7.0f32, 20.0f32), (250.0, 7.0, 160.0)] {
         let (lx, lz) = round(a, r);
-        let c = put(
-            &mut props,
-            "supply_crates",
-            lx,
-            lz,
-            turn + jitter(30.0),
-            &|p| p,
-        );
-        solid(&mut solids, c, 1.2, 1.4);
+        let c = camp.put("supply_crates", lx, lz, turn + jitter(30.0), |p| p);
+        camp.solid(c, 1.2, 1.4);
     }
-    spot(&mut spots, CampSpotKind::Stand, WATCH_X + 9.5, 4.5, 90.0);
-    spot(&mut spots, CampSpotKind::Stand, WATCH_X + 1.0, -8.0, 20.0);
+    camp.spot(CampSpotKind::Stand, WATCH_X + 9.5, 4.5, 90.0);
+    camp.spot(CampSpotKind::Stand, WATCH_X + 1.0, -8.0, 20.0);
     // Lookouts on the roads either way.
-    spot(&mut spots, CampSpotKind::Guard, -ROAD_M - 1.0, 16.0, 0.0);
-    spot(&mut spots, CampSpotKind::Guard, -ROAD_M - 1.0, -16.0, 180.0);
+    camp.spot(CampSpotKind::Guard, -ROAD_M - 1.0, 16.0, 0.0);
+    camp.spot(CampSpotKind::Guard, -ROAD_M - 1.0, -16.0, 180.0);
 
     let reach = STAKE_R - WATCH_X + 2.0;
-    CampPlan {
-        centre: [at[0] as f64, at[1] as f64],
-        radius: reach as f64,
-        own_radius: reach as f64,
-        spots,
-        trodden,
-        // A camp in the fen: its trodden ground is churned to mud.
-        mud: WATCH_MUD,
-        fires,
-        solids,
-        props,
-        bivouac: None,
-    }
+    // A camp in the fen: its trodden ground is churned to mud.
+    camp.muddy(WATCH_MUD);
+    camp.done(reach as f64, reach as f64)
 }
 
 /// The drowned village's ruins round its square (local x, z, which model,
@@ -592,56 +394,8 @@ pub fn sunken_village(
     seed: u32,
     h_at: &dyn Fn(f32, f32) -> f32,
 ) -> CampPlan {
-    let mut props = Vec::new();
-    let mut solids = Vec::new();
-    let mut spots = Vec::new();
-    let mut n = seed;
-    let mut jitter = |span: f32| {
-        n = engine::rng::lowbias32(n.wrapping_add(0x9e37_79b9));
-        (n as f32 / u32::MAX as f32 - 0.5) * span
-    };
-    let world = |lx: f32, lz: f32| camp_world(at, yaw, lx, lz);
-    // A ruin stands on the lowest ground under it, so no corner floats.
-    let low = |x: f32, z: f32, r: f32| {
-        [(0.0, 0.0), (r, 0.0), (-r, 0.0), (0.0, r), (0.0, -r)]
-            .iter()
-            .map(|(dx, dz)| h_at(x + dx, z + dz))
-            .fold(f32::MAX, f32::min)
-    };
-    let put = |props: &mut Vec<CampProp>,
-               key: &'static str,
-               lx: f32,
-               lz: f32,
-               turn: f32,
-               r: f32,
-               place: &dyn Fn(Place) -> Place| {
-        let (x, z) = world(lx, lz);
-        props.push(CampProp {
-            key,
-            place: place(
-                Place::new(x, low(x, z, r) - SUNKEN_SINK_M, z)
-                    .with_yaw_deg((yaw + turn).rem_euclid(360.0)),
-            ),
-        });
-        (x, z)
-    };
-    let solid = |solids: &mut Vec<CampSolid>, (x, z): (f32, f32), radius: f64, height: f64| {
-        solids.push(CampSolid {
-            foot: [x as f64, h_at(x, z) as f64, z as f64],
-            radius,
-            height,
-        });
-    };
-    let spot = |spots: &mut Vec<CampSpot>, kind, lx: f32, lz: f32, turn: f32| {
-        let (x, z) = world(lx, lz);
-        spots.push(CampSpot {
-            kind,
-            x: x as f64,
-            z: z as f64,
-            y: h_at(x, z) as f64,
-            yaw: (yaw + turn).to_radians() as f64,
-        });
-    };
+    let mut camp = Layout::new(at, yaw, h_at);
+    let mut jitter = jitter(seed);
     // Facing (degrees) from (lx, lz) to the square.
     let to_square = |lx: f32, lz: f32| flat::yaw_of([-lx, -lz]);
 
@@ -649,69 +403,118 @@ pub fn sunken_village(
     for (lx, lz, key) in SUNKEN_HOUSES {
         let (lx, lz) = (lx + jitter(2.0), lz + jitter(2.0));
         let face = to_square(lx, lz);
-        let h = put(&mut props, key, lx, lz, face + jitter(14.0), 3.0, &|p| {
-            p.with_roll_deg(jitter_free(lx, lz, 3.0))
-        });
-        solid(&mut solids, h, SUNKEN_HOUSE_M, 5.0);
+        let h = camp.put_low(
+            key,
+            [lx, lz],
+            face + jitter(14.0),
+            3.0,
+            SUNKEN_SINK_M,
+            |p| p.with_roll_deg(jitter_free(lx, lz, 3.0)),
+        );
+        camp.solid(h, SUNKEN_HOUSE_M, 5.0);
         let d = (lx * lx + lz * lz).sqrt().max(1.0);
         let door = 1.0 - (SUNKEN_HOUSE_M as f32 + 2.2) / d;
-        spot(&mut spots, CampSpotKind::Stand, lx * door, lz * door, face);
+        camp.spot(CampSpotKind::Stand, lx * door, lz * door, face);
     }
 
     // The leaning chapel tower, the landmark; two of Vane's dead keep it.
     let (tx, tz, lean_to, lean) = SUNKEN_TOWER;
-    let tower = put(&mut props, "chapel_tower_ruin", tx, tz, lean_to, 3.0, &|p| {
-        p.with_pitch_deg(lean)
-    });
-    solid(&mut solids, tower, 3.0, 12.0);
-    spot(&mut spots, CampSpotKind::Guard, tx - 4.5, tz - 3.0, to_square(tx, tz));
-    spot(&mut spots, CampSpotKind::Guard, tx + 1.0, tz - 5.0, to_square(tx, tz));
+    let tower = camp.put_low(
+        "chapel_tower_ruin",
+        [tx, tz],
+        lean_to,
+        3.0,
+        SUNKEN_SINK_M,
+        |p| p.with_pitch_deg(lean),
+    );
+    camp.solid(tower, 3.0, 12.0);
+    camp.spot(CampSpotKind::Guard, tx - 4.5, tz - 3.0, to_square(tx, tz));
+    camp.spot(CampSpotKind::Guard, tx + 1.0, tz - 5.0, to_square(tx, tz));
 
     // The square: the well and the toppled market cross.
-    let well = put(&mut props, "stone_well", -6.0, 3.0, jitter(360.0), 1.2, &|p| p);
-    solid(&mut solids, well, 1.2, 2.0);
-    let cross = put(&mut props, "fallen_cross", 1.5, -4.0, 30.0 + jitter(20.0), 1.4, &|p| p);
-    solid(&mut solids, cross, 1.6, 1.0);
-    spot(&mut spots, CampSpotKind::Stand, -2.0, 0.5, 200.0);
-    spot(&mut spots, CampSpotKind::Stand, -9.0, -2.0, 70.0);
-    spot(&mut spots, CampSpotKind::Chant, 4.5, -1.0, 250.0);
+    let well = camp.put_low(
+        "stone_well",
+        [-6.0, 3.0],
+        jitter(360.0),
+        1.2,
+        SUNKEN_SINK_M,
+        |p| p,
+    );
+    camp.solid(well, 1.2, 2.0);
+    let cross = camp.put_low(
+        "fallen_cross",
+        [1.5, -4.0],
+        30.0 + jitter(20.0),
+        1.4,
+        SUNKEN_SINK_M,
+        |p| p,
+    );
+    camp.solid(cross, 1.6, 1.0);
+    camp.spot(CampSpotKind::Stand, -2.0, 0.5, 200.0);
+    camp.spot(CampSpotKind::Stand, -9.0, -2.0, 70.0);
+    camp.spot(CampSpotKind::Chant, 4.5, -1.0, 250.0);
 
     // Rotten fences along the old garths, leaning every way.
-    for (i, (lx, lz)) in [(-24.0, 22.0), (-33.0, -2.0), (4.0, -32.0), (34.0, 14.0), (13.0, 31.0), (-14.0, 36.0)]
-        .into_iter()
-        .enumerate()
+    for (i, (lx, lz)) in [
+        (-24.0, 22.0),
+        (-33.0, -2.0),
+        (4.0, -32.0),
+        (34.0, 14.0),
+        (13.0, 31.0),
+        (-14.0, 36.0),
+    ]
+    .into_iter()
+    .enumerate()
     {
-        put(&mut props, "broken_fence", lx + jitter(2.0), lz + jitter(2.0), i as f32 * 67.0 + jitter(40.0), 1.5, &|p| {
-            // The model is a 1.9 m run: stretched along to about 2.7 m.
-            p.with_roll_deg(jitter_free(lx, lz, 9.0))
-                .with_stretch(Vec3::new(1.4, 1.0, 1.0))
-        });
+        camp.put_low(
+            "broken_fence",
+            [lx + jitter(2.0), lz + jitter(2.0)],
+            i as f32 * 67.0 + jitter(40.0),
+            1.5,
+            SUNKEN_SINK_M,
+            |p| {
+                // The model is a 1.9 m run: stretched along to about 2.7 m.
+                p.with_roll_deg(jitter_free(lx, lz, 9.0))
+                    .with_stretch(Vec3::new(1.4, 1.0, 1.0))
+            },
+        );
     }
 
     // Rotten jetties out from the drowned shore.
     for (lx, lz, turn) in [(-44.0, 6.0, 95.0), (36.0, -26.0, 305.0)] {
-        put(&mut props, "boardwalk", lx, lz, turn + jitter(6.0), 2.4, &|mut p| {
-            p.position.y += SUNKEN_SINK_M - 0.1;
-            p
-        });
+        camp.put_low(
+            "boardwalk",
+            [lx, lz],
+            turn + jitter(6.0),
+            2.4,
+            SUNKEN_SINK_M,
+            |mut p| {
+                p.position.y += SUNKEN_SINK_M - 0.1;
+                p
+            },
+        );
     }
 
-    // The swamp grown over it: bald cypresses in the shallows and on the
-    // levee all round, a few among the ruins, knees about their feet;
-    // rotten stumps, lily pads and the village's wreckage on the water.
+    overgrow(&mut camp, jitter);
+    camp.done(SUNKEN_REACH_M as f64, SUNKEN_REACH_M as f64)
+}
+
+/// The swamp grown over the drowned village: bald cypresses in the shallows
+/// and on the levee all round, a few among the ruins, knees about their feet;
+/// rotten stumps, lily pads and the village's wreckage on the water.
+fn overgrow(camp: &mut Layout, mut jitter: impl FnMut(f32) -> f32) {
+    let (tx, tz, ..) = SUNKEN_TOWER;
     let taken: Vec<(f32, f32, f32)> = SUNKEN_HOUSES
         .iter()
         .map(|&(lx, lz, _)| (lx, lz, SUNKEN_HOUSE_M as f32 + 3.5))
         .chain([(tx, tz, 6.0), (-6.0, 3.0, 3.0), (1.5, -4.0, 3.0)])
         .chain([(-44.0, 6.0, 7.0), (36.0, -26.0, 7.0)])
         .collect();
-    let people: Vec<(f64, f64)> = spots.iter().map(|s| (s.x, s.z)).collect();
-    let free = |lx: f32, lz: f32, room: f32| {
-        let (x, z) = world(lx, lz);
-        taken.iter().all(|&(tx, tz, r)| (lx - tx).hypot(lz - tz) > r)
-            && people
-                .iter()
-                .all(|&(px, pz)| (x as f64 - px).hypot(z as f64 - pz) > room as f64)
+    let free = |camp: &Layout, lx: f32, lz: f32, room: f32| {
+        taken
+            .iter()
+            .all(|&(tx, tz, r)| (lx - tx).hypot(lz - tz) > r)
+            && camp.clear_of_people(lx, lz, room)
     };
     let mut cypresses: Vec<(f32, f32)> = SUNKEN_CYPRESS_INNER.to_vec();
     for i in 0..SUNKEN_CYPRESS_RING {
@@ -720,64 +523,83 @@ pub fn sunken_village(
         cypresses.push((a.sin() * r, a.cos() * r));
     }
     for (lx, lz) in cypresses {
-        if !free(lx, lz, SUNKEN_CYPRESS_M as f32 + 1.0) {
+        if !free(camp, lx, lz, SUNKEN_CYPRESS_M as f32 + 1.0) {
             continue;
         }
         let size = 0.8 + 0.35 * (jitter(1.0) + 0.5);
-        let c = put(&mut props, BALD_CYPRESS, lx, lz, jitter(360.0), 1.5, &|p| {
-            p.with_scale(size).with_roll_deg(jitter_free(lx, lz, 4.0))
-        });
-        solid(&mut solids, c, SUNKEN_CYPRESS_M * size as f64, 12.0);
+        let c = camp.put_low(
+            BALD_CYPRESS,
+            [lx, lz],
+            jitter(360.0),
+            1.5,
+            SUNKEN_SINK_M,
+            |p| p.with_scale(size).with_roll_deg(jitter_free(lx, lz, 4.0)),
+        );
+        camp.solid(c, SUNKEN_CYPRESS_M * size as f64, 12.0);
         for _ in 0..2 {
             let (a, r) = (jitter(std::f32::consts::TAU), 3.0 + jitter(2.0));
             let (kx, kz) = (lx + a.sin() * r, lz + a.cos() * r);
             let size = 0.8 + 0.5 * (jitter(1.0) + 0.5);
             // Sunk so the mud skirt of the model lies under the water.
-            put(&mut props, "cypress_knees", kx, kz, jitter(360.0), 0.5, &|mut p| {
-                p.position.y -= 0.12 * size;
-                p.with_scale(size)
-            });
+            camp.put_low(
+                "cypress_knees",
+                [kx, kz],
+                jitter(360.0),
+                0.5,
+                SUNKEN_SINK_M,
+                |mut p| {
+                    p.position.y -= 0.12 * size;
+                    p.with_scale(size)
+                },
+            );
         }
     }
     for _ in 0..SUNKEN_STUMPS {
         let (a, r) = (jitter(std::f32::consts::TAU), 30.0 + jitter(32.0));
         let (lx, lz) = (a.sin() * r, a.cos() * r);
-        if free(lx, lz, 1.6) {
+        if free(camp, lx, lz, 1.6) {
             let size = 0.75 + 0.5 * (jitter(1.0) + 0.5);
-            let st = put(&mut props, "drowned_stump", lx, lz, jitter(360.0), 0.8, &|p| {
-                p.with_scale(size).with_roll_deg(jitter_free(lx, lz, 10.0))
-            });
-            solid(&mut solids, st, 0.6 * size as f64, 1.5);
+            let st = camp.put_low(
+                "drowned_stump",
+                [lx, lz],
+                jitter(360.0),
+                0.8,
+                SUNKEN_SINK_M,
+                |p| p.with_scale(size).with_roll_deg(jitter_free(lx, lz, 10.0)),
+            );
+            camp.solid(st, 0.6 * size as f64, 1.5);
         }
     }
     for _ in 0..SUNKEN_LILY_PATCHES {
         let (a, r) = (jitter(std::f32::consts::TAU), 31.0 + jitter(46.0));
         let (lx, lz) = (a.sin() * r, a.cos() * r);
-        if taken.iter().all(|&(tx, tz, room)| (lx - tx).hypot(lz - tz) > room - 1.5) {
+        if taken
+            .iter()
+            .all(|&(tx, tz, room)| (lx - tx).hypot(lz - tz) > room - 1.5)
+        {
             let size = 1.0 + 1.0 * (jitter(1.0) + 0.5);
-            put(&mut props, "lily_pads", lx, lz, jitter(360.0), 0.0, &|p| p.with_scale(size));
+            camp.put_low(
+                "lily_pads",
+                [lx, lz],
+                jitter(360.0),
+                0.0,
+                SUNKEN_SINK_M,
+                |p| p.with_scale(size),
+            );
         }
     }
     // The wreckage of each house drifts at its walls.
     for (hx, hz, _) in SUNKEN_HOUSES.iter().take(SUNKEN_DEBRIS) {
         let a = jitter(std::f32::consts::TAU);
         let r = SUNKEN_HOUSE_M as f32 + 1.8 + jitter(1.5);
-        put(&mut props, "floating_debris", hx + a.sin() * r, hz + a.cos() * r, jitter(360.0), 0.0, &|p| {
-            p.with_roll_deg(jitter_free(*hx, *hz, 8.0))
-        });
-    }
-
-    CampPlan {
-        centre: [at[0] as f64, at[1] as f64],
-        radius: SUNKEN_REACH_M as f64,
-        own_radius: SUNKEN_REACH_M as f64,
-        spots,
-        trodden: Vec::new(),
-        mud: 0.0,
-        fires: Vec::new(),
-        solids,
-        props,
-        bivouac: None,
+        camp.put_low(
+            "floating_debris",
+            [hx + a.sin() * r, hz + a.cos() * r],
+            jitter(360.0),
+            0.0,
+            SUNKEN_SINK_M,
+            |p| p.with_roll_deg(jitter_free(*hx, *hz, 8.0)),
+        );
     }
 }
 
@@ -893,7 +715,11 @@ mod tests {
         assert!(plan.spots.len() >= 10, "{} spots", plan.spots.len());
         assert!(plan.props.iter().any(|p| p.key == "chapel_tower_ruin"));
         let count = |key: &str| plan.props.iter().filter(|p| p.key == key).count();
-        assert!(count(BALD_CYPRESS) >= 12, "{} cypresses", count(BALD_CYPRESS));
+        assert!(
+            count(BALD_CYPRESS) >= 12,
+            "{} cypresses",
+            count(BALD_CYPRESS)
+        );
         assert!(count("lily_pads") >= 12 && count("floating_debris") == SUNKEN_DEBRIS);
     }
 
@@ -904,12 +730,19 @@ mod tests {
         // Water only west of x = 0, at 0.2 m.
         crate::camps::float_props(&mut plan, &|x, _| (x < 0.0).then_some(0.2));
         let kept: Vec<_> = plan.props.iter().filter(|p| p.key == "lily_pads").collect();
-        assert!(!kept.is_empty() && kept.len() < pads, "{} of {pads}", kept.len());
+        assert!(
+            !kept.is_empty() && kept.len() < pads,
+            "{} of {pads}",
+            kept.len()
+        );
         for p in kept {
             assert!(p.place.position.x < 0.0 && (p.place.position.y - 0.22).abs() < 1e-4);
         }
         // What does not float stays where it was put.
-        assert!(plan.props.iter().any(|p| p.key == BALD_CYPRESS && p.place.position.x > 0.0));
+        assert!(plan
+            .props
+            .iter()
+            .any(|p| p.key == BALD_CYPRESS && p.place.position.x > 0.0));
     }
 
     #[test]
