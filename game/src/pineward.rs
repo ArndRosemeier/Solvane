@@ -261,6 +261,25 @@ impl Grove {
 mod tests {
     use super::*;
 
+    /// The far form of the panes (`Art::home`) still has all of its glass, so
+    /// the windows glow from across the valley.
+    #[test]
+    fn a_cottages_windows_keep_their_glass_from_afar() {
+        let glass = |mesh: &Mesh| -> f32 {
+            let m = mesh.build();
+            let glows = |i: u32| m.surface_overrides.at_or(i as usize, m.surface).emission > 0.;
+            (m.indices.chunks_exact(3).filter(|t| glows(t[0])))
+                .map(|t| [t[0], t[1], t[2]].map(|i| m.positions[i as usize]))
+                .map(|[a, b, c]| (b - a).cross(c - a).length() / 2.)
+                .sum()
+        };
+        for room in [cottage::cottage(1).unwrap().room, bower::bower(0, None).unwrap().room] {
+            let (near, far) = (glass(&room), glass(&room.simplified(0.35)));
+            println!("{far:.2} of {near:.2} m² of glass is left");
+            assert!(near > 0.5 && far > near * 0.9, "{far:.2} of {near:.2} m² of glass is left");
+        }
+    }
+
     #[test]
     fn pineward_keeper_and_approach_fit_inside_the_actual_walls() {
         let room = cottage::cottage(1).unwrap();

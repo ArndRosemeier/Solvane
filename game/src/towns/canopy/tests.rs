@@ -483,3 +483,23 @@ fn check_well_stops(
     }
     Ok(())
 }
+
+/// The wells, the summit and the palace of the resonance are drawn from boxes
+/// laid on each other: no two of their faces may share a plane.
+#[test]
+#[ignore = "slow: surveys Sylvaris on the whole continent"]
+fn no_face_of_the_wells_flickers() -> EngineResult<()> {
+    let data = solvane_base::repo::data();
+    let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
+    let city = crate::sylvaris::City::survey(&land);
+    let (deck, glow, skin) = wells::build(&city)?.expect("Sylvaris has wells");
+    let mut check = engine::zfight::ZFightCheck::new();
+    for (name, mesh) in [("deck", deck), ("glow", glow), ("veil", skin)] {
+        check.add_built(name, mesh.built(), Mat4::IDENTITY);
+    }
+    let found = check.run();
+    println!("{}", found.summary(40));
+    let worst: f64 = found.spots(2.).iter().map(|s| s.area).fold(0., f64::max);
+    assert!(worst < 0.1, "{worst:.2} m² of the wells flickers");
+    Ok(())
+}
