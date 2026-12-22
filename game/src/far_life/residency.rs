@@ -20,6 +20,14 @@ struct Demand {
     surface: BTreeSet<String>,
 }
 
+/// Adds a name that is mostly there already (hundreds of mobs, a few dozen
+/// models), without making a copy of it to find that out.
+fn note(names: &mut BTreeSet<String>, id: &str) {
+    if !names.contains(id) {
+        names.insert(id.into());
+    }
+}
+
 impl Demand {
     fn survey(host: &Host, looks: &CreatureLooks, people: &HumanoidSpec) -> Self {
         let mut d = Self::default();
@@ -28,7 +36,7 @@ impl Demand {
                 continue;
             }
             if let Ok(id) = looks.model_for(&m.creature, m.variant) {
-                d.immediate.insert(id.into());
+                note(&mut d.immediate, id);
             }
         }
         for camp in host.camps() {
@@ -37,9 +45,9 @@ impl Demand {
                     continue;
                 }
                 if let Ok(id) = looks.model_for(&m.creature, slot) {
-                    d.nearby.insert(id.into());
+                    note(&mut d.nearby, id);
                     if camp.y.is_none() {
-                        d.surface.insert(id.into());
+                        note(&mut d.surface, id);
                     }
                 }
             }

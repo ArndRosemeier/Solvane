@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.783 (2026-12-22)
+
+Fewer hitches when a place or a crowd comes near, with the same picture (Engine 0.469):
+
+- The materials that first show in the middle of play (a doorway opening, a town's glass and falls) have their shader code checked on a loading thread; before, the first one of each held up a frame for 20 to 30 ms in the cloud (`materials_ahead`).
+- A town that comes near brings at most one picture new to the graphics card per frame, and a new crowd's pictures and buffers go up within the frame's budget.
+- The heap counter behind the memory readout is split over the threads. All cores took turns at one number on every allocation; with four of them allocating at once, each allocation is now three to four times as fast.
+- Hosting for friends: each message is no longer written out twice more only to count its bytes.
+- The survey of which creatures are near no longer copies hundreds of names four times a second.
+
 ## 0.782 (2026-12-22)
 
 Less work per frame, with the same picture:

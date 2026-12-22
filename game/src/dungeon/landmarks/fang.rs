@@ -7,7 +7,7 @@ use solvane_areas::{dungeon::Terraces, noise::Rng};
 mod current;
 mod procession;
 mod temple;
-pub(in crate::dungeon) use current::material;
+pub(crate) use current::material;
 const fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
 }
