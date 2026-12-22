@@ -10,6 +10,7 @@ fn veridia() -> Land {
     Land {
         window: None,
         area,
+        heights: Some(Remembered::new(continent.clone())),
         continent: Some(continent),
         towns: None,
         camps: None,

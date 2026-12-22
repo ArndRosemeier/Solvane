@@ -1,6 +1,6 @@
 //! Offline census using the exact terrain, fixed masks and cell planner of
 //! a solo host. Set SOLVANE_POPULATION_REPORT to also write a CSV of homes.
-use super::{prepare_land, root, Coop, Population, Rules};
+use super::{prepare_land, root, Population, Rules};
 use solvane_areas::life::rules::{EMBASSY_M, FACTION_GAP_M, GROUP_GAP_M};
 use solvane_areas::overland_cells::{overland_cell, CellPlanner};
 use solvane_game::ambient::CritterLand;
@@ -11,7 +11,7 @@ use std::io::{BufWriter, Write};
 #[ignore = "slow: builds the continent and surveys every streaming cell"]
 fn wilderness_census() {
     let rules = Box::leak(Box::new(Rules::load(root().join("../data")).unwrap()));
-    let land = prepare_land(rules, None, &Coop::Solo).unwrap();
+    let land = prepare_land(rules).unwrap();
     let guide = land.overland_guidelines;
     let c = land.continent;
     let habitat = CritterLand {
@@ -156,7 +156,7 @@ fn wilderness_treasure() {
     use solvane_game::dungeon::delves::treasure::survey;
 
     let rules = Box::leak(Box::new(Rules::load(root().join("../data")).unwrap()));
-    let land = prepare_land(rules, None, &Coop::Solo).unwrap();
+    let land = prepare_land(rules).unwrap();
     let c = &land.continent;
     let plans = solvane_game::camps::world_plans(&land.camps, c);
     let generate = || {

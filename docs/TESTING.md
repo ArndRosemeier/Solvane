@@ -991,6 +991,17 @@ load message. Leave the player's cache alone. Verify, screenshots and fixed
 steps wait for workers. For ordinary timing leave `ENGINE_VERIFY`,
 `ENGINE_SCREENSHOT` and `ENGINE_FIXED_DT` unset. Keep saves and options isolated.
 
+## Checking what loading and the land cost
+
+`SOLVANE_VERBOSE=1` prints a `start-up` line for every stage of loading, with its
+time and when it ended. `SOLVANE_DEMO=0` goes straight into the world.
+
+A change that should only make the land faster has to leave it the same land.
+`cargo run --release -p solvane_game --example land_cost` makes some of every
+kind of land without a graphics card (about a minute), and prints the seconds
+and a fingerprint for each kind of work. Run it before and after: the
+fingerprints must not change.
+
 ## What a run leaves behind
 
 - **`hitch.log`** in the folder the game runs from (`game\` for verify runs): every frame of 25 ms

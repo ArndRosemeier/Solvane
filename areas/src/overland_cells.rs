@@ -281,7 +281,7 @@ impl CellPlanner {
         cz: i32,
         continent: &Continent,
         land: &dyn LifeLand,
-        levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+        levels: crate::life::LevelsOf,
         enemies: &dyn Fn(&str, &str) -> bool,
     ) -> Vec<PlannedCamp> {
         let guide = self.guide.clone();

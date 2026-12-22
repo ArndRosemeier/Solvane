@@ -26,6 +26,8 @@ pub mod overland_cells;
 pub mod places;
 pub mod pockets;
 pub mod recipes;
+pub mod height_memo;
+mod spread;
 pub mod world;
 
 use data::*;
