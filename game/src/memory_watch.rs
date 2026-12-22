@@ -139,13 +139,32 @@ pub fn census(world: &engine::prelude::World) {
     }
 }
 
-/// Bytes the program's allocator holds now (the Rust heap; the GPU
-/// driver's own memory is not in it).
-static HEAP: AtomicU64 = AtomicU64::new(0);
+/// A count of its own cache lines, so that no other thread's writes slow it.
+#[repr(align(128))]
+struct Share(AtomicU64);
+
+/// Bytes the program's allocator holds now (the Rust heap; the GPU driver's
+/// own memory is not in it), in shares: with one count for everyone, every
+/// request of every thread waited for the same cache line, and loading asks
+/// for memory on all cores at once. What one thread takes another may give
+/// back, so a share alone means nothing (it wraps below zero); their sum does.
+static HEAP: [Share; 64] = [const { Share(AtomicU64::new(0)) }; 64];
+
+/// The share this thread counts in. Two threads may have the same one.
+#[inline]
+fn share() -> &'static AtomicU64 {
+    // Where a thread's own variables lie tells the threads apart. (While a
+    // thread ends they may be gone: then the first share takes it.)
+    let own = TRACING.try_with(|t| std::ptr::from_ref(t) as usize).unwrap_or(0) as u64;
+    let mixed = (own >> 6).wrapping_mul(0xD6E8_FEB8_6659_FD93) >> 58;
+    &HEAP[mixed as usize].0
+}
 
 /// The Rust heap now, in bytes (see [`Guarded`]).
 pub fn heap() -> u64 {
-    HEAP.load(Ordering::Relaxed)
+    let all = HEAP.iter().map(|s| s.0.load(Ordering::Relaxed));
+    // Read one after another while others write: never below nothing.
+    (all.fold(0, u64::wrapping_add) as i64).max(0) as u64
 }
 
 /// Requests of this many bytes or more print their size and call stack to
@@ -161,7 +180,7 @@ thread_local! {
 
 #[inline]
 fn granted(size: usize) {
-    HEAP.fetch_add(size as u64, Ordering::Relaxed);
+    share().fetch_add(size as u64, Ordering::Relaxed);
     let big = BIG.load(Ordering::Relaxed);
     if big != 0 && size as u64 >= big {
         trace_big(size);
@@ -217,7 +236,7 @@ unsafe impl GlobalAlloc for Guarded {
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         // SAFETY: as above.
         unsafe { System.dealloc(ptr, layout) }
-        HEAP.fetch_sub(layout.size() as u64, Ordering::Relaxed);
+        share().fetch_sub(layout.size() as u64, Ordering::Relaxed);
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
@@ -226,7 +245,7 @@ unsafe impl GlobalAlloc for Guarded {
         if p.is_null() {
             refused(new_size);
         } else {
-            HEAP.fetch_sub(layout.size() as u64, Ordering::Relaxed);
+            share().fetch_sub(layout.size() as u64, Ordering::Relaxed);
             granted(new_size);
         }
         p
@@ -607,6 +626,18 @@ mod tests {
         let mut l = String::new();
         s.write(&mut l).unwrap();
         assert!(l.starts_with("process ") && l.contains("commit"), "{l}");
+    }
+
+    #[test]
+    fn what_one_thread_takes_another_gives_back() {
+        std::thread::scope(|s| {
+            for _ in 0..8 {
+                s.spawn(|| granted(1000)); // seam-ok: a test's own threads
+            }
+        });
+        assert_eq!(heap(), 8000);
+        share().fetch_sub(8000, Ordering::Relaxed);
+        assert_eq!(heap(), 0);
     }
 
     #[test]

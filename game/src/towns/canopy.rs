@@ -18,6 +18,11 @@ mod roots;
 mod summit;
 mod wells;
 
+/// The light that rises in a canopy's wells.
+pub(crate) fn ascension() -> CustomMaterial {
+    CustomMaterial::new("Ascension", include_str!("canopy/well.wgsl")).see_through()
+}
+
 /// The bank beneath the rib vault or living arches needs room for their feet.
 pub(crate) fn court_bank(site: &Grove, x: f32, z: f32) -> bool {
     let c = city::HEART + Vec3::from_array(site.origin);
@@ -288,10 +293,7 @@ impl Build {
             let material = match materials.ascension {
                 Some(id) => id,
                 None => *materials.ascension.insert(
-                    world.add_material(
-                        CustomMaterial::new("Ascension", include_str!("canopy/well.wgsl"))
-                            .see_through(),
-                    )?,
+                    world.add_material(ascension())?,
                 ),
             };
             let id = world.place_prepared(skin, self.at)?;

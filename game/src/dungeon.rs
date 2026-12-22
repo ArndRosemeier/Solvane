@@ -16,6 +16,7 @@ pub mod hoist;
 pub mod ladder;
 mod hollow;
 mod landmarks;
+pub(crate) use landmarks::fang::material as reverse_current;
 pub mod tide;
 pub mod underways;
 mod weather;

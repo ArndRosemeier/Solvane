@@ -85,6 +85,23 @@ impl std::fmt::Display for CoopError {
 
 impl std::error::Error for CoopError {}
 
+/// How many bytes `v` takes as JSON, without writing them anywhere: the
+/// bandwidth readouts ask for it on every tick.
+pub fn json_size(v: &impl Serialize) -> u64 {
+    struct Size(u64);
+    impl std::io::Write for Size {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0 += bytes.len() as u64;
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut size = Size(0);
+    serde_json::to_writer(&mut size, v).map_or(0, |()| size.0)
+}
+
 impl From<serde_json::Error> for CoopError {
     fn from(e: serde_json::Error) -> Self {
         CoopError(format!("could not encode: {e}"))
@@ -488,7 +505,7 @@ impl<G: Game, T: Transport> Host<G, T> {
 
     fn tell_guest(&mut self, to: PlayerId, msg: &ToGuest<G::Character>) {
         let data = serde_json::to_value(msg).expect("our messages encode");
-        self.bytes_out += data.to_string().len() as u64;
+        self.bytes_out += json_size(&data);
         self.hub.send(data, Some(to));
     }
 
@@ -564,7 +581,7 @@ impl<G: Game, T: Transport> Host<G, T> {
             events: events.to_vec(),
             acks,
         })?;
-        self.bytes_out += data.to_string().len() as u64;
+        self.bytes_out += json_size(&data);
         if self.snapshot_pending() {
             self.following.push_back(data);
         } else {
@@ -591,7 +608,7 @@ impl<G: Game, T: Transport> Host<G, T> {
         let data = serde_json::to_value(ToGuest::Character {
             character: character.clone(),
         })?;
-        self.bytes_out += data.to_string().len() as u64;
+        self.bytes_out += json_size(&data);
         self.hub.send(data, Some(id));
         Ok(())
     }
@@ -1071,5 +1088,14 @@ impl<G: Game, T: Transport> Guest<G, T> {
             }
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_size_is_that_of_the_text() {
+        let v = serde_json::json!({"a": [1, 2.5, "ü\n"], "b": null});
+        assert_eq!(super::json_size(&v), v.to_string().len() as u64);
     }
 }

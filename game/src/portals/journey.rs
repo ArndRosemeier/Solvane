@@ -43,6 +43,18 @@ pub(super) struct Style {
     pub spark: [u8; 3],
 }
 
+/// The surface of every doorway; a journey's look is in its parameters.
+pub(crate) fn way_through() -> CustomMaterial {
+    CustomMaterial::new(
+        "Way through",
+        concat!(
+            include_str!("tunnel.wgsl"),
+            "\n",
+            include_str!("journey.wgsl")
+        ),
+    )
+}
+
 impl PortalLooks {
     /// The loading calibration uses the same camera and shader as the live gate.
     pub fn preview(
@@ -84,14 +96,7 @@ impl PortalLooks {
     }
 
     pub(super) fn material(&self, key: &str) -> CustomMaterial {
-        let mut mat = CustomMaterial::new(
-            "Way through",
-            concat!(
-                include_str!("tunnel.wgsl"),
-                "\n",
-                include_str!("journey.wgsl")
-            ),
-        );
+        let mut mat = way_through();
         mat.params = self.journeys.styles[key].params(&self.doorway);
         mat
     }

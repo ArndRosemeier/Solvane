@@ -22,6 +22,8 @@ use std::thread::JoinHandle;
 pub(super) struct Ahead {
     stage: Job<EngineResult<Stage>>,
     creatures: Job<EngineResult<CreatureModels>>,
+    /// The shader code of what first shows in the middle of play.
+    materials: Job<EngineResult<()>>,
 }
 
 /// The land of a play, and what is still being made to stand on it.
@@ -67,6 +69,7 @@ impl Ahead {
         Ok(Ahead {
             stage: Job::start("world ahead", move || Stage::set(prepare_land(rules)?))?,
             creatures: Job::start("creatures ahead", move || load_creatures(rules))?,
+            materials: Job::start("materials ahead", solvane_game::materials_ahead::check)?,
         })
     }
 
@@ -77,6 +80,7 @@ impl Ahead {
         rules: &'static Rules,
     ) -> EngineResult<(Stage, Job<EngineResult<CreatureModels>>)> {
         let ahead = begun.map_or_else(|| Self::start(rules), Ok)?;
+        ahead.materials.wait().map_err(bad)??;
         Ok((ahead.stage.wait().map_err(bad)??, ahead.creatures))
     }
 }

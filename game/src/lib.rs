@@ -81,6 +81,7 @@ pub mod item_view;
 pub mod items_check;
 pub mod items_look;
 mod material_assets;
+pub mod materials_ahead;
 pub mod land;
 pub mod lantern;
 pub mod library;

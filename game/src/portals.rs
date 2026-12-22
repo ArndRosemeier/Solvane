@@ -13,6 +13,7 @@ use crate::rng::hash_unit32 as hash;
 use engine::glam::Vec2;
 use engine::prelude::*;
 use journey::Flight;
+pub(crate) use journey::way_through;
 pub use journey::REVEAL_S;
 use serde::Deserialize;
 use solvane_areas::world::WorldMap;

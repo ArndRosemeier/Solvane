@@ -2,7 +2,7 @@
 //! torn sky and stones so the complete effect takes one draw.
 use super::*;
 
-pub(in crate::dungeon) fn material() -> CustomMaterial {
+pub(crate) fn material() -> CustomMaterial {
     CustomMaterial::moving_sheet("Reverse current", include_str!("current.wgsl"))
 }
 

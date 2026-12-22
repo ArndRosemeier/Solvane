@@ -379,8 +379,7 @@ pub struct Publisher {
 
 impl Publisher {
     fn count(&mut self, part: &'static str, v: &impl Serialize) {
-        let n = serde_json::to_vec(v).map_or(0, |b| b.len()) as u64;
-        *self.parts.entry(part).or_default() += n;
+        *self.parts.entry(part).or_default() += solvane_coop::json_size(v);
     }
 
     pub fn new() -> Self {

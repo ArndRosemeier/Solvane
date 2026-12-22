@@ -609,7 +609,7 @@ impl Art {
                     .map(|(m, _)| m.vertex_count())
                     .sum::<usize>();
                 part.spawn(world, here, Location::Outside)?;
-                if vertices >= 50000 {
+                if vertices >= 50000 || world.picture_budget_spent() {
                     break;
                 }
             }
