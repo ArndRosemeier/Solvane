@@ -175,8 +175,9 @@ fn leaf_geometry(kind: Kind, left: bool) -> EngineResult<Mesh> {
     let mut hardware = metal();
     let hand = if left { 1. } else { -1. };
     let grip = if kind == Kind::Town { -0.02 } else { -0.166 };
-    // A continuous tongue behind the seams keeps the closed door opaque.
-    m.add_box(Vec3::ZERO, (1., 1., 0.025), rgb(45, 28, 21))?;
+    // A continuous tongue behind the seams keeps the closed door opaque. Its
+    // edges lie inside the planks'.
+    m.add_box(Vec3::ZERO, (0.986, 0.986, 0.025), rgb(45, 28, 21))?;
     let pitch = 1. / planks as f32;
     for i in 0..planks {
         let x = -0.5 + pitch * (i as f32 + 0.5);
