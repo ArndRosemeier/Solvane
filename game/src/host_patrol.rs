@@ -260,7 +260,7 @@ impl Host {
                 };
                 let u = self.fight.unit(*unit);
                 u.alive()
-                    && !m.gone
+                    && !m.gone()
                     && (u.engaged()
                         || u.charmed()
                         || m.returning
@@ -321,7 +321,7 @@ impl Host {
                 let Some(m) = self.mobs.get_mut(&unit) else {
                     continue;
                 };
-                if m.returning || busy || m.gone {
+                if m.returning || busy || m.gone() {
                     m.act = LifeAct::Idle;
                     // Home moves with the file only while it is in it.
                     if !m.returning {

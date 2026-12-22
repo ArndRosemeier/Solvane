@@ -137,20 +137,13 @@ impl Host {
 
     /// Puts mob `unit` away as the half of its pair that is not up.
     fn hold(&mut self, unit: UnitId, now: f32) {
-        let Some(m) = self.mobs.get_mut(&unit) else {
+        let Some(m) = self.mobs.get(&unit) else {
             return;
         };
-        let was_up = !m.gone;
-        m.gone = true;
-        m.dead_since = Some(now);
-        m.respawn_at = f32::INFINITY;
-        m.returning = false;
-        self.routes.clear(unit);
-        self.corpses.remove(&unit);
+        let was_up = !m.gone();
+        self.put_away(unit, now);
         self.dozing.remove(&unit);
-        self.fight.lay_dead(unit);
         self.held.insert(unit);
-        self.sync_mob_awake(unit);
         if was_up {
             self.emit(Event::MobGone { unit });
         }
@@ -282,7 +275,7 @@ mod tests {
 
     fn up(h: &Host, u: usize) -> bool {
         let m = h.mob(u).unwrap();
-        !m.gone && m.dead_since.is_none()
+        !m.gone() && m.dead_since.is_none()
     }
 
     #[test]

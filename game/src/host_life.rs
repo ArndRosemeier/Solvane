@@ -362,7 +362,7 @@ impl Host {
         };
         units.iter().filter_map(|u| self.mobs.get(u)).any(|o| {
             o.unit != unit
-                && !o.gone
+                && !o.gone()
                 && o.dead_since.is_none()
                 && !o.returning
                 && !self.fight.unit(o.unit).engaged()
@@ -408,7 +408,7 @@ impl Host {
     pub(super) fn life_tick(&mut self, now: f32) {
         let night = self.rules.ai.camp_life.is_night(self.hour);
         let units: Vec<UnitId> = self
-            .awake_mobs
+            .mobs.awake()
             .iter()
             .copied()
             .filter(|u| self.mobs.get(u).is_some_and(|m| m.life.is_some()))
@@ -417,12 +417,12 @@ impl Host {
             let m = &self.mobs[&unit];
             let camp = m.camp;
             let u = self.fight.unit(unit);
-            let busy = !u.alive() || u.engaged() || u.charmed() || m.returning || m.gone;
+            let busy = !u.alive() || u.engaged() || u.charmed() || m.returning || m.gone();
             let mut life = m.life.clone().expect("filtered above");
             if busy {
                 // Back from a fight or from the dead it stands on its
                 // spot and starts afresh.
-                if !u.alive() || m.gone {
+                if !u.alive() || m.gone() {
                     life.walking = false;
                 }
                 life.progress = None;

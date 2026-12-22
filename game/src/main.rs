@@ -387,7 +387,7 @@ fn click_targets(
         }
     }
     for m in host.mobs() {
-        if m.wild.is_none() || m.gone || bodies.units.contains_key(&m.unit) {
+        if m.wild.is_none() || m.gone() || bodies.units.contains_key(&m.unit) {
             continue;
         }
         let (h, half) = wildlife.unit_size(m.unit).unwrap_or((0.8, 0.4));

@@ -326,7 +326,7 @@ impl Host {
     /// After an interaction (see [`interacts`]): unless the host turned it
     /// down, every kind of hiding on `who` ends.
     pub(super) fn shown_by_interaction(&mut self, who: PlayerId, unit: UnitId, seen: usize) {
-        let refused = self.events.get(seen..).unwrap_or(&[]).iter().any(|s| s.event.refuses(who));
+        let refused = self.journal.fresh().get(seen..).unwrap_or(&[]).iter().any(|s| s.event.refuses(who));
         if refused || !self.any_hiding(unit) {
             return;
         }

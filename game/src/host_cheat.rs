@@ -185,7 +185,7 @@ impl Host {
             }
             let long_ago = now - 1.0e6;
             m.dead_since = Some(long_ago);
-            if m.gone {
+            if m.gone() {
                 m.respawn_at = now;
             }
             n += 1;

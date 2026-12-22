@@ -653,37 +653,33 @@ impl Host {
             self.fight.add_unit_at(sheet, Side::Mobs, home)
         };
         self.fight.set_team(unit, team);
-        self.mobs.insert(
+        self.mobs.insert(Mob {
+            creature: cm.creature.clone(),
+            name,
+            level,
+            rank,
+            boss,
+            underground,
             unit,
-            Mob {
-                creature: cm.creature.clone(),
-                name,
-                level,
-                rank,
-                boss,
-                underground,
-                unit,
-                camp: c,
-                variant,
-                home,
-                home_yaw,
-                feet: home,
-                yaw_deg: home_yaw,
-                returning: false,
-                dead_since: None,
-                gone: false,
-                respawn_at: 0.0,
-                hurt_at: -1e9,
-                speed_mps: 0.0,
-                wild: None,
-                act: LifeAct::Idle,
-                life: None,
-                faction,
-                veteran: None,
-            },
-        );
+            camp: c,
+            variant,
+            home,
+            home_yaw,
+            feet: home,
+            yaw_deg: home_yaw,
+            returning: false,
+            dead_since: None,
+            gone: super::mobs::Gone::from_the_start(false),
+            respawn_at: 0.0,
+            hurt_at: -1e9,
+            speed_mps: 0.0,
+            wild: None,
+            act: LifeAct::Idle,
+            life: None,
+            faction,
+            veteran: None,
+        });
         self.camp_mobs.entry(c).or_default().push(unit);
-        self.sync_mob_awake(unit);
         self.bind_fixture_actor(&cm.creature, unit);
 
         if let Some((at, yaw)) = self.patrol_bind_unit(c, variant, unit) {
@@ -740,7 +736,7 @@ impl Host {
                     let timer_slot = self
                         .lazy_named_placeholder(c, m.variant)
                         .unwrap_or(m.variant);
-                    let respawn_at = if m.gone {
+                    let respawn_at = if m.gone() {
                         m.respawn_at
                     } else {
                         died + self.slot_respawn_wait(c, timer_slot)
@@ -764,7 +760,7 @@ impl Host {
                     }
                 }
             }
-            !m.gone
+            !m.gone()
         } else {
             return;
         };
@@ -783,14 +779,13 @@ impl Host {
                 self.fight.clear_target(p.unit);
             }
         }
-        self.mobs.remove(&u);
+        self.mobs.remove(u);
         if let Some(list) = self.camp_mobs.get_mut(&c) {
             list.retain(|&id| id != u);
             if list.is_empty() {
                 self.camp_mobs.remove(&c);
             }
         }
-        self.sync_mob_awake(u);
         self.park_unit(u);
         self.free_units.push(u);
         if was_visible {

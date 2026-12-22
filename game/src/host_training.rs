@@ -42,10 +42,9 @@ impl Host {
     /// it fell, every status gone, out of combat, at its place. `full`: its
     /// health whole again too (between rounds; a dummy never heals itself).
     pub fn bench_reset_dummy(&mut self, unit: UnitId, full: bool) {
-        let Some(m) = self.mobs.get(&unit) else {
+        if !self.mobs.contains_key(&unit) {
             return;
-        };
-        let home = m.home;
+        }
         if let Some(owner) = self.fight.unit(unit).owner() {
             self.fight.release_pet(owner);
         }
@@ -58,15 +57,7 @@ impl Host {
         if full || fell {
             self.fight.refill(unit);
         }
-        self.fight.set_pos(unit, home);
-        if let Some(m) = self.mobs.get_mut(&unit) {
-            m.dead_since = None;
-            m.gone = false;
-            m.returning = false;
-            m.feet = home;
-            m.yaw_deg = m.home_yaw;
-        }
-        self.respawned.push(unit);
+        self.stand_at_home(unit);
         if fell {
             self.emit(Event::MobSpawned { unit });
         }

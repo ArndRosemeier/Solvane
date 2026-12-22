@@ -293,7 +293,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         home: if m.wild.is_some() { [0.0; 3] } else { m.home },
         home_yaw: if m.wild.is_some() { 0.0 } else { m.home_yaw },
         dead_since: m.dead_since,
-        gone: m.gone,
+        gone: m.gone(),
         returning: m.returning,
         // (Infinite while a wild animal's unit is parked: JSON has no such number.)
         respawn_at: if m.respawn_at.is_finite() {
@@ -415,7 +415,7 @@ impl Publisher {
             .values()
             .map(|m| (m.unit, mob_net(host, m)))
             .collect();
-        self.awake_last.clone_from(&host.awake_mobs);
+        self.awake_last.clone_from(host.mobs.awake());
         self.non_mobs = (0..n)
             .filter(|u| !host.mobs.contains_key(u) && !host.parked_slots.contains_key(u))
             .collect();
@@ -505,7 +505,7 @@ impl Publisher {
         let n = host.fight.units().len();
         let mut check = BTreeSet::new();
         check.extend(self.non_mobs.iter().copied());
-        check.extend(host.awake_mobs.iter().copied());
+        check.extend(host.mobs.awake().iter().copied());
         check.extend(self.awake_last.iter().copied());
         check.extend(self.pending_units.iter().copied());
         check.extend(old_born..n);
@@ -550,7 +550,7 @@ impl Publisher {
                 self.units[u] = Some(m.clone());
                 t.units.push((u, m));
                 self.pending_units.remove(&u);
-            } else if !host.awake_mobs.contains(&u) && host.mobs.contains_key(&u) {
+            } else if !host.mobs.awake().contains(&u) && host.mobs.contains_key(&u) {
                 self.pending_units.insert(u);
             }
         } else {
@@ -662,7 +662,7 @@ impl Publisher {
             self.publish_unit(host, u, &players, near_r, due_far, &mut t);
             self.publish_mob(host, u, old_born, &mut t);
         }
-        self.awake_last.clone_from(&host.awake_mobs);
+        self.awake_last.clone_from(host.mobs.awake());
         self.publish_players(host, &mut t);
         let gone: Vec<PlayerId> = self
             .players
@@ -753,7 +753,7 @@ impl Host {
     /// Where unit `u`'s body is, if it has one (mobs and players).
     fn seen_of(&self, u: UnitId) -> Option<Seen> {
         if let Some(m) = self.mobs.get(&u) {
-            if m.gone {
+            if m.gone() {
                 return None;
             }
             let speed = if m.dead_since.is_some() {
@@ -783,7 +783,7 @@ impl Host {
         let unit = p.unit;
         // The fight dismisses any living summon with its owner.
         self.fight.lay_dead(unit);
-        for &mob in &self.awake_mobs {
+        for &mob in self.mobs.awake() {
             if self.fight.unit(mob).target() == Some(unit) {
                 self.fight.clear_target(mob);
             }
@@ -851,8 +851,7 @@ impl Host {
         h.set_clock(snap.clock_s);
         h.mirror_sold_off(&snap.sold_off);
         let _ = h.fight.take_events();
-        h.events.clear();
-        h.recent.clear();
+        h.journal.clear();
         // The world as it stands: doorways open now show (their events came
         // before this guest did).
         for d in snap.doorways.clone() {
@@ -888,15 +887,21 @@ impl Host {
         let unit = p.unit;
         let feet = p.feet;
         self.fight.set_pos(unit, feet);
-        self.events.extend(old.events.iter().cloned());
-        self.recent = old.recent.clone();
+        self.journal.carry_on(&old.journal);
     }
 
     /// Adds the unit `b` describes; it must get the next unit id.
     pub(super) fn add_born(&mut self, b: &Born, seen: &BTreeMap<UnitId, Seen>) -> Result<(), String> {
+        // Nothing the copy does on its own is news: the host's events say it.
+        let aside = self.journal.hush();
+        let added = self.put_born(b, seen);
+        self.journal.unhush(aside);
+        let _ = self.fight.take_events();
+        added
+    }
+
+    fn put_born(&mut self, b: &Born, seen: &BTreeMap<UnitId, Seen>) -> Result<(), String> {
         let id = self.fight.units().len();
-        let events = self.events.len();
-        let recent = self.recent.len();
         match b {
             Born::Mob { mob } => {
                 if mob.unit != id {
@@ -944,7 +949,7 @@ impl Host {
                         m.speed_mps = s.speed();
                     }
                 }
-                self.sync_mob_awake(id);
+                self.mobs.set_gone(id, mob.gone);
             }
             Born::Player { who, avatar } => {
                 let s = seen.get(&id);
@@ -970,10 +975,6 @@ impl Host {
                 self.parked_slots.insert(unit, Default::default());
             }
         }
-        // Nothing the copy does on its own is news: the host's events say it.
-        self.events.truncate(events);
-        self.recent.truncate(recent);
-        let _ = self.fight.take_events();
         Ok(())
     }
 
@@ -986,7 +987,7 @@ impl Host {
 
     pub(super) fn park_mirror_mob(&mut self, unit: UnitId) {
         self.unbind_fixture_actor(unit);
-        if let Some(old) = self.mobs.remove(&unit) {
+        if let Some(old) = self.mobs.remove(unit) {
             if let Some(list) = self.camp_mobs.get_mut(&old.camp) {
                 list.retain(|&id| id != unit);
                 if list.is_empty() {
@@ -996,7 +997,6 @@ impl Host {
         }
         self.corpses.remove(&unit);
         self.park_unit(unit);
-        self.sync_mob_awake(unit);
     }
 
     fn recycle_mirror_camp_mob(&mut self, m: &MobNet) -> Result<(), String> {
@@ -1014,40 +1014,36 @@ impl Host {
         self.parked_slots.remove(&u);
         self.fight.recycle_unit(u, sheet, Side::Mobs, m.home);
         self.fight.set_team(u, team);
-        self.mobs.insert(
-            u,
-            Mob {
-                creature: m.creature.clone(),
-                name,
-                level,
-                rank,
-                boss,
-                underground: m.underground,
-                unit: u,
-                camp: m.camp,
-                variant: m.variant,
-                home: m.home,
-                home_yaw: m.home_yaw,
-                feet: m.home,
-                yaw_deg: m.home_yaw,
-                returning: m.returning,
-                dead_since: m.dead_since,
-                gone: m.gone,
-                respawn_at: m.respawn_at,
-                hurt_at: -1e9,
-                speed_mps: 0.0,
-                wild: None,
-                act: m.act,
-                life: None,
-                faction,
-                veteran: None,
-            },
-        );
+        self.mobs.insert(Mob {
+            creature: m.creature.clone(),
+            name,
+            level,
+            rank,
+            boss,
+            underground: m.underground,
+            unit: u,
+            camp: m.camp,
+            variant: m.variant,
+            home: m.home,
+            home_yaw: m.home_yaw,
+            feet: m.home,
+            yaw_deg: m.home_yaw,
+            returning: m.returning,
+            dead_since: m.dead_since,
+            gone: super::mobs::Gone::from_the_start(m.gone),
+            respawn_at: m.respawn_at,
+            hurt_at: -1e9,
+            speed_mps: 0.0,
+            wild: None,
+            act: m.act,
+            life: None,
+            faction,
+            veteran: None,
+        });
         if m.camp != usize::MAX {
             self.camp_mobs.entry(m.camp).or_default().push(u);
         }
         self.bind_fixture_actor(&m.creature, u);
-        self.sync_mob_awake(u);
         Ok(())
     }
 
@@ -1075,11 +1071,10 @@ impl Host {
             self.parked_slots.remove(&m.unit);
             match m.wild {
                 Some(way) => {
-                    let ev = self.events.len();
-                    let rec = self.recent.len();
-                    self.wild_unit(Some(m.unit), &m.creature, m.level, m.home, m.home_yaw, way)?;
-                    self.events.truncate(ev);
-                    self.recent.truncate(rec);
+                    let aside = self.journal.hush();
+                    let made = self.wild_unit(Some(m.unit), &m.creature, m.level, m.home, m.home_yaw, way);
+                    self.journal.unhush(aside);
+                    made?;
                 }
                 None => {
                     self.recycle_mirror_camp_mob(m)?;
@@ -1196,7 +1191,7 @@ impl Host {
             if let Some(mm) = self.mobs.get_mut(&m.unit) {
                 apply_mob(mm, m);
             }
-            self.sync_mob_awake(m.unit);
+            self.mobs.set_gone(m.unit, m.gone);
         }
         for (u, s) in &t.seen {
             if let Some(m) = self.mobs.get_mut(u) {
@@ -1253,11 +1248,7 @@ impl Host {
                 } => self.ware_sold(vendor, *day, *ware, *n),
                 _ => {}
             }
-            self.recent.push(e.clone());
-            if self.recent.len() > 256 {
-                self.recent.remove(0);
-            }
-            self.events.push(e.clone());
+            self.journal.push(e.clone());
         }
         let _ = self.fight.take_events();
         Ok(())
@@ -1308,7 +1299,6 @@ pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -
 fn apply_mob(m: &mut Mob, n: &MobNet) {
     m.act = n.act;
     m.dead_since = n.dead_since;
-    m.gone = n.gone;
     m.returning = n.returning;
     m.respawn_at = if n.wild.is_some() && n.respawn_at == PARKED {
         f32::INFINITY
