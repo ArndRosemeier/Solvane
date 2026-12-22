@@ -15,8 +15,10 @@
 //! No stand-ins: a missing base, garment, clip or weapon is an error that
 //! names it.
 
+use solvane_base::rng::{name_hash, Rng};
+use solvane_base::srgb::Srgb;
 use crate::bodies::{CreatureModel, CreatureModels};
-use crate::character::{self, Base, Dice};
+use crate::character::{self, Base};
 use crate::clips::{style_key, ClipBook, StyleHolds};
 use crate::encounters::{CreatureClips, CreatureLook, CreatureLooks, ModelLook};
 use crate::held::{hand_local, place_of, read_model};
@@ -45,7 +47,7 @@ pub struct FactionLook {
     pub women: f32,
     /// Its colours per garment id; each variant picks one.
     #[serde(default)]
-    pub colours: BTreeMap<String, Vec<String>>,
+    pub colours: BTreeMap<String, Vec<Srgb>>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -446,14 +448,12 @@ fn build(
         mob_faction(rules, id).as_deref() == Some(faction.as_str())
     }) {
         for v in 0..spec.variants_of(k) {
-            let seed = Dice(
-                id.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-                    (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
-                }) ^ (v as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15),
+            let seed = Rng::raw(
+                name_hash(0, id) ^ (v as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15),
             )
-            .roll();
-            let mut d = Dice(seed);
-            let mut x = d.unit() * total;
+            .next_u64();
+            let mut d = Rng::raw(seed);
+            let mut x = d.f32() * total;
             let mut people = fl.peoples.keys().next().cloned().unwrap_or_default();
             for (p, s) in &fl.peoples {
                 if x < *s {
@@ -462,7 +462,7 @@ fn build(
                 }
                 x -= s;
             }
-            let body = if d.unit() < fl.women {
+            let body = if d.f32() < fl.women {
                 Body::F
             } else {
                 Body::M
@@ -514,7 +514,7 @@ fn build(
         let mut wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
         for p in plans {
             let k = &spec.creatures[&p.creature];
-            let mut pick = Dice(p.seed ^ 0xc0105);
+            let mut pick = Rng::raw(p.seed ^ 0xc0105);
             let wear: Vec<Wear> = k.wear[p.v % k.wear.len()]
                 .iter()
                 .map(|g| Wear::plain(g.clone(), fl.colours.get(g).and_then(|c| pick.pick(c)).cloned()))

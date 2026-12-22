@@ -36,6 +36,7 @@ mod hollows;
 pub mod layout;
 mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
+use solvane_base::ease::s_curve;
 use std::cell::Cell;
 pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
@@ -1632,8 +1633,7 @@ fn cell3(seed: u64, at: [i64; 3]) -> [f32; 8] {
 fn noise3(seed: u64, x: f32, y: f32, z: f32) -> f32 {
     let (fx, fy, fz) = (x.floor(), y.floor(), z.floor());
     let (dx, dy, dz) = (x - fx, y - fy, z - fz);
-    let s = |v: f32| v * v * (3.0 - 2.0 * v);
-    let (u, v, w) = (s(dx), s(dy), s(dz));
+    let (u, v, w) = (s_curve(dx), s_curve(dy), s_curve(dz));
     let c = cell3(seed, [fx as i64, fy as i64, fz as i64]);
     let l = |a: f32, b: f32, t: f32| a + (b - a) * t;
     let (x00, x10) = (l(c[0], c[1], u), l(c[2], c[3], u));

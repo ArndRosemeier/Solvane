@@ -2,6 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.772 (2026-12-22)
+
+Fixes from the first round of the bug sweep, most of them found by a new test in which a random party casts, fights, trades, dies and saves while a guest's copy is compared with the host's world.
+
+- Playing together: a guest is no longer thrown out of the game when a friend far away gets a debuff from a mob the guest can't see, or when a friend casts an ability they have since lost. Someone out of sight keeps the marks and targets they had on others, and a resting friend no longer stands up for a moment on the guest's screen.
+- On a hosted game or a game server, friends now hear and see what they missed: a key found for the party, being raised, called, conjured for or sent home by you, splashes, a portal that fizzles, and the far side of a friend's portal loading in time.
+- What one player buys off a vendor's table is gone from everyone's table, for guests who join later too.
+- Things in the bank can no longer be sold, traded or put on the exchange table while you stand away from the banker. An exchange is refused if one of its things has changed since.
+- Fighting: passive effects return after being raised, a cast stopped by lack of power says so, and a creature that takes over the place of one long gone no longer inherits its marks.
+- Loading a character no longer puts abilities it has not learned on the action bar. A save is written out fully before it replaces the old one, so a power cut can't leave an empty file.
+- Errors that were swallowed (loot, camps, quest talk, HUD settings) are now written to the game log.
+- Tests: `game/tests/fuzz.rs` is the random party (slow, see docs/TESTING.md). An important test may run over 100 ms with a written `// Over budget: <reason>` (Arnd). Test programs are far smaller on disk, and the rules load faster in tests.
+
+## 0.771 (2026-12-22)
+
+- Easing curves, turning the short way, colour conversion, `#rrggbb` reading, name hashes and random numbers each have one home for the whole game: Engine's `ease`, `angle`, `srgb` and `rng`, and the new `solvane_base` crate below the rules and the land. About 60 copies are gone. A new copy stops the build and names what to use (Engine 0.455, `engine_seams`).
+- Colours in the data files are a real type (`Srgb`). A mistyped colour in looks, recipes, items or a save now stops loading with the file and the bad value, where many places used to fall back to grey or white without a word. Save files keep their format.
+
 ## 0.770 (2026-12-21)
 
 - Invisibility and every other way of hiding (Hide, Camouflage, Shroud of the Grave and the like) now end as soon as you interact with something: open a chest, pull a lever, open a door, loot a corpse, talk to someone, trade, use a service or your home stone. Before, only an attack, a cast or a run ended them. An interaction the game turns down (too far away, nobody there) leaves you hidden. (Arnd: "invisibility needs to drop as soon as any interaction is done".)

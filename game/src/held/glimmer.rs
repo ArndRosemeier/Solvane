@@ -20,8 +20,7 @@ fn colour([r, g, b]: [u8; 3]) -> Color {
 }
 
 fn signal(distance: Option<f32>, radius: f32) -> f32 {
-    let v = distance.map_or(0., |d| (1. - d / radius).clamp(0., 1.));
-    v * v * (3. - 2. * v)
+    distance.map_or(0., |d| engine::ease::ease(1. - d / radius))
 }
 
 impl Glimmer {

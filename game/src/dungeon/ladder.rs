@@ -50,7 +50,7 @@ fn pose(e: &TownEntry, x: f32, y: f32, z: f32) -> Place {
 fn lid_pose(e: &TownEntry, open: f32) -> Place {
     // Hinge runs along the left edge. Rotate the planks and their box
     // together, leaving the central line of the ladder clear.
-    let angle = open * open * (3. - 2. * open) * 90.;
+    let angle = engine::ease::s_curve(open) * 90.;
     let (s, c) = angle.to_radians().sin_cos();
     let r = e.width_m * 0.5;
     pose(e, (c - 1.) * r, s * r - LID_HALF, 0.).with_roll_deg(angle)

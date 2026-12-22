@@ -13,7 +13,7 @@ use crate::host::{Host, Stance};
 use crate::intent::PlayerId;
 use crate::pick::Pickable;
 use engine::prelude::*;
-use solvane_rules::endgame::{hex_rgb, TargetMarker};
+use solvane_rules::endgame::TargetMarker;
 use solvane_rules::UnitId;
 
 /// Side of the ring images (texels).
@@ -67,18 +67,17 @@ pub fn marked(host: &Host, who: PlayerId) -> Vec<Marked> {
 /// The colour of a sign.
 pub fn color(cfg: &TargetMarker, m: &Marked) -> Color {
     let c = &cfg.colors;
-    let hex = if !m.own {
-        &c.party
+    let sign = if !m.own {
+        c.party
     } else {
         match m.stance {
-            Stance::Hostile => &c.hostile,
-            Stance::Wary => &c.wary,
-            Stance::Calm => &c.calm,
-            Stance::Friend => &c.friend,
+            Stance::Hostile => c.hostile,
+            Stance::Wary => c.wary,
+            Stance::Calm => c.calm,
+            Stance::Friend => c.friend,
         }
     };
-    let [r, g, b] = hex_rgb(hex).unwrap_or([255, 255, 255]);
-    rgb(r, g, b)
+    sign.into()
 }
 
 /// How far the ring's box reaches above and below the feet: the configured

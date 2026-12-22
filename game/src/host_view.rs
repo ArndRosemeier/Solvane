@@ -63,6 +63,7 @@ pub fn world_snap<L: Link>(view: &View<Solvane, L>) -> Option<WorldSnap> {
         pyre_deadlines: shared.pyre_deadlines.clone(),
         door_signals: shared.door_signals.clone(),
         clock_s: shared.clock_s as f64,
+        sold_off: shared.sold_off.clone(),
     };
     for id in 0..=last {
         let w = Wired(id as u32);
@@ -142,6 +143,9 @@ impl Host {
             }
         }
         self.apply_tick(&t, me)?;
+        // The list is whole each time: it says the same whether a purchase's
+        // own event came before it, after it or never (another player's).
+        self.mirror_sold_off(&shared.sold_off);
         // Every unit in sight stands where it is drawn, also in the fight
         // (ranges, facing): its state comes only when it changes.
         for (u, s) in &t.seen {

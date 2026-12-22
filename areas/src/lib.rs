@@ -1522,14 +1522,12 @@ impl Area {
         self.biome
             .ground
             .chalk
-            .as_deref()
-            .and_then(hex)
-            .unwrap_or([150, 140, 128])
+            .map_or([150, 140, 128], |c| c.0)
     }
 
     /// The biome's dry ground colour as sRGB bytes.
     pub fn dry_ground_rgb(&self) -> [u8; 3] {
-        hex(&self.biome.ground.dry_ground).unwrap_or([196, 170, 120])
+        self.biome.ground.dry_ground.0
     }
 }
 
@@ -1582,14 +1580,4 @@ pub fn title_case(id: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
-}
-
-/// `#RRGGBB` to bytes.
-pub fn hex(s: &str) -> Option<[u8; 3]> {
-    let s = s.strip_prefix('#')?;
-    if s.len() != 6 {
-        return None;
-    }
-    let v = u32::from_str_radix(s, 16).ok()?;
-    Some([(v >> 16) as u8, (v >> 8) as u8, v as u8])
 }

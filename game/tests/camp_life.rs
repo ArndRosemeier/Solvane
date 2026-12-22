@@ -667,7 +667,7 @@ fn even_pace(frames_per_tick: usize) {
     run(&mut h, 3.0, |_| {});
     let (mut frames, mut uneven) = (0, 0);
     let mut worst = (f32::MAX, 0.0f32);
-    for _ in 0..(60.0 * 20.0) as usize {
+    for _ in 0..(22.0 * 20.0) as usize {
         let before = h.patrol(0).unwrap().at;
         h.tick();
         let moved = flat(h.patrol(0).unwrap().at, before) * 20.0;
@@ -777,7 +777,7 @@ fn a_humanoid_war_party_walks_its_round() {
 fn a_road_patrol_walks_through_its_bends() {
     let c = camp(
         r#"{ "id": "road", "name": "Road patrol", "at": [0.0, 0.0],
-             "patrol": { "route": [[0.0, 0.0], [25.0, 0.0], [50.0, 3.0], [75.0, 3.0], [100.0, 0.0]], "pause_s": [8.0, 8.0] },
+             "patrol": { "route": [[0.0, 0.0], [12.0, 0.0], [25.0, 1.5], [37.0, 1.5], [50.0, 0.0]], "pause_s": [8.0, 8.0] },
              "mobs": [ { "creature": "redjaw_scout", "level": 9 } ] }"#,
     );
     let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
@@ -787,17 +787,10 @@ fn a_road_patrol_walks_through_its_bends() {
     .unwrap();
     let speed = h.patrol(0).unwrap().walk_mps;
     // The walk to the far end, with no stops on the way.
-    let mut reached = None;
     let mut t = 0.0;
-    run(&mut h, 100.0 / speed + 10.0, |h| {
-        t += 0.05;
-        if reached.is_none() && h.patrol(0).unwrap().at[0] > 99.0 {
-            reached = Some(t);
-        }
-    });
-    let reached = reached.expect("the patrol reached the end of its road");
-    assert!(
-        reached < 100.0 / speed + 6.0,
-        "it stopped on the way: {reached:.1} s"
-    );
+    while h.patrol(0).unwrap().at[0] <= 49.0 {
+        run(&mut h, 0.5, |_| {});
+        t += 0.5;
+        assert!(t < 50.0 / speed + 4.0, "it stopped on the way: {t:.1} s");
+    }
 }

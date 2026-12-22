@@ -1,6 +1,7 @@
 //! The original drakeborn horns and tail were exported with constant colours.
 //! Keep the authored hues and skinning. Wrap the sweep rings
 //! with a shared set of relief maps once as the base is loaded.
+use engine::ease::ease as smooth;
 use super::{AlbedoMap, SkinMesh, Vec3};
 use std::f32::consts::TAU;
 use std::sync::OnceLock;
@@ -167,11 +168,6 @@ pub(super) fn crest(mesh: &mut SkinMesh) {
     let surface = HORN.get_or_init(|| relief(keratin));
     apply(mesh, surface);
     mesh.maps.look = engine::SurfaceLook::default();
-}
-
-fn smooth(t: f32) -> f32 {
-    let t = t.clamp(0., 1.);
-    t * t * (3. - 2. * t)
 }
 
 /// Height, neutral albedo, roughness. The dark, knuckled base wears

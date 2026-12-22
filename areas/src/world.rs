@@ -6,6 +6,7 @@
 //! y up. The origin is the centre of the Suncoast patch, so its own map file
 //! keeps its coordinates.
 
+use solvane_base::srgb::Srgb;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -80,7 +81,7 @@ pub struct Region {
     pub base_m: f32,
     pub relief_m: f32,
     pub cliffs: bool,
-    pub colour: String,
+    pub colour: Srgb,
     /// In the alpha slice.
     pub alpha: bool,
     /// A placeholder look until the region has its biome recipe (world plan W1).

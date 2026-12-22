@@ -9,6 +9,8 @@
 mod model_shelf;
 mod shared_hair;
 
+use solvane_base::rng::Rng;
+use solvane_base::srgb::Srgb;
 use crate::bodies::{clip_pack, metahumans};
 use engine::glam::Vec4;
 use engine::prelude::*;
@@ -143,8 +145,8 @@ pub struct BaseLook {
     pub height_m: f32,
     pub face: Vec<FaceSlider>,
     pub hair: Vec<HairPiece>,
-    /// The colours the hair and iris textures have now (sRGB hex).
-    pub colours: BTreeMap<String, String>,
+    /// The colours the hair and iris textures have now.
+    pub colours: BTreeMap<String, Srgb>,
     /// Material names by part: skin, hair, iris.
     pub materials: BTreeMap<String, Vec<String>>,
     /// The first look the screen shows: hair, eyebrows, beard ids.
@@ -155,10 +157,9 @@ pub struct BaseLook {
 }
 
 /// One colour of a base's palette.
-#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+#[derive(Deserialize, Clone, Debug, PartialEq)]
 pub struct Swatch {
-    /// sRGB hex.
-    pub colour: String,
+    pub colour: Srgb,
     /// Linear tint on the texture's own colour.
     pub factor: [f32; 3],
 }
@@ -265,25 +266,23 @@ impl Base {
     }
 
     /// The palette colours of a part ("skin", "hair", "iris"), if the base has them.
-    pub fn palette(&self, part: &str) -> Vec<String> {
+    pub fn palette(&self, part: &str) -> Vec<Srgb> {
         self.look
             .palettes
             .get(part)
-            .map(|p| p.iter().map(|s| s.colour.clone()).collect())
+            .map(|p| p.iter().map(|s| s.colour).collect())
             .unwrap_or_default()
     }
 
     /// The tint for `colour` of `part`: the palette's own factor, else the
     /// ratio to the texture's colour (capped, so dark hair never turns to paint).
-    fn tint(&self, part: &str, colour: &str) -> Option<Vec3> {
-        if colour.is_empty() {
-            return None;
-        }
+    fn tint(&self, part: &str, colour: Option<Srgb>) -> Option<Vec3> {
+        let colour = colour?;
         if let Some(s) = self
             .look
             .palettes
             .get(part)
-            .and_then(|p| p.iter().find(|s| s.colour.eq_ignore_ascii_case(colour)))
+            .and_then(|p| p.iter().find(|s| s.colour == colour))
         {
             return Some(Vec3::from_array(s.factor).clamp(Vec3::ZERO, Vec3::splat(32.0)));
         }
@@ -291,9 +290,9 @@ impl Base {
             .look
             .colours
             .get(part)
-            .and_then(|h| linear(h))
+            .map(|c| Vec3::from(c.linear()))
             .unwrap_or(Vec3::new(0.11, 0.06, 0.03));
-        let want = linear(colour)?;
+        let want = Vec3::from(colour.linear());
         Some((want / own.max(Vec3::splat(0.01))).min(Vec3::splat(6.0)))
     }
 
@@ -306,24 +305,6 @@ impl Base {
     pub fn garments(&self) -> PathBuf {
         self.dir.join("garments")
     }
-}
-
-/// An sRGB hex colour as linear RGB.
-pub fn linear(hex: &str) -> Option<Vec3> {
-    let h = hex.strip_prefix('#')?;
-    if h.len() < 6 || !h.is_ascii() {
-        return None;
-    }
-    let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok();
-    let lin = |v: u8| {
-        let x = v as f32 / 255.0;
-        if x <= 0.04045 {
-            x / 12.92
-        } else {
-            ((x + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    Some(Vec3::new(lin(c(0)?), lin(c(2)?), lin(c(4)?)))
 }
 
 /// Materials that belong to hair/beard strands and receive hair-dye tinting and
@@ -424,16 +405,16 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
         }
     }
     // Hair colour (every piece's hair/beard materials, leaving hardware clasps untinted).
-    if let Some(k) = base.tint("hair", &look.hair_colour) {
+    if let Some(k) = base.tint("hair", look.hair_colour) {
         tint_matching(model, k, |mat| matches_hair(mat, &hair_mats));
     }
     // Skin: a palette colour, then lighter or darker in one scale.
     let skin = names(base, "skin", &["skin", "head", "body"]);
     let s = 2f32.powf(look.skin_tone.clamp(-1.0, 1.0) * 0.9);
-    let gain = base.tint("skin", &look.skin_colour).unwrap_or(Vec3::ONE);
+    let gain = base.tint("skin", look.skin_colour).unwrap_or(Vec3::ONE);
     let k = Vec3::from_array(gain.to_array().map(actors_core::portrait::skin_gain)) * s;
     tint_materials(model, &skin, k);
-    crate::portrait::personalise(model, base, look.face_seed, &look.eye_colour)?;
+    crate::portrait::personalise(model, base, look.face_seed, look.eye_colour)?;
     // The renderer shares textures by their bytes' hash. Work the hashes out
     // here (recoloured garments are new bytes; the townsfolk are dressed on a
     // thread), so the first drawing does not read megabytes on the main thread.
@@ -454,38 +435,10 @@ pub fn face_weights(base: &Base, look: &Look) -> Vec<(String, f32)> {
         .collect()
 }
 
-/// A small, seeded random source (SplitMix64).
-pub struct Dice(pub u64);
-
-impl Dice {
-    pub fn roll(&mut self) -> u64 {
-        engine::rng::splitmix64(&mut self.0)
-    }
-
-    /// 0..1.
-    pub fn unit(&mut self) -> f32 {
-        engine::rng::unit_of_u64(self.roll())
-    }
-
-    /// A normal draw (mean 0, sd 1), cut at 2.
-    pub fn normal(&mut self) -> f32 {
-        let (a, b) = (self.unit().max(1e-6), self.unit());
-        ((-2.0 * a.ln()).sqrt() * (std::f32::consts::TAU * b).cos()).clamp(-2.0, 2.0)
-    }
-
-    pub fn pick<'a, T>(&mut self, list: &'a [T]) -> Option<&'a T> {
-        if list.is_empty() {
-            None
-        } else {
-            Some(&list[(self.roll() % list.len() as u64) as usize])
-        }
-    }
-}
-
 /// A random, good-looking face: each slider drawn from the people's own
 /// spread, a little narrower than it (Arnd: Random always gives a
 /// well-rounded character; odd faces only through the sliders).
-pub fn random_face(base: &Base, dice: &mut Dice) -> BTreeMap<String, f32> {
+pub fn random_face(base: &Base, dice: &mut Rng) -> BTreeMap<String, f32> {
     base.look
         .face
         .iter()
@@ -825,17 +778,15 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
                 .palette("hair")
                 .into_iter()
                 .next()
-                .unwrap_or_else(|| "#8b4513".into());
+                .or(Some(Srgb([0x8b, 0x45, 0x13])));
             let skin_colour = base
                 .palette("skin")
                 .into_iter()
-                .next()
-                .unwrap_or_default();
+                .next();
             let eye_colour = base
                 .palette("iris")
                 .into_iter()
-                .next()
-                .unwrap_or_default();
+                .next();
             let default_hair = base.look.default.get("hair").cloned().unwrap_or_default();
 
             for h in new_beards {
@@ -848,9 +799,9 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
                     skin_tone: 0.0,
                     hair: default_hair.clone(),
                     beard: h.id.clone(),
-                    hair_colour: hair_colour.clone(),
-                    skin_colour: skin_colour.clone(),
-                    eye_colour: eye_colour.clone(),
+                    hair_colour,
+                    skin_colour,
+                    eye_colour,
                 };
                 let mut model = base_model.clone();
                 dress(&mut model, &base, &look).unwrap_or_else(|e| {
@@ -972,17 +923,15 @@ fn all_15_legacy_beards_dress_cleanly_through_engine() {
                 .palette("hair")
                 .into_iter()
                 .next()
-                .unwrap_or_else(|| "#8b4513".into());
+                .or(Some(Srgb([0x8b, 0x45, 0x13])));
             let skin_colour = base
                 .palette("skin")
                 .into_iter()
-                .next()
-                .unwrap_or_default();
+                .next();
             let eye_colour = base
                 .palette("iris")
                 .into_iter()
-                .next()
-                .unwrap_or_default();
+                .next();
             let default_hair = base.look.default.get("hair").cloned().unwrap_or_default();
 
             for h in legacy_beards {
@@ -995,9 +944,9 @@ fn all_15_legacy_beards_dress_cleanly_through_engine() {
                     skin_tone: 0.0,
                     hair: default_hair.clone(),
                     beard: h.id.clone(),
-                    hair_colour: hair_colour.clone(),
-                    skin_colour: skin_colour.clone(),
-                    eye_colour: eye_colour.clone(),
+                    hair_colour,
+                    skin_colour,
+                    eye_colour,
                 };
                 let mut model = base_model.clone();
                 dress(&mut model, &base, &look).unwrap_or_else(|e| {

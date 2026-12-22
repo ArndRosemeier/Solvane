@@ -25,6 +25,7 @@ pub(super) fn roll(a: u64, b: u64) -> f32 {
         .wrapping_mul(0x9E37_79B9_7F4A_7C15)
         .wrapping_add(b.wrapping_mul(0xBF58_476D_1CE4_E5B9));
     x ^= x >> 31;
+    // seam-ok: its own shifts, and what a world rolled stays rolled
     x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
     x ^= x >> 29;
     (x >> 40) as f32 / (1u64 << 24) as f32
@@ -32,9 +33,7 @@ pub(super) fn roll(a: u64, b: u64) -> f32 {
 
 /// A stable number for camp `id` (its name in the world's plan).
 pub(super) fn camp_seed(id: &str) -> u64 {
-    id.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-        (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
-    })
+    engine::rng::name_hash(0, id)
 }
 
 impl Host {

@@ -727,7 +727,7 @@ impl District {
         let combe = if spec.combe_m > 0.0 {
             let c = noise2(seed ^ 0xC0B, v / 280.0, u / 1100.0).abs();
             let w = (1.0 - c / 0.1).max(0.0);
-            spec.combe_m * w * w * (3.0 - 2.0 * w)
+            spec.combe_m * solvane_base::ease::s_curve(w)
         } else {
             0.0
         };

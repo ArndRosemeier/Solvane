@@ -173,6 +173,9 @@ impl Host {
                 if matches!(from, Loc::Worn(_) | Loc::BagSlot(_)) {
                     return self.exchange_refused(who, "Take it off first");
                 }
+                if from.banked() {
+                    return self.exchange_refused(who, "Take it out of the bank first");
+                }
                 if matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND) {
                     return self.exchange_refused(who, "A quest thing cannot be traded");
                 }
@@ -269,9 +272,17 @@ impl Host {
         // Each side hands over its things and coin...
         'out: for (s, side) in x.sides.iter().enumerate() {
             for o in &side.things {
-                let at = inv[s].find(o.id);
-                let held = at.and_then(|l| inv[s].get(l)).map_or(0, |st| st.count);
-                let Some(at) = at.filter(|_| held >= o.count) else {
+                // What was laid on the table, as it was laid: not since put
+                // in the bank, enchanted or worn down.
+                let at = inv[s].find(o.id).filter(|at| {
+                    !at.banked()
+                        && inv[s].get(*at).is_some_and(|st| {
+                            st.count >= o.count
+                                && st.thing == o.thing
+                                && st.durability == o.durability
+                        })
+                });
+                let Some(at) = at else {
                     fail = Some(format!("{} no longer has {}", names[s], o.thing.name()));
                     break 'out;
                 };
@@ -317,7 +328,10 @@ impl Host {
                     }
                 }
                 if side.coin > 0 {
-                    let _ = inv[to].apply(rules, ItemOp::Coin(side.coin));
+                    if let Err(e) = inv[to].apply(rules, ItemOp::Coin(side.coin)) {
+                        fail = Some(format!("{}: {}", names[to], e.message()));
+                        break 'take;
+                    }
                 }
             }
         }
@@ -463,6 +477,22 @@ mod tests {
         assert_eq!(h.inventory(b).unwrap().coin(), 1_234);
         let ev: Vec<Event> = h.take_events().into_iter().map(|e| e.event).collect();
         assert!(ev.iter().any(|e| matches!(e, Event::Exchanged { .. })));
+    }
+
+    /// A thing laid on the table and then changed (worn down here) is not the
+    /// one the other player accepted.
+    #[test]
+    fn a_thing_that_changed_on_the_table_is_not_swapped() {
+        let (mut h, a, b) = two();
+        let (at, _) = chest_in_bags(&mut h, a);
+        x(&mut h, a, ExchangeOp::Ask { with: b });
+        x(&mut h, b, ExchangeOp::Answer { accept: true });
+        x(&mut h, a, ExchangeOp::Put { from: at, count: 1 });
+        h.players.get_mut(&a).unwrap().inventory.set_durability(at, 0.5);
+        x(&mut h, a, ExchangeOp::Accept(true));
+        x(&mut h, b, ExchangeOp::Accept(true));
+        assert!(h.inventory(a).unwrap().get(at).is_some());
+        assert!(!h.exchange(a).unwrap().sides[0].accepted);
     }
 
     #[test]

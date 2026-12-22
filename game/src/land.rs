@@ -560,17 +560,13 @@ pub fn ground_layers(
             layers = layers.with_joints(i, s.joints.min(1.0))?;
         }
         if let Some(st) = s.strata.as_ref().or_else(|| laying.strata.get(&s.set)) {
-            let mut beds = [rgb(0, 0, 0); 4];
-            for (k, hex) in st.beds.iter().enumerate() {
-                beds[k] = hex_rgb(hex)?;
-            }
-            let mut strata = Strata::new(beds, st.bed_m);
+            let mut strata = Strata::new(st.beds.map(Color::from), st.bed_m);
             strata.strength = st.strength;
             strata.on_slopes = st.on_slopes;
             layers = layers.with_strata(i, strata)?;
         }
         if let Some(st) = &s.stones {
-            layers = layers.with_stones(i, Stones::new(st.amount, st.size, hex_rgb(&st.color)?))?;
+            layers = layers.with_stones(i, Stones::new(st.amount, st.size, st.color.into()))?;
         }
         if let Some(g) = &s.glow {
             layers = layers.with_glow(i, glow_of(g)?)?;
@@ -603,7 +599,7 @@ pub fn ground_layers(
 fn glow_of(g: &solvane_areas::data::GlowSpec) -> EngineResult<engine::ground_paint::Glow> {
     let lava = engine::ground_paint::Glow::lava();
     Ok(engine::ground_paint::Glow {
-        color: g.color.as_deref().map(hex_rgb).transpose()?.unwrap_or(lava.color),
+        color: g.color.map_or(lava.color, Color::from),
         strength: g.strength.unwrap_or(lava.strength),
         spacing_m: g.spacing_m.unwrap_or(lava.spacing_m),
         cover: g.cover.unwrap_or(lava.cover),
@@ -805,8 +801,8 @@ fn build_gpu_scatter_rule(
             spec.clump_strength.unwrap_or(rule.clump_strength),
         );
     }
-    if let Some([a, b]) = &spec.colors {
-        rule = rule.color(hex_rgb(a)?, hex_rgb(b)?);
+    if let Some([a, b]) = spec.colors {
+        rule = rule.color(a.into(), b.into());
     }
     if let Some(v) = spec.roughness {
         rule = rule.roughness(v);
@@ -818,18 +814,6 @@ fn build_gpu_scatter_rule(
         rule = rule.seed(v);
     }
     Ok(rule)
-}
-
-/// "#rrggbb" as a colour.
-fn hex_rgb(hex: &str) -> EngineResult<Color> {
-    let h = hex.trim_start_matches('#');
-    let byte = |i: usize| u8::from_str_radix(h.get(i..i + 2).unwrap_or("zz"), 16);
-    match (h.len(), byte(0), byte(2), byte(4)) {
-        (6, Ok(r), Ok(g), Ok(b)) => Ok(rgb(r, g, b)),
-        _ => Err(EngineError::InvalidValue(format!(
-            "colour {hex}: give #rrggbb"
-        ))),
-    }
 }
 
 /// Every region's recipe for a continent (`data/world/<continent>/biomes/`),
@@ -2170,16 +2154,15 @@ impl Land {
         // The colour a region lays on its rocks.
         let tint = |x: f32, z: f32| -> Option<Color> {
             let region = c.stone_region(x, z);
-            let hex = c
+            let tint = c
                 .recipes
                 .recipes
                 .get(region)?
                 .as_ref()?
                 .scatter
                 .as_ref()?
-                .rock_tint
-                .as_deref()?;
-            hex_rgb(hex).ok()
+                .rock_tint?;
+            Some(Color::from(tint))
         };
         let allowed =
             |rule: &OpenRule, x: f32, z: f32| self.open_allowed(c, seed, &share, rule, x, z);

@@ -124,7 +124,7 @@ impl Roster {
             spawn.look.height_m = r.height_m;
             spawn.look.hair = r.hair;
             spawn.look.beard = r.beard;
-            spawn.look.hair_colour = folk.spec().givers[&r.trainer].hair.clone();
+            spawn.look.hair_colour = Some(folk.spec().givers[&r.trainer].hair);
             let dir = SaveDir::new(&root, rules);
             let mut save = spawn.clone();
             if dir.taken(&spawn.name) {

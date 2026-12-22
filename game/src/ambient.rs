@@ -252,6 +252,21 @@ mod tests {
         assert!(dusk > 0.0 && dusk < 1.0, "{dusk}");
     }
 
+    #[test]
+    fn a_memo_asks_once_for_each_place_and_starts_again_when_full() {
+        let (mut memo, mut asked) = (HashMap::new(), 0);
+        let mut ask = |k: i32| {
+            remembered(&mut memo, 3, k, || {
+                asked += 1;
+                k * 10
+            })
+        };
+        assert_eq!([1, 2, 1, 3, 2, 3].map(&mut ask), [10, 20, 10, 30, 20, 30]);
+        // The fourth place empties it, so the first is asked for again.
+        assert_eq!([4, 1, 4].map(&mut ask), [40, 10, 40]);
+        assert_eq!(asked, 5);
+    }
+
     /// Engine's critters fly butterflies and birds above 0.45 daylight and
     /// bring out fireflies and moths below 0.3.
     #[test]

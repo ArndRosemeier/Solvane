@@ -124,8 +124,8 @@ pub(super) fn thicket(d: &mut Dress) {
     let gap0 = pk.yaw_deg.to_radians();
     let gap1 = gap0 + rng.range([2.2, 3.6]);
     let in_gap = |a: f32| {
-        let da0 = ((a - gap0 + PI).rem_euclid(TAU) - PI).abs();
-        let da1 = ((a - gap1 + PI).rem_euclid(TAU) - PI).abs();
+        let da0 = engine::angle::wrap_rad(a - gap0).abs();
+        let da1 = engine::angle::wrap_rad(a - gap1).abs();
         da0 < 0.44 || (gaps == 2 && da1 < 0.40)
     };
     // Dense double-staggered enclosure of wild hedges & tall 2-3 m shrubs.
