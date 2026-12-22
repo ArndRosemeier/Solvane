@@ -54,7 +54,7 @@ use solvane_game::front::{self, Front, FrontOut, Open, Step};
 use solvane_game::fx::{Blows, Bodies, Body, SpellFx, Stage};
 use solvane_game::gate::{Gate, GatePick};
 use solvane_game::held::Held;
-use solvane_game::host::{Event, Host, Motion, TICK_HZ};
+use solvane_game::host::{Books, Event, Host, Motion, TICK_HZ};
 use solvane_game::intent::{Cheat, Intent, PlayerId};
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
@@ -2041,7 +2041,7 @@ fn prepare_play(
         solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo,
         veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
-    let WorldBooks { mut start, hour, quest_book, mut folk, world_dir, air_follow, aug_ui,
+    let WorldBooks { mut start, hour, books, quest_book, mut folk, world_dir, air_follow, aug_ui,
         bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
         wonders_ui, } =
         prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area)?;
@@ -2070,7 +2070,7 @@ fn prepare_play(
         prepare_map_and_bot(&continent, &pockets_plan, &character, peril, gm_source, &map_towns, feet0, &book, style, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
 
     let CoopStart { relay, make, } =
-        start_coop(&host, &quest_book, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
+        start_coop(&host, &books, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
     let stand_in = stand_in_host(rules, &map_towns, &area, &continent, &world_map, &sites);
     let PartyAndHud { my_name, local_friend, continuing, bard_music, body, cam, code_file,
         companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless,
@@ -2101,7 +2101,7 @@ fn prepare_play(
         let mut h = stand_in().with_continent(area.map.continent.clone());
         world_sites.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec()).map_err(bad)?;
-        h.set_quests(quest_book.clone());
+        h.set_books(&books);
         solvane_game::camps::spawn(
             &mut h,
             camps,
@@ -3021,6 +3021,7 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
 struct WorldBooks {
     start: solvane_areas::data::Start,
     hour: f32,
+    books: Books,
     quest_book: Arc<QuestBook>,
     folk: Folk,
     world_dir: std::path::PathBuf,
@@ -3060,7 +3061,8 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
     let weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
-    let quest_book = world_books(host, continent, rules, &world_dir)?;
+    let books = world_books(host, continent, rules, &world_dir)?;
+    let quest_book = books.quests.clone();
     let folk = Folk::new(
         &root(),
         FolkSpec::load(&root()).map_err(bad)?,
@@ -3106,33 +3108,17 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .start
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
-    Ok(WorldBooks { start, hour, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
+    Ok(WorldBooks { start, hour, books, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
 }
 
 /// The world's named people's quests, the passages and the towns' markets,
 /// on the host (the game and the standalone server alike).
-fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Arc<QuestBook>> {
+fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
-    host.set_quests(quest_book.clone());
+    let books = Books::of(&continent.map, quest_book).map_err(bad)?;
+    host.set_books(&books);
     host.validate_passages().map_err(bad)?;
-    host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
-    // Every town's market: its region's level band, and whether it is a capital.
-    host.set_markets(
-        (continent.map.places.iter())
-            .filter(|p| p.culture.is_some())
-            .filter_map(|p| {
-                let r = continent.map.regions.iter().find(|r| r.id == p.region)?;
-                Some((
-                    p.id.clone(),
-                    solvane_rules::trade::Market {
-                        levels: r.levels,
-                        capital: p.size.as_deref() == Some("capital"),
-                    },
-                ))
-            })
-            .collect(),
-    );
-    Ok(quest_book)
+    Ok(books)
 }
 
 /// What `gate_and_start` hands on to the rest of the setup.
@@ -3986,12 +3972,12 @@ struct CoopStart {
 }
 
 /// Co-op (alpha M6): the relay, and how a host world is made for a guest.
-fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, world_sites: &WorldSites, map_towns: &Arc<solvane_game::towns::MapTowns>, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, world_map: &Arc<solvane_areas::world::WorldMap>, sites: &Vec<solvane_areas::Site>, rules: &'static Rules) -> EngineResult<CoopStart> {
+fn start_coop(host: &Host, books: &Books, world_sites: &WorldSites, map_towns: &Arc<solvane_game::towns::MapTowns>, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, world_map: &Arc<solvane_areas::world::WorldMap>, sites: &Vec<solvane_areas::Site>, rules: &'static Rules) -> EngineResult<CoopStart> {
     // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
     let relay = net::Relay::new();
     let make: Box<dyn Fn(&solvane_game::host::WorldSnap, PlayerId) -> Result<Host, String> + Send> = Box::new({
         let map_nodes = host.travel_nodes().to_vec();
-        let people = quest_book.clone();
+        let books = books.clone();
         let world_sites = world_sites.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
@@ -4014,7 +4000,7 @@ fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, world_sites: &WorldSites
             .and_then(|mut h| {
                 // A guest quotes the same desks from local data. Only the host accepts payment.
                 h.set_travel_nodes(map_nodes.clone())?;
-                h.set_quests(people.clone());
+                h.set_books(&books);
                 let mut h = h.with_world_map(world_map.clone());
                 world_sites.install(&mut h)?;
                 Ok(h)

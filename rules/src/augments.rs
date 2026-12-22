@@ -735,21 +735,31 @@ impl Rules {
         Ok(boon)
     }
 
-    /// `picks` without the augments that no longer fit their ability (or the
-    /// class, or are no longer in the catalogue): a save from before a rule
-    /// change (summons took any augment before 0.338) gets those points back.
-    pub fn drop_misfits(&self, class: &str, picks: &Picks) -> Picks {
-        let Ok(cl) = self.class(class) else {
+    /// `picks` without what a `class` of `level` cannot have on its sheet:
+    /// augments that no longer fit their ability (or the class, or are no
+    /// longer in the catalogue), abilities the class has not at that level,
+    /// and picks past its points. A save from before a rule change (summons
+    /// took any augment before 0.338) and a character set to a lower level
+    /// get those points back.
+    pub fn drop_misfits(&self, class: &str, level: u32, picks: &Picks) -> Picks {
+        let (Ok(cl), Ok(points)) = (self.class(class), self.augment_points(class, level)) else {
             return picks.clone();
         };
+        let mut left = points as usize;
         let mut out = Picks::new();
         for (ability, ids) in picks {
-            let Some(ab) = cl.abilities.iter().find(|a| &a.id == ability) else {
-                out.insert(ability.clone(), ids.clone());
+            let has = |a: &&Ability| &a.id == ability && a.level <= level;
+            let Some(ab) = cl.abilities.iter().chain(&cl.utility_spells).find(has) else {
                 continue;
             };
             let kept: Vec<String> = (ids.iter())
                 .filter(|id| self.augment_fits(class, ab, pick_augment(id)).is_ok())
+                .filter(|id| {
+                    let cost = self.points_spent([*id]);
+                    let pays = cost <= left;
+                    left -= if pays { cost } else { 0 };
+                    pays
+                })
                 .cloned()
                 .collect();
             if !kept.is_empty() {

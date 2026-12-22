@@ -7,6 +7,7 @@
 use solvane_game::camps;
 use solvane_game::encounters::{Camp, CreatureLooks, EncountersFile};
 use solvane_game::host::{Host, OpenGround, Publisher};
+use solvane_game::humanoids::HumanoidSpec;
 use solvane_game::intent::PlayerId;
 use solvane_game::nav::WalkMap;
 use solvane_rules::world_rules::{LifeAct, SpotKind};
@@ -25,7 +26,9 @@ fn rules() -> &'static Rules {
 }
 
 fn looks() -> CreatureLooks {
-    CreatureLooks::load(&data().join("looks/creatures.json")).unwrap()
+    let mut looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+    HumanoidSpec::load(&data()).unwrap().register(&mut looks);
+    looks
 }
 
 /// Rolling ground, as camps stand on.
@@ -515,9 +518,11 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
                     frame_on(&mut host, 1. / (3. * TICK_HZ), |unit, [x, last_y, z]| {
                         let y = w.floor_below([x, last_y + 1.5, z], 5.).unwrap_or(last_y);
                         assert!((y - last_y).abs() < 0.6, "{}: {unit} stepped from {last_y} to {y} at ({x}, {z})", camp.id);
-                        for up in [0.6, 1., 1.5] {
+                        // A lump of the floor beside the shins is stepped over;
+                        // the body itself needs its whole width.
+                        for (up, need) in [(0.6, 0.25), (1., BODY_RADIUS_M - 0.1), (1.5, BODY_RADIUS_M - 0.1)] {
                             assert!(
-                                w.open([x, y + up, z]) >= BODY_RADIUS_M - 0.1,
+                                w.open([x, y + up, z]) >= need,
                                 "{}: {unit} meets rock at ({x}, {y}, {z}) + {up}",
                                 camp.id
                             );

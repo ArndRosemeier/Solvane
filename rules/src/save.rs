@@ -820,11 +820,19 @@ impl SaveDir {
     /// Every character file, newest save first.
     pub fn characters(&self, game: &str) -> Vec<Listed> {
         let mut out = vec![];
-        let Ok(dir) = std::fs::read_dir(self.root.join("characters")) else {
-            return out;
+        let folder = self.root.join("characters");
+        let files = std::fs::read_dir(&folder)
+            .and_then(|dir| dir.map(|e| Ok(e?.path())).collect::<Result<Vec<_>, _>>());
+        let files = match files {
+            Ok(files) => files,
+            // Nobody saved yet.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return out,
+            Err(e) => {
+                let save = Err(err(format!("Cannot list {}: {e}", folder.display())));
+                return vec![Listed { file: folder, save }];
+            }
         };
-        for e in dir.flatten() {
-            let p = e.path();
+        for p in files {
             if p.extension().is_some_and(|x| x == "json") {
                 let save = self.read_character(&p, game);
                 out.push(Listed { file: p, save });

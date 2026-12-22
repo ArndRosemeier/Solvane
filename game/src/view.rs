@@ -248,7 +248,10 @@ pub struct BuffView {
     pub ability: Option<String>,
     pub left: Option<f32>,
     pub total: f32,
+    /// From a friend or oneself, not a foe.
     pub good: bool,
+    /// A click on it ends it.
+    pub can_end: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -312,7 +315,7 @@ pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<Target
     let pet = f.pet_of(viewer);
     let mut out: Vec<TargetStatus> = u
         .statuses(f.time())
-        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden" || t == PASSIVE_TAG))
+        .filter(|(def, ..)| !def.tags.iter().any(|t| t == PASSIVE_TAG))
         .filter(|(.., src)| f.unit(*src).side() != u.side())
         .map(|(def, left, stacks, src)| {
             let caster = f.unit(src).sheet();
@@ -439,7 +442,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         .collect();
     let buffs = me
         .statuses(now)
-        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden" || t == PASSIVE_TAG))
+        .filter(|(def, ..)| !def.tags.iter().any(|t| t == PASSIVE_TAG))
         .map(|(def, left, _, src)| {
             let ability = sheet
                 .abilities
@@ -452,6 +455,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
                 left: left.is_finite().then_some(left.max(0.0)),
                 total: def.duration,
                 good: f.unit(src).side() == me.side(),
+                can_end: f.can_cancel(p.unit, &def.id),
             }
         })
         .collect();
@@ -1427,6 +1431,21 @@ mod tests {
         for id in cfg.icons.iter().map(|[_, i]| i).chain([&cfg.fallback]) {
             assert!(dir.join(format!("{id}.webp")).exists(), "status icon {id}");
         }
+    }
+
+    #[test]
+    fn a_hidden_rogue_sees_the_buff_and_can_end_it_but_not_a_passive() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let shown = |h: &Host, me| combat(h, me).unwrap().buffs;
+        let rogue = h.join_as("Ava", crate::host::Kit::new("rogue", "human", 20), [0.; 3], 0.).unwrap();
+        h.apply_intent(rogue, crate::intent::Intent::UseAbility("hide".into()));
+        h.tick();
+        let hide = shown(&h, rogue).into_iter().find(|b| b.status == "stealth").expect("Hide has an icon");
+        assert!(hide.good && hide.can_end);
+        let warrior = h.join_as("Brannoc", crate::host::Kit::new("warrior", "human", 20), [1.; 3], 0.).unwrap();
+        let buffs = shown(&h, warrior);
+        let iron = buffs.iter().find(|b| b.status == "iron_constitution").unwrap();
+        assert!(iron.good && !iron.can_end);
     }
 
     #[test]

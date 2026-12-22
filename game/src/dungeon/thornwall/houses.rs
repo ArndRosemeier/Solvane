@@ -656,10 +656,15 @@ fn the_estate_can_be_entered_and_left_on_foot() {
         }
         let mut path = vec![outer, inner];
         // Actually reach the stairs from the door and cross the gallery
-        // between flights, without teleporting past a piece of furniture.
+        // between flights round the fallen floor, without teleporting past a piece of furniture.
         for stair in plan.stairs {
             let y = plan.storeys[stair.storey].y;
             let turn = stair.a - stair.a.signum() * 2.;
+            if stair.storey > 0 {
+                // Along the back of the gallery: the roof fell through its front.
+                path.push(at(-turn, y, 1.3));
+                path.push(at(turn, y, 1.3));
+            }
             path.push(at(turn, y, if stair.storey == 0 { -6. } else { -2. }));
             path.push(at(turn, y, stair.b - 0.54));
             path.push(at(stair.a, y, stair.b - 0.54));

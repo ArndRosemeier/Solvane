@@ -286,9 +286,23 @@ pub(super) fn joined_picks(
     rules: &solvane_rules::Rules,
     save: &solvane_rules::save::CharacterSave,
 ) -> (solvane_rules::augments::Picks, Vec<Goods>) {
-    let kept = rules.drop_misfits(&save.class, &save.augments);
-    let mut owed = save.owed_runes.clone();
-    for (ability, ids) in &save.augments {
+    let (kept, mut owed) = fitting_picks(rules, &save.class, save.level, &save.augments);
+    owed.splice(0..0, save.owed_runes.iter().cloned());
+    let (picks, loose) = runes_from_learned(rules, &kept, &save.learned_augments, save.level);
+    owed.extend(loose);
+    (picks, owed)
+}
+
+/// What of `picks` a character may keep, and the runes of the rest.
+pub(super) fn fitting_picks(
+    rules: &solvane_rules::Rules,
+    class: &str,
+    level: u32,
+    picks: &solvane_rules::augments::Picks,
+) -> (solvane_rules::augments::Picks, Vec<Goods>) {
+    let kept = rules.drop_misfits(class, level, picks);
+    let mut owed = vec![];
+    for (ability, ids) in picks {
         let mut left = kept.get(ability).cloned().unwrap_or_default();
         for pick in ids {
             match left.iter().position(|p| p == pick) {
@@ -299,9 +313,7 @@ pub(super) fn joined_picks(
             }
         }
     }
-    let (picks, loose) = runes_from_learned(rules, &kept, &save.learned_augments, save.level);
-    owed.extend(loose);
-    (picks, owed)
+    (kept, owed)
 }
 
 /// Picks of an old save (before runes were things, 0.495) made current: a

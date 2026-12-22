@@ -45,6 +45,8 @@ mod fall;
 mod abilities;
 #[path = "host_augments.rs"]
 pub mod host_augments;
+#[path = "host_books.rs"]
+mod books;
 #[path = "host_bars.rs"]
 mod host_bars;
 #[path = "host_items.rs"]
@@ -115,7 +117,8 @@ pub use portal::{
     gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M,
     GATE_HERE_M, HERE_M,
 };
-pub use quests::{interaction_distance, quest_places, QuestPlace, TALK_M};
+pub use books::Books;
+pub use quests::{interaction_distance, QuestPlace, TALK_M};
 pub use swim::{breath_left, breath_step, Swimming, WaterChange};
 pub use xp::XpFrom;
 
