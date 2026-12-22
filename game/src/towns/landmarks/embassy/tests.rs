@@ -77,9 +77,7 @@ fn no_face_of_an_embassy_flickers() {
         let mut e = Embassy::new(&mut art, &sample(city)).unwrap();
         e.hall().unwrap();
         e.crown().unwrap();
-        // Undersides near the floor stand in the plinths.
-        let floor = engine::zfight::Options::ground_at(0.3);
-        let mut check = engine::zfight::ZFightCheck::new().options(floor);
+        let mut check = engine::zfight::ZFightCheck::new();
         let w = &e.w;
         for (name, mesh) in [
             ("cut", &w.cut),
