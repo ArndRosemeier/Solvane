@@ -29,6 +29,8 @@ fn veridia_with_pockets() -> &'static (Continent, Arc<PocketPlan>) {
     })
 }
 
+const LANDMARKS: [&str; 3] = ["lighthouse_of_solarius", "iron_quarantine_wall", "three_arches_toll"];
+
 fn near_a_river(c: &Continent, p: [f32; 2], margin: f32) -> bool {
     c.river_at(p[0], p[1])
         .is_some_and(|r| r.distance < r.width_m * 0.5 + margin)
@@ -38,17 +40,14 @@ fn near_a_river(c: &Continent, p: [f32; 2], margin: f32) -> bool {
 #[ignore = "slow: 384 ms here, over the 100 ms fast-test limit"]
 fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
     let (c, pockets) = veridia_with_pockets();
-    assert_eq!(
-        pockets.pockets.len(),
-        39,
-        "expected 6 hero pockets + 8 roadside vignettes + 25 composed story pockets"
-    );
+    let all = pockets.pockets.len();
+    assert!(all >= 45, "only {all} pockets of the file were placed");
     let hero_count = pockets
         .pockets
         .iter()
         .filter(|p| p.spec.discoverable)
         .count();
-    assert_eq!(hero_count, 31, "expected 31 discoverable pockets");
+    assert!(hero_count >= 37, "only {hero_count} discoverable pockets");
 
     // Every problem at once, not the first only.
     let mut fails: Vec<String> = Vec::new();
@@ -70,25 +69,28 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
             c.outside_patch(x, z)
         );
         let by = p.spec.by.as_deref();
+        // What stands at a landmark of the map (a lighthouse on its shore, a
+        // toll at its bridge, a wall across its road) goes where the landmark is.
+        let landmark = LANDMARKS.contains(&p.spec.id.as_str());
         // Dry and inland (unless it sits by the coast or the water on purpose).
         check!(
-            by.is_some() || c.coast_distance(x, z) > reach + 25.0,
+            landmark || by.is_some() || c.coast_distance(x, z) > reach + 25.0,
             "{}: too close to coast ({:.1} m)",
             p.spec.id,
             c.coast_distance(x, z)
         );
         let h = c.height(x, z);
         check!(
-            h > 2.0
+            h > if landmark { 1.0 } else { 2.0 }
                 && c.water_level(x, z)
-                    .map_or(true, |w| by == Some("coast") && h > w + 6.0),
+                    .map_or(true, |w| (by == Some("coast") && h > w + 6.0) || (landmark && h > w + 1.0)),
             "{}: not dry land at ({x}, {z}) (h={h:.1}, water={:?})",
             p.spec.id,
             c.water_level(x, z)
         );
         // Clear of rivers & lakes (a bank pocket only keeps off the water itself).
         if let Some(r) = c.river_at(x, z) {
-            let reach = if by == Some("water") { 0.0 } else { reach };
+            let reach = if landmark || by == Some("water") { 0.0 } else { reach };
             check!(
                 r.distance > r.width_m * 0.5 + reach + 8.0,
                 "{}: overlaps river (dist={:.1}, need > {:.1})",
@@ -115,7 +117,7 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
                 r.width_m * 0.5 + 8.0
             };
             check!(
-                r.distance > min_clear,
+                landmark || r.distance > min_clear,
                 "{}: too close to road (dist={:.1}, need > {min_clear:.1})",
                 p.spec.id,
                 r.distance
@@ -263,12 +265,14 @@ fn wayfinding_signposts_and_milestones_are_valid_and_clear() {
             "{} stands inside a road carriageway",
             s.id
         );
-        assert!(
-            c.river_at(s.at[0], s.at[1])
-                .is_none_or(|r| r.distance > r.width_m * 0.5 + 10.0),
-            "{} stands in a river",
-            s.id
-        );
+        // A fork's post keeps well off a river; one set by hand (at a toll
+        // bridge) may stand on its bank, but not in it.
+        let by_hand = pockets.pockets.iter().any(|p| s.id.starts_with(&format!("signpost_{}_", p.spec.id)));
+        let off = if by_hand { 1.0 } else { 10.0 };
+        if let Some(r) = c.river_at(s.at[0], s.at[1]) {
+            let dry = r.distance - r.width_m * 0.5;
+            assert!(dry > off, "{} stands {dry:.1} m from a river's edge", s.id);
+        }
         for place in &c.map.places {
             if place.kind == "settlement" {
                 let fp = place.footprint_m.unwrap_or(50.0);

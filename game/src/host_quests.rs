@@ -48,7 +48,7 @@ pub struct QuestPlace {
 
 /// The map places quests send players to, each with the ground it takes
 /// (an unknown place is an error: no quest step that can never be done).
-pub fn quest_places(
+pub(super) fn quest_places(
     map: &solvane_areas::world::WorldMap,
     book: &QuestBook,
 ) -> Result<Vec<QuestPlace>, String> {
@@ -97,8 +97,9 @@ impl Host {
         ))
     }
 
-    /// The world's quests (`data/world/<world>/quests.json`).
-    pub fn set_quests(&mut self, book: Arc<QuestBook>) {
+    /// The world's quests (`data/world/<world>/quests.json`). A world takes all its
+    /// [`Books`](super::Books) at once.
+    pub(crate) fn set_quests(&mut self, book: Arc<QuestBook>) {
         self.quest_book = Some(book);
     }
 
@@ -139,7 +140,7 @@ impl Host {
 
     /// The places quests send players to; a player within `radius` of one
     /// has reached it.
-    pub fn set_quest_places(&mut self, places: Vec<QuestPlace>) {
+    pub(super) fn set_quest_places(&mut self, places: Vec<QuestPlace>) {
         self.quest_places = places;
     }
 

@@ -115,7 +115,10 @@ impl Host {
         }
         if let Some(rarity) = fx.conjure_weapon {
             let to = self.armed(who);
-            let item = self.conjured_for(who, to, rarity).map_err(|_| Refused::CantNow)?;
+            let item = self.conjured_for(who, to, rarity).map_err(|e| {
+                crate::glog!("solvane: conjuring a weapon: {e}");
+                Refused::CantNow
+            })?;
             let mut bags = self.players[&to].inventory.clone();
             let take = ItemOp::Take { thing: Thing::Gear(Box::new(item)), count: 1 };
             if bags.apply(self.rules, take).is_err() {

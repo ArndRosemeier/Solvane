@@ -203,9 +203,15 @@ fn a_face_that_stands_out_lifts_no_rock_over_the_rim() {
     let c = land.continent.as_ref().unwrap();
     const OUT: f32 = 6.;
     let (mut beds, mut lifted_if_measured_from_the_face) = (0, 0);
-    for iz in 1080..1120 {
-        for ix in 190..260 {
-            let (x, z) = (ix as f32, iz as f32);
+    // Every 3 m of every district: where its rock overhangs moves with the recipe.
+    for d in &c.districts {
+        let [x0, z0, x1, z1] = d.bbox;
+        let steps = |from: f32, to: f32| ((to - from) / 3.) as usize;
+        for at in 0..steps(x0, x1) * steps(z0, z1) {
+            let (x, z) = (
+                x0 + (at % steps(x0, x1)) as f32 * 3.,
+                z0 + (at / steps(x0, x1)) as f32 * 3.,
+            );
             let Some((rock, rise)) = c.rock_at(x, z) else {
                 continue;
             };

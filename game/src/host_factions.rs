@@ -423,11 +423,15 @@ impl Host {
         let zone = self.world_map.as_ref().map_or(self.region(), |map| {
             map.region_at([m.home[0], m.home[2]]).id.as_str()
         });
-        let Ok(changes) = self
+        let changes = match self
             .rules
             .kill_standing(m.faction.as_deref(), m.rank, &m.creature, zone)
-        else {
-            return;
+        {
+            Ok(changes) => changes,
+            Err(e) => {
+                crate::glog!("solvane: standing for a slain {}: {e}", m.creature);
+                return;
+            }
         };
         for &who in credit.sharers() {
             self.change_standing(who, &changes);

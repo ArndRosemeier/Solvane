@@ -3557,7 +3557,8 @@ mod tests {
 
         let mut charting = Charting::new(&map, &data).unwrap();
         let extra = pocket_map_places(&plan);
-        assert_eq!(extra.len(), 6, "6 discoverable hero pockets");
+        let discoverable = plan.pockets.iter().filter(|p| p.spec.discoverable).count();
+        assert_eq!(extra.len(), discoverable, "every discoverable pocket has its pin");
         charting.add_places(extra);
 
         let rules: &'static Rules = Box::leak(Box::new(Rules::load(&data).unwrap()));

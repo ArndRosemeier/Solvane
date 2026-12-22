@@ -877,7 +877,7 @@ fn returning_targets_are_recorded_and_retries_are_bounded_between_kills() {
 #[test]
 fn the_enchanter_returns_for_paid_lessons_then_calls_a_real_thrall() {
     use super::{OpenGround, PathBuf, QuestBook, Record, XpFrom};
-    use solvane_game::host::Kit;
+    use solvane_game::host::{Books, Kit};
     use std::sync::Arc;
 
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
@@ -885,7 +885,7 @@ fn the_enchanter_returns_for_paid_lessons_then_calls_a_real_thrall() {
     let book = Arc::new(QuestBook::load(data.join("world/veridia/quests.json"), rules).unwrap());
     let mut h = Host::new(rules, OpenGround, "Cinderwick", vec![]);
     let start = [0.; 3];
-    h.set_quests(book.clone());
+    h.set_books(&Books::people_only(book.clone()));
     h.set_quest_person("tiz_flux", start);
     h.set_quest_person("old_tav", [8., 0., 0.]);
     let me = h
