@@ -277,6 +277,19 @@ pub(crate) fn load_scene_prop(
         .collect())
 }
 
+/// Many props (key, file) at once, over the background threads: each is
+/// pictures to decode and shrink, tens of milliseconds a prop.
+pub(crate) fn load_scene_props(
+    files: &[(&'static str, &str)],
+    props_root: &Path,
+) -> EngineResult<BTreeMap<&'static str, Vec<PreparedMesh>>> {
+    let load = |&(key, rel): &(&'static str, &str)| {
+        Ok((key, load_scene_prop(&props_root.join(rel), props_root, key)?))
+    };
+    let props = engine::parallel::on_background_threads(|| build_all(files, load))?;
+    Ok(props.into_iter().collect())
+}
+
 /// A prop's parts as meshes, with the loader's material fixes below (the
 /// monuments place them with their masonry).
 pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> EngineResult<Vec<Mesh>> {
@@ -369,10 +382,7 @@ impl PocketAssets {
     ) -> EngineResult<Self> {
         // 1. Load & prepare all 26 QA-green AssetGenerator .glb props with full
         //    multi-material PBR & BLEND translucency (`Model::load_scene_with`).
-        let mut props = BTreeMap::new();
-        for &(key, rel) in POCKET_PROP_FILES {
-            props.insert(key, load_scene_prop(&props_root.join(rel), props_root, key)?);
-        }
+        let props = load_scene_props(POCKET_PROP_FILES, props_root)?;
 
         // 2. Load texture layers for jointed granite, travertine ledges, & Concord masonry.
         let granite_layer = crate::material_assets::layer(textures_dir.join("granite"), 2.2)?;

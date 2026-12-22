@@ -2,14 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.780 (2026-12-22)
+## 0.781 (2026-12-22)
 
 - A friend whose character cannot join is told why and leaves the seat free; before, they waited for a world that never came.
 - A guest that receives something from the host it cannot read ends the session with the reason, instead of asking for the world again and again without a word.
 - When the world is sent to a guest anew, doorways that closed in between are gone, those already open do not hum and announce themselves again, and a diver stays under.
 - Health never stays above its maximum when a buff that raised it ends.
+- Beginner creatures round a start town keep 110 m from much tougher camps at a landmark. By Cinderwick, level 1 ones stood 50 m from level 15 ones at the Slag Tooth.
 - A Scale-Kin patrol at the ziggurat no longer walks into the rock, and the roof of the Lost Assay is as thick as every other hollow's.
 - Slow tests that had fallen behind the world (camps, rares, starter rings, the wilderness census, the map's danger) check it as it is now.
+
+## 0.780 (2026-12-22)
+
+The performance round of the code sweep. Everything comes out the same, bit for bit; it only takes less time.
+
+- Starting the game: building the land, planning the world and dressing its people use all cores and remember heights they already worked out. In the cloud the time to the first frame halved (41 to 20 s), and the time until one can play went from 357 to 159 s; frames that kept the main thread busy over 40 ms in the first minutes went from 22 to 5. Planning towns takes half the time, laying a dungeon's litter a tenth.
+- New land no longer holds up a frame: the pieces of cliffs, canopies and tiles come ready for the graphics card and to walk on from the worker threads (Engine 0.461).
+- The game is built for processors with SSE4.2 (since about 2009): another 11 to 23 % off the land and the planning. A `RUSTFLAGS` variable has to repeat that flag (`.cargo/config.toml`).
+- `cargo run --release -p solvane_game --example land_cost` times the land and prints fingerprints to compare before and after a change (docs/TESTING.md).
 
 ## 0.779 (2026-12-22)
 

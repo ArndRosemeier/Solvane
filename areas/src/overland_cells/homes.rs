@@ -59,7 +59,7 @@ pub(super) struct Survey<'a> {
     pub guide: &'a OverlandGuidelines,
     pub continent: &'a Continent,
     pub land: &'a dyn LifeLand,
-    pub levels: &'a dyn Fn(&str) -> Option<[u32; 2]>,
+    pub levels: &'a (dyn Fn(&str) -> Option<[u32; 2]> + Sync),
     pub enemies: &'a dyn Fn(&str, &str) -> bool,
 }
 
