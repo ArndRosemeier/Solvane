@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.789 (2026-12-22)
+
+Less work for the graphics card (Engine 0.473), picked from two measured runs at Oakhaven. The gain on a real card is not measured yet.
+
+- Lamps: a spot in the picture looks only at the lamps that can reach it, and a street no longer looks at the lamps inside its houses.
+- The ground: where it is all one kind, its paint map is worked through once instead of four times.
+- Bounce light leaves out the samples that hardly count. The picture stays the same but for a trace at a few edges.
+
 ## 0.788 (2026-12-22)
 
 - `Cargo.lock` names the engine's commit on its main branch (0.471). 0.787 locked the same code under the commit of a work branch, which a fresh checkout might not have found one day.
