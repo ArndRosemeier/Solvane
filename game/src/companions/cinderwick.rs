@@ -217,8 +217,7 @@ fn round_trip(h: &mut Host) {
     let door = &h.doorways()[0];
     let (near, far) = (door.near, door.far);
     let offset = |end: DoorEnd, m: f32| {
-        let (s, c) = end.yaw_deg.to_radians().sin_cos();
-        [end.at[0] + m * s, end.at[1], end.at[2] + m * c]
+        flat::ahead(end.at, end.yaw_deg, m)
     };
     h.put_player(ME, offset(near, 0.2), 180.);
     h.move_order(ME);

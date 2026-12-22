@@ -178,6 +178,7 @@ impl Host {
 
 #[cfg(test)]
 mod relic_visits {
+    use solvane_base::flat;
     use crate::host::{Host, Kit, OpenGround};
     use solvane_areas::{dungeon::Warren, world::WorldMap};
     use std::sync::Arc;
@@ -245,7 +246,7 @@ mod relic_visits {
                 let f = w.fittings.fixtures.iter().find(|f| f.id == id).unwrap();
                 // One metre in front of the handle. The leaf itself blocks reach.
                 let [x, y, z] = f.at;
-                let (s, c) = f.yaw_deg.to_radians().sin_cos();
+                let [s, c] = flat::toward(f.yaw_deg);
                 [x + s, y, z + c]
             };
             h.put_player(guard, approach(door), 0.);

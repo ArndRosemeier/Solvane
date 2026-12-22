@@ -16,7 +16,7 @@ impl DelvePlan {
             return vec![];
         };
         let [x, y, z] = deck.center;
-        let (s, c) = deck.yaw_deg.to_radians().sin_cos();
+        let [s, c] = flat::toward(deck.yaw_deg);
         let mut rails = Vec::with_capacity(6);
         let rim: [[f32; 2]; 4] = [[2.42, -8.5], [3.45, -4.], [3.45, 4.], [2.62, 8.5]];
         for side in [-1., 1.] {

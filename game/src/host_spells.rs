@@ -187,8 +187,7 @@ impl Host {
         }
         if fx.call_ally {
             if let Some(ally) = self.called_ally(by) {
-                let (s, c) = yaw.to_radians().sin_cos();
-                let to = [feet[0] + s * CALLED_M, feet[1], feet[2] + c * CALLED_M];
+                let to = flat::ahead(feet, yaw, CALLED_M);
                 self.put_player(ally, to, (yaw + 180.0).rem_euclid(360.0));
                 self.emit(Event::PutAt { who: ally, to });
                 self.emit(Event::Called { who: ally, by });
@@ -198,8 +197,7 @@ impl Host {
             if let Some(owner) = self.remains_for(by, range) {
                 // In front of the necromancer, where it can be seen and
                 // reached, not inside the caster's body.
-                let (s, c) = yaw.to_radians().sin_cos();
-                let at = [feet[0] + s * REMAINS_M, feet[1], feet[2] + c * REMAINS_M];
+                let at = flat::ahead(feet, yaw, REMAINS_M);
                 if let Some(s) = self.players.get_mut(&owner).and_then(|p| p.kit.gravestone.as_mut()) {
                     s.feet = at;
                     self.emit(Event::RemainsSummoned { who: owner, by, at });

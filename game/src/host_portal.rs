@@ -738,13 +738,8 @@ fn node_end(n: &TravelNode) -> DoorEnd {
 }
 
 fn ahead(feet: [f32; 3], yaw_deg: f32) -> DoorEnd {
-    let (sin, cos) = yaw_deg.to_radians().sin_cos();
     DoorEnd {
-        at: [
-            feet[0] + sin * DOOR_AHEAD_M,
-            feet[1],
-            feet[2] + cos * DOOR_AHEAD_M,
-        ],
+        at: flat::ahead(feet, yaw_deg, DOOR_AHEAD_M),
         yaw_deg: (yaw_deg + 180.0).rem_euclid(360.0),
     }
 }
@@ -835,7 +830,7 @@ mod tests {
         h.install_embassies(&stations, [2.5, 3.6]).unwrap();
         let door = h.doorways()[0].clone();
         let yaw = door.near.yaw_deg + 180.;
-        let (s, c) = door.near.yaw_deg.to_radians().sin_cos();
+        let [s, c] = flat::toward(door.near.yaw_deg);
         let [x, y, z] = door.near.at;
         let here = [x + s, y, z + c];
         let friend = h.join("Friend", here, yaw);
@@ -891,8 +886,7 @@ mod tests {
         let me = h.join("Walker", [0.; 3], 0.);
         let before = h.inventory(me).unwrap().coin();
         let offset = |end: DoorEnd, metres: f32| {
-            let (s, c) = end.yaw_deg.to_radians().sin_cos();
-            [end.at[0] + metres * s, end.at[1], end.at[2] + metres * c]
+            flat::ahead(end.at, end.yaw_deg, metres)
         };
         for door in h.doorways().to_vec() {
             assert_eq!(door.look, DoorLook::Embassy);

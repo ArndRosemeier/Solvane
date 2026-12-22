@@ -130,7 +130,7 @@ fn barrow_on_live_land() {
         .unwrap();
     let plan = w.delve().unwrap();
     let [x, y, z] = w.file().site.yard.at;
-    let (s, c) = plan.yaw_deg.to_radians().sin_cos();
+    let [s, c] = flat::toward(plan.yaw_deg);
     println!("BARROW yard={x:.2},{y:.2},{z:.2} yaw={:.2}", plan.yaw_deg);
     for r in &plan.rooms {
         println!("ROOM {} {:.2?}", r.piece_id, r.center);

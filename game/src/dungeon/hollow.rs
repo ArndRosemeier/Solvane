@@ -168,7 +168,7 @@ pub(super) fn wall_group(
     yaw: f32,
     occupied: &[[f32; 3]],
 ) -> Option<(Vec<Dress>, [f32; 3])> {
-    let (sin, cos) = yaw.to_radians().sin_cos();
+    let [sin, cos] = flat::toward(yaw);
     // Back off from the wall a little at a time; where the wall is crowded
     // (lights, crossings) the group keeps its old place further in.
     let reach = wall_reach(w, id, [-sin, -cos]);
@@ -187,7 +187,7 @@ fn place_group(
     reach: f32,
     occupied: &[[f32; 3]],
 ) -> Option<(Vec<Dress>, [f32; 3])> {
-    let (sin, cos) = yaw.to_radians().sin_cos();
+    let [sin, cos] = flat::toward(yaw);
     let mut group = Vec::new();
     let mut center = None;
     for d in set {

@@ -88,8 +88,8 @@ impl ItemsCheck {
         // about 19 degrees left of the view's middle.
         const DIST: f32 = DOLL_CAM_M;
         const LEFT_DEG: f32 = 19.0;
-        let y = yaw.to_radians();
-        let ahead = Vec3::new(y.sin(), 0.0, y.cos());
+        let [sin, cos] = flat::toward(yaw);
+        let ahead = Vec3::new(sin, 0.0, cos);
         let eye = crate::camera::eye(world, me, feet + Vec3::Y * 1.15, ahead * DIST);
         let chest = feet + Vec3::Y * 0.95;
         let to = chest - eye;
@@ -103,9 +103,9 @@ impl ItemsCheck {
     /// (`SOLVANE_SHOT=face`): the camera 0.75 m in front at eye height,
     /// 25 degrees to the player's left, the face a little left of the middle.
     pub fn face_cam(world: &mut World, feet: Vec3, yaw: f32, eye_m: f32) {
-        let y = (yaw + 25.0).to_radians();
+        let [sin, cos] = flat::toward(yaw + 25.0);
         let eye_at = feet + Vec3::Y * eye_m;
-        let cam = eye_at + Vec3::new(y.sin(), 0.0, y.cos()) * 0.75 + Vec3::Y * 0.03;
+        let cam = eye_at + Vec3::new(sin, 0.0, cos) * 0.75 + Vec3::Y * 0.03;
         let to = eye_at - Vec3::Y * 0.08 - cam;
         let look_yaw = flat::yaw_of(to);
         let pitch = (to.y / to.length().max(0.01)).asin().to_degrees();

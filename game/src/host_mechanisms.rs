@@ -455,8 +455,7 @@ impl Mechanism {
             Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => {
                 // Reach the handle on this side of the solid door, never its centre.
                 let d = (Self::HALF_DEPTH + 0.05).copysign(l.side(feet));
-                let (s, c) = l.yaw.to_radians().sin_cos();
-                [l.at[0] + s * d, l.at[1], l.at[2] + c * d]
+                flat::ahead(l.at, l.yaw, d)
             }
             _ => self.at,
         }
@@ -2098,8 +2097,7 @@ mod tests {
         };
         let pull = Intent::Interact(gate.id.clone());
         let claim = Intent::Interact(cache.id.clone());
-        let (sin, cos) = gate.yaw_deg.to_radians().sin_cos();
-        let offset = |at: Pos, d: f32| [at[0] + d * sin, at[1], at[2] + d * cos];
+        let offset = |at: Pos, d: f32| flat::ahead(at, gate.yaw_deg, d);
         let outside = offset(gate.at, -1.5);
         let inside = offset(gate.at, 1.5);
         let reload = |h: &Host| {

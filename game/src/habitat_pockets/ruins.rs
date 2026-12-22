@@ -59,7 +59,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
     }
     let near_den_cone = |p: [f32; 2], pad: f32| {
         pk.den_anchor().is_some_and(|(dp, dyaw)| {
-            let (sn, cs) = dyaw.to_radians().sin_cos();
+            let [sn, cs] = flat::toward(dyaw);
             let front = [dp[0] + sn * 1.8, dp[1] + cs * 1.8];
             flat::dist(p, dp) < pad || flat::dist(p, front) < pad
         })

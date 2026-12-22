@@ -231,6 +231,7 @@ pub(super) fn pond(d: &mut Dress) {
         ResolvedHabitatTerrain::Bowl { water_y, .. } => water_y.unwrap_or(pk.center_y),
         _ => pk.center_y,
     };
+    // seam-ok: an angle round the pocket, from +X towards +Z, not a heading.
     let gap0 = pk.yaw_deg.to_radians();
     let gap1 = gap0 + rng.range([2.3, 3.5]);
     let is_access = |a: f32| {

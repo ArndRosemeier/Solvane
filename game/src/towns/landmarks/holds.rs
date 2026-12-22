@@ -118,6 +118,7 @@ impl Works<'_> {
     // A recessed, open-front desk behind the keeper. Leave the sides of
     // the post free for the recruit and the visitor's approach.
     fn station(&mut self, address: &solvane_areas::world::Venue) -> EngineResult<()> {
+        // seam-ok: an angle from +X towards +Z, not a heading.
         let t = address.yaw_deg.to_radians();
         let outward = v(t.cos(), 0., t.sin());
         let side = v(-outward.z, 0., outward.x);

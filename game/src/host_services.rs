@@ -1033,7 +1033,7 @@ mod tests {
             let home = nodes.iter().find(|n| Some(n.id.as_str()) == keeper.station()).unwrap();
             let [x, z, _] = post.spot;
             let (x, z) = (x as f32, z as f32);
-            let (dx, dz) = list.yaw_deg.to_radians().sin_cos();
+            let [dx, dz] = flat::toward(list.yaw_deg);
             let (u, v) = (x + dx * 1.4, z + dz * 1.4);
             if let Some(watch) = spec.watch.get(&keeper.town) {
                 let taken: Vec<_> = posts.iter().map(|(_, p)| [p.spot[0], p.spot[1]]).collect();
