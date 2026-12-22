@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.787 (2026-12-22)
+
+The second round of the visual sweep (Engine 0.471).
+
+- Fires and lamps inside a house no longer shine through its walls onto the street or the snow outside.
+- The embassies' stone floors are clean; a trace of moss had grown into a carpet. Pale lichen no longer looks like confetti on dark walls.
+- Sylvaris: the walks to the light wells and the summit terrace no longer flicker (about 140 m² of it before). The slow test `no_face_of_the_wells_flickers` guards them.
+- The windows of Pineward's cottages glow at night as far as the cottages are seen. They went dark beyond 120 m.
+- The roofs over woodpiles stand on posts.
+
 ## 0.786 (2026-12-22)
 
 - Talk to a quest giver to see their quests by title and recommended level. Available work comes first. Locked jobs show what you need. Pick a title to compare rewards before choosing Take it.
