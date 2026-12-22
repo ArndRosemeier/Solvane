@@ -9,6 +9,7 @@ use engine::settlement::{
     },
 };
 use solvane_areas::world::StreetStyle;
+use solvane_base::flat;
 const COURT_WIDTH: f64 = 9.6;
 mod clearance;
 mod layout;
@@ -165,7 +166,7 @@ fn candidates(plan: &TownPlan) -> Vec<Front> {
                 let half_road = road.width * 0.5 + 1.35;
                 let x = (line[0] + line[2]) * 0.5 - uz * half_road;
                 let z = (line[1] + line[3]) * 0.5 + ux * half_road;
-                let radius = (x - plan.centre[0]).hypot(z - plan.centre[1]);
+                let radius = flat::dist([x, z], plan.centre);
                 if radius > plan.radius * 1.04 {
                     continue;
                 }
@@ -411,7 +412,7 @@ mod tests {
             );
         }
         let fences = yard_fence_spans(town, &|_, _| true);
-        let len = (p[2] - p[0]).hypot(p[3] - p[1]);
+        let len = flat::dist([p[2], p[3]], [p[0], p[1]]);
         let (dx, dz) = ((p[2] - p[0]) / len, (p[3] - p[1]) / len);
         for i in 0..=200 {
             let d = len * (i as f64 / 200.);

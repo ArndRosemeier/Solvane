@@ -14,6 +14,7 @@
 pub(crate) use engine::ease::ease;
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
+use solvane_base::flat;
 use std::path::Path;
 mod population;
 
@@ -808,7 +809,7 @@ fn at_az(az: f32, r: f32, y: f32) -> Vec3 {
 fn perch_yaw() -> f32 {
     let a = NEST_AZ.to_radians();
     let along = Vec3::new(a.cos(), 0.0, -a.sin());
-    along.x.atan2(along.z).to_degrees()
+    flat::yaw_of(along)
 }
 
 /// The flight as points (bearing, distance out, height): it drops off the
@@ -895,7 +896,7 @@ fn path_at(path: &[Vec3], d: f32) -> Vec3 {
 
 /// Turn `from` towards `to` (degrees, the short way) at `rate` per second.
 fn ease_angle(from: f32, to: f32, rate: f32, dt: f32) -> f32 {
-    let d = ((to - from + 540.0) % 360.0) - 180.0;
+    let d = engine::angle::turn_deg(from, to);
     from + d * (1.0 - (-rate * dt).exp())
 }
 
@@ -1151,7 +1152,7 @@ impl Title {
         // so the jambs meet them exactly.
         let open_az = OPEN_AZ;
         let keep = move |a: f32, y: f32| {
-            let d = ((a - open_az + 540.0) % 360.0 - 180.0).abs();
+            let d = engine::angle::turn_deg(open_az, a).abs();
             !(d < OPEN_HALF && y > SILL_Y) && !passage::in_mouth(a, y)
         };
         // (A ring at the passage's crown, so its mouth cuts the wall there.)
@@ -1175,8 +1176,7 @@ impl Title {
         {
             let wall = |a: f32, y: f32| !passage::in_mouth(a, y);
             let open = move |a: f32, y: f32| {
-                ((a - open_az + 540.0) % 360.0 - 180.0).abs() > OPEN_HALF
-                    && !passage::in_mouth(a, y)
+                engine::angle::turn_deg(open_az, a).abs() > OPEN_HALF && !passage::in_mouth(a, y)
             };
             let c = rgb(128, 120, 110);
             let mut trim = lathe(
@@ -1351,7 +1351,7 @@ impl Title {
         // Brass ribs up the dome, and a rim where the wall meets it.
         for k in 0..16 {
             let a = k as f32 * 22.5;
-            let d = ((a - open_az + 540.0) % 360.0 - 180.0).abs();
+            let d = engine::angle::turn_deg(open_az, a).abs();
             if d < 26.0 {
                 continue;
             }
@@ -1380,7 +1380,7 @@ impl Title {
             world.set_custom_material(id, brass_plain)?;
         }
         // The rim where wall meets dome, broken by the opening.
-        let rim_keep = move |a: f32, _: f32| ((a - open_az + 540.0) % 360.0 - 180.0).abs() > 25.0;
+        let rim_keep = move |a: f32, _: f32| engine::angle::turn_deg(open_az, a).abs() > 25.0;
         let (r0, r1, y0, y1) = (ROOM_R - 0.22, ROOM_R, WALL_H - 0.12, WALL_H + 0.12);
         let mut rim = lathe(
             &[(r0, y0), (r0, y1)],
@@ -1421,7 +1421,7 @@ impl Title {
                 rgb(104, 98, 92),
                 Facing::In,
                 &move |a: f32, y: f32| {
-                    let d = (a - open_az + 540.0) % 360.0 - 180.0;
+                    let d = engine::angle::turn_deg(open_az, a);
                     y > SILL_Y && d * side >= 0.0 && d.abs() < OPEN_HALF
                 },
             )?;
@@ -2577,7 +2577,7 @@ impl Title {
             look = Vec3::new(v[3], v[4], v[5]);
         }
         let d = (look - eye).normalize();
-        let yaw = d.x.atan2(d.z).to_degrees() + self.turn;
+        let yaw = flat::yaw_of(d) + self.turn;
         let pitch = d.y.asin().to_degrees();
         if !self.ambient {
             world.look_first_person(self.at(eye), yaw, pitch);
@@ -2928,7 +2928,7 @@ impl Title {
             Flight::Perched | Flight::Rousing => {
                 // Just landed facing the way it came: it steps round on
                 // the ledge to its usual heading.
-                let off = (((rest_yaw - g.yaw + 540.0) % 360.0) - 180.0).abs();
+                let off = engine::angle::turn_deg(g.yaw, rest_yaw).abs();
                 g.yaw = ease_angle(g.yaw, rest_yaw, 1.4, dt);
                 g.pitch *= (-4.0 * dt).exp();
                 g.roll *= (-4.0 * dt).exp();
@@ -3022,7 +3022,7 @@ impl Title {
                     let climb = dir.y.clamp(-1.0, 1.0).asin().to_degrees();
                     let flare = 1.0 - landing;
                     let want_yaw = if flat.length() > 0.1 {
-                        flat.x.atan2(flat.z).to_degrees()
+                        flat::yaw_of(flat)
                     } else {
                         g.yaw
                     };
@@ -3257,11 +3257,9 @@ pub fn moon_night(moons: &[MoonSpec]) -> (f32, f32, f32) {
                 continue;
             }
             let el = |i: usize| views[i].moon.dir.y.asin().to_degrees();
-            let bearing = |i: usize| {
-                let d = views[i].moon.dir;
-                d.x.atan2(-d.z).to_degrees().rem_euclid(360.0)
-            };
-            let gap = ((bearing(0) - bearing(1) + 540.0) % 360.0 - 180.0).abs();
+            let bearing =
+                |i: usize| crate::attractions::screen_bearing(views[i].moon.dir).rem_euclid(360.0);
+            let gap = engine::angle::turn_deg(bearing(1), bearing(0)).abs();
             // Low but clear of the band: 9 to 20 degrees up, close together,
             // the Crown a little higher.
             let score = (el(0) - 13.0).abs()
@@ -3273,7 +3271,7 @@ pub fn moon_night(moons: &[MoonSpec]) -> (f32, f32, f32) {
                     0.0
                 };
             if score < best.0 {
-                let mid = bearing(1) + ((bearing(0) - bearing(1) + 540.0) % 360.0 - 180.0) * 0.5;
+                let mid = bearing(1) + engine::angle::turn_deg(bearing(1), bearing(0)) * 0.5;
                 best = (score, hour % 24.0, sky.day, mid);
             }
         }
@@ -3333,8 +3331,8 @@ mod tests {
             let el = v.moon.dir.y.asin().to_degrees();
             assert!((7.0..30.0).contains(&el), "moon at {el:.0} degrees");
         }
-        let b = |i: usize| views[i].moon.dir.x.atan2(-views[i].moon.dir.z).to_degrees();
-        let gap = ((b(0) - b(1) + 540.0) % 360.0 - 180.0).abs();
+        let b = |i: usize| crate::attractions::screen_bearing(views[i].moon.dir);
+        let gap = engine::angle::turn_deg(b(1), b(0)).abs();
         assert!(gap < 30.0, "moons {gap:.0} degrees apart");
     }
 }

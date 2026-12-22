@@ -20,6 +20,7 @@ use engine::egui::{self, pos2, vec2, Align2, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{Glyph, Window};
 use solvane_areas::world::WorldMap;
+use solvane_base::flat;
 use solvane_rules::chart::Chart;
 use solvane_rules::quests::{Person, QuestBook};
 use std::collections::{HashMap, VecDeque};
@@ -168,11 +169,7 @@ impl Charting {
         for &(who, at, detection) in players {
             let sight = rules.sight_m + detection.max(0.0);
             // Every 8 m is enough: the sight circle is far wider.
-            if self
-                .last
-                .get(&who)
-                .is_some_and(|l| (l[0] - at[0]).hypot(l[1] - at[1]) < 8.0)
-            {
+            if self.last.get(&who).is_some_and(|l| flat::dist(l, at) < 8.0) {
                 continue;
             }
             self.last.insert(who, at);
@@ -185,7 +182,7 @@ impl Charting {
                 if self.chart.places.contains(&p.id) {
                     continue;
                 }
-                let d = (p.at[0] - at[0]).hypot(p.at[1] - at[1]);
+                let d = flat::dist(p.at, at);
                 if d <= p.discovery_m.unwrap_or(p.footprint_m + rules.place_m) {
                     found.push((p.id.clone(), p.name.clone(), p.at, p.footprint_m));
                 }
@@ -1345,7 +1342,7 @@ impl MapUi {
             // Two in nearly the same direction: the nearer one speaks for both.
             if pointed
                 .iter()
-                .any(|d| ((d - deg + 540.0) % 360.0 - 180.0).abs() < 12.0)
+                .any(|d| engine::angle::turn_deg(deg, *d).abs() < 12.0)
             {
                 continue;
             }

@@ -10,6 +10,7 @@
 use super::cyclic::{CyclicGraph, LinkKind, Pattern};
 use super::delves::{DelvePlan, FixtureKind, InfillBox};
 use super::Warren;
+use solvane_base::flat::{self, Frame};
 use std::collections::{BTreeSet, VecDeque};
 use std::fmt;
 
@@ -414,10 +415,7 @@ pub fn validate_graph(
 fn landing_slab_top(slabs: &[InfillBox], x: f32, z: f32, expected_y: f32) -> Option<f32> {
     let mut best: Option<f32> = None;
     for b in slabs {
-        let (s, c) = b.yaw_deg.to_radians().sin_cos();
-        let (dx, dz) = (x - b.center[0], z - b.center[2]);
-        let lx = dx * c - dz * s;
-        let lz = dx * s + dz * c;
+        let [lx, lz] = Frame::new(b.center, b.yaw_deg).to_own([x, z]);
         if lx.abs() <= b.half[0] + 0.2 && lz.abs() <= b.half[2] + 0.2 {
             let top = b.center[1] + b.half[1];
             if best.is_none_or(|prev| (top - expected_y).abs() < (prev - expected_y).abs()) {
@@ -559,8 +557,7 @@ pub fn validate_geometry(
                 }
             }
             FixtureKind::BarredReturn { lever, .. } => {
-                let (s, c) = fx.yaw_deg.to_radians().sin_cos();
-                let side = (lever[0] - fx.at[0]) * s + (lever[2] - fx.at[2]) * c;
+                let [_, side] = Frame::new(fx.at, fx.yaw_deg).to_own(*lever);
                 if side <= LEVER_MIN_SIDE_M {
                     out.push(fail(
                         sid,
@@ -617,7 +614,7 @@ pub fn validate_geometry(
                 (&plan.rooms[j], &plan.rooms[i])
             };
             let rx = upper.half[0].max(upper.half[2]) + lower.half[0].max(lower.half[2]);
-            let dist_xz = (upper.center[0] - lower.center[0]).hypot(upper.center[2] - lower.center[2]);
+            let dist_xz = flat::dist(upper.center, lower.center);
             if dist_xz < rx {
                 let lower_roof_y = lower.center[1] + lower.half[1];
                 let upper_floor_y = upper.center[1];
@@ -889,7 +886,7 @@ pub fn validate_geometry(
     // <= 6.0 m on dry open floor, and every flooded sump swims to `escape_at`
     // within <= 12.0 s.
     for h in &plan.hazards {
-        let dist = (h.escape_at[0] - h.center[0]).hypot(h.escape_at[2] - h.center[2]);
+        let dist = flat::dist(h.escape_at, h.center);
         let worst_m = h.radius_m + dist;
         let esc_dry = warren
             .dry_floor_below([h.escape_at[0], h.escape_at[1] + 1.6, h.escape_at[2]], 3.5)
@@ -918,7 +915,7 @@ pub fn validate_geometry(
         }
     }
     for s in &plan.sumps {
-        let dist = (s.escape_at[0] - s.center[0]).hypot(s.escape_at[2] - s.center[2]);
+        let dist = flat::dist(s.escape_at, s.center);
         let swim_s = (s.radius_m + dist) / CONSERVATIVE_SWIM_MPS;
         let esc_dry = warren
             .dry_floor_below([s.escape_at[0], s.escape_at[1] + 1.6, s.escape_at[2]], 3.5)

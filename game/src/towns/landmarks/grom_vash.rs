@@ -11,6 +11,7 @@ use engine::settlement::building::building_entrance;
 use engine::settlement::town::TownPlan;
 use engine::texgen::{layer, MedievalLayer};
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 mod crown;
@@ -468,7 +469,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     let hv = b.hv as f32;
     let roof = (b.floor_h * b.floors as f64) as f32;
     let anchor = Place::new(b.cx as f32, b.floor_y as f32, b.cz as f32)
-        .with_yaw_deg(b.vx.atan2(b.vz).to_degrees() as f32);
+        .with_yaw_deg(flat::yaw_of([b.vx, b.vz]) as f32);
     let mut h = Hall::new();
     let steps = tiers(hu, hv, roof);
     for (level, tier) in steps.into_iter().enumerate() {

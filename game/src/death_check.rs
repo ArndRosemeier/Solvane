@@ -10,6 +10,7 @@
 use crate::host::{Event, Host};
 use crate::intent::{Cheat, Intent, PlayerId};
 use engine::prelude::*;
+use solvane_base::flat;
 use solvane_rules::death::Recover;
 
 #[derive(Default)]
@@ -85,7 +86,7 @@ impl DeathCheck {
                 self.at = now;
                 // Back to the stone.
                 let to = self.fell_at.unwrap_or(self.home);
-                let yaw = (to[0] - feet.x).atan2(to[2] - feet.z).to_degrees();
+                let yaw = flat::yaw_to(feet, to);
                 vec![
                     Intent::Face { yaw_deg: yaw },
                     Intent::Move {

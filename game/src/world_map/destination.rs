@@ -1,6 +1,7 @@
 //! Draw the current contact after the other markers. Keep the person's post
 //! and the distance readable even when the dial cannot separate neighbours.
 use super::*;
+use solvane_base::flat;
 
 fn label(person: &MapPerson, me: [f32; 2]) -> String {
     let dx = person.at[0] - me[0];
@@ -14,7 +15,7 @@ fn label(person: &MapPerson, me: [f32; 2]) -> String {
     if metres < 1. {
         return format!("{place}Here");
     }
-    let direction = crate::pockets::cardinal_name(dx.atan2(dz).to_degrees());
+    let direction = crate::pockets::cardinal_name(flat::yaw_of([dx, dz]));
     format!("{place}{metres:.0} m {direction}")
 }
 

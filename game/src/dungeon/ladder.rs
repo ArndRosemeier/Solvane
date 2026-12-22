@@ -4,6 +4,7 @@
 use crate::host::{Host, MoveOrder};
 use engine::prelude::*;
 use solvane_areas::dungeon::TownEntry;
+use solvane_base::flat;
 
 mod art;
 pub(super) use art::prepare;
@@ -279,7 +280,7 @@ pub(crate) fn escort(
     let middle = (top + bottom) * 0.5;
     let gap = 2.45 * who.0.clamp(1, 3) as f32;
     if !riding(bot, e)
-        && ((x - e.at[0]).hypot(z - e.at[2]) > 5.
+        && (flat::dist([x, z], e.at) > 5.
             || !(gap..=gap + 2.).contains(&(hero.feet[1] - y).abs())
             || (!open && y > top - CLEARANCE))
     {

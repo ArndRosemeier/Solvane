@@ -13,6 +13,7 @@ use crate::continent::Continent;
 use crate::world::P2;
 use crate::AreaError;
 use serde::Deserialize;
+use solvane_base::flat::Frame;
 use std::path::Path;
 
 /// The whole file.
@@ -315,9 +316,8 @@ impl MonumentPlan {
                 }
             };
             let middle = height(at[0], at[1]);
-            let (s, co) = m.yaw_deg.to_radians().sin_cos();
-            // Local (right, forward) to world: forward is +z turned by yaw.
-            let to_world = |l: P2| [at[0] + l[0] * co + l[1] * s, at[1] - l[0] * s + l[1] * co];
+            let frame = Frame::new(at, m.yaw_deg);
+            let to_world = |l: P2| frame.to_world(l);
             let mut pieces = vec![];
             for (i, p) in m.pieces.into_iter().enumerate() {
                 check_piece(&m.place, i, &p)?;

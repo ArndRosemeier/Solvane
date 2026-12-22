@@ -11,6 +11,7 @@ use super::stone::{cut, fine, Stonework, FAR_M, NEAR_M};
 use engine::prelude::*;
 use engine::settlement::harbour::HarbourPlan;
 use engine::settlement::town::{dist_to_line, TownPlan};
+use solvane_base::flat;
 
 const DIR: &str = "valenport";
 /// The round foot a plinth needs, m.
@@ -174,7 +175,7 @@ fn plinth(
     art: &mut Art,
     seed: u32,
 ) -> EngineResult<Place> {
-    let yaw = facing.x.atan2(facing.y).to_degrees();
+    let yaw = flat::yaw_of(facing);
     let base = ground.foot(p, FOOT_R).min(-0.6) - 0.8;
     let at = Place::new(p.x, base, p.y).with_yaw_deg(yaw);
     let (step, top) = (quay_y + STEP_RISE - base, quay_y + RISE - base);
@@ -231,7 +232,7 @@ pub(super) fn build(plan: &TownPlan, ground: &Ground, ships: &[Place], art: &mut
     // The head came down face to the sky and has lain in the bay since.
     // More of it stands out of the water than in.
     let bed = ground.height(sites.head).max(-1.5) - 0.1;
-    let turn = sites.facing.x.atan2(sites.facing.y).to_degrees() + 140.;
+    let turn = flat::yaw_of(sites.facing) + 140.;
     let head = Place::new(sites.head.x, bed, sites.head.y)
         .with_yaw_deg(turn)
         .with_pitch_deg(-58.)

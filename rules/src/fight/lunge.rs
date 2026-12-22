@@ -130,6 +130,7 @@ mod tests {
     use super::*;
     use crate::fight::Space;
     use crate::{Rules, Side};
+    use solvane_base::flat;
     use std::path::Path;
 
     #[test]
@@ -166,7 +167,7 @@ mod tests {
         struct Wall;
         impl Space for Wall {
             fn distance(&self, a: Pos, b: Pos) -> f32 {
-                (a[0] - b[0]).hypot(a[2] - b[2])
+                flat::dist(a, b)
             }
             fn sees(&self, _: Pos, b: Pos) -> bool {
                 b[2] >= 0.

@@ -14,6 +14,7 @@
 use super::{Event, Host, Refused};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
+use solvane_base::flat;
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Owner, Thing};
 use solvane_rules::loot::{DropShare, LootSource};
 use solvane_rules::save::CharacterSave;
@@ -244,7 +245,7 @@ impl Host {
         let p = self.players.get(&who)?;
         self.corpses()
             .filter(|(_, c)| c.owner == who)
-            .filter_map(|(u, _)| self.mobs.get(&u).map(|m| (u, super::flat(m.feet, p.feet))))
+            .filter_map(|(u, _)| self.mobs.get(&u).map(|m| (u, flat::dist(m.feet, p.feet))))
             .filter(|(_, d)| *d <= LOOT_RANGE_M)
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(u, _)| u)
@@ -276,9 +277,11 @@ impl Host {
         let sharers: Vec<_> = self
             .players
             .iter()
-            .filter(|(_, p)| p.dead_since.is_none()
-                && solvane_rules::fight::same_floor(p.feet, m.feet)
-                && super::flat(p.feet, m.feet) <= range)
+            .filter(|(_, p)| {
+                p.dead_since.is_none()
+                    && solvane_rules::fight::same_floor(p.feet, m.feet)
+                    && flat::dist(p.feet, m.feet) <= range
+            })
             .map(|(who, _)| *who)
             .collect();
         let credit = KillCredit {
@@ -454,7 +457,7 @@ impl Host {
                 why: Refused::NotYours,
             });
         };
-        if super::flat(p.feet, m.feet) > LOOT_RANGE_M {
+        if flat::dist(p.feet, m.feet) > LOOT_RANGE_M {
             return self.emit(Event::Refused {
                 who,
                 why: Refused::TooFar,

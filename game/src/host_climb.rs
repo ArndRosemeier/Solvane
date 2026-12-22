@@ -18,6 +18,7 @@
 
 use super::{Event, Host, Motion, PlayerId};
 use serde::{Deserialize, Serialize};
+use solvane_base::flat;
 
 /// A player on a wall, as Engine reports it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -125,7 +126,7 @@ impl Host {
 /// The facing (degrees, Solvane's yaw: 0 looks along +Z) that looks into a
 /// wall whose outward level normal is `(nx, nz)`.
 pub fn yaw_into_wall(nx: f32, nz: f32) -> f32 {
-    (-nx).atan2(-nz).to_degrees().rem_euclid(360.0)
+    flat::yaw_of([-nx, -nz]).rem_euclid(360.0)
 }
 
 #[cfg(test)]

@@ -6,6 +6,7 @@ use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 
 pub(super) mod athenaeum;
 mod bazaar;
@@ -39,7 +40,7 @@ fn limestone(mesh: &mut Mesh) -> EngineResult<()> {
 pub(crate) fn span(a: Vec3, b: Vec3, lift: f32) -> Place {
     let d = b - a;
     let mut p = Place::default()
-        .with_yaw_deg(d.x.atan2(d.z).to_degrees())
+        .with_yaw_deg(flat::yaw_of(d))
         .with_pitch_deg(-d.y.atan2(d.x.hypot(d.z)).to_degrees());
     p.position = (a + b) * 0.5 + p.to_matrix().transform_vector3(Vec3::Y * lift);
     p

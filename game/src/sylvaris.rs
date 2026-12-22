@@ -4,6 +4,7 @@ use crate::encounters::Camp;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 use solvane_rules::passage::{Bounds, Passages};
 use std::sync::OnceLock;
 
@@ -397,7 +398,7 @@ pub(crate) fn well_stops(land: &Continent) -> Vec<solvane_areas::destinations::D
                 spot: Spot {
                     at: Some([well.foot.x, well.foot.z]),
                     y: matches!(spec.mounting, Mounting::Suspended { .. }).then_some(well.foot.y),
-                    yaw_deg: Some(towards.x.atan2(towards.z).to_degrees().rem_euclid(360.)),
+                    yaw_deg: Some(flat::yaw_of(towards).rem_euclid(360.)),
                     ..Default::default()
                 },
             }

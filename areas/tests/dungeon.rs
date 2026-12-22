@@ -3,6 +3,7 @@ use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
+use solvane_base::flat;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -21,10 +22,7 @@ fn gnollcrag_warrens_fits_its_hill() {
         .find(|p| p.id == w.file.place)
         .expect("its place is on the map");
     let yard = w.file.site.yard.at;
-    assert!(
-        (place.at[0] - yard[0]).hypot(place.at[1] - yard[2]) < 5.0,
-        "the place is the yard"
-    );
+    assert!(flat::dist(place.at, yard) < 5.0, "the place is the yard");
     let patch = Arc::new(Area::load(&data().join("areas"), "suncoast_patch").expect("patch"));
     let c = Continent::new(map, Some(patch), 8.0);
     let problems = w.problems(|x, z| w.shape_height(x, z, c.height(x, z)));

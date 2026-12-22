@@ -1,5 +1,6 @@
 //! Check the survey cut against the same floor, water and sight queries used in play.
 use solvane_areas::dungeon::{PieceKind, Warren, MAX_FLOOR_GRADE};
+use solvane_base::flat;
 use std::path::Path;
 
 type Point = [f32; 3];
@@ -29,7 +30,7 @@ fn walk(w: &Warren, mut start: Point, path: &[&str]) -> Point {
         assert_eq!(points[0], start, "{id} disconnected");
         for pair in points.windows(2) {
             let (a, b) = (pair[0], pair[1]);
-            let run = (b[0] - a[0]).hypot(b[2] - a[2]);
+            let run = flat::dist(b, a);
             assert!(
                 (b[1] - a[1]).abs() <= run * MAX_FLOOR_GRADE,
                 "{id} too steep"

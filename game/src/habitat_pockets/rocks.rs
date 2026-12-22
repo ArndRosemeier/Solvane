@@ -1,6 +1,7 @@
 //! Habitat pockets: the rocky kinds (see `populate_one`).
 
 use super::*;
+use solvane_base::flat;
 
 /// 4. TOR: Multi-tier stacked rock crown (`pk.tor_crown_rocks()`: Tier-1
 /// broad interlocking base blocks + Tier-2 overhanging tabular capstones
@@ -66,9 +67,7 @@ pub(super) fn tor_rocks(
     rng: &mut Rng,
 ) -> TorRocks {
     let camp_blocked_r = |x: f32, z: f32, pad: f32| camp_clear(camps, x, z, pad);
-    let near_den = |p: [f32; 2], pad: f32| {
-        den_pos.is_some_and(|dp| (p[0] - dp[0]).hypot(p[1] - dp[1]) < 3.2 + pad)
-    };
+    let near_den = |p: [f32; 2], pad: f32| den_pos.is_some_and(|dp| flat::dist(p, dp) < 3.2 + pad);
     let mut rocks = Vec::new();
     let mut best_cap: Option<([f32; 2], f32, f32)> = None;
     for rock in &pk.tor_crown_rocks() {
@@ -171,7 +170,7 @@ pub(super) fn outcrop_rocks(
     rng: &mut Rng,
 ) -> Vec<RockPiece> {
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
-    let near_den = |p: [f32; 2]| den_pos.is_some_and(|dp| (p[0] - dp[0]).hypot(p[1] - dp[1]) < 2.6);
+    let near_den = |p: [f32; 2]| den_pos.is_some_and(|dp| flat::dist(p, dp) < 2.6);
     let mut rocks = Vec::new();
     let main_n = rng.count([3, 6]) as usize;
     let open_arc = 1.15; // leave +Z walk-in shelter mouth open
@@ -293,7 +292,7 @@ pub(super) fn boulder_field_rocks(
         let pitch = rng.range([-7.0, 7.0]);
         let roll = rng.range([-7.0, 7.0]);
         if camp_blocked_r(p[0], p[1], stretch.x + 2.0)
-            || den_pos.is_some_and(|dp| (p[0] - dp[0]).hypot(p[1] - dp[1]) < 3.0)
+            || den_pos.is_some_and(|dp| flat::dist(p, dp) < 3.0)
         {
             continue;
         }

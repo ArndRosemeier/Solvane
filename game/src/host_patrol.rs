@@ -7,8 +7,9 @@
 //! them fights or walks back, the patrol waits for it. Pulling one pulls
 //! them all, as in any camp.
 
-use super::{flat, Host, LifeLook, TICK_HZ};
+use super::{Host, LifeLook, TICK_HZ};
 use crate::encounters::Patrol;
+use solvane_base::flat;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
@@ -123,7 +124,7 @@ impl Host {
             return Err(format!("patrol {}: nobody walks it", camp.id));
         }
         let walk = PatrolWalk {
-            yaw_deg: yaw_of(route[0], route[1]),
+            yaw_deg: flat::yaw_to(route[0], route[1]),
             at: route[0],
             route,
             pause_s: patrol.pause_s,
@@ -201,7 +202,7 @@ impl Host {
             return Err(format!("patrol {}: nobody walks it", self.camps[camp].id));
         }
         let mut walk = PatrolWalk {
-            yaw_deg: yaw_of(route[0], route[1]),
+            yaw_deg: flat::yaw_to(route[0], route[1]),
             at: route[0],
             route,
             pause_s: patrol.pause_s,
@@ -263,12 +264,12 @@ impl Host {
                     && (u.engaged()
                         || u.charmed()
                         || m.returning
-                        || flat(m.feet, p.place_of(*slot)) > STRAGGLE_M)
+                        || flat::dist(m.feet, p.place_of(*slot)) > STRAGGLE_M)
             });
             let standing = p.standing(now);
             if !held && !standing {
                 let goal = p.route[p.to];
-                let d = flat(p.at, goal);
+                let d = flat::dist(p.at, goal);
                 let step = p.walk_mps * dt;
                 if d <= step {
                     p.at = goal;
@@ -286,7 +287,7 @@ impl Host {
                     }
                     p.to = if p.back { p.to - 1 } else { p.to + 1 };
                 } else {
-                    let yaw = yaw_of(p.at, goal);
+                    let yaw = flat::yaw_to(p.at, goal);
                     if crate::bot::angle_diff(yaw, p.yaw_deg).abs() > ABOUT_TURN_DEG {
                         // An about turn: each turns where it stands, so the
                         // file walks back the other way round (its places
@@ -346,7 +347,7 @@ impl Host {
                 p.place_vel.insert(unit, vel);
                 m.home = place;
                 m.home_yaw = p.yaw_deg;
-                let at_place = flat(m.feet, place) < AT_PLACE_M;
+                let at_place = flat::dist(m.feet, place) < AT_PLACE_M;
                 m.act = if !at_place || !standing {
                     LifeAct::Walk
                 } else if p.watchers.contains(&unit) && !held {
@@ -369,7 +370,7 @@ impl Host {
     /// place's pace and closes the gap on top of that.
     pub(super) fn patrol_walk(&self, m: &super::Mob, run_mps: f32) -> Option<([f32; 3], f32)> {
         let p = self.patrols.get(&m.camp)?;
-        let behind = flat(m.feet, m.home);
+        let behind = flat::dist(m.feet, m.home);
         if behind > 1.5 {
             return Some((m.home, run_mps.max(p.walk_mps)));
         }
@@ -404,12 +405,7 @@ fn corner_deg(route: &[[f32; 3]], i: usize) -> f32 {
     if i == 0 || i + 1 >= route.len() {
         return 0.0;
     }
-    let a = yaw_of(route[i - 1], route[i]);
-    let b = yaw_of(route[i], route[i + 1]);
+    let a = flat::yaw_to(route[i - 1], route[i]);
+    let b = flat::yaw_to(route[i], route[i + 1]);
     crate::bot::angle_diff(b, a).abs()
-}
-
-/// Yaw degrees from `a` facing `b` (0 faces +z, 90 faces +x).
-fn yaw_of(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (b[0] - a[0]).atan2(b[2] - a[2]).to_degrees()
 }

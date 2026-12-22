@@ -4,6 +4,7 @@
 //! to actually watch what they are doing").
 use super::{CampMob, Patrol};
 use solvane_areas::dungeon::Warren;
+use solvane_base::flat;
 
 /// The shortest way worth walking; a shorter one stays a room patrol or a post.
 const LEAST_M: f32 = 8.0;
@@ -148,9 +149,9 @@ const HOME_SPREAD_M: f32 = 3.2;
 
 /// Whether `p` lies within `keep_off` of a home other than the walker's own.
 pub(super) fn near_another(homes: &[[f32; 3]], own: [f32; 3], p: [f32; 3], keep_off: f32) -> bool {
-    homes.iter().any(|h| {
-        *h != own && (p[0] - h[0]).hypot(p[2] - h[2]) < keep_off && (p[1] - h[1]).abs() < 6.0
-    })
+    homes
+        .iter()
+        .any(|h| *h != own && flat::dist(p, h) < keep_off && (p[1] - h[1]).abs() < 6.0)
 }
 
 fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {

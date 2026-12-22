@@ -7,6 +7,7 @@
 use solvane_areas::continent::{max_grade, Continent};
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
+use solvane_base::flat;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -53,7 +54,7 @@ fn main() {
             if c.patch_at(a[0], a[1]).is_some() || c.patch_at(b[0], b[1]).is_some() {
                 continue;
             }
-            let ds = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let ds = flat::dist(b, a);
             let g = (c.height(b[0], b[1]) - c.height(a[0], a[1])).abs() / ds;
             if g > worst
                 && c.river_at(b[0], b[1])

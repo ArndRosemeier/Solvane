@@ -13,6 +13,7 @@ pub(crate) mod streets;
 use engine::prelude::Vec3;
 use solvane_areas::data::PartShape;
 use solvane_areas::{Area, Piece};
+use solvane_base::flat::{self, Frame};
 use solvane_rules::fight::UnitId;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap, HashMap, VecDeque};
@@ -225,17 +226,14 @@ impl WalkMap {
 
     /// Blocks a box of `half` (x, z) extents at `at`, turned by Engine `yaw_deg`.
     pub fn block_box(&mut self, at: [f32; 2], half: [f32; 2], yaw_deg: f32) {
-        let (s, c) = yaw_deg.to_radians().sin_cos();
+        let frame = Frame::new(at, yaw_deg);
         let r = half[0].hypot(half[1]);
         let (i0, j0) = self.cell(at[0] - r, at[1] - r);
         let (i1, j1) = self.cell(at[0] + r, at[1] + r);
         for j in j0..=j1 {
             for i in i0..=i1 {
                 let (x, z) = self.centre(i, j);
-                let (dx, dz) = (x - at[0], z - at[1]);
-                // Into the box's own frame (the inverse of Engine's yaw).
-                let lx = dx * c - dz * s;
-                let lz = dx * s + dz * c;
+                let [lx, lz] = frame.to_own([x, z]);
                 if lx.abs() <= half[0] && lz.abs() <= half[1] {
                     Arc::make_mut(&mut self.blocked)[j * self.nx + i] = true;
                 }
@@ -306,7 +304,7 @@ impl WalkMap {
 
     /// Can one walk straight from `a` to `b`?
     pub fn clear(&self, a: [f32; 2], b: [f32; 2]) -> bool {
-        let d = (b[0] - a[0]).hypot(b[1] - a[1]);
+        let d = flat::dist(b, a);
         let n = (d / (CELL_M * 0.5)).ceil() as usize;
         (1..=n).all(|k| {
             let t = k as f32 / n as f32;
@@ -567,9 +565,9 @@ impl Routes {
     /// Searching across frames is normal. Only give up on the same goal
     /// after exhausting the search, never while a corner remains to walk.
     pub(crate) fn stranded(&self, unit: UnitId, target: [f32; 3]) -> bool {
-        self.detours.get(&unit).is_some_and(|r| {
-            r.exhausted && (r.goal[0] - target[0]).hypot(r.goal[1] - target[2]) <= REPLAN_M
-        })
+        self.detours
+            .get(&unit)
+            .is_some_and(|r| r.exhausted && flat::dist(r.goal, target) <= REPLAN_M)
     }
 
     /// Share the nearest built floor and its live gate overlay with the minimap.
@@ -656,7 +654,7 @@ impl Routes {
             self.clear(unit);
             return want;
         };
-        let d = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+        let d = |a: [f32; 2], b: [f32; 2]| flat::dist(a, b);
         if self.detours.get(&unit).is_some_and(|r| {
             !Arc::ptr_eq(&map, &r.map) || (r.search.is_none() && d(goal, r.goal) > REPLAN_M)
         }) {
@@ -819,7 +817,7 @@ mod tests {
                 hedge.iter().all(|h| h.push_out(c, r).is_none()),
                 "walked into the hedge at {at:?}"
             );
-            if (at[0] - goal[0]).hypot(at[2] - goal[2]) < 0.2 {
+            if flat::dist(at, goal) < 0.2 {
                 break;
             }
         }

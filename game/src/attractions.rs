@@ -10,6 +10,7 @@
 
 use crate::world_map::{Charting, MapPlace};
 use solvane_areas::dungeon::Warren;
+use solvane_base::flat;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -142,8 +143,9 @@ impl Attractions {
 
 /// The bearing for a pointer at `dir` (map x, z) on a minimap drawn with x
 /// right and z down: 0 up, clockwise, degrees.
-pub fn screen_bearing(dir: [f32; 2]) -> f32 {
-    dir[0].atan2(-dir[1]).to_degrees()
+pub fn screen_bearing(dir: impl flat::Flat<Number = f32>) -> f32 {
+    let [x, z] = dir.xz();
+    x.atan2(-z).to_degrees()
 }
 
 #[cfg(test)]

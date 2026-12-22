@@ -5,6 +5,7 @@ use engine::prelude::*;
 use engine::settlement::{geom2, town::TownPlan};
 use engine::texgen::{layer, MedievalLayer};
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 use std::f32::consts::TAU;
 
 const LIFT: f32 = 1.65;
@@ -456,7 +457,7 @@ fn curb(plan: &TownPlan) -> Option<Place> {
                 score = rank;
                 best = Some(
                     Place::new(x as f32, h.quay_y as f32, z as f32)
-                        .with_yaw_deg(dx.atan2(dz).to_degrees() as f32),
+                        .with_yaw_deg(flat::yaw_of([dx, dz]) as f32),
                 );
             }
         }

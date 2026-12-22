@@ -1,6 +1,7 @@
 //! Erosion at the scale of a bed, a chamber and a whole run of joints.
 //! Compile the outline once. The rock, floor and collision read the same cuts.
 use super::{Formation::*, *};
+use solvane_base::flat;
 
 impl Opening {
     pub(super) fn natural_roof(&self) -> f32 {
@@ -90,7 +91,7 @@ impl Run {
         let neck = line[hub];
         let a = line[hub - 1].at;
         let b = line[hub + 1].at;
-        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(0.1);
+        let len = flat::dist(b, a).max(0.1);
         let dir = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
         let (reach, bend, radius) = match form {
             Fracture => (19., 1., 4.2),

@@ -3,4 +3,4 @@
 
 pub mod rng;
 
-pub use engine_procgen::{angle, ease, srgb};
+pub use engine_procgen::{angle, ease, flat, srgb};

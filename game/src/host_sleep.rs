@@ -10,7 +10,8 @@
 //! dozes too. Waking puts every dozing mob back at its home (its spot, or
 //! its place in a patrol's file, which waits while it sleeps).
 
-use super::{flat, Event, Host};
+use super::{Event, Host};
+use solvane_base::flat;
 use solvane_rules::fight::UnitId;
 use solvane_rules::world_rules::LifeAct;
 
@@ -31,7 +32,7 @@ const WATCH_SLEEP: f32 = 195.;
 const VERTICAL_WEIGHT: f32 = 4.5;
 
 pub(super) fn camp_dist(player: [f32; 3], at: [f32; 3], has_y: bool) -> f32 {
-    let h = flat(player, at);
+    let h = flat::dist(player, at);
     if has_y {
         h.hypot((player[1] - at[1]) * VERTICAL_WEIGHT)
     } else {
@@ -148,7 +149,7 @@ impl Host {
                         if camp.watch.is_some() {
                             camp.mobs
                                 .iter()
-                                .map(|m| flat(*p, [at[0] + m.at[0], 0.0, at[2] + m.at[1]]))
+                                .map(|m| flat::dist(*p, [at[0] + m.at[0], 0.0, at[2] + m.at[1]]))
                                 .fold(f32::INFINITY, f32::min)
                         } else {
                             camp_dist(*p, at, has_y)
@@ -215,7 +216,7 @@ impl Host {
         for (variant, home) in homes.into_iter().enumerate() {
             let d = players
                 .iter()
-                .map(|p| flat(*p, home))
+                .map(|p| flat::dist(*p, home))
                 .fold(f32::INFINITY, f32::min);
             let existing = self.camp_mobs.get(&c).and_then(|units| {
                 units
@@ -259,7 +260,7 @@ impl Host {
             };
             let d = players
                 .iter()
-                .map(|p| flat(*p, m.home))
+                .map(|p| flat::dist(*p, m.home))
                 .fold(f32::INFINITY, f32::min);
             if self.dozing.contains(&m.unit) {
                 if d < WATCH_WAKE {
@@ -708,7 +709,7 @@ mod tests {
         let site_mob = h.mobs().find(|m| m.camp == 0).unwrap();
         assert!(site_mob.life.is_some(), "woken site camp settles its life");
         assert!(
-            super::super::flat(h.patrol(1).unwrap().at, patrol_before) > 0.5,
+            super::flat::dist(h.patrol(1).unwrap().at, patrol_before) > 0.5,
             "woken patrol resumes walking"
         );
     }

@@ -17,6 +17,7 @@
 //!
 //! Run: `cargo run --release -p continent`; a frame log on a real GPU:
 //! `cargo run --release -p continent` and read `target/continent/frames.csv`.
+use engine::flat;
 use engine::glam::Vec2;
 use engine::prelude::*;
 use solvane_areas::Area;
@@ -45,7 +46,7 @@ fn num(name: &str, or: f32) -> f32 {
 fn yaw_pitch(from: Vec3, to: Vec3) -> (f32, f32) {
     let d = to - from;
     (
-        d.x.atan2(d.z).to_degrees(),
+        flat::yaw_of(d),
         d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees(),
     )
 }
@@ -54,7 +55,7 @@ fn yaw_pitch(from: Vec3, to: Vec3) -> (f32, f32) {
 fn along(way: &[[f32; 2]], s: f32) -> [f32; 2] {
     let mut left = s.max(0.0);
     for w in way.windows(2) {
-        let l = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+        let l = flat::dist(w[1], w[0]);
         if left <= l {
             let t = if l > 0.0 { left / l } else { 0.0 };
             return [
@@ -235,10 +236,7 @@ fn main() -> EngineResult<()> {
     let way = c
         .route(from, to)
         .ok_or_else(|| bad(format!("no road from {from_id} to {to_id}")))?;
-    let length: f32 = way
-        .windows(2)
-        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
-        .sum();
+    let length: f32 = way.windows(2).map(|w| flat::dist(w[1], w[0])).sum();
     let (speed, height) = (num("CONT_SPEED", 40.0), num("CONT_HEIGHT", 8.0));
     let hour = num("CONT_HOUR", 15.5);
     let quality = match setting("CONT_QUALITY")
@@ -932,9 +930,9 @@ fn build_habitat_tour_stops(
                 // Prefer pockets with `den == true`, and for `tor` prefer one without
                 // an overlapping camp scaffold so `tor_den` showcases a pure rocky tor.
                 let has_camp = |pk: &solvane_areas::places::ResolvedHabitatPocket| {
-                    camps.iter().any(|c| {
-                        (c.at[0] - pk.at[0]).hypot(c.at[1] - pk.at[1]) < pk.radius_m + 22.0
-                    })
+                    camps
+                        .iter()
+                        .any(|c| flat::dist(c.at, pk.at) < pk.radius_m + 22.0)
                 };
                 let pk = plan
                     .pockets

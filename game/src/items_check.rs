@@ -4,6 +4,7 @@
 //! faces the player while the screen is open (the live paper doll).
 
 use engine::prelude::*;
+use solvane_base::flat;
 use solvane_rules::inventory::{ItemOp, Loc, Thing, PAPERDOLL};
 use solvane_rules::items::Slot;
 
@@ -92,7 +93,7 @@ impl ItemsCheck {
         let eye = crate::camera::eye(world, me, feet + Vec3::Y * 1.15, ahead * DIST);
         let chest = feet + Vec3::Y * 0.95;
         let to = chest - eye;
-        let look_yaw = to.x.atan2(to.z).to_degrees();
+        let look_yaw = flat::yaw_of(to);
         let pitch = (to.y / to.length().max(0.01)).asin().to_degrees();
         // Turning right lowers yaw and moves what is ahead to the left.
         world.look_first_person(eye, look_yaw - LEFT_DEG, pitch);
@@ -106,7 +107,7 @@ impl ItemsCheck {
         let eye_at = feet + Vec3::Y * eye_m;
         let cam = eye_at + Vec3::new(y.sin(), 0.0, y.cos()) * 0.75 + Vec3::Y * 0.03;
         let to = eye_at - Vec3::Y * 0.08 - cam;
-        let look_yaw = to.x.atan2(to.z).to_degrees();
+        let look_yaw = flat::yaw_of(to);
         let pitch = (to.y / to.length().max(0.01)).asin().to_degrees();
         world.look_first_person(cam, look_yaw, pitch);
     }
@@ -309,9 +310,7 @@ impl ItemsCheck {
             let corpses: Vec<String> = host
                 .corpses()
                 .map(|(u, c)| {
-                    let d = host.mob(u).map_or(-1.0, |m| {
-                        (m.feet[0] - p.feet[0]).hypot(m.feet[2] - p.feet[2])
-                    });
+                    let d = host.mob(u).map_or(-1.0, |m| flat::dist(m.feet, p.feet));
                     format!(
                         "{u}: {} things at {d:.1} m (owner {})",
                         c.things.len(),

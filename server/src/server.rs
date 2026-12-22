@@ -7,10 +7,11 @@
 //! thread, or a test). It knows nothing of the game beyond [`Simulation`].
 
 use crate::game::{ClientId, Game, Live, Reach, Simulation, UnitId};
-use crate::interest::{flat, Band, Grid, Rates};
+use crate::interest::{Band, Grid, Rates};
 use crate::motion::{Drift, Motion};
 use crate::protocol::{self, anchor, Down, Positions, Up, PROTO};
 use crate::transport::{Incoming, Transport};
+use solvane_base::flat;
 use std::collections::BTreeMap;
 
 /// How a server runs.
@@ -297,14 +298,14 @@ impl<S: Game, T: Transport> Server<S, T> {
                 let Live {
                     unit: u, motion: m, ..
                 } = self.units[i as usize];
-                if let Some(b) = rates.band(flat(m.pos, at), p.seen.contains_key(&u)) {
+                if let Some(b) = rates.band(flat::dist(m.pos, at), p.seen.contains_key(&u)) {
                     now.insert(u, (i as usize, b));
                 }
             });
             // The wide units wherever they are: far ones at the far rate.
             for (i, l) in self.units.iter().enumerate().filter(|(_, l)| l.wide) {
                 let band = rates
-                    .band(flat(l.motion.pos, at), true)
+                    .band(flat::dist(l.motion.pos, at), true)
                     .unwrap_or(Band::Far);
                 now.entry(l.unit).or_insert((i, band));
             }
@@ -455,7 +456,7 @@ fn deliver_events<S: Game>(
             Reach::Everyone => true,
             Reach::Client(c) => c == id,
             Reach::Unit(u) => u == me || p.seen.contains_key(&u),
-            Reach::Place(pos) => flat(pos, at) <= far_m,
+            Reach::Place(pos) => flat::dist(pos, at) <= far_m,
             Reach::Nobody => false,
         };
         if theirs {

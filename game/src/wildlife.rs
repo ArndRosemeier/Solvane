@@ -25,6 +25,7 @@ use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
 use solvane_areas::Area;
+use solvane_base::flat;
 use solvane_rules::{FightEvent, Rules, UnitId};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -322,10 +323,6 @@ fn level(rules: &Rules, creature: &str, zone: &str, h: u64) -> EngineResult<u32>
         }
     }
     Ok(lo + (h % (hi - lo + 1) as u64) as u32)
-}
-
-fn flat(a: Vec3, b: Vec3) -> f32 {
-    (a.x - b.x).hypot(a.z - b.z)
 }
 
 impl Wildlife {
@@ -674,7 +671,7 @@ impl Wildlife {
                 (cz as f32 + 0.5) * d.cell_m,
             )
         };
-        let within = |p: Vec3, r: f32| players.iter().any(|&player| flat(p, player) <= r);
+        let within = |p: Vec3, r: f32| players.iter().any(|&player| flat::dist(p, player) <= r);
         let mut visited = BTreeSet::new();
         for p in players {
             let span = |v: f32| {
@@ -684,7 +681,7 @@ impl Wildlife {
             for cx in span(p.x) {
                 for cz in span(p.z) {
                     if !self.dealt.contains(&(cx, cz))
-                        && flat(centre(cx, cz), *p) <= d.near_m
+                        && flat::dist(centre(cx, cz), *p) <= d.near_m
                         && visited.insert((cx, cz))
                         && self.deal_cell(world, host.rules(), cx, cz)?
                     {
@@ -823,7 +820,7 @@ impl Wildlife {
                 let at = Vec3::new(v.at.x, c.height(v.at.x, v.at.y), v.at.y);
                 let close = players
                     .iter()
-                    .map(|p| flat(*p, at))
+                    .map(|p| flat::dist(*p, at))
                     .fold(f32::MAX, f32::min);
                 match b.unit {
                     None if close < d.unit_m => {

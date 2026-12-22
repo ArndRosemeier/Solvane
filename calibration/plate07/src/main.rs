@@ -12,6 +12,7 @@
 //!
 //! Run: `cargo run --release -p plate07`. Verify run (screenshots):
 //! see `calibration/README.md`.
+use engine::flat;
 use engine::prelude::*;
 
 /// The folder that holds the calibration assets; asset loads stay inside it.
@@ -534,7 +535,7 @@ fn main() -> EngineResult<()> {
                     + Vec3::new(0.0, 0.04, 0.06);
                 let cam = face + Vec3::new(-0.3, -0.03, 0.7);
                 let d = face - cam;
-                let yaw = d.x.atan2(d.z).to_degrees();
+                let yaw = flat::yaw_of(d);
                 let pitch = (d.y / d.length()).asin().to_degrees();
                 world.look_first_person(cam, yaw, pitch);
                 world.set_camera_lens(28.0, 0.05);

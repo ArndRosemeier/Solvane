@@ -3,6 +3,7 @@
 //! and calls `PlayLoop::frame` every frame.
 
 use super::*;
+use solvane_base::flat;
 
 /// A companion this far under the land's surface walks in a cave dug under
 /// it, m: the land's solids above make no map for it.
@@ -1663,7 +1664,7 @@ impl PlayLoop {
             world.report("eye_stops", world.eye_adaptation_stops());
             for (i, v) in sky.moon_views(world.moons()).iter().enumerate() {
                 let d = v.moon.dir;
-                let bearing = d.x.atan2(-d.z).to_degrees().rem_euclid(360.0);
+                let bearing = solvane_game::attractions::screen_bearing(d).rem_euclid(360.0);
                 world.report(
                     format!("moon_{i}"),
                     format!("el {:.0} bearing {:.0}", d.y.asin().to_degrees(), bearing),
@@ -2551,10 +2552,7 @@ impl PlayLoop {
     fn creatures_near(host: &Host, also: Option<Vec3>) -> BTreeSet<String> {
         let mut near: Vec<[f32; 3]> = host.population_players().map(|(_, a)| a.feet).collect();
         near.extend(also.map(|p| p.to_array()));
-        let close = |at: [f32; 3]| {
-            near.iter()
-                .any(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < HUMANOID_PREPARE_M)
-        };
+        let close = |at: [f32; 3]| near.iter().any(|p| flat::dist(p, at) < HUMANOID_PREPARE_M);
         let mut out = BTreeSet::new();
         for (c, camp) in host.camps().iter().enumerate() {
             let at = host
@@ -2640,9 +2638,9 @@ impl PlayLoop {
         let places = &map_towns.world_map().places;
         let mut out: BTreeSet<String> = (folk.spec().watch.iter())
             .filter(|(id, _)| {
-                places.iter().any(|p| {
-                    p.id == **id && (p.at[0] - at.x).hypot(p.at[1] - at.z) < HUMANOID_PREPARE_M
-                })
+                places
+                    .iter()
+                    .any(|p| p.id == **id && flat::dist(p.at, at) < HUMANOID_PREPARE_M)
             })
             .map(|(_, w)| w.creature.clone())
             .collect();
@@ -4401,16 +4399,31 @@ impl PlayLoop {
             let foes: Vec<[f32; 2]> = host
                 .mobs()
                 .filter(|m| !m.gone && m.dead_since.is_none())
-                .filter(|m| (m.feet[0] - feet.x).hypot(m.feet[2] - feet.z) < 520.0)
+                .filter(|m| flat::dist(m.feet, feet) < 520.0)
                 .filter(|m| floor.as_ref().map_or(!m.underground, |f| f.shows(m.feet)))
                 .map(|m| [m.feet[0], m.feet[2]])
                 .collect();
             let day = host.trade_day();
             let contact = host.player(who).and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests));
             let people: Vec<MapPerson> = (folk.givers().iter())
-                .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
-                .filter(|g| floor.as_ref().map_or(!g.in_underways(), |f| f.shows(g.feet.to_array())))
-                .filter_map(|g| MapPerson::live(rules, &quest_book, &g.id, [g.feet.x, g.feet.z], my_hall, &host.player(who)?.kit, day, contact))
+                .filter(|g| flat::dist(g.feet, feet) < 520.0)
+                .filter(|g| {
+                    floor
+                        .as_ref()
+                        .map_or(!g.in_underways(), |f| f.shows(g.feet.to_array()))
+                })
+                .filter_map(|g| {
+                    MapPerson::live(
+                        rules,
+                        &quest_book,
+                        &g.id,
+                        [g.feet.x, g.feet.z],
+                        my_hall,
+                        &host.player(who)?.kit,
+                        day,
+                        contact,
+                    )
+                })
                 .collect();
             let player = host.player(who);
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
@@ -4806,12 +4819,12 @@ impl PlayLoop {
                 if *portal_step == 12 {
                     session.act(host, who, Intent::Walk(true));
                 }
-            } else if angle_diff(d.x.atan2(d.z).to_degrees(), order.yaw_deg).abs() > 1.0 {
+            } else if angle_diff(flat::yaw_of(d), order.yaw_deg).abs() > 1.0 {
                 session.act(
                     host,
                     who,
                     Intent::Face {
-                        yaw_deg: d.x.atan2(d.z).to_degrees(),
+                        yaw_deg: flat::yaw_of(d),
                     },
                 );
             }

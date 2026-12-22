@@ -12,7 +12,8 @@
 //! The fight knows nothing of this: a mob in a fight, walking home or dead
 //! is `Idle` here, and picks its life up again where it left it.
 
-use super::{flat, Host, Mob};
+use super::{Host, Mob};
+use solvane_base::flat;
 use solvane_rules::world_rules::{LifeAct, SpotKind};
 use solvane_rules::UnitId;
 
@@ -340,7 +341,7 @@ impl Host {
         let room = |i: usize| {
             taken
                 .iter()
-                .map(|t| flat(*t, spots[i].at))
+                .map(|t| flat::dist(*t, spots[i].at))
                 .fold(f32::INFINITY, f32::min)
         };
         let most = chosen.iter().map(|&i| room(i)).fold(0.0, f32::max);
@@ -359,24 +360,21 @@ impl Host {
         let Some(units) = self.camp_mobs.get(&camp) else {
             return false;
         };
-        units
-            .iter()
-            .filter_map(|u| self.mobs.get(u))
-            .any(|o| {
-                o.unit != unit
-                    && !o.gone
-                    && o.dead_since.is_none()
-                    && !o.returning
-                    && !self.fight.unit(o.unit).engaged()
-                    && o.life.as_ref().is_some_and(|l| {
-                        !l.walking
-                            && matches!(
-                                self.camp_spots[camp][l.spot].kind,
-                                SpotKind::Sit | SpotKind::Cook
-                            )
-                    })
-                    && flat(o.feet, at) <= cl.company_m
-            })
+        units.iter().filter_map(|u| self.mobs.get(u)).any(|o| {
+            o.unit != unit
+                && !o.gone
+                && o.dead_since.is_none()
+                && !o.returning
+                && !self.fight.unit(o.unit).engaged()
+                && o.life.as_ref().is_some_and(|l| {
+                    !l.walking
+                        && matches!(
+                            self.camp_spots[camp][l.spot].kind,
+                            SpotKind::Sit | SpotKind::Cook
+                        )
+                })
+                && flat::dist(o.feet, at) <= cl.company_m
+        })
     }
 
     /// What to do next at a spot of `kind`.
@@ -436,7 +434,7 @@ impl Host {
             let rules = self.rules;
             let cl = &rules.ai.camp_life;
             let mut home = None;
-            let off = flat(m.feet, m.home);
+            let off = flat::dist(m.feet, m.home);
             if life.walking && off < ARRIVED_M {
                 life.walking = false;
                 life.act_until = now;
@@ -451,7 +449,7 @@ impl Host {
                 false
             } else {
                 let (from, since) = *life.progress.get_or_insert((m.feet, now));
-                if flat(from, m.feet) >= ARRIVED_M {
+                if flat::dist(from, m.feet) >= ARRIVED_M {
                     life.progress = Some((m.feet, now));
                     false
                 } else {

@@ -39,6 +39,7 @@ use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::overland_cells::Population;
 use solvane_areas::destinations::{Destinations, Starts};
+use solvane_base::flat;
 use solvane_game::bard_music::{BardMusic, Heard};
 use solvane_game::bodies::{self, Con, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
@@ -3183,15 +3184,13 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
         if let Some(way) = continent.route(place.at, [0.0, 0.0]) {
             if way.len() > 1 {
                 start.at = way[0];
-                start.yaw_deg = (way[1][0] - way[0][0])
-                    .atan2(way[1][1] - way[0][1])
-                    .to_degrees();
+                start.yaw_deg = flat::yaw_to(way[0], way[1]);
             }
             // A town: start out on that road past its wall, facing the gate,
             // not in the market among the stalls.
             if let Some(r) = place.footprint_m {
                 let reach = r + 30.0;
-                let far = |q: &[f32; 2]| (q[0] - place.at[0]).hypot(q[1] - place.at[1]);
+                let far = |q: &[f32; 2]| flat::dist(q, place.at);
                 // Where the road first crosses the circle `reach` round the town.
                 let cross = way.windows(2).find_map(|s| {
                     let (a, b) = (far(&s[0]), far(&s[1]));
@@ -3206,7 +3205,7 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
                 if let Some(q) = cross {
                     start.at = q;
                     let (dx, dz) = (place.at[0] - q[0], place.at[1] - q[1]);
-                    start.yaw_deg = dx.atan2(dz).to_degrees();
+                    start.yaw_deg = flat::yaw_of([dx, dz]);
                 }
             }
         }
@@ -3290,7 +3289,7 @@ fn shot_starts(map_towns: &solvane_game::towns::MapTowns, camp_sites: &Vec<(Stri
             let away = Vec2::new(bearing.to_radians().sin(), bearing.to_radians().cos());
             let stand = at + away * (dist + 30.0);
             start.at = stand.to_array();
-            start.yaw_deg = (-away.x).atan2(-away.y).to_degrees();
+            start.yaw_deg = flat::yaw_of(-away);
             let eye = n.get(3).copied().unwrap_or(*dist);
             Some((
                 at,
@@ -3366,7 +3365,7 @@ fn shot_starts(map_towns: &solvane_game::towns::MapTowns, camp_sites: &Vec<(Stri
         let at = site + back * 45.0;
         start_floor = None;
         start.at = [at.x, at.y];
-        start.yaw_deg = (site.x - at.x).atan2(site.y - at.y).to_degrees();
+        start.yaw_deg = flat::yaw_to(at, site);
     }
     Ok(ShotStarts { start_floor, camp_shot, camp_eye_away })
 }
@@ -4656,7 +4655,7 @@ fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerI
     }
     (host.players())
         .filter(|(id, p)| *id != who && p.dead_since.is_none())
-        .map(|(id, p)| ((p.feet[0] - me.feet[0]).hypot(p.feet[2] - me.feet[2]), id))
+        .map(|(id, p)| (flat::dist(p.feet, me.feet), id))
         .filter(|(d, _)| *d <= solvane_game::host::TRADE_M)
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, id)| id)

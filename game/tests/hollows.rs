@@ -1,3 +1,4 @@
+use solvane_base::flat;
 use solvane_game::{land, life_camps};
 
 #[test]
@@ -117,8 +118,7 @@ fn starter_hollows_are_accessible_on_the_live_land() {
                         d.id
                     );
                     assert!(
-                        keep.iter()
-                            .all(|p| (a - p.at[0]).hypot(c - p.at[1]) > p.radius_m),
+                        keep.iter().all(|p| flat::dist([a, c], p.at) > p.radius_m),
                         "story conflict {}",
                         w.id()
                     );

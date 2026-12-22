@@ -18,6 +18,7 @@
 use crate::host::{Host, NetTick, Publisher, WorldSnap};
 use crate::intent::{Intent, PlayerId};
 use serde::Deserialize;
+use solvane_base::flat;
 use solvane_coop::gamehub::{self, Client, Config, MemoryRelay, Transport};
 use solvane_coop::{GuestEvent, HostEvent, HostOptions, Seat};
 use solvane_rules::save::CharacterSave;
@@ -797,7 +798,7 @@ impl BotGuest {
                 .map(|t| f.unit(t).pos())
         };
         if let Some(at) = aim {
-            let yaw = (at[0] - p.feet[0]).atan2(at[2] - p.feet[2]).to_degrees();
+            let yaw = flat::yaw_to(p.feet, at);
             if crate::bot::angle_diff(yaw, p.yaw_deg).abs() > 2.0 {
                 intents.push(Intent::Face { yaw_deg: yaw });
             }

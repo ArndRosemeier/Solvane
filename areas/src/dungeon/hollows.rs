@@ -4,6 +4,7 @@
 use super::layout::{self, PassageKind, RoomKind, RoomShape};
 use super::*;
 use crate::{continent::Continent, noise::Rng};
+use solvane_base::flat::{self, Frame};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Mutate only via Warren::for_continent. Shared by terrain, encounters and dressing.
@@ -398,9 +399,7 @@ fn floors(
             })
             .min_by_key(|&n| rank(n))
             .unwrap_or(order[0]);
-        let gap = (at[cell][0] - at[parent][0]).hypot(at[cell][1] - at[parent][1])
-            - reach[cell]
-            - reach[parent];
+        let gap = flat::dist(at[cell], at[parent]) - reach[cell] - reach[parent];
         let most = RAMP_GRADE * gap.max(0.0);
         floor_of[cell] = (floor - sink[cell])
             .clamp(floor_of[parent] - most, floor_of[parent] + most)
@@ -542,7 +541,7 @@ impl Warren {
                     .find(|p| p.id == s.town)
                     .ok_or_else(|| WarrenError(format!("{}: unknown town {}", s.id, s.town)))?;
                 let [x, z] = s.at;
-                let dist = (x - town.at[0]).hypot(z - town.at[1]);
+                let dist = flat::dist([x, z], town.at);
                 if dist < town.footprint_m.unwrap_or_default() + 90.
                     || dist > 750.
                     || land.outside_patch(x, z) < 60.
@@ -598,14 +597,11 @@ impl Warren {
 impl SiteSpec {
     fn build(&self, r: &Recipe, ground: f32) -> Result<Warren, WarrenError> {
         let mut rng = Rng::new(self.seed);
-        let (s, c) = self.yaw_deg.to_radians().sin_cos();
+        let frame = Frame::new(self.at, self.yaw_deg);
         let y = ground - 5.;
         let world = |u: f32, d: f32, v: f32| {
-            [
-                self.at[0] + u * c + v * s,
-                y - d,
-                self.at[1] + v * c - u * s,
-            ]
+            let [x, z] = frame.to_world([u, v]);
+            [x, y - d, z]
         };
         let yard = world(0., 0., 0.);
         let count = rng.count(r.rooms) as usize;
@@ -671,7 +667,13 @@ impl SiteSpec {
                 r, &cells, &edges, &order, &bypasses, &world, floor, roof_limit, &mut rng,
             ) {
                 Ok(pieces) => {
-                    return self.finish(pieces, yard, &world, [s, c], roles);
+                    return self.finish(
+                        pieces,
+                        yard,
+                        &world,
+                        frame.turn.to_world([0.0, 1.0]),
+                        roles,
+                    );
                 }
                 Err(e) => why = e,
             }
@@ -771,11 +773,13 @@ pub fn survey(
                     .map
                     .places
                     .iter()
-                    .any(|p| (x - p.at[0]).hypot(z - p.at[1]) < p.footprint_m.unwrap_or(20.) + 120.)
-                || placed.iter().any(|w| w.mouths().any(|m| m.near(x, z, 280.)))
+                    .any(|p| flat::dist([x, z], p.at) < p.footprint_m.unwrap_or(20.) + 120.)
+                || placed
+                    .iter()
+                    .any(|w| w.mouths().any(|m| m.near(x, z, 280.)))
                 || avoid
                     .iter()
-                    .any(|p| (x - p.at[0]).hypot(z - p.at[1]) < p.radius_m + 145.)
+                    .any(|p| flat::dist([x, z], p.at) < p.radius_m + 145.)
                 || land
                     .road_at(x, z)
                     .is_some_and(|r| r.distance < 60. + r.width_m * 0.5)
@@ -850,7 +854,7 @@ mod tests {
                     if a[1] == b[1] {
                         continue;
                     }
-                    let n = ((b[0] - a[0]).hypot(b[2] - a[2]) / 0.25).ceil() as usize;
+                    let n = (flat::dist(b, a) / 0.25).ceil() as usize;
                     for i in 0..=n {
                         let [x, y, z] = lerp3(a, b, i as f32 / n as f32);
                         assert!(

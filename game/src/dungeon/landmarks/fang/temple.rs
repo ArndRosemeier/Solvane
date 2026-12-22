@@ -1,6 +1,7 @@
 //! The incoming channel sinks through the axle house. It comes back up
 //! on the other side of the temple, where even the lamps need tying down.
 use super::*;
+use solvane_base::flat;
 
 pub(super) fn sanctuary(
     m: &mut Casting,
@@ -223,7 +224,7 @@ fn altar(m: &mut Casting, rng: &mut Rng) -> EngineResult<()> {
         // The slab and the jade post on its inner face, turned with them.
         let at = p - d * 0.455 + Y * h * 0.47;
         m.turned.push((
-            Place::new(at.x, at.y, at.z).with_yaw_deg(side.x.atan2(side.z).to_degrees()),
+            Place::new(at.x, at.y, at.z).with_yaw_deg(flat::yaw_of(side)),
             v(2.055, h * 0.54, 2.84),
         ));
         let b = p - d * 1.7;

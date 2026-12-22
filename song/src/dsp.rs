@@ -363,12 +363,7 @@ impl Noise {
 
     /// White noise in [-1, 1). xorshift32.
     pub fn white(&mut self) -> f32 {
-        let mut x = self.s;
-        x ^= x << 13;
-        x ^= x >> 17;
-        x ^= x << 5;
-        self.s = x;
-        x as f32 / 2_147_483_648.0 - 1.0
+        solvane_base::rng::xorshift32(&mut self.s) as f32 / 2_147_483_648.0 - 1.0
     }
 
     pub fn pink(&mut self) -> f32 {

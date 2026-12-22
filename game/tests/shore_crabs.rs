@@ -1,4 +1,5 @@
 //! Quest targets should be where a player following the water can find them.
+use solvane_base::flat;
 use solvane_game::encounters::{Camp, EncountersFile};
 use std::path::PathBuf;
 
@@ -16,7 +17,7 @@ fn crabs(map: &str) -> Vec<Camp> {
 }
 
 fn distance(a: [f32; 2], b: [f32; 2]) -> f32 {
-    (a[0] - b[0]).hypot(a[1] - b[1])
+    flat::dist(a, b)
 }
 
 #[test]

@@ -140,6 +140,7 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solvane_base::flat;
     #[test]
     #[ignore = "slow: prepare the Outer Isle terrain and trail solids"]
     fn cinderwick_trail_keeps_the_pins_and_return_lane_open() {
@@ -158,7 +159,7 @@ mod tests {
         let cover = crate::space::TownCover::new(art.cover().collect());
         for id in [COVE, SPRINGS, WORKS, ROOST] {
             let [x, z] = land.map.places.iter().find(|p| p.id == id).unwrap().at;
-            assert!((x - town[0]).hypot(z - town[1]) + 45. < crate::towns::NEAR_M);
+            assert!(flat::dist([x, z], town) + 45. < crate::towns::NEAR_M);
             let foot = |dx, dz| v(x + dx, land.height(x + dx, z + dz), z + dz);
             assert!(
                 art.cover()

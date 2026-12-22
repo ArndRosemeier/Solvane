@@ -8,6 +8,7 @@
 //! by its seed and the land at its middle), so any tile can ask; the answer
 //! per cell is kept, since every sample of the ground asks.
 
+use solvane_base::flat::Turn;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -58,6 +59,46 @@ pub fn home_nearness(reach: [f32; 2], edge_m: f32) -> f32 {
     1.0 - smoothstep(reach[0], reach[1], edge_m)
 }
 
+/// A turned, warped grid of fields: a region's, or the patch's.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct FieldGrid {
+    pub turn: Turn<f32>,
+    warp_m: f32,
+    seed: u64,
+}
+
+impl FieldGrid {
+    pub fn new(turn_deg: f32, warp_m: f32, seed: u64) -> Self {
+        Self {
+            turn: Turn::deg(turn_deg),
+            warp_m,
+            seed,
+        }
+    }
+
+    fn warped(&self, x: f32, z: f32) -> [f32; 2] {
+        let off = |salt: u64| self.warp_m * noise2(self.seed ^ salt, x / 90.0, z / 90.0);
+        [x + off(0x3A), z + off(0x3B)]
+    }
+
+    /// The grid coordinates (u, v) of a place.
+    pub fn uv(&self, x: f32, z: f32) -> [f32; 2] {
+        self.turn.to_own(self.warped(x, z))
+    }
+
+    /// The place at grid coordinates (u, v): the turn undone exactly, the
+    /// warp by a few fixed-point steps (it is small and smooth).
+    pub fn point(&self, u: f32, v: f32) -> [f32; 2] {
+        let to = self.turn.to_world([u, v]);
+        let mut p = to;
+        for _ in 0..6 {
+            let at = self.warped(p[0], p[1]);
+            p = [p[0] + (to[0] - at[0]), p[1] + (to[1] - at[1])];
+        }
+        p
+    }
+}
+
 impl Continent {
     /// A region's farmland recipe, if its people farm.
     pub fn farm(&self, r: usize) -> Option<&FarmSpec> {
@@ -68,32 +109,9 @@ impl Continent {
         self.map.seed ^ 0xF1E1_D000 ^ (r as u64).wrapping_mul(0x9E37_79B9)
     }
 
-    fn farm_warp(&self, r: usize, f: &FarmSpec, x: f32, z: f32) -> (f32, f32) {
-        let s = self.farm_seed(r);
-        (
-            x + f.warp_m * noise2(s ^ 0x3A, x / 90.0, z / 90.0),
-            z + f.warp_m * noise2(s ^ 0x3B, x / 90.0, z / 90.0),
-        )
-    }
-
-    /// A point in the region's turned, warped field grid.
-    fn farm_uv(&self, r: usize, f: &FarmSpec, x: f32, z: f32) -> (f32, f32) {
-        let (s, c) = f.turn_deg.to_radians().sin_cos();
-        let (wx, wz) = self.farm_warp(r, f, x, z);
-        (wx * c - wz * s, wx * s + wz * c)
-    }
-
-    /// The world point at grid coordinates (u, v): the turn undone exactly,
-    /// the warp by a few fixed-point steps (it is small and smooth).
-    fn farm_point(&self, r: usize, f: &FarmSpec, u: f32, v: f32) -> [f32; 2] {
-        let (s, c) = f.turn_deg.to_radians().sin_cos();
-        let w = [u * c + v * s, -u * s + v * c];
-        let mut p = w;
-        for _ in 0..6 {
-            let (wx, wz) = self.farm_warp(r, f, p[0], p[1]);
-            p = [p[0] + (w[0] - wx), p[1] + (w[1] - wz)];
-        }
-        p
+    /// The region's field grid.
+    fn farm_grid(&self, r: usize, f: &FarmSpec) -> FieldGrid {
+        FieldGrid::new(f.turn_deg, f.warp_m, self.farm_seed(r))
     }
 
     /// Is this cell of region `r`'s grid a field?
@@ -117,9 +135,7 @@ impl Continent {
         if roll >= f.share {
             return false;
         }
-        let [x, z] = self.farm_point(
-            r,
-            f,
+        let [x, z] = self.farm_grid(r, f).point(
             (cu as f32 + 0.5) * f.cell_m[0],
             (cv as f32 + 0.5) * f.cell_m[1],
         );
@@ -205,8 +221,9 @@ impl Continent {
     fn cell_clear_of_landforms(&self, r: usize, f: &FarmSpec, cu: i64, cv: i64) -> bool {
         (0..9).all(|k| {
             let (u, v) = ((k % 3) as f32 * 0.5, (k / 3) as f32 * 0.5);
-            let [x, z] =
-                self.farm_point(r, f, (cu as f32 + u) * f.cell_m[0], (cv as f32 + v) * f.cell_m[1]);
+            let [x, z] = self
+                .farm_grid(r, f)
+                .point((cu as f32 + u) * f.cell_m[0], (cv as f32 + v) * f.cell_m[1]);
             !self
                 .landform_at(r, x, z)
                 .is_some_and(|l| l.cliff + l.talus + l.top > 0.05 || l.rise > 0.5)
@@ -224,7 +241,7 @@ impl Continent {
     /// far inside the field it is (0 on the grass strip round it, the road's
     /// corridor or a river's bank, 1 well inside).
     fn field_in(&self, r: usize, f: &FarmSpec, x: f32, z: f32) -> (bool, f32) {
-        let (u, v) = self.farm_uv(r, f, x, z);
+        let [u, v] = self.farm_grid(r, f).uv(x, z);
         let (cu, cv) = ((u / f.cell_m[0]).floor(), (v / f.cell_m[1]).floor());
         if !self.farm_cell(r, f, cu as i64, cv as i64) {
             return (false, 0.0);
@@ -276,7 +293,7 @@ impl Continent {
 
     /// The cell of region `r`'s grid a point lies in.
     fn farm_cell_of(&self, r: usize, f: &FarmSpec, x: f32, z: f32) -> (i64, i64) {
-        let (u, v) = self.farm_uv(r, f, x, z);
+        let [u, v] = self.farm_grid(r, f).uv(x, z);
         (
             (u / f.cell_m[0]).floor() as i64,
             (v / f.cell_m[1]).floor() as i64,
@@ -332,7 +349,7 @@ impl Continent {
                         }
                         let u = u0 + pad + i as f32 * ra + (unit(k >> 9) - 0.5) * 0.6;
                         let v = v0 + pad + j as f32 * rb + (unit(k >> 17) - 0.5) * 0.6;
-                        let p = self.farm_point(r, f, u, v);
+                        let p = self.farm_grid(r, f).point(u, v);
                         if p[0] < min[0] || p[0] >= max[0] || p[1] < min[1] || p[1] >= max[1] {
                             continue;
                         }
@@ -413,10 +430,9 @@ impl Continent {
                 (min[0] - pad, max[1] + pad),
                 (max[0] + pad, max[1] + pad),
             ];
-            let (s, c) = f.turn_deg.to_radians().sin_cos();
-            let uv: Vec<(f32, f32)> = corners
-                .iter()
-                .map(|p| (p.0 * c - p.1 * s, p.0 * s + p.1 * c))
+            let grid = self.farm_grid(r, f);
+            let uv: Vec<(f32, f32)> = (corners.iter())
+                .map(|&p| grid.turn.to_own(p).into())
                 .collect();
             let lo = |k: fn(&(f32, f32)) -> f32, size: f32| {
                 (uv.iter().map(k).fold(f32::MAX, f32::min) / size).floor() as i64 - 1
@@ -463,15 +479,15 @@ impl Continent {
                         } else {
                             (cu0 + len, cv0)
                         };
-                        let flat = |u: f32, v: f32| [u * c + v * s, -u * s + v * c];
-                        if !keep(flat(cu0, cv0), flat(cu1, cv1), f.warp_m * 2.0 + 1.0) {
+                        let ends = [(cu0, cv0), (cu1, cv1)].map(|e| grid.turn.to_world(e));
+                        if !keep(ends[0], ends[1], f.warp_m * 2.0 + 1.0) {
                             continue;
                         }
                         let at = |t: f32| {
                             if vertical {
-                                self.farm_point(r, f, cu0, cv0 + t)
+                                self.farm_grid(r, f).point(cu0, cv0 + t)
                             } else {
-                                self.farm_point(r, f, cu0 + t, cv0)
+                                self.farm_grid(r, f).point(cu0 + t, cv0)
                             }
                         };
                         for i in 0..n {

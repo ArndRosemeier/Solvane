@@ -11,6 +11,7 @@
 use super::{at_az, ease, face, Title, LAMP_GAIN, ROOM_R};
 use crate::loading;
 use engine::prelude::*;
+use solvane_base::flat;
 
 /// The mouth's bearing in the room and its half width (degrees): its edges
 /// fall on the shell's own segments (96 round, 3.75 deg each), right of
@@ -36,7 +37,7 @@ const BEFORE: Vec3 = Vec3::new(0.0, 0.2, -4.4);
 
 /// Whether the shell keeps a face at bearing `a`, height `y`: not in the mouth.
 pub(super) fn in_mouth(a: f32, y: f32) -> bool {
-    let d = ((a - MOUTH_AZ + 540.0) % 360.0 - 180.0).abs();
+    let d = engine::angle::turn_deg(MOUTH_AZ, a).abs();
     d < MOUTH_HALF && y < MOUTH_TOP
 }
 
@@ -270,7 +271,7 @@ impl Title {
         let turn = self.room_turn();
         world.look_first_person(
             self.at(eye),
-            dir.x.atan2(dir.z).to_degrees() + turn,
+            flat::yaw_of(dir) + turn,
             dir.y.asin().to_degrees(),
         );
         // After the look: a first-person camera starts with the default lens,

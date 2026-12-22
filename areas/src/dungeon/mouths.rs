@@ -2,6 +2,7 @@
 //! discovery and travel all use that point, even at a side entrance.
 use super::{PieceKind, Warren, WarrenError, WarrenFile};
 use serde::Deserialize;
+use solvane_base::flat;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -24,7 +25,7 @@ pub struct Mouth<'a> {
 
 impl Mouth<'_> {
     pub fn yaw(self) -> f32 {
-        self.axis[0].atan2(self.axis[1]).to_degrees()
+        flat::yaw_of(self.axis)
     }
     pub(super) fn near(self, x: f32, z: f32, r: f32) -> bool {
         (x - self.at[0]).powi(2) + (z - self.at[2]).powi(2) < r * r
@@ -76,7 +77,7 @@ pub(super) fn survey(file: &WarrenFile) -> Result<Vec<Approach>, WarrenError> {
         if mouths.is_empty() && at != file.site.yard.at
             || mouths
                 .iter()
-                .any(|m: &Approach| (m.at[0] - at[0]).hypot(m.at[2] - at[2]) < 128.)
+                .any(|m: &Approach| flat::dist(m.at, at) < 128.)
         {
             return Err(bad());
         }

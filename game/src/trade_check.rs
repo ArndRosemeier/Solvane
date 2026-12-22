@@ -18,6 +18,7 @@ use crate::intent::{Intent, PlayerId};
 use crate::townsfolk::{Folk, TALK_FRONT_M};
 use crate::trade_ui::{Tab, TradeUi};
 use engine::prelude::*;
+use solvane_base::flat;
 use solvane_rules::inventory::{ItemId, Loc};
 
 /// Coin the demo puts in the purse first: enough for any table.
@@ -99,7 +100,7 @@ impl TradeCheck {
                     );
                     let at = g.feet + ahead * TALK_FRONT_M as f32 + side * 0.9;
                     let to = g.feet - at;
-                    host.put_player(who, at.to_array(), to.x.atan2(to.z).to_degrees());
+                    host.put_player(who, at.to_array(), flat::yaw_of(to));
                     host.grant_coin(who, PURSE);
                     self.vendor = Some(g.id.clone());
                     eprintln!("solvane: trade demo stands before {}", g.name);

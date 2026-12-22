@@ -7,6 +7,7 @@ use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Warren, FLOOD_CELL_M};
+use solvane_base::flat;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -1068,7 +1069,7 @@ pub(crate) fn rope_bridge_parts(
     });
     // What walkers stand on and lean against: short straight pieces.
     let mut boxes = vec![];
-    let yaw = f.x.atan2(f.z).to_degrees();
+    let yaw = flat::yaw_of(f);
     for k in 0..pieces {
         let (a, c) = (
             deck(k as f32 / pieces as f32),
@@ -1291,7 +1292,7 @@ mod tests {
     fn clear_of_pillars(w: &Warren, at: [f32; 3], what: &str) {
         use solvane_areas::dungeon::{PILLAR_FLARE_M, PILLAR_REACH};
         for (c, r) in w.pillars() {
-            let d = (at[0] - c[0]).hypot(at[2] - c[2]);
+            let d = flat::dist(at, c);
             let need = r * PILLAR_REACH + PILLAR_FLARE_M + 0.5;
             assert!(
                 (at[1] - c[1]).abs() > 6.0 || d > need,
