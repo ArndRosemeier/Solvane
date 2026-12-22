@@ -1956,6 +1956,7 @@ struct WorldSites {
     delves: solvane_game::dungeon::delves::DelveRules,
     dial: Option<[f32; 3]>,
     book: Option<[f32; 3]>,
+    coast: solvane_game::shallows::Expedition,
     stations: Arc<Vec<solvane_game::embassies::Station>>,
     opening: [f32; 2],
 }
@@ -1976,6 +1977,7 @@ impl WorldSites {
         if let Some(at) = self.book {
             host.install_waterproof_book(at)?;
         }
+        self.coast.install(host)?;
         // Guests get the host's permanent doors with their snapshot.
         if !host.is_mirror() {
             host.install_embassies(&self.stations, self.opening)?;
@@ -2637,6 +2639,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         delves: delve_rules,
         dial: map_towns.concord_dial(),
         book: solvane_game::shallows::book(continent),
+        coast: solvane_game::shallows::Expedition::survey(continent).map_err(bad)?,
     };
     world_sites.install(&mut host).map_err(bad)?;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.

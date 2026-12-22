@@ -120,6 +120,7 @@
       "hair": "#bdb5a3",
       "pose": "reader"
     },
+    "tilda_tin": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#178687", "med-mantle": "#d48c36"}, "hair": "#decb9a", "pose": "idle"},
     "rissa_brass": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#8c7a58", "med-mantle": "#e18c31"}, "hair": "#4a3020", "pose": "idle"},
     "old_tav": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-tunic": "#cdbb98", "med-mantle": "#496963"}, "hair": "#3b2618", "pose": "idle"},
     "mili_tongs": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin"], "colours": {"med-tunic": "#6b5a44", "med-jerkin": "#4a3322", "med-hose": "#463a3b"}, "hair": "#a08060", "pose": "idle"},
@@ -138,6 +139,12 @@
     "lom_ratline": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin", "med-mantle"], "colours": {"med-tunic": "#5a6a3a", "med-jerkin": "#3a2a1c", "med-mantle": "#305543"}, "hair": "#2a1a10", "pose": "idle"},
     "tiz_flux": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#e8e0c8", "med-mantle": "#3a6180"}, "hair": "#5b4030", "pose": "idle"},
     "sen_soot": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin", "med-mantle"], "colours": {"med-tunic": "#5a6a3a", "med-jerkin": "#3a2a1c", "med-mantle": "#453446"}, "hair": "#2a1a10", "pose": "idle"},
+    "lix_shade": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#48375c", "med-mantle": "#77364f"}, "hair": "#c0ab92", "pose": "idle"},
+    "bim_bright": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-tunic": "#fff7dd", "med-mantle": "#cf7915"}, "hair": "#c57335", "pose": "idle"},
+    "slip_plumb": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#554333", "med-mantle": "#397572"}, "hair": "#403328", "pose": "idle"},
+    "old_fenn": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-jerkin"], "colours": {"med-tunic": "#9d9681", "med-jerkin": "#284c61", "med-hose": "#3f4039"}, "hair": "#cabba9", "pose": "idle"},
+    "oona_fizz": {"wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"], "colours": {"med-tunic": "#dbc45e", "med-mantle": "#a83f27"}, "hair": "#502b21", "pose": "idle"},
+    "vela_velvet": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#30473c", "med-mantle": "#8a527f"}, "hair": "#1c1919", "pose": "idle"},
     "boro_rivet": {"wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"], "colours": {"med-gambeson": "#72442d", "med-mantle": "#b37236"}, "hair": "#983a27", "pose": "idle"},
     "nellis_stern": {
       "wear": [

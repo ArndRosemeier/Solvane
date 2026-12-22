@@ -7,6 +7,7 @@
     "settlement_clear_m": 14.0,
     "river_clear_m": 18.0
   },
+  "blue_holes": [{"at": [-1750, 3970], "radius_m": 13, "drop_m": 14}],
   "pockets": [
     {
       "id": "crown_scar",

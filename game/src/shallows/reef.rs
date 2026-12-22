@@ -16,7 +16,7 @@ fn radial(angle: f32) -> Vec3 {
 
 /// Close a stack of coloured rings. Each course can follow the same folds
 /// through the body, even when the profile turns back into a hollow lip.
-fn turned(
+pub(super) fn turned(
     mesh: &mut Mesh,
     sides: usize,
     profile: &[(f32, f32, Color)],

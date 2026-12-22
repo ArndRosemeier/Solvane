@@ -2495,7 +2495,15 @@ mod tests {
         let quest = pin("urda_redclay", "warrior");
         let merchant = pin("ghorza_ironhide", "warrior");
         let master = pin("warmaster_drogg", "warrior");
-        assert_eq!(pin("tivik", "monk").role, Role::Historian);
+        assert_eq!(pin("tivik", "monk").role, Role::Quest);
+        // Tivik keeps his historian pin until he has a job for this reader.
+        let mut reader = crate::host::Kit::new("monk", "human", 5);
+        let tivik = |kit: &crate::host::Kit| {
+            MapPerson::live(rules, &book, "tivik", [0.; 2], None, kit, 0, None).unwrap().role
+        };
+        assert_eq!(tivik(&reader), Role::Historian);
+        reader.quests.done.insert("lower_copper".into());
+        assert_eq!(tivik(&reader), Role::Quest);
         assert_eq!(quest.role, Role::Quest);
         assert_eq!(merchant.role, Role::Merchant);
         let dealer = pin("cassia_rook", "necromancer");

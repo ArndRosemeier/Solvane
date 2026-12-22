@@ -77,3 +77,71 @@ fn salvage_beach_dive() {
         }
     }
 }
+
+#[test]
+#[ignore = "slow: surveys the coast, builds Veridia and checks the net pier in both directions"]
+fn expedition_round_trip() {
+    use crate::{
+        host::{Host, Motion, OpenGround},
+        intent::Intent,
+    };
+    let data = solvane_base::repo::data();
+    let land = crate::land::game_continent(data, crate::land::game_area().unwrap(), 8.).unwrap();
+    let plan = solvane_areas::pockets::PocketPlan::load(data, "veridia", &land).unwrap();
+    let land = land.with_pockets(Arc::new(plan));
+    let route = Expedition::survey(&land).unwrap();
+    assert_eq!(route.0.len(), solvane_rules::quests::dives::finds().len());
+    let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Veridia", vec![]);
+    let w = land
+        .dungeons
+        .iter()
+        .find(|w| w.id() == crate::dungeon::underways::ID)
+        .unwrap();
+    h.install_underways(w).unwrap();
+    route.install(&mut h).unwrap();
+    let me = h.join("Ada", [0.; 3], 0.);
+    let at = |id: &str| route.0.iter().find(|m| m.find.id == id).unwrap().bed;
+    for m in &route.0 {
+        let p = m.bed;
+        let slope = land.slope(p.x, p.z);
+        println!("{} {p:?} slope {slope:.2}", m.find.id);
+        if m.find.wet {
+            assert!(
+                land.water_level(p.x, p.z)
+                    .is_some_and(|sea| sea - p.y > 2.65),
+                "{}",
+                m.find.id
+            );
+        } else if m.find.id != "coast/return" {
+            assert!(p.y >= 0. && slope < 0.7, "{}", m.find.id);
+        }
+    }
+    let light = at("coast/light");
+    assert!(light.y < at("coast/rim").y - 12.);
+    let pier = at("coast/return");
+    for y in [0.55, 1.1, 1.7] {
+        assert!(w.open((pier + Vec3::Y * y).to_array()) > 0.3);
+    }
+    for _ in 0..2 {
+        let feet = (at("coast/hatch") + Vec3::Y * 0.25).to_array();
+        h.put_player(me, feet, 0.);
+        h.report_motion(
+            me,
+            Motion {
+                feet,
+                swimming: true,
+                under: true,
+                ..Motion::default()
+            },
+        );
+        assert_eq!(h.near_mechanism(me), Some("coast/hatch"));
+        h.apply_intent(me, Intent::Interact("coast/hatch".into()));
+        assert!(Vec3::from_array(h.player(me).unwrap().feet).distance(pier) < 0.2);
+        assert_eq!(h.near_mechanism(me), Some("coast/return"));
+        h.apply_intent(me, Intent::Interact("coast/return".into()));
+        assert_eq!(
+            h.player(me).unwrap().feet,
+            at("coast/hatch").with_y(0.).to_array()
+        );
+    }
+}

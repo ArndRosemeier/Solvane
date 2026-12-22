@@ -465,8 +465,9 @@ fn curb(plan: &TownPlan) -> Option<Place> {
     best
 }
 
-pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
-    if let Some(p) = curb(plan) {
+pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<Option<Place>> {
+    let winch = curb(plan);
+    if let Some(p) = winch {
         gantry(art, p)?;
     }
     if let Some(beach) = land.map.places.iter().find(|f| f.id == SITE) {
@@ -490,7 +491,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
             Vec3::new(1.33, 0.84, 0.84),
         );
     }
-    Ok(())
+    Ok(winch)
 }
 
 #[cfg(test)]

@@ -11,6 +11,7 @@ use solvane_base::flat;
 use std::f32::consts::TAU;
 
 pub(in crate::towns) mod galley;
+pub(in crate::towns) mod quays;
 mod roof;
 mod trail;
 pub(in crate::towns::landmarks) use trail::springs::bowl;
@@ -394,7 +395,8 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         }
     }
     foundries(art, plan, &cranes)?;
-    super::bazaar::build(plan, land, art)?;
+    let winch = super::bazaar::build(plan, land, art)?;
+    quays::build(plan, land, art, winch)?;
     galley::build(land, art)?;
     trail::build(land, art)
 }

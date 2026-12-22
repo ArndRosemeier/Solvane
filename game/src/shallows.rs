@@ -1,9 +1,17 @@
-//! Salvage Beach. Only the book has gameplay state. The client grows the
-//! two banks, marker and shoals once, on first approach to this stretch of sea.
+//! The host owns the discoveries and crossings. Build the client scenery
+//! off-thread on first approach from inland, open water or the net pier.
 mod contract;
+mod curios;
+mod divers;
+mod expedition;
+mod kelp;
+mod quarter;
+mod trail;
+pub use expedition::Expedition;
 mod fish;
 mod reef;
 mod shoal;
+pub(crate) const SHED: [f32; 2] = [-1804., 3768.];
 
 use engine::{parallel::Job, prelude::*};
 use solvane_areas::continent::Continent;
@@ -38,6 +46,11 @@ pub fn book(c: &Continent) -> Option<[f32; 3]> {
     Site::locate(c).map(|site| (site.bed + Vec3::Y * contract::COVER_Y).to_array())
 }
 
+/// The pier’s wicker basket uses the same forktail as the swimming shoal.
+pub(crate) fn forktail() -> EngineResult<Mesh> {
+    fish::mesh(0, 0)
+}
+
 pub(crate) struct Shallows {
     site: Option<Site>,
     loading: Option<Job<EngineResult<Plan>>>,
@@ -62,7 +75,10 @@ impl Shallows {
     ) -> EngineResult<()> {
         let Some(site) = self.site else { return Ok(()) };
         let distance = site.surface().distance(focus);
-        if self.scene.is_none() && self.loading.is_none() && distance < 165. {
+        if self.scene.is_none()
+            && self.loading.is_none()
+            && (distance < 350. || focus.distance(Vec3::new(-1930., 0., 3460.)) < 185.)
+        {
             let land = land.clone();
             self.loading = Some(
                 Job::start("Salvage Beach", move || Plan::prepare(&land, site))
@@ -74,6 +90,7 @@ impl Shallows {
             self.scene = Some(result.map_err(EngineError::InvalidValue)??.spawn(world)?);
         }
         if let Some(scene) = &mut self.scene {
+            scene.trail.update(world, focus, dt)?;
             if distance < 65. {
                 scene.update(world, focus, dt)?;
             }
@@ -102,6 +119,7 @@ fn instance(
 }
 
 struct Plan {
+    trail: trail::Trail,
     site: Site,
     shell: PreparedMesh,
     buoy: PreparedMesh,
@@ -157,6 +175,7 @@ impl Plan {
         }
         Ok(Self {
             site,
+            trail: trail::Trail::prepare(c)?,
             rocks,
             grass,
             poses,
@@ -194,6 +213,7 @@ impl Plan {
             poses.push((instance(world, mesh, &[], 40.)?, Vec::new()));
         }
         Ok(Scene {
+            trail: self.trail.spawn(world)?,
             grass,
             poses,
             fish: shoal::stock(self.site),
@@ -204,6 +224,7 @@ impl Plan {
 }
 
 struct Scene {
+    trail: trail::Motion,
     grass: Vec<(LodId, Vec<Place>)>,
     poses: Vec<(LodId, Vec<Place>)>,
     fish: Vec<shoal::Fish>,

@@ -918,6 +918,8 @@ pub struct Mob {
     pub rank: Rank,
     /// A named boss (bestiary `bosses`): its own respawn time.
     pub boss: bool,
+    /// Bottom dwellers stay on the seabed even during pursuit.
+    pub seabed: bool,
     /// In a dungeon (a camp with a floor height): dungeon respawn times.
     pub underground: bool,
     pub unit: UnitId,
@@ -1489,18 +1491,18 @@ impl Host {
         &self,
         creature: &str,
         level: u32,
-    ) -> Result<(solvane_rules::Sheet, String, Rank, Option<String>, bool), String> {
+    ) -> Result<(solvane_rules::Sheet, String, Rank, Option<String>, bool, bool), String> {
         if creature == solvane_rules::sheet::TRAINING_DUMMY {
             let sheet = self.rules.training_dummy_sheet(level);
             let name = sheet.name.clone();
-            return Ok((sheet, name, Rank::Standard, None, false));
+            return Ok((sheet, name, Rank::Standard, None, false, false));
         }
-        let (mut sheet, name, rank, faction, boss) = if let Ok(b) = self.rules.boss(creature) {
+        let (mut sheet, name, rank, faction, boss, seabed) = if let Ok(b) = self.rules.boss(creature) {
             let sheet = self
                 .rules
                 .boss_sheet(creature, self.fight.difficulty().key())
                 .map_err(|e| e.to_string())?;
-            (sheet, b.name.clone(), b.rank, b.faction.clone(), true)
+            (sheet, b.name.clone(), b.rank, b.faction.clone(), true, b.seabed)
         } else {
             let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
             let mut sheet = self
@@ -1514,12 +1516,13 @@ impl Host {
                 def.rank,
                 def.faction.clone(),
                 false,
+                def.seabed,
             )
         };
         if let Some(f) = &faction {
             sheet.tags.push(format!("faction_{f}"));
         }
-        Ok((sheet, name, rank, faction, boss))
+        Ok((sheet, name, rank, faction, boss, seabed))
     }
 
     /// One mob of bestiary `creature` at `level`, standing at `home`.
@@ -1532,7 +1535,7 @@ impl Host {
         camp: usize,
         variant: usize,
     ) -> Result<UnitId, String> {
-        let (sheet, name, rank, faction, boss) = self.build_mob_sheet(creature, level)?;
+        let (sheet, name, rank, faction, boss, seabed) = self.build_mob_sheet(creature, level)?;
         let level = sheet.level;
         let team = self.team_of(faction.as_deref());
         let unit = self.fight.add_unit_at(sheet, Side::Mobs, home);
@@ -1543,6 +1546,7 @@ impl Host {
             level,
             rank,
             boss,
+            seabed,
             underground: false,
             unit,
             camp,
@@ -1627,6 +1631,7 @@ impl Host {
             level,
             rank: def.rank,
             boss: false,
+            seabed: def.seabed,
             underground: false,
             unit,
             camp: usize::MAX,
@@ -2227,6 +2232,7 @@ impl Host {
     pub fn move_order(&mut self, who: PlayerId) -> Option<MoveOrder> {
         let now = self.time_s();
         let speeds = self.speeds;
+        let current = self.coast_current(who);
         // A slip lets go of the wall (and keeps letting go should a hold
         // outlast the order).
         let let_go = self.grip_slips(who)
@@ -2334,12 +2340,12 @@ impl Host {
             run
         };
         // Afloat: rise or dive as held, a little slower than swimming on.
-        let up = if swimming { p.swim.up * run * 0.8 } else { 0.0 };
+        let up = if swimming { p.kit.quests.swim_vertical(p.swim.up, p.sheltered) * run * 0.8 } else { 0.0 };
         let jump = std::mem::take(&mut p.jump) && !p.grip.slipping;
         // Slipped: no moving until down, so the hands find no new hold.
         let pace = if p.grip.slipping { 0.0 } else { pace };
         let order = MoveOrder {
-            velocity: [v[0] * pace, up, v[2] * pace],
+            velocity: [v[0] * pace + current, up, v[2] * pace],
             yaw_deg: p.yaw_deg,
             jump_mps: None,
             ride: None,
@@ -2762,7 +2768,7 @@ impl Host {
                 continue;
             }
             for (who, pu, level) in &players {
-                if self.hidden_from(*pu, m.unit) {
+                if (m.seabed && !self.players[who].swim.under) || self.hidden_from(*pu, m.unit) {
                     continue;
                 }
                 let stealth = self.fight.status_stat(*pu, Stat::Stealth);
@@ -2828,7 +2834,7 @@ impl Host {
                 let linked = if pacified(mob) || pacified(o.unit) {
                     // Calmed (Pacify, Harmony): only a close neighbour joins in.
                     self.fight.distance(mob, o.unit) <= calm && self.fight.sees(mob, o.unit)
-                } else if me.underground || o.underground {
+                } else if me.underground || o.underground || me.seabed || o.seabed {
                     self.fight.distance(mob, o.unit) <= link && self.fight.sees(mob, o.unit)
                 } else {
                     camp || flat::dist(o.feet, me.feet) <= link
@@ -2863,8 +2869,9 @@ impl Host {
             if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.training() {
                 return;
             }
-            let far = flat::dist(m.feet, m.home) > l.outdoor;
+            let distance = flat::dist(m.feet, m.home);
             let calm = now - m.hurt_at > l.no_damage_for;
+            let too_far = if m.seabed { distance > l.seabed } else { distance > l.outdoor && calm };
             let trapped = u.target().is_some_and(|t| {
                 self.routes.stranded(m.unit, self.fight.unit(t).pos())
                     && !self.fight.sees(m.unit, t)
@@ -2872,7 +2879,7 @@ impl Host {
             if trapped && self.fight.lose_unreachable_target(m.unit, calm) {
                 self.routes.clear(m.unit);
             }
-            if apprentice::past_cellar(m) || (far && calm) || !self.fight.has_opponent(m.unit) {
+            if apprentice::past_cellar(m) || too_far || !self.fight.has_opponent(m.unit) {
                 give_up.push(m.unit);
             }
         });
@@ -4426,6 +4433,31 @@ mod tests {
             let linked = (1.0..=4.0).contains(&m.feet[0]) && m.underground;
             assert_eq!(h.fight.unit(m.unit).engaged(), linked, "{:?}", m.feet);
         }
+    }
+
+    #[test]
+    fn seabed_hunters_leave_the_surface_and_the_return_lane_clear() {
+        let mut h = host();
+        let swimmer = h.join_as("Ava", Kit::new("wizard", "human", 3), [0., -1., 0.], 0.).unwrap();
+        let crab = h.spawn_mob("reef_crab", 3, [5., -2., 0.], 0., 0, 0).unwrap();
+        let rare = h.spawn_mob("mister_exact", 7, [75., -5., 0.], 0., 1, 0).unwrap();
+        let dry = h.spawn_mob("shore_crab", 1, [80., 1., 0.], 0., 2, 0).unwrap();
+        h.water_report(swimmer, true, false);
+        h.notice();
+        assert!(!h.fight.unit(crab).engaged());
+        let snap = Publisher::new().snapshot(&h, 0.);
+        let guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, swimmer).unwrap();
+        for unit in [crab, rare, dry] {
+            assert_eq!(h.mobs[&unit].seabed, unit != dry);
+            assert_eq!(guest.mobs[&unit].seabed, unit != dry);
+        }
+        h.water_report(swimmer, true, true);
+        h.notice();
+        assert!(h.fight.unit(crab).engaged());
+        h.mobs.get_mut(&crab).unwrap().hurt_at = 0.;
+        h.report_mob(crab, [5. - rules().ai.leash.seabed - 0.5, -2., 0.], false);
+        h.leash(0.);
+        assert!(h.mobs[&crab].returning && !h.fight.unit(crab).engaged());
     }
 
     // Over budget: the whole chain of a pull (notice, chase, fight, death), the heart of the game.
