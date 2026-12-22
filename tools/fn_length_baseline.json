@@ -4,7 +4,7 @@
   "areas/src/continent.rs::Continent::with_recipes": 153,
   "areas/src/dungeon.rs::open_in": 156,
   "areas/src/dungeon/delves.rs::build_basalt_sump": 431,
-  "areas/src/dungeon/delves.rs::build_cistern": 318,
+  "areas/src/dungeon/delves.rs::build_cistern": 314,
   "areas/src/dungeon/delves.rs::build_gallery_vault": 547,
   "areas/src/dungeon/delves/ship.rs::build": 202,
   "areas/src/dungeon/validate.rs::validate_geometry": 502,
