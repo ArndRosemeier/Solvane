@@ -382,6 +382,11 @@ pub struct GpuScatterSpec {
     pub wind: Option<f32>,
     #[serde(default)]
     pub seed: Option<u32>,
+    /// Only inside this biome's own region. A rule goes by the ground's
+    /// texture set, and regions share sets: without this the fen's sedge
+    /// stands on every mossy town green of the continent.
+    #[serde(default)]
+    pub only_here: bool,
     #[serde(default)]
     pub note: Option<String>,
 }

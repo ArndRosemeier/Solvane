@@ -112,6 +112,7 @@
     {
       "note": "Tussocks in the heather (the fen's tussock rule, shared).",
       "kind": "tussock",
+      "only_here": true,
       "roles": [
         "scrub"
       ],

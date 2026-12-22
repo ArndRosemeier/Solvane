@@ -80,7 +80,7 @@ impl Embassy<'_> {
             .paragraph()
             .painted(text, rgb(49, 23, 11), rgb(247, 215, 161))?;
         // Left-hand desk on entry. The reader stands in the aisle looking along +X.
-        let position = self.at.to_matrix().transform_point3(scroll + V::Y * 0.012);
+        let position = self.at.to_matrix().transform_point3(scroll + V::Y * 0.015);
         let at = Place {
             position,
             ..self.at

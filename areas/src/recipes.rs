@@ -734,6 +734,8 @@ pub struct RegionRecipes {
     /// monuments, delves, hollows, destinations): centre and radius,
     /// metres. Mini mesas stand clear of them.
     pub placed: Vec<([f32; 2], f32)>,
+    /// The box round each region's outline: least and most x and z, metres.
+    pub homes: Vec<[[f32; 2]; 2]>,
 }
 
 /// The continent's data files that place things by coordinates, the list
@@ -777,6 +779,20 @@ fn placed_things(dir: &Path) -> Result<Vec<([f32; 2], f32)>, AreaError> {
         }
     }
     Ok(out)
+}
+
+/// The box round a region's outline. Its edge winds up to this far out of
+/// the outline (`Continent::regions_at`).
+fn home(r: &crate::world::Region) -> [[f32; 2]; 2] {
+    const WINDS_M: f32 = 70.0;
+    let mut home = [[f32::MAX; 2], [f32::MIN; 2]];
+    for p in r.outline.iter().flatten() {
+        for k in 0..2 {
+            home[0][k] = home[0][k].min(p[k] - WINDS_M);
+            home[1][k] = home[1][k].max(p[k] + WINDS_M);
+        }
+    }
+    home
 }
 
 impl RegionRecipes {
@@ -833,7 +849,9 @@ impl RegionRecipes {
             recipes.push(recipe);
         }
         let placed = placed_things(&world)?;
+        let homes = map.regions.iter().map(home).collect();
         Ok(RegionRecipes {
+            homes,
             recipes,
             landforms,
             minis,
@@ -850,6 +868,7 @@ impl RegionRecipes {
             landforms,
             minis,
             placed: vec![],
+            homes: vec![],
         }
     }
 }
