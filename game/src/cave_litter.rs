@@ -54,17 +54,29 @@ fn bones(kind: LitterKind) -> &'static [(&'static str, Lie)] {
     match kind {
         LitterKind::Bone => &[(
             "sculpt_loose_bone",
-            Lie { across: 0.486, sink: 0.02, rolls: false },
+            Lie {
+                across: 0.486,
+                sink: 0.02,
+                rolls: false,
+            },
         )],
         LitterKind::Skull => &[
             // Longer than its share of the ground: a snout is slender.
             (
                 "sculpt_loose_beast_skull",
-                Lie { across: 0.29, sink: 0.03, rolls: false },
+                Lie {
+                    across: 0.29,
+                    sink: 0.03,
+                    rolls: false,
+                },
             ),
             (
                 "sculpt_loose_skull",
-                Lie { across: 0.25, sink: 0.03, rolls: true },
+                Lie {
+                    across: 0.25,
+                    sink: 0.03,
+                    rolls: true,
+                },
             ),
         ],
         LitterKind::Chip | LitterKind::Rubble | LitterKind::Block => &[],
@@ -74,17 +86,24 @@ fn bones(kind: LitterKind) -> &'static [(&'static str, Lie)] {
 /// A bone's levels of detail, each with how far off it is drawn.
 fn bone_levels(name: &str) -> EngineResult<Vec<(PreparedMesh, f32)>> {
     let props = crate::pockets::props_dir();
-    [("", 7.0), ("_lod1", 16.0), ("_lod2", seen_m(LitterKind::Bone))]
-        .into_iter()
-        .map(|(level, until)| {
-            let path = props.join(format!("litter/{name}{level}.glb"));
-            let mut parts = crate::material_assets::scene(&path, &props)?.parts;
-            match (parts.pop(), parts.is_empty()) {
-                (Some(mesh), true) => Ok((mesh.prepare(), until)),
-                _ => Err(EngineError::InvalidValue(format!("{}: one part expected", path.display()))),
-            }
-        })
-        .collect()
+    [
+        ("", 7.0),
+        ("_lod1", 16.0),
+        ("_lod2", seen_m(LitterKind::Bone)),
+    ]
+    .into_iter()
+    .map(|(level, until)| {
+        let path = props.join(format!("litter/{name}{level}.glb"));
+        let mut parts = crate::material_assets::scene(&path, &props)?.parts;
+        match (parts.pop(), parts.is_empty()) {
+            (Some(mesh), true) => Ok((mesh.prepare(), until)),
+            _ => Err(EngineError::InvalidValue(format!(
+                "{}: one part expected",
+                path.display()
+            ))),
+        }
+    })
+    .collect()
 }
 
 /// A man's skull rests on its teeth and the back of its head, or on its
@@ -95,6 +114,15 @@ fn skull_leans(variant: u32) -> (f32, f32, f32) {
         1 => (0.0, -84.0, 0.068),
         _ => (-16.0, 0.0, 0.0),
     }
+}
+
+/// The pitch and roll that lay a thing turned by `yaw_deg` flat on ground
+/// that rises by `rise` per metre towards +x and +z.
+fn tilt(yaw_deg: f32, rise: [f32; 2]) -> (f32, f32) {
+    let (sin, cos) = yaw_deg.to_radians().sin_cos();
+    let ahead = rise[0] * sin + rise[1] * cos;
+    let aside = rise[0] * cos - rise[1] * sin;
+    (-ahead.atan().to_degrees(), aside.atan().to_degrees())
 }
 
 type Variant = (LitterKind, usize);
@@ -148,7 +176,11 @@ pub(super) fn prepare_litter(
                     let across = (2.0 * r.foot).max(0.1);
                     models.push((
                         vec![(r.near.prepare(), seen_m(kind))],
-                        Lie { across, sink: 0.2, rolls: false },
+                        Lie {
+                            across,
+                            sink: 0.2,
+                            rolls: false,
+                        },
                     ));
                 }
                 let mut lies = vec![];
@@ -166,13 +198,18 @@ pub(super) fn prepare_litter(
                 .filter(|l| l.variant as usize % n == v)
                 .map(|l| {
                     let s = l.size_m / lie.across;
-                    let (pitch, roll, lift) = if lie.rolls { skull_leans(l.variant) } else { (0.0, 0.0, 0.0) };
+                    let (pitch, roll, lift) = if lie.rolls {
+                        skull_leans(l.variant)
+                    } else {
+                        (0.0, 0.0, 0.0)
+                    };
+                    let (up, over) = tilt(l.yaw_deg, l.rise);
                     // Each piece a little lighter or darker than the next.
                     let grey = 0.8 + 0.35 * ((l.variant % 97) as f32 / 97.0);
                     Place::new(l.at[0], l.at[1] - lie.sink * l.size_m + lift * s, l.at[2])
                         .with_yaw_deg(l.yaw_deg)
-                        .with_pitch_deg(pitch)
-                        .with_roll_deg(roll)
+                        .with_pitch_deg(pitch + up)
+                        .with_roll_deg(roll + over)
                         .with_scale(s)
                         .with_tint(Color {
                             r: grey,
@@ -233,6 +270,23 @@ impl Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_bone_on_a_slope_lies_on_it_from_end_to_end() {
+        let rise = [0.4, -0.25];
+        for yaw in [0.0, 40.0, 155.0, 290.0] {
+            let (pitch, roll) = tilt(yaw, rise);
+            let place = Place::new(0.0, 0.0, 0.0)
+                .with_yaw_deg(yaw)
+                .with_pitch_deg(pitch)
+                .with_roll_deg(roll);
+            for end in [Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z] {
+                let p = place.to_matrix().transform_point3(end * 0.27);
+                let ground = p.x * rise[0] + p.z * rise[1];
+                assert!((p.y - ground).abs() < 0.015, "{yaw}: {p} over {ground}");
+            }
+        }
+    }
     #[test]
     fn two_caves_share_a_model_but_keep_their_own_places() {
         let mut world = World::new();
@@ -242,7 +296,9 @@ mod tests {
         models.meshes.insert(
             variant,
             vec![(
-                Shape::box_at((0., 0., 0.), (1., 1., 1.), rgb(255, 255, 255)).unwrap().prepare(),
+                Shape::box_at((0., 0., 0.), (1., 1., 1.), rgb(255, 255, 255))
+                    .unwrap()
+                    .prepare(),
                 35.0,
             )],
         );

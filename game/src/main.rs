@@ -2192,11 +2192,15 @@ fn prepare_play(
         towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
         was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, wonders,
-        wonders_job, wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo,
-        look_sweep: solvane_game::look_sweep::LookSweep::from_settings().map_err(bad)?,
+        wonders_job, wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo, look_sweep: look_sweep()?,
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
+}
+
+/// SOLVANE_DEMO=look: the sweep over the world's places.
+fn look_sweep() -> EngineResult<Option<solvane_game::look_sweep::LookSweep>> {
+    solvane_game::look_sweep::LookSweep::from_settings().map_err(bad)
 }
 
 /// The models of what abilities plant (`Effects::object`), read before play.
