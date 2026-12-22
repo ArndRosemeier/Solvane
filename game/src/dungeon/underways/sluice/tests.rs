@@ -24,7 +24,7 @@ fn chamber() -> (Warren, Site, Host) {
 }
 
 fn approach(s: Site) -> Vec3 {
-    let (a, b) = s.yaw.to_radians().sin_cos();
+    let [a, b] = flat::toward(s.yaw);
     Vec3::new(a, 0., b)
 }
 

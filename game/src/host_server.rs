@@ -365,7 +365,7 @@ impl Simulation for HostWorld<'_> {
     fn units(&self, out: &mut Vec<Live>) {
         let host = &*self.host;
         let life = |u| host.fight.life(u);
-        for m in host.mobs.values().filter(|m| !m.gone) {
+        for m in host.mobs.values().filter(|m| !m.gone()) {
             let speed = if m.dead_since.is_some() {
                 0.0
             } else {

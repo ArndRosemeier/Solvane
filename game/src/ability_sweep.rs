@@ -328,9 +328,9 @@ impl Sweep {
     /// The point `ahead` metres along the tester's first facing and `right`
     /// metres to its right, on the ground.
     fn spot(&self, ahead: f32, right: f32, ground: &dyn Fn(f32, f32) -> f32) -> [f32; 3] {
-        let y = self.yaw_deg.to_radians();
-        let x = self.origin[0] + y.sin() * ahead + y.cos() * right;
-        let z = self.origin[2] + y.cos() * ahead - y.sin() * right;
+        let [sin, cos] = flat::toward(self.yaw_deg);
+        let x = self.origin[0] + sin * ahead + cos * right;
+        let z = self.origin[2] + cos * ahead - sin * right;
         [x, ground(x, z), z]
     }
 

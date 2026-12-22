@@ -1,6 +1,7 @@
 //! The hoist downstairs is the same casting visible on the Cinderwick roofs.
 //! Twelve glass hour marks still burn on its stopped wheel. The axle and twin
 //! feed pipes enter rock overhead, leaving the full fighting floor open.
+use solvane_base::flat;
 use super::DelvePlan;
 use crate::towns::landmarks::{beam, flywheel};
 use engine::masonry::masonry_box;
@@ -14,7 +15,7 @@ pub(super) const SHAFT: f32 = 11.;
 
 pub(super) fn anchor(plan: &DelvePlan) -> Place {
     let hall = &plan.rooms[plan.graph.goal];
-    let (s, c) = hall.yaw_deg.to_radians().sin_cos();
+    let [s, c] = flat::toward(hall.yaw_deg);
     let [x, y, z] = hall.center;
     Place::new(x + s * 2.15, y + HEIGHT, z + c * 2.15).with_yaw_deg(hall.yaw_deg)
 }

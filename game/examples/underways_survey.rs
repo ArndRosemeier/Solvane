@@ -22,7 +22,7 @@ type Point = [f32; 3];
 
 // The distance to the horizontal footprint. Project a pitched rail onto its local z axis.
 fn gap(s: &SolidBox, x: f64, z: f64) -> f64 {
-    let (sin, cos) = s.yaw_deg.to_radians().sin_cos();
+    let [sin, cos] = flat::toward(s.yaw_deg);
     let (dx, dz) = (x - s.center[0], z - s.center[2]);
     let (pitch, flat) = s.pitch_deg.to_radians().sin_cos();
     ((dx * cos - dz * sin).abs() - s.half[0]).max(0.).hypot(

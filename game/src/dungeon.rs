@@ -405,8 +405,8 @@ fn torch_fire(
     size: f32,
     flicker: f32,
 ) -> (Place, Lamp) {
-    let yaw = yaw_deg.to_radians();
-    let flame = foot + Vec3::new(yaw.sin() * 0.18, 2.3, yaw.cos() * 0.18) * scale;
+    let [sin, cos] = flat::toward(yaw_deg);
+    let flame = foot + Vec3::new(sin * 0.18, 2.3, cos * 0.18) * scale;
     (
         Place::new(flame.x, flame.y, flame.z)
             .with_stretch(Vec3::new(1.0, 1.9, 1.0))

@@ -89,7 +89,7 @@ pub(crate) struct Grove {
 impl Grove {
     fn frame(town: &TownPlan) -> Option<Self> {
         let ([x, z], yaw) = crate::gate::gate_spot(town).ok()?;
-        let (s, c) = yaw.to_radians().sin_cos();
+        let [s, c] = flat::toward(yaw);
         Some(Self {
             origin: Vec3::new(x as f32, 0., z as f32),
             across: Vec3::new(c, 0., -s),

@@ -5,6 +5,7 @@
 //! tabs along them and fights; a companion targets another Redjaw (the
 //! party's target ring), another burns the player's (its debuff row). Checks that the HUD had what it draws.
 
+use solvane_base::flat;
 use crate::host::{Host, Kit};
 use crate::intent::{Intent, PlayerId};
 use crate::view;
@@ -61,8 +62,8 @@ impl HudCheck {
         if !self.started && now > 2.0 {
             self.started = true;
             self.joined_at = Some(now);
-            let y = p.yaw_deg.to_radians();
-            let (ahead, side) = ([y.sin(), y.cos()], [y.cos(), -y.sin()]);
+            let [sin, cos] = flat::toward(p.yaw_deg);
+            let (ahead, side) = ([sin, cos], [cos, -sin]);
             for (i, (name, people, class, level)) in PARTY.iter().enumerate() {
                 let back = -1.5 - i as f32;
                 let at = [

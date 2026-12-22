@@ -129,10 +129,10 @@ fn ground_at(land: &Continent, p: Vec3) -> f32 {
 /// The way round a doorway and in from behind (the portal demo): beside
 /// it, behind it, and a point through it.
 fn round_doorway(at: Vec3, yaw_deg: f32) -> [Vec3; 3] {
-    let y = yaw_deg.to_radians();
+    let [sin, cos] = flat::toward(yaw_deg);
     let (out, right) = (
-        Vec3::new(y.sin(), 0.0, y.cos()),
-        Vec3::new(y.cos(), 0.0, -y.sin()),
+        Vec3::new(sin, 0.0, cos),
+        Vec3::new(cos, 0.0, -sin),
     );
     [at + right * 3.4 + out * 0.5, at - out * 5.0, at + out * 3.0]
 }
@@ -388,7 +388,7 @@ fn click_targets(
         }
     }
     for m in host.mobs() {
-        if m.wild.is_none() || m.gone || bodies.units.contains_key(&m.unit) {
+        if m.wild.is_none() || m.gone() || bodies.units.contains_key(&m.unit) {
             continue;
         }
         let (h, half) = wildlife.unit_size(m.unit).unwrap_or((0.8, 0.4));

@@ -24,7 +24,7 @@ impl Demand {
     fn survey(host: &Host, looks: &CreatureLooks, people: &HumanoidSpec) -> Self {
         let mut d = Self::default();
         for m in host.awake_mobs().iter().filter_map(|&u| host.mob(u)) {
-            if m.gone || m.wild.is_some() || people.has(&m.creature) {
+            if m.gone() || m.wild.is_some() || people.has(&m.creature) {
                 continue;
             }
             if let Ok(id) = looks.model_for(&m.creature, m.variant) {

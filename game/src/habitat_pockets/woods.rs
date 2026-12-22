@@ -122,6 +122,7 @@ pub(super) fn thicket(d: &mut Dress) {
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
     let gaps = if rng.chance(0.55) { 2 } else { 1 };
+    // seam-ok: an angle round the pocket, from +X towards +Z, not a heading.
     let gap0 = pk.yaw_deg.to_radians();
     let gap1 = gap0 + rng.range([2.2, 3.6]);
     let in_gap = |a: f32| {
@@ -224,6 +225,7 @@ pub(super) fn hedge_island(d: &mut Dress) {
     // 4-6 flowering/wild hedge arcs curving around the hawthorn.
     let segs = rng.count([4, 6]) as usize;
     let span = rng.range([3.4, 4.9]);
+    // seam-ok: an angle round the pocket, from +X towards +Z, not a heading.
     let start = pk.yaw_deg.to_radians();
     for i in 0..segs {
         let a = start + (i as f32 / segs as f32) * span;

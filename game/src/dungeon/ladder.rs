@@ -186,10 +186,10 @@ impl Ladder {
         let grip = lip - GRIP_INSET;
         let bottom = e.landing()[1];
         let top = e.at[1];
-        let (s, c) = e.yaw_deg.to_radians().sin_cos();
+        let [s, c] = flat::toward(e.yaw_deg);
         let face = Vec3::new(s, 0., c);
         let velocity = Vec3::from_array(order.velocity);
-        let (s, c) = order.yaw_deg.to_radians().sin_cos();
+        let [s, c] = flat::toward(order.yaw_deg);
         let up = velocity.dot(Vec3::new(s, 0., c)).clamp(-2.5, 2.5);
         let open = self.opened == 1.;
         let ceiling = if open { top + 0.22 } else { top - CLEARANCE };

@@ -1258,12 +1258,12 @@ impl Warren {
         }
         for g in &self.file.gates {
             for (name, end) in [("outside", g.outside), ("inside", g.inside)] {
-                let yaw = end.yaw_deg.to_radians();
+                let [sin, cos] = flat::toward(end.yaw_deg);
                 // A step in front of the opening, at chest height.
                 let p = [
-                    end.at[0] + yaw.sin() * 1.5,
+                    end.at[0] + sin * 1.5,
                     end.at[1] + 1.2,
-                    end.at[2] + yaw.cos() * 1.5,
+                    end.at[2] + cos * 1.5,
                 ];
                 let ground = height(p[0], p[2]);
                 let in_air = self.open(p) > 0.0 || p[1] > ground + 0.5;
@@ -1543,14 +1543,11 @@ enum Collar {
 }
 
 fn gate_collar(g: &Gate, end: &GateEnd, p: [f32; 3]) -> Option<Collar> {
-    let yaw = end.yaw_deg.to_radians();
-    // The opening faces (sin yaw, cos yaw); across it is (cos yaw, -sin yaw).
-    let (dx, dz) = (p[0] - end.at[0], p[2] - end.at[2]);
-    let along = dx * yaw.sin() + dz * yaw.cos();
+    // Of the opening's own axes: across it, and out along its face.
+    let [across, along] = flat::Frame::new(end.at, end.yaw_deg).to_own(p);
     if along.abs() > GATE_THROAT_M {
         return None;
     }
-    let across = dx * yaw.cos() - dz * yaw.sin();
     let (a, b) = (
         g.width_m * 0.5 - GATE_OVERLAP_M,
         g.height_m * 0.5 - GATE_OVERLAP_M,
@@ -1735,11 +1732,11 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             lobes,
             ..
         } => {
-            let yaw = yaw_deg.to_radians();
+            let [sin, cos] = flat::toward(*yaw_deg);
             let (dx, dz) = (p[0] - at[0], p[2] - at[2]);
             // Into the chamber's own frame.
-            let lx = dx * yaw.cos() - dz * yaw.sin();
-            let lz = dx * yaw.sin() + dz * yaw.cos();
+            let lx = dx * cos - dz * sin;
+            let lz = dx * sin + dz * cos;
             let v = p[1] - at[1];
             let q_plan = ((lx / size[0]).powi(2) + (lz / size[2]).powi(2)).sqrt();
             let small = size[0].min(size[2]);
@@ -1951,9 +1948,9 @@ fn dig_for(k: &PieceKind, seed: u64, id: &str, ends: &[[f32; 3]]) -> Dig {
                     .iter()
                     .filter_map(|e| {
                         let (dx, dz) = (e[0] - at[0], e[2] - at[2]);
-                        let yaw = yaw_deg.to_radians();
-                        let lx = dx * yaw.cos() - dz * yaw.sin();
-                        let lz = dx * yaw.sin() + dz * yaw.cos();
+                        let [sin, cos] = flat::toward(*yaw_deg);
+                        let lx = dx * cos - dz * sin;
+                        let lz = dx * sin + dz * cos;
                         let q = ((lx / size[0]).powi(2) + (lz / size[2]).powi(2)).sqrt();
                         (q < 1.4 && (e[1] - at[1]).abs() < size[1]).then(|| lx.atan2(lz))
                     })

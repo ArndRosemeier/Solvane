@@ -572,13 +572,13 @@ mod tests {
         assert!(
             !host2
                 .mobs()
-                .any(|m| m.camp == c_idx && m.variant == slot && !m.gone),
+                .any(|m| m.camp == c_idx && m.variant == slot && !m.gone()),
             "killed slot must not materialize before its timer expires"
         );
         assert!(
             host2
                 .mobs()
-                .any(|m| m.camp == c_idx && m.variant != slot && !m.gone),
+                .any(|m| m.camp == c_idx && m.variant != slot && !m.gone()),
             "surviving packmate must materialize normally"
         );
         let _ = me2;

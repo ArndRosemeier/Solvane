@@ -338,7 +338,7 @@ impl Host {
             .filter(|u| {
                 self.mobs
                     .get(u)
-                    .is_some_and(|m| !m.gone && m.dead_since.is_none())
+                    .is_some_and(|m| !m.gone() && m.dead_since.is_none())
             })
             .collect();
         for unit in units {
@@ -353,10 +353,6 @@ impl Host {
         let Some(m) = self.mobs.get_mut(&unit) else {
             return;
         };
-        m.gone = true;
-        m.dead_since = Some(now);
-        m.respawn_at = f32::INFINITY;
-        m.returning = false;
         m.act = LifeAct::Idle;
         if let Some(life) = &mut m.life {
             life.reset_for_sleep(now);
@@ -364,11 +360,8 @@ impl Host {
         if let Some(roam) = self.roams.get_mut(&unit) {
             roam.reset_for_sleep();
         }
-        self.routes.clear(unit);
-        self.corpses.remove(&unit);
-        self.fight.lay_dead(unit);
+        self.put_away(unit, now);
         self.dozing.insert(unit);
-        self.sync_mob_awake(unit);
         self.emit(Event::MobGone { unit });
     }
 
@@ -396,21 +389,11 @@ impl Host {
     fn wake_unit(&mut self, unit: UnitId) {
         self.dozing.remove(&unit);
         let now = self.time_s();
-        let home = self.mobs[&unit].home;
         self.fight.revive(unit, 1.0);
-        self.fight.set_pos(unit, home);
-        if let Some(m) = self.mobs.get_mut(&unit) {
-            m.dead_since = None;
-            m.gone = false;
-            m.respawn_at = 0.0;
-            m.feet = home;
-            m.yaw_deg = m.home_yaw;
-            if let Some(life) = &mut m.life {
-                life.reset_for_wake(now);
-            }
+        self.stand_at_home(unit);
+        if let Some(life) = self.mobs.get_mut(&unit).and_then(|m| m.life.as_mut()) {
+            life.reset_for_wake(now);
         }
-        self.sync_mob_awake(unit);
-        self.respawned.push(unit);
         self.emit(Event::MobSpawned { unit });
     }
 }
@@ -436,7 +419,7 @@ mod tests {
     }
 
     fn assert_awake_sync(h: &Host) {
-        let expected: BTreeSet<UnitId> = h.mobs().filter(|m| !m.gone).map(|m| m.unit).collect();
+        let expected: BTreeSet<UnitId> = h.mobs().filter(|m| !m.gone()).map(|m| m.unit).collect();
         assert_eq!(
             h.awake_mobs(),
             &expected,
@@ -883,7 +866,7 @@ mod tests {
         );
         assert!(h2
             .mobs()
-            .all(|m| !m.gone && h2.fight().unit(m.unit).alive()));
+            .all(|m| !m.gone() && h2.fight().unit(m.unit).alive()));
         let _ = me2;
     }
 

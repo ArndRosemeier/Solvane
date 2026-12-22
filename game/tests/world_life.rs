@@ -323,7 +323,7 @@ fn a_camp_sleeps_until_a_player_comes_near_and_again_when_they_leave() {
     let mut h = sleepy_camp();
     assert!(h.camp_asleep(0));
     assert!(
-        h.mobs().all(|m| m.gone && h.dozing(m.unit)),
+        h.mobs().all(|m| m.gone() && h.dozing(m.unit)),
         "nobody near: put away"
     );
     let me = h.join("Ava", [500.0, 0.0, 0.0], 0.0);
@@ -333,7 +333,7 @@ fn a_camp_sleeps_until_a_player_comes_near_and_again_when_they_leave() {
     h.tick();
     assert!(!h.camp_asleep(0));
     assert!(
-        h.mobs().all(|m| !m.gone && m.dead_since.is_none()),
+        h.mobs().all(|m| !m.gone() && m.dead_since.is_none()),
         "awake: all back"
     );
     // 250 m off: between waking and sleeping, it stays awake.

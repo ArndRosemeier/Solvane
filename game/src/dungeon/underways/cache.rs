@@ -67,10 +67,8 @@ fn every_cache_has_a_dry_approach_and_the_shelves_need_a_jump() {
     for site in sites().unwrap() {
         assert!(seen.insert(site.id.clone()));
         let [x, y, z] = site.floor(&w).unwrap();
-        let (s, c) = site.yaw.to_radians().sin_cos();
-        let f = w
-            .dry_floor_below([x + 1.5 * s, y + 1.5, z + 1.5 * c], 2.)
-            .unwrap();
+        let before = solvane_base::flat::ahead([x, y + 1.5, z], site.yaw, 1.5);
+        let f = w.dry_floor_below(before, 2.).unwrap();
         assert!((f - y).abs() < 0.42, "{}", site.id);
         if matches!(site.id.as_str(), "intake" | "top_gauge") {
             assert!(w.on_raised_deck([x, y, z]));

@@ -74,8 +74,8 @@ fn the_mouth_is_cut_to_its_doorway() {
     let w = Warren::load(&data.join("dungeons"), "gnollcrag_warrens").unwrap();
     let g = &w.file().gates[0];
     for end in [&g.outside, &g.inside] {
-        let yaw = end.yaw_deg.to_radians();
-        let across = [yaw.cos(), -yaw.sin()];
+        let [sin, cos] = flat::toward(end.yaw_deg);
+        let across = [cos, -sin];
         let (a, b) = (
             g.width_m * 0.5 - GATE_OVERLAP_M,
             g.height_m * 0.5 - GATE_OVERLAP_M,

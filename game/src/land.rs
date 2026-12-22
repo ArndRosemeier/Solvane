@@ -4275,8 +4275,8 @@ pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<BridgeParts>> {
             for i in 0..=8 {
                 let p = b.deck_at(from + (to - from) * i as f32 / 8.0);
                 for side in [-0.5f32, 0.5] {
-                    let yawr = yaw.to_radians();
-                    let (sx, sz) = (yawr.cos(), -yawr.sin());
+                    let [sin, cos] = flat::toward(yaw);
+                    let (sx, sz) = (cos, -sin);
                     low = low.min(c.height(p[0] + sx * side * w, p[2] + sz * side * w));
                 }
             }

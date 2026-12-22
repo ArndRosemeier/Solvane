@@ -26,7 +26,7 @@ impl Walk {
             .map(|h| h.yaw_deg)
             .or_else(|| w.delve().map(|d| d.yaw_deg))
             .ok_or_else(|| bad(format!("{id} needs a hollow or delve entrance")))?;
-        let (s, c) = yaw.to_radians().sin_cos();
+        let [s, c] = flat::toward(yaw);
         let [x, _, z] = w.file().site.yard.at;
         let (x, z) = (x - s * 17., z - c * 17.);
         let (room, _) = w.chamber_spot("room_0", [0., 0.]).map_err(bad)?;
