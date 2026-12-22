@@ -1,0 +1,15 @@
+[package]
+name = "solvane_base"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "What every Solvane crate would otherwise write again. Below the rules and the land: no game types, no graphics"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine_procgen = { workspace = true }
+
+[build-dependencies]
+engine_seams = { workspace = true }

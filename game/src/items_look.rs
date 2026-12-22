@@ -10,6 +10,7 @@
 //!
 //! Engine-free: the game asks for file names and garment lists.
 
+use engine::srgb::Srgb;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -88,8 +89,8 @@ pub struct Armour {
     pub base_outfit: Vec<String>,
     /// cloth, leather, chain, plate.
     pub weights: BTreeMap<String, Weight>,
-    /// Tier ("1", "2") -> material (metal, hide, cloth) -> sRGB hex.
-    pub tier_colours: BTreeMap<String, BTreeMap<String, String>>,
+    /// Tier ("1", "2") -> material (metal, hide, cloth) -> colour.
+    pub tier_colours: BTreeMap<String, BTreeMap<String, Srgb>>,
     #[serde(default)]
     pub tier_colours_note: String,
 }
@@ -113,7 +114,7 @@ impl Armour {
 pub struct Regalia {
     pub style: Style,
     /// First keyed tier unlocks this cut. Main dye, then raised edging.
-    pub colours: BTreeMap<u32, [String; 2]>,
+    pub colours: BTreeMap<u32, [Srgb; 2]>,
 }
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -203,7 +204,7 @@ impl ItemLooks {
     }
 
     /// The garments an armour piece puts on, and the sRGB colour they take at a tier.
-    pub fn armour(&self, weight: &str, slot: &str, tier: u32) -> Option<(&[String], &str)> {
+    pub fn armour(&self, weight: &str, slot: &str, tier: u32) -> Option<(&[String], Srgb)> {
         let w = self.armour.weights.get(weight)?;
         let garments = w.garments(slot, tier)?;
         let colours = self
@@ -211,7 +212,7 @@ impl ItemLooks {
             .tier_colours
             .get(&tier.to_string())
             .or_else(|| self.armour.tier_colours.values().last())?;
-        Some((garments, colours.get(&w.finish)?.as_str()))
+        Some((garments, *colours.get(&w.finish)?))
     }
 
     pub fn item_icon(&self, base: &str) -> String {
@@ -445,8 +446,8 @@ mod tests {
 #[serde(deny_unknown_fields)]
 pub struct Enchantments {
     pub note: String,
-    pub dyes: Vec<[String; 2]>,
-    pub by_tag: BTreeMap<String, [String; 2]>,
+    pub dyes: Vec<[Srgb; 2]>,
+    pub by_tag: BTreeMap<String, [Srgb; 2]>,
     pub treasure_radius_m: f32,
     pub treasure_colour: [u8; 3],
     pub sheen_colours: [[u8; 3]; 2],
@@ -457,23 +458,14 @@ pub struct Enchantments {
 
 impl Enchantments {
     fn validate(&self) -> Result<(), String> {
-        let good = |v: &String| {
-            v.len() == 7 && v.starts_with('#') && v[1..].bytes().all(|c| c.is_ascii_hexdigit())
-        };
         if self.dyes.is_empty()
-            || !self
-                .dyes
-                .iter()
-                .chain(self.by_tag.values())
-                .flatten()
-                .all(good)
             || !(0.1..=300.).contains(&self.treasure_radius_m)
             || !(1.0..=600.).contains(&self.sheen_period_s)
             || !(0.0..=1.0).contains(&self.sheen_strength)
             || !(0.0..=1.0).contains(&self.seeker_strength)
         {
             return Err(
-                "invalid equipment colours, radius, period or glow strength in looks/items.json"
+                "no equipment colours, or an invalid radius, period or glow strength in looks/items.json"
                     .into(),
             );
         }

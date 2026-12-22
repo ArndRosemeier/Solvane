@@ -230,12 +230,12 @@ fn load_table() {
         let mut views: Vec<_> = (0..players).map(|i| join(&s, &format!("P{i}"))).collect();
         let mut refs: Vec<&mut View<Toy, ClientEnd>> = views.iter_mut().collect();
         run(&mut s, &mut refs, 1);
-        let mut rng = toy::Rng(players as u64);
+        let mut rng = solvane_base::rng::Rng::raw(players as u64);
         for v in &views {
             let pos = [
-                (rng.unit() - 0.5) * spread,
+                (rng.f32() - 0.5) * spread,
                 0.0,
-                (rng.unit() - 0.5) * spread,
+                (rng.f32() - 0.5) * spread,
             ];
             s.sim.put(a_client(v), pos);
         }

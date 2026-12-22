@@ -1,7 +1,7 @@
 //! Shaped armour on top of the fitted shells. Built by the wardrobe worker
 //! only when equipment changes. No texture variants or per-piece draws.
 mod forge;
-use super::{srgb_hex, Layered, Slot, Style, Wear};
+use super::{Layered, Slot, Style, Wear};
 use engine::{anim::SkinMesh, glam::Vec3};
 use forge::{Forge, Profile, KITE, LEAF, SHELL, SHIELD};
 use Style::*;
@@ -18,8 +18,8 @@ pub(super) fn attach(meshes: &mut Vec<SkinMesh>, layers: &[Layered], wear: &[Wea
             continue;
         };
         let (Some(dye), Some(rim)) = (
-            w.colour.as_deref().and_then(srgb_hex),
-            w.trim.as_deref().and_then(srgb_hex),
+            w.colour.map(|c| Vec3::from(c.linear())),
+            w.trim.map(|c| Vec3::from(c.linear())),
         ) else {
             continue;
         };

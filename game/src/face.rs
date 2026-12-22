@@ -1,5 +1,6 @@
 //! One facial performance for the creator, saved portraits and players.
 //! Only temperament lives in Look. Gestures and their clocks belong to the actor.
+use engine::ease::ease;
 use engine::prelude::*;
 use solvane_rules::save::{Disposition, Persona};
 
@@ -49,11 +50,6 @@ pub(crate) const PREVIEWS: [(Expression, &str); 10] = [
     (Pain, "Pain"),
     (Shout, "Shout"),
 ];
-
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0., 1.);
-    t * t * (3. - 2. * t)
-}
 
 /// Derive a crooked smile from the authored one after dressing. Use the same
 /// mask on the skin and fitted beard so the lip corners move together.

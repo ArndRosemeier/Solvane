@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.771 (2026-12-22)
+
+- Easing curves, turning the short way, colour conversion, `#rrggbb` reading, name hashes and random numbers each have one home for the whole game: Engine's `ease`, `angle`, `srgb` and `rng`, and the new `solvane_base` crate below the rules and the land. About 60 copies are gone. A new copy stops the build and names what to use (Engine 0.455, `engine_seams`).
+- Colours in the data files are a real type (`Srgb`). A mistyped colour in looks, recipes, items or a save now stops loading with the file and the bad value, where many places used to fall back to grey or white without a word. Save files keep their format.
+
 ## 0.770 (2026-12-21)
 
 - Invisibility and every other way of hiding (Hide, Camouflage, Shroud of the Grave and the like) now end as soon as you interact with something: open a chest, pull a lever, open a door, loot a corpse, talk to someone, trade, use a service or your home stone. Before, only an attack, a cast or a run ended them. An interaction the game turns down (too far away, nobody there) leaves you hidden. (Arnd: "invisibility needs to drop as soon as any interaction is done".)

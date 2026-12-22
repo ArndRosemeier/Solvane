@@ -28,9 +28,9 @@ pub fn illusion_look(base: &Base, own: &Look) -> Look {
         skin_tone: 0.0,
         hair: pick("hair"),
         beard: pick("beard"),
-        hair_colour: (base.look.colours.get("hair").cloned()).unwrap_or_else(|| own.hair_colour.clone()),
-        skin_colour: String::new(),
-        eye_colour: String::new(),
+        hair_colour: base.look.colours.get("hair").copied().or(own.hair_colour),
+        skin_colour: None,
+        eye_colour: None,
     }
 }
 
@@ -154,9 +154,9 @@ mod tests {
                 skin_tone: 0.0,
                 hair: String::new(),
                 beard: String::new(),
-                hair_colour: "#3b2618".into(),
-                skin_colour: String::new(),
-                eye_colour: String::new(),
+                hair_colour: Some(engine::srgb::Srgb([0x3b, 0x26, 0x18])),
+                skin_colour: None,
+                eye_colour: None,
             })
         };
         let mut ib = IllusionBody::new(

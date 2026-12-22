@@ -2,6 +2,7 @@
 //! controls and HUD (`data/ui.json`, GAPS UI-01..05). The game reads these;
 //! the rules only check that every reference resolves.
 
+use solvane_base::srgb::Srgb;
 use crate::data::Rank;
 use crate::load::{LoadError, Rules};
 use serde::Deserialize;
@@ -253,12 +254,12 @@ pub struct TargetChevron {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct StanceColors {
-    pub hostile: String,
-    pub wary: String,
-    pub calm: String,
-    pub friend: String,
+    pub hostile: Srgb,
+    pub wary: Srgb,
+    pub calm: Srgb,
+    pub friend: Srgb,
     /// A party member's target.
-    pub party: String,
+    pub party: Srgb,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -319,8 +320,8 @@ pub struct RankName {
     pub scale: f32,
     pub bold: bool,
     pub italic: bool,
-    /// The edge round the letters, `#rrggbb`, or none.
-    pub edge: Option<String>,
+    /// The edge round the letters, or none.
+    pub edge: Option<Srgb>,
     /// Edge and glow width in points at a 14 point name.
     pub edge_width: f32,
     pub glow: f32,
@@ -351,13 +352,11 @@ impl RankNames {
 
     fn validate(&self) -> Result<(), LoadError> {
         for (name, r) in self.all() {
-            let edge_ok = r.edge.as_deref().is_none_or(|h| hex_rgb(h).is_some());
             let sized = r.scale > 0.0 && r.scale.is_finite();
             let widths = r.edge_width >= 0.0 && r.glow >= 0.0;
-            if !(edge_ok && sized && widths && r.edge_width.is_finite() && r.glow.is_finite()) {
+            if !(sized && widths && r.edge_width.is_finite() && r.glow.is_finite()) {
                 return Err(LoadError(format!(
-                    "ui.json: rank_names.{name} needs scale > 0, edge #rrggbb or null, \
-                     edge_width and glow >= 0"
+                    "ui.json: rank_names.{name} needs scale > 0, edge_width and glow >= 0"
                 )));
             }
         }
@@ -373,16 +372,6 @@ impl RankNames {
             ("sovereign", &self.sovereign),
         ]
     }
-}
-
-/// `#rrggbb` to its three bytes.
-pub fn hex_rgb(s: &str) -> Option<[u8; 3]> {
-    let h = s.strip_prefix('#')?;
-    if h.len() != 6 {
-        return None;
-    }
-    let b = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok();
-    Some([b(0)?, b(2)?, b(4)?])
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -486,20 +475,6 @@ impl Rules {
             );
         }
         let tm = &u.target_marker;
-        let c = &tm.colors;
-        for (name, hex) in [
-            ("hostile", &c.hostile),
-            ("wary", &c.wary),
-            ("calm", &c.calm),
-            ("friend", &c.friend),
-            ("party", &c.party),
-        ] {
-            if hex_rgb(hex).is_none() {
-                return e(format!(
-                    "ui.json: target_marker.colors.{name} `{hex}` is not #rrggbb"
-                ));
-            }
-        }
         let r = &tm.ring;
         if !(r.scale > 0.0
             && r.min_m > 0.0

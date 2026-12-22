@@ -15,6 +15,7 @@
 
 use super::{dist, inside, polyline_distance, Road, WorldMap, P2};
 use crate::noise::smoothstep;
+use solvane_base::rng::name_hash32;
 
 /// Spacing of the wound line's points at most, metres: the step the land
 /// lays a drawn road on (`Continent::bake_roads` takes a wound road's points
@@ -70,7 +71,7 @@ pub fn wind_roads(map: &mut WorldMap, keep: &[(Vec<P2>, f32)], height: &dyn Fn(f
             (road.wind_m > 0.0).then(|| {
                 let mut calm = calms(map, i);
                 calm.extend(keep.iter().map(|(ring, m)| Calm::Within(ring, *m)));
-                wind(road, &calm, seed(&road.id), height)
+                wind(road, &calm, name_hash32(0, &road.id), height)
             })
         })
         .collect();
@@ -128,12 +129,6 @@ fn calms(map: &WorldMap, i: usize) -> Vec<Calm<'_>> {
         out.push(Calm::Line(ring, 50.0, true));
     }
     out
-}
-
-fn seed(id: &str) -> u32 {
-    id.bytes().fold(0x811c_9dc5u32, |h, b| {
-        (h ^ b as u32).wrapping_mul(0x0100_0193)
-    })
 }
 
 /// How free the road is to leave its drawn line at a point (0..1).
@@ -335,7 +330,7 @@ mod tests {
     fn a_winding_road_bends_gently_keeps_its_ends_and_stays_near_its_line() {
         let drawn = vec![[0.0, 0.0], [600.0, 0.0], [900.0, 400.0]];
         let r = road(drawn.clone(), 25.0);
-        let line = wind(&r, &[], seed("test"), &|_, _| 0.0);
+        let line = wind(&r, &[], name_hash32(0, "test"), &|_, _| 0.0);
         assert_eq!(line[0], drawn[0]);
         assert_eq!(*line.last().unwrap(), drawn[2]);
         // The 53 degree corner is a curve: no step turns more than a few degrees.
@@ -355,7 +350,7 @@ mod tests {
     fn a_road_keeps_its_drawn_line_at_a_calm_spot() {
         let drawn = vec![[0.0, 0.0], [1000.0, 0.0]];
         let calm = [Calm::Point([500.0, 0.0], 40.0)];
-        let line = wind(&road(drawn.clone(), 25.0), &calm, seed("test"), &|_, _| 0.0);
+        let line = wind(&road(drawn.clone(), 25.0), &calm, name_hash32(0, "test"), &|_, _| 0.0);
         let at = line
             .iter()
             .min_by(|a, b| dist(**a, [500.0, 0.0]).total_cmp(&dist(**b, [500.0, 0.0])));
@@ -366,7 +361,7 @@ mod tests {
     fn a_road_beside_a_slope_keeps_to_the_low_side() {
         // The land rises to the north (+z): the road leans south.
         let drawn = vec![[0.0, 0.0], [1200.0, 0.0]];
-        let line = wind(&road(drawn, 30.0), &[], seed("test"), &|_, z| z * 0.3);
+        let line = wind(&road(drawn, 30.0), &[], name_hash32(0, "test"), &|_, z| z * 0.3);
         let mid: Vec<f32> = line
             .iter()
             .filter(|p| p[0] > 300.0 && p[0] < 900.0)

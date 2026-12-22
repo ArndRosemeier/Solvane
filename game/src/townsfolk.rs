@@ -18,7 +18,9 @@
 //!
 //! No stand-ins: a missing base, garment, clip or post is an error that names it.
 
-use crate::character::{self, Base, Dice};
+use solvane_base::rng::{name_hash, Rng};
+use solvane_base::srgb::Srgb;
+use crate::character::{self, Base};
 use crate::clipbake;
 use crate::cliplib;
 pub(crate) mod below_market;
@@ -53,9 +55,9 @@ pub const WORK_CLIPS: &str = "rbstudio/clips.pack";
 pub struct GiverLook {
     pub wear: Vec<String>,
     #[serde(default)]
-    pub colours: BTreeMap<String, String>,
-    /// Hair colour (sRGB hex).
-    pub hair: String,
+    pub colours: BTreeMap<String, Srgb>,
+    /// Hair colour.
+    pub hair: Srgb,
     /// A stance (`data/townsfolk.json` poses) or "idle" (the body's own).
     pub pose: String,
 }
@@ -90,7 +92,7 @@ pub struct FolkSpec {
     /// The base used to dress a resident comes from Person::people.
     pub peoples: BTreeMap<String, String>,
     /// Dyes a garment may take where a look names none.
-    pub colours: BTreeMap<String, Vec<String>>,
+    pub colours: BTreeMap<String, Vec<Srgb>>,
     /// Stances: name -> the clip it plays (one still idle each).
     pub poses: BTreeMap<String, String>,
     pub givers: BTreeMap<String, GiverLook>,
@@ -761,8 +763,8 @@ pub(crate) fn bake_poses(
 fn wear_of(
     spec: &FolkSpec,
     ids: &[String],
-    pick: &mut Dice,
-    own: &BTreeMap<String, String>,
+    pick: &mut Rng,
+    own: &BTreeMap<String, Srgb>,
 ) -> Vec<Wear> {
     ids.iter()
         .map(|id| {
@@ -788,8 +790,8 @@ fn beard_chance(people: &str, body: Body) -> f32 {
 }
 
 /// A look's hair and colours, rolled from `seed`.
-pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<&str>) -> Look {
-    let mut d = Dice(seed);
+pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<Srgb>) -> Look {
+    let mut d = Rng::raw(seed);
     let pieces = |kind: &str| -> Vec<String> { base.pieces(kind).map(|p| p.id.clone()).collect() };
     let hairs = pieces("hair");
     let beards = pieces("beard");
@@ -800,20 +802,19 @@ pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<&str>
         height_m: base.height_m(),
         face_seed: seed,
         persona: Default::default(),
-        face: character::random_face(base, &mut Dice(seed ^ 0xface)),
+        face: character::random_face(base, &mut Rng::raw(seed ^ 0xface)),
         skin_tone: d.normal().clamp(-2.0, 2.0) * 0.15,
         hair: d.pick(&hairs).cloned().unwrap_or_default(),
-        beard: if !beards.is_empty() && d.unit() < beard_chance(&base.look.people, body) {
+        beard: if !beards.is_empty() && d.f32() < beard_chance(&base.look.people, body) {
             d.pick(&beards).cloned().unwrap_or_default()
         } else {
             String::new()
         },
         hair_colour: hair
-            .map(str::to_string)
-            .or_else(|| d.pick(&hair_colours).cloned())
-            .unwrap_or_else(|| "#3b2618".into()),
-        skin_colour: d.pick(&skin).cloned().unwrap_or_default(),
-        eye_colour: String::new(),
+            .or_else(|| d.pick(&hair_colours).copied())
+            .or(Some(Srgb([0x3b, 0x26, 0x18]))),
+        skin_colour: d.pick(&skin).copied(),
+        eye_colour: None,
     }
 }
 
@@ -855,15 +856,13 @@ fn build(
         let mut wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
         for p in mine {
             let g = &spec.givers[&p.id];
-            let seed = p.id.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-                (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
-            });
-            let wear = wear_of(&spec, &g.wear, &mut Dice(seed), &g.colours);
+            let seed = name_hash(0, &p.id);
+            let wear = wear_of(&spec, &g.wear, &mut Rng::raw(seed), &g.colours);
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
             let look = recruits
                 .get(&p.id)
                 .cloned()
-                .unwrap_or_else(|| rolled_look(&base, body, seed, Some(&g.hair)));
+                .unwrap_or_else(|| rolled_look(&base, body, seed, Some(g.hair)));
             character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
             out_givers.push(BuiltGiver {
                 id: p.id.clone(),

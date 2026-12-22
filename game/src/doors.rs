@@ -1,5 +1,6 @@
 //! Manually opened doors use the same moving kinematic body as the visible leaf.
 //! Sites come from the streamed building plans and the carved dungeon mouths.
+pub(crate) use engine::ease::s_curve as ease;
 use crate::{
     host::Host,
     intent::Intent,
@@ -81,9 +82,6 @@ impl Swing {
     }
 }
 
-pub(crate) fn ease(t: f32) -> f32 {
-    t * t * (3. - 2. * t)
-}
 /// A signed arm distinguishes the two leaves. Pivot about the same jamb at every angle.
 pub(crate) fn hinged(center: Vec3, yaw_deg: f32, arm: f32, delta: f32) -> Place {
     let offset = |angle: f32| Quat::from_rotation_y(angle.to_radians()) * Vec3::X * arm;

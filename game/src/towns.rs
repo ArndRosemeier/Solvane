@@ -145,13 +145,7 @@ pub fn road_dirs(map: &WorldMap, place: &Place, r: f64) -> Vec<f64> {
 
 /// A seed for a place from the map's seed and the place's id.
 fn place_seed(map: &WorldMap, place: &Place) -> u32 {
-    // FNV-1a over the id, mixed with the map seed.
-    let mut h: u32 = 0x811c_9dc5 ^ (map.seed as u32);
-    for b in place.id.bytes() {
-        h ^= b as u32;
-        h = h.wrapping_mul(0x0100_0193);
-    }
-    h
+    engine::rng::name_hash32(map.seed as u32, &place.id)
 }
 
 /// The town site of a settlement place on `height`, or `None` when the

@@ -11,6 +11,7 @@
 //! cat; the scene is built round the origin in a frame of its own and turned
 //! so the dome's opening faces where the moons stand at the chosen hour.
 
+pub(crate) use engine::ease::ease;
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
 use std::path::Path;
@@ -900,11 +901,6 @@ fn ease_angle(from: f32, to: f32, rate: f32, dt: f32) -> f32 {
 
 fn rot(turn: f32, v: Vec3) -> Vec3 {
     Quat::from_rotation_y(turn.to_radians()) * v
-}
-
-pub(crate) fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 impl Title {

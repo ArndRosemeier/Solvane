@@ -8,7 +8,7 @@ use crate::data::{Rarity, WeaponStyle};
 use crate::inventory::{paperdoll_index, Inventory};
 use crate::items::Slot;
 use crate::load::{LoadError, Rules};
-use crate::rng::Rng;
+use crate::rng::{hash_bytes, Rng};
 
 /// The paperdoll slot a class's own weapon sits in.
 fn weapon_slot(style: WeaponStyle) -> Slot {
@@ -117,12 +117,7 @@ impl Rules {
         else {
             return Err(LoadError(format!("no equipment tier for {}", q.id)));
         };
-        let seed =
-            q.id.bytes()
-                .chain(class.bytes())
-                .fold(0xcbf29ce484222325u64, |s, b| {
-                    (s ^ u64::from(b)).wrapping_mul(0x100000001b3)
-                });
+        let seed = hash_bytes(0, q.id.bytes().chain(class.bytes()));
         let cl = self.class(class)?;
         let weapon = weapon_slot(cl.weapon.style);
         let slots = if cl.attribute_profile == "caster" {

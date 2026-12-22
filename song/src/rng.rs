@@ -5,11 +5,7 @@
 
 /// 32-bit FNV-1a with a murmur3 finish, mixed with a seed.
 pub fn hash32(text: &str, seed: u32) -> u32 {
-    let mut h = seed ^ 0x811c_9dc5;
-    for b in text.bytes() {
-        h ^= b as u32;
-        h = h.wrapping_mul(0x0100_0193);
-    }
+    let mut h = solvane_base::rng::name_hash32(seed, text);
     h ^= h >> 16;
     h = h.wrapping_mul(0x85eb_ca6b);
     h ^= h >> 13;

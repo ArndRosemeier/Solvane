@@ -1,55 +1,16 @@
-//! Seeded hashing, a small random generator and 2D gradient noise. Pure and
-//! the same on every machine, so one seed is one world.
+//! Seeded hashing and 2D gradient noise. Pure and the same on every
+//! machine, so one seed is one world.
+
+pub use solvane_base::ease::smoothstep;
+use solvane_base::rng::mix64;
+pub use solvane_base::rng::{unit_of_u64 as unit, Rng};
 
 /// A 64-bit hash of a seed and two cell coordinates.
 pub fn hash3(seed: u64, a: i64, b: i64) -> u64 {
-    let mut z = seed
-        ^ (a as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-        ^ (b as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
-}
-
-/// Uniform in [0, 1) from a hash.
-pub fn unit(h: u64) -> f32 {
-    (h >> 40) as f32 / (1u64 << 24) as f32
-}
-
-/// splitmix64.
-#[derive(Debug, Clone)]
-pub struct Rng(u64);
-
-impl Rng {
-    pub fn new(seed: u64) -> Self {
-        Rng(seed ^ 0x9E37_79B9_7F4A_7C15)
-    }
-
-    pub fn next_u64(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-
-    /// Uniform in [0, 1).
-    pub fn f32(&mut self) -> f32 {
-        unit(self.next_u64())
-    }
-
-    pub fn range(&mut self, r: [f32; 2]) -> f32 {
-        r[0] + (r[1] - r[0]) * self.f32()
-    }
-
-    pub fn count(&mut self, r: [u32; 2]) -> u32 {
-        let span = r[1].saturating_sub(r[0]) + 1;
-        r[0] + (self.next_u64() % span as u64) as u32
-    }
-
-    pub fn chance(&mut self, p: f32) -> bool {
-        p >= 1.0 || (p > 0.0 && self.f32() < p)
-    }
+    mix64(
+        seed ^ (a as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            ^ (b as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F),
+    )
 }
 
 fn fade(t: f32) -> f32 {
@@ -86,9 +47,4 @@ pub fn fbm2(seed: u64, x: f32, z: f32, octaves: u32) -> f32 {
         freq *= 2.03;
     }
     (sum / norm) * 1.4
-}
-
-pub fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
-    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }

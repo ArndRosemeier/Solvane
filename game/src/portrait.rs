@@ -1,5 +1,6 @@
 //! Prepare a game export at load time. Lighting, eyes and hair all use the
 //! standard Engine surfaces. Each cast member shares its base's maps.
+use engine::srgb::Srgb;
 use crate::character::Base;
 use actors_core::portrait::{floor_skin_roughness, Complexion, Iris};
 use engine::{anim::SkinMesh, prelude::*, AlbedoMap};
@@ -26,8 +27,8 @@ pub struct Portrait {
     drake_parts: bool,
     #[serde(default)]
     freckles: f32,
-    pub tunic: String,
-    pub trim: String,
+    pub tunic: Srgb,
+    pub trim: Srgb,
 }
 
 /// Two older Actors scans include shaved whiskers in the base colour. Only
@@ -45,10 +46,7 @@ impl Stubble {
     // Shared head UV layout. Feather the upper lip and chin around the mouth,
     // with an optional wider patch up the jaw. Leave lips and nostrils intact.
     fn weight(&self, u: f32, v: f32) -> f32 {
-        fn ramp(t: f32, lo: f32, hi: f32) -> f32 {
-            let f = ((t - lo) / (hi - lo)).clamp(0.0, 1.0);
-            f * f * (3.0 - 2.0 * f)
-        }
+        let ramp = |t: f32, lo: f32, hi: f32| engine::ease::smoothstep(lo, hi, t);
         let x = (u - 0.5).abs();
         let lips = (x / 0.09).powi(2) + ((v - 0.586) / 0.04).powi(2);
         let surround = ramp(v, 0.516, 0.534);
@@ -191,9 +189,9 @@ fn fit_blink(model: &mut AnimatedModel) {
             };
             for (&vertex, delta) in lid.vertices.iter().zip(&mut lid.positions) {
                 let p = (mesh.positions[vertex as usize] + *delta * 0.90 - center) / radius;
-                let t = (1.0 - (p.x * p.x + p.y * p.y) / 1.35).clamp(0., 1.);
+                let t = engine::ease::ease(1.0 - (p.x * p.x + p.y * p.y) / 1.35);
                 let front = (4.0 * p.z - 1.0).clamp(0., 1.);
-                delta.z += 0.085 * radius * t * t * (3. - 2. * t) * front;
+                delta.z += 0.085 * radius * t * front;
             }
         }
     }
@@ -325,15 +323,6 @@ fn eye_map(colour: [u8; 3], slit: bool) -> AlbedoMap {
     }
 }
 
-pub fn srgb(hex: &str) -> Option<[u8; 3]> {
-    let digits = hex.strip_prefix('#')?;
-    if digits.len() != 6 || !digits.is_ascii() {
-        return None;
-    }
-    let c = |i| u8::from_str_radix(&digits[i..i + 2], 16).ok();
-    Some([c(0)?, c(2)?, c(4)?])
-}
-
 /// The exporter duplicates part of the head as a transparent scalp. Merge
 /// its shading onto the skin instead of dithering that layer at the hairline.
 fn fold_scalp(model: &mut AnimatedModel) {
@@ -395,7 +384,7 @@ pub fn personalise(
     model: &mut AnimatedModel,
     base: &Base,
     seed: u64,
-    eye_colour: &str,
+    eye_colour: Option<Srgb>,
 ) -> EngineResult<()> {
     fold_scalp(model);
     let eye = |name| model.meshes.iter().find(|m| m.material == name).map(centre);
@@ -414,14 +403,7 @@ pub fn personalise(
         seed,
     )
     .ok_or_else(|| EngineError::InvalidValue("invalid portrait eye spacing".into()))?;
-    let iris = if eye_colour.is_empty() {
-        None
-    } else {
-        let colour = srgb(eye_colour).ok_or_else(|| {
-            EngineError::InvalidValue(format!("invalid iris colour {eye_colour}"))
-        })?;
-        Some(eye_map(colour, base.look.spec.eyes.pupil == "slit"))
-    };
+    let iris = eye_colour.map(|c| eye_map(c.0, base.look.spec.eyes.pupil == "slit"));
     for mesh in &mut model.meshes {
         match mesh.material.as_str() {
             "head" => {
@@ -449,7 +431,7 @@ pub fn personalise(
                     mesh.albedo = Some(map.clone());
                     let glow = base.look.spec.eyes.glow.clamp(0., 1.);
                     if glow > 0. {
-                        if let Some(dye) = crate::character::linear(eye_colour) {
+                        if let Some(dye) = eye_colour.map(|c| Vec3::from(c.linear())) {
                             mesh.maps.emissive = Some(iris_fibres(base.look.spec.eyes.pupil == "slit"));
                             mesh.maps.emissive_factor = (dye * (0.65 * glow)).to_array();
                         }
@@ -591,7 +573,6 @@ mod tests {
                 .chain([&p.through, &p.variation, &p.warmth])
                 .all(|x| (0.0..=1.0).contains(x)));
             assert!(p.roughness >= 1.0 && p.detail > 0.0);
-            assert!(srgb(&p.tunic).is_some() && srgb(&p.trim).is_some());
         }
     }
 
@@ -669,7 +650,7 @@ mod tests {
             },
             portrait: Portrait::for_people("human").unwrap(),
         };
-        personalise(&mut model, &base, 7, "").unwrap();
+        personalise(&mut model, &base, 7, None).unwrap();
         assert!(model.meshes.iter().all(|m| m.material != "scalp"));
         // Covered scalp vertex darkened by 0.92 (leaving <= 0.12 before complexion tint).
         let head_c = model.meshes.iter().find(|m| m.material == "head").unwrap().colors[0];

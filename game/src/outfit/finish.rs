@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     character::PEOPLES,
-    portrait::{srgb, Portrait},
+    portrait::Portrait,
 };
 use actors_core::cloth::Finish;
 use engine::anim::SkinMesh;
@@ -110,10 +110,7 @@ pub(super) fn apply(mesh: &mut SkinMesh, w: &Wear, dir: &Path) -> EngineResult<(
             t
         } else {
             let p = Portrait::for_people(PEOPLES[i])?;
-            let dyes = srgb(&p.tunic).zip(srgb(&p.trim)).ok_or_else(|| {
-                EngineError::InvalidValue(format!("invalid tunic dye for {}", PEOPLES[i]))
-            })?;
-            TUNICS[i].get_or_init(|| bake(kind, Some(dyes)))
+            TUNICS[i].get_or_init(|| bake(kind, Some((p.tunic.0, p.trim.0))))
         }
     } else {
         slot.get_or_init(|| bake(kind, None))

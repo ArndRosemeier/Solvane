@@ -136,7 +136,7 @@ fn scuttle(seconds: f32) -> Option<Vec3> {
         return None;
     }
     let stride = ((t - 0.6) / 3.4).max(0.);
-    let z = 0.52 - 5.44 * stride * stride * (3. - 2. * stride);
+    let z = 0.52 - 5.44 * engine::ease::s_curve(stride);
     Some(Vec3::new(-0.49, -1.79 + 0.035 * (z * 16.).sin().abs(), z))
 }
 
