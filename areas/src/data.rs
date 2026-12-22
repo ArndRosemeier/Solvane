@@ -345,6 +345,8 @@ pub enum GpuScatterKind {
     Reed,
     /// A fen tussock: a moss cushion under a tuft of sedge.
     Tussock,
+    /// Broken, flat-faced stone (dry land, screes; a `pebble` is worn by water).
+    Shard,
 }
 
 /// One data-driven rule for GPU biome scatter (Engine's `ScatterRule`).

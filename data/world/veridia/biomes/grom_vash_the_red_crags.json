@@ -114,8 +114,8 @@
   },
   "gpu_scatter": [
     {
-      "note": "Reddish-ochre canyon shale pebbles across talus aprons, desert floors and verges.",
-      "kind": "pebble",
+      "note": "Broken red-ochre canyon shale across talus aprons, desert floors and verges: flat-faced, never round.",
+      "kind": "shard",
       "roles": ["talus", "floor", "verge"],
       "min_layer_weight": 0.28,
       "density": 0.46,

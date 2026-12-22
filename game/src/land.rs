@@ -787,6 +787,7 @@ fn build_gpu_scatter_rule(
         GpuScatterKind::Fern => ScatterKind::Fern,
         GpuScatterKind::Reed => ScatterKind::Reed,
         GpuScatterKind::Tussock => ScatterKind::Tussock,
+        GpuScatterKind::Shard => ScatterKind::Shard,
     };
     let mut rule = GpuScatterRule::new(kind).layer_mask(mask);
     if let Some(v) = spec.min_layer_weight {
@@ -5567,7 +5568,7 @@ mod tests {
         let pal = Palette::from_paint(p, &recipes).unwrap();
 
         // A red-earth building pad must never inherit the Bloodsteppe's
-        // pebble mask. Its wild floor must keep that same rule.
+        // broken stone. Its wild floor must keep that same rule.
         let rules = compile_gpu_scatter(&pal, &recipes, &area).unwrap();
         let mut pads = 0;
         for (region, slots) in map.regions.iter().zip(&pal.roles) {
@@ -5575,7 +5576,7 @@ mod tests {
                 continue;
             };
             if region.biome == "the_eastern_bloodsteppe" {
-                assert!(rules.iter().any(|r| r.kind == ScatterKind::Pebble
+                assert!(rules.iter().any(|r| r.kind == ScatterKind::Shard
                     && r.layer_mask & (1 << slots[recipes::FLOOR]) != 0));
             }
             let pad = slots[recipes::TOWN_EARTH];
