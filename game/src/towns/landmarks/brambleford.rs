@@ -155,6 +155,8 @@ fn drum(
     depth: f32,
     color: Color,
 ) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&[p - axis * depth * 0.5, p + axis * depth * 0.5], radius);
     m.append_translated(
         &Mesh::cylinder(p, axis, radius, depth, 16, color)?,
         Vec3::ZERO,
@@ -543,7 +545,8 @@ impl Shop {
                 let normal = Vec3::Z * d;
                 quad(
                     &mut self.render,
-                    &frame,
+                    // Just before the cheek walls' front.
+                    &(frame * Mat4::from_translation(normal * 0.012)),
                     [
                         Vec3::new(-span, start, depth * d),
                         Vec3::new(span, start, depth * d),

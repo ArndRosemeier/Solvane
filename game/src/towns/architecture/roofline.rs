@@ -45,7 +45,8 @@ impl Bay {
             mesh,
             self.centre + Y * level,
             [self.across.normalize(), Y, self.into.normalize()],
-            Vec3::new(self.across.length() * w, half, self.into.length() * d),
+            // A finger over the walls below, whose plane it would share.
+            Vec3::new(self.across.length() * w + 0.028, half, self.into.length() * d + 0.028),
             c,
         )
     }
@@ -81,10 +82,12 @@ impl Bay {
                 };
                 beam(&mut b.frame, edge(i), edge(i + 1), 0.29, trim)?;
                 if self.seed % 4 == 0 {
+                    // Its ends lie past the rim's own.
+                    let (a, d) = (edge(i), edge(i + 1));
                     beam(
                         &mut b.glow,
-                        edge(i) + Y * 0.14,
-                        edge(i + 1) + Y * 0.14,
+                        a.lerp(d, -0.015) + Y * 0.14,
+                        a.lerp(d, 1.015) + Y * 0.14,
                         0.085,
                         rgb(192, 75, 18),
                     )?;

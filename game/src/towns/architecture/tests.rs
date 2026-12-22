@@ -839,3 +839,49 @@ fn local_work_reaches_each_street_and_clears_the_walk() -> EngineResult<()> {
     assert!(missing.is_empty(), "{missing:?}");
     Ok(())
 }
+
+/// Each town as the game draws it: Engine's houses, rooms and walls, this
+/// module's trim and the landmarks, through the z-fighting check. `FLICKER_TOWN=<id>` does one.
+#[test]
+#[ignore = "slow: builds every town twice over"]
+fn no_face_of_a_town_flickers() -> EngineResult<()> {
+    use crate::{flicker, towns::landmarks::Art};
+    use engine::settlement::draw::{engine_mesh, town_pieces_with};
+    let only = engine::env::text("FLICKER_TOWN");
+    let data = solvane_base::repo::data();
+    let land = std::sync::Arc::new(crate::land::game_continent(&data, crate::land::game_area()?, 8.)?);
+    let towns = crate::towns::MapTowns::new(land.clone());
+    let earth = crate::land::columns::bare(land.clone(), crate::land::game_area()?);
+    let mut causes = 0;
+    for t in &towns.towns {
+        let place = &land.map.places[t.place];
+        if only.as_ref().is_some_and(|o| *o != place.id) {
+            continue;
+        }
+        let town = towns.plan_of(&place.id).unwrap();
+        let [x, z] = town.plan.centre;
+        let y = land.height(x as f32, z as f32);
+        let middle = Vec3::new(x as f32, y, z as f32);
+        let mut check = engine::zfight::ZFightCheck::new();
+        let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
+        for p in town_pieces_with(&town.plan, &height, 64., true, true, true) {
+            let [px, py, pz] = p.origin;
+            let at = Place::new((px - x) as f32, py as f32 - y, (pz - z) as f32);
+            check.add(format!("house {:?}", p.mat), &engine_mesh(&p.near, p.mat, 0.)?, at);
+        }
+        flicker::notes();
+        let mut art = Art::prepare(&place.id, &town.plan, &land)?;
+        let landmarks = art.as_ref().map_or(0, |a| a.near().count());
+        t.architecture.prepare(&town.plan, &town.spans, place.local_work, &mut art)?;
+        let notes = flicker::notes();
+        for (k, (mut at, mesh)) in art.iter().flat_map(Art::near).enumerate() {
+            at.position -= middle;
+            let name = if k < landmarks { "landmark" } else { "trim" };
+            check.add_built(name, mesh.built(), at.to_matrix());
+        }
+        let found = flicker::Flickers::new(&check, &notes, middle, "house", |p| earth.solid(p));
+        causes += found.print(&place.id, (60, 0.9));
+    }
+    assert_eq!(causes, 0, "causes of faces that fight over the same place (printed above)");
+    Ok(())
+}

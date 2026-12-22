@@ -252,7 +252,7 @@ fn wharf(
                 super::add_box(
                     metal,
                     &frame(x, y + d + 0.43, z),
-                    Vec3::new(0.976, 0.06, 0.976),
+                    Vec3::new(0.996, 0.06, 0.996),
                     rgb(183, 125, 65),
                 )?;
                 let k = d.signum() * 0.49;

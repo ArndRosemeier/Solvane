@@ -73,7 +73,7 @@ fn brazier(b: &mut Works<'_>, w: &mut Workshop, p: Vec3) -> EngineResult<()> {
         beam(&mut w.metal, bowl + dir * 0.7, lip, 0.15, d.bronze)?;
         taper(
             &mut w.metal,
-            lip,
+            lip - Vec3::Y * 0.02,
             lip + Vec3::Y * 0.51,
             0.126,
             0.046,

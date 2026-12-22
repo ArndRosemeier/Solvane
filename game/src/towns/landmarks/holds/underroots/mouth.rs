@@ -20,7 +20,7 @@ pub(super) fn build(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
                 &mut w.cut,
                 p + v(0., 2.2, -0.5),
                 v(8., 4.4, 8.),
-                0.78,
+                0.7,
                 d.stone,
             )?;
         }

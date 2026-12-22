@@ -261,7 +261,8 @@ pub(super) fn bracken(mesh: &mut Mesh, p: Vec3, r: f32) -> EngineResult<()> {
         let mid = p + (dir * reach * 0.42 + Vec3::Y * (0.62 - reach * 0.39)) * r;
         let tip = p + (dir * reach + Vec3::Y * (0.78 - reach)) * r;
         for sign in [-1., 1.] {
-            let q = [p, mid + side * sign, tip, mid + Vec3::Y * r * 0.048];
+            // Folded along the midrib, so the halves share an edge and no face.
+            let q = [mid + side * sign, tip, mid + Vec3::Y * r * 0.048, p];
             let n = (Vec3::Y - dir * 0.58 + side * sign * 4.).normalize();
             let hue =
                 rgb(66, 109, 38).lerp(rgb(190, 201, 60), 0.38 + sign * 0.24 + angle.cos() * 0.13);

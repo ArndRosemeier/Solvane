@@ -20,7 +20,7 @@ pub(super) fn high(s: &mut Site<'_>, fire: Vec3) -> EngineResult<()> {
                 let p = corner + Vec3::Y * (k as f32 * 2. - 4.);
                 block(&mut s.basalt, p, v(w, 1.982, w), rgb(154, 143, 142))?;
             }
-            garden::cascade(s, corner + Vec3::Y * 20.86, v(dx, 0., dz).normalize())?;
+            garden::cascade(s, corner + Vec3::Y * 20.875, v(dx, 0., dz).normalize())?;
         }
     }
     for (h, w, rise, dye) in [
@@ -32,7 +32,7 @@ pub(super) fn high(s: &mut Site<'_>, fire: Vec3) -> EngineResult<()> {
     ] {
         let p = base + Vec3::Y * h;
         s.masonry(p, v(w, rise, w - 4.), dye)?;
-        block(&mut s.bronze, p, v(w + 0.12, 0.115, w - 3.88), gold())?;
+        block(&mut s.bronze, p + Vec3::Y * 0.02, v(w + 0.12, 0.115, w - 3.88), gold())?;
     }
     drum(&mut s.basalt, base + Vec3::Y * 25., Vec3::Y, 5.3, 2.6, rgb(137, 128, 116))?;
     for i in 0..16 {
@@ -98,13 +98,15 @@ fn bowl(s: &mut Site<'_>, fire: Vec3, r: f32, seed: u32) -> EngineResult<()> {
         let n = axis(k * 13);
         let p = rim + n * (r * (k % 3) as f32 * 0.24);
         let tip = p + (Vec3::Y * (0.28 + 0.042 * (k % 5) as f32) + n * 0.16) * r;
+        // Tongues that share a foot are not equally stout.
+        let stout = (0.27 + 0.014 * (k / 3) as f32) * r;
         for i in 0..6 {
             let a = axis(i * 5);
             let b = axis((i + 1) * 5);
             quad(
                 &mut s.lit,
                 &Mat4::IDENTITY,
-                [p + a * 0.27 * r, p + b * 0.27 * r, tip + b * 0.01 * r, tip + a * 0.01 * r],
+                [p + a * stout, p + b * stout, tip + b * 0.01 * r, tip + a * 0.01 * r],
                 a + b + Vec3::Y,
                 if k % 2 == 0 { rgb(255, 121, 13) } else { rgb(255, 63, 9) },
             )?;

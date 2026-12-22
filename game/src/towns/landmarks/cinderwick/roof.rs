@@ -44,9 +44,10 @@ pub(super) fn dress(
     let end = if hip {
         a + eave_of(b)
     } else if b.attached && b.ridge_along_u {
-        a
+        // Through the party wall, which hides the ends.
+        a + 0.05
     } else {
-        a + 0.29
+        a + 0.31
     };
     let ridge = if hip { (a - d).max(0.) } else { end };
     let trim = if b.seed % 3 == 0 { brass() } else { copper() };

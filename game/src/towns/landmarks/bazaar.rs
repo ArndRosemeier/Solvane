@@ -25,6 +25,8 @@ pub(super) fn metal(m: &mut Mesh) {
 }
 
 fn drum(m: &mut Mesh, p: Vec3, axis: Vec3, radius: f32, depth: f32, c: Color) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&[p - axis * depth * 0.5, p + axis * depth * 0.5], radius);
     m.append_translated(&Mesh::cylinder(p, axis, radius, depth, 24, c)?, Vec3::ZERO)
 }
 

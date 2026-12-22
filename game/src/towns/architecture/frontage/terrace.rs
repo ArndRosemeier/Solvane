@@ -1,6 +1,6 @@
 //! A battered basalt arcade, with a bright line of glazed stone that
 //! continues from one opening to the next beneath the broad cornice.
-use super::{beam, Batch, Front, WallOpening};
+use super::{beam, Batch, Front, WallOpening, WRAP};
 use engine::prelude::*;
 impl Front {
     pub(super) fn arcade(
@@ -23,12 +23,19 @@ impl Front {
             }
         }
         let band = (self.h - h) * 0.5;
+        // Heights in the upper band, kept under its top where it is narrow.
+        let span = |lo: f32, hi: f32, under: f32| {
+            let hi = (hi * band).min(band * 2. - 0.03 - under);
+            (h + (lo * band + hi) * 0.5, hi - lo * band)
+        };
+        let (jade_y, jade_h) = span(1.145, 1.815, 0.022);
+        let (bar_y, bar_h) = span(1.08, 1.88, 0.012);
         let width = len - 0.04;
         self.wall_piece(
             &mut b.masonry,
             len * 0.5,
             h + band * 0.5,
-            width,
+            width - WRAP,
             band,
             0.44,
             basalt,
@@ -36,27 +43,29 @@ impl Front {
         self.wall_piece(
             &mut b.masonry,
             len * 0.5,
-            h + band * 1.5,
+            // Under the storey's own top.
+            h + band * 1.5 - 0.015,
             width,
-            band,
+            band - 0.03,
             0.58,
             self.body,
         )?;
         self.wall_piece(
             &mut b.frame,
             len * 0.5,
-            h + band * 1.48,
-            width,
-            band * 0.67,
+            jade_y,
+            width + WRAP,
+            jade_h,
             0.61,
             jade,
         )?;
-        for y in [h + band * 0.08, h + band * 1.9] {
+        // The lower string wraps the band's lower edge.
+        for y in [h + band * 0.072 - 0.012, h + band * 1.927 - 0.012] {
             self.wall_piece(
                 &mut b.frame,
                 len * 0.5,
                 y,
-                width,
+                width + 2. * WRAP,
                 band * 0.145,
                 0.64,
                 self.trim,
@@ -83,9 +92,9 @@ impl Front {
             self.wall_piece(
                 &mut b.frame,
                 len * i as f32 / n as f32,
-                h + band * 1.48,
+                bar_y,
                 0.044,
-                band * 0.8,
+                bar_h,
                 0.636,
                 self.trim,
             )?;
@@ -98,8 +107,8 @@ impl Front {
                 self.wall_piece(
                     &mut b.frame,
                     x,
-                    o.t0 as f32 - 0.09,
-                    w,
+                    o.t0 as f32 - 0.068,
+                    w + WRAP,
                     0.076,
                     0.36,
                     self.trim,
@@ -115,7 +124,7 @@ impl Front {
                 0.26,
                 self.body,
             )?;
-            self.wall_piece(&mut b.frame, x, h - ht * 0.69, w, ht * 0.15, 0.3, self.trim)?;
+            self.wall_piece(&mut b.frame, x, h - ht * 0.69, w + WRAP, ht * 0.15, 0.3, self.trim)?;
         }
         Ok(())
     }
@@ -123,9 +132,9 @@ impl Front {
     fn buttress(&self, b: &mut Batch, x: f32, w: f32, h: f32) -> EngineResult<()> {
         let foot = 0.54;
         let neck = h - 0.31;
-        self.wall_piece(&mut b.masonry, x, 0.2, w, 0.4, 0.51, self.body)?;
+        self.wall_piece(&mut b.masonry, x, 0.175, w, 0.45, 0.51, self.body)?;
         self.wall_piece(&mut b.masonry, x, 0.47, w * 0.92, 0.14, 0.47, self.body)?;
-        self.wall_piece(&mut b.frame, x, 0.392, w, 0.05, 0.525, self.trim)?;
+        self.wall_piece(&mut b.frame, x, 0.392, w + WRAP, 0.05, 0.525, self.trim)?;
         self.wall_piece(
             &mut b.masonry,
             x,

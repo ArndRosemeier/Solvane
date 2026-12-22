@@ -31,7 +31,7 @@ use std::sync::Arc;
 mod chalk;
 pub use chalk::ChalkWindow;
 #[cfg(test)]
-mod columns;
+pub(crate) mod columns;
 mod foliage;
 pub(crate) mod fracture;
 mod gnollcrag;
@@ -952,7 +952,9 @@ pub fn quad(mesh: &mut Mesh, m: &Mat4, p: [Vec3; 4], want: Vec3, color: Color) -
     let order: [usize; 4] = if face.dot(n) >= 0.0 {
         [0, 1, 2, 3]
     } else {
-        [3, 2, 1, 0]
+        // The same diagonal from behind: a folded sheet drawn from both
+        // sides has one shape.
+        [0, 3, 2, 1]
     };
     let mut ids = Vec::with_capacity(4);
     for &i in &order {
@@ -966,9 +968,21 @@ pub fn quad(mesh: &mut Mesh, m: &Mat4, p: [Vec3; 4], want: Vec3, color: Color) -
 
 /// A box from y 0 to `s.y`, centred in x and z.
 pub fn add_box(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineResult<()> {
+    add_box_on_wall(mesh, m, s, color)?;
+    let (x, z) = (s.x * 0.5, -s.z * 0.5);
+    let c = |a: f32, b: f32| Vec3::new(a, b, z);
+    quad(mesh, m, [c(-x, 0.), c(x, 0.), c(x, s.y), c(-x, s.y)], -Vec3::Z, color)
+}
+
+/// [`add_box`] set into a wall behind it, on its -z side: without the face
+/// nobody sees there, which would share a plane with every other piece set in
+/// as deep.
+pub fn add_box_on_wall(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineResult<()> {
     let (x, z) = (s.x * 0.5, s.z * 0.5);
     let c = |a: f32, b: f32, cc: f32| Vec3::new(a, b, cc);
     let y = s.y;
+    #[cfg(test)]
+    crate::flicker::note_box(m, c(-x, 0., -z), c(x, y, z));
     quad(
         mesh,
         m,
@@ -988,13 +1002,6 @@ pub fn add_box(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineResult
         m,
         [c(-x, 0.0, z), c(x, 0.0, z), c(x, y, z), c(-x, y, z)],
         Vec3::Z,
-        color,
-    )?;
-    quad(
-        mesh,
-        m,
-        [c(-x, 0.0, -z), c(x, 0.0, -z), c(x, y, -z), c(-x, y, -z)],
-        -Vec3::Z,
         color,
     )?;
     quad(
@@ -1079,6 +1086,8 @@ pub fn add_cylinder(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineR
 pub fn add_arch(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineResult<()> {
     let (hw, h, hd) = (s.x * 0.5, s.y, s.z * 0.5);
     let r = hw;
+    #[cfg(test)]
+    crate::flicker::note_box(m, Vec3::new(-hw, 0., -hd), Vec3::new(hw, h, hd));
     // Angles from the left springing (pi) to the right (0), with the
     // corners of the block so its outline stays square.
     let mut angles: Vec<f32> = (0..=24)

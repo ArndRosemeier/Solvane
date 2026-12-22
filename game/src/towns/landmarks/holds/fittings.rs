@@ -93,7 +93,7 @@ impl Works<'_> {
                     taper(&mut self.lights, p, tip, 0.42, 0.09, c, 6)?;
                     taper(
                         &mut self.metal,
-                        p + y * s * 0.71,
+                        p + y * s * 0.74,
                         tip + y * s * 0.12,
                         0.32,
                         0.11,

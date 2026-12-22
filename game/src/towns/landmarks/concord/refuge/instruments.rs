@@ -51,7 +51,7 @@ impl Section<'_> {
         for side in [-1., 1.] {
             let p = base + Vec3::X * (side * 3.63);
             self.masonry(p, v(1.42, 2.45, 1.55), shadow())?;
-            for (dy, w, h) in [(0., 1.7, 0.48), (1.95, 1.65, 0.28), (2.23, 1.51, 0.22)] {
+            for (dy, w, h) in [(0., 1.7, 0.48), (1.95, 1.65, 0.28), (2.23, 1.51, 0.24)] {
                 block(&mut self.stone, p + Vec3::Y * dy, v(w, h, w), coping())?;
             }
             boss(&mut self.trim, p + Vec3::Y * 2.45, 0.56, 0.23, bronze())?;
@@ -90,12 +90,14 @@ impl Section<'_> {
             let frame = Mat4::from_translation(centre) * Mat4::from_rotation_z(angle);
             let tint = bronze().lerp(patina(), ((i * 13 + 5) % 17) as f32 * 0.044);
             let band = |r| frame * Mat4::from_translation(Vec3::Y * r);
-            add_box(&mut self.trim, &band(RADIUS - 0.39), v(0.48, 0.78, 0.62), tint)?;
+            // Neighbours overlap: every other plate stands a finger prouder.
+            let depth = 0.62 + (i % 2) as f32 * 0.014;
+            add_box(&mut self.trim, &band(RADIUS - 0.39), v(0.48, 0.78, depth), tint)?;
             for r in [RADIUS - 0.4, RADIUS + 0.33] {
                 add_box(&mut self.trim, &band(r), v(0.49, 0.08, 0.73), gold())?;
             }
             if i % 4 == 0 {
-                add_box(&mut self.trim, &band(RADIUS - 0.4), v(0.095, 0.8, 0.75), bronze())?;
+                add_box(&mut self.trim, &band(RADIUS - 0.42), v(0.095, 0.82, 0.75), bronze())?;
                 add_box(&mut self.trim, &band(RADIUS - 0.075), v(0.17, 0.15, 0.84), gold())?;
                 if angle.cos() > -0.15 {
                     for k in 0..4 {

@@ -4,7 +4,7 @@
 //! in calibration/regions/valenport and the two skyline briefs in ch. 2–3.
 
 use super::{beam, Art};
-use crate::land::{add_box, quad};
+use crate::land::{add_box, add_box_on_wall, quad};
 use engine::prelude::*;
 use engine::settlement::town::{BuildingKind, TownBuilding, TownPlan};
 use solvane_areas::continent::Continent;

@@ -112,6 +112,8 @@ impl Works<'_> {
 
     fn masonry(&mut self, centre: Vec3, size: Vec3, c: Color) -> EngineResult<()> {
         self.solid(centre, size);
+        #[cfg(test)]
+        crate::flicker::note(&[centre - size * 0.5, centre + size * 0.5], 0.);
         self.stone.add_box(centre, size, c)
     }
 
@@ -130,7 +132,7 @@ impl Works<'_> {
         let size = side.abs() * 6.6 + outward.abs() * 1.1 + Vec3::Y * 1.6;
         self.masonry(origin + Vec3::Y * 0.68, size, c)?;
         self.metal
-            .add_box(origin + Vec3::Y * 1.47, size.with_y(0.13), trim)?;
+            .add_box(origin + Vec3::Y * 1.47, (size + 0.04).with_y(0.13), trim)?;
         for s in SIDES {
             let foot = origin + s * side * 3.;
             self.masonry(foot + Vec3::Y * height * 0.5, v(0.85, height, 0.85), c)?;

@@ -6,7 +6,11 @@ use solvane_areas::dungeon::PieceKind;
 fn veridia() -> Land {
     let area = game_area().unwrap();
     let data = areas_dir().parent().unwrap().to_owned();
-    let continent = Arc::new(game_continent(&data, area.clone(), 8.).unwrap());
+    bare(Arc::new(game_continent(&data, area.clone(), 8.).unwrap()), area)
+}
+
+/// The land's shape alone, over a continent, for checks of what stands in it.
+pub(crate) fn bare(continent: Arc<Continent>, area: Arc<Area>) -> Land {
     Land {
         window: None,
         area,
@@ -29,6 +33,13 @@ fn veridia() -> Land {
         wall_rock: None,
         roles: vec![],
         field_walls: None,
+    }
+}
+
+impl Land {
+    /// Whether the point is inside earth or rock.
+    pub(crate) fn solid(&self, p: Vec3) -> bool {
+        self.density(p, self.height(p.x, p.z)) > 0.
     }
 }
 

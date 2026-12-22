@@ -94,8 +94,8 @@ impl<'a> Bay<'a> {
             for edge in [start + 0.072, x - 0.072] {
                 beam(
                     &mut b.frame,
-                    pos(edge, self.sill),
-                    pos(edge, top),
+                    pos(edge, self.sill - 0.03),
+                    pos(edge, top - 0.02),
                     0.105,
                     iron(),
                 )?;
@@ -137,9 +137,10 @@ impl<'a> Bay<'a> {
         f.wall_piece(
             &mut b.wood,
             centre,
-            (self.sill + 0.38) * 0.5,
+            // Up into the sill board, clear of the windows' own sills.
+            (self.sill + 0.355) * 0.5,
             r - l,
-            self.sill - 0.45,
+            self.sill - 0.475,
             d + 0.02,
             paint,
         )?;
@@ -158,7 +159,7 @@ impl<'a> Bay<'a> {
             0.31,
             r - l + 0.13,
             0.15,
-            d + 0.11,
+            d + 0.12,
             timber,
         )?;
         f.wall_piece(
@@ -167,7 +168,7 @@ impl<'a> Bay<'a> {
             top - 0.09,
             r - l,
             0.18,
-            d + 0.02,
+            d + 0.045,
             timber,
         )?;
         self.piers(f, b, paint, seed)?;
@@ -200,7 +201,7 @@ impl<'a> Bay<'a> {
                 &mut b.frame,
                 f.pos(edge, self.sill, 0.),
                 pos(edge, top - 0.11),
-                0.12,
+                0.1,
                 brass(),
             )?;
             for h in [0.35, self.sill, top - 0.18] {
@@ -290,7 +291,7 @@ impl Front {
             let (a, z) = (segment[0], segment[1]);
             panel(m, [rear(a), rear(z), z], dye)?;
             panel(m, [rear(a), z, a], dye)?;
-            beam(m, a, z, 0.115, brass())?;
+            beam(m, a, z, 0.13, brass())?;
             let count = (a.distance(z) / 0.59).ceil() as usize;
             for j in 0..count {
                 let t = j as f32 / count as f32;
@@ -303,11 +304,12 @@ impl Front {
                 )?;
             }
         }
-        beam(m, rear(top(r)), top(r), 0.12, brass())?;
+        beam(m, rear(top(r)), top(r), 0.132, brass())?;
         for pair in line[1..].windows(2) {
             panel(&mut b.wood, [top(l), pair[0], pair[1]], rgb(88, 45, 24))?;
         }
-        beam(m, top(l), top(r), 0.122, iron())?;
+        // Each bar of the frame stands its own depth out, never two alike.
+        beam(m, top(l), top(r), 0.142, iron())?;
         if flat {
             for i in 1..=4 {
                 let x = l + width * (0.1 + 0.16 * i as f32);
@@ -318,7 +320,7 @@ impl Front {
                 beam(&mut b.glow, at(0.26), at(0.74), 0.081, rgb(115, 59, 18))?;
             }
         } else {
-            beam(m, top(peak), raised(peak), 0.114, brass())?;
+            beam(m, top(peak), raised(peak), 0.096, brass())?;
             for end in [l, r] {
                 beam(
                     m,

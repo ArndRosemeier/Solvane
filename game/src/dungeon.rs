@@ -911,6 +911,31 @@ pub(crate) fn add_turned_box(
     h: Vec3,
     color: Color,
 ) -> EngineResult<()> {
+    turned_box_faces(m, c, axes, h, color, 6)
+}
+
+/// [`add_turned_box`] set into a wall behind it, on its +z side: without the
+/// face nobody sees there, which would share the wall's plane with every
+/// other piece set in as deep.
+pub(crate) fn add_turned_box_on_wall(
+    m: &mut Mesh,
+    c: Vec3,
+    axes: [Vec3; 3],
+    h: Vec3,
+    color: Color,
+) -> EngineResult<()> {
+    turned_box_faces(m, c, axes, h, color, 5)
+}
+
+/// The first `faces` faces of a turned box, the one facing +z last.
+fn turned_box_faces(
+    m: &mut Mesh,
+    c: Vec3,
+    axes: [Vec3; 3],
+    h: Vec3,
+    color: Color,
+    faces: usize,
+) -> EngineResult<()> {
     let [x, y, z] = [axes[0] * h.x, axes[1] * h.y, axes[2] * h.z];
     let corners = [
         c - x - y - z,
@@ -922,6 +947,8 @@ pub(crate) fn add_turned_box(
         c + x + y + z,
         c - x + y + z,
     ];
+    #[cfg(test)]
+    crate::flicker::note(&corners, 0.);
     let ids = corners
         .iter()
         .map(|p| {
@@ -930,14 +957,15 @@ pub(crate) fn add_turned_box(
             Ok(id)
         })
         .collect::<EngineResult<Vec<PointId>>>()?;
-    for f in [
+    let sides = [
         [0, 3, 2, 1],
-        [4, 5, 6, 7],
         [0, 1, 5, 4],
         [3, 7, 6, 2],
         [0, 4, 7, 3],
         [1, 2, 6, 5],
-    ] {
+        [4, 5, 6, 7],
+    ];
+    for f in &sides[..faces] {
         m.add_quad(ids[f[0]], ids[f[1]], ids[f[2]], ids[f[3]])?;
     }
     Ok(())

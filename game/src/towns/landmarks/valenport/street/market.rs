@@ -86,7 +86,7 @@ impl Garden {
                         ];
                         add_box(
                             &mut s.stone,
-                            &offset(f, 0., -0.035, 0.016),
+                            &offset(f, 0., -0.035, 0.03),
                             Vec3::new(span - 0.014, rise, 0.105),
                             c[(key >> 16) as usize % 4],
                         )?;
@@ -221,7 +221,7 @@ impl Garden {
                 for side in [-1., 1.] {
                     add_box(
                         &mut s.canvas,
-                        &offset(f, side * width * 0.37, -0.13, 0.2),
+                        &offset(f, side * (width * 0.5 - 0.19), -0.13, 0.2),
                         Vec3::new(0.07, 0.24, 0.45),
                         rgb(65, 118, 101),
                     )?;
@@ -377,7 +377,7 @@ impl Street {
         let span = half + 0.62;
         add_box(
             &mut self.oak,
-            &offset(f, 0., 0.06, 0.12),
+            &offset(f, 0., 0.08, 0.12),
             Vec3::new(2. * span, 0.18, 0.31),
             oak,
         )?;

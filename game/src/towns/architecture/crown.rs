@@ -14,6 +14,8 @@ pub(crate) fn rib<const N: usize>(
     path: [(Vec3, f32); N],
     color: Color,
 ) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&path.map(|p| p.0), path.iter().fold(0., |r, p| p.1.max(r)));
     let n = if path.iter().all(|p| p.1 < 0.1) { 4 } else { 6 };
     let shape: [_; 6] = std::array::from_fn(|i| Vec2::from_angle(TAU * i as f32 / n as f32));
     let samples = path.map(|(center, r)| Section {
@@ -25,6 +27,8 @@ pub(crate) fn rib<const N: usize>(
 
 // A separate normal and barycentric coordinates per facet for Crown glass.
 fn facet(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&[a, b, c], 0.);
     let n = (b - a).cross(c - a).normalize();
     let mut point = |p, uv| {
         let i = mesh.add_point(p)?;
@@ -47,6 +51,8 @@ pub(crate) fn sheet(mesh: &mut Mesh, [a, b, c, d]: [Vec3; 4], tint: Color) -> En
 
 // Two-sided roof panels have a different normal on each side.
 pub(crate) fn panel(mesh: &mut Mesh, [a, b, c]: [Vec3; 3], color: Color) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&[a, b, c], 0.);
     for side in [[a, b, c], [a, c, b]] {
         let [a, b, c] = side.map(|p| {
             let id = mesh.add_point(p)?;

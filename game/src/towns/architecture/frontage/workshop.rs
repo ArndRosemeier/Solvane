@@ -205,7 +205,7 @@ impl Front {
             ],
             copper,
         )?;
-        for y in [0.09, 0.58, 1.] {
+        for y in [0.09, 0.57, 0.985] {
             let scale = if y < 0.5 { 0.88 } else { 1.08 };
             rib(
                 &mut b.frame,

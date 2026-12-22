@@ -84,8 +84,8 @@ fn standard(h: &mut Hall, pin: Vec3, length: f32, width: f32) -> EngineResult<()
         }
         beam(
             &mut h.hide,
-            at(0.47 * side, 0.04, 0.2),
-            at(0.47 * side, length, 0.25),
+            at(0.47 * side, 0.04, 0.194),
+            at(0.47 * side, length, 0.244),
             0.046,
             brass,
         )?;
@@ -155,7 +155,7 @@ fn frame(h: &mut Hall, base: Vec3, half: f32, top: f32) -> EngineResult<()> {
     block(
         &mut h.bronze,
         0.,
-        lintel + 0.03,
+        lintel + 0.01,
         0.42,
         2. * span + 0.64,
         0.095,
@@ -163,7 +163,7 @@ fn frame(h: &mut Hall, base: Vec3, half: f32, top: f32) -> EngineResult<()> {
         gold,
     )?;
     let hub = at(0., lintel + 0.62, 0.58);
-    block(&mut h.iron, 0., lintel + 0.62, 0.33, 1.45, 1.22, 0.44, iron)?;
+    block(&mut h.iron, 0., lintel + 0.62, 0.345, 1.45, 1.22, 0.44, iron)?;
     seal(h, hub, 1.12, true)?;
     for side in [-1., 1.] {
         let x = side * (half + 0.61);
@@ -177,7 +177,8 @@ fn frame(h: &mut Hall, base: Vec3, half: f32, top: f32) -> EngineResult<()> {
             0.19,
             rgb(95, 74, 63),
         )?;
-        for y in [0.19, lintel - 0.19] {
+        // (The lower one into the ground, past the jamb's own foot.)
+        for y in [0.17, lintel - 0.17] {
             block(&mut h.basalt, x, y, 0.06, 0.85, 0.38, 0.27, red)?;
             block(&mut h.iron, x, y, 0.19, 0.82, 0.12, 0.052, iron)?;
         }

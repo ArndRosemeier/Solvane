@@ -316,10 +316,10 @@ impl<'a> Works<'a> {
         let foot = self.feet[i].min(self.feet[i + 1]);
         let deep = PIER.y - 0.6;
         if DECK - rise > self.feet[i].max(self.feet[i + 1]) + SUNK + 1.5 {
-            s.arch(Vec3::new(mid, DECK - rise, 0.), Vec3::new(gap + 0.02, rise, deep), &cut(0.))?;
+            s.arch(Vec3::new(mid, DECK - rise, 0.), Vec3::new(gap + 0.06, rise, deep), &cut(0.))?;
         } else {
             // Too low over the rising ground for an arch: a plain wall.
-            let size = Vec3::new(gap + 0.02, DECK - foot, deep);
+            let size = Vec3::new(gap + 0.06, DECK - foot, deep);
             s.ashlar(Vec3::new(mid, foot, 0.), size, &cut(0.))?;
             let p = self.course.at((self.course.slots[i].t + self.course.slots[i + 1].t) * 0.5);
             art.solid(
