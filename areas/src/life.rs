@@ -141,6 +141,42 @@ pub struct StarterRings {
     pub towns: BTreeMap<String, StarterRing>,
 }
 
+impl StarterRings {
+    /// What is wrong with the rings' own measures.
+    fn faults(&self) -> Vec<String> {
+        let mut why = vec![];
+        if !(self.gap_m >= 10.0)
+            || self.tougher.levels == 0
+            || !(self.tougher.gap_m >= self.gap_m)
+            || self.bands.is_empty()
+            || self.bands.windows(2).any(|w| w[1].to_m <= w[0].to_m)
+            || self.bands.iter().any(|b| {
+                !(b.to_m > 0.0)
+                    || b.levels[0] < 1
+                    || b.levels[1] < b.levels[0]
+                    || b.most == 0
+                    || !(0.0..=1.0).contains(&b.singles)
+                    || b.count == 0
+            })
+        {
+            why.push(
+                "starter_rings.json: gap_m >= 10; tougher levels >= 1, tougher gap_m >= gap_m; bands rising to_m > 0, levels 1 <= from <= to, most >= 1, singles 0..1, count >= 1"
+                    .into(),
+            );
+        }
+        if !(self.inner_m >= 0.0 && self.outer_m > self.inner_m && self.fade_m > 0.0)
+            || !(self.levels[0] >= 1.0 && self.levels[1] >= self.levels[0])
+            || !(0.25..=4.0).contains(&self.curve)
+        {
+            why.push(
+                "starter_rings.json: 0 <= inner_m < outer_m, fade_m > 0, levels 1 <= from <= to, curve 0.25..4"
+                    .into(),
+            );
+        }
+        why
+    }
+}
+
 /// The level field keeps the land's own higher camps out of a ring, but a
 /// landmark's camps stand where it does, whatever the field says there.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -543,37 +579,7 @@ impl LifeData {
             }
         }
         let st = &self.starters;
-        if !(st.inner_m >= 0.0 && st.outer_m > st.inner_m && st.fade_m > 0.0)
-            || !(st.levels[0] >= 1.0 && st.levels[1] >= st.levels[0])
-            || !(0.25..=4.0).contains(&st.curve)
-            || !(st.gap_m >= 10.0)
-            || st.tougher.levels == 0
-            || !(st.tougher.gap_m >= st.gap_m)
-            || st.bands.is_empty()
-            || st.bands.windows(2).any(|w| w[1].to_m <= w[0].to_m)
-            || st.bands.iter().any(|b| {
-                !(b.to_m > 0.0)
-                    || b.levels[0] < 1
-                    || b.levels[1] < b.levels[0]
-                    || b.most == 0
-                    || !(0.0..=1.0).contains(&b.singles)
-                    || b.count == 0
-            })
-        {
-            story_why.push(
-                "starter_rings.json: gap_m >= 10; tougher levels >= 1, tougher gap_m >= gap_m; bands rising to_m > 0, levels 1 <= from <= to, most >= 1, singles 0..1, count >= 1"
-                    .into(),
-            );
-        }
-        if !(st.inner_m >= 0.0 && st.outer_m > st.inner_m && st.fade_m > 0.0)
-            || !(st.levels[0] >= 1.0 && st.levels[1] >= st.levels[0])
-            || !(0.25..=4.0).contains(&st.curve)
-        {
-            story_why.push(
-                "starter_rings.json: 0 <= inner_m < outer_m, fade_m > 0, levels 1 <= from <= to, curve 0.25..4"
-                    .into(),
-            );
-        }
+        story_why.extend(st.faults());
         for (town, ring) in &st.towns {
             match map.places.iter().find(|p| &p.id == town) {
                 Some(p) if p.kind == "settlement" => {

@@ -8,7 +8,7 @@
   "areas/src/dungeon/delves/ship.rs::build": 202,
   "areas/src/dungeon/validate.rs::validate_geometry": 493,
   "areas/src/dungeon/validate.rs::validate_graph": 164,
-  "areas/src/life.rs::LifeData::check": 197,
+  "areas/src/life.rs::LifeData::check": 169,
   "areas/src/places.rs::ResolvedHabitatPocket::paint_at": 211,
   "areas/src/pockets.rs::plan_wayfinding": 153,
   "areas/src/world.rs::WorldMap::problems": 180,
