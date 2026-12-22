@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.782 (2026-12-22)
+## 0.783 (2026-12-22)
 
 The first round of the visual sweep: what flickers, what hangs in the air, what looks torn.
 
@@ -12,6 +12,14 @@ The first round of the visual sweep: what flickers, what hangs in the air, what 
 - Stones and bones in dungeons lie on the floor as it is drawn and tilt with it; none hang over a hollow or stick in a slope, and none lie where they would roll off.
 - Loose bones and skulls are models of their own, no longer a pile that hung together.
 - For the next sweep: `SOLVANE_DEMO=look` puts the player down in every town, dungeon and camp, and lists what flickers and what hangs in the air (docs/TESTING.md). The slow test `no_face_of_a_town_flickers` checks the towns' stone without a window.
+
+## 0.782 (2026-12-22)
+
+Less work per frame, with the same picture:
+
+- Engine 0.467: the clouds' shadow map is drawn an eighth a frame and only when something moved on; models with several levels of detail are looked at again only once you went far enough to change one; the HUD's shapes take their memory once; characters that look at nothing no longer have their bones searched every frame.
+- The cards of everything in your bags were made on every frame, with the inventory closed too. Now they are made while it is open, and twice a second for the field guide's tips.
+- With Engine 0.463 to 0.466: riders no longer fly off, bolts land on a target that ran, and a spell effect that cannot be shown says so once.
 
 ## 0.781 (2026-12-22)
 

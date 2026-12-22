@@ -4990,15 +4990,14 @@ impl PlayLoop {
         loot_click.tick(&host, who);
         loot_click.glints(world, &host, who)?;
         world.report("loot glints", loot_click.glinting());
-        if let Some(v) = item_view::inventory(&host, who, loot_click.open()) {
+        if host.player(who).is_some() {
             if guiding {
-                for card in v.cells.iter().filter_map(|(_, card)| card.as_ref()) {
-                    guide.rune |= card.set_rune;
-                    guide.scroll |= card.scribe;
-                    guide.upgrade |= card.upgrade && !card.set_rune;
-                }
+                let news = inv_ui.news(host, who, frame.time);
+                guide.rune |= news.rune;
+                guide.scroll |= news.scroll;
+                guide.upgrade |= news.upgrade;
             }
-            for i in inv_ui.draw(frame, &v) {
+            for i in inv_ui.draw(frame, host, who, loot_click.open()) {
                 if let Some(c) = character.as_mut().filter(|_| guiding) {
                     solvane_game::field_guide::FieldGuide::action(&mut c.guide, &i);
                 }

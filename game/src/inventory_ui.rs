@@ -11,14 +11,16 @@
 //! opened chest): click a thing to take it, or "Take all". What they take
 //! shows as a toast on the right.
 //!
-//! Draws from [`InventoryView`]; answers with intents, never edits anything.
+//! Draws from [`InventoryView`], made only while the screen is open; answers
+//! with intents, never edits anything.
 
-use crate::intent::Intent;
-use crate::host::rest_text;
+use crate::intent::{Intent, PlayerId};
+use crate::host::{rest_text, Host};
 use crate::item_view::{
-    rarity_rgb, slot_label, Card, HomeStoneView, InventoryView, LootView, HOME_STONE_ICON,
+    rarity_rgb, slot_label, BagNews, Card, HomeStoneView, InventoryView, LootView, HOME_STONE_ICON,
 };
 use crate::items_look::ItemLooks;
+use crate::loot_click::LootFrom;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
@@ -32,6 +34,9 @@ use std::path::{Path, PathBuf};
 /// under the tracked quest's note on the right.
 pub const LOOT_TOAST_TOP: f32 = 500.0;
 pub const LOOT_TOAST_STEP: f32 = 76.0;
+
+/// Seconds between two looks into the bags for the field guide.
+const NEWS_EVERY_S: f32 = 0.5;
 
 /// Height of the attribute row over the character sheet.
 const ATTR_ROW_H: f32 = 58.0;
@@ -138,6 +143,8 @@ pub struct InventoryUi {
     /// Which worn bags have their window open, by bag slot.
     bags_open: Vec<bool>,
     clicks: CarryClicks,
+    /// What lay in the bags at the last look, and when to look again.
+    news: (BagNews, f32),
     rules: &'static Rules,
     /// The class overview, the same window as on character creation.
     overview: crate::class_overview::ClassOverview,
@@ -155,6 +162,7 @@ impl InventoryUi {
             rune_clicked: None,
             bags_open: vec![],
             clicks: CarryClicks::default(),
+            news: (BagNews::default(), 0.0),
             rules,
             overview: crate::class_overview::ClassOverview::new(ui_dir),
             key: crate::top_bar::key_name(crate::options::Action::Inventory.default_key()),
@@ -199,19 +207,30 @@ impl InventoryUi {
         }
     }
 
-    /// Draws the open screen (or nothing) and the loot window; returns the intents asked for.
-    pub fn draw(&mut self, frame: &Frame, v: &InventoryView) -> Vec<Intent> {
+    /// What the field guide wants to know of the bags, looked up twice a second.
+    pub fn news(&mut self, host: &Host, who: PlayerId, now: f32) -> BagNews {
+        if now >= self.news.1 {
+            let news = crate::item_view::inventory(host, who).map(|v| v.news());
+            self.news = (news.unwrap_or_default(), now + NEWS_EVERY_S);
+        }
+        self.news.0
+    }
+
+    /// Draws the open screen (or nothing) and the loot window of the corpse
+    /// or cache `who` opened (`looting`, see [`crate::loot_click`]); returns
+    /// the intents asked for.
+    pub fn draw(&mut self, frame: &Frame, host: &Host, who: PlayerId, looting: Option<&LootFrom>) -> Vec<Intent> {
         let mut out = vec![];
         self.loot_closed = false;
-        if self.open {
-            self.screen(frame, v, &mut out);
+        if let Some(v) = self.open.then(|| crate::item_view::inventory(host, who)).flatten() {
+            self.screen(frame, &v, &mut out);
         }
         if !self.open {
             self.clicks = CarryClicks::default();
             self.overview.close();
         }
-        if let Some(l) = &v.loot {
-            self.loot_window(frame, l, self.open, &mut out);
+        if let Some(l) = looting.and_then(|from| crate::item_view::loot(host, who, from)) {
+            self.loot_window(frame, &l, self.open, &mut out);
         }
         out
     }

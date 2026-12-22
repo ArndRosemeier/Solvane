@@ -331,7 +331,7 @@ impl ItemsCheck {
             world.check("clicking the kill's body opened its loot", self.opened);
         }
         if self.on_quests && self.step >= 4 && self.bags_marked.is_none() {
-            self.bags_marked = crate::item_view::inventory(host, who, None).map(|v| {
+            self.bags_marked = crate::item_view::inventory(host, who).map(|v| {
                 ["Gnoll Fang", "Bone Fetish"].iter().all(|name| {
                     (v.cells.iter().filter_map(|(_, c)| c.as_ref()))
                         .any(|c| c.name == *name && c.quest)
@@ -348,7 +348,7 @@ impl ItemsCheck {
             );
         }
         if done && self.step >= 4 {
-            let bag = crate::item_view::inventory(host, who, None)
+            let bag = crate::item_view::inventory(host, who)
                 .and_then(|v| v.bags.first().map(|b| (b.card.is_some(), b.cells.len())));
             world.report("first bag slot (worn, cells)", format!("{bag:?}"));
             world.check(
