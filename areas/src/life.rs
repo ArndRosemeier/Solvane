@@ -1414,9 +1414,9 @@ fn place_region_life(
 /// Places each start town's ring (`starter_rings.json`): its groups in
 /// order, each at a spot of the ring where the level field fits it, clear
 /// of the town by the ring's `inner_m` (its rounds too), of every other
-/// group by `gap_m` and of a landmark's tougher camps by `tougher`. A line that finds room for fewer than
-/// half its groups is an error: the ring would be thin without anyone
-/// noticing.
+/// group by `gap_m` and of a landmark's tougher camps by `tougher`. A line
+/// that finds room for fewer than half its groups is an error: the ring
+/// would be thin without anyone noticing.
 fn plant_starter_rings(
     continent: &Continent,
     life: &LifeData,
@@ -1437,7 +1437,7 @@ fn plant_starter_rings(
             StartRing { ti, town, ring, place, st }
         })
         .collect();
-    let others: Vec<P2> = out.iter().map(|c| c.at).collect();
+    let others = standing(out);
     // Rings too far apart to meet are planted side by side; one that could
     // meet a ring before it waits for that one's groups.
     let planted = spread::map(&rings, |r| {
@@ -1450,8 +1450,7 @@ fn plant_starter_rings(
         let camps = match planted {
             Some(camps) => camps?,
             None => {
-                let others: Vec<P2> = out.iter().map(|c| c.at).collect();
-                r.plant(continent, life, levels, seed, &others)?
+                r.plant(continent, life, levels, seed, &standing(out))?
             }
         };
         for c in camps.iter().filter(|c| c.window.is_none()) {
@@ -1460,6 +1459,18 @@ fn plant_starter_rings(
         out.extend(camps);
     }
     Ok(())
+}
+
+/// A camp that stands before a ring is planted.
+struct Standing {
+    at: P2,
+    /// The level a ring's group shies from. A group of another ring has none.
+    top: Option<u32>,
+}
+
+fn standing(camps: &[PlannedCamp]) -> Vec<Standing> {
+    let top = |c: &PlannedCamp| c.mobs.iter().map(|m| m.level).max().filter(|_| !c.starter);
+    camps.iter().map(|c| Standing { at: c.at, top: top(c) }).collect()
 }
 
 /// What creatures of a kind may be: its levels.
@@ -1502,7 +1513,7 @@ impl StartRing<'_> {
         life: &LifeData,
         levels: LevelsOf,
         seed: u64,
-        others: &[P2],
+        others: &[Standing],
     ) -> Result<Vec<PlannedCamp>, AreaError> {
         let &StartRing { ti, town, ring, place, st } = self;
         let map = &continent.map;
@@ -1533,7 +1544,7 @@ impl StartRing<'_> {
                 let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
                 if !ground_ok(continent, p, Some(town), rules::PACK_SLOPE)
                     || !reach.reached(p)
-                    || others.iter().any(|q| dist(*q, p) < st.gap_m)
+                    || others.iter().any(|o| dist(o.at, p) < st.gap_m)
                     || out.iter().any(|c| dist(c.at, p) < st.gap_m)
                 {
                     continue;
@@ -1543,9 +1554,7 @@ impl StartRing<'_> {
                 let span = band.levels[1] - band.levels[0] + 1;
                 let lvl = band.levels[0] + (t * span as f32) as u32;
                 let tough = lvl + st.tougher.levels;
-                if out.iter().any(|c| {
-                    !c.starter && dist(c.at, p) < st.tougher.gap_m && c.mobs.iter().any(|m| m.level >= tough)
-                }) {
+                if others.iter().any(|o| o.top >= Some(tough) && dist(o.at, p) < st.tougher.gap_m) {
                     continue;
                 }
                 // Only in the town's own region: its kinds live there (the
