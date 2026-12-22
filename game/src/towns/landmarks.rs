@@ -164,6 +164,9 @@ struct Part {
     at: Place,
     levels: Vec<(PreparedMesh, f32)>,
     detail: bool,
+    /// Also the floor of the homes that stand on it, seen from indoors
+    /// when every door is shut.
+    indoors: bool,
 }
 
 enum Location {
@@ -223,12 +226,14 @@ impl Home {
             at: self.at,
             levels: self.shell,
             detail: false,
+            indoors: true,
         }
         .spawn(world, here, Location::Shared)?;
         Part {
             at: self.at,
             levels: self.trim,
             detail: true,
+            indoors: true,
         }
         .spawn(world, here, Location::Shared)?;
         for mesh in self.inside {
@@ -236,6 +241,7 @@ impl Home {
                 at: self.at,
                 levels: vec![(mesh, 70.)],
                 detail: false,
+                indoors: true,
             }
             .spawn(world, here, Location::Inside(room))?;
         }
@@ -320,6 +326,12 @@ impl Art {
         self.fixed(mesh, place, false);
     }
 
+    /// A deck that is the floor of the homes on it too: it stays drawn while
+    /// the camera is in one of them with the door shut.
+    pub(crate) fn deck(&mut self, mesh: Mesh, place: Place) {
+        self.split(mesh, place, false, true);
+    }
+
     pub(crate) fn home(
         &mut self,
         at: Place,
@@ -345,6 +357,10 @@ impl Art {
     // Keep material batches on the worker, split their draw bounds into
     // local cells. Only explicitly disposable decoration loses its shadow.
     fn fixed(&mut self, mesh: Mesh, place: Place, detail: bool) {
+        self.split(mesh, place, detail, false);
+    }
+
+    fn split(&mut self, mesh: Mesh, place: Place, detail: bool, indoors: bool) {
         #[cfg(test)]
         crate::flicker::placed(place);
         let mut parts = Vec::new();
@@ -359,7 +375,7 @@ impl Art {
             } else {
                 levels.push((part.prepare(), if detail { 95. } else { 2400. }));
             }
-            parts.push(Part { at, levels, detail });
+            parts.push(Part { at, levels, detail, indoors });
         }
         if !parts.is_empty() {
             self.meshes
@@ -375,7 +391,7 @@ impl Art {
         #[cfg(test)]
         crate::flicker::placed(at);
         let levels = levels.into_iter().map(|(m, reach)| (m.prepare(), reach)).collect();
-        let part = Part { at, levels, detail: false };
+        let part = Part { at, levels, detail: false, indoors: false };
         let batch = *self.sets.get_or_insert_with(|| {
             self.meshes.push((Pieces::Fixed(Vec::new()), at, Motion::Still));
             self.meshes.len() - 1
@@ -624,7 +640,8 @@ impl Art {
                     .iter()
                     .map(|(m, _)| m.vertex_count())
                     .sum::<usize>();
-                part.spawn(world, here, Location::Outside)?;
+                let location = if part.indoors { Location::Shared } else { Location::Outside };
+                part.spawn(world, here, location)?;
                 if vertices >= 50000 || world.picture_budget_spent() {
                     break;
                 }

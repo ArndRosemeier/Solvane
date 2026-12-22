@@ -195,7 +195,7 @@ impl Grove {
         let (mut paths, mut boxes) = walks::walks(self.stair_feet)?;
         engine::texgen::layer(engine::texgen::MedievalLayer::Oak).apply_triplanar(&mut paths)?;
         let mut art = Art::default();
-        art.add(paths, self.pose(Place::default()));
+        art.deck(paths, self.pose(Place::default()));
         let mut lamps = vec![];
         let mut doors = vec![];
         let mut add_home = |base: Place, mut home: cottage::Cottage| -> EngineResult<()> {
