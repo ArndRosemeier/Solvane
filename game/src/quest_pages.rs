@@ -76,27 +76,8 @@ impl QuestUi {
         {
             out.push(Intent::converse(&t.person, None));
         }
-        ui.text_field(
-            "talk-input",
-            cell(194., w - 278.),
-            &mut self.keyword,
-            "Keyword",
-            48,
-        );
-        if ui
-            .button(
-                "talk-ask",
-                cell(w - 78., 78.),
-                "Ask",
-                ButtonKind::Normal,
-                !self.keyword.trim().is_empty(),
-            )
-            .clicked
-        {
-            out.push(Intent::converse(
-                &t.person,
-                Some(self.keyword.trim().to_lowercase()),
-            ));
+        if ui.button("talk-done", cell(w - 118., 118.), "Close", ButtonKind::Normal, true).clicked {
+            self.close_talk();
         }
     }
 
@@ -255,7 +236,7 @@ impl QuestUi {
             let text = if self.pages.completed {
                 "No quests completed yet."
             } else if log.done.is_empty() && book.quest(crate::field_guide::BADGE_QUEST).is_some() {
-                "Looking for work? Find Rissa Brass at the market scales in Cinderwick. Click the red word “badge” and choose “Take it”."
+                "Looking for work? Find Rissa Brass at the market scales in Cinderwick. Select “One Badge, Two Owners” from her quests, then choose “Take it”."
             } else {
                 "Ask about work in town. Merchants and keepers also have a Talk button."
             };
@@ -366,7 +347,7 @@ impl QuestUi {
             0.3,
             0.,
         );
-        ui.ink_text(page, r + vec2(0., 130. + h), w, body, "ink_note", 0.32);
+        ui.ink_text(page, r + vec2(0., 130. + h), w, &body.replace(['[', ']'], ""), "ink_note", 0.32);
         if self.pages.completed {
             return;
         }
@@ -420,7 +401,7 @@ impl QuestUi {
     }
 }
 
-fn navigate(ui: &SkinUi, key: &str, at: Pos2, w: f32, index: &mut usize, total: usize) {
+pub(super) fn navigate(ui: &SkinUi, key: &str, at: Pos2, w: f32, index: &mut usize, total: usize) {
     for (forward, x, label, enabled) in [
         (false, 0., "Previous", *index > 0),
         (true, w - 116., "Next", *index + 1 < total),

@@ -1,6 +1,6 @@
 //! Talking to people and the quest journal, in living ink (the concept views
 //! in calibration/townsfolk/concept: the person's words in dark ink with red
-//! keywords to ask about, their name as the heading, ink buttons to take a
+//! links for local lore, their name as the heading, a levelled list to pick a
 //! quest; the journal a book with the quests on the left and the chosen one
 //! on the right). No markers float over anyone's head: who has work is found
 //! by talking.
@@ -19,6 +19,7 @@ mod tracker;
 mod compass;
 pub use compass::Compass;
 mod progress;
+mod offers;
 
 use crate::host::{Event, Host};
 use crate::intent::{Intent, PlayerId};
@@ -72,7 +73,7 @@ pub struct QuestUi {
     pages: pages::Pages,
     sketch: overlook::Sketch,
     talk_key: String,
-    keyword: String,
+    offer_page: usize,
     choices: Vec<(String, u32)>,
     history: Vec<Talk>,
     progress: Vec<progress::Notice>,
@@ -106,7 +107,7 @@ impl QuestUi {
             pages: Default::default(),
             sketch: Default::default(),
             talk_key: crate::top_bar::key_name(crate::options::Action::Talk.default_key()),
-            keyword: String::new(),
+            offer_page: 0,
             choices: vec![],
             history: vec![],
             progress: vec![],
@@ -133,13 +134,6 @@ impl QuestUi {
         self.talk.as_ref().map(|t| t.person.as_str())
     }
 
-    /// The keywords of the person's last answer.
-    pub fn keywords(&self) -> &[String] {
-        self.talk
-            .as_ref()
-            .map_or(&[], |t| t.reply.keywords.as_slice())
-    }
-
     /// The quest the person in the talk offers now.
     pub fn offer(&self) -> Option<&str> {
         self.talk.as_ref().and_then(|t| t.reply.offer.as_deref())
@@ -154,12 +148,16 @@ impl QuestUi {
         let title = |q: &str| book.quest(q).map_or(q.to_string(), |q| q.title.clone());
         match ev {
             Event::Said { who, reply } if *who == me => {
-                self.keyword.clear();
+                if self.talking_to() != Some(&reply.person) {
+                    self.offer_page = 0;
+                }
                 self.choices.clear();
                 self.pages.reward = None;
                 if let Some(old) = self.talk.take().filter(|t| t.person == reply.person) {
                     if self.history.len() >= 16 { self.history.remove(0); }
-                    if old.reply.review.is_empty() { self.history.push(old); }
+                    if old.reply.review.is_empty() && old.reply.offer.is_none() {
+                        self.history.push(old);
+                    }
                 } else {
                     self.history.clear();
                 }
@@ -180,7 +178,11 @@ impl QuestUi {
                     }
                 }
                 let text = match news {
-                    News::Accepted { quest } => format!("Quest taken: {}", title(quest)),
+                    News::Accepted { quest } => {
+                        self.offer_page = 0;
+                        self.history.clear();
+                        format!("Quest taken: {}", title(quest))
+                    }
                     News::Progress { quest, step, have, need } if *need > 1 => {
                         return Some(self.show_count(book, quest, *step, *have, *need));
                     }
@@ -213,7 +215,7 @@ impl QuestUi {
         match ev {
             Event::Said { reply, .. } => Some(format!("{}: {}",
                 book.person(&reply.person).map_or(reply.person.as_str(), |p| &p.name),
-                reply.text.replace('\n', " "))),
+                reply.text.replace(['[', ']'], "").replace('\n', " "))),
             _ => self.notes.last().map(|(line, _)| line.clone()),
         }
     }
@@ -284,7 +286,8 @@ impl QuestUi {
             );
         }
         if let Some(t) = self.talk.clone() {
-            self.talk_page(&ui, book, log, access, &t, now, &p.inventory, &mut out);
+            let talk_ui = frame.ui.skin(&skin, now).design_fit(size.x.max(1260.), 900.);
+            self.talk_page(&talk_ui, book, log, access, &t, now, &p.inventory, &mut out);
         }
         if self.journal {
             self.journal_book(&ui, book, log, host, who, &mut out);
@@ -315,20 +318,29 @@ impl QuestUi {
             return;
         };
         let size = ui.size();
-        let rect = Rect::from_min_size(pos2(size.x - 640.0, 110.0), vec2(560.0, self.talk_h));
+        let list = offers::rows(book, log, access, person);
+        let spread = !list.is_empty() && t.reply.review.is_empty();
+        let rect = if spread {
+            Rect::from_center_size(pos2(size.x * 0.5, 450.), vec2(1200., 770.))
+        } else {
+            Rect::from_min_size(pos2(size.x - 640., 80.), vec2(560., self.talk_h))
+        };
         // A new answer opens a fresh page, so the ink writes in again.
         let win = ui.window(Window::book(
             ("talk", t.person.as_str(), (t.since * 100.0) as i64),
             rect,
-            false,
+            spread,
         ));
         if win.closed {
             self.talk = None;
             return;
         }
         let page = win.book.expect("a book window has pages");
-        let l = rect.min + vec2(44.0, 40.0);
-        let w = rect.width() - 88.0;
+        if spread {
+            self.offer_list(ui, &page, t, &list, out);
+        }
+        let l = page.right.min + vec2(44.0, 40.0);
+        let w = page.right.width() - 88.0;
         ui.ink_label(
             &page,
             l,
@@ -355,7 +367,7 @@ impl QuestUi {
             &page,
             l + vec2(0.0, 98.0),
             w,
-            &t.reply.text,
+            &offers::dialogue(&t.reply.text, person, &list),
             "ink_body",
             "ink_red",
             0.25,
@@ -394,8 +406,7 @@ impl QuestUi {
             let (h, _) = ui.ink_text(&page, pos2(l.x, y), w, &reward, "ink_note", said.end + 0.2);
             y += h + 18.0;
             let can = book.can_take(log, &q.id, access);
-            let take = Rect::from_min_size(pos2(l.x, y), vec2(170.0, 44.0));
-            let later = Rect::from_min_size(pos2(l.x + 190.0, y), vec2(150.0, 44.0));
+            let take = Rect::from_min_size(pos2(l.x, y), vec2(w, 44.0));
             let ready = page.age > 0.4;
             if ui
                 .button(
@@ -409,18 +420,6 @@ impl QuestUi {
             {
                 out.push(Intent::AcceptQuest(q.id.clone()));
                 out.push(Intent::converse(&t.person, None));
-            }
-            if ui
-                .button(
-                    ("later", q.id.as_str()),
-                    later,
-                    "Not now",
-                    ButtonKind::Normal,
-                    ready,
-                )
-                .clicked
-            {
-                self.talk = None;
             }
             y += 44.0;
             if let Err(why) = can {
@@ -436,11 +435,11 @@ impl QuestUi {
                 );
             }
         }
-        self.dialogue_controls(ui, t, pos2(l.x, y + 6.), w, now, out);
+        let controls = if spread { (page.right.max.y - 85.).max(y + 6.) } else { y + 6. };
+        self.dialogue_controls(ui, t, pos2(l.x, controls), w, now, out);
         y += 50.;
         // Next frame the page fits what it holds.
         self.talk_h = (y - rect.min.y + 44.0).clamp(340.0, 770.0);
-        let _ = now;
     }
 
     fn journal_book(

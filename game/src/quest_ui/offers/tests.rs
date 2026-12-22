@@ -1,0 +1,257 @@
+use super::*;
+use solvane_rules::quests::{Active, Speaker};
+use solvane_rules::test_rules;
+
+fn book() -> QuestBook {
+    QuestBook::load(
+        solvane_base::repo::data().join("world/veridia/quests.json"),
+        test_rules(),
+    )
+    .unwrap()
+}
+
+fn speaker(class: &str) -> Speaker {
+    Speaker {
+        name: "Ash".into(),
+        people: "Human".into(),
+        class: class.into(),
+        level: 60,
+    }
+}
+
+#[test]
+fn rissa_shows_two_open_jobs_and_real_requirements_on_arrival() {
+    let b = book();
+    let p = b.person("rissa_brass").unwrap();
+    let mut log = QuestLog::default();
+    let list = rows(&b, &log, 1.into(), p);
+    assert!(list.len() > ROWS);
+    assert_eq!(list[0].quest.title, "One Badge, Two Owners");
+    assert_eq!(list[1].quest.id, "waterproof_contract");
+    assert!(list[..2]
+        .iter()
+        .all(|r| r.quest.level == 1 && r.caption() == "Available"));
+    assert!(list[2..].iter().all(|r| r.action(&p.id).is_none()));
+    assert!(list[2].caption().contains(&list[0].quest.title));
+    let brass = list
+        .iter()
+        .find(|r| r.quest.id == "brass_in_the_bilge")
+        .unwrap();
+    assert_eq!(brass.quest.level, 4);
+    assert_eq!(brass.caption(), "Needs level 3");
+    let text = dialogue(&p.hail, p, &list);
+    assert!(text.contains("badge") && !text.contains("[badge]") && text.contains("[passage]"));
+    log.done.insert(list[0].quest.id.clone());
+    let next = rows(&b, &log, 1.into(), p);
+    assert_eq!(
+        next.iter()
+            .filter(|r| r.caption().contains("choose one"))
+            .count(),
+        2
+    );
+    b.accept(&mut log, "the_crews_mark", 1).unwrap();
+    let taken = rows(&b, &log, 1.into(), p);
+    assert!(taken.iter().all(|r| r.quest.id != "the_cartels_mark"));
+    assert!(taken
+        .iter()
+        .any(|r| r.quest.id == "the_crews_mark" && r.state == State::Active));
+}
+
+#[test]
+fn every_job_has_a_direct_preview_without_accepting() {
+    let b = book();
+    let who = speaker("Monk");
+    for q in &b.file.quests {
+        let mut log = QuestLog::default();
+        log.done.extend(q.requires.done.iter().cloned());
+        if let Some(group) = &q.requires.after_choice {
+            let prior = b
+                .file
+                .quests
+                .iter()
+                .find(|p| p.requires.choice.as_ref() == Some(group))
+                .unwrap();
+            log.done.insert(prior.id.clone());
+        }
+        let p = b.person(&q.giver).unwrap();
+        let list = rows(&b, &log, who.level.into(), p);
+        let row = list.iter().find(|r| r.quest.id == q.id).unwrap();
+        let Some(Intent::Converse {
+            keyword: Some(key), ..
+        }) = row.action(&p.id)
+        else {
+            panic!("{}", q.id)
+        };
+        let reply = b.say(test_rules(), &mut log, &p.id, &key, &who).unwrap();
+        assert_eq!(reply.offer.as_ref(), Some(&q.id));
+        assert!(log.active.is_empty());
+    }
+}
+
+#[test]
+fn continue_is_bound_to_the_selected_errand_and_step_at_a_shared_speaker() {
+    let b = book();
+    let p = b.person("pax_bell").unwrap();
+    let mut log = QuestLog::default();
+    for (id, step) in [
+        ("the_missing_verse", 0),
+        ("the_flying_weight", 1),
+        ("payment_in_kind", 1),
+    ] {
+        log.active.insert(
+            id.into(),
+            Active {
+                step,
+                ..Default::default()
+            },
+        );
+    }
+    let list = rows(&b, &log, 10.into(), p);
+    assert_eq!(list.iter().filter(|r| r.caption() == "Continue").count(), 3);
+    let selected = list
+        .iter()
+        .find(|r| r.quest.id == "the_missing_verse")
+        .unwrap();
+    let Some(Intent::Converse {
+        keyword: Some(key), ..
+    }) = selected.action(&p.id)
+    else {
+        panic!()
+    };
+    for _ in 0..2 {
+        b.say(test_rules(), &mut log, &p.id, &key, &speaker("Monk"))
+            .unwrap();
+        assert!(log.active.values().all(|a| a.step == 1));
+    }
+}
+
+#[test]
+fn class_witness_and_daily_reset_follow_the_current_player() {
+    let b = book();
+    let mut log = QuestLog::default();
+    log.active.insert("the_cold_seal".into(), Active::default());
+    let p = b.person("rissa_brass").unwrap();
+    let access = Access {
+        level: 10,
+        class: "enchanter",
+        ..Default::default()
+    };
+    let list = rows(&b, &log, access, p);
+    let Some(Intent::Converse {
+        keyword: Some(key), ..
+    }) = list[0].action(&p.id)
+    else {
+        panic!()
+    };
+    assert_eq!(list[0].caption(), "Continue");
+    b.say(test_rules(), &mut log, &p.id, &key, &speaker("Monk"))
+        .unwrap();
+    assert_eq!(log.active["the_cold_seal"].step, 0);
+    b.say(test_rules(), &mut log, &p.id, &key, &speaker("Enchanter"))
+        .unwrap();
+    assert!(log.done.contains("the_cold_seal"));
+    let id = "a_runners_boots";
+    log.done.insert(id.into());
+    log.paid_day.insert(id.into(), 8);
+    let vek = b.person("vek_sixcups").unwrap();
+    for day in [8, 9] {
+        let list = rows(&b, &log, Access { day, ..access }, vek);
+        assert_eq!(
+            list.iter()
+                .any(|r| r.quest.id == id && r.action(&vek.id).is_some()),
+            day == 9
+        );
+    }
+}
+
+#[test]
+#[ignore = "slow: opens the game skin and routes pointer events through multiple book frames"]
+fn click_a_quest_in_rissas_book_without_using_a_word() {
+    use crate::host::{Kit, OpenGround};
+    use engine::egui::{self, Pos2};
+    use std::sync::Arc;
+    let book = Arc::new(book());
+    let mut host = Host::new(test_rules(), OpenGround, "Cinderwick", vec![]);
+    host.set_quests(book.clone());
+    let person = "rissa_brass";
+    host.set_quest_person(person, [0.; 3]);
+    let me = host
+        .join_as("Newcomer", Kit::new("monk", "human", 1), [0.; 3], 0.)
+        .unwrap();
+    let mut panel = QuestUi::new(
+        &solvane_base::repo::game().join("ui"),
+        test_rules(),
+        Default::default(),
+    )
+    .unwrap();
+    let mut frame = Frame {
+        dt: 0.05,
+        time: 1.,
+        fps: 20.,
+        width: 1600,
+        height: 900,
+        aspect: 16. / 9.,
+        first: false,
+        input: Default::default(),
+        ui: Default::default(),
+        sim: Default::default(),
+    };
+    host.apply_intent(me, Intent::converse(person, None));
+    let ctx = frame.ui.ctx().clone();
+    ctx.begin_pass(Default::default());
+    frame
+        .ui
+        .skin(&panel.skin, frame.time)
+        .preload(&["img/vellum.webp"])
+        .unwrap();
+    let _ = ctx.end_pass();
+    let mut click = |panel: &mut QuestUi, host: &mut Host, at: Option<Pos2>| {
+        for i in 0..10 {
+            for event in host.take_events() {
+                panel.on_event(&event.event, me, &book, frame.time);
+            }
+            let mut events = vec![];
+            if let Some(pos) = at.filter(|_| i == 8) {
+                events.push(egui::Event::PointerMoved(pos));
+                for pressed in [true, false] {
+                    events.push(egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: Default::default(),
+                    });
+                }
+            }
+            ctx.begin_pass(egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0., 0.), vec2(1600., 900.))),
+                events,
+                time: Some(frame.time as f64),
+                ..Default::default()
+            });
+            for intent in panel.draw(&frame, &book, host, me, Some(person)) {
+                host.apply_intent(me, intent);
+            }
+            let _ = ctx.end_pass();
+            frame.time += frame.dt;
+        }
+    };
+    click(&mut panel, &mut host, Some(pos2(490., 378.))); // Locked claim.
+    assert_eq!(panel.offer(), None);
+    click(&mut panel, &mut host, Some(pos2(700., 768.)));
+    assert_eq!(panel.offer_page, 1);
+    click(&mut panel, &mut host, Some(pos2(285., 768.)));
+    assert_eq!(panel.offer_page, 0);
+    click(&mut panel, &mut host, Some(pos2(490., 300.))); // Second offer.
+    click(&mut panel, &mut host, None);
+    assert_eq!(panel.offer(), Some("waterproof_contract"));
+    assert!(host.player(me).unwrap().kit.quests.active.is_empty());
+    click(&mut panel, &mut host, Some(pos2(490., 220.))); // Compare without accepting.
+    click(&mut panel, &mut host, None);
+    assert_eq!(panel.offer(), Some("one_badge_two_owners"));
+    let take_y = 65. + panel.talk_h - 116.;
+    click(&mut panel, &mut host, Some(pos2(1100., take_y)));
+    click(&mut panel, &mut host, None);
+    let active = &host.player(me).unwrap().kit.quests.active;
+    assert!(active.contains_key("one_badge_two_owners"));
+    assert_eq!(active.len(), 1);
+}

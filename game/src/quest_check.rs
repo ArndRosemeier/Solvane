@@ -28,8 +28,7 @@ pub struct QuestCheck {
     at: f32,
     giver: Option<String>,
     offer: Option<String>,
-    /// The keyword asked about.
-    asked: Option<String>,
+    selected: bool,
     pub talked: bool,
     pub taken: Option<String>,
 }
@@ -66,26 +65,22 @@ impl QuestCheck {
             }
             // A moment to settle (the camera follows), then hail.
             1 if now > self.at + 2.0 => {
-                out.push(Intent::Hail {
-                    person: self.giver.clone().expect("set in step 0"),
-                });
+                out.push(Intent::converse(self.giver.as_deref().expect("set in step 0"), None));
                 (self.step, self.at) = (2, now);
             }
             2 => {
                 if ui.talking_to() == self.giver.as_deref() {
                     self.talked = true;
                     self.offer = ui.offer().map(str::to_string);
-                    match (&self.offer, self.asked.clone(), ui.keywords().first()) {
-                        // Work comes up when asked about: ask about the first keyword.
-                        (None, None, Some(k)) if now > self.at + TALK_S * 0.5 => {
-                            self.asked = Some(k.clone());
-                            out.push(Intent::Ask {
-                                person: self.giver.clone().expect("set in step 0"),
-                                keyword: k.clone(),
-                            });
-                            self.at = now;
+                    match (&self.offer, self.selected) {
+                        (None, false) if now > self.at + TALK_S * 0.5 => {
+                            if let Some(intent) = ui.first_offer(host, who) {
+                                out.push(intent);
+                                self.selected = true;
+                                self.at = now;
+                            }
                         }
-                        (Some(q), _, _) if now > self.at + TALK_S => {
+                        (Some(q), _) if now > self.at + TALK_S => {
                             out.push(Intent::AcceptQuest(q.clone()));
                             ui.close_talk();
                             (self.step, self.at) = (3, now);
@@ -134,7 +129,7 @@ impl QuestCheck {
         world.report("quest_demo_step", self.step);
         world.report("quest_giver", self.giver.clone().unwrap_or_default());
         world.report("quest_talked", self.talked);
-        world.report("quest_asked", self.asked.clone().unwrap_or_default());
+        world.report("quest_selected", self.selected);
         world.report("quest_offered", self.offer.clone().unwrap_or_default());
         world.report("quest_taken", self.taken.clone().unwrap_or_default());
     }
