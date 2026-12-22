@@ -1215,7 +1215,7 @@ mod tests {
             .unwrap();
         };
         let fang_card = |h: &Host| {
-            let v = crate::item_view::inventory(h, me, None).unwrap();
+            let v = crate::item_view::inventory(h, me).unwrap();
             (v.cells.into_iter())
                 .filter_map(|(l, c)| c.map(|c| (l, c)))
                 .find(|(_, c)| c.name == "Gnoll Fang")
