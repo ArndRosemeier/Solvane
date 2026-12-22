@@ -1,8 +1,9 @@
 //! Corner pins measured in the GLBs' local space. The web and its rock
 //! shoulders are one placement. Reject the whole web if any foot lacks
 //! ground or would block a passage.
-use super::{hollow::in_route, Dress, Warren};
+use super::{hollow::in_route, Dress, PropLook, Warren};
 use engine::prelude::*;
+use std::collections::BTreeMap;
 
 struct Pin {
     at: Vec3,
@@ -105,6 +106,20 @@ fn supports(
             })
         })
         .collect()
+}
+
+/// Whether a chamber's web would be drawn where it is planned: the very rule
+/// that places it later. True for everything that is no web.
+pub(super) fn hold(w: &Warren, d: &Dress, props: &BTreeMap<String, PropLook>) -> bool {
+    if pins(&d.prop).is_empty() {
+        return true;
+    }
+    // A chamber's floor comes from the warren, never from the land.
+    let land = |_: f32, _: f32| f32::NAN;
+    props
+        .get(&d.prop)
+        .and_then(|look| d.pose(w, &land, look.scale).ok())
+        .is_some_and(|web| Anchors::default().accept(w, d, web, &land))
 }
 
 // Mutate only via Anchors::accept, so partial sets never reach the world.

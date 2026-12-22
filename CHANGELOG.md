@@ -2,6 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.791 (2026-12-22)
+
+- Look for a gold **!** over someone offering a quest. A blue **?** means you can advance a conversation and a gold **?** means you can turn a quest in. Both maps use the same signs.
+- The brass and moon-glass signs greet you as you approach. Take a job and the gold sign spins into sparks. Under **Settings → Interface** you can hide overhead signs or show a grey **!** for locked quests.
+
+## 0.790 (2026-12-22)
+
+The third round of the visual sweep (Engine 0.475).
+
+- The embassies' piers, tusks and lettering no longer flicker. The slow test `no_face_of_an_embassy_flickers` guards them.
+- Houses whose upper storey stands out over the street are closed from below. One looked up between the joists and through the house to the sky.
+- Graveyards have worn, leaning headstones in four shapes, some with a fresh mound, instead of blocks.
+- Spider webs hang only where every end finds rock, with their cocoons. In the Salt Loom one web was missing its anchor and vanished.
+- Fen sedge grows in the fen and the shoals' marsh plants stay there. They had spread to about a dozen other regions that share the same ground.
+- The Red Crags and the Bloodsteppe are strewn with broken, flat-faced stone. The round pebbles there belonged in a river.
+- Barrels bulge and have staves and hoops. Skulls on stakes have eye sockets and a jaw, chains have links, dry scrub is a bush of twigs, and stones fallen from walls are chipped.
+- The look sweep has a third finder, for surfaces drawn from one side only that a player can see from behind (docs/TESTING.md).
+
 ## 0.789 (2026-12-22)
 
 Less work for the graphics card (Engine 0.473), picked from two measured runs at Oakhaven. The gain on a real card is not measured yet.

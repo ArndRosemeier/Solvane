@@ -33,11 +33,11 @@ fn on_dial(delta: Vec2, metres: f32) -> (Vec2, Option<f32>) {
     }
 }
 
-fn pin(ui: &SkinUi, p: Pos2, me: Pos2) {
+fn pin(ui: &SkinUi, p: Pos2, me: Pos2, m: &MapPerson) {
     // At arm's length don't cover the player's heading arrow.
     if p.distance(me) >= 18. {
         ui.glass_panel(Rect::from_center_size(p, Vec2::splat(22.)), [11.; 4]);
-        ui.map_pin(p, MapPin::Quest, 1.);
+        m.symbol(ui, p);
     }
 }
 
@@ -59,17 +59,13 @@ pub(super) fn dial(
         ui.map_pin(at, MapPin::Pointer(angle), 1.);
     }
     let p = c + offset;
-    pin(ui, p, c);
+    pin(ui, p, c, m);
     let line = label(m, v.me);
     let width = (ui.text_width(m.name, "tip") + 26.).max(ui.text_width(&line, "small"));
     let panel = location_plaque(pos2(c.x, plaque.bottom() + 26.), ui.size().x, width);
     ui.glass_panel(panel, [6.; 4]);
     let at = panel.center() - vec2(0., 9.);
-    ui.map_pin(
-        at - vec2(ui.text_width(m.name, "tip") * 0.5 + 6., 0.),
-        MapPin::Quest,
-        1.,
-    );
+    m.symbol(ui, at - vec2(ui.text_width(m.name, "tip") * 0.5 + 6., 0.));
     ui.label(at + vec2(11., 0.), Align2::CENTER_CENTER, m.name, "tip");
     ui.label(
         panel.center() + vec2(0., 10.),
@@ -100,7 +96,7 @@ pub(super) fn page(
         return;
     }
     let me = to_ui(v.me);
-    pin(ui, p, me);
+    pin(ui, p, me, m);
     let text = format!("{} · {}", m.name, label(m, v.me));
     let width = ui.text_width(&text, "small") + 40.;
     let y = if p.y < vp.top() + 45. || (me.y < p.y && p.y - me.y < 48. && p.y < vp.bottom() - 45.) {
@@ -112,7 +108,7 @@ pub(super) fn page(
     let x = p.x.clamp(vp.left() + half, vp.right() - half);
     let panel = Rect::from_center_size(pos2(x, y), vec2(width, 26.));
     ui.glass_panel(panel, [6.; 4]);
-    ui.map_pin(panel.left_center() + vec2(14., 0.), MapPin::Quest, 1.);
+    m.symbol(ui, panel.left_center() + vec2(14., 0.));
     ui.label(
         panel.center() + vec2(10., 0.),
         Align2::CENTER_CENTER,
@@ -150,7 +146,7 @@ mod tests {
         let target = contact(&kit);
         assert_eq!(target, Some("boro_rivet"));
         let people = [
-            MapPerson::live(&rules, &book, "boro_rivet", smithy, None, &kit, 1, target).unwrap(),
+            MapPerson::live(&rules, &book, "boro_rivet", smithy, None, &kit, 1, target, false).unwrap(),
             MapPerson::live(
                 &rules,
                 &book,
@@ -160,12 +156,14 @@ mod tests {
                 &kit,
                 1,
                 target,
+                false,
             )
             .unwrap(),
         ];
         assert_eq!(sorted_people(&people)[0].name, "Mili Tongs");
         let m = people.iter().find(|m| m.destination.is_some()).unwrap();
         assert_eq!(m.name, "Boro Rivet");
+        assert_eq!(m.sign, Some(QuestMark::Talk));
         assert_eq!(label(m, market), "Smithy · 159 m west");
         let delta = vec2(smithy[0] - market[0], smithy[1] - market[1]);
         let (p, arrow) = on_dial(delta, MINI_RADII_M[0]);
@@ -176,6 +174,8 @@ mod tests {
         assert!(close.x < -18. && rim.is_none());
         kit.quests.active.get_mut(BADGE_QUEST).unwrap().step = 1;
         assert_eq!(contact(&kit), Some("rissa_brass"));
+        let hand_in = MapPerson::live(rules, &book, "rissa_brass", market, None, &kit, 1, contact(&kit), false).unwrap();
+        assert_eq!(hand_in.sign, Some(QuestMark::Return));
         kit.quests.active.clear();
         assert!(contact(&kit).is_none());
     }

@@ -660,6 +660,7 @@ pub fn compile_gpu_scatter(
     let push_spec = |out: &mut Vec<GpuScatterRule>,
                      biome_id: &str,
                      spec: &GpuScatterSpec,
+                     home: Option<[[f32; 2]; 2]>,
                      resolve: &dyn Fn(&str) -> Option<usize>|
      -> EngineResult<()> {
         if spec.roles.is_empty() {
@@ -681,7 +682,15 @@ pub fn compile_gpu_scatter(
             }
             mask |= 1 << idx;
         }
-        let candidate = build_gpu_scatter_rule(spec, mask)?;
+        let mut candidate = build_gpu_scatter_rule(spec, mask)?;
+        if spec.only_here {
+            let [min, max] = home.ok_or_else(|| {
+                EngineError::InvalidValue(format!(
+                    "gpu_scatter in biome '{biome_id}': only_here needs a region of the map"
+                ))
+            })?;
+            candidate = candidate.within(min, max);
+        }
         if let Some(existing) = out
             .iter_mut()
             .find(|r| r.layer_mask(0) == candidate.layer_mask(0))
@@ -695,7 +704,7 @@ pub fn compile_gpu_scatter(
 
     // Suncoast / fallback authored-area biome roles (indices 0..6 in Palette::sets).
     for spec in &area.biome.gpu_scatter {
-        push_spec(&mut out, &area.biome.id, spec, &suncoast_role_layer)?;
+        push_spec(&mut out, &area.biome.id, spec, None, &suncoast_role_layer)?;
     }
 
     // Continent region recipes, mapped through palette.roles.
@@ -714,7 +723,8 @@ pub fn compile_gpu_scatter(
         })?;
         let resolve = |role: &str| recipes::region_role_slot(role).map(|slot| role_indices[slot]);
         for spec in &rc.gpu_scatter {
-            push_spec(&mut out, &rc.id, spec, &resolve)?;
+            let home = recipes.homes.get(ri).copied();
+            push_spec(&mut out, &rc.id, spec, home, &resolve)?;
         }
     }
 
@@ -777,6 +787,7 @@ fn build_gpu_scatter_rule(
         GpuScatterKind::Fern => ScatterKind::Fern,
         GpuScatterKind::Reed => ScatterKind::Reed,
         GpuScatterKind::Tussock => ScatterKind::Tussock,
+        GpuScatterKind::Shard => ScatterKind::Shard,
     };
     let mut rule = GpuScatterRule::new(kind).layer_mask(mask);
     if let Some(v) = spec.min_layer_weight {
@@ -5557,7 +5568,7 @@ mod tests {
         let pal = Palette::from_paint(p, &recipes).unwrap();
 
         // A red-earth building pad must never inherit the Bloodsteppe's
-        // pebble mask. Its wild floor must keep that same rule.
+        // broken stone. Its wild floor must keep that same rule.
         let rules = compile_gpu_scatter(&pal, &recipes, &area).unwrap();
         let mut pads = 0;
         for (region, slots) in map.regions.iter().zip(&pal.roles) {
@@ -5565,7 +5576,7 @@ mod tests {
                 continue;
             };
             if region.biome == "the_eastern_bloodsteppe" {
-                assert!(rules.iter().any(|r| r.kind == ScatterKind::Pebble
+                assert!(rules.iter().any(|r| r.kind == ScatterKind::Shard
                     && r.layer_mask & (1 << slots[recipes::FLOOR]) != 0));
             }
             let pad = slots[recipes::TOWN_EARTH];
@@ -5579,6 +5590,22 @@ mod tests {
             }
         }
         assert!(pads >= 6);
+
+        // The fen's sedge keeps to the fen: Oakhaven's green is painted with
+        // the same moss, and stood full of it.
+        let sedge = |x: f32, z: f32, biome: &str| {
+            let i = map.regions.iter().position(|r| r.biome == biome).unwrap();
+            let layer = pal.roles[i].unwrap()[recipes::SCRUB];
+            let at = engine::glam::Vec2::new(x, z);
+            rules.iter().any(|r| {
+                r.kind == ScatterKind::Tussock
+                    && r.matches_layer(layer)
+                    && r.within.0.cmple(at).all()
+                    && r.within.1.cmpge(at).all()
+            })
+        };
+        assert!(sedge(1300., 2150., "duskhollow_fen"));
+        assert!(!sedge(-150., -2340., "oakhaven_the_pineward_march"));
 
         // Count raw authored specs across Suncoast + all region recipes.
         let raw_count: usize = area.biome.gpu_scatter.len()
@@ -5658,6 +5685,7 @@ mod tests {
 
         // Unknown role fails loudly.
         area.biome.gpu_scatter = vec![GpuScatterSpec {
+            only_here: false,
             kind: GpuScatterKind::Pebble,
             roles: vec!["not_a_role".into()],
             min_layer_weight: None,
@@ -5686,6 +5714,7 @@ mod tests {
         // Exceeding MAX_SCATTER_RULES (17 distinct uncoalesceable rules) fails loudly.
         area.biome.gpu_scatter = (0..=MAX_SCATTER_RULES as u32)
             .map(|i| GpuScatterSpec {
+                only_here: false,
                 kind: GpuScatterKind::Pebble,
                 roles: vec!["turf".into()],
                 min_layer_weight: None,

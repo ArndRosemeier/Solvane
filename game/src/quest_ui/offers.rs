@@ -102,11 +102,7 @@ pub(super) fn rows<'a>(
     for q in &book.file.quests {
         if let Some(active) = log.active.get(&q.id) {
             let step = q.steps.get(active.step);
-            let witness = step.and_then(|s| {
-                s.witnesses
-                    .iter()
-                    .find(|w| w.to == person.id && w.class == access.class)
-            });
+            let witness = step.and_then(|s| s.witness(&person.id, access.class));
             let state = if let Some(w) = witness {
                 State::Continue(active.step, Some(w.keyword.as_str()))
             } else if book.current_contact(log, &q.id) == Some(&person.id) {

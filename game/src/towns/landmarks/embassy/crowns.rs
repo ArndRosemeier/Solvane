@@ -90,7 +90,8 @@ impl Embassy<'_> {
                 self.pitch(2.5, 1.25, 0., rgb(143, 57, 35))?;
                 for s in SIDES {
                     let p = v(s * 5.57, 0.35, -3.71);
-                    self.masonry(v(s * 5.51, 0.37, -3.71), v(1.59, 0.74, 1.81), d.shadow)?;
+                    // Its foot stands in the flags, below the side wall's.
+                    self.masonry(v(s * 5.51, 0.36, -3.71), v(1.59, 0.76, 1.81), d.shadow)?;
                     self.solid(v(s * 4.93, 2.18, -4.19), v(1.81, 3.28, 1.48));
                     tusk(
                         &mut self.w.metal,
