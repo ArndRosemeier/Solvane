@@ -6,8 +6,10 @@
 //! There is no stand-in: a missing base, hair piece or garment is an error
 //! that names the file ([`missing_assets`] lists them all at start).
 
+pub mod features;
 mod model_shelf;
 mod shared_hair;
+pub mod skins;
 
 use solvane_base::rng::Rng;
 use solvane_base::srgb::Srgb;
@@ -92,7 +94,8 @@ pub struct FaceTuning {
     pub note: String,
     /// The least range a slider offers, in its own units.
     pub reach: BTreeMap<String, [f32; 2]>,
-    /// Where a people's faces sit on a slider, relative to the base face.
+    /// Where a people's faces sit on a slider, relative to the base face
+    /// ("elf": both bodies, "human-m": one, on top of that).
     pub people: BTreeMap<String, BTreeMap<String, f32>>,
 }
 
@@ -104,13 +107,15 @@ impl FaceTuning {
 
     /// The sliders of `people` moved to the people's own faces and widened to
     /// their reach. A slider the file names that the base lacks is an error.
-    pub fn apply(&self, people: &str, face: &mut [FaceSlider]) -> EngineResult<()> {
+    pub fn apply(&self, people: &str, body: Body, face: &mut [FaceSlider]) -> EngineResult<()> {
         let unknown = |name: &str| {
             EngineError::InvalidValue(format!(
                 "data/looks/faces.json names face slider {name:?}, which the {people} bases lack"
             ))
         };
-        for (name, &offset) in self.people.get(people).into_iter().flatten() {
+        let own = format!("{people}-{}", body.id());
+        let offsets = [people, &own].into_iter().filter_map(|k| self.people.get(k));
+        for (name, &offset) in offsets.flatten() {
             let f = face
                 .iter_mut()
                 .find(|f| &f.slider == name)
@@ -209,7 +214,7 @@ impl Base {
             return Err(missing(&path, "the base's look"));
         }
         let mut look: BaseLook = solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
-        FaceTuning::load(root)?.apply(people, &mut look.face)?;
+        FaceTuning::load(root)?.apply(people, body, &mut look.face)?;
         if look.height_m <= 0.1 {
             return Err(EngineError::InvalidValue(format!(
                 "{}: height_m is missing",
@@ -373,8 +378,19 @@ fn names(base: &Base, part: &str, fallback: &[&str]) -> Vec<String> {
 
 /// The base dressed in a look: the hair pieces attached and every tint
 /// applied. Players dress before their garments, crowds after. Face sliders are morph
-/// weights on the spawned entity: [`face_weights`].
-pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResult<()> {
+/// weights on the spawned entity: [`face_weights`]. The face's shape is worked
+/// into the head here ([`features`]): the answer takes along what is put on
+/// the head later.
+pub fn dress(
+    model: &mut AnimatedModel,
+    base: &Base,
+    look: &Look,
+) -> EngineResult<Option<features::Shift>> {
+    let shift = features::shape(model, base, &look.face)?;
+    skins::wear(model, base, &look.complexion)?;
+    if let Some(map) = model.meshes.iter_mut().find(|m| m.material == "head").and_then(|m| m.albedo.as_mut()) {
+        crate::portrait::settle_lips(map, if look.body == Body::M { 0.66 } else { 0.48 });
+    }
     let mut hair_mats: Vec<String> = names(
         base,
         "hair",
@@ -385,11 +401,13 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
         wanted.push(look.hair.clone());
     }
     wanted.push(look.beard.clone());
-    if let Some(b) = base.look.default.get("eyebrows") {
-        wanted.push(b.clone());
+    if look.brows.is_empty() {
+        wanted.extend(base.look.default.get("eyebrows").cloned());
+    } else {
+        wanted.push(look.brows.clone());
     }
     for id in wanted.iter().filter(|w| !w.is_empty()) {
-        let piece = base.load_piece(model, id)?;
+        let piece = base.load_piece(model, id, shift.as_ref())?;
         for m in &piece.meshes {
             if is_hair_material(&m.material) {
                 hair_mats.push(m.material.clone());
@@ -418,7 +436,7 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
     // thread), so the first drawing does not read megabytes on the main thread.
     model.pack();
     model.prepare();
-    Ok(())
+    Ok(shift)
 }
 
 /// Morph weights for the face sliders the look sets (the base's sliders only).
@@ -437,7 +455,8 @@ pub fn face_weights(base: &Base, look: &Look) -> Vec<(String, f32)> {
 /// spread, a little narrower than it (Arnd: Random always gives a
 /// well-rounded character; odd faces only through the sliders).
 pub fn random_face(base: &Base, dice: &mut Rng) -> BTreeMap<String, f32> {
-    base.look
+    let mut face = base
+        .look
         .face
         .iter()
         .map(|f| {
@@ -447,7 +466,18 @@ pub fn random_face(base: &Base, dice: &mut Rng) -> BTreeMap<String, f32> {
                 v.clamp(f.min.min(f.max), f.max.max(f.min)),
             )
         })
-        .collect()
+        .collect();
+    features::roll(&mut face, dice);
+    face
+}
+
+/// Rolls a whole face into `look`: shape, sliders, skin and brows. A crowd
+/// shares a few skins.
+pub fn roll_face(base: &Base, look: &mut Look, crowd: bool, dice: &mut Rng) {
+    look.face = random_face(base, dice);
+    look.complexion = skins::Skins::get().roll(look.body, crowd, dice);
+    let brows: Vec<_> = base.pieces("eyebrows").collect();
+    look.brows = dice.pick(&brows).map(|b| b.id.clone()).unwrap_or_default();
 }
 
 /// Every asset file the game needs that is not there (the people bases,
@@ -468,12 +498,15 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
     if clips {
         need(clip_pack(root));
     }
+    let mut own_skins = vec![];
     for p in PEOPLES {
         for b in [Body::F, Body::M] {
             let dir = mh.join("peoples").join(format!("{p}-{}", b.id()));
             need(dir.join("character.glb"));
             need(dir.join("look.json"));
+            need(dir.join("features.bin"));
             let look = solvane_base::files::read_json::<BaseLook>(&dir.join("look.json")).ok();
+            own_skins.extend(look.iter().map(|l| l.spec.skin.texture.clone()));
             for h in look.iter().flat_map(|l| l.hair.iter()) {
                 need(dir.join(&h.file));
             }
@@ -483,6 +516,7 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
             }
         }
     }
+    skins::needed(&mh.join("peoples"), own_skins.into_iter()).into_iter().for_each(&mut need);
     for g in garments {
         need(mh.join("garments").join(format!("{g}.glb")));
         need(mh.join("garments").join(format!("{g}.json")));
@@ -522,7 +556,7 @@ fn face_tuning_starts_thinner_lips_and_reaches_a_visible_range() {
         .collect();
     for (people, sliders) in &tuning.people {
         assert!(
-            PEOPLES.contains(&people.as_str()),
+            PEOPLES.contains(&people.trim_end_matches("-f").trim_end_matches("-m")),
             "unknown people {people}"
         );
         assert!(
@@ -541,23 +575,28 @@ fn face_tuning_starts_thinner_lips_and_reaches_a_visible_range() {
         min: -0.35,
         max: 0.36,
     };
-    let mut face = vec![lips.clone()];
-    tuning.apply("elf", &mut face).unwrap();
+    // Lips first, then every other slider the file names.
+    let named = tuning.reach.keys().chain(tuning.people.values().flat_map(|p| p.keys()));
+    let others: std::collections::BTreeSet<&String> = named.filter(|n| *n != &lips.slider).collect();
+    let others = others.into_iter().map(|n| FaceSlider { slider: n.clone(), ..lips.clone() });
+    let all: Vec<FaceSlider> = std::iter::once(lips.clone()).chain(others).collect();
+    let mut face = all.clone();
+    tuning.apply("elf", Body::F, &mut face).unwrap();
     let f = &face[0];
     assert!(f.mean <= -2.0, "elves start with thinner lips: {f:?}");
     assert!(f.min <= -4.0 && f.max >= 3.0 && f.min <= f.mean && f.mean <= f.max);
     // Give the tusks clearance while keeping the full slider range.
-    let mut face = vec![lips.clone()];
-    tuning.apply("orc", &mut face).unwrap();
+    let mut face = all.clone();
+    tuning.apply("orc", Body::F, &mut face).unwrap();
     assert!(face[0].mean < 0.0 && face[0].min <= -4.0 && face[0].max >= 3.0);
     // A people the file does not move keeps its mean but gets the reach.
-    let mut face = vec![lips.clone()];
-    tuning.apply("goblin", &mut face).unwrap();
+    let mut face = all.clone();
+    tuning.apply("goblin", Body::F, &mut face).unwrap();
     assert_eq!(face[0].mean, 0.0);
     assert!(face[0].max - face[0].min >= 7.0);
     // A slider the bases lack is an error, not skipped.
     let mut none = vec![];
-    assert!(tuning.apply("elf", &mut none).is_err());
+    assert!(tuning.apply("elf", Body::F, &mut none).is_err());
 }
 
 #[test]
@@ -797,6 +836,8 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
                     beard: h.id.clone(),
                     hair_colour,
                     skin_colour,
+                    brows: String::new(),
+                    complexion: String::new(),
                     eye_colour,
                 };
                 let mut model = base_model.clone();
@@ -942,6 +983,8 @@ fn all_15_legacy_beards_dress_cleanly_through_engine() {
                     beard: h.id.clone(),
                     hair_colour,
                     skin_colour,
+                    brows: String::new(),
+                    complexion: String::new(),
                     eye_colour,
                 };
                 let mut model = base_model.clone();

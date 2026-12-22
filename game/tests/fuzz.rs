@@ -113,6 +113,8 @@ fn character(rng: &mut SplitMix64, seat: u8) -> CharacterSave {
             beard: String::new(),
             hair_colour: Some(engine::srgb::Srgb([0x5a, 0x3c, 0x26])),
             skin_colour: None,
+            brows: String::new(),
+            complexion: String::new(),
             eye_colour: Some(engine::srgb::Srgb([0x4a, 0x6b, 0x8a])),
         },
         world: "Veridia".into(),

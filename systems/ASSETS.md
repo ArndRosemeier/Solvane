@@ -10,6 +10,9 @@ lists every missing file (`game/src/main.rs` `check_assets`, `character::missing
 | `assets/metahuman/actors-player.glb` (+ `.spec.json`) | the default player (demos, verify runs) | Actors `mh-export.mjs` (`GAME=1`) | Epic MetaHuman |
 | `assets/metahuman/garments/<id>.glb/.json` | the garments fitted to that player | Actors `mh-export.mjs` | Epic MetaHuman (fitted to it) |
 | `assets/metahuman/peoples/<people>-<f\|m>/` | the 20 people bases: `character.glb`, `look.json`, `hair/`, `garments/` | Actors (wardrobe thread) | Epic MetaHuman |
+| `assets/metahuman/peoples/<people>-<f\|m>/features.bin` | 20 real MetaHuman faces fitted to that base, as moves of its head's vertices: every face is a mix of them | Actors `mh-features.mjs`; names vertices by their place in `character.glb`, so make both anew together | Epic MetaHuman |
+| `assets/metahuman/skins/` | the scanned skins a face can have (colour and relief) | `tools/skins/build.py` from the MetaHuman data of an Actors release; which ones: `data/looks/skins.json` | Epic MetaHuman |
+| `assets/hair/*.png` | the strands every haircut and beard is drawn with, in the hair files' own layout | `tools/hair/strands.py` | made for this project |
 | `assets/mixamo/clips.pack` | the combat clips, encrypted | `pack_clips` from PrivateAssets `mixamo/clips/` | Adobe Mixamo, game use only |
 | `assets/rbstudio/clips.pack` | work clips (humanoid mobs, the towns' people's stances), encrypted | `tools/clips/rbstudio_clips.py` + `pack_clips` from PrivateAssets `fab-rbstudio-survivors/` | RBStudio on Fab (Standard License), inside the game only |
 | `assets/sounds/<set>_<n>.ogg` (+ `manifest.json`) | every sound effect, in sets of variants | `tools/sounds/make.py` (Seed Audio through OpenRouter); see [`SOUNDS.md`](SOUNDS.md) | generated for this project, provider's terms |

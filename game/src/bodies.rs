@@ -74,6 +74,7 @@ pub const RUN_STEP: &str = "run_step";
 pub struct PlayerRig {
     saddle: riding::Saddle,
     fit: Option<crate::physique::Fit>,
+    shift: Option<std::sync::Arc<crate::character::features::Shift>>,
     pub model: Arc<AnimatedModel>,
     /// "metahuman", for reports.
     pub kind: &'static str,
@@ -150,7 +151,7 @@ pub fn player_rig_as(
     abilities: &[Ability],
     character: Option<(&crate::character::Base, &solvane_rules::save::Look)>,
 ) -> EngineResult<PlayerRig> {
-    let PlayerModel { mut model, fit, kind, dir, file, } =
+    let PlayerModel { mut model, fit, shift, kind, dir, file, } =
         load_player_model(character, root)?;
 
     // The combat clips, from the encrypted library (opened in memory only).
@@ -268,6 +269,7 @@ pub fn player_rig_as(
     Ok(PlayerRig {
         saddle,
         fit,
+        shift,
         model: Arc::new(model),
         kind,
         graph: g,
@@ -317,6 +319,7 @@ impl PlayerRig {
 struct PlayerModel {
     model: AnimatedModel,
     fit: Option<crate::physique::Fit>,
+    shift: Option<std::sync::Arc<crate::character::features::Shift>>,
     kind: &'static str,
     dir: PathBuf,
     file: String,
@@ -349,8 +352,9 @@ fn load_player_model(character: Option<(&crate::character::Base, &solvane_rules:
     if let Some(fit) = fit {
         fit.apply(&mut model, false);
     }
+    let mut shift = None;
     if let Some((base, look)) = character {
-        crate::character::dress(&mut model, base, look)?;
+        shift = crate::character::dress(&mut model, base, look)?.map(std::sync::Arc::new);
         if look.persona.disposition == solvane_rules::save::Disposition::Mischievous {
             crate::face::add_smirk(&mut model);
         }
@@ -363,7 +367,7 @@ fn load_player_model(character: Option<(&crate::character::Base, &solvane_rules:
             model.set_look(cloth, SurfaceLook::cloth([0.25, 0.25, 0.25]));
         }
     }
-    Ok(PlayerModel { model, fit, kind, dir, file })
+    Ok(PlayerModel { model, fit, shift, kind, dir, file })
 }
 
 /// What `bake_library_clips` hands on to the rest of the setup.
@@ -1056,7 +1060,7 @@ impl PlayerRig {
     pub fn wardrobe(&self) -> Option<crate::outfit::Wardrobe> {
         self.garments
             .as_ref()
-            .map(|dir| crate::outfit::Wardrobe::fitted(dir, self.model.clone(), self.fit))
+            .map(|dir| crate::outfit::Wardrobe::fitted(dir, self.model.clone(), self.fit, self.shift.clone()))
     }
 
     pub fn graph(&self) -> AnimGraph {

@@ -8,6 +8,7 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 mod drake;
+mod strands;
 
 const IRIS_UV: f32 = 0.151;
 
@@ -61,15 +62,16 @@ impl Stubble {
         0.78 * ramp(lips, 1.0, 1.42) * (mouth * surround).max(jaw * ramp(x + v, 0.606, 0.680))
     }
 
-    fn soften(&self, map: &mut AlbedoMap) {
-        let w = map.width as usize;
-        let h = map.height as usize;
+    /// Paints the whiskers over with `skin`, in rows `w` texels wide of
+    /// `N` bytes a texel.
+    fn soften<const N: usize>(&self, texels: &mut [u8], w: usize, skin: [u8; 3]) {
+        let h = texels.len() / (w * N);
         for y in h * 43 / 100..h * 83 / 100 {
-            let row = &mut map.rgba[y * w * 4..(y + 1) * w * 4];
-            for (x, pixel) in row.chunks_exact_mut(4).enumerate() {
+            let row = &mut texels[y * w * N..(y + 1) * w * N];
+            for (x, pixel) in row.chunks_exact_mut(N).enumerate() {
                 let weight = self.weight((x as f32 + 0.5) / w as f32, (y as f32 + 0.5) / h as f32);
                 if weight > 0.0 {
-                    for (c, target) in pixel.iter_mut().zip(self.skin) {
+                    for (c, target) in pixel.iter_mut().zip(skin) {
                         *c = (*c as f32 + weight * (target as f32 - *c as f32)).round() as u8;
                     }
                 }
@@ -79,6 +81,19 @@ impl Stubble {
 }
 
 impl Portrait {
+    /// Whether scales cover the skin.
+    pub(crate) fn scaled(&self) -> bool {
+        self.drake_parts
+    }
+
+    /// Does to the bare scan a head was baked from (rgb, `w` wide, its cheeks
+    /// in `tone`) what [`prepare`] did to the head, so the two still match.
+    pub(crate) fn soften_scan(&self, rgb: &mut [u8], w: usize, tone: [u8; 3]) {
+        if let Some(s) = &self.stubble {
+            s.soften::<3>(rgb, w, tone);
+        }
+    }
+
     pub fn for_people(people: &str) -> EngineResult<Self> {
         Self::for_export(people, "", "")
     }
@@ -118,7 +133,7 @@ pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) {
                 if mesh.material == "head" {
                     if let Some(map) = &mut mesh.albedo {
                         if let Some(s) = &p.stubble {
-                            s.soften(map);
+                            s.soften::<4>(&mut map.rgba, map.width as usize, s.skin);
                         }
                         if p.freckles > 0. {
                             freckles(map, p.freckles);
@@ -140,7 +155,9 @@ pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) {
                 SurfaceLook::eye(EyeLook {
                     iris_size: IRIS_UV,
                     depth_m: EyeLook::default().depth_m * scale,
-                    wet: 1.28,
+                    wet: 0.55,
+                    limbus: 0.55,
+                    lid_shade: 0.75,
                     ..EyeLook::default()
                 }),
             );
@@ -378,6 +395,51 @@ fn fold_scalp(model: &mut AnimatedModel) {
     model.meshes.remove(i);
 }
 
+/// The lids and brow shade an eye, most at its top, finer than a shadow map
+/// can. Without it an iris seems to shine.
+fn shade_eye(mesh: &mut SkinMesh) {
+    let middle = centre(mesh);
+    let radius = mesh.positions.iter().map(|p| p.y - middle.y).fold(1e-6, f32::max);
+    if mesh.colors.len() != mesh.positions.len() {
+        mesh.colors = vec![engine::glam::Vec4::ONE; mesh.positions.len()].into();
+    }
+    for (p, c) in mesh.positions.iter().zip(&mut mesh.colors) {
+        let up = (p.y - middle.y) / radius;
+        let lit = 0.66 - 0.32 * engine::ease::smoothstep(0.02, 0.50, up);
+        *c *= Vec3::splat(lit).extend(1.0);
+    }
+}
+
+/// The scans were made with painted lips, and a dye on the skin turns their
+/// red to violet. Takes the lips `share` of the way to the skin's own hue,
+/// keeping them darker than it.
+pub(crate) fn settle_lips(map: &mut AlbedoMap, share: f32) {
+    let (w, h) = (map.width as usize, map.height as usize);
+    let at = |u: f32, v: f32| ((v * h as f32) as usize * w + (u * w as f32) as usize) * 4;
+    // The cheeks, clear of the nose and a beard.
+    let mut skin = Vec3::ZERO;
+    for i in 0..64 {
+        let u = if i % 2 == 0 { 0.32 } else { 0.62 } + (i / 2 % 8) as f32 * 0.008;
+        let k = at(u, 0.46 + (i / 16) as f32 * 0.01);
+        skin += Vec3::from_array(std::array::from_fn(|c| map.rgba[k + c] as f32)) / 64.0;
+    }
+    let light = |c: Vec3| c.dot(Vec3::new(0.30, 0.59, 0.11)).max(1.0);
+    for y in h * 50 / 100..h * 68 / 100 {
+        for x in w * 33 / 100..w * 67 / 100 {
+            let (u, v) = ((x as f32 + 0.5) / w as f32 - 0.5, (y as f32 + 0.5) / h as f32 - 0.586);
+            let near = (u / 0.098).powi(2) + (v / 0.045).powi(2);
+            // Fades out over the flushed skin round them: an edge there reads as a rash.
+            let amount = share * (1.0 - engine::ease::smoothstep(0.8, 2.8, near));
+            let texel = &mut map.rgba[(y * w + x) * 4..][..3];
+            let lip = Vec3::from_array(std::array::from_fn(|c| texel[c] as f32));
+            let plain = skin * (light(lip) / light(skin)) * 0.97;
+            for (c, value) in texel.iter_mut().zip(lip.lerp(plain, amount).to_array()) {
+                *c = value.round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+}
+
 /// A saved face carries the seed. Local colour stays put across changes of
 /// hairstyle and outfit. A blank choice preserves the original painted eyes.
 pub fn personalise(
@@ -387,6 +449,7 @@ pub fn personalise(
     eye_colour: Option<Srgb>,
 ) -> EngineResult<()> {
     fold_scalp(model);
+    model.meshes.iter_mut().for_each(strands::comb);
     let eye = |name| model.meshes.iter().find(|m| m.material == name).map(centre);
     let (Some(left), Some(right)) = (eye("eyeL"), eye("eyeR")) else {
         return Err(EngineError::InvalidValue(format!(
@@ -427,6 +490,7 @@ pub fn personalise(
                 mesh.maps.roughness = 0.48;
             }
             "eyeL" | "eyeR" => {
+                shade_eye(mesh);
                 if let Some(map) = &iris {
                     mesh.albedo = Some(map.clone());
                     let glow = base.look.spec.eyes.glow.clamp(0., 1.);
@@ -445,7 +509,7 @@ pub fn personalise(
                     for c in &mut mesh.colors {
                         // Pale dyes otherwise erase the brow against fair skin.
                         let shade = 0.42 / (1. + 0.75 * c.truncate().max_element());
-                        *c *= Vec3::splat(shade).extend(2.65);
+                        *c *= Vec3::splat(shade).extend(1.8);
                     }
                 }
             }
@@ -521,7 +585,7 @@ mod tests {
                 rgba: [50, 36, 22, 127].repeat(10_000).into(),
             };
             let source = map.clone();
-            s.soften(&mut map);
+            s.soften::<4>(&mut map.rgba, map.width as usize, s.skin);
             assert_eq!(
                 &map.rgba[58 * 400 + 200..58 * 400 + 204],
                 &[50, 36, 22, 127]

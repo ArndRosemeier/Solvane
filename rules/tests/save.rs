@@ -18,10 +18,23 @@ fn look(height_m: f32) -> Look {
         skin_tone: -0.2,
         hair: "Hair_L_Braids".into(),
         beard: String::new(),
+        brows: "Eyebrows_M_Thin".into(),
+        complexion: "093".into(),
         hair_colour: Some(solvane_base::srgb::Srgb([0x5a, 0x3b, 0x22])),
         eye_colour: Some(solvane_base::srgb::Srgb([0x4f, 0x7a, 0x55])),
         skin_colour: None,
     }
+}
+
+#[test]
+fn a_look_from_before_brows_and_skins_keeps_the_peoples_own() {
+    let mut old = serde_json::to_value(look(1.8)).unwrap();
+    for key in ["brows", "complexion"] {
+        assert!(old.as_object_mut().unwrap().remove(key).is_some());
+    }
+    let read: Look = serde_json::from_value(old).unwrap();
+    assert_eq!((read.brows.as_str(), read.complexion.as_str()), ("", ""));
+    assert_eq!(read.face, look(1.8).face);
 }
 
 fn new(name: &str, people: &str, class: &str, deity: Option<&str>, height: f32) -> NewCharacter {

@@ -1,0 +1,13 @@
+{
+  "note": "The skins a face can have (MetaHuman scans in assets/metahuman/skins/, made by tools/skins/build.py), by body. Each lays its own lips, lids, pores, stubble and lines over the people's colour and pattern. young and old: what the creator offers, in this order. old_share: how often Random picks an old one. crowd: how many of the young ones townsfolk and mobs draw from (each is a texture of its own on the card).",
+  "old_share": 0.10,
+  "crowd": 5,
+  "f": {
+    "young": ["045", "067", "034", "106", "059", "130", "118", "036", "099", "149", "017", "058", "102", "122", "023", "049"],
+    "old": ["055", "010", "069"]
+  },
+  "m": {
+    "young": ["137", "062", "101", "152", "066", "117", "108", "061", "072", "148", "095", "057", "142", "110", "028", "065", "003", "093"],
+    "old": ["019", "070", "054", "127", "020"]
+  }
+}

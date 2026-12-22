@@ -35,6 +35,8 @@ fn character(name: &str, people: &str, class: &str, level: u32) -> CharacterSave
                     beard: String::new(),
                     hair_colour: Some(engine::srgb::Srgb([0x6b, 0x4a, 0x2f])),
                     skin_colour: None,
+                    brows: String::new(),
+                    complexion: String::new(),
                     eye_colour: Some(engine::srgb::Srgb([0x4a, 0x6b, 0x8a])),
                 },
                 world: "Veridia".into(),

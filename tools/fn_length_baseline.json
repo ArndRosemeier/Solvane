@@ -33,7 +33,7 @@
   "game/src/element_body.rs::water": 234,
   "game/src/exchange_ui.rs::TradeUi::draw_exchange": 164,
   "game/src/field_guide.rs::FieldGuide::draw": 191,
-  "game/src/front/appearance.rs::State::appearance": 216,
+  "game/src/front/appearance.rs::State::appearance": 198,
   "game/src/habitat_pockets.rs::PreparedHabitatModels::prepare": 202,
   "game/src/host.rs::Host::apply_intent": 192,
   "game/src/host_cheat.rs::Host::cheat": 157,

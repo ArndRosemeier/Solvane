@@ -311,6 +311,8 @@ pub enum Step {
     Class(String),
     Name(String),
     RandomFace,
+    /// A people's random face with a page of the face sliders open.
+    Face(String, usize),
     /// Opens the class overview at a level, with an ability picked and,
     /// when `true`, its pet's window over it.
     Overview(u32, Option<String>, bool),
@@ -331,6 +333,9 @@ impl Step {
         }
         if let Some((mood, gesture)) = preset.and_then(persona::parse) {
             return Ok(Self::Persona(people.into(), mood, gesture));
+        }
+        if let Some(page) = preset.and_then(appearance::page_named) {
+            return Ok(Self::Face(people.into(), page));
         }
         let values = preset
             .map(|b| {
@@ -438,6 +443,8 @@ impl Front {
                     hair_colour: Some(engine::srgb::Srgb([0x3b, 0x26, 0x18])),
                     eye_colour: None,
                     skin_colour: None,
+                    brows: String::new(),
+                    complexion: String::new(),
                 },
                 hair_colour: 1,
             },
@@ -745,6 +752,11 @@ impl State {
                 Step::Class(c) => self.set_class(&c),
                 Step::Name(n) => self.draft.name = n,
                 Step::RandomFace => self.random_face(),
+                Step::Face(p, page) => {
+                    self.set_people(&p, self.draft.look.body);
+                    (self.section, self.zoom, self.face_page) = (0, 1.0, page);
+                    self.random_face();
+                }
                 Step::Overview(level, ability, pet) => {
                     self.overview
                         .open(self.rules, &self.draft.class, &self.draft.people, self.draft.difficulty);
@@ -839,7 +851,7 @@ impl State {
         self.draft.look.face_seed = self.dice.next_u64();
         let mut d = Rng::raw(self.draft.look.face_seed);
         let shape = crate::physique::weights(&self.draft.look);
-        self.draft.look.face = character::random_face(&base, &mut d);
+        character::roll_face(&base, &mut self.draft.look, false, &mut d);
         crate::physique::set(&mut self.draft.look, shape);
     }
 
@@ -934,7 +946,7 @@ impl State {
         // The list shows a saved character. Never roll fresh gear for it.
         let class = (self.screen == Screen::Create).then_some(self.draft.class.as_str());
         let key = format!(
-            "{people}-{}|{class:?}|{:?}|{}|{}|{}|{:?}|{:?}|{:.2}",
+            "{people}-{}|{class:?}|{:?}|{}|{}|{}|{:?}|{:?}|{:.2}|{}|{}|{}",
             look.body.id(),
             look.eye_colour,
             look.face_seed,
@@ -942,7 +954,10 @@ impl State {
             look.beard,
             look.hair_colour,
             look.skin_colour,
-            look.skin_tone
+            look.skin_tone,
+            character::features::stamp(&look.face),
+            look.brows,
+            look.complexion
         );
         let changed = self.show.dressed.as_deref() != Some(key.as_str());
         if changed && (self.show.figure.is_none() || now - self.show.dressed_at > 0.12) {

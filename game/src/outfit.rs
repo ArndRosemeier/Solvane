@@ -279,6 +279,8 @@ struct Closet {
     // for the exposed tunic. Mutate only via Closet::dress_layered.
     tunic: Option<AnimatedModel>,
     fit: Option<crate::physique::Fit>,
+    /// How this wearer's face differs from the base's, for what sits on the head.
+    shift: Option<Arc<crate::character::features::Shift>>,
     dir: PathBuf,
     body: Arc<AnimatedModel>,
     garments: BTreeMap<String, Garment>,
@@ -290,25 +292,27 @@ struct Closet {
 impl Wardrobe {
     /// `dir`: the garments folder; `body`: the player's model with its clips.
     pub fn new(dir: &Path, body: Arc<AnimatedModel>) -> Self {
-        Self::fitted(dir, body, None)
+        Self::fitted(dir, body, None, None)
     }
     pub(crate) fn fitted(
         dir: &Path,
         body: Arc<AnimatedModel>,
         fit: Option<crate::physique::Fit>,
+        shift: Option<Arc<crate::character::features::Shift>>,
     ) -> Self {
-        Self::make(dir, body, fit, Some(hem::Fit::for_export(dir)))
+        Self::make(dir, body, fit, shift, Some(hem::Fit::for_export(dir)))
     }
 
     /// Keep crowd simulation costs independent of player wardrobe choices.
     pub(crate) fn crowd(dir: &Path, body: Arc<AnimatedModel>) -> Self {
-        Self::make(dir, body, None, None)
+        Self::make(dir, body, None, None, None)
     }
 
     fn make(
         dir: &Path,
         body: Arc<AnimatedModel>,
         fit: Option<crate::physique::Fit>,
+        shift: Option<Arc<crate::character::features::Shift>>,
         free_hem: Option<hem::Fit>,
     ) -> Self {
         Wardrobe {
@@ -316,6 +320,7 @@ impl Wardrobe {
                 free_hem,
                 tunic: None,
                 fit,
+                shift,
                 dir: dir.to_path_buf(),
                 body,
                 garments: BTreeMap::new(),
@@ -600,6 +605,9 @@ impl Closet {
                     engine::dress::even_rims(mesh);
                 }
                 headwear::fit(mesh);
+                if let Some(shift) = &self.shift {
+                    shift.carry(mesh);
+                }
             }
             let file = solvane_base::files::read_json(&json).map_err(EngineError::InvalidValue)?;
             self.garments
@@ -1181,6 +1189,8 @@ mod tests {
             beard: String::new(),
             hair_colour: Some(engine::srgb::Srgb([0x3b, 0x26, 0x18])),
             skin_colour: None,
+            brows: String::new(),
+            complexion: String::new(),
             eye_colour: None,
         };
         let mut model = base.model().unwrap();
@@ -1385,6 +1395,7 @@ mod tests {
             free_hem: None,
             tunic: None,
             fit: None,
+            shift: None,
             dir: base.garments(),
             body: Arc::new(body.clone()),
             garments: BTreeMap::new(),

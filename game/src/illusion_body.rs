@@ -30,6 +30,8 @@ pub fn illusion_look(base: &Base, own: &Look) -> Look {
         beard: pick("beard"),
         hair_colour: base.look.colours.get("hair").copied().or(own.hair_colour),
         skin_colour: None,
+        brows: String::new(),
+        complexion: String::new(),
         eye_colour: None,
     }
 }
@@ -156,6 +158,8 @@ mod tests {
                 beard: String::new(),
                 hair_colour: Some(engine::srgb::Srgb([0x3b, 0x26, 0x18])),
                 skin_colour: None,
+                brows: String::new(),
+                complexion: String::new(),
                 eye_colour: None,
             })
         };

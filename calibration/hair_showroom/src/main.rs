@@ -40,6 +40,8 @@ fn main() -> EngineResult<()> {
             beard: String::new(),
             hair_colour: Some(engine::srgb::Srgb([0x58, 0x36, 0x22])),
             skin_colour: None,
+            brows: String::new(),
+            complexion: String::new(),
             eye_colour: None,
         };
         dress(&mut model, base, &look)?;
