@@ -755,16 +755,11 @@ mod tests {
     use super::*;
     use crate::intent::{Cheat, Intent};
     use solvane_rules::inventory::{ItemOp, Loc};
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn embassy_step(feet: [f32; 3]) -> Intent {
         Intent::Moved {
@@ -803,7 +798,7 @@ mod tests {
 
     #[test]
     fn embassy_hint_is_only_for_a_walker_facing_the_front_of_the_arch() {
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let folk = crate::townsfolk::FolkSpec::load(&root).unwrap();
         let map = solvane_areas::world::WorldMap::load(&root.join("../data"), "veridia").unwrap();
         let mut h = embassy_host().with_world_map(std::sync::Arc::new(map));
@@ -828,7 +823,7 @@ mod tests {
     #[test]
     fn embassy_hint_tracks_the_walkers_own_standing_without_blocking_the_gate() {
         use solvane_rules::society::Guards;
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let folk = crate::townsfolk::FolkSpec::load(&root).unwrap();
         let map = std::sync::Arc::new(
             solvane_areas::world::WorldMap::load(&root.join("../data"), "veridia").unwrap(),
@@ -880,14 +875,14 @@ mod tests {
 
     #[test]
     fn every_embassy_is_free_permanent_and_walkable_both_ways() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
         let stations: Vec<_> = solvane_areas::embassies::markers(&map).collect();
         let size = crate::portals::PortalLooks::load(&data.join("looks/portals.json"))
             .unwrap()
             .doorway;
         let folk =
-            crate::townsfolk::FolkSpec::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR"))).unwrap();
+            crate::townsfolk::FolkSpec::load(solvane_base::repo::game()).unwrap();
         let mut h = Host::new(rules(), OpenGround, "Gatehouse", vec![])
             .with_world_map(std::sync::Arc::new(map));
         h.install_embassies(&stations, [size.width_m, size.height_m])

@@ -42,7 +42,6 @@ pub mod camps;
 pub mod cave_litter;
 pub mod character;
 pub mod cheat_ui;
-pub mod data_file;
 pub mod element_body;
 pub mod climb_check;
 pub mod clipbake;
@@ -164,5 +163,5 @@ pub fn game_root() -> std::path::PathBuf {
         .clone()
     }
     #[cfg(not(feature = "portable"))]
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    solvane_base::repo::game().to_path_buf()
 }

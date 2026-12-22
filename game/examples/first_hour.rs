@@ -24,9 +24,9 @@ use solvane_rules::{
     fight::FightEvent,
     quests::{News, QuestBook, StepKind},
     save::{Body, Look, NewCharacter},
-    ItemOp, Rules, UnitId,
+    ItemOp, UnitId,
 };
-use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+use std::{collections::BTreeMap, sync::Arc};
 const DT: f32 = 1. / TICK_HZ;
 const ME: PlayerId = PlayerId(0);
 const HOUR: u64 = 3600 * TICK_HZ as u64;
@@ -790,7 +790,7 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
 ];
 
 fn main() -> Result<(), String> {
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let mut args = std::env::args_os().skip(1);
     let usage = "usage: first_hour REPORT.json [--cinderwick|--callings [CLASS]]";
     let path = args
@@ -803,9 +803,7 @@ fn main() -> Result<(), String> {
         (Some(flag), class, None) if flag == "--callings" => (true, true, class),
         _ => return Err(usage.into()),
     };
-    let rules: &'static Rules = Box::leak(Box::new(
-        Rules::load(data.clone()).map_err(|e| e.to_string())?,
-    ));
+    let rules = solvane_rules::test_rules();
     let area = solvane_game::land::game_area().map_err(|e| e.to_string())?;
     let continent = Arc::new(
         solvane_game::land::game_continent(&data, area.clone(), 8.).map_err(|e| e.to_string())?,

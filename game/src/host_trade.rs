@@ -453,21 +453,16 @@ mod tests {
     use super::*;
     use crate::intent::Intent;
     use solvane_rules::quests::QuestBook;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::{Arc, OnceLock};
+    
+    
+    use std::sync::Arc;
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     /// A host with the smith of Valenport at the origin and Ava before him.
     fn smithy() -> (Host, PlayerId) {
         let book = QuestBook::load(
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/quests.json"),
+            solvane_base::repo::data().join("world/veridia/quests.json"),
             rules(),
         )
         .unwrap();

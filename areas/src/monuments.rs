@@ -489,7 +489,7 @@ mod tests {
 
     #[test]
     fn veridias_monuments_stand_at_map_places() {
-        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = crate::world::WorldMap::load(&data, "veridia").expect("map");
         let f: MonumentsFile =
             crate::read(&data.join("world/veridia/monuments.json")).expect("monuments.json");

@@ -195,9 +195,7 @@ impl ServerLoop {
 /// (stdin closed) the server runs until it is stopped.
 fn console() -> Receiver<String> {
     let (tx, rx) = channel();
-    let _ = std::thread::Builder::new()
-        .name("server console".into())
-        .spawn(move || {
+    let _ = engine::parallel::spawn_background("server console", move || {
             for line in std::io::stdin().lines() {
                 let Ok(line) = line else { break };
                 if tx.send(line).is_err() {

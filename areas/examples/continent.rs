@@ -9,7 +9,6 @@ use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_base::flat;
 use std::io::Write;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -17,7 +16,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let id = args.get(1).map_or("veridia", |s| s.as_str());
     let cell: f32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(8.0);
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let map = WorldMap::load(&data, id).expect("map");
     let patch = map
         .maps
@@ -110,7 +109,7 @@ fn main() {
             }
         }
     }
-    let out = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target/continent");
+    let out = solvane_base::repo::root().join("target/continent");
     std::fs::create_dir_all(&out).ok();
     let path = out.join(format!("{id}.ppm"));
     let mut f = std::fs::File::create(&path).expect("picture");

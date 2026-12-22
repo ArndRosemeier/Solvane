@@ -163,7 +163,7 @@ mod tests {
 
     #[test]
     fn treasure_is_enchanted_at_level_one_and_respects_each_exact_slot() {
-        let r = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+        let r = crate::test_rules();
         let mut found = BTreeSet::new();
         for seed in 0..96 {
             let item = r.treasure_gear(1, seed, "veridia").unwrap();
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn malformed_treasure_or_empty_effect_chains_are_rejected() {
-        let r = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+        let r = crate::test_rules();
         let mut a = r
             .loot
             .aspects

@@ -9,8 +9,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 fn data(file: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../data")
+    solvane_base::repo::data()
         .join(file)
 }
 

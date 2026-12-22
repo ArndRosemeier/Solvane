@@ -11,23 +11,14 @@ use solvane_game::camps;
 use solvane_game::encounters::{Camp, CampSite, CreatureLooks};
 use solvane_game::host::{Host, OpenGround};
 use solvane_game::life_camps;
-use solvane_rules::Rules;
-use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
-
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(data()).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 fn looks() -> CreatureLooks {
-    let mut looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+    let mut looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
     // Humanoid mobs are registered as creature looks the way the game does.
-    solvane_game::humanoids::HumanoidSpec::load(&data())
+    solvane_game::humanoids::HumanoidSpec::load(solvane_base::repo::data())
         .unwrap()
         .register(&mut looks);
     looks
@@ -40,11 +31,11 @@ fn land() -> &'static CritterLand {
 }
 
 fn build_land(with_hollows: bool) -> CritterLand {
-    let map = WorldMap::load(&data(), "veridia").unwrap();
-    let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
+    let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+    let area = Arc::new(Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap());
     let mut terrain = Continent::new(map, Some(area.clone()), 16.0);
     if with_hollows {
-        let hollows = solvane_areas::dungeon::Warren::starter_hollows(&data(), &terrain).unwrap();
+        let hollows = solvane_areas::dungeon::Warren::starter_hollows(solvane_base::repo::data(), &terrain).unwrap();
         terrain = terrain.with_dungeons(hollows.into_iter().map(Arc::new).collect());
     }
     CritterLand {
@@ -182,7 +173,7 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
 /// Least metres between two groups of a start town's ring.
 fn ring_gap() -> f32 {
     let rings: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(data().join("world/veridia/starter_rings.json")).unwrap(),
+        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starter_rings.json")).unwrap(),
     )
     .unwrap();
     rings["gap_m"].as_f64().unwrap() as f32 - 0.01
@@ -191,7 +182,7 @@ fn ring_gap() -> f32 {
 /// The world's plan, made once for all the tests here.
 fn plan() -> &'static life_camps::WorldLife {
     static P: OnceLock<life_camps::WorldLife> = OnceLock::new();
-    P.get_or_init(|| life_camps::camps(&data(), land(), rules(), &looks()).unwrap())
+    P.get_or_init(|| life_camps::camps(solvane_base::repo::data(), land(), rules(), &looks()).unwrap())
 }
 
 #[test]
@@ -268,7 +259,7 @@ fn habitat_pockets_keep_to_dry_open_land() {
 #[ignore = "slow: needs the shared critter land (built with the world life plan); over the 100 ms fast-test limit"]
 fn the_level_field_is_lowest_at_the_town_and_rises_outwards() {
     let land = land();
-    let life = solvane_areas::life::LifeData::load(&data(), &land.continent.map).unwrap();
+    let life = solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land.continent.map).unwrap();
     let field = solvane_areas::life::LevelField::new(&land.continent.map, &life);
     let map = &land.continent.map;
     let rank = |s: Option<&str>| match s {
@@ -387,7 +378,7 @@ fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
 #[test]
 #[ignore = "slow: 1876 ms here, over the 100 ms fast-test limit"]
 fn the_same_seed_plans_the_same_world() {
-    let again = life_camps::camps(&data(), land(), rules(), &looks()).unwrap();
+    let again = life_camps::camps(solvane_base::repo::data(), land(), rules(), &looks()).unwrap();
     let a: Vec<_> = plan().camps.iter().map(|c| (c.id.clone(), c.at)).collect();
     let b: Vec<_> = again.camps.iter().map(|c| (c.id.clone(), c.at)).collect();
     assert_eq!(a, b);
@@ -406,7 +397,7 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     let bare = build_land(false);
     let land = &bare;
     let continent = &land.continent;
-    let mut life = LifeData::load(&data(), &continent.map).unwrap();
+    let mut life = LifeData::load(solvane_base::repo::data(), &continent.map).unwrap();
     let base = life.recipes["redjaw_prowl"].clone();
     let habitat = life.habitats["redjaw_prowl"].clone();
     for (id, faction) in [("test_wardens", "wardens"), ("test_raiders", "raiders")] {
@@ -431,7 +422,7 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules().creature(id).ok().map(|c| c.levels);
     let enemies = |a: &str, b: &str| a != b;
-    let keep = life_camps::story_keep_outs(&data(), "veridia").unwrap();
+    let keep = life_camps::story_keep_outs(solvane_base::repo::data(), "veridia").unwrap();
     let plan = plan_camps(continent, &life, &field, land, &levels, &enemies, &keep, 7).unwrap();
     let road: Vec<_> = plan
         .camps
@@ -544,7 +535,7 @@ fn check_clash_approaches(life: &life_camps::WorldLife) {
 #[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
 fn story_pockets_have_their_people() {
     let life = plan();
-    let keep = life_camps::story_keep_outs(&data(), "veridia").unwrap();
+    let keep = life_camps::story_keep_outs(solvane_base::repo::data(), "veridia").unwrap();
     for pocket in [
         "pale_rot_grove",
         "updraft_monoliths",
@@ -671,7 +662,7 @@ fn life_comes_into_sight_often_enough() {
 #[ignore = "slow: 2430 ms here, over the 100 ms fast-test limit"]
 fn every_alpha_region_has_its_named_rares() {
     let life = plan();
-    let rares = life_camps::load_rares(&data(), "veridia").unwrap();
+    let rares = life_camps::load_rares(solvane_base::repo::data(), "veridia").unwrap();
     let mut per_region = std::collections::BTreeMap::<&str, usize>::new();
     for r in &rares {
         *per_region.entry(r.region.as_str()).or_default() += 1;
@@ -685,7 +676,7 @@ fn every_alpha_region_has_its_named_rares() {
         assert_eq!(c.mobs[p].creature, r.stands_in_for);
         assert_eq!(c.mobs[n].at, c.mobs[p].at, "{} stands on its spot", r.named);
     }
-    let alpha = solvane_areas::life::LifeData::load(&data(), &land().continent.map).unwrap();
+    let alpha = solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land().continent.map).unwrap();
     for (region, rl) in &alpha.regions {
         if !rl.life.is_empty() {
             assert_eq!(per_region.get(region.as_str()), Some(&2), "{region}");
@@ -705,7 +696,7 @@ fn start_town_gates_open_onto_their_rings() {
     let life = plan();
     let c = &land.continent;
     let rings: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(data().join("world/veridia/starter_rings.json")).unwrap(),
+        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starter_rings.json")).unwrap(),
     )
     .unwrap();
     let inner = rings["inner_m"].as_f64().unwrap() as f32;
@@ -764,11 +755,11 @@ fn start_towns_have_dense_low_level_rings() {
     let life = plan();
     let map = &land.continent.map;
     let rings: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(data().join("world/veridia/starter_rings.json")).unwrap(),
+        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starter_rings.json")).unwrap(),
     )
     .unwrap();
     let starts: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(data().join("world/veridia/starts.json")).unwrap(),
+        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starts.json")).unwrap(),
     )
     .unwrap();
     let inner = rings["inner_m"].as_f64().unwrap() as f32;
@@ -878,7 +869,7 @@ fn start_towns_have_dense_low_level_rings() {
 #[ignore = "slow: builds the native continent and its whole life plan"]
 fn all_rare_hosts_survive_on_the_native_terrain() {
     let (land, life) = native();
-    for rare in life_camps::load_rares(&data(), "veridia").unwrap() {
+    for rare in life_camps::load_rares(solvane_base::repo::data(), "veridia").unwrap() {
         let hosts = life.camps.iter().filter(|c| {
             c.named.iter().any(|&[n, p]| {
                 c.mobs[n].creature == rare.named && c.mobs[p].creature == rare.stands_in_for
@@ -1012,11 +1003,11 @@ fn native() -> &'static (CritterLand, life_camps::WorldLife) {
     N.get_or_init(|| {
         use solvane_game::land::{game_area, game_continent};
         let area = game_area().unwrap();
-        let base = game_continent(&data(), area.clone(), 8.).unwrap();
-        let story = solvane_areas::pockets::PocketPlan::load(&data(), "veridia", &base).unwrap();
+        let base = game_continent(solvane_base::repo::data(), area.clone(), 8.).unwrap();
+        let story = solvane_areas::pockets::PocketPlan::load(solvane_base::repo::data(), "veridia", &base).unwrap();
         let continent = Arc::new(base.with_pockets(Arc::new(story)));
         let land = CritterLand { area, continent };
-        let life = life_camps::camps(&data(), &land, rules(), &looks()).unwrap();
+        let life = life_camps::camps(solvane_base::repo::data(), &land, rules(), &looks()).unwrap();
         (land, life)
     })
 }
@@ -1100,7 +1091,7 @@ fn far_shores_have_dry_roads_there_and_back() {
     let (land, _) = native();
     let c = &land.continent;
     let wildlife = solvane_game::wildlife::Wildlife::load(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        solvane_base::repo::game(),
         land.area.clone(),
         c.clone(),
         0x3117_D11F,
@@ -1240,8 +1231,8 @@ fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
 #[ignore = "slow: plans Veridia fixed special places vs full continent"]
 fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
     let full = plan();
-    let (fixed, life_data) = life_camps::fixed_camps(&data(), land(), rules(), &looks()).unwrap();
-    let rares = life_camps::load_rares(&data(), "veridia").unwrap();
+    let (fixed, life_data) = life_camps::fixed_camps(solvane_base::repo::data(), land(), rules(), &looks()).unwrap();
+    let rares = life_camps::load_rares(solvane_base::repo::data(), "veridia").unwrap();
     let fixed_named: usize = fixed.camps.iter().map(|c| c.named.len()).sum();
     assert_eq!(fixed_named, rares.len(), "every named rare must have a fixed host");
     let full_sites = full.camps.iter().filter(|c| c.site.is_some()).count();

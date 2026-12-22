@@ -67,10 +67,17 @@ pub struct Rules {
     statuses: BTreeMap<String, Arc<StatusDef>>,
 }
 
+/// The rules in this checkout's `data/`, read once per program: for tests,
+/// examples and tools. A test that changes a rule clones them first.
+#[cfg(not(feature = "portable"))]
+pub fn test_rules() -> &'static Rules {
+    static RULES: std::sync::LazyLock<Rules> =
+        std::sync::LazyLock::new(|| Rules::load(solvane_base::repo::data()).expect("data/ loads"));
+    &RULES
+}
+
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
-    serde_json::from_str(&text).map_err(|e| LoadError(format!("{}: {e}", path.display())))
+    solvane_base::files::read_json(path).map_err(LoadError)
 }
 
 impl Rules {

@@ -130,9 +130,9 @@ impl Host {
         let map = towns.map();
         if let Some(id) = map.guest_town(&guests, &self.quest_people.prepared) {
             self.quest_people.prepared.insert(id.clone());
-            self.quest_people.pending = Some(std::thread::Builder::new()
-                .name("town-posts".into()).spawn(move || map.service_posts(&id, &book))
-                .map_err(|e| e.to_string())?);
+            self.quest_people.pending = Some(engine::parallel::spawn_background("town-posts", move || {
+                map.service_posts(&id, &book)
+            }).map_err(|e| e.to_string())?);
         }
         Ok(())
     }
@@ -587,20 +587,15 @@ mod tests {
     use super::*;
     use crate::intent::Intent;
     use solvane_areas::{Site, SiteKind};
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn host() -> Host {
         let book = QuestBook::load(
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/quests.json"),
+            solvane_base::repo::data().join("world/veridia/quests.json"),
             rules(),
         )
         .unwrap();
@@ -974,7 +969,7 @@ mod tests {
         h.apply_intent(me, Intent::AcceptQuest(id.into()));
         assert!(h.player(me).unwrap().kit.quests.active.contains_key(id));
         let mut ui = crate::quest_ui::QuestUi::new(
-            &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"), rules(), Default::default(),
+            &solvane_base::repo::game().join("ui"), rules(), Default::default(),
         ).unwrap();
         for count in 1..=2 {
             kill(&mut h, me, "shore_crab");
@@ -1150,7 +1145,7 @@ mod tests {
         use crate::towns::{MapTowns, NearTowns};
         use solvane_areas::{continent::Continent, world::WorldMap};
         let mut h = host();
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let keeper = "mercer_quill";
         let town = &h.quests().unwrap().person(keeper).unwrap().town;
@@ -1285,7 +1280,7 @@ mod tests {
     #[test]
     fn every_quest_thing_has_an_icon() {
         let h = host();
-        let icons = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/icons/items");
+        let icons = solvane_base::repo::game().join("ui/icons/items");
         for q in &h.quests().unwrap().file.quests {
             for t in q.steps.iter().filter_map(|s| s.quest_thing()) {
                 let icon = icons.join(format!("{}.webp", t.id));

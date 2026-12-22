@@ -4870,8 +4870,7 @@ mod tests {
                 to[0] >= 0.
             }
         }
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let sheet = r.boss_sheet("lady_isolde", "normal").unwrap();
         let mut f = Fight::new(&r, 13, r.combat.tick);
         f.set_space(Landing);
@@ -4954,8 +4953,7 @@ mod tests {
 
     #[test]
     fn ironmaw_shows_the_cleave_and_lets_the_target_escape() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let sheet = r.boss_sheet("war_chief_ironmaw", "normal").unwrap();
         for escape in [false, true] {
             let mut f = Fight::new(&r, 7, 0.05);
@@ -4995,8 +4993,7 @@ mod tests {
 
     #[test]
     fn allied_casts_bind_a_living_friend_and_keep_the_solo_fallback() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         f.set_space(Line);
         let gear = crate::GearSpec {
@@ -5066,8 +5063,7 @@ mod tests {
 
     #[test]
     fn teaching_a_spell_early_can_preserve_its_later_mana_cost() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         let gear = crate::GearSpec {
             ilvl: 1,
@@ -5128,8 +5124,7 @@ mod tests {
 
     #[test]
     fn saved_summon_stays_with_its_owner_until_replaced_or_killed() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         let gear = crate::GearSpec {
             ilvl: 1,
@@ -5166,8 +5161,7 @@ mod tests {
 
     #[test]
     fn aggro_off_drops_a_summon_without_resetting_the_other_players_fight() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         f.set_space(Line);
         let sheet = r.pet_sheet("earth_elemental", 1).unwrap();
@@ -5213,8 +5207,7 @@ mod tests {
 
     #[test]
     fn a_guard_losing_its_foe_never_inherits_a_strangers_fight() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         f.set_space(Line);
         let sheet = r.pet_sheet("earth_elemental", 1).unwrap();
@@ -5253,8 +5246,7 @@ mod tests {
 
     #[test]
     fn switching_targets_mid_fight_never_turns_a_summon_on_its_party() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         f.enable_events();
         let gear = crate::GearSpec {
@@ -5313,11 +5305,7 @@ mod tests {
 
     #[test]
     fn step_with_many_dead_units_tracks_status_expiry_cleanly() {
-        static R: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-        let r = R.get_or_init(|| {
-            let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-            Rules::load(data).unwrap()
-        });
+        let r = crate::test_rules();
         let mut f = Fight::new(r, 7, 0.05);
         f.enable_events();
         f.set_bounds(-50.0, 50.0);

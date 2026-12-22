@@ -51,9 +51,7 @@ fn bad<T>(msg: impl Into<String>) -> Result<T, AreaError> {
 }
 
 fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, AreaError> {
-    let text =
-        std::fs::read_to_string(path).map_err(|e| AreaError(format!("{}: {e}", path.display())))?;
-    serde_json::from_str(&text).map_err(|e| AreaError(format!("{}: {e}", path.display())))
+    solvane_base::files::read_json(path).map_err(AreaError)
 }
 
 /// A placed piece: which part, where its foot is, how it is turned and sized.

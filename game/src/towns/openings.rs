@@ -162,7 +162,7 @@ impl MapTowns {
 #[test]
 #[ignore = "slow: draw Cinderwick on the carved continent and probe every exit"]
 fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> EngineResult<()> {
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let land = Arc::new(crate::land::game_continent(
         &data,
         crate::land::game_area()?,

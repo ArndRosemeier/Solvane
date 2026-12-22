@@ -7,16 +7,9 @@ use solvane_rules::inventory::{
     coin_text, paperdoll_index, BagDef, Goods, Owner, Refusal, Thing, MAIN_HAND, OFF_HAND,
 };
 use solvane_rules::items::Slot;
-use solvane_rules::{GearSpec, Inventory, ItemOp, ItemSpec, Loc, Rules};
-use std::path::Path;
-use std::sync::OnceLock;
+use solvane_rules::{GearSpec, Inventory, ItemOp, ItemSpec, Loc};
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| {
-        Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).expect("data/ loads")
-    })
-}
+use solvane_rules::test_rules as rules;
 
 fn owner(class: &str, level: u32) -> Owner {
     Owner {

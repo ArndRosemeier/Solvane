@@ -50,8 +50,7 @@ fn wilderness_census() {
     }
     no_camp_by_the_circle(&land.camps, &c);
 
-    let mut csv = std::env::var_os("SOLVANE_POPULATION_REPORT")
-        .map(|path| BufWriter::new(std::fs::File::create(path).unwrap()));
+    let mut csv = engine::env::path("SOLVANE_POPULATION_REPORT").map(|path| BufWriter::new(std::fs::File::create(path).unwrap()));
     if let Some(out) = &mut csv {
         writeln!(
             out,
@@ -172,8 +171,7 @@ fn wilderness_treasure() {
         .unwrap()
     };
     let caches = generate();
-    let mut report = std::env::var_os("SOLVANE_TREASURE_REPORT")
-        .map(|path| BufWriter::new(std::fs::File::create(path).unwrap()));
+    let mut report = engine::env::path("SOLVANE_TREASURE_REPORT").map(|path| BufWriter::new(std::fs::File::create(path).unwrap()));
     if let Some(out) = &mut report {
         writeln!(out, "x,z,floor_y,site,region,required_level,base,rarity,aspect").unwrap();
     }

@@ -106,7 +106,7 @@ pub struct FolkSpec {
 impl FolkSpec {
     pub fn load(root: &Path) -> Result<FolkSpec, String> {
         let path = root.join("../data/townsfolk.json");
-        let spec: FolkSpec = crate::data_file::read_json(&path)?;
+        let spec: FolkSpec = solvane_base::files::read_json(&path)?;
         spec.check()
             .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(spec)
@@ -1245,24 +1245,20 @@ impl Folk {
 mod tests {
     use super::*;
 
-    fn root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    }
-
     #[test]
     #[ignore = "slow: dress the goblin historian and sample his seated animation"]
     fn tivik_uses_the_town_rig() {
-        let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
-        let book = QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
+        let rules = solvane_rules::test_rules();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap();
         let person = book.person("tivik").unwrap().clone();
         assert_eq!(person.people, "goblin");
-        let spec = Arc::new(FolkSpec::load(&root()).unwrap());
+        let spec = Arc::new(FolkSpec::load(solvane_base::repo::game()).unwrap());
         let clip = spec.clip_of(&spec.givers["tivik"].pose);
         assert_eq!(clip, "bench sit");
-        let built = build(root(), spec, person.people.clone(), vec![person], BTreeMap::new()).unwrap();
+        let built = build(solvane_base::repo::game().to_path_buf(), spec, person.people.clone(), vec![person], BTreeMap::new()).unwrap();
         let g = &built.givers[0];
         let mut world = World::new();
-        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let seat = crate::towns::archive_seat(&map).unwrap();
         let id = g.spawn(&mut world, seat, &clip).unwrap();
         let bearing = solvane_areas::embassies::ARCHIVE_BEARING.to_radians();
@@ -1282,11 +1278,11 @@ mod tests {
     #[test]
     fn distant_posts_release_models_and_return_nearest_first() {
         use engine::anim::{AnimationClip, Skeleton};
-        let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let book = Arc::new(
-            QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap(),
+            QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap(),
         );
-        let mut folk = Folk::new(&root(), FolkSpec::load(&root()).unwrap(), book.clone()).unwrap();
+        let mut folk = Folk::new(solvane_base::repo::game(), FolkSpec::load(solvane_base::repo::game()).unwrap(), book.clone()).unwrap();
         let mut world = World::default();
         // Just inside the 900 m town trigger on the Oakhaven road. Use the
         // real roster, with simple rigs and synthetic posts near the centre.
@@ -1367,11 +1363,11 @@ mod tests {
 
     #[test]
     fn leaving_a_town_disconnects_its_dressing_job_before_a_return() {
-        let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let book =
-            QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
+            QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap();
         let mut folk =
-            Folk::new(&root(), FolkSpec::load(&root()).unwrap(), Arc::new(book)).unwrap();
+            Folk::new(solvane_base::repo::game(), FolkSpec::load(solvane_base::repo::game()).unwrap(), Arc::new(book)).unwrap();
         let mut world = World::default();
         let (old, pending) = channel();
         let (other, neighbour) = channel();
@@ -1446,8 +1442,8 @@ mod tests {
     #[test]
     fn pineward_merchants_share_a_town_but_keep_their_own_bases() {
         let file: solvane_rules::quests::QuestFile =
-            crate::data_file::read_json(&root().join("../data/world/veridia/quests.json")).unwrap();
-        let spec = FolkSpec::load(&root()).unwrap();
+            solvane_base::files::read_json(&solvane_base::repo::data().join("world/veridia/quests.json")).unwrap();
+        let spec = FolkSpec::load(solvane_base::repo::game()).unwrap();
         let groups = by_base(&file.people);
         for (id, race, body, deck, trade) in [
             ("rowan_spindle", "human", Body::F, 1, "outfitter"),
@@ -1469,7 +1465,7 @@ mod tests {
     /// continent (region recipes, mesas, the patch, the dungeons), with
     /// its water. Posts found on flat ground can be missing on a mesa.
     fn game_towns() -> crate::towns::MapTowns {
-        let data = root().join("../data");
+        let data = solvane_base::repo::data();
         let area = crate::land::game_area().unwrap();
         let land = crate::land::game_continent(&data, area, 8.0).unwrap();
         crate::towns::MapTowns::new(Arc::new(land))
@@ -1478,12 +1474,12 @@ mod tests {
     #[test]
     #[ignore = "slow: plans every town with people on the real land"]
     fn every_quest_person_has_a_look_and_a_post_in_their_town() {
-        let spec = FolkSpec::load(&root()).unwrap();
-        let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
+        let spec = FolkSpec::load(solvane_base::repo::game()).unwrap();
+        let rules = solvane_rules::test_rules();
         let book =
-            QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
+            QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap();
         spec.check_givers(&book).unwrap();
-        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let towns = game_towns();
         let names: BTreeSet<String> = book.all_people().map(|p| p.town.clone()).collect();
         for town in names {
@@ -1527,9 +1523,9 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn every_town_watch_finds_its_posts() {
-        let spec = FolkSpec::load(&root()).unwrap();
-        let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
-        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let spec = FolkSpec::load(solvane_base::repo::game()).unwrap();
+        let rules = solvane_rules::test_rules();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let towns = game_towns();
         assert!(spec.watch.len() >= 5);
         for (town, w) in &spec.watch {
@@ -1542,7 +1538,7 @@ mod tests {
             let planned = towns.plan_of(town).expect("the game plans the town");
             let plan = &planned.plan;
             let book =
-                QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
+                QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap();
             let taken: Vec<[f64; 2]> = town_posts(plan, &book, town, &map)
                 .unwrap()
                 .into_iter()

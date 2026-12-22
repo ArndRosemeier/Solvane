@@ -434,10 +434,7 @@ const PAD_M: f32 = 3.5;
 impl Warren {
     pub fn load(dir: &Path, id: &str) -> Result<Self, WarrenError> {
         let path = dir.join(format!("{id}.json"));
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
-        let file: WarrenFile = serde_json::from_str(&text)
-            .map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
+        let file: WarrenFile = solvane_base::files::read_json(&path).map_err(WarrenError)?;
         Self::new(file)
     }
 

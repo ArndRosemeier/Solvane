@@ -4,7 +4,7 @@
 use solvane_areas::Area;
 use std::io::Write;
 fn main() {
-    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/areas");
+    let dir = solvane_base::repo::data().join("areas");
     let mut args = std::env::args().skip(1);
     let map = args.next().unwrap_or("suncoast_patch".into());
     let out = std::path::PathBuf::from(args.next().unwrap_or("target/area_map".into()));

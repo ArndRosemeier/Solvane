@@ -4,16 +4,9 @@
 use solvane_rules::save::{
     check_name, Body, CharacterSave, DeadMob, Look, NewCharacter, SaveDir, WorldSave, FORMAT,
 };
-use solvane_rules::Rules;
-use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::path::PathBuf;
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| {
-        Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).expect("data/ loads")
-    })
-}
+use solvane_rules::test_rules as rules;
 
 fn look(height_m: f32) -> Look {
     Look {
@@ -366,13 +359,13 @@ fn a_newer_save_refuses_and_names_both_versions() {
 /// read it (through the migrations). Never edit the fixture; add new ones.
 #[test]
 fn format_1_fixture_still_loads() {
-    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/character_format1.json");
+    let p = solvane_base::repo::root().join("rules/tests/fixtures/character_format1.json");
     let c = CharacterSave::from_json(&std::fs::read_to_string(p).unwrap(), "test").unwrap();
     assert_eq!(c.name, "Ysolde");
     assert_eq!(c.format, FORMAT);
     assert!(c.boss_rewards.is_empty());
     assert_eq!(c.pet, None);
-    let w = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/world_format1.json");
+    let w = solvane_base::repo::root().join("rules/tests/fixtures/world_format1.json");
     let w = WorldSave::from_json(&std::fs::read_to_string(w).unwrap(), "test").unwrap();
     assert_eq!(w.format, FORMAT);
     assert_eq!(

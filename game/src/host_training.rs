@@ -400,16 +400,11 @@ mod tests {
     use crate::host::{Host, Kit, OpenGround};
     use crate::intent::Intent;
     use solvane_rules::fight::Cause;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     #[test]
     fn a_training_dummy_takes_a_tenth_less_never_heals_never_fights_and_pays_nothing() {

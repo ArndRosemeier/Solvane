@@ -38,6 +38,8 @@ pub use fight::{
     Used,
 };
 pub use inventory::{Inventory, ItemOp, Loc, Refusal as ItemRefusal};
+#[cfg(not(feature = "portable"))]
+pub use load::test_rules;
 pub use load::{LoadError, Rules};
 pub use loot::{Drop, DropContext, Item, ItemSpec, LootSource};
 pub use progress::{Gain, Progress};

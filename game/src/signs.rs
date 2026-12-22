@@ -34,10 +34,7 @@ pub struct SignBook {
 impl SignBook {
     pub fn load(data: &Path) -> EngineResult<SignBook> {
         let path = data.join("signposts.json");
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
-        let book: SignBook = serde_json::from_str(&text)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
+        let book: SignBook = solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
         for (people, kind) in &book.peoples {
             SignStyle::preset(&kind.style)
                 .map_err(|e| EngineError::InvalidValue(format!("signposts.json {people}: {e}")))?;
@@ -145,25 +142,21 @@ pub fn light_always(world: &mut World, at: Vec3, l: &SignLight) -> EngineResult<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
-
-    fn data() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
+    
 
     /// Every people has a signpost style Engine knows, and every settlement
     /// on the map names a people that has one.
     #[test]
     fn every_settlement_names_a_people_with_a_signpost() {
-        let book = SignBook::load(&data()).unwrap();
+        let book = SignBook::load(solvane_base::repo::data()).unwrap();
         let races: Vec<serde_json::Value> =
-            serde_json::from_str(&std::fs::read_to_string(data().join("races.json")).unwrap()).unwrap();
+            serde_json::from_str(&std::fs::read_to_string(solvane_base::repo::data().join("races.json")).unwrap()).unwrap();
         for r in &races {
             let id = r["id"].as_str().unwrap();
             assert!(book.peoples.contains_key(id), "signposts.json lacks the {id}");
         }
         let map: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(data().join("world/veridia/map.json")).unwrap(),
+            &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/map.json")).unwrap(),
         )
         .unwrap();
         for p in map["places"].as_array().unwrap() {

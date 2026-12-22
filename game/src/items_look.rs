@@ -175,7 +175,7 @@ impl ItemLooks {
     }
 
     fn load_path(path: &Path) -> Result<ItemLooks, String> {
-        let looks: Self = crate::data_file::read_json(path)?;
+        let looks: Self = solvane_base::files::read_json(path)?;
         looks.enchantments.validate()?;
         Ok(looks)
     }
@@ -231,15 +231,11 @@ impl ItemLooks {
 mod tests {
     use super::*;
     use solvane_rules::items::Slot;
-    use solvane_rules::load::Rules;
-    use std::path::PathBuf;
-
-    fn game() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    }
+    
+    
 
     fn looks() -> ItemLooks {
-        ItemLooks::load(game().join("../data/looks/items.json")).unwrap()
+        ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap()
     }
 
     #[test]
@@ -264,19 +260,19 @@ mod tests {
     fn every_garment_is_fitted_to_the_player_and_every_base() {
         // The start check refuses to run the game when one is missing
         // (Solvane 0.663 named new shoulders for the bases only).
-        if !crate::bodies::metahumans(&game()).is_dir() {
+        if !crate::bodies::metahumans(solvane_base::repo::game()).is_dir() {
             // The ci workflow's sparse checkout leaves assets/metahuman/ out.
             return;
         }
         let ids = looks().armour.garment_ids();
-        let missing = crate::character::missing_assets(&game(), &ids, false);
+        let missing = crate::character::missing_assets(solvane_base::repo::game(), &ids, false);
         assert!(missing.is_empty(), "missing: {missing:?}");
     }
 
     #[test]
     fn every_held_base_has_a_model_and_every_armour_piece_garments() {
         let looks = looks();
-        let rules = Rules::load(game().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut missing = Vec::new();
         for b in &rules.items.bases {
             let held = matches!(
@@ -330,18 +326,18 @@ mod tests {
     #[test]
     fn every_item_base_and_ability_has_an_icon() {
         let looks = looks();
-        let rules = Rules::load(game().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut missing = Vec::new();
         for b in &rules.items.bases {
             let f = looks.item_icon(&b.id);
-            if !game().join(&f).is_file() {
+            if !solvane_base::repo::game().join(&f).is_file() {
                 missing.push(f);
             }
         }
         for class in rules.classes.values() {
             for a in &class.abilities {
                 let f = looks.ability_icon(&class.id, &a.id);
-                if !game().join(&f).is_file() {
+                if !solvane_base::repo::game().join(&f).is_file() {
                     missing.push(f);
                 }
             }
@@ -352,7 +348,7 @@ mod tests {
                 .filter(|u| crate::host::utility_works(u))
             {
                 let f = looks.ability_icon(&class.id, &u.id);
-                if !game().join(&f).is_file() {
+                if !solvane_base::repo::game().join(&f).is_file() {
                     missing.push(f);
                 }
             }
@@ -360,7 +356,7 @@ mod tests {
         // The GM's powers (data/gm.json): one folder for every class.
         for a in &rules.gm.abilities {
             let f = looks.ability_icon("gm", &a.id);
-            if !game().join(&f).is_file() {
+            if !solvane_base::repo::game().join(&f).is_file() {
                 missing.push(f);
             }
         }
@@ -373,9 +369,9 @@ mod tests {
     #[test]
     fn bard_instruments_have_models_with_hands_and_mouths() {
         let looks = looks();
-        let rules = Rules::load(game().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let read = |rel: String| {
-            String::from_utf8_lossy(&std::fs::read(game().join(&rel)).unwrap_or_default())
+            String::from_utf8_lossy(&std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default())
                 .into_owned()
         };
         for b in rules.items.bases.iter().filter(|b| b.kind == "instrument") {
@@ -425,13 +421,13 @@ mod tests {
         for base in looks.held.bases.values().chain(looks.held.props.values()) {
             for tier in base.tiers(&looks.held) {
                 let rel = looks.model_file(base, tier).unwrap();
-                let bytes = std::fs::read(game().join(&rel)).unwrap_or_default();
+                let bytes = std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default();
                 if !String::from_utf8_lossy(&bytes).contains("\"grip\"") {
                     bad.push(format!("{rel}: missing, or no grip node"));
                 } else if loaded < load {
                     loaded += 1;
                     if let Err(e) =
-                        engine::prelude::Model::load_scene_with(&rel, game(), &Default::default())
+                        engine::prelude::Model::load_scene_with(&rel, solvane_base::repo::game(), &Default::default())
                     {
                         bad.push(format!("{rel}: {e}"));
                     }

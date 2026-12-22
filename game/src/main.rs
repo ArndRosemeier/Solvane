@@ -751,7 +751,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
     let air = l
         .atmosphere
         .as_ref()
-        .filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"));
+        .filter(|_| engine::env::flag("SOLVANE_AIR", true));
     let fog = if air.is_some() { 0.0 } else { l.air };
     let weather = SkyWeather {
         cover: l.clouds.cover,
@@ -764,7 +764,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
     let shapes = l
         .cloud_shapes
         .as_ref()
-        .filter(|_| std::env::var("SOLVANE_CLOUDS").map_or(true, |v| v != "flat"));
+        .filter(|_| engine::env::text("SOLVANE_CLOUDS").as_deref() != Some("flat"));
     world.set_volumetric_clouds(shapes.map(|c| {
         let clouds = VolumetricClouds::cumulus()
             .bottom(c.bottom_m)
@@ -3044,7 +3044,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
     let air_follow = light
         .atmosphere
         .clone()
-        .filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"))
+        .filter(|_| engine::env::flag("SOLVANE_AIR", true))
         .map(solvane_game::look::AirFollow::new);
     let hour = setting("SOLVANE_HOUR")
         .and_then(|h| h.parse::<f32>().ok())
@@ -4662,10 +4662,7 @@ fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerI
 }
 
 #[cfg(test)]
-fn test_rules() -> &'static Rules {
-    static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-    RULES.get_or_init(|| Rules::load(root().join("../data")).unwrap())
-}
+use solvane_rules::test_rules;
 
 /// Arnd (2026-12-21): two harpies of Harpy Ledges stood inside the tor.
 /// Every perched mob of the world's camps stands on the top of the stone.

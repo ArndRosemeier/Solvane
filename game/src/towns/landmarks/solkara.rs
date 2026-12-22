@@ -252,7 +252,7 @@ mod tests {
     #[test]
     #[ignore = "slow: build Veridia and the actual Solkara terraces"]
     fn ember_both_processions_and_the_practice_mark_stay_open() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let mut art = Art::default();

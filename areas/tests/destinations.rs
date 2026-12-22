@@ -3,18 +3,13 @@
 
 use solvane_areas::destinations::{Destinations, Spot, Starts};
 use solvane_areas::world::WorldMap;
-use std::path::PathBuf;
-
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
 
 fn veridia() -> WorldMap {
-    WorldMap::load(&data(), "veridia").expect("veridia's map loads")
+    WorldMap::load(solvane_base::repo::data(), "veridia").expect("veridia's map loads")
 }
 
 fn peoples() -> Vec<String> {
-    let text = std::fs::read_to_string(data().join("races.json")).unwrap();
+    let text = std::fs::read_to_string(solvane_base::repo::data().join("races.json")).unwrap();
     let races: serde_json::Value = serde_json::from_str(&text).unwrap();
     races
         .as_array()
@@ -26,7 +21,7 @@ fn peoples() -> Vec<String> {
 
 #[test]
 fn every_people_starts_in_cinderwick_market() {
-    let starts = Starts::load(&data(), "veridia").expect("starts.json loads");
+    let starts = Starts::load(solvane_base::repo::data(), "veridia").expect("starts.json loads");
     let peoples = peoples();
     let problems = starts.problems(&veridia(), peoples.iter().map(String::as_str));
     assert!(problems.is_empty(), "{problems:#?}");
@@ -40,7 +35,7 @@ fn every_people_starts_in_cinderwick_market() {
 
 #[test]
 fn an_invalid_shared_start_is_reported_instead_of_falling_back() {
-    let mut starts = Starts::load(&data(), "veridia").unwrap();
+    let mut starts = Starts::load(solvane_base::repo::data(), "veridia").unwrap();
     starts.default_from = Some("mermaid".into());
     assert!(starts.of("elf").is_err());
     let errors = starts.problems(&veridia(), peoples().iter().map(String::as_str));
@@ -51,7 +46,7 @@ fn an_invalid_shared_start_is_reported_instead_of_falling_back() {
 
 #[test]
 fn the_shared_start_preserves_the_regional_destinations() {
-    let starts = Starts::load(&data(), "veridia").unwrap();
+    let starts = Starts::load(solvane_base::repo::data(), "veridia").unwrap();
     let regional = starts.clone().regional();
     assert_eq!(starts.default_from.as_deref(), Some("goblin"));
     for (people, spot) in &starts.peoples {
@@ -66,7 +61,7 @@ fn the_shared_start_preserves_the_regional_destinations() {
 
 #[test]
 fn regional_woodland_arrivals_are_on_the_pineward_gate_road() {
-    let starts = Starts::load(&data(), "veridia").unwrap().regional();
+    let starts = Starts::load(solvane_base::repo::data(), "veridia").unwrap().regional();
     let map = veridia();
     for people in ["elf", "sylvan"] {
         let start = starts.of(people).unwrap();
@@ -82,7 +77,7 @@ fn regional_woodland_arrivals_are_on_the_pineward_gate_road() {
 
 #[test]
 fn the_gates_destinations_are_on_the_map() {
-    let d = Destinations::load(&data(), "veridia").expect("destinations.json loads");
+    let d = Destinations::load(solvane_base::repo::data(), "veridia").expect("destinations.json loads");
     let problems = d.problems(&veridia());
     assert!(problems.is_empty(), "{problems:#?}");
     assert!(d.of_group("towns").count() >= 5);

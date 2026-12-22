@@ -577,15 +577,10 @@ mod tests {
     use crate::intent::Intent;
     use solvane_rules::inventory::paperdoll_index;
     use solvane_rules::items::Slot;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn stand(h: &mut Host, who: PlayerId, at: [f32; 3]) {
         h.report_motion(
@@ -1505,7 +1500,7 @@ mod forge_rewards {
     fn personal_seal_and_shared_sluice_key() {
         let root = crate::game_root().join("../data");
         let w = Arc::new(Warren::load(&root.join("dungeons"), "sunken_forge_of_bel_khaz").unwrap());
-        let rules = crate::dungeon::host_rules();
+        let rules = solvane_rules::test_rules();
         let mut h = Host::new(rules, OpenGround, "Forge", vec![]);
         DelveRules::from_warrens(&[w]).install(&mut h).unwrap();
         let gate = [9837., 100., -55.];
@@ -1547,7 +1542,7 @@ mod forge_rewards {
     fn forge_assay_and_return() {
         let root = crate::game_root().join("../data");
         let w = Warren::load(&root.join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
-        let mut h = Host::new(crate::dungeon::host_rules(), OpenGround, "Forge", vec![]);
+        let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Forge", vec![]);
         let rules = DelveRules::from_warrens(&[std::sync::Arc::new(w)]);
         rules.install(&mut h).unwrap();
         let me = h.join("Ash", [9933., 81., 62.], 0.);
@@ -1564,7 +1559,7 @@ mod forge_rewards {
         }
         h.put_player(me, [9728., 97., -13.], 0.);
         h.interact(me, "khaz_furnace_clutch");
-        let mut cold = Host::new(crate::dungeon::host_rules(), OpenGround, "Forge", vec![]);
+        let mut cold = Host::new(solvane_rules::test_rules(), OpenGround, "Forge", vec![]);
         rules.install(&mut cold).unwrap();
         cold.restore_fixtures(h.opened_fixtures());
         for id in ["khaz_lock0", "khaz_lock1", "khaz_furnace_clutch"] {

@@ -3,12 +3,11 @@
 use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
 use solvane_game::dungeon::{spawn_dungeon, DungeonLooks, DungeonProps};
-use std::path::Path;
 
 #[test]
 #[ignore = "slow: load and scan Cinderwick's underground meshes"]
 fn cinderwick_sewers_do_not_flicker() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = solvane_base::repo::game();
     let data = root.join("../data");
     for id in ["underways", "cinderwick_under_vaults"] {
         let mut world = World::new();

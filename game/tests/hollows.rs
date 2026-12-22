@@ -28,7 +28,7 @@ fn starter_hollows_are_accessible_on_the_live_land() {
     let data = land::areas_dir().parent().unwrap().to_owned();
     let map = land::game_continent(&data, land::game_area().unwrap(), 8.).unwrap();
     let keep = life_camps::story_keep_outs(&data, "veridia").unwrap();
-    let rules = solvane_rules::Rules::load(&data).unwrap();
+    let rules = solvane_rules::test_rules();
     let mut looks =
         solvane_game::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
     solvane_game::humanoids::HumanoidSpec::load(&data)

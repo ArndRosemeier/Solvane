@@ -18,7 +18,7 @@ use solvane_game::atlas::{
 };
 use solvane_game::land;
 use solvane_game::towns::MapTowns;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -26,8 +26,8 @@ const WORLD: &str = "veridia";
 
 fn main() {
     let preview = std::env::args().any(|a| a == "--preview");
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-    let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets");
+    let data = solvane_base::repo::data();
+    let assets = solvane_base::repo::assets();
     let t = Instant::now();
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").expect("patch"));
     let c = Arc::new(land::continent(&data, WORLD, Some(area.clone()), 8.0).expect("continent"));
@@ -75,7 +75,7 @@ fn main() {
         for (layer, img) in [("painted", &painted), ("ink", &ink)] {
             write_tiles(&dir, layer, level, cols, rows, bake.w, img);
             if preview {
-                let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                let p = solvane_base::repo::game()
                     .join(format!("../target/atlas/{layer}_z{level}.jpg"));
                 std::fs::create_dir_all(p.parent().unwrap()).unwrap();
                 save_jpg(&p, bake.w, bake.h, &to_u8(img), 90);

@@ -633,7 +633,7 @@ impl Expect {
                     _ => None,
                 })
                 .collect();
-            if std::env::var("SWEEP_DEBUG").is_ok_and(|v| v == self.ability.id) {
+            if engine::env::text("SWEEP_DEBUG").is_some_and(|v| v == self.ability.id) {
                 for e in fights.iter() {
                     eprintln!("DBG {e:?}");
                 }

@@ -305,7 +305,7 @@ mod tests {
 
     #[test]
     fn only_a_personal_sighting_unlocks_the_sketch_and_it_survives_reload() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
         let mut chart = Charting::new(&map, &data).unwrap();
         let mut sketch = Sketch::default();

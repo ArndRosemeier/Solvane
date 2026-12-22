@@ -564,7 +564,7 @@ const DTYPES: [DamageType; 15] = [
 impl SoundBook {
     pub fn load(root: &Path) -> Result<Self, String> {
         let path = root.join("../data/sounds.json");
-        crate::data_file::read_json(&path)
+        solvane_base::files::read_json(&path)
     }
 
     /// The files of a set, relative to `assets/sounds/`.
@@ -2673,23 +2673,19 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::OnceLock;
-
-    fn root() -> &'static Path {
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-    }
+    
 
     #[test]
     #[ignore = "slow: prepares a full town and opens the sound bank"]
     fn town_audio_reuses_the_plan_and_only_retires_its_own_sources() {
         use solvane_areas::{continent::Continent, world::WorldMap};
-        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let towns = crate::towns::MapTowns::new(Arc::new(Continent::new(map, None, 16.0)));
         let oak = towns.plan_of("oakhaven").unwrap();
         let town = oak.sounds.as_ref().unwrap();
         let room = town.rooms.first().unwrap();
         let at = Vec3::new(room.centre[0], 0., room.centre[1]);
-        let mut sounds = Sounds::load(root()).unwrap();
+        let mut sounds = Sounds::load(solvane_base::repo::game()).unwrap();
         let mut world = World::new();
         sounds.add_emitter("campfire", at);
         for _ in 0..2 {
@@ -2705,13 +2701,10 @@ mod tests {
         }
     }
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| Rules::load(root().join("../data")).expect("rules load"))
-    }
+    use solvane_rules::test_rules as rules;
 
     fn book() -> SoundBook {
-        SoundBook::load(root()).expect("data/sounds.json reads")
+        SoundBook::load(solvane_base::repo::game()).expect("data/sounds.json reads")
     }
 
     /// A fight of a few known units.
@@ -2815,7 +2808,7 @@ mod tests {
 
     #[test]
     fn the_book_names_only_what_exists_and_leaves_nothing_silent() {
-        let dir = sounds_dir(root());
+        let dir = sounds_dir(solvane_base::repo::game());
         let wrong = book().problems(rules(), Some(&dir));
         assert!(
             wrong.is_empty(),
@@ -2899,8 +2892,8 @@ mod tests {
         use crate::rifts::PlanesTable;
 
         let book = book();
-        let fx = FxTable::load(&root().join("../data/fx.json")).unwrap();
-        let planes = PlanesTable::load(&root().join("../data/planes.json")).unwrap();
+        let fx = FxTable::load(&solvane_base::repo::data().join("fx.json")).unwrap();
+        let planes = PlanesTable::load(&solvane_base::repo::data().join("planes.json")).unwrap();
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         let cases = [
             (

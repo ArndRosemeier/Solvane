@@ -262,16 +262,11 @@ mod tests {
     use super::super::{Kit, OpenGround};
     use super::*;
     use crate::intent::{Cheat, Intent};
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn host() -> Host {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);

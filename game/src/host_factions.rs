@@ -461,15 +461,10 @@ mod tests {
     use super::super::{Intent, Motion, OpenGround, TICK_HZ};
     use super::*;
     use solvane_rules::society::FactionEvent;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn host() -> Host {
         Host::new(rules(), OpenGround, "Downs", vec![])
@@ -969,7 +964,7 @@ mod tests {
     #[test]
     fn every_new_character_can_pass_their_actual_watch_and_road_patrols() {
         let r = rules();
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let starts =
             solvane_areas::destinations::Starts::load(&root.join("../data"), "veridia").unwrap();
         let towns = crate::townsfolk::FolkSpec::load(&root).unwrap();

@@ -580,7 +580,7 @@ fn ruin(kind: BuildingKind) -> Ruin {
 #[ignore = "slow: build Thornwall and walk six thresholds and both manor stairs"]
 fn the_estate_can_be_entered_and_left_on_foot() {
     use crate::land;
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let land = land::game_continent(&data, land::game_area().unwrap(), 8.).unwrap();
     let site = Site(land.estate().unwrap());
     let estate = super::Plan::prepare(&land).unwrap();
@@ -686,7 +686,7 @@ fn the_estate_can_be_entered_and_left_on_foot() {
 #[test]
 #[ignore = "slow: 100 to 180 ms on a cloud container (2026-12-20)"]
 fn every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor() {
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
     let houses = house_floors();
     let manor = houses.iter().find(|h| h.b.kind == BuildingKind::Hall).unwrap();

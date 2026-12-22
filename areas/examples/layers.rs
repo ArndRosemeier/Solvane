@@ -2,7 +2,6 @@
 use solvane_areas::continent::Continent;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 fn main() {
@@ -10,7 +9,7 @@ fn main() {
         .skip(1)
         .filter_map(|s| s.parse().ok())
         .collect();
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let map = WorldMap::load(&data, "veridia").expect("map");
     let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
     let c = Continent::new(map, Some(patch), 32.0);

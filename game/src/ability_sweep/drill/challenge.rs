@@ -275,8 +275,9 @@ impl Drill {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{drill, rules};
+    use super::super::tests::drill;
     use super::*;
+    use solvane_rules::test_rules as rules;
     use solvane_rules::fight::PetCommand;
 
     // Drive only the public controls. Wait for a landed effect before advancing

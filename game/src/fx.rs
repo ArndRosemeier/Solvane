@@ -340,7 +340,7 @@ pub struct FxTable {
 
 impl FxTable {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let t: Self = crate::data_file::read_json(path)?;
+        let t: Self = solvane_base::files::read_json(path)?;
         t.check().map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(t)
     }
@@ -1171,29 +1171,25 @@ mod tests {
     use solvane_rules::data::Periodic;
     use solvane_rules::fight::MissKind;
     use solvane_rules::Rules;
-    use std::path::PathBuf;
-
-    fn game() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    }
+    
 
     fn table() -> FxTable {
-        FxTable::load(&game().join("../data/fx.json")).unwrap()
+        FxTable::load(&solvane_base::repo::data().join("fx.json")).unwrap()
     }
 
     #[test]
     fn every_spell_and_status_shows_an_effect_that_exists() {
         let t = table();
         for name in t.names() {
-            let path = game().join(format!("assets/fx/{name}.json"));
+            let path = solvane_base::repo::game().join(format!("assets/fx/{name}.json"));
             assert!(
                 path.exists(),
                 "data/fx.json names {name}, but {} is missing",
                 path.display()
             );
         }
-        let rules = Rules::load(game().join("../data")).unwrap();
-        let planes = crate::rifts::PlanesTable::load(&game().join("../data/planes.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        let planes = crate::rifts::PlanesTable::load(&solvane_base::repo::data().join("planes.json")).unwrap();
         // Cover the editor's vocabulary, even types no current class uses.
         for dtype in rules.combat.damage_types.keys() {
             assert!(t.damage.contains_key(dtype), "no delivery for {dtype:?}");
@@ -1268,7 +1264,7 @@ mod tests {
     #[test]
     fn unknown_ability_combines_damage_heal_and_real_augments_on_their_recipients() {
         use solvane_rules::{data::Rarity, sheet::GearSpec, Side};
-        let rules = Rules::load(game().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut sheet = rules
             .player_sheet(
                 "magician",
@@ -1383,7 +1379,7 @@ mod tests {
     #[test]
     fn an_area_spell_spreads_its_look_to_everyone_it_reaches_but_its_caster() {
         use solvane_rules::Side;
-        let rules = Rules::load(game().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut sheet = class_sheet(&rules, "druid");
         // Renamed, so nothing hangs on its id.
         let a = sheet
@@ -1414,8 +1410,8 @@ mod tests {
             bodies.units.insert(u, body);
         }
         let mut fx =
-            SpellFx::load(&game().join("../data/fx.json"), &game().join("assets/fx")).unwrap();
-        let mut rifts = Rifts::load(&game().join("../data/planes.json")).unwrap();
+            SpellFx::load(&solvane_base::repo::data().join("fx.json"), &solvane_base::repo::game().join("assets/fx")).unwrap();
+        let mut rifts = Rifts::load(&solvane_base::repo::data().join("planes.json")).unwrap();
         let mut send = |fx: &mut SpellFx, world: &mut World, e: FightEvent| {
             fx.on_event(world, &e, &bodies, &f, &mut rifts, 1.0);
         };
@@ -1448,12 +1444,12 @@ mod tests {
     #[test]
     fn a_magic_blow_from_afar_flies_like_a_bolt_and_a_blade_in_hand_does_not() {
         use solvane_rules::Side;
-        let rules = Rules::load(game().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut f = Fight::new(&rules, 1, 0.05);
         let bard = f.add_unit(class_sheet(&rules, "bard"), Side::Players, 0.);
         let t = table();
         let reach = f.unit(bard).sheet().reach;
-        let book = crate::clips::ClipBook::load(game().join("../data/looks/clips.json")).unwrap();
+        let book = crate::clips::ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap();
         let mut lances = 0;
         for class in rules.classes.keys() {
             for a in rules.class_spells(class) {
@@ -1496,8 +1492,8 @@ mod tests {
     #[test]
     fn renaming_an_ability_keeps_its_delivery_and_plane() {
         let t = table();
-        let planes = crate::rifts::PlanesTable::load(&game().join("../data/planes.json")).unwrap();
-        let rules = Rules::load(game().join("../data")).unwrap();
+        let planes = crate::rifts::PlanesTable::load(&solvane_base::repo::data().join("planes.json")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut f = Fight::new(&rules, 1, 0.05);
         let user = f.add_unit(
             rules.pet_sheet("earth_elemental", 1).unwrap(),
@@ -1526,7 +1522,7 @@ mod tests {
         use engine::fx::{FxAnchor, FxPhase};
         let t = table();
         let file = |name: &str| -> Fx {
-            let path = game().join(format!("assets/fx/{name}.json"));
+            let path = solvane_base::repo::game().join(format!("assets/fx/{name}.json"));
             let fx: Fx = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
             fx.validate().unwrap();
             fx
@@ -1551,7 +1547,7 @@ mod tests {
     #[test]
     fn aura_lifetime_uses_the_recipient_even_for_simultaneous_effects() {
         let t = table();
-        let rules = Rules::load(game().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut f = Fight::new(&rules, 1, 0.05);
         let unit = f.add_unit(
             rules.pet_sheet("earth_elemental", 1).unwrap(),
@@ -1587,7 +1583,7 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn every_effect_file_loads() {
-        let fx = SpellFx::load(&game().join("../data/fx.json"), &game().join("assets/fx")).unwrap();
+        let fx = SpellFx::load(&solvane_base::repo::data().join("fx.json"), &solvane_base::repo::game().join("assets/fx")).unwrap();
         assert_eq!(fx.effects.len(), fx.table.names().len());
         assert!(fx.effect("tick_enchanted").is_some());
     }
@@ -1662,7 +1658,7 @@ mod tests {
     #[test]
     fn caster_pulses_warn_then_ripple_without_a_bolt_or_second_sound() {
         let t = table();
-        let rules = Rules::load(game().join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut f = Fight::new(&rules, 1, 0.05);
         let user = f.add_unit(
             rules.pet_sheet("earth_elemental", 1).unwrap(),
@@ -1681,7 +1677,7 @@ mod tests {
     fn check_pulse_fx(name: &str) {
         use engine::fx::{FxAnchor, FxPhase, FxWhat};
         let fx: Fx = serde_json::from_slice(
-            &std::fs::read(game().join(format!("assets/fx/{name}.json"))).unwrap(),
+            &std::fs::read(solvane_base::repo::game().join(format!("assets/fx/{name}.json"))).unwrap(),
         )
         .unwrap();
         assert_eq!(fx.travel_time(15.0), 0.0);
@@ -1706,7 +1702,7 @@ mod tests {
         use engine::fx::{FxAnchor, FxPhase, FxSigilShape, FxSilhouette, FxWhat};
         let power = table().power(u32::MAX);
         assert!(power < 2.);
-        for entry in std::fs::read_dir(game().join("assets/fx")).unwrap() {
+        for entry in std::fs::read_dir(solvane_base::repo::game().join("assets/fx")).unwrap() {
             let path = entry.unwrap().path();
             if path.extension().and_then(|s| s.to_str()) != Some("json") {
                 continue;

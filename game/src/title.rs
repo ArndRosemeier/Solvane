@@ -2569,7 +2569,7 @@ impl Title {
         }
         // SOLVANE_TITLE_CAM="ex,ey,ez,lx,ly,lz": a still camera for close
         // shots of the room's details (calibration only).
-        if let Some(v) = std::env::var("SOLVANE_TITLE_CAM").ok().and_then(|s| {
+        if let Some(v) = engine::env::text("SOLVANE_TITLE_CAM").and_then(|s| {
             let v: Vec<f32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
             (v.len() == 6).then_some(v)
         }) {
@@ -3315,7 +3315,7 @@ mod tests {
     /// close enough together for the dome's opening.
     #[test]
     fn the_title_night_shows_both_moons() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let light = crate::look::LightFile::load(&root.join("../data/looks/light.json")).unwrap();
         let moons: Vec<MoonSpec> = light
             .moons

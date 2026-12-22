@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.774 (2026-12-22)
+
+- Data files are read, and settings and saves written, in one place (`solvane_base::files`). Settings are now brought to the disk before they replace the old file, as saves already were, so a power cut cannot leave an empty `options.json`.
+- Tests and tools find the checkout through `solvane_base::repo` (about 340 hand-written paths) and share one copy of the rules, `solvane_rules::test_rules` (it was read anew in about 80 places). The player build does not contain either, so code that leans on the building machine's folders no longer compiles there.
+- Every switch from the environment is read by Engine's `env`: `1`/`on` and `0`/`off` mean the same everywhere, and a typo stops the run instead of doing nothing. Every thread of the game comes from Engine and gives way to the frame; the one that finds quest givers for guests did not.
+- A second copy of any of these stops the build and names what to use (`base/seams.rs`, Engine 0.458).
+
 ## 0.773 (2026-12-22)
 
 - Distances over the ground, headings and turned points have one home for the whole game: Engine's `flat` (`flat::dist`, `flat::yaw_to`, `flat::Turn`, `flat::Frame`), reachable everywhere as `solvane_base::flat`. About 400 places that wrote the sum out by hand now use it, and writing it out again stops the build with the name of what to use (Engine 0.456).

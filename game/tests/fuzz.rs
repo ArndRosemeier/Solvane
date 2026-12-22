@@ -17,19 +17,13 @@ use solvane_game::intent::{Cheat, Intent, PlayerId};
 use solvane_rules::fight::PetCommand;
 use solvane_rules::inventory::{ItemOp, Loc};
 use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter, WorldSave};
-use solvane_rules::Rules;
 use solvane_server::transport::memory::{self, ClientEnd, ServerEnd};
 use solvane_server::{Server, Settings, Standing, View};
-use std::path::PathBuf;
-use std::sync::OnceLock;
 
 const BUILD: &str = "test";
 const CLOCK_S: f64 = 3600.0;
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 fn env(name: &str, usual: u64) -> u64 {
     std::env::var(name).map_or(usual, |v| v.parse().unwrap_or_else(|e| panic!("{name}={v}: {e}")))
@@ -348,7 +342,7 @@ impl Party {
         for who in players {
             if below(&mut self.rng, 6) == 0 {
                 let i = intent(&mut self.rng, &self.host, who);
-                if std::env::var_os("FUZZ_TELL").is_some() {
+                if engine::env::flag("FUZZ_TELL", false) {
                     eprintln!("{}: {who:?} {i:?}", self.host.tick_count());
                 }
                 self.host.apply_intent(who, i);

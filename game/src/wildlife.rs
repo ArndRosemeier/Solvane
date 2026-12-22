@@ -131,7 +131,7 @@ fn models_dir(root: &Path) -> PathBuf {
 impl WildFile {
     pub fn load(root: &Path) -> Result<Self, String> {
         let path = data_path(root);
-        let file: WildFile = crate::data_file::read_json(&path)?;
+        let file: WildFile = solvane_base::files::read_json(&path)?;
         file.check()
             .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(file)
@@ -1274,9 +1274,9 @@ mod tests {
 
     #[test]
     fn the_wildlife_data_hangs_together_and_its_models_are_there() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let file = WildFile::load(root).expect("data/wildlife.json reads");
-        let rules = Rules::load(root.join("../data")).expect("rules load");
+        let rules = solvane_rules::test_rules();
         for k in file.kinds.values() {
             for m in &k.members {
                 let def = rules.creature(&m.creature).expect("a bestiary creature");
@@ -1294,7 +1294,7 @@ mod tests {
     #[ignore = "slow: 604 ms here, over the 100 ms fast-test limit"]
     fn every_kind_lives_within_reach_of_the_start() {
         use solvane_areas::world::WorldMap;
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let data = root.join("../data");
         let area =
             Arc::new(Area::load(&crate::land::areas_dir(), "suncoast_patch").expect("patch"));
@@ -1303,7 +1303,7 @@ mod tests {
         let continent = Arc::new(Continent::new(map, Some(area.clone()), 16.0));
         let mut wild = Wildlife::load(root, area, continent, 0x3117_D11F).expect("wildlife");
         assert!(wild.models.is_empty());
-        wild.check(crate::dungeon::host_rules()).unwrap();
+        wild.check(solvane_rules::test_rules()).unwrap();
         let from = Vec2::new(start[0], start[1]);
         for kind in wild.file.kinds.keys() {
             let at = wild.find(kind, from, 4000.0).expect("a known kind");
@@ -1315,8 +1315,7 @@ mod tests {
 
     #[test]
     fn levels_stay_inside_the_creature_and_the_zone() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let rules = Rules::load(root.join("../data")).expect("rules load");
+        let rules = solvane_rules::test_rules();
         for h in 0..50 {
             let l = level(&rules, "red_deer_hind", "suncoast_downs", h).unwrap();
             assert!((1..=10).contains(&l), "{l}");

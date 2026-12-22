@@ -3,7 +3,6 @@
 //! Palette (`<= 64`) and GPU scatter (`<= 16`) budgets.
 
 use solvane_base::flat;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use engine::ground_paint::MAX_SCATTER_RULES;
@@ -14,13 +13,9 @@ use solvane_game::encounters::{Camp, CampSite};
 use solvane_game::habitat_pockets;
 use solvane_game::land;
 
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
-
 #[test]
 fn all_habitat_and_camp_stage_glbs_are_staged_on_disk() {
-    let game_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let game_root = solvane_base::repo::game();
     let missing = habitat_pockets::missing_files(&game_root);
     assert!(
         missing.is_empty(),
@@ -140,8 +135,8 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
 #[test]
 #[ignore = "slow: 2310 ms here, over the 100 ms fast-test limit"]
 fn veridia_palette_and_gpu_scatter_stay_within_engine_budgets() {
-    let area = Arc::new(Area::load(&data().join("areas"), "suncoast_patch").unwrap());
-    let continent = land::continent(&data(), "veridia", Some(area.clone()), 16.0).unwrap();
+    let area = Arc::new(Area::load(&solvane_base::repo::data().join("areas"), "suncoast_patch").unwrap());
+    let continent = land::continent(solvane_base::repo::data(), "veridia", Some(area.clone()), 16.0).unwrap();
     let pal = land::palette(&area, Some(&continent)).unwrap().unwrap();
     assert!(
         pal.sets.len() <= MAX_SETS,

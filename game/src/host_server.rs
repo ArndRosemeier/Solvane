@@ -466,16 +466,10 @@ impl Simulation for HostWorld<'_> {
 mod tests {
     use super::super::{Kit, OpenGround};
     use super::*;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
 
-    fn rules() -> &'static solvane_rules::Rules {
-        static R: OnceLock<solvane_rules::Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            solvane_rules::Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data"))
-                .unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     #[test]
     fn friends_hear_of_what_a_player_does_for_and_beside_them() {

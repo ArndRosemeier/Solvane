@@ -5,11 +5,8 @@
 use solvane_rules::data::{Rank, Rarity, Resource};
 use solvane_rules::fight::{Pos, Space};
 use solvane_rules::{Fight, GearSpec, Rules, Side, UnitId};
-use std::path::Path;
 
-fn rules() -> Rules {
-    Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).expect("data/ loads")
-}
+use solvane_rules::test_rules as rules;
 
 struct Flat;
 

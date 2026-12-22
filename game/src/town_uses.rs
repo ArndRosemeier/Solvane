@@ -186,13 +186,13 @@ mod tests {
     use super::*;
     use solvane_areas::continent::Continent;
     use solvane_areas::world::WorldMap;
-    use std::path::Path;
+    
 
     #[test]
     fn a_venue_is_a_destination_with_a_keeper_unless_it_is_hostile() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
-        let rules = solvane_rules::Rules::load(&data).unwrap();
+        let rules = solvane_rules::test_rules();
         let book =
             solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), &rules)
                 .unwrap();
@@ -235,7 +235,7 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn every_town_has_an_inn_or_a_market() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").expect("the Veridia map loads");
         let continent = Arc::new(Continent::new(map, None, 16.0));
         let towns = MapTowns::new(continent.clone());

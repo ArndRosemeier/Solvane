@@ -1,13 +1,12 @@
 //! Check the survey cut against the same floor, water and sight queries used in play.
 use solvane_areas::dungeon::{PieceKind, Warren, MAX_FLOOR_GRADE};
 use solvane_base::flat;
-use std::path::Path;
 
 type Point = [f32; 3];
 
 fn underways() -> Warren {
     Warren::load(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons"),
+        &solvane_base::repo::data().join("dungeons"),
         "underways",
     )
     .unwrap()

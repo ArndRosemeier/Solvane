@@ -434,7 +434,7 @@ pub enum Part {
 impl WondersFile {
     pub fn load(data: &Path) -> Result<WondersFile, String> {
         let p = data.join("wonders.json");
-        let f: WondersFile = crate::data_file::read_json(&p)?;
+        let f: WondersFile = solvane_base::files::read_json(&p)?;
         let mut ids = BTreeSet::new();
         for pl in &f.places {
             if !f.kinds.contains_key(&pl.kind) {
@@ -2403,11 +2403,7 @@ mod tests {
     use super::*;
     use crate::host::{Host, OpenGround};
     use solvane_areas::dungeon::LightKind;
-    use solvane_rules::Rules;
-
-    fn data_dir() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
+    
 
     fn hollow_fixture(data: &Path) -> (WondersFile, Vec<Arc<Warren>>) {
         let hollows: Vec<_> = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0)
@@ -2424,7 +2420,7 @@ mod tests {
     /// validates its data, chamber placement, prop files, shaders and sound emitters.
     #[test]
     fn wonders_lay_out_in_their_dungeons() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let props_root = default_props_dir();
         let file = WondersFile::load(&data).unwrap();
         assert_eq!(file.places.len(), AUTHORED + HOLLOWS + DELVES);
@@ -2435,7 +2431,7 @@ mod tests {
         phantom_stars_material().check().unwrap();
 
         // Validate every referenced GLB prop and sound emitter exists.
-        let sound_book = crate::sounds::SoundBook::load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let sound_book = crate::sounds::SoundBook::load(solvane_base::repo::game()).unwrap();
         for (k, kind) in &file.kinds {
             for p in &kind.parts {
                 match p {
@@ -2471,23 +2467,23 @@ mod tests {
     #[test]
     #[ignore = "slow: 100 to 180 ms on a cloud container (2026-12-20)"]
     fn authored_wonders_sit_in_open_air() {
-        check_open_air(Warren::load_all(&data_dir().join("dungeons")).unwrap(), AUTHORED);
+        check_open_air(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap(), AUTHORED);
     }
 
     #[test]
     fn hollow_wonders_sit_in_open_air() {
-        let path = data_dir().join("world/veridia/hollows.json");
+        let path = solvane_base::repo::data().join("world/veridia/hollows.json");
         check_open_air(Warren::hollows_flat(&path, 55.).unwrap(), HOLLOWS);
     }
 
     #[test]
     fn delve_wonders_sit_in_open_air() {
-        let path = data_dir().join("world/veridia/delves.json");
+        let path = solvane_base::repo::data().join("world/veridia/delves.json");
         check_open_air(Warren::delves_flat(&path, 55.).unwrap(), DELVES);
     }
 
     fn check_open_air(warrens: Vec<Warren>, expected: usize) {
-        let file = WondersFile::load(&data_dir()).unwrap();
+        let file = WondersFile::load(solvane_base::repo::data()).unwrap();
         let mut checked = 0;
         for pl in &file.places {
             let Some(w) = warrens.iter().find(|w| w.id() == pl.dungeon) else {
@@ -2560,7 +2556,7 @@ mod tests {
     /// (`in_sight == true`), while keeping central pawn/combat clearance clear.
     #[test]
     fn hollow_wonders_respect_wall_occlusion_and_discover_inside_chamber() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let (file, hollows) = hollow_fixture(&data);
         assert_eq!(file.places.len(), hollows.len());
         for h in &hollows {
@@ -2682,12 +2678,11 @@ mod tests {
     #[test]
     fn hollow_wonder_discovery_awards_xp_once_and_survives_reload() {
         use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter};
-        use std::sync::OnceLock;
+        
 
-        static RULES: OnceLock<Rules> = OnceLock::new();
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let file = WondersFile::load(&data).unwrap();
-        let rules = RULES.get_or_init(|| Rules::load(&data).unwrap());
+        let rules = solvane_rules::test_rules();
         let base = rules
             .new_character(
                 &NewCharacter {
@@ -2755,7 +2750,7 @@ mod tests {
     /// above the water all round, so the water's edge is never a sheet's.
     #[test]
     fn saltwick_pool_is_still_water_held_by_its_rim() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
         let w = hollows.iter().find(|h| h.id() == "saltwick_cut").unwrap();
         let room = Room::find(w, "room_2").unwrap();
@@ -2808,7 +2803,7 @@ mod tests {
     /// `data/wonders.json` and leaves non-flagged rooms and tunnel torches lit.
     #[test]
     fn suppress_braziers_is_data_driven_and_preserves_other_rooms() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let file = WondersFile::load(&data).unwrap();
         let suppressed = file.suppressed_braziers();
         assert_eq!(
@@ -2868,7 +2863,7 @@ mod tests {
     /// thermal vents and living lights across the Starter Hollows.
     #[test]
     fn distant_wonder_lights_and_vents_sleep_beyond_range() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let (file, hollows) = hollow_fixture(&data);
         let sites = resolve_sites(&file, &hollows);
         let vent_site = sites
@@ -2951,7 +2946,7 @@ mod tests {
 
     #[test]
     fn wonders_file_reads() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let f = WondersFile::load(&data).unwrap();
         assert!(f.total_places() >= 12);
     }
@@ -2960,7 +2955,7 @@ mod tests {
     #[test]
     #[ignore = "slow: loads real Veridia continent"]
     fn real_map_hollow_wonders_survey() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let file = WondersFile::load(&data).unwrap();
         let area = crate::land::game_area().unwrap();
         let land = crate::land::game_continent(&data, area, 8.0).unwrap();

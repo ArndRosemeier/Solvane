@@ -84,7 +84,7 @@ impl TradeCheck {
         let held = now > self.at + HOLD_S;
         match self.step {
             0 => {
-                let want = std::env::var("SOLVANE_VENDOR").ok();
+                let want = engine::env::text("SOLVANE_VENDOR");
                 let book = host.quests();
                 let g = (folk.givers().iter()).find(|g| {
                     let trades = book

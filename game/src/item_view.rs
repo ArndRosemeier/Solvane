@@ -1232,8 +1232,7 @@ mod tests {
 
     #[test]
     fn rune_cards_show_their_grade_and_open_the_book_for_their_class() {
-        let rules = Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"))
-            .unwrap();
+        let rules = solvane_rules::test_rules();
         let rare = rules.graded_rune("searing", 10, Rarity::Rare).unwrap();
         let show = |class: &str, g: &Goods| rune_card(&rules, class, g, ItemId(1), 1).unwrap();
         let card = show("paladin", &rare);
@@ -1267,8 +1266,8 @@ mod tests {
 
     #[test]
     fn every_mob_family_has_its_own_trophy_icon() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let rules = Rules::load(root.join("../data")).unwrap();
+        let root = solvane_base::repo::game();
+        let rules = solvane_rules::test_rules();
         let gnoll = trophy_icon("trophy_gnoll_12");
         assert_eq!(gnoll.as_deref(), Some("icons/items/trophy_gnoll.webp"));
         let rabbit = trophy_icon("trophy_small_game_3");

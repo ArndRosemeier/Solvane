@@ -423,20 +423,16 @@ mod tests {
     use solvane_rules::save::WorldSave;
     use solvane_rules::{Rules, UnitId};
     use std::collections::BTreeSet;
-    use std::path::PathBuf;
+    
     use std::sync::OnceLock;
 
-    fn data() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
-
     fn rules() -> &'static Rules {
-        crate::dungeon::host_rules()
+        solvane_rules::test_rules()
     }
 
     fn looks() -> &'static CreatureLooks {
         static L: OnceLock<CreatureLooks> = OnceLock::new();
-        L.get_or_init(|| CreatureLooks::load(&data().join("looks/creatures.json")).unwrap())
+        L.get_or_init(|| CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap())
     }
 
     fn assert_awake_sync(h: &Host) {

@@ -5,7 +5,7 @@ use solvane_base::flat;
 use std::path::PathBuf;
 
 fn dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/areas")
+    solvane_base::repo::data().join("areas")
 }
 
 fn patch() -> Area {

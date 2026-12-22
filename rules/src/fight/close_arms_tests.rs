@@ -4,14 +4,8 @@
 use super::*;
 use crate::gear::Worn;
 use crate::loot::{Item, ItemSpec};
-use std::sync::OnceLock;
 
-fn rules() -> &'static Rules {
-    static DATA: OnceLock<Rules> = OnceLock::new();
-    DATA.get_or_init(|| {
-        Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-    })
-}
+use crate::test_rules as rules;
 
 fn ranger_and_wolf() -> (Fight<'static>, UnitId, UnitId) {
     let gear = crate::GearSpec {

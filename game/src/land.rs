@@ -616,7 +616,7 @@ struct GroundTiling {
 impl GroundTiling {
     fn load() -> EngineResult<Self> {
         let path = crate::game_root().join("../data/looks/ground_tiling.json");
-        crate::data_file::read_json(&path).map_err(EngineError::InvalidValue)
+        solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)
     }
 
     fn of(&self, set: &str) -> Tiling {
@@ -5094,7 +5094,7 @@ mod tests {
 
     #[test]
     fn a_town_opening_cannot_share_its_column_with_another_dungeon() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+        let dir = solvane_base::repo::data().join("dungeons");
         let site = Warren::load(&dir, "underways").unwrap();
         let mut other = site.file().clone();
         other.id = "other".into();
@@ -5138,7 +5138,7 @@ mod tests {
     #[ignore = "slow: builds Veridia and simulates two live water windows"]
     fn watch_road_stays_dry_through_the_rapids() {
         use engine::water::{HeightMapTerrain, Water, WaterRegion};
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land = game_continent(&data, game_area().unwrap(), 8.).unwrap();
         let mut previous = None;
         for centre_x in [96., 0.] {
@@ -5267,7 +5267,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 733 ms here, over the 100 ms fast-test limit"]
     fn trees_come_only_from_a_heavy_region() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let c = continent(&data, "veridia", None, 32.0).expect("continent");
         let mut blended = 0;
         for i in 0..4000 {
@@ -5307,7 +5307,7 @@ mod tests {
         assert!(src.contains("c.brush_at("));
         assert!(!src.contains("slope_cover("));
         let dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/biomes");
+            solvane_base::repo::data().join("world/veridia/biomes");
         let mut shrubs = vec!["shrub".to_string()];
         for e in std::fs::read_dir(&dir).unwrap() {
             let v: serde_json::Value =
@@ -5396,7 +5396,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 94 ms here, too close to the 100 ms fast-test limit"]
     fn a_desert_town_lays_its_regions_dust() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let area = Area::load(&data.join("areas"), "suncoast_patch").unwrap();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
@@ -5435,7 +5435,7 @@ mod tests {
     #[ignore = "slow: build Veridia and load the ground textures"]
     fn cinderwick_paving_stays_in_the_drains() {
         let area = game_area().unwrap();
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let c = game_continent(&data, area.clone(), 8.).unwrap();
         let pal = palette(&area, Some(&c)).unwrap().unwrap();
         let gl = ground_layers(&pal, &c.recipes, &area).unwrap();
@@ -5472,7 +5472,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 2476 ms here, over the 100 ms fast-test limit"]
     fn gpu_scatter_compiles_coalesces_and_attaches() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let map = WorldMap::load(&data, "veridia").unwrap();
         let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
@@ -5568,7 +5568,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 93 ms here, too close to the 100 ms fast-test limit"]
     fn gpu_scatter_rejects_unknown_role_and_budget_overflow() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let mut area = Area::load(&data.join("areas"), "suncoast_patch").unwrap();
         let p = area.biome.ground.paint.as_ref().unwrap();
         let first = [

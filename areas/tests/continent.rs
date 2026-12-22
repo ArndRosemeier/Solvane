@@ -7,13 +7,12 @@ use solvane_areas::continent::{max_grade, Continent, District, COAST_FALL_M, MOU
 use solvane_areas::world::{inside, polyline_distance, WorldMap};
 use solvane_areas::Area;
 use solvane_base::flat;
-use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 fn veridia() -> &'static Continent {
     static C: OnceLock<Continent> = OnceLock::new();
     C.get_or_init(|| {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").expect("map");
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
         // The regions' recipes as the game has them (their relief shapes the
@@ -295,7 +294,7 @@ fn every_crossing_is_over_its_river() {
 #[ignore = "slow: 97 ms here, too close to the 100 ms fast-test limit"]
 fn the_patch_is_set_in_unchanged_and_seamless() {
     let c = veridia();
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let area = Area::load(&data.join("areas"), "suncoast_patch").expect("patch");
     for p in [[0.0, 0.0], [-300.0, 200.0], [450.0, -450.0]] {
         assert_eq!(c.height(p[0], p[1]), area.height(p[0], p[1]));
@@ -433,7 +432,7 @@ impl solvane_areas::recipes::Landform for Cone {
 #[ignore = "slow: 814 ms here, over the 100 ms fast-test limit"]
 fn region_recipes_load_and_paint_their_own_sets() {
     use solvane_areas::recipes::{Palette, RegionRecipes, MAX_SETS};
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let map = WorldMap::load(&data, "veridia").expect("map");
     let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
         Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
@@ -497,7 +496,7 @@ fn region_recipes_load_and_paint_their_own_sets() {
 #[ignore = "slow: 99 ms here, too close to the 100 ms fast-test limit"]
 fn gpu_scatter_parses_across_all_biomes() {
     use solvane_areas::recipes::RegionRecipes;
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let map = WorldMap::load(&data, "veridia").expect("map");
     let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
         Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
@@ -545,7 +544,7 @@ fn gpu_scatter_parses_across_all_biomes() {
 #[ignore = "slow: 1312 ms here, over the 100 ms fast-test limit"]
 fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
     use solvane_areas::recipes::RegionRecipes;
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let map = WorldMap::load(&data, "veridia").expect("map");
     let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
         Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
@@ -746,7 +745,7 @@ fn pools_lie_flat_and_hold_their_water() {
 fn every_bridge_rests_on_its_banks() {
     use solvane_areas::bridges::{ends_grounded, DECK_CLEARANCE_M, EASE_IN_M, UNDER_DECK_M};
     let base = veridia();
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let dungeons: Vec<_> = solvane_areas::dungeon::Warren::load_all(&data.join("dungeons"))
         .expect("dungeons")
         .into_iter()
@@ -822,7 +821,7 @@ fn every_bridge_rests_on_its_banks() {
 #[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
     use solvane_areas::recipes::{Palette, RegionRecipes, CLIFF};
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let c = veridia();
     let recipes = RegionRecipes::load(&data, "veridia", &c.map, |_| {
         Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>

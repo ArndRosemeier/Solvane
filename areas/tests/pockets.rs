@@ -9,17 +9,12 @@ use solvane_areas::pockets::PocketPlan;
 use solvane_areas::world::{inside, polyline_distance, WorldMap};
 use solvane_areas::Area;
 use solvane_base::flat;
-use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
-
-fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
 
 fn veridia_with_pockets() -> &'static (Continent, Arc<PocketPlan>) {
     static PAIR: OnceLock<(Continent, Arc<PocketPlan>)> = OnceLock::new();
     PAIR.get_or_init(|| {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").expect("veridia map");
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
         let base = Continent::new(map, Some(patch), 32.0);
@@ -217,7 +212,7 @@ fn pockets_preserve_road_grades_and_river_descent() {
 #[test]
 #[ignore = "slow: 467 ms here, over the 100 ms fast-test limit"]
 fn pockets_are_deterministic_and_taper_cleanly() {
-    let data = data_dir();
+    let data = solvane_base::repo::data();
     let map = WorldMap::load(&data, "veridia").unwrap();
     let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
     let c1 = Continent::new(map.clone(), Some(patch.clone()), 32.0);

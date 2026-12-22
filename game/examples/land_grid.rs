@@ -19,7 +19,7 @@ fn main() {
     let (cx, cz, size, step) = (num(1, -400.0), num(2, 850.0), num(3, 3600.0), num(4, 4.0));
     let out = a.get(5).cloned().unwrap_or_else(|| "land".into());
     let n = (size / step).round() as usize;
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").expect("patch"));
     let c = land::continent(&data, "veridia", Some(area.clone()), 8.0).expect("continent");
     let palette = land::palette(&area, Some(&c))

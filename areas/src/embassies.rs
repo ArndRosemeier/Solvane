@@ -178,10 +178,10 @@ impl Foundations {
 mod tests {
     use super::*;
     use solvane_base::flat;
-    use std::path::Path;
+    
     fn map() -> WorldMap {
         WorldMap::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"),
+            solvane_base::repo::data(),
             "veridia",
         )
         .unwrap()

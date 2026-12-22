@@ -8,6 +8,10 @@ description = "Solvane's game rules: data types loaded from data/, combat math, 
 [lints]
 workspace = true
 
+[features]
+# Leaves out what reads the checkout (`test_rules`), see solvane_base.
+portable = ["solvane_base/portable"]
+
 [dependencies]
 solvane_base = { workspace = true }
 serde = { version = "1", features = ["derive"] }

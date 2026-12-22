@@ -255,7 +255,7 @@ fn barrow_on_live_land() {
             "unsupported tread at {a},{b}: {floor} vs {top}"
         );
     }
-    let rules = solvane_rules::Rules::load(&data).unwrap();
+    let rules = solvane_rules::test_rules();
     let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
     solvane_game::humanoids::HumanoidSpec::load(&data)
         .unwrap()

@@ -328,9 +328,7 @@ fn load_player_model(character: Option<(&crate::character::Base, &solvane_rules:
         Some((b, _)) => (b.dir.clone(), b.file.clone()),
         None => (
             metahumans(root),
-            std::env::var("SOLVANE_CHARACTER")
-                .ok()
-                .filter(|v| !v.is_empty())
+            engine::env::text("SOLVANE_CHARACTER")
                 .unwrap_or_else(|| "actors-player.glb".into()),
         ),
     };
@@ -400,7 +398,7 @@ fn bake_library_clips(pack: &PathBuf, wanted: &mut Vec<String>, model: &mut Anim
     let mut baked: usize = 0;
     // SOLVANE_CLIPS=off leaves the library out on purpose (reported as
     // `combat_clips` 0); otherwise a missing library is an error.
-    let library = std::env::var("SOLVANE_CLIPS").map_or(true, |v| v != "off");
+    let library = engine::env::flag("SOLVANE_CLIPS", true);
     if library && !pack.is_file() {
         return Err(EngineError::InvalidValue(format!(
             "missing asset: {} (the combat clip library; see systems/ASSETS.md)",
@@ -1562,7 +1560,7 @@ mod tests {
 
     #[test]
     fn travel_run_uses_the_scaled_stride_and_its_own_contacts() {
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
         let style = WeaponStyle::OneHandShield;
         let run = book.slot(style, "run.travel").unwrap().pick(0);
@@ -1578,7 +1576,7 @@ mod tests {
     #[test]
     #[ignore = "slow: retarget the travel run onto every player skeleton"]
     fn travel_run_lands_on_alternating_feet_without_bounding() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
         let run = book.shared["run.travel"].pick(0);
         let source = crate::cliplib::open(&clip_pack(root)).unwrap();
@@ -1617,7 +1615,7 @@ mod tests {
     #[test]
     #[ignore = "slow: loads the player's MetaHuman and bakes its clips"]
     fn every_walk_and_run_steps_once_per_foot_each_loop() {
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
         for style in [
             WeaponStyle::OneHand,

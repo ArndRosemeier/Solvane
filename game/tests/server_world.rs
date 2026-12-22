@@ -10,17 +10,10 @@ use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter};
 use solvane_rules::Rules;
 use solvane_server::transport::memory::{self, ClientEnd, ServerEnd};
 use solvane_server::{Server, Settings, Standing, View};
-use std::path::PathBuf;
-use std::sync::OnceLock;
 
 const BUILD: &str = "test";
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| {
-        Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-    })
-}
+use solvane_rules::test_rules as rules;
 
 fn recruit(r: &Rules, name: &str) -> CharacterSave {
     let (people, class) = ("human", "warrior");

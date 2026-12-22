@@ -202,8 +202,7 @@ impl FxBody {
 mod tests {
     #[test]
     fn the_looks_of_the_effect_creatures_make_valid_volumes() {
-        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../data/looks/creatures.json");
+        let path = solvane_base::repo::data().join("looks/creatures.json");
         let looks = crate::encounters::CreatureLooks::load(&path).unwrap();
         for id in ["creature_grave_wisp", "creature_dust_devil"] {
             let m = &looks.models[id];

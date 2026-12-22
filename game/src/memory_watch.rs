@@ -286,9 +286,7 @@ pub fn watch() {
     if STARTED.swap(true, Ordering::SeqCst) {
         return;
     }
-    let started = std::thread::Builder::new()
-        .name("memory watch".into())
-        .spawn(|| {
+    let started = engine::parallel::spawn_background("memory watch", || {
             let mut ticks = 0u32;
             loop {
                 let s = Snapshot::now();

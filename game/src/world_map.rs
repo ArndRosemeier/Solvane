@@ -2403,13 +2403,13 @@ fn place_kind(p: &MapPlace) -> String {
 mod tests {
     use super::{person_tip, sorted_people, MapPerson, Role};
     use solvane_rules::quests::QuestBook;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
+    
+    
 
     #[test]
     fn near_me_frames_the_smithy_and_street_zoom_separates_adjacent_posts() {
         use super::{map_fit, scale_step, town_icon_size, vec2, AtlasMeta, MapUi, MAX_ZOOM, NEAR_ZOOM};
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets/map/veridia");
+        let dir = solvane_base::repo::assets().join("map/veridia");
         let bounds = AtlasMeta::load(&dir).unwrap().bounds;
         for gm in [false, true] {
             let (page, _, _) = MapUi::layout(bounds, vec2(1600., 900.), gm);
@@ -2431,7 +2431,7 @@ mod tests {
     #[test]
     fn embassy_marks_collapse_only_the_hub() {
         let map = solvane_areas::world::WorldMap::load(
-            &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data"), "veridia"
+            solvane_base::repo::data(), "veridia"
         ).unwrap();
         let marks = super::GateMark::chart(&map);
         assert_eq!(marks.iter().filter(|m| m.visible(true)).count(), 18);
@@ -2470,8 +2470,8 @@ mod tests {
     /// each function's pin picture is there.
     #[test]
     fn every_named_person_has_a_map_pin() {
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let rules = Rules::load(root.join("../data")).unwrap();
+        let root = solvane_base::repo::game();
+        let rules = solvane_rules::test_rules();
         let book = QuestBook::load(root.join("../data/world/veridia/quests.json"), &rules).unwrap();
         for p in book.all_people() {
             assert!(

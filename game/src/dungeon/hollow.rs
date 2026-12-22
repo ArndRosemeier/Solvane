@@ -40,7 +40,7 @@ impl DungeonLooks {
     pub fn for_warren(dir: &Path, w: &Warren) -> EngineResult<Self> {
         if let Some(h) = w.hollow() {
             let mut themes: BTreeMap<String, Recipe> =
-                crate::data_file::read_json(&dir.join("hollows.json")).map_err(bad)?;
+                solvane_base::files::read_json(&dir.join("hollows.json")).map_err(bad)?;
             let recipe = themes
                 .remove(&h.theme)
                 .ok_or_else(|| bad(format!("{}: no dressing for {}", w.id(), h.theme)))?;
@@ -67,7 +67,7 @@ pub(super) fn delve_props(dir: &Path, theme: &str) -> EngineResult<Dressing> {
 impl Recipe {
     fn delve(dir: &Path, theme: &str) -> EngineResult<Self> {
         let mut themes: BTreeMap<String, Self> =
-            crate::data_file::read_json(&dir.join("delves.json")).map_err(bad)?;
+            solvane_base::files::read_json(&dir.join("delves.json")).map_err(bad)?;
         themes
             .remove(theme)
             .ok_or_else(|| bad(format!("no delve dressing for {theme}")))
@@ -303,9 +303,9 @@ mod tests {
                 {"id":"room_0","kind":"chamber","at":[36,0,0],"size":[9,7,9],"yaw_deg":77,"pillars":[]}
             ]
         })).unwrap()).unwrap();
-        let game = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let game = solvane_base::repo::game();
         let themes: BTreeMap<String, Recipe> =
-            crate::data_file::read_json(&game.join("../data/looks/dungeons/hollows.json")).unwrap();
+            solvane_base::files::read_json(&game.join("../data/looks/dungeons/hollows.json")).unwrap();
         for key in ["mine", "web", "barrow", "den"] {
             assert!(themes.contains_key(key));
         }

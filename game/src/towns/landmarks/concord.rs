@@ -499,7 +499,7 @@ mod tests {
     #[test]
     #[ignore = "slow: builds the Outer Isle, the Cinderwick harbour and the Concord road"]
     fn cinderwick_working_port_and_concord_approach() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land = std::sync::Arc::new(
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap(),
         );

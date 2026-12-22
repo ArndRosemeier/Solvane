@@ -538,8 +538,8 @@ mod tests {
 
     #[test]
     fn hollow_rosters_cover_every_tier_and_named_rewards_are_personal() {
-        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&data).unwrap();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let mut elements = BTreeSet::new();
@@ -602,8 +602,8 @@ mod tests {
     #[ignore = "slow: 140 ms at opt-level 0 since the walkers' walks are tried on the carve (2026-12-20)"]
     fn hollow_camps_follow_the_route_without_renumbering_saves() {
         use HollowRole::*;
-        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&data).unwrap();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let sites = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.).unwrap();
@@ -750,8 +750,8 @@ mod tests {
     #[test]
     #[ignore = "slow: 100 to 140 ms on a cloud container (2026-12-20)"]
     fn delve_rosters_build_valid_camps_for_each_delve() {
-        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&data).unwrap();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();

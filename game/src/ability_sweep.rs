@@ -825,14 +825,9 @@ pub(crate) fn portal_network(ab: &Ability) -> Option<TravelNetwork> {
 mod tests {
     use super::*;
     use crate::host::OpenGround;
-    use std::sync::OnceLock;
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     /// The sweep without a window: the host's own ticks, flat ground, no
     /// pictures. Classes from `SOLVANE_SWEEP_CLASSES` (default all), the
@@ -890,7 +885,7 @@ mod tests {
     #[ignore = "slow: uses every ability of every class on the bench"]
     fn every_ability_does_what_its_data_says_on_the_bench() {
         let list = |key: &str| -> Vec<String> {
-            std::env::var(key)
+            engine::env::text(key)
                 .map(|v| {
                     v.split(',')
                         .map(|s| s.trim().to_string())
@@ -899,11 +894,8 @@ mod tests {
                 })
                 .unwrap_or_default()
         };
-        let out = std::env::var("SOLVANE_SWEEP_OUT")
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| {
-                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target/ability-sweep")
-            });
+        let out = engine::env::path("SOLVANE_SWEEP_OUT")
+            .unwrap_or_else(|| solvane_base::repo::root().join("target/ability-sweep"));
         let sweep = run(
             list("SOLVANE_SWEEP_CLASSES"),
             list("SOLVANE_SWEEP_ONLY"),
