@@ -5,6 +5,7 @@ use solvane_areas::{
     places::{story_parts, HabitatPocketPlan, PocketKinds},
     pockets::PocketPlan,
 };
+use solvane_base::flat;
 use solvane_game::{land, life_camps};
 use std::sync::Arc;
 
@@ -76,7 +77,7 @@ fn survey_barrow_mounds() {
                     }
                     for p in &others {
                         if p.id != field.id {
-                            other = other.min((x - p.at[0]).hypot(z - p.at[1]) - p.radius_m);
+                            other = other.min(flat::dist([x, z], p.at) - p.radius_m);
                         }
                     }
                     if v >= 45 {
@@ -164,7 +165,7 @@ fn barrow_on_live_land() {
         for p in &keep {
             if p.id != field.id {
                 assert!(
-                    (a - p.at[0]).hypot(b - p.at[1]) > p.radius_m,
+                    flat::dist([a, b], p.at) > p.radius_m,
                     "conflict with {} at {a},{b}",
                     p.id
                 );
@@ -201,7 +202,7 @@ fn barrow_on_live_land() {
         };
         let mut last: Option<f32> = None;
         for span in points.windows(2) {
-            let n = ((span[0][0] - span[1][0]).hypot(span[0][2] - span[1][2]) * 2.).ceil() as u32;
+            let n = (flat::dist(span[0], span[1]) * 2.).ceil() as u32;
             assert!(n > 0);
             for i in 0..=n {
                 let [a, h, b] = std::array::from_fn(|k| {
@@ -254,7 +255,7 @@ fn barrow_on_live_land() {
             "unsupported tread at {a},{b}: {floor} vs {top}"
         );
     }
-    let rules = solvane_rules::Rules::load(&data).unwrap();
+    let rules = solvane_rules::test_rules();
     let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
     solvane_game::humanoids::HumanoidSpec::load(&data)
         .unwrap()

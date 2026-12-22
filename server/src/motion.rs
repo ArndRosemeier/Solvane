@@ -8,6 +8,7 @@
 //! `max_age_s` to keep slopes and steps honest.
 
 use solvane_base::angle::turn_deg;
+use solvane_base::flat;
 use crate::wire::{Reader, Wire, WireError, Writer};
 
 /// A body's place and movement.
@@ -145,7 +146,7 @@ impl Drift {
             return true;
         }
         let guess = sent.predict(age_s);
-        let across = (guess[0] - now.pos[0]).hypot(guess[2] - now.pos[2]);
+        let across = flat::dist(guess, now.pos);
         let moving = now.speed > 0.0 || sent.speed > 0.0;
         across > self.pos_m
             || (guess[1] - now.pos[1]).abs() > self.height_m
@@ -189,7 +190,7 @@ impl Smoothed {
     /// A new update arrives.
     pub fn update(&mut self, m: Motion) {
         let (shown, yaw) = self.shown();
-        let far = (shown[0] - m.pos[0]).hypot(shown[2] - m.pos[2]) > SNAP_M;
+        let far = flat::dist(shown, m.pos) > SNAP_M;
         self.target = m;
         self.age_s = 0.0;
         self.from = shown;

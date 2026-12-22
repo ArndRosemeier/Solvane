@@ -16,6 +16,7 @@ use solvane_areas::life::{
 };
 use solvane_areas::places::{CampPad, KeepOut, PlacedPocket, PocketKinds};
 use solvane_areas::pockets::PocketsFile;
+use solvane_base::flat;
 use solvane_rules::Rules;
 use std::path::Path;
 
@@ -52,7 +53,7 @@ pub struct WorldLife {
 /// (`data/world/<map>/pockets.json`) and 30 m round each.
 pub fn story_keep_outs(data: &Path, map_id: &str) -> Result<Vec<KeepOut>, String> {
     let path = data.join("world").join(map_id).join("pockets.json");
-    let file: PocketsFile = crate::data_file::read_json(&path)?;
+    let file: PocketsFile = solvane_base::files::read_json(&path)?;
     Ok(file
         .pockets
         .iter()
@@ -105,7 +106,7 @@ fn yaw_toward_road(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
         }
     }
     match best {
-        Some((dx, dz)) => dx.atan2(dz).to_degrees().rem_euclid(360.0),
+        Some((dx, dz)) => flat::yaw_of([dx, dz]).rem_euclid(360.0),
         None => ((seed % 360) as f32).rem_euclid(360.0),
     }
 }
@@ -118,7 +119,7 @@ fn yaw_off_roads(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
     for road in &continent.roads {
         for w in road.line.windows(2) {
             let (a, b) = (w[0], w[1]);
-            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let len = flat::dist(b, a);
             let steps = (len / 4.0).ceil().max(1.0) as usize;
             for i in 0..=steps {
                 let t = i as f32 / steps as f32;
@@ -128,7 +129,7 @@ fn yaw_off_roads(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
                 );
                 let d = dx.hypot(dz);
                 if (20.0..60.0).contains(&d) {
-                    bearings.push(dx.atan2(dz).to_degrees().rem_euclid(360.0));
+                    bearings.push(flat::yaw_of([dx, dz]).rem_euclid(360.0));
                 }
             }
         }
@@ -451,7 +452,7 @@ fn assign_perches(
         .iter()
         .filter(|pk| {
             matches!(pk.kind.as_str(), "tor" | "outcrop" | "boulder_field")
-                && (pk.at[0] - camp.at[0]).hypot(pk.at[1] - camp.at[1]) <= pk.radius_m + 18.0
+                && flat::dist(pk.at, camp.at) <= pk.radius_m + 18.0
         })
         .cloned()
         .collect();
@@ -495,7 +496,7 @@ struct RaresFile {
 /// The named rares of map `map_id`.
 pub fn load_rares(data: &Path, map_id: &str) -> Result<Vec<Rare>, String> {
     let path = data.join("world").join(map_id).join("rares.json");
-    let file: RaresFile = crate::data_file::read_json(&path)?;
+    let file: RaresFile = solvane_base::files::read_json(&path)?;
     Ok(file.rares)
 }
 
@@ -650,13 +651,13 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
 
 #[cfg(test)]
 mod starter_ring_tests {
-    use std::path::PathBuf;
+    
 
     /// Every town a people starts in (starts.json) has a ring of low-level
     /// life (starter_rings.json), and every ring is a start town's.
     #[test]
     fn every_start_town_has_a_starter_ring() {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia");
+        let dir = solvane_base::repo::data().join("world/veridia");
         let read = |f: &str| -> serde_json::Value {
             serde_json::from_str(&std::fs::read_to_string(dir.join(f)).unwrap()).unwrap()
         };

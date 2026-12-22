@@ -9,7 +9,7 @@
 //! holds every entry to its file (size, triangles, material slots), so a
 //! rebuilt model that changed shape cannot slip in unnoticed.
 
-use crate::data_file::read_json;
+use solvane_base::files::read_json;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -318,13 +318,9 @@ pub fn missing_files(game_root: &Path) -> Vec<PathBuf> {
 mod tests {
     use super::*;
 
-    fn root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    }
-
     #[test]
     fn dungeon_props_match_their_files() {
-        let cat = Catalogue::load(&root()).expect("catalogue");
+        let cat = Catalogue::load(solvane_base::repo::game()).expect("catalogue");
         for id in [
             "cell_door",
             "portcullis",
@@ -339,8 +335,8 @@ mod tests {
                 "{id} missing from the catalogue"
             );
         }
-        assert_eq!(missing_files(&root()), Vec::<PathBuf>::new());
-        assert_eq!(cat.check_files(&root()), Vec::<String>::new());
+        assert_eq!(missing_files(solvane_base::repo::game()), Vec::<PathBuf>::new());
+        assert_eq!(cat.check_files(solvane_base::repo::game()), Vec::<String>::new());
         // Every lid and the grate move apart from what holds them.
         for (id, part) in [
             ("strongbox", "lid"),

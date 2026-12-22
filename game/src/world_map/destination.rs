@@ -1,6 +1,7 @@
 //! Draw the current contact after the other markers. Keep the person's post
 //! and the distance readable even when the dial cannot separate neighbours.
 use super::*;
+use solvane_base::flat;
 
 fn label(person: &MapPerson, me: [f32; 2]) -> String {
     let dx = person.at[0] - me[0];
@@ -14,7 +15,7 @@ fn label(person: &MapPerson, me: [f32; 2]) -> String {
     if metres < 1. {
         return format!("{place}Here");
     }
-    let direction = crate::pockets::cardinal_name(dx.atan2(dz).to_degrees());
+    let direction = crate::pockets::cardinal_name(flat::yaw_of([dx, dz]));
     format!("{place}{metres:.0} m {direction}")
 }
 
@@ -130,12 +131,12 @@ pub(super) fn page(
 mod tests {
     use super::*;
     use crate::{field_guide::BADGE_QUEST, host::Kit};
-    use solvane_rules::Rules;
+    
 
     #[test]
     fn boro_has_priority_over_mili_and_points_back_to_rissa() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&root).unwrap();
+        let root = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let book = QuestBook::load(root.join("world/veridia/quests.json"), &rules).unwrap();
         let mut kit = Kit::new("warrior", "human", 1);
         let market = [-1503.7, 3474.6];

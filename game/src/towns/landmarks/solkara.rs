@@ -234,6 +234,7 @@ fn processional(s: &mut Site<'_>, length: f32) -> EngineResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solvane_base::flat;
 
     #[test]
     fn deep_treads_never_build_a_wall_on_the_lower_approach() {
@@ -251,7 +252,7 @@ mod tests {
     #[test]
     #[ignore = "slow: build Veridia and the actual Solkara terraces"]
     fn ember_both_processions_and_the_practice_mark_stay_open() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let mut art = Art::default();
@@ -284,7 +285,7 @@ mod tests {
                 for j in 0..n {
                     let t = j as f32 / n as f32;
                     let (x, z) = (x + dx * t, z + dz * t);
-                    if (x - landing.x).hypot(z - landing.z) < 225. {
+                    if flat::dist([x, z], landing) < 225. {
                         clear(x, z);
                     }
                 }

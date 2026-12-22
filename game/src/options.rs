@@ -505,16 +505,11 @@ impl Options {
 
     /// Reads `path`; a missing file gives the defaults.
     pub fn load(path: &Path) -> Result<Options, String> {
-        let text = match std::fs::read_to_string(path) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Options::default()),
-            Err(e) => return Err(format!("{}: {e}", path.display())),
-        };
-        let mut o: Options = serde_json::from_str(&text).map_err(|e| {
-            format!(
-                "{}: {e} (fix it, or delete the file to start from the default settings)",
-                path.display()
-            )
+        if !path.try_exists().map_err(|e| format!("{}: {e}", path.display()))? {
+            return Ok(Options::default());
+        }
+        let mut o: Options = solvane_base::files::read_json(path).map_err(|e| {
+            format!("{e} (fix it, or delete the file to start from the default settings)")
         })?;
         // Before 0.198 there were ten ability keys; the bars have eight slots.
         for gone in ["ability_9", "ability_10"] {
@@ -531,14 +526,8 @@ impl Options {
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
         self.check()?;
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-        }
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        // Write beside and rename, so a crash never leaves half a file.
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
-        std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+        solvane_base::files::write_whole(path, &text, 0)
     }
 
     pub fn quality(&self) -> Quality {
@@ -622,8 +611,8 @@ impl Levels {
 /// beside the saves. `None` in a test run without `SOLVANE_OPTIONS`: it
 /// plays on the defaults and keeps nothing.
 pub fn path(save_root: &Path, test_run: bool) -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("SOLVANE_OPTIONS").filter(|p| !p.is_empty()) {
-        return Some(PathBuf::from(p));
+    if let Some(p) = engine::env::path("SOLVANE_OPTIONS") {
+        return Some(p);
     }
     (!test_run).then(|| save_root.join(FILE))
 }

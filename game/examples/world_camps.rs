@@ -10,12 +10,11 @@ use solvane_areas::Area;
 use solvane_game::ambient::CritterLand;
 use solvane_game::encounters::CreatureLooks;
 use solvane_rules::Rules;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 fn main() -> Result<(), String> {
     let out = std::env::args().nth(1);
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let rules = Rules::load(&data).map_err(|e| e.to_string())?;
     let mut looks =
         CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| e.to_string())?;

@@ -57,12 +57,13 @@ impl ServiceUi {
     pub fn new(ui_dir: &Path) -> EngineResult<ServiceUi> {
         // Index the art during preparation. A keeper without a custom portrait
         // should never trigger a per-frame filesystem check at the counter.
-        let portraits = std::fs::read_dir(ui_dir.join("img/portraits/services"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|file| file.file_name().into_string().ok())
-            .collect();
+        let folder = ui_dir.join("img/portraits/services");
+        let portraits = std::fs::read_dir(&folder)
+            .and_then(|list| list.map(|f| Ok(f?.file_name().to_string_lossy().into_owned())).collect())
+            .unwrap_or_else(|e: std::io::Error| {
+                crate::glog!("solvane: no portraits from {}: {e}", folder.display());
+                Default::default()
+            });
         Ok(ServiceUi {
             portraits,
             skin: Arc::new(UiSkin::load(ui_dir.join("skin.json"))?),

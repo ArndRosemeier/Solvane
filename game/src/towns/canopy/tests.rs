@@ -5,13 +5,13 @@ use std::sync::Arc;
 #[test]
 #[ignore = "slow: build both Emerald Reach capitals, their physical decks and water"]
 fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()> {
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let land = Arc::new(crate::land::game_continent(
         &data,
         crate::land::game_area()?,
         8.,
     )?);
-    let rules = solvane_rules::Rules::load(&data).unwrap();
+    let rules = solvane_rules::test_rules();
     let book =
         solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), &rules)
             .unwrap();
@@ -252,7 +252,7 @@ fn check_banks(district: &District, sites: &[city::Site], land: &Continent) {
 #[test]
 #[ignore = "slow: survey the full Emerald Reach canopy"]
 fn sylvaris_survey() -> EngineResult<()> {
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
     let site = *land
         .groves
@@ -304,7 +304,7 @@ fn sylvaris_survey() -> EngineResult<()> {
             assert!(good, "blocked exit {} at {j}", w.name);
         }
     }
-    let rules = solvane_rules::Rules::load(&data).unwrap();
+    let rules = solvane_rules::test_rules();
     for i in 0..=248 {
         let t = i as f32 * 0.25;
         let x = 144. + t - (t - 12.5).clamp(0., 10.);

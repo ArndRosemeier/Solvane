@@ -15,7 +15,8 @@
 //! - Only the host rolls and roams; a guest's copy takes the veteran's seed
 //!   from the host (`MobNet::veteran`) and makes the same name and sheet.
 
-use super::{flat, yaw_to, Host, Mob};
+use super::{Host, Mob};
+use solvane_base::flat;
 use solvane_rules::data::Rank;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::UnitId;
@@ -202,7 +203,7 @@ impl Host {
         // Out of its camp's life and onto the ring, from the point nearest
         // where it stands.
         let to = (0..ring.len())
-            .min_by(|&a, &b| flat(ring[a], m.home).total_cmp(&flat(ring[b], m.home)))
+            .min_by(|&a, &b| flat::dist(ring[a], m.home).total_cmp(&flat::dist(ring[b], m.home)))
             .unwrap_or(0);
         let life = m.life.take();
         let walk_mps = life
@@ -239,13 +240,16 @@ impl Host {
             return;
         }
         let (creature, level, faction) = (m.creature.clone(), m.level, m.faction.clone());
-        let Ok(def) = self.rules.creature(&creature) else {
-            return;
-        };
-        let Ok(mut sheet) =
-            (self.rules).mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
-        else {
-            return;
+        let made = self.rules.creature(&creature).and_then(|def| {
+            let key = self.fight.difficulty().key();
+            Ok((def, (self.rules).mob_sheet(&def.family, def.rank, level, key)?))
+        });
+        let (def, mut sheet) = match made {
+            Ok(made) => made,
+            Err(e) => {
+                crate::glog!("solvane: a veteran {creature} cannot become a common one again: {e}");
+                return;
+            }
         };
         sheet.name = def.name.clone();
         if let Some(f) = &faction {
@@ -304,7 +308,7 @@ impl Host {
             if busy {
                 w.progress = None;
                 w.pause_until = None;
-            } else if flat(feet, ring[w.to]) < ARRIVED_M {
+            } else if flat::dist(feet, ring[w.to]) < ARRIVED_M {
                 w.progress = None;
                 match w.pause_until {
                     None => {
@@ -323,7 +327,7 @@ impl Host {
             } else {
                 act = LifeAct::Walk;
                 let (from, since) = *w.progress.get_or_insert((feet, now));
-                if flat(from, feet) >= PROGRESS_M {
+                if flat::dist(from, feet) >= PROGRESS_M {
                     w.progress = Some((feet, now));
                 } else if now - since >= r.stall_s {
                     // Something it cannot get round: the next point.
@@ -337,8 +341,8 @@ impl Host {
             if !busy {
                 m.act = act;
                 if !m.returning {
-                    if act == LifeAct::Walk && flat(feet, goal) > ARRIVED_M {
-                        m.home_yaw = yaw_to(feet, goal);
+                    if act == LifeAct::Walk && flat::dist(feet, goal) > ARRIVED_M {
+                        m.home_yaw = flat::yaw_to(feet, goal);
                     }
                     m.home = goal;
                 }
@@ -400,18 +404,11 @@ mod tests {
     use crate::intent::{Cheat, Intent};
     use solvane_rules::data::Rank;
     use solvane_rules::inventory::Thing;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn data() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
-
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| Rules::load(data()).unwrap())
-    }
+    use solvane_rules::test_rules as rules;
 
     #[test]
     fn a_slain_veteran_leaves_its_keepsake_and_comes_back_as_the_next_roll_says() {
@@ -427,7 +424,7 @@ mod tests {
                 [30.0 * a.sin(), 0.0, 30.0 * a.cos()]
             })
             .collect();
-        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         crate::camps::spawn(&mut h, vec![c], &looks, |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
         let me = h.join("Ava", [3.0, 0.0, 3.0], 0.0);

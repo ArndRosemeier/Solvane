@@ -1127,7 +1127,7 @@ fn armor_key(w: crate::data::ArmorWeight) -> &'static str {
 
 #[test]
 fn vault_bias_only_changes_eligible_weapon_and_plate_weights() {
-    let rules = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    let rules = crate::test_rules();
     let vault = rules.drop_context("baron_aldric_vane", 26, true).unwrap();
     let hall = rules.drop_context("steward_malrik", 20, true).unwrap();
     for (id, expected) in [("greatsword", 2.), ("plate_head", 3.), ("reliquary", 1.)] {
@@ -1147,7 +1147,7 @@ pub fn rarity_name(r: Rarity) -> &'static str {
 
 #[test]
 fn class_loot_leans_its_affixes_to_the_class_but_still_rolls_others() {
-    let rules = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    let rules = crate::test_rules();
     assert_eq!(
         rules.stat_use("warrior", ItemStat::SpellPower).unwrap(),
         0.0
@@ -1199,7 +1199,7 @@ fn class_loot_leans_its_affixes_to_the_class_but_still_rolls_others() {
 
 #[test]
 fn loot_bags_have_their_rarity_size_and_roll_on_their_own_stream() {
-    let r = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    let r = crate::test_rules();
     let plain = r.vendor_bag(20).unwrap();
     for (rarity, key) in [
         (Rarity::Common, "vendor"),
@@ -1229,7 +1229,7 @@ fn loot_bags_have_their_rarity_size_and_roll_on_their_own_stream() {
 
 #[test]
 fn only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain() {
-    let mut r = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    let mut r = crate::test_rules().clone();
     assert_eq!(r.loot.keepsake_chance, 0.01);
     r.loot.keepsake_chance = 1.0;
     r.loot.bags.drop_chance.insert(Rank::Standard, 1.0);

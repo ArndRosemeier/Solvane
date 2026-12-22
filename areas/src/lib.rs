@@ -32,6 +32,7 @@ pub mod world;
 
 use data::*;
 use noise::{fbm2, hash3, smoothstep, unit, Rng};
+use solvane_base::flat::{self, Frame};
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
@@ -52,9 +53,7 @@ fn bad<T>(msg: impl Into<String>) -> Result<T, AreaError> {
 }
 
 fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, AreaError> {
-    let text =
-        std::fs::read_to_string(path).map_err(|e| AreaError(format!("{}: {e}", path.display())))?;
-    serde_json::from_str(&text).map_err(|e| AreaError(format!("{}: {e}", path.display())))
+    solvane_base::files::read_json(path).map_err(AreaError)
 }
 
 /// A placed piece: which part, where its foot is, how it is turned and sized.
@@ -131,17 +130,6 @@ use world::{dist2, seg_dist};
 /// How much more of the downs goes wild, and how much fuller its patches
 /// grow, out of every home's reach than beside one.
 const UNKEPT_WILD: f32 = 0.25;
-
-/// Local (x, z) turned by Engine yaw and moved to `at`.
-fn to_world(at: [f32; 2], yaw_deg: f32, l: [f32; 2]) -> [f32; 2] {
-    let (s, c) = yaw_deg.to_radians().sin_cos();
-    [at[0] + l[0] * c + l[1] * s, at[1] - l[0] * s + l[1] * c]
-}
-
-/// Engine yaw whose local +X runs along (dx, dz).
-fn yaw_along(dx: f32, dz: f32) -> f32 {
-    (-dz).atan2(dx).to_degrees()
-}
 
 impl Area {
     /// Load `maps/<map>.json` from a `data/areas` folder with its biome,
@@ -383,33 +371,16 @@ impl Area {
 
     /// A point in the turned, warped field grid's coordinates.
     fn field_uv(&self, x: f32, z: f32) -> (f32, f32) {
-        let f = &self.biome.ground.fields;
-        let (s, c) = f.turn_deg.to_radians().sin_cos();
-        let (wx, wz) = self.field_warp(x, z);
-        (wx * c - wz * s, wx * s + wz * c)
+        self.field_grid().uv(x, z).into()
     }
 
-    fn field_warp(&self, x: f32, z: f32) -> (f32, f32) {
+    fn field_grid(&self) -> farmland::FieldGrid {
         let f = &self.biome.ground.fields;
-        let seed = self.map.seed;
-        (
-            x + f.warp_m * noise::noise2(seed ^ 0x3A, x / 90.0, z / 90.0),
-            z + f.warp_m * noise::noise2(seed ^ 0x3B, x / 90.0, z / 90.0),
-        )
+        farmland::FieldGrid::new(f.turn_deg, f.warp_m, self.map.seed)
     }
 
-    /// The world point at grid coordinates (u, v): the turn undone exactly,
-    /// the warp by a few fixed-point steps (it is small and smooth).
     fn field_point(&self, u: f32, v: f32) -> [f32; 2] {
-        let f = &self.biome.ground.fields;
-        let (s, c) = f.turn_deg.to_radians().sin_cos();
-        let w = [u * c + v * s, -u * s + v * c];
-        let mut p = w;
-        for _ in 0..6 {
-            let (wx, wz) = self.field_warp(p[0], p[1]);
-            p = [p[0] + (w[0] - wx), p[1] + (w[1] - wz)];
-        }
-        p
+        self.field_grid().point(u, v)
     }
 
     /// Every cell of the field grid that touches the map's bounds.
@@ -423,11 +394,8 @@ impl Area {
             [b[0] - pad, b[3] + pad],
             [b[2] + pad, b[3] + pad],
         ];
-        let (s, c) = f.turn_deg.to_radians().sin_cos();
-        let uv: Vec<(f32, f32)> = corners
-            .iter()
-            .map(|p| (p[0] * c - p[1] * s, p[0] * s + p[1] * c))
-            .collect();
+        let turn = self.field_grid().turn;
+        let uv: Vec<(f32, f32)> = (corners.iter()).map(|p| turn.to_own(p).into()).collect();
         let lo = |k: fn(&(f32, f32)) -> f32, size: f32| {
             (uv.iter().map(k).fold(f32::MAX, f32::min) / size).floor() as i64 - 1
         };
@@ -803,7 +771,7 @@ impl Area {
         Piece {
             part: b.wall_part.clone(),
             pos: [(p0[0] + p1[0]) * 0.5, low, (p0[1] + p1[1]) * 0.5],
-            yaw_deg: yaw_along(dx / len.max(1e-3), dz / len.max(1e-3)),
+            yaw_deg: flat::yaw_along_x([dx / len.max(1e-3), dz / len.max(1e-3)]),
             pitch_deg: 0.0,
             roll_deg: 0.0,
             scale: [
@@ -957,7 +925,7 @@ impl Area {
                 if rule.lying {
                     roll = 90.0;
                 }
-                let w = to_world(at, yaw, local);
+                let w = Frame::new(at, yaw).to_world(local);
                 let ground = self.height(w[0], w[1]);
                 let size = self
                     .parts
@@ -1023,7 +991,7 @@ impl Area {
         let (dx, dz) = (aq.to[0] - aq.from[0], aq.to[1] - aq.from[1]);
         let len = (dx * dx + dz * dz).sqrt();
         let step = len / n as f32;
-        let yaw = yaw_along(dx / len, dz / len);
+        let yaw = flat::yaw_along_x([dx / len, dz / len]);
         let stations: Vec<[f32; 2]> = (0..=n)
             .map(|i| {
                 let t = i as f32 / n as f32;
@@ -1349,7 +1317,7 @@ impl Area {
                         let (nx, nz) = (-dz / len * side, dx / len * side);
                         let at = [w[0][0] + dx * t + nx * off, w[0][1] + dz * t + nz * off];
                         // Face the road.
-                        let yaw = (-nx).atan2(-nz).to_degrees();
+                        let yaw = flat::yaw_of([-nx, -nz]);
                         let poi_seed = rng.next_u64();
                         if self.in_bounds(at[0], at[1])
                             && !self.blocked_by_places(at[0], at[1], r.clear_m)

@@ -398,10 +398,8 @@ impl Front {
     pub fn new(root: &Path, rules: &'static Rules, game: &str) -> EngineResult<Front> {
         let bad = |e: String| EngineError::InvalidValue(e);
         let skin = UiSkin::load(root.join("ui/skin.json"))?;
-        let text = std::fs::read_to_string(root.join("../data/looks/peoples.json"))
-            .map_err(|e| bad(format!("data/looks/peoples.json: {e}")))?;
-        let looks: PeoplesFile = serde_json::from_str(&text)
-            .map_err(|e| bad(format!("data/looks/peoples.json: {e}")))?;
+        let looks: PeoplesFile =
+            solvane_base::files::read_json(&root.join("../data/looks/peoples.json")).map_err(bad)?;
         let saves = SaveDir::new(default_save_root(), rules);
         let list = saves.characters(game);
         let screen = if list.is_empty() {
@@ -449,9 +447,7 @@ impl Front {
             homelands: Homelands::load(root, &PEOPLES)?,
             show: Showroom::default(),
             note: None,
-            notice: std::env::var("SOLVANE_NOTICE")
-                .ok()
-                .filter(|n| !n.is_empty()),
+            notice: engine::env::text("SOLVANE_NOTICE"),
             confirm_delete: false,
             dice: Rng::raw(now_s()),
             script: vec![],

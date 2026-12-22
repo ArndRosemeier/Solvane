@@ -25,11 +25,12 @@
 
 use super::mechanisms::DoorSignal;
 use super::{
-    flat, Avatar, Corpse, Doorway, Event, Host, Kit, Mob, MobOrder, PlayerLook, Stamped, WildWay,
+    Avatar, Corpse, Doorway, Event, Host, Kit, Mob, MobOrder, PlayerLook, Stamped, WildWay,
 };
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_areas::Site;
+use solvane_base::flat;
 use solvane_rules::fight::mirror::UnitMirror;
 use solvane_rules::fight::{FightEvent, Space};
 use solvane_rules::inventory::Inventory;
@@ -529,7 +530,7 @@ impl Publisher {
         t: &mut NetTick,
     ) {
         let m = host.fight.mirror(u);
-        let near = players.iter().any(|p| flat(*p, m.pos) <= near_r);
+        let near = players.iter().any(|p| flat::dist(*p, m.pos) <= near_r);
         let fresh = self.units[u].is_none();
         // Mobs and players have a separate body position in `seen`.
         // Pets move only through their mirror, so send it at the full
@@ -556,7 +557,7 @@ impl Publisher {
             self.pending_units.remove(&u);
         }
         if let Some(s) = host.seen_of(u) {
-            let near = players.iter().any(|p| flat(*p, s.feet()) <= near_r);
+            let near = players.iter().any(|p| flat::dist(*p, s.feet()) <= near_r);
             if (near || due_far || fresh) && self.seen.get(&u) != Some(&s) {
                 self.seen.insert(u, s);
                 t.seen.push((u, s));
@@ -1276,7 +1277,7 @@ impl Host {
 /// at about the speed it was seen moving: smooth between ticks, a jump when
 /// far off.
 pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -> MobOrder {
-    let d = flat(body, to);
+    let d = flat::dist(body, to);
     if d > FOLLOW_JUMP_M {
         return MobOrder {
             velocity: [0.0; 3],
@@ -1370,10 +1371,7 @@ mod tests {
 
     #[test]
     fn patrol_home_changes_do_not_resend_mobs() {
-        static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-        let rules = RULES.get_or_init(|| {
-            Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        });
+        let rules = solvane_rules::test_rules();
         let mut host = Host::new(rules, OpenGround, "Downs", vec![]);
         let me = host.join("Ava", [0.0; 3], 0.0);
         let id = host
@@ -1413,8 +1411,8 @@ mod tests {
         use crate::camps;
         use crate::encounters::{Camp, CreatureLooks};
         static LOOKS: std::sync::OnceLock<CreatureLooks> = std::sync::OnceLock::new();
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = crate::dungeon::host_rules();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = LOOKS.get_or_init(|| {
             CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
         });
@@ -1513,8 +1511,8 @@ mod tests {
         use crate::camps;
         use crate::encounters::{Camp, CreatureLooks};
         static LOOKS: std::sync::OnceLock<CreatureLooks> = std::sync::OnceLock::new();
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = crate::dungeon::host_rules();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = LOOKS.get_or_init(|| {
             CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
         });

@@ -445,11 +445,11 @@ fn silhouette() -> EngineResult<Mesh> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
+    
 
     fn prototype() -> Warren {
         Warren::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons"),
+            &solvane_base::repo::data().join("dungeons"),
             "underways",
         )
         .unwrap()

@@ -431,11 +431,11 @@ fn cylinder(
 mod tests {
     use super::*;
     use solvane_areas::dungeon::Warren;
-    use std::path::Path;
+    
 
     #[test]
     fn surveyed_gunwales_carry_the_deck_and_three_votives() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let dir = solvane_base::repo::data().join("world/veridia/delves.json");
         let delves = Warren::delves_flat(&dir, 55.).unwrap();
         let plan = delves
             .iter()

@@ -3,6 +3,7 @@
 use crate::host::{Host, TALK_M};
 use crate::townsfolk::Giver;
 use crate::world_map::Floor;
+use solvane_base::flat;
 use solvane_rules::quests::Destination;
 
 pub struct Compass<'a> {
@@ -40,7 +41,7 @@ impl Compass<'_> {
                 (at, 1.)
             }
         };
-        if (at[0] - self.feet[0]).hypot(at[2] - self.feet[2]) <= reach {
+        if flat::dist(at, self.feet) <= reach {
             return None;
         }
         crate::view::toward_deg(self.feet, self.yaw, at)

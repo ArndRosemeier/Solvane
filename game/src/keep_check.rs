@@ -1,6 +1,7 @@
 //! SOLVANE_DEMO=keep python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 4400
 //! Start outside the portcullis. Walk the actual controller, no warps or jumps.
 use super::*;
+use solvane_base::flat;
 
 pub(super) struct Walk {
     origin: Vec2,
@@ -291,7 +292,7 @@ impl Walk {
             host.apply_intent(
                 who,
                 Intent::Face {
-                    yaw_deg: d.x.atan2(d.y).to_degrees(),
+                    yaw_deg: flat::yaw_of(d),
                 },
             );
             host.apply_intent(

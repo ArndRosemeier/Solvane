@@ -24,8 +24,23 @@ use crate::places::{
 use crate::world::{Place, WorldMap, P2};
 use crate::{read, spread, AreaError};
 use serde::Deserialize;
+use solvane_base::flat;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+/// The JSON files of a folder, in order; none when there is no such folder.
+fn listed(dir: &Path) -> Result<Vec<PathBuf>, AreaError> {
+    let files = std::fs::read_dir(dir)
+        .and_then(|list| list.map(|e| Ok(e?.path())).collect::<Result<Vec<_>, _>>());
+    let mut files = match files {
+        Ok(files) => files,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => vec![],
+        Err(e) => return Err(AreaError(format!("{}: cannot list: {e}", dir.display()))),
+    };
+    files.retain(|p| p.extension().is_some_and(|x| x == "json"));
+    files.sort();
+    Ok(files)
+}
 
 /// A region's life: `data/world/<continent>/regions/<id>.json`.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -451,41 +466,24 @@ impl LifeData {
                 regions.insert(r.id.clone(), read::<RegionLife>(&path)?);
             }
         }
-        if let Ok(list) = std::fs::read_dir(&dir) {
-            for e in list.flatten() {
-                let name = e.file_name().to_string_lossy().to_string();
-                let id = name.trim_end_matches(".json");
-                if name.ends_with(".json") && map.region(id).is_none() {
-                    return Err(AreaError(format!(
-                        "{}: the map has no region {id}",
-                        e.path().display()
-                    )));
-                }
+        for p in listed(&dir)? {
+            let id = p.file_stem().unwrap_or_default().to_string_lossy();
+            if map.region(&id).is_none() {
+                return Err(AreaError(format!("{}: the map has no region {id}", p.display())));
             }
         }
         let mut recipes = BTreeMap::new();
         let cdir = data.join("areas").join("camps");
-        if let Ok(list) = std::fs::read_dir(&cdir) {
-            let mut paths: Vec<_> = list.flatten().map(|e| e.path()).collect();
-            paths.sort();
-            for p in paths {
-                if p.extension().is_some_and(|x| x == "json") {
-                    let r: CampRecipe = read(&p)?;
-                    let stem = p
-                        .file_stem()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                        .to_string();
-                    if r.id != stem {
-                        return Err(AreaError(format!(
-                            "{}: id {} is not the file's name",
-                            p.display(),
-                            r.id
-                        )));
-                    }
-                    recipes.insert(r.id.clone(), r);
-                }
+        for p in listed(&cdir)? {
+            let r: CampRecipe = read(&p)?;
+            if r.id != p.file_stem().unwrap_or_default().to_string_lossy() {
+                return Err(AreaError(format!(
+                    "{}: id {} is not the file's name",
+                    p.display(),
+                    r.id
+                )));
             }
+            recipes.insert(r.id.clone(), r);
         }
         let kinds = PocketKinds::load(data)?;
         let habitats = load_habitats(data, &kinds)?;
@@ -779,7 +777,7 @@ impl LevelField {
                     .outline
                     .iter()
                     .flatten()
-                    .map(|q| (q[0] - town[0]).hypot(q[1] - town[1]))
+                    .map(|q| flat::dist(q, town))
                     .fold(1.0_f32, f32::max);
                 RegionField {
                     band: [r.levels[0] as f32, r.levels[1] as f32],
@@ -809,11 +807,11 @@ impl LevelField {
     /// The level of region `r`'s own field at a point.
     pub fn of_region(&self, r: usize, p: P2) -> f32 {
         let f = &self.regions[r];
-        let d = (p[0] - f.town[0]).hypot(p[1] - f.town[1]);
+        let d = flat::dist(p, f.town);
         let t = (d / f.reach_m).clamp(0.0, 1.0);
         let mut level = f.band[0] + (f.band[1] - f.band[0]) * t;
         for a in &f.anchors {
-            let d = (p[0] - a.at[0]).hypot(p[1] - a.at[1]);
+            let d = flat::dist(p, a.at);
             let w = 1.0 - crate::noise::smoothstep(a.radius_m * 0.5, a.radius_m, d);
             level += (a.level - level) * w;
         }
@@ -1901,7 +1899,7 @@ pub(crate) fn band_level(level: f32, region: &crate::world::Region) -> u32 {
 }
 
 fn dist(a: P2, b: P2) -> f32 {
-    (a[0] - b[0]).hypot(a[1] - b[1])
+    flat::dist(a, b)
 }
 
 /// How a spot treats the authored map (the Suncoast patch).

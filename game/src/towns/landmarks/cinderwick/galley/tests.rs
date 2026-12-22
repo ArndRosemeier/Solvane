@@ -13,11 +13,8 @@ fn saved(choice: Option<&str>) -> QuestLog {
 
 #[test]
 fn the_log_opens_only_on_the_sand_in_front_of_the_hatch() {
-    let manifest: Manifest = serde_json::from_str(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../data/world/veridia/good_aunt.json"
-    )))
-    .unwrap();
+    let path = solvane_base::repo::data().join("world/veridia/good_aunt.json");
+    let manifest: Manifest = solvane_base::files::read_json(&path).unwrap();
     let at = Place {
         yaw_degrees: 230.,
         ..Place::new(-1831., 11.85, 3778.)
@@ -54,7 +51,7 @@ fn the_good_aunt_keeps_one_footprint_and_each_readers_choice() {
     let data = crate::game_root().join("../data");
     let quests = solvane_rules::quests::QuestBook::load(
         data.join("world/veridia/quests.json"),
-        crate::dungeon::host_rules(),
+        solvane_rules::test_rules(),
     )
     .unwrap();
     let land = Arc::new(

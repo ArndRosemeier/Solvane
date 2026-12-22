@@ -37,7 +37,7 @@ struct Args {
 }
 
 fn parse() -> Result<Args, String> {
-    let mut data = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../data"));
+    let mut data = solvane_base::repo::data().to_path_buf();
     let mut spec = DuelSpec {
         class: "warrior".into(),
         race: "human".into(),

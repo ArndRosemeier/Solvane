@@ -3,15 +3,9 @@
 
 use solvane_rules::data::{Rank, Rarity};
 use solvane_rules::{duel, DuelSpec, GearSpec, Rules};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-fn data_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
-
-fn rules() -> Rules {
-    Rules::load(data_dir()).expect("data/ loads")
-}
+use solvane_rules::test_rules as rules;
 
 use solvane_rules::duel::BALANCE;
 
@@ -60,7 +54,7 @@ fn scratch_copy(name: &str) -> PathBuf {
     // Only the JSON bytes matter. Copying file metadata for every small
     // file on Windows can spend the entire test budget before Rules::load.
     for subdir in ["", "classes"] {
-        for entry in std::fs::read_dir(data_dir().join(subdir)).unwrap() {
+        for entry in std::fs::read_dir(solvane_base::repo::data().join(subdir)).unwrap() {
             let path = entry.unwrap().path();
             if path.extension().is_some_and(|x| x == "json") {
                 let bytes = std::fs::read(&path).unwrap();
@@ -155,7 +149,7 @@ fn pin_every_class_can_interrupt_by_level_10() {
 /// Watched red: a second `fn apply_effects` added to duel.rs makes it fail.
 #[test]
 fn pin_effects_are_applied_in_one_place() {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let src = solvane_base::repo::root().join("rules/src");
     let mut defs = 0;
     // Every source file, also in folders (fight/mirror.rs).
     let mut files = vec![];

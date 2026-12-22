@@ -173,7 +173,7 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
     };
     let path = crate::game_root().join("../data/world/veridia/good_aunt.json");
     let manifest: Manifest =
-        crate::data_file::read_json(&path).map_err(EngineError::InvalidValue)?;
+        solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
     art.galley = Some(Box::new(Logbook::new(at, manifest.entries)?));
     art.outpost(|art| {
         // The boarded cabin and serving board keep a single collision and sight

@@ -6,13 +6,9 @@ use solvane_rules::data::{Rank, Rarity};
 use solvane_rules::gear::Worn;
 use solvane_rules::inventory::Owner;
 use solvane_rules::sheet::GearSpec;
-use solvane_rules::{duel_wearing, DuelSpec, Inventory, Rules};
-use std::sync::OnceLock;
+use solvane_rules::{duel_wearing, DuelSpec, Inventory};
 
-fn rules() -> &'static Rules {
-    static RULES: OnceLock<Rules> = OnceLock::new();
-    RULES.get_or_init(|| Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 fn new_character(class: &str) -> Inventory {
     let owner = Owner {

@@ -263,11 +263,11 @@ fn instrument(art: &mut Art, land: &Continent, at: Place) -> EngineResult<()> {
 mod tests {
     use super::*;
     use solvane_areas::{pockets::PocketPlan, Area};
-    use std::{path::Path, sync::Arc};
+    use std::sync::Arc;
     #[test]
     #[ignore = "slow: build real terrain, all eighteen embassy halls and the moving instrument"]
     fn the_circle_and_every_return_have_a_level_clear_lane() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let land = crate::land::game_continent(&data, patch, 8.).unwrap();
         let pockets = PocketPlan::load(&data, "veridia", &land).unwrap();

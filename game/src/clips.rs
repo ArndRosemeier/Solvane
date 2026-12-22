@@ -241,7 +241,7 @@ impl ClipBook {
     }
 
     fn load_path(path: &Path) -> Result<ClipBook, ClipError> {
-        let book: ClipBook = crate::data_file::read_json(path).map_err(ClipError)?;
+        let book: ClipBook = solvane_base::files::read_json(path).map_err(ClipError)?;
         for (clip, &[a, b]) in &book.footfall_phases {
             if !(0.0 <= a && a < b && b < 1.0) {
                 return Err(ClipError(format!("{clip}: expected two increasing footfall phases in [0, 1)")));
@@ -300,15 +300,11 @@ impl ClipBook {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solvane_rules::load::Rules;
-    use std::path::PathBuf;
-
-    fn data() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
+    
+    
 
     fn book() -> ClipBook {
-        ClipBook::load(data().join("looks/clips.json")).unwrap()
+        ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap()
     }
 
     /// A skill aimed at a foe beyond reach from a bow is drawn and loosed
@@ -317,7 +313,7 @@ mod tests {
     #[test]
     fn a_bows_shots_draw_the_bow_whatever_they_do() {
         let book = book();
-        let rules = Rules::load(data()).unwrap();
+        let rules = solvane_rules::test_rules();
         let bow = WeaponStyle::Ranged;
         let shot = book.slot(bow, "shot");
         assert!(shot.is_some() && book.slot(bow, "shot.hold").is_some());
@@ -336,7 +332,7 @@ mod tests {
     #[test]
     fn every_class_has_every_slot_and_every_ability_a_clip() {
         let book = book();
-        let rules = Rules::load(data()).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut missing = Vec::new();
         for class in rules.classes.values() {
             let style = class.weapon.style;
@@ -389,7 +385,7 @@ mod tests {
     #[test]
     fn clips_exist_in_the_library() {
         let book = book();
-        let pack = crate::bodies::clip_pack(&data().join("../game"));
+        let pack = crate::bodies::clip_pack(solvane_base::repo::game());
         let files = crate::cliplib::open_files(
             &std::fs::read(&pack).expect("the clip pack is in the repo"),
         )

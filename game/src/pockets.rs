@@ -11,6 +11,7 @@
 
 mod placement;
 
+use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 use std::path::{Path, PathBuf};
@@ -1116,7 +1117,7 @@ impl PocketWorld {
         self.inspectables
             .iter()
             .filter_map(|item| {
-                let d = (item.at[0] - feet_xz[0]).hypot(item.at[1] - feet_xz[1]);
+                let d = flat::dist(item.at, feet_xz);
                 (d <= INSPECT_REACH_M).then_some((d, item))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -1345,7 +1346,7 @@ impl PocketInspectUi {
         now: f32,
     ) -> Option<String> {
         if let Some((item, _)) = &self.open {
-            let d = (item.at[0] - feet_xz[0]).hypot(item.at[1] - feet_xz[1]);
+            let d = flat::dist(item.at, feet_xz);
             if d > INSPECT_CLOSE_M {
                 self.open = None;
             }
@@ -1512,7 +1513,7 @@ fn place_fallen_log_family(
     let horiz = d.x.hypot(d.z).max(1e-3);
     // Place rotation: RotY(yaw) * RotX(pitch) * RotZ(roll) maps +X to:
     //   (cos(yaw)*cos(roll), sin(roll), -sin(yaw)*cos(roll))
-    let yaw = (-d.z).atan2(d.x).to_degrees();
+    let yaw = flat::yaw_along_x(d);
     let roll = d.y.atan2(horiz).to_degrees();
     let sx = (len / lod.length_x.max(1.0)).clamp(0.45, 2.2);
     batch.lod(
@@ -2393,7 +2394,7 @@ fn spawn_pale_rot_grove(
             continue;
         }
         let pt = p.world_xz(lx, lz);
-        if (pt[0] - anchor[0]).hypot(pt[1] - anchor[1]) < 4.5 {
+        if flat::dist(pt, anchor) < 4.5 {
             continue;
         }
         let y = height(pt[0], pt[1]);
@@ -2478,7 +2479,7 @@ fn spawn_pale_rot_grove(
         if (3.0..=11.5).contains(&span) && i % 2 == 0 {
             let mid = [(pa[0] + pb[0]) * 0.5, (pa[1] + pb[1]) * 0.5];
             let mid_y = ((ya + yb) * 0.5).max(height(mid[0], mid[1])) + 0.85;
-            let yaw = (-dz).atan2(dx).to_degrees();
+            let yaw = flat::yaw_along_x([dx, dz]);
             batch.prop(
                 "spider_web_span",
                 Place::new(mid[0], mid_y, mid[1])
@@ -2515,7 +2516,7 @@ fn spawn_pale_rot_grove(
         let a = i as f32 * TAU / 8.0 + 0.42;
         let bank_r = r * rng.range([0.48, 0.66]);
         let mid_pt = p.world_xz(a.cos() * bank_r, a.sin() * bank_r);
-        if (mid_pt[0] - anchor[0]).hypot(mid_pt[1] - anchor[1]) < 4.2 {
+        if flat::dist(mid_pt, anchor) < 4.2 {
             continue;
         }
         // Tangent to the bank curve so logs hug the hollow slopes cleanly.
@@ -2549,7 +2550,7 @@ fn spawn_pale_rot_grove(
             a.cos() * r * rng.range([0.48, 0.74]),
             a.sin() * r * rng.range([0.48, 0.74]),
         );
-        if (pt[0] - anchor[0]).hypot(pt[1] - anchor[1]) < 3.4 {
+        if flat::dist(pt, anchor) < 3.4 {
             continue;
         }
         batch.lod(
@@ -2618,7 +2619,7 @@ fn spawn_pale_rot_grove(
         let a = i as f32 * TAU / 14.0 + rng.range([-0.15, 0.15]);
         let rad = rng.range([r * 0.44, r * 0.80]);
         let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
-        if (pt[0] - anchor[0]).hypot(pt[1] - anchor[1]) < 3.0 {
+        if flat::dist(pt, anchor) < 3.0 {
             continue;
         }
         let y = height(pt[0], pt[1]);
@@ -2652,7 +2653,7 @@ fn spawn_pale_rot_grove(
         let rad = rng.range([r * 0.30, r * 0.86]);
         let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
         let y = height(pt[0], pt[1]);
-        if y < water_y + 0.05 || (pt[0] - anchor[0]).hypot(pt[1] - anchor[1]) < 2.0 {
+        if y < water_y + 0.05 || flat::dist(pt, anchor) < 2.0 {
             continue;
         }
         let len = rng.range([0.16, 0.34]);
@@ -3259,7 +3260,7 @@ fn spawn_wildfire_scar(
     let clear_of_obstacles = |pt: [f32; 2], pad: f32| {
         obstacles
             .iter()
-            .all(|&(op, orad)| (pt[0] - op[0]).hypot(pt[1] - op[1]) >= orad + pad)
+            .all(|&(op, orad)| flat::dist(pt, op) >= orad + pad)
     };
     let mut placed_logs: Vec<[f32; 2]> = Vec::new();
     for attempt in 0..64 {
@@ -3297,7 +3298,7 @@ fn spawn_wildfire_scar(
         }
         let d = Vec3::new(b[0] - a[0], yb - ya, b[1] - a[1]);
         let horiz = d.x.hypot(d.z).max(1e-3);
-        let yaw = (-d.z).atan2(d.x).to_degrees();
+        let yaw = flat::yaw_along_x(d);
         let roll = d.y.atan2(horiz).to_degrees();
         let base_y = ((ya + yb) * 0.5).min(ym) - 0.08 * sc_thick;
         batch.prop(
@@ -3508,15 +3509,11 @@ mod tests {
     use solvane_areas::world::WorldMap;
     use solvane_areas::Area;
     use solvane_rules::Rules;
-    use std::path::PathBuf;
-
-    fn data_dir() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
+    
 
     #[test]
     fn all_pocket_prop_glbs_are_present() {
-        let game_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let game_root = solvane_base::repo::game();
         let missing = missing_files(&game_root);
         assert!(
             missing.is_empty(),
@@ -3529,7 +3526,7 @@ mod tests {
     /// LOD family, and sensible numbers (a typo would only show in a run).
     #[test]
     fn composed_pocket_dressing_names_known_props_and_families() {
-        let text = std::fs::read_to_string(data_dir().join("world/veridia/pockets.json")).unwrap();
+        let text = std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/pockets.json")).unwrap();
         let file: solvane_areas::pockets::PocketsFile = serde_json::from_str(&text).unwrap();
         let mut composed = 0;
         for p in &file.pockets {
@@ -3558,7 +3555,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 389 ms here, over the 100 ms fast-test limit"]
     fn pocket_discovery_pins_and_one_time_xp_cannot_be_farmed() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let base = Continent::new(map.clone(), Some(patch.clone()), 32.0);
@@ -3566,10 +3563,11 @@ mod tests {
 
         let mut charting = Charting::new(&map, &data).unwrap();
         let extra = pocket_map_places(&plan);
-        assert_eq!(extra.len(), 6, "6 discoverable hero pockets");
+        let discoverable = plan.pockets.iter().filter(|p| p.spec.discoverable).count();
+        assert_eq!(extra.len(), discoverable, "every discoverable pocket has its pin");
         charting.add_places(extra);
 
-        let rules: &'static Rules = Box::leak(Box::new(Rules::load(&data).unwrap()));
+        let rules: &'static Rules = solvane_rules::test_rules();
         let mut host = Host::new(
             rules,
             LandSpace {
@@ -3618,7 +3616,7 @@ mod tests {
         assert!(format_distance(240.0).contains("paces"));
         assert!(format_distance(1800.0).contains("leagues"));
 
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let base = Continent::new(map, Some(patch), 32.0);
@@ -3642,7 +3640,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 381 ms here, over the 100 ms fast-test limit"]
     fn pocket_air_and_murky_water_blend_smoothly_near_hollow() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let base_c = Continent::new(map, Some(patch), 32.0);

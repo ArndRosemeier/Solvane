@@ -14,6 +14,7 @@
 use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
 use engine::prelude::*;
+use solvane_base::flat;
 
 /// The world (and its towns) has this long to come in round the start.
 const SETTLE_S: f32 = 4.0;
@@ -78,7 +79,7 @@ fn find_wall(
         {
             continue;
         }
-        let yaw = (-face.x).atan2(-face.z).to_degrees();
+        let yaw = flat::yaw_of(-face);
         if best.is_none_or(|(d, ..)| hit.distance < d) {
             best = Some((hit.distance, stand, yaw));
         }
@@ -114,7 +115,7 @@ fn find_wall(
             }
             let d = (face - feet).with_y(0.0).length();
             if best.is_none_or(|(b, ..)| d < b) {
-                best = Some((d, stand, (-n.x).atan2(-n.z).to_degrees()));
+                best = Some((d, stand, flat::yaw_of(-n)));
             }
         }
     }

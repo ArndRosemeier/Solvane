@@ -96,8 +96,8 @@ fn the_blade_is_quiet_outside_the_radius_or_after_claiming() {
 #[ignore = "slow: load actual blade meshes and their PBR materials"]
 fn seeker_works_on_real_blades_at_every_tier() {
     use solvane_rules::{data::Rarity, ItemSpec};
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let rules = Rules::load(root.join("../data")).unwrap();
+    let root = solvane_base::repo::game();
+    let rules = solvane_rules::test_rules();
     let looks = ItemLooks::load(root.join("../data/looks/items.json")).unwrap();
     let aspect = rules
         .loot

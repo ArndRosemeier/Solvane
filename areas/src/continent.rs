@@ -21,6 +21,7 @@
 //! gives the same world. The slow parts (region weights and the coast's
 //! distance) are baked once into rasters.
 
+use solvane_base::flat;
 use std::sync::Arc;
 
 use crate::bridges::{Bridge, DECK_CLEARANCE_M, SEAT_M};
@@ -607,7 +608,7 @@ impl Flood {
     /// pad's level dug into the basin; round it, a low levee at the pad's
     /// level that falls away to the land, so the water stays in.
     pub fn shape(&self, x: f32, z: f32, h: f32) -> f32 {
-        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let d = flat::dist([x, z], self.at);
         let r = self.radius_m;
         if d > r * FLOOD_LEVEE[1] {
             return h;
@@ -626,7 +627,7 @@ impl Flood {
     /// past the rim, shallower on humps (a few break the surface as
     /// islands of mud and reed).
     pub fn dig(&self, x: f32, z: f32) -> f32 {
-        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let d = flat::dist([x, z], self.at);
         let r = self.radius_m;
         if d >= r * FLOOD_RIM[1] {
             return 0.0;
@@ -1408,7 +1409,7 @@ impl Continent {
     /// below it.
     pub fn flood_level(&self, x: f32, z: f32) -> Option<f32> {
         self.floods.iter().find_map(|f| {
-            let d = (x - f.at[0]).hypot(z - f.at[1]);
+            let d = flat::dist([x, z], f.at);
             (d < f.radius_m * FLOOD_RIM[1] && self.channelled(x, z) < f.level).then_some(f.level)
         })
     }
@@ -3270,7 +3271,7 @@ impl Continent {
             nodes.extend_from_slice(&r.line);
         }
         let mut edges: Vec<Vec<(usize, f32)>> = vec![vec![]; nodes.len()];
-        let d = |a: P2, b: P2| (a[0] - b[0]).hypot(a[1] - b[1]);
+        let d = |a: P2, b: P2| flat::dist(a, b);
         for (ri, r) in self.roads.iter().enumerate() {
             for k in 1..r.line.len() {
                 let (a, b) = (start[ri] + k - 1, start[ri] + k);
@@ -3422,8 +3423,8 @@ impl Continent {
                     let m = *line.last().unwrap_or(&[0.0, 0.0]);
                     let k = (0..o.line.len())
                         .min_by(|&a, &b| {
-                            let da = (o.line[a][0] - m[0]).hypot(o.line[a][1] - m[1]);
-                            let db = (o.line[b][0] - m[0]).hypot(o.line[b][1] - m[1]);
+                            let da = flat::dist(o.line[a], m);
+                            let db = flat::dist(o.line[b], m);
                             da.total_cmp(&db)
                         })
                         .unwrap_or(0);
@@ -3462,7 +3463,7 @@ impl Continent {
                 in_lake[k]
                     || fords
                         .iter()
-                        .any(|&(p, radius)| (line[k][0] - p[0]).hypot(line[k][1] - p[1]) <= radius)
+                        .any(|&(p, radius)| flat::dist(line[k], p) <= radius)
             });
             rivers[i] = Some(RiverLine {
                 incision,
@@ -3520,10 +3521,10 @@ impl Continent {
         let crossing = crate::world::crossings(line, &rv.line)
             .into_iter()
             .min_by(|a, b| {
-                let d = |p: &P2| (p[0] - at[0]).hypot(p[1] - at[1]);
+                let d = |p: &P2| flat::dist(p, at);
                 d(a).total_cmp(&d(b))
             })
-            .filter(|p| (p[0] - at[0]).hypot(p[1] - at[1]) < 80.0)?;
+            .filter(|p| flat::dist(p, at) < 80.0)?;
         let arcs = arc_lengths(line);
         let total = *arcs.last()?;
         // Arc length of the crossing.
@@ -3711,10 +3712,10 @@ impl Continent {
         // Two roads that share a crossing share its bridge (the wider one's).
         let mut kept: Vec<Bridge> = vec![];
         for b in bridges {
-            match kept.iter_mut().find(|k| {
-                k.river == b.river
-                    && (k.crossing[0] - b.crossing[0]).hypot(k.crossing[1] - b.crossing[1]) < 15.0
-            }) {
+            match kept
+                .iter_mut()
+                .find(|k| k.river == b.river && flat::dist(k.crossing, b.crossing) < 15.0)
+            {
                 Some(k) if b.width_m > k.width_m => *k = b,
                 Some(_) => {}
                 None => kept.push(b),
@@ -3788,7 +3789,7 @@ fn mesa_field(
                     // (a gulch, the flats) are the land itself.
                     let built = pl.ground == "pad" || pl.ground == FLOODED || pl.size.is_some();
                     let near = pl.footprint_m.unwrap_or(30.0) * if built { 1.1 } else { 0.3 };
-                    bias[k] += away((pl.at[0] - p[0]).hypot(pl.at[1] - p[1]), near);
+                    bias[k] += away(flat::dist(pl.at, p), near);
                 }
             }
         }
@@ -3930,7 +3931,7 @@ fn grade(line: &[P2], raw: &[f32], max: f32) -> Vec<f32> {
             raw[a..=b].iter().sum::<f32>() / (b - a + 1) as f32
         })
         .collect();
-    let ds = |i: usize| (line[i][0] - line[i - 1][0]).hypot(line[i][1] - line[i - 1][1]);
+    let ds = |i: usize| flat::dist(line[i], line[i - 1]);
     // Two passes each way settle cuts and fills on both sides.
     for _ in 0..2 {
         for i in 1..n {
@@ -4106,7 +4107,7 @@ fn arc_lengths(line: &[P2]) -> Vec<f32> {
     let mut s = 0.0;
     for (i, p) in line.iter().enumerate() {
         if i > 0 {
-            s += (p[0] - line[i - 1][0]).hypot(p[1] - line[i - 1][1]);
+            s += flat::dist(p, line[i - 1]);
         }
         out.push(s);
     }
@@ -4117,7 +4118,7 @@ fn arc_lengths(line: &[P2]) -> Vec<f32> {
 fn seg_at(line: &[P2], s: f32) -> (usize, f32) {
     let mut acc = 0.0;
     for i in 1..line.len() {
-        let l = (line[i][0] - line[i - 1][0]).hypot(line[i][1] - line[i - 1][1]);
+        let l = flat::dist(line[i], line[i - 1]);
         if s <= acc + l || i == line.len() - 1 {
             return (
                 i,
@@ -4144,7 +4145,7 @@ fn point_at(line: &[P2], s: f32) -> P2 {
 fn side_at(line: &[P2], s: f32) -> P2 {
     let (i, _) = seg_at(line, s);
     let (a, b) = (line[i - 1], line[i]);
-    let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-6);
+    let l = flat::dist(b, a).max(1e-6);
     [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]
 }
 
@@ -4200,7 +4201,7 @@ impl LakeShape {
             let slope = (self.depth_m * 4.0).max(30.0);
             let bed = self.level - 0.4 - (self.depth_m - 0.4) * smoothstep(0.0, slope, d);
             if let Some((at, r)) = self.island {
-                let to_island = (x - at[0]).hypot(z - at[1]) - r;
+                let to_island = flat::dist([x, z], at) - r;
                 if to_island < 0.0 {
                     let top = h.max(self.level - 1.5 * to_island / r);
                     return self.grade(top, -to_island, r * 0.75, x, z);
@@ -4477,7 +4478,7 @@ fn rapid_cut(
 ) -> Vec<f32> {
     let n = line.len();
     let mut cut = vec![0.0_f32; n];
-    let step = |k: usize| (line[k][0] - line[k - 1][0]).hypot(line[k][1] - line[k - 1][1]);
+    let step = |k: usize| flat::dist(line[k], line[k - 1]);
     // At 12% grade the Valen needs 2.5 water depths of headroom to
     // contain a surge (watch_road_stays_dry_through_the_rapids).
     for k in 1..n {
@@ -4536,7 +4537,7 @@ mod tests {
         for r in &roads {
             assert_eq!(height_on(r, [0., 0.]), 10.);
             for (p, h) in r.line.windows(2).zip(r.profile.windows(2)) {
-                let run = (p[1][0] - p[0][0]).hypot(p[1][1] - p[0][1]);
+                let run = flat::dist(p[1], p[0]);
                 assert!((h[1] - h[0]).abs() <= max_grade(&r.class) * run);
             }
         }
@@ -5140,7 +5141,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
     let n = line.len();
     let mut along = vec![0.0f32; n];
     for k in (0..n.saturating_sub(1)).rev() {
-        along[k] = along[k + 1] + (line[k + 1][0] - line[k][0]).hypot(line[k + 1][1] - line[k][1]);
+        along[k] = along[k + 1] + flat::dist(line[k + 1], line[k]);
     }
     let Some(top) = (0..n)
         .rev()

@@ -14,9 +14,10 @@
 //! The doorway itself is a [`Doorway`]: the same piece can stand in the
 //! world for good (a dungeon entrance), with no spell behind it.
 
-use super::{flat, Event, Host, Refused};
+use super::{Event, Host, Refused};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
+use solvane_base::flat;
 use solvane_rules::data::TravelNetwork;
 use solvane_rules::fight::FightEvent;
 
@@ -265,7 +266,7 @@ impl Host {
         if n.broken {
             return Err(Refused::NodeBroken);
         }
-        if flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= here_m(network) {
+        if flat::dist(p.feet, [n.at[0], 0.0, n.at[1]]) <= here_m(network) {
             return Err(Refused::AlreadyThere);
         }
         Ok(())
@@ -602,7 +603,7 @@ impl Host {
                 (self.portals.nodes.iter()).filter(|n| n.network != TravelNetwork::Destinations)
             {
                 if !p.kit.attuned.contains(&n.id)
-                    && flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= ATTUNE_M
+                    && flat::dist(p.feet, [n.at[0], 0.0, n.at[1]]) <= ATTUNE_M
                 {
                     touched.push((*who, n.id.clone()));
                 }
@@ -658,7 +659,7 @@ impl Host {
         if !p.grounded || p.swim.swimming || p.climb.climbing {
             return Err("You need firm ground under your feet".into());
         }
-        if flat(p.feet, p.home) <= stone.here_m {
+        if flat::dist(p.feet, p.home) <= stone.here_m {
             return Err("You are already at your bind point".into());
         }
         let (feet, yaw, home) = (p.feet, p.yaw_deg, p.home);
@@ -754,16 +755,11 @@ mod tests {
     use super::*;
     use crate::intent::{Cheat, Intent};
     use solvane_rules::inventory::{ItemOp, Loc};
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn embassy_step(feet: [f32; 3]) -> Intent {
         Intent::Moved {
@@ -802,7 +798,7 @@ mod tests {
 
     #[test]
     fn embassy_hint_is_only_for_a_walker_facing_the_front_of_the_arch() {
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let folk = crate::townsfolk::FolkSpec::load(&root).unwrap();
         let map = solvane_areas::world::WorldMap::load(&root.join("../data"), "veridia").unwrap();
         let mut h = embassy_host().with_world_map(std::sync::Arc::new(map));
@@ -827,7 +823,7 @@ mod tests {
     #[test]
     fn embassy_hint_tracks_the_walkers_own_standing_without_blocking_the_gate() {
         use solvane_rules::society::Guards;
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let folk = crate::townsfolk::FolkSpec::load(&root).unwrap();
         let map = std::sync::Arc::new(
             solvane_areas::world::WorldMap::load(&root.join("../data"), "veridia").unwrap(),
@@ -873,20 +869,20 @@ mod tests {
             .with_world_map(map);
         assert_eq!(guest.embassy_hint(me, &folk), h.embassy_hint(me, &folk));
         h.apply_intent(me, embassy_step([x - s, y, z - c]));
-        assert!(flat(h.player(me).unwrap().feet, door.far.at) < 3.);
+        assert!(flat::dist(h.player(me).unwrap().feet, door.far.at) < 3.);
         assert_eq!(h.player(me).unwrap().home, here);
     }
 
     #[test]
     fn every_embassy_is_free_permanent_and_walkable_both_ways() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
         let stations: Vec<_> = solvane_areas::embassies::markers(&map).collect();
         let size = crate::portals::PortalLooks::load(&data.join("looks/portals.json"))
             .unwrap()
             .doorway;
         let folk =
-            crate::townsfolk::FolkSpec::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR"))).unwrap();
+            crate::townsfolk::FolkSpec::load(solvane_base::repo::game()).unwrap();
         let mut h = Host::new(rules(), OpenGround, "Gatehouse", vec![])
             .with_world_map(std::sync::Arc::new(map));
         h.install_embassies(&stations, [size.width_m, size.height_m])
@@ -926,7 +922,7 @@ mod tests {
                 assert!(hint.ends_with("Bind unchanged") && hint.chars().count() <= 72);
                 h.apply_intent(me, embassy_step(offset(a, -0.1)));
                 let to = h.move_order(me).unwrap().teleport.unwrap();
-                assert!(flat(to, offset(b, 2.)) < 0.01);
+                assert!(flat::dist(to, offset(b, 2.)) < 0.01);
                 assert_eq!(h.embassy_facing(to), Some(b.yaw_deg));
                 assert_eq!(h.player(me).unwrap().home, [0.; 3]);
                 assert!(h.embassy_hint(me, &folk).is_none());
@@ -1017,7 +1013,7 @@ mod tests {
         h.apply_intent(me, embassy_step([0., 0., -0.2]));
         let to = h.player(me).unwrap().feet;
         assert!(to[0] >= 501.);
-        assert!(flat(h.fight.unit(pet).pos(), to) < 2.);
+        assert!(flat::dist(h.fight.unit(pet).pos(), to) < 2.);
         assert_eq!(h.player(mate).unwrap().feet, to);
         assert_eq!(h.player(other).unwrap().feet, here);
         let events = h.take_events();

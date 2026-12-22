@@ -1225,8 +1225,7 @@ mod tests {
     use super::*;
 
     fn recipe(biome: &str) -> RegionRecipe {
-        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../data/world/veridia/biomes")
+        let path = solvane_base::repo::data().join("world/veridia/biomes")
             .join(format!("{biome}.json"));
         crate::read(&path).expect("recipe")
     }
@@ -1245,7 +1244,7 @@ mod tests {
 
     #[test]
     fn veridia_surface_and_caves_fit_together() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = crate::world::WorldMap::load(&data, "veridia").unwrap();
         let recipes =
             RegionRecipes::flat(map.regions.iter().map(|r| Some(recipe(&r.biome))).collect());
@@ -1262,7 +1261,7 @@ mod tests {
 
     #[test]
     fn sewer_linings_share_layers_and_leave_natural_caves_alone() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let biome: crate::data::Biome =
             crate::read(&data.join("areas/biomes/suncoast_downs.json")).unwrap();
         let mut paint = biome.ground.paint.unwrap();

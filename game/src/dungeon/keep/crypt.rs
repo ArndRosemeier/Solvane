@@ -202,7 +202,7 @@ mod tests {
     #[test]
     #[ignore = "slow: build Veridia and walk the profile under the keep"]
     fn eastern_descent_meets_a_dry_carved_floor() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let site = Site::find(&land).unwrap();

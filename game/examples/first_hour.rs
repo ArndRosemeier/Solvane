@@ -8,11 +8,12 @@
 mod pilot;
 use serde::Serialize;
 use solvane_areas::destinations::Starts;
+use solvane_base::flat;
 use solvane_game::{
     camps,
     encounters::{CreatureLooks, EncountersFile},
     gate::Land,
-    host::{quest_places, upgrades, Event, Host, Motion, OpenGround, XpFrom, TICK_HZ},
+    host::{upgrades, Books, Event, Host, Motion, OpenGround, XpFrom, TICK_HZ},
     humanoids::HumanoidSpec,
     intent::{Intent, PlayerId},
     life_camps,
@@ -23,15 +24,15 @@ use solvane_rules::{
     fight::FightEvent,
     quests::{News, QuestBook, StepKind},
     save::{Body, Look, NewCharacter},
-    ItemOp, Rules, UnitId,
+    ItemOp, UnitId,
 };
-use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+use std::{collections::BTreeMap, sync::Arc};
 const DT: f32 = 1. / TICK_HZ;
 const ME: PlayerId = PlayerId(0);
 const HOUR: u64 = 3600 * TICK_HZ as u64;
 type Point = [f32; 3];
 fn dist(a: Point, b: Point) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
+    flat::dist(a, b)
 }
 
 #[derive(Default, Serialize)]
@@ -143,7 +144,7 @@ impl Route {
         let go = dist(at, to) > stop;
         if go {
             self.act(Intent::Face {
-                yaw_deg: (to[0] - at[0]).atan2(to[2] - at[2]).to_degrees(),
+                yaw_deg: flat::yaw_to(at, to),
             });
         }
         self.act(Intent::Move {
@@ -179,7 +180,7 @@ impl Route {
                 turn = -side.signum() * (28. - side.abs()) / near.max(6.);
             }
         }
-        let yaw_deg = x.atan2(z).to_degrees() + turn.atan().to_degrees();
+        let yaw_deg = flat::yaw_of([x, z]) + turn.atan().to_degrees();
         self.act(Intent::Face { yaw_deg });
         self.act(Intent::Move {
             forward: 1.,
@@ -377,7 +378,7 @@ impl Route {
                     let here = self.feet();
                     let home = mob.home;
                     self.act(Intent::Face {
-                        yaw_deg: (pos[0] - here[0]).atan2(pos[2] - here[2]).to_degrees(),
+                        yaw_deg: flat::yaw_to(here, pos),
                     });
                     let d = dist(here, pos);
                     let forward = if skill.is_some() {
@@ -789,7 +790,7 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
 ];
 
 fn main() -> Result<(), String> {
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let mut args = std::env::args_os().skip(1);
     let usage = "usage: first_hour REPORT.json [--cinderwick|--callings [CLASS]]";
     let path = args
@@ -802,9 +803,7 @@ fn main() -> Result<(), String> {
         (Some(flag), class, None) if flag == "--callings" => (true, true, class),
         _ => return Err(usage.into()),
     };
-    let rules: &'static Rules = Box::leak(Box::new(
-        Rules::load(data.clone()).map_err(|e| e.to_string())?,
-    ));
+    let rules = solvane_rules::test_rules();
     let area = solvane_game::land::game_area().map_err(|e| e.to_string())?;
     let continent = Arc::new(
         solvane_game::land::game_continent(&data, area.clone(), 8.).map_err(|e| e.to_string())?,
@@ -859,13 +858,12 @@ fn main() -> Result<(), String> {
             let xz = at.spot;
             h.set_quest_person(&p.id, [xz[0] as f32, 0., xz[1] as f32]);
         }
-        h.set_quests(book.clone());
-        let places = quest_places(&map, &book)?;
-        let sites = places
+        let books = Books::of(&map, book.clone())?;
+        h.set_books(&books);
+        let sites = (books.places())
             .iter()
             .map(|p| (p.id.clone(), [p.at[0], 0., p.at[1]]))
             .collect();
-        h.set_quest_places(places);
         // Use the real starter patrols, levels, respawns and pack sizes.
         let camps: Vec<_> = plan
             .camps

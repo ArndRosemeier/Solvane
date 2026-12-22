@@ -10,6 +10,7 @@
 use super::Lobe;
 use crate::noise::Rng;
 use serde::Deserialize;
+use solvane_base::flat::{self, Frame};
 use std::f32::consts::TAU;
 
 /// The narrowest a passage may be anywhere (the game camera and a group).
@@ -97,9 +98,8 @@ impl RoomShape {
 
     /// Whether the map point (x, z) is inside the room standing at `at`.
     pub fn inside(&self, at: [f32; 3], x: f32, z: f32) -> bool {
-        let (s, c) = self.yaw_deg.to_radians().sin_cos();
-        let (dx, dz) = (x - at[0], z - at[2]);
-        self.inside_local(dx * c - dz * s, dx * s + dz * c)
+        let [lx, lz] = Frame::new(at, self.yaw_deg).to_own([x, z]);
+        self.inside_local(lx, lz)
     }
 
     /// How far from the middle `at` the wall is, going towards (x, z).
@@ -270,9 +270,7 @@ pub fn route(
     // The curve starts inside each wall. Only change height between the
     // landings: a lower chamber carved through a ramp cuts a step into it.
     // The curve's projection on the chord advances linearly with t.
-    let landing = |end: &End, p: [f32; 3]| {
-        (end.shape.landing_m() - (end.at[0] - p[0]).hypot(end.at[2] - p[2])).max(0.)
-    };
+    let landing = |end: &End, p: [f32; 3]| (end.shape.landing_m() - flat::dist(end.at, p)).max(0.);
     let (start, finish) = if ea[1] == eb[1] {
         (0., len)
     } else {
@@ -354,7 +352,7 @@ pub fn steepest(route: &Route) -> f32 {
     let n = route.points.len();
     route.points[1..n - 1]
         .windows(2)
-        .map(|w| (w[1][1] - w[0][1]).abs() / (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]).max(0.01))
+        .map(|w| (w[1][1] - w[0][1]).abs() / flat::dist(w[1], w[0]).max(0.01))
         .fold(0.0, f32::max)
 }
 
@@ -433,7 +431,7 @@ pub fn crowding(
 ) -> Option<String> {
     for (i, (a, sa)) in rooms.iter().enumerate() {
         for (j, (b, sb)) in rooms.iter().enumerate().skip(i + 1) {
-            let d = (a[0] - b[0]).hypot(a[2] - b[2]);
+            let d = flat::dist(a, b);
             if d < sa.reach_m() + sb.reach_m() + ROCK_BETWEEN_M {
                 return Some(format!("rooms {i} and {j} too close ({d:.1} m)"));
             }
@@ -447,7 +445,7 @@ pub fn crowding(
                 continue;
             }
             for (p, w) in mid.iter().zip(&r.widths[1..n - 1]) {
-                let d = (p[0] - at[0]).hypot(p[2] - at[2]);
+                let d = flat::dist(p, at);
                 if d < s.reach_m() + w * 0.5 + ROCK_BETWEEN_M {
                     return Some(format!("route {k} runs by room {i} ({d:.1} m)"));
                 }
@@ -458,20 +456,20 @@ pub fn crowding(
             let m = o.points.len();
             for (p, w) in mid.iter().zip(&r.widths[1..n - 1]) {
                 // Near a room both join the two may meet.
-                if shared.iter().any(|s| {
-                    (p[0] - rooms[*s].0[0]).hypot(p[2] - rooms[*s].0[2])
-                        < rooms[*s].1.reach_m() + 10.0
-                }) {
+                if shared
+                    .iter()
+                    .any(|s| flat::dist(p, rooms[*s].0) < rooms[*s].1.reach_m() + 10.0)
+                {
                     continue;
                 }
                 for (q, v) in o.points[1..m - 1].iter().zip(&o.widths[1..m - 1]) {
-                    if shared.iter().any(|s| {
-                        (q[0] - rooms[*s].0[0]).hypot(q[2] - rooms[*s].0[2])
-                            < rooms[*s].1.reach_m() + 10.0
-                    }) {
+                    if shared
+                        .iter()
+                        .any(|s| flat::dist(q, rooms[*s].0) < rooms[*s].1.reach_m() + 10.0)
+                    {
                         continue;
                     }
-                    let gap = (p[0] - q[0]).hypot(p[2] - q[2]);
+                    let gap = flat::dist(p, q);
                     if gap < (w + v) * 0.5 + ROCK_BETWEEN_M {
                         return Some(format!("routes {k} and {l} too close ({gap:.1} m)"));
                     }

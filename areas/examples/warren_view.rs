@@ -8,7 +8,6 @@
 //! judging the shape of the rock while carving, not the final look.
 use solvane_areas::dungeon::{LightKind, Warren};
 use std::io::Write;
-use std::path::PathBuf;
 
 const REACH_M: f32 = 70.0;
 const STEP_M: f32 = 1.0;
@@ -100,7 +99,7 @@ fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let w = Warren::load(&data.join("dungeons"), &a[0]).expect("warren");
     let (eye, look) = (parse3(&a[1]), parse3(&a[2]));
     let (wd, ht): (usize, usize) = if a.len() > 5 {

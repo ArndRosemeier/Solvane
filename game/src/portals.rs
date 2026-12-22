@@ -157,7 +157,7 @@ pub struct CircleLook {
 
 impl PortalLooks {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let looks: Self = crate::data_file::read_json(path)?;
+        let looks: Self = solvane_base::files::read_json(path)?;
         looks.journeys.check()?;
         Ok(looks)
     }
@@ -1447,7 +1447,7 @@ mod tests {
     #[test]
     #[ignore = "slow: load both spell sounds and build three complete portal scenes"]
     fn only_caves_show_the_far_side_and_spells_cross_from_either_face() {
-        let game = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let game = solvane_base::repo::game();
         let looks = PortalLooks::load(&game.join("../data/looks/portals.json")).unwrap();
         for (look, direction) in [
             (DoorLook::Ley, 1.),
@@ -1499,7 +1499,7 @@ mod tests {
 
     #[test]
     fn releasing_flies_home_covered_and_only_for_the_one_released() {
-        let game = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let game = solvane_base::repo::game();
         let looks = PortalLooks::load(&game.join("../data/looks/portals.json")).unwrap();
         let mut world = World::new();
         let mut gates = Portals::load(looks, &game.join("assets/fx")).unwrap();

@@ -371,7 +371,7 @@ mod tests {
 
     #[test]
     fn the_creator_keeps_homelands_separate_from_first_arrivals() {
-        let rules = crate::dungeon::host_rules();
+        let rules = solvane_rules::test_rules();
         let data = Arrival::load(&crate::game_root(), rules).unwrap();
         assert_eq!(data.home(rules, "elf"), "Sylvaris");
         assert_eq!(data.home(rules, "human"), "Valenport · Oakhaven");
@@ -401,7 +401,7 @@ mod tests {
 
     #[test]
     fn homeward_directions_only_offer_real_gates() {
-        let rules = crate::dungeon::host_rules();
+        let rules = solvane_rules::test_rules();
         let data = Arrival::load(&crate::game_root(), rules).unwrap();
         assert_eq!(data.cities.values().filter(|c| c.gate).count(), 9);
         assert!(data
@@ -416,7 +416,7 @@ mod tests {
 
     #[test]
     fn every_sigil_has_a_name_and_a_short_playable_description() {
-        let rules = crate::dungeon::host_rules();
+        let rules = solvane_rules::test_rules();
         let mut lines = std::collections::BTreeSet::new();
         for (id, class) in &rules.classes {
             assert!(!class.name.is_empty());

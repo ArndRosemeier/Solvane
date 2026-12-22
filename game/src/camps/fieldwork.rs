@@ -10,6 +10,7 @@ use crate::towns::{
 };
 use engine::prelude::*;
 use solvane_areas::life::ShelterMark;
+use solvane_base::flat::Turn;
 use std::f32::consts::TAU;
 
 const TUSKS: &str = "__tusks";
@@ -43,9 +44,8 @@ pub(super) fn marks(plan: &EngineCampPlan, mark: Option<ShelterMark>) -> Vec<Cam
     plan.tents
         .iter()
         .map(|t| {
-            let (s, c) = t.yaw.sin_cos();
-            let x = t.x + c * t.half_w + s * t.half_l;
-            let z = t.z - s * t.half_w + c * t.half_l;
+            let tent = Turn::rad(t.yaw).about([t.x, t.z]);
+            let [x, z] = tent.to_world([t.half_w, t.half_l]);
             CampProp {
                 key,
                 place: Place::new(x as f32, (t.y + t.height) as f32, z as f32)

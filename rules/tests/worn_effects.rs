@@ -5,16 +5,9 @@ use solvane_rules::data::{Rank, Rarity, Stat};
 use solvane_rules::gear::{Worn, GEAR_STATUS};
 use solvane_rules::items::Slot;
 use solvane_rules::world_rules::AggroInput;
-use solvane_rules::{ItemSpec, Rules};
-use std::path::Path;
-use std::sync::OnceLock;
+use solvane_rules::ItemSpec;
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| {
-        Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).expect("data/ loads")
-    })
-}
+use solvane_rules::test_rules as rules;
 
 fn plain(base: &str, ilvl: u32) -> solvane_rules::Item {
     let spec = ItemSpec {

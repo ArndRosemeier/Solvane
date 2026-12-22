@@ -51,6 +51,7 @@ pub fn utility_ability(class: &ClassDef, ut: &UtilityDef) -> Option<Ability> {
         },
         min_range: 0.0,
         target,
+        pet_first: false,
         cast_while_moving: false,
         dodgeable: false,
         spell,

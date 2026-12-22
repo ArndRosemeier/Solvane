@@ -6,7 +6,7 @@ pub const UNDERWAYS_GUARD: &str = "underways_guard";
 #[cfg(test)]
 mod tests {
     use super::UNDERWAYS_GUARD;
-    use crate::dungeon::host_rules;
+    
     use crate::dungeon::underways::cheese::{BUNG_AT, KING_AT, RING_AT, WHEEL_AT};
     use crate::dungeon::underways::ID;
     use crate::encounters::{Camp, CreatureLooks, EncountersFile};
@@ -17,22 +17,22 @@ mod tests {
         fight::{Pos, Space},
         world_rules::AggroInput,
     };
-    use std::{path::Path, sync::Arc};
+    use std::sync::Arc;
 
     const HUNT: &str = "escaped_apprentice";
 
     fn setup() -> (Arc<Warren>, Vec<Camp>) {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let w = Arc::new(Warren::load(&data.join("dungeons"), ID).unwrap());
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
-        let camps = book.dungeon_camps(&w, host_rules(), &looks).unwrap();
+        let camps = book.dungeon_camps(&w, solvane_rules::test_rules(), &looks).unwrap();
         (w, camps)
     }
 
     #[test]
     fn underways_key_and_hunt_each_have_one_fixed_home() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         // The streaming catalogue keeps only the first camp of each id.
         // Neither quest may depend on load order or an overland population roll.
@@ -67,7 +67,7 @@ mod tests {
     #[test]
     fn underways_districts_keep_their_level_bands_and_named_fights() {
         let (w, camps) = setup();
-        let rules = host_rules();
+        let rules = solvane_rules::test_rules();
         let book = rules.bestiary.dungeons.iter().find(|d| d.id == ID).unwrap();
         let wings = &w.file().wings;
         assert_eq!(book.wings.len(), wings.len());
@@ -123,7 +123,7 @@ mod tests {
     fn underways_ladders_refuges_and_deep_pulls_are_separate() {
         let (w, camps) = setup();
         let check = |feet, target: Option<&Camp>| {
-            let mut host = Host::new(host_rules(), Cave(w.clone()), "Cinderwick", vec![]);
+            let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
             host.spawn_camps(camps.clone(), |x, z, y| {
                 w.dry_floor_below([x, y.unwrap() + 2., z], 8.)
                     .ok_or_else(|| "wet or unsupported".into())
@@ -180,7 +180,7 @@ mod tests {
             ([-1540., -22., 3558.], HUNT, 0),
             ([-1548., -22., 3564.], HUNT, 1),
         ] {
-            let mut host = Host::new(host_rules(), Cave(w.clone()), "Cinderwick", vec![]);
+            let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
             host.spawn_camps(camps.clone(), |x, z, y| {
                 w.dry_floor_below([x, y.unwrap() + 2., z], 8.)
                     .ok_or_else(|| "wet or unsupported".into())
@@ -203,7 +203,7 @@ mod tests {
     #[test]
     fn underways_keeps_the_high_route_clear_even_with_a_lantern() {
         let (w, camps) = setup();
-        let rules = host_rules();
+        let rules = solvane_rules::test_rules();
         // The host bounds each lunge relative to the camp. Keep that
         // origin at the centre of the clear floor surveyed by areas.
         let hunt = camps.iter().find(|c| c.id == HUNT).unwrap();

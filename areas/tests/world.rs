@@ -1,14 +1,9 @@
 //! The rules the continent's macro map is held to (data/world/README.md).
 
 use solvane_areas::world::WorldMap;
-use std::path::PathBuf;
-
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
 
 fn veridia() -> WorldMap {
-    WorldMap::load(&data(), "veridia").expect("veridia's map loads")
+    WorldMap::load(solvane_base::repo::data(), "veridia").expect("veridia's map loads")
 }
 
 #[test]
@@ -28,7 +23,7 @@ fn the_map_holds() {
 #[test]
 fn regions_are_the_bestiary_zones() {
     let m = veridia();
-    let text = std::fs::read_to_string(data().join("bestiary.json")).unwrap();
+    let text = std::fs::read_to_string(solvane_base::repo::data().join("bestiary.json")).unwrap();
     let b: serde_json::Value = serde_json::from_str(&text).unwrap();
     let zones = b["zones"].as_array().unwrap();
     // All surface homelands share the playable grid. The Under-Roots
@@ -182,7 +177,7 @@ fn solkara_hunts_leave_the_return_roads_clear() {
     let town = pin("solkara");
     let region = m.region_at(town.at);
     let load = |folder: &str, name: &str| {
-        std::fs::read(data().join(format!("world/veridia/{folder}/{name}.json"))).unwrap()
+        std::fs::read(solvane_base::repo::data().join(format!("world/veridia/{folder}/{name}.json"))).unwrap()
     };
     let biome: solvane_areas::recipes::RegionRecipe =
         serde_json::from_slice(&load("biomes", &region.biome)).unwrap();
@@ -248,8 +243,8 @@ fn far_shores_have_a_landing_and_a_destination_in_each_region() {
 fn every_region_lives_at_every_level_of_its_band() {
     use solvane_areas::life::LifeData;
     let m = veridia();
-    let life = LifeData::load(&data(), &m).expect("life loads");
-    let text = std::fs::read_to_string(data().join("bestiary.json")).unwrap();
+    let life = LifeData::load(solvane_base::repo::data(), &m).expect("life loads");
+    let text = std::fs::read_to_string(solvane_base::repo::data().join("bestiary.json")).unwrap();
     let bestiary: serde_json::Value = serde_json::from_str(&text).unwrap();
     let levels = |id: &str| {
         bestiary["creatures"]

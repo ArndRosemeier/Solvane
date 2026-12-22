@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn a_split_party_can_finish_after_the_seal_finder_disconnects() {
-        let rules = crate::dungeon::host_rules();
+        let rules = solvane_rules::test_rules();
         let new_world = || Host::new(rules, OpenGround, "Keep", vec![]);
         let mut h = new_world();
         let origin = Vec3::new(2150., 6., 1850.);

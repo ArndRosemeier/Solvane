@@ -2,6 +2,7 @@
 //! Rendering, collision and creature footing use this same cross section.
 use super::WarrenError;
 use serde::Deserialize;
+use solvane_base::flat;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -31,7 +32,7 @@ pub struct Crossing {
 
 impl Crossing {
     pub fn length(&self) -> f32 {
-        (self.to[0] - self.from[0]).hypot(self.to[2] - self.from[2])
+        flat::dist(self.to, self.from)
     }
 
     pub(super) fn validate(&self) -> Result<(), WarrenError> {

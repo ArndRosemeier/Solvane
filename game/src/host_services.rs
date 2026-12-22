@@ -10,6 +10,7 @@
 use super::{Event, Host, Refused, TRADE_M};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
+use solvane_base::flat;
 use solvane_rules::death::Recover;
 use solvane_rules::quests::below_market;
 use solvane_rules::inventory::{Goods, ItemOp, Loc, Thing};
@@ -103,10 +104,6 @@ pub struct Desk {
 
 /// A bind point this close to a person counts as theirs (m).
 const BOUND_HERE_M: f32 = 12.0;
-
-fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
 
 // Even a master willing to trade may require more standing for lessons.
 fn standing_allows_training(rules: &solvane_rules::Rules, standing: Option<f32>) -> bool {
@@ -213,7 +210,7 @@ impl Host {
                 let feet = self.quest_person(&n.id)?;
                 let standing = n.faction.as_deref().map(|f| self.standing_of(who, f));
                 let modifier = self.rules.trade_mod(standing, &p.kit.race)?;
-                let distance = flat(p.feet, feet).hypot(p.feet[1] - feet[1]);
+                let distance = flat::dist(p.feet, feet).hypot(p.feet[1] - feet[1]);
                 standing_allows_training(self.rules, standing)
                     .then_some((distance, &n.id, feet, modifier, standing))
             })
@@ -472,22 +469,17 @@ mod tests {
     use crate::intent::Intent;
     use solvane_rules::death::Gravestone;
     use solvane_rules::quests::QuestBook;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
+    
+    
     use std::sync::{Arc, OnceLock};
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn book() -> Arc<QuestBook> {
         static B: OnceLock<Arc<QuestBook>> = OnceLock::new();
         B.get_or_init(|| {
             let at =
-                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/quests.json");
+                solvane_base::repo::data().join("world/veridia/quests.json");
             Arc::new(QuestBook::load(at, rules()).unwrap())
         })
         .clone()
@@ -533,7 +525,7 @@ mod tests {
         use below_market::{CARTOGRAPHER, ENGINEER, GROWERS, INN, WORKS};
         use crate::townsfolk::below_market::{BED, POSTS};
         let (mut h, me) = host_at_inn();
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+        let data = solvane_base::repo::data().join("dungeons");
         let w = solvane_areas::dungeon::Warren::load(&data, "underways").unwrap();
         h.install_below_market(&w).unwrap();
         for (person, [x, y, z], _) in POSTS {
@@ -769,7 +761,7 @@ mod tests {
     fn every_starter_can_train_and_trade_locally_with_each_allowed_patron() {
         let r = rules();
         let book = book();
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let starts = solvane_areas::destinations::Starts::load(&data, "veridia").unwrap();
         for starts in [starts.clone().regional(), starts] {
             for race in r.races.keys() {
@@ -1024,13 +1016,13 @@ mod tests {
     #[test]
     #[ignore = "slow: builds the continent and towns to inspect passage posts"]
     fn public_passages_clear_the_real_stations() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let area = crate::land::game_area().unwrap();
         let land = Arc::new(crate::land::game_continent(&data, area.clone(), 8.).unwrap());
         let towns = Arc::new(crate::towns::MapTowns::new(land.clone()));
         let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
         let nodes = crate::portals::travel_nodes(&land.map, rules(), &looks, |x, z| land.height(x, z));
-        let spec = crate::townsfolk::FolkSpec::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let spec = crate::townsfolk::FolkSpec::load(solvane_base::repo::game()).unwrap();
         let book = book();
         let mut routes = 0;
         for keeper in &book.file.people {
@@ -1111,7 +1103,7 @@ mod tests {
 
     #[test]
     fn inhabited_islands_need_a_public_round_trip() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = Arc::new(solvane_areas::world::WorldMap::load(&data, "veridia").unwrap());
         let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
         let nodes = crate::portals::travel_nodes(&map, rules(), &looks, |_, _| 0.);
@@ -1193,7 +1185,7 @@ mod tests {
         }
         impl solvane_rules::fight::Space for Apron {
             fn distance(&self, a: [f32; 3], b: [f32; 3]) -> f32 {
-                super::super::flat(a, b)
+                super::flat::dist(a, b)
             }
             fn ground_y(&self, p: [f32; 3]) -> f32 {
                 if p[0] > 2. {

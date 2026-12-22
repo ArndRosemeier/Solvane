@@ -3,6 +3,7 @@
 //! floor collision share this survey with density and discovery pins.
 use super::{Mouth, PieceKind, Warren, WarrenError, WarrenFile};
 use serde::Deserialize;
+use solvane_base::flat::{self, Frame};
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -40,14 +41,11 @@ impl TownEntry {
     }
 
     pub fn local_xz(&self, x: f32, z: f32) -> [f32; 2] {
-        let (s, c) = self.yaw_deg.to_radians().sin_cos();
-        let (u, v) = (x - self.at[0], z - self.at[2]);
-        [u * c - v * s, u * s + v * c]
+        Frame::new(self.at, self.yaw_deg).to_own([x, z])
     }
 
     pub fn world_xz(&self, x: f32, z: f32) -> [f32; 2] {
-        let (s, c) = self.yaw_deg.to_radians().sin_cos();
-        [self.at[0] + x * c + z * s, self.at[2] - x * s + z * c]
+        Frame::new(self.at, self.yaw_deg).to_world([x, z])
     }
 
     fn inside(&self, x: f32, z: f32) -> f32 {
@@ -92,7 +90,7 @@ impl Warren {
             .iter()
             .filter_map(|e| {
                 let r = e.clearing_m?;
-                let d = (x - e.at[0]).hypot(z - e.at[2]);
+                let d = flat::dist([x, z], e.at);
                 Some(1. - super::smoothstep(r, r + 2., d))
             })
             .fold(0., f32::max)
@@ -140,8 +138,7 @@ pub(super) fn survey(
     }
     for (i, e) in file.town_entries.iter().enumerate() {
         let duplicate = file.town_entries[..i].iter().any(|other| {
-            other.pin == e.pin
-                || (other.at[0] - e.at[0]).hypot(other.at[2] - e.at[2]) < other.reach() + e.reach()
+            other.pin == e.pin || flat::dist(other.at, e.at) < other.reach() + e.reach()
         });
         if duplicate
             || e.pin.trim().is_empty()

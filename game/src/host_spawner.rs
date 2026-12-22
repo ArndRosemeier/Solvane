@@ -12,8 +12,9 @@
 
 use super::named::{camp_seed, roll as named_roll, WAKE_ROLL_S};
 use super::sleep::WATCH_WAKE;
-use super::{flat, Event, Host, LifeLook, Mob, Spot};
+use super::{Event, Host, LifeLook, Mob, Spot};
 use crate::encounters::Camp;
+use solvane_base::flat;
 use solvane_rules::world_rules::{LifeAct, SpotKind};
 use solvane_rules::{Side, UnitId};
 use std::collections::BTreeSet;
@@ -884,7 +885,7 @@ impl Host {
             let is_watch = self.camps.get(c).is_some_and(|camp| camp.watch.is_some());
             if is_watch && self.may_sleep(c) {
                 let home = self.camp_slot_home(c, slot).0;
-                if !players.iter().any(|p| flat(*p, home) < WATCH_WAKE) {
+                if !players.iter().any(|p| flat::dist(*p, home) < WATCH_WAKE) {
                     continue;
                 }
             }

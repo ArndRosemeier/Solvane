@@ -9,6 +9,7 @@ use solvane_areas::continent::{
     canopy::{Grove, Plan, Style},
     Continent,
 };
+use solvane_base::flat;
 use std::sync::OnceLock;
 mod abutments;
 mod palace;
@@ -22,7 +23,7 @@ pub(crate) fn court_bank(site: &Grove, x: f32, z: f32) -> bool {
     let c = city::HEART + Vec3::from_array(site.origin);
     match site.style {
         Style::Crystal => (x - c.x).abs() < 65. && (z - c.z).abs() < 35.,
-        Style::Arbor => (x - c.x).hypot(z - c.z) < 33.,
+        Style::Arbor => flat::dist([x, z], c) < 33.,
     }
 }
 

@@ -11,6 +11,7 @@
 
 use crate::noise::smoothstep;
 use crate::world::P2;
+use solvane_base::flat;
 
 /// How far a road bridge's deck top stands over the highest water under it.
 pub const DECK_CLEARANCE_M: f32 = 2.5;
@@ -76,17 +77,14 @@ impl Bridge {
 
     /// Horizontal length along the deck.
     pub fn length(&self) -> f32 {
-        self.deck
-            .windows(2)
-            .map(|w| (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]))
-            .sum()
+        self.deck.windows(2).map(|w| flat::dist(w[1], w[0])).sum()
     }
 
     /// The deck top `d` metres along it from the first end.
     pub fn deck_at(&self, d: f32) -> [f32; 3] {
         let mut left = d.max(0.0);
         for w in self.deck.windows(2) {
-            let l = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
+            let l = flat::dist(w[1], w[0]);
             if left <= l && l > 0.0 {
                 let t = left / l;
                 return [

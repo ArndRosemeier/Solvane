@@ -18,6 +18,7 @@
 
 use super::{Event, Host, Motion, PlayerId};
 use serde::{Deserialize, Serialize};
+use solvane_base::flat;
 
 /// A player on a wall, as Engine reports it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -125,22 +126,16 @@ impl Host {
 /// The facing (degrees, Solvane's yaw: 0 looks along +Z) that looks into a
 /// wall whose outward level normal is `(nx, nz)`.
 pub fn yaw_into_wall(nx: f32, nz: f32) -> f32 {
-    (-nx).atan2(-nz).to_degrees().rem_euclid(360.0)
+    flat::yaw_of([-nx, -nz]).rem_euclid(360.0)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::host::Kit;
-    use solvane_rules::Rules;
+    
 
-    fn rules() -> &'static Rules {
-        static R: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data"))
-                .unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn host(class: &str) -> (Host, PlayerId) {
         let mut h = Host::new(rules(), crate::host::OpenGround, "Downs", vec![]);

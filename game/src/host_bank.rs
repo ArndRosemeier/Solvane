@@ -149,20 +149,15 @@ mod tests {
     use crate::host::{Event, OpenGround};
     use crate::intent::Intent;
     use solvane_rules::quests::QuestBook;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::{Arc, OnceLock};
+    
+    
+    use std::sync::Arc;
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn host() -> (Host, PlayerId) {
         let at =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/quests.json");
+            solvane_base::repo::data().join("world/veridia/quests.json");
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         h.set_quests(Arc::new(QuestBook::load(at, rules()).unwrap()));
         let me = h.join("Ysra", [0.0, 0.0, 0.0], 0.0);

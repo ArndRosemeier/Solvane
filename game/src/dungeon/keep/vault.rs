@@ -300,7 +300,7 @@ mod tests {
     #[test]
     fn the_vault_seal_never_shuts_anyone_in_with_the_baron() {
         let origin = Vec3::new(2150., 6., 1850.);
-        let mut h = Host::new(crate::dungeon::host_rules(), crate::host::OpenGround, "Keep", vec![]);
+        let mut h = Host::new(solvane_rules::test_rules(), crate::host::OpenGround, "Keep", vec![]);
         install(&mut h, origin).unwrap();
         let door = origin + AT + DOOR.at;
         let aisle = h.join("Ada", (door + Vec3::Z * 1.2).to_array(), 180.);

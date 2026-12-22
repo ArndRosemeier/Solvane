@@ -18,7 +18,6 @@
 //! by hand (`ui.block`) or reads the Escape key itself: the game asks
 //! `frame.ui.escape_for_game()`.
 
-use std::path::Path;
 
 /// egui pointer calls that read a button, whoever is on top.
 const RAW: [&str; 14] = [
@@ -86,7 +85,7 @@ fn suffixes_find_every_raw_call_and_respect_note_distance() {
 }
 
 fn sources() -> Vec<std::path::PathBuf> {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let src = solvane_base::repo::game().join("src");
     let mut files = vec![];
     let mut dirs = vec![src];
     while let Some(d) = dirs.pop() {

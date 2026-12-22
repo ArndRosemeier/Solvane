@@ -137,7 +137,7 @@ mod tests {
 
     #[test]
     fn every_source_makes_its_loot_and_has_a_section_on_the_rules_page() {
-        let r = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+        let r = crate::test_rules();
         let ctx = DropContext::new(12, Rank::Boss, "humanoid");
         let inv = Inventory::new_character(
             &r,

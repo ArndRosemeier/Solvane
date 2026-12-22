@@ -1,10 +1,11 @@
 //! The rules every authored map is held to (data/areas/README.md).
 
 use solvane_areas::{data::PartShape, Area};
+use solvane_base::flat;
 use std::path::PathBuf;
 
 fn dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/areas")
+    solvane_base::repo::data().join("areas")
 }
 
 fn patch() -> Area {
@@ -178,18 +179,13 @@ fn nothing_floats() {
         }
         // Bushes rooted in the silted channel stand on the deck.
         let on_deck = |c: &[f32; 4]| {
-            (c[0] - p.pos[0]).hypot(c[2] - p.pos[2]) < c[3] * 0.5 + 0.8
-                && (p.pos[1] - c[1]).abs() < 3.0
+            flat::dist([c[0], c[2]], p.pos) < c[3] * 0.5 + 0.8 && (p.pos[1] - c[1]).abs() < 3.0
         };
         if p.part == "shrub" && channels.iter().any(on_deck) {
             continue;
         }
         // Blocks left on a broken pier's top stand on the pier.
-        if p.part == "block"
-            && piers
-                .iter()
-                .any(|q| (q[0] - p.pos[0]).hypot(q[2] - p.pos[2]) < 1.2)
-        {
+        if p.part == "block" && piers.iter().any(|q| flat::dist(q, p.pos) < 1.2) {
             continue;
         }
         let g = a.height(p.pos[0], p.pos[2]);

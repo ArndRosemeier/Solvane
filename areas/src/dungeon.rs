@@ -37,6 +37,7 @@ pub mod layout;
 mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
 use solvane_base::ease::s_curve;
+use solvane_base::flat::{self, Turn};
 use std::cell::Cell;
 pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
@@ -144,7 +145,7 @@ impl Bridge {
 
     /// Its length over the ground, m.
     pub fn length_m(&self) -> f32 {
-        (self.to[0] - self.from[0]).hypot(self.to[2] - self.from[2])
+        flat::dist(self.to, self.from)
     }
 }
 
@@ -456,10 +457,7 @@ const PAD_M: f32 = 3.5;
 impl Warren {
     pub fn load(dir: &Path, id: &str) -> Result<Self, WarrenError> {
         let path = dir.join(format!("{id}.json"));
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
-        let file: WarrenFile = serde_json::from_str(&text)
-            .map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
+        let file: WarrenFile = solvane_base::files::read_json(&path).map_err(WarrenError)?;
         Self::new(file)
     }
 
@@ -682,9 +680,7 @@ impl Warren {
         }
         let s = &self.file.site;
         let (y0, g0) = (s.yard.at, s.gorge.from);
-        if (x - y0[0]).hypot(z - y0[2]) > SITE_REACH_M
-            && (x - g0[0]).hypot(z - g0[2]) > SITE_REACH_M
-        {
+        if flat::dist([x, z], y0) > SITE_REACH_M && flat::dist([x, z], g0) > SITE_REACH_M {
             return h;
         }
         let g = &s.gorge;
@@ -708,7 +704,7 @@ impl Warren {
         }
         // The yard: level, with walls round it.
         let y = &s.yard;
-        let r = (x - y.at[0]).hypot(z - y.at[2]);
+        let r = flat::dist([x, z], y.at);
         let wander = fbm2(self.file.seed ^ 0x6c, x * 0.05, z * 0.05, 3) * y.radius_m * 0.25;
         let over = (r - y.radius_m - wander).max(0.0);
         let ledges = fbm2(self.file.seed ^ 0x6d, x * 0.08, z * 0.08, 2) * 3.0;
@@ -753,9 +749,7 @@ impl Warren {
         }
         let s = &self.file.site;
         let (y0, g0) = (s.yard.at, s.gorge.from);
-        if (x - y0[0]).hypot(z - y0[2]) > SITE_REACH_M
-            && (x - g0[0]).hypot(z - g0[2]) > SITE_REACH_M
-        {
+        if flat::dist([x, z], y0) > SITE_REACH_M && flat::dist([x, z], g0) > SITE_REACH_M {
             return 0.0;
         }
         let g = &s.gorge;
@@ -764,7 +758,7 @@ impl Warren {
         let wander = fbm2(self.file.seed ^ 0x6a, x * 0.04, z * 0.04, 3) * half * 0.35;
         let gorge = (1.0 - smoothstep(half + wander - 1.0, half + wander + 4.0, d))
             * smoothstep(-0.08, 0.04, t);
-        let r = (x - y0[0]).hypot(z - y0[2]);
+        let r = flat::dist([x, z], y0);
         let wy = fbm2(self.file.seed ^ 0x6c, x * 0.05, z * 0.05, 3) * s.yard.radius_m * 0.25;
         let yard = 1.0 - smoothstep(s.yard.radius_m + wy - 1.0, s.yard.radius_m + wy + 4.0, r);
         gorge.max(yard)
@@ -902,7 +896,7 @@ impl Warren {
                 return Some(WallMount {
                     at: base,
                     gap: wall - r,
-                    yaw_deg: (-sx).atan2(-sz).to_degrees(),
+                    yaw_deg: flat::yaw_of([-sx, -sz]),
                 });
             }
         }
@@ -934,7 +928,7 @@ impl Warren {
                 return Some(LightSpot {
                     at,
                     floor_y,
-                    yaw_deg: (-sx).atan2(-sz).to_degrees(),
+                    yaw_deg: flat::yaw_of([-sx, -sz]),
                     kind: LightKind::Torch,
                     size: 1.0,
                 });
@@ -1015,7 +1009,7 @@ impl Warren {
                             out.push(LightSpot {
                                 floor_y: f,
                                 at: [q[0], f, q[2]],
-                                yaw_deg: (-dx).atan2(-dz).to_degrees(),
+                                yaw_deg: flat::yaw_of([-dx, -dz]),
                                 kind: LightKind::Brazier,
                                 size: (size[0].max(size[2]) / BRAZIER_ROOM_M).clamp(1.0, 1.8),
                             });
@@ -1083,8 +1077,7 @@ impl Warren {
                 let height_m = tunnel_profile(heights, *height_m, i, t);
                 let near_gate = self.file.gates.iter().any(|g| {
                     [&g.outside, &g.inside].iter().any(|e| {
-                        (e.at[0] - c[0]).hypot(e.at[2] - c[2]) < FRAME_OFF_GATE_M
-                            && (e.at[1] - c[1]).abs() < 4.0
+                        flat::dist(e.at, c) < FRAME_OFF_GATE_M && (e.at[1] - c[1]).abs() < 4.0
                     })
                 });
                 if near_gate {
@@ -1102,7 +1095,7 @@ impl Warren {
                 if let Some(floor) = self.floor_below([c[0], c[1] + 1.5, c[2]], 4.0) {
                     out.push(FrameSpot {
                         at: [c[0], floor, c[2]],
-                        yaw_deg: ux.atan2(uz).to_degrees(),
+                        yaw_deg: flat::yaw_of([ux, uz]),
                         width_m,
                         height_m,
                     });
@@ -1358,7 +1351,7 @@ fn tunnel_problems(
         ));
     }
     for w in points.windows(2) {
-        let run = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
+        let run = flat::dist(w[1], w[0]);
         let grade = (w[1][1] - w[0][1]).abs() / run.max(0.01);
         if grade > MAX_FLOOR_GRADE {
             out.push(format!("{}: floor grade {grade:.2} at {:?}", d.id, w[0]));
@@ -1366,7 +1359,7 @@ fn tunnel_problems(
     }
     let mut along = 0.0;
     for (i, w) in points.windows(2).enumerate() {
-        let run = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
+        let run = flat::dist(w[1], w[0]);
         for k in 0..=4 {
             let t = k as f32 / 4.0;
             // A daylight tunnel's first metres are cut into
@@ -1429,8 +1422,8 @@ fn chamber_problems(
 /// A chamber's own (x, z) offset on the map (the other way round from
 /// what `open_in` does to a point).
 pub(crate) fn chamber_to_map(yaw_deg: f32, l: [f32; 2]) -> (f32, f32) {
-    let (s, c) = yaw_deg.to_radians().sin_cos();
-    (l[0] * c + l[1] * s, -l[0] * s + l[1] * c)
+    let [x, z] = Turn::deg(yaw_deg).to_world(l);
+    (x, z)
 }
 
 fn lerp3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
@@ -1722,7 +1715,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let shore = dig
                 .shores
                 .iter()
-                .map(|q| smoothstep(0.8, 3.0, (p[0] - q[0]).hypot(p[2] - q[2])))
+                .map(|q| smoothstep(0.8, 3.0, flat::dist(p, q)))
                 .fold(1.0, f32::min);
             let free = ends * shore;
             let half = width_m * 0.5;
@@ -1804,7 +1797,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let inner = radius_m - ramp_m;
             if r > inner - 0.5 && *turns != 0.0 {
                 // Angle round from the start, in the ramp's direction.
-                let a = dx.atan2(dz).to_degrees();
+                let a = flat::yaw_of([dx, dz]);
                 let dir = turns.signum();
                 let mut from_start = ((a - start_deg) * dir).rem_euclid(360.0) / 360.0;
                 let drop_per_turn = (ramp_from_y - ramp_to_y) / turns.abs();
@@ -1847,10 +1840,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
 /// about every [`FRAME_EVERY_M`] between. Each: the point on its floor line
 /// and the way the tunnel runs there (x, z).
 fn frame_stops(points: &[[f32; 3]]) -> Vec<([f32; 3], f32, f32, usize, f32)> {
-    let lens: Vec<f32> = points
-        .windows(2)
-        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]))
-        .collect();
+    let lens: Vec<f32> = points.windows(2).map(|w| flat::dist(w[1], w[0])).collect();
     let total: f32 = lens.iter().sum();
     let span = total - 2.0 * FRAME_FROM_END_M;
     let stops: Vec<f32> = if span < 2.0 {
@@ -2044,7 +2034,7 @@ fn dug(rock: &Rock, p: [f32; 3], o: f32, above: f32, dig: &Dig) -> f32 {
     let shore = dig
         .shores
         .iter()
-        .map(|s| smoothstep(0.7, 2.2, (p[0] - s[0]).hypot(p[2] - s[2])))
+        .map(|s| smoothstep(0.7, 2.2, flat::dist(p, s)))
         .fold(1.0, f32::min);
     let k = band * shore;
     if k <= 0.0 {

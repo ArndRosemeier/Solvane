@@ -1,13 +1,9 @@
 //! Levelling: XP for kills, quests and discoveries, level-ups and debt.
 
 use solvane_rules::data::Rank;
-use solvane_rules::{Progress, Rules};
-use std::path::PathBuf;
+use solvane_rules::Progress;
 
-fn rules() -> Rules {
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-    Rules::load(data).expect("data/ loads")
-}
+use solvane_rules::test_rules as rules;
 
 /// A white-con Standard kill is worth one "kill" of the curve, so a level
 /// takes `kills_per_level` of them. Watched red: con XP taken from the mob's

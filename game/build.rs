@@ -1,3 +1,7 @@
+use engine_seams::{guard, MATHS, PROGRAM};
+
+include!("../base/seams.rs");
+
 fn main() {
-    engine_seams::guard(engine_seams::MATHS);
+    guard(&[MATHS, PROGRAM, SOLVANE].concat());
 }

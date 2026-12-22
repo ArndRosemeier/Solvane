@@ -7,28 +7,73 @@
 //! more of them, `FUZZ_TICKS=<n>` plays longer, `FUZZ_TELL=1` prints what everyone does.
 
 use engine::rng::SplitMix64;
+use solvane_areas::world::WorldMap;
 use solvane_game::encounters::{Camp, CampMob};
 use solvane_game::host::server::{Brought, HostWorld, Seats, Solvane};
 use solvane_game::host::view::world_snap;
 use solvane_game::host::{
-    starting_inventory, ExchangeOp, Host, LifeLook, Motion, OpenGround, Publisher, WorldSnap,
+    starting_inventory, Books, ExchangeOp, Host, LifeLook, Motion, OpenGround, Publisher,
+    ServiceOp, TradeOp, TravelNode, WorldSnap,
 };
 use solvane_game::intent::{Cheat, Intent, PlayerId};
+use solvane_game::portals::{travel_nodes, PortalLooks};
 use solvane_rules::fight::PetCommand;
 use solvane_rules::inventory::{ItemOp, Loc};
+use solvane_rules::quests::QuestBook;
 use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter, WorldSave};
-use solvane_rules::Rules;
+use solvane_rules::services::Offer;
 use solvane_server::transport::memory::{self, ClientEnd, ServerEnd};
 use solvane_server::{Server, Settings, Standing, View};
-use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 const BUILD: &str = "test";
 const CLOCK_S: f64 = 3600.0;
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap())
+use solvane_rules::test_rules as rules;
+
+/// Veridia's people, towns and travel nodes. The nodes stand near the party.
+struct Veridia {
+    map: Arc<WorldMap>,
+    books: Books,
+    nodes: Vec<TravelNode>,
+}
+
+fn veridia() -> &'static Veridia {
+    static V: OnceLock<Veridia> = OnceLock::new();
+    V.get_or_init(|| {
+        let data = solvane_base::repo::data();
+        let map = WorldMap::load(&data, "Veridia").unwrap();
+        let quests = QuestBook::load(data.join("world/veridia/quests.json"), rules()).unwrap();
+        let looks = PortalLooks::load(&data.join("looks/portals.json")).unwrap();
+        let mut nodes = travel_nodes(&map, rules(), &looks, |_, _| 0.0);
+        for (i, n) in nodes.iter_mut().enumerate() {
+            let off = [i as f32 * 37.0 - n.at[0], 25.0 - n.at[1]];
+            n.at = [n.at[0] + off[0], n.at[1] + off[1]];
+            n.door = [n.door[0] + off[0], 0.0, n.door[2] + off[1]];
+        }
+        let books = Books::of(&map, Arc::new(quests)).unwrap();
+        Veridia { map: Arc::new(map), books, nodes }
+    })
+}
+
+/// Every named person, a few steps apart in two rows along the party's way.
+fn people() -> impl Iterator<Item = (&'static str, [f32; 3])> {
+    (veridia().books.quests.file.people.iter().enumerate())
+        .map(|(i, p)| (p.id.as_str(), [(i / 2) as f32 * 4.0, 0.0, (i % 2) as f32 * 6.0 - 3.0]))
+}
+
+/// What the game gives a host's world and a guest's copy alike.
+fn furnished(host: Host) -> Host {
+    let v = veridia();
+    let mut host = host.with_world_map(v.map.clone());
+    host.set_travel_nodes(v.nodes.clone()).unwrap();
+    host.set_books(&v.books);
+    people().for_each(|(id, feet)| host.set_quest_person(id, feet));
+    host
+}
+
+fn open_ground() -> Host {
+    furnished(Host::new(rules(), OpenGround, "Downs", vec![]))
 }
 
 fn env(name: &str, usual: u64) -> u64 {
@@ -76,6 +121,7 @@ fn character(rng: &mut SplitMix64, seat: u8) -> CharacterSave {
     let mut c = r.new_character(&new, BUILD, 0).unwrap();
     c.level = level.max(c.level);
     c.inventory = starting_inventory(r, &class, c.level, PlayerId(seat), new.seed).unwrap();
+    c.inventory.apply(r, ItemOp::Coin(200_000)).unwrap();
     c
 }
 
@@ -119,6 +165,103 @@ fn places(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Loc {
     *pick(rng, &all).unwrap()
 }
 
+/// Something a player may do with the people near, the roads and their own book.
+fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
+    let r = rules();
+    let p = host.player(who).unwrap();
+    let book = &veridia().books.quests;
+    let known: Vec<String> =
+        (host.fight().unit(p.unit).sheet().abilities.iter()).map(|a| a.id.clone()).collect();
+    let quests: Vec<&str> = book.file.quests.iter().map(|q| q.id.as_str()).collect();
+    // Someone who can do it, near; else to one of them first.
+    let what = below(rng, 24);
+    let able: Vec<(&str, [f32; 3])> = people()
+        .filter(|(id, _)| {
+            let np = book.person(id).unwrap();
+            match what {
+                5..=7 => book.file.quests.iter().any(|q| q.giver == *id),
+                10..=13 => np.trade.is_some(),
+                14 | 15 => np.serves.is_some(),
+                16 => np.passages.is_some(),
+                _ => true,
+            }
+        })
+        .collect();
+    let near = |at: &[f32; 3]| (at[0] - p.feet[0]).hypot(at[2] - p.feet[2]) < 4.5;
+    let here: Vec<&str> = able.iter().filter(|(_, at)| near(at)).map(|(id, _)| *id).collect();
+    let Some(person) = pick(rng, &here).copied() else {
+        let (_, at) = pick(rng, &able).unwrap();
+        return Intent::Cheat(Cheat::PutAt { feet: [at[0], 0.0, at[2] + 2.0], yaw_deg: 0.0 });
+    };
+    let np = book.person(person).unwrap();
+    let person = person.to_string();
+    let vendor = person.clone();
+    match what {
+        0..=2 => Intent::Hail { person },
+        3 | 4 => {
+            let words: Vec<&String> = np.topics.keys().collect();
+            let keyword = pick(rng, &words).map_or("work".into(), |w| w.to_string());
+            Intent::Ask { person, keyword }
+        }
+        5 | 6 => {
+            let own: Vec<&str> = (book.file.quests.iter())
+                .filter(|q| q.giver == person)
+                .map(|q| q.id.as_str())
+                .collect();
+            Intent::AcceptQuest(pick(rng, &own).or(pick(rng, &quests)).unwrap().to_string())
+        }
+        7 => Intent::AbandonQuest(
+            p.kit.quests.active.keys().next().cloned().unwrap_or_else(|| quests[0].into()),
+        ),
+        8 | 9 => {
+            // Everything that can be handed in to them now.
+            let choices = (book.file.quests.iter())
+                .filter(|q| p.kit.quests.active.contains_key(&q.id) && below(rng, 2) == 0)
+                .map(|q| (q.id.clone(), 0))
+                .collect();
+            Intent::Converse { person, keyword: None, choices }
+        }
+        10..=13 => Intent::Trade(match below(rng, 5) {
+            0 | 1 => TradeOp::Buy { vendor, ware: below(rng, 12) as u32, count: 1 },
+            2 => TradeOp::Sell { vendor, from: places(rng, host, who), count: 1 },
+            3 => TradeOp::BuyBack { vendor, index: 0 },
+            _ => TradeOp::Repair { vendor, at: None },
+        }),
+        14 | 15 => {
+            let desk = host.desk(who, &person).map_or(vec![], |d| d.offers);
+            let offer = pick(rng, &desk).map_or(Offer::Room, |o| o.offer);
+            let class: Vec<&String> =
+                r.classes[&p.kit.class].abilities.iter().map(|a| &a.id).collect();
+            let ability = (offer == Offer::Train).then(|| pick(rng, &class).unwrap().to_string());
+            Intent::Service(ServiceOp { person, offer, ability })
+        }
+        16 => match host.desk(who, &person).ok().and_then(|d| d.passages.into_iter().next()) {
+            Some(g) => Intent::OpenPassage { person, to: g.to, price: g.price },
+            None => Intent::HomeStone,
+        },
+        17 => Intent::Ride,
+        18 => Intent::Portal {
+            ability: pick(rng, &known).unwrap().clone(),
+            to: pick(rng, &veridia().nodes).unwrap().id.clone(),
+        },
+        19 => Intent::Illusion {
+            ability: pick(rng, &known).unwrap().clone(),
+            people: r.races.keys().nth(below(rng, r.races.len())).unwrap().clone(),
+        },
+        20 => {
+            let on = host.fight().unit(p.unit).status_ids();
+            pick(rng, &on).map_or(Intent::PortalArrived, |s| Intent::CancelBuff(s.clone()))
+        }
+        21 => {
+            let all: Vec<&String> = r.augments.augments.iter().map(|a| &a.id).collect();
+            let picks = (0..below(rng, 3)).map(|_| pick(rng, &all).unwrap().to_string()).collect();
+            Intent::Augment { ability: pick(rng, &known).unwrap().clone(), picks }
+        }
+        22 => Intent::Scribe { from: places(rng, host, who) },
+        _ => Intent::PartyChat("Over here".into()),
+    }
+}
+
 /// Something a player may do now.
 fn intent(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
     let p = host.player(who).unwrap();
@@ -129,7 +272,11 @@ fn intent(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
     let known: Vec<String> =
         (host.fight().unit(p.unit).sheet().abilities.iter()).map(|a| a.id.clone()).collect();
     let others: Vec<PlayerId> = host.players().map(|(w, _)| w).filter(|w| *w != who).collect();
-    match below(rng, 100) {
+    if p.dead_since.is_some() && below(rng, 2) == 0 {
+        return Intent::Release;
+    }
+    match below(rng, 170) {
+        100.. => errand(rng, host, who),
         0..=39 => pick(rng, &known).map_or(Intent::TabTarget, |a| Intent::UseAbility(a.clone())),
         40..=49 => Intent::TabTarget,
         50..=56 => Intent::Target(pick(rng, &near).copied()),
@@ -247,8 +394,9 @@ fn wired<T: serde::Serialize + serde::de::DeserializeOwned>(what: &str, v: &T) -
 }
 
 fn copy_of(snap: &WorldSnap, me: PlayerId) -> Host {
-    Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &wired("a snapshot", snap), me)
-        .unwrap_or_else(|e| panic!("a copy for {me:?}: {e}"))
+    let copy =
+        Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &wired("a snapshot", snap), me);
+    furnished(copy.unwrap_or_else(|e| panic!("a copy for {me:?}: {e}")))
 }
 
 /// The things a copy must have right, as JSON: each unit's fight state and recipe, corpses.
@@ -284,7 +432,10 @@ fn facts(host: &Host, now: f32, sees: &dyn Fn(usize) -> bool) -> serde_json::Val
         units.insert(u.to_string(), serde_json::json!({ "born": born, "fight": fight }));
     }
     let corpses: Vec<_> = s.corpses.iter().filter(|(u, _)| sees(*u)).collect();
-    serde_json::json!({ "units": units, "corpses": corpses })
+    // The tables of the vendors by the party's way, as laid out for a customer.
+    serde_json::json!({
+        "units": units, "corpses": corpses, "sold_off": s.sold_off, "doorways": s.doorways,
+    })
 }
 
 fn same(what: &str, host: &Host, copy: &Host, sees: &dyn Fn(usize) -> bool) {
@@ -301,7 +452,7 @@ fn save_and_load(host: &Host, who: PlayerId, base: &CharacterSave) {
     };
     let once = save(host, who, base);
     let read: CharacterSave = wired("a character", &once);
-    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+    let mut h = open_ground();
     let feet = once.place.as_ref().unwrap().feet;
     let me = h.join_saved_as(who, &read, feet, 0.0).unwrap_or_else(|e| panic!("{} cannot come back: {e}", once.name));
     let twice = save(&h, me, &read);
@@ -331,7 +482,7 @@ struct Party {
 impl Party {
     fn new(seed: u64) -> Self {
         let mut rng = SplitMix64::new(seed);
-        let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let mut host = open_ground();
         host.enable_net_events();
         camps(&mut rng, &mut host);
         let saves = (0..3).map(|i| character(&mut rng, i)).collect();
@@ -348,7 +499,7 @@ impl Party {
         for who in players {
             if below(&mut self.rng, 6) == 0 {
                 let i = intent(&mut self.rng, &self.host, who);
-                if std::env::var_os("FUZZ_TELL").is_some() {
+                if engine::env::flag("FUZZ_TELL", false) {
                     eprintln!("{}: {who:?} {i:?}", self.host.tick_count());
                 }
                 self.host.apply_intent(who, i);
@@ -386,7 +537,7 @@ fn relay(seed: u64, ticks: u64) {
             }
             let w = p.host.world_save(WorldSave::new("Veridia", BUILD, 0), CLOCK_S, 0, BUILD);
             let w: WorldSave = wired("a world", &w);
-            Host::new(rules(), OpenGround, "Downs", vec![]).restore_world(&w);
+            open_ground().restore_world(&w);
         }
     }
 }

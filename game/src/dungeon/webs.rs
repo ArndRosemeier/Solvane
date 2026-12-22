@@ -232,7 +232,7 @@ mod tests {
     #[test]
     #[ignore = "slow: checks the real carved terrain at all generated web hollows"]
     fn every_web_hollow_has_anchored_silk() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let mut count = 0;

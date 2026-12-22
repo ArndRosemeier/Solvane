@@ -928,6 +928,10 @@ pub struct Ability {
     pub min_range: f32,
     #[serde(default)]
     pub target: TargetKind,
+    /// A spell on a friend that goes to the user's own pet while no friend
+    /// is selected (Alacrity). Without a pet it goes to the user, as any does.
+    #[serde(default)]
+    pub pet_first: bool,
     #[serde(default)]
     pub cast_while_moving: bool,
     /// A telegraphed attack can be dodged behind cover or out of range.

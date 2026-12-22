@@ -248,7 +248,7 @@ fn fractured_banks_leave_the_falls_open() -> EngineResult<()> {
 #[test]
 #[ignore = "slow: survey all the limestone against both real canopy rivers"]
 fn each_outcrop_is_anchored_and_has_solid_faces() -> EngineResult<()> {
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let land = super::game_continent(&data, super::game_area()?, 8.)?;
     assert_eq!(land.groves.len(), 2);
     for g in &land.groves {

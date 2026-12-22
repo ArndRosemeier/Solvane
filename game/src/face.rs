@@ -528,7 +528,7 @@ mod tests {
     fn a_bearded_dwarf_can_smirk_and_make_eye_contact() {
         use crate::character::Base;
         use solvane_rules::save::Body;
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let base = Base::find(root, "dwarf", Body::M).unwrap();
         let mut model = base.model().unwrap();
         let beard = crate::character::load_model(

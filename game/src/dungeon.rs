@@ -7,6 +7,7 @@ use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Warren, FLOOD_CELL_M};
+use solvane_base::flat;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -29,21 +30,12 @@ pub mod thornwall;
 pub mod veyn;
 mod webs;
 
-#[cfg(test)]
-pub(crate) fn host_rules() -> &'static solvane_rules::Rules {
-    static RULES: std::sync::OnceLock<solvane_rules::Rules> = std::sync::OnceLock::new();
-    RULES.get_or_init(|| {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        solvane_rules::Rules::load(path).unwrap()
-    })
-}
-
 /// Every dungeon in `data/dungeons`, each loaded and handed to `check` on
 /// a thread of its own, the answers in the order of the file names: the
 /// list of dungeons grows, a fast test's 100 ms does not.
 #[cfg(test)]
 pub(crate) fn each_warren<T: Send>(check: impl Fn(Warren) -> T + Sync) -> Vec<T> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+    let dir = solvane_base::repo::data().join("dungeons");
     let mut ids: Vec<String> = (std::fs::read_dir(&dir).unwrap())
         .filter_map(|e| {
             let name = e.unwrap().file_name();
@@ -322,7 +314,7 @@ pub struct View {
 impl DungeonLooks {
     pub fn load(dir: &Path, id: &str) -> EngineResult<Self> {
         let path = dir.join(format!("{id}.json"));
-        crate::data_file::read_json(&path).map_err(EngineError::InvalidValue)
+        solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)
     }
 }
 
@@ -1082,7 +1074,7 @@ pub(crate) fn rope_bridge_parts(
     });
     // What walkers stand on and lean against: short straight pieces.
     let mut boxes = vec![];
-    let yaw = f.x.atan2(f.z).to_degrees();
+    let yaw = flat::yaw_of(f);
     for k in 0..pieces {
         let (a, c) = (
             deck(k as f32 / pieces as f32),
@@ -1151,7 +1143,7 @@ mod tests {
     use crate::encounters::EncountersFile;
     use solvane_areas::world::WorldMap;
     use solvane_areas::Area;
-    use std::path::PathBuf;
+    
     use std::sync::Arc;
 
     /// A flooded sump is Engine's still water at the pool's level over the
@@ -1215,7 +1207,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 326 ms here, over the 100 ms fast-test limit"]
     fn dungeon_camps_stand_on_floors() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons"))
             .unwrap()
             .into_iter()
@@ -1305,7 +1297,7 @@ mod tests {
     fn clear_of_pillars(w: &Warren, at: [f32; 3], what: &str) {
         use solvane_areas::dungeon::{PILLAR_FLARE_M, PILLAR_REACH};
         for (c, r) in w.pillars() {
-            let d = (at[0] - c[0]).hypot(at[2] - c[2]);
+            let d = flat::dist(at, c);
             let need = r * PILLAR_REACH + PILLAR_FLARE_M + 0.5;
             assert!(
                 (at[1] - c[1]).abs() > 6.0 || d > need,
@@ -1318,8 +1310,8 @@ mod tests {
     /// in a chamber finds the chamber's floor.
     #[test]
     fn dungeon_dressing_finds_its_floors() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let props = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
+        let data = solvane_base::repo::data();
+        let props = solvane_base::repo::game().join("assets/props");
         each_warren(|w| {
             let looks = DungeonLooks::load(&data.join("looks/dungeons"), w.id()).unwrap();
             let d = &looks.dressing;

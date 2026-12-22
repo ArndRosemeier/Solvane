@@ -32,7 +32,7 @@ pub(crate) fn scene(path: &Path, root: &Path) -> EngineResult<ModelScene> {
 #[test]
 #[ignore = "slow: loads and filters the Concord column and tiled stone"]
 fn concord_materials_keep_their_channels_and_tile_scale() {
-    let game = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let game = solvane_base::repo::game();
     let props = game.join("assets/props");
     let path = props.join("pockets/prop_concord_column_drum.glb");
     let side = DEFAULT_SIDE;

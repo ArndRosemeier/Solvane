@@ -15,6 +15,7 @@ use engine::settlement::{
     town_wall::{inside_wall, wall_blocks},
 };
 use solvane_areas::noise::{hash3, Rng};
+use solvane_base::flat;
 
 #[derive(Clone, Copy)]
 enum Crown {
@@ -187,7 +188,7 @@ impl Bed {
                 place,
             );
         };
-        let yaw = -self.along.y.atan2(self.along.x).to_degrees();
+        let yaw = flat::yaw_along_x(self.along);
         let limestone = Color {
             r: 1.55,
             g: 1.44,

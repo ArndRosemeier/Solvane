@@ -2,13 +2,8 @@
 //! (loot.json `mob_families`) and fight with fitting abilities: a scorpion is no spider
 //! and leaves a stinger, not silk; a boar is no bear and leaves a tusk, not a bear pelt.
 
-use solvane_rules::Rules;
-use std::sync::OnceLock;
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 /// Words in a creature's id or name, and the one family each may have.
 const KINDS: &[(&[&str], &str)] = &[

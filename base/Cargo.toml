@@ -8,8 +8,15 @@ description = "What every Solvane crate would otherwise write again. Below the r
 [lints]
 workspace = true
 
+[features]
+# Player builds: `repo` is not there, so code that ships cannot lean on the
+# checkout of the machine that built it.
+portable = []
+
 [dependencies]
 engine_procgen = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [build-dependencies]
 engine_seams = { workspace = true }

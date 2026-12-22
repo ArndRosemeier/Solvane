@@ -108,8 +108,9 @@ fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f
 
 #[test]
 fn stations_keep_the_routes_and_arrival_point_clear() {
+    use solvane_base::flat;
     let map = WorldMap::load(
-        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"),
+        solvane_base::repo::data(),
         "veridia",
     )
     .unwrap();
@@ -122,7 +123,7 @@ fn stations_keep_the_routes_and_arrival_point_clear() {
         for (i, s) in p.solids.iter().enumerate() {
             let [x, y, z] = s.foot.map(|v| v as f32);
             assert_eq!(y, x * 0.2 + z * 0.1);
-            let d = (s.foot[0] - p.centre[0]).hypot(s.foot[2] - p.centre[1]);
+            let d = flat::dist(s.foot, p.centre);
             assert!(d > s.radius + 4. && d + s.radius < p.own_radius);
             for road in &map.roads {
                 let clear = solvane_areas::world::polyline_distance(&road.line, [x, z], false)
@@ -135,10 +136,7 @@ fn stations_keep_the_routes_and_arrival_point_clear() {
                 );
             }
             for other in &p.solids[..i] {
-                assert!(
-                    (s.foot[0] - other.foot[0]).hypot(s.foot[2] - other.foot[2])
-                        > s.radius + other.radius
-                );
+                assert!(flat::dist(s.foot, other.foot) > s.radius + other.radius);
             }
         }
     }

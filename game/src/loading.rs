@@ -1954,7 +1954,7 @@ mod tests {
 
     #[test]
     fn every_picture_is_there() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         assert_eq!(missing_files(root), Vec::<PathBuf>::new());
     }
 

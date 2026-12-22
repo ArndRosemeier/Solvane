@@ -296,21 +296,14 @@ mod tests {
     use super::*;
     use crate::host::{Host, Kit, OpenGround};
     use crate::intent::Intent;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn data() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
-
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| Rules::load(data()).unwrap())
-    }
+    use solvane_rules::test_rules as rules;
 
     fn music() -> Arc<Music> {
-        Arc::new(Music::load(&data().join("music.json")).unwrap())
+        Arc::new(Music::load(&solvane_base::repo::data().join("music.json")).unwrap())
     }
 
     fn loudness(frames: &[f32]) -> f32 {
@@ -388,7 +381,7 @@ mod tests {
         let me = host.join_as("Lyra", kit, [0.0; 3], 0.0).unwrap();
         let unit = host.player(me).unwrap().unit;
         let mut world = World::new();
-        let mut bards = BardMusic::load(&data().join("music.json"), 3).unwrap();
+        let mut bards = BardMusic::load(&solvane_base::repo::data().join("music.json"), 3).unwrap();
         let heard =
             |host: &'_ Host| -> Vec<UnitId> { host.players().map(|(_, p)| p.unit).collect() };
         let frame = |bards: &mut BardMusic, world: &mut World, host: &Host, here: bool| {

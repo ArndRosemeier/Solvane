@@ -15,6 +15,7 @@
 //!   (`audit_<n>_poi`, `audit_<n>_landmark`, and the shares over all shots).
 //!
 //! Run: `cargo run --release -p patch`. Verify runs: see `calibration/README.md`.
+use engine::flat;
 use engine::glam::Vec2;
 use engine::prelude::*;
 use solvane_areas::{noise, Area};
@@ -38,7 +39,7 @@ fn setting(name: &str) -> Option<String> {
 
 fn yaw_pitch(from: Vec3, to: Vec3) -> (f32, f32) {
     let d = to - from;
-    let yaw = d.x.atan2(d.z).to_degrees();
+    let yaw = flat::yaw_of(d);
     let pitch = d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees();
     (yaw, pitch)
 }
@@ -70,7 +71,7 @@ fn in_view(world: &World, eye: Vec3, yaw: f32, pitch: f32, target: Vec3, max: f3
     }
     let (ty, tp) = yaw_pitch(eye, target);
     let half_h = FOV_Y * 0.5 * WIDTH as f32 / HEIGHT as f32;
-    let dy = ((ty - yaw + 540.0) % 360.0) - 180.0;
+    let dy = engine::angle::turn_deg(yaw, ty);
     if dy.abs() > half_h * 0.9 || (tp - pitch).abs() > FOV_Y * 0.45 {
         return false;
     }

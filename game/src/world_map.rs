@@ -20,6 +20,7 @@ use engine::egui::{self, pos2, vec2, Align2, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{Glyph, Window};
 use solvane_areas::world::WorldMap;
+use solvane_base::flat;
 use solvane_rules::chart::Chart;
 use solvane_rules::quests::{Person, QuestBook};
 use std::collections::{HashMap, VecDeque};
@@ -168,11 +169,7 @@ impl Charting {
         for &(who, at, detection) in players {
             let sight = rules.sight_m + detection.max(0.0);
             // Every 8 m is enough: the sight circle is far wider.
-            if self
-                .last
-                .get(&who)
-                .is_some_and(|l| (l[0] - at[0]).hypot(l[1] - at[1]) < 8.0)
-            {
+            if self.last.get(&who).is_some_and(|l| flat::dist(l, at) < 8.0) {
                 continue;
             }
             self.last.insert(who, at);
@@ -185,7 +182,7 @@ impl Charting {
                 if self.chart.places.contains(&p.id) {
                     continue;
                 }
-                let d = (p.at[0] - at[0]).hypot(p.at[1] - at[1]);
+                let d = flat::dist(p.at, at);
                 if d <= p.discovery_m.unwrap_or(p.footprint_m + rules.place_m) {
                     found.push((p.id.clone(), p.name.clone(), p.at, p.footprint_m));
                 }
@@ -1345,7 +1342,7 @@ impl MapUi {
             // Two in nearly the same direction: the nearer one speaks for both.
             if pointed
                 .iter()
-                .any(|d| ((d - deg + 540.0) % 360.0 - 180.0).abs() < 12.0)
+                .any(|d| engine::angle::turn_deg(deg, *d).abs() < 12.0)
             {
                 continue;
             }
@@ -2406,13 +2403,13 @@ fn place_kind(p: &MapPlace) -> String {
 mod tests {
     use super::{person_tip, sorted_people, MapPerson, Role};
     use solvane_rules::quests::QuestBook;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
+    
+    
 
     #[test]
     fn near_me_frames_the_smithy_and_street_zoom_separates_adjacent_posts() {
         use super::{map_fit, scale_step, town_icon_size, vec2, AtlasMeta, MapUi, MAX_ZOOM, NEAR_ZOOM};
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets/map/veridia");
+        let dir = solvane_base::repo::assets().join("map/veridia");
         let bounds = AtlasMeta::load(&dir).unwrap().bounds;
         for gm in [false, true] {
             let (page, _, _) = MapUi::layout(bounds, vec2(1600., 900.), gm);
@@ -2434,7 +2431,7 @@ mod tests {
     #[test]
     fn embassy_marks_collapse_only_the_hub() {
         let map = solvane_areas::world::WorldMap::load(
-            &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data"), "veridia"
+            solvane_base::repo::data(), "veridia"
         ).unwrap();
         let marks = super::GateMark::chart(&map);
         assert_eq!(marks.iter().filter(|m| m.visible(true)).count(), 18);
@@ -2473,8 +2470,8 @@ mod tests {
     /// each function's pin picture is there.
     #[test]
     fn every_named_person_has_a_map_pin() {
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let rules = Rules::load(root.join("../data")).unwrap();
+        let root = solvane_base::repo::game();
+        let rules = solvane_rules::test_rules();
         let book = QuestBook::load(root.join("../data/world/veridia/quests.json"), &rules).unwrap();
         for p in book.all_people() {
             assert!(
