@@ -8,6 +8,10 @@ description = "Solvane's game server: one world, each player sent only what is n
 [lints]
 workspace = true
 
-# Standard library only, on purpose: the server must build without Engine,
-# without a renderer and without the co-op relay (see SOLVANE_CHANGES.md).
+# Only the shared small maths, on purpose: the server must build without the Engine
+# runtime, without a renderer and without the co-op relay (see SOLVANE_CHANGES.md).
 [dependencies]
+solvane_base = { workspace = true }
+
+[build-dependencies]
+engine_seams = { workspace = true }

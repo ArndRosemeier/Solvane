@@ -168,7 +168,7 @@ impl Scene {
                 1.
             };
             let t = moving.lift;
-            world.set_place(moving.leaf, gate.pose(t * t * (3. - 2. * t)))?;
+            world.set_place(moving.leaf, gate.pose(engine::ease::s_curve(t)))?;
             if let Some(handle) = moving.handle {
                 let pull = -32. + 96. * (t * 5.).min(1.);
                 world.set_place(handle, place(gate.lever).with_roll_deg(pull))?;

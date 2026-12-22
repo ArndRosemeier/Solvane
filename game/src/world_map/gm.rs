@@ -97,7 +97,7 @@ impl GmSource {
             .map(|r| GmRegion {
                 name: r.name.clone(),
                 levels: r.levels,
-                colour: hex(&r.colour),
+                colour: r.colour.0,
                 label_at: r.label_at.unwrap_or_else(|| centroid(&r.outline)),
                 outline: r.outline.clone(),
             })
@@ -306,11 +306,6 @@ pub fn rank_order(r: Rank) -> u8 {
         Rank::Boss => 3,
         Rank::Sovereign => 4,
     }
-}
-
-fn hex(s: &str) -> [u8; 3] {
-    let v = u32::from_str_radix(s.trim_start_matches('#'), 16).unwrap_or(0x808080);
-    [(v >> 16) as u8, (v >> 8) as u8, v as u8]
 }
 
 fn centroid(outline: &[Vec<[f32; 2]>]) -> [f32; 2] {
@@ -915,6 +910,5 @@ mod tests {
         assert_eq!(level_colour(1.0), LEVELS[0].1);
         assert_eq!(level_colour(70.0), LEVELS[5].1);
         assert_eq!(level_colour(15.0), [145, 185, 70]);
-        assert_eq!(hex("#c4baa0"), [196, 186, 160]);
     }
 }

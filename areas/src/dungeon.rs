@@ -36,6 +36,7 @@ mod hollows;
 pub mod layout;
 mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
+use solvane_base::ease::s_curve;
 pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
 pub use delves::{
@@ -1596,8 +1597,7 @@ fn noise3(seed: u64, x: f32, y: f32, z: f32) -> f32 {
     let (fx, fy, fz) = (x.floor(), y.floor(), z.floor());
     let (ix, iy, iz) = (fx as i64, fy as i64, fz as i64);
     let (dx, dy, dz) = (x - fx, y - fy, z - fz);
-    let s = |v: f32| v * v * (3.0 - 2.0 * v);
-    let (u, v, w) = (s(dx), s(dy), s(dz));
+    let (u, v, w) = (s_curve(dx), s_curve(dy), s_curve(dz));
     let h = |a: i64, b: i64, c: i64| {
         unit(hash3(
             seed ^ (c as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15),

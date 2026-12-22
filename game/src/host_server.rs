@@ -105,6 +105,9 @@ pub struct WorldNet {
     /// is `fight_at_zero_s + server tick * fight_dt`).
     pub fight_at_zero_s: f32,
     pub fight_dt: f32,
+    /// What players bought off the vendors' tables today.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sold_off: Vec<solvane_rules::trade::SoldOff>,
 }
 
 /// A player's own seat: which `PlayerId` they are in the host's world.
@@ -210,7 +213,8 @@ impl HostWorld<'_> {
 
     /// Who an event concerns. A fight event goes to those who see the unit it
     /// happened to; a player's own business (bags, refusals, quests) to that
-    /// player; what everyone hears to everyone.
+    /// player; what everyone hears to everyone. A new event must be placed
+    /// here (no `_` arm on purpose).
     fn reach(&self, e: &Event) -> Reach {
         let client = |who: PlayerId| match self.seats.client_of(who) {
             Some(c) => Reach::Client(c),
@@ -226,16 +230,79 @@ impl HostWorld<'_> {
                 Some(u) => Reach::Unit(wired(u)),
                 None => Reach::Everyone,
             },
-            Event::PartyChat { .. } | Event::Joined { .. } | Event::PlayerLeft { .. } => {
-                Reach::Everyone
-            }
-            Event::Jumped { who } | Event::Landed { who, .. } | Event::Slipped { who } => {
-                seen(*who)
-            }
-            other => match player_of(other) {
-                Some(who) => client(who),
-                None => Reach::Everyone,
-            },
+            // What the party hears of, and what is about the world itself.
+            Event::PartyChat { .. }
+            | Event::Joined { .. }
+            | Event::PlayerLeft { .. }
+            | Event::ProgressKeyFound { .. }
+            | Event::MobSpawned { .. }
+            | Event::MobGone { .. }
+            | Event::LootEmpty { .. }
+            | Event::DoorOpened(_)
+            | Event::DoorClosed { .. } => Reach::Everyone,
+            // Two players' business: each screen reads its own side of it.
+            Event::ExchangeAsked { .. }
+            | Event::ExchangeOpened { .. }
+            | Event::Exchanged { .. }
+            | Event::ExchangeEnded { .. }
+            | Event::Raised { .. }
+            | Event::Called { .. }
+            | Event::RemainsSummoned { .. }
+            | Event::Conjured { .. }
+            | Event::SentHome { .. } => Reach::Everyone,
+            Event::MobLeashed { unit } => Reach::Unit(wired(*unit)),
+            // Seen and heard by those who see the player.
+            Event::Jumped { who }
+            | Event::Landed { who, .. }
+            | Event::Slipped { who }
+            | Event::Water { who, .. }
+            | Event::PortalChannel { who, .. }
+            | Event::PortalFizzled { who } => seen(*who),
+            // A player's own business.
+            Event::EnteredRegion { who, .. }
+            | Event::Arrived { who, .. }
+            | Event::Left { who, .. }
+            | Event::Refused { who, .. }
+            | Event::Targeted { who, .. }
+            | Event::LootReady { who, .. }
+            | Event::Looted { who, .. }
+            | Event::SealEarned { who, .. }
+            | Event::CacheLooted { who, .. }
+            | Event::HazardWarning { who, .. }
+            | Event::ItemHandled { who, .. }
+            | Event::Equipped { who }
+            | Event::AugmentStarted { who, .. }
+            | Event::AugmentsSet { who, .. }
+            | Event::RunesMoved { who, .. }
+            | Event::BarsSet { who, .. }
+            | Event::BarsRefused { who, .. }
+            | Event::AugmentRefused { who, .. }
+            | Event::Traded { who, .. }
+            | Event::Served { who, .. }
+            | Event::ServiceRefused { who, .. }
+            | Event::TradeRefused { who, .. }
+            | Event::ItemRefused { who, .. }
+            | Event::Xp { who, .. }
+            | Event::LevelUp { who, .. }
+            | Event::Trained { who, .. }
+            | Event::ScrollBought { who, .. }
+            | Event::Scribed { who, .. }
+            | Event::Said { who, .. }
+            | Event::Quest { who, .. }
+            | Event::QuestRefused { who, .. }
+            | Event::Debt { who, .. }
+            | Event::Warned { who, .. }
+            | Event::Standing { who, .. }
+            | Event::Attuned { who, .. }
+            | Event::Cheated { who, .. }
+            | Event::Fell { who, .. }
+            | Event::Released { who }
+            | Event::Recovered { who, .. }
+            | Event::PutAt { who, .. }
+            | Event::LockPicked { who }
+            | Event::Illusion { who, .. }
+            | Event::HomeStoneGiven { who }
+            | Event::HomeStoneRefused { who, .. } => client(*who),
         }
     }
 }
@@ -259,26 +326,6 @@ fn fight_unit(e: &FightEvent) -> Option<UnitId> {
         | F::Revived { unit, .. } => *unit,
         F::Hit { target, .. } | F::Missed { target, .. } | F::Healed { target, .. } => *target,
     })
-}
-
-/// The player an event is about, from its `who` field.
-fn player_of(e: &Event) -> Option<PlayerId> {
-    serde_json::to_value(e)
-        .ok()
-        .and_then(|v| first_key(&v, "who"))
-        .and_then(|n| u8::try_from(n).ok())
-        .map(PlayerId)
-}
-
-/// The first number under `key` in an externally or internally tagged enum.
-fn first_key(v: &serde_json::Value, key: &str) -> Option<u64> {
-    match v {
-        serde_json::Value::Object(m) => m
-            .get(key)
-            .and_then(|x| x.as_u64())
-            .or_else(|| m.values().find_map(|x| first_key(x, key))),
-        _ => None,
-    }
 }
 
 impl Simulation for HostWorld<'_> {
@@ -410,6 +457,74 @@ impl Simulation for HostWorld<'_> {
                 .round()
                 / 20.0,
             fight_dt: host.fight.dt(),
+            sold_off: host.sold_off(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Kit, OpenGround};
+    use super::*;
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+
+    fn rules() -> &'static solvane_rules::Rules {
+        static R: OnceLock<solvane_rules::Rules> = OnceLock::new();
+        R.get_or_init(|| {
+            solvane_rules::Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data"))
+                .unwrap()
+        })
+    }
+
+    #[test]
+    fn friends_hear_of_what_a_player_does_for_and_beside_them() {
+        let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let mut seats = Seats::default();
+        let mut who = vec![];
+        for (n, name) in ["Ava", "Bo"].into_iter().enumerate() {
+            let w = host
+                .join_as(name, Kit::new("cleric", "human", 10), [n as f32, 0., 0.], 0.)
+                .unwrap();
+            seats.by_client.insert(ClientId(n as u32), w);
+            who.push(w);
+        }
+        let arrive = |_: &Host, _: PlayerId, _: &CharacterSave| ([0.; 3], 0.);
+        let world = HostWorld {
+            host: &mut host,
+            seats: &mut seats,
+            clock_s: 0.,
+            arrive: &arrive,
+            mover: None,
+            server_tick: 1,
+        };
+        let (me, friend) = (who[0], who[1]);
+        let mine = Reach::Unit(wired(world.unit_of(me).unwrap()));
+        // The one who raised, called or sent another reads a line of their own.
+        for e in [
+            Event::Raised { who: me, by: friend },
+            Event::Called { who: me, by: friend },
+            Event::SentHome { who: me, by: friend },
+        ] {
+            assert_eq!(world.reach(&e), Reach::Everyone, "{e:?}");
+        }
+        // A shared key is news for the whole party.
+        let key = Event::ProgressKeyFound {
+            who: me,
+            finder: "Ava".into(),
+            fixture_id: "gate".into(),
+            key_name: "Brass Key".into(),
+            pulled: false,
+        };
+        assert_eq!(world.reach(&key), Reach::Everyone);
+        // A splash, and a portal's far end, are for those who see the player.
+        let splash = Event::Water {
+            who: me,
+            change: crate::host::WaterChange::Entered,
+        };
+        assert_eq!(world.reach(&splash), mine);
+        assert_eq!(world.reach(&Event::PortalFizzled { who: me }), mine);
+        // Bags and purses stay a player's own.
+        assert_eq!(world.reach(&Event::Equipped { who: me }), Reach::Client(ClientId(0)));
     }
 }

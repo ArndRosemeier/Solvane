@@ -247,7 +247,7 @@ mod tests {
                 fit(head, &mut piece, &data).unwrap_or_else(|e| panic!("{name}/{}: {e}", cut.id));
                 let mut dressed = head.clone();
                 dressed.attach_meshes(&piece).unwrap();
-                crate::portrait::personalise(&mut dressed, base, 1, "").unwrap();
+                crate::portrait::personalise(&mut dressed, base, 1, None).unwrap();
                 assert!(
                     !dressed.meshes.iter().any(|m| m.material == "scalp"),
                     "{name}/{}",

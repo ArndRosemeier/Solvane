@@ -24,3 +24,6 @@ path = "src/loot_rules.rs"
 [dependencies]
 solvane_rules = { path = "../rules" }
 serde_json = "1"
+
+[build-dependencies]
+engine_seams = { workspace = true }

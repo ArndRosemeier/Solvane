@@ -4,7 +4,7 @@
 
 use crate::data::StatusDef;
 use crate::load::{LoadError, Rules};
-use crate::rng::Rng;
+use crate::rng::{name_hash, Rng};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -461,10 +461,7 @@ impl WorldFile {
 
     /// What the night after `day` brings to `continent`, from the world seed.
     pub fn night(&self, seed: u64, continent: &str, day: u64) -> Night {
-        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-        for b in continent.bytes() {
-            h = (h ^ b as u64).wrapping_mul(0x0100_0000_01b3);
-        }
+        let h = name_hash(0, continent);
         let mut rng = Rng::new(seed ^ h ^ day.wrapping_mul(0x2545_F491_4F6C_DD1D));
         let sa = &self.star_ash;
         let tide = self.is_crown_tide(day);

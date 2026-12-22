@@ -112,7 +112,7 @@ impl DemoBot {
 
 /// `a - b` in degrees, in -180..180.
 pub fn angle_diff(a: f32, b: f32) -> f32 {
-    (a - b + 540.0).rem_euclid(360.0) - 180.0
+    engine::angle::turn_deg(b, a)
 }
 
 /// The fighting demo: walk towards a camp, pull its first foe with a

@@ -608,7 +608,12 @@ mod tests {
         h.tick();
         assert!(h.fight.unit(yeoman).engaged() && h.fight.unit(bandit).engaged());
         assert_eq!(h.fight.unit(yeoman).target(), Some(bandit));
-        run(&mut h, 3000);
+        for _ in 0..3000 {
+            run(&mut h, 1);
+            if !(h.fight.unit(yeoman).alive() && h.fight.unit(bandit).alive()) {
+                break;
+            }
+        }
         let (y, b) = (h.fight.unit(yeoman).alive(), h.fight.unit(bandit).alive());
         assert!(y != b, "one of them won: yeoman {y}, bandit {b}");
         assert!(
@@ -1040,9 +1045,9 @@ mod tests {
                     skin_tone: 0.0,
                     hair: String::new(),
                     beard: String::new(),
-                    hair_colour: "#141212".into(),
-                    eye_colour: "#e0b020".into(),
-                    skin_colour: String::new(),
+                    hair_colour: Some(engine::srgb::Srgb([0x14, 0x12, 0x12])),
+                    eye_colour: Some(engine::srgb::Srgb([0xe0, 0xb0, 0x20])),
+                    skin_colour: None,
                 },
                 world: "Veridia".into(),
                 seed: 5,

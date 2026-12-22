@@ -201,6 +201,9 @@ pub struct WorldSnap {
     pub(super) door_signals: Vec<DoorSignal>,
     /// The world clock (seconds of world time), for the sky.
     pub clock_s: f64,
+    /// What players bought off the vendors' tables today.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sold_off: Vec<solvane_rules::trade::SoldOff>,
 }
 
 /// One rules tick of the host's world.
@@ -439,6 +442,7 @@ impl Publisher {
             pyre_deadlines: host.pyre_deadlines().clone(),
             door_signals: host.door_signals().to_vec(),
             clock_s,
+            sold_off: host.sold_off(),
         };
         // A later snapshot may be for one new guest only. Do not consume
         // a pending cache claim or the final drain for existing guests.
@@ -768,6 +772,9 @@ impl Host {
     /// (dead, so nobody fights it) and mobs that fought them give up.
     pub fn leave(&mut self, who: PlayerId) -> bool {
         self.landings.remove(&who);
+        // What the fight still has to tell is told; only the end of the
+        // leaver's own body below goes unsaid.
+        self.drain_fight();
         let Some(p) = self.players.remove(&who) else {
             return false;
         };
@@ -840,6 +847,8 @@ impl Host {
         h.sync_pyres(&snap.pyre_deadlines);
         h.sync_doors(&snap.door_signals);
         h.restore_fixtures(&snap.opened_fixtures);
+        h.set_clock(snap.clock_s);
+        h.mirror_sold_off(&snap.sold_off);
         let _ = h.fight.take_events();
         h.events.clear();
         h.recent.clear();

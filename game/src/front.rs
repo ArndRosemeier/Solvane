@@ -17,7 +17,9 @@ pub(crate) mod appearance;
 mod arrival;
 mod persona;
 mod preview;
-use crate::character::{self, Base, Dice, PEOPLES};
+use solvane_base::rng::Rng;
+use solvane_base::srgb::Srgb;
+use crate::character::{self, Base, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
 use engine::egui::{pos2, vec2, Align2, Color32, Rect};
@@ -95,8 +97,8 @@ pub enum FrontOut {
 struct PeopleLook {
     name: String,
     lore: String,
-    hair_colours: Vec<String>,
-    eye_colours: Vec<String>,
+    hair_colours: Vec<Srgb>,
+    eye_colours: Vec<Srgb>,
 }
 
 /// `data/looks/peoples.json`.
@@ -288,7 +290,7 @@ struct State {
     /// until another character is played.
     notice: Option<String>,
     confirm_delete: bool,
-    dice: Dice,
+    dice: Rng,
     /// A scripted front end for verify runs: (seconds, what to do).
     script: Vec<(f32, Step)>,
     still: bool,
@@ -383,21 +385,12 @@ fn title_case(id: &str) -> String {
 
 /// Hair colours to offer: the base's own palette (tints made for its
 /// texture), else the people's colours from `peoples.json`.
-fn hair_colours(base: &Base, people: Option<&PeopleLook>) -> Vec<String> {
+fn hair_colours(base: &Base, people: Option<&PeopleLook>) -> Vec<Srgb> {
     let own = base.palette("hair");
     if !own.is_empty() {
         return own;
     }
     people.map(|p| p.hair_colours.clone()).unwrap_or_default()
-}
-
-fn hex(c: &str) -> Color32 {
-    let v = |i: usize| u8::from_str_radix(c.get(i..i + 2).unwrap_or("80"), 16).unwrap_or(128);
-    if c.len() >= 7 {
-        Color32::from_rgb(v(1), v(3), v(5))
-    } else {
-        Color32::GRAY
-    }
 }
 
 impl Front {
@@ -444,9 +437,9 @@ impl Front {
                     skin_tone: 0.0,
                     hair: String::new(),
                     beard: String::new(),
-                    hair_colour: "#3b2618".into(),
-                    eye_colour: String::new(),
-                    skin_colour: String::new(),
+                    hair_colour: Some(engine::srgb::Srgb([0x3b, 0x26, 0x18])),
+                    eye_colour: None,
+                    skin_colour: None,
                 },
                 hair_colour: 1,
             },
@@ -460,7 +453,7 @@ impl Front {
                 .ok()
                 .filter(|n| !n.is_empty()),
             confirm_delete: false,
-            dice: Dice(now_s()),
+            dice: Rng::raw(now_s()),
             script: vec![],
             still: false,
             pending_expression: None,
@@ -538,7 +531,7 @@ impl Front {
     /// A scripted front end (verify runs): at each time, one step.
     pub fn script(&mut self, steps: Vec<(f32, Step)>, seed: u64) {
         self.st.script = steps;
-        self.st.dice = Dice(seed);
+        self.st.dice = Rng::raw(seed);
         self.st.set_people("human", Body::F);
     }
 
@@ -807,13 +800,13 @@ impl State {
             .unwrap_or_default();
         d.look.beard = base.look.default.get("beard").cloned().unwrap_or_default();
         if let Some(p) = self.looks.peoples.get(people) {
-            d.look.eye_colour = p.eye_colours.first().cloned().unwrap_or_default();
+            d.look.eye_colour = p.eye_colours.first().copied();
         }
         let hairs = hair_colours(&base, self.looks.peoples.get(people));
         d.hair_colour = d.hair_colour.min(hairs.len().saturating_sub(1));
-        d.look.hair_colour = hairs.get(d.hair_colour).cloned().unwrap_or_default();
+        d.look.hair_colour = hairs.get(d.hair_colour).copied();
         // The native colour can be anywhere in the palette, or unique to this body.
-        d.look.skin_colour = base.look.colours.get("skin").cloned().unwrap_or_default();
+        d.look.skin_colour = base.look.colours.get("skin").copied();
         d.look.skin_tone = 0.0;
         let classes = self
             .rules
@@ -847,8 +840,8 @@ impl State {
 
     fn random_face(&mut self) {
         let base = self.base(&self.draft.people, self.draft.look.body);
-        self.draft.look.face_seed = self.dice.roll();
-        let mut d = Dice(self.draft.look.face_seed);
+        self.draft.look.face_seed = self.dice.next_u64();
+        let mut d = Rng::raw(self.draft.look.face_seed);
         let shape = crate::physique::weights(&self.draft.look);
         self.draft.look.face = character::random_face(&base, &mut d);
         crate::physique::set(&mut self.draft.look, shape);
@@ -945,7 +938,7 @@ impl State {
         // The list shows a saved character. Never roll fresh gear for it.
         let class = (self.screen == Screen::Create).then_some(self.draft.class.as_str());
         let key = format!(
-            "{people}-{}|{class:?}|{}|{}|{}|{}|{}|{}|{:.2}",
+            "{people}-{}|{class:?}|{:?}|{}|{}|{}|{:?}|{:?}|{:.2}",
             look.body.id(),
             look.eye_colour,
             look.face_seed,
@@ -1456,9 +1449,9 @@ impl State {
         let [lo, hi] = r.height_m;
         let base = self.base(&p, self.draft.look.body);
         self.random_face();
-        let mut d = Dice(self.draft.look.face_seed ^ 0xabcdef);
-        self.draft.look.height_m = lo + (hi - lo) * (0.2 + 0.6 * d.unit());
-        self.draft.look.skin_tone = (d.unit() - 0.5) * 0.8;
+        let mut d = Rng::raw(self.draft.look.face_seed ^ 0xabcdef);
+        self.draft.look.height_m = lo + (hi - lo) * (0.2 + 0.6 * d.f32());
+        self.draft.look.skin_tone = (d.f32() - 0.5) * 0.8;
         crate::physique::set(
             &mut self.draft.look,
             std::array::from_fn(|_| d.normal() * 0.36),
@@ -1475,21 +1468,18 @@ impl State {
         }
         let hairs = hair_colours(&base, self.looks.peoples.get(&p));
         let n = hairs.len().max(1);
-        self.draft.hair_colour = (d.roll() % n as u64) as usize;
-        self.draft.look.hair_colour = hairs
-            .get(self.draft.hair_colour)
-            .cloned()
-            .unwrap_or_default();
+        self.draft.hair_colour = (d.next_u64() % n as u64) as usize;
+        self.draft.look.hair_colour = hairs.get(self.draft.hair_colour).copied();
         if let Some(c) = self
             .looks
             .peoples
             .get(&self.draft.people)
             .and_then(|p| d.pick(&p.eye_colours))
         {
-            self.draft.look.eye_colour = c.clone();
+            self.draft.look.eye_colour = Some(*c);
         }
         if let Some(c) = d.pick(&base.palette("skin")) {
-            self.draft.look.skin_colour = c.clone();
+            self.draft.look.skin_colour = Some(*c);
         }
     }
 }

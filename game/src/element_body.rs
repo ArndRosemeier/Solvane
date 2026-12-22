@@ -261,7 +261,7 @@ fn hash01(seed: u32, i: i32) -> f32 {
 fn value(seed: u32, t: f32) -> f32 {
     let i = t.floor();
     let f = t - i;
-    let u = f * f * (3.0 - 2.0 * f);
+    let u = engine::ease::s_curve(f);
     let a = hash01(seed, i as i32);
     let b = hash01(seed, i as i32 + 1);
     (a + (b - a) * u) * 2.0 - 1.0

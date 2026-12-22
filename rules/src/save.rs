@@ -11,10 +11,12 @@
 //! place the creation rules of `character.json` (which people may take which
 //! class, deity, height) are checked.
 
+use solvane_base::srgb::Srgb;
 use crate::inventory::{Inventory, Owner};
 use crate::load::{LoadError, Rules};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The format this game writes. Raise it with every change to a save type,
@@ -92,12 +94,33 @@ pub struct Look {
     pub hair: String,
     #[serde(default)]
     pub beard: String,
-    /// sRGB hex colours ("#6b4a2f").
-    pub hair_colour: String,
-    /// A colour from the base's skin palette ("" = the people's own).
-    #[serde(default)]
-    pub skin_colour: String,
-    pub eye_colour: String,
+    /// A colour of the body's own palettes (none: as the body comes).
+    #[serde(with = "dye")]
+    pub hair_colour: Option<Srgb>,
+    #[serde(default, with = "dye")]
+    pub skin_colour: Option<Srgb>,
+    #[serde(with = "dye")]
+    pub eye_colour: Option<Srgb>,
+}
+
+/// A colour that may be left to the body: "" in a save.
+mod dye {
+    use super::Srgb;
+    use serde::{de::Error, Deserialize, Deserializer, Serialize, Serializer};
+
+    pub fn serialize<S: Serializer>(c: &Option<Srgb>, s: S) -> Result<S::Ok, S::Error> {
+        match c {
+            Some(c) => c.serialize(s),
+            None => s.serialize_str(""),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Srgb>, D::Error> {
+        let text = String::deserialize(d)?;
+        (!text.is_empty())
+            .then(|| text.parse().map_err(D::Error::custom))
+            .transpose()
+    }
 }
 
 /// Where a character stands.
@@ -430,7 +453,7 @@ impl Rules {
         Ok(out)
     }
 
-    fn creation(&self, people: &str) -> Result<&crate::society::RaceCreation, LoadError> {
+    pub fn creation(&self, people: &str) -> Result<&crate::society::RaceCreation, LoadError> {
         self.character
             .races
             .get(people)
@@ -915,7 +938,14 @@ pub fn write_rotating(path: &Path, text: &str, backups: u32) -> Result<(), SaveE
         std::fs::create_dir_all(dir).map_err(fail)?;
     }
     let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, text).map_err(fail)?;
+    // On the disk before the rename: after a power cut the old file or the
+    // whole new one is there, never an empty one under the save's name.
+    std::fs::File::create(&tmp)
+        .and_then(|mut f| {
+            f.write_all(text.as_bytes())?;
+            f.sync_all()
+        })
+        .map_err(fail)?;
     let backup = |n: u32| {
         let mut s = path.as_os_str().to_owned();
         s.push(format!(".{n}"));

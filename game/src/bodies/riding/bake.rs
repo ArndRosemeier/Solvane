@@ -101,6 +101,5 @@ pub(super) fn clip(
 }
 
 pub(super) fn ease(x: f32, a: f32, b: f32) -> f32 {
-    let t = ((x - a) / (b - a)).clamp(0., 1.);
-    t * t * (3. - 2. * t)
+    engine::ease::smoothstep(a, b, x)
 }

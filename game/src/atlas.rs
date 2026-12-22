@@ -11,6 +11,8 @@
 //! the game shows ink where the character has charted nothing and blends in
 //! the painted land where it has ([`compose`]).
 
+use engine::ease::{s_curve, smoothstep as smooth};
+use engine::srgb::Srgb;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -26,23 +28,8 @@ pub const BAKER: u32 = 5;
 /// An sRGB colour, 0..1 a channel.
 pub type Rgb = [f32; 3];
 
-/// "#rrggbb" as a colour.
-pub fn hex(s: &str) -> Result<Rgb, String> {
-    let t = s.trim_start_matches('#');
-    if t.len() != 6 {
-        return Err(format!("not a colour: {s}"));
-    }
-    let n = u32::from_str_radix(t, 16).map_err(|_| format!("not a colour: {s}"))?;
-    Ok([
-        ((n >> 16) & 255) as f32 / 255.0,
-        ((n >> 8) & 255) as f32 / 255.0,
-        (n & 255) as f32 / 255.0,
-    ])
-}
-
 fn de_rgb<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Rgb, D::Error> {
-    let s = String::deserialize(d)?;
-    hex(&s).map_err(serde::de::Error::custom)
+    Srgb::deserialize(d).map(Srgb::unit)
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -116,7 +103,7 @@ pub struct AtlasLook {
     pub note: String,
     pub regions: BTreeMap<String, RegionPaint>,
     pub water: WaterPaint,
-    pub roofs: BTreeMap<String, String>,
+    pub roofs: BTreeMap<String, Srgb>,
     pub roads: RoadPaint,
     pub town: TownPaintLook,
     pub paper: PaperLook,
@@ -131,8 +118,7 @@ impl AtlasLook {
     pub fn roof(&self, cover: &str) -> Rgb {
         self.roofs
             .get(cover)
-            .and_then(|h| hex(h).ok())
-            .unwrap_or([0.6, 0.4, 0.3])
+            .map_or([0.6, 0.4, 0.3], |c| c.unit())
     }
 }
 
@@ -235,21 +221,15 @@ pub fn tile_path(dir: &Path, layer: &str, level: usize, col: usize, row: usize) 
 /// Windows checkout agrees): map.json, knowledge.json, atlas.json and the
 /// baker's version. The fast test compares it with the baked atlas.json.
 pub fn source_hash(data: &Path, world: &str) -> Result<String, String> {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ BAKER as u64;
+    let mut art = vec![];
     for p in [
         data.join(format!("world/{world}/map.json")),
         data.join(format!("world/{world}/knowledge.json")),
         data.join("looks/atlas.json"),
     ] {
-        let bytes = std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-        for b in bytes {
-            if b == b'\r' {
-                continue;
-            }
-            h ^= b as u64;
-            h = h.wrapping_mul(0x0100_0000_01b3);
-        }
+        art.extend(std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?);
     }
+    let h = engine::rng::hash_bytes(BAKER as u64, art.into_iter().filter(|b| *b != b'\r'));
     Ok(format!("{h:016x}"))
 }
 
@@ -267,11 +247,6 @@ pub fn read_tile(path: &Path) -> Result<TilePixels, String> {
     Ok(img.into_raw())
 }
 
-fn smooth(a: f32, b: f32, x: f32) -> f32 {
-    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
 /// A cheap hash noise in world metres (the fog's ragged edge must agree
 /// across tiles and levels).
 fn noise(x: f32, z: f32) -> f32 {
@@ -285,7 +260,7 @@ fn noise(x: f32, z: f32) -> f32 {
     let (fx, fz) = (x.floor(), z.floor());
     let (i, j) = (fx as i32, fz as i32);
     let (tx, tz) = (x - fx, z - fz);
-    let (sx, sz) = (tx * tx * (3.0 - 2.0 * tx), tz * tz * (3.0 - 2.0 * tz));
+    let (sx, sz) = (s_curve(tx), s_curve(tz));
     let a = v(i, j) + (v(i + 1, j) - v(i, j)) * sx;
     let b = v(i, j + 1) + (v(i + 1, j + 1) - v(i, j + 1)) * sx;
     a + (b - a) * sz

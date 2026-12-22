@@ -11,6 +11,7 @@
 //! (Engine's `landform::Mesas`); this crate stays free of Engine, so it
 //! only knows the trait.
 
+use solvane_base::srgb::Srgb;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -499,7 +500,7 @@ pub struct ScatterRecipe {
     pub shrub: Option<String>,
     /// Colour laid on the region's rocks, "#rrggbb" (sRGB).
     #[serde(default)]
-    pub rock_tint: Option<String>,
+    pub rock_tint: Option<Srgb>,
     /// The stone of its loose rocks.
     #[serde(default)]
     pub stone: Stone,
@@ -1359,7 +1360,7 @@ mod tests {
         stony[4].stones = Some(crate::data::StonesSpec {
             amount: 0.3,
             size: 0.1,
-            color: "#ffffff".into(),
+            color: Srgb([255; 3]),
         });
         assert!(Palette::new(stony, &RegionRecipes::flat(vec![])).is_err());
     }

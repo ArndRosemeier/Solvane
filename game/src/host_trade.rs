@@ -148,6 +148,27 @@ impl Host {
         }
     }
 
+    /// A guest's copy: what the host says went off the tables, in place of
+    /// what this copy had. The tables that differ are laid out anew.
+    pub(super) fn mirror_sold_off(&mut self, sold: &[SoldOff]) {
+        let told: BTreeMap<(String, u64), Vec<(u32, u32)>> = (sold.iter())
+            .map(|s| ((s.vendor.clone(), s.day), s.wares.clone()))
+            .collect();
+        if told == self.trading.sold {
+            return;
+        }
+        let had = std::mem::replace(&mut self.trading.sold, told);
+        let laid: Vec<String> = self.trading.stalls.keys().cloned().collect();
+        for vendor in laid {
+            let day = self.trading.stalls[&vendor].day;
+            let key = (vendor, day);
+            if had.get(&key) != self.trading.sold.get(&key) {
+                self.trading.stalls.remove(&key.0);
+                self.stall(&key.0);
+            }
+        }
+    }
+
     /// Whether `who` may trade with `vendor` now, and at what price; the
     /// line for the player if not.
     pub fn counter(&self, who: PlayerId, vendor: &str) -> Result<Counter, String> {
@@ -352,6 +373,9 @@ impl Host {
                 (op, String::new(), After::Repaired)
             }
         };
+        if let Err(why) = self.bank_allows(who, &item_op) {
+            return self.trade_refused(who, why);
+        }
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
@@ -658,9 +682,9 @@ mod tests {
                 skin_tone: 0.0,
                 hair: String::new(),
                 beard: String::new(),
-                hair_colour: "#141212".into(),
-                eye_colour: "#e0b020".into(),
-                skin_colour: String::new(),
+                hair_colour: Some(engine::srgb::Srgb([0x14, 0x12, 0x12])),
+                eye_colour: Some(engine::srgb::Srgb([0xe0, 0xb0, 0x20])),
+                skin_colour: None,
             },
             world: "Veridia".into(),
             seed: 5,
@@ -721,5 +745,28 @@ mod tests {
         h2.set_clock(4.0 * day_s + 1.0);
         assert_ne!(h2.stall("odran_flint").unwrap().wares[0].left, Some(0));
         assert!(h2.sold_off().is_empty());
+    }
+
+    /// A guest who joins after something was bought finds the table as it is.
+    #[test]
+    fn a_late_guest_sees_what_was_bought_off_a_table() {
+        let vendor = "odran_flint";
+        let (mut h, me) = smithy();
+        h.set_clock(3600.0);
+        h.stall(vendor).unwrap();
+        h.apply_intent(me, Intent::Trade(TradeOp::Buy { vendor: vendor.into(), ware: 0, count: 1 }));
+        let snap = crate::host::Publisher::new().snapshot(&h, h.clock_s());
+        let snap = serde_json::from_str(&serde_json::to_string(&snap).unwrap()).unwrap();
+        let mut copy =
+            Host::from_snapshot(rules(), crate::host::OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        copy.quest_book = h.quest_book.clone();
+        copy.trading.markets = h.trading.markets.clone();
+        assert_eq!(copy.stall(vendor).unwrap().wares[0].left, Some(0));
+        // Told again, whole: the table laid out already follows.
+        copy.mirror_sold_off(&[]);
+        assert_ne!(copy.stall_now(vendor).unwrap().wares[0].left, Some(0));
+        copy.mirror_sold_off(&h.sold_off());
+        copy.mirror_sold_off(&h.sold_off());
+        assert_eq!(copy.stall_now(vendor).unwrap().wares[0].left, Some(0));
     }
 }

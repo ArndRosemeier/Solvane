@@ -263,7 +263,7 @@ impl Title {
             let k = ((t - TURN_S) / FLY_S).clamp(0.0, 1.0);
             let span = loading::Z_CUT - BEFORE.z;
             let m1 = loading::SPEED * FLY_S / span;
-            let s = (3.0 - 2.0 * k) * k * k + (k * k * k - k * k) * m1;
+            let s = engine::ease::s_curve(k) + (k * k * k - k * k) * m1;
             let p = Vec3::new(0.0, BEFORE.y * (1.0 - s), BEFORE.z + span * s);
             (from_passage(p), ahead, fov_in)
         };

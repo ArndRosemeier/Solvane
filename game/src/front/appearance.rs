@@ -57,8 +57,8 @@ fn swatches(
     ui: &SkinUi,
     right: Rect,
     label: &str,
-    colours: &[String],
-    current: &mut String,
+    colours: &[Srgb],
+    current: &mut Option<Srgb>,
     y: f32,
 ) {
     ui.label(
@@ -68,19 +68,20 @@ fn swatches(
         "caption",
     );
     let pitch = (226.0 / colours.len().saturating_sub(1).max(1) as f32).min(37.0);
-    for (i, c) in colours.iter().enumerate() {
+    for (i, &c) in colours.iter().enumerate() {
+        let [r, g, b] = c.0;
         let at = pos2(right.min.x + 104.0 + i as f32 * pitch, y + 8.0);
         if ui
             .swatch(
                 (label, i),
                 at,
                 (pitch * 0.425).min(13.0),
-                hex(c),
-                current.eq_ignore_ascii_case(c),
+                Color32::from_rgb(r, g, b),
+                *current == Some(c),
             )
             .clicked
         {
-            current.clone_from(c);
+            *current = Some(c);
         }
     }
 }
@@ -258,9 +259,9 @@ impl State {
             }
             let look = &mut self.draft.look;
             let mut skins = base.palette("skin");
-            if let Some(c) = base.look.colours.get("skin") {
-                if !skins.contains(c) {
-                    skins.push(c.clone());
+            if let Some(&c) = base.look.colours.get("skin") {
+                if !skins.contains(&c) {
+                    skins.push(c);
                 }
             }
             swatches(ui, right, "Skin", &skins, &mut look.skin_colour, 542.0);
@@ -299,7 +300,7 @@ impl State {
             swatches(ui, right, "Dye", &colours, &mut look.hair_colour, y + 8.0);
             self.draft.hair_colour = colours
                 .iter()
-                .position(|c| c == &look.hair_colour)
+                .position(|c| Some(*c) == look.hair_colour)
                 .unwrap_or_default();
         } else {
             let look = &mut self.draft.look;
@@ -385,7 +386,7 @@ impl State {
                 self.draft.hair_colour =
                     hair_colours(&base, self.looks.peoples.get(&self.draft.people))
                         .iter()
-                        .position(|c| *c == self.draft.look.hair_colour)
+                        .position(|c| Some(*c) == self.draft.look.hair_colour)
                         .unwrap_or_default();
             }
         }

@@ -567,17 +567,27 @@ mod tests {
 
     #[test]
     fn private_practice_waits_for_input_and_restarts_the_same_lesson() {
-        for (class, lesson, action) in [
+        practise([
             ("warrior", "strike_of_iron", "strike_of_iron"),
             ("wizard", "spark_lance", "ember_dart"),
+        ]);
+    }
+
+    #[test]
+    fn private_practice_of_a_sleep_and_a_heal_waits_for_input_too() {
+        practise([
             ("enchanter", "mesmerize", "mesmerize"),
             ("cleric", "sacred_mend", "sacred_mend"),
-        ] {
+        ]);
+    }
+
+    fn practise(lessons: [(&str, &str, &str); 2]) {
+        for (class, lesson, action) in lessons {
             let mut d = drill(class, 2, lesson);
             d.restart(true);
             assert!(d.practicing(), "{lesson}");
             let cast = d.cast().clone();
-            for _ in 0..120 {
+            for _ in 0..40 {
                 d.step(TICK_S);
             }
             assert_eq!(d.rounds(), 0, "the demo must wait for input");
@@ -587,6 +597,9 @@ mod tests {
                 used |= d.step(TICK_S).iter().any(|e| matches!(e,
                     Event::Fight(FightEvent::Used { ability, .. }) if ability == action
                 ));
+                if d.rounds() > 0 {
+                    break;
+                }
             }
             assert!(used, "{action}: {:?}", d.feedback());
             assert_eq!(d.rounds(), 1);

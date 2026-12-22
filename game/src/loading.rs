@@ -500,8 +500,7 @@ impl View {
 /// `a` (0..1) of the way through it. It ends a metre past the open end,
 /// which stood [`FAR`] ahead when the arrival began.
 fn arrival_push(a: f32) -> f32 {
-    let e = a * a * (3.0 - 2.0 * a);
-    (FAR + 1.0 - FADE_S * SPEED) * e
+    (FAR + 1.0 - FADE_S * SPEED) * engine::ease::s_curve(a)
 }
 
 /// One painting in the passage this frame.
@@ -723,10 +722,7 @@ fn draw(
     let travel = lens.eye.z;
     // How far in the eye is: the passage's own feel (its bend, the mist
     // bank by the eye, the dark rim) grows as it flies in.
-    let inside = {
-        let k = ((travel + 1.0) / (Z_CUT + 4.0)).clamp(0.0, 1.0);
-        k * k * (3.0 - 2.0 * k)
-    };
+    let inside = engine::ease::ease((travel + 1.0) / (Z_CUT + 4.0));
     // Seen from the room until the eye is through the mouth.
     let portal = lens.portal && travel < -0.05;
     let mut view = View {
