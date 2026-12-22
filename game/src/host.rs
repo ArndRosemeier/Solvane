@@ -1767,7 +1767,11 @@ impl Host {
     fn park_unit(&mut self, unit: UnitId) {
         let sheet = self.fight.unit(unit).sheet();
         self.parked_slots.insert(unit, (sheet.name.clone(), sheet.level));
-        self.fight.park_unit(unit);
+        if self.mirror {
+            self.fight.park_out_of_sight(unit);
+        } else {
+            self.fight.park_unit(unit);
+        }
     }
 
     pub(crate) fn unit_identity(&self, unit: UnitId) -> Option<(&str, u32)> {
@@ -4457,6 +4461,7 @@ mod tests {
         }
     }
 
+    // Over budget: the whole chain of a pull (notice, chase, fight, death), the heart of the game.
     #[test]
     fn a_gnoll_notices_the_player_chases_and_dies_to_auto_attack() {
         let mut h = host();

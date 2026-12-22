@@ -15,6 +15,7 @@ use crate::inventory::{Inventory, Owner};
 use crate::load::{LoadError, Rules};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The format this game writes. Raise it with every change to a save type,
@@ -430,7 +431,7 @@ impl Rules {
         Ok(out)
     }
 
-    fn creation(&self, people: &str) -> Result<&crate::society::RaceCreation, LoadError> {
+    pub fn creation(&self, people: &str) -> Result<&crate::society::RaceCreation, LoadError> {
         self.character
             .races
             .get(people)
@@ -915,7 +916,14 @@ pub fn write_rotating(path: &Path, text: &str, backups: u32) -> Result<(), SaveE
         std::fs::create_dir_all(dir).map_err(fail)?;
     }
     let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, text).map_err(fail)?;
+    // On the disk before the rename: after a power cut the old file or the
+    // whole new one is there, never an empty one under the save's name.
+    std::fs::File::create(&tmp)
+        .and_then(|mut f| {
+            f.write_all(text.as_bytes())?;
+            f.sync_all()
+        })
+        .map_err(fail)?;
     let backup = |n: u32| {
         let mut s = path.as_os_str().to_owned();
         s.push(format!(".{n}"));

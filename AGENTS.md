@@ -121,6 +121,7 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 | Apply a player action | `Host::apply_intent` | `running_forward_goes_where_the_player_faces` |
 | Check party membership or send a guest action | `Host::in_party`, `GuestSide::act` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
 | Read or change faction standing | `Host::standing_of`, `Host::change_standing` | `faction_updates_stay_in_the_host_and_keep_the_wire_format` |
+| Check that guests and saves still hold what the host does, after a change to the fight, the wire or the save | `game/tests/fuzz.rs`, a random party ([how to run it](docs/TESTING.md#a-random-party)) | `a_random_party_stays_the_same_over_the_relay`, `a_random_party_stays_the_same_on_the_game_server` (slow) |
 | Interpret an addressed travel request | `Travel::hear` on the guest | `party_chat_bounds_and_addresses` |
 | Make any item (kill drops, chests, vendor wares, quest rewards, a new character's weapon, the first-return prize, conjured weapons, named items, test kits) | `Rules::loot(&LootSource, seed)` (`rules/src/loot/source.rs`), the one loot function; each source's rules in its file under `rules/src/loot/`, every item's numbers from the private `build_item`. A new way to find gear is a new `LootSource` variant, never a roll elsewhere. The overview page: `cargo run -p solvane_sim --bin loot-rules` (systems/LOOT.md, Tools) | `every_source_makes_its_loot_and_has_a_section_on_the_rules_page` |
 | Apply kill credit and roll creature drops | `Host::reward_kill` → `Rules::loot` (`LootSource::Kill`, a veteran through `DropContext::veteran`) via `Rules::equipment_roll` | `only_carriers_roll_full_gear_even_when_bonus_armour_and_bags_are_certain`, `equipment_rolls_stay_private_to_the_kill_roller`, `ironmaw_personal_claims_survive_guest_sync_and_reload` |
@@ -246,8 +247,11 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
   build (a whole continent, the world life plan) is slow too. Run slow tests locally with
   `cargo test -- --ignored` when needed. Verify runs (`tools/verify.py`) are slow too.
   A slow suite never starts on its own.
+  The limit keeps the tests from inflating. A really important test may stay over it for a good
+  reason (Arnd, 2026-12-22): write `// Over budget: <reason>` in the line above its `#[test]`, and
+  the check prints it with the reason instead of failing.
 - **Test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` (part
-  of the check) times every test on its own and fails any over 100 ms, and the whole run past
+  of the check) times every test on its own and fails any over 100 ms without a written reason, and the whole run past
   2 minutes. Never raise either limit to fit a test: make it lighter or make it slow.
 - **The fast tests build the game's crates at opt-level 0** (dependencies at 3) and skip the
   examples (the slow job builds them). The ci workflow, when started by hand, checks out only

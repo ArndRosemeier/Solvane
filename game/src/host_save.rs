@@ -88,6 +88,17 @@ impl Host {
         kit.augments = picks;
         kit.owed_runes = runes;
         kit.bars = save.bars.clone();
+        // Before the first sheet: what is not learned yet goes on no bar.
+        kit.untrained = save.untrained.clone();
+        if !save.utility_lessons {
+            // Before 0.413 every utility came free with its level.
+            let class = self.rules.classes.get(&save.class);
+            kit.untrained.extend(
+                (class.into_iter().flat_map(|c| &c.utility_spells))
+                    .filter(|a| a.level > 1 && a.level <= save.level)
+                    .map(|a| a.id.clone()),
+            );
+        }
         let rest = save.home_stone_rest_at(solvane_rules::save::now_s());
         if rest > 0.0 {
             kit.home_stone_ready_s = self.time_s() + rest;
@@ -120,20 +131,6 @@ impl Host {
             });
             p.home = home;
             p.kit.gravestone = save.gravestone.clone();
-            p.kit.untrained = save.untrained.clone();
-            if !save.utility_lessons {
-                // Before 0.413 every utility came free with its level.
-                let level = p.kit.level;
-                p.kit.untrained.extend(
-                    self.rules
-                        .classes
-                        .get(&save.class)
-                        .into_iter()
-                        .flat_map(|c| c.utility_spells.iter())
-                        .filter(|a| a.level > 1 && a.level <= level)
-                        .map(|a| a.id.clone()),
-                );
-            }
             p.buyback = save.buyback.clone();
             p.buyback.truncate(super::trade::BUYBACK_KEPT);
         }
@@ -600,6 +597,8 @@ mod tests {
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let who = h.join_saved(&old, [0.0; 3], 0.0).unwrap();
         assert!(!on_sheet(&h, who));
+        let bars = &h.player(who).unwrap().kit.bars;
+        assert!(bars.find("phantom_lantern").is_none(), "nor on a bar before it is learned");
         let mut again = magician(5);
         again.untrained.clear();
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);

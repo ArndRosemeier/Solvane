@@ -102,8 +102,12 @@ impl Host {
             return;
         };
         let levels: Vec<u32> = sharers.iter().map(|w| self.players[w].kit.level).collect();
-        let Ok(shares) = self.rules.kill_shares(m.level, m.rank, &levels) else {
-            return;
+        let shares = match self.rules.kill_shares(m.level, m.rank, &levels) {
+            Ok(shares) => shares,
+            Err(e) => {
+                crate::glog!("solvane: no experience for {}: {e}", m.creature);
+                return;
+            }
         };
         for (&who, xp) in sharers.iter().zip(shares) {
             if xp > 0.0 {
