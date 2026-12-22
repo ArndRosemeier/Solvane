@@ -2,8 +2,7 @@
 //! in calibration/townsfolk/concept: the person's words in dark ink with red
 //! links for local lore, their name as the heading, a levelled list to pick a
 //! quest; the journal a book with the quests on the left and the chosen one
-//! on the right). No markers float over anyone's head: who has work is found
-//! by talking.
+//! on the right). Personal quest signs share the live map's priorities.
 //!
 //! Keys: F talks to the named person standing near, J opens the journal,
 //! Escape (or walking away) closes the talk.
@@ -20,6 +19,7 @@ mod compass;
 pub use compass::Compass;
 mod progress;
 mod offers;
+mod signs;
 
 use crate::host::{Event, Host};
 use crate::intent::{Intent, PlayerId};
@@ -63,6 +63,7 @@ pub struct QuestUi {
     /// Map place names by id (for "asked of me by ..., <town>").
     places: std::collections::BTreeMap<String, String>,
     /// The talk page's height, from what it held last frame.
+    signs: signs::Signs,
     talk_h: f32,
     talk: Option<Talk>,
     pub journal: bool,
@@ -97,6 +98,7 @@ impl QuestUi {
         Ok(QuestUi {
             places,
             rules,
+            signs: Default::default(),
             talk_h: 360.0,
             skin: std::sync::Arc::new(UiSkin::load(ui_dir.join("skin.json"))?),
             talk: None,
@@ -179,6 +181,9 @@ impl QuestUi {
                 }
                 let text = match news {
                     News::Accepted { quest } => {
+                        if let Some(q) = book.quest(quest) {
+                            self.signs.accepted(&q.giver);
+                        }
                         self.offer_page = 0;
                         self.history.clear();
                         format!("Quest taken: {}", title(quest))

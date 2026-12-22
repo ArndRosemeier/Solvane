@@ -22,7 +22,7 @@ use engine::ui_skin::{Glyph, Window};
 use solvane_areas::world::WorldMap;
 use solvane_base::flat;
 use solvane_rules::chart::Chart;
-use solvane_rules::quests::{Person, QuestBook};
+use solvane_rules::quests::{Person, QuestBook, QuestMark};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -596,6 +596,7 @@ pub struct MapPerson<'a> {
     at: [f32; 2],
     name: &'a str,
     destination: Option<&'a str>,
+    sign: Option<QuestMark>,
     role: Role,
     my_trainer: bool,
     independent: bool,
@@ -618,6 +619,7 @@ impl<'a> MapPerson<'a> {
             at,
             name: &person.name,
             destination: None,
+            sign: None,
             role,
             independent: person.independent_merchant(),
             // Only trainers have halls. Keep the highlight even if a master gives quests.
@@ -635,16 +637,31 @@ impl<'a> MapPerson<'a> {
         kit: &crate::host::Kit,
         day: u64,
         contact: Option<&str>,
+        show_locked: bool,
     ) -> Option<Self> {
         let person = book.person(id)?;
-        let role = if book.quest_pin(&kit.quests, kit.quest_access(day), id) {
-            Role::Quest
-        } else {
-            Role::service(rules, person)?
+        let sign = book.quest_mark(&kit.quests, kit.quest_access(day), id, show_locked);
+        let role = match sign {
+            None => Role::service(rules, person)?,
+            Some(QuestMark::Locked) => Role::service(rules, person).unwrap_or(Role::Quest),
+            Some(_) => Role::Quest,
         };
         let mut pin = Self::at_post(person, at, hall, role);
+        if role == Role::Quest {
+            pin.sign = sign;
+        }
         pin.destination = (contact == Some(id)).then_some(person.post.as_str());
         Some(pin)
+    }
+
+    fn symbol(&self, ui: &engine::ui_skin::SkinUi, p: Pos2) {
+        let (glyph, style) = match self.sign {
+            Some(QuestMark::Talk) => ("?", "quest_talk"),
+            Some(QuestMark::Return) => ("?", "quest_return"),
+            Some(QuestMark::Locked) => ("!", "quest_locked"),
+            _ => return ui.map_pin(p, MapPin::Quest, 1.),
+        };
+        ui.label(p, Align2::CENTER_CENTER, glyph, style);
     }
 
     /// The lit brass stud crowns the familiar pin without adding a clickable widget.
@@ -658,7 +675,11 @@ impl<'a> MapPerson<'a> {
         if self.my_trainer {
             ui.pips(crown, 1, 1);
         }
-        person_pin(ui, p, self.role, size, 1.0);
+        if self.sign.is_some() {
+            self.symbol(ui, p);
+        } else {
+            person_pin(ui, p, self.role, size, 1.0);
+        }
         hover.is_some_and(|h| {
             (h - p).length() < (size * 0.5).max(9.0)
                 || (self.my_trainer && (h - crown).length() < 7.0)
@@ -881,6 +902,9 @@ fn sorted_people<'a>(people: &'a [MapPerson<'a>]) -> Vec<&'a MapPerson<'a>> {
 /// The tooltip line for a person.
 fn person_tip(m: &MapPerson) -> String {
     let noun = match (m.my_trainer, m.role) {
+        _ if m.sign == Some(QuestMark::Talk) => "quest conversation",
+        _ if m.sign == Some(QuestMark::Return) => "ready to turn in",
+        _ if m.sign == Some(QuestMark::Locked) => "locked quest",
         (true, Role::Trainer) => "your guild master",
         (_, Role::Merchant) if m.independent => "merchant, trades with everyone",
         _ => m.role.noun(),
@@ -2499,7 +2523,7 @@ mod tests {
         // Tivik keeps his historian pin until he has a job for this reader.
         let mut reader = crate::host::Kit::new("monk", "human", 5);
         let tivik = |kit: &crate::host::Kit| {
-            MapPerson::live(rules, &book, "tivik", [0.; 2], None, kit, 0, None).unwrap().role
+            MapPerson::live(rules, &book, "tivik", [0.; 2], None, kit, 0, None, false).unwrap().role
         };
         assert_eq!(tivik(&reader), Role::Historian);
         reader.quests.done.insert("lower_copper".into());
