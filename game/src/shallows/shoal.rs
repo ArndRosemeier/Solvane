@@ -1,0 +1,104 @@
+//! School paths are local to the reef. No terrain queries or network
+//! traffic while the swimmer scatters them and they gather again.
+use super::{fish, Site};
+use engine::prelude::*;
+use std::f32::consts::TAU;
+
+pub(super) struct Fish {
+    species: usize,
+    variant: usize,
+    center: Vec3,
+    radii: [f32; 2],
+    phase: f32,
+    side: f32,
+    length: f32,
+    flight: f32,
+}
+
+pub(super) fn stock(site: Site) -> Vec<Fish> {
+    let mut school = Vec::new();
+    for i in 0..24 {
+        let rank = (i / 4) as f32;
+        let file = (i % 4) as f32 - 1.5;
+        let variant = match i {
+            3 | 8 | 14 => 1,
+            5 | 16 | 22 => 2,
+            _ => 0,
+        };
+        school.push(Fish {
+            species: 0,
+            variant,
+            center: site.surface() + Vec3::new(-7., -0.7 + file * 0.13, 0.),
+            radii: [5. + file * 0.4, 1.9 + file * 0.32],
+            phase: rank * 0.23 + file * 0.07,
+            side: file.signum(),
+            length: 0.23 + rank * 0.013,
+            flight: 0.,
+        });
+    }
+    for i in 0..4 {
+        let side = if i % 2 == 0 { -1. } else { 1. };
+        let bank = site.surface() + Vec3::new(-2. + (i / 2) as f32 * 7., -1.32, side * 3.65);
+        for j in 0..2 {
+            school.push(Fish {
+                species: 1,
+                variant: i % 3,
+                center: bank + Vec3::new(0., j as f32 * 0.18, 0.),
+                radii: [1.38, 0.62],
+                phase: i as f32 * 1.72 + j as f32 * 0.63,
+                side,
+                length: 0.34,
+                flight: 0.,
+            });
+        }
+    }
+    for i in 0..3 {
+        school.push(Fish {
+            species: 2,
+            variant: i,
+            center: site.bed + Vec3::new(3. + i as f32 * 2., 0.17, 0.),
+            radii: [0.7, 1.25],
+            phase: i as f32 * 2.,
+            side: 1.,
+            length: 0.42,
+            flight: 0.,
+        });
+    }
+    school
+}
+
+impl Fish {
+    pub(super) fn swim(&mut self, time: f32, dt: f32, focus: Vec3) -> (usize, Place) {
+        let pace = [0.35, 0.66, 0.23][self.species];
+        let angle = time * pace + self.phase;
+        // The reef pairs pause together, then hurry to the next shelf.
+        let angle = if self.species == 1 {
+            angle + 0.74 * angle.sin()
+        } else {
+            angle
+        };
+        let (s, c) = angle.sin_cos();
+        let [rx, rz] = self.radii;
+        let path = self.center + Vec3::new(rx * c, 0.075 * (angle * 3.).sin(), rz * s);
+        let alarm = (1. - path.distance(focus) / 2.4).clamp(0., 1.);
+        let last = self.flight;
+        let response = if alarm > last { 9. } else { 1.6 };
+        self.flight += (alarm - last) * (1. - (-dt * response).exp());
+        let away = match self.species {
+            0 => Vec3::new(0., 0.07, 1.45 * self.side),
+            1 => Vec3::new(0., 0.21, 0.92 * self.side),
+            _ => Vec3::new(1.05, 0.22, 0.),
+        };
+        let p = path + away * self.flight;
+        let v = Vec3::new(-rx * s, 0., rz * c) * pace + away * ((self.flight - last) / dt);
+        let yaw = engine::flat::yaw_of(v);
+        let stroke = time * [2.1, 1.6, 1.15][self.species] + self.phase / TAU;
+        let phase = (stroke * fish::PHASES as f32) as usize % fish::PHASES;
+        let place = Place::new(p.x, p.y, p.z)
+            .with_scale(self.length)
+            .with_yaw_deg(yaw)
+            .with_roll_deg(8. * s + 18. * self.flight * self.side)
+            .with_tint(fish::tint(self.species, self.variant));
+        (self.species * fish::PHASES + phase, place)
+    }
+}

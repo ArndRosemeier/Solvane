@@ -120,6 +120,7 @@ pub mod remote;
 pub mod rifts;
 pub mod screenshots;
 pub mod scrying;
+pub mod shallows;
 pub mod sky_clock;
 pub mod solids_check;
 pub mod sounds;

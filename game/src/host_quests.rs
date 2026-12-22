@@ -519,8 +519,8 @@ impl Host {
             if p.kit.quests.active.is_empty() || p.dead_since.is_some() {
                 continue;
             }
-            // The first reader unlocks the clue for everyone. Later visitors can
-            // study it at the same spot without resetting the shared mechanism.
+            // Shared clues require a personal visit. A diver can also bring
+            // an impression back to the giver before accepting the job.
             for id in book.clues(&p.kit.quests) {
                 if self.can_study(*w, id) {
                     studied.push((*w, id.to_owned()));
@@ -1292,6 +1292,76 @@ mod tests {
                     icon.display()
                 );
             }
+        }
+    }
+
+    #[test]
+    fn waterproof_contract_works_before_or_after_finding_the_book() {
+        use solvane_rules::quests::{fixtures::WATERPROOF_BOOK, Destination};
+        let mut h = host();
+        let town = [0., 10., 0.];
+        let clam = [30., -2.6, 0.];
+        let quest = "waterproof_contract";
+        let giver = "rissa_brass";
+        h.install_waterproof_book(clam).unwrap();
+        h.set_quest_person(giver, town);
+        h.set_quest_person("boro_rivet", town);
+        let kit = crate::host::Kit::new("paladin", "human", 1);
+        let a = h.join_as("Ash", kit.clone(), town, 0.).unwrap();
+        let b = h.join_as("Reed", kit, clam, 0.).unwrap();
+        h.players.get_mut(&b).unwrap().kit.quests.done.insert("the_crews_mark".into());
+        h.apply_intent(a, Intent::converse(giver, Some("book".into())));
+        assert!(events(&mut h).iter().any(|e| matches!(e, Event::Said { reply, .. }
+            if reply.offer.as_deref() == Some(quest))));
+        h.apply_intent(a, Intent::AcceptQuest(quest.into()));
+        let target = Destination::Fixture(WATERPROOF_BOOK);
+        let log = &h.player(a).unwrap().kit.quests;
+        assert_eq!(h.quests().unwrap().destination(log, quest), Some(target));
+        let view = crate::quest_ui::Compass {
+            host: &h, floor: None, givers: &[], feet: town, yaw: 0.,
+        };
+        assert_eq!(view.bearing(target), Some(-90.));
+
+        // A surface swimmer, even within arm's reach, cannot inspect the cover.
+        h.put_player(a, [30., -1., 0.], 0.);
+        h.water_report(a, true, false);
+        let inspect = Intent::Interact(WATERPROOF_BOOK.into());
+        h.apply_intent(a, inspect.clone());
+        assert!(!h.players[&a].kit.discovered.contains(WATERPROOF_BOOK));
+        h.water_report(a, true, true);
+        h.water_report(b, true, true);
+        h.apply_intent(b, inspect.clone());
+        h.quest_places_reached();
+        assert!(!h.mechanism_open(WATERPROOF_BOOK));
+        assert_eq!(h.near_mechanism(b), None);
+        assert_eq!(h.near_mechanism(a), Some(WATERPROOF_BOOK));
+        assert_eq!(h.players[&a].kit.quests.active[quest].step, 0);
+        h.apply_intent(a, inspect);
+        h.quest_places_reached();
+        assert_eq!(h.players[&a].kit.quests.active[quest].step, 1);
+
+        // Reed took the impression before signing. Neither needs another dive.
+        for who in [a, b] {
+            h.water_report(who, false, false);
+            h.put_player(who, town, 0.);
+        }
+        h.apply_intent(b, Intent::AcceptQuest(quest.into()));
+        h.quest_places_reached();
+        for who in [a, b] {
+            let log = &h.players[&who].kit.quests;
+            assert_eq!(h.quests().unwrap().destination(log, quest), Some(Destination::Person(giver)));
+            h.apply_intent(who, Intent::converse(giver, None));
+            assert!(events(&mut h).iter().any(|e| matches!(e, Event::Said { reply, .. }
+                if reply.review == [quest])));
+            h.apply_intent(who, Intent::Converse {
+                person: giver.into(), keyword: None, choices: vec![(quest.into(), 0)],
+            });
+            assert!(h.players[&who].kit.quests.done.contains(quest));
+            assert!(events(&mut h).iter().any(|e| matches!(e, Event::Said { reply, .. }
+                if reply.text.contains("Boro Rivet") && reply.text.contains("rubbing") == (who == b))));
+            h.apply_intent(who, Intent::converse("boro_rivet", Some("valve".into())));
+            assert!(events(&mut h).iter().any(|e| matches!(e, Event::Said { reply, .. }
+                if reply.text.contains("Lower Copper Street"))));
         }
     }
 
