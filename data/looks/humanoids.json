@@ -14,14 +14,15 @@
   },
   "life_note": "No lying-down loop exists in either clip library: sleepers doze sitting.",
   "factions": {
-    "red_sail_corsairs": {"peoples": {"goblin": 1.0}, "women": 0.42, "colours": {"med-tunic": ["#a24038", "#832c27"], "med-mantle": ["#411d22", "#da953a"], "med-hose": ["#312634"], "med-belt": ["#90572a"]}},
-    "house_drath": {"peoples": {"umbral": 1.0}, "women": 0.6, "colours": {"med-tunic": ["#4d315f", "#312139"], "med-mantle": ["#855496", "#50305e"], "med-hose": ["#302638"], "wizard-robe": ["#432757", "#392b50"]}},
+    "red_sail_corsairs": {"peoples": {"goblin": 1.0}, "women": 0.42, "colours": {"leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"], "med-tunic": ["#a24038", "#832c27"], "med-mantle": ["#411d22", "#da953a"], "med-hose": ["#312634"], "med-belt": ["#90572a"]}},
+    "house_drath": {"peoples": {"umbral": 1.0}, "women": 0.6, "colours": {"leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"], "med-tunic": ["#4d315f", "#312139"], "med-mantle": ["#855496", "#50305e"], "med-hose": ["#302638"], "wizard-robe": ["#432757", "#392b50"]}},
     "ember_blood_houses": {
       "peoples": {
         "drakeborn": 1.0
       },
       "women": 0.5,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-tunic": [
           "#832c29",
           "#542526"
@@ -43,6 +44,7 @@
       },
       "women": 0.3,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-tunic": [
           "#5a2a22",
           "#3f4a2c",
@@ -70,6 +72,7 @@
       },
       "women": 0.3,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-gambeson": [
           "#3f5a78",
           "#35506e"
@@ -93,6 +96,7 @@
       },
       "women": 0.4,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-tunic": [
           "#5f6b3a",
           "#4b5a3a"
@@ -117,6 +121,7 @@
       },
       "women": 0.4,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-tunic": [
           "#3e4a33",
           "#4b5a3a"
@@ -142,6 +147,7 @@
       },
       "women": 0.25,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-gambeson": [
           "#8c7a58",
           "#6e5f45"
@@ -163,6 +169,7 @@
       },
       "women": 0.3,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-tunic": [
           "#5a4632",
           "#4a3a2a"
@@ -188,6 +195,7 @@
       },
       "women": 0.3,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-tunic": [
           "#5a4632",
           "#4a3a2a"
@@ -214,6 +222,7 @@
       },
       "women": 0.25,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-tunic": [
           "#3a2420",
           "#2e2a26"
@@ -240,6 +249,7 @@
       },
       "women": 0.5,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-tunic": [
           "#195356",
           "#22434a"
@@ -261,6 +271,7 @@
       },
       "women": 0.3,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-gambeson": [
           "#24395a",
           "#2a4266"
@@ -283,6 +294,7 @@
       },
       "women": 0.35,
       "colours": {
+        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
         "med-tunic": [
           "#d8cfb8",
           "#c9bfa4"

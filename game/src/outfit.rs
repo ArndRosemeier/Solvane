@@ -563,6 +563,8 @@ impl Closet {
             }
             // Once per garment on the dressing worker, before Engine measures cover.
             for mesh in &mut model.meshes {
+                // Cut along the body's triangles, their edges end in a zigzag.
+                engine::dress::even_rims(mesh);
                 headwear::fit(mesh);
             }
             let file = solvane_base::files::read_json(&json).map_err(EngineError::InvalidValue)?;
