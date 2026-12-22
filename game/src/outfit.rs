@@ -523,6 +523,20 @@ fn trim_overlaps(indices: &mut Vec<u32>, original: &[u32], vertices: usize, mask
     });
 }
 
+/// Garments whose cut edges show. They were cut along the body's triangles, so
+/// the edges end in a zigzag: they are laid even once loaded. What lies under
+/// others (briefs, hose, gloves) and what sits tight on it (vambraces) stays as
+/// it was: evened, more of it came through (`every_base_wears_every_kit_without_clipping`).
+const SHOWN_EDGES: [&str; 7] = [
+    "med-mantle",
+    "med-coif",
+    "med-belt",
+    "med-gambeson",
+    "med-tunic",
+    "med-cuirass",
+    "med-greaves",
+];
+
 impl Closet {
     /// Which of [`CHECK_CLIPS`] the body has; none is an error (a body with no
     /// idle cannot be checked, and is not one the game can use).
@@ -563,8 +577,9 @@ impl Closet {
             }
             // Once per garment on the dressing worker, before Engine measures cover.
             for mesh in &mut model.meshes {
-                // Cut along the body's triangles, their edges end in a zigzag.
-                engine::dress::even_rims(mesh);
+                if SHOWN_EDGES.contains(&id) {
+                    engine::dress::even_rims(mesh);
+                }
                 headwear::fit(mesh);
             }
             let file = solvane_base::files::read_json(&json).map_err(EngineError::InvalidValue)?;

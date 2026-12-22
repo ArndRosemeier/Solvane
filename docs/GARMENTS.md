@@ -79,6 +79,10 @@ mixed pieces visually as well.
 
 ## Mesh hygiene
 
+- A garment cut along the body's triangles ends in a zigzag and looks torn. Outer garments whose
+  edges show are laid even when they load: add their id to `SHOWN_EDGES` (`game/src/outfit.rs`,
+  Engine `dress::even_rims`). Leave out what lies under others or tight on them, and run the
+  clipping gate after a change to that list.
 - Faces wound consistently outward. Inside-out strips, and panels that overlap at a seam with
   faces turned in, draw as streaks (the tunic's front seam did this).
 - No zero-area sliver triangles at seams. Clean normals at the crotch and armpits: dressing uses
