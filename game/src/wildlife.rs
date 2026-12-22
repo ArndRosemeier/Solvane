@@ -648,7 +648,7 @@ impl Wildlife {
         // The host can reuse a faded animal's unit this frame. Detach the
         // old body and its group reference before any new animal can claim it.
         self.bodies.retain(|&u, b| {
-            if host.mob(u).is_some_and(|m| !m.gone) {
+            if host.mob(u).is_some_and(|m| !m.gone()) {
                 return true;
             }
             world.despawn(b.entity);
@@ -879,7 +879,7 @@ impl Wildlife {
         let units: Vec<UnitId> = self.bodies.keys().copied().collect();
         for u in units {
             let alive = host.fight().unit(u).alive();
-            let gone = host.mob(u).is_none_or(|m| m.gone);
+            let gone = host.mob(u).is_none_or(|m| m.gone());
             let b = self.bodies.get_mut(&u).expect("listed");
             if gone {
                 world.despawn(b.entity);
@@ -1079,13 +1079,13 @@ impl Wildlife {
             if self
                 .bodies
                 .get(&u)
-                .is_some_and(|b| m.gone || b.animal != animal)
+                .is_some_and(|b| m.gone() || b.animal != animal)
             {
                 if let Some(b) = self.bodies.remove(&u) {
                     world.despawn(b.entity);
                 }
             }
-            if m.gone {
+            if m.gone() {
                 continue;
             }
             let (to, yaw) = (Vec3::from_array(m.feet), m.yaw_deg);

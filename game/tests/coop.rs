@@ -521,7 +521,7 @@ fn wild_animals_reach_a_guest() {
     for _ in 0..3 {
         t.step(&mut [(&mut g, &mut copy)]);
     }
-    assert!(copy.mob(hind).unwrap().gone);
+    assert!(copy.mob(hind).unwrap().gone());
     let boar = t
         .host
         .spawn_wild("razorback_boar", 9, [-40.0, 0.0, 0.0], 0.0, WildWay::Defend)
@@ -536,7 +536,7 @@ fn wild_animals_reach_a_guest() {
     }
     let m = copy.mob(boar).unwrap();
     assert_eq!(
-        (m.creature.as_str(), m.level, m.gone),
+        (m.creature.as_str(), m.level, m.gone()),
         ("razorback_boar", 9, false)
     );
     assert_eq!(m.wild, Some(WildWay::Defend));
