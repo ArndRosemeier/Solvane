@@ -56,7 +56,7 @@ pub(super) fn round_trip(
 #[test]
 #[ignore = "slow: draw the actual holds and follow the streets to every service"]
 fn from_market_to_every_hold_and_back() -> EngineResult<()> {
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let land = Arc::new(crate::land::game_continent(
         &data,
         crate::land::game_area()?,

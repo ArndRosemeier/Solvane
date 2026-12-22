@@ -1138,14 +1138,9 @@ pub fn sheet_lines(rules: &Rules, s: &Sheet, max_hp: f32) -> Vec<(String, String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::OnceLock;
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     #[test]
     #[ignore = "slow: loads every rules file"]
@@ -1159,7 +1154,7 @@ mod tests {
             let sheet = r.player_sheet(&c.id, "human", 30, gear, "normal").ok();
             for a in r.class_spells(&c.id) {
                 let d = ability_details(r, a, sheet.as_ref());
-                if std::env::var("SPELL_TEXT_DUMP").is_ok() {
+                if engine::env::flag("SPELL_TEXT_DUMP", false) {
                     println!("== {} / {} ({})\n  {:?}", c.id, d.name, d.kind, d.facts);
                     for l in &d.lines {
                         println!("  - {l}");
@@ -1176,7 +1171,7 @@ mod tests {
                 }
                 if let Some(p) = &d.pet {
                     let pd = pet_details(r, p, 30, Some(&c.id), None).expect("pet");
-                    if std::env::var("SPELL_TEXT_DUMP").is_ok() {
+                    if engine::env::flag("SPELL_TEXT_DUMP", false) {
                         println!("{pd:#?}");
                     }
                     assert!(!pd.stats.is_empty(), "{p}");

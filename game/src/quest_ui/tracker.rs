@@ -314,8 +314,8 @@ mod tests {
 
     #[test]
     fn a_counted_step_gives_way_to_the_patrol_and_then_the_return_trip() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&data).unwrap();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let book = QuestBook::load(data.join("world/veridia/quests.json"), &rules).unwrap();
         let mut log = QuestLog::default();
         let id = "a_runners_boots";

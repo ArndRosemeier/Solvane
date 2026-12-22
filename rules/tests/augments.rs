@@ -8,9 +8,7 @@ use solvane_rules::data::{Rarity, Resource};
 use solvane_rules::load::Rules;
 use solvane_rules::sheet::GearSpec;
 
-fn rules() -> Rules {
-    Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).expect("data/ loads")
-}
+use solvane_rules::test_rules as rules;
 
 fn sheet(r: &Rules, class: &str, level: u32) -> solvane_rules::sheet::Sheet {
     let gear = GearSpec {

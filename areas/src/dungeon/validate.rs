@@ -1055,8 +1055,7 @@ mod tests {
     #[test]
     #[ignore = "slow: builds every delve of Veridia first (over 100 ms)"]
     fn stage_two_negative_validators_catch_all_phase_2b_failure_rules() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../data/world/veridia/delves.json");
+        let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let delves = Warren::delves_flat(&path, 55.0).unwrap();
         let korrath_w = &delves[1];
         let base_plan = korrath_w.delve().unwrap().clone();

@@ -6,12 +6,12 @@ use crate::{
 };
 use solvane_areas::dungeon::Warren;
 use solvane_rules::quests::QuestBook;
-use std::{path::Path, sync::Arc};
+use std::sync::Arc;
 
 fn room() -> (Host, UnitId) {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+    let dir = solvane_base::repo::data().join("dungeons");
     let site = Warren::load(&dir, "underways").unwrap();
-    let mut h = Host::new(crate::dungeon::host_rules(), OpenGround, "Veridia", vec![]);
+    let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Veridia", vec![]);
     h.install_underways(&site).unwrap();
     let enc = EncountersFile::load(&dir.join("../encounters.json")).unwrap();
     let camp = enc
@@ -119,7 +119,7 @@ fn salt_stops_the_rush_and_leaves_a_longer_opening() {
 fn a_level_four_warrior_can_dodge_then_finish_the_hunt() {
     let (mut h, id) = room();
     let book = QuestBook::load(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/quests.json"),
+        solvane_base::repo::data().join("world/veridia/quests.json"),
         h.rules,
     )
     .unwrap();

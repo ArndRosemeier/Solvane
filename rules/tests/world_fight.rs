@@ -5,11 +5,8 @@
 use solvane_rules::data::{Rank, Rarity};
 use solvane_rules::fight::{Cause, FightEvent, Pos, Space};
 use solvane_rules::{Fight, GearSpec, Refused, Rules, Side};
-use std::path::Path;
 
-fn rules() -> Rules {
-    Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).expect("data/ loads")
-}
+use solvane_rules::test_rules as rules;
 
 /// Flat ground with a wall along x = 50 that blocks sight.
 struct Flat;

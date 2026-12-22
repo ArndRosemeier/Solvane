@@ -116,7 +116,7 @@ fn tivik_can_discuss_every_canvas_from_the_desk() {
         assert!(distance(visitor + UP * H) > TALK_M);
     }
 
-    let rules = crate::dungeon::host_rules();
+    let rules = solvane_rules::test_rules();
     let book = QuestBook::load(data.join("world/veridia/quests.json"), rules).unwrap();
     assert!(book.has_talk("tivik"));
     assert_eq!(book.person("tivik").unwrap().post, "archive");

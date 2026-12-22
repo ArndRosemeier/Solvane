@@ -85,7 +85,7 @@ impl Roster {
             .join(hero.file_stem())
             .join("world");
         let records: Vec<Recruit> =
-            solvane_game::data_file::read_json(&world.join("companions.json")).map_err(bad)?;
+            solvane_base::files::read_json(&world.join("companions.json")).map_err(bad)?;
         let mut roster = Self::default();
         for r in records {
             if temporary_bram && r.name == "Bram" {
@@ -493,7 +493,7 @@ mod tests {
     fn every_class_has_a_trainer_recruit_and_hubs_are_small() {
         let world = root().join("../data/world/veridia");
         let records: Vec<Recruit> =
-            solvane_game::data_file::read_json(&world.join("companions.json")).unwrap();
+            solvane_base::files::read_json(&world.join("companions.json")).unwrap();
         let book = QuestBook::load(world.join("quests.json"), rules()).unwrap();
         let mut hubs = BTreeMap::<_, BTreeSet<_>>::new();
         let mut classes = BTreeSet::new();

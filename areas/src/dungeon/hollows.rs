@@ -487,10 +487,7 @@ struct SiteSpec {
 }
 impl Book {
     fn read(path: &Path) -> Result<Self, WarrenError> {
-        let bytes =
-            std::fs::read(path).map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
-        let book: Self = serde_json::from_slice(&bytes)
-            .map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
+        let book: Self = solvane_base::files::read_json(path).map_err(WarrenError)?;
         let mut ids = BTreeSet::new();
         for site in &book.sites {
             if !ids.insert(&site.id)
@@ -843,7 +840,7 @@ mod tests {
     /// under the passage. Probe below the designed path, including bends.
     #[test]
     fn chamber_floors_do_not_cut_steps_into_ramps() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/hollows.json");
+        let path = solvane_base::repo::data().join("world/veridia/hollows.json");
         for w in Warren::hollows_flat(&path, 55.).unwrap() {
             for piece in &w.file().pieces {
                 let PieceKind::Tunnel { points, .. } = &piece.kind else {
@@ -871,7 +868,7 @@ mod tests {
 
     #[test]
     fn hard_rock_does_not_leave_a_second_floor_in_the_entrance() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/hollows.json");
+        let path = solvane_base::repo::data().join("world/veridia/hollows.json");
         let book = Book::read(&path).unwrap();
         let mut site = book
             .sites
@@ -898,7 +895,7 @@ mod tests {
     #[test]
     fn side_passages_offer_real_choices_and_stay_open() {
         use HollowRole::*;
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/hollows.json");
+        let path = solvane_base::repo::data().join("world/veridia/hollows.json");
         let mut patterns = BTreeSet::new();
         for w in Warren::hollows_flat(&path, 55.).unwrap() {
             let h = w.hollow().unwrap();
@@ -969,7 +966,7 @@ mod tests {
 
     #[test]
     fn every_starter_has_distinct_seeded_connected_hollows() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia");
+        let dir = solvane_base::repo::data().join("world/veridia");
         let book = Book::read(&dir.join("hollows.json")).unwrap();
         let rings: serde_json::Value =
             serde_json::from_slice(&std::fs::read(dir.join("starter_rings.json")).unwrap())

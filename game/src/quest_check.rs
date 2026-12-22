@@ -46,7 +46,7 @@ impl QuestCheck {
         let mut out = vec![];
         match self.step {
             0 => {
-                let want = std::env::var("SOLVANE_QUEST_GIVER").ok();
+                let want = engine::env::text("SOLVANE_QUEST_GIVER");
                 let g = (folk.givers().iter()).find(|g| want.as_ref().is_none_or(|w| *w == g.id));
                 if let Some(g) = g {
                     // In front of them, a little to the side (so the camera

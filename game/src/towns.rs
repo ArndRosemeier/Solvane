@@ -1837,11 +1837,11 @@ impl NearTowns {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
+    
 
     fn map() -> WorldMap {
         WorldMap::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"),
+            solvane_base::repo::data(),
             "veridia",
         )
         .expect("the Veridia map loads")
@@ -2139,7 +2139,7 @@ mod tests {
     fn veridia_approaches_and_field_tracks_clear_the_actual_walls() {
         use engine::settlement::{town::StreetKind, town_wall::lane_clear};
         use solvane_areas::pockets::PocketPlan;
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let pockets = PocketPlan::load(&data, "veridia", &land).unwrap();
@@ -2189,7 +2189,7 @@ mod tests {
     #[ignore = "slow: builds Solkara on the island terrain"]
     fn solkara_builds_both_kinds_of_crested_front() {
         use engine::settlement::town::Crest;
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let towns = MapTowns::new(Arc::new(land));

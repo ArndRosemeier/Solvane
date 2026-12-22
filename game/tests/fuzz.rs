@@ -22,19 +22,14 @@ use solvane_rules::inventory::{ItemOp, Loc};
 use solvane_rules::quests::QuestBook;
 use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter, WorldSave};
 use solvane_rules::services::Offer;
-use solvane_rules::Rules;
 use solvane_server::transport::memory::{self, ClientEnd, ServerEnd};
 use solvane_server::{Server, Settings, Standing, View};
-use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 const BUILD: &str = "test";
 const CLOCK_S: f64 = 3600.0;
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 /// Veridia's people, towns and travel nodes. The nodes stand near the party.
 struct Veridia {
@@ -46,7 +41,7 @@ struct Veridia {
 fn veridia() -> &'static Veridia {
     static V: OnceLock<Veridia> = OnceLock::new();
     V.get_or_init(|| {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "Veridia").unwrap();
         let quests = QuestBook::load(data.join("world/veridia/quests.json"), rules()).unwrap();
         let looks = PortalLooks::load(&data.join("looks/portals.json")).unwrap();
@@ -504,7 +499,7 @@ impl Party {
         for who in players {
             if below(&mut self.rng, 6) == 0 {
                 let i = intent(&mut self.rng, &self.host, who);
-                if std::env::var_os("FUZZ_TELL").is_some() {
+                if engine::env::flag("FUZZ_TELL", false) {
                     eprintln!("{}: {who:?} {i:?}", self.host.tick_count());
                 }
                 self.host.apply_intent(who, i);

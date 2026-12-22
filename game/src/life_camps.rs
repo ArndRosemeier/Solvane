@@ -53,7 +53,7 @@ pub struct WorldLife {
 /// (`data/world/<map>/pockets.json`) and 30 m round each.
 pub fn story_keep_outs(data: &Path, map_id: &str) -> Result<Vec<KeepOut>, String> {
     let path = data.join("world").join(map_id).join("pockets.json");
-    let file: PocketsFile = crate::data_file::read_json(&path)?;
+    let file: PocketsFile = solvane_base::files::read_json(&path)?;
     Ok(file
         .pockets
         .iter()
@@ -496,7 +496,7 @@ struct RaresFile {
 /// The named rares of map `map_id`.
 pub fn load_rares(data: &Path, map_id: &str) -> Result<Vec<Rare>, String> {
     let path = data.join("world").join(map_id).join("rares.json");
-    let file: RaresFile = crate::data_file::read_json(&path)?;
+    let file: RaresFile = solvane_base::files::read_json(&path)?;
     Ok(file.rares)
 }
 
@@ -651,13 +651,13 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
 
 #[cfg(test)]
 mod starter_ring_tests {
-    use std::path::PathBuf;
+    
 
     /// Every town a people starts in (starts.json) has a ring of low-level
     /// life (starter_rings.json), and every ring is a start town's.
     #[test]
     fn every_start_town_has_a_starter_ring() {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia");
+        let dir = solvane_base::repo::data().join("world/veridia");
         let read = |f: &str| -> serde_json::Value {
             serde_json::from_str(&std::fs::read_to_string(dir.join(f)).unwrap()).unwrap()
         };

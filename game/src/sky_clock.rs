@@ -78,8 +78,7 @@ mod tests {
     use super::*;
 
     fn world() -> WorldFile {
-        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        solvane_rules::Rules::load(dir).unwrap().world
+        solvane_rules::test_rules().world.clone()
     }
 
     #[test]

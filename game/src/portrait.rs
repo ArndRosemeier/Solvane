@@ -666,7 +666,7 @@ mod tests {
     #[ignore = "slow: load every exported hair piece and its base through Engine"]
     fn all_hair_caps_fold_and_keep_opaque_cores() {
         use crate::character::{load_model, Base};
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let mut count = 0;
         let mut styles = std::collections::BTreeSet::new();
         for (name, base) in Base::all(root).unwrap() {

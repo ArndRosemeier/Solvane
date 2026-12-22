@@ -723,7 +723,7 @@ pub struct Ao {
 
 impl LightFile {
     pub fn load(path: &Path) -> Result<Self, String> {
-        crate::data_file::read_json(path)
+        solvane_base::files::read_json(path)
     }
 
     /// The light of a region (by biome id).
@@ -738,7 +738,7 @@ impl LightFile {
 mod tests {
     #[test]
     fn the_light_file_loads_and_names_every_biome_we_draw() {
-        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let dir = solvane_base::repo::data();
         let f = super::LightFile::load(&dir.join("looks/light.json")).unwrap();
         let r = f.region("suncoast_downs").unwrap();
         assert!((0.0..24.0).contains(&r.hour) && (0.0..=1.0).contains(&r.air));

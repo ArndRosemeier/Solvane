@@ -13,7 +13,7 @@ fn riding_gait_tracks_ground_speed() {
 #[test]
 #[ignore = "slow: load and skin the WildMesh horse across a full cycle"]
 fn riding_gallop_plants_each_hoof_in_turn_and_lifts_all_four() {
-    let horse = Horse::load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let horse = Horse::load(solvane_base::repo::game()).unwrap();
     let m = &horse.model;
     assert_eq!(m.clips[0].name, "seat");
     let clip = m
@@ -76,7 +76,7 @@ fn riding_gallop_plants_each_hoof_in_turn_and_lifts_all_four() {
 #[test]
 #[ignore = "slow: fit the saddle and mounting poses on different character bases"]
 fn riding_boot_crosses_above_the_saddle_for_different_builds() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = solvane_base::repo::game();
     for body in ["halfling-f", "dwarf-m", "human-f", "giantkin-m"] {
         let dir = super::super::metahumans(root).join("peoples").join(body);
         let mut m = crate::character::load_model(dir.join("character.glb"), &dir).unwrap();

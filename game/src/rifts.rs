@@ -114,7 +114,7 @@ pub struct Motes {
 
 impl PlanesTable {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let t: Self = crate::data_file::read_json(path)?;
+        let t: Self = solvane_base::files::read_json(path)?;
         t.check().map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(t)
     }
@@ -1150,7 +1150,7 @@ mod tests {
     use super::*;
 
     fn table() -> PlanesTable {
-        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         PlanesTable::load(&root.join("../data/planes.json")).unwrap()
     }
 
@@ -1218,7 +1218,7 @@ mod tests {
 
     #[test]
     fn wizard_rift_rapid_releases_leave_room_for_another_caster() {
-        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let mut rifts = Rifts::load(&root.join("../data/planes.json")).unwrap();
         let flash = |start| Cast {
             ability: "test".into(),

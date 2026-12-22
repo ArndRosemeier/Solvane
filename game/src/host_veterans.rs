@@ -404,18 +404,11 @@ mod tests {
     use crate::intent::{Cheat, Intent};
     use solvane_rules::data::Rank;
     use solvane_rules::inventory::Thing;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn data() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
-
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| Rules::load(data()).unwrap())
-    }
+    use solvane_rules::test_rules as rules;
 
     #[test]
     fn a_slain_veteran_leaves_its_keepsake_and_comes_back_as_the_next_roll_says() {
@@ -431,7 +424,7 @@ mod tests {
                 [30.0 * a.sin(), 0.0, 30.0 * a.cos()]
             })
             .collect();
-        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         crate::camps::spawn(&mut h, vec![c], &looks, |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
         let me = h.join("Ava", [3.0, 0.0, 3.0], 0.0);

@@ -1307,16 +1307,11 @@ fn node_name(host: &Host, id: &str) -> String {
 mod tests {
     use super::*;
     use crate::host::OpenGround;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     #[test]
     fn a_death_names_only_a_known_attacker() {
@@ -1428,7 +1423,7 @@ mod tests {
         assert_eq!(cfg.icon_for(&tags(&["bleed", "dot"])), "bleed");
         assert_eq!(cfg.icon_for(&tags(&["stun"])), "stun");
         assert_eq!(cfg.icon_for(&tags(&[])), cfg.fallback);
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/icons/abilities/status");
+        let dir = solvane_base::repo::game().join("ui/icons/abilities/status");
         for id in cfg.icons.iter().map(|[_, i]| i).chain([&cfg.fallback]) {
             assert!(dir.join(format!("{id}.webp")).exists(), "status icon {id}");
         }

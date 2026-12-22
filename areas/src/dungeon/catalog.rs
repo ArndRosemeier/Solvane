@@ -78,7 +78,7 @@ mod tests {
 
     #[test]
     fn veridias_authored_dungeons_include_the_cinderwick_openings() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let sources = DungeonFiles::select(&data, "Veridia", Path::try_exists).unwrap();
         let site = Warren::load(&sources.authored.unwrap(), "underways").unwrap();
         assert_eq!(site.id(), "underways");

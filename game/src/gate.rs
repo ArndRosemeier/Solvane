@@ -954,22 +954,18 @@ mod tests {
     use super::*;
     use solvane_areas::destinations::Starts;
     use solvane_areas::world::WorldMap;
-    use std::path::{Path, PathBuf};
-
-    fn data() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
+    
 
     /// The land as the game builds it: its dungeons (Gnollcrag, the
     /// hollows, the delves, the Keep's crypt) and its pockets.
     fn land() -> Land {
         let area = crate::land::game_area().expect("the patch loads");
-        let base = crate::land::game_continent(&data(), area, 16.0).expect("the land builds");
-        let pockets = solvane_areas::pockets::PocketPlan::load(&data(), "veridia", &base)
+        let base = crate::land::game_continent(solvane_base::repo::data(), area, 16.0).expect("the land builds");
+        let pockets = solvane_areas::pockets::PocketPlan::load(solvane_base::repo::data(), "veridia", &base)
             .expect("the pockets plan");
         let continent = Arc::new(base.with_pockets(Arc::new(pockets)));
         let towns = Arc::new(MapTowns::new(continent.clone()));
-        let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
+        let encounters = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
         Land::new(continent, towns, &encounters)
     }
 
@@ -989,8 +985,8 @@ mod tests {
     /// kind's heading, once (Arnd, 2026-12-19: places were missing).
     #[test]
     fn every_place_of_the_map_has_a_line() {
-        let map = WorldMap::load(&data(), "veridia").unwrap();
-        let mut list = Destinations::load(&data(), "veridia").unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+        let mut list = Destinations::load(solvane_base::repo::data(), "veridia").unwrap();
         for v in venue_stops(&map) {
             if !list.destinations.iter().any(|l| l.id == v.id) {
                 list.destinations.push(v);
@@ -1013,16 +1009,16 @@ mod tests {
     /// start is a town the game builds (no plan needed: fast).
     #[test]
     fn destinations_name_real_camps_and_kinds_and_starts_are_built_towns() {
-        let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
+        let encounters = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
         let camps: Vec<&String> = (encounters.maps.values())
             .flat_map(|m| m.camps.iter().map(|c| &c.id))
             .collect();
-        let text = std::fs::read_to_string(data().join("wildlife.json")).unwrap();
+        let text = std::fs::read_to_string(solvane_base::repo::data().join("wildlife.json")).unwrap();
         let wild: serde_json::Value = serde_json::from_str(&text).unwrap();
-        let list = Destinations::load(&data(), "veridia").unwrap();
+        let list = Destinations::load(solvane_base::repo::data(), "veridia").unwrap();
         // The built dungeons' ways in, and the pockets, by their files.
         let ids = |file: &str, key: &str| -> Vec<String> {
-            let text = std::fs::read_to_string(data().join(file)).unwrap();
+            let text = std::fs::read_to_string(solvane_base::repo::data().join(file)).unwrap();
             let v: serde_json::Value = serde_json::from_str(&text).unwrap();
             (v[key].as_array().unwrap().iter())
                 .map(|s| s["id"].as_str().unwrap().to_string())
@@ -1049,14 +1045,14 @@ mod tests {
                 assert!(wild["kinds"].get(k).is_some(), "{}: no wild kind {k}", d.id);
             }
         }
-        let map = WorldMap::load(&data(), "veridia").unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let flat = |_: f64, _: f64| 0.0;
         let built = |id: &str| {
             (map.places.iter())
                 .find(|p| p.id == id)
                 .is_some_and(|p| crate::towns::town_site(&map, p, &flat).is_some())
         };
-        let starts = Starts::load(&data(), "veridia").unwrap();
+        let starts = Starts::load(solvane_base::repo::data(), "veridia").unwrap();
         for (people, spot) in &starts.peoples {
             let place = spot.place.as_deref().unwrap_or_default();
             assert!(
@@ -1133,7 +1129,7 @@ mod tests {
     #[ignore = "slow: plan the Oakhaven watch approach on Veridia"]
     fn pineward_starts_on_foot_with_a_clear_route_under_the_crossing() {
         let land = land();
-        let starts = Starts::load(&data(), "veridia").unwrap().regional();
+        let starts = Starts::load(solvane_base::repo::data(), "veridia").unwrap().regional();
         let elf = land.start(starts.of("elf").unwrap()).unwrap();
         let sylvan = land.start(starts.of("sylvan").unwrap()).unwrap();
         assert_eq!(elf.at, sylvan.at);
@@ -1193,9 +1189,9 @@ mod tests {
     #[ignore = "slow: builds the continent"]
     fn every_found_dungeon_room_and_place_stands_on_ground() {
         let land = land();
-        let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
-        let rules = solvane_rules::Rules::load(data()).unwrap();
-        let file = Destinations::load(&data(), "veridia").unwrap();
+        let encounters = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        let file = Destinations::load(solvane_base::repo::data(), "veridia").unwrap();
         let list = with_found(file.clone(), &land.continent, &encounters, &rules.bestiary.bosses);
         let rooms: Vec<_> = list.of_group("dungeons").map(|d| d.name.as_str()).collect();
         println!("Dungeons: {rooms:?}");
@@ -1223,10 +1219,10 @@ mod tests {
     #[ignore = "slow"]
     fn every_destination_and_start_is_open_ground() {
         let land = land();
-        let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
-        let rules = solvane_rules::Rules::load(data()).unwrap();
+        let encounters = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+        let rules = solvane_rules::test_rules();
         let list = with_found(
-            Destinations::load(&data(), "veridia").unwrap(),
+            Destinations::load(solvane_base::repo::data(), "veridia").unwrap(),
             &land.continent,
             &encounters,
             &rules.bestiary.bosses,
@@ -1242,7 +1238,7 @@ mod tests {
                 Err(why) => bad.push(format!("{}: {why}", d.id)),
             }
         }
-        let starts = Starts::load(&data(), "veridia").unwrap();
+        let starts = Starts::load(solvane_base::repo::data(), "veridia").unwrap();
         for (people, spot) in &starts.peoples {
             match land.start(spot) {
                 Ok(end) => println!("{people} regional arrival at {:?} yaw {:.0}", end.at, end.yaw_deg),

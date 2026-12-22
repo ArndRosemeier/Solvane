@@ -713,10 +713,7 @@ impl DelvePlan {
 
 impl DelveBook {
     fn read(path: &Path) -> Result<Self, WarrenError> {
-        let bytes =
-            std::fs::read(path).map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
-        let book: Self = serde_json::from_slice(&bytes)
-            .map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
+        let book: Self = solvane_base::files::read_json(path).map_err(WarrenError)?;
         let mut ids = BTreeSet::new();
         for s in &book.sites {
             if !ids.insert(&s.id)
@@ -2462,7 +2459,7 @@ mod tests {
 
     fn check_torch_floors(galleries: bool) {
         use crate::dungeon::{LightKind, TORCH_HIGH_M};
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let sites = DelveBook::read(&path).unwrap().sites;
         for spec in sites {
             let gallery = matches!(spec.archetype, DelveArchetype::Reliquary | DelveArchetype::Dynamo);
@@ -2489,7 +2486,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 100 to 140 ms on a cloud container (2026-12-20)"]
     fn all_delves_are_deterministic_cover_all_six_beats_and_pass_validation() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let a = Warren::delves_flat(&path, 55.0).unwrap();
         // Same seed, same delve: rebuilt for two builders only (the cistern's free rooms and
         // the wreck), which keeps the test under its 100 ms.
@@ -2611,7 +2608,7 @@ mod tests {
     /// without reversing any `Drop` and without another player present.
     #[test]
     fn solo_player_escapes_every_room_in_korrath_and_reliquary() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let delves = Warren::delves_flat(&path, 55.0).unwrap();
         for w in &delves {
             let plan = w.delve().unwrap();
@@ -2650,7 +2647,7 @@ mod tests {
     /// and the dry swim-out ramp exits well within `<= 12 s` (and `breath_s: 30`).
     #[test]
     fn reliquary_flooded_sump_is_optional_and_swims_out_within_breath() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let delves = Warren::delves_flat(&path, 55.0).unwrap();
         let w = &delves[2];
         let plan = w.delve().unwrap();
@@ -2683,7 +2680,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 100-seed sweep across the shipped delve plans"]
     fn delve_seed_sweep_records_failures() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+        let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let mut logged_failures = 0;
         for mut spec in DelveBook::read(&path).unwrap().sites {
             let mut cases = std::collections::BTreeMap::new();

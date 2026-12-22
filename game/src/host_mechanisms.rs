@@ -1880,14 +1880,11 @@ mod tests {
         host::{OpenGround, Publisher},
         intent::Intent,
     };
-    use solvane_rules::{inventory::Goods, save::WorldSave, Rules};
-    use std::{path::PathBuf, sync::OnceLock};
+    use solvane_rules::{inventory::Goods, save::WorldSave};
+    
 
     fn host() -> Host {
-        static RULES: OnceLock<Rules> = OnceLock::new();
-        let r = RULES.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        });
+        let r = solvane_rules::test_rules();
         Host::new(r, OpenGround, "Keep", vec![])
     }
     const BAR: &str = "keep/portcullis";
@@ -2027,7 +2024,7 @@ mod tests {
 
     #[test]
     fn underways_hatch_opens_from_the_rungs_for_the_whole_world() {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+        let dir = solvane_base::repo::data().join("dungeons");
         let w = solvane_areas::dungeon::Warren::load(&dir, "underways").unwrap();
         let entries = w.town_entries();
         let e = entries.iter().find(|e| e.barred).unwrap();
@@ -2080,7 +2077,7 @@ mod tests {
         use solvane_areas::dungeon::{FixtureKind, Warren};
 
         let path =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/delves.json");
+            solvane_base::repo::data().join("world/veridia/delves.json");
         let tomb = Arc::new(
             Warren::delves_flat(&path, 55.)
                 .unwrap()

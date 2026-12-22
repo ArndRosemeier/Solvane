@@ -445,16 +445,13 @@ mod tests {
     use crate::host::{Kit, OpenGround, Publisher, WorldSnap};
     use solvane_base::flat;
     use solvane_rules::fight::mirror::{CastMirror, StatusMirror};
-    use solvane_rules::Rules;
-    use std::{path::Path, sync::OnceLock};
+    
+    
 
     const SEAT: PlayerId = PlayerId(1);
 
     fn party(class: &str) -> (Host, UnitId, UnitId, UnitId) {
-        static RULES: OnceLock<Rules> = OnceLock::new();
-        let r = RULES.get_or_init(|| {
-            Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        });
+        let r = solvane_rules::test_rules();
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let mut join = |name, class, race, z| {
             let seat = h

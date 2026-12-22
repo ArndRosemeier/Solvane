@@ -10,7 +10,7 @@ use solvane_rules::Rules;
 use std::path::PathBuf;
 
 fn run() -> Result<(), String> {
-    let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.."));
+    let root = solvane_base::repo::root();
     let mut data = root.join("data");
     let mut out = None;
     let mut it = std::env::args().skip(1);

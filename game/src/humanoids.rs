@@ -101,7 +101,7 @@ pub fn model_id(creature: &str, v: usize) -> String {
 impl HumanoidSpec {
     pub fn load(data: &Path) -> Result<HumanoidSpec, String> {
         let path = data.join(FILE);
-        crate::data_file::read_json(&path)
+        solvane_base::files::read_json(&path)
     }
 
     /// Every creature, faction, people and weapon named exists, and every
@@ -600,24 +600,17 @@ fn build(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::OnceLock;
+    
 
-    fn root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    }
-
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| Rules::load(root().join("../data")).unwrap())
-    }
+    use solvane_rules::test_rules as rules;
 
     fn items() -> ItemLooks {
-        ItemLooks::load(root().join("../data/looks/items.json")).unwrap()
+        ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap()
     }
 
     #[test]
     fn the_humanoid_looks_fit_the_bestiary_factions_and_items() {
-        let spec = HumanoidSpec::load(&root().join("../data")).unwrap();
+        let spec = HumanoidSpec::load(solvane_base::repo::data()).unwrap();
         spec.check(rules(), &items()).unwrap();
         // Every humanoid-family creature of a faction with a look is drawn.
         for c in &rules().bestiary.creatures {
@@ -628,7 +621,7 @@ mod tests {
                 }
             }
         }
-        let mut looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).unwrap();
+        let mut looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         spec.register(&mut looks);
         assert_eq!(
             looks.models_of("blood_fang_raider").unwrap(),
@@ -644,10 +637,10 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn a_faction_is_dressed_with_clips_and_weapons() {
-        let spec = Arc::new(HumanoidSpec::load(&root().join("../data")).unwrap());
-        let book = Arc::new(ClipBook::load(root().join("../data/looks/clips.json")).unwrap());
-        let f = std::env::var("SOLVANE_TEST_FACTION").unwrap_or("cliff_bandits".into());
-        let built = build(root(), spec.clone(), book, items(), rules(), f.clone()).unwrap();
+        let spec = Arc::new(HumanoidSpec::load(solvane_base::repo::data()).unwrap());
+        let book = Arc::new(ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap());
+        let f = engine::env::text("SOLVANE_TEST_FACTION").unwrap_or("cliff_bandits".into());
+        let built = build(solvane_base::repo::game().to_path_buf(), spec.clone(), book, items(), rules(), f.clone()).unwrap();
         assert!(!built.looks.is_empty());
         for (id, l) in &built.looks {
             let m = &l.model.model;

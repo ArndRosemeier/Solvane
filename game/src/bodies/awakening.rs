@@ -99,7 +99,7 @@ mod tests {
     #[test]
     fn sentry_wakes_once_yields_to_combat_and_resets_only_at_home() -> EngineResult<()> {
         let looks = CreatureLooks::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/looks/creatures.json"),
+            &solvane_base::repo::data().join("looks/creatures.json"),
         )
         .unwrap();
         let id = looks.models_of("stone_gargoyle").unwrap()[0].clone();

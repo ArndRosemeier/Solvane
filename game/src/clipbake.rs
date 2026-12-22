@@ -648,7 +648,7 @@ mod tests {
     #[ignore = "slow: loads the MetaHuman bases and bakes the shipped death clips"]
     fn humanoid_deaths_lower_the_pelvis_and_getting_up_restores_it() {
         use crate::{bodies, character::Base, cliplib, clips::ClipBook};
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
         let mut library = ClipLibraryClips::load(
             cliplib::open(&bodies::clip_pack(root)).unwrap(),
@@ -739,7 +739,7 @@ mod tests {
     #[ignore = "slow: loads a MetaHuman base and bakes the shipped climbing clips"]
     fn a_climber_stays_on_the_wall_and_ends_a_pull_up_standing() {
         use crate::{bodies, character::Base, cliplib, clips::ClipBook};
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
         let mut library = ClipLibraryClips::load(
             cliplib::open(&bodies::clip_pack(root)).unwrap(),

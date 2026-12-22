@@ -326,7 +326,7 @@ mod tests {
 
     #[test]
     fn wonders_book_fits_twelve_or_more_entries_and_loads_all_ink_plates() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let data = root.join("../data");
         let ui_dir = root.join("ui");
         let file = WondersFile::load(&data).unwrap();

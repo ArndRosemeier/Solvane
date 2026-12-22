@@ -17,7 +17,7 @@ fn main() {
         num(4, 512.0) as usize,
     );
     let out = a.get(5).cloned().unwrap_or_else(|| "relief.ppm".into());
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").expect("patch"));
     let c = land::continent(&data, "veridia", Some(area.clone()), 8.0).expect("continent");
     let palette = land::palette(&area, Some(&c))

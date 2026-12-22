@@ -7,7 +7,6 @@ use solvane_game::intent::{Intent, PlayerId};
 use solvane_rules::fight::FightEvent;
 use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter};
 use solvane_rules::Rules;
-use std::path::PathBuf;
 use std::time::Duration;
 
 fn recruit(r: &Rules, name: &str, people: &str, class: &str, body: Body) -> CharacterSave {
@@ -46,10 +45,7 @@ fn recruit(r: &Rules, name: &str, people: &str, class: &str, body: Body) -> Char
 #[test]
 #[ignore = "slow: three co-op guests send their own motion and combat intents in real time"]
 fn three_recruits_follow_party_requests_and_the_magician_assists() {
-    static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-    let r = RULES.get_or_init(|| {
-        Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-    });
+    let r = solvane_rules::test_rules();
     let relay = Relay::new();
     let world = || Host::new(r, OpenGround, "Downs", vec![]);
     let mut host = world();

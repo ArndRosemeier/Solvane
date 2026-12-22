@@ -10,22 +10,13 @@ use solvane_game::camps;
 use solvane_game::encounters::{Camp, CreatureLooks};
 use solvane_game::host::{Host, OpenGround, Publisher};
 use solvane_rules::data::Rank;
-use solvane_rules::{Rules, UnitId};
+use solvane_rules::UnitId;
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-use std::sync::OnceLock;
 
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
-
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(data()).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 fn looks() -> CreatureLooks {
-    CreatureLooks::load(&data().join("looks/creatures.json")).unwrap()
+    CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap()
 }
 
 /// A ring of `n` points `r` metres round (x, z).

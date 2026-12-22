@@ -329,7 +329,7 @@ mod tests {
     use solvane_base::flat;
     use solvane_rules::save::WorldSave;
     use solvane_rules::Rules;
-    use std::path::PathBuf;
+    
     use std::sync::OnceLock;
 
     struct OpenMeadow;
@@ -340,13 +340,13 @@ mod tests {
     }
 
     fn rules() -> &'static Rules {
-        crate::dungeon::host_rules()
+        solvane_rules::test_rules()
     }
 
     fn looks() -> &'static CreatureLooks {
         static L: OnceLock<CreatureLooks> = OnceLock::new();
         L.get_or_init(|| {
-            let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+            let data = solvane_base::repo::data();
             CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
         })
     }

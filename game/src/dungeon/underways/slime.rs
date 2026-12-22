@@ -217,7 +217,7 @@ fn brush(world: &mut World, pixel: impl Fn(f32, f32) -> [u8; 4]) -> EngineResult
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
+    
 
     fn lane() -> Trail {
         Trail {
@@ -276,7 +276,7 @@ mod tests {
     #[test]
     #[ignore = "loads the apprentice rig and Engine's decal textures"]
     fn apprentice_withdraws_lunges_and_clears_the_shared_warning() -> EngineResult<()> {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
+        let dir = solvane_base::repo::game().join("assets/creatures");
         let model =
             crate::character::load_model(dir.join("creature_escaped_apprentice.glb"), &dir)?;
         let mut world = World::new();

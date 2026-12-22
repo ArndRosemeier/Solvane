@@ -2,14 +2,10 @@
 //! for the same seed, for every family that has veterans.
 
 use solvane_rules::data::{Rank, Rarity};
-use solvane_rules::{DropContext, LootSource, Rules};
+use solvane_rules::{DropContext, LootSource};
 use std::collections::BTreeSet;
-use std::sync::OnceLock;
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 #[test]
 fn every_family_names_its_veterans_and_the_same_seed_gives_the_same_name() {

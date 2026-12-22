@@ -138,8 +138,8 @@ mod tests {
     #[test]
     #[ignore = "slow: makes a MetaHuman body and bakes its clips"]
     fn an_illusion_makes_the_other_peoples_body_and_brings_back_ones_own() {
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let rules = solvane_rules::Rules::load(root.join("../data")).unwrap();
+        let root = solvane_base::repo::game();
+        let rules = solvane_rules::test_rules();
         let class = rules.class("enchanter").unwrap();
         let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
         let human = Base::find(&root, "human", solvane_rules::save::Body::M).unwrap();
@@ -160,7 +160,7 @@ mod tests {
             })
         };
         let mut ib = IllusionBody::new(
-            root,
+            root.to_path_buf(),
             book,
             &class.weapon,
             class.abilities.clone(),

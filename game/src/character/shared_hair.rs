@@ -203,7 +203,7 @@ mod tests {
     #[test]
     #[ignore = "slow: load all heads and attach every new cross-base combination"]
     fn every_shared_cut_attaches_to_every_head() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let bases = Base::all(root).unwrap();
         let mh = crate::bodies::metahumans(root);
         let mut heads = vec![];

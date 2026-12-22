@@ -1033,7 +1033,7 @@ mod tests {
     #[test]
     #[ignore = "slow: builds the real Sylvaris inlet and harbour at walking resolution"]
     fn moon_tide_harbor_reaches_open_water_from_sylvaris_market() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land = crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let land = std::sync::Arc::new(land);
         let towns = crate::towns::MapTowns::new(land.clone());
@@ -1096,7 +1096,7 @@ mod tests {
         use crate::towns::MapTowns;
         use solvane_areas::{pockets::PocketPlan, Area};
         use std::sync::Arc;
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let land = crate::land::game_continent(&data, area, 8.).unwrap();
         let pockets = PocketPlan::load(&data, "veridia", &land).unwrap();

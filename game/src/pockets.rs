@@ -3499,15 +3499,11 @@ mod tests {
     use solvane_areas::world::WorldMap;
     use solvane_areas::Area;
     use solvane_rules::Rules;
-    use std::path::PathBuf;
-
-    fn data_dir() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
+    
 
     #[test]
     fn all_pocket_prop_glbs_are_present() {
-        let game_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let game_root = solvane_base::repo::game();
         let missing = missing_files(&game_root);
         assert!(
             missing.is_empty(),
@@ -3520,7 +3516,7 @@ mod tests {
     /// LOD family, and sensible numbers (a typo would only show in a run).
     #[test]
     fn composed_pocket_dressing_names_known_props_and_families() {
-        let text = std::fs::read_to_string(data_dir().join("world/veridia/pockets.json")).unwrap();
+        let text = std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/pockets.json")).unwrap();
         let file: solvane_areas::pockets::PocketsFile = serde_json::from_str(&text).unwrap();
         let mut composed = 0;
         for p in &file.pockets {
@@ -3549,7 +3545,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 389 ms here, over the 100 ms fast-test limit"]
     fn pocket_discovery_pins_and_one_time_xp_cannot_be_farmed() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let base = Continent::new(map.clone(), Some(patch.clone()), 32.0);
@@ -3561,7 +3557,7 @@ mod tests {
         assert_eq!(extra.len(), discoverable, "every discoverable pocket has its pin");
         charting.add_places(extra);
 
-        let rules: &'static Rules = Box::leak(Box::new(Rules::load(&data).unwrap()));
+        let rules: &'static Rules = solvane_rules::test_rules();
         let mut host = Host::new(
             rules,
             LandSpace {
@@ -3610,7 +3606,7 @@ mod tests {
         assert!(format_distance(240.0).contains("paces"));
         assert!(format_distance(1800.0).contains("leagues"));
 
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let base = Continent::new(map, Some(patch), 32.0);
@@ -3634,7 +3630,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 381 ms here, over the 100 ms fast-test limit"]
     fn pocket_air_and_murky_water_blend_smoothly_near_hollow() {
-        let data = data_dir();
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let base_c = Continent::new(map, Some(patch), 32.0);

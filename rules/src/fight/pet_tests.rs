@@ -1,14 +1,8 @@
 //! Exercise the shipped kits through the same casting seam as the host.
 use super::*;
 use solvane_base::flat;
-use std::sync::OnceLock;
 
-fn rules() -> &'static Rules {
-    static DATA: OnceLock<Rules> = OnceLock::new();
-    DATA.get_or_init(|| {
-        Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-    })
-}
+use crate::test_rules as rules;
 
 fn player(class: &str, race: &str, level: u32) -> Sheet {
     let gear = crate::GearSpec {

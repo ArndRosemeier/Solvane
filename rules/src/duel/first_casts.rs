@@ -6,7 +6,6 @@ use crate::{
     inventory::Owner,
     Inventory,
 };
-use std::path::Path;
 
 #[derive(Default)]
 struct Sample {
@@ -64,7 +63,7 @@ fn trial(r: &Rules, spec: &DuelSpec, gear: &crate::GearSum, stats: &mut Sample) 
 #[test]
 #[ignore = "slow: seeded starter pairs and class progression across all levels"]
 fn class_balance() {
-    let r = Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap();
+    let r = crate::test_rules();
     let mut failures = Vec::new();
     for class in r.classes.keys() {
         let inv = Inventory::new_character(
@@ -159,7 +158,7 @@ fn class_balance() {
 #[test]
 #[ignore = "slow: stationary wizard pulls with and without the control opener"]
 fn stationary_wizard() {
-    let r = Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap();
+    let r = crate::test_rules();
     let inv = Inventory::new_character(
         &r,
         Owner {

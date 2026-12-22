@@ -3189,15 +3189,10 @@ impl Mob {
 mod tests {
     use super::*;
     use crate::intent::Cheat;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn host() -> Host {
         let sites = vec![Site {
@@ -4272,7 +4267,7 @@ mod tests {
 
     #[test]
     fn the_region_and_town_follow_the_player_across_the_map() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
         let gv = map.places.iter().find(|p| p.id == "grom_vash").unwrap().at;
         let mut h = Host::new(rules(), OpenGround, "Suncoast Downs", vec![])
@@ -4300,7 +4295,7 @@ mod tests {
 
     #[test]
     fn a_border_walked_to_and_fro_gives_one_banner() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
         // Walk east from the patch until the region changes: that is a border.
         let start = map.region_at([0.0, 0.0]).name.clone();

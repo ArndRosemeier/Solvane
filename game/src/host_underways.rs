@@ -190,22 +190,18 @@ mod tests {
     use crate::host::{Event, Kit, OpenGround, Publisher};
     use crate::intent::{Intent, PlayerId};
     use solvane_rules::{quests::QuestBook, save::WorldSave};
-    use std::{path::Path, sync::Arc};
+    use std::sync::Arc;
 
     const QUEST: &str = "great_cheese_robbery";
     const MARKET: [f32; 3] = [-1497., 8.4, 3469.];
     const INN: [f32; 3] = [-1495., 2.2, 3584.];
 
-    fn data() -> std::path::PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
-
     fn site() -> Warren {
-        Warren::load(&data().join("dungeons"), ID).unwrap()
+        Warren::load(&solvane_base::repo::data().join("dungeons"), ID).unwrap()
     }
 
     fn host() -> Host {
-        let mut h = Host::new(crate::dungeon::host_rules(), OpenGround, "Veridia", vec![]);
+        let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Veridia", vec![]);
         h.install_underways(&site()).unwrap();
         h
     }
@@ -405,7 +401,7 @@ mod tests {
         const BELL: &str = "the_second_stroke";
         const DIVERSION: &str = "where_the_pressure_goes";
         let mut h = host();
-        let book = QuestBook::load(data().join("world/veridia/quests.json"), h.rules).unwrap();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), h.rules).unwrap();
         h.set_quests(Arc::new(book));
         h.set_quest_person("pax_bell", INN);
         h.restore_fixtures(&[
@@ -514,7 +510,7 @@ mod tests {
     }
 
     fn shelf_guard() -> crate::encounters::Camp {
-        EncountersFile::load(&data().join("encounters.json"))
+        EncountersFile::load(&solvane_base::repo::data().join("encounters.json"))
             .unwrap()
             .sources(ID)
             .into_iter()
@@ -608,7 +604,7 @@ mod tests {
     #[test]
     fn each_traveller_can_read_the_bung_repair_then_claim_gear_once() {
         let mut h = host();
-        let book = QuestBook::load(data().join("world/veridia/quests.json"), h.rules).unwrap();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), h.rules).unwrap();
         h.set_quests(Arc::new(book));
         h.set_quest_person("cora_cork", MARKET);
         h.set_quest_person("pax_bell", INN);

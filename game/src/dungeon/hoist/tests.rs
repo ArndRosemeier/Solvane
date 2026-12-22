@@ -166,7 +166,7 @@ fn dry_route() {
 fn shared_brake() {
     use crate::host::{Motion, OpenGround, Publisher};
     let site = setup();
-    let rules = super::super::host_rules();
+    let rules = solvane_rules::test_rules();
     let mut host = Host::new(rules, OpenGround, "Forge", vec![]);
     site.register(&mut host);
     host.tick();
@@ -228,7 +228,7 @@ fn lower_stop_and_safe_return() {
     use crate::host::{OpenGround, Publisher};
     use std::sync::Arc;
     let site = setup();
-    let rules = super::super::host_rules();
+    let rules = solvane_rules::test_rules();
     let mut host = Host::new(rules, OpenGround, "Forge", vec![]);
     let w = Arc::new(Warren::load(&crate::game_root().join("../data/dungeons"), ID).unwrap());
     DelveRules::from_warrens(&[w]).install(&mut host).unwrap();
@@ -297,7 +297,7 @@ fn lower_stop_and_safe_return() {
 fn party_on_the_return() {
     use crate::host::{OpenGround, Publisher, TICK_HZ};
     let site = setup();
-    let rules = super::super::host_rules();
+    let rules = solvane_rules::test_rules();
     let mut host = Host::new(rules, OpenGround, "Forge", vec![]);
     site.register(&mut host);
     let at = |q: Vec3| (site.origin + q).to_array();
@@ -355,7 +355,7 @@ fn connected_dry_approaches() {
 fn missed_gate_waits_then_rejoins_at_the_correct_level() {
     use crate::host::{Motion, OpenGround};
     let site = setup();
-    let mut h = Host::new(super::super::host_rules(), OpenGround, "Forge", vec![]);
+    let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Forge", vec![]);
     site.register(&mut h);
     let at = |q: Vec3| (site.origin + q).to_array();
     let upper = at(v(-6., 0., -R));

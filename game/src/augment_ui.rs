@@ -1300,9 +1300,7 @@ mod tests {
     use super::*;
 
     fn rules() -> &'static Rules {
-        Box::leak(Box::new(
-            Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap(),
-        ))
+        solvane_rules::test_rules()
     }
 
     #[test]

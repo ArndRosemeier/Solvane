@@ -659,13 +659,13 @@ mod tests {
     #[test]
     #[ignore = "slow: physical Saint Veyn circuit with real sight, route, host and patrol"]
     fn veyn_walk() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let plan = Plan::prepare(&land).unwrap();
         let rules = plan.rules();
         let s = rules.site;
-        let r = crate::dungeon::host_rules();
+        let r = solvane_rules::test_rules();
         let mut h = Host::new(r, OpenGround, "Abbey", vec![]);
         rules.install(&mut h).unwrap();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();

@@ -330,7 +330,6 @@ mod tests {
     use crate::encounters::TownWatch;
 
     fn plain() -> Peril {
-        static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
         Peril {
             bounds: [-220., -220., 220., 220.],
             size: [11, 11],
@@ -341,10 +340,7 @@ mod tests {
                 };
                 121
             ],
-            rules: RULES.get_or_init(|| {
-                Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"))
-                    .unwrap()
-            }),
+            rules: solvane_rules::test_rules(),
         }
     }
 
@@ -423,7 +419,7 @@ mod tests {
     fn starter_rings_read_easy_for_a_level_eight() {
         use solvane_areas::{dungeon::Warren, pockets::PocketPlan, world::WorldMap, Area};
         use std::sync::Arc;
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let rules = plain().rules;
         let mut looks =
             crate::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();

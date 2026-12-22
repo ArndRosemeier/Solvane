@@ -438,7 +438,7 @@ mod tests {
     #[ignore = "slow: build each courtyard town on its actual terrain"]
     fn courts_preserve_streets_and_open_doors() {
         use crate::towns::{town_site, MapTowns};
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land = std::sync::Arc::new(
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap(),
         );

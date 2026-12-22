@@ -1,13 +1,8 @@
 //! Vendors: stock by day, prices by standing (rules/src/trade.rs).
 
 use solvane_rules::trade::Market;
-use solvane_rules::Rules;
-use std::sync::OnceLock;
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 #[test]
 fn a_vendor_lays_out_the_same_table_on_the_same_day_and_a_new_one_the_next() {

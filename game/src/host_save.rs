@@ -419,16 +419,11 @@ mod tests {
     use crate::host::{Host, Publisher, XpFrom};
     use solvane_rules::inventory::{ItemOp, Thing};
     use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter, Whereabouts, WorldSave};
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn camp() -> Camp {
         Camp {

@@ -144,7 +144,7 @@ mod tests {
     #[test]
     #[ignore = "slow: prepare the Outer Isle terrain and trail solids"]
     fn cinderwick_trail_keeps_the_pins_and_return_lane_open() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let town = land

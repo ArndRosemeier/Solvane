@@ -543,15 +543,10 @@ impl Drill {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
 
-    pub(super) fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     pub(super) fn drill(class: &str, level: u32, ability: &str) -> Drill {
         let r = rules();

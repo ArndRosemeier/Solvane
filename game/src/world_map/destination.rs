@@ -131,12 +131,12 @@ pub(super) fn page(
 mod tests {
     use super::*;
     use crate::{field_guide::BADGE_QUEST, host::Kit};
-    use solvane_rules::Rules;
+    
 
     #[test]
     fn boro_has_priority_over_mili_and_points_back_to_rissa() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&root).unwrap();
+        let root = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let book = QuestBook::load(root.join("world/veridia/quests.json"), &rules).unwrap();
         let mut kit = Kit::new("warrior", "human", 1);
         let market = [-1503.7, 3474.6];

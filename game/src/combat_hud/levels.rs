@@ -155,10 +155,8 @@ mod tests {
     fn level_survives_arrival_and_leaves_a_live_reminder() {
         use crate::host::{Event, Kit, OpenGround, XpFrom};
         use crate::view::hud;
-        use std::{path::Path, sync::OnceLock};
-        static RULES: OnceLock<solvane_rules::Rules> = OnceLock::new();
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = RULES.get_or_init(|| solvane_rules::Rules::load(&data).unwrap());
+        
+        let rules = solvane_rules::test_rules();
         let mut h = Host::new(rules, OpenGround, "Downs", vec![]);
         let me = h
             .join_as("Ava", Kit::new("paladin", "human", 10), [0.; 3], 0.)

@@ -147,11 +147,7 @@ impl Summons {
     }
 
     pub fn load(path: &std::path::Path) -> EngineResult<Self> {
-        let text = std::fs::read_to_string(path).map_err(|e| {
-            EngineError::InvalidValue(format!("cannot read {}: {e}", path.display()))
-        })?;
-        let summons: Self = serde_json::from_str(&text)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
+        let summons: Self = solvane_base::files::read_json(path).map_err(EngineError::InvalidValue)?;
         for (name, body) in &summons.bodies {
             if body.height_m <= 0. || body.pose_fraction <= 0. || body.pose_fraction > 1. {
                 return Err(EngineError::InvalidValue(format!(
@@ -2103,7 +2099,7 @@ mod tests {
     #[test]
     fn elemental_height_is_independent_of_the_source_and_other_pets_keep_their_scale() {
         let path =
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/summons.json");
+            solvane_base::repo::data().join("looks/summons.json");
         let looks = Summons::load(&path).unwrap();
         for reference in looks.bodies.values().map(|b| b.height_m).chain([2.12]) {
             for (level, height) in [(1, 1.2), (25, 1.2 + 1.2 * 24. / 49.), (50, 2.4)] {
@@ -2120,7 +2116,7 @@ mod tests {
     #[test]
     fn earth_heaves_once_at_contact_and_leaves_no_emitter_running() {
         let path =
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/summons.json");
+            solvane_base::repo::data().join("looks/summons.json");
         let looks = Summons::load(&path).unwrap();
         let mut world = World::new();
         let mut earth = EarthFx::default();
@@ -2136,7 +2132,7 @@ mod tests {
     #[test]
     fn element_bodies_load_and_their_motion_never_repeats() {
         let path =
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/summons.json");
+            solvane_base::repo::data().join("looks/summons.json");
         let file = Summons::load(&path).unwrap();
         assert_eq!(file.size.at(1), 1.0);
         assert!((file.size.at(50) - 2.0).abs() < 1e-5);
@@ -2210,7 +2206,7 @@ mod tests {
     #[test]
     fn persistent_spray_and_dust_scale_with_the_caster_during_the_rise() {
         let path =
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/summons.json");
+            solvane_base::repo::data().join("looks/summons.json");
         let looks = Summons::load(&path).unwrap();
         for look in looks.bodies.values() {
             // Keep the anchors identical to isolate emitter profiles from motion.
@@ -2235,7 +2231,7 @@ mod tests {
     #[test]
     fn effects_stay_bounded_from_rise_through_strike_and_removal() {
         let path =
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/summons.json");
+            solvane_base::repo::data().join("looks/summons.json");
         let looks = Summons::load(&path).unwrap();
         let mut world = World::new();
         for look in looks.bodies.values() {

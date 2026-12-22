@@ -68,7 +68,7 @@ impl Plan {
     pub(super) fn prepare(w: &Warren, solids: &[(Place, Vec3)]) -> EngineResult<Self> {
         let path = crate::game_root().join("../data/world/veridia/underways_signs.json");
         let text: Vec<Notice> =
-            crate::data_file::read_json(&path).map_err(EngineError::InvalidValue)?;
+            solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
         let mut plates = Vec::new();
         for n in text {
             let m = mount(w, &n.piece, solids)?;
@@ -185,7 +185,7 @@ fn read_directions_from_the_floor_in_front_of_each_sign() {
 fn the_marble_street_notice_follows_the_first_turn_of_the_white_stair() {
     let dir = crate::game_root().join("../data");
     let text: Vec<Notice> =
-        crate::data_file::read_json(&dir.join("world/veridia/underways_signs.json")).unwrap();
+        solvane_base::files::read_json(&dir.join("world/veridia/underways_signs.json")).unwrap();
     let notice = text.iter().find(|n| n.piece == "marble_street").unwrap();
     let w = Warren::load(&dir.join("dungeons"), super::ID).unwrap();
     let piece = |id: &str| &w.file().pieces.iter().find(|p| p.id == id).unwrap().kind;

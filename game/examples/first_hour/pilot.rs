@@ -751,8 +751,8 @@ fn an_offer_and_an_earlier_cast_cannot_confirm_a_later_augment() {
     use super::{OpenGround, PathBuf, PlayerId, Rules};
     use solvane_game::host::Kit;
 
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-    let rules = Box::leak(Box::new(Rules::load(data).unwrap()));
+    let data = solvane_base::repo::data();
+    let rules = solvane_rules::test_rules();
     let mut host = Host::new(rules, OpenGround, "Cinderwick", vec![]);
     let who = host
         .join_as("Rill", Kit::new("warrior", "goblin", 2), [0.; 3], 0.)
@@ -811,8 +811,8 @@ fn the_matrix_covers_both_claims_and_world_lessons_need_a_landed_outcome() {
     use solvane_game::host::Kit;
     use solvane_rules::{data::DamageType, fight::Cause};
 
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-    let rules = Box::leak(Box::new(Rules::load(data).unwrap()));
+    let data = solvane_base::repo::data();
+    let rules = solvane_rules::test_rules();
     let routes = callings(rules, None).unwrap();
     assert_eq!(callings(rules, Some("shaman")).unwrap().len(), 2);
     assert!(callings(rules, Some("missing")).is_err());
@@ -880,8 +880,8 @@ fn the_enchanter_returns_for_paid_lessons_then_calls_a_real_thrall() {
     use solvane_game::host::{Books, Kit};
     use std::sync::Arc;
 
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-    let rules = Box::leak(Box::new(Rules::load(data.clone()).unwrap()));
+    let data = solvane_base::repo::data();
+    let rules = solvane_rules::test_rules();
     let book = Arc::new(QuestBook::load(data.join("world/veridia/quests.json"), rules).unwrap());
     let mut h = Host::new(rules, OpenGround, "Cinderwick", vec![]);
     let start = [0.; 3];

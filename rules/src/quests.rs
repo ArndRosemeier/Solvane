@@ -629,14 +629,10 @@ pub use objectives::{Access, Destination, Goal, Objective, StandingGate};
 #[cfg(test)]
 fn catalogue() -> (&'static Rules, &'static QuestBook) {
     use std::sync::OnceLock;
-    static DATA: OnceLock<(Rules, QuestBook)> = OnceLock::new();
-    let (r, b) = DATA.get_or_init(|| {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(&data).unwrap();
-        let b = QuestBook::load(data.join("world/veridia/quests.json"), &r).unwrap();
-        (r, b)
-    });
-    (r, b)
+    static BOOK: OnceLock<QuestBook> = OnceLock::new();
+    let r = crate::test_rules();
+    let path = solvane_base::repo::data().join("world/veridia/quests.json");
+    (r, BOOK.get_or_init(|| QuestBook::load(path, r).unwrap()))
 }
 
 /// Discoverable quest sites. The game places these same identifiers.
@@ -668,10 +664,7 @@ impl QuestBook {
     }
 
     fn load_path(path: &Path, rules: &Rules) -> Result<QuestBook, LoadError> {
-        let text = std::fs::read_to_string(path)
-            .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
-        let mut file: QuestFile = serde_json::from_str(&text)
-            .map_err(|e| LoadError(format!("{}: {e}", path.display())))?;
+        let mut file: QuestFile = solvane_base::files::read_json(path).map_err(LoadError)?;
         file.histories = Histories::load(&path.with_file_name("histories.json"))?;
         Self::new(file, rules).map_err(|e| LoadError(format!("{}: {}", path.display(), e.0)))
     }

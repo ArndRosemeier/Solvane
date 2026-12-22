@@ -16,7 +16,7 @@ fn main() -> EngineResult<()> {
     let origin = Vec3::from_array(archive(centre)) + Vec3::Y * 0.14;
     let mut towns = NearTowns::new(Arc::new(MapTowns::new(world_map.clone())));
     let root = solvane_game::game_root();
-    let rules = solvane_rules::Rules::load(&data).expect("game rules");
+    let rules = solvane_rules::test_rules();
     let book =
         solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), &rules)
             .expect("Veridia dialogue");

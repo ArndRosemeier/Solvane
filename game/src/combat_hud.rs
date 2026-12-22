@@ -231,13 +231,12 @@ pub struct CombatHud {
 fn hide_list(ui_dir: &Path) -> Vec<String> {
     let path = ui_dir.join("../../data/ui.json");
     let read = || -> Result<Vec<String>, String> {
-        let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-        let v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        let v: serde_json::Value = solvane_base::files::read_json(&path)?;
         serde_json::from_value(v["hud"]["hide_out_of_combat"].clone())
-            .map_err(|e| format!("hud.hide_out_of_combat: {e}"))
+            .map_err(|e| format!("{}: hud.hide_out_of_combat: {e}", path.display()))
     };
     read().unwrap_or_else(|e| {
-        crate::glog!("solvane: {}: {e}; every HUD part stays shown", path.display());
+        crate::glog!("solvane: {e}; every HUD part stays shown");
         vec![]
     })
 }
@@ -1304,8 +1303,8 @@ mod tests {
 
     #[test]
     fn entry_art_uses_the_drawing_paths_on_each_skin() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let rules = solvane_rules::load::Rules::load(root.join("../data")).unwrap();
+        let root = solvane_base::repo::game();
+        let rules = solvane_rules::test_rules();
         let looks =
             crate::encounters::CreatureLooks::load(&root.join("../data/looks/creatures.json"))
                 .unwrap();
@@ -1352,7 +1351,7 @@ mod tests {
 
     #[test]
     fn recruiting_after_a_quiet_minute_still_shows_the_group() {
-        let hide = hide_list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("ui"));
+        let hide = hide_list(&solvane_base::repo::game().join("ui"));
         assert!(shown(11.9, &hide, "target_of_target"));
         assert!(!shown(12., &hide, "target_of_target"));
         for calm in [0., 12., 60., 99.] {
@@ -1391,7 +1390,7 @@ mod tests {
 
     #[test]
     fn target_portraits_use_the_actual_model_then_kind_or_people_then_a_reticle() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let looks =
             crate::encounters::CreatureLooks::load(&root.join("../data/looks/creatures.json"))
                 .unwrap();

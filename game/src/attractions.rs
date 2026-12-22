@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn town_openings_are_discovered_on_separate_approaches() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
         let w = Arc::new(Warren::load(&data.join("dungeons"), "underways").unwrap());
         let pins = hollow_map_places(&[w]);

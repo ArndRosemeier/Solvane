@@ -1371,10 +1371,7 @@ mod tests {
 
     #[test]
     fn patrol_home_changes_do_not_resend_mobs() {
-        static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-        let rules = RULES.get_or_init(|| {
-            Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        });
+        let rules = solvane_rules::test_rules();
         let mut host = Host::new(rules, OpenGround, "Downs", vec![]);
         let me = host.join("Ava", [0.0; 3], 0.0);
         let id = host
@@ -1414,8 +1411,8 @@ mod tests {
         use crate::camps;
         use crate::encounters::{Camp, CreatureLooks};
         static LOOKS: std::sync::OnceLock<CreatureLooks> = std::sync::OnceLock::new();
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = crate::dungeon::host_rules();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = LOOKS.get_or_init(|| {
             CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
         });
@@ -1514,8 +1511,8 @@ mod tests {
         use crate::camps;
         use crate::encounters::{Camp, CreatureLooks};
         static LOOKS: std::sync::OnceLock<CreatureLooks> = std::sync::OnceLock::new();
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = crate::dungeon::host_rules();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = LOOKS.get_or_init(|| {
             CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
         });

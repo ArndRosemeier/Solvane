@@ -46,7 +46,7 @@ mod tests {
     fn valenport_keeps_its_giants_and_its_streets() {
         use crate::towns::MapTowns;
         use std::sync::Arc;
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let area = crate::land::game_area().unwrap();
         let land = Arc::new(crate::land::game_continent(&data, area, 8.).unwrap());
         let towns = MapTowns::new(land.clone());

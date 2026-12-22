@@ -12,23 +12,14 @@ use solvane_game::humanoids::HumanoidSpec;
 use solvane_game::intent::PlayerId;
 use solvane_game::nav::WalkMap;
 use solvane_rules::world_rules::{LifeAct, SpotKind};
-use solvane_rules::{Rules, UnitId};
+use solvane_rules::UnitId;
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-use std::sync::OnceLock;
 
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
-
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(data()).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 fn looks() -> CreatureLooks {
-    let mut looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
-    HumanoidSpec::load(&data()).unwrap().register(&mut looks);
+    let mut looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+    HumanoidSpec::load(solvane_base::repo::data()).unwrap().register(&mut looks);
     looks
 }
 
@@ -44,7 +35,7 @@ fn camp(json: &str) -> Camp {
 /// The game's own camps (the Redjaw scouting party), settled.
 fn game_camps() -> (Host, Vec<Camp>) {
     let looks = looks();
-    let camps = EncountersFile::load(&data().join("encounters.json"))
+    let camps = EncountersFile::load(&solvane_base::repo::data().join("encounters.json"))
         .unwrap()
         .camps("suncoast_patch", rules(), &looks)
         .unwrap();
@@ -396,10 +387,10 @@ fn cistern_rounds_keep_both_walkers_on_the_dry_ledge() {
     use solvane_game::{dungeon, host::TICK_HZ, land::BODY_RADIUS_M};
     use std::sync::Arc;
 
-    let w = Arc::new(Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap());
-    let map = Continent::new(WorldMap::load(&data(), "veridia").unwrap(), None, 32.)
+    let w = Arc::new(Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap());
+    let map = Continent::new(WorldMap::load(solvane_base::repo::data(), "veridia").unwrap(), None, 32.)
         .with_dungeons(vec![w.clone()]);
-    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
+    let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
     let camp = book.maps[w.id()]
         .camps
         .iter()
@@ -469,12 +460,12 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
     use solvane_areas::dungeon::Warren;
     use solvane_game::{host::TICK_HZ, land::BODY_RADIUS_M};
 
-    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
-    let veridia = data().join("world/veridia");
+    let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+    let veridia = solvane_base::repo::data().join("world/veridia");
     let mut caves = Warren::hollows_flat(&veridia.join("hollows.json"), 55.).unwrap();
     caves.extend(Warren::delves_flat(&veridia.join("delves.json"), 55.).unwrap());
     // And every patrol of the hand-built dungeons.
-    caves.extend(Warren::load_all(&data().join("dungeons")).unwrap());
+    caves.extend(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap());
     let mut walkers = 0;
     for w in &caves {
         let generated = w.hollow().is_some() || w.delve().is_some();
@@ -571,7 +562,7 @@ fn one_patrol() -> Host {
 fn the_games_patrols_walk_their_round_on_open_ground() {
     let (h, camps) = game_camps();
     let walk = WalkMap::from_area(
-        &solvane_areas::Area::load(&data().join("areas"), "suncoast_patch").unwrap(),
+        &solvane_areas::Area::load(&solvane_base::repo::data().join("areas"), "suncoast_patch").unwrap(),
         [-500.0, -500.0, 500.0, 500.0],
         0.5,
     );
@@ -768,7 +759,7 @@ fn a_patrol_with_a_site_or_no_way_is_refused() {
 /// Humanoid faction mobs (dressed MetaHumans) walk a patrol like any mob.
 fn a_humanoid_war_party_walks_its_round() {
     let mut looks = looks();
-    solvane_game::humanoids::HumanoidSpec::load(&data())
+    solvane_game::humanoids::HumanoidSpec::load(solvane_base::repo::data())
         .unwrap()
         .register(&mut looks);
     let c = camp(

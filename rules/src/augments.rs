@@ -1171,7 +1171,7 @@ fn scaled(
 
 #[test]
 fn changing_grade_odds_keeps_the_same_drops_and_vendor_stock() {
-    let mut r = Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap();
+    let mut r = crate::test_rules().clone();
     let rolls = |r: &Rules| {
         (0..64)
             .map(|seed| {

@@ -326,14 +326,12 @@ fn beside_the_host(
 mod tests {
     use super::*;
     use crate::host::OpenGround;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
+    
+    
 
     #[test]
     fn alone_the_server_ticks_the_world_and_sends_nothing() {
-        let r = Box::leak(Box::new(
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap(),
-        ));
+        let r = solvane_rules::test_rules();
         let mut host = Host::new(r, OpenGround, "Downs", vec![]);
         host.join("Arn", [0.0; 3], 0.0);
         let mut server = GameServer::new("test", 4);

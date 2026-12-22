@@ -110,7 +110,7 @@ fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f
 fn stations_keep_the_routes_and_arrival_point_clear() {
     use solvane_base::flat;
     let map = WorldMap::load(
-        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"),
+        solvane_base::repo::data(),
         "veridia",
     )
     .unwrap();
