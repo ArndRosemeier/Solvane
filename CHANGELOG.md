@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.778 (2026-12-22)
+
+The performance round of the code sweep. Everything comes out the same, bit for bit; it only takes less time.
+
+- Starting the game: building the land, planning the world and dressing its people use all cores and remember heights they already worked out. In the cloud the time to the first frame halved (41 to 20 s), and the time until one can play went from 357 to 159 s. Planning towns takes half the time, laying a dungeon's litter a tenth.
+- New land no longer holds up a frame: the pieces of cliffs, canopies and tiles come ready for the graphics card and to walk on from the worker threads (Engine 0.461).
+- The game is built for processors with SSE4.2 (since about 2009): another 11 to 23 % off the land and the planning. A `RUSTFLAGS` variable has to repeat that flag (`.cargo/config.toml`).
+- `cargo run --release -p solvane_game --example land_cost` times the land and prints fingerprints to compare before and after a change (docs/TESTING.md).
+
 ## 0.777 (2026-12-22)
 
 - The place ahead of someone (`solvane_base::flat::{toward, ahead}`, Engine 0.460) has one home; about 85 places wrote the sine and the cosine out by hand, and doing so now stops the build.
