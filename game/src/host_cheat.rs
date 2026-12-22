@@ -30,12 +30,7 @@ impl Host {
                 p.kit.set_progress(solvane_rules::Progress::at(level));
                 p.inventory.owner.level = level;
                 let class = p.kit.class.clone();
-                p.kit.untrained.clear();
-                // A lower level has fewer abilities and points: what is left over comes off.
-                let (kept, runes) =
-                    super::host_augments::fitting_picks(self.rules, &class, level, &p.kit.augments);
-                p.kit.augments = kept;
-                p.kit.owed_runes.extend(runes);
+                super::host_augments::fit_to_level(self.rules, &mut p.kit, level);
                 self.refit(who);
                 self.fight.refill(unit);
                 // Abilities that come with the levels gained, as at level-ups.

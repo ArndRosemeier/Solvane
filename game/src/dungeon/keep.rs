@@ -611,10 +611,9 @@ mod tests {
         }
         assert_eq!(checked, 4);
         let data_file = crate::wonders::WondersFile::load(&data).unwrap();
-        let estate = crate::dungeon::thornwall::Plan::prepare(&land).unwrap();
         let prepared = crate::wonders::prepare(&data_file, &land.dungeons)
             .unwrap()
-            .with_built_sites(&data_file, &[&plan.rules, &estate.rules()])
+            .with_built_sites(&data_file, &[&plan.rules, &super::super::thornwall::Plan::prepare(&land).unwrap().rules()])
             .unwrap();
         for (id, eye) in [
             ("duskhollow_last_toast", eyes(2., 35.6)),

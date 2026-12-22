@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.774 (2026-12-22)
+
+The second round of the bug sweep. The random party now also takes quests, trades, trains, rides, travels, disguises itself and picks augments, and it stays the same for host and guest.
+
+- Playing together: a friend visiting your world had empty tables at every vendor and no direction to quest places, because the visitor's copy of the world was never given them. All a world knows of its people is now handed over in one step (`Host::set_books`), and a part of it can't be left out any more.
+- Enchanter: Alacrity says it hastens your pet, but only reached you or a selected friend. With no friend selected it now goes to your pet.
+- Clicking the icon of a passive your class always has no longer takes it away; its tooltip says "Always with you".
+- The level cheat to a lower level left augments on abilities the character no longer had, and that character could not be loaded again. They now come off and their runes come back, also for a save already in that state.
+- Errors that were swallowed are now written to the game log or shown: conjured weapons, standing for kills, a veteran becoming common again, missing portraits, outfits, an unreadable folder of characters or classes, and the game server's ticks while it closes.
+- Eight slow tests had gone stale while the world grew and test the current world again (Keep, Thornwall, rock rims, pockets, signposts, cave patrols).
+
 ## 0.773 (2026-12-22)
 
 - Distances over the ground, headings and turned points have one home for the whole game: Engine's `flat` (`flat::dist`, `flat::yaw_to`, `flat::Turn`, `flat::Frame`), reachable everywhere as `solvane_base::flat`. About 400 places that wrote the sum out by hand now use it, and writing it out again stops the build with the name of what to use (Engine 0.456).

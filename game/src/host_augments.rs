@@ -293,6 +293,15 @@ pub(super) fn joined_picks(
     (picks, owed)
 }
 
+/// A character set to `level` outright: nothing is left to train, and the augments it has no
+/// ability or no points for come off (their runes are owed).
+pub(super) fn fit_to_level(rules: &solvane_rules::Rules, kit: &mut super::Kit, level: u32) {
+    kit.untrained.clear();
+    let (kept, runes) = fitting_picks(rules, &kit.class, level, &kit.augments);
+    kit.augments = kept;
+    kit.owed_runes.extend(runes);
+}
+
 /// What of `picks` a character may keep, and the runes of the rest.
 pub(super) fn fitting_picks(
     rules: &solvane_rules::Rules,
