@@ -4,6 +4,7 @@ use crate::host::{interaction_distance, Host, TALK_M};
 use crate::intent::PlayerId;
 use crate::options::{Action, Keys};
 use crate::top_bar::key_name;
+use solvane_base::flat;
 use solvane_rules::quests::QuestBook;
 
 pub(crate) const QUEST: &str = "one_badge_two_owners";
@@ -115,7 +116,7 @@ impl BadgeLead {
 }
 
 fn approach(from: [f32; 3], yaw: f32, to: [f32; 3], selected: bool) -> Option<Approach> {
-    let m = (from[0] - to[0]).hypot(from[2] - to[2]);
+    let m = flat::dist(from, to);
     // Stay local to the quays, including the 159 m crossing to the smithy.
     if m > 200. || (from[1] - to[1]).abs() > 20. {
         return None;

@@ -4,7 +4,6 @@
 //!     cargo test -p solvane_coop -- --include-ignored
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
@@ -87,10 +86,7 @@ impl World {
 }
 
 fn rules_session() -> solvane_rules::world_rules::Session {
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-    solvane_rules::Rules::load(data)
-        .expect("data/ loads")
-        .session
+    solvane_rules::test_rules().session.clone()
 }
 
 fn options() -> HostOptions {

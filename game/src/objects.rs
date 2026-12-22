@@ -7,6 +7,7 @@
 use crate::fx::Bodies;
 use engine::prelude::*;
 use serde::Deserialize;
+use solvane_base::flat;
 use solvane_rules::data::ObjectAt;
 use solvane_rules::fight::{Fight, FightEvent};
 use std::collections::BTreeMap;
@@ -40,7 +41,7 @@ pub struct ObjectLooks {
 
 impl ObjectLooks {
     pub fn load(path: &Path) -> Result<Self, String> {
-        crate::data_file::read_json(path)
+        solvane_base::files::read_json(path)
     }
 }
 
@@ -115,7 +116,7 @@ impl Objects {
         let ahead = Vec3::new(m.z_axis.x, 0.0, m.z_axis.z).try_normalize().unwrap_or(Vec3::Z);
         let right = Vec3::new(ahead.z, 0.0, -ahead.x);
         let at = m.w_axis.truncate() + right * look.offset[0] + ahead * look.offset[1];
-        let yaw = ahead.x.atan2(ahead.z).to_degrees();
+        let yaw = flat::yaw_of(ahead);
         let place = Place::new(at.x, at.y, at.z)
             .with_yaw_deg(yaw)
             .with_scale(look.scale);
@@ -154,19 +155,19 @@ impl Objects {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
+    
+    
 
     #[test]
     fn every_planted_object_has_a_model_and_the_banner_and_totem_are_planted() {
-        let game = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let game = solvane_base::repo::game();
         let looks = ObjectLooks::load(&game.join("../data/looks/objects.json")).unwrap();
         for (kind, look) in &looks.objects {
             let file = game.join("assets/props").join(&look.file);
             assert!(file.is_file(), "{kind}: {} is missing", file.display());
             assert!(look.scale > 0.0, "{kind}");
         }
-        let rules = Rules::load(game.join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut planted = 0;
         for class in rules.classes.keys() {
             for a in rules.class_spells(class) {

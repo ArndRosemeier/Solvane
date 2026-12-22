@@ -4,21 +4,11 @@
 use solvane_rules::quests::{
     keywords, News, QuestBook, QuestFile, QuestLog, QuestRefusal, Speaker, Wanted, QUEST_KIND,
 };
-use solvane_rules::Rules;
-use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
-fn data() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
-
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(data()).expect("data/ loads"))
-}
+use solvane_rules::test_rules as rules;
 
 fn book() -> QuestBook {
-    QuestBook::load(data().join("world/veridia/quests.json"), rules())
+    QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), rules())
         .expect("Veridia's quests load")
 }
 
@@ -419,7 +409,7 @@ fn the_abbot_contract_is_independent_of_the_evidence_choice() {
 
 #[test]
 fn broken_content_is_refused_with_a_reason() {
-    let text = std::fs::read_to_string(data().join("world/veridia/quests.json")).unwrap();
+    let text = std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/quests.json")).unwrap();
     let mut base: QuestFile = serde_json::from_str(&text).unwrap();
     base.histories = book().file.histories;
     let refused = |f: QuestFile, needle: &str| {
@@ -463,7 +453,7 @@ fn broken_content_is_refused_with_a_reason() {
 
 /// Read the world records the host will actually use, including the starting towns.
 fn world_data(file: &str) -> serde_json::Value {
-    serde_json::from_slice(&std::fs::read(data().join(file)).unwrap()).unwrap()
+    serde_json::from_slice(&std::fs::read(solvane_base::repo::data().join(file)).unwrap()).unwrap()
 }
 
 #[test]
@@ -1405,7 +1395,7 @@ fn tivik_knows_every_settlement_and_dungeon_as_it_is_now() {
         assert!(opened, "no topic of Tivik's opens the history `{}`", h.id);
     }
     let map: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(data().join("world/veridia/map.json")).expect("map.json"),
+        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/map.json")).expect("map.json"),
     )
     .expect("map.json parses");
     let mut places: Vec<String> = map["places"]

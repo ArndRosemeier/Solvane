@@ -892,7 +892,7 @@ mod tests {
 
     #[test]
     fn the_home_stone_has_its_icon_and_no_drag_key_of_a_place() {
-        let ui = Path::new(env!("CARGO_MANIFEST_DIR")).join("ui");
+        let ui = solvane_base::repo::game().join("ui");
         assert!(ui.join(HOME_STONE_ICON).exists());
         assert!(HOME_STONE_KEY < BAG_KEY && HOME_STONE_KEY >= PAPERDOLL.len() as u64);
     }

@@ -204,7 +204,7 @@ mod relic_visits {
     fn check_party(dungeon: &str, classes: [&str; 2], gates: &[(&str, &str)]) {
         let root = crate::game_root().join("../data");
         let w = Arc::new(Warren::load(&root.join("dungeons"), dungeon).unwrap());
-        let rules = crate::dungeon::host_rules();
+        let rules = solvane_rules::test_rules();
         let map = Arc::new(WorldMap::load(&root, "veridia").unwrap());
         let fixtures = crate::dungeon::delves::DelveRules::from_warrens(std::slice::from_ref(&w));
         let mut h = Host::new(rules, OpenGround, dungeon, vec![w.arrival_site()])
@@ -270,7 +270,7 @@ mod relic_visits {
     fn both_relic_lines_begin_at_the_ore_gantry() {
         let root = crate::game_root().join("../data");
         let w = Warren::load(&root.join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
-        let rules = crate::dungeon::host_rules();
+        let rules = solvane_rules::test_rules();
         let map = Arc::new(WorldMap::load(&root, "veridia").unwrap());
         let mut h = Host::new(rules, OpenGround, "Forge", vec![w.arrival_site()])
             .with_world_map(map.clone());

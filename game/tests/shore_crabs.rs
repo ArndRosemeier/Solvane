@@ -1,13 +1,9 @@
 //! Quest targets should be where a player following the water can find them.
+use solvane_base::flat;
 use solvane_game::encounters::{Camp, EncountersFile};
-use std::path::PathBuf;
-
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
 
 fn crabs(map: &str) -> Vec<Camp> {
-    EncountersFile::load(&data().join("encounters.json"))
+    EncountersFile::load(&solvane_base::repo::data().join("encounters.json"))
         .unwrap()
         .sources(map)
         .into_iter()
@@ -16,14 +12,14 @@ fn crabs(map: &str) -> Vec<Camp> {
 }
 
 fn distance(a: [f32; 2], b: [f32; 2]) -> f32 {
-    (a[0] - b[0]).hypot(a[1] - b[1])
+    flat::dist(a, b)
 }
 
 #[test]
 fn separate_singles_cover_the_quays_and_the_wreck() {
-    let rules = solvane_rules::Rules::load(data()).unwrap();
+    let rules = solvane_rules::test_rules();
     let book =
-        solvane_rules::quests::QuestBook::load(data().join("world/veridia/quests.json"), &rules)
+        solvane_rules::quests::QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules)
             .unwrap();
     let q = book.quest("teeth_of_the_comb").unwrap();
     let camps = crabs("suncoast_patch");
@@ -72,7 +68,7 @@ fn shore_patrols_stay_on_reachable_dry_sand() {
     let area = land::game_area().unwrap();
     let camps = crabs(&area.map.id);
     assert!(!camps.is_empty());
-    let land = Arc::new(land::game_continent(&data(), area, 8.).unwrap());
+    let land = Arc::new(land::game_continent(solvane_base::repo::data(), area, 8.).unwrap());
     let towns = MapTowns::new(land.clone());
     let plan = towns.plan_of("cinderwick").unwrap();
     let mut town = land

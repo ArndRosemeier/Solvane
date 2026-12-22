@@ -161,7 +161,7 @@ mod tests {
         for order in Order::ALL {
             assert!(travel.hear("Bram", &format!("Bram, {}", order.phrase())).is_some());
             assert_eq!(travel.order(), order);
-            let icon = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui").join(order.icon());
+            let icon = solvane_base::repo::game().join("ui").join(order.icon());
             assert!(icon.is_file(), "{}", icon.display());
         }
     }

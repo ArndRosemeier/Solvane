@@ -237,15 +237,10 @@ impl Rules {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use crate::test_rules as rules;
 
     #[test]
     fn every_spell_past_level_one_is_taught_by_a_trainer() {

@@ -1,6 +1,7 @@
 //! Steps, paving and the retaining walls built up against the original face.
 //! Shallow relief above the continuous walk keeps the collision slope smooth.
 use super::*;
+use solvane_base::flat;
 
 pub(super) fn road(m: &mut Casting, p: Vec3, rng: &mut Rng) -> EngineResult<()> {
     for j in -2..=10 {
@@ -141,7 +142,7 @@ pub(super) fn stair(m: &mut Casting, t: &Terraces, rng: &mut Rng) -> EngineResul
             let mid = d * (t.half_m + t.run() * 0.5) - Y * (fall * 0.5 + 0.23) + side * 6.28 * k;
             m.turned.push((
                 Place::new(mid.x, mid.y, mid.z)
-                    .with_yaw_deg(d.x.atan2(d.z).to_degrees())
+                    .with_yaw_deg(flat::yaw_of(d))
                     .with_pitch_deg(pitch.to_degrees()),
                 v(0.38, 0.85 * pitch.cos(), t.run().hypot(fall) * 0.5),
             ));

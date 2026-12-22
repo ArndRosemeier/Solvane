@@ -20,6 +20,7 @@
 use super::{Avatar, Event, Host};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
+use solvane_base::flat;
 use solvane_rules::inventory::{ItemId, ItemOp, Loc, Thing};
 use solvane_rules::quests::QUEST_KIND;
 
@@ -103,10 +104,6 @@ impl ExchangeEnd {
             ExchangeEnd::Left => "They left: the trade is off",
         }
     }
-}
-
-fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
 }
 
 impl Host {
@@ -235,7 +232,7 @@ impl Host {
         };
         let why = if a.dead_since.is_some() || b.dead_since.is_some() {
             Some("The dead do not trade")
-        } else if flat(a.feet, b.feet) > super::TRADE_M {
+        } else if flat::dist(a.feet, b.feet) > super::TRADE_M {
             Some("Stand closer to trade")
         } else if a.exchange.is_some() {
             Some("You are already trading")
@@ -376,7 +373,7 @@ impl Host {
                 (Some(a), Some(b)) if a.dead_since.is_some() || b.dead_since.is_some() => {
                     Some(ExchangeEnd::Died)
                 }
-                (Some(a), Some(b)) if flat(a.feet, b.feet) > super::TRADE_M + 2.0 => {
+                (Some(a), Some(b)) if flat::dist(a.feet, b.feet) > super::TRADE_M + 2.0 => {
                     Some(ExchangeEnd::WalkedApart)
                 }
                 (Some(_), Some(_)) => None,
@@ -414,16 +411,11 @@ fn summary(o: &Offer) -> String {
 mod tests {
     use super::*;
     use crate::intent::Intent;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn two() -> (Host, PlayerId, PlayerId) {
         let mut h = Host::new(rules(), crate::host::OpenGround, "Downs", vec![]);

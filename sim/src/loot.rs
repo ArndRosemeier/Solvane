@@ -98,7 +98,7 @@ fn print_wage(rules: &Rules) {
 }
 
 fn run() -> Result<(), String> {
-    let mut data = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../data"));
+    let mut data = solvane_base::repo::data().to_path_buf();
     let mut ctx = DropContext::new(20, Rank::Standard, "humanoid");
     let (mut kills, mut show, mut seed, mut json, mut wage) = (2000u32, 0usize, 1u64, false, false);
     let (mut item, mut rarity, mut ilvl, mut seeded) = (None, None, None, None);

@@ -17,6 +17,7 @@ use solvane_areas::places::{HabitatPaint, HabitatPocketPlan};
 use solvane_areas::pockets::{PocketPaint, PocketPlan};
 use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes};
 use solvane_areas::world::WorldMap;
+use solvane_base::flat::{self, Turn};
 
 use crate::towns::MapTowns;
 use solvane_areas::{
@@ -619,7 +620,7 @@ struct GroundTiling {
 impl GroundTiling {
     fn load() -> EngineResult<Self> {
         let path = crate::game_root().join("../data/looks/ground_tiling.json");
-        crate::data_file::read_json(&path).map_err(EngineError::InvalidValue)
+        solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)
     }
 
     fn of(&self, set: &str) -> Tiling {
@@ -1361,8 +1362,8 @@ pub fn walk_body(
     if (got - feet).length() < len * 0.3 {
         let mut best = got;
         for deg in [70f32, -70.0] {
-            let (s, c) = deg.to_radians().sin_cos();
-            let aside = Vec3::new(step.x * c + step.z * s, 0.0, -step.x * s + step.z * c);
+            let [x, z] = Turn::deg(deg).to_world(step);
+            let aside = Vec3::new(x, 0.0, z);
             let round = world.slide(feet, feet + aside, radius);
             if (round - feet).length() > (best - feet).length() {
                 best = round;
@@ -3199,7 +3200,7 @@ impl Land {
                 let piece = Piece {
                     part: "drystone_wall".into(),
                     pos: [mid[0], h0.min(h1) - 0.15, mid[1]],
-                    yaw_deg: (-dz / len).atan2(dx / len).to_degrees(),
+                    yaw_deg: flat::yaw_along_x([dx / len, dz / len]),
                     pitch_deg: 0.0,
                     roll_deg: 0.0,
                     scale: [
@@ -4149,11 +4150,11 @@ pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<BridgeParts>> {
         // Deck and parapets, one run per stretch of road.
         for k in 1..n {
             let (p0, p1) = (b.deck[k - 1], b.deck[k]);
-            let l = (p1[0] - p0[0]).hypot(p1[2] - p0[2]);
+            let l = flat::dist(p1, p0);
             if l < 0.05 {
                 continue;
             }
-            let yaw = (p1[0] - p0[0]).atan2(p1[2] - p0[2]).to_degrees();
+            let yaw = flat::yaw_to(p0, p1);
             let rise = p1[1] - p0[1];
             let z0 = if k == 1 { -DECK_OVERRUN_M } else { -0.2 };
             let z1 = if k == n - 1 {
@@ -4211,8 +4212,8 @@ pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<BridgeParts>> {
                 continue;
             }
             let (a, e) = (b.deck_at(from.max(0.0)), b.deck_at(to.min(length)));
-            let l = (e[0] - a[0]).hypot(e[2] - a[2]).max(0.5);
-            let yaw = (e[0] - a[0]).atan2(e[2] - a[2]).to_degrees();
+            let l = flat::dist(e, a).max(0.5);
+            let yaw = flat::yaw_to(a, e);
             let mut low = f32::MAX;
             for i in 0..=8 {
                 let p = b.deck_at(from + (to - from) * i as f32 / 8.0);
@@ -4252,7 +4253,7 @@ pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<BridgeParts>> {
             let d = dry[0] + wet_len * i as f32 / (piers + 1) as f32;
             let p = b.deck_at(d);
             let q = b.deck_at((d + 0.5).min(length));
-            let yaw = (q[0] - p[0]).atan2(q[2] - p[2]).to_degrees();
+            let yaw = flat::yaw_to(p, q);
             let h = p[1] - DECK_DEPTH_M + 0.2 - (b.bed - 0.6);
             let mut m = Mesh::new();
             m.add_box((0.0, -h * 0.5, 0.0), (w * 0.9, h, 1.6), stone)?;
@@ -4295,7 +4296,7 @@ fn arched_spans(
     let along = |d: f32| {
         let p = b.deck_at(d);
         let q = b.deck_at(d + 0.5);
-        let yaw = (q[0] - p[0]).atan2(q[2] - p[2]).to_degrees();
+        let yaw = flat::yaw_to(p, q);
         (p, yaw)
     };
     for i in 0..n {
@@ -5097,7 +5098,7 @@ mod tests {
 
     #[test]
     fn a_town_opening_cannot_share_its_column_with_another_dungeon() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+        let dir = solvane_base::repo::data().join("dungeons");
         let site = Warren::load(&dir, "underways").unwrap();
         let mut other = site.file().clone();
         other.id = "other".into();
@@ -5141,7 +5142,7 @@ mod tests {
     #[ignore = "slow: builds Veridia and simulates two live water windows"]
     fn watch_road_stays_dry_through_the_rapids() {
         use engine::water::{HeightMapTerrain, Water, WaterRegion};
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land = game_continent(&data, game_area().unwrap(), 8.).unwrap();
         let mut previous = None;
         for centre_x in [96., 0.] {
@@ -5270,7 +5271,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 733 ms here, over the 100 ms fast-test limit"]
     fn trees_come_only_from_a_heavy_region() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let c = continent(&data, "veridia", None, 32.0).expect("continent");
         let mut blended = 0;
         for i in 0..4000 {
@@ -5310,7 +5311,7 @@ mod tests {
         assert!(src.contains("c.brush_at("));
         assert!(!src.contains("slope_cover("));
         let dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/biomes");
+            solvane_base::repo::data().join("world/veridia/biomes");
         let mut shrubs = vec!["shrub".to_string()];
         for e in std::fs::read_dir(&dir).unwrap() {
             let v: serde_json::Value =
@@ -5399,7 +5400,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 94 ms here, too close to the 100 ms fast-test limit"]
     fn a_desert_town_lays_its_regions_dust() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let area = Area::load(&data.join("areas"), "suncoast_patch").unwrap();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
@@ -5438,7 +5439,7 @@ mod tests {
     #[ignore = "slow: build Veridia and load the ground textures"]
     fn cinderwick_paving_stays_in_the_drains() {
         let area = game_area().unwrap();
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let c = game_continent(&data, area.clone(), 8.).unwrap();
         let pal = palette(&area, Some(&c)).unwrap().unwrap();
         let gl = ground_layers(&pal, &c.recipes, &area).unwrap();
@@ -5475,7 +5476,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 2476 ms here, over the 100 ms fast-test limit"]
     fn gpu_scatter_compiles_coalesces_and_attaches() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let map = WorldMap::load(&data, "veridia").unwrap();
         let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
@@ -5571,7 +5572,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 93 ms here, too close to the 100 ms fast-test limit"]
     fn gpu_scatter_rejects_unknown_role_and_budget_overflow() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let mut area = Area::load(&data.join("areas"), "suncoast_patch").unwrap();
         let p = area.biome.ground.paint.as_ref().unwrap();
         let first = [

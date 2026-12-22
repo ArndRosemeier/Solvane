@@ -17,6 +17,7 @@
 //! level, and per tier (the caps, and the benches under them) a raster of
 //! the distance to its edge. [`District::sample`] is then a few lookups.
 
+use solvane_base::flat;
 use std::collections::{HashMap, HashSet};
 
 mod cuts;
@@ -1157,7 +1158,7 @@ impl<'a> Blocked<'a> {
             let reach = road.width_m * 0.5 + spec.road_clear_m[1];
             let mut along = 0.0;
             for w in road.line.windows(2) {
-                let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+                let len = flat::dist(w[1], w[0]);
                 if near(w[0], reach + len) {
                     roads.push((w[0], w[1], road.width_m * 0.5, ri, along));
                 }
@@ -1217,8 +1218,12 @@ impl<'a> Blocked<'a> {
                 }
             } else if d < half + spec.road_clear_m[1] {
                 // A vale here, a defile there, along the road.
-                let len = (b[0] - a[0]).hypot(b[1] - a[1]);
-                let n = noise2(self.seed ^ 0x40AD, (along + t * len) / 420.0, *ri as f32 * 7.3);
+                let len = flat::dist(b, a);
+                let n = noise2(
+                    self.seed ^ 0x40AD,
+                    (along + t * len) / 420.0,
+                    *ri as f32 * 7.3,
+                );
                 let wide = smoothstep(0.3, 0.7, 0.5 + 0.5 * n);
                 let clear =
                     spec.road_clear_m[0] + (spec.road_clear_m[1] - spec.road_clear_m[0]) * wide;
@@ -1700,7 +1705,7 @@ mod tests {
     const CAMP: P2 = [120.0, 60.0];
 
     fn far(p: P2, from: P2) -> f32 {
-        (p[0] - from[0]).hypot(p[1] - from[1])
+        flat::dist(p, from)
     }
 
     fn laid(seed: u64) -> District {

@@ -99,10 +99,7 @@ pub struct FaceTuning {
 impl FaceTuning {
     pub fn load(root: &Path) -> EngineResult<FaceTuning> {
         let path = root.join("../data/looks/faces.json");
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
-        serde_json::from_str(&text)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))
+        solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)
     }
 
     /// The sliders of `people` moved to the people's own faces and widened to
@@ -208,9 +205,10 @@ impl Base {
             return Err(missing(&glb, "a people's base body, made by Actors"));
         }
         let path = dir.join("look.json");
-        let text = std::fs::read_to_string(&path).map_err(|_| missing(&path, "the base's look"))?;
-        let mut look: BaseLook = serde_json::from_str(&text)
-            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
+        if !path.is_file() {
+            return Err(missing(&path, "the base's look"));
+        }
+        let mut look: BaseLook = solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
         FaceTuning::load(root)?.apply(people, &mut look.face)?;
         if look.height_m <= 0.1 {
             return Err(EngineError::InvalidValue(format!(
@@ -475,9 +473,7 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
             let dir = mh.join("peoples").join(format!("{p}-{}", b.id()));
             need(dir.join("character.glb"));
             need(dir.join("look.json"));
-            let look = std::fs::read_to_string(dir.join("look.json"))
-                .ok()
-                .and_then(|t| serde_json::from_str::<BaseLook>(&t).ok());
+            let look = solvane_base::files::read_json::<BaseLook>(&dir.join("look.json")).ok();
             for h in look.iter().flat_map(|l| l.hair.iter()) {
                 need(dir.join(&h.file));
             }
@@ -497,7 +493,7 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
 #[test]
 #[ignore = "slow: loads the player GLB and filters its material maps"]
 fn player_maps_fit_the_character_limit_before_dressing() {
-    let dir = metahumans(Path::new(env!("CARGO_MANIFEST_DIR")));
+    let dir = metahumans(solvane_base::repo::game());
     let model = load_model(dir.join("actors-player.glb"), &dir).unwrap();
     let mut largest = 0;
     for mesh in &model.meshes {
@@ -519,7 +515,7 @@ fn player_maps_fit_the_character_limit_before_dressing() {
 
 #[test]
 fn face_tuning_starts_thinner_lips_and_reaches_a_visible_range() {
-    let tuning = FaceTuning::load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let tuning = FaceTuning::load(solvane_base::repo::game()).unwrap();
     let shown: Vec<&str> = crate::front::appearance::GROUPS
         .iter()
         .flat_map(|g| g.1.iter().copied())
@@ -668,7 +664,7 @@ fn glb_png_headers(path: &Path) -> Vec<(u32, u32, u8)> {
 
 #[test]
 fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
-    let peoples_root = metahumans(Path::new(env!("CARGO_MANIFEST_DIR"))).join("peoples");
+    let peoples_root = metahumans(solvane_base::repo::game()).join("peoples");
     if !peoples_root.is_dir() {
         // CI sparse-checkout skips assets/metahuman/peoples/.
         return;
@@ -743,7 +739,7 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
 #[test]
 #[ignore = "slow: dresses all 46 new beard GLBs through real Engine loader"]
 fn all_46_new_beards_dress_cleanly_through_engine() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = solvane_base::repo::game();
     let mut dressed = 0usize;
 
     for p in PEOPLES {
@@ -884,7 +880,7 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
 #[test]
 #[ignore = "slow: dresses all 15 overhauled legacy beard GLBs through real Engine loader"]
 fn all_15_legacy_beards_dress_cleanly_through_engine() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = solvane_base::repo::game();
     let mut dressed = 0usize;
 
     for p in PEOPLES {

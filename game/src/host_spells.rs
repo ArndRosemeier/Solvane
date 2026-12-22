@@ -7,8 +7,9 @@
 //! (`world.json` `utility_tags`). Which class utilities a player can cast
 //! is [`utility_works`].
 
-use super::{flat, Event, Host, Refused};
+use super::{Event, Host, Refused};
 use crate::intent::{Intent, PlayerId};
+use solvane_base::flat;
 use solvane_rules::data::{Effects, Rarity};
 use solvane_rules::inventory::{ItemOp, Thing};
 use solvane_rules::{FightEvent, UnitId};
@@ -114,7 +115,10 @@ impl Host {
         }
         if let Some(rarity) = fx.conjure_weapon {
             let to = self.armed(who);
-            let item = self.conjured_for(who, to, rarity).map_err(|_| Refused::CantNow)?;
+            let item = self.conjured_for(who, to, rarity).map_err(|e| {
+                crate::glog!("solvane: conjuring a weapon: {e}");
+                Refused::CantNow
+            })?;
             let mut bags = self.players[&to].inventory.clone();
             let take = ItemOp::Take { thing: Thing::Gear(Box::new(item)), count: 1 };
             if bags.apply(self.rules, take).is_err() {
@@ -143,7 +147,7 @@ impl Host {
                 .gravestone
                 .as_ref()
                 .filter(|s| p.dead_since.is_none() && s.world == self.world)
-                .map(|s| flat(s.feet, me.feet))
+                .map(|s| flat::dist(s.feet, me.feet))
                 .filter(|d| *d <= range)
         };
         let mut all: Vec<(PlayerId, f32)> = self
@@ -355,14 +359,11 @@ mod tests {
     use super::super::{Kit, Mechanism, OpenGround, TICK_HZ};
     use super::*;
     use crate::intent::{Cheat, Intent};
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap())
-    }
+    use solvane_rules::test_rules as rules;
 
     fn host() -> Host {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
@@ -396,7 +397,10 @@ mod tests {
         h.apply_intent(mage, Intent::Target(Some(unit as u32)));
         cast(&mut h, mage, "call_of_the_hero");
         let at = h.player(friend).unwrap().feet;
-        assert!(flat(at, [0.; 3]) < 2.0, "called to the mage's side: {at:?}");
+        assert!(
+            flat::dist(at, [0.; 3]) < 2.0,
+            "called to the mage's side: {at:?}"
+        );
     }
 
     #[test]
@@ -412,8 +416,12 @@ mod tests {
         cast(&mut h, necro, "summon_remains");
         let stone = h.player(friend).unwrap().kit.gravestone.clone().expect("the stone stays");
         // Before the necromancer (who faces +z), clear of the caster's body.
-        let d = flat(stone.feet, [0.; 3]);
-        assert!((1.0..2.5).contains(&d) && stone.feet[2] > 1.0, "in front of the necromancer: {:?}", stone.feet);
+        let d = flat::dist(stone.feet, [0.; 3]);
+        assert!(
+            (1.0..2.5).contains(&d) && stone.feet[2] > 1.0,
+            "in front of the necromancer: {:?}",
+            stone.feet
+        );
     }
 
     #[test]
@@ -564,9 +572,15 @@ mod tests {
         let unit = h.player(friend).unwrap().unit;
         h.apply_intent(wiz, Intent::Target(Some(unit as u32)));
         cast(&mut h, wiz, "translocate");
-        assert!(flat(h.player(friend).unwrap().feet, [-40., 0., 10.]) < 0.5, "sent home");
+        assert!(
+            flat::dist(h.player(friend).unwrap().feet, [-40., 0., 10.]) < 0.5,
+            "sent home"
+        );
         cast(&mut h, wiz, "gate");
-        assert!(flat(h.player(wiz).unwrap().feet, [0.; 3]) < 0.5, "the wizard is home");
+        assert!(
+            flat::dist(h.player(wiz).unwrap().feet, [0.; 3]) < 0.5,
+            "the wizard is home"
+        );
     }
 
     #[test]

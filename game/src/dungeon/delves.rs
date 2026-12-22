@@ -1157,9 +1157,9 @@ mod tests {
     use super::*;
     use crate::intent::Intent;
     use solvane_rules::fight::{Pos, Space};
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
     #[test]
     fn moving_delves_keep_leaf_pintles_and_lid_pivots_fixed() {
@@ -1205,15 +1205,10 @@ mod tests {
         }
     }
 
-    fn rules() -> &'static Rules {
-        static RULES: OnceLock<Rules> = OnceLock::new();
-        RULES.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn delve_sites() -> Vec<solvane_areas::dungeon::DelveSpec> {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let bytes = std::fs::read(data.join("world/veridia/delves.json")).unwrap();
         #[derive(serde::Deserialize)]
         struct Book {
@@ -1939,8 +1934,8 @@ mod tests {
     }
 
     fn verify_delve_dressing_props(theme: &str) {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let props_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
+        let data = solvane_base::repo::data();
+        let props_dir = solvane_base::repo::game().join("assets/props");
         let dressing =
             crate::dungeon::hollow::delve_props(&data.join("looks/dungeons"), theme).unwrap();
         for (name, look) in &dressing.props {
@@ -1966,7 +1961,7 @@ mod tests {
         for theme in themes {
             verify_delve_dressing_props(&theme);
         }
-        let props_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
+        let props_dir = solvane_base::repo::game().join("assets/props");
         for rel in [
             "dungeon/prop_dungeon_portcullis.glb",
             "dungeon/prop_dungeon_cell_door.glb",
@@ -2025,7 +2020,7 @@ mod tests {
     #[test]
     #[ignore = "slow: loads real Veridia continent and verifies delves on live terrain"]
     fn real_map_delves_survey() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let area = crate::land::game_area().unwrap();
         let land = crate::land::game_continent(&data, area, 8.0).unwrap();
         let sites = delve_sites();

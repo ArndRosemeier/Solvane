@@ -8,9 +8,7 @@ use solvane_rules::data::{Rarity, Resource};
 use solvane_rules::load::Rules;
 use solvane_rules::sheet::GearSpec;
 
-fn rules() -> Rules {
-    Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).expect("data/ loads")
-}
+use solvane_rules::test_rules as rules;
 
 fn sheet(r: &Rules, class: &str, level: u32) -> solvane_rules::sheet::Sheet {
     let gear = GearSpec {
@@ -757,10 +755,27 @@ fn old_picks_on_summons_are_dropped() {
         ("summon_elemental", &["warding", "hardy_bond"]),
         ("elemental_bolt", &["burning"]),
     ]);
-    let now = r.drop_misfits("magician", &old);
+    let now = r.drop_misfits("magician", 30, &old);
     assert_eq!(now["summon_elemental"], vec!["hardy_bond".to_string()]);
     assert_eq!(now["elemental_bolt"], old["elemental_bolt"]);
     let mut s = sheet(&r, "magician", 30);
     assert!(r.apply_augments(&mut s.clone(), "magician", &old).is_err());
     r.apply_augments(&mut s, "magician", &now).unwrap();
+}
+
+/// A character set to a lower level keeps only what it still has.
+#[test]
+fn picks_past_a_lower_level_are_dropped() {
+    let r = rules();
+    let all = r.class("magician").unwrap().abilities.clone();
+    let old: Picks = (all.iter())
+        .filter(|a| r.augment_fits("magician", a, "burning").is_ok())
+        .map(|a| (a.id.clone(), vec!["burning".to_string()]))
+        .collect();
+    for level in [1, 4, 10, 30] {
+        let now = r.drop_misfits("magician", level, &old);
+        r.apply_augments(&mut sheet(&r, "magician", level), "magician", &now).unwrap();
+        let points = r.augment_points("magician", level).unwrap() as usize;
+        assert!(now.values().map(Vec::len).sum::<usize>() <= points);
+    }
 }

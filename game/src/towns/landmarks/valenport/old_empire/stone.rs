@@ -9,6 +9,7 @@ use crate::land::{add_arch, add_box};
 use engine::masonry::{masonry_arch, masonry_box, Architecture, Masonry, Shear, Tower};
 use engine::prelude::*;
 use engine::rng::SplitMix64;
+use solvane_base::flat;
 use std::f32::consts::TAU;
 
 /// Out to here the stonework is drawn block by block, m.
@@ -424,8 +425,11 @@ impl Figure {
         let mut mesh = crate::material_assets::mesh(root.join(self.file()), &root)?;
         weather(&mut mesh)?;
         // A carving faces its own -Z.
-        let yaw = (-front.x).atan2(-front.y).to_degrees();
-        art.levels(vec![(mesh, FIGURE_M)], Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw));
+        let yaw = flat::yaw_of(-front);
+        art.levels(
+            vec![(mesh, FIGURE_M)],
+            Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw),
+        );
         Ok(())
     }
 }

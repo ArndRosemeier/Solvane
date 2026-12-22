@@ -30,7 +30,7 @@ impl Host {
                 p.kit.set_progress(solvane_rules::Progress::at(level));
                 p.inventory.owner.level = level;
                 let class = p.kit.class.clone();
-                p.kit.untrained.clear();
+                super::host_augments::fit_to_level(self.rules, &mut p.kit, level);
                 self.refit(who);
                 self.fight.refill(unit);
                 // Abilities that come with the levels gained, as at level-ups.

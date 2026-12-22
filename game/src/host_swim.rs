@@ -169,11 +169,7 @@ mod tests {
     use crate::intent::Intent;
 
     fn host() -> (Host, PlayerId) {
-        static R: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-        let rules = R.get_or_init(|| {
-            Rules::load(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data"))
-                .unwrap()
-        });
+        let rules = solvane_rules::test_rules();
         let mut h = Host::new(rules, crate::host::OpenGround, "Downs", vec![]);
         let me = h.join("swimmer", [0.0, 0.0, 0.0], 0.0);
         (h, me)

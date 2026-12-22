@@ -305,7 +305,7 @@ fn one() -> f32 {
 
 impl WeatherFile {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let file: Self = crate::data_file::read_json(path)?;
+        let file: Self = solvane_base::files::read_json(path)?;
         file.validate()
             .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(file)
@@ -567,7 +567,7 @@ impl WeatherOverride {
     }
 
     pub fn from_env() -> Result<Option<Self>, String> {
-        let val = std::env::var("SOLVANE_WEATHER").ok();
+        let val = engine::env::text("SOLVANE_WEATHER");
         Self::from_setting(val.as_deref())
     }
 
@@ -2264,20 +2264,16 @@ fn next_unit(state: &mut u64) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
-
-    fn data_dir() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
+    
 
     fn load_weather() -> WeatherFile {
-        WeatherFile::load(&data_dir().join("world/veridia/weather.json")).unwrap()
+        WeatherFile::load(&solvane_base::repo::data().join("world/veridia/weather.json")).unwrap()
     }
 
     #[test]
     fn weather_file_loads_and_covers_every_veridia_region() {
         let wf = load_weather();
-        let map = solvane_areas::world::WorldMap::load(&data_dir(), "veridia").unwrap();
+        let map = solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         for region in &map.regions {
             assert!(
                 wf.regions.contains_key(&region.biome),
@@ -2582,7 +2578,7 @@ mod tests {
     #[test]
     fn weather_json_validates_spots_and_map_places() {
         let mut wf = load_weather();
-        let map = solvane_areas::world::WorldMap::load(&data_dir(), "veridia").unwrap();
+        let map = solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         wf.resolve_places(&map).unwrap();
         let keep = wf
             .spots
@@ -2797,7 +2793,7 @@ mod tests {
     #[ignore = "slow: builds Veridia and the actual Underways"]
     fn the_underways_stay_sheltered_across_the_camera_probe_limit() {
         let area = crate::land::game_area().unwrap();
-        let c = crate::land::game_continent(&data_dir(), area, 8.).unwrap();
+        let c = crate::land::game_continent(solvane_base::repo::data(), area, 8.).unwrap();
         let weather = WeatherSystem::new(load_weather(), None);
         let w = c.dungeons.iter().find(|w| w.id() == "underways").unwrap();
         let mut crossings = 0;
@@ -2838,7 +2834,7 @@ mod tests {
     #[ignore = "slow: builds Veridia"]
     fn weather_stops_under_the_suncoast_vault_and_resumes_in_the_open() {
         let area = crate::land::game_area().unwrap();
-        let c = crate::land::game_continent(&data_dir(), area, 8.).unwrap();
+        let c = crate::land::game_continent(solvane_base::repo::data(), area, 8.).unwrap();
         let mut weather = WeatherSystem::new(load_weather(), None);
         let ground = |x, z| Vec3::new(x, c.height(x, z) + 1.7, z);
         let eye = ground(-618., 1707.);

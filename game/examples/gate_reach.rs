@@ -13,7 +13,6 @@ use solvane_game::ambient::CritterLand;
 use solvane_game::encounters::CreatureLooks;
 use solvane_rules::Rules;
 use std::io::Write;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 fn main() -> Result<(), String> {
@@ -22,7 +21,7 @@ fn main() -> Result<(), String> {
     let out = a.get(2).cloned().unwrap_or_else(|| "gate_reach.ppm".into());
     let size: f32 = a.get(3).and_then(|v| v.parse().ok()).unwrap_or(1800.0);
     let px: usize = a.get(4).and_then(|v| v.parse().ok()).unwrap_or(900);
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let rules = Rules::load(&data).map_err(|e| e.to_string())?;
     let mut looks =
         CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| e.to_string())?;

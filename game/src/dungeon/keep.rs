@@ -367,7 +367,6 @@ impl Gatehouse {
 mod tests {
     use super::*;
 
-    use crate::dungeon::host_rules;
 
     #[test]
     fn one_gate_body_moves_above_full_headroom() {
@@ -390,7 +389,7 @@ mod tests {
     #[test]
     #[ignore = "slow: builds Veridia, the masonry, visibility and walk maps"]
     fn fen_road_postern_and_portcullis_share_the_real_ground() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land =
             crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let land = std::sync::Arc::new(land);
@@ -478,7 +477,7 @@ mod tests {
         // The piers beside the feast table must actually break Malrik's cast.
         assert!(cover.blocks(eyes(0., 37.), eyes(-4.2, 27.)));
         assert!(!cover.blocks(eyes(0., 37.), eyes(-4.2, 33.)));
-        let mut host = Host::new(host_rules(), crate::host::OpenGround, "Keep", vec![]);
+        let mut host = Host::new(solvane_rules::test_rules(), crate::host::OpenGround, "Keep", vec![]);
         plan.rules.install(&mut host).unwrap();
         let site = Site(at);
         let mut start = Vec2::new(0., -23.);
@@ -613,7 +612,7 @@ mod tests {
         let data_file = crate::wonders::WondersFile::load(&data).unwrap();
         let prepared = crate::wonders::prepare(&data_file, &land.dungeons)
             .unwrap()
-            .with_built_sites(&data_file, &[&plan.rules])
+            .with_built_sites(&data_file, &[&plan.rules, &super::super::thornwall::Plan::prepare(&land).unwrap().rules()])
             .unwrap();
         for (id, eye) in [
             ("duskhollow_last_toast", eyes(2., 35.6)),

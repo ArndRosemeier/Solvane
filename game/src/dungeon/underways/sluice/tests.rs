@@ -14,7 +14,7 @@ fn chamber() -> (Warren, Site, Host) {
     .unwrap();
     let site = Site::locate(&w).unwrap();
     let mut host = Host::new(
-        crate::dungeon::host_rules(),
+        solvane_rules::test_rules(),
         OpenGround,
         "Cinderwick",
         vec![],
@@ -113,7 +113,7 @@ fn the_moving_grille_and_its_body_clear_together() -> EngineResult<()> {
     assert!(world.world_transform(gate.float)?.w_axis.y > s.float.y + 1.);
     let snapshot = Publisher::new().snapshot(&h, 0.);
     let mut mirror = Host::from_snapshot(
-        crate::dungeon::host_rules(),
+        solvane_rules::test_rules(),
         OpenGround,
         "Cinderwick",
         vec![],

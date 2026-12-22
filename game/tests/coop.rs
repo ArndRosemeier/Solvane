@@ -7,18 +7,11 @@ use solvane_game::host::{Event, Host, Kit, OpenGround};
 use solvane_game::intent::{Intent, PlayerId};
 use solvane_rules::fight::FightEvent;
 use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter};
-use solvane_rules::{Rules, UnitId};
-use std::path::PathBuf;
-use std::sync::OnceLock;
+use solvane_rules::UnitId;
 
 const BUILD: &str = "test";
 
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| {
-        Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-    })
-}
+use solvane_rules::test_rules as rules;
 
 fn character(name: &str, people: &str, class: &str, level: u32) -> CharacterSave {
     let r = rules();
@@ -614,7 +607,7 @@ fn summoned_elemental_follows_and_replicates() {
         assert!((a - b).abs() <= 0.0051);
     }
     let looks = solvane_game::encounters::CreatureLooks::load(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/looks/creatures.json"),
+        &solvane_base::repo::data().join("looks/creatures.json"),
     )
     .unwrap();
     for p in &rules().mobs.pets {
@@ -633,9 +626,9 @@ fn a_full_world_opens_once_and_a_late_guest_keeps_up() {
     use std::time::{Duration, Instant};
 
     let relay = Relay::new();
-    let live = std::env::var("SOLVANE_TEST_LIVE_HUB").as_deref() == Ok("1");
+    let live = engine::env::flag("SOLVANE_TEST_LIVE_HUB", false);
     let config =
-        live.then(|| HubConfig::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap());
+        live.then(|| HubConfig::load(solvane_base::repo::game()).unwrap());
     let connect = |name| match &config {
         Some(cfg) => cfg.connect(name),
         None => memory_hub(&relay, name),

@@ -370,6 +370,7 @@
       ],
       "cast": 1.8,
       "target": "ally",
+      "pet_first": true,
       "spell": true,
       "effects": {
         "statuses": [
@@ -391,7 +392,7 @@
           }
         ]
       },
-      "description": "Hasten the melee attacks of an ally or your pet.",
+      "description": "Hasten the melee attacks of an ally. With no ally selected, your pet gets it.",
       "note": "35% at Lv 24 growing toward 45%.",
       "range": 30
     },

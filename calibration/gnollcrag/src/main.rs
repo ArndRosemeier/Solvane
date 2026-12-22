@@ -14,6 +14,7 @@
 //! bright work light reaching that far).
 //!
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
+use engine::flat;
 use engine::glam::Vec2;
 use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
@@ -191,7 +192,7 @@ fn main() -> EngineResult<()> {
             };
             frame_no += 1;
             let d = look - eye;
-            let yaw = d.x.atan2(d.z).to_degrees();
+            let yaw = flat::yaw_of(d);
             let pitch = d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees();
             world.look_first_person(eye, yaw, pitch);
             // GNOLL_LANTERN=1: the player's lantern at the camera's hip;

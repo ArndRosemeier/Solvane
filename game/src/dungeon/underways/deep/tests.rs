@@ -1,9 +1,8 @@
 use super::*;
 use crate::dungeon::{hollow::in_route, DungeonLooks};
-use std::path::Path;
 
 fn data() -> (Warren, DungeonLooks) {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let dir = solvane_base::repo::data();
     let w = Warren::load(&dir.join("dungeons"), super::super::ID).unwrap();
     let looks = DungeonLooks::for_warren(&dir.join("looks/dungeons"), &w).unwrap();
     (w, looks)
@@ -76,7 +75,7 @@ fn the_deep_landmarks_keep_the_crossings_and_the_ladder_lips_clear() {
 fn each_district_reuses_its_own_stock_without_blocking_a_route() {
     let (w, looks) = data();
     let (_, second) = data();
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/looks/dungeons");
+    let dir = solvane_base::repo::data().join("looks/dungeons");
     let authored = DungeonLooks::load(&dir, w.id())
         .unwrap()
         .dressing

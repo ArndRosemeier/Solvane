@@ -185,7 +185,7 @@ fn companions_follow_the_climb_and_wait_for_the_latch() {
     use crate::intent::Intent;
 
     let mut host = Host::new(
-        crate::dungeon::host_rules(),
+        solvane_rules::test_rules(),
         OpenGround,
         "Cinderwick",
         vec![],
@@ -290,7 +290,7 @@ fn underways_guests_get_a_floor_on_the_leaders_side_of_the_hatch() {
 
     let w = underways();
     let mut h = Host::new(
-        crate::dungeon::host_rules(),
+        solvane_rules::test_rules(),
         OpenGround,
         "Cinderwick",
         vec![],

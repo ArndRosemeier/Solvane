@@ -5,6 +5,7 @@ use super::{
 };
 use serde::Deserialize;
 use solvane_areas::dungeon::{Beat, DelvePlan, HollowRole, PieceKind, Warren};
+use solvane_base::flat::{self, Frame, Turn};
 use solvane_rules::Rules;
 
 mod corridor;
@@ -108,9 +109,8 @@ fn walk_way_in(
 ) -> Option<Patrol> {
     let (toward, way) = incoming?;
     let r = chamber_radius(w, *toward);
-    let far = |p: [f32; 3]| {
-        (p[0] - toward[0]).hypot(p[2] - toward[2]) < r || corridor::near_another(homes, at, p, keep_off)
-    };
+    let far =
+        |p: [f32; 3]| flat::dist(p, toward) < r || corridor::near_another(homes, at, p, keep_off);
     corridor::walk(w, way, far, at, mobs)
 }
 
@@ -149,15 +149,13 @@ fn delve_walk(
         if quiet_beat(other.beat) {
             return None;
         }
-        let near = |q: [f32; 3], c: [f32; 3]| (q[0] - c[0]).hypot(q[2] - c[2]);
+        let near = |q: [f32; 3], c: [f32; 3]| flat::dist(q, c);
         let mut way = p.points.clone();
         if near(way[0], room.center) > near(way[way.len() - 1], room.center) {
             way.reverse();
         }
         let far = |q: [f32; 3]| {
-            let (sin, cos) = other.yaw_deg.to_radians().sin_cos();
-            let (dx, dz) = (q[0] - other.center[0], q[2] - other.center[2]);
-            let (lx, lz) = (dx * cos - dz * sin, dx * sin + dz * cos);
+            let [lx, lz] = Frame::new(other.center, other.yaw_deg).to_own(q);
             (lx.abs() < other.half[0] && lz.abs() < other.half[2])
                 || delve.hazards.iter().any(|h| near(q, h.center) < h.radius_m + 1.0)
                 || delve.sumps.iter().any(|s| near(q, s.center) < s.radius_m + 1.0)
@@ -259,9 +257,8 @@ impl EncountersFile {
             }
             // The dressing leaves the central 3.2 m clear. Work in the frame
             // of the incoming tunnel, even at the last bend of a side route.
-            let (sin, cos) = yaw.sin_cos();
-            let offset =
-                |across: f32, along: f32| [across * cos + along * sin, along * cos - across * sin];
+            let turn = Turn::rad(yaw);
+            let offset = |across: f32, along: f32| turn.to_world([across, along]);
             let mut patrol = None;
             match role {
                 HollowRole::Ambush => {
@@ -541,8 +538,8 @@ mod tests {
 
     #[test]
     fn hollow_rosters_cover_every_tier_and_named_rewards_are_personal() {
-        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&data).unwrap();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let mut elements = BTreeSet::new();
@@ -605,8 +602,8 @@ mod tests {
     #[ignore = "slow: 140 ms at opt-level 0 since the walkers' walks are tried on the carve (2026-12-20)"]
     fn hollow_camps_follow_the_route_without_renumbering_saves() {
         use HollowRole::*;
-        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&data).unwrap();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let sites = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.).unwrap();
@@ -680,7 +677,7 @@ mod tests {
                     let floors = p.floors.as_ref().unwrap();
                     assert_eq!(floors.len(), p.route.len());
                     assert!((floors[0] - y).abs() < 0.5, "{site} {room}");
-                    let len: f32 = p.route.windows(2).map(|q| (q[0][0] - q[1][0]).hypot(q[0][1] - q[1][1])).sum();
+                    let len: f32 = p.route.windows(2).map(|q| flat::dist(q[0], q[1])).sum();
                     assert!(len >= 8., "{site} {room}");
                     for (i, mob) in camp.mobs.iter().enumerate() {
                         assert_eq!(mob.at, [0., i as f32 * 2.2]);
@@ -716,7 +713,7 @@ mod tests {
                     assert_eq!((a.level, b.level), (h.level + 1, h.level));
                     // Both on one flank, with room between them.
                     assert!(a.at[0] * b.at[0] + a.at[1] * b.at[1] > 0.);
-                    assert!((a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]) > 2.);
+                    assert!(flat::dist(a.at, b.at) > 2.);
                 }
             }
             assert!(occupied.next().is_none());
@@ -730,15 +727,20 @@ mod tests {
             let social = &rules.ai.social;
             for (i, a) in camps.iter().enumerate() {
                 for b in &camps[..i] {
-                    let distance = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
+                    let distance = flat::dist(a.at, b.at);
                     assert!(distance - 2. * 3.2 > social.link_radius.max(social.help_call.radius));
                 }
                 let Some(p) = &a.patrol else { continue };
                 for b in camps.iter().filter(|b| b.id != a.id) {
                     for q in &p.route {
                         let at = [a.at[0] + q[0], a.at[1] + q[1]];
-                        let distance = (at[0] - b.at[0]).hypot(at[1] - b.at[1]);
-                        assert!(distance >= social.link_radius + 3.2 - 0.6, "{} by {}", a.id, b.id);
+                        let distance = flat::dist(at, b.at);
+                        assert!(
+                            distance >= social.link_radius + 3.2 - 0.6,
+                            "{} by {}",
+                            a.id,
+                            b.id
+                        );
                     }
                 }
             }
@@ -748,8 +750,8 @@ mod tests {
     #[test]
     #[ignore = "slow: 100 to 140 ms on a cloud container (2026-12-20)"]
     fn delve_rosters_build_valid_camps_for_each_delve() {
-        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&data).unwrap();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let delves = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();

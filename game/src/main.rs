@@ -39,6 +39,7 @@ use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::overland_cells::Population;
 use solvane_areas::destinations::{Destinations, Starts};
+use solvane_base::flat;
 use solvane_game::bard_music::{BardMusic, Heard};
 use solvane_game::bodies::{self, Con, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
@@ -54,7 +55,7 @@ use solvane_game::front::{self, Front, FrontOut, Open, Step};
 use solvane_game::fx::{Blows, Bodies, Body, SpellFx, Stage};
 use solvane_game::gate::{Gate, GatePick};
 use solvane_game::held::Held;
-use solvane_game::host::{Event, Host, Motion, TICK_HZ};
+use solvane_game::host::{Books, Event, Host, Motion, TICK_HZ};
 use solvane_game::intent::{Cheat, Intent, PlayerId};
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
@@ -750,7 +751,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
     let air = l
         .atmosphere
         .as_ref()
-        .filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"));
+        .filter(|_| engine::env::flag("SOLVANE_AIR", true));
     let fog = if air.is_some() { 0.0 } else { l.air };
     let weather = SkyWeather {
         cover: l.clouds.cover,
@@ -763,7 +764,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
     let shapes = l
         .cloud_shapes
         .as_ref()
-        .filter(|_| std::env::var("SOLVANE_CLOUDS").map_or(true, |v| v != "flat"));
+        .filter(|_| engine::env::text("SOLVANE_CLOUDS").as_deref() != Some("flat"));
     world.set_volumetric_clouds(shapes.map(|c| {
         let clouds = VolumetricClouds::cumulus()
             .bottom(c.bottom_m)
@@ -2041,7 +2042,7 @@ fn prepare_play(
         solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo,
         veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
-    let WorldBooks { mut start, hour, quest_book, mut folk, world_dir, air_follow, aug_ui,
+    let WorldBooks { mut start, hour, books, quest_book, mut folk, world_dir, air_follow, aug_ui,
         bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
         wonders_ui, } =
         prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area)?;
@@ -2070,7 +2071,7 @@ fn prepare_play(
         prepare_map_and_bot(&continent, &pockets_plan, &character, peril, gm_source, &map_towns, feet0, &book, style, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
 
     let CoopStart { relay, make, } =
-        start_coop(&host, &quest_book, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
+        start_coop(&host, &books, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
     let stand_in = stand_in_host(rules, &map_towns, &area, &continent, &world_map, &sites);
     let PartyAndHud { my_name, local_friend, continuing, bard_music, body, cam, code_file,
         companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless,
@@ -2101,7 +2102,7 @@ fn prepare_play(
         let mut h = stand_in().with_continent(area.map.continent.clone());
         world_sites.install(&mut h).map_err(bad)?;
         h.set_travel_nodes(host.travel_nodes().to_vec()).map_err(bad)?;
-        h.set_quests(quest_book.clone());
+        h.set_books(&books);
         solvane_game::camps::spawn(
             &mut h,
             camps,
@@ -3026,6 +3027,7 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
 struct WorldBooks {
     start: solvane_areas::data::Start,
     hour: f32,
+    books: Books,
     quest_book: Arc<QuestBook>,
     folk: Folk,
     world_dir: std::path::PathBuf,
@@ -3048,7 +3050,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
     let air_follow = light
         .atmosphere
         .clone()
-        .filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"))
+        .filter(|_| engine::env::flag("SOLVANE_AIR", true))
         .map(solvane_game::look::AirFollow::new);
     let hour = setting("SOLVANE_HOUR")
         .and_then(|h| h.parse::<f32>().ok())
@@ -3065,7 +3067,8 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
     let weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
-    let quest_book = world_books(host, continent, rules, &world_dir)?;
+    let books = world_books(host, continent, rules, &world_dir)?;
+    let quest_book = books.quests.clone();
     let folk = Folk::new(
         &root(),
         FolkSpec::load(&root()).map_err(bad)?,
@@ -3111,33 +3114,17 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .start
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
-    Ok(WorldBooks { start, hour, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
+    Ok(WorldBooks { start, hour, books, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
 }
 
 /// The world's named people's quests, the passages and the towns' markets,
 /// on the host (the game and the standalone server alike).
-fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Arc<QuestBook>> {
+fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
-    host.set_quests(quest_book.clone());
+    let books = Books::of(&continent.map, quest_book).map_err(bad)?;
+    host.set_books(&books);
     host.validate_passages().map_err(bad)?;
-    host.set_quest_places(solvane_game::host::quest_places(&continent.map, &quest_book).map_err(bad)?);
-    // Every town's market: its region's level band, and whether it is a capital.
-    host.set_markets(
-        (continent.map.places.iter())
-            .filter(|p| p.culture.is_some())
-            .filter_map(|p| {
-                let r = continent.map.regions.iter().find(|r| r.id == p.region)?;
-                Some((
-                    p.id.clone(),
-                    solvane_rules::trade::Market {
-                        levels: r.levels,
-                        capital: p.size.as_deref() == Some("capital"),
-                    },
-                ))
-            })
-            .collect(),
-    );
-    Ok(quest_book)
+    Ok(books)
 }
 
 /// What `gate_and_start` hands on to the rest of the setup.
@@ -3188,15 +3175,13 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
         if let Some(way) = continent.route(place.at, [0.0, 0.0]) {
             if way.len() > 1 {
                 start.at = way[0];
-                start.yaw_deg = (way[1][0] - way[0][0])
-                    .atan2(way[1][1] - way[0][1])
-                    .to_degrees();
+                start.yaw_deg = flat::yaw_to(way[0], way[1]);
             }
             // A town: start out on that road past its wall, facing the gate,
             // not in the market among the stalls.
             if let Some(r) = place.footprint_m {
                 let reach = r + 30.0;
-                let far = |q: &[f32; 2]| (q[0] - place.at[0]).hypot(q[1] - place.at[1]);
+                let far = |q: &[f32; 2]| flat::dist(q, place.at);
                 // Where the road first crosses the circle `reach` round the town.
                 let cross = way.windows(2).find_map(|s| {
                     let (a, b) = (far(&s[0]), far(&s[1]));
@@ -3211,7 +3196,7 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
                 if let Some(q) = cross {
                     start.at = q;
                     let (dx, dz) = (place.at[0] - q[0], place.at[1] - q[1]);
-                    start.yaw_deg = dx.atan2(dz).to_degrees();
+                    start.yaw_deg = flat::yaw_of([dx, dz]);
                 }
             }
         }
@@ -3295,7 +3280,7 @@ fn shot_starts(map_towns: &solvane_game::towns::MapTowns, camp_sites: &Vec<(Stri
             let away = Vec2::new(bearing.to_radians().sin(), bearing.to_radians().cos());
             let stand = at + away * (dist + 30.0);
             start.at = stand.to_array();
-            start.yaw_deg = (-away.x).atan2(-away.y).to_degrees();
+            start.yaw_deg = flat::yaw_of(-away);
             let eye = n.get(3).copied().unwrap_or(*dist);
             Some((
                 at,
@@ -3371,7 +3356,7 @@ fn shot_starts(map_towns: &solvane_game::towns::MapTowns, camp_sites: &Vec<(Stri
         let at = site + back * 45.0;
         start_floor = None;
         start.at = [at.x, at.y];
-        start.yaw_deg = (site.x - at.x).atan2(site.y - at.y).to_degrees();
+        start.yaw_deg = flat::yaw_to(at, site);
     }
     Ok(ShotStarts { start_floor, camp_shot, camp_eye_away })
 }
@@ -3991,12 +3976,12 @@ struct CoopStart {
 }
 
 /// Co-op (alpha M6): the relay, and how a host world is made for a guest.
-fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, world_sites: &WorldSites, map_towns: &Arc<solvane_game::towns::MapTowns>, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, world_map: &Arc<solvane_areas::world::WorldMap>, sites: &Vec<solvane_areas::Site>, rules: &'static Rules) -> EngineResult<CoopStart> {
+fn start_coop(host: &Host, books: &Books, world_sites: &WorldSites, map_towns: &Arc<solvane_game::towns::MapTowns>, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, world_map: &Arc<solvane_areas::world::WorldMap>, sites: &Vec<solvane_areas::Site>, rules: &'static Rules) -> EngineResult<CoopStart> {
     // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
     let relay = net::Relay::new();
     let make: Box<dyn Fn(&solvane_game::host::WorldSnap, PlayerId) -> Result<Host, String> + Send> = Box::new({
         let map_nodes = host.travel_nodes().to_vec();
-        let people = quest_book.clone();
+        let books = books.clone();
         let world_sites = world_sites.clone();
         let map_towns = map_towns.clone();
         let area = area.clone();
@@ -4019,7 +4004,7 @@ fn start_coop(host: &Host, quest_book: &Arc<QuestBook>, world_sites: &WorldSites
             .and_then(|mut h| {
                 // A guest quotes the same desks from local data. Only the host accepts payment.
                 h.set_travel_nodes(map_nodes.clone())?;
-                h.set_quests(people.clone());
+                h.set_books(&books);
                 let mut h = h.with_world_map(world_map.clone());
                 world_sites.install(&mut h)?;
                 Ok(h)
@@ -4661,17 +4646,14 @@ fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerI
     }
     (host.players())
         .filter(|(id, p)| *id != who && p.dead_since.is_none())
-        .map(|(id, p)| ((p.feet[0] - me.feet[0]).hypot(p.feet[2] - me.feet[2]), id))
+        .map(|(id, p)| (flat::dist(p.feet, me.feet), id))
         .filter(|(d, _)| *d <= solvane_game::host::TRADE_M)
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, id)| id)
 }
 
 #[cfg(test)]
-fn test_rules() -> &'static Rules {
-    static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-    RULES.get_or_init(|| Rules::load(root().join("../data")).unwrap())
-}
+use solvane_rules::test_rules;
 
 /// Arnd (2026-12-21): two harpies of Harpy Ledges stood inside the tor.
 /// Every perched mob of the world's camps stands on the top of the stone.

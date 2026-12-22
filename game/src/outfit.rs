@@ -194,8 +194,12 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     let mut out: Vec<Wear> = vec![];
     for item in wearable(inv, rules.items.durability.broken_at) {
         let (id, ilvl) = (&item.base, item.ilvl);
-        let Ok(base) = rules.base(id) else {
-            continue;
+        let base = match rules.base(id) {
+            Ok(base) => base,
+            Err(e) => {
+                crate::glog!("solvane: a worn {id} cannot be shown: {e}");
+                continue;
+            }
         };
         let Some(weight) = base.armor_weight else {
             continue;
@@ -561,9 +565,7 @@ impl Closet {
             for mesh in &mut model.meshes {
                 headwear::fit(mesh);
             }
-            let text = std::fs::read_to_string(&json)?;
-            let file = serde_json::from_str(&text)
-                .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", json.display())))?;
+            let file = solvane_base::files::read_json(&json).map_err(EngineError::InvalidValue)?;
             self.garments
                 .insert(id.to_string(), Garment { model, file });
         }
@@ -737,10 +739,6 @@ mod tests {
     use crate::host::starting_inventory;
     use crate::intent::PlayerId;
 
-    fn game() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    }
-
     #[test]
     fn a_mask_only_covers_skin_where_its_garment_is_still_drawn() {
         let skin = [Vec3::ZERO, Vec3::X, Vec3::Y];
@@ -780,7 +778,7 @@ mod tests {
     #[test]
     #[ignore = "slow: load every character, glove shell and mail skirt"]
     fn armour_fit_on_exported_bodies() {
-        for (id, base) in crate::character::Base::all(&game()).unwrap() {
+        for (id, base) in crate::character::Base::all(solvane_base::repo::game()).unwrap() {
             let body = Arc::new(base.model().unwrap());
             let wardrobe = Wardrobe::new(&base.garments(), body.clone());
             let mut closet = wardrobe.closet.lock().unwrap();
@@ -839,8 +837,8 @@ mod tests {
     #[ignore = "loads the rules and starter kit"]
     fn same_tier_swaps_refresh_the_dye_and_trim() {
         use solvane_rules::{data::Rarity, inventory::Thing, ItemOp, ItemSpec};
-        let rules = Rules::load(game().join("../data")).unwrap();
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let mut inv = starting_inventory(&rules, "wizard", 1, PlayerId(0), 1).unwrap();
         let mut request = OutfitRequest::default();
         let spec = ItemSpec {
@@ -880,8 +878,8 @@ mod tests {
     fn wardrobe_reuses_unchanged_gear_and_tracks_breaks_and_repairs() {
         use solvane_rules::inventory::{paperdoll_index, Loc};
         use solvane_rules::items::Slot;
-        let rules = Rules::load(game().join("../data")).unwrap();
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let mut inv = starting_inventory(&rules, "paladin", 10, PlayerId(0), 1).unwrap();
         let mut request = OutfitRequest::default();
         request.update(&rules, &looks, &inv);
@@ -901,7 +899,7 @@ mod tests {
 
         // Simulate a fitting still in progress when the chest is repaired.
         // The old receiver must remain the only one, and its reply is stale.
-        let dir = crate::bodies::metahumans(&game());
+        let dir = crate::bodies::metahumans(solvane_base::repo::game());
         let body = Arc::new(
             AnimatedModel::load_with(
                 dir.join("actors-player.glb"),
@@ -930,8 +928,8 @@ mod tests {
     #[test]
     #[ignore = "slow: 7000 ms here, over the 100 ms fast-test limit"]
     fn a_plate_kit_wears_plate_and_the_base_outfit_fills_the_rest() {
-        let rules = Box::leak(Box::new(Rules::load(game().join("../data")).unwrap()));
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let inv = starting_inventory(rules, "paladin", 10, PlayerId(0), 1).unwrap();
         let ids: Vec<String> = outfit(rules, &looks, &inv)
             .into_iter()
@@ -951,7 +949,7 @@ mod tests {
             !ids.iter().any(|i| i == "med-tunic"),
             "the cuirass covers the chest: {ids:?}"
         );
-        let dir = crate::bodies::metahumans(&game());
+        let dir = crate::bodies::metahumans(solvane_base::repo::game());
         let body = AnimatedModel::load_with(
             dir.join("actors-player.glb"),
             &dir,
@@ -1036,17 +1034,17 @@ mod tests {
     #[test]
     #[ignore = "slow: samples the starter outfit on the private player exports"]
     fn starter_leggings_stay_covered() {
-        let rules = Rules::load(game().join("../data")).unwrap();
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let inv = starting_inventory(&rules, "enchanter", 1, PlayerId(0), 1).unwrap();
         let wear = outfit(&rules, &looks, &inv);
         assert!(hem::exposed(&wear) && wear.iter().any(|w| w.id == "med-hose"));
         let limits: BTreeMap<String, [usize; 2]> =
             serde_json::from_str(include_str!("../clipping-baseline.json")).unwrap();
         let mut bad = vec![];
-        let only = std::env::var("GATE_BASES").ok();
+        let only = engine::env::text("GATE_BASES");
         let mut checked = 0;
-        for (id, base) in crate::character::Base::all(&game()).unwrap() {
+        for (id, base) in crate::character::Base::all(solvane_base::repo::game()).unwrap() {
             if only
                 .as_deref()
                 .is_some_and(|o| !o.split(',').any(|b| b == id))
@@ -1104,8 +1102,8 @@ mod tests {
         use solvane_rules::save::{Body, Look};
         use solvane_rules::{ItemOp, ItemSpec};
 
-        let rules = Rules::load(game().join("../data")).unwrap();
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let mut inv = starting_inventory(&rules, "wizard", 1, PlayerId(0), 1).unwrap();
         for id in ["cloth_legs", "cloth_head"] {
             let spec = ItemSpec {
@@ -1130,7 +1128,7 @@ mod tests {
             let from = inv.find(added).unwrap();
             inv.apply(&rules, ItemOp::Equip { from }).unwrap();
         }
-        let base = crate::character::Base::find(&game(), "human", Body::M).unwrap();
+        let base = crate::character::Base::find(solvane_base::repo::game(), "human", Body::M).unwrap();
         let look = Look {
             body: Body::M,
             height_m: base.height_m(),
@@ -1297,11 +1295,11 @@ mod tests {
         let times = sample_times(&body, clips, steps);
         let times: Vec<(&str, &[f32])> = times.iter().map(|(c, t)| (*c, t.as_slice())).collect();
         let (plain, plain_layers) = plain_model(base, body.clone(), wear);
-        if std::env::var_os("PLAIN").is_some() {
+        if engine::env::flag("PLAIN", false) {
             let all = engine::dress::clipping_in(&plain, &plain_layers, &times).expect("measures");
             return (all, engine::dress::Stretch::default());
         }
-        let inspect = std::env::var_os("GATE_EXPOSURE").is_some();
+        let inspect = engine::env::flag("GATE_EXPOSURE", false);
         let skin = inspect.then(|| {
             let i = body
                 .meshes
@@ -1314,7 +1312,7 @@ mod tests {
         w.dress_layered(wear).expect("dresses"); // garments read
         let t0 = std::time::Instant::now();
         let (model, layers) = w.dress_layered(wear).expect("dresses");
-        if std::env::var_os("TIMING").is_some() {
+        if engine::env::flag("TIMING", false) {
             println!("dress {:?}", t0.elapsed());
         }
         if let Some((i, original)) = skin {
@@ -1400,7 +1398,7 @@ mod tests {
 
     #[test]
     fn armour_dyes_change_independently_of_the_cut() {
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let mut styles = BTreeSet::new();
         for name in ["cloth", "leather", "chain", "plate"] {
             let chest = |tier, dyes| {
@@ -1431,9 +1429,9 @@ mod tests {
     #[test]
     #[ignore = "slow: load every character and armour shell, sample posed relief"]
     fn regalia_follows_the_exported_rigs() {
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let kits = kits(&looks);
-        for (id, base) in crate::character::Base::all(&game()).unwrap() {
+        for (id, base) in crate::character::Base::all(solvane_base::repo::game()).unwrap() {
             let body = base.model().unwrap();
             let motions: Vec<_> = ["idle", "walk", "jog"]
                 .iter()
@@ -1495,11 +1493,11 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn the_base_outfit_stays_over_the_skin_while_standing() {
-        let bases = crate::character::Base::all(&game()).unwrap();
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let bases = crate::character::Base::all(solvane_base::repo::game()).unwrap();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let (_, _, wear) = &kits(&looks)[0];
         let (r, tears) = clipping_of(&bases["human-f"], wear, &["idle"], 2);
-        if std::env::var_os("SPOTS").is_some() {
+        if engine::env::flag("SPOTS", false) {
             let body = AnimatedModel::load_with(
                 bases["human-f"].dir.join(&bases["human-f"].file),
                 &bases["human-f"].dir,
@@ -1541,9 +1539,9 @@ mod tests {
     #[ignore = "slow: dresses every base in every kit"]
     fn legs_never_show_through_any_kit() {
         const LIMIT_CM2: f32 = 10.0;
-        let bases = crate::character::Base::all(&game()).unwrap();
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
-        let only = std::env::var("GATE_BASES").ok();
+        let bases = crate::character::Base::all(solvane_base::repo::game()).unwrap();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
+        let only = engine::env::text("GATE_BASES");
         let mut bad = vec![];
         for (id, base) in &bases {
             if only
@@ -1578,19 +1576,19 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn every_base_wears_every_kit_without_clipping() {
-        let bases = crate::character::Base::all(&game()).unwrap();
-        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
-        let path = game().join("clipping-baseline.json");
+        let bases = crate::character::Base::all(solvane_base::repo::game()).unwrap();
+        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
+        let path = solvane_base::repo::game().join("clipping-baseline.json");
         let mut baseline: std::collections::BTreeMap<String, [usize; 2]> =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         let mut bad = vec![];
         let mut total = 0;
         let mut lowered = false;
-        let only = std::env::var("GATE_BASES").ok();
+        let only = engine::env::text("GATE_BASES");
         // Filter by silhouette for focused runs. A partial run must never
         // lower a limit shared with another tier.
-        let filter = std::env::var("GATE_KITS").ok();
-        assert!(filter.is_none() || std::env::var_os("GATE_UPDATE").is_none());
+        let filter = engine::env::text("GATE_KITS");
+        assert!(filter.is_none() || !engine::env::flag("GATE_UPDATE", false));
         let mut measured = 0;
         for (id, base) in &bases {
             if only
@@ -1649,7 +1647,7 @@ mod tests {
         }
         assert!(measured > 0, "no matching body or kit");
         println!("total {total}");
-        if lowered && std::env::var_os("GATE_UPDATE").is_some() && bad.is_empty() {
+        if lowered && engine::env::flag("GATE_UPDATE", false) && bad.is_empty() {
             let mut text = serde_json::to_string_pretty(&baseline).unwrap();
             text.push('\n');
             std::fs::write(&path, text).unwrap();

@@ -3,29 +3,22 @@ use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
-use std::path::PathBuf;
+use solvane_base::flat;
 use std::sync::Arc;
-
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
 
 #[test]
 #[ignore = "slow: 1893 ms here, over the 100 ms fast-test limit"]
 fn gnollcrag_warrens_fits_its_hill() {
-    let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").expect("warren");
-    let map = WorldMap::load(&data(), "veridia").expect("map");
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").expect("warren");
+    let map = WorldMap::load(solvane_base::repo::data(), "veridia").expect("map");
     let place = map
         .places
         .iter()
         .find(|p| p.id == w.file.place)
         .expect("its place is on the map");
     let yard = w.file.site.yard.at;
-    assert!(
-        (place.at[0] - yard[0]).hypot(place.at[1] - yard[2]) < 5.0,
-        "the place is the yard"
-    );
-    let patch = Arc::new(Area::load(&data().join("areas"), "suncoast_patch").expect("patch"));
+    assert!(flat::dist(place.at, yard) < 5.0, "the place is the yard");
+    let patch = Arc::new(Area::load(&solvane_base::repo::data().join("areas"), "suncoast_patch").expect("patch"));
     let c = Continent::new(map, Some(patch), 8.0);
     let problems = w.problems(|x, z| w.shape_height(x, z, c.height(x, z)));
     assert!(problems.is_empty(), "{problems:#?}");
@@ -77,7 +70,7 @@ fn gnollcrag_warrens_fits_its_hill() {
 #[test]
 fn the_mouth_is_cut_to_its_doorway() {
     use solvane_areas::dungeon::{DOOR_SQUARENESS, GATE_OVERLAP_M, GATE_SUNK_M};
-    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let w = Warren::load(&data.join("dungeons"), "gnollcrag_warrens").unwrap();
     let g = &w.file().gates[0];
     for end in [&g.outside, &g.inside] {
@@ -126,7 +119,7 @@ fn the_mouth_is_cut_to_its_doorway() {
 #[ignore = "slow: up to 83 ms here, too close to the 100 ms fast-test limit"]
 fn the_dug_rock_leaves_every_way_open() {
     use solvane_areas::dungeon::PieceKind;
-    let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap();
     let mut bad = vec![];
     let mut check = |what: &str, c: [f32; 3], ux: f32, uz: f32, half: f32| {
         let lane = (half - 0.9).clamp(0.4, 1.2);
@@ -212,7 +205,7 @@ fn the_dug_rock_leaves_every_way_open() {
 
 #[test]
 fn no_brazier_or_fire_stands_in_the_water() {
-    let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap();
     for s in w.light_spots() {
         if let Some(level) = w.water_level(s.at[0], s.at[2]) {
             assert!(
@@ -231,7 +224,7 @@ fn no_brazier_or_fire_stands_in_the_water() {
 #[ignore = "slow"]
 fn no_litter_of_the_pale_conclave_lies_on_a_shelf() {
     use solvane_areas::litter::{litter, SHELF_MIN_M};
-    let w = Warren::load(&data().join("dungeons"), "vault_of_the_pale_conclave").unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "vault_of_the_pale_conclave").unwrap();
     let shelves: Vec<_> = litter(&w)
         .into_iter()
         .filter(|l| {
@@ -246,7 +239,7 @@ fn no_litter_of_the_pale_conclave_lies_on_a_shelf() {
 #[ignore = "slow"]
 fn gnollcrag_floors_are_strewn_with_litter() {
     use solvane_areas::litter::{litter, LitterKind};
-    let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap();
     let t = std::time::Instant::now();
     let all = litter(&w);
     let took = t.elapsed();
@@ -268,7 +261,7 @@ fn gnollcrag_floors_are_strewn_with_litter() {
 
 #[test]
 fn shattered_fang_climbs_follow_daylight_both_ways() {
-    let w = Warren::load(&data().join("dungeons"), "ziggurat_of_the_shattered_fang").unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "ziggurat_of_the_shattered_fang").unwrap();
     let t = w.file().terraces.as_ref().unwrap();
     let [x, y, z] = t.summit;
     assert_eq!(t.climbs.len(), 2);

@@ -15,6 +15,7 @@ use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::{canopy::Grove, holds::Hold, Continent};
 use solvane_areas::world::WorldMap;
+use solvane_base::flat;
 use solvane_rules::world::WorldFile;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -188,7 +189,7 @@ impl Rules {
     /// checks it against itself.
     pub fn load(root: &Path) -> Result<Rules, String> {
         let path = root.join("../data/soundtrack.json");
-        let rules: Rules = crate::data_file::read_json(&path)?;
+        let rules: Rules = solvane_base::files::read_json(&path)?;
         rules
             .check()
             .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -402,7 +403,7 @@ impl Spot {
                 let d = if district == Some(i) {
                     0.
                 } else {
-                    let d = (p.at[0] - feet.x).hypot(p.at[1] - feet.z);
+                    let d = flat::dist(p.at, feet);
                     if d >= p.footprint_m? + edge {
                         return None;
                     }
@@ -1258,15 +1259,11 @@ impl TravelSong {
 mod tests {
     use super::*;
 
-    fn root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    }
-
     /// The way in: the song goes on while the world loads (another piece if
     /// one runs out), lingers after arrival, and gives way to a fight at once.
     #[test]
     fn the_travel_song_lingers_after_arrival_and_yields_to_a_fight() {
-        let rules = Rules::load(&root()).unwrap();
+        let rules = Rules::load(solvane_base::repo::game()).unwrap();
         let t = &rules.travel;
         assert!(rules
             .places
@@ -1348,7 +1345,7 @@ mod tests {
     }
 
     fn bench() -> Bench {
-        let rules = Arc::new(Rules::load(&root()).unwrap());
+        let rules = Arc::new(Rules::load(solvane_base::repo::game()).unwrap());
         Bench {
             director: Director::new(rules.clone(), 7),
             deck: Fake {
@@ -1396,13 +1393,13 @@ mod tests {
 
     #[test]
     fn the_data_fits_the_map_the_clock_and_the_files() {
-        let rules = Rules::load(&root()).unwrap();
-        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
-        let world = solvane_rules::Rules::load(&root().join("../data"))
+        let rules = Rules::load(solvane_base::repo::game()).unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+        let world = solvane_rules::Rules::load(solvane_base::repo::data())
             .unwrap()
             .world;
         rules.check_world(&map, &world).unwrap();
-        assert_eq!(missing_files(&root()), Vec::<PathBuf>::new());
+        assert_eq!(missing_files(solvane_base::repo::game()), Vec::<PathBuf>::new());
         // Every culture a town of the map has is either given music or left
         // to the land on purpose.
         let quiet = ["camp", "ruin"];
@@ -1516,7 +1513,7 @@ mod tests {
         b.run(&night, 300.0);
         assert_eq!(b.deck.list(Slot::Calm), Some("town_night"));
         // On the map: the village's ground is the town, a camp keeps the land's music.
-        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let at = |x: f32, z: f32, roofed| {
             Spot::in_map(
                 &b.deck.rules,
@@ -1538,7 +1535,7 @@ mod tests {
     fn canopy_music_follows_the_walk_from_the_market() {
         let b = bench();
         let rules = &b.deck.rules;
-        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         for (town, p) in map
             .places
             .iter()
@@ -1580,7 +1577,7 @@ mod tests {
     fn music_follows_every_hold_street_and_leaves_the_wilderness_alone() {
         let b = bench();
         let rules = &b.deck.rules;
-        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let mut count = 0;
         for (town, p) in map.places.iter().enumerate() {
             let Some(site) = &p.hold else { continue };
@@ -1642,7 +1639,7 @@ mod tests {
     #[ignore = "slow: 934 ms here, over the 100 ms fast-test limit"]
     fn a_piece_reaches_the_speakers_quietly() {
         let mut world = World::new();
-        let mut music = Soundtrack::load(&root(), 3).unwrap();
+        let mut music = Soundtrack::load(solvane_base::repo::game(), 3).unwrap();
         let now = wild(DOWNS, "day");
         // 20 s of the game, mixed as it goes (48 kHz without a device), in
         // blocks of one step (0.05 s, 2400 frames, stereo).

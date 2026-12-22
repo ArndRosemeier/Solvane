@@ -1,6 +1,7 @@
 //! The same recipe drives a portal in the world and the flight through it.
 use super::*;
 use solvane_areas::embassies::{CITIES, HUB};
+use solvane_base::flat;
 
 /// The journey a released spirit takes from its body to its bind point.
 const RELEASE: &str = "release";
@@ -363,12 +364,7 @@ impl Portals {
         let centre = camera.target();
         let back = camera.eye() - centre;
         let size = &self.looks.doorway;
-        let entry = flight::Entry::new(
-            camera,
-            centre,
-            back.x.atan2(back.z).to_degrees(),
-            size.width_m,
-        );
+        let entry = flight::Entry::new(camera, centre, flat::yaw_of(back), size.width_m);
         let spirit = self.looks.journeys.styles[RELEASE];
         let passage = Passage {
             start: spirit,

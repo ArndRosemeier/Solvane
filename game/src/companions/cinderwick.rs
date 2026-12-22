@@ -2,9 +2,10 @@
 //! place the player next to each post, without testing pathfinding or rendering.
 use super::*;
 use crate::test_rules as rules;
+use solvane_base::flat;
 use solvane_game::field_guide::BadgeLead;
-use solvane_game::host::{services::Lore, DoorEnd, OpenGround, Stance, XpFrom};
-use solvane_rules::{quests::Reply, services::Offer, trade::Market};
+use solvane_game::host::{Books, services::Lore, DoorEnd, OpenGround, Stance, XpFrom};
+use solvane_rules::{quests::Reply, services::Offer};
 
 const TOWN: &str = "cinderwick";
 const RISSA: &str = "rissa_brass";
@@ -358,9 +359,9 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
     let (rissa, boro, mili) = (at(RISSA), at(BORO), at("mili_tongs"));
     assert!((rissa.distance(boro) - 160.).abs() < 10. && rissa.x - boro.x > 145.);
     assert!(mili.distance(boro) < 5.);
-    assert!(solvane_game::town_uses::uses_of(TOWN, &plan.plan).iter().any(|u|
-        u.kind == "smithy" && u.major() && (u.at[0] - boro.x).hypot(u.at[1] - boro.z) < 20.
-    ));
+    assert!(solvane_game::town_uses::uses_of(TOWN, &plan.plan)
+        .iter()
+        .any(|u| u.kind == "smithy" && u.major() && flat::dist(u.at, boro) < 20.));
     recover_at_market(&hero, homes["elf"], visits.0[RISSA]);
     let recruit = posts
         .iter()
@@ -384,10 +385,7 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
     ];
     let place = map.places.iter().find(|p| p.id == TOWN).unwrap();
     let region = map.regions.iter().find(|r| r.id == place.region).unwrap();
-    let market = Market {
-        levels: region.levels,
-        capital: place.size.as_deref() == Some("capital"),
-    };
+    let books = Books::of(&map, book.clone()).unwrap();
     let stations = solvane_game::embassies::stations(&land);
     let door = PortalLooks::load(&data.join("looks/portals.json"))
         .unwrap()
@@ -406,8 +404,7 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
                 ] {
                     let mut h =
                         Host::new(r, OpenGround, &region.name, vec![]).with_world_map(map.clone());
-                    h.set_quests(book.clone());
-                    h.set_markets(BTreeMap::from([(TOWN.into(), market)]));
+                    h.set_books(&books);
                     h.install_embassies(&stations, [door.width_m, door.height_m])
                         .unwrap();
                     for g in &posts {

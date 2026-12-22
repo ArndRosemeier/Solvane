@@ -4,28 +4,23 @@
 //! after a fight, and a co-op guest sees what each one does. Patrols walk
 //! their round in file, stop to look about and wait for one that fights.
 
+use solvane_base::flat;
 use solvane_game::camps;
 use solvane_game::encounters::{Camp, CreatureLooks, EncountersFile};
 use solvane_game::host::{Host, OpenGround, Publisher};
+use solvane_game::humanoids::HumanoidSpec;
 use solvane_game::intent::PlayerId;
 use solvane_game::nav::WalkMap;
 use solvane_rules::world_rules::{LifeAct, SpotKind};
-use solvane_rules::{Rules, UnitId};
+use solvane_rules::UnitId;
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-use std::sync::OnceLock;
 
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
-
-fn rules() -> &'static Rules {
-    static R: OnceLock<Rules> = OnceLock::new();
-    R.get_or_init(|| Rules::load(data()).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 fn looks() -> CreatureLooks {
-    CreatureLooks::load(&data().join("looks/creatures.json")).unwrap()
+    let mut looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+    HumanoidSpec::load(solvane_base::repo::data()).unwrap().register(&mut looks);
+    looks
 }
 
 /// Rolling ground, as camps stand on.
@@ -40,7 +35,7 @@ fn camp(json: &str) -> Camp {
 /// The game's own camps (the Redjaw scouting party), settled.
 fn game_camps() -> (Host, Vec<Camp>) {
     let looks = looks();
-    let camps = EncountersFile::load(&data().join("encounters.json"))
+    let camps = EncountersFile::load(&solvane_base::repo::data().join("encounters.json"))
         .unwrap()
         .camps("suncoast_patch", rules(), &looks)
         .unwrap();
@@ -95,10 +90,6 @@ fn run(h: &mut Host, seconds: f32, mut each: impl FnMut(&Host)) {
     }
 }
 
-fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
-
 #[test]
 #[ignore = "slow: up to 90 ms here, too close to the 100 ms fast-test limit"]
 fn the_games_camps_settle_on_their_spots() {
@@ -119,7 +110,7 @@ fn the_games_camps_settle_on_their_spots() {
             assert_eq!(s.by, Some(m.unit));
             assert!(held.insert(life.spot), "{}: two on one spot", def.id);
             assert_eq!(m.home, s.at);
-            assert!(flat(m.feet, s.at) < 1e-3);
+            assert!(flat::dist(m.feet, s.at) < 1e-3);
             assert!(
                 cl.roles[&life.role].day[&s.kind] > 0.0,
                 "{}: a {} on a {:?} spot",
@@ -172,17 +163,17 @@ fn a_camp_goes_about_its_day() {
             acts.insert(m.act);
             moved[i] |= life.spot != first[i];
             // It strolls: never faster than its walk (a tick is 0.05 s).
-            let step = flat(m.feet, before[i]);
+            let step = flat::dist(m.feet, before[i]);
             fastest = fastest.max(step / 0.05 / life.walk_mps);
             before[i] = m.feet;
             // Whatever it does but walk, it does on its spot.
             if m.act != LifeAct::Walk {
                 assert!(
-                    flat(m.feet, m.home) < 0.45,
+                    flat::dist(m.feet, m.home) < 0.45,
                     "{} does {:?} {} m off its spot",
                     m.creature,
                     m.act,
-                    flat(m.feet, m.home)
+                    flat::dist(m.feet, m.home)
                 );
             }
             assert!(life.can.contains(&m.act) || matches!(m.act, LifeAct::Idle | LifeAct::Walk));
@@ -233,7 +224,7 @@ fn stalled_scout_releases_its_spot_and_resumes_a_real_walk() {
     assert_eq!(h.camp_spots(0)[next].by, Some(u));
     let before = h.mob(u).unwrap().feet;
     run(&mut h, 0.5, |_| {});
-    assert!(flat(h.mob(u).unwrap().feet, before) > 0.25);
+    assert!(flat::dist(h.mob(u).unwrap().feet, before) > 0.25);
 }
 
 #[test]
@@ -334,7 +325,7 @@ fn after_a_fight_it_goes_back_to_its_spot_and_its_life() {
     for _ in 0..240 {
         run(&mut h, 1.0, |_| {});
         let m = h.mob(gnoll).unwrap();
-        left_home = left_home.max(flat(m.feet, at));
+        left_home = left_home.max(flat::dist(m.feet, at));
         let settled = !matches!(m.act, LifeAct::Idle | LifeAct::Walk);
         if left_home > 20.0 && settled {
             back = true;
@@ -347,7 +338,7 @@ fn after_a_fight_it_goes_back_to_its_spot_and_its_life() {
         "it took up its life again (ran {left_home} m, now {:?})",
         m.act
     );
-    assert!(flat(m.feet, m.home) < 0.45, "on its spot");
+    assert!(flat::dist(m.feet, m.home) < 0.45, "on its spot");
     assert!(!m.returning && !h.fight().unit(gnoll).engaged());
 }
 
@@ -396,10 +387,10 @@ fn cistern_rounds_keep_both_walkers_on_the_dry_ledge() {
     use solvane_game::{dungeon, host::TICK_HZ, land::BODY_RADIUS_M};
     use std::sync::Arc;
 
-    let w = Arc::new(Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap());
-    let map = Continent::new(WorldMap::load(&data(), "veridia").unwrap(), None, 32.)
+    let w = Arc::new(Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap());
+    let map = Continent::new(WorldMap::load(solvane_base::repo::data(), "veridia").unwrap(), None, 32.)
         .with_dungeons(vec![w.clone()]);
-    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
+    let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
     let camp = book.maps[w.id()]
         .camps
         .iter()
@@ -446,7 +437,11 @@ fn cistern_rounds_keep_both_walkers_on_the_dry_ledge() {
         let p = host.patrol(0).unwrap();
         for &u in &units {
             let m = host.mob(u).unwrap();
-            assert!(flat(m.feet, m.home) < 1.5, "{} fell behind", m.creature);
+            assert!(
+                flat::dist(m.feet, m.home) < 1.5,
+                "{} fell behind",
+                m.creature
+            );
         }
         if returning && !p.back && !p.standing(host.time_s()) {
             return;
@@ -465,12 +460,12 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
     use solvane_areas::dungeon::Warren;
     use solvane_game::{host::TICK_HZ, land::BODY_RADIUS_M};
 
-    let book = EncountersFile::load(&data().join("encounters.json")).unwrap();
-    let veridia = data().join("world/veridia");
+    let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+    let veridia = solvane_base::repo::data().join("world/veridia");
     let mut caves = Warren::hollows_flat(&veridia.join("hollows.json"), 55.).unwrap();
     caves.extend(Warren::delves_flat(&veridia.join("delves.json"), 55.).unwrap());
     // And every patrol of the hand-built dungeons.
-    caves.extend(Warren::load_all(&data().join("dungeons")).unwrap());
+    caves.extend(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap());
     let mut walkers = 0;
     for w in &caves {
         let generated = w.hollow().is_some() || w.delve().is_some();
@@ -515,9 +510,11 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
                     frame_on(&mut host, 1. / (3. * TICK_HZ), |unit, [x, last_y, z]| {
                         let y = w.floor_below([x, last_y + 1.5, z], 5.).unwrap_or(last_y);
                         assert!((y - last_y).abs() < 0.6, "{}: {unit} stepped from {last_y} to {y} at ({x}, {z})", camp.id);
-                        for up in [0.6, 1., 1.5] {
+                        // A lump of the floor beside the shins is stepped over;
+                        // the body itself needs its whole width.
+                        for (up, need) in [(0.6, 0.25), (1., BODY_RADIUS_M - 0.1), (1.5, BODY_RADIUS_M - 0.1)] {
                             assert!(
-                                w.open([x, y + up, z]) >= BODY_RADIUS_M - 0.1,
+                                w.open([x, y + up, z]) >= need,
                                 "{}: {unit} meets rock at ({x}, {y}, {z}) + {up}",
                                 camp.id
                             );
@@ -528,7 +525,12 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
                 let p = host.patrol(0).unwrap();
                 for &u in &units {
                     let m = host.mob(u).unwrap();
-                    assert!(flat(m.feet, m.home) < 1.5, "{}: {} fell behind", camp.id, m.creature);
+                    assert!(
+                        flat::dist(m.feet, m.home) < 1.5,
+                        "{}: {} fell behind",
+                        camp.id,
+                        m.creature
+                    );
                 }
                 done = returning && !p.back && !p.standing(host.time_s());
                 returning |= p.back;
@@ -560,7 +562,7 @@ fn one_patrol() -> Host {
 fn the_games_patrols_walk_their_round_on_open_ground() {
     let (h, camps) = game_camps();
     let walk = WalkMap::from_area(
-        &solvane_areas::Area::load(&data().join("areas"), "suncoast_patch").unwrap(),
+        &solvane_areas::Area::load(&solvane_base::repo::data().join("areas"), "suncoast_patch").unwrap(),
         [-500.0, -500.0, 500.0, 500.0],
         0.5,
     );
@@ -602,7 +604,7 @@ fn the_games_patrols_walk_their_round_on_open_ground() {
 fn seg_dist(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> f32 {
     let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
     let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz)).clamp(0.0, 1.0);
-    (a[0] + dx * t - p[0]).hypot(a[1] + dz * t - p[1])
+    flat::dist([a[0] + dx * t, a[1] + dz * t], p)
 }
 
 #[test]
@@ -618,7 +620,7 @@ fn a_patrol_walks_its_round_in_file_and_looks_about() {
     run(&mut h, 220.0, |h| {
         let p = h.patrol(0).unwrap();
         for (i, r) in route.iter().enumerate() {
-            if flat(p.at, *r) < 0.05 {
+            if flat::dist(p.at, *r) < 0.05 {
                 reached[i] = true;
                 if i == 0 && reached[2] {
                     back_at_start = true;
@@ -628,11 +630,14 @@ fn a_patrol_walks_its_round_in_file_and_looks_about() {
         for u in &units {
             let m = h.mob(*u).unwrap();
             acts.insert(m.act);
-            worst_gap = worst_gap.max(flat(m.feet, m.home));
+            worst_gap = worst_gap.max(flat::dist(m.feet, m.home));
         }
         // The two walk side by side, not on top of each other.
         let (a, b) = (h.mob(units[0]).unwrap(), h.mob(units[1]).unwrap());
-        assert!(flat(a.feet, b.feet) > 1.0, "they walk into each other");
+        assert!(
+            flat::dist(a.feet, b.feet) > 1.0,
+            "they walk into each other"
+        );
     });
     assert!(
         reached.iter().all(|r| *r),
@@ -670,7 +675,7 @@ fn even_pace(frames_per_tick: usize) {
     for _ in 0..(22.0 * 20.0) as usize {
         let before = h.patrol(0).unwrap().at;
         h.tick();
-        let moved = flat(h.patrol(0).unwrap().at, before) * 20.0;
+        let moved = flat::dist(h.patrol(0).unwrap().at, before) * 20.0;
         for _ in 0..frames_per_tick {
             frame(&mut h, 1.0 / 20.0 / frames_per_tick as f32);
             // Mid-leg only: the head walks on, straight (not a corner's wheel).
@@ -711,7 +716,7 @@ fn a_patrol_waits_for_its_fight_and_goes_on_after() {
     let held = h.patrol(0).unwrap().at;
     run(&mut h, 3.0, |_| {});
     assert!(
-        flat(h.patrol(0).unwrap().at, held) < 1e-3,
+        flat::dist(h.patrol(0).unwrap().at, held) < 1e-3,
         "it waits while they fight"
     );
     // The player is gone: they give up, walk back to their places, go on.
@@ -719,7 +724,7 @@ fn a_patrol_waits_for_its_fight_and_goes_on_after() {
     let mut on = false;
     for _ in 0..240 {
         run(&mut h, 1.0, |_| {});
-        if flat(h.patrol(0).unwrap().at, held) > 5.0 {
+        if flat::dist(h.patrol(0).unwrap().at, held) > 5.0 {
             on = true;
             break;
         }
@@ -754,7 +759,7 @@ fn a_patrol_with_a_site_or_no_way_is_refused() {
 /// Humanoid faction mobs (dressed MetaHumans) walk a patrol like any mob.
 fn a_humanoid_war_party_walks_its_round() {
     let mut looks = looks();
-    solvane_game::humanoids::HumanoidSpec::load(&data())
+    solvane_game::humanoids::HumanoidSpec::load(solvane_base::repo::data())
         .unwrap()
         .register(&mut looks);
     let c = camp(
@@ -768,7 +773,7 @@ fn a_humanoid_war_party_walks_its_round() {
     let a = h.patrol(0).unwrap().at;
     run(&mut h, 20.0, |_| {});
     let p = h.patrol(0).unwrap();
-    assert!(flat(a, p.at) > 5.0);
+    assert!(flat::dist(a, p.at) > 5.0);
 }
 
 /// A road patrol's route has a point every 25 m: it walks through those

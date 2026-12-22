@@ -102,16 +102,15 @@ fn f10_pressed(frame: &Frame) -> Option<bool> {
 
 /// `SOLVANE_SCREENSHOTS`, else the user's Pictures folder, `Solvane` in it.
 pub fn folder() -> PathBuf {
-    if let Some(p) = std::env::var_os("SOLVANE_SCREENSHOTS").filter(|p| !p.is_empty()) {
-        return PathBuf::from(p);
+    if let Some(p) = engine::env::path("SOLVANE_SCREENSHOTS") {
+        return p;
     }
-    if let Some(p) = std::env::var_os("XDG_PICTURES_DIR").filter(|p| !p.is_empty()) {
-        return PathBuf::from(p).join("Solvane");
+    if let Some(p) = engine::env::path("XDG_PICTURES_DIR") {
+        return p.join("Solvane");
     }
-    let home = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .filter(|p| !p.is_empty())
-        .map_or_else(|| PathBuf::from("."), PathBuf::from);
+    let home = engine::env::path("USERPROFILE")
+        .or_else(|| engine::env::path("HOME"))
+        .unwrap_or_else(|| PathBuf::from("."));
     home.join("Pictures").join("Solvane")
 }
 

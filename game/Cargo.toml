@@ -19,7 +19,7 @@ path = "src/bin/server.rs"
 
 [features]
 # Player builds carry their own game directory beside solvane.exe.
-portable = []
+portable = ["solvane_base/portable", "solvane_rules/portable"]
 
 [dependencies]
 solvane_base = { workspace = true }

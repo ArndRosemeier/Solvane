@@ -124,10 +124,10 @@ fn floor_map(w: &Warren, y: f32, out: &PathBuf, name: &str) -> String {
 #[test]
 #[ignore = "slow: survey that writes a report for a person"]
 fn survey_mini_dungeons() {
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-    let out = PathBuf::from(std::env::var("SURVEY_OUT").unwrap_or("/tmp/survey".into()));
+    let data = solvane_base::repo::data();
+    let out = engine::env::path("SURVEY_OUT").unwrap_or_else(|| "/tmp/survey".into());
     std::fs::create_dir_all(&out).unwrap();
-    let rules: &'static Rules = Box::leak(Box::new(Rules::load(&data).unwrap()));
+    let rules: &'static Rules = solvane_rules::test_rules();
     let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
     let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
     let mut warrens = Warren::delves_flat(&data.join("world/veridia/delves.json"), 55.0).unwrap();

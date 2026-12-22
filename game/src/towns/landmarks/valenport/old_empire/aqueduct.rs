@@ -11,6 +11,7 @@ use super::stone::{cut, fine, tumbled, Stonework};
 use engine::prelude::*;
 use engine::rng::{smoothstep, SplitMix64};
 use engine::settlement::town::{StreetKind, TownPlan, TownStreet};
+use solvane_base::flat;
 
 /// From pier to pier, m.
 const PITCH: f32 = 24.;
@@ -103,7 +104,7 @@ impl Course {
     }
 
     fn yaw_deg(&self) -> f32 {
-        -self.dir.y.atan2(self.dir.x).to_degrees()
+        flat::yaw_along_x(self.dir)
     }
 }
 

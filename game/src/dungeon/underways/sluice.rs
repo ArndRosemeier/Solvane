@@ -6,6 +6,7 @@ use crate::dungeon::{add_turned_box, hoist};
 use crate::host::{Host, Mechanism};
 use engine::prelude::*;
 use solvane_areas::dungeon::{PieceKind, Warren};
+use solvane_base::flat;
 
 #[cfg(test)]
 mod tests;
@@ -59,7 +60,7 @@ impl Site {
             wheel: foot + Y * 1.05,
             float: Vec3::new(pool.at[0] - 1.5, pool.level, pool.at[1]),
             sill: a.lerp(b, 0.2) - Y * 0.45,
-            yaw: facing.x.atan2(facing.z).to_degrees(),
+            yaw: flat::yaw_of(facing),
             half: Vec3::new(
                 width_m * 0.5 + 0.85,
                 height_m * 0.5 + 0.6,

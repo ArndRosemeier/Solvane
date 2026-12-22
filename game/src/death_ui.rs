@@ -259,13 +259,10 @@ mod tests {
     use super::*;
     use crate::gravestone::Gravestones;
     use crate::host::{Kit, OpenGround, Publisher};
-    use solvane_rules::{ItemOp, Rules};
-    use std::sync::OnceLock;
+    use solvane_rules::ItemOp;
+    
 
-    fn rules() -> &'static Rules {
-        static DATA: OnceLock<Rules> = OnceLock::new();
-        DATA.get_or_init(|| Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap())
-    }
+    use solvane_rules::test_rules as rules;
 
     fn fixture(level: u32) -> (Host, PlayerId, UnitId, UnitId) {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);

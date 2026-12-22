@@ -242,15 +242,12 @@ mod tests {
     use super::super::{Host, OpenGround};
     use crate::encounters::Camp;
     use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
 
     /// The game's rules with the named chance set to `chance`.
     fn rules(chance: f32) -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        let base = R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        });
+        let base = solvane_rules::test_rules();
         let mut r = base.clone();
         r.ai.respawn.named.placeholder_chance = chance;
         Box::leak(Box::new(r))

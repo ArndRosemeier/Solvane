@@ -10,6 +10,7 @@
 
 use crate::world_map::{Charting, MapPlace};
 use solvane_areas::dungeon::Warren;
+use solvane_base::flat;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -142,8 +143,9 @@ impl Attractions {
 
 /// The bearing for a pointer at `dir` (map x, z) on a minimap drawn with x
 /// right and z down: 0 up, clockwise, degrees.
-pub fn screen_bearing(dir: [f32; 2]) -> f32 {
-    dir[0].atan2(-dir[1]).to_degrees()
+pub fn screen_bearing(dir: impl flat::Flat<Number = f32>) -> f32 {
+    let [x, z] = dir.xz();
+    x.atan2(-z).to_degrees()
 }
 
 #[cfg(test)]
@@ -165,7 +167,7 @@ mod tests {
 
     #[test]
     fn town_openings_are_discovered_on_separate_approaches() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
         let w = Arc::new(Warren::load(&data.join("dungeons"), "underways").unwrap());
         let pins = hollow_map_places(&[w]);

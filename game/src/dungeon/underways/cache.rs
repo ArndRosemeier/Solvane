@@ -16,7 +16,7 @@ struct Site {
 
 fn sites() -> Result<Vec<Site>, String> {
     let path = crate::game_root().join("../data/world/veridia/underways_treasure.json");
-    crate::data_file::read_json(&path)
+    solvane_base::files::read_json(&path)
 }
 
 impl Site {

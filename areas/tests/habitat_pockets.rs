@@ -2,7 +2,6 @@
 //! buckets, watertight bowls, and safety guards over Veridia.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use solvane_areas::continent::Continent;
@@ -13,13 +12,9 @@ use solvane_areas::places::{
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 
-fn data() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-}
-
 #[test]
 fn pocket_kinds_has_all_17_habitat_kinds_and_4_camp_stages_typed() {
-    let kinds = PocketKinds::load(&data()).unwrap();
+    let kinds = PocketKinds::load(solvane_base::repo::data()).unwrap();
     assert_eq!(
         kinds.kinds.len(),
         21,
@@ -62,10 +57,10 @@ fn pocket_kinds_has_all_17_habitat_kinds_and_4_camp_stages_typed() {
 #[test]
 #[ignore = "slow: 595 ms here, over the 100 ms fast-test limit"]
 fn spatial_buckets_match_brute_force_and_shapes_are_watertight_and_safe() {
-    let map = WorldMap::load(&data(), "veridia").unwrap();
-    let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
+    let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+    let area = Arc::new(Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap());
     let base = Continent::new(map, Some(area.clone()), 16.0);
-    let kinds = PocketKinds::load(&data()).unwrap();
+    let kinds = PocketKinds::load(solvane_base::repo::data()).unwrap();
 
     // Synthesize one pocket of each of the 17 habitat kinds at clear dry open points
     // outside the Suncoast patch so every terrain/paint/water/den branch is exercised.
@@ -268,10 +263,10 @@ fn plan_pockets_never_lands_on_farmland() {
         }
     }
 
-    let map = WorldMap::load(&data(), "veridia").unwrap();
-    let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
+    let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+    let area = Arc::new(Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap());
     let continent = Continent::new(map, Some(area), 16.0);
-    let life = LifeData::load(&data(), &continent.map).unwrap();
+    let life = LifeData::load(solvane_base::repo::data(), &continent.map).unwrap();
     let mixes = life
         .regions
         .iter()

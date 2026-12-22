@@ -443,17 +443,15 @@ impl Plan {
 mod tests {
     use super::*;
     use crate::host::{Kit, OpenGround, Publisher, WorldSnap};
+    use solvane_base::flat;
     use solvane_rules::fight::mirror::{CastMirror, StatusMirror};
-    use solvane_rules::Rules;
-    use std::{path::Path, sync::OnceLock};
+    
+    
 
     const SEAT: PlayerId = PlayerId(1);
 
     fn party(class: &str) -> (Host, UnitId, UnitId, UnitId) {
-        static RULES: OnceLock<Rules> = OnceLock::new();
-        let r = RULES.get_or_init(|| {
-            Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        });
+        let r = solvane_rules::test_rules();
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let mut join = |name, class, race, z| {
             let seat = h
@@ -548,7 +546,7 @@ mod tests {
             let to = Plan::Follow.waypoint(&mut guest, SEAT, &travel, false).0;
             let (dx, dz) = (to[0] - at[0], to[2] - at[2]);
             let d = dx.hypot(dz);
-            if (at[0] - place[0]).hypot(at[2] - place[2]) < 0.3 {
+            if flat::dist(at, place) < 0.3 {
                 break;
             }
             at = if d > 0.1 { [at[0] + dx / d * 0.1, 0., at[2] + dz / d * 0.1] } else { to };
@@ -556,7 +554,7 @@ mod tests {
             assert!(pillar[0].push_out(c, r).is_none(), "walked into the pillar at {at:?}");
             guest.put_player(SEAT, at, 0.);
         }
-        assert!((at[0] - place[0]).hypot(at[2] - place[2]) < 0.3, "stuck at {at:?}");
+        assert!(flat::dist(at, place) < 0.3, "stuck at {at:?}");
         // Not into a pillar on its own place: beside the leader instead.
         let on_place = [Solid::post(place, 0.7, 4.)];
         let map = WalkMap::land(&on_place, [0., 0.], LAND_MAP_HALF_M, |_, _| 0.);

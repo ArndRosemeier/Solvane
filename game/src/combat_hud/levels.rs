@@ -4,6 +4,7 @@
 use crate::host::{interaction_distance, Host, Lore, TRADE_M};
 use crate::intent::PlayerId;
 use crate::view::{Banner, HudView, BANNER_S};
+use solvane_base::flat;
 use solvane_rules::inventory::coin_text;
 
 #[derive(Default)]
@@ -136,7 +137,7 @@ fn directions(from: [f32; 3], to: [f32; 3]) -> String {
     let [x, y, z] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     let mut parts = Vec::new();
     if x.hypot(z) > 0.5 {
-        let bearing = crate::pockets::cardinal_name(x.atan2(z).to_degrees());
+        let bearing = crate::pockets::cardinal_name(flat::yaw_of([x, z]));
         parts.push(format!("{:.0} m {bearing}", x.hypot(z)));
     }
     if !solvane_rules::fight::same_floor(from, to) {
@@ -154,10 +155,8 @@ mod tests {
     fn level_survives_arrival_and_leaves_a_live_reminder() {
         use crate::host::{Event, Kit, OpenGround, XpFrom};
         use crate::view::hud;
-        use std::{path::Path, sync::OnceLock};
-        static RULES: OnceLock<solvane_rules::Rules> = OnceLock::new();
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = RULES.get_or_init(|| solvane_rules::Rules::load(&data).unwrap());
+        
+        let rules = solvane_rules::test_rules();
         let mut h = Host::new(rules, OpenGround, "Downs", vec![]);
         let me = h
             .join_as("Ava", Kit::new("paladin", "human", 10), [0.; 3], 0.)

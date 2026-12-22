@@ -175,7 +175,9 @@ impl ServerLoop {
         self.server.leave();
         // A few ticks for the goodbyes to go out.
         for _ in 0..5 {
-            let _ = self.tick();
+            if let Err(e) = self.tick() {
+                eprintln!("solvane-server: while closing: {e}");
+            }
             std::thread::sleep(step);
         }
         self.say_saved();
@@ -195,16 +197,23 @@ impl ServerLoop {
 /// (stdin closed) the server runs until it is stopped.
 fn console() -> Receiver<String> {
     let (tx, rx) = channel();
-    let _ = std::thread::Builder::new()
-        .name("server console".into())
-        .spawn(move || {
-            for line in std::io::stdin().lines() {
-                let Ok(line) = line else { break };
-                if tx.send(line).is_err() {
+    let reader = engine::parallel::spawn_background("server console", move || {
+        for line in std::io::stdin().lines() {
+            let line = match line {
+                Ok(line) => line,
+                Err(e) => {
+                    eprintln!("solvane-server: the console cannot be read any more: {e}");
                     break;
                 }
+            };
+            if tx.send(line).is_err() {
+                break;
             }
-        });
+        }
+    });
+    if let Err(e) = reader {
+        eprintln!("solvane-server: no console commands, its thread did not start: {e}");
+    }
     rx
 }
 

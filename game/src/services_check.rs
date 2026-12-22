@@ -17,6 +17,7 @@ use crate::service_ui::ServiceUi;
 use crate::townsfolk::{Folk, TALK_FRONT_M};
 use crate::trade_ui::TradeUi;
 use engine::prelude::*;
+use solvane_base::flat;
 use solvane_rules::death::Gravestone;
 use solvane_rules::inventory::{ItemOp, Loc};
 use solvane_rules::services::Offer;
@@ -85,7 +86,7 @@ impl ServicesCheck {
         );
         let at = g.feet + ahead * TALK_FRONT_M as f32 + side * 0.9;
         let to = g.feet - at;
-        host.put_player(who, at.to_array(), to.x.atan2(to.z).to_degrees());
+        host.put_player(who, at.to_array(), flat::yaw_of(to));
         eprintln!("solvane: services demo stands before {} ({kind})", g.name);
         self.person = Some(g.id.clone());
         true
@@ -245,7 +246,7 @@ impl ServicesCheck {
                         let y = g.yaw_deg.to_radians();
                         let at = g.feet + Vec3::new(y.sin(), 0.0, y.cos()) * TALK_FRONT_M as f32;
                         let to = g.feet - at;
-                        host.put_player(who, at.to_array(), to.x.atan2(to.z).to_degrees());
+                        host.put_player(who, at.to_array(), flat::yaw_of(to));
                         services.open_with(&g.id);
                     }
                     None => self

@@ -12,12 +12,13 @@
 use solvane_areas::continent::Continent;
 use solvane_areas::data::PartShape;
 use solvane_areas::{noise, Area};
+use solvane_base::flat;
 use solvane_game::atlas::{
     self, AtlasLook, AtlasMeta, Knowledge, LevelMeta, Rgb, LEVEL_M, TILE_PX,
 };
 use solvane_game::land;
 use solvane_game::towns::MapTowns;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -25,8 +26,8 @@ const WORLD: &str = "veridia";
 
 fn main() {
     let preview = std::env::args().any(|a| a == "--preview");
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-    let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets");
+    let data = solvane_base::repo::data();
+    let assets = solvane_base::repo::assets();
     let t = Instant::now();
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").expect("patch"));
     let c = Arc::new(land::continent(&data, WORLD, Some(area.clone()), 8.0).expect("continent"));
@@ -74,7 +75,7 @@ fn main() {
         for (layer, img) in [("painted", &painted), ("ink", &ink)] {
             write_tiles(&dir, layer, level, cols, rows, bake.w, img);
             if preview {
-                let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                let p = solvane_base::repo::game()
                     .join(format!("../target/atlas/{layer}_z{level}.jpg"));
                 std::fs::create_dir_all(p.parent().unwrap()).unwrap();
                 save_jpg(&p, bake.w, bake.h, &to_u8(img), 90);
@@ -271,7 +272,7 @@ fn polyline(
     for s in pts.windows(2) {
         let (a, b) = (px(s[0]), px(s[1]));
         stroke_dashed(cov, w, h, a, b, width, alpha, t, dash);
-        t += (b[0] - a[0]).hypot(b[1] - a[1]);
+        t += flat::dist(b, a);
     }
 }
 
@@ -1162,7 +1163,7 @@ impl Bake<'_> {
             let mut t = 0.0;
             for s in r.line.windows(2) {
                 let (a, b) = (s[0], s[1]);
-                let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+                let len = flat::dist(b, a);
                 let (nx, nz) = (-(b[1] - a[1]) / len, (b[0] - a[0]) / len);
                 while t < len {
                     let k = (a[0] * 7.0 + t) as i64;

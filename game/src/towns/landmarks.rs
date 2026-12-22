@@ -6,6 +6,7 @@ use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 
 pub(super) mod athenaeum;
 mod bazaar;
@@ -39,7 +40,7 @@ fn limestone(mesh: &mut Mesh) -> EngineResult<()> {
 pub(crate) fn span(a: Vec3, b: Vec3, lift: f32) -> Place {
     let d = b - a;
     let mut p = Place::default()
-        .with_yaw_deg(d.x.atan2(d.z).to_degrees())
+        .with_yaw_deg(flat::yaw_of(d))
         .with_pitch_deg(-d.y.atan2(d.x.hypot(d.z)).to_degrees());
     p.position = (a + b) * 0.5 + p.to_matrix().transform_vector3(Vec3::Y * lift);
     p
@@ -1032,7 +1033,7 @@ mod tests {
     #[test]
     #[ignore = "slow: builds the real Sylvaris inlet and harbour at walking resolution"]
     fn moon_tide_harbor_reaches_open_water_from_sylvaris_market() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let land = crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let land = std::sync::Arc::new(land);
         let towns = crate::towns::MapTowns::new(land.clone());
@@ -1095,7 +1096,7 @@ mod tests {
         use crate::towns::MapTowns;
         use solvane_areas::{pockets::PocketPlan, Area};
         use std::sync::Arc;
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
         let land = crate::land::game_continent(&data, area, 8.).unwrap();
         let pockets = PocketPlan::load(&data, "veridia", &land).unwrap();

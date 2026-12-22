@@ -459,8 +459,8 @@ mod tests {
 
     #[test]
     fn hand_in_previews_follow_the_real_offer_and_compare_live_gear() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&data).unwrap();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let book = QuestBook::load(data.join("world/veridia/quests.json"), &rules).unwrap();
         let quest = book.quest("one_badge_two_owners").unwrap();
         let owner = Owner { class: "warrior".into(), level: 1 };

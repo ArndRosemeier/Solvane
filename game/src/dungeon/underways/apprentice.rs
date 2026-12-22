@@ -221,11 +221,11 @@ fn broken_cask(w: &Warren, m: &mut Mesh) -> EngineResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
+    
 
     #[test]
     fn the_spill_and_broken_cask_keep_the_charge_lane_clear() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+        let dir = solvane_base::repo::data().join("dungeons");
         let w = Warren::load(&dir, "underways").unwrap();
         let mut spill = Mesh::new();
         salt(&w, &mut spill).unwrap();
@@ -246,7 +246,7 @@ mod tests {
     #[test]
     #[ignore = "slow: prepare the salt cellar meshes against the carved floor"]
     fn the_flask_and_both_chamber_lamps_are_prepared_off_thread() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+        let dir = solvane_base::repo::data().join("dungeons");
         let w = Warren::load(&dir, "underways").unwrap();
         let plan = Plan::prepare(&w).unwrap();
         assert!(plan.0.iter().all(|mesh| mesh.triangle_count() > 0));

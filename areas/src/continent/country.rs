@@ -204,7 +204,7 @@ mod tests {
         world::WorldMap,
         Area,
     };
-    use std::{collections::HashSet, path::Path, sync::Arc};
+    use std::{collections::HashSet, sync::Arc};
     struct Flat;
     impl Landform for Flat {
         fn sample(&self, _: f32, _: f32, _: &dyn Fn(f32, f32) -> f32) -> LandformSample {
@@ -215,7 +215,7 @@ mod tests {
     #[test]
     #[ignore = "slow: survey all landmasses on multiple seeds"]
     fn country_is_varied_across_landmasses_and_preserves_routes() {
-        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let recipes = RegionRecipes::load(&data, "veridia", &map, |_| Arc::new(Flat)).unwrap();
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());

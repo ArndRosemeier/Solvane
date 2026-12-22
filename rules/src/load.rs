@@ -67,10 +67,17 @@ pub struct Rules {
     statuses: BTreeMap<String, Arc<StatusDef>>,
 }
 
+/// The rules in this checkout's `data/`, read once per program: for tests,
+/// examples and tools. A test that changes a rule clones them first.
+#[cfg(not(feature = "portable"))]
+pub fn test_rules() -> &'static Rules {
+    static RULES: std::sync::LazyLock<Rules> =
+        std::sync::LazyLock::new(|| Rules::load(solvane_base::repo::data()).expect("data/ loads"));
+    &RULES
+}
+
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
-    serde_json::from_str(&text).map_err(|e| LoadError(format!("{}: {e}", path.display())))
+    solvane_base::files::read_json(path).map_err(LoadError)
 }
 
 impl Rules {
@@ -109,10 +116,9 @@ impl Rules {
 
         let class_dir = dir.join("classes");
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&class_dir)
-            .map_err(|e| LoadError(format!("{}: cannot list: {e}", class_dir.display())))?
-            .filter_map(|e| e.ok().map(|e| e.path()))
-            .filter(|p| p.extension().is_some_and(|x| x == "json"))
-            .collect();
+            .and_then(|list| list.map(|e| Ok(e?.path())).collect::<Result<_, _>>())
+            .map_err(|e| LoadError(format!("{}: cannot list: {e}", class_dir.display())))?;
+        paths.retain(|p| p.extension().is_some_and(|x| x == "json"));
         paths.sort();
         if paths.is_empty() {
             return err(format!("{}: no class files", class_dir.display()));
@@ -1368,6 +1374,11 @@ pub(crate) fn check_kit(
             }
         }
     }
+    for a in abilities {
+        if a.pet_first && a.target != TargetKind::Ally {
+            return err(format!("{what}: `{}`: pet_first is for spells on a friend", a.id));
+        }
+    }
     for step in rotation {
         let Some(a) = abilities.iter().find(|a| a.id == step.ability) else {
             return err(format!(
@@ -1375,6 +1386,14 @@ pub(crate) fn check_kit(
                 step.ability
             ));
         };
+        // Else the step's condition stays true and it is cast without end.
+        let for_pet = |c: &Condition| matches!(c, Condition::PetLacks { .. } | Condition::PetHpBelow { .. });
+        if step.when.iter().any(for_pet) && a.target == TargetKind::Ally && !a.pet_first {
+            return err(format!(
+                "{what}: rotation casts `{}` for the pet, so it needs `pet_first`",
+                step.ability
+            ));
+        }
         if a.sim_unsupported.is_some() {
             return err(format!(
                 "{what}: rotation uses `{}`, which is marked sim_unsupported",

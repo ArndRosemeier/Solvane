@@ -6,7 +6,7 @@ use crate::{
 
 fn site() -> Warren {
     Warren::load(
-        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons"),
+        &solvane_base::repo::data().join("dungeons"),
         ID,
     )
     .unwrap()
@@ -50,7 +50,7 @@ fn the_controls_have_a_dry_approach_and_leave_the_market_cut_clear() {
 fn the_shortcuts_and_strongroom_move_with_their_bodies_and_restore_open() -> EngineResult<()> {
     let w = site();
     let mut h = Host::new(
-        crate::dungeon::host_rules(),
+        solvane_rules::test_rules(),
         OpenGround,
         "Cinderwick",
         vec![],
@@ -83,7 +83,7 @@ fn the_shortcuts_and_strongroom_move_with_their_bodies_and_restore_open() -> Eng
     assert!(gates.iter().all(|&g| !blocked(&world, g)));
     let snapshot = Publisher::new().snapshot(&h, 0.);
     let mut mirror = Host::from_snapshot(
-        crate::dungeon::host_rules(),
+        solvane_rules::test_rules(),
         OpenGround,
         "Cinderwick",
         vec![],

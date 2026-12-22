@@ -46,15 +46,9 @@ mod tests {
     use super::*;
     use crate::host::{Climbing, Event, Kit, Motion};
     use solvane_rules::fight::FightEvent;
-    use solvane_rules::Rules;
+    
 
-    fn rules() -> &'static Rules {
-        static R: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data"))
-                .unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn host(class: &str) -> (Host, PlayerId) {
         let mut h = Host::new(rules(), crate::host::OpenGround, "Downs", vec![]);

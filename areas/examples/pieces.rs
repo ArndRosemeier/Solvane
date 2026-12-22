@@ -1,6 +1,6 @@
 use solvane_areas::Area;
 fn main() {
-    let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/areas");
+    let dir = solvane_base::repo::data().join("areas");
     let a = Area::load(&dir, "suncoast_patch").unwrap();
     for (id, p) in &a.landmark_pieces {
         println!("{id}: {:?}", p);

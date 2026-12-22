@@ -9,6 +9,7 @@ use crate::dungeon::cyclic::{Beat, LinkKind, RoomSize};
 use crate::dungeon::layout::{self, PassageKind, RoomShape, Route};
 use crate::dungeon::{excavation::Spur, Lobe};
 use crate::noise::Rng;
+use solvane_base::flat::{self, Frame};
 use std::f32::consts::TAU;
 
 /// Rock left between a new lobe and anything it does not belong to (m).
@@ -74,7 +75,7 @@ fn ways_out(
             };
             let q = along
                 .iter()
-                .find(|q| (q[0] - c[0]).hypot(q[2] - c[2]) > core)
+                .find(|q| flat::dist(q, c) > core)
                 .unwrap_or(&along[along.len() - 1]);
             ways[room].push((q[0] - c[0]).atan2(q[2] - c[2]));
         }
@@ -258,10 +259,8 @@ fn vary_passages(
                 m == k
                     || [*pa, *pb].iter().any(|x| *x == p.a || *x == p.b)
                     || pts.iter().all(|q| {
-                        line.iter().all(|o| {
-                            (q[0] - o[0]).hypot(q[2] - o[2])
-                                > half + w * 0.5 + layout::ROCK_BETWEEN_M
-                        })
+                        line.iter()
+                            .all(|o| flat::dist(q, o) > half + w * 0.5 + layout::ROCK_BETWEEN_M)
                     })
             });
             let gentle = layout::steepest(&route) <= crate::dungeon::MAX_FLOOR_GRADE * 0.85;
@@ -300,27 +299,23 @@ fn fits(
         d.min(TAU - d) > OFF_WAYS
     });
     let clear_rooms = rooms.iter().enumerate().all(|(j, o)| {
-        j == i
-            || (at[0] - o.center[0]).hypot(at[1] - o.center[2])
-                > o.half[0].max(o.half[2]) + r + LOBE_ROCK_M + 3.0
+        j == i || flat::dist(at, o.center) > o.half[0].max(o.half[2]) + r + LOBE_ROCK_M + 3.0
     });
     let clear_lines = lines.iter().all(|(pa, pb, pts, w)| {
         // Its own room's ways leave by other sides (`off_ways`), but past
         // the wall they still need rock beside them.
         let own = *pa == i || *pb == i;
         pts.iter().all(|q| {
-            let inside = own && (q[0] - room.center[0]).hypot(q[2] - room.center[2]) < dx.hypot(dz);
-            inside || (at[0] - q[0]).hypot(at[1] - q[2]) > r + w * 0.5 + LOBE_ROCK_M
+            let inside = own && flat::dist(q, room.center) < dx.hypot(dz);
+            inside || flat::dist(at, q) > r + w * 0.5 + LOBE_ROCK_M
         })
     });
-    let clear_fixtures = fixtures
-        .iter()
-        .all(|f| (at[0] - f.at[0]).hypot(at[1] - f.at[2]) > r + 4.0);
+    let clear_fixtures = fixtures.iter().all(|f| flat::dist(at, f.at) > r + 4.0);
     let clear_lobes = lobes.iter().enumerate().all(|(j, ls)| {
         j == i
             || ls.iter().all(|l| {
                 let c = map_of(&rooms[j], l);
-                (at[0] - c[0]).hypot(at[1] - c[1]) > r + l.size[0].max(l.size[2]) + LOBE_ROCK_M
+                flat::dist(at, c) > r + l.size[0].max(l.size[2]) + LOBE_ROCK_M
             })
     });
     h >= crate::dungeon::MIN_HEADROOM_M + 0.2
@@ -334,10 +329,8 @@ fn fits(
 
 /// A lobe of room `room` at the map point `at`, in the room's own frame.
 fn lobe(room: &DelveRoom, at: [f32; 2], r: f32, h: f32, rng: &mut Rng) -> Lobe {
-    let (s, c) = room.yaw_deg.to_radians().sin_cos();
-    let (dx, dz) = (at[0] - room.center[0], at[1] - room.center[2]);
     Lobe {
-        at: [dx * c - dz * s, dx * s + dz * c],
+        at: Frame::new(room.center, room.yaw_deg).to_own(at),
         size: [r, h, r * rng.range([0.8, 1.25])],
     }
 }
@@ -345,11 +338,10 @@ fn lobe(room: &DelveRoom, at: [f32; 2], r: f32, h: f32, rng: &mut Rng) -> Lobe {
 /// Whether the map point `q` is at least `margin` outside room `room`'s core
 /// and every one of its lobes.
 fn clear_of(room: &DelveRoom, shape: &RoomShape, q: &[f32; 3], margin: f32) -> bool {
-    let core = (q[0] - room.center[0]).hypot(q[2] - room.center[2])
-        > room.half[0].max(room.half[2]) + margin;
+    let core = flat::dist(q, room.center) > room.half[0].max(room.half[2]) + margin;
     core && shape.lobes.iter().all(|l| {
         let c = map_of(room, l);
-        (q[0] - c[0]).hypot(q[2] - c[1]) > l.size[0].max(l.size[2]) + margin
+        flat::dist(q, c) > l.size[0].max(l.size[2]) + margin
     })
 }
 
@@ -363,7 +355,7 @@ fn map_of(room: &DelveRoom, l: &Lobe) -> [f32; 2] {
 fn sample(points: &[[f32; 3]], step: f32) -> Vec<[f32; 3]> {
     let mut out = vec![];
     for w in points.windows(2) {
-        let len = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
+        let len = flat::dist(w[1], w[0]);
         let n = (len / step).ceil().max(1.0) as usize;
         for k in 0..n {
             let t = k as f32 / n as f32;

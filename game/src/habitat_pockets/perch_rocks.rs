@@ -11,6 +11,7 @@
 use super::rocks::{boulder_field_rocks, outcrop_rocks, tor_rocks};
 use super::*;
 use solvane_areas::pockets::PerchPoint;
+use solvane_base::flat;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -65,7 +66,7 @@ pub fn rock_top(c: &Continent, x: f32, z: f32) -> EngineResult<Option<f32>> {
 /// Whether `at` lies in a pocket whose perches are on its jointed rocks.
 fn rocky(pk: &ResolvedHabitatPocket, at: [f32; 2]) -> bool {
     matches!(pk.kind.as_str(), "tor" | "outcrop" | "boulder_field")
-        && (at[0] - pk.at[0]).hypot(at[1] - pk.at[1]) <= pk.radius_m.max(3.0) + REACH_M
+        && flat::dist(at, pk.at) <= pk.radius_m.max(3.0) + REACH_M
 }
 
 /// A rock as laid in the world: its triangles there and how far they reach.

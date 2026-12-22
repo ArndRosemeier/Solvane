@@ -8,6 +8,7 @@ use engine::settlement::{
     geom2::{point_in_poly, resample, Poly},
     town::{rect, StreetKind, TownPlan, TownSite, TownStreet},
 };
+use solvane_base::flat;
 use std::f64::consts::PI;
 
 const HALF: f64 = 2.1;
@@ -40,8 +41,7 @@ fn mouths(plan: &TownPlan, original: usize, lots: &Space) -> Vec<Mouth> {
         for a in samples.windows(4).step_by(2) {
             let (dx, dz) = (a[2] - a[0], a[3] - a[1]);
             let len = dx.hypot(dz);
-            if len < 1. || (a[0] - plan.centre[0]).hypot(a[1] - plan.centre[1]) > plan.radius * 1.35
-            {
+            if len < 1. || flat::dist([a[0], a[1]], plan.centre) > plan.radius * 1.35 {
                 continue;
             }
             // The first metre of a junction has to be free in every direction.

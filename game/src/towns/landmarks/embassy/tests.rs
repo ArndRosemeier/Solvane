@@ -82,7 +82,7 @@ fn embassy_letters_cover_every_route() {
 #[test]
 #[ignore = "slow: cast all destination names and bake all embassy scrolls"]
 fn both_shores_have_a_readable_name_and_dispatch() {
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
     let mut count = 0;
     for s in solvane_areas::embassies::markers(&map) {

@@ -112,7 +112,7 @@ pub struct AtlasLook {
 impl AtlasLook {
     pub fn load(data: &Path) -> Result<AtlasLook, String> {
         let p = data.join("looks/atlas.json");
-        crate::data_file::read_json(&p)
+        solvane_base::files::read_json(&p)
     }
 
     pub fn roof(&self, cover: &str) -> Rgb {
@@ -156,7 +156,7 @@ pub struct Knowledge {
 impl Knowledge {
     pub fn load(data: &Path, world: &str) -> Result<Knowledge, String> {
         let p = data.join(format!("world/{world}/knowledge.json"));
-        crate::data_file::read_json(&p)
+        solvane_base::files::read_json(&p)
     }
 
     /// Whether every citizen knows the name of region `id`.
@@ -197,7 +197,7 @@ pub struct AtlasMeta {
 impl AtlasMeta {
     pub fn load(dir: &Path) -> Result<AtlasMeta, String> {
         let p = dir.join("atlas.json");
-        crate::data_file::read_json(&p)
+        solvane_base::files::read_json(&p)
     }
 
     /// The level's pixel of a map point (fractional).
@@ -357,19 +357,15 @@ pub fn compose(
 mod tests {
     use super::*;
 
-    fn data() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
-    }
-
     /// The map art must show the land as it is (Arnd: maps are authoritative):
     /// a change to map.json, knowledge.json or atlas.json needs it baked again.
     #[test]
     fn the_map_art_is_baked_from_the_current_map() {
-        let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets");
+        let assets = solvane_base::repo::assets();
         let meta = AtlasMeta::load(&atlas_dir(&assets, "veridia")).unwrap();
         assert_eq!(
             meta.source,
-            source_hash(&data(), "veridia").unwrap(),
+            source_hash(solvane_base::repo::data(), "veridia").unwrap(),
             "the world map art is older than map.json / knowledge.json / looks/atlas.json: \
              bake it again with `cargo run --release -p solvane_game --example atlas` and commit assets/map"
         );
@@ -378,7 +374,7 @@ mod tests {
     #[test]
     fn a_mainland_chart_keeps_its_visits_as_the_map_grows_south() {
         use solvane_rules::chart::Chart;
-        let map = solvane_areas::world::WorldMap::load(&data(), "veridia").unwrap();
+        let map = solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let town = |name: &str| map.places.iter().find(|p| p.id == name).unwrap().at;
         let [x, z] = town("valenport");
         let [u, v] = town("cinderwick");
@@ -397,7 +393,7 @@ mod tests {
     #[test]
     fn a_chart_from_before_the_northern_expansion_keeps_world_coordinates() {
         use solvane_rules::chart::Chart;
-        let map = solvane_areas::world::WorldMap::load(&data(), "veridia").unwrap();
+        let map = solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let town = |name: &str| map.places.iter().find(|p| p.id == name).unwrap().at;
         let known = ["valenport", "cinderwick", "solkara"].map(town);
         let mut old = Chart::new("veridia", [-3600., -4000., 5600., 5664.], 16.);
@@ -419,8 +415,8 @@ mod tests {
 
     #[test]
     fn knowledge_names_real_places() {
-        let k = Knowledge::load(&data(), "veridia").unwrap();
-        let map = solvane_areas::world::WorldMap::load(&data(), "veridia").unwrap();
+        let k = Knowledge::load(solvane_base::repo::data(), "veridia").unwrap();
+        let map = solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         for p in &k.places {
             assert!(
                 map.places.iter().any(|q| &q.id == p),
@@ -451,7 +447,7 @@ mod tests {
                 "knowledge.json: no ridge {r}"
             );
         }
-        let look = AtlasLook::load(&data()).unwrap();
+        let look = AtlasLook::load(solvane_base::repo::data()).unwrap();
         for r in &map.regions {
             assert!(
                 look.regions.contains_key(&r.id),

@@ -169,7 +169,7 @@ mod tests {
     #[test]
     fn the_dais_shows_the_weapon_and_clothes_the_new_character_gets() {
         let root = crate::game_root();
-        let rules = Rules::load(root.join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let rack = Rack::load(&root).unwrap();
         let mut plain: Vec<_> = rack
             .looks
@@ -224,7 +224,7 @@ mod tests {
     #[ignore = "slow: loads two player bodies and real weapon models through Engine"]
     fn melee_and_bow_weapons_fit_both_sizes_and_leave_with_the_figure() {
         let root = crate::game_root();
-        let rules = Rules::load(root.join("../data")).unwrap();
+        let rules = solvane_rules::test_rules();
         let mut rack = Rack::load(&root).unwrap();
         let mut world = World::new();
         let mut show = crate::front::Showroom::default();

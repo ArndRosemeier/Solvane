@@ -12,11 +12,11 @@ fn main() -> EngineResult<()> {
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
     let look = DungeonLooks::load(&dir.join("looks/dungeons"), id)?;
     let mut shaft = Shaft::new(&w, &look)?;
-    if std::env::var_os("SOLVANE_SHAFT_PROBE").is_some() {
-        return lifecycle::measure(shaft, &dir);
+    if engine::env::is_set("SOLVANE_SHAFT_PROBE") {
+        return lifecycle::measure(shaft);
     }
-    let wings = std::env::var_os("SOLVANE_FORGE_WINGS").is_some();
-    let ride = !wings && std::env::var_os("SOLVANE_SHAFT_RIDE").is_some();
+    let wings = engine::env::flag("SOLVANE_FORGE_WINGS", false);
+    let ride = !wings && engine::env::flag("SOLVANE_SHAFT_RIDE", false);
     let props = if wings {
         Some(solvane_game::dungeon::DungeonProps::load(
             &look,
@@ -64,13 +64,11 @@ fn main() -> EngineResult<()> {
         .quality(Quality::High)
         .vsync(false);
     let mut n: usize = 0;
-    let lap_frames = std::env::var("SOLVANE_SHAFT_LAP_FRAMES")
-        .ok()
-        .and_then(|s| s.parse::<u32>().ok())
+    let lap_frames = engine::env::number::<u32>("SOLVANE_SHAFT_LAP_FRAMES")
         .filter(|n| *n > 0);
-    let tour = std::env::var_os("SOLVANE_SHAFT_TOUR").is_some();
+    let tour = engine::env::flag("SOLVANE_SHAFT_TOUR", false);
     // Keep the same camera path for a stationary machinery comparison.
-    let stationary = std::env::var_os("SOLVANE_SHAFT_STATIC").is_some();
+    let stationary = engine::env::flag("SOLVANE_SHAFT_STATIC", false);
     let mut time = 0.;
     Engine::run_with_settings("Great Shaft", settings, move |world, frame| {
         if frame.first {

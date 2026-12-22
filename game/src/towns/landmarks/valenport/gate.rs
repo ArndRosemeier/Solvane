@@ -1,6 +1,7 @@
 //! Crown the existing sea gate. Everything is registered to the two wall
 //! towers, including the uneven bases. The Engine arch owns the opening.
 use super::*;
+use solvane_base::flat;
 
 pub(super) fn compass(mesh: &mut Mesh, frame: &Mat4, radius: f32) -> EngineResult<()> {
     let point =
@@ -182,7 +183,7 @@ fn buttresses(plan: &TownPlan, at: Place, m: &mut Masonry, art: &mut Art) -> Eng
             continue;
         }
         let u = edge / length;
-        let yaw = (-u.y).atan2(u.x).to_degrees();
+        let yaw = flat::yaw_along_x(u);
         let top = ((w.ring_y[i] + w.ring_y[j]) * 0.5 + w.height) as f32;
         let bays = (length / 5.8).round().max(1.) as usize;
         for k in 0..bays {

@@ -25,7 +25,7 @@ pub(super) fn crossing(
     let a = Vec3::from_array(span.from);
     let b = Vec3::from_array(span.to);
     let p = (a + b) * 0.5;
-    let place = Place::new(p.x, p.y, p.z).with_yaw_deg((a.z - b.z).atan2(b.x - a.x).to_degrees());
+    let place = Place::new(p.x, p.y, p.z).with_yaw_deg(flat::yaw_along_x(b - a));
     let mut m = Casting::default();
     let brig = span.kind == SpanKind::Brig;
     m.walkway(span.length(), span.width_m, brig, |from, to| {

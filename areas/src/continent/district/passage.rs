@@ -16,6 +16,7 @@ use super::{unbend, Frame, Located, Slab, Stand};
 use crate::noise::{hash3, noise2, smoothstep, unit};
 use crate::recipes::{DistrictSpec, Formation};
 use crate::world::{seg_dist, P2};
+use solvane_base::flat;
 
 /// A natural passage's walls lean in over this much, metres.
 pub(super) const WALL_M: f32 = 2.0;
@@ -257,7 +258,7 @@ impl Passage {
     pub(super) fn keeps_off_cliffs(&self, land: &dyn Fn(f32, f32) -> f32) -> bool {
         self.line.windows(2).all(|w| {
             let (a, b) = (w[0].at, w[1].at);
-            let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1.0);
+            let len = flat::dist(b, a).max(1.0);
             (land(b[0], b[1]) - land(a[0], a[1])).abs() <= LAND_CLIFF * len
         })
     }
@@ -276,9 +277,7 @@ impl Passage {
 
     /// Is this world point under a hole in the roof?
     pub fn under_shaft(&self, q: P2) -> bool {
-        self.shafts
-            .iter()
-            .any(|(c, r)| (q[0] - c[0]).hypot(q[1] - c[1]) < *r)
+        self.shafts.iter().any(|(c, r)| flat::dist(q, c) < *r)
     }
 
     /// The nearest this passage's line comes to a world point, metres.
@@ -307,7 +306,7 @@ struct Run {
 
 impl Run {
     fn len(&self) -> f32 {
-        self.pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum()
+        self.pts.windows(2).map(|w| flat::dist(w[1], w[0])).sum()
     }
 
     /// The point `s` metres along the run and the way it heads there.
@@ -315,7 +314,7 @@ impl Run {
         let mut left = s;
         let last = self.pts.len() - 2;
         for (k, w) in self.pts.windows(2).enumerate() {
-            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            let len = flat::dist(w[1], w[0]);
             if left <= len || k == last {
                 let dir = [(w[1][0] - w[0][0]) / len, (w[1][1] - w[0][1]) / len];
                 return ([w[0][0] + dir[0] * left, w[0][1] + dir[1] * left], dir);
@@ -332,7 +331,7 @@ impl Run {
 }
 impl Passage {
     pub(super) fn made(a: P2, b: P2) -> Self {
-        let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+        let len = flat::dist(b, a);
         let n = (len / STEP_M).ceil().max(1.0) as usize;
         let (half_m, height_m) = (4.0, 8.0);
         let line = (0..=n)
@@ -399,7 +398,7 @@ fn runs(f: &Frame, spec: &DistrictSpec, slabs: &[Slab], located: &Located) -> Ve
             }
             let xz = |dir: [f32; 2], t: f32| f.xz(from[0] + dir[0] * t, from[1] + dir[1] * t);
             let (a, mid, b) = (xz(one, t0), f.xz(from[0], from[1]), xz(other, t1));
-            let far = |p: P2, q: P2| (p[0] - q[0]).hypot(p[1] - q[1]);
+            let far = |p: P2, q: P2| flat::dist(p, q);
             out.push(Run {
                 in_m: far(a, xz(one, e0)),
                 out_m: far(a, mid) + far(mid, xz(other, e1)),

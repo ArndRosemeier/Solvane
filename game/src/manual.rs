@@ -38,9 +38,10 @@ pub fn open() -> Result<(), String> {
         .arg(&path)
         .spawn()
         .map_err(|e| format!("Could not open the manual ({e}). Open {}", path.display()))?;
-    std::thread::spawn(move || {
+    engine::parallel::spawn_background("manual", move || {
         let _ = child.wait();
-    });
+    })
+    .map_err(|e| e.to_string())?;
     Ok(())
 }
 

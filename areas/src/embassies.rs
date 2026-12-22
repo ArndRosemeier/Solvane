@@ -177,10 +177,11 @@ impl Foundations {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
+    use solvane_base::flat;
+    
     fn map() -> WorldMap {
         WorldMap::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"),
+            solvane_base::repo::data(),
             "veridia",
         )
         .unwrap()
@@ -205,10 +206,10 @@ mod tests {
             }
             if p.hub {
                 let (s, c) = p.yaw.to_radians().sin_cos();
-                assert!((x + s * RADIUS - CENTRE[0]).hypot(z + c * RADIUS - CENTRE[1]) < 0.01);
+                assert!(flat::dist([x + s * RADIUS, z + c * RADIUS], CENTRE) < 0.01);
             } else {
                 let town = map.places.iter().find(|q| q.id == p.city).unwrap();
-                assert!((x - town.at[0]).hypot(z - town.at[1]) > town.footprint_m.unwrap() + 35.);
+                assert!(flat::dist([x, z], town.at) > town.footprint_m.unwrap() + 35.);
             }
         }
         map.places.retain(|p| p.id != "sylvaris");

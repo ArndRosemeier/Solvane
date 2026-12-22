@@ -184,7 +184,7 @@ mod tests {
     fn two_strokes_then_a_permanent_market_sign() -> EngineResult<()> {
         for (i, chosen) in [FLUMES, GROWERS].into_iter().enumerate() {
             let mut host = Host::new(
-                crate::dungeon::host_rules(),
+                solvane_rules::test_rules(),
                 OpenGround,
                 "Cinderwick",
                 vec![],

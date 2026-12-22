@@ -16,7 +16,6 @@ use crate::inventory::{Inventory, Owner};
 use crate::load::{LoadError, Rules};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The format this game writes. Raise it with every change to a save type,
@@ -820,11 +819,19 @@ impl SaveDir {
     /// Every character file, newest save first.
     pub fn characters(&self, game: &str) -> Vec<Listed> {
         let mut out = vec![];
-        let Ok(dir) = std::fs::read_dir(self.root.join("characters")) else {
-            return out;
+        let folder = self.root.join("characters");
+        let files = std::fs::read_dir(&folder)
+            .and_then(|dir| dir.map(|e| Ok(e?.path())).collect::<Result<Vec<_>, _>>());
+        let files = match files {
+            Ok(files) => files,
+            // Nobody saved yet.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return out,
+            Err(e) => {
+                let save = Err(err(format!("Cannot list {}: {e}", folder.display())));
+                return vec![Listed { file: folder, save }];
+            }
         };
-        for e in dir.flatten() {
-            let p = e.path();
+        for p in files {
             if p.extension().is_some_and(|x| x == "json") {
                 let save = self.read_character(&p, game);
                 out.push(Listed { file: p, save });
@@ -841,7 +848,7 @@ impl SaveDir {
 
     pub fn save_character(&self, c: &CharacterSave) -> Result<PathBuf, SaveError> {
         let p = self.character_path(&c.file_stem());
-        write_rotating(&p, &c.to_json(), self.backups)?;
+        solvane_base::files::write_whole(&p, &c.to_json(), self.backups).map_err(err)?;
         Ok(p)
     }
 
@@ -879,7 +886,7 @@ impl SaveDir {
 
     pub fn save_world(&self, w: &WorldSave) -> Result<PathBuf, SaveError> {
         let p = self.world_path(&slug(&w.name));
-        write_rotating(&p, &w.to_json(), self.backups)?;
+        solvane_base::files::write_whole(&p, &w.to_json(), self.backups).map_err(err)?;
         Ok(p)
     }
 
@@ -906,9 +913,7 @@ impl SaveDir {
         if !p.exists() {
             return Ok(vec![]);
         }
-        let t = std::fs::read_to_string(&p)
-            .map_err(|e| err(format!("Cannot read {}: {e}", p.display())))?;
-        serde_json::from_str(&t).map_err(|e| err(format!("{} is broken: {e}", p.display())))
+        solvane_base::files::read_json(&p).map_err(err)
     }
 
     pub fn save_heirloom(
@@ -917,7 +922,7 @@ impl SaveDir {
     ) -> Result<PathBuf, SaveError> {
         let p = self.heirloom_path();
         let text = serde_json::to_string_pretty(cells).map_err(|e| err(e.to_string()))?;
-        write_rotating(&p, &text, self.backups)?;
+        solvane_base::files::write_whole(&p, &text, self.backups).map_err(err)?;
         Ok(p)
     }
 
@@ -926,42 +931,9 @@ impl SaveDir {
     pub fn delete_character(&self, stem: &str) -> Result<(), SaveError> {
         let p = self.character_path(stem);
         let to = p.with_extension("json.deleted");
+        // seam-ok: puts a file aside, writes none.
         std::fs::rename(&p, &to).map_err(|e| err(format!("Cannot delete {}: {e}", p.display())))
     }
-}
-
-/// Writes `text` to `path` through a temporary file and one rename, after
-/// shifting the old file into `path.1` (and `.1` into `.2` ...), keeping `backups` copies.
-pub fn write_rotating(path: &Path, text: &str, backups: u32) -> Result<(), SaveError> {
-    let fail = |e: std::io::Error| err(format!("Cannot save {}: {e}", path.display()));
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(fail)?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    // On the disk before the rename: after a power cut the old file or the
-    // whole new one is there, never an empty one under the save's name.
-    std::fs::File::create(&tmp)
-        .and_then(|mut f| {
-            f.write_all(text.as_bytes())?;
-            f.sync_all()
-        })
-        .map_err(fail)?;
-    let backup = |n: u32| {
-        let mut s = path.as_os_str().to_owned();
-        s.push(format!(".{n}"));
-        PathBuf::from(s)
-    };
-    if backups > 0 && path.exists() {
-        for n in (1..backups).rev() {
-            let from = backup(n);
-            if from.exists() {
-                std::fs::rename(&from, backup(n + 1)).map_err(fail)?;
-            }
-        }
-        std::fs::copy(path, backup(1)).map_err(fail)?;
-    }
-    std::fs::rename(&tmp, path).map_err(fail)?;
-    Ok(())
 }
 
 /// Seconds since 1970 (0 if the clock is before it).

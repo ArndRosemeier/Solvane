@@ -1,6 +1,7 @@
 //! Habitat pockets: the ruined kinds (see `populate_one`).
 
 use super::*;
+use solvane_base::flat;
 
 /// 14. WALL_STUB: Crisp, taller ivy-draped weathered Concord ashlar wall-stub
 /// (primary look, readable from 25+ m) or taller drystone sheep-fold corner
@@ -60,8 +61,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
         pk.den_anchor().is_some_and(|(dp, dyaw)| {
             let (sn, cs) = dyaw.to_radians().sin_cos();
             let front = [dp[0] + sn * 1.8, dp[1] + cs * 1.8];
-            (p[0] - dp[0]).hypot(p[1] - dp[1]) < pad
-                || (p[0] - front[0]).hypot(p[1] - front[1]) < pad
+            flat::dist(p, dp) < pad || flat::dist(p, front) < pad
         })
     };
     // Fallen Concord column drum or base beside the ruined wall (clear of den mouth).

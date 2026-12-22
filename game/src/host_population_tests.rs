@@ -207,7 +207,7 @@ fn a_chase_near_a_player_can_leave_its_home_bubble() {
 #[ignore = "slow: stream all Underways rooms, split up and rejoin after a saved kill"]
 fn underways_fights_stay_local_and_the_heart_keeps_its_dead() {
     use solvane_areas::dungeon::Warren;
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
     let w = Arc::new(Warren::load(&data.join("dungeons"), "underways").unwrap());
     let camps = book.dungeon_camps(&w, rules(), looks()).unwrap();

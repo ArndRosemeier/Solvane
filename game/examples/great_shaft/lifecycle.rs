@@ -5,8 +5,8 @@ use super::*;
 use solvane_game::host::{Host, OpenGround};
 use std::time::{Duration, Instant};
 
-pub(super) fn measure(mut shaft: Shaft, data: &std::path::Path) -> EngineResult<()> {
-    let rules = Box::leak(Box::new(solvane_rules::Rules::load(data).unwrap()));
+pub(super) fn measure(mut shaft: Shaft) -> EngineResult<()> {
+    let rules = solvane_rules::test_rules();
     let mut host = Host::new(rules, OpenGround, "Forge", Vec::new());
     shaft.register(&mut host);
     let mut world = World::new();
@@ -14,7 +14,7 @@ pub(super) fn measure(mut shaft: Shaft, data: &std::path::Path) -> EngineResult<
     let rail = shaft.origin - Vec3::X * 6.;
     let who = host.join("Observer", far.to_array(), 0.);
     let place = |p: Vec3| Place::new(p.x, p.y, p.z);
-    if std::env::var("SOLVANE_SHAFT_PROBE").as_deref() == Ok("render") {
+    if engine::env::text("SOLVANE_SHAFT_PROBE").as_deref() == Some("render") {
         return retirement(shaft, host, far);
     }
     let start = Instant::now();

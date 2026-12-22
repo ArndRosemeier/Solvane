@@ -59,10 +59,7 @@ impl Histories {
         if !path.exists() {
             return Ok(Histories::default());
         }
-        let text = std::fs::read_to_string(path)
-            .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
-        let file: HistoryFile = serde_json::from_str(&text)
-            .map_err(|e| LoadError(format!("{}: {e}", path.display())))?;
+        let file: HistoryFile = solvane_base::files::read_json(path).map_err(LoadError)?;
         Self::from_list(file.histories).map_err(|e| LoadError(format!("{}: {}", path.display(), e.0)))
     }
 

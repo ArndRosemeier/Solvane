@@ -129,12 +129,13 @@ impl Fight<'_> {
 mod tests {
     use super::*;
     use crate::fight::Space;
-    use crate::{Rules, Side};
-    use std::path::Path;
+    use crate::Side;
+    use solvane_base::flat;
+    
 
     #[test]
     fn only_direct_front_hits_meet_the_plate_and_reset_releases_it() {
-        let r = Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap();
+        let r = crate::test_rules();
         let sheet = r.boss_sheet("lady_isolde", "normal").unwrap();
         let mut f = Fight::new(&r, 1, r.combat.tick);
         let source = f.add_unit(sheet.clone(), Side::Mobs, 0.);
@@ -166,13 +167,13 @@ mod tests {
         struct Wall;
         impl Space for Wall {
             fn distance(&self, a: Pos, b: Pos) -> f32 {
-                (a[0] - b[0]).hypot(a[2] - b[2])
+                flat::dist(a, b)
             }
             fn sees(&self, _: Pos, b: Pos) -> bool {
                 b[2] >= 0.
             }
         }
-        let r = Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap();
+        let r = crate::test_rules();
         let sheet = r.boss_sheet("lady_isolde", "normal").unwrap();
         let mut f = Fight::new(&r, 1, r.combat.tick);
         f.set_space(Wall);

@@ -7,9 +7,10 @@
 //! to whom (near enough, alive) and tells the world ([`Event::Said`],
 //! [`Event::Quest`]).
 
-use super::{flat, Event, Host, Refused};
+use super::{Event, Host, Refused};
 use crate::host::XpFrom;
 use crate::intent::PlayerId;
+use solvane_base::flat;
 use solvane_rules::inventory::{Goods, Inventory, ItemOp, Loc, Thing};
 use solvane_rules::quests::{News, QuestBook, Reply, Speaker, Step};
 use solvane_rules::{LootSource, UnitId};
@@ -28,7 +29,7 @@ pub(super) struct Posts {
 /// under a raised shop can be within five metres of its keeper.
 pub fn interaction_distance(a: [f32; 3], b: [f32; 3]) -> f32 {
     if solvane_rules::fight::same_floor(a, b) {
-        flat(a, b).hypot(a[1] - b[1])
+        flat::dist(a, b).hypot(a[1] - b[1])
     } else {
         f32::INFINITY
     }
@@ -47,7 +48,7 @@ pub struct QuestPlace {
 
 /// The map places quests send players to, each with the ground it takes
 /// (an unknown place is an error: no quest step that can never be done).
-pub fn quest_places(
+pub(super) fn quest_places(
     map: &solvane_areas::world::WorldMap,
     book: &QuestBook,
 ) -> Result<Vec<QuestPlace>, String> {
@@ -96,8 +97,9 @@ impl Host {
         ))
     }
 
-    /// The world's quests (`data/world/<world>/quests.json`).
-    pub fn set_quests(&mut self, book: Arc<QuestBook>) {
+    /// The world's quests (`data/world/<world>/quests.json`). A world takes all its
+    /// [`Books`](super::Books) at once.
+    pub(crate) fn set_quests(&mut self, book: Arc<QuestBook>) {
         self.quest_book = Some(book);
     }
 
@@ -129,16 +131,16 @@ impl Host {
         let map = towns.map();
         if let Some(id) = map.guest_town(&guests, &self.quest_people.prepared) {
             self.quest_people.prepared.insert(id.clone());
-            self.quest_people.pending = Some(std::thread::Builder::new()
-                .name("town-posts".into()).spawn(move || map.service_posts(&id, &book))
-                .map_err(|e| e.to_string())?);
+            self.quest_people.pending = Some(engine::parallel::spawn_background("town-posts", move || {
+                map.service_posts(&id, &book)
+            }).map_err(|e| e.to_string())?);
         }
         Ok(())
     }
 
     /// The places quests send players to; a player within `radius` of one
     /// has reached it.
-    pub fn set_quest_places(&mut self, places: Vec<QuestPlace>) {
+    pub(super) fn set_quest_places(&mut self, places: Vec<QuestPlace>) {
         self.quest_places = places;
     }
 
@@ -525,7 +527,7 @@ impl Host {
                 }
             }
             for place in &self.quest_places {
-                let d = (p.feet[0] - place.at[0]).hypot(p.feet[2] - place.at[1]);
+                let d = flat::dist(p.feet, place.at);
                 if d <= place.radius {
                     found.push((*w, place.id.clone()));
                 }
@@ -586,20 +588,15 @@ mod tests {
     use super::*;
     use crate::intent::Intent;
     use solvane_areas::{Site, SiteKind};
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     fn host() -> Host {
         let book = QuestBook::load(
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/quests.json"),
+            solvane_base::repo::data().join("world/veridia/quests.json"),
             rules(),
         )
         .unwrap();
@@ -973,7 +970,7 @@ mod tests {
         h.apply_intent(me, Intent::AcceptQuest(id.into()));
         assert!(h.player(me).unwrap().kit.quests.active.contains_key(id));
         let mut ui = crate::quest_ui::QuestUi::new(
-            &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"), rules(), Default::default(),
+            &solvane_base::repo::game().join("ui"), rules(), Default::default(),
         ).unwrap();
         for count in 1..=2 {
             kill(&mut h, me, "shore_crab");
@@ -1149,7 +1146,7 @@ mod tests {
         use crate::towns::{MapTowns, NearTowns};
         use solvane_areas::{continent::Continent, world::WorldMap};
         let mut h = host();
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").unwrap();
         let keeper = "mercer_quill";
         let town = &h.quests().unwrap().person(keeper).unwrap().town;
@@ -1284,7 +1281,7 @@ mod tests {
     #[test]
     fn every_quest_thing_has_an_icon() {
         let h = host();
-        let icons = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/icons/items");
+        let icons = solvane_base::repo::game().join("ui/icons/items");
         for q in &h.quests().unwrap().file.quests {
             for t in q.steps.iter().filter_map(|s| s.quest_thing()) {
                 let icon = icons.join(format!("{}.webp", t.id));

@@ -9,6 +9,7 @@
 use crate::bodies::CreatureModels;
 use crate::fx::Bodies;
 use engine::prelude::*;
+use solvane_base::flat;
 use solvane_rules::fight::{Fight, FightEvent};
 use solvane_rules::{Rules, UnitId};
 use std::collections::BTreeMap;
@@ -54,7 +55,7 @@ pub struct Forms {
 fn feet_and_yaw(world: &World, e: EntityId) -> Option<(Vec3, f32)> {
     let m = world.world_transform(e).ok()?;
     let ahead = m.z_axis.truncate();
-    Some((m.w_axis.truncate(), ahead.x.atan2(ahead.z).to_degrees()))
+    Some((m.w_axis.truncate(), flat::yaw_of(ahead)))
 }
 
 impl Forms {
@@ -195,17 +196,17 @@ impl Forms {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
+    
 
     #[test]
     fn every_form_is_a_creature_with_a_body_and_the_bear_is_one() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let rules = Rules::load(&data).unwrap();
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
         let looks =
             crate::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let forms = creatures(&rules);
         assert!(!forms.is_empty(), "no status gives a form");
-        let game = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let game = solvane_base::repo::game();
         for c in &forms {
             let id = &looks.models_of(c).unwrap()[0];
             let model = &looks.models[id];

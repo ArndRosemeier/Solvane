@@ -11,6 +11,7 @@ use serde::{
     },
     Deserialize, Deserializer,
 };
+use solvane_base::flat;
 use std::collections::BTreeMap;
 
 // A tapered side gallery. Sample a bent centre line in chamber-local metres.
@@ -47,6 +48,7 @@ impl Spur {
             let (at, radius) = (cut.at, cut.radius);
             // Do not pay for domes already buried inside the main room.
             if i + 1 < count
+                // seam-ok: how far out on an ellipse, not a distance
                 && (at[0] / core[0]).hypot(at[1] / core[2]) + radius / core[0].min(core[2]) < 0.96
             {
                 continue;
@@ -212,7 +214,7 @@ impl Link {
         line.push([b[0], b[2]]);
         let mut distances = vec![0.];
         for pair in line.windows(2) {
-            let span = (pair[0][0] - pair[1][0]).hypot(pair[0][1] - pair[1][1]);
+            let span = flat::dist(pair[0], pair[1]);
             if span < 0.1 {
                 return Err("duplicate bend".into());
             }
@@ -289,7 +291,7 @@ mod tests {
             assert_eq!(lobes.last().unwrap().at, spur.end);
             for pair in lobes.windows(2) {
                 let [a, b] = [pair[0].at, pair[1].at];
-                assert!((a[0] - b[0]).hypot(a[1] - b[1]) < pair[1].size[0]);
+                assert!(flat::dist(a, b) < pair[1].size[0]);
             }
         }
     }

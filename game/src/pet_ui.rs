@@ -249,8 +249,7 @@ mod tests {
     fn pet_buttons_have_distinct_art_and_disjoint_hit_areas() {
         let rect = bounds(vec2(1600., 900.), None, false);
         for (i, (cmd, icon, title, detail)) in BUTTONS.into_iter().enumerate() {
-            assert!(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("ui")
+            assert!(solvane_base::repo::game().join("ui")
                 .join(icon)
                 .is_file());
             assert!(!title.is_empty() && !detail.is_empty());

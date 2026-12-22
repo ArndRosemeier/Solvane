@@ -9,6 +9,7 @@
 use crate::host::{Event, Host, TICK_HZ};
 use crate::intent::PlayerId;
 use solvane_areas::SiteKind;
+use solvane_base::flat;
 
 impl crate::host::Mob {
     /// The bestiary family shown in the HUD and used to select the mob's voice.
@@ -248,7 +249,10 @@ pub struct BuffView {
     pub ability: Option<String>,
     pub left: Option<f32>,
     pub total: f32,
+    /// From a friend or oneself, not a foe.
     pub good: bool,
+    /// A click on it ends it.
+    pub can_end: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -312,7 +316,7 @@ pub fn target_debuffs(host: &Host, viewer: UnitId, target: UnitId) -> Vec<Target
     let pet = f.pet_of(viewer);
     let mut out: Vec<TargetStatus> = u
         .statuses(f.time())
-        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden" || t == PASSIVE_TAG))
+        .filter(|(def, ..)| !def.tags.iter().any(|t| t == PASSIVE_TAG))
         .filter(|(.., src)| f.unit(*src).side() != u.side())
         .map(|(def, left, stacks, src)| {
             let caster = f.unit(src).sheet();
@@ -439,7 +443,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         .collect();
     let buffs = me
         .statuses(now)
-        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden" || t == PASSIVE_TAG))
+        .filter(|(def, ..)| !def.tags.iter().any(|t| t == PASSIVE_TAG))
         .map(|(def, left, _, src)| {
             let ability = sheet
                 .abilities
@@ -452,6 +456,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
                 left: left.is_finite().then_some(left.max(0.0)),
                 total: def.duration,
                 good: f.unit(src).side() == me.side(),
+                can_end: f.can_cancel(p.unit, &def.id),
             }
         })
         .collect();
@@ -541,7 +546,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
 /// from straight ahead, -180..180; `None` closer than a hand's breadth.
 pub fn toward_deg(from: [f32; 3], heading_deg: f32, to: [f32; 3]) -> Option<f32> {
     let (dx, dz) = (to[0] - from[0], to[2] - from[2]);
-    let bearing = dx.atan2(dz).to_degrees();
+    let bearing = flat::yaw_of([dx, dz]);
     (dx.hypot(dz) > 0.1).then(|| -crate::bot::angle_diff(bearing, heading_deg))
 }
 
@@ -631,7 +636,7 @@ const LOG_NEAR_M: f32 = 100.0;
 fn near_me(host: &Host, who: PlayerId, unit: UnitId) -> bool {
     match (host.player(who), host.mob(unit)) {
         (Some(p), Some(m)) => {
-            (p.feet[0] - m.feet[0]).hypot(p.feet[2] - m.feet[2]) < LOG_NEAR_M
+            flat::dist(p.feet, m.feet) < LOG_NEAR_M
                 || host.fight().unit(unit).target() == Some(p.unit)
         }
         _ => true,
@@ -1302,16 +1307,11 @@ fn node_name(host: &Host, id: &str) -> String {
 mod tests {
     use super::*;
     use crate::host::OpenGround;
-    use solvane_rules::Rules;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    
+    
+    
 
-    fn rules() -> &'static Rules {
-        static R: OnceLock<Rules> = OnceLock::new();
-        R.get_or_init(|| {
-            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        })
-    }
+    use solvane_rules::test_rules as rules;
 
     #[test]
     fn a_death_names_only_a_known_attacker() {
@@ -1423,10 +1423,25 @@ mod tests {
         assert_eq!(cfg.icon_for(&tags(&["bleed", "dot"])), "bleed");
         assert_eq!(cfg.icon_for(&tags(&["stun"])), "stun");
         assert_eq!(cfg.icon_for(&tags(&[])), cfg.fallback);
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/icons/abilities/status");
+        let dir = solvane_base::repo::game().join("ui/icons/abilities/status");
         for id in cfg.icons.iter().map(|[_, i]| i).chain([&cfg.fallback]) {
             assert!(dir.join(format!("{id}.webp")).exists(), "status icon {id}");
         }
+    }
+
+    #[test]
+    fn a_hidden_rogue_sees_the_buff_and_can_end_it_but_not_a_passive() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let shown = |h: &Host, me| combat(h, me).unwrap().buffs;
+        let rogue = h.join_as("Ava", crate::host::Kit::new("rogue", "human", 20), [0.; 3], 0.).unwrap();
+        h.apply_intent(rogue, crate::intent::Intent::UseAbility("hide".into()));
+        h.tick();
+        let hide = shown(&h, rogue).into_iter().find(|b| b.status == "stealth").expect("Hide has an icon");
+        assert!(hide.good && hide.can_end);
+        let warrior = h.join_as("Brannoc", crate::host::Kit::new("warrior", "human", 20), [1.; 3], 0.).unwrap();
+        let buffs = shown(&h, warrior);
+        let iron = buffs.iter().find(|b| b.status == "iron_constitution").unwrap();
+        assert!(iron.good && !iron.can_end);
     }
 
     #[test]

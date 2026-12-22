@@ -5,12 +5,11 @@ use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let w = Warren::load(&data.join("dungeons"), &a[0]).expect("warren");
     let step: f32 = a[1].parse().unwrap();
     let map = WorldMap::load(&data, "veridia").expect("map");

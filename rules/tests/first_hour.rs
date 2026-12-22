@@ -2,13 +2,9 @@
 use solvane_rules::data::{Rarity, WeaponStyle};
 use solvane_rules::inventory::{paperdoll_index, Owner, Thing};
 use solvane_rules::items::Slot;
-use solvane_rules::{Inventory, ItemOp, Rules};
-use std::sync::OnceLock;
+use solvane_rules::{Inventory, ItemOp};
 
-fn rules() -> &'static Rules {
-    static RULES: OnceLock<Rules> = OnceLock::new();
-    RULES.get_or_init(|| Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).unwrap())
-}
+use solvane_rules::test_rules as rules;
 
 /// A new character's things: its plain starting weapon.
 fn starting(class: &str) -> Inventory {

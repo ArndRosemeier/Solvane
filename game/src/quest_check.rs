@@ -13,6 +13,7 @@ use crate::intent::{Intent, PlayerId};
 use crate::quest_ui::QuestUi;
 use crate::townsfolk::{Folk, TALK_FRONT_M};
 use engine::prelude::*;
+use solvane_base::flat;
 
 /// Seconds the talk page stays up before the quest is taken (for the shot).
 const TALK_S: f32 = 6.0;
@@ -45,7 +46,7 @@ impl QuestCheck {
         let mut out = vec![];
         match self.step {
             0 => {
-                let want = std::env::var("SOLVANE_QUEST_GIVER").ok();
+                let want = engine::env::text("SOLVANE_QUEST_GIVER");
                 let g = (folk.givers().iter()).find(|g| want.as_ref().is_none_or(|w| *w == g.id));
                 if let Some(g) = g {
                     // In front of them, a little to the side (so the camera
@@ -57,7 +58,7 @@ impl QuestCheck {
                     );
                     let at = g.feet + ahead * TALK_FRONT_M as f32 + side * 0.9;
                     let to = g.feet - at;
-                    host.put_player(who, at.to_array(), to.x.atan2(to.z).to_degrees());
+                    host.put_player(who, at.to_array(), flat::yaw_of(to));
                     self.giver = Some(g.id.clone());
                     crate::glog!("solvane: quest demo stands before {}", g.name);
                     (self.step, self.at) = (1, now);

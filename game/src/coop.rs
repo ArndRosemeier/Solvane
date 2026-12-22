@@ -18,6 +18,7 @@
 use crate::host::{Host, NetTick, Publisher, WorldSnap};
 use crate::intent::{Intent, PlayerId};
 use serde::Deserialize;
+use solvane_base::flat;
 use solvane_coop::gamehub::{self, Client, Config, MemoryRelay, Transport};
 use solvane_coop::{GuestEvent, HostEvent, HostOptions, Seat};
 use solvane_rules::save::CharacterSave;
@@ -76,17 +77,14 @@ fn default_game_port() -> u16 {
 impl HubConfig {
     pub fn load(game_dir: &Path) -> Result<Self, String> {
         let path = game_dir.join("coop.json");
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let mut c: HubConfig =
-            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        if let Some(url) = env("SOLVANE_HUB_URL") {
+        let mut c: HubConfig = solvane_base::files::read_json(&path)?;
+        if let Some(url) = engine::env::text("SOLVANE_HUB_URL") {
             c.url = url;
         }
-        if let Some(key) = env("SOLVANE_HUB_KEY") {
+        if let Some(key) = engine::env::text("SOLVANE_HUB_KEY") {
             c.key = key;
         }
-        if let Some(via) = env("SOLVANE_INTRODUCER") {
+        if let Some(via) = engine::env::text("SOLVANE_INTRODUCER") {
             c.introducer = via;
         }
         if c.key.trim().is_empty() {
@@ -125,10 +123,6 @@ impl HubConfig {
         )
         .boxed()
     }
-}
-
-fn env(name: &str) -> Option<String> {
-    engine::env::text(name)
 }
 
 /// A connection to an in-memory relay, for tests and demos.
@@ -797,7 +791,7 @@ impl BotGuest {
                 .map(|t| f.unit(t).pos())
         };
         if let Some(at) = aim {
-            let yaw = (at[0] - p.feet[0]).atan2(at[2] - p.feet[2]).to_degrees();
+            let yaw = flat::yaw_to(p.feet, at);
             if crate::bot::angle_diff(yaw, p.yaw_deg).abs() > 2.0 {
                 intents.push(Intent::Face { yaw_deg: yaw });
             }

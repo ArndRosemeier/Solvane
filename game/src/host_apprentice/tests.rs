@@ -6,12 +6,12 @@ use crate::{
 };
 use solvane_areas::dungeon::Warren;
 use solvane_rules::quests::QuestBook;
-use std::{path::Path, sync::Arc};
+use std::sync::Arc;
 
 fn room() -> (Host, UnitId) {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/dungeons");
+    let dir = solvane_base::repo::data().join("dungeons");
     let site = Warren::load(&dir, "underways").unwrap();
-    let mut h = Host::new(crate::dungeon::host_rules(), OpenGround, "Veridia", vec![]);
+    let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Veridia", vec![]);
     h.install_underways(&site).unwrap();
     let enc = EncountersFile::load(&dir.join("../encounters.json")).unwrap();
     let camp = enc
@@ -70,7 +70,7 @@ fn the_host_locks_the_warning_before_any_hit_and_late_guests_see_it() {
             assert!(!t.salted);
             let actual = h.mobs[&id].feet;
             assert!(
-                flat(actual, [x + RUN_M * t.travel, y, z]) < 0.005,
+                flat::dist(actual, [x + RUN_M * t.travel, y, z]) < 0.005,
                 "{actual:?} {t:?}"
             );
             assert_eq!(h.fight.unit(me).hp(), hp);
@@ -100,15 +100,15 @@ fn salt_stops_the_rush_and_leaves_a_longer_opening() {
     let who = fighter(&mut h, SALT);
     step(&mut h);
     let warning = h.apprentice_trail().unwrap();
-    assert!(flat(warning.end, SALT) < SALT_RADIUS);
-    assert!(flat(warning.start, warning.end) < flat(warning.start, SALT));
+    assert!(flat::dist(warning.end, SALT) < SALT_RADIUS);
+    assert!(flat::dist(warning.start, warning.end) < flat::dist(warning.start, SALT));
     h.put_player(who, [SALT[0] + 3., SALT[1], SALT[2]], 0.);
     for _ in 0..125 {
         step(&mut h);
     }
     let rest = h.apprentice_trail().unwrap();
     assert!(rest.salted && rest.recovery > 0.5 && rest.recovery < 1.);
-    assert!(flat(h.mobs[&id].feet, warning.end) < 0.01);
+    assert!(flat::dist(h.mobs[&id].feet, warning.end) < 0.01);
     h.fight.lay_dead(id);
     step(&mut h);
     assert!(h.apprentice_trail().is_none());
@@ -119,7 +119,7 @@ fn salt_stops_the_rush_and_leaves_a_longer_opening() {
 fn a_level_four_warrior_can_dodge_then_finish_the_hunt() {
     let (mut h, id) = room();
     let book = QuestBook::load(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/quests.json"),
+        solvane_base::repo::data().join("world/veridia/quests.json"),
         h.rules,
     )
     .unwrap();
@@ -154,11 +154,11 @@ fn a_level_four_warrior_can_dodge_then_finish_the_hunt() {
             xz(snail)
         };
         let delta = (aim - xz(feet)).clamp_length_max(3. / TICK_HZ);
-        if flat(feet, snail) > 1.65 || h.apprentice_trail().is_some_and(|t| t.travel < 1.) {
+        if flat::dist(feet, snail) > 1.65 || h.apprentice_trail().is_some_and(|t| t.travel < 1.) {
             h.put_player(
                 who,
                 [feet[0] + delta.x, y, feet[2] + delta.y],
-                yaw_to(feet, snail),
+                flat::yaw_to(feet, snail),
             );
         }
         if !h.fight.unit(me).casting() {
@@ -197,10 +197,10 @@ fn the_hunt_cannot_be_dragged_onto_the_cheese_route() {
     for _ in 0..400 {
         step(&mut h);
         let m = &h.mobs[&id];
-        assert!(flat(m.feet, m.home) < 13.);
+        assert!(flat::dist(m.feet, m.home) < 13.);
         returned |= m.returning;
         if returned && !m.returning {
-            assert!(flat(m.feet, m.home) < 1.1);
+            assert!(flat::dist(m.feet, m.home) < 1.1);
             return;
         }
     }

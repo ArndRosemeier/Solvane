@@ -2293,14 +2293,15 @@ impl<'r> Fight<'r> {
         let target = match ab.target {
             TargetKind::Caster => user,
             TargetKind::Ally => {
-                let t = target.or(u.target).unwrap_or(user);
-                let friend = self.units.get(t).ok_or(Refused::NoTarget)?;
-                if !self.friends(user, t) {
-                    user
-                } else if friend.alive {
-                    t
-                } else {
+                let picked = target.or(u.target);
+                if picked.is_some_and(|t| t >= self.units.len()) {
                     return Err(Refused::NoTarget);
+                }
+                match picked.filter(|&t| self.friends(user, t)) {
+                    Some(t) if t == user || self.units[t].alive => t,
+                    Some(_) => return Err(Refused::NoTarget),
+                    None if ab.pet_first => self.pet_of(user).unwrap_or(user),
+                    None => user,
                 }
             }
             TargetKind::Enemy => self
@@ -3102,18 +3103,21 @@ impl<'r> Fight<'r> {
         !gone.is_empty()
     }
 
-    /// The holder ends one of its own buffs (a click on its icon): the
-    /// status `status` on `id`, if a friend (or `id` itself) put it there.
-    /// A foe's debuff cannot be ended this way. True when one ended.
+    /// Whether the holder may end the status `status` on itself (a click on
+    /// its icon): one a friend (or `id` itself) put there. A foe's debuff stays,
+    /// and so does what it has from its class, gear or living pet.
+    pub fn can_cancel(&self, id: UnitId, status: &str) -> bool {
+        self.units.get(id).is_some_and(|u| {
+            !u.sheet.passives.iter().any(|p| p.id == status)
+                && !status.starts_with(crate::augments::PET_BOON)
+                && (u.statuses.iter()).any(|s| s.def.id == status && !self.foes(id, s.source))
+        })
+    }
+
+    /// The holder ends one of its own buffs, if it may
+    /// ([`Fight::can_cancel`]). True when one ended.
     pub fn cancel_buff(&mut self, id: UnitId, status: &str) -> bool {
-        let Some(u) = self.units.get(id) else {
-            return false;
-        };
-        let friendly = u
-            .statuses
-            .iter()
-            .any(|s| s.def.id == status && !self.foes(id, s.source));
-        if !friendly {
+        if !self.can_cancel(id, status) {
             return false;
         }
         self.units[id].statuses.retain(|s| s.def.id != status);
@@ -4856,6 +4860,7 @@ mod flow_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solvane_base::flat;
 
     #[test]
     fn bell_checks_each_player_at_the_toll() {
@@ -4863,14 +4868,13 @@ mod tests {
         struct Landing;
         impl Space for Landing {
             fn distance(&self, a: Pos, b: Pos) -> f32 {
-                (a[0] - b[0]).hypot(a[1] - b[1])
+                flat::dist([a[0], a[1]], [b[0], b[1]])
             }
             fn sees(&self, _: Pos, to: Pos) -> bool {
                 to[0] >= 0.
             }
         }
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let sheet = r.boss_sheet("lady_isolde", "normal").unwrap();
         let mut f = Fight::new(&r, 13, r.combat.tick);
         f.set_space(Landing);
@@ -4953,8 +4957,7 @@ mod tests {
 
     #[test]
     fn ironmaw_shows_the_cleave_and_lets_the_target_escape() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let sheet = r.boss_sheet("war_chief_ironmaw", "normal").unwrap();
         for escape in [false, true] {
             let mut f = Fight::new(&r, 7, 0.05);
@@ -4994,8 +4997,7 @@ mod tests {
 
     #[test]
     fn allied_casts_bind_a_living_friend_and_keep_the_solo_fallback() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         f.set_space(Line);
         let gear = crate::GearSpec {
@@ -5065,8 +5067,7 @@ mod tests {
 
     #[test]
     fn teaching_a_spell_early_can_preserve_its_later_mana_cost() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         let gear = crate::GearSpec {
             ilvl: 1,
@@ -5127,8 +5128,7 @@ mod tests {
 
     #[test]
     fn saved_summon_stays_with_its_owner_until_replaced_or_killed() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         let gear = crate::GearSpec {
             ilvl: 1,
@@ -5165,8 +5165,7 @@ mod tests {
 
     #[test]
     fn aggro_off_drops_a_summon_without_resetting_the_other_players_fight() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         f.set_space(Line);
         let sheet = r.pet_sheet("earth_elemental", 1).unwrap();
@@ -5212,8 +5211,7 @@ mod tests {
 
     #[test]
     fn a_guard_losing_its_foe_never_inherits_a_strangers_fight() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         f.set_space(Line);
         let sheet = r.pet_sheet("earth_elemental", 1).unwrap();
@@ -5252,8 +5250,7 @@ mod tests {
 
     #[test]
     fn switching_targets_mid_fight_never_turns_a_summon_on_its_party() {
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let r = Rules::load(data).unwrap();
+        let r = crate::test_rules();
         let mut f = Fight::new(&r, 7, 0.05);
         f.enable_events();
         let gear = crate::GearSpec {
@@ -5312,11 +5309,7 @@ mod tests {
 
     #[test]
     fn step_with_many_dead_units_tracks_status_expiry_cleanly() {
-        static R: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
-        let r = R.get_or_init(|| {
-            let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-            Rules::load(data).unwrap()
-        });
+        let r = crate::test_rules();
         let mut f = Fight::new(r, 7, 0.05);
         f.enable_events();
         f.set_bounds(-50.0, 50.0);

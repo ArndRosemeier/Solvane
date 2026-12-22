@@ -16,6 +16,7 @@
 use super::{camp_world, CampFire, CampPlan, CampProp};
 use engine::prelude::*;
 use engine::settlement::camp::{CampSolid, CampSpot, CampSpotKind};
+use solvane_base::flat;
 
 /// Half the open lane the road keeps through the camp (m).
 pub const ROAD_M: f32 = 4.5;
@@ -642,7 +643,7 @@ pub fn sunken_village(
         });
     };
     // Facing (degrees) from (lx, lz) to the square.
-    let to_square = |lx: f32, lz: f32| (-lx).atan2(-lz).to_degrees();
+    let to_square = |lx: f32, lz: f32| flat::yaw_of([-lx, -lz]);
 
     // The houses, each facing the square, a cursed villager at its door.
     for (lx, lz, key) in SUNKEN_HOUSES {
@@ -820,7 +821,7 @@ mod tests {
         }
         for p in &plan.spots {
             for s in &plan.solids {
-                let d = (p.x - s.foot[0]).hypot(p.z - s.foot[2]);
+                let d = flat::dist([p.x, p.z], s.foot);
                 assert!(d > s.radius, "spot {p:?} inside {s:?}");
             }
         }
@@ -842,7 +843,7 @@ mod tests {
         }
         for p in &plan.spots {
             for s in &plan.solids {
-                let d = (p.x - s.foot[0]).hypot(p.z - s.foot[2]);
+                let d = flat::dist([p.x, p.z], s.foot);
                 assert!(d > s.radius, "spot {p:?} inside {s:?}");
             }
         }
@@ -882,7 +883,7 @@ mod tests {
         let plan = sunken_village([0.0, 0.0], 30.0, 5, &|_, _| 0.0);
         for p in &plan.spots {
             for s in &plan.solids {
-                let d = (p.x - s.foot[0]).hypot(p.z - s.foot[2]);
+                let d = flat::dist([p.x, p.z], s.foot);
                 assert!(d > s.radius, "spot {p:?} inside {s:?}");
             }
             // Its people stand in the flood (the place's footprint is 70 m).

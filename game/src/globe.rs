@@ -361,7 +361,7 @@ mod tests {
 
     fn veridia() -> WorldMap {
         WorldMap::load(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"),
+            solvane_base::repo::data(),
             "veridia",
         )
         .unwrap()

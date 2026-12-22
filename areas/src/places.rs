@@ -25,6 +25,7 @@ use crate::noise::{fbm2, hash3, smoothstep, unit, Rng};
 use crate::world::P2;
 use crate::{read, AreaError};
 use serde::Deserialize;
+use solvane_base::flat::{self, Frame};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -345,7 +346,7 @@ pub struct KeepOut {
 }
 
 fn dist(a: P2, b: P2) -> f32 {
-    (a[0] - b[0]).hypot(a[1] - b[1])
+    flat::dist(a, b)
 }
 
 /// Random points over the land of region `ri`, seeded; and the share of
@@ -734,9 +735,12 @@ pub fn story_parts(
             let at = p.world_xz(part.at[0], part.at[1]);
             // A real threshold replaces the decorative mound and its sealed
             // doorway together. Keep the original indices of all other parts.
-            if part.kind == "barrow" && continent.dungeons.iter().any(|w| {
-                w.mouths().any(|m| (m.at[0] - at[0]).hypot(m.at[2] - at[1]) <= part.radius_m)
-            }) {
+            if part.kind == "barrow"
+                && continent
+                    .dungeons
+                    .iter()
+                    .any(|w| w.mouths().any(|m| flat::dist(m.at, at) <= part.radius_m))
+            {
                 continue;
             }
             let ri = continent.region_index(at[0], at[1]);
@@ -1082,21 +1086,14 @@ impl ResolvedHabitatPocket {
     /// along `yaw_deg` (sin, cos) and `+lx` points perpendicular right (cos, -sin).
     #[inline]
     pub fn to_local(&self, x: f32, z: f32) -> (f32, f32) {
-        let (dx, dz) = (x - self.at[0], z - self.at[1]);
-        let (sn, cs) = self.yaw_deg.to_radians().sin_cos();
-        let lx = dx * cs - dz * sn;
-        let lz = dx * sn + dz * cs;
+        let [lx, lz] = Frame::new(self.at, self.yaw_deg).to_own([x, z]);
         (lx, lz)
     }
 
     /// Transform pocket-local `(lx, lz)` into world `[x, z]`.
     #[inline]
     pub fn to_world(&self, lx: f32, lz: f32) -> P2 {
-        let (sn, cs) = self.yaw_deg.to_radians().sin_cos();
-        [
-            self.at[0] + lx * cs + lz * sn,
-            self.at[1] - lx * sn + lz * cs,
-        ]
+        Frame::new(self.at, self.yaw_deg).to_world([lx, lz])
     }
 
     /// Centerline lateral S-bend offset `cx` (m) at longitudinal coordinate `lz`
@@ -1301,7 +1298,7 @@ impl ResolvedHabitatPocket {
         }
         // Dramatic torn-up root-pit crater under `fallen_giant` root plate.
         if let Some(pit) = self.fallen_root_pit() {
-            let pd = (x - pit[0]).hypot(z - pit[1]);
+            let pd = flat::dist([x, z], pit);
             if pd < 4.2 {
                 let w = 1.0 - smoothstep(0.65, 4.2, pd);
                 h -= 1.15 * w;
@@ -1309,10 +1306,7 @@ impl ResolvedHabitatPocket {
         }
         // Small dug earth scoop in front of a `den` mouth.
         if let Some((dp, dyaw)) = self.den_anchor() {
-            let (sn, cs) = dyaw.to_radians().sin_cos();
-            let sx = dp[0] + sn * 0.85;
-            let sz = dp[1] + cs * 0.85;
-            let dd = (x - sx).hypot(z - sz);
+            let dd = flat::dist([x, z], Frame::new(dp, dyaw).to_world([0.0, 0.85]));
             if dd < 2.2 {
                 let w = 1.0 - smoothstep(0.4, 2.2, dd);
                 h -= 0.40 * w;
@@ -1329,7 +1323,7 @@ impl ResolvedHabitatPocket {
         else {
             return None;
         };
-        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let d = flat::dist([x, z], self.at);
         // Extend cleanly past the shoreline into the raised watertight rim (`1.20 * r`)
         // so Engine's water plane is clipped strictly by the smooth terrain slope, never
         // by 1 m square water grid cells.
@@ -1339,7 +1333,7 @@ impl ResolvedHabitatPocket {
     /// Whether wild trees should be suppressed at `(x, z)` so they don't clip
     /// into this pocket's interior or sculpted rim.
     fn clears_trees(&self, x: f32, z: f32) -> bool {
-        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let d = flat::dist([x, z], self.at);
         match self.kind.as_str() {
             "glade" => d < self.radius_m * 0.92,
             "barrow" => d < self.radius_m * 1.15,
@@ -1381,9 +1375,9 @@ impl ResolvedHabitatPocket {
     /// and troughs so their earth/turf rims read cleanly.
     fn suppresses_cliffs(&self, x: f32, z: f32) -> bool {
         match self.kind.as_str() {
-            "tor" | "barrow" => (x - self.at[0]).hypot(z - self.at[1]) < self.radius_m * 1.3,
+            "tor" | "barrow" => flat::dist([x, z], self.at) < self.radius_m * 1.3,
             "pond" | "spring" | "waterhole" => {
-                (x - self.at[0]).hypot(z - self.at[1]) < self.bowl_radius() * 1.45
+                flat::dist([x, z], self.at) < self.bowl_radius() * 1.45
             }
             "gully" | "dry_wash" => {
                 let (lx, lz) = self.to_local(x, z);
@@ -1397,7 +1391,7 @@ impl ResolvedHabitatPocket {
 
     /// Grass green factor (`0.0..=1.5`) applied inside this pocket.
     fn grass_factor(&self, x: f32, z: f32) -> f32 {
-        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let d = flat::dist([x, z], self.at);
         let r = self.radius_m.max(1.0);
         let mut factor: f32 = match self.kind.as_str() {
             "glade" => {
@@ -1474,9 +1468,8 @@ impl ResolvedHabitatPocket {
             _ => 1.0,
         };
         if let Some((dp, dyaw)) = self.den_anchor() {
-            let (sn, cs) = dyaw.to_radians().sin_cos();
-            let dd = (x - dp[0]).hypot(z - dp[1]);
-            let apron = (x - (dp[0] + sn * 1.5)).hypot(z - (dp[1] + cs * 1.5));
+            let dd = flat::dist([x, z], dp);
+            let apron = flat::dist([x, z], Frame::new(dp, dyaw).to_world([0.0, 1.5]));
             let dmin = dd.min(apron);
             if dmin < 3.4 {
                 factor = factor.min(0.04 + 0.96 * smoothstep(1.3, 3.4, dmin));
@@ -1487,7 +1480,7 @@ impl ResolvedHabitatPocket {
 
     /// Wildflower/tussock factor (`0.0..=2.0`) applied inside this pocket.
     fn wild_factor(&self, x: f32, z: f32) -> f32 {
-        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let d = flat::dist([x, z], self.at);
         let r = self.radius_m.max(1.0);
         let mut factor = match self.kind.as_str() {
             "glade" => {
@@ -1498,9 +1491,8 @@ impl ResolvedHabitatPocket {
             _ => 1.0,
         };
         if let Some((dp, dyaw)) = self.den_anchor() {
-            let (sn, cs) = dyaw.to_radians().sin_cos();
-            let dd = (x - dp[0]).hypot(z - dp[1]);
-            let apron = (x - (dp[0] + sn * 1.5)).hypot(z - (dp[1] + cs * 1.5));
+            let dd = flat::dist([x, z], dp);
+            let apron = flat::dist([x, z], Frame::new(dp, dyaw).to_world([0.0, 1.5]));
             let dmin = dd.min(apron);
             if dmin < 3.4 {
                 factor = factor.min(0.04 + 0.96 * smoothstep(1.3, 3.4, dmin));
@@ -1512,7 +1504,7 @@ impl ResolvedHabitatPocket {
     /// Ragged ground paint patina at `(x, z)`, if any.
     fn paint_at(&self, x: f32, z: f32) -> Option<(HabitatPaint, f32)> {
         let r = self.radius_m.max(1.0);
-        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let d = flat::dist([x, z], self.at);
         let ragged = fbm2(self.seed as u64 ^ 0x5A17, x * 0.14, z * 0.14, 2) * 0.22;
         let mut best: Option<(HabitatPaint, f32)> = None;
         let mut consider = |kind: HabitatPaint, s: f32| {
@@ -1650,7 +1642,7 @@ impl ResolvedHabitatPocket {
             }
             "fallen_giant" => {
                 if let Some(pit) = self.fallen_root_pit() {
-                    let pd = (x - pit[0]).hypot(z - pit[1]);
+                    let pd = flat::dist([x, z], pit);
                     // Exposed dark torn earth & mud inside the uprooted crater pit.
                     consider(
                         HabitatPaint::Mud,
@@ -1702,7 +1694,7 @@ impl ResolvedHabitatPocket {
             "barrow" => {
                 // Trodden stone threshold right outside the barrow doorway.
                 let door = self.to_world(0.0, r * 0.85);
-                let dd = (x - door[0]).hypot(z - door[1]);
+                let dd = flat::dist([x, z], door);
                 consider(
                     HabitatPaint::RegionBank,
                     0.65 * (1.0 - smoothstep(0.9, 2.8, dd)),
@@ -1712,10 +1704,7 @@ impl ResolvedHabitatPocket {
         }
 
         if let Some((dp, dyaw)) = self.den_anchor() {
-            let (sn, cs) = dyaw.to_radians().sin_cos();
-            let ax = dp[0] + sn * 1.0;
-            let az = dp[1] + cs * 1.0;
-            let dd = (x - ax).hypot(z - az);
+            let dd = flat::dist([x, z], Frame::new(dp, dyaw).to_world([0.0, 1.0]));
             consider(
                 HabitatPaint::TroddenEarth,
                 0.85 * (1.0 - smoothstep(0.8, 2.8, dd + ragged * 1.4)),
@@ -1776,7 +1765,7 @@ impl HabitatPocketPlan {
                 let gx = (continent.height(x + 4.0, z) - continent.height(x - 4.0, z)) / 8.0;
                 let gz = (continent.height(x, z + 4.0) - continent.height(x, z - 4.0)) / 8.0;
                 if gx.hypot(gz) > 0.04 {
-                    (-gx).atan2(-gz).to_degrees().rem_euclid(360.0)
+                    flat::yaw_of([-gx, -gz]).rem_euclid(360.0)
                 } else {
                     pk.yaw_deg
                 }
@@ -2043,7 +2032,7 @@ impl HabitatPocketPlan {
             let pad = &self.pads[idx as usize];
             let b = &pad.aabb;
             if x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] {
-                let d = (x - pad.at[0]).hypot(z - pad.at[1]);
+                let d = flat::dist([x, z], pad.at);
                 let outer = pad.radius_m * 1.35;
                 if d < outer {
                     let w = 0.85 * (1.0 - smoothstep(pad.radius_m * 0.55, outer, d));
@@ -2312,10 +2301,10 @@ impl ResolvedHabitatPocket {
             }
             "boulder_field" => {
                 let mut rng = Rng::new(self.seed as u64 ^ 0x5EED_4AB1);
-                let count = (40 + ((r - 14.0).max(0.0) * 1.15) as usize).clamp(40, 56);
-                let hero_n = (count * 2 / 5).max(16).min(4);
-                let mut out = Vec::with_capacity(hero_n);
-                for i in 0..hero_n {
+                // Perches on the first four of its big rocks.
+                const PERCHES: usize = 4;
+                let mut out = Vec::with_capacity(PERCHES);
+                for i in 0..PERCHES {
                     let a = i as f32 * 2.399_96 + rng.range([-0.26, 0.26]);
                     let d = r * rng.range([0.04, 0.66]).sqrt();
                     let p = [self.at[0] + d * a.cos(), self.at[1] + d * a.sin()];

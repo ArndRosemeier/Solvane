@@ -107,14 +107,11 @@ mod tests {
         host::{Kit, OpenGround},
         view,
     };
-    use solvane_rules::{data::Resource, fight::Cause, Rules};
-    use std::{path::Path, sync::OnceLock};
+    use solvane_rules::{data::Resource, fight::Cause};
+    
 
     fn fight(class: &str, range: f32) -> (Host, PlayerId, UnitId, UnitId) {
-        static DATA: OnceLock<Rules> = OnceLock::new();
-        let rules = DATA.get_or_init(|| {
-            Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
-        });
+        let rules = solvane_rules::test_rules();
         let mut h = Host::new(rules, OpenGround, "Downs", vec![]);
         let who = h
             .join_as("Ava", Kit::new(class, "goblin", 1), [0.; 3], 0.)

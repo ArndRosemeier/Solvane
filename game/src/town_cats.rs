@@ -57,8 +57,7 @@ pub struct Coat {
 /// `root` is the game crate's folder; data and assets lie beside it.
 fn load_file(root: &Path) -> Result<CatsFile, String> {
     let path = root.join("../data/cats.json");
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let f: CatsFile = serde_json::from_str(&text).map_err(|e| format!("data/cats.json: {e}"))?;
+    let f: CatsFile = solvane_base::files::read_json(&path)?;
     if f.coats.is_empty()
         || f.coats
             .iter()
@@ -274,7 +273,7 @@ mod tests {
 
     #[test]
     fn the_cat_set_up_reads_and_its_models_are_in_the_assets() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let f = load_file(root).expect("data/cats.json reads");
         assert_eq!(missing_files(root), Vec::<PathBuf>::new());
         assert!(f.coats.len() >= 3, "a town's cats differ");
@@ -294,7 +293,7 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn every_town_on_the_map_takes_its_cats() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let map = solvane_areas::world::WorldMap::load(&root.join("../data"), "veridia")
             .expect("the Veridia map loads");
         let land = Arc::new(Continent::new(map, None, 16.0));

@@ -85,7 +85,7 @@ impl Roster {
             .join(hero.file_stem())
             .join("world");
         let records: Vec<Recruit> =
-            solvane_game::data_file::read_json(&world.join("companions.json")).map_err(bad)?;
+            solvane_base::files::read_json(&world.join("companions.json")).map_err(bad)?;
         let mut roster = Self::default();
         for r in records {
             if temporary_bram && r.name == "Bram" {
@@ -467,6 +467,7 @@ impl Roster {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solvane_base::flat;
     use solvane_game::host::{OpenGround, XpFrom};
     use crate::test_rules as rules;
 
@@ -492,7 +493,7 @@ mod tests {
     fn every_class_has_a_trainer_recruit_and_hubs_are_small() {
         let world = root().join("../data/world/veridia");
         let records: Vec<Recruit> =
-            solvane_game::data_file::read_json(&world.join("companions.json")).unwrap();
+            solvane_base::files::read_json(&world.join("companions.json")).unwrap();
         let book = QuestBook::load(world.join("quests.json"), rules()).unwrap();
         let mut hubs = BTreeMap::<_, BTreeSet<_>>::new();
         let mut classes = BTreeSet::new();
@@ -555,7 +556,8 @@ mod tests {
                 let Some(i) = roster.at(&p.id) else { continue };
                 assert!(seen.insert(i));
                 let candidate = &roster.people[i];
-                let distance = |spot: [f64; 3]| (at.spot[0] - spot[0]).hypot(at.spot[1] - spot[1]);
+                let distance =
+                    |spot: [f64; 3]| flat::dist([at.spot[0], at.spot[1]], [spot[0], spot[1]]);
                 if candidate.spawn.level <= 4 {
                     let hall = r.hall_of(&candidate.spawn.class).unwrap().0;
                     let (_, trainer) = posts

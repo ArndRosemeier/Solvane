@@ -94,7 +94,7 @@ fn models_dir(root: &Path) -> PathBuf {
 /// stock without one.
 fn load_specs(root: &Path) -> Result<BTreeMap<String, StockSpec>, String> {
     let path = data_path(root);
-    let file: AnimalsFile = crate::data_file::read_json(&path)?;
+    let file: AnimalsFile = solvane_base::files::read_json(&path)?;
     let missing: Vec<&str> = (Stock::ALL.iter())
         .map(|s| s.key())
         .filter(|k| !file.stock.contains_key(*k))
@@ -371,7 +371,7 @@ mod tests {
 
     #[test]
     fn every_stock_has_a_set_up_and_its_model_is_in_the_assets() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let specs = load_specs(root).expect("data/animals.json reads");
         assert_eq!(specs.len(), Stock::ALL.len());
         assert_eq!(missing_files(root), Vec::<PathBuf>::new());
@@ -379,7 +379,7 @@ mod tests {
 
     #[test]
     fn coats_are_worn_by_their_share_of_a_herd() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = solvane_base::repo::game();
         let specs = load_specs(root).expect("data/animals.json reads");
         let cattle = &specs["cattle"];
         let mut worn = vec![0usize; cattle.coats.len() + 1];

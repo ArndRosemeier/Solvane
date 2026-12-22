@@ -32,7 +32,7 @@ struct Settings {
 
 impl Settings {
     fn load(path: &Path) -> Result<Self, String> {
-        let s: Self = crate::data_file::read_json(path)?;
+        let s: Self = solvane_base::files::read_json(path)?;
         if !s.spacing_m.is_finite()
             || s.spacing_m <= 0.
             || [s.camp_chance, s.passage_chance]

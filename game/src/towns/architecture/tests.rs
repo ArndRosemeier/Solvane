@@ -12,7 +12,7 @@ fn preset(styles: Vec<Street>) -> Styles {
 #[test]
 fn lower_streets_and_mixed_quarters_follow_their_builders() {
     let map = WorldMap::load(
-        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data"),
+        solvane_base::repo::data(),
         "veridia",
     )
     .unwrap();
@@ -705,7 +705,7 @@ fn copper_workshops_fit_the_party_walls_and_respect_reserved_roofs() -> EngineRe
 #[test]
 #[ignore = "slow: measure the crossings against the actual street surface"]
 fn cinderwick_service_walks_leave_headroom_over_the_lane() -> EngineResult<()> {
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let land = std::sync::Arc::new(crate::land::game_continent(
         &data,
         crate::land::game_area()?,
@@ -764,7 +764,7 @@ fn cinderwick_service_walks_leave_headroom_over_the_lane() -> EngineResult<()> {
 #[ignore = "slow: build each populated settlement and test the actual openings"]
 fn local_work_reaches_each_street_and_clears_the_walk() -> EngineResult<()> {
     use solvane_areas::world::LocalWork;
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let data = solvane_base::repo::data();
     let land = std::sync::Arc::new(crate::land::game_continent(
         &data,
         crate::land::game_area()?,

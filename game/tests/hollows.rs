@@ -1,3 +1,4 @@
+use solvane_base::flat;
 use solvane_game::{land, life_camps};
 
 #[test]
@@ -27,7 +28,7 @@ fn starter_hollows_are_accessible_on_the_live_land() {
     let data = land::areas_dir().parent().unwrap().to_owned();
     let map = land::game_continent(&data, land::game_area().unwrap(), 8.).unwrap();
     let keep = life_camps::story_keep_outs(&data, "veridia").unwrap();
-    let rules = solvane_rules::Rules::load(&data).unwrap();
+    let rules = solvane_rules::test_rules();
     let mut looks =
         solvane_game::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
     solvane_game::humanoids::HumanoidSpec::load(&data)
@@ -117,8 +118,7 @@ fn starter_hollows_are_accessible_on_the_live_land() {
                         d.id
                     );
                     assert!(
-                        keep.iter()
-                            .all(|p| (a - p.at[0]).hypot(c - p.at[1]) > p.radius_m),
+                        keep.iter().all(|p| flat::dist([a, c], p.at) > p.radius_m),
                         "story conflict {}",
                         w.id()
                     );
