@@ -1,0 +1,7 @@
+# Processors since about 2009 (SSE4.2): rounding down is one instruction instead of a call, and
+# the land's noise does it all the time (building the land and planning the world take 11 to 23 %
+# less time). It stays at v2 on purpose: v3 brings fused multiply-add, which rounds differently,
+# and the land must come out the same, bit for bit, on every player's machine.
+# A RUSTFLAGS variable replaces these flags, so it has to repeat them (.github/workflows/windows.yml).
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v2"]
