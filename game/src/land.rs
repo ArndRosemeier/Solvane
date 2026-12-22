@@ -13,6 +13,7 @@ use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use solvane_areas::bridges::DECK_OVERRUN_M;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
+use solvane_areas::height_memo::{self, Remembered};
 use solvane_areas::places::{HabitatPaint, HabitatPocketPlan};
 use solvane_areas::pockets::{PocketPaint, PocketPlan};
 use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes};
@@ -139,6 +140,17 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
     // waits for the model job, never the game's loading callback.
     let models = engine::parallel::Job::start("land models", prepare_models)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+    let ground_layers = {
+        let (area, continent) = (area.clone(), continent.clone());
+        engine::parallel::Job::start("ground layers", move || {
+            let none = RegionRecipes::default();
+            let recipes = continent.as_deref().map_or(&none, |c| &c.recipes);
+            palette(&area, continent.as_deref())?
+                .map(|p| ground_layers(&p, recipes, &area))
+                .transpose()
+        })
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))?
+    };
     let looks = Looks::load(&textures_dir())?;
     let bridges = match &continent {
         Some(c) => bridges(c, &looks)?,
@@ -156,12 +168,6 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
             crate::monuments::build(&plan, &looks)?
         }
         None => vec![],
-    };
-    let none = RegionRecipes::default();
-    let recipes = continent.as_deref().map_or(&none, |c| &c.recipes);
-    let ground_layers = match palette(&area, continent.as_deref())? {
-        Some(p) => Some(ground_layers(&p, recipes, &area)?),
-        None => None,
     };
     let pocket_assets = match &continent {
         Some(c) => {
@@ -194,7 +200,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         models: models.wait().map_err(EngineError::InvalidValue)??,
         bridges,
         monuments,
-        ground_layers,
+        ground_layers: ground_layers.wait().map_err(EngineError::InvalidValue)??,
         pocket_assets,
         habitat_models,
     })
@@ -464,6 +470,7 @@ impl LandLoader {
             window: self.window.take(),
             area: area.clone(),
             continent: self.continent.clone(),
+            heights: self.continent.clone().map(Remembered::new),
             towns: self.towns.clone(),
             camps: self.camps.clone(),
             pockets: self.pockets.clone(),
@@ -533,11 +540,12 @@ pub fn ground_layers(
     area: &Area,
 ) -> EngineResult<GroundLayers> {
     let dir = textures_dir();
-    let sets = palette
-        .sets
-        .iter()
-        .map(|s| crate::material_assets::layer(dir.join(&s.set), s.tile_m))
-        .collect::<EngineResult<Vec<_>>>()?;
+    // (Reading and shrinking the pictures is most of the land's preparation.)
+    let sets = engine::parallel::on_background_threads(|| {
+        build_all(&palette.sets, |s| {
+            crate::material_assets::layer(dir.join(&s.set), s.tile_m)
+        })
+    })?;
     let mut layers = GroundLayers::new(sets)?;
     let laying = GroundTiling::load()?;
     for (i, s) in palette.sets.iter().enumerate() {
@@ -1190,9 +1198,8 @@ pub struct Looks {
 
 impl Looks {
     pub fn load(dir: &Path) -> EngineResult<Self> {
-        let mut layers = BTreeMap::new();
         // name: (folder, tile metres, roughness)
-        for (name, folder, tile, rough) in [
+        const LOOKS: [(&str, &str, f32, f32); 15] = [
             ("limestone", "limestone", 2.0, 0.85),
             ("ashlar", "ashlar", 4.0, 0.85),
             ("concord_ashlar", "concord_ashlar", 4.5, 0.85),
@@ -1212,16 +1219,14 @@ impl Looks {
             ("basalt_block", "basalt_face", 1.6, 0.8),
             ("marble_block", "marble_face", 1.8, 0.55),
             ("fieldstone_block", "fieldstone_face", 1.3, 0.9),
-        ] {
-            layers.insert(
-                name.to_string(),
-                (
-                    crate::material_assets::layer(dir.join(folder), tile)?,
-                    tile,
-                    rough,
-                ),
-            );
-        }
+        ];
+        let layers = engine::parallel::on_background_threads(|| {
+            build_all(&LOOKS, |&(name, folder, tile, rough)| {
+                let layer = crate::material_assets::layer(dir.join(folder), tile)?;
+                Ok((name.to_string(), (layer, tile, rough)))
+            })
+        })?;
+        let layers = layers.into_iter().collect();
         Ok(Self { layers })
     }
 
@@ -1814,6 +1819,8 @@ pub struct Land {
     window: Option<ChalkWindow>,
     pub area: Arc<Area>,
     pub continent: Option<Arc<Continent>>,
+    /// The continent's heights as the stream's workers ask for them.
+    heights: Option<Remembered>,
     /// The map's towns, painted into the ground.
     pub towns: Option<Arc<MapTowns>>,
     /// The mob camps' ground (trodden earth, kept clear of scatter).
@@ -1869,6 +1876,11 @@ struct OpenRule {
 /// Woods thin out over this range of rockiness ([`Continent::bedrock_at`]),
 /// in 4 m clumps, and keep off rock past its top.
 const BARE_ROCK: [f32; 2] = [0.4, 0.9];
+
+/// The least share of plants at a wall's foot, where nothing treads.
+const CROWDED: f32 = 0.55;
+/// How far beside a passage's floor its own rules for loose things hold (m).
+const PASSAGE_MARGIN_M: f32 = 3.0;
 
 struct PlantingSite {
     foot: f32,
@@ -2435,10 +2447,11 @@ impl Land {
             16 => (
                 {
                     // Thicker by the water: drowned trees stand round pools.
-                    let wet = [(6.0, 0.0), (-6.0, 0.0), (0.0, 6.0), (0.0, -6.0)]
+                    let snags = recipe.map_or(0.0, |r| r.snags);
+                    let wet = snags > 0.0 && [(6.0, 0.0), (-6.0, 0.0), (0.0, 6.0), (0.0, -6.0)]
                         .iter()
                         .any(|&(dx, dz)| c.water_level(x + dx, z + dz).is_some());
-                    recipe.map_or(0.0, |r| r.snags)
+                    snags
                         * (0.25 + 0.75 * clump(90.0, 0.5)).max(if wet { 0.8 } else { 0.0 })
                 },
                 recipe.and_then(|r| r.snag.as_deref()).unwrap_or("fen_snag"),
@@ -2492,23 +2505,44 @@ impl Land {
         x: f32,
         z: f32,
     ) -> bool {
+        // Asking about the site costs half a dozen heights of the land, the
+        // rule's share a noise or two: most points fall by the share.
+        let throw = noise::unit(noise::hash3(
+            seed ^ rule.salt as u64,
+            (x * 4.0) as i64,
+            (z * 4.0) as i64,
+        ));
+        let known = match rule.salt {
+            // (Its share needs the slope: what it could be at most.)
+            7 if c.brush_most(c.scatter_region(x, z), x, z) <= throw && !self.crowds(c, x, z) => {
+                return false;
+            }
+            7 | 5 => None,
+            _ => match share(rule, x, z, None) {
+                Some((amount, _)) if amount > throw || self.crowds(c, x, z) => Some(amount),
+                _ => return false,
+            },
+        };
         let Some(PlantingSite { foot, brush_ground }) = self.planting_site(c, rule, x, z, None) else {
             return false;
         };
-        let Some((amount, _)) = share(rule, x, z, brush_ground) else {
+        let Some(amount) = known.or_else(|| share(rule, x, z, brush_ground).map(|s| s.0)) else {
             return false;
         };
         // Plants crowd a wall's foot, where nothing treads.
         let amount = if foot < 1.0 || self.site_floor(x, z) > 0.05 {
-            amount.max(0.55)
+            amount.max(CROWDED)
         } else {
             amount
         };
-        noise::unit(noise::hash3(
-            seed ^ rule.salt as u64,
-            (x * 4.0) as i64,
-            (z * 4.0) as i64,
-        )) < amount * foot
+        throw < amount * foot
+    }
+
+    /// Whether plants may crowd a point past their rule's share: only on a
+    /// dungeon's floor and the ways through a district's blocks can
+    /// [`Self::planting_site`] give a `foot` under 1.
+    fn crowds(&self, c: &Continent, x: f32, z: f32) -> bool {
+        self.site_floor(x, z) > 0.05 || c.on_passage(x, z, PASSAGE_MARGIN_M)
     }
 
     /// Shared by individual plants and continuous distant stands. The
@@ -2540,42 +2574,14 @@ impl Land {
         if [FOREST.salt, GROVE.salt, LONE.salt].contains(&rule.salt) && c.gorge_shade(x, z) > 0.5 {
             return None;
         }
-        // Nor on bare rock: where a hillside breaks into crags and ledges
-        // the trees keep to its soil, so the rock shows (woods that grew on
-        // the ledges' treads hid a whole broken mountainside from afar).
-        if [FOREST.salt, GROVE.salt].contains(&rule.salt)
-            && c.bedrock_at(x, z).is_some_and(|(rock, _)| {
-                let bare = ((rock - BARE_ROCK[0]) / (BARE_ROCK[1] - BARE_ROCK[0])).clamp(0.0, 1.0);
-                noise::unit(noise::hash3(0xBA2E_0C4, (x * 0.25) as i64, (z * 0.25) as i64)) < bare
-            })
-        {
+        if [FOREST.salt, GROVE.salt].contains(&rule.salt) && on_bare_rock(c, x, z) {
             return None;
         }
-        let h = height.unwrap_or_else(|| c.height(x, z));
-        let brush_slope = (rule.salt == BRUSH.salt).then(|| c.slope(x, z));
         let reed = rule.salt == REED.salt;
-        if reed {
-            // Only in the shallows and on the wet edge of fresh water (no sea).
-            let shallow = c
-                .water_level(x, z)
-                .is_some_and(|l| l >= 1.0 && (-REED_BANK_M..=REED_DEPTH_M).contains(&(l - h)));
-            if !shallow || c.slope(x, z) > rule.max_slope {
-                return None;
-            }
-        } else if rule.salt == TALUS.salt && h < 1.0 {
-            // Fallen blocks lie in the shallows under sea-cliffs too.
-            if !(-2.5..1.0).contains(&h) || c.sea_cliff_foot(x, z) < 0.2 {
-                return None;
-            }
-        } else if rule.salt == RUIN.salt && h < 1.0 {
-            // Fallen columns also lie in the sea's shallows at the cliff foot.
-            if !(-2.5..1.0).contains(&h) || !(-45.0..0.0).contains(&c.coast_distance(x, z)) {
-                return None;
-            }
-        } else if c.water_level(x, z).is_some_and(|l| l > h - 0.3)
-            || h < 1.0
-            || brush_slope.unwrap_or_else(|| c.slope(x, z)) > rule.max_slope
-        {
+        // What lies on a tunnel's floor lies nowhere else.
+        let lies = tunnel_floor::Lies::of(rule.salt);
+        let on_passage = c.on_passage(x, z, PASSAGE_MARGIN_M);
+        if !on_passage && lies.is_some_and(|l| l != tunnel_floor::Lies::Ferns) {
             return None;
         }
         if c.road_at(x, z)
@@ -2621,6 +2627,34 @@ impl Land {
         if field > 0.05 && !(rule.salt == SPRIG.salt && field < 0.5) {
             return None;
         }
+        // (The land's height and slope come last: they cost more than all
+        // of the rest together.)
+        let h = height.unwrap_or_else(|| c.height(x, z));
+        let brush_slope = (rule.salt == BRUSH.salt).then(|| c.slope(x, z));
+        if reed {
+            // Only in the shallows and on the wet edge of fresh water (no sea).
+            let shallow = c
+                .water_level(x, z)
+                .is_some_and(|l| l >= 1.0 && (-REED_BANK_M..=REED_DEPTH_M).contains(&(l - h)));
+            if !shallow || c.slope(x, z) > rule.max_slope {
+                return None;
+            }
+        } else if rule.salt == TALUS.salt && h < 1.0 {
+            // Fallen blocks lie in the shallows under sea-cliffs too.
+            if !(-2.5..1.0).contains(&h) || c.sea_cliff_foot(x, z) < 0.2 {
+                return None;
+            }
+        } else if rule.salt == RUIN.salt && h < 1.0 {
+            // Fallen columns also lie in the sea's shallows at the cliff foot.
+            if !(-2.5..1.0).contains(&h) || !(-45.0..0.0).contains(&c.coast_distance(x, z)) {
+                return None;
+            }
+        } else if h < 1.0
+            || c.water_level(x, z).is_some_and(|l| l > h - 0.3)
+            || brush_slope.unwrap_or_else(|| c.slope(x, z)) > rule.max_slope
+        {
+            return None;
+        }
         // A dungeon's yard and gorge floor stay open, and nothing
         // stands where a dungeon cut the ground away (it would float).
         // Only at the foot of its walls: fallen blocks, sprigs and ferns.
@@ -2641,9 +2675,8 @@ impl Land {
         }
         // Nothing under hanging rock. On a way through the blocks only what
         // fell from its walls and what the sky lets grow, off its middle.
-        let lies = tunnel_floor::Lies::of(rule.salt);
         let roofed = c.rock_at(x, z).is_some();
-        let foot = if c.on_passage(x, z, 3.0) {
+        let foot = if on_passage {
             let floor = c.passage_floor(x, z)?;
             let heaps = foliage::clump(c.map.seed, rule, x, z, 7.0, 0.55);
             let share = tunnel_floor::share(&floor, lies?, roofed, heaps);
@@ -2651,7 +2684,7 @@ impl Land {
                 return None;
             }
             foot * share
-        } else if roofed || lies.is_some_and(|l| l != tunnel_floor::Lies::Ferns) {
+        } else if roofed {
             return None;
         } else {
             foot
@@ -2694,6 +2727,16 @@ impl Land {
             z += step;
         }
     }
+}
+
+/// Where a hillside breaks into crags and ledges the trees keep to its
+/// soil, so the rock shows (woods that grew on the ledges' treads hid a
+/// whole broken mountainside from afar).
+fn on_bare_rock(c: &Continent, x: f32, z: f32) -> bool {
+    c.bedrock_at(x, z).is_some_and(|(rock, _)| {
+        let bare = ((rock - BARE_ROCK[0]) / (BARE_ROCK[1] - BARE_ROCK[0])).clamp(0.0, 1.0);
+        noise::unit(noise::hash3(0xBA2E_0C4, (x * 0.25) as i64, (z * 0.25) as i64)) < bare
+    })
 }
 
 /// The stump or log for an open-land deadwood rule (`salt` 9 stumps, 10 logs) under `tree`.
@@ -3725,12 +3768,21 @@ impl Land {
     }
 }
 
+impl Land {
+    /// Hold what this returns while asking for the land at a point: a height
+    /// worked out once on this thread is not worked out again.
+    fn remember(&self) -> Option<height_memo::Scope<'_>> {
+        self.heights.as_ref().map(Remembered::scope)
+    }
+}
+
 fn surface_cut(w: &Warren, x: f32, h: f32, z: f32) -> bool {
     w.open([x, h - 0.3, z]) > 0.
 }
 
 impl WorldGenerator for Land {
     fn height(&self, x: f32, z: f32) -> f32 {
+        let _kept = self.remember();
         match &self.continent {
             Some(c) => c.height(x, z),
             None => self.area.height(x, z),
@@ -3759,6 +3811,7 @@ impl WorldGenerator for Land {
     }
 
     fn cliff_face(&self, x: f32, z: f32) -> Option<CliffFace> {
+        let _kept = self.remember();
         let c = self.continent.as_ref()?;
         if self.in_patch(x, z) {
             return None;
@@ -3838,6 +3891,7 @@ impl WorldGenerator for Land {
     /// Under a tunnel's roof or a natural bridge the sky is shut out, as
     /// in a cave: no sun, no sky light (and the belt lantern lights itself).
     fn land_top(&self, x: f32, z: f32) -> f32 {
+        let _kept = self.remember();
         let ground = self.height(x, z);
         self.continent
             .as_ref()
@@ -3866,10 +3920,12 @@ impl WorldGenerator for Land {
     }
 
     fn far_foliage(&self, x: f32, z: f32, height: f32, green: f32) -> Option<engine::stream::FarFoliage> {
+        let _kept = self.remember();
         self.distant_cover(x, z, height, green)
     }
 
     fn ground_cover(&self, x: f32, z: f32) -> Option<GroundCover> {
+        let _kept = self.remember();
         let green = match &self.continent {
             Some(c) if !self.in_patch(x, z) => c.look_at(x, z).0,
             _ => self.area.cover(x, z).green,
@@ -3899,6 +3955,7 @@ impl WorldGenerator for Land {
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
+        let _kept = self.remember();
         if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) || self.under_rock(x, z) {
             return 0.;
         }
@@ -3924,6 +3981,7 @@ impl WorldGenerator for Land {
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
+        let _kept = self.remember();
         if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) || self.under_rock(x, z) {
             return 0.;
         }
@@ -3948,6 +4006,7 @@ impl WorldGenerator for Land {
     }
 
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
+        let _kept = self.remember();
         let mut w = match &self.continent {
             Some(c) if !self.in_patch(x, z) => {
                 let mut open = c.paint(x, z, &self.roles);
@@ -4060,6 +4119,7 @@ impl WorldGenerator for Land {
     }
 
     fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        let _kept = self.remember();
         // The town owns its stepped pools. The stream window would join
         // neighbouring pools across the vertical faces of the falls.
         if self.continent.as_ref().is_some_and(|c| c.groves.iter().any(|g| g.water(x, z).is_some())) {
@@ -4092,6 +4152,7 @@ impl WorldGenerator for Land {
     }
 
     fn populate(&self, tile: &mut Tile) -> EngineResult<()> {
+        let _kept = self.remember();
         self.populate_patch(tile)?;
         if let Some(window) = &self.window {
             window.dress(self, tile);

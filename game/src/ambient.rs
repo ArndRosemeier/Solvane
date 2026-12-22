@@ -8,6 +8,7 @@ use crate::land::tree_cover;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use solvane_areas::Area;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 /// The land as small life sees it.
@@ -80,32 +81,79 @@ pub fn daylight(hour: f32) -> f32 {
     ((sun + 0.12) / 0.35).clamp(0.0, 1.0)
 }
 
-/// [`CritterLand`] with what grows remembered on a 2 m grid: butterflies
-/// and birds ask it several times each a frame, and working it out reads
-/// tree cover at five spots, roads, slopes and towns (about 10 ms a frame
-/// in Valenport's market on the laptop, 2026-12-11).
+/// [`CritterLand`] with what grows remembered on a 2 m grid and the ground
+/// on a 1 m grid: butterflies and birds ask it several times each a frame,
+/// and working it out reads tree cover at five spots, roads, slopes and
+/// towns (about 10 ms a frame in Valenport's market on the laptop,
+/// 2026-12-11).
 pub struct MemoLand {
     land: CritterLand,
-    habitats: std::sync::Mutex<std::collections::HashMap<(i32, i32), Habitat>>,
+    habitats: std::sync::Mutex<HashMap<(i32, i32), Habitat>>,
+    /// The land at the corners of the grid.
+    corners: std::sync::Mutex<HashMap<(i32, i32), f32>>,
+    /// Where a bird stood, by the bits of its x and z.
+    perches: std::sync::Mutex<HashMap<(u32, u32), f32>>,
 }
 
 /// The grid what grows is remembered on (metres).
 const HABITAT_CELL_M: f32 = 2.0;
 /// Squares remembered before the memo starts again (a few km² of walking).
 const HABITAT_KEPT: usize = 200_000;
+/// Birds' own spots remembered: far more than ever stand about at once.
+const PERCHES_KEPT: usize = 4_000;
+
+/// What `memo` knows of `key`, or what `work` finds; past `most` entries it
+/// starts again.
+fn remembered<K: std::hash::Hash + Eq, V: Copy>(
+    memo: &mut HashMap<K, V>,
+    most: usize,
+    key: K,
+    work: impl FnOnce() -> V,
+) -> V {
+    if let Some(v) = memo.get(&key) {
+        return *v;
+    }
+    if memo.len() >= most {
+        memo.clear();
+    }
+    let v = work();
+    memo.insert(key, v);
+    v
+}
 
 impl MemoLand {
     pub fn new(land: CritterLand) -> Self {
         Self {
             land,
             habitats: Default::default(),
+            corners: Default::default(),
+            perches: Default::default(),
         }
     }
 }
 
 impl CritterGround for MemoLand {
+    /// Between the grid's corners, for what flies over it: a few centimetres
+    /// off on a rounded top. What stands on the land asks [`Self::perch`].
     fn height(&self, x: f32, z: f32) -> f32 {
-        self.land.height(x, z)
+        let (fx, fz) = (x.floor(), z.floor());
+        let (ix, iz) = (fx as i32, fz as i32);
+        let mut memo = self.corners.lock().unwrap_or_else(|e| e.into_inner());
+        let mut at = |dx: i32, dz: i32| {
+            let (cx, cz) = (ix + dx, iz + dz);
+            remembered(&mut memo, HABITAT_KEPT, (cx, cz), || {
+                self.land.height(cx as f32, cz as f32)
+            })
+        };
+        let near = at(0, 0) + (at(1, 0) - at(0, 0)) * (x - fx);
+        let far = at(0, 1) + (at(1, 1) - at(0, 1)) * (x - fx);
+        near + (far - near) * (z - fz)
+    }
+
+    fn perch(&self, x: f32, z: f32) -> f32 {
+        let mut memo = self.perches.lock().unwrap_or_else(|e| e.into_inner());
+        let key = (x.to_bits(), z.to_bits());
+        remembered(&mut memo, PERCHES_KEPT, key, || Exactly(self).perch(x, z))
     }
 
     fn habitat(&self, x: f32, z: f32) -> Habitat {
@@ -114,18 +162,12 @@ impl CritterGround for MemoLand {
             (z / HABITAT_CELL_M).floor() as i32,
         );
         let mut memo = self.habitats.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(h) = memo.get(&key) {
-            return *h;
-        }
-        if memo.len() >= HABITAT_KEPT {
-            memo.clear();
-        }
-        let h = self.land.habitat(
-            (key.0 as f32 + 0.5) * HABITAT_CELL_M,
-            (key.1 as f32 + 0.5) * HABITAT_CELL_M,
-        );
-        memo.insert(key, h);
-        h
+        remembered(&mut memo, HABITAT_KEPT, key, || {
+            self.land.habitat(
+                (key.0 as f32 + 0.5) * HABITAT_CELL_M,
+                (key.1 as f32 + 0.5) * HABITAT_CELL_M,
+            )
+        })
     }
 
     fn cover(&self, x: f32, z: f32) -> f32 {
@@ -133,6 +175,23 @@ impl CritterGround for MemoLand {
             Habitat::Meadow | Habitat::WoodEdge => SWARD_M,
             _ => 0.0,
         }
+    }
+}
+
+/// A [`MemoLand`] with the ground as it is, not between the grid's corners.
+struct Exactly<'a>(&'a MemoLand);
+
+impl CritterGround for Exactly<'_> {
+    fn height(&self, x: f32, z: f32) -> f32 {
+        self.0.land.height(x, z)
+    }
+
+    fn habitat(&self, x: f32, z: f32) -> Habitat {
+        self.0.habitat(x, z)
+    }
+
+    fn cover(&self, x: f32, z: f32) -> f32 {
+        self.0.cover(x, z)
     }
 }
 

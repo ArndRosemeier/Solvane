@@ -3197,6 +3197,7 @@ name = "solvane_areas"
 version = "0.1.0"
 dependencies = [
  "engine_procgen",
+ "rayon",
  "serde",
  "serde_json",
 ]

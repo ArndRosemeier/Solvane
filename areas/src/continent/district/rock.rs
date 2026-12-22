@@ -9,6 +9,7 @@
 use super::passage::{Passage, Station, Way, LEAST_ROOF_M};
 use super::{bed_run, District, OPEN_GAP};
 use crate::noise::{noise2, smoothstep};
+use crate::spread;
 use crate::world::P2;
 use std::collections::{HashMap, HashSet};
 
@@ -315,7 +316,7 @@ impl District {
     /// there. `land` as for [`Self::lay_juts`].
     pub(in crate::continent) fn loose_roofs_on(
         &self,
-        land: &dyn Fn(f32, f32) -> f32,
+        land: &(dyn Fn(f32, f32) -> f32 + Sync),
     ) -> HashSet<(i32, i32)> {
         const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
         let at = |k: (i32, i32)| (k.0 as f32 * Self::JUT_CELL_M, k.1 as f32 * Self::JUT_CELL_M);
@@ -329,19 +330,26 @@ impl District {
             let b = p.bbox();
             let (i0, k0) = Self::jut_cell(b[0], b[1]);
             let (i1, k1) = Self::jut_cell(b[2], b[3]);
-            for k in k0..=k1 {
-                for i in i0..=i1 {
-                    let (x, z) = at((i, k));
-                    if roofs.contains_key(&(i, k)) || p.at([x, z]).is_none() {
-                        continue;
+            let cells: Vec<_> = (k0..=k1).flat_map(|k| (i0..=i1).map(move |i| (i, k))).collect();
+            let found = spread::map(&cells, |&cell| {
+                let (x, z) = at(cell);
+                if roofs.contains_key(&cell) || p.at([x, z]).is_none() {
+                    return None;
+                }
+                if let Some([low, high]) = self.roof_over(x, z) {
+                    let base = land(x, z);
+                    return Some(Some([base + low, base + high]));
+                }
+                // A sliver: a roof over less than the cell's middle.
+                (CORNERS.iter().any(|(a, b)| self.roof_over(x + a, z + b).is_some())).then_some(None)
+            });
+            for (cell, found) in cells.into_iter().zip(found) {
+                match found {
+                    Some(Some(span)) => {
+                        roofs.insert(cell, (span, false));
                     }
-                    if let Some([low, high]) = self.roof_over(x, z) {
-                        let base = land(x, z);
-                        roofs.insert((i, k), ([base + low, base + high], false));
-                    } else if CORNERS.iter().any(|(a, b)| self.roof_over(x + a, z + b).is_some()) {
-                        // A sliver: a roof over less than the cell's middle.
-                        slivers.push((i, k));
-                    }
+                    Some(None) => slivers.push(cell),
+                    None => {}
                 }
             }
         }
@@ -430,7 +438,7 @@ impl District {
     /// rivers and roads have cut what they cut
     /// ([`super::super::Continent`]'s survey), so what holds a bed here is
     /// what holds it in the world.
-    pub(in crate::continent) fn lay_juts(&mut self, land: &dyn Fn(f32, f32) -> f32) {
+    pub(in crate::continent) fn lay_juts(&mut self, land: &(dyn Fn(f32, f32) -> f32 + Sync)) {
         self.juts = self.juts_on(land);
     }
 
@@ -439,7 +447,7 @@ impl District {
     }
 
     /// [`Self::lay_juts`], without laying them.
-    pub(in crate::continent) fn juts_on(&self, land: &dyn Fn(f32, f32) -> f32) -> Juts {
+    pub(in crate::continent) fn juts_on(&self, land: &(dyn Fn(f32, f32) -> f32 + Sync)) -> Juts {
         if self.spec.overhang_m <= 0.0 {
             return Juts::new();
         }
@@ -449,21 +457,21 @@ impl District {
         let (i1, k1) = ((self.bbox[2] / step).ceil() as i32, (self.bbox[3] / step).ceil() as i32);
         // The land's top at a lattice point, the district's rise with it.
         let mut tops: HashMap<(i32, i32), f32> = HashMap::new();
-        let mut top = |k: (i32, i32)| {
-            *tops.entry(k).or_insert_with(|| {
-                let [x, z] = at(k);
-                land(x, z) + self.sample(x, z).rise
-            })
+        let top_at = |k: (i32, i32)| {
+            let [x, z] = at(k);
+            land(x, z) + self.sample(x, z).rise
         };
+        let mut top = |k: (i32, i32)| *tops.entry(k).or_insert_with(|| top_at(k));
         // The lattice rows of rock over the land at a point: (row, held).
         type Rows = HashMap<(i32, i32), Vec<(i32, bool)>>;
-        let mut look = |k: (i32, i32)| -> Vec<(i32, bool)> {
+        let look = |k: &(i32, i32)| -> Vec<(i32, bool)> {
+            let k = *k;
             let [x, z] = at(k);
             let juts = self.juts_at(x, z);
             if juts.is_empty() {
                 return vec![];
             }
-            let (base, own) = (land(x, z), top(k));
+            let (base, own) = (land(x, z), top_at(k));
             let mut rows = vec![];
             for s in juts.spans() {
                 let from = ((base + s[0]).max(own) / step).floor() as i32 + 1;
@@ -478,28 +486,27 @@ impl District {
         // jutting bed is a band many metres wide and long), then all round
         // a find.
         let mut rows: Rows = HashMap::new();
-        let mut finds = vec![];
-        for k in (k0..=k1).step_by(SEARCH_POINTS) {
-            for i in (i0..=i1).step_by(SEARCH_POINTS) {
-                let found = look((i, k));
-                if !found.is_empty() {
-                    finds.push((i, k));
-                }
-                rows.insert((i, k), found);
-            }
-        }
-        while let Some((i, k)) = finds.pop() {
-            for (a, b) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
-                let n = (i + a, k + b);
-                if rows.contains_key(&n) {
-                    continue;
-                }
-                let found = look(n);
-                if !found.is_empty() {
-                    finds.push(n);
-                }
-                rows.insert(n, found);
-            }
+        let mut asked: Vec<(i32, i32)> = (k0..=k1)
+            .step_by(SEARCH_POINTS)
+            .flat_map(|k| (i0..=i1).step_by(SEARCH_POINTS).map(move |i| (i, k)))
+            .collect();
+        while !asked.is_empty() {
+            let answers = spread::map(&asked, look);
+            let finds: Vec<_> = (asked.iter().zip(&answers))
+                .filter(|(_, found)| !found.is_empty())
+                .map(|(k, _)| *k)
+                .collect();
+            rows.extend(asked.into_iter().zip(answers));
+            asked = finds
+                .into_iter()
+                .flat_map(|(i, k)| {
+                    [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
+                        .map(|(a, b)| (i + a, k + b))
+                })
+                .filter(|n| !rows.contains_key(n))
+                .collect();
+            asked.sort_unstable();
+            asked.dedup();
         }
         rows.retain(|_, r| !r.is_empty());
         // What is loose from close by goes after the lattice has held it,
@@ -543,20 +550,29 @@ impl District {
     /// the lattice held and that touches the rest in no cell of the grid.
     /// What stays starts on its own ground, or has the land beside it
     /// reach into it, or overlaps such rock in the cell next to it.
-    fn drop_loose(&self, juts: &mut Juts, land: &dyn Fn(f32, f32) -> f32) {
+    fn drop_loose(&self, juts: &mut Juts, land: &(dyn Fn(f32, f32) -> f32 + Sync)) {
         const AROUND: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
         let at = |k: (i32, i32)| (k.0 as f32 * Self::JUT_CELL_M, k.1 as f32 * Self::JUT_CELL_M);
-        let top = |k: (i32, i32)| {
-            let (x, z) = at(k);
-            land(x, z) + self.sample(x, z).rise
-        };
+        // The land (and the district's base) at each cell and beside it:
+        // most lie beside several, so each is worked out once.
+        let mut near: Vec<(i32, i32)> = juts
+            .keys()
+            .flat_map(|k| AROUND.map(|(a, b)| (k.0 + a, k.1 + b)).into_iter().chain([*k]))
+            .collect();
+        near.sort_unstable();
+        near.dedup();
+        let grounds = spread::map(&near, |k| {
+            let (x, z) = at(*k);
+            let base = land(x, z);
+            (base, base + self.sample(x, z).rise)
+        });
+        let grounds: HashMap<(i32, i32), (f32, f32)> = near.into_iter().zip(grounds).collect();
         // Per cell: the spans as they stand in the world, and whether held.
         let mut cells: HashMap<(i32, i32), Vec<([f32; 2], bool)>> = HashMap::new();
         let mut open = vec![];
         for (&k, spans) in juts.iter() {
-            let (x, z) = at(k);
-            let (base, own) = (land(x, z), top(k));
-            let beside = AROUND.map(|(a, b)| top((k.0 + a, k.1 + b)));
+            let (base, own) = grounds[&k];
+            let beside = AROUND.map(|(a, b)| grounds[&(k.0 + a, k.1 + b)].1);
             let spans: Vec<([f32; 2], bool)> = spans
                 .iter()
                 .enumerate()
@@ -709,13 +725,15 @@ impl District {
         &self,
         rows: &HashMap<(i32, i32), Vec<(i32, bool)>>,
         roots: &Roots,
-        land: &dyn Fn(f32, f32) -> f32,
+        land: &(dyn Fn(f32, f32) -> f32 + Sync),
         step: f32,
     ) -> Juts {
-        let mut juts = Juts::new();
         let cells = Self::LATTICE_CELLS;
         let none = vec![];
-        for &k in rows.keys().chain(roots.keys().filter(|k| !rows.contains_key(k))) {
+        let points: Vec<(i32, i32)> =
+            rows.keys().chain(roots.keys().filter(|k| !rows.contains_key(k))).copied().collect();
+        let laid = spread::map(&points, |&k| {
+            let mut juts = vec![];
             let levels: Vec<[f32; 2]> = rows
                 .get(&k)
                 .unwrap_or(&none)
@@ -725,7 +743,7 @@ impl District {
                 .collect();
             let roots = roots.get(&k).map_or(&[][..], |r| &r[..]);
             if levels.is_empty() && roots.is_empty() {
-                continue;
+                return juts;
             }
             for (a, b) in (0..cells * cells).map(|c| (c % cells, c / cells)) {
                 // The cells from half a step before the point to half a step after.
@@ -768,11 +786,12 @@ impl District {
                     joined
                 });
                 if !held.is_empty() {
-                    juts.insert(cell, held.into_boxed_slice());
+                    juts.push((cell, held.into_boxed_slice()));
                 }
             }
-        }
-        juts
+            juts
+        });
+        laid.into_iter().flatten().collect()
     }
 
     /// The beds that would jut over a point by the rule alone, before
@@ -915,7 +934,7 @@ pub struct RockPeaks {
 
 impl RockPeaks {
     /// Survey `d`'s rock on land of height `height` (the finished land).
-    pub fn survey(d: &District, height: &dyn Fn(f32, f32) -> f32) -> RockPeaks {
+    pub fn survey(d: &District, height: &(dyn Fn(f32, f32) -> f32 + Sync)) -> RockPeaks {
         let [x0, z0, x1, z1] = d.bbox;
         let nx = ((x1 - x0) / PEAK_CELL_M).ceil().max(1.0) as usize;
         let nz = ((z1 - z0) / PEAK_CELL_M).ceil().max(1.0) as usize;
@@ -931,14 +950,15 @@ impl RockPeaks {
         };
         // The roofs of passages are many metres wide: found by sampling.
         let per = (PEAK_CELL_M / PEAK_STEP_M) as usize;
-        for j in 0..nz * per {
-            for i in 0..nx * per {
-                let x = x0 + (i as f32 + 0.5) * PEAK_STEP_M;
-                let z = z0 + (j as f32 + 0.5) * PEAK_STEP_M;
-                if let Some(rock) = d.rock(x, z) {
-                    note(x, z, PEAK_STEP_M, height(x, z) - d.sample(x, z).rise + rock.top());
-                }
-            }
+        let roofs = spread::each(nx * per * nz * per, |k| {
+            let (i, j) = (k % (nx * per), k / (nx * per));
+            let x = x0 + (i as f32 + 0.5) * PEAK_STEP_M;
+            let z = z0 + (j as f32 + 0.5) * PEAK_STEP_M;
+            let rock = d.rock(x, z)?;
+            Some((x, z, height(x, z) - d.sample(x, z).rise + rock.top()))
+        });
+        for (x, z, high) in roofs.into_iter().flatten() {
+            note(x, z, PEAK_STEP_M, high);
         }
         // The beds that jut are known cell by cell, and a narrow one slips
         // between the samples: its rock was then cut off along the edge of

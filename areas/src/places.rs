@@ -23,7 +23,7 @@ use crate::continent::Continent;
 use crate::life::LifeLand;
 use crate::noise::{fbm2, hash3, smoothstep, unit, Rng};
 use crate::world::P2;
-use crate::{read, AreaError};
+use crate::{read, spread, AreaError};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -659,13 +659,10 @@ pub fn plan_pockets(
             }
             let (cands, _) = region_samples(continent, ri, want * 30 + 20, kseed);
             let sizes: Vec<f32> = cands.iter().map(|_| rng.range(kind.size_m)).collect();
-            let scores: Vec<f32> = cands
-                .iter()
-                .zip(&sizes)
-                .map(|(&p, &r)| {
-                    pocket_fit(continent, land, kind, p, r.min(30.0), keep) * clump.at(rseed, p)
-                })
-                .collect();
+            let scores = spread::each(cands.len(), |i| {
+                let (p, r) = (cands[i], sizes[i]);
+                pocket_fit(continent, land, kind, p, r.min(30.0), keep) * clump.at(rseed, p)
+            });
             let mut placed = 0usize;
             for i in sample_order(&scores, kseed) {
                 if placed >= want {
@@ -778,8 +775,8 @@ pub fn homes(
     want: usize,
     clump: &Clump,
     seed: u64,
-    ok: &dyn Fn(P2) -> bool,
-    level_fit: &dyn Fn(P2) -> f32,
+    ok: &(dyn Fn(P2) -> bool + Sync),
+    level_fit: &(dyn Fn(P2) -> f32 + Sync),
 ) -> Vec<Home> {
     let region = &continent.map.regions[ri].id;
     let mut cands: Vec<(P2, Option<usize>, f32)> = Vec::new();
@@ -808,8 +805,9 @@ pub fn homes(
         .collect();
     if !land_w.is_empty() {
         let (pts, _) = region_samples(continent, ri, want * SAMPLES_PER_GROUP + 20, seed ^ 0x1A4D);
-        for p in pts {
-            let Some(f) = land.habitat(p[0], p[1]) else {
+        let features = spread::map(&pts, |p| land.habitat(p[0], p[1]));
+        for (p, feature) in pts.into_iter().zip(features) {
+            let Some(f) = feature else {
                 continue;
             };
             if let Some((_, w)) = land_w.iter().find(|(g, _)| *g == f) {
@@ -818,62 +816,60 @@ pub fn homes(
         }
     }
     let rseed = hash3(seed, ri as i64, 0x90C);
-    cands
-        .into_iter()
-        .filter_map(|(p, pocket, w)| {
-            // A spot at a pocket's edge may fall over the region's border.
-            if continent.region_index(p[0], p[1]) != ri {
+    let homes = spread::map(&cands, |&(p, pocket, w)| {
+        // A spot at a pocket's edge may fall over the region's border.
+        if continent.region_index(p[0], p[1]) != ri {
+            return None;
+        }
+        let s = continent.slope(p[0], p[1]);
+        if s < habitat.slope[0] || s > habitat.slope[1] || !ok(p) {
+            return None;
+        }
+        let mut score = w * clump.at(rseed, p) * level_fit(p);
+        if let Some(wm) = habitat.water_m {
+            let near = continent
+                .river_at(p[0], p[1])
+                .map(|rv| rv.distance)
+                .unwrap_or(f32::MAX)
+                .min(continent.lake_distance(p[0], p[1]))
+                .min(
+                    pockets
+                        .iter()
+                        .filter(|q| {
+                            q.kind == "pond" || q.kind == "spring" || q.kind == "waterhole"
+                        })
+                        .map(|q| dist(q.at, p))
+                        .fold(f32::MAX, f32::min),
+                );
+            score *= if near <= wm { 1.0 } else { 0.35 };
+        }
+        if let Some(&road) = habitat.avoids.get("road") {
+            if continent
+                .road_at(p[0], p[1])
+                .is_some_and(|r| r.distance < road)
+            {
                 return None;
             }
-            let s = continent.slope(p[0], p[1]);
-            if s < habitat.slope[0] || s > habitat.slope[1] || !ok(p) {
+        }
+        if let Some(&town) = habitat.avoids.get("town") {
+            let near = continent.map.places.iter().any(|pl| {
+                pl.kind == "settlement" && dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + town
+            });
+            if near {
                 return None;
             }
-            let mut score = w * clump.at(rseed, p) * level_fit(p);
-            if let Some(wm) = habitat.water_m {
-                let near = continent
-                    .river_at(p[0], p[1])
-                    .map(|rv| rv.distance)
-                    .unwrap_or(f32::MAX)
-                    .min(continent.lake_distance(p[0], p[1]))
-                    .min(
-                        pockets
-                            .iter()
-                            .filter(|q| {
-                                q.kind == "pond" || q.kind == "spring" || q.kind == "waterhole"
-                            })
-                            .map(|q| dist(q.at, p))
-                            .fold(f32::MAX, f32::min),
-                    );
-                score *= if near <= wm { 1.0 } else { 0.35 };
-            }
-            if let Some(&road) = habitat.avoids.get("road") {
-                if continent
-                    .road_at(p[0], p[1])
-                    .is_some_and(|r| r.distance < road)
-                {
-                    return None;
-                }
-            }
-            if let Some(&town) = habitat.avoids.get("town") {
-                let near = continent.map.places.iter().any(|pl| {
-                    pl.kind == "settlement" && dist(pl.at, p) < pl.footprint_m.unwrap_or(0.0) + town
-                });
-                if near {
-                    return None;
-                }
-            }
-            (score > 0.02).then_some(Home {
-                at: p,
-                pocket,
-                score: if pocket.is_some() {
-                    score * SAMPLES_PER_GROUP as f32
-                } else {
-                    score
-                },
-            })
+        }
+        (score > 0.02).then_some(Home {
+            at: p,
+            pocket,
+            score: if pocket.is_some() {
+                score * SAMPLES_PER_GROUP as f32
+            } else {
+                score
+            },
         })
-        .collect()
+    });
+    homes.into_iter().flatten().collect()
 }
 
 /// Picks up to `want` homes by weighted sampling, each keeping

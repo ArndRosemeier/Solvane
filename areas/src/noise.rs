@@ -1,6 +1,8 @@
 //! Seeded hashing, a small random generator and 2D gradient noise. Pure and
 //! the same on every machine, so one seed is one world.
 
+use std::cell::Cell;
+
 /// A 64-bit hash of a seed and two cell coordinates.
 pub fn hash3(seed: u64, a: i64, b: i64) -> u64 {
     let mut z = seed
@@ -56,9 +58,38 @@ fn fade(t: f32) -> f32 {
     t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 }
 
+/// Lattice points whose direction a thread keeps (a power of two).
+const DIRECTIONS: usize = 1 << 12;
+
+/// One kept direction: which of the 2^24 it is, plus one (0: none), its
+/// cosine and its sine.
+type Direction = Cell<(u32, f32, f32)>;
+
+thread_local! {
+    static KEPT: [Direction; DIRECTIONS] = const { [const { Cell::new((0, 0.0, 0.0)) }; DIRECTIONS] };
+}
+
+/// The direction [`unit`] of a hash stands for, as (cos, sin). Neighbouring
+/// points ask for the same few lattice points again and again, and a sine
+/// costs more than all the rest of the noise.
+fn direction(h: u64) -> (f32, f32) {
+    let which = (h >> 40) as u32 + 1;
+    KEPT.with(|kept| {
+        let slot = &kept[which as usize % DIRECTIONS];
+        let (known, cos, sin) = slot.get();
+        if known == which {
+            return (cos, sin);
+        }
+        let a = unit(h) * std::f32::consts::TAU;
+        let (cos, sin) = (a.cos(), a.sin());
+        slot.set((which, cos, sin));
+        (cos, sin)
+    })
+}
+
 fn grad(seed: u64, ix: i64, iz: i64, dx: f32, dz: f32) -> f32 {
-    let a = unit(hash3(seed, ix, iz)) * std::f32::consts::TAU;
-    a.cos() * dx + a.sin() * dz
+    let (cos, sin) = direction(hash3(seed, ix, iz));
+    cos * dx + sin * dz
 }
 
 /// Gradient noise, about -0.7..0.7.
@@ -91,4 +122,20 @@ pub fn fbm2(seed: u64, x: f32, z: f32, octaves: u32) -> f32 {
 pub fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
     let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_kept_direction_is_the_direction() {
+        let mut rng = Rng::new(3);
+        // Few hashes asked often and many that push each other out.
+        let hashes: Vec<u64> = (0..DIRECTIONS as u64 * 3).map(|_| rng.next_u64()).collect();
+        for h in hashes.iter().chain(&hashes[..64]).chain(&hashes[..64]) {
+            let a = unit(*h) * std::f32::consts::TAU;
+            assert_eq!(direction(*h), (a.cos(), a.sin()));
+        }
+    }
 }

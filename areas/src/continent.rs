@@ -30,7 +30,7 @@ use crate::places::HabitatPocketPlan;
 use crate::pockets::PocketPlan;
 use crate::recipes::{self, LandformSample, RegionRecipes, MAX_SETS};
 use crate::world::{inside, polyline_distance, WorldMap, P2};
-use crate::Area;
+use crate::{spread, Area};
 
 /// The steepest a road of a class may climb (rise per metre).
 pub fn max_grade(class: &str) -> f32 {
@@ -230,39 +230,47 @@ impl Grid {
         })
     }
 
+    /// Metres to the shore from the middle of each cell: positive on land.
+    fn shore_distance(&self, land: &[bool]) -> Vec<f32> {
+        let to_land = self.distance(land);
+        let sea: Vec<bool> = land.iter().map(|l| !l).collect();
+        let to_sea = self.distance(&sea);
+        (0..land.len())
+            .map(|k| {
+                if land[k] {
+                    to_sea[k] - self.cell * 0.5
+                } else {
+                    -(to_land[k] - self.cell * 0.5)
+                }
+            })
+            .collect()
+    }
+
     /// Distance in metres from every cell to the nearest `true` cell
     /// (0 on them): an exact Euclidean distance transform.
     fn distance(&self, mask: &[bool]) -> Vec<f32> {
         const FAR: f64 = 1.0e20;
-        let mut f: Vec<f64> = mask.iter().map(|&m| if m { 0.0 } else { FAR }).collect();
-        let n = self.nx.max(self.nz);
-        let (mut line, mut out) = (vec![0.0f64; n], vec![0.0f64; n]);
-        let (mut v, mut z) = (vec![0usize; n], vec![0.0f64; n + 1]);
-        for i in 0..self.nx {
-            for j in 0..self.nz {
-                line[j] = f[j * self.nx + i];
-            }
-            edt_1d(&line[..self.nz], &mut out[..self.nz], &mut v, &mut z);
-            for j in 0..self.nz {
-                f[j * self.nx + i] = out[j];
-            }
-        }
-        for j in 0..self.nz {
-            let row = &mut f[j * self.nx..(j + 1) * self.nx];
-            line[..self.nx].copy_from_slice(row);
-            edt_1d(&line[..self.nx], &mut out[..self.nx], &mut v, &mut z);
-            row.copy_from_slice(&out[..self.nx]);
-        }
-        f.iter().map(|d| (d.sqrt() as f32) * self.cell).collect()
+        let f: Vec<f64> = mask.iter().map(|&m| if m { 0.0 } else { FAR }).collect();
+        let columns = spread::each(self.nx, |i| {
+            let line: Vec<f64> = (0..self.nz).map(|j| f[j * self.nx + i]).collect();
+            edt_1d(&line)
+        });
+        let rows = spread::each(self.nz, |j| {
+            let line: Vec<f64> = columns.iter().map(|c| c[j]).collect();
+            edt_1d(&line)
+        });
+        rows.iter().flatten().map(|d| (d.sqrt() as f32) * self.cell).collect()
     }
 }
 
 /// Felzenszwalb and Huttenlocher's squared distance transform of one line.
-fn edt_1d(f: &[f64], d: &mut [f64], v: &mut [usize], z: &mut [f64]) {
+fn edt_1d(f: &[f64]) -> Vec<f64> {
     let n = f.len();
     if n == 0 {
-        return;
+        return vec![];
     }
+    let mut d = vec![0.0f64; n];
+    let (mut v, mut z) = (vec![0usize; n], vec![0.0f64; n + 1]);
     let meet = |q: usize, p: usize| {
         ((f[q] + (q * q) as f64) - (f[p] + (p * p) as f64)) / (2.0 * (q as f64 - p as f64))
     };
@@ -289,6 +297,7 @@ fn edt_1d(f: &[f64], d: &mut [f64], v: &mut [usize], z: &mut [f64]) {
         let dx = q as f64 - v[k] as f64;
         *dq = dx * dx + f[v[k]];
     }
+    d
 }
 
 /// Segments of lines sorted into square buckets, for nearest-line queries.
@@ -665,6 +674,8 @@ pub struct Continent {
     pub floods: Vec<Flood>,
     river_index: Buckets,
     road_index: Buckets,
+    /// The pads under settlements and camps ([`Pad`]), once the rivers are cut.
+    pads: Vec<Pad>,
     /// Dungeons carved into the land (`data/dungeons`): their sites shape
     /// the ground after the roads (gorges, yards).
     pub dungeons: Vec<Arc<Warren>>,
@@ -859,6 +870,20 @@ fn lower_to_slope(v: &mut [f32], n: usize, step: f32) {
     }
 }
 
+/// The level ground under a settlement or a camp ([`Continent::bake_pads`]).
+struct Pad {
+    at: P2,
+    radius_m: f32,
+    level: f32,
+}
+
+/// The river and the road by a point: several layers of the land ask for
+/// them, so a height finds them once.
+struct Beside {
+    river: Option<RiverNear>,
+    road: Option<RoadNear>,
+}
+
 impl MesaField {
     /// What to add to land `h` with this field's `rise` on it so a mini
     /// mesa's tiers lie level at its butte's ground level plus their rise
@@ -1001,18 +1026,7 @@ impl Continent {
         let origin = [grid.x0, grid.z0];
         let size = [grid.nx, grid.nz];
         let land = map.land_mask(origin, grid.cell, size);
-        let to_land = grid.distance(&land);
-        let sea: Vec<bool> = land.iter().map(|l| !l).collect();
-        let to_sea = grid.distance(&sea);
-        let coast: Vec<f32> = (0..n)
-            .map(|k| {
-                if land[k] {
-                    to_sea[k] - cell_m * 0.5
-                } else {
-                    -(to_land[k] - cell_m * 0.5)
-                }
-            })
-            .collect();
+        let coast = grid.shore_distance(&land);
         let patch = patch.map(|area| Patch::placed(&map, area));
         let (map, ridges) = lay_winding_roads(map, &grid, &base, &relief, patch.as_ref(), &recipes);
         let mesas = own
@@ -1058,10 +1072,12 @@ impl Continent {
             roads: vec![],
             bridges: vec![],
             floods: vec![],
+            pads: vec![],
         };
         c.finish_landforms(&own);
         c.bake_lakes();
         c.bake_rivers();
+        c.pads = c.bake_pads();
         c.bake_roads();
         // Roads keep their unflooded height as causeways.
         c.floods = c.bake_floods();
@@ -1306,28 +1322,26 @@ impl Continent {
         // town never lies below the water beside it (Valenport, Arnd
         // 2026-12-11) nor stands over it as a wall (the Valen's mouth,
         // 2026-12-12): it slopes up or down to the levee over TOWN_RISE_M.
-        let bank = self
-            .nearest_river(x, z, false)
-            .filter(|r| !r.in_lake)
-            .map(|r| {
-                let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
-                let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
-                (r.valley_level() + BANK_RISE, k)
-            });
-        for p in &self.map.places {
-            if (p.ground != "pad" && p.ground != FLOODED) || p.in_map.is_some() {
-                continue;
-            }
-            let Some(r) = p.footprint_m else { continue };
+        let mut bank = None;
+        for p in &self.pads {
             let (dx, dz) = (x - p.at[0], z - p.at[1]);
             let d2 = dx * dx + dz * dz;
-            let outer = r * 1.5;
+            let outer = p.radius_m * 1.5;
             if d2 < outer * outer {
-                let mut level = self.laked(p.at[0], p.at[1]);
+                let mut level = p.level;
+                let bank = *bank.get_or_insert_with(|| {
+                    self.nearest_river(x, z, false)
+                        .filter(|r| !r.in_lake)
+                        .map(|r| {
+                            let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
+                            let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
+                            (r.valley_level() + BANK_RISE, k)
+                        })
+                });
                 if let Some((top, k)) = bank {
                     level += (top - level) * k;
                 }
-                let w = 0.85 * (1.0 - smoothstep(r * 0.8, outer, d2.sqrt()));
+                let w = 0.85 * (1.0 - smoothstep(p.radius_m * 0.8, outer, d2.sqrt()));
                 h += (level - h) * w;
             }
         }
@@ -1335,6 +1349,24 @@ impl Continent {
             h = f.shape(x, z, h);
         }
         h
+    }
+
+    /// The pads under the map's places. A pad's level is the land at the
+    /// place's centre with the rivers and lakes in it: the same for every
+    /// point of the pad, so it is worked out here once and not per point.
+    fn bake_pads(&self) -> Vec<Pad> {
+        self.map
+            .places
+            .iter()
+            .filter(|p| (p.ground == "pad" || p.ground == FLOODED) && p.in_map.is_none())
+            .filter_map(|p| {
+                Some(Pad {
+                    at: p.at,
+                    radius_m: p.footprint_m?,
+                    level: self.laked(p.at[0], p.at[1]),
+                })
+            })
+            .collect()
     }
 
     /// The sunken places ([`Flood`]): each place whose map `ground` is
@@ -1382,9 +1414,9 @@ impl Continent {
     }
 
     /// Layer 6: roads, graded and level across.
-    fn roaded(&self, x: f32, z: f32) -> f32 {
+    fn roaded(&self, x: f32, z: f32, road: Option<RoadNear>) -> f32 {
         let h = self.padded(x, z);
-        match self.road_at(x, z) {
+        match road {
             Some(r) => {
                 let flat = r.width_m * 0.5 + 1.0;
                 // A deep cut or a high fill lays back its sides (about 1 in
@@ -1484,17 +1516,18 @@ impl Continent {
 
     /// The continent's own land at a point, outside any authored map.
     fn open_height(&self, x: f32, z: f32) -> f32 {
-        let h = self.channelled(x, z);
+        let beside = self.beside(x, z);
+        let h = self.channelled_beside(x, z, &beside);
         let h = h - self
             .pond_at(x, z, h, &|x, z| self.channelled(x, z))
             .map_or(0.0, |p| p.dig);
-        let h = self.pocketed(x, z, h);
+        let h = self.pocketed(x, z, h, &beside);
         let h = self.cloister.map_or(h, |q| q.grade(x, z, h));
         let h = self.estate.map_or(h, |q| q.grade(x, z, h));
         let h = self.groves.iter().fold(h, |h, g| g.grade(x, z, h));
         let h = self.holds.iter().fold(h, |h, site| site.grade(x, z, h));
         let h = self.circle.grade(x, z, h);
-        self.decked(x, z, self.banked(x, z, h))
+        self.decked(x, z, self.banked(h, beside.river))
     }
 
     pub fn embassy_clearance(&self, x: f32, z: f32, extra: f32) -> bool {
@@ -1529,8 +1562,8 @@ impl Continent {
     /// height, which can lie under a river crossing the town: Valenport,
     /// 2026-12-11). Without this the water window spills the river over the
     /// low ground. Below the sea's level the sea holds the water anyway.
-    fn banked(&self, x: f32, z: f32, h: f32) -> f32 {
-        let Some(r) = self.river_at(x, z) else {
+    fn banked(&self, h: f32, river: Option<RiverNear>) -> f32 {
+        let Some(r) = river else {
             return h;
         };
         if !r.above_mouth(self.map.frame.sea_level_m) {
@@ -1544,9 +1577,20 @@ impl Continent {
 
     /// Layer 7: river channels, on the roaded land.
     fn channelled(&self, x: f32, z: f32) -> f32 {
-        let mut h = self.roaded(x, z);
+        self.channelled_beside(x, z, &self.beside(x, z))
+    }
+
+    fn beside(&self, x: f32, z: f32) -> Beside {
+        Beside {
+            river: self.river_at(x, z),
+            road: self.road_at(x, z),
+        }
+    }
+
+    fn channelled_beside(&self, x: f32, z: f32, beside: &Beside) -> f32 {
+        let mut h = self.roaded(x, z, beside.road);
         // Layer 7: river channels.
-        if let Some(r) = self.river_at(x, z) {
+        if let Some(r) = beside.river {
             if r.in_channel() {
                 let depth = if self.ford_near(x, z) {
                     FORD_DEPTH
@@ -1560,16 +1604,16 @@ impl Continent {
     }
 
     /// Layer 9: dungeon sites and micro-recipe pockets.
-    fn pocketed(&self, x: f32, z: f32, mut h: f32) -> f32 {
+    fn pocketed(&self, x: f32, z: f32, mut h: f32, beside: &Beside) -> f32 {
         for d in &self.dungeons {
             h = d.shape_height(x, z, h);
         }
         if let Some(pockets) = &self.pockets {
-            let near_road = self
-                .road_at(x, z)
+            let near_road = beside
+                .road
                 .is_some_and(|r| r.distance < r.width_m * 0.5 + 10.0);
-            let near_river = self
-                .river_at(x, z)
+            let near_river = beside
+                .river
                 .is_some_and(|r| r.distance < r.width_m * 0.5 + 14.0);
             if !near_road && !near_river {
                 h = pockets.shape_height(x, z, h);
@@ -1578,13 +1622,13 @@ impl Continent {
         if let Some(hab) = &self.habitat_pockets {
             let mut guard = smoothstep(20.0, 60.0, self.outside_patch(x, z));
             if guard > 0.0 {
-                if let Some(r) = self.road_at(x, z) {
+                if let Some(r) = beside.road {
                     let edge = r.width_m * 0.5;
                     guard *= smoothstep(edge + 4.0, edge + 12.0, r.distance);
                 }
             }
             if guard > 0.0 {
-                if let Some(r) = self.river_at(x, z) {
+                if let Some(r) = beside.river {
                     let edge = r.width_m * 0.5;
                     guard *= smoothstep(edge + 6.0, edge + 16.0, r.distance);
                 }
@@ -1639,17 +1683,17 @@ impl Continent {
             self.valleyed(x, z),
             self.laked(x, z),
             self.padded(x, z),
-            self.roaded(x, z),
+            self.roaded(x, z, self.road_at(x, z)),
             self.open_height(x, z),
         ]
     }
 
     /// Ground height at a point: what the terrain draws and walkers stand on.
     pub fn height(&self, x: f32, z: f32) -> f32 {
-        match self.patch_at(x, z) {
+        crate::height_memo::height(self, x, z, || match self.patch_at(x, z) {
             Some(a) => a.height(x, z),
             None => self.open_height(x, z),
-        }
+        })
     }
 
     /// The authored map whose bounds hold the point.
@@ -1812,9 +1856,34 @@ impl Continent {
         if self.patch_at(x, z).is_some() {
             return None;
         }
+        // (Most land has no hollows: no need to know how high it lies.)
+        if !self.hollowed(x, z) {
+            return None;
+        }
         let g = self.channelled(x, z);
         let p = self.pond_at(x, z, g, &|x, z| self.channelled(x, z))?;
         (g - p.dig < p.level).then_some(p.level)
+    }
+
+    /// Whether some region's wet hollows reach a point, room or not.
+    fn hollowed(&self, x: f32, z: f32) -> bool {
+        self.relief_fields
+            .iter()
+            .any(|(ri, spec, w)| self.wetness(*ri, spec, w, x, z).is_some())
+    }
+
+    /// How deep in one region's wet hollows a point lies, 0..1 (none
+    /// outside them).
+    fn wetness(&self, ri: usize, spec: &recipes::ReliefSpec, w: &[f32], x: f32, z: f32) -> Option<f32> {
+        if spec.hollows <= 0.0 || spec.hollow_m <= 0.0 {
+            return None;
+        }
+        let k = self.relief_grid.sample(w, x, z);
+        if k < 1e-3 {
+            return None;
+        }
+        let wet = hollow(relief_seed(self.map.seed, ri), spec, x, z) * k;
+        (wet >= 1e-3).then_some(wet)
     }
 
     /// Layer 8: the wet hollows dug into the land `g` (the land with every
@@ -1831,17 +1900,9 @@ impl Continent {
         let mut best: Option<Pond> = None;
         let mut slope: Option<f32> = None;
         for (ri, spec, w) in &self.relief_fields {
-            if spec.hollows <= 0.0 || spec.hollow_m <= 0.0 {
+            let Some(wet) = self.wetness(*ri, spec, w, x, z) else {
                 continue;
-            }
-            let k = self.relief_grid.sample(w, x, z);
-            if k < 1e-3 {
-                continue;
-            }
-            let wet = hollow(relief_seed(self.map.seed, *ri), spec, x, z) * k;
-            if wet < 1e-3 {
-                continue;
-            }
+            };
             let step = if spec.terrace_m > 0.3 {
                 spec.terrace_m
             } else {
@@ -2140,6 +2201,22 @@ impl Continent {
         let ledge = rc.ground.slope_cover.as_ref().map_or(0., |spec| {
             Self::slope_cover(spec, seed, x, z, h, slope) * (brush * 2.).min(1.)
         });
+        plain.max(ledge)
+    }
+
+    /// The most [`Self::brush_at`] can be at a point, whatever the land's
+    /// height and slope there: a noise instead of five heights.
+    pub fn brush_most(&self, region: usize, x: f32, z: f32) -> f32 {
+        let Some(Some(rc)) = self.recipes.recipes.get(region) else {
+            return 0.;
+        };
+        let brush = rc.scatter.as_ref().map_or(0., |s| s.brush);
+        if brush <= 0. {
+            return 0.;
+        }
+        let seed = self.map.seed ^ (region as u64 * 0x9E37);
+        let plain = brush * self.scrub_patch(&rc.ground, seed, x, z);
+        let ledge = rc.ground.slope_cover.as_ref().map_or(0., |_| (brush * 2.).min(1.));
         plain.max(ledge)
     }
 

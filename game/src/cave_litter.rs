@@ -96,7 +96,7 @@ pub(super) fn prepare_litter(
     keep_clear: &[(Vec3, f32)],
     bank: &mut Models,
 ) -> EngineResult<Plan> {
-    let all: Vec<Litter> = litter(warren)
+    let all: Vec<Litter> = engine::parallel::on_background_threads(|| litter(warren))
         .into_iter()
         .filter(|l| {
             let p = Vec3::from_array(l.at);

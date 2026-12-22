@@ -64,12 +64,11 @@ pub(super) fn run(rules: &'static Rules, args: &[String]) -> EngineResult<()> {
 
 /// The world, its server open to players, and the loop that runs it.
 fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
-    let Land { continent, map_id, area, veyn_rules, thornwall_rules, camps, overland_guidelines,
+    let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, overland_guidelines,
         looks, continent_id, encounters, pockets_plan, .. } =
-        prepare_land(rules, None, &Coop::Serve)?;
+        prepare_land(rules)?;
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
-    let WorldHost { mut host, camp_plans, .. } = world_host(&map_towns, &continent, &camps,
-        &overland_guidelines, &area, rules, &veyn_rules, &thornwall_rules)?;
+    let WorldHost { mut host, camp_plans, .. } = world_host(&map_towns, &continent, built, &area, rules, &veyn_rules, &thornwall_rules)?;
     world_books(&mut host, &continent, rules, &root().join("../data/world").join(&continent_id))?;
     host.set_world(format!("{}@{SERVER_WORLD}", front::WORLD));
     // Mobs find their way round the field walls, camps and pockets (as in the game).

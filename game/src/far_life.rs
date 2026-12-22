@@ -32,8 +32,34 @@ pub struct FarLife {
     residency: residency::Residency,
     waiting: bool,
     crowds: BTreeMap<String, CrowdId>,
-    shown: BTreeMap<(usize, usize), (u64, CrowdId, CrowdAgentId, f32)>,
+    shown: BTreeMap<(usize, usize), FarBody>,
     next_look: f32,
+}
+
+/// One far body that is drawn.
+struct FarBody {
+    /// Its camp's [`Host::camp_gen`] when it was put out.
+    gen: u64,
+    crowd: CrowdId,
+    agent: CrowdAgentId,
+    scale: f32,
+    /// Where it last stood and the land's height there.
+    ground: Option<([f32; 2], f32)>,
+}
+
+impl FarBody {
+    /// The land's height under `at`. Working the land out costs far more
+    /// than the rest of a far body, and nearly all of them stand still.
+    fn ground(&mut self, continent: &Continent, at: [f32; 2]) -> f32 {
+        match self.ground {
+            Some((was, y)) if was == at => y,
+            _ => {
+                let y = continent.height(at[0], at[1]);
+                self.ground = Some((at, y));
+                y
+            }
+        }
+    }
 }
 
 impl FarLife {
@@ -73,7 +99,7 @@ impl FarLife {
             if wanted.contains(id) {
                 return true;
             }
-            self.shown.retain(|_, (_, c, _, _)| c != crowd);
+            self.shown.retain(|_, b| b.crowd != *crowd);
             world.remove_crowd(*crowd);
             false
         });
@@ -150,12 +176,12 @@ impl FarLife {
         let stale: Vec<(usize, usize)> = self
             .shown
             .iter()
-            .filter(|&(&(c, _), &(gen, ..))| !host.camp_live(c) || host.camp_gen(c) != gen)
+            .filter(|&(&(c, _), b)| !host.camp_live(c) || host.camp_gen(c) != b.gen)
             .map(|(&k, _)| k)
             .collect();
         for k in stale {
-            if let Some((_, c, a, _)) = self.shown.remove(&k) {
-                world.remove_crowd_agent(c, a);
+            if let Some(b) = self.shown.remove(&k) {
+                world.remove_crowd_agent(b.crowd, b.agent);
             }
         }
         // Which slots of asleep groups are near enough and out now — directly
@@ -190,13 +216,13 @@ impl FarLife {
                 .copied()
                 .collect();
             for k in gone {
-                if let Some((_, c, a, _)) = self.shown.remove(&k) {
-                    world.remove_crowd_agent(c, a);
+                if let Some(b) = self.shown.remove(&k) {
+                    world.remove_crowd_agent(b.crowd, b.agent);
                 }
             }
             for (c, variant) in want {
                 let gen = host.camp_gen(c);
-                if self.shown.get(&(c, variant)).is_some_and(|e| e.0 == gen) {
+                if self.shown.get(&(c, variant)).is_some_and(|b| b.gen == gen) {
                     continue;
                 }
                 let Some(cm) = host.camps().get(c).and_then(|camp| camp.mobs.get(variant)) else {
@@ -209,23 +235,24 @@ impl FarLife {
                 };
                 let scale = models.models[id].scale;
                 let agent = world.add_crowd_agent(crowd, Place::new(0.0, -1000.0, 0.0))?;
-                self.shown.insert((c, variant), (gen, crowd, agent, scale));
+                let body = FarBody { gen, crowd, agent, scale, ground: None };
+                self.shown.insert((c, variant), body);
             }
         }
         // Every frame: where each stands.
         let wake = crate::host::sleep::WAKE_M;
-        for (&(c, variant), &(_, crowd, agent, scale)) in &self.shown {
+        for (&(c, variant), body) in &mut self.shown {
             let (at, yaw, speed) = spot_slot(host, c, variant);
             // A home up on a perch (the top of a rock) holds it there, not the land inside.
-            let ground = continent.height(at[0], at[2]);
+            let ground = body.ground(continent, [at[0], at[2]]);
             let perched = host.patrol(c).is_none() && at[1] > ground + 0.25;
             let y = if perched { at[1] } else { ground };
             let d = (at[0] - eye[0]).hypot(at[2] - eye[2]);
             let grow = 1.0 + (FAR_GROW - 1.0) * ((d - wake) / (FAR_M - wake)).clamp(0.0, 1.0);
-            let scale = scale * grow;
+            let scale = body.scale * grow;
             world.set_crowd_agent(
-                crowd,
-                agent,
+                body.crowd,
+                body.agent,
                 Place::new(at[0], y, at[2])
                     .with_yaw_deg(yaw)
                     .with_scale(scale),

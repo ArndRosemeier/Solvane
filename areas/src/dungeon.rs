@@ -36,6 +36,7 @@ mod hollows;
 pub mod layout;
 mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
+use std::cell::Cell;
 pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
 pub use delves::{
@@ -398,9 +399,31 @@ struct Piece {
 /// there), and the pillars of hard rock left standing in a chamber.
 #[derive(Clone, Debug, Default)]
 struct Dig {
+    /// The rock round the piece, and the rock of its pillars.
+    rock: Rock,
+    pillar_rock: Rock,
     max_in: f32,
     shores: Vec<[f32; 3]>,
     pillars: Vec<([f32; 3], f32)>,
+}
+
+/// One rock's seed and the ways its two sets of upright joints run (cos,
+/// sin), the same all through it.
+#[derive(Clone, Copy, Debug, Default)]
+struct Rock {
+    seed: u64,
+    joints: [(f32, f32); 2],
+}
+
+impl Rock {
+    fn new(seed: u64) -> Self {
+        let a1 = unit(hash3(seed ^ 0x105, 1, 2)) * std::f32::consts::PI;
+        let a2 = a1 + 1.25 + 0.5 * unit(hash3(seed ^ 0x105, 3, 4));
+        Rock {
+            seed,
+            joints: [a1, a2].map(|a| (a.cos(), a.sin())),
+        }
+    }
 }
 
 /// A dungeon carved into the ground.
@@ -488,6 +511,11 @@ impl Warren {
             .collect();
         for (pc, d) in pieces.iter_mut().zip(&file.pieces) {
             pc.dig = dig_for(&d.kind, file.seed, &d.id, &ends);
+            pc.dig.rock = Rock::new(match d.kind {
+                PieceKind::Cut { .. } => file.seed ^ 0x3c,
+                _ => file.seed,
+            });
+            pc.dig.pillar_rock = Rock::new(file.seed ^ 0x132);
         }
         if pieces.is_empty() {
             return Err(WarrenError(format!("{}: no pieces", file.id)));
@@ -1554,26 +1582,62 @@ fn gate_collar(g: &Gate, end: &GateEnd, p: [f32; 3]) -> Option<Collar> {
     })
 }
 
+/// How many lattice cells of [`noise3`] a thread keeps.
+const CELLS: usize = 256;
+
+/// A lattice cell of [`noise3`]: its seed, its place, its corners' values.
+type Cell3 = (u64, [i64; 3], [f32; 8]);
+
+thread_local! {
+    /// (No point lies in the cell the empty slots name.)
+    static KEPT3: [Cell<Cell3>; CELLS] =
+        const { [const { Cell::new((0, [i64::MIN; 3], [0.0; 8])) }; CELLS] };
+}
+
+/// The values at a lattice cell's corners, x fastest, then y, then z. A dug
+/// wall asks a dozen noises at every point, most of them metres wide, and
+/// the points come in columns and rows: nearly every one falls into a cell
+/// that was asked for just before.
+fn cell3(seed: u64, at: [i64; 3]) -> [f32; 8] {
+    let [ix, iy, iz] = at;
+    let mix = seed
+        .wrapping_add(ix as u64)
+        .wrapping_add((iy as u64).wrapping_mul(0x9e37_79b9))
+        .wrapping_add((iz as u64).wrapping_mul(0x85eb_ca6b))
+        .wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    KEPT3.with(|kept| {
+        let slot = &kept[(mix >> 56) as usize % CELLS];
+        let known = slot.get();
+        if known.0 == seed && known.1 == at {
+            return known.2;
+        }
+        let h = |a: i64, b: i64, c: i64| {
+            unit(hash3(
+                seed ^ (c as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15),
+                a,
+                b,
+            )) * 2.0
+                - 1.0
+        };
+        let corners = std::array::from_fn(|i| {
+            let i = i as i64;
+            h(ix + (i & 1), iy + (i >> 1 & 1), iz + (i >> 2))
+        });
+        slot.set((seed, at, corners));
+        corners
+    })
+}
+
 /// Value noise in 3D, about -1..1.
 fn noise3(seed: u64, x: f32, y: f32, z: f32) -> f32 {
     let (fx, fy, fz) = (x.floor(), y.floor(), z.floor());
-    let (ix, iy, iz) = (fx as i64, fy as i64, fz as i64);
     let (dx, dy, dz) = (x - fx, y - fy, z - fz);
     let s = |v: f32| v * v * (3.0 - 2.0 * v);
     let (u, v, w) = (s(dx), s(dy), s(dz));
-    let h = |a: i64, b: i64, c: i64| {
-        unit(hash3(
-            seed ^ (c as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15),
-            a,
-            b,
-        )) * 2.0
-            - 1.0
-    };
+    let c = cell3(seed, [fx as i64, fy as i64, fz as i64]);
     let l = |a: f32, b: f32, t: f32| a + (b - a) * t;
-    let x00 = l(h(ix, iy, iz), h(ix + 1, iy, iz), u);
-    let x10 = l(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), u);
-    let x01 = l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), u);
-    let x11 = l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), u);
+    let (x00, x10) = (l(c[0], c[1], u), l(c[2], c[3], u));
+    let (x01, x11) = (l(c[4], c[5], u), l(c[6], c[7], u));
     l(l(x00, x10, v), l(x01, x11, v), w)
 }
 
@@ -1691,7 +1755,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let room = chamber_room([lx, lz], v, *at, size, lobes, seed);
             let o = above.min(room);
             let mut o = o
-                + dug(seed, p, o, above, dig)
+                + dug(&dig.rock, p, o, above, dig)
                 + 0.3 * rough(seed, p) * smoothstep(0.0, 1.5, above);
             // The furnished floor: within CORE_Q of the planned outline the
             // floor stays clear up to CORE_H_M, so the bays and hard lumps
@@ -1715,7 +1779,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
                             ))
                     + (1.6 - above).max(0.0) * (PILLAR_FLARE_M / 1.6);
                 let face = dx.hypot(dz) - rr;
-                o = o.min(face + dug(seed ^ 0x132, p, face.max(0.0), above, dig).max(-0.4));
+                o = o.min(face + dug(&dig.pillar_rock, p, face.max(0.0), above, dig).max(-0.4));
             }
             o
         }
@@ -1734,7 +1798,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let above = p[1] - at[1];
             let wall = (radius_m - r).min(above);
             let mut o = wall
-                + dug(seed, p, wall, above, dig)
+                + dug(&dig.rock, p, wall, above, dig)
                 + 0.4 * rough(seed, p) * smoothstep(0.0, 1.5, above);
             // The ramp: a shelf along the wall, solid below its walking face.
             let inner = radius_m - ramp_m;
@@ -1773,7 +1837,7 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             // Walls flaring a little towards the top.
             let half = width_m * 0.5 + above.max(0.0) * 0.05;
             let o = (half - u).min(above);
-            o + dug(seed ^ 0x3c, p, o, above, dig)
+            o + dug(&dig.rock, p, o, above, dig)
                 + 0.4 * rough(seed ^ 0x3c, p) * smoothstep(0.0, 1.5, above)
         }
     }
@@ -1866,6 +1930,7 @@ fn dig_for(k: &PieceKind, seed: u64, id: &str, ends: &[[f32; 3]]) -> Dig {
                 .clamp(0.25, JUT_MAX_M),
             shores: frame_stops(points).into_iter().map(|s| s.0).collect(),
             pillars: vec![],
+            ..Dig::default()
         },
         PieceKind::Chamber {
             at,
@@ -1942,17 +2007,20 @@ fn dig_for(k: &PieceKind, seed: u64, id: &str, ends: &[[f32; 3]]) -> Dig {
                 max_in: (small * JUT_SHARE).clamp(0.3, JUT_MAX_M),
                 shores: vec![],
                 pillars,
+                ..Dig::default()
             }
         }
         PieceKind::Shaft { ramp_m, .. } => Dig {
             max_in: (ramp_m * 0.12).clamp(0.3, 0.8),
             shores: vec![],
             pillars: vec![],
+            ..Dig::default()
         },
         PieceKind::Cut { width_m, .. } => Dig {
             max_in: (width_m * 0.5 * JUT_SHARE).clamp(0.3, JUT_MAX_M),
             shores: vec![],
             pillars: vec![],
+            ..Dig::default()
         },
     }
 }
@@ -1964,7 +2032,8 @@ fn dig_for(k: &PieceKind, seed: u64, id: &str, ends: &[[f32; 3]]) -> Dig {
 /// the roof, joints give straight clefts and blocky facets, lumps stay as
 /// bulges. Only near the walls; never on the floor; never more than
 /// `max_in` into the piece; not where timber shores the wall.
-fn dug(seed: u64, p: [f32; 3], o: f32, above: f32, dig: &Dig) -> f32 {
+fn dug(rock: &Rock, p: [f32; 3], o: f32, above: f32, dig: &Dig) -> f32 {
+    let seed = rock.seed;
     let band = 1.0 - smoothstep(1.4, 3.4, o);
     if band <= 0.0 {
         return 0.0;
@@ -1993,13 +2062,11 @@ fn dug(seed: u64, p: [f32; 3], o: f32, above: f32, dig: &Dig) -> f32 {
     let parting = 1.0 - smoothstep(0.0, 0.09, f.min(1.0 - f));
     let bed = (0.5 - hard) * 2.0 + 0.35 * parting;
     // Two sets of upright joints; each block between them its own height.
-    let a1 = unit(hash3(seed ^ 0x105, 1, 2)) * std::f32::consts::PI;
-    let a2 = a1 + 1.25 + 0.5 * unit(hash3(seed ^ 0x105, 3, 4));
     let mut cells = [0i64; 2];
     let mut joints = 0.0;
-    for (j, a) in [a1, a2].into_iter().enumerate() {
-        let s = p[0] * a.cos()
-            + p[2] * a.sin()
+    for (j, (cos, sin)) in rock.joints.into_iter().enumerate() {
+        let s = p[0] * cos
+            + p[2] * sin
             + noise3(
                 seed ^ (0x106 + j as u64),
                 p[0] * 0.05,
@@ -2054,7 +2121,7 @@ fn vault(u: f32, v: f32, half: f32, height: f32, seed: u64, p: [f32; 3], dig: &D
     // Wall noise can leave a floating shelf above a perfectly good ramp.
     // Keep the walking lane open down to its own uneven floor.
     let lane = (LANE_HALF_M.min(half) - u).min(CORE_H_M - v).min(above);
-    (o + dug(seed, p, o, v, dig)).max(lane)
+    (o + dug(&dig.rock, p, o, v, dig)).max(lane)
 }
 
 #[cfg(test)]
@@ -2076,6 +2143,27 @@ mod tests {
         }))
         .unwrap();
         Warren::new(file).unwrap()
+    }
+
+    /// A kept cell answers for its own seed and place only: the noise is the
+    /// same whatever was asked before.
+    #[test]
+    fn a_kept_cell_of_noise_changes_no_answer() {
+        let points: Vec<(u64, [f32; 3])> = (0..3000)
+            .map(|i| {
+                let h = |k| unit(hash3(9, i, k)) * 24.0 - 12.0;
+                (0x100 + (i % 7) as u64, [h(1), h(2), h(3)])
+            })
+            .collect();
+        let ask = |&(seed, [x, y, z]): &(u64, [f32; 3])| noise3(seed, x, y, z).to_bits();
+        let one_after_another: Vec<u32> = points.iter().map(ask).collect();
+        // Each on a thread of its own memory: nothing kept.
+        for (at, known) in points.iter().zip(&one_after_another).step_by(100) {
+            let fresh = std::thread::scope(|s| s.spawn(|| ask(at)).join().unwrap());
+            assert_eq!(fresh, *known, "{at:?}");
+        }
+        let again: Vec<u32> = points.iter().rev().map(ask).collect();
+        assert!(again.iter().rev().eq(&one_after_another));
     }
 
     /// A room with a pool in its middle and a smaller one beside it behind
