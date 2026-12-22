@@ -39,36 +39,61 @@ fn rocks(kind: LitterKind) -> &'static [(RockShape, u32)] {
     }
 }
 
-const BONE: (u8, u8, u8) = (214, 204, 178);
-
-/// A long bone one metre long along x, knobbed at both ends.
-fn bone_mesh() -> EngineResult<Mesh> {
-    let c = rgb(BONE.0, BONE.1, BONE.2);
-    let mut m = Shape::cylinder((0.0, 0.06, 0.0), Vec3::X, 0.055, 0.9, 6, c)?;
-    for x in [-0.46f32, 0.46] {
-        let knob = Shape::ball((0.0, 0.0, 0.0), 0.1, c)?;
-        m.append_translated(&knob, Vec3::new(x, 0.08, 0.0))?;
-    }
-    Ok(m)
+/// How a kind's model lies: its size at scale 1, how far it sinks into the
+/// ground (a share of the piece's size), and whether it rolls over.
+#[derive(Clone, Copy)]
+struct Lie {
+    across: f32,
+    sink: f32,
+    rolls: bool,
 }
 
-/// A skull one metre across (stretched by [`skull_stretch`]): a beast's
-/// long one with a snout, or a round one.
-fn skull_mesh(long: bool) -> EngineResult<Mesh> {
-    let c = rgb(BONE.0 - 10, BONE.1 - 12, BONE.2 - 14);
-    let mut m = Shape::ball((0.0, 0.3, 0.0), 0.5, c)?;
-    if long {
-        let snout = Shape::ball((0.0, 0.0, 0.0), 0.28, c)?;
-        m.append_translated(&snout, Vec3::new(0.0, 0.2, 0.55))?;
+/// The bones' models, AssetGenerator's `sculpt_loose_*` (see
+/// `assets/props/README.md`).
+fn bones(kind: LitterKind) -> &'static [(&'static str, Lie)] {
+    match kind {
+        LitterKind::Bone => &[(
+            "sculpt_loose_bone",
+            Lie { across: 0.486, sink: 0.02, rolls: false },
+        )],
+        LitterKind::Skull => &[
+            // Longer than its share of the ground: a snout is slender.
+            (
+                "sculpt_loose_beast_skull",
+                Lie { across: 0.29, sink: 0.03, rolls: false },
+            ),
+            (
+                "sculpt_loose_skull",
+                Lie { across: 0.25, sink: 0.03, rolls: true },
+            ),
+        ],
+        LitterKind::Chip | LitterKind::Rubble | LitterKind::Block => &[],
     }
-    Ok(m)
 }
 
-fn skull_stretch(long: bool) -> Vec3 {
-    if long {
-        Vec3::new(0.55, 0.45, 1.0)
-    } else {
-        Vec3::new(0.85, 0.75, 1.0)
+/// A bone's levels of detail, each with how far off it is drawn.
+fn bone_levels(name: &str) -> EngineResult<Vec<(PreparedMesh, f32)>> {
+    let props = crate::pockets::props_dir();
+    [("", 7.0), ("_lod1", 16.0), ("_lod2", seen_m(LitterKind::Bone))]
+        .into_iter()
+        .map(|(level, until)| {
+            let path = props.join(format!("litter/{name}{level}.glb"));
+            let mut parts = crate::material_assets::scene(&path, &props)?.parts;
+            match (parts.pop(), parts.is_empty()) {
+                (Some(mesh), true) => Ok((mesh.prepare(), until)),
+                _ => Err(EngineError::InvalidValue(format!("{}: one part expected", path.display()))),
+            }
+        })
+        .collect()
+}
+
+/// A man's skull rests on its teeth and the back of its head, or on its
+/// side: how it leans, and how far that lifts its middle (at scale 1).
+fn skull_leans(variant: u32) -> (f32, f32, f32) {
+    match (variant / 7) % 3 {
+        0 => (0.0, 78.0, 0.066),
+        1 => (0.0, -84.0, 0.068),
+        _ => (-16.0, 0.0, 0.0),
     }
 }
 
@@ -77,8 +102,8 @@ type Variant = (LitterKind, usize);
 /// One model per variant for the whole world. Mutate only via prepare_litter.
 #[derive(Default)]
 pub(super) struct Models {
-    variants: std::collections::BTreeMap<LitterKind, Vec<(f32, f32, Vec3)>>,
-    meshes: std::collections::BTreeMap<Variant, PreparedMesh>,
+    variants: std::collections::BTreeMap<LitterKind, Vec<Lie>>,
+    meshes: std::collections::BTreeMap<Variant, Vec<(PreparedMesh, f32)>>,
 }
 
 /// Shared GPU owners live as long as these permanent dungeons. Mutate only via Plan::spawn.
@@ -114,45 +139,41 @@ pub(super) fn prepare_litter(
         let models = match bank.variants.entry(kind) {
             std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
             std::collections::btree_map::Entry::Vacant(e) => {
-                let models: Vec<(Mesh, f32, f32, Vec3)> = match kind {
-                    LitterKind::Bone => vec![(bone_mesh()?, 1.0, 0.02, Vec3::ONE)],
-                    LitterKind::Skull => vec![
-                        (skull_mesh(true)?, 1.1, 0.04, skull_stretch(true)),
-                        (skull_mesh(false)?, 0.9, 0.06, skull_stretch(false)),
-                    ],
-                    _ => rocks(kind)
-                        .iter()
-                        .map(|&(shape, seed)| {
-                            let r = rock_model(shape, seed)?;
-                            Ok((r.near, (2.0 * r.foot).max(0.1), 0.2, Vec3::ONE))
-                        })
-                        .collect::<EngineResult<_>>()?,
-                };
-                e.insert(
-                    models
-                        .into_iter()
-                        .enumerate()
-                        .map(|(i, (mesh, across, sink, stretch))| {
-                            bank.meshes.insert((kind, i), mesh.prepare());
-                            (across, sink, stretch)
-                        })
-                        .collect(),
-                )
+                let mut models = vec![];
+                for (name, lie) in bones(kind) {
+                    models.push((bone_levels(name)?, *lie));
+                }
+                for &(shape, seed) in rocks(kind) {
+                    let r = rock_model(shape, seed)?;
+                    let across = (2.0 * r.foot).max(0.1);
+                    models.push((
+                        vec![(r.near.prepare(), seen_m(kind))],
+                        Lie { across, sink: 0.2, rolls: false },
+                    ));
+                }
+                let mut lies = vec![];
+                for (i, (levels, lie)) in models.into_iter().enumerate() {
+                    bank.meshes.insert((kind, i), levels);
+                    lies.push(lie);
+                }
+                e.insert(lies)
             }
         };
         let n = models.len();
-        for (v, &(across, sink, stretch)) in models.iter().enumerate() {
+        for (v, &lie) in models.iter().enumerate() {
             let places: Vec<Place> = mine
                 .iter()
                 .filter(|l| l.variant as usize % n == v)
                 .map(|l| {
-                    let s = l.size_m / across;
+                    let s = l.size_m / lie.across;
+                    let (pitch, roll, lift) = if lie.rolls { skull_leans(l.variant) } else { (0.0, 0.0, 0.0) };
                     // Each piece a little lighter or darker than the next.
                     let grey = 0.8 + 0.35 * ((l.variant % 97) as f32 / 97.0);
-                    Place::new(l.at[0], l.at[1] - sink * l.size_m, l.at[2])
+                    Place::new(l.at[0], l.at[1] - lie.sink * l.size_m + lift * s, l.at[2])
                         .with_yaw_deg(l.yaw_deg)
+                        .with_pitch_deg(pitch)
+                        .with_roll_deg(roll)
                         .with_scale(s)
-                        .with_stretch(stretch)
                         .with_tint(Color {
                             r: grey,
                             g: grey,
@@ -192,11 +213,11 @@ impl Plan {
             if let Some(owner) = owners.0.get(&variant) {
                 world.spawn_lod_like(*owner, &places)?;
             } else {
-                let mesh = models
+                let levels = models
                     .meshes
                     .remove(&variant)
                     .expect("prepared litter model");
-                let owner = world.spawn_lod_prepared(vec![(mesh, seen_m(variant.0))])?;
+                let owner = world.spawn_lod_prepared(levels)?;
                 world.set_lod_places(owner, &places)?;
                 owners.0.insert(variant, owner);
             }
@@ -220,9 +241,10 @@ mod tests {
         let variant = (LitterKind::Bone, 0);
         models.meshes.insert(
             variant,
-            Shape::box_at((0., 0., 0.), (1., 1., 1.), rgb(255, 255, 255))
-                .unwrap()
-                .prepare(),
+            vec![(
+                Shape::box_at((0., 0., 0.), (1., 1., 1.), rgb(255, 255, 255)).unwrap().prepare(),
+                35.0,
+            )],
         );
         for n in 1..=2 {
             let plan = Plan {

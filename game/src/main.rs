@@ -1638,7 +1638,7 @@ fn first_frame(world: &mut World, mute: bool) -> EngineResult<()> {
     // Meshes leave RAM once the graphics card has them (bodies are added
     // in the frame a mesh is spawned, before that). A town kept 8 GB of
     // copies, and player PCs with 32 GB ran out of memory (2026-12-18).
-    world.set_cpu_meshes(CpuMeshes::Release);
+    world.set_cpu_meshes(solvane_game::look_sweep::cpu_meshes());
     // "What's new" lists Solvane's own changes first, Engine's below.
     world.set_game_changelog("Solvane", include_str!("../../CHANGELOG.md"));
     // The guard on the main thread: every frame of 25 ms or more is
@@ -2193,6 +2193,7 @@ fn prepare_play(
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
         was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, wonders,
         wonders_job, wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo,
+        look_sweep: solvane_game::look_sweep::LookSweep::from_settings().map_err(bad)?,
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))

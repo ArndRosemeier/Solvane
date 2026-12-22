@@ -89,6 +89,7 @@ pub mod life_camps;
 pub mod livestock;
 pub mod loading;
 pub mod look;
+pub mod look_sweep;
 pub mod loot_click;
 pub mod monuments;
 pub mod nav;

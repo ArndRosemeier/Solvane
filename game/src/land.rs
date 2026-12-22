@@ -483,10 +483,14 @@ impl LandLoader {
             field_walls,
             looks: Arc::new(looks),
         };
-        let mut stream_settings = StreamSettings::default();
+        let mut stream_settings = StreamSettings {
+            voxel_size: solvane_areas::dungeon::VOXEL_M,
+            ..StreamSettings::default()
+        };
         if let Some(cd) = self.content_distance {
             stream_settings.content_distance = cd;
         }
+        crate::look_sweep::near_land(&mut stream_settings)?;
         let stream = WorldStream::new(land, stream_settings).with_terrain(move |t| {
             // Steep banks break through to the chalk underneath.
             t.with_color(rgb(chalk[0], chalk[1], chalk[2]))

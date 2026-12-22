@@ -258,7 +258,8 @@ fn gnollcrag_floors_are_strewn_with_litter() {
     assert!(count(LitterKind::Chip) > 1000, "chips everywhere");
     assert!(count(LitterKind::Block) > 20 && count(LitterKind::Bone) > 50);
     for l in &all {
-        assert!(w.open([l.at[0], l.at[1] + 0.1, l.at[2]]) > 0.0, "{l:?} lies in the rock");
+        assert!(w.drawn_open([l.at[0], l.at[1] + 0.1, l.at[2]]) > 0.0, "{l:?} lies in the rock");
+        assert!(w.drawn_open([l.at[0], l.at[1] - 0.02, l.at[2]]) < 0.0, "{l:?} hangs in the air");
         if let Some(level) = w.water_level(l.at[0], l.at[2]) {
             assert!(level < l.at[1], "{l:?} lies in water");
         }
