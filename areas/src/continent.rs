@@ -4932,13 +4932,14 @@ mod tests {
         for z in [-25., 25.] {
             assert!(c.height(180., z) > c.river_at(180., z).unwrap().surface);
         }
-        // The index is private. Both actual consumers must take the same channel.
+        // The index is private. Both actual consumers must take the same channel
+        // (the ground by what lies `beside` a point).
         let code = include_str!("continent.rs")
             .split("#[cfg(test)]")
             .next()
             .unwrap();
         assert_eq!(code.matches("self.river_index.at(").count(), 1);
-        for layer in ["channelled", "water_level"] {
+        for layer in ["beside", "water_level"] {
             let start = code.find(&format!("fn {layer}(")).unwrap();
             let body = code[start..].split("\n    }").next().unwrap();
             assert!(
