@@ -38,9 +38,9 @@ fn main() -> EngineResult<()> {
             skin_tone: 0.,
             hair,
             beard: String::new(),
-            hair_colour: "#583622".into(),
-            skin_colour: String::new(),
-            eye_colour: String::new(),
+            hair_colour: Some(engine::srgb::Srgb([0x58, 0x36, 0x22])),
+            skin_colour: None,
+            eye_colour: None,
         };
         dress(&mut model, base, &look)?;
         model.clips.clear();

@@ -1107,15 +1107,7 @@ impl PlayerRig {
 /// Multiplies every vertex colour of `model` (which multiplies its texture)
 /// by sRGB colour `tint`: one coat darker or redder for the whole model.
 fn darken(model: &mut AnimatedModel, tint: [u8; 3]) {
-    let lin = |c: u8| {
-        let c = c as f32 / 255.0;
-        if c <= 0.04045 {
-            c / 12.92
-        } else {
-            ((c + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    let k = Vec3::new(lin(tint[0]), lin(tint[1]), lin(tint[2]));
+    let k = Vec3::from(engine::srgb::Srgb(tint).linear());
     for m in &mut model.meshes {
         if m.colors.len() < m.positions.len() {
             m.colors.resize(m.positions.len(), engine::glam::Vec4::ONE);
@@ -1386,8 +1378,8 @@ pub fn model_extent(model: &AnimatedModel) -> (f32, f32) {
 pub fn rank_look(rules: &solvane_rules::Rules, rank: solvane_rules::data::Rank) -> NameLook {
     let r = rules.ui.rank_names.of(rank);
     let look = NameLook::PLAIN.scale(r.scale).bold(r.bold).italic(r.italic);
-    match r.edge.as_deref().and_then(solvane_rules::endgame::hex_rgb) {
-        Some([cr, cg, cb]) => look.edge(rgb(cr, cg, cb), r.edge_width).glow(r.glow),
+    match r.edge {
+        Some(edge) => look.edge(edge.into(), r.edge_width).glow(r.glow),
         None => look,
     }
 }

@@ -7,6 +7,7 @@
 //! it turns, changes pace or stops ([`Drift`]), and at least every
 //! `max_age_s` to keep slopes and steps honest.
 
+use solvane_base::angle::turn_deg;
 use crate::wire::{Reader, Wire, WireError, Writer};
 
 /// A body's place and movement.
@@ -133,8 +134,7 @@ impl Default for Drift {
 
 /// The smallest difference between two angles, degrees (0 to 180).
 pub fn angle_gap(a: f32, b: f32) -> f32 {
-    let d = (a - b).rem_euclid(360.0);
-    d.min(360.0 - d)
+    turn_deg(a, b).abs()
 }
 
 impl Drift {
@@ -206,9 +206,9 @@ impl Smoothed {
     /// Where to draw it now, and which way it faces.
     pub fn shown(&self) -> ([f32; 3], f32) {
         let ahead = self.target.predict(self.age_s);
-        let t = self.blend * self.blend * (3.0 - 2.0 * self.blend);
+        let t = solvane_base::ease::s_curve(self.blend);
         let pos = [0, 1, 2].map(|i| self.from[i] + (ahead[i] - self.from[i]) * t);
-        let turn = ((self.target.yaw_deg - self.from_yaw + 540.0).rem_euclid(360.0)) - 180.0;
+        let turn = turn_deg(self.from_yaw, self.target.yaw_deg);
         (pos, (self.from_yaw + turn * t).rem_euclid(360.0))
     }
 

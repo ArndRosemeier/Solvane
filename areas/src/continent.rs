@@ -4384,8 +4384,7 @@ fn swell_and_knoll(seed: u64, s: &recipes::ReliefSpec, x: f32, z: f32) -> f32 {
     if s.knoll_m > 0.0 {
         let v = knoll_v(seed, s, x, z);
         let c = s.knoll_cover.clamp(0.01, 1.0);
-        let t = ((v - (1.0 - c)) / (c * 0.7)).clamp(0.0, 1.0);
-        add += s.knoll_m * t * t * (3.0 - 2.0 * t);
+        add += s.knoll_m * solvane_base::ease::ease((v - (1.0 - c)) / (c * 0.7));
     }
     add
 }

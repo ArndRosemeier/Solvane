@@ -1,6 +1,7 @@
 //! A small world for the server's tests: mobs that stand, walk and turn,
 //! players who walk by intent and hit each other, coin as private data.
 
+use solvane_base::rng::Rng;
 use solvane_server::{
     ClientId, Game, Live, Motion, Reach, Reader, Simulation, UnitId, Wire, WireError, Writer,
 };
@@ -117,22 +118,6 @@ impl Game for World {
     type Shared = u32;
 }
 
-/// splitmix64: the same world from the same seed.
-pub struct Rng(pub u64);
-
-impl Rng {
-    pub fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-    pub fn unit(&mut self) -> f32 {
-        (self.next() >> 40) as f32 / (1u64 << 24) as f32
-    }
-}
-
 pub struct Body {
     pub motion: Motion,
     pub hp: u32,
@@ -163,7 +148,7 @@ impl World {
             bodies: BTreeMap::new(),
             players: BTreeMap::new(),
             events: vec![],
-            rng: Rng(seed),
+            rng: Rng::raw(seed),
             next: 0,
             spawn: [0.0; 3],
             busy,
@@ -171,12 +156,12 @@ impl World {
         };
         for i in 0..mobs {
             let pos = [
-                (w.rng.unit() - 0.5) * size,
+                (w.rng.f32() - 0.5) * size,
                 0.0,
-                (w.rng.unit() - 0.5) * size,
+                (w.rng.f32() - 0.5) * size,
             ];
-            let yaw = w.rng.unit() * 360.0;
-            let timer = w.rng.unit() * 4.0;
+            let yaw = w.rng.f32() * 360.0;
+            let timer = w.rng.f32() * 4.0;
             w.add(Body {
                 motion: Motion::standing(pos, yaw),
                 hp: 100,
@@ -289,14 +274,14 @@ impl Simulation for World {
             }
             b.timer -= dt;
             if b.timer <= 0.0 {
-                if self.rng.unit() < busy {
-                    b.motion.heading_deg = self.rng.unit() * 360.0;
+                if self.rng.f32() < busy {
+                    b.motion.heading_deg = self.rng.f32() * 360.0;
                     b.motion.yaw_deg = b.motion.heading_deg;
-                    b.motion.speed = 1.5 + self.rng.unit() * 2.5;
+                    b.motion.speed = 1.5 + self.rng.f32() * 2.5;
                 } else {
                     b.motion.speed = 0.0;
                 }
-                b.timer = 2.0 + self.rng.unit() * 6.0;
+                b.timer = 2.0 + self.rng.f32() * 6.0;
             }
         }
     }

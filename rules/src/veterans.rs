@@ -7,7 +7,7 @@
 //! host rolls and roams them (game/src/host_veterans.rs).
 
 use crate::data::{Rank, Rarity};
-use crate::rng::Rng;
+use crate::rng::{name_hash, Rng};
 use crate::sheet::Sheet;
 use crate::{LoadError, Rules};
 use serde::Deserialize;
@@ -91,13 +91,6 @@ pub struct VeteranName {
     pub owner: String,
 }
 
-/// A stable number for a word (so each list draws its own dice).
-fn key_seed(key: &str) -> u64 {
-    key.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-        (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
-    })
-}
-
 /// The `{key}` and `{Key}` slots of a form.
 fn slots(form: &str) -> Vec<&str> {
     let mut out = vec![];
@@ -168,7 +161,7 @@ impl Rules {
                 .ok_or_else(|| {
                     LoadError(format!("veterans.json: {family} has no words `{lower}`"))
                 })?;
-            let mut r = Rng::new(seed ^ key_seed(&lower));
+            let mut r = Rng::new(seed ^ name_hash(0, &lower));
             let w = &list[(r.next_u64() % list.len() as u64) as usize];
             Ok(if key == lower { w.clone() } else { capital(w) })
         };

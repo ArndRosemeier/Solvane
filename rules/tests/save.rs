@@ -25,9 +25,9 @@ fn look(height_m: f32) -> Look {
         skin_tone: -0.2,
         hair: "Hair_L_Braids".into(),
         beard: String::new(),
-        hair_colour: "#5a3b22".into(),
-        eye_colour: "#4f7a55".into(),
-        skin_colour: String::new(),
+        hair_colour: Some(solvane_base::srgb::Srgb([0x5a, 0x3b, 0x22])),
+        eye_colour: Some(solvane_base::srgb::Srgb([0x4f, 0x7a, 0x55])),
+        skin_colour: None,
     }
 }
 

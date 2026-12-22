@@ -143,7 +143,7 @@ impl Estate {
             return level;
         }
         let t = (d - 2.) / EASE_M;
-        level + (h - level) * t * t * (3. - 2. * t)
+        level + (h - level) * solvane_base::ease::s_curve(t)
     }
 }
 

@@ -1,6 +1,7 @@
 //! The files in `data/areas/`, as types. Unknown fields such as `note` are
 //! ignored; every number the code uses must be in the file.
 
+use solvane_base::srgb::Srgb;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -153,10 +154,10 @@ pub struct Verge {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Ground {
     pub flowers: f32,
-    pub dry_ground: String,
-    /// The rock that shows on steep banks, as a hex colour.
+    pub dry_ground: Srgb,
+    /// The rock that shows on steep banks.
     #[serde(default)]
-    pub chalk: Option<String>,
+    pub chalk: Option<Srgb>,
     pub fields: Fields,
     pub verge: Verge,
     #[serde(default)]
@@ -250,7 +251,7 @@ pub struct PaintSet {
 pub struct GlowSpec {
     /// The hottest rock's colour, "#rrggbb" (sRGB).
     #[serde(default)]
-    pub color: Option<String>,
+    pub color: Option<Srgb>,
     /// Emission at the brightest (2 to 3: warm rock by day, a glow at night).
     #[serde(default)]
     pub strength: Option<f32>,
@@ -284,14 +285,14 @@ pub struct StonesSpec {
     /// The largest stones' size across, metres.
     pub size: f32,
     /// Their colour, "#rrggbb" (sRGB).
-    pub color: String,
+    pub color: Srgb,
 }
 
 /// Level beds of rock on a set's steep faces: Engine's `ground_paint::Strata`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct StrataSpec {
     /// Four bed colours, "#rrggbb" (sRGB); repeat one to make it commoner.
-    pub beds: [String; 4],
+    pub beds: [Srgb; 4],
     /// Mean thickness of a bed, metres.
     pub bed_m: f32,
     /// How fully the beds colour the face, 0..1.
@@ -374,7 +375,7 @@ pub struct GpuScatterSpec {
     pub clump_strength: Option<f32>,
     /// Primary and secondary sRGB colours, `["#rrggbb", "#rrggbb"]`.
     #[serde(default)]
-    pub colors: Option<[String; 2]>,
+    pub colors: Option<[Srgb; 2]>,
     #[serde(default)]
     pub roughness: Option<f32>,
     #[serde(default)]

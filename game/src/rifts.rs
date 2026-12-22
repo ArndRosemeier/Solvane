@@ -201,8 +201,7 @@ pub fn assign_slots<K: Copy + PartialEq>(
 pub fn openness(now: f32, start: f32, end: Option<f32>, open_s: f32, close_s: f32) -> f32 {
     let open = ((now - start) / open_s).clamp(0.0, 1.0);
     let close = end.map_or(1.0, |e| 1.0 - ((now - e) / close_s).clamp(0.0, 1.0));
-    let x = open.min(close);
-    x * x * (3.0 - 2.0 * x)
+    engine::ease::s_curve(open.min(close))
 }
 
 // ---------------------------------------------------------------------------

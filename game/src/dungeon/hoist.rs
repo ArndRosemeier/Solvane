@@ -114,7 +114,7 @@ impl Cycle {
         let open = (local.min(start - local) / self.gate_s).clamp(0., 1.);
         Phase {
             furnace: self.furnace,
-            distance: PITCH * (laps + f * f * (3. - 2. * f)),
+            distance: PITCH * (laps + engine::ease::s_curve(f)),
             lift: ((open - 0.3) / 0.7).clamp(0., 1.),
             plate: (open / 0.3).min(1.),
             warning: local >= self.gate_s + self.open_s && local < start,

@@ -11,6 +11,7 @@
 //! place the creation rules of `character.json` (which people may take which
 //! class, deity, height) are checked.
 
+use solvane_base::srgb::Srgb;
 use crate::inventory::{Inventory, Owner};
 use crate::load::{LoadError, Rules};
 use serde::{Deserialize, Serialize};
@@ -93,12 +94,33 @@ pub struct Look {
     pub hair: String,
     #[serde(default)]
     pub beard: String,
-    /// sRGB hex colours ("#6b4a2f").
-    pub hair_colour: String,
-    /// A colour from the base's skin palette ("" = the people's own).
-    #[serde(default)]
-    pub skin_colour: String,
-    pub eye_colour: String,
+    /// A colour of the body's own palettes (none: as the body comes).
+    #[serde(with = "dye")]
+    pub hair_colour: Option<Srgb>,
+    #[serde(default, with = "dye")]
+    pub skin_colour: Option<Srgb>,
+    #[serde(with = "dye")]
+    pub eye_colour: Option<Srgb>,
+}
+
+/// A colour that may be left to the body: "" in a save.
+mod dye {
+    use super::Srgb;
+    use serde::{de::Error, Deserialize, Deserializer, Serialize, Serializer};
+
+    pub fn serialize<S: Serializer>(c: &Option<Srgb>, s: S) -> Result<S::Ok, S::Error> {
+        match c {
+            Some(c) => c.serialize(s),
+            None => s.serialize_str(""),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Srgb>, D::Error> {
+        let text = String::deserialize(d)?;
+        (!text.is_empty())
+            .then(|| text.parse().map_err(D::Error::custom))
+            .transpose()
+    }
 }
 
 /// Where a character stands.

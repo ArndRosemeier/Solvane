@@ -1,0 +1,6 @@
+//! What every Solvane crate would otherwise write again. It sits below the
+//! rules and the land, so it knows no game types and draws nothing.
+
+pub mod rng;
+
+pub use engine_procgen::{angle, ease, srgb};

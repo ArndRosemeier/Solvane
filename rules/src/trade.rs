@@ -16,7 +16,7 @@
 use crate::inventory::{BagDef, Thing};
 use crate::load::{LoadError, Rules};
 use crate::loot::{Item, LootSource};
-use crate::rng::Rng;
+use crate::rng::{name_hash, Rng};
 use crate::world_rules::TradeDef;
 use serde::{Deserialize, Serialize};
 
@@ -61,10 +61,7 @@ pub struct Market {
 }
 
 fn seed_of(vendor: &str, day: u64) -> u64 {
-    let h = vendor.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-        (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
-    });
-    h ^ day.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+    name_hash(0, vendor) ^ day.wrapping_mul(0x9E37_79B9_7F4A_7C15)
 }
 
 impl Rules {
