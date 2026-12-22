@@ -10,6 +10,7 @@
 //! - [`prepare`] builds the geometry on a worker. [`PreparedCamps::spawn`]
 //!   places it and the land loader's prepared props in the world.
 
+use solvane_base::flat::{self, Frame};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -90,8 +91,7 @@ pub struct CampPlan {
 /// (0 faces +Z, 90 faces +X).
 #[inline]
 fn camp_world(centre: [f32; 2], yaw_deg: f32, lx: f32, lz: f32) -> (f32, f32) {
-    let (sn, cs) = yaw_deg.to_radians().sin_cos();
-    (centre[0] + lx * cs + lz * sn, centre[1] - lx * sn + lz * cs)
+    Frame::new(centre, yaw_deg).to_world([lx, lz]).into()
 }
 
 /// Faction-specific banner tint (sRGB) for `prop_camp_banner.glb`.
@@ -159,7 +159,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
             let reach = bp
                 .pieces
                 .iter()
-                .map(|q| (q.x - bp.centre[0]).hypot(q.z - bp.centre[1]))
+                .map(|q| flat::dist([q.x, q.z], bp.centre))
                 .fold(bp.radius, f64::max);
             let fires = bp
                 .fires()
@@ -1007,7 +1007,7 @@ impl CampGrounds {
         let mut w: f32 = 0.0;
         let mut mud: f32 = 0.0;
         for t in &self.trodden {
-            let d = (x - t[0]).hypot(z - t[1]);
+            let d = flat::dist([x, z], [t[0], t[1]]);
             if d > t[2] + 2.0 {
                 continue;
             }
@@ -1036,7 +1036,7 @@ impl CampGrounds {
             if t[3] <= 0.0 || t[2] < BED_MIN_R {
                 continue;
             }
-            let d = (x - t[0]).hypot(z - t[1]);
+            let d = flat::dist([x, z], [t[0], t[1]]);
             let (inner, outer) = (t[2] + BED_FROM_M, t[2] + BED_TO_M);
             if d < inner - 2.0 || d > outer + 1.0 {
                 continue;
@@ -1053,7 +1053,7 @@ impl CampGrounds {
     pub fn clear(&self, x: f32, z: f32) -> bool {
         self.own
             .iter()
-            .any(|c| (x - c[0]).hypot(z - c[1]) < c[2] + CLEAR_M)
+            .any(|c| flat::dist([x, z], [c[0], c[1]]) < c[2] + CLEAR_M)
     }
 }
 

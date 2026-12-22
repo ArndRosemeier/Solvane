@@ -17,6 +17,9 @@ use crate::encounters::Camp;
 use crate::intent::{Intent, Logged, PlayerId};
 use serde::{Deserialize, Serialize};
 use solvane_areas::{Site, SiteKind};
+use solvane_base::flat::{self, Frame};
+use solvane_rules::data::Rank;
+use solvane_rules::data::Stat;
 #[cfg(test)]
 use solvane_rules::data::TargetKind;
 use solvane_rules::data::Rank;
@@ -889,9 +892,8 @@ impl Avatar {
 
     /// Where a following or freshly restored pet stands beside its owner.
     fn pet_place(&self) -> [f32; 3] {
-        let [x, y, z] = self.feet;
-        let (sin, cos) = self.yaw_deg.to_radians().sin_cos();
-        [x + 1.45 * cos - 0.65 * sin, y, z - 1.45 * sin - 0.65 * cos]
+        let [x, z] = Frame::new(self.feet, self.yaw_deg).to_world([1.45, -0.65]);
+        [x, self.feet[1], z]
     }
 }
 
@@ -1138,14 +1140,6 @@ const REGION_HOLD_M: f32 = 40.0;
 
 /// A move this long between two motion reports is a jump in place, not a walk.
 const TELEPORT_M: f32 = 30.0;
-
-fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
-
-fn yaw_to(from: [f32; 3], to: [f32; 3]) -> f32 {
-    (to[0] - from[0]).atan2(to[2] - from[2]).to_degrees()
-}
 
 impl Host {
     /// A host for `region`, fighting in `space` (the game's world space;
@@ -2058,7 +2052,7 @@ impl Host {
             .filter_map(|m| {
                 let d = self.fight.distance(p.unit, m.unit);
                 (d <= TAB_RANGE_M && self.fight.sees(p.unit, m.unit)).then(|| {
-                    let rel = crate::bot::angle_diff(yaw_to(p.feet, m.feet), p.yaw_deg).abs();
+                    let rel = crate::bot::angle_diff(flat::yaw_to(p.feet, m.feet), p.yaw_deg).abs();
                     let foe = m.wild.is_none() || self.fight.unit(m.unit).engaged();
                     (m.unit, foe, rel <= 75.0, d)
                 })
@@ -2263,7 +2257,7 @@ impl Host {
             });
         }
         if let Some(to) = p.forced {
-            let d = flat(p.feet, to);
+            let d = flat::dist(p.feet, to);
             if d > FORCED_ARRIVAL_M {
                 let v = [
                     (to[0] - p.feet[0]) / d * FORCED_MPS,
@@ -2383,11 +2377,11 @@ impl Host {
             if let Some(at) = self.fight.journey_landing(unit) {
                 // Older clients may never acknowledge the reveal. A series
                 // of short steps must still leave the protected landing.
-                if flat(at, m.feet) > 0.75 {
+                if flat::dist(at, m.feet) > 0.75 {
                     self.end_journey(who);
                 }
             } else if !self.is_mirror()
-                && flat(from, m.feet) > 2.
+                && flat::dist(from, m.feet) > 2.
                 && self
                     .doorways()
                     .iter()
@@ -2451,7 +2445,7 @@ impl Host {
             return;
         }
         // A jump in place (through a portal, a revive): no fall from the old height.
-        if flat(p.feet, m.feet) > TELEPORT_M || self.fight.passages().covers(m.feet) {
+        if flat::dist(p.feet, m.feet) > TELEPORT_M || self.fight.passages().covers(m.feet) {
             p.peak_y = m.feet[1];
         }
         p.feet = m.feet;
@@ -2509,7 +2503,7 @@ impl Host {
                 // Held back until the fight's place is well ahead (the far
                 // side of a fence): the body leads, so nothing fights
                 // through what it cannot walk through.
-                let behind = held && flat(p, feet) > HELD_LEAD_M;
+                let behind = held && flat::dist(p, feet) > HELD_LEAD_M;
                 if !self.routes.active(unit) && !own_way && !behind {
                     // Keep the fight's lead, on the ground the body stands on.
                     self.fight.set_pos(unit, [p[0], feet[1], p[2]]);
@@ -2598,7 +2592,7 @@ impl Host {
         } else {
             let p = u.pos();
             // A jump in its fight place is a forced move (knockback, pull).
-            let pace = if flat(p, m.feet) > speed * 0.25 + 0.5 {
+            let pace = if flat::dist(p, m.feet) > speed * 0.25 + 0.5 {
                 FORCED_MPS
             } else {
                 speed
@@ -2609,7 +2603,7 @@ impl Host {
         let want = match u.target() {
             Some(t) if u.engaged() && !m.returning => {
                 let tp = self.fight.unit(t).pos();
-                let d = flat(want, tp);
+                let d = flat::dist(want, tp);
                 if d < PERSONAL_M {
                     let (ax, az) = (m.feet[0] - tp[0], m.feet[2] - tp[2]);
                     let len = ax.hypot(az).max(1e-3);
@@ -2633,11 +2627,11 @@ impl Host {
             _ => want,
         };
         let want = self.routes.steer(unit, m.feet, want, goal, m.underground);
-        let d = flat(m.feet, want);
+        let d = flat::dist(m.feet, want);
         let face = |m: &Mob| match u.target() {
-            _ if self.routes.active(unit) && d > 0.1 => yaw_to(m.feet, want),
-            Some(t) if u.engaged() => yaw_to(m.feet, self.fight.unit(t).pos()),
-            _ if d > 0.2 => yaw_to(m.feet, want),
+            _ if self.routes.active(unit) && d > 0.1 => flat::yaw_to(m.feet, want),
+            Some(t) if u.engaged() => flat::yaw_to(m.feet, self.fight.unit(t).pos()),
+            _ if d > 0.2 => flat::yaw_to(m.feet, want),
             _ if !u.engaged() && !m.returning && !u.charmed() => m.home_yaw,
             _ => m.yaw_deg,
         };
@@ -2825,7 +2819,7 @@ impl Host {
                 } else if me.underground || o.underground {
                     self.fight.distance(mob, o.unit) <= link && self.fight.sees(mob, o.unit)
                 } else {
-                    camp || flat(o.feet, me.feet) <= link
+                    camp || flat::dist(o.feet, me.feet) <= link
                 };
                 if linked {
                     out.push((o.unit, who));
@@ -2860,7 +2854,7 @@ impl Host {
             if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.training() {
                 continue;
             }
-            let far = flat(m.feet, m.home) > l.outdoor;
+            let far = flat::dist(m.feet, m.home) > l.outdoor;
             let calm = now - m.hurt_at > l.no_damage_for;
             let trapped = u.target().is_some_and(|t| {
                 self.routes.stranded(m.unit, self.fight.unit(t).pos())
@@ -3054,7 +3048,7 @@ impl Host {
         let (x, z) = (p.feet[0], p.feet[2]);
         // A new region of the map: its banner (a guest takes the host's word).
         let region = self.region_at(x, z);
-        let moved_m = (x - p.region_from[0]).hypot(z - p.region_from[1]);
+        let moved_m = flat::dist([x, z], p.region_from);
         if !self.mirror && region != p.region && moved_m > REGION_HOLD_M {
             if let Some(p) = self.players.get_mut(&who) {
                 p.region = region.clone();
@@ -4409,7 +4403,7 @@ mod tests {
             h.tick();
             carry_out(&mut h, dt);
         }
-        let d = flat(h.mob(scout).unwrap().feet, [0., 0., 0.]);
+        let d = flat::dist(h.mob(scout).unwrap().feet, [0., 0., 0.]);
         assert!(d < 4.0, "beside its charmer: {d} m");
         assert!(!h.mob(scout).unwrap().returning);
     }

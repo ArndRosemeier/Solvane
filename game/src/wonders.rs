@@ -26,6 +26,7 @@ use engine::prelude::*;
 use engine::vegetation::{Ivy, IvyGrowth};
 use serde::Deserialize;
 use solvane_areas::dungeon::{PieceKind, Warren};
+use solvane_base::flat::{self, Turn};
 use std::collections::{BTreeMap, BTreeSet};
 use std::f32::consts::TAU;
 use std::path::{Path, PathBuf};
@@ -519,9 +520,8 @@ impl Room {
 
     /// A spot of the chamber's frame (fractions) on the map.
     fn map(&self, at: [f32; 2]) -> Vec3 {
-        let (s, c) = self.yaw_deg.to_radians().sin_cos();
-        let l = [at[0] * self.half.x, at[1] * self.half.z];
-        self.mid + Vec3::new(l[0] * c + l[1] * s, 0.0, -l[0] * s + l[1] * c)
+        let [x, z] = Turn::deg(self.yaw_deg).to_world([at[0] * self.half.x, at[1] * self.half.z]);
+        self.mid + Vec3::new(x, 0.0, z)
     }
 
     /// The floor under a spot, or the chamber's own floor guess.
@@ -708,12 +708,7 @@ impl PreparedWonders {
 
 fn rng(seed: u64) -> impl FnMut() -> f32 {
     let mut s = seed ^ 0x2545_F491_4F6C_DD1D;
-    move || {
-        s ^= s << 13;
-        s ^= s >> 7;
-        s ^= s << 17;
-        (s >> 40) as f32 / (1u64 << 24) as f32
-    }
+    move || engine::rng::unit_of_u64(engine::rng::xorshift64(&mut s))
 }
 
 fn default_props_dir() -> PathBuf {
@@ -1198,7 +1193,7 @@ fn wall_props(count: &u32, height_m: &[f32; 2], mid: Vec3, floor: f32, w: &Arc<W
             continue;
         }
         let sc = scale[0] + (scale[1] - scale[0]) * r();
-        let yaw = n.x.atan2(n.z).to_degrees();
+        let yaw = flat::yaw_of(n);
         let mut pl_pose = Place::new(pos.x, pos.y, pos.z)
             .with_yaw_deg(yaw)
             .with_scale(sc);
@@ -1324,7 +1319,7 @@ fn root_vault(arches: &u32, room: &Room, w: &Arc<Warren>, mid: Vec3, pl: &Wonder
         ivy.hang(&rib_pts[1..], inward);
 
         if idx % 2 == 0 {
-            let yaw = inward.x.atan2(inward.z).to_degrees();
+            let yaw = flat::yaw_of(inward);
             plate_places.push(
                 Place::new(foot.x, foot.y - 0.08, foot.z)
                     .with_yaw_deg(yaw)

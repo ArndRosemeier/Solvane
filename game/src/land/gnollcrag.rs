@@ -8,6 +8,7 @@ mod rim;
 use super::{noise, rgb, Continent, Land, Place, Tile, Vec2, Vec3};
 use engine::prelude::EngineResult;
 use solvane_areas::dungeon::Warren;
+use solvane_base::flat;
 
 const WARRENS: &str = "gnollcrag_warrens";
 
@@ -52,7 +53,7 @@ fn shoulders(w: &Warren, mut visit: impl FnMut(&'static str, u64, Place, f32)) {
     let xz = |p: [f32; 3]| Vec2::new(p[0], p[2]);
     let start = xz(site.gorge.from);
     let along = (xz(site.gorge.to) - start).normalize();
-    let strike = (-along.y).atan2(along.x).to_degrees();
+    let strike = flat::yaw_along_x(along);
 
     // Metres uphill, bank, crown and height. Leave a long window in the
     // middle, then overlap two silhouettes and open back out into the yard.

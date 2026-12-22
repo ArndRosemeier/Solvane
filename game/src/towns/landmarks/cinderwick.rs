@@ -7,6 +7,7 @@ use engine::prelude::*;
 use engine::settlement::building::{house_shape, roof_at};
 use engine::settlement::town::{BuildingKind, TownBuilding, TownPlan};
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 use std::f32::consts::TAU;
 
 pub(in crate::towns) mod galley;
@@ -274,10 +275,7 @@ fn foundries(art: &mut Art, plan: &TownPlan, cranes: &[usize]) -> EngineResult<(
     let mut w = Works::default();
     for b in roofs {
         let roof = rooftop(b) - base.position;
-        if used
-            .iter()
-            .any(|p| (p.x - roof.x).hypot(p.z - roof.z) < 18.)
-        {
+        if used.iter().any(|p| flat::dist(p, roof) < 18.) {
             continue;
         }
         let i = used.len();

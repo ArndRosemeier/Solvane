@@ -37,6 +37,7 @@ use crate::host::{Event, Host, Kit};
 use crate::intent::{Intent, PlayerId};
 use expect::{Before, Expect};
 pub use report::{Check, TrialResult, Verdict};
+use solvane_base::flat;
 use solvane_rules::data::{Ability, Condition, TargetKind, TravelNetwork};
 use solvane_rules::fight::FightEvent;
 use solvane_rules::{Rules, UnitId};
@@ -465,7 +466,7 @@ impl Sweep {
             let (ahead, right) = WARRIORS[i];
             let at = self.spot(ahead, right, ground);
             let feet = host.player(w).map_or([f32::MAX; 3], |p| p.feet);
-            if (feet[0] - at[0]).hypot(feet[2] - at[2]) > 0.5 || (feet[1] - at[1]).abs() > 1.5 {
+            if flat::dist(feet, at) > 0.5 || (feet[1] - at[1]).abs() > 1.5 {
                 host.put_player(w, at, self.yaw_deg);
             }
         }

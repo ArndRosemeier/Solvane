@@ -25,11 +25,12 @@
 
 use super::mechanisms::DoorSignal;
 use super::{
-    flat, Avatar, Corpse, Doorway, Event, Host, Kit, Mob, MobOrder, PlayerLook, Stamped, WildWay,
+    Avatar, Corpse, Doorway, Event, Host, Kit, Mob, MobOrder, PlayerLook, Stamped, WildWay,
 };
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_areas::Site;
+use solvane_base::flat;
 use solvane_rules::fight::mirror::UnitMirror;
 use solvane_rules::fight::{FightEvent, Space};
 use solvane_rules::inventory::Inventory;
@@ -525,7 +526,7 @@ impl Publisher {
         t: &mut NetTick,
     ) {
         let m = host.fight.mirror(u);
-        let near = players.iter().any(|p| flat(*p, m.pos) <= near_r);
+        let near = players.iter().any(|p| flat::dist(*p, m.pos) <= near_r);
         let fresh = self.units[u].is_none();
         // Mobs and players have a separate body position in `seen`.
         // Pets move only through their mirror, so send it at the full
@@ -552,7 +553,7 @@ impl Publisher {
             self.pending_units.remove(&u);
         }
         if let Some(s) = host.seen_of(u) {
-            let near = players.iter().any(|p| flat(*p, s.feet()) <= near_r);
+            let near = players.iter().any(|p| flat::dist(*p, s.feet()) <= near_r);
             if (near || due_far || fresh) && self.seen.get(&u) != Some(&s) {
                 self.seen.insert(u, s);
                 t.seen.push((u, s));
@@ -1267,7 +1268,7 @@ impl Host {
 /// at about the speed it was seen moving: smooth between ticks, a jump when
 /// far off.
 pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -> MobOrder {
-    let d = flat(body, to);
+    let d = flat::dist(body, to);
     if d > FOLLOW_JUMP_M {
         return MobOrder {
             velocity: [0.0; 3],

@@ -14,9 +14,10 @@
 //! The doorway itself is a [`Doorway`]: the same piece can stand in the
 //! world for good (a dungeon entrance), with no spell behind it.
 
-use super::{flat, Event, Host, Refused};
+use super::{Event, Host, Refused};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
+use solvane_base::flat;
 use solvane_rules::data::TravelNetwork;
 use solvane_rules::fight::FightEvent;
 
@@ -265,7 +266,7 @@ impl Host {
         if n.broken {
             return Err(Refused::NodeBroken);
         }
-        if flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= here_m(network) {
+        if flat::dist(p.feet, [n.at[0], 0.0, n.at[1]]) <= here_m(network) {
             return Err(Refused::AlreadyThere);
         }
         Ok(())
@@ -602,7 +603,7 @@ impl Host {
                 (self.portals.nodes.iter()).filter(|n| n.network != TravelNetwork::Destinations)
             {
                 if !p.kit.attuned.contains(&n.id)
-                    && flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= ATTUNE_M
+                    && flat::dist(p.feet, [n.at[0], 0.0, n.at[1]]) <= ATTUNE_M
                 {
                     touched.push((*who, n.id.clone()));
                 }
@@ -658,7 +659,7 @@ impl Host {
         if !p.grounded || p.swim.swimming || p.climb.climbing {
             return Err("You need firm ground under your feet".into());
         }
-        if flat(p.feet, p.home) <= stone.here_m {
+        if flat::dist(p.feet, p.home) <= stone.here_m {
             return Err("You are already at your bind point".into());
         }
         let (feet, yaw, home) = (p.feet, p.yaw_deg, p.home);
@@ -873,7 +874,7 @@ mod tests {
             .with_world_map(map);
         assert_eq!(guest.embassy_hint(me, &folk), h.embassy_hint(me, &folk));
         h.apply_intent(me, embassy_step([x - s, y, z - c]));
-        assert!(flat(h.player(me).unwrap().feet, door.far.at) < 3.);
+        assert!(flat::dist(h.player(me).unwrap().feet, door.far.at) < 3.);
         assert_eq!(h.player(me).unwrap().home, here);
     }
 
@@ -926,7 +927,7 @@ mod tests {
                 assert!(hint.ends_with("Bind unchanged") && hint.chars().count() <= 72);
                 h.apply_intent(me, embassy_step(offset(a, -0.1)));
                 let to = h.move_order(me).unwrap().teleport.unwrap();
-                assert!(flat(to, offset(b, 2.)) < 0.01);
+                assert!(flat::dist(to, offset(b, 2.)) < 0.01);
                 assert_eq!(h.embassy_facing(to), Some(b.yaw_deg));
                 assert_eq!(h.player(me).unwrap().home, [0.; 3]);
                 assert!(h.embassy_hint(me, &folk).is_none());
@@ -1017,7 +1018,7 @@ mod tests {
         h.apply_intent(me, embassy_step([0., 0., -0.2]));
         let to = h.player(me).unwrap().feet;
         assert!(to[0] >= 501.);
-        assert!(flat(h.fight.unit(pet).pos(), to) < 2.);
+        assert!(flat::dist(h.fight.unit(pet).pos(), to) < 2.);
         assert_eq!(h.player(mate).unwrap().feet, to);
         assert_eq!(h.player(other).unwrap().feet, here);
         let events = h.take_events();

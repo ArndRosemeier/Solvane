@@ -5,6 +5,7 @@ use crate::land::{add_box, add_cylinder, quad};
 use crate::towns::DoorSite;
 use engine::prelude::*;
 use engine::rng::SplitMix64;
+use solvane_base::flat;
 use std::f32::consts::{FRAC_PI_2, PI};
 
 const WALL: f32 = 2.54;
@@ -31,7 +32,7 @@ pub(super) fn sill(front: Mat4, jamb: f32, head: f32) -> DoorSite {
     let into = front.transform_vector3(Vec3::Z);
     DoorSite {
         at: front.transform_point3(Vec3::ZERO),
-        yaw_deg: into.x.atan2(into.z).to_degrees(),
+        yaw_deg: flat::yaw_of(into),
         width: 2. * jamb,
         height: head,
     }
@@ -51,7 +52,7 @@ pub(super) fn timber(
 ) -> EngineResult<()> {
     let at = frame.transform_point3(centre.into());
     let dir = frame.transform_vector3(Vec3::Z);
-    let p = Place::new(at.x, at.y, at.z).with_yaw_deg(dir.x.atan2(dir.z).to_degrees());
+    let p = Place::new(at.x, at.y, at.z).with_yaw_deg(flat::yaw_of(dir));
     boxes.push((p, Vec3::from_array(size) * 0.5));
     block(m, frame, centre, size, color)
 }

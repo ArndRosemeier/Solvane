@@ -9,6 +9,7 @@
 use crate::bodies::CreatureModels;
 use crate::fx::Bodies;
 use engine::prelude::*;
+use solvane_base::flat;
 use solvane_rules::fight::{Fight, FightEvent};
 use solvane_rules::{Rules, UnitId};
 use std::collections::BTreeMap;
@@ -54,7 +55,7 @@ pub struct Forms {
 fn feet_and_yaw(world: &World, e: EntityId) -> Option<(Vec3, f32)> {
     let m = world.world_transform(e).ok()?;
     let ahead = m.z_axis.truncate();
-    Some((m.w_axis.truncate(), ahead.x.atan2(ahead.z).to_degrees()))
+    Some((m.w_axis.truncate(), flat::yaw_of(ahead)))
 }
 
 impl Forms {

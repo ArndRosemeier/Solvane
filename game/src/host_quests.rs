@@ -7,9 +7,10 @@
 //! to whom (near enough, alive) and tells the world ([`Event::Said`],
 //! [`Event::Quest`]).
 
-use super::{flat, Event, Host, Refused};
+use super::{Event, Host, Refused};
 use crate::host::XpFrom;
 use crate::intent::PlayerId;
+use solvane_base::flat;
 use solvane_rules::inventory::{Goods, Inventory, ItemOp, Loc, Thing};
 use solvane_rules::quests::{News, QuestBook, Reply, Speaker, Step};
 use solvane_rules::{LootSource, UnitId};
@@ -28,7 +29,7 @@ pub(super) struct Posts {
 /// under a raised shop can be within five metres of its keeper.
 pub fn interaction_distance(a: [f32; 3], b: [f32; 3]) -> f32 {
     if solvane_rules::fight::same_floor(a, b) {
-        flat(a, b).hypot(a[1] - b[1])
+        flat::dist(a, b).hypot(a[1] - b[1])
     } else {
         f32::INFINITY
     }
@@ -524,7 +525,7 @@ impl Host {
                 }
             }
             for place in &self.quest_places {
-                let d = (p.feet[0] - place.at[0]).hypot(p.feet[2] - place.at[1]);
+                let d = flat::dist(p.feet, place.at);
                 if d <= place.radius {
                     found.push((*w, place.id.clone()));
                 }

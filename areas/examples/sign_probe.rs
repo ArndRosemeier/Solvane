@@ -3,6 +3,7 @@ use solvane_areas::continent::Continent;
 use solvane_areas::pockets::PocketPlan;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
+use solvane_base::flat;
 use std::path::PathBuf;
 use std::sync::Arc;
 fn main() {
@@ -17,7 +18,7 @@ fn main() {
             .places
             .iter()
             .filter(|p| p.kind == "settlement")
-            .map(|p| (p.id.clone(), (p.at[0] - s.at[0]).hypot(p.at[1] - s.at[1])))
+            .map(|p| (p.id.clone(), flat::dist(p.at, s.at)))
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .unwrap();
         let arms: Vec<String> = s.arms.iter().map(|a| format!("{} {:.0}m @{:.0}", a.label, a.distance_m, a.yaw_deg)).collect();

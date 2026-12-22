@@ -7,6 +7,7 @@
 //! `BRIDGE_VIEW=side|end|high` (default side), `BRIDGE_DIST` metres (70).
 //!
 //! Shoot: `python <Engine>/tools/verify.py bridges --manifest-path Cargo.toml --frames 3`
+use engine::flat;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
@@ -114,7 +115,7 @@ fn main() -> EngineResult<()> {
         b.deck_at(b.length() * 0.5 - 1.0),
         b.deck_at(b.length() * 0.5 + 1.0),
     );
-    let yaw = (p1[0] - p0[0]).atan2(p1[2] - p0[2]).to_degrees();
+    let yaw = flat::yaw_to(p0, p1);
     let dist: f32 = setting("BRIDGE_DIST")
         .and_then(|v| v.parse().ok())
         .unwrap_or(70.0);
@@ -170,7 +171,7 @@ fn main() -> EngineResult<()> {
             }
         }
         let d = target - eye;
-        let yaw = d.x.atan2(d.z).to_degrees();
+        let yaw = flat::yaw_of(d);
         let pitch = (d.y / d.length()).asin().to_degrees();
         world.look_first_person(eye, yaw, pitch);
         frame.ui.text(Anchor::TopLeft, name.clone());

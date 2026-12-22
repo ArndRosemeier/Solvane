@@ -26,6 +26,7 @@ use crate::host::{Event, Host};
 use crate::intent::PlayerId;
 use engine::prelude::*;
 use serde::Deserialize;
+use solvane_base::flat;
 use solvane_rules::data::{Ability, DamageType, StatMod, StatusDef, TargetKind, Who};
 use solvane_rules::fight::{Cause, Fight, FightEvent, MissKind, MoveKind, Side};
 use solvane_rules::inventory::{paperdoll_index, MAIN_HAND, OFF_HAND};
@@ -1737,7 +1738,7 @@ impl TownSounds {
             return None;
         }
         let centre = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5];
-        let radius = (hi[0] - lo[0]).hypot(hi[1] - lo[1]) * 0.5 + 10.0;
+        let radius = flat::dist(hi, lo) * 0.5 + 10.0;
         let mut sources = Vec::new();
         for f in &plan.fixtures {
             let (x, z) = (f.x as f32, f.z as f32);
@@ -2487,7 +2488,7 @@ pub fn callers(
     use engine::cats::CatActivity;
     use engine::herd::AnimalState;
     let hear = book.animals.hear_m;
-    let near = |x: f32, z: f32| (x - ear.x).hypot(z - ear.z) < hear;
+    let near = |x: f32, z: f32| flat::dist([x, z], ear) < hear;
     let mut out = Vec::new();
     if let Some(l) = towns.livestock() {
         let herds = l.herds();

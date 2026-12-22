@@ -1,5 +1,6 @@
 //! Exercise the shipped kits through the same casting seam as the host.
 use super::*;
+use solvane_base::flat;
 use std::sync::OnceLock;
 
 fn rules() -> &'static Rules {
@@ -494,7 +495,7 @@ fn elemental_roles_taunt_reflect_interrupt_and_strike() {
     struct Hill;
     impl Space for Hill {
         fn distance(&self, a: Pos, b: Pos) -> f32 {
-            (a[0] - b[0]).hypot(a[1] - b[1])
+            flat::dist([a[0], a[1]], [b[0], b[1]])
         }
         fn ground_y(&self, p: Pos) -> f32 {
             p[0] * 0.5

@@ -2,6 +2,7 @@
 //! locations and views. Only NearTowns::let_go can start incremental eviction.
 use super::{NEAR_M, PREPARE_M};
 use engine::prelude::{Vec3, World};
+use solvane_base::flat;
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
 use std::time::{Duration, Instant};
 
@@ -20,7 +21,7 @@ pub(super) struct Collector {
 pub(crate) fn distance(at: [f32; 2], views: &[Vec3]) -> f32 {
     views
         .iter()
-        .map(|n| (at[0] - n.x).hypot(at[1] - n.z))
+        .map(|n| flat::dist(at, n))
         .fold(f32::MAX, f32::min)
 }
 

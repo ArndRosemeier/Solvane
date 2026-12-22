@@ -14,6 +14,7 @@ use crate::host::Host;
 use engine::parallel::Job;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Sleeping groups this near (m) show as far bodies.
@@ -178,7 +179,7 @@ impl FarLife {
                         continue;
                     }
                     let at = spot_slot(host, c, variant).0;
-                    if (at[0] - eye[0]).hypot(at[2] - eye[2]) < FAR_M {
+                    if flat::dist(at, eye) < FAR_M {
                         want.insert((c, variant));
                     }
                 }
@@ -220,7 +221,7 @@ impl FarLife {
             let ground = continent.height(at[0], at[2]);
             let perched = host.patrol(c).is_none() && at[1] > ground + 0.25;
             let y = if perched { at[1] } else { ground };
-            let d = (at[0] - eye[0]).hypot(at[2] - eye[2]);
+            let d = flat::dist(at, eye);
             let grow = 1.0 + (FAR_GROW - 1.0) * ((d - wake) / (FAR_M - wake)).clamp(0.0, 1.0);
             let scale = scale * grow;
             world.set_crowd_agent(

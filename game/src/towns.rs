@@ -49,6 +49,7 @@ use engine::settlement::town_wall::beacons;
 use engine::settlement::town_wall::Rampart;
 use solvane_areas::continent::Continent;
 use solvane_areas::world::{Architecture, Place, TownCulture, WorldMap};
+use solvane_base::flat;
 use std::sync::{Arc, OnceLock};
 
 /// Translate the validated style for either a settlement or its quarter.
@@ -266,7 +267,7 @@ struct PreparedCover {
 /// A mob's height at `feet` over `ground`: its `home`'s when it stands at
 /// a home up on a perch.
 fn perched_y(home: [f32; 3], feet: [f32; 3], ground: f32) -> f32 {
-    let at_home = (feet[0] - home[0]).hypot(feet[2] - home[2]) < PERCH_REACH_M;
+    let at_home = flat::dist(feet, home) < PERCH_REACH_M;
     if at_home && home[1] > ground + PERCH_LIFT_M {
         home[1]
     } else {
@@ -868,7 +869,7 @@ impl DoorSite {
         let g = inside.storeys.first()?;
         Some(Self {
             at: in_building(b, 0., g.y, g.b0 - WALL_THICK / 2.),
-            yaw_deg: b.vx.atan2(b.vz).to_degrees() as f32,
+            yaw_deg: flat::yaw_of([b.vx, b.vz]) as f32,
             width: (2. * inside.door_w) as f32,
             height: inside.door_h as f32,
         })
@@ -1558,7 +1559,7 @@ impl NearTowns {
                 let at = self.towns.land.map.places[self.towns.towns[k].place].at;
                 let from = (near.iter().copied())
                     .min_by(|p, q| {
-                        let d = |n: &Vec3| (at[0] - n.x).hypot(at[1] - n.z);
+                        let d = |n: &Vec3| flat::dist(at, n);
                         d(p).total_cmp(&d(q))
                     })
                     .unwrap_or_default();
@@ -2227,9 +2228,9 @@ mod tests {
                     if (b.floor_y + 1. - cy).abs() >= q.half[1] {
                         continue;
                     }
-                    let (s, c) = q.yaw_deg.to_radians().sin_cos();
-                    let a = ((x - cx) * c - (z - cz) * s).abs();
-                    let d = ((x - cx) * s + (z - cz) * c).abs();
+                    let [a, d] = flat::Frame::new([cx, cz], q.yaw_deg)
+                        .to_own([x, z])
+                        .map(f64::abs);
                     assert!(
                         a > q.half[0] + 0.28 || d > q.half[2] + 0.28,
                         "door {} blocked at {j} by {q:?}",

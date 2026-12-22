@@ -9,6 +9,7 @@
 //! while `game/src/pockets.rs` draws the 3D props, pools, particles, lights,
 //! and sounds in Engine.
 
+use solvane_base::flat::{self, Frame};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::path::Path;
@@ -337,19 +338,13 @@ pub struct PlannedPocket {
 impl PlannedPocket {
     /// Local `(right_x, forward_z)` relative to `spec.at`, turned by `-yaw_deg`.
     pub fn local(&self, x: f32, z: f32) -> (f32, f32) {
-        let (dx, dz) = (x - self.spec.at[0], z - self.spec.at[1]);
-        let (s, c) = self.spec.yaw_deg.to_radians().sin_cos();
-        // Engine yaw: forward = (sin, cos), right = (cos, -sin).
-        (dx * c - dz * s, dx * s + dz * c)
+        let [lx, lz] = Frame::new(self.spec.at, self.spec.yaw_deg).to_own([x, z]);
+        (lx, lz)
     }
 
     /// World `[x, z]` from local `(right_x, forward_z)`.
     pub fn world_xz(&self, lx: f32, lz: f32) -> P2 {
-        let (s, c) = self.spec.yaw_deg.to_radians().sin_cos();
-        [
-            self.spec.at[0] + lx * c + lz * s,
-            self.spec.at[1] - lx * s + lz * c,
-        ]
+        Frame::new(self.spec.at, self.spec.yaw_deg).to_world([lx, lz])
     }
 
     /// Normalized elliptical distance (`0` at center, `1` at edge), with gentle
@@ -649,7 +644,7 @@ fn in_box(b: &[f32; 4], x: f32, z: f32) -> bool {
 use crate::world::{dist, dist2};
 
 fn yaw_deg_of(dx: f32, dz: f32) -> f32 {
-    dx.atan2(dz).to_degrees().rem_euclid(360.0)
+    flat::yaw_of([dx, dz]).rem_euclid(360.0)
 }
 
 impl PocketPlan {

@@ -4,7 +4,7 @@
 
 mod toy;
 
-use solvane_server::interest::flat;
+use solvane_base::flat;
 use solvane_server::transport::memory::{self, ClientEnd, ServerEnd};
 use solvane_server::{Server, Settings, Standing, UnitId, View};
 use toy::{Event, Intent, Toy, World};
@@ -80,7 +80,7 @@ fn a_player_sees_only_their_circle_and_units_come_and_go_with_it() {
             .sim
             .bodies
             .iter()
-            .filter(|(_, b)| flat(b.motion.pos, at) <= far)
+            .filter(|(_, b)| flat::dist(b.motion.pos, at) <= far)
             .map(|(u, _)| *u)
             .collect();
         let has: Vec<UnitId> = a.units().map(|(u, _)| u).collect();
@@ -164,8 +164,8 @@ fn what_a_player_is_shown_stays_close_to_the_world_even_when_datagrams_are_lost(
     let mut near = 0;
     for (u, unit) in a.units() {
         let truth = s.sim.truth(u);
-        let err = flat(unit.motion.shown().0, truth.pos);
-        let d = flat(truth.pos, at);
+        let err = flat::dist(unit.motion.shown().0, truth.pos);
+        let d = flat::dist(truth.pos, at);
         // Near units: within the drift allowance plus a fifth of a second at
         // a walk and an update lost; far ones twice that.
         let allowed = if d <= rates.near_m { 2.0 } else { 4.0 };
@@ -279,7 +279,7 @@ fn an_id_given_to_another_mob_shows_the_new_mob_not_the_old_one() {
     assert_eq!(u.info.name, "wolf");
     assert_eq!(u.state.hp, 100);
     assert!(
-        flat(u.motion.shown().0, [30.0, 0.0, 0.0]) < 0.1,
+        flat::dist(u.motion.shown().0, [30.0, 0.0, 0.0]) < 0.1,
         "no glide from the old place"
     );
 }
@@ -299,8 +299,8 @@ fn many_moving_units_go_in_datagrams_small_enough_to_cross_the_internet_whole() 
     let at = s.sim.viewer_pos(a_client(&a));
     for (u, unit) in a.units() {
         let truth = s.sim.truth(u);
-        if flat(truth.pos, at) <= 120.0 {
-            let err = flat(unit.motion.shown().0, truth.pos);
+        if flat::dist(truth.pos, at) <= 120.0 {
+            let err = flat::dist(unit.motion.shown().0, truth.pos);
             assert!(err <= 2.0, "unit {u:?} shown {err:.2} m off");
         }
     }

@@ -12,6 +12,7 @@ use super::{
 };
 use crate::{continent::Continent, noise::Rng};
 use serde::{Deserialize, Serialize};
+use solvane_base::flat::{self, Frame};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -101,17 +102,17 @@ pub struct InfillBox {
     pub yaw_deg: f32,
 }
 
+/// The place at height `y` of a frame's own (x, z).
+fn at_height(frame: Frame<f32>, own: [f32; 2], y: f32) -> [f32; 3] {
+    let [x, z] = frame.to_world(own);
+    [x, y, z]
+}
+
 impl InfillBox {
     /// Whether world point `p` lies inside (or within `pad` of) this solid box.
     pub fn contains(&self, p: [f32; 3], pad: f32) -> bool {
-        let (s, c) = self.yaw_deg.to_radians().sin_cos();
-        let (dx, dy, dz) = (
-            p[0] - self.center[0],
-            p[1] - self.center[1],
-            p[2] - self.center[2],
-        );
-        let lx = dx * c - dz * s;
-        let lz = dx * s + dz * c;
+        let dy = p[1] - self.center[1];
+        let [lx, lz] = Frame::new(self.center, self.yaw_deg).to_own(p);
         lx.abs() <= self.half[0] + pad
             && dy.abs() <= self.half[1] + pad
             && lz.abs() <= self.half[2] + pad
@@ -119,14 +120,10 @@ impl InfillBox {
 
     /// Finite 3D segment intersection test (exact slab clip matching `CoverBox`).
     pub fn blocks_segment(&self, a: [f32; 3], b: [f32; 3]) -> bool {
-        let (s, c) = self.yaw_deg.to_radians().sin_cos();
+        let frame = Frame::new(self.center, self.yaw_deg);
         let to_local = |p: [f32; 3]| -> [f32; 3] {
-            let (dx, dy, dz) = (
-                p[0] - self.center[0],
-                p[1] - self.center[1],
-                p[2] - self.center[2],
-            );
-            [dx * c - dz * s, dy, dx * s + dz * c]
+            let [x, z] = frame.to_own(p);
+            [x, p[1] - self.center[1], z]
         };
         let sa = to_local(a);
         let sb = to_local(b);
@@ -177,13 +174,10 @@ impl DoorwayFrame {
         carved_width_m: f32,
         carved_height_m: f32,
     ) -> Self {
-        let (s, c) = yaw_deg.to_radians().sin_cos();
+        let frame = Frame::new(at, yaw_deg);
         let place = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
-            [
-                at[0] + lx * c + lz * s,
-                at[1] + ly,
-                at[2] + lz * c - lx * s,
-            ]
+            let [x, z] = frame.to_world([lx, lz]);
+            [x, at[1] + ly, z]
         };
         let half_open = opening_width_m * 0.5;
         let wing = JAMB_WING_M.max(carved_width_m * 0.5 - half_open + 2.5);
@@ -231,13 +225,10 @@ impl DoorwayFrame {
         carved_width_m: f32,
         carved_height_m: f32,
     ) -> Self {
-        let (s, c) = yaw_deg.to_radians().sin_cos();
+        let frame = Frame::new(at, yaw_deg);
         let place = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
-            [
-                at[0] + lx * c + lz * s,
-                at[1] + ly,
-                at[2] + lz * c - lx * s,
-            ]
+            let [x, z] = frame.to_world([lx, lz]);
+            [x, at[1] + ly, z]
         };
         let half_open = opening_width_m * 0.5;
         let wing = JAMB_WING_M.max(carved_width_m * 0.5 - half_open + 2.5);
@@ -440,7 +431,7 @@ impl HazardZone {
     }
 
     pub fn contains(&self, feet: [f32; 3]) -> bool {
-        let horiz = (feet[0] - self.center[0]).hypot(feet[2] - self.center[2]);
+        let horiz = flat::dist(feet, self.center);
         let clear = match self.kind {
             HazardKind::FalseSanctuary { inner_cm } if inner_cm != 0 => {
                 horiz <= inner_cm as f32 / 100.
@@ -996,7 +987,7 @@ fn gallery_window(
     mut end: [f32; 3],
     target: [f32; 3],
 ) -> Vec<[f32; 3]> {
-    let distance = |p: [f32; 3]| (p[0] - viewer[0]).hypot(p[2] - viewer[2]);
+    let distance = |p: [f32; 3]| flat::dist(p, viewer);
     let grade = (target[1] - viewer[1]) / distance(target);
     end[1] = rail[1] + grade * (distance(end) - distance(rail));
     vec![viewer, rail, end]
@@ -1058,18 +1049,13 @@ fn build_cistern(
     attempt: u32,
 ) -> Result<Warren, WarrenError> {
     let mut rng = Rng::new(attempt_seed);
-    let (s, c) = spec.yaw_deg.to_radians().sin_cos();
+    let frame = Frame::new(spec.at, spec.yaw_deg);
+    let ahead = frame.turn.to_world([0.0, 1.0]);
     let y = ground - 5.0;
     // Deep enough that even an 8.0 m climax dome keeps >= 10 m cover on flat ground.
     const GALLERY_DROP_M: f32 = 13.5;
     let floor_y = y - GALLERY_DROP_M;
-    let world = |u: f32, d: f32, v: f32| -> [f32; 3] {
-        [
-            spec.at[0] + u * c + v * s,
-            y - d,
-            spec.at[1] + v * c - u * s,
-        ]
-    };
+    let world = |u: f32, d: f32, v: f32| -> [f32; 3] { at_height(frame, [u, v], y - d) };
 
     // 1. Construct the abstract cyclic graph using the shared pattern builders.
     let mut gb = GraphBuilder::new();
@@ -1167,7 +1153,7 @@ fn build_cistern(
     ];
     let lock_dx = c4[0] - c2[0];
     let lock_dz = c4[2] - c2[2];
-    let lock_yaw = lock_dx.atan2(lock_dz).to_degrees();
+    let lock_yaw = flat::yaw_of([lock_dx, lock_dz]);
     let lock_pts = vec![c2, lock_mid, c4];
 
     // Barred-return shortcut on the opposite flank (-side * 16 m), with a
@@ -1253,7 +1239,7 @@ fn build_cistern(
     // carved rock below, once the warren exists).
     let key_name = "sluice-gate lever".to_string();
     // Place key altar slightly past centre of room_3, facing back toward room_2.
-    let key_at = [c3[0] + s * 2.2, floor_y, c3[2] + c * 2.2];
+    let key_at = at_height(frame.turn.about(c3), [0.0, 2.2], floor_y);
     let key_yaw = (spec.yaw_deg + 180.0).rem_euclid(360.0);
     // Place climax reliquary on the far dry rim of room_4, visible straight
     // through the seen-goal grate from room_0!
@@ -1347,7 +1333,7 @@ fn build_cistern(
     ];
 
     // 5. Emit carved `Warren` pieces directly from the same plan.
-    let lever_way = [c3[0] + s * 30.0, floor_y, c3[2] + c * 30.0]; // the sluice lever's wall
+    let lever_way = at_height(frame.turn.about(c3), [0.0, 30.0], floor_y); // the sluice lever's wall
     let pieces = carved_pieces(
         &rooms,
         &mut passages,
@@ -1362,10 +1348,17 @@ fn build_cistern(
 
     // 6. Fix both levers to the carved rock: the sluice-gate lever on room_3's
     // far wall (away from room_2), the return lever on the throat's flank.
-    mount_key_lever(&warren, &mut fixtures, [c3[0], floor_y, c3[2]], [s, c])?;
-    mount_return_levers(&warren, &mut fixtures, world(ret_u, GALLERY_DROP_M, 77.4), [-side * c, side * s])?;
+    mount_key_lever(&warren, &mut fixtures, [c3[0], floor_y, c3[2]], ahead)?;
+    mount_return_levers(
+        &warren,
+        &mut fixtures,
+        world(ret_u, GALLERY_DROP_M, 77.4),
+        frame.turn.to_world([-side, 0.0]),
+    )?;
 
-    let plan = DelvePlan::base(spec, attempt, [s, c], floor_y, graph, rooms, passages, fixtures);
+    let plan = DelvePlan::base(
+        spec, attempt, ahead, floor_y, graph, rooms, passages, fixtures,
+    );
     warren.delve = Some(plan);
     Ok(warren)
 }
@@ -1397,7 +1390,7 @@ fn cistern_route(
         let apart = all.iter().enumerate().all(|(i, (a, ra))| {
             all[i + 1..]
                 .iter()
-                .all(|(b, rb)| (a[0] - b[0]).hypot(a[1] - b[1]) >= ra + rb + ROCK_M)
+                .all(|(b, rb)| flat::dist(a, b) >= ra + rb + ROCK_M)
         });
         let rooms = (
             world(p1[0], drop_m, p1[1]),
@@ -1434,9 +1427,7 @@ fn basalt_far_rooms(rng: &mut Rng, side: f32) -> ([f32; 4], [f32; 3], [f32; 3]) 
             rng.range([128.0, 142.0]),
         ];
         let reach = |h: [f32; 3]| h[0].max(h[2]);
-        let gap = |a: [f32; 2], ra: f32, b: [f32; 2], rb: f32| {
-            (a[0] - b[0]).hypot(a[1] - b[1]) - ra - rb
-        };
+        let gap = |a: [f32; 2], ra: f32, b: [f32; 2], rb: f32| flat::dist(a, b) - ra - rb;
         let hall = ([0.0, 95.0], 15.0);
         let ok = gap([p[0], p[1]], reach(r3), hall.0, hall.1) >= ROCK_M
             && gap([p[2], p[3]], reach(r4), hall.0, hall.1) >= ROCK_M
@@ -1463,20 +1454,15 @@ fn build_basalt_sump(
     attempt: u32,
 ) -> Result<Warren, WarrenError> {
     let mut rng = Rng::new(attempt_seed);
-    let (s, c) = spec.yaw_deg.to_radians().sin_cos();
+    let frame = Frame::new(spec.at, spec.yaw_deg);
+    let ahead = frame.turn.to_world([0.0, 1.0]);
     let y = ground - 5.0;
     const UPPER_DROP_M: f32 = 13.5;
     const STOREY_DELTA_M: f32 = 4.2;
     const LOWER_DROP_M: f32 = UPPER_DROP_M + STOREY_DELTA_M;
     let y_upper = y - UPPER_DROP_M;
     let y_lower = y - LOWER_DROP_M;
-    let world = |u: f32, d: f32, v: f32| -> [f32; 3] {
-        [
-            spec.at[0] + u * c + v * s,
-            y - d,
-            spec.at[1] + v * c - u * s,
-        ]
-    };
+    let world = |u: f32, d: f32, v: f32| -> [f32; 3] { at_height(frame, [u, v], y - d) };
 
     // 1. Cyclic multi-storey graph.
     let mut gb = GraphBuilder::new();
@@ -1705,20 +1691,12 @@ fn build_basalt_sump(
         width_m: lip_width,
         thickness_m: lip_thickness,
         slab: InfillBox {
-            center: [
-                spec.at[0] + u_drop * c + slab_mid_v * s,
-                y_upper - lip_thickness * 0.5,
-                spec.at[1] + slab_mid_v * c - u_drop * s,
-            ],
+            center: at_height(frame, [u_drop, slab_mid_v], y_upper - lip_thickness * 0.5),
             half: [lip_width * 0.5, lip_thickness * 0.5, slab_len * 0.5],
             yaw_deg: spec.yaw_deg,
         },
         back_wall: InfillBox {
-            center: [
-                spec.at[0] + u_drop * c + back_wall_v * s,
-                wall_bot + wall_h * 0.5,
-                spec.at[1] + back_wall_v * c - u_drop * s,
-            ],
+            center: at_height(frame, [u_drop, back_wall_v], wall_bot + wall_h * 0.5),
             half: [3.0, wall_h * 0.5, 0.5],
             yaw_deg: spec.yaw_deg,
         },
@@ -1731,17 +1709,9 @@ fn build_basalt_sump(
     let to_r2_dz = c2[2] - c3[2];
     let to_r2_len = to_r2_dx.hypot(to_r2_dz).max(1.0);
     let (ex_dir_x, ex_dir_z) = (to_r2_dx / to_r2_len, to_r2_dz / to_r2_len);
-    let escape_at = [
-        c3[0] + ex_dir_x * 3.3,
-        y_lower,
-        c3[2] + ex_dir_z * 3.3,
-    ];
-    let chest_at = [
-        c3[0] - ex_dir_x * 4.8,
-        y_lower,
-        c3[2] - ex_dir_z * 4.8,
-    ];
-    let chest_yaw = ex_dir_x.atan2(ex_dir_z).to_degrees().rem_euclid(360.0);
+    let escape_at = [c3[0] + ex_dir_x * 3.3, y_lower, c3[2] + ex_dir_z * 3.3];
+    let chest_at = [c3[0] - ex_dir_x * 4.8, y_lower, c3[2] - ex_dir_z * 4.8];
+    let chest_yaw = flat::yaw_of([ex_dir_x, ex_dir_z]).rem_euclid(360.0);
 
     let hazards = vec![HazardZone {
         id: format!("{}/thermal_fissure_0", spec.id),
@@ -1856,8 +1826,20 @@ fn build_basalt_sump(
         world(u_drop, LOWER_DROP_M, 85.0),
         5.0,
     ));
-    let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic multi-storey delve")?;
-    mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
+    let mut warren = carved_warren(
+        spec,
+        attempt_seed,
+        &world,
+        pieces,
+        vec![],
+        "Cyclic multi-storey delve",
+    )?;
+    mount_return_levers(
+        &warren,
+        &mut fixtures,
+        world(ret_u, UPPER_DROP_M, 77.4),
+        frame.turn.to_world([-side, 0.0]),
+    )?;
 
     // 8. Snap full-width `Architecture::stair` flight in r5 flush to actual
     // carved `floor_below` at both landings (within ±0.02 m).
@@ -1890,7 +1872,9 @@ fn build_basalt_sump(
         drops: vec![drop_lip],
         stairs,
         hazards,
-        ..DelvePlan::base(spec, attempt, [s, c], y_lower, graph, rooms, passages, fixtures)
+        ..DelvePlan::base(
+            spec, attempt, ahead, y_lower, graph, rooms, passages, fixtures,
+        )
     });
     Ok(warren)
 }
@@ -1922,7 +1906,8 @@ fn build_gallery_vault(
     attempt: u32,
 ) -> Result<Warren, WarrenError> {
     let mut rng = Rng::new(attempt_seed);
-    let (s, c) = spec.yaw_deg.to_radians().sin_cos();
+    let frame = Frame::new(spec.at, spec.yaw_deg);
+    let ahead = frame.turn.to_world([0.0, 1.0]);
     let y = ground - 5.0;
     const UPPER_DROP_M: f32 = 13.5;
     const STOREY_DELTA_M: f32 = 4.2;
@@ -1932,13 +1917,7 @@ fn build_gallery_vault(
     let y_lower = y - LOWER_DROP_M;
     let y_sump = y - SUMP_DROP_M;
     let sump_water_level = y_lower - 0.35;
-    let world = |u: f32, d: f32, v: f32| -> [f32; 3] {
-        [
-            spec.at[0] + u * c + v * s,
-            y - d,
-            spec.at[1] + v * c - u * s,
-        ]
-    };
+    let world = |u: f32, d: f32, v: f32| -> [f32; 3] { at_height(frame, [u, v], y - d) };
 
     // 1. Cyclic 7-room multi-storey graph.
     let dynamo = spec.archetype == DelveArchetype::Dynamo;
@@ -2055,7 +2034,7 @@ fn build_gallery_vault(
 
     // `seen-key` grate straight from r0 to r3 along v = 60.
     let grate_at = world(u3 * 0.5, UPPER_DROP_M, 60.0);
-    let grate_yaw = (c3[0] - c0[0]).atan2(c3[2] - c0[2]).to_degrees().rem_euclid(360.0);
+    let grate_yaw = flat::yaw_to(c0, c3).rem_euclid(360.0);
     let grate_pts = vec![c0, grate_at, c3];
 
     // Gallery overlook window along u = 0 from r1 across solid rim (v=79.0) into r2's upper air.
@@ -2324,7 +2303,7 @@ fn build_gallery_vault(
     // 5. Carved `Warren` pieces + flooded sump pool.
     // The gallery and the flooded sump keep their planned shapes; the nave's
     // stair bay and the dynamo's key lever wall in room_3 stay free.
-    let lever_way = [c3[0] + side * c * 30.0, c3[1], c3[2] - side * s * 30.0];
+    let lever_way = at_height(frame.turn.about(c3), [side * 30.0, 0.0], c3[1]);
     let mut pieces = carved_pieces(
         &rooms,
         &mut passages,
@@ -2372,7 +2351,7 @@ fn build_gallery_vault(
     // room at its swim-out point and a safe retreat towards the fork.
     let mut hazards = Vec::new();
     if dynamo {
-        mount_key_lever(&warren, &mut fixtures, c3, [side * c, -side * s])?;
+        mount_key_lever(&warren, &mut fixtures, c3, frame.turn.to_world([side, 0.0]))?;
         hazards.push(HazardZone {
             id: format!("{}/manifold", spec.id),
             site: spec.id.clone(),
@@ -2388,7 +2367,12 @@ fn build_gallery_vault(
             escape_at: world(col, LOWER_DROP_M, 107.5),
         });
     }
-    mount_return_levers(&warren, &mut fixtures, world(ret_u, UPPER_DROP_M, 77.4), [-side * c, side * s])?;
+    mount_return_levers(
+        &warren,
+        &mut fixtures,
+        world(ret_u, UPPER_DROP_M, 77.4),
+        frame.turn.to_world([-side, 0.0]),
+    )?;
 
     // 6. Double-flight `Architecture::stair` along u_st ascending `-v` from r2
     // lower nave up to r1 upper gallery, joined by a solid stone mid-landing.
@@ -2410,11 +2394,7 @@ fn build_gallery_vault(
     let landing_h = (y_mid - landing_bot).max(0.6);
     let landing_v = 0.5 * (86.05 + 82.85); // 84.45, span 3.3 m
     let mid_landing = InfillBox {
-        center: [
-            spec.at[0] + u_st * c + landing_v * s,
-            landing_bot + landing_h * 0.5,
-            spec.at[1] + landing_v * c - u_st * s,
-        ],
+        center: at_height(frame, [u_st, landing_v], landing_bot + landing_h * 0.5),
         half: [1.8, landing_h * 0.5, 1.65],
         yaw_deg: stair_yaw,
     };
@@ -2460,7 +2440,9 @@ fn build_gallery_vault(
         landing_slabs: vec![mid_landing],
         hazards,
         sumps,
-        ..DelvePlan::base(spec, attempt, [s, c], y_lower, graph, rooms, passages, fixtures)
+        ..DelvePlan::base(
+            spec, attempt, ahead, y_lower, graph, rooms, passages, fixtures,
+        )
     });
     Ok(warren)
 }
@@ -2690,7 +2672,7 @@ mod tests {
                 3.5
             )
             .is_some());
-        let dist = (sump.escape_at[0] - sump.center[0]).hypot(sump.escape_at[2] - sump.center[2]);
+        let dist = flat::dist(sump.escape_at, sump.center);
         let max_swim_s = (sump.radius_m + dist) / CONSERVATIVE_SWIM_MPS;
         assert!(
             max_swim_s <= MAX_SUMP_SWIM_S && max_swim_s < 30.0,

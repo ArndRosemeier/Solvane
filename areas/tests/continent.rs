@@ -6,6 +6,7 @@
 use solvane_areas::continent::{max_grade, Continent, District, COAST_FALL_M, MOUTH_GRADE};
 use solvane_areas::world::{inside, polyline_distance, WorldMap};
 use solvane_areas::Area;
+use solvane_base::flat;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
@@ -125,8 +126,7 @@ fn every_river_runs_into_the_sea_at_a_gentle_grade() {
         checked += 1;
         let mut along = vec![0.0f32; n];
         for k in (0..n - 1).rev() {
-            along[k] = along[k + 1]
-                + (r.line[k + 1][0] - r.line[k][0]).hypot(r.line[k + 1][1] - r.line[k][1]);
+            along[k] = along[k + 1] + flat::dist(r.line[k + 1], r.line[k]);
         }
         // The coast's last rise: the river up to the height it holds there.
         let top = (0..n)
@@ -166,7 +166,7 @@ fn every_river_is_held_by_its_banks() {
             if r.in_lake[k] || r.surface[k] <= sea + 0.05 || c.patch_at(b[0], b[1]).is_some() {
                 continue;
             }
-            let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-3);
+            let len = flat::dist(b, a).max(1e-3);
             let across = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
             for side in [-1.0, 1.0] {
                 for d in [edge + 0.5, edge + 2.0] {
@@ -212,7 +212,7 @@ fn roads_keep_their_grades_and_stay_dry() {
             {
                 continue; // the patch has its own road; bridges and fords span the rivers
             }
-            let ds = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let ds = flat::dist(b, a);
             let g = (c.height(b[0], b[1]) - c.height(a[0], a[1])).abs() / ds;
             assert!(
                 g <= limit,
@@ -348,7 +348,7 @@ fn the_sea_is_sea_and_the_land_is_land() {
             .roads
             .iter()
             .flat_map(|r| r.crossings.iter())
-            .any(|x| (x.at[0] - at[0]).hypot(x.at[1] - at[1]) < 20.0)
+            .any(|x| flat::dist(x.at, at) < 20.0)
     };
     for p in &c.map.places {
         if p.ground == "offshore" || on_a_crossing(p.at) {
@@ -377,10 +377,7 @@ fn one_can_walk_from_valenport_to_grom_vash() {
     let way = c
         .route(at("valenport"), at("grom_vash"))
         .expect("a road from Valenport to Grom-Vash");
-    let length: f32 = way
-        .windows(2)
-        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
-        .sum();
+    let length: f32 = way.windows(2).map(|w| flat::dist(w[1], w[0])).sum();
     assert!(
         length > 6000.0 && length < 16000.0,
         "the way is {length:.0} m"
@@ -601,7 +598,7 @@ fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
             }
             for b in c.farm_bounds([p[0] - 128.0, p[1] - 128.0], [p[0] + 128.0, p[1] + 128.0]) {
                 pieces += 1;
-                let len = (b.to[0] - b.from[0]).hypot(b.to[1] - b.from[1]);
+                let len = flat::dist(b.to, b.from);
                 // Walls come in short pieces; hedgerow sections are about 4 m.
                 let most = if b.wall { 4.0 } else { 5.5 };
                 assert!(len < most, "a wall or hedge piece is short: {len}");
@@ -763,10 +760,7 @@ fn every_bridge_rests_on_its_banks() {
     let mut marks: Vec<[f32; 2]> = vec![];
     for r in &base.map.roads {
         for x in r.crossings.iter().filter(|x| x.kind == "bridge") {
-            if !marks
-                .iter()
-                .any(|m| (m[0] - x.at[0]).hypot(m[1] - x.at[1]) < 15.0)
-            {
+            if !marks.iter().any(|m| flat::dist(m, x.at) < 15.0) {
                 marks.push(x.at);
             }
         }
@@ -797,7 +791,7 @@ fn every_bridge_rests_on_its_banks() {
             let (dx, dz) = {
                 let q = b.deck_at((d + 0.5).min(b.length()));
                 let r = b.deck_at((d - 0.5).max(0.0));
-                let l = (q[0] - r[0]).hypot(q[2] - r[2]).max(1e-3);
+                let l = flat::dist(q, r).max(1e-3);
                 ((q[0] - r[0]) / l, (q[2] - r[2]) / l)
             };
             for side in [-0.5f32, 0.0, 0.5] {
@@ -973,7 +967,7 @@ fn a_district_buries_nothing(c: &Continent, d: &District) {
     let mut checked = 0;
     for road in &c.map.roads {
         for w in road.line.windows(2) {
-            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            let len = flat::dist(w[1], w[0]);
             for k in 0..=(len / 6.0) as usize {
                 let t = (k as f32 * 6.0 / len).min(1.0);
                 let p = [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
@@ -1041,7 +1035,7 @@ fn the_suncoast_tunnels_take_a_rider_where_made_and_a_walker_where_natural() {
         let grade = if rider { 0.35 } else { 0.6 };
         let mut roofed = 0.0;
         for (k, w) in way.line.windows(2).enumerate() {
-            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            let len = flat::dist(w[1], w[0]);
             let (a, b) = (c.height(w[0][0], w[0][1]), c.height(w[1][0], w[1][1]));
             assert!(
                 (b - a).abs() <= grade * len,
@@ -1525,7 +1519,7 @@ fn the_suncoast_gorges_open_onto_the_land_and_ways_lead_up_to_the_tops() {
         let (mut steepest, mut last) = (0.0f32, None::<f32>);
         let first = c.height(line[0][0], line[0][1]);
         for w in line.windows(2) {
-            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            let len = flat::dist(w[1], w[0]);
             let n = (len / 3.0).ceil().max(1.0) as usize;
             for k in 0..=n {
                 let t = k as f32 / n as f32;
@@ -1575,7 +1569,7 @@ fn every_suncoast_cleft_mouth_leads_into_an_open_cleft() {
         // junction is no wall): a cleft leads on, a blind slot stops at
         // once under the wall.
         let (a, mid, out) = (line[0], line[1], line[line.len() - 1]);
-        let len = (out[0] - mid[0]).hypot(out[1] - mid[1]);
+        let len = flat::dist(out, mid);
         let u = [(out[0] - mid[0]) / len, (out[1] - mid[1]) / len];
         let floor = c.height(a[0], a[1]);
         const STEP: f32 = 2.0;
@@ -1588,7 +1582,7 @@ fn every_suncoast_cleft_mouth_leads_into_an_open_cleft() {
         let (mut stack, mut farthest) = (vec![(0, 0)], 0.0f32);
         while let Some((i, j)) = stack.pop() {
             let p = at(i, j);
-            farthest = farthest.max((p[0] - mid[0]).hypot(p[1] - mid[1]));
+            farthest = farthest.max(flat::dist(p, mid));
             for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
                 let (ni, nj) = (i + di, j + dj);
                 if ni.abs() <= N && nj.abs() <= N && !seen.contains(&(ni, nj)) && open(at(ni, nj)) {

@@ -15,6 +15,7 @@ use engine::prelude::*;
 use engine::rng::SplitMix64;
 use engine::settlement::town::TownPlan;
 use engine::settlement::town_wall::inside_wall;
+use solvane_base::flat;
 
 /// Sides of the drum.
 const SIDES: usize = 12;
@@ -57,8 +58,9 @@ impl Site {
     /// Side `k`'s frame: its origin on the footing under the middle of the
     /// hall, +Z out through the side. Side 0 is the one that fell.
     fn side(&self, k: usize, base: f32) -> Place {
-        let out = Vec2::from_angle((k as f32 * 360. / SIDES as f32).to_radians()).rotate(self.toward);
-        Place::new(self.centre.x, base, self.centre.y).with_yaw_deg(out.x.atan2(out.y).to_degrees())
+        let out =
+            Vec2::from_angle((k as f32 * 360. / SIDES as f32).to_radians()).rotate(self.toward);
+        Place::new(self.centre.x, base, self.centre.y).with_yaw_deg(flat::yaw_of(out))
     }
 
     fn dome(&self) -> Dome {

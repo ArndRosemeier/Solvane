@@ -29,8 +29,7 @@ pub(super) fn crossing(
     let a = Vec3::from_array(span.from);
     let b = Vec3::from_array(span.to);
     let mid = (a + b) * 0.5;
-    let place =
-        Place::new(mid.x, mid.y, mid.z).with_yaw_deg((a.z - b.z).atan2(b.x - a.x).to_degrees());
+    let place = Place::new(mid.x, mid.y, mid.z).with_yaw_deg(flat::yaw_along_x(b - a));
     let length = span.length();
     let width = span.width_m;
     let depth = span.depth_m;

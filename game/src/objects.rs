@@ -7,6 +7,7 @@
 use crate::fx::Bodies;
 use engine::prelude::*;
 use serde::Deserialize;
+use solvane_base::flat;
 use solvane_rules::data::ObjectAt;
 use solvane_rules::fight::{Fight, FightEvent};
 use std::collections::BTreeMap;
@@ -115,7 +116,7 @@ impl Objects {
         let ahead = Vec3::new(m.z_axis.x, 0.0, m.z_axis.z).try_normalize().unwrap_or(Vec3::Z);
         let right = Vec3::new(ahead.z, 0.0, -ahead.x);
         let at = m.w_axis.truncate() + right * look.offset[0] + ahead * look.offset[1];
-        let yaw = ahead.x.atan2(ahead.z).to_degrees();
+        let yaw = flat::yaw_of(ahead);
         let place = Place::new(at.x, at.y, at.z)
             .with_yaw_deg(yaw)
             .with_scale(look.scale);

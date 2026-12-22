@@ -1,12 +1,13 @@
 //! A gatehouse owns its opening, the host owns the crossing. A normal motion
 //! report supplies a short step through the sill, never a choice of exit.
 
-use super::{flat, DoorEnd, DoorLook, Doorway, Event, Host, PlayerId, Refused};
+use super::{DoorEnd, DoorLook, Doorway, Event, Host, PlayerId, Refused};
 use crate::embassies::{watch_faction, Station, HUB};
 use crate::host::{interaction_distance, Motion, Stance};
 use crate::townsfolk::FolkSpec;
 use engine::glam::{Mat4, Vec3};
 use engine::portal::{segment_crosses_opening, PortalPlane};
+use solvane_base::flat::{self, Turn};
 use solvane_rules::society::Guards;
 use std::collections::BTreeMap;
 
@@ -34,10 +35,8 @@ impl DoorEnd {
         if dy.abs() > 0.6 || dx * dx + dz * dz > 10. * 10. {
             return false;
         }
-        let (s, c) = self.yaw_deg.to_radians().sin_cos();
-        dx * s + dz * c >= 0.
-            && (dx * c - dz * s).abs() <= width
-            && (yaw - self.yaw_deg).to_radians().cos() < -0.5
+        let [across, ahead] = Turn::deg(self.yaw_deg).to_own([dx, dz]);
+        ahead >= 0. && across.abs() <= width && (yaw - self.yaw_deg).to_radians().cos() < -0.5
     }
 
     fn crossed(self, from: [f32; 3], to: [f32; 3], width: f32) -> bool {
@@ -115,7 +114,7 @@ impl Host {
             let [Some(a), Some(b)] = pair else {
                 return Err(format!("Unpaired gate for {city}"));
             };
-            if flat(a.at, b.at) <= super::super::TELEPORT_M {
+            if flat::dist(a.at, b.at) <= super::super::TELEPORT_M {
                 return Err(format!("Overlapping gatehouses for {city}"));
             }
         }
@@ -219,7 +218,7 @@ impl Host {
             return false;
         };
         let from = p.feet;
-        let distance = flat(from, motion.feet);
+        let distance = flat::dist(from, motion.feet);
         if distance > super::super::TELEPORT_M {
             return self.jumps_gate(from, motion.feet);
         }

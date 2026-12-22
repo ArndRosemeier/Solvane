@@ -16,6 +16,7 @@ use solvane_areas::life::{
 };
 use solvane_areas::places::{CampPad, KeepOut, PlacedPocket, PocketKinds};
 use solvane_areas::pockets::PocketsFile;
+use solvane_base::flat;
 use solvane_rules::Rules;
 use std::path::Path;
 
@@ -105,7 +106,7 @@ fn yaw_toward_road(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
         }
     }
     match best {
-        Some((dx, dz)) => dx.atan2(dz).to_degrees().rem_euclid(360.0),
+        Some((dx, dz)) => flat::yaw_of([dx, dz]).rem_euclid(360.0),
         None => ((seed % 360) as f32).rem_euclid(360.0),
     }
 }
@@ -118,7 +119,7 @@ fn yaw_off_roads(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
     for road in &continent.roads {
         for w in road.line.windows(2) {
             let (a, b) = (w[0], w[1]);
-            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let len = flat::dist(b, a);
             let steps = (len / 4.0).ceil().max(1.0) as usize;
             for i in 0..=steps {
                 let t = i as f32 / steps as f32;
@@ -128,7 +129,7 @@ fn yaw_off_roads(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
                 );
                 let d = dx.hypot(dz);
                 if (20.0..60.0).contains(&d) {
-                    bearings.push(dx.atan2(dz).to_degrees().rem_euclid(360.0));
+                    bearings.push(flat::yaw_of([dx, dz]).rem_euclid(360.0));
                 }
             }
         }
@@ -451,7 +452,7 @@ fn assign_perches(
         .iter()
         .filter(|pk| {
             matches!(pk.kind.as_str(), "tor" | "outcrop" | "boulder_field")
-                && (pk.at[0] - camp.at[0]).hypot(pk.at[1] - camp.at[1]) <= pk.radius_m + 18.0
+                && flat::dist(pk.at, camp.at) <= pk.radius_m + 18.0
         })
         .cloned()
         .collect();

@@ -11,6 +11,7 @@ use engine::{
 };
 use serde::Deserialize;
 use solvane_areas::dungeon::{PieceKind, Warren};
+use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
@@ -189,7 +190,7 @@ pub(super) fn prepare(
                 groups
                     .entry(Form::Arcade)
                     .or_default()
-                    .push(Place::new(v.x, v.y, v.z).with_yaw_deg(d.x.atan2(d.z).to_degrees()));
+                    .push(Place::new(v.x, v.y, v.z).with_yaw_deg(flat::yaw_of(d)));
             }
         }
     }

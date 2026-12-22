@@ -4,6 +4,7 @@ use super::{add_box, beam, chalk, compass, gold, offset, quad, Art};
 use engine::prelude::*;
 use engine::settlement::building::{house_shape, WallSide};
 use engine::settlement::town::{dist_to_line, BuildingKind, TownPlan};
+use solvane_base::flat;
 
 mod market;
 mod shutters;
@@ -223,8 +224,7 @@ pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent,
             {
                 continue;
             }
-            let base =
-                Place::new(p.x, h.quay_y as f32, p.y).with_yaw_deg(dir.x.atan2(dir.y).to_degrees());
+            let base = Place::new(p.x, h.quay_y as f32, p.y).with_yaw_deg(flat::yaw_of(dir));
             let frame =
                 Mat4::from_translation(-Vec3::new(cx as f32, 0., cz as f32)) * base.to_matrix();
             s.sail_shade(frame, shades.len() as u32, |x, height, radius| {

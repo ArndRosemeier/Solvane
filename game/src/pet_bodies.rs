@@ -4,6 +4,7 @@ use crate::bodies::CreatureModels;
 use crate::fx::{Bodies, Body, SpellFx};
 use crate::host::Host;
 use engine::prelude::*;
+use solvane_base::flat;
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
 
@@ -254,7 +255,7 @@ impl Pets {
                 .map(|t| Vec3::from_array(fight.unit(t).pos()) - at)
                 .unwrap_or(delta);
             if face.x.hypot(face.z) > 0.03 {
-                let yaw = face.x.atan2(face.z).to_degrees();
+                let yaw = flat::yaw_of(face);
                 b.yaw += crate::bot::angle_diff(yaw, b.yaw).clamp(-540.0 * dt, 540.0 * dt);
             }
             let mut model_feet = b.feet;

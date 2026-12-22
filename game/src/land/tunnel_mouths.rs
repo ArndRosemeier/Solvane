@@ -8,6 +8,7 @@ use solvane_areas::{
     continent::{Continent, PassageKind, Way},
     noise::hash3,
 };
+use solvane_base::flat;
 
 /// Stone beside the opening and over its point, metres.
 const SHOULDER: f32 = 2.4;
@@ -94,7 +95,7 @@ const STEEP: f32 = 1.06;
 
 fn build(land: &Continent, tile: &mut Tile, looks: &Looks, p: &Portal, seed: u32) -> EngineResult<()> {
     let wall = wall(p, seed)?;
-    let yaw = p.out.x.atan2(p.out.y).to_degrees();
+    let yaw = flat::yaw_of(p.out);
     // The foot a little into the ground, so no gap shows under a jamb.
     let foot = Vec3::new(p.at.x, land.height(p.at.x, p.at.y) - 0.4, p.at.y);
     let turn = Quat::from_rotation_y(yaw.to_radians());

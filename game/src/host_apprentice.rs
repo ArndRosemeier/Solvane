@@ -1,10 +1,11 @@
 //! The apprentice commits to a straight lane in the salt cellar. Only the
 //! host chooses a direction and resolves contact. Guests draw the same lane
 //! from the host tick, including when joining in the middle of a rush.
-use super::{flat, yaw_to, Host, MobOrder, Pos, UnitId, TICK_HZ};
+use super::{Host, MobOrder, Pos, UnitId, TICK_HZ};
 use crate::dungeon::underways::apprentice::{SALT, SALT_RADIUS};
 use engine::prelude::Vec2;
 use serde::{Deserialize, Serialize};
+use solvane_base::flat;
 use solvane_rules::fight::{same_floor, Lunge, Posture};
 use solvane_rules::world_rules::LifeAct;
 
@@ -15,7 +16,7 @@ const RUN_M: f32 = 6.;
 /// Turn back before the dry bend. A retreat must never drag the hunt
 /// into the loft and onto the route used by beginners.
 pub(super) fn past_cellar(m: &super::Mob) -> bool {
-    m.creature == ID && flat(m.feet, m.home) > 12.
+    m.creature == ID && flat::dist(m.feet, m.home) > 12.
 }
 
 #[derive(Default)]
@@ -61,7 +62,7 @@ impl Lane {
         let spec = &host.rules.ai.lunge;
         if !same_floor(start, target)
             || !same_floor(start, mob.home)
-            || flat(start, mob.home) > RUN_M
+            || flat::dist(start, mob.home) > RUN_M
         {
             return None;
         }
@@ -214,9 +215,9 @@ impl Host {
             return None;
         }
         let delta = xz(u.pos()) - xz(m.feet);
-        let speed = flat(lane.start, lane.end) / self.rules.ai.lunge.travel_s;
+        let speed = flat::dist(lane.start, lane.end) / self.rules.ai.lunge.travel_s;
         let v = (delta / dt.max(0.001)).clamp_length_max(speed * 1.25);
-        m.yaw_deg = yaw_to(lane.start, lane.end);
+        m.yaw_deg = flat::yaw_to(lane.start, lane.end);
         m.speed_mps = v.length();
         Some(MobOrder {
             velocity: [v.x, 0., v.y],

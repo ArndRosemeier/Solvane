@@ -10,6 +10,7 @@ use super::passage::{Opening, Passage, Station};
 use super::{unbend, District, DistrictSample, FLOOR_M};
 use crate::noise::{hash3, smoothstep, unit};
 use crate::world::P2;
+use solvane_base::flat;
 
 /// A way up climbs this much per metre.
 pub(super) const GRADE: f32 = 0.34;
@@ -196,7 +197,7 @@ impl District {
         let clefts = self.tiers.iter().flat_map(|t| &t.edges).filter(|e| e.gap > 0.0);
         for e in clefts {
             for (end, from) in [(e.p0, e.p1), (e.p1, e.p0)] {
-                let len = (end[0] - from[0]).hypot(end[1] - from[1]);
+                let len = flat::dist(end, from);
                 let u = [(end[0] - from[0]) / len, (end[1] - from[1]) / len];
                 let key = [end[0], end[1], u[0] * 64.0, u[1] * 64.0].map(|v| (v * 2.0).round() as i64);
                 if len < 1.0 || !seen.insert(key) {
@@ -318,7 +319,7 @@ impl District {
                 e.p0[0] + (e.p1[0] - e.p0[0]) * share,
                 e.p0[1] + (e.p1[1] - e.p0[1]) * share,
             ];
-            let len = (e.p1[0] - e.p0[0]).hypot(e.p1[1] - e.p0[1]);
+            let len = flat::dist(e.p1, e.p0);
             if len < 40.0 {
                 continue;
             }
@@ -463,7 +464,7 @@ impl District {
         let level = |q: P2| self.datum_at(q[0], q[1]) + self.sample(q[0], q[1]).rise;
         way.line.windows(2).all(|w| {
             let (a, b) = (w[0].at, w[1].at);
-            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let len = flat::dist(b, a);
             let n = (len / 3.0).ceil().max(1.0) as usize;
             let at = |k: usize| {
                 let t = k as f32 / n as f32;

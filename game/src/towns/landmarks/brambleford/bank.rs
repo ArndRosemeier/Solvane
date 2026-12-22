@@ -8,6 +8,7 @@ use engine::settlement::draw::{engine_mesh, split_by_mat};
 use engine::settlement::rng::Rng;
 use engine::settlement::town::{make_building, BuildingKind, TownPlan, TownSite};
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 
 /// In the mill frame. One set of door sites for construction, collision
 /// and clearance. The last turns away from the cut edge of the pond.
@@ -105,7 +106,7 @@ pub(super) fn build(
         let mut body = base;
         body.position =
             frame.transform_point3(Vec3::new(centre.x, b.floor_y as f32 + 1.35, centre.y));
-        body.yaw_degrees += n.x.atan2(n.y).to_degrees();
+        body.yaw_degrees += flat::yaw_of(n);
         art.solid(body, Vec3::new(l.half.x + 0.85, 2.1, l.half.y + 1.1));
 
         for j in 0..8 {

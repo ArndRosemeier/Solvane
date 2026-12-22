@@ -8,6 +8,7 @@ use solvane_areas::{
     dungeon::{PieceKind, Warren},
     noise::Rng,
 };
+use solvane_base::flat::{self, Frame};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -93,10 +94,9 @@ impl Recipe {
         self.validate(w.id())?;
         let d = &mut self.dressing;
         let [x, _, z] = w.file().site.yard.at;
-        let (sin, cos) = yaw.to_radians().sin_cos();
+        let yard = Frame::new([x, z], yaw);
         for p in &mut d.places {
-            let [u, v] = p.at;
-            p.at = [x + u * cos + v * sin, z - u * sin + v * cos];
+            p.at = yard.to_world(p.at);
             p.yaw_deg += yaw;
         }
         let mut rng = Rng::new(w.file().seed ^ 0x4011_0abc);
@@ -242,14 +242,10 @@ fn wall_reach(w: &Warren, id: &str, dir: [f32; 2]) -> Option<f32> {
     // The probe height over the room's own floor: one floor search, then
     // only the cheap carved-air test along the ray.
     let ([_, floor, _], _) = w.chamber_spot(id, [0., 0.]).ok()?;
-    let (s, c) = yaw.to_radians().sin_cos();
+    let frame = Frame::new(mid, yaw);
     let open_at = |r: f32| {
-        let (lx, lz) = (dir[0] * r * size[0], dir[1] * r * size[2]);
-        w.open([
-            mid[0] + lx * c + lz * s,
-            floor + 0.6,
-            mid[2] - lx * s + lz * c,
-        ]) >= CLEAR_M
+        let [x, z] = frame.to_world([dir[0] * r * size[0], dir[1] * r * size[2]]);
+        w.open([x, floor + 0.6, z]) >= CLEAR_M
     };
     // Rock thinner than a pillar is passed over: a pillar stands in the
     // room, the wall is behind it.
@@ -285,9 +281,7 @@ pub(crate) fn in_route(w: &Warren, [x, y, z]: [f32; 3]) -> bool {
             (y - (b + (line[1][1] - b) * t)).abs() < 4.
                 && (x - a - t * dx).hypot(z - c - t * dz) < 3.2
         }),
-        PieceKind::Chamber { at, .. } => {
-            (at[1] - y).abs() < 4. && (x - at[0]).hypot(z - at[2]) < 3.2
-        }
+        PieceKind::Chamber { at, .. } => (at[1] - y).abs() < 4. && flat::dist([x, z], at) < 3.2,
         _ => false,
     })
 }

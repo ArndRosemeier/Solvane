@@ -5,6 +5,7 @@ use crate::towns::{architecture::Batch, landmarks::Art, DoorSite};
 use engine::prelude::*;
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::{canopy::Style, Continent};
+use solvane_base::flat;
 
 mod bower;
 mod canopy;
@@ -175,11 +176,7 @@ impl Grove {
         };
         let world = |p: Vec3| self.at(p.x, p.z) + Vec3::Y * p.y;
         let delta = world(b) - world(a);
-        Some((
-            world(a) + Vec3::Y * 0.06,
-            world(b),
-            delta.x.atan2(delta.z).to_degrees(),
-        ))
+        Some((world(a) + Vec3::Y * 0.06, world(b), flat::yaw_of(delta)))
     }
 
     pub(crate) fn crowns(&self) -> impl Iterator<Item = Place> + '_ {

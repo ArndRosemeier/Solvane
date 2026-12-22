@@ -10,6 +10,7 @@
 use super::{Event, Host, Refused, TRADE_M};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
+use solvane_base::flat;
 use solvane_rules::death::Recover;
 use solvane_rules::quests::below_market;
 use solvane_rules::inventory::{Goods, ItemOp, Loc, Thing};
@@ -103,10 +104,6 @@ pub struct Desk {
 
 /// A bind point this close to a person counts as theirs (m).
 const BOUND_HERE_M: f32 = 12.0;
-
-fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
 
 // Even a master willing to trade may require more standing for lessons.
 fn standing_allows_training(rules: &solvane_rules::Rules, standing: Option<f32>) -> bool {
@@ -213,7 +210,7 @@ impl Host {
                 let feet = self.quest_person(&n.id)?;
                 let standing = n.faction.as_deref().map(|f| self.standing_of(who, f));
                 let modifier = self.rules.trade_mod(standing, &p.kit.race)?;
-                let distance = flat(p.feet, feet).hypot(p.feet[1] - feet[1]);
+                let distance = flat::dist(p.feet, feet).hypot(p.feet[1] - feet[1]);
                 standing_allows_training(self.rules, standing)
                     .then_some((distance, &n.id, feet, modifier, standing))
             })
@@ -1193,7 +1190,7 @@ mod tests {
         }
         impl solvane_rules::fight::Space for Apron {
             fn distance(&self, a: [f32; 3], b: [f32; 3]) -> f32 {
-                super::super::flat(a, b)
+                super::flat::dist(a, b)
             }
             fn ground_y(&self, p: [f32; 3]) -> f32 {
                 if p[0] > 2. {

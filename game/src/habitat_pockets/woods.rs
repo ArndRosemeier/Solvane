@@ -1,6 +1,7 @@
 //! Habitat pockets: the wooded kinds (see `populate_one`).
 
 use super::*;
+use solvane_base::flat;
 
 /// 1. COPSE: 5-15 clustered biome trees + shrub & fern undergrowth + logs/stump + shelf fungi.
 pub(super) fn copse(d: &mut Dress) {
@@ -287,7 +288,7 @@ pub(super) fn fallen_giant(d: &mut Dress) {
     let len = d.length().max(10.0);
     let horiz = d.x.hypot(d.z).max(1e-3);
     // `prop_fallen_giant_trunk.glb` spans 10.26 m along local +X, height 2.49 m, min.y = 0.
-    let trunk_yaw = (-d.z).atan2(d.x).to_degrees();
+    let trunk_yaw = flat::yaw_along_x(d);
     let trunk_roll = d.y.atan2(horiz).to_degrees().clamp(-14.0, 14.0);
     let sx = (len / 10.26).clamp(1.12, 1.85);
     let syz = rng.range([0.96, 1.18]);
@@ -323,8 +324,11 @@ pub(super) fn fallen_giant(d: &mut Dress) {
             tip_w[1] - base_w[1],
         );
         let l_len = ld.length().max(2.0);
-        let l_yaw = (-ld.z).atan2(ld.x).to_degrees();
-        let l_roll = ld.y.atan2(ld.x.hypot(ld.z).max(1e-3)).to_degrees().clamp(-14.0, 14.0);
+        let l_yaw = flat::yaw_along_x(ld);
+        let l_roll =
+            ld.y.atan2(ld.x.hypot(ld.z).max(1e-3))
+                .to_degrees()
+                .clamp(-14.0, 14.0);
         let bsc = rng.range([0.32, 0.44]);
         let bplace = Place::new(l_mid[0], c.height(l_mid[0], l_mid[1]) - 0.08, l_mid[1])
             .with_yaw_deg(l_yaw)
@@ -645,7 +649,7 @@ pub(super) fn acacia_island(d: &mut Dress) {
         let a = rng.range([0.0, TAU]);
         let d = r * rng.range([0.38, 0.82]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
-        if (p[0] - tp[0]).hypot(p[1] - tp[1]) < 3.2 {
+        if flat::dist(p, tp) < 3.2 {
             continue;
         }
         let kind = if i % 2 == 0 {

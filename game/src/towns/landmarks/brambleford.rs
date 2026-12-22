@@ -13,6 +13,7 @@ use engine::settlement::draw::{NIGHT_WINDOW_GLOW, NIGHT_WINDOW_GLOW_CHANNEL};
 use engine::settlement::town::TownPlan;
 use engine::texgen::{layer, MedievalLayer};
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 /// On Mill-brook's straight reach from the pond to the bend above Shire Road.
@@ -29,7 +30,7 @@ const DEPTH: f32 = 3.5;
 const RACE_EDGE: f32 = 1.25;
 
 fn frame(water: f32) -> Place {
-    Place::new(AXLE.x, water, AXLE.y).with_yaw_deg((-REACH.y).atan2(REACH.x).to_degrees())
+    Place::new(AXLE.x, water, AXLE.y).with_yaw_deg(flat::yaw_along_x(REACH))
 }
 
 /// A short towpath following the dry rim of the pond and the opposite
