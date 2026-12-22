@@ -199,11 +199,13 @@ impl CritterGround for Exactly<'_> {
 pub struct Ambient {
     land: MemoLand,
     critters: Critters,
+    shallows: crate::shallows::Shallows,
 }
 
 impl Ambient {
     pub fn new(area: Arc<Area>, continent: Arc<Continent>, seed: u64) -> EngineResult<Self> {
         Ok(Self {
+            shallows: crate::shallows::Shallows::new(&continent),
             land: MemoLand::new(CritterLand { area, continent }),
             critters: Critters::new(CritterSettings::default(), seed)?,
         })
@@ -235,6 +237,7 @@ impl Ambient {
             daylight: daylight(hour),
             movers,
         };
+        self.shallows.update(world, &self.land.land.continent, focus, dt)?;
         self.critters.update(world, &self.land, &scene, dt)?;
         Ok(self.critters.stats())
     }

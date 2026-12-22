@@ -12,6 +12,18 @@ the rules for runs on Arnd's PCs. Everything here is read from the code (`game/s
 `game/src/bot.rs`, `game/src/*_check.rs`, `game/src/intent.rs`, `game/src/host.rs`); when the
 code and this page differ, the code wins: fix this page.
 
+## Salvage Beach
+
+Run the [Brass Coast](BRASS_COAST.md) checks without a renderer from the repository root.
+
+```sh
+cargo test --locked -p solvane_game --lib -- shallows waterproof_contract --include-ignored --nocapture
+```
+
+The slow test builds Veridia including its terrain pockets, places the reef, checks the approach and depth, scans the assembled meshes for z-fighting and samples a circuit of each fish. The host test checks the surface refusal, two independent divers, both discovery orders, the return bearing and Boro’s follow-up.
+
+For the camera pass use a fresh level 1 character with no water breathing. Ask Rissa Brass about **book** at Cinderwick market. Check the buoy from the Good Aunt on Salvage Beach, then swim east towards it. Compare [these three views](../calibration/outer_isle/concept/shallows.md) at normal camera distance. Look for shoals parting and regrouping, visible markings, rooted grass, a book legible against the shell and a clear way up. With default controls hold **C** to dive under the buoy, press **F** to inspect and hold **Space** to rise. Swim back west without the HUD. Check Rissa’s hand-in and ask Boro about **valve**. Repeat with a guest who finds the book before talking to Rissa. Verify personal credit after reconnecting.
+
 ## The Hollow Sun
 
 Set `WARREN_ID=hollow_sun` for the `gnollcrag` calibration. Leave the variable unset to visit Gnollcrag. See [camera views](../calibration/hollow_sun/reference/README.md) for a tour. In game, the two travel destinations are **The Hollow Sun · Pickers’ Gate** and **The Hollow Sun · Watch Gate**. Try the first as a level 5 player and check both directions at the junction with the northern wing. The wing name should only appear in the actual tunnel or chamber.
