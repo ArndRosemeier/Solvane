@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.793 (2026-12-22)
+
+The ten peoples' faces differ like people do, and look better.
+
+- Every random face is a mix of 20 real faces fitted to its people. Random faces used to lie about 1 mm apart, and now lie several millimetres apart, as people do. The brows, hair, beard, tusks, horns and headgear go along, and the lids still close.
+- Each face has a skin of its own (19 for women, 23 for men), with its lips, lines, moles and stubble, and brows of its own. Townsfolk and mobs share a few of them.
+- Creation has three new choices on the Details page: Features, Texture and Brows. The face sliders reach up to three times as far.
+- Hair and beards are drawn as strands and end in a soft hairline instead of a cut edge.
+- Lips lost their lipstick, eyes stare less, and men's faces are less feminine.
+- Characters made before keep their face, with the calmer look. Only a man whose lips were never touched gets slightly thinner ones.
+- New calibration scene `faces`: random faces of each people in a row.
+
 ## 0.792 (2026-12-22)
 
 - Pineward's cottages are drawn only while one can look into them. A shut cottage no longer costs its furniture and its keeper from outside, and the inside no longer counts the neighbours it can't see (Engine 0.476). Lamplight stays behind the walls.

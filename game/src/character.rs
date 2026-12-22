@@ -575,17 +575,22 @@ fn face_tuning_starts_thinner_lips_and_reaches_a_visible_range() {
         min: -0.35,
         max: 0.36,
     };
-    let mut face = vec![lips.clone()];
+    // Lips first, then every other slider the file names.
+    let named = tuning.reach.keys().chain(tuning.people.values().flat_map(|p| p.keys()));
+    let others: std::collections::BTreeSet<&String> = named.filter(|n| *n != &lips.slider).collect();
+    let others = others.into_iter().map(|n| FaceSlider { slider: n.clone(), ..lips.clone() });
+    let all: Vec<FaceSlider> = std::iter::once(lips.clone()).chain(others).collect();
+    let mut face = all.clone();
     tuning.apply("elf", Body::F, &mut face).unwrap();
     let f = &face[0];
     assert!(f.mean <= -2.0, "elves start with thinner lips: {f:?}");
     assert!(f.min <= -4.0 && f.max >= 3.0 && f.min <= f.mean && f.mean <= f.max);
     // Give the tusks clearance while keeping the full slider range.
-    let mut face = vec![lips.clone()];
+    let mut face = all.clone();
     tuning.apply("orc", Body::F, &mut face).unwrap();
     assert!(face[0].mean < 0.0 && face[0].min <= -4.0 && face[0].max >= 3.0);
     // A people the file does not move keeps its mean but gets the reach.
-    let mut face = vec![lips.clone()];
+    let mut face = all.clone();
     tuning.apply("goblin", Body::F, &mut face).unwrap();
     assert_eq!(face[0].mean, 0.0);
     assert!(face[0].max - face[0].min >= 7.0);
@@ -831,6 +836,8 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
                     beard: h.id.clone(),
                     hair_colour,
                     skin_colour,
+                    brows: String::new(),
+                    complexion: String::new(),
                     eye_colour,
                 };
                 let mut model = base_model.clone();
@@ -976,6 +983,8 @@ fn all_15_legacy_beards_dress_cleanly_through_engine() {
                     beard: h.id.clone(),
                     hair_colour,
                     skin_colour,
+                    brows: String::new(),
+                    complexion: String::new(),
                     eye_colour,
                 };
                 let mut model = base_model.clone();

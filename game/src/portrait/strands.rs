@@ -112,16 +112,34 @@ mod tests {
     use super::*;
     use engine::prelude::*;
 
+    fn blank(material: &str, albedo: Option<AlbedoMap>) -> SkinMesh {
+        SkinMesh {
+            positions: vec![].into(),
+            normals: vec![].into(),
+            colors: vec![].into(),
+            uvs: vec![].into(),
+            joints: vec![].into(),
+            weights: vec![].into(),
+            indices: vec![].into(),
+            double_sided: false,
+            albedo,
+            maps: Default::default(),
+            morphs: vec![],
+            material: material.into(),
+            push: vec![].into(),
+        }
+    }
+
     #[test]
     fn a_closed_layer_frays_at_its_edge_and_covers_inside_it() {
         // A sheet of 9 x 9 points, each quad with points of its own (a seam everywhere).
-        let mut mesh = SkinMesh::default();
+        let mut mesh = blank("hair_core", None);
         for q in 0..64u32 {
             let (x, y) = ((q % 8) as f32, (q / 8) as f32);
             let n = mesh.positions.len() as u32;
             let corners = [(0., 0.), (1., 0.), (1., 1.), (0., 1.)];
             mesh.positions.extend(corners.map(|(a, b)| Vec3::new(x + a, y + b, 0.0) * 0.01));
-            mesh.colors.extend([Vec4::ONE; 4]);
+            mesh.colors.extend([engine::glam::Vec4::ONE; 4]);
             mesh.indices.extend([0, 1, 2, 0, 2, 3].map(|i| n + i));
         }
         thin_edges(&mut mesh, [0.0, 0.95, 1.9]);
@@ -137,7 +155,7 @@ mod tests {
     fn only_the_shared_hair_takes_the_strand_maps() {
         let plain = || AlbedoMap { width: 2, height: 1, rgba: vec![9, 9, 9, 255, 250, 250, 250, 255].into() };
         let piece = |material: &str| {
-            let mut mesh = SkinMesh { material: material.into(), albedo: Some(plain()), ..Default::default() };
+            let mut mesh = blank(material, Some(plain()));
             mesh.maps.orm = Some(plain());
             comb(&mut mesh);
             mesh.albedo.unwrap()

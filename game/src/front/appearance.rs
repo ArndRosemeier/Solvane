@@ -158,6 +158,30 @@ fn whole_face(ui: &SkinUi, base: &Base, right: Rect, look: &mut Look) {
     }
 }
 
+/// One page of the face: its sliders and, on Details, the other choices.
+fn face_sliders(ui: &SkinUi, base: &Base, right: Rect, page: usize, look: &mut Look) {
+    let (title, names) = GROUPS[page];
+    for (i, name) in names.iter().enumerate() {
+        let Some(f) = base.look.face.iter().find(|f| f.slider == *name) else {
+            continue;
+        };
+        let mut v = look.face.get(*name).copied().unwrap_or(f.mean);
+        let (lo, hi) = (f.min.min(f.max), f.min.max(f.max));
+        let k = ((v - lo) / (hi - lo).max(1e-4)).clamp(0.0, 1.0);
+        let row = Rect::from_min_size(
+            pos2(right.min.x + 30.0, 197.0 + i as f32 * 46.0),
+            vec2(310.0, 40.0),
+        );
+        let shown = format!("{}%", (k * 100.0).round() as i32);
+        if ui.slider(("face", name), row, &caption(name), &shown, &mut v, lo..=hi) {
+            look.face.insert((*name).into(), v);
+        }
+    }
+    if title == "Details" {
+        whole_face(ui, base, right, look);
+    }
+}
+
 /// The page of the face sliders called `name`, in any case.
 pub(super) fn page_named(name: &str) -> Option<usize> {
     GROUPS.iter().position(|(g, _)| g.eq_ignore_ascii_case(name))
@@ -237,28 +261,7 @@ impl State {
                 &GROUPS.map(|g| g.0),
                 &mut self.face_page,
             );
-            for (i, name) in GROUPS[self.face_page].1.iter().enumerate() {
-                let Some(f) = base.look.face.iter().find(|f| f.slider == *name) else {
-                    continue;
-                };
-                let mut v = self.draft.look.face.get(*name).copied().unwrap_or(f.mean);
-                let lo = f.min.min(f.max);
-                let hi = f.min.max(f.max);
-                let k = ((v - lo) / (hi - lo).max(1e-4)).clamp(0.0, 1.0);
-                if ui.slider(
-                    ("face", name),
-                    row(197.0 + i as f32 * 46.0),
-                    &caption(name),
-                    &format!("{}%", (k * 100.0).round() as i32),
-                    &mut v,
-                    lo..=hi,
-                ) {
-                    self.draft.look.face.insert((*name).into(), v);
-                }
-            }
-            if GROUPS[self.face_page].0 == "Details" {
-                whole_face(ui, &base, right, &mut self.draft.look);
-            }
+            face_sliders(ui, &base, right, self.face_page, &mut self.draft.look);
             if ui
                 .button(
                     "reset_features",

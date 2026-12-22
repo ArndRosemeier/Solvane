@@ -1395,6 +1395,7 @@ mod tests {
             free_hem: None,
             tunic: None,
             fit: None,
+            shift: None,
             dir: base.garments(),
             body: Arc::new(body.clone()),
             garments: BTreeMap::new(),
