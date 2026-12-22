@@ -1,6 +1,7 @@
 //! A ship burial seen first through its own return gate. Both paths lead to
 //! the foot of the boarding stair. Nothing needed for progress lives in the spur.
 use super::*;
+use solvane_base::flat::Frame;
 
 impl DelvePlan {
     /// The graph goal anchors the hull, deck fittings, lights and collision.
@@ -40,13 +41,11 @@ pub(super) fn build(
     seed: u64,
     attempt: u32,
 ) -> Result<Warren, WarrenError> {
-    let (s, c) = spec.yaw_deg.to_radians().sin_cos();
+    let frame = Frame::new(spec.at, spec.yaw_deg);
+    let ahead = frame.turn.to_world([0.0, 1.0]);
     let world = |u: f32, d: f32, v: f32| {
-        [
-            spec.at[0] + u * c + v * s,
-            ground - 5. - d,
-            spec.at[1] + v * c - u * s,
-        ]
+        let [x, z] = frame.to_world([u, v]);
+        [x, ground - 5. - d, z]
     };
     const DECK: f32 = 14.;
     const BED: f32 = DECK + 1.8;
@@ -212,7 +211,7 @@ pub(super) fn build(
     let mut warren = carved_warren(spec, seed, &world, pieces, vec![], "Ship burial")?;
     let landing = |[x, y, z]: [f32; 3], offset: f32| {
         warren
-            .floor_below([x + offset * s, y + 1.5, z + offset * c], 3.5)
+            .floor_below([x + offset * ahead[0], y + 1.5, z + offset * ahead[1]], 3.5)
             .ok_or_else(|| WarrenError("missing boarding stair landing".into()))
     };
     let low = landing(foot, 0.35)?;
@@ -232,7 +231,9 @@ pub(super) fn build(
     let floor_y = ground - 5. - DECK;
     warren.delve = Some(DelvePlan {
         stairs: vec![stair],
-        ..DelvePlan::base(spec, attempt, [s, c], floor_y, graph, rooms, passages, fixtures)
+        ..DelvePlan::base(
+            spec, attempt, ahead, floor_y, graph, rooms, passages, fixtures,
+        )
     });
     Ok(warren)
 }

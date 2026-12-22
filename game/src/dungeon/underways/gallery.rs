@@ -4,6 +4,7 @@ use super::{bad, place, weather, Y, Z};
 use crate::towns::landmarks::beam;
 use engine::prelude::*;
 use solvane_areas::dungeon::Crossing;
+use solvane_base::flat;
 
 pub(in crate::dungeon) fn build(
     span: &Crossing,
@@ -82,7 +83,7 @@ pub(in crate::dungeon) fn shelf(
     let b = Vec3::from_array(span.to);
     let origin = (a + b) * 0.5;
     let length = span.length();
-    let pose = place(origin).with_yaw_deg((a.z - b.z).atan2(b.x - a.x).to_degrees());
+    let pose = place(origin).with_yaw_deg(flat::yaw_along_x(b - a));
     let mut m = Mesh::new();
     let rust = rgb(130, 91, 61);
     let gold = rgb(249, 183, 62);

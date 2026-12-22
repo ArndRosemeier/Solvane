@@ -29,6 +29,7 @@ use engine::settlement::town::{dist_to_poly, BuildingKind, StreetKind, TownPlan}
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::destinations::{Destinations, Spot};
+use solvane_base::flat;
 use solvane_rules::bestiary::BossDef;
 use solvane_rules::data::TravelNetwork;
 use std::collections::{BTreeMap, VecDeque};
@@ -81,7 +82,7 @@ fn along(pts: &[f64]) -> impl Iterator<Item = [f64; 2]> + '_ {
     pts.chunks_exact(2)
         .zip(pts.chunks_exact(2).skip(1))
         .flat_map(|(a, b)| {
-            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let len = flat::dist([b[0], b[1]], [a[0], a[1]]);
             let n = len.ceil().max(1.0) as usize;
             (0..n).map(move |i| {
                 let t = i as f64 / n as f64;
@@ -1258,12 +1259,12 @@ mod tests {
         let town = land.towns.plan_of("oakhaven").expect("Oakhaven is built");
         let plan = &town.plan;
         let (m, yaw) = market_spot(plan).unwrap();
-        let from_middle = (m[0] - plan.centre[0]).hypot(m[1] - plan.centre[1]);
+        let from_middle = flat::dist(m, plan.centre);
         assert!(from_middle < plan.radius, "{from_middle}");
         // Looking at the middle of the market.
         let r = (yaw as f64).to_radians();
         let ahead = [m[0] + r.sin() * from_middle, m[1] + r.cos() * from_middle];
-        assert!((ahead[0] - plan.centre[0]).hypot(ahead[1] - plan.centre[1]) < 0.5);
+        assert!(flat::dist(ahead, plan.centre) < 0.5);
         let (g, _) = gate_spot(plan).unwrap();
         let wall = plan.wall.as_ref().expect("Oakhaven has a palisade");
         assert!(!point_in_poly(&wall.ring, g[0], g[1]));

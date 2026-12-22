@@ -16,6 +16,7 @@ use engine::prelude::Place;
 use engine::settlement::solids::SolidBox;
 use solvane_areas::continent::Continent;
 use solvane_areas::Area;
+use solvane_base::flat;
 use solvane_rules::fight::{Pos, Space};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -83,7 +84,7 @@ impl Space for LandSpace {
                 w.open(p) > 0.05 || self.height(p[0], p[2]) + CLEAR_M < p[1]
             });
         }
-        let flat = (a[0] - b[0]).hypot(a[2] - b[2]);
+        let flat = flat::dist(a, b);
         let steps = (flat / 2.0).ceil().clamp(1.0, 64.0) as usize;
         (1..steps).all(|i| {
             let t = i as f32 / steps as f32;

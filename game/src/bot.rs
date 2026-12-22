@@ -6,6 +6,7 @@
 
 use crate::host::Avatar;
 use crate::intent::Intent;
+use solvane_base::flat;
 
 /// A walk along `route`: stand a moment, run from point to point, jump once
 /// on the way, walk the last few metres, then stop and face `last_yaw_deg`.
@@ -65,7 +66,7 @@ impl DemoBot {
         };
         let (forward, yaw, walk) = match target {
             Some(p) => {
-                let yaw = (p[0] - x).atan2(p[1] - z).to_degrees();
+                let yaw = flat::yaw_to([x, z], p);
                 let last = self.leg + 1 == self.route.len();
                 (
                     1.0,
@@ -94,7 +95,7 @@ impl DemoBot {
             self.want = Some(want);
         }
         // One jump on the way, and another whenever it is stuck.
-        let moved = (me.feet[0] - self.last_feet[0]).hypot(me.feet[2] - self.last_feet[2]);
+        let moved = flat::dist(me.feet, self.last_feet);
         self.last_feet = me.feet;
         self.stuck_s = if forward > 0.0 && moved < 0.5 * dt {
             self.stuck_s + dt
@@ -188,7 +189,7 @@ impl FightBot {
         target_at: Option<[f32; 3]>,
     ) -> Vec<Intent> {
         let mut out = vec![];
-        let to_camp = (self.camp[0] - me.feet[0]).hypot(self.camp[1] - me.feet[2]);
+        let to_camp = flat::dist(self.camp, me.feet);
         if self.phase == FightPhase::Approach {
             if to_camp > self.engage_m && !v.in_combat && !self.walk.done() {
                 return self.walk.step(t, dt, me);
@@ -215,7 +216,7 @@ impl FightBot {
             return out;
         }
         if let Some(at) = target_at {
-            let yaw = (at[0] - me.feet[0]).atan2(at[2] - me.feet[2]).to_degrees();
+            let yaw = flat::yaw_to(me.feet, at);
             if angle_diff(yaw, me.yaw_deg).abs() > 2.0 {
                 out.push(Intent::Face { yaw_deg: yaw });
             }

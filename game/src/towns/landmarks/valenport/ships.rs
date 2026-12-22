@@ -6,6 +6,7 @@ use engine::prelude::*;
 use engine::settlement::harbour::{pier_dist, HarbourPlan, Pier};
 use engine::settlement::town::{Fixture, TownPlan};
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 
 mod quay;
 
@@ -72,7 +73,7 @@ fn approaches(
                 let at = head + out * away + side * across;
                 let pose = Place::new(at.x, sea, at.z)
                     .with_scale(scale)
-                    .with_yaw_deg(out.x.atan2(out.z).to_degrees() + turn);
+                    .with_yaw_deg(flat::yaw_of(out) + turn);
                 if separated(pose, ships) && afloat(pose, depth) {
                     ships.push(pose);
                     break 'lane;
@@ -144,7 +145,7 @@ pub(super) fn moorings(id: &str, plan: &TownPlan, land: &Continent) -> (Vec<Plac
                 }
                 let at = coast + out * off + Vec3::Y.cross(out) * side;
                 let pose = Place::new(at.x, sea, at.z)
-                    .with_yaw_deg(out.x.atan2(out.z).to_degrees() + turn)
+                    .with_yaw_deg(flat::yaw_of(out) + turn)
                     .with_scale(scale);
                 if separated(pose, &moorings) && afloat(pose, depth) {
                     moorings.push(pose);

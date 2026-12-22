@@ -1,6 +1,7 @@
 //! Habitat pockets: the watery kinds (see `populate_one`).
 
 use super::*;
+use solvane_base::flat;
 
 /// 7. GULLY: Textured angular bed & embedded inner-bank rock slabs along
 /// the winding trough + leafy foliage-card hedge_wild & fern rims.
@@ -51,9 +52,7 @@ pub(super) fn gully(d: &mut Dress) {
         let p = pk.to_world(lx, lz);
         let sc = rng.range([0.80, 1.55]);
         let yaw = rng.range([0.0, 360.0]);
-        if camp_blocked(p[0], p[1])
-            || den_pos.is_some_and(|dp| (p[0] - dp[0]).hypot(p[1] - dp[1]) < 2.8)
-        {
+        if camp_blocked(p[0], p[1]) || den_pos.is_some_and(|dp| flat::dist(p, dp) < 2.8) {
             continue;
         }
         place_rock_in_tile(

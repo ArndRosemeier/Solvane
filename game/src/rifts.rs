@@ -18,6 +18,7 @@
 use crate::fx::{damage_key, delivery, Delivery};
 use engine::prelude::*;
 use serde::Deserialize;
+use solvane_base::flat;
 use solvane_rules::data::Ability;
 use solvane_rules::fight::Fight;
 use solvane_rules::UnitId;
@@ -760,7 +761,7 @@ impl Rifts {
                     }
                     let mid = (a + b) * 0.5;
                     let dir = b - a;
-                    let yaw = dir.x.atan2(dir.z).to_degrees() - 90.0;
+                    let yaw = flat::yaw_of(dir) - 90.0;
                     let pitch = (dir.y / dir.length()).asin().to_degrees();
                     let e = world.place_in(
                         space,
@@ -1056,7 +1057,7 @@ impl Rifts {
                 .and_then(|u| u.mana_fraction_for_flow());
             let Light { edge, pulse, leak } = cast.light(now, close_s, mana, k.1);
             let to_eye = eye - at;
-            let face = to_eye.x.atan2(to_eye.z).to_degrees();
+            let face = flat::yaw_of(to_eye);
             let place = Place::new(at.x, at.y, at.z)
                 .with_yaw_deg(face)
                 .with_scale(s);

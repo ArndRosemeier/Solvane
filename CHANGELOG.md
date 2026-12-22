@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.773 (2026-12-22)
+
+- Distances over the ground, headings and turned points have one home for the whole game: Engine's `flat` (`flat::dist`, `flat::yaw_to`, `flat::Turn`, `flat::Frame`), reachable everywhere as `solvane_base::flat`. About 400 places that wrote the sum out by hand now use it, and writing it out again stops the build with the name of what to use (Engine 0.456).
+- The fields of the starting patch and those of the regions follow one ploughing grid (`farmland::FieldGrid`) instead of two copies.
+- Nothing moves in the world: the sums are the same. In dungeons a few points differ in the last bit of a number, because the terms are added in another order.
+
 ## 0.772 (2026-12-22)
 
 Fixes from the first round of the bug sweep, most of them found by a new test in which a random party casts, fights, trades, dies and saves while a guest's copy is compared with the host's world.

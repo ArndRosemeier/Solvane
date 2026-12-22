@@ -1,6 +1,7 @@
 //! A real round trip. Only the initial spawn is placed. Terrain, movement,
 //! streaming, collision and the follow camera are the same as in play.
 use super::*;
+use solvane_base::flat;
 
 pub(super) struct Walk {
     id: String,
@@ -62,7 +63,7 @@ impl Walk {
                 self.phase += 1;
                 self.pause_until = self.time + 2.;
             } else {
-                let yaw_deg = delta.x.atan2(delta.z).to_degrees();
+                let yaw_deg = flat::yaw_of(delta);
                 host.apply_intent(who, Intent::Face { yaw_deg });
                 host.apply_intent(
                     who,

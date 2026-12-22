@@ -5,6 +5,7 @@
 //! and its next roll: host_veterans.rs). A co-op guest sees the same
 //! veteran under the same name.
 
+use solvane_base::flat;
 use solvane_game::camps;
 use solvane_game::encounters::{Camp, CreatureLooks};
 use solvane_game::host::{Host, OpenGround, Publisher};
@@ -72,10 +73,6 @@ fn frame(h: &mut Host, dt: f32) {
 
 const RING_M: f32 = 14.0;
 
-fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
-
 #[test]
 fn a_veteran_leaves_its_spot_walks_the_ring_and_is_its_old_self_once_it_ends() {
     let mut h = bivouac();
@@ -103,8 +100,11 @@ fn a_veteran_leaves_its_spot_walks_the_ring_and_is_its_old_self_once_it_ends() {
             frame(&mut h, 1.0 / 60.0);
         }
         let feet = h.mob(u).unwrap().feet;
-        assert!(flat(feet, [0.0; 3]) < RING_M + 3.0, "strayed to {feet:?}");
-        if let Some(i) = ring.iter().position(|p| flat(*p, feet) < 1.5) {
+        assert!(
+            flat::dist(feet, [0.0; 3]) < RING_M + 3.0,
+            "strayed to {feet:?}"
+        );
+        if let Some(i) = ring.iter().position(|p| flat::dist(*p, feet) < 1.5) {
             reached.insert(i);
         }
     }
@@ -143,8 +143,11 @@ fn a_veteran_of_a_patrol_walks_on_in_its_file() {
         }
     }
     let m = h.mob(u).unwrap();
-    assert!(flat(m.feet, start) > 5.0, "it walked on with the patrol");
-    assert!(flat(m.feet, m.home) < 4.0, "at its place in the file");
+    assert!(
+        flat::dist(m.feet, start) > 5.0,
+        "it walked on with the patrol"
+    );
+    assert!(flat::dist(m.feet, m.home) < 4.0, "at its place in the file");
 }
 
 #[test]

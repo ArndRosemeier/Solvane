@@ -4860,6 +4860,7 @@ mod flow_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solvane_base::flat;
 
     #[test]
     fn bell_checks_each_player_at_the_toll() {
@@ -4867,7 +4868,7 @@ mod tests {
         struct Landing;
         impl Space for Landing {
             fn distance(&self, a: Pos, b: Pos) -> f32 {
-                (a[0] - b[0]).hypot(a[1] - b[1])
+                flat::dist([a[0], a[1]], [b[0], b[1]])
             }
             fn sees(&self, _: Pos, to: Pos) -> bool {
                 to[0] >= 0.

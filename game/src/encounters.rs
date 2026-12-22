@@ -10,6 +10,7 @@ mod underways;
 pub use underways::UNDERWAYS_GUARD;
 
 use serde::Deserialize;
+use solvane_base::flat::{self, Frame, Turn};
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::Rules;
 use std::collections::BTreeMap;
@@ -110,9 +111,7 @@ impl Camp {
         };
         let first = p.route[0];
         let head = [self.at[0] + first[0], self.at[1] + first[1]];
-        let yaw = p.route.get(1).map_or(0.0, |next| {
-            (next[0] - first[0]).atan2(next[1] - first[1]).to_degrees()
-        });
+        let yaw = p.route.get(1).map_or(0.0, |next| flat::yaw_to(first, next));
         let near = p.floors.as_ref().and_then(|f| f.first().copied());
         (Patrol::file_place(head, yaw, m.at), near)
     }
@@ -179,8 +178,7 @@ impl Camp {
     /// translates. Formation offsets and patrol bends are relative to it.
     pub(crate) fn place_in_site(&mut self, centre: [f32; 2], yaw: f32) {
         self.at = centre;
-        let (s, c) = yaw.to_radians().sin_cos();
-        let turn = |[u, v]: [f32; 2]| [c * u + s * v, c * v - s * u];
+        let turn = |own: [f32; 2]| Turn::deg(yaw).to_world(own);
         for mob in &mut self.mobs {
             mob.at = turn(mob.at);
             if self.site.is_none() && self.patrol.is_none() {
@@ -246,8 +244,7 @@ impl Patrol {
     /// (sin, cos) in x, z; facing +z the right hand is on -x, facing +x
     /// (yaw 90) it is on +z.
     pub fn file_place(head: [f32; 2], yaw_deg: f32, [right, behind]: [f32; 2]) -> [f32; 2] {
-        let (s, c) = yaw_deg.to_radians().sin_cos();
-        [head[0] - c * right - s * behind, head[1] + s * right - c * behind]
+        Frame::new(head, yaw_deg).to_world([-right, -behind])
     }
 }
 
@@ -485,11 +482,7 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                     }
                     _ => {}
                 }
-                if p.route.len() < 2
-                    || p.route
-                        .windows(2)
-                        .any(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1]) < 1.0)
-                {
+                if p.route.len() < 2 || p.route.windows(2).any(|w| flat::dist(w[0], w[1]) < 1.0) {
                     why.push(
                         "needs a route of two or more points, each a metre or more from the last",
                     );

@@ -1,6 +1,7 @@
 //! Walk Valenport's actual port street in both directions. No jumps, flight
 //! or repositioning after spawning by the market.
 use super::*;
+use solvane_base::flat;
 use solvane_game::towns::{MapTowns, Planned};
 
 pub(super) struct Walk {
@@ -71,7 +72,7 @@ impl Walk {
 
     pub fn start(&self) -> ([f32; 2], f32) {
         let d = self.goals[1] - self.goals[0];
-        (self.goals[0].to_array(), d.x.atan2(d.y).to_degrees())
+        (self.goals[0].to_array(), flat::yaw_of(d))
     }
 
     pub fn step(&mut self, world: &mut World, host: &mut Host, who: PlayerId, dt: f32) {
@@ -135,7 +136,7 @@ impl Walk {
             host.apply_intent(
                 who,
                 Intent::Face {
-                    yaw_deg: d.x.atan2(d.y).to_degrees(),
+                    yaw_deg: flat::yaw_of(d),
                 },
             );
             host.apply_intent(

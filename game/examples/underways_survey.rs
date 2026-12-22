@@ -10,6 +10,7 @@ use solvane_areas::{
     continent::Continent,
     dungeon::{Warren, WarrenFile},
 };
+use solvane_base::flat;
 use solvane_game::{
     land,
     towns::{in_building, open_buildings, MapTowns},
@@ -174,7 +175,7 @@ fn entrances(land: &Continent, market: Point, inn: Point) -> Result<(), String> 
             json!([{"name":"Market","tunnel":"market"},{"name":"Inn","tunnel":"inn"}]),
         )
     };
-    let distance = (market[0] - inn[0]).hypot(market[2] - inn[2]);
+    let distance = flat::dist(market, inn);
     let control = [market[0], inn[1], market[2] + 128.];
     let w = Warren::new(pair(control)?).map_err(|e| e.to_string())?;
     let x = market[0] + 13.;
@@ -263,7 +264,7 @@ fn section(land: &Continent, market: Point, inn: Point) -> Result<(), String> {
     // Sample both vertical target rectangles. Only the bare rock can obstruct them here.
     let upper = [centre[0] + 15., -24., centre[2]];
     let lower = [centre[0] - 48., -171., centre[2]];
-    let distance = (upper[0] - lower[0]).hypot(upper[1] - lower[1]);
+    let distance = flat::dist([upper[0], upper[1]], [lower[0], lower[1]]);
     if distance < 150. {
         return Err("view too short".into());
     }

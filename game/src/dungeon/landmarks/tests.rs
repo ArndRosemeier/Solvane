@@ -3,6 +3,7 @@ use crate::{
     dungeon::DungeonLooks,
     encounters::{CreatureLooks, EncountersFile},
 };
+use solvane_base::flat;
 use std::{collections::BTreeSet, path::PathBuf, sync::Arc};
 
 fn data() -> PathBuf {
@@ -192,9 +193,7 @@ fn relic_fights_have_one_live_home_each() {
                     assert!(w.wing_label(p).is_some(), "{}", b.id);
                 } else {
                     assert!(w.open(p) < 0.);
-                    assert!(w
-                        .mouths()
-                        .any(|e| (e.at[0] - p[0]).hypot(e.at[2] - p[2]) < 90.));
+                    assert!(w.mouths().any(|e| flat::dist(e.at, p) < 90.));
                 }
                 found.push(b.id.clone());
             }

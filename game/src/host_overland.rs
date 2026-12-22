@@ -326,6 +326,7 @@ mod tests {
     use solvane_areas::overland_cells::FixedCampMask;
     use solvane_areas::places::Clump;
     use solvane_areas::world::WorldMap;
+    use solvane_base::flat;
     use solvane_rules::save::WorldSave;
     use solvane_rules::Rules;
     use std::path::PathBuf;
@@ -665,7 +666,7 @@ mod tests {
             camp_pos.0
         );
         for c in host.camps().iter().filter(|c| !c.id.is_empty()) {
-            let d = (c.at[0] - camp_pos.1[0]).hypot(c.at[1] - camp_pos.1[1]);
+            let d = flat::dist(c.at, camp_pos.1);
             assert!(
                 d >= SAFE_ARRIVAL_M,
                 "no overland camp may pop within {SAFE_ARRIVAL_M} m on arrival (found {} at {d:.1} m)",

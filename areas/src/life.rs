@@ -24,6 +24,7 @@ use crate::places::{
 use crate::world::{Place, WorldMap, P2};
 use crate::{read, AreaError};
 use serde::Deserialize;
+use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -776,7 +777,7 @@ impl LevelField {
                     .outline
                     .iter()
                     .flatten()
-                    .map(|q| (q[0] - town[0]).hypot(q[1] - town[1]))
+                    .map(|q| flat::dist(q, town))
                     .fold(1.0_f32, f32::max);
                 RegionField {
                     band: [r.levels[0] as f32, r.levels[1] as f32],
@@ -806,11 +807,11 @@ impl LevelField {
     /// The level of region `r`'s own field at a point.
     pub fn of_region(&self, r: usize, p: P2) -> f32 {
         let f = &self.regions[r];
-        let d = (p[0] - f.town[0]).hypot(p[1] - f.town[1]);
+        let d = flat::dist(p, f.town);
         let t = (d / f.reach_m).clamp(0.0, 1.0);
         let mut level = f.band[0] + (f.band[1] - f.band[0]) * t;
         for a in &f.anchors {
-            let d = (p[0] - a.at[0]).hypot(p[1] - a.at[1]);
+            let d = flat::dist(p, a.at);
             let w = 1.0 - crate::noise::smoothstep(a.radius_m * 0.5, a.radius_m, d);
             level += (a.level - level) * w;
         }
@@ -1807,7 +1808,7 @@ pub(crate) fn band_level(level: f32, region: &crate::world::Region) -> u32 {
 }
 
 fn dist(a: P2, b: P2) -> f32 {
-    (a[0] - b[0]).hypot(a[1] - b[1])
+    flat::dist(a, b)
 }
 
 /// How a spot treats the authored map (the Suncoast patch).

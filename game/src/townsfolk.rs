@@ -23,6 +23,7 @@ use solvane_base::srgb::Srgb;
 use crate::character::{self, Base};
 use crate::clipbake;
 use crate::cliplib;
+use solvane_base::flat;
 pub(crate) mod below_market;
 // Full animated shopkeepers. Keep a hysteresis band even under pressure.
 const WAKE_M: f32 = 120.;
@@ -512,9 +513,9 @@ fn place_watch(
         let (placed, rest) = out.split_at_mut(i);
         let (a, _) = &mut rest[0];
         *a = clear_spot(*a, |x, z| {
-            taken.iter().all(|t| (x - t[0]).hypot(z - t[1]) >= 3.0)
-                && placed.iter().all(|(p, _)| (x - p[0]).hypot(z - p[1]) > 1.5)
-                && !arena.is_some_and(|(ar, rim)| (x - ar.x).hypot(z - ar.z) < rim)
+            taken.iter().all(|t| flat::dist([x, z], t) >= 3.0)
+                && placed.iter().all(|(p, _)| flat::dist([x, z], p) > 1.5)
+                && !arena.is_some_and(|(ar, rim)| flat::dist([x, z], [ar.x, ar.z]) < rim)
                 && sites.free(x, z)
         })
         .ok_or_else(|| format!("townsfolk.json watch {town}: no room for guard {i}"))?;
@@ -523,12 +524,12 @@ fn place_watch(
     // past its farthest guard.
     let c = plan.centre;
     let far = (out.iter())
-        .map(|(a, _)| (a[0] - c[0]).hypot(a[1] - c[1]))
+        .map(|(a, _)| flat::dist(a, c))
         .chain(
             plan.wall
                 .iter()
                 .flat_map(|w| w.gates.iter())
-                .map(|g| (g.x - c[0]).hypot(g.z - c[1])),
+                .map(|g| flat::dist([g.x, g.z], c)),
         )
         .fold(plan.radius, f64::max);
     Ok((out, c, far + 12.0))
@@ -559,7 +560,7 @@ fn clear_spot([x, z]: [f64; 2], ok: impl Fn(f64, f64) -> bool) -> Option<[f64; 2
 
 fn post_spot_raw(plan: &TownPlan, kind: &str, nth: usize) -> Option<[f64; 3]> {
     let c = plan.centre;
-    let near_centre = |x: f64, z: f64| (x - c[0]).hypot(z - c[1]);
+    let near_centre = |x: f64, z: f64| flat::dist([x, z], c);
     // The Nth of a kind, by distance from the centre. A town planned on
     // real ground can hold fewer of a kind than on the flat (Grom-Vash on
     // its mesa has one workshop): the Nth then wraps round, and the second
@@ -1501,7 +1502,7 @@ mod tests {
                 let s = at.spot;
                 if p.post == "harbour" {
                     let [entry, _] = planned.plan.harbour.as_ref().unwrap().approach();
-                    let from_ramp = (s[0] - entry[0]).hypot(s[1] - entry[1]);
+                    let from_ramp = flat::dist([s[0], s[1]], entry);
                     assert!((2.5..=8.).contains(&from_ramp), "{} at {s:?}", p.id);
                 }
                 if at.deck.is_none() {
@@ -1514,7 +1515,7 @@ mod tests {
                     );
                 }
                 for (o, t) in &stood {
-                    let d = (s[0] - t[0]).hypot(s[1] - t[1]);
+                    let d = flat::dist([s[0], s[1]], [t[0], t[1]]);
                     assert!(d >= 1.5, "{} stands {d:.1} m from {o} in {town}", p.id);
                 }
                 stood.push((p.id.as_str(), s));
@@ -1559,11 +1560,11 @@ mod tests {
             let sites = PostSites::new(plan);
             for (i, (a, _)) in posts.iter().enumerate() {
                 assert!(sites.free(a[0], a[1]), "{town}: guard {i} at {a:?}");
-                assert!((a[0] - centre[0]).hypot(a[1] - centre[1]) < radius);
+                assert!(flat::dist(a, centre) < radius);
                 if let Some(ar) = plan.fortress.as_ref().and_then(|f| f.arena.as_ref()) {
                     let rim = ar.floor + ar.tiers as f64 * ar.tread;
                     assert!(
-                        (a[0] - ar.x).hypot(a[1] - ar.z) > rim + 1.0,
+                        flat::dist(a, [ar.x, ar.z]) > rim + 1.0,
                         "{town}: a guard in the arena"
                     );
                 }
@@ -1575,13 +1576,13 @@ mod tests {
                 }
                 for t in &taken {
                     assert!(
-                        (a[0] - t[0]).hypot(a[1] - t[1]) >= 3.0,
+                        flat::dist(a, t) >= 3.0,
                         "{town}: a guard on a quest person's post"
                     );
                 }
                 for (b, _) in &posts[i + 1..] {
                     assert!(
-                        (a[0] - b[0]).hypot(a[1] - b[1]) > 1.5,
+                        flat::dist(a, b) > 1.5,
                         "{town}: guards on top of each other"
                     );
                 }

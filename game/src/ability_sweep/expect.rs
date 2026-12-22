@@ -5,6 +5,7 @@ use super::report::{Check, Verdict};
 use super::{condition_kinds, friendly, portal_network, DUMMIES, WATCH_S};
 use crate::host::{Event, Host};
 use crate::intent::PlayerId;
+use solvane_base::flat;
 use solvane_rules::data::{Ability, Cc, Condition, Periodic, Resource, TargetKind, Who};
 use solvane_rules::fight::{Cause, FightEvent, MissKind};
 use solvane_rules::UnitId;
@@ -911,7 +912,7 @@ impl Expect {
                 let jumped = fights
                     .iter()
                     .any(|e| matches!(e, FightEvent::Moved { unit, .. } if *unit == u));
-                jumped || (now[0] - was[0]).hypot(now[2] - was[2]) > 0.8
+                jumped || flat::dist(now, was) > 0.8
             };
             if m.self_move != 0.0 || m.behind_target {
                 let ok = moved(self.tester_unit);

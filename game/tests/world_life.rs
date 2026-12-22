@@ -5,6 +5,7 @@
 use solvane_areas::continent::Continent;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
+use solvane_base::flat;
 use solvane_game::ambient::CritterLand;
 use solvane_game::camps;
 use solvane_game::encounters::{Camp, CampSite, CreatureLooks};
@@ -154,7 +155,7 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
                 assert_eq!(c.at, p.at, "{}", c.id);
                 continue;
             }
-            let d = (p.at[0] - c.at[0]).hypot(p.at[1] - c.at[1]) - p.footprint_m.unwrap_or(0.0);
+            let d = flat::dist(p.at, c.at) - p.footprint_m.unwrap_or(0.0);
             assert!(d >= 120.0, "{} is {d:.0} m from the edge of {}", c.id, p.id);
         }
         assert!(c.sleeps, "{} sleeps while nobody is near", c.id);
@@ -162,7 +163,7 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
     let starter_gap = ring_gap();
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
-            let d = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
+            let d = flat::dist(a.at, b.at);
             // A start town's ring packs its groups closer (starter_rings.json gap_m).
             // A roamer walks the whole ring, past everything in it.
             if a.window.is_some() || b.window.is_some() {
@@ -252,7 +253,7 @@ fn habitat_pockets_keep_to_dry_open_land() {
     }
     for (i, a) in life.pockets.iter().enumerate() {
         for b in &life.pockets[i + 1..] {
-            let d = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
+            let d = flat::dist(a.at, b.at);
             assert!(
                 d >= a.radius_m.max(b.radius_m),
                 "{} overlaps {}",
@@ -457,7 +458,7 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     for (i, a) in road.iter().enumerate() {
         for b in &road[i + 1..] {
             if a.faction != b.faction {
-                let d = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
+                let d = flat::dist(a.at, b.at);
                 assert!(
                     d >= gap::FACTION_GAP_M,
                     "{} and {} (enemies) only {d:.0} m apart",
@@ -525,8 +526,7 @@ fn check_clash_approaches(life: &life_camps::WorldLife) {
         let (a, b) = (camp(&cl.camps[0]), camp(&cl.camps[1]));
         for (me, them) in [(a, b), (b, a)] {
             let route = &me.patrol.as_ref().unwrap().route;
-            let gap =
-                |q: [f32; 2]| (me.at[0] + q[0] - them.at[0]).hypot(me.at[1] + q[1] - them.at[1]);
+            let gap = |q: [f32; 2]| flat::dist([me.at[0] + q[0], me.at[1] + q[1]], them.at);
             let ahead = route.iter().find(|q| q[0].hypot(q[1]) > 20.0).unwrap();
             assert!(
                 gap(*ahead) < gap([0.0, 0.0]),
@@ -561,7 +561,7 @@ fn story_pockets_have_their_people() {
             .collect();
         assert!(!here.is_empty(), "nobody at {pocket}");
         for c in here {
-            let d = (c.at[0] - k.at[0]).hypot(c.at[1] - k.at[1]);
+            let d = flat::dist(c.at, k.at);
             assert!(d < 60.0, "{} stands {d:.0} m from its pocket", c.id);
         }
     }
@@ -596,7 +596,7 @@ fn life_comes_into_sight_often_enough() {
         let mut new = 0usize;
         for p in pts {
             for (i, g) in groups.iter().enumerate() {
-                if (g[0] - p[0]).hypot(g[1] - p[1]) < SIGHT_M && seen.insert(i) {
+                if flat::dist(g, p) < SIGHT_M && seen.insert(i) {
                     new += 1;
                 }
             }
@@ -609,7 +609,7 @@ fn life_comes_into_sight_often_enough() {
     for road in &c.roads {
         let mut pts = Vec::new();
         for w in road.line.windows(2) {
-            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            let len = flat::dist(w[1], w[0]);
             let n = (len / RUN_MPS).ceil() as usize;
             for k in 0..n {
                 let f = k as f32 / n as f32;
@@ -788,7 +788,7 @@ fn start_towns_have_dense_low_level_rings() {
     for town in towns {
         let place = map.places.iter().find(|p| p.id == town).unwrap();
         let from = place.footprint_m.unwrap_or(0.0) + inner;
-        let d = |p: [f32; 2]| (p[0] - place.at[0]).hypot(p[1] - place.at[1]);
+        let d = |p: [f32; 2]| flat::dist(p, place.at);
         let ring: Vec<&Camp> = life
             .camps
             .iter()
@@ -849,10 +849,7 @@ fn start_towns_have_dense_low_level_rings() {
             let [every, out, _] = c.window.unwrap();
             assert!(out < every, "{}: out all the time", c.id);
             let route = &c.patrol.as_ref().unwrap().route;
-            let length: f32 = route
-                .windows(2)
-                .map(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1]))
-                .sum();
+            let length: f32 = route.windows(2).map(|w| flat::dist(w[0], w[1])).sum();
             assert!(length >= 400.0, "{}: a walk of only {length:.0} m", c.id);
             for q in route {
                 let at = [c.at[0] + q[0], c.at[1] + q[1]];
@@ -1032,7 +1029,7 @@ fn outer_isle_on_foot_from_the_first_ring_to_the_last_shift() {
     let gap = ring_gap();
     let pin = |id: &str| c.map.places.iter().find(|p| p.id == id).unwrap().at;
     let town = pin("cinderwick");
-    let distance = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).hypot(p[1] - q[1]);
+    let distance = |p: [f32; 2], q: [f32; 2]| flat::dist(p, q);
     let island = c.map.landmass(town);
     let mut levels = std::collections::BTreeSet::new();
     let mut ids = std::collections::BTreeSet::new();
@@ -1136,7 +1133,7 @@ fn check_island_roads(land: &CritterLand, town: [f32; 2]) {
         .filter(|r| c.map.landmass(r.line[0]) == c.map.landmass(town))
     {
         for seg in road.line.windows(2) {
-            let n = (seg[1][0] - seg[0][0]).hypot(seg[1][1] - seg[0][1]).ceil() as usize;
+            let n = flat::dist(seg[1], seg[0]).ceil() as usize;
             let mut last = c.height(seg[0][0], seg[0][1]);
             for i in 1..=n {
                 let t = i as f32 / n as f32;

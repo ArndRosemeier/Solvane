@@ -12,6 +12,7 @@
 use solvane_areas::continent::Continent;
 use solvane_areas::data::PartShape;
 use solvane_areas::{noise, Area};
+use solvane_base::flat;
 use solvane_game::atlas::{
     self, AtlasLook, AtlasMeta, Knowledge, LevelMeta, Rgb, LEVEL_M, TILE_PX,
 };
@@ -271,7 +272,7 @@ fn polyline(
     for s in pts.windows(2) {
         let (a, b) = (px(s[0]), px(s[1]));
         stroke_dashed(cov, w, h, a, b, width, alpha, t, dash);
-        t += (b[0] - a[0]).hypot(b[1] - a[1]);
+        t += flat::dist(b, a);
     }
 }
 
@@ -1162,7 +1163,7 @@ impl Bake<'_> {
             let mut t = 0.0;
             for s in r.line.windows(2) {
                 let (a, b) = (s[0], s[1]);
-                let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+                let len = flat::dist(b, a);
                 let (nx, nz) = (-(b[1] - a[1]) / len, (b[0] - a[0]) / len);
                 while t < len {
                     let k = (a[0] * 7.0 + t) as i64;

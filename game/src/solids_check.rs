@@ -16,6 +16,7 @@ use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
 use engine::glam::Vec2;
 use engine::prelude::*;
+use solvane_base::flat;
 
 /// The world has this long to stream in round the start.
 const SETTLE_S: f32 = 3.0;
@@ -115,7 +116,7 @@ impl SolidsCheck {
         if world.slide(start, close, 0.45) != close {
             return None;
         }
-        Some((start, (-away.x).atan2(-away.z).to_degrees()))
+        Some((start, flat::yaw_of(-away)))
     }
 
     /// One frame of the check: what the player does now.

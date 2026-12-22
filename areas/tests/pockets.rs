@@ -8,6 +8,7 @@ use solvane_areas::continent::{max_grade, Continent};
 use solvane_areas::pockets::PocketPlan;
 use solvane_areas::world::{inside, polyline_distance, WorldMap};
 use solvane_areas::Area;
+use solvane_base::flat;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
@@ -126,7 +127,7 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
         for place in &c.map.places {
             if matches!(place.kind.as_str(), "settlement" | "dungeon") {
                 let fp = place.footprint_m.unwrap_or(50.0);
-                let d = (x - place.at[0]).hypot(z - place.at[1]);
+                let d = flat::dist([x, z], place.at);
                 check!(
                     d > fp + reach + 10.0,
                     "{}: overlaps {} (d={d:.1}, need > {:.1})",
@@ -154,7 +155,7 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
         );
         // Non-overlapping with every other pocket.
         for other in &pockets.pockets[i + 1..] {
-            let d = (x - other.spec.at[0]).hypot(z - other.spec.at[1]);
+            let d = flat::dist([x, z], other.spec.at);
             let need = reach + other.spec.radius_m * other.spec.aspect.max(1.0) + 12.0;
             check!(
                 d > need,
@@ -202,7 +203,7 @@ fn pockets_preserve_road_grades_and_river_descent() {
             {
                 continue;
             }
-            let ds = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let ds = flat::dist(b, a);
             let g = (c.height(b[0], b[1]) - c.height(a[0], a[1])).abs() / ds;
             assert!(
                 g <= limit,
@@ -276,7 +277,7 @@ fn wayfinding_signposts_and_milestones_are_valid_and_clear() {
             if place.kind == "settlement" {
                 let fp = place.footprint_m.unwrap_or(50.0);
                 assert!(
-                    (s.at[0] - place.at[0]).hypot(s.at[1] - place.at[1]) >= fp,
+                    flat::dist(s.at, place.at) >= fp,
                     "{} inside settlement {}",
                     s.id,
                     place.id

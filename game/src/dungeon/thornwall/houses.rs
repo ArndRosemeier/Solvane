@@ -17,6 +17,7 @@ use engine::settlement::town::{
     make_building, BuildingKind, RoofCover, RoofFall, RoofKind, Ruin, TownBuilding, TownSite,
     WallKind,
 };
+use solvane_base::flat;
 
 struct Spec {
     at: Footprint,
@@ -302,7 +303,7 @@ impl Floors {
                     .map(|f| {
                         // As Engine turns a building's boxes (solids::yaw_of).
                         let c = crate::towns::in_building(b, f.a, y + 0.1, f.b);
-                        let yaw = b.vx.atan2(b.vz).to_degrees() as f32;
+                        let yaw = flat::yaw_of([b.vx, b.vz]) as f32;
                         let place = self.site.place(c.x, c.y, c.z, yaw);
                         (place, Vec3::new(f.w as f32 / 2., 0.35, f.d as f32 / 2.))
                     })

@@ -14,6 +14,7 @@
 //!   to the tile bounds, and emits `tile.place(lod_id, place)` +
 //!   `tile.add_solid(...)` (Engine `MegaInstances`, zero main-thread work).
 
+use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 use std::path::{Path, PathBuf};
@@ -1068,7 +1069,7 @@ fn place_log_between(
     let d = pb - pa;
     let len = d.length().max(1.2);
     let horiz = d.x.hypot(d.z).max(1e-3);
-    let yaw = (-d.z).atan2(d.x).to_degrees();
+    let yaw = flat::yaw_along_x(d);
     let roll = d.y.atan2(horiz).to_degrees();
     let sx = (len / 4.4).clamp(0.45, 2.4);
     let place = Place::new(mid.x, mid.y, mid.z)

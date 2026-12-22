@@ -8,6 +8,7 @@
 mod pilot;
 use serde::Serialize;
 use solvane_areas::destinations::Starts;
+use solvane_base::flat;
 use solvane_game::{
     camps,
     encounters::{CreatureLooks, EncountersFile},
@@ -31,7 +32,7 @@ const ME: PlayerId = PlayerId(0);
 const HOUR: u64 = 3600 * TICK_HZ as u64;
 type Point = [f32; 3];
 fn dist(a: Point, b: Point) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
+    flat::dist(a, b)
 }
 
 #[derive(Default, Serialize)]
@@ -143,7 +144,7 @@ impl Route {
         let go = dist(at, to) > stop;
         if go {
             self.act(Intent::Face {
-                yaw_deg: (to[0] - at[0]).atan2(to[2] - at[2]).to_degrees(),
+                yaw_deg: flat::yaw_to(at, to),
             });
         }
         self.act(Intent::Move {
@@ -179,7 +180,7 @@ impl Route {
                 turn = -side.signum() * (28. - side.abs()) / near.max(6.);
             }
         }
-        let yaw_deg = x.atan2(z).to_degrees() + turn.atan().to_degrees();
+        let yaw_deg = flat::yaw_of([x, z]) + turn.atan().to_degrees();
         self.act(Intent::Face { yaw_deg });
         self.act(Intent::Move {
             forward: 1.,
@@ -377,7 +378,7 @@ impl Route {
                     let here = self.feet();
                     let home = mob.home;
                     self.act(Intent::Face {
-                        yaw_deg: (pos[0] - here[0]).atan2(pos[2] - here[2]).to_degrees(),
+                        yaw_deg: flat::yaw_to(here, pos),
                     });
                     let d = dist(here, pos);
                     let forward = if skill.is_some() {

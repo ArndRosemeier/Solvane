@@ -9,6 +9,7 @@
 //! pick in `main.rs` (a dead unit under the cursor); a chest opens through
 //! [`LootClick::fixture`], from the Talk key or a click on its body.
 
+use solvane_base::flat;
 use std::collections::BTreeMap;
 
 use engine::prelude::*;
@@ -101,13 +102,9 @@ struct Receipt {
     coin: u64,
 }
 
-fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
-
 /// How far `who` stands from the body of `corpse`.
 fn distance(host: &Host, who: PlayerId, corpse: UnitId) -> Option<f32> {
-    Some(flat(host.player(who)?.feet, host.mob(corpse)?.feet))
+    Some(flat::dist(host.player(who)?.feet, host.mob(corpse)?.feet))
 }
 
 impl LootClick {

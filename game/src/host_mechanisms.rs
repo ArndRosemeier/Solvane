@@ -10,6 +10,7 @@ use crate::{
 };
 use engine::{glam::Vec3, settlement::solids::SolidBox};
 use solvane_areas::dungeon::{HazardKind, HazardPhase, HazardZone, TownEntry};
+use solvane_base::flat::{self, Frame};
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Thing};
 use solvane_rules::sluice::Cycle;
 use std::{collections::BTreeMap, sync::Arc};
@@ -102,18 +103,16 @@ impl Leaf {
 
     /// Metres from `p` to the leaf (0 on or in it).
     fn distance(&self, p: Pos) -> f32 {
-        let (s, c) = self.yaw.to_radians().sin_cos();
-        let (dx, dz) = (p[0] - self.at[0], p[2] - self.at[2]);
-        // Across the opening (+X after yaw) and through the leaf (+Z).
-        let across = (dx * c - dz * s).abs() - self.width * 0.5;
-        let through = (dx * s + dz * c).abs() - self.half_depth;
+        // Across the opening and through the leaf.
+        let [across, through] = Frame::new(self.at, self.yaw).to_own(p);
+        let across = across.abs() - self.width * 0.5;
+        let through = through.abs() - self.half_depth;
         let up = (p[1] - self.at[1] - self.height * 0.5).abs() - self.height * 0.5;
         Vec3::new(across.max(0.), up.max(0.), through.max(0.)).length()
     }
 
     fn side(&self, p: Pos) -> f32 {
-        let (s, c) = self.yaw.to_radians().sin_cos();
-        (p[0] - self.at[0]) * s + (p[2] - self.at[2]) * c
+        Frame::new(self.at, self.yaw).to_own(p)[1]
     }
 }
 
@@ -759,7 +758,7 @@ impl Host {
         if self.mechanisms.votives.is_some()
             || !centers.into_iter().flatten().all(f32::is_finite)
             || v.radius_m <= 0.
-            || super::flat(centers[0], centers[1]) <= v.radius_m
+            || flat::dist(centers[0], centers[1]) <= v.radius_m
             || v.warning_s <= 0.
             || v.warning_s >= v.lit_s
             || v.attendants[0] == v.attendants[1]
@@ -968,7 +967,7 @@ impl Host {
     /// can always cross to the other bed before any damage lands.
     pub fn install_glasshouse(&mut self, beds: [Pos; 2]) -> Result<(), String> {
         let p = &*MIST;
-        let span = super::flat(beds[0], beds[1]);
+        let span = flat::dist(beds[0], beds[1]);
         if !beds.into_iter().flatten().all(f32::is_finite)
             || span <= p.radius_m
             || p.height_m <= 0.0
@@ -1188,8 +1187,7 @@ impl Host {
                                 _ => zone.spec.radius_m + HAZARD_WARN_MARGIN_M,
                             };
                             for &(who, _, feet) in &live {
-                                let d = (feet[0] - zone.spec.center[0])
-                                    .hypot(feet[2] - zone.spec.center[2]);
+                                let d = flat::dist(feet, zone.spec.center);
                                 if d <= warn_r
                                     && reaches(feet)
                                     && (feet[1] - zone.spec.center[1]).abs()

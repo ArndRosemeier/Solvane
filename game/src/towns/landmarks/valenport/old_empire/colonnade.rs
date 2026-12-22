@@ -11,6 +11,7 @@ use engine::masonry::Shear;
 use engine::prelude::*;
 use engine::rng::SplitMix64;
 use engine::settlement::town::TownPlan;
+use solvane_base::flat;
 
 /// From column to column along the road, m.
 const PITCH: f32 = 10.;
@@ -70,7 +71,7 @@ impl Way {
 
 /// A frame at `p` whose local +X points along `dir`.
 pub(super) fn frame(p: Vec2, y: f32, dir: Vec2) -> Place {
-    Place::new(p.x, y, p.y).with_yaw_deg(-dir.y.atan2(dir.x).to_degrees())
+    Place::new(p.x, y, p.y).with_yaw_deg(flat::yaw_along_x(dir))
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]

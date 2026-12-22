@@ -5,6 +5,7 @@
 
 use crate::towns::{open_buildings, MapTowns};
 use engine::settlement::town::{BuildingKind, TownPlan};
+use solvane_base::flat;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 
@@ -131,7 +132,7 @@ impl TownUses {
         near: [f32; 2],
     ) -> TownUses {
         ids.sort_by(|a, b| {
-            let d = |p: &[f32; 2]| (p[0] - near[0]).hypot(p[1] - near[1]);
+            let d = |p: &[f32; 2]| flat::dist(p, near);
             d(&a.1).total_cmp(&d(&b.1))
         });
         let (tx, rx) = channel();

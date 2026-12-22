@@ -15,6 +15,7 @@ use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::{canopy::Grove, holds::Hold, Continent};
 use solvane_areas::world::WorldMap;
+use solvane_base::flat;
 use solvane_rules::world::WorldFile;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -402,7 +403,7 @@ impl Spot {
                 let d = if district == Some(i) {
                     0.
                 } else {
-                    let d = (p.at[0] - feet.x).hypot(p.at[1] - feet.z);
+                    let d = flat::dist(p.at, feet);
                     if d >= p.footprint_m? + edge {
                         return None;
                     }

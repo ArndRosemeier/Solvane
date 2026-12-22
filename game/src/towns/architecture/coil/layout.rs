@@ -8,6 +8,7 @@ use engine::settlement::{
         TownPlan, TownSite, TownStreet,
     },
 };
+use solvane_base::flat;
 use std::f64::consts::TAU;
 
 const FRONT: f64 = 26.;
@@ -153,10 +154,10 @@ fn clear_way(plan: &mut TownPlan) {
             f.z = z + r * s;
             if nearby
                 .iter()
-                .any(|b| (b.door[0] - f.x).hypot(b.door[1] - f.z) < reach + 1.25)
+                .any(|b| flat::dist([b.door[0], b.door[1]], [f.x, f.z]) < reach + 1.25)
                 || placed
                     .iter()
-                    .any(|&(a, b, d)| (a - f.x).hypot(b - f.z) < reach + d)
+                    .any(|&(a, b, d)| flat::dist([a, b], [f.x, f.z]) < reach + d)
                 || !fixture_clear(f, &polys, point_in_poly, dist_to_poly)
                 || plan
                     .streets

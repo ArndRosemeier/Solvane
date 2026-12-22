@@ -9,6 +9,7 @@
 use crate::host::{Event, Host, TICK_HZ};
 use crate::intent::PlayerId;
 use solvane_areas::SiteKind;
+use solvane_base::flat;
 
 impl crate::host::Mob {
     /// The bestiary family shown in the HUD and used to select the mob's voice.
@@ -545,7 +546,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
 /// from straight ahead, -180..180; `None` closer than a hand's breadth.
 pub fn toward_deg(from: [f32; 3], heading_deg: f32, to: [f32; 3]) -> Option<f32> {
     let (dx, dz) = (to[0] - from[0], to[2] - from[2]);
-    let bearing = dx.atan2(dz).to_degrees();
+    let bearing = flat::yaw_of([dx, dz]);
     (dx.hypot(dz) > 0.1).then(|| -crate::bot::angle_diff(bearing, heading_deg))
 }
 
@@ -635,7 +636,7 @@ const LOG_NEAR_M: f32 = 100.0;
 fn near_me(host: &Host, who: PlayerId, unit: UnitId) -> bool {
     match (host.player(who), host.mob(unit)) {
         (Some(p), Some(m)) => {
-            (p.feet[0] - m.feet[0]).hypot(p.feet[2] - m.feet[2]) < LOG_NEAR_M
+            flat::dist(p.feet, m.feet) < LOG_NEAR_M
                 || host.fight().unit(unit).target() == Some(p.unit)
         }
         _ => true,

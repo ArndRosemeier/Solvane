@@ -2,7 +2,9 @@
 //! Same seed, same fight, same world, same face.
 
 use engine_procgen::rng::SplitMix64;
-pub use engine_procgen::rng::{hash_bytes, mix64, name_hash, name_hash32, unit_of_u64};
+pub use engine_procgen::rng::{
+    hash_bytes, mix64, name_hash, name_hash32, unit_of_u64, xorshift32, xorshift64,
+};
 
 /// A stream of numbers from a seed (splitmix64).
 #[derive(Debug, Clone)]

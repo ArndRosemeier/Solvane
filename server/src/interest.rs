@@ -63,11 +63,6 @@ impl Rates {
     }
 }
 
-/// Distance across the ground (height ignored: a unit on a bridge above is still near).
-pub fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
-
 /// Points sorted into square cells, to find those within a circle without
 /// looking at every one. Built anew each tick (cheap: one pass).
 #[derive(Debug, Default)]
@@ -113,6 +108,7 @@ impl Grid {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solvane_base::flat;
 
     #[test]
     fn bands_follow_distance_and_a_seen_unit_keeps_a_margin() {
@@ -140,13 +136,13 @@ mod tests {
         let at = [12.0, 0.0, -30.0];
         let mut found = vec![];
         g.around(at, 150.0, |i| {
-            if flat(pts[i as usize], at) <= 150.0 {
+            if flat::dist(pts[i as usize], at) <= 150.0 {
                 found.push(i)
             }
         });
         found.sort();
         let all: Vec<u32> = (0..400u32)
-            .filter(|&i| flat(pts[i as usize], at) <= 150.0)
+            .filter(|&i| flat::dist(pts[i as usize], at) <= 150.0)
             .collect();
         assert_eq!(found, all);
     }

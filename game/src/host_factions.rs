@@ -7,8 +7,9 @@
 //! feud when either faction lists the other among its enemies. Mobs without
 //! a faction are team 0 and attack players as they always did.
 
-use super::{flat, Event, Host, Mob, PlayerId};
+use super::{Event, Host, Mob, PlayerId};
 use crate::encounters::TownWatch;
+use solvane_base::flat;
 use solvane_rules::society::Guards;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Fight, Rules, UnitId};
@@ -273,7 +274,7 @@ impl Host {
         for u in units {
             let busy = self.fight.unit(u).engaged() || !self.fight.unit(u).alive();
             let m = self.mobs.get_mut(&u).expect("listed");
-            let at_post = flat(m.feet, m.home) < WATCH_AT_POST_M;
+            let at_post = flat::dist(m.feet, m.home) < WATCH_AT_POST_M;
             m.act = if !busy && !m.returning && !m.gone && at_post {
                 LifeAct::Watch
             } else {
@@ -293,7 +294,7 @@ impl Host {
             .collect();
         let mut pulls = vec![];
         for (g, at, w) in guards {
-            let inside = |p: [f32; 3]| (p[0] - w.centre[0]).hypot(p[2] - w.centre[1]) <= w.radius;
+            let inside = |p: [f32; 3]| flat::dist(p, w.centre) <= w.radius;
             let foe = self
                 .awake_mobs
                 .iter()
@@ -306,12 +307,12 @@ impl Host {
                         && ou.alive()
                         && !ou.charmed()
                         && inside(o.feet)
-                        && flat(o.feet, at) <= sight
+                        && flat::dist(o.feet, at) <= sight
                         && same_floor(o.feet, at)
                         && self.fight.foes(g, o.unit)
                         && self.fight.sees(g, o.unit)
                 })
-                .min_by(|a, b| flat(a.feet, at).total_cmp(&flat(b.feet, at)));
+                .min_by(|a, b| flat::dist(a.feet, at).total_cmp(&flat::dist(b.feet, at)));
             if let Some(o) = foe {
                 pulls.push((g, o.unit));
                 if !self.fight.unit(o.unit).engaged() {
@@ -357,7 +358,7 @@ impl Host {
             for b in &awake[i + 1..] {
                 if (a.3 && b.3)
                     || a.1 == b.1
-                    || flat(a.2, b.2) > feud_m
+                    || flat::dist(a.2, b.2) > feud_m
                     || !same_floor(a.2, b.2)
                     || !self.fight.foes(a.0, b.0)
                     || !self.fight.sees(a.0, b.0)
@@ -385,7 +386,7 @@ impl Host {
                     || m.gone
                     || !u.alive()
                     || u.engaged()
-                    || flat(m.feet, at) > aid_m
+                    || flat::dist(m.feet, at) > aid_m
                     || self.guards_toward(m, who) != Guards::Aid
                 {
                     continue;
@@ -877,7 +878,7 @@ mod tests {
         }
         let m = h.mob(guard).unwrap();
         assert!(
-            went_around && flat(m.feet, m.home) < WATCH_AT_POST_M,
+            went_around && flat::dist(m.feet, m.home) < WATCH_AT_POST_M,
             "{m:?}"
         );
         assert_eq!(h.fight.unit(guard).pos(), m.feet);
