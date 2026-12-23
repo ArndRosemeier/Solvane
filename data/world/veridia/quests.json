@@ -1147,6 +1147,50 @@
       }
     },
     {
+      "id": "ilse_quill",
+      "name": "Ilse Quill",
+      "title": "Head of Camp",
+      "people": "human",
+      "body": "f",
+      "town": "scholars_cliff_camp",
+      "post": "camp:instrument",
+      "hail": "Mind the brass, {name}, it has just settled. I’m the youngest volunteer, so I’m in charge. That is the rule, and nobody will say who made it. We watch a [second sky] from here. We have found out who hung it there, with an [astrolabe].",
+      "topics": {
+        "second sky": {
+          "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
+          "offer": "under_a_second_sky",
+          "after": "The same stars at both soundings. That puts the whole channel inside the tear. Ysolde has turned the ships back."
+        },
+        "astrolabe": {
+          "say": "The Admiralty’s cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
+          "offer": "the_errant_star",
+          "after": "I set a bowl of water on the plinth. One moon in the bowl, one in the sky. The cook cried into the soup."
+        }
+      }
+    },
+    {
+      "id": "bram_ledger",
+      "name": "Bram Ledger",
+      "title": "Quartermaster",
+      "people": "human",
+      "body": "m",
+      "town": "scholars_cliff_camp",
+      "post": "camp:stores",
+      "hail": "Lanterns, torches, bags. Everything else on the cart is already promised to somebody with a theory.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "odile_marrow",
+      "name": "Odile Marrow",
+      "title": "Grave-Keeper",
+      "people": "human",
+      "body": "f",
+      "town": "scholars_cliff_camp",
+      "post": "camp:fire",
+      "hail": "The tide takes the stones down there. I bring them back up. Sit by the fire while I look.",
+      "serves": "grave_keeper"
+    },
+    {
       "id": "ysolde_varre",
       "name": "Ysolde Varre",
       "title": "Harbour-Warden of the Land Gate",
@@ -1155,7 +1199,7 @@
       "town": "valenport",
       "post": "gate",
       "faction": "valenport_admiralty",
-      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]? I also need a steady hand for the [shoals]. Still seeing two skies? I’ve traced the second to an [astrolabe]. There’s a [twelfth cask] I’ve never seen.",
+      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]? Seen two skies over the southern [shoals]? You aren’t the first. There’s a [twelfth cask] I’ve never seen.",
       "topics": {"twelfth cask": {"say": "The old harbour lies under the new one, and somebody has mended its gate. The guard won’t go below the cisterns. I can’t order them to. I tried.", "offer": "the_twelfth_cask", "after": "The water gate is mine now. I have the only key. I believe Mags had the only other one."}, 
         "lighthouse": {
           "say": "The Lighthouse of Solarius, south-west of our market, where the sea-wall ends. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
@@ -1183,14 +1227,7 @@
           "say": "Ask Nellis Stern about that in the market when you reach level 4."
         },
         "shoals": {
-          "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
-          "offer": "under_a_second_sky",
-          "after": "The same stars at both soundings. That puts the whole channel inside the tear. I’ll send a cutter to turn the ships back."
-        },
-        "astrolabe": {
-          "say": "The cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
-          "offer": "the_errant_star",
-          "after": "I set a bowl of water on the gatehouse roof. One moon in the bowl, one in the sky. We can sail tonight."
+          "say": "Ships steer by the wrong stars down there. I write it all down and send it to the Scholars of Mirelle. They camp on the cliffs where the coast road ends, an hour south. Ask for Ilse Quill. They pay, and they feed people."
         }
       }
     },
@@ -7086,7 +7123,7 @@
       "title": "Under a Second Sky",
       "level": 38,
       "size": "big",
-      "giver": "ysolde_varre",
+      "giver": "ilse_quill",
       "requires": {
         "level": 38
       },
@@ -7096,7 +7133,7 @@
         {
           "kind": "explore",
           "place": "wreck_of_the_silver_sovereign",
-          "text": "Follow the coast south from Valenport. The wreck of the Silver Sovereign lies on the rocks about 2.36 km south of the city, nearly due south of the harbour."
+          "text": "From the camp go down to the shore. The wreck of the Silver Sovereign lies on the rocks 830 m west and 290 m south."
         },
         {
           "kind": "explore",
@@ -7104,10 +7141,10 @@
           "text": "From the wreck head 330 m east and 95 m north to the shallows above the Vault of the Pale Conclave. Survey the surface only."
         }
       ],
-      "back": "Return north to Ysolde Varre at Valenport’s land gate.",
-      "done": "The same stars at both soundings. That puts the whole channel inside the tear. I’ll send a cutter to turn the ships back.",
+      "back": "Take both soundings to Ilse Quill at the Scholars’ Cliff Camp, on the cliffs east of the Vault shallows.",
+      "done": "The same stars at both soundings. That puts the whole channel inside the tear. I’ll write to Ysolde Varre tonight, and she’ll turn the ships back.",
       "emblem": "eye",
-      "faction": "valenport_admiralty"
+      "faction": "arcane_scholars_of_mirelle"
     },
     {
       "id": "under_the_blotter",
@@ -7301,12 +7338,12 @@
       "title": "The Errant Star",
       "level": 52,
       "size": "boss",
-      "giver": "ysolde_varre",
+      "giver": "ilse_quill",
       "requires": {
         "level": 47
       },
       "summary": "Defeat all three keepers of the Pale Conclave in any order.",
-      "offer": "The cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
+      "offer": "The Admiralty’s cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
       "steps": [
         {
           "kind": "kill",
@@ -7314,7 +7351,7 @@
             "magister_malveron"
           ],
           "count": 1,
-          "text": "From the Vault shallows on the Sundered Coast swim 120 m north and 30 m east. Follow the broken colonnade up the beach and walk through the door of water in the cliff. Past the index, either branch goes down to the glass gallery on the sea floor. Follow the brass line west to Malveron under the dome."
+          "text": "From the Scholars’ camp go 470 m west and 80 m south, down to the shore. Follow the broken colonnade up the beach and walk through the door of water in the cliff. Past the index, either branch goes down to the glass gallery on the sea floor. Follow the brass line west to Malveron under the dome."
         }
       ],
       "objectives": {
@@ -7335,8 +7372,8 @@
           }
         }
       },
-      "back": "Bring the true bearing to Ysolde Varre at Valenport’s land gate.",
-      "done": "I set a bowl of water on the gatehouse roof. One moon in the bowl, one in the sky. We can sail tonight.",
+      "back": "Bring the true bearing to Ilse Quill at the Scholars’ Cliff Camp, above the drowned colonnade.",
+      "done": "I set a bowl of water on the plinth. One moon in the bowl, one in the sky. Tell the harbour they can sail tonight.",
       "emblem": "eye",
       "equipment": true
     },

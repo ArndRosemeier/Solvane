@@ -3110,7 +3110,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 /// on the host (the game and the standalone server alike).
 fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
-    let books = Books::of(&continent.map, quest_book).map_err(bad)?;
+    let books = Books::of(&continent.map, quest_book, |x, z| continent.height(x, z)).map_err(bad)?;
     host.set_books(&books);
     host.validate_passages().map_err(bad)?;
     Ok(books)
