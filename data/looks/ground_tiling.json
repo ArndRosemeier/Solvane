@@ -42,6 +42,8 @@
     "sun_wall",
     "sun_floor",
     "barrow_wall",
+    "thornwall_brick",
+    "briar_crypt",
     "sewer_brick",
     "boiler_plate",
     "ember_sandstone",
