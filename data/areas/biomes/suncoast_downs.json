@@ -165,6 +165,18 @@
           "walls": { "set": "barrow_wall", "tile_m": 3.5 },
           "floors": { "set": "barrow_floor", "tile_m": 3.5 }
         },
+        "ash_well": {
+          "walls": { "set": "well_bands", "tile_m": 6.0 },
+          "floors": { "set": "well_ash", "tile_m": 4.0 }
+        },
+        "mill_race": {
+          "walls": { "set": "mill_cobble", "tile_m": 3.0 },
+          "floors": { "set": "mill_towpath", "tile_m": 3.6 }
+        },
+        "bog_timber": {
+          "walls": { "set": "bog_logs", "tile_m": 4.0 },
+          "floors": { "set": "log_road", "tile_m": 3.6 }
+        },
         "undercroft": {
           "walls": { "set": "undercroft_wall", "tile_m": 4.0 },
           "floors": { "set": "undercroft_floor", "tile_m": 4.0 }

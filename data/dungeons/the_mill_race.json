@@ -48,7 +48,7 @@
     {"name": "The Tail Race", "levels": [7, 8], "pieces": ["tail_race", "eel_house", "eel_door", "sluice_crawl", "mill_pool", "pool_deep"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "flour_hoist", "at": [394.4, 48.5, -1490], "name": "Tail-race gate", "label": "Haul the gate chain", "lever": 90},
+    {"kind": "mark", "id": "flour_hoist", "at": [394.4, 48.5, -1490], "name": "Tail-race gate", "label": "Haul the gate chain", "lever": 270},
     {"kind": "door", "id": "tail_gate", "at": [344.3, 42.4, -1415], "yaw": 0, "key": "flour_hoist", "name": "Tail-race gate"},
     {"kind": "mark", "id": "eel_winch", "at": [324, 37, -1371], "name": "Eel-catcher’s door", "label": "Lift the latch", "lever": 180},
     {"kind": "door", "id": "eel_hatch", "at": [306.5, 43.7, -1416.5], "yaw": 18, "key": "eel_winch", "name": "Eel-catcher’s door"},

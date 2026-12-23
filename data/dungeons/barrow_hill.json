@@ -47,7 +47,7 @@
   "fittings": [
     {"kind": "mark", "id": "bog_withies", "at": [-372.5, 47, -1090], "name": "The chief’s door", "label": "Untie the withies", "lever": 165},
     {"kind": "door", "id": "chiefs_door", "at": [-396, 47.2, -1060], "yaw": 80, "key": "bog_withies", "name": "The chief’s door"},
-    {"kind": "mark", "id": "robbers_prop", "at": [-424, 45, -1055], "name": "Robbers’ dig", "label": "Knock out the prop", "lever": 0},
+    {"kind": "mark", "id": "robbers_prop", "at": [-424, 45, -1055], "name": "Robbers’ dig", "label": "Knock out the prop", "lever": 180},
     {"kind": "door", "id": "robbers_boards", "at": [-309, 52.8, -1033.2], "yaw": 60, "key": "robbers_prop", "name": "Robbers’ dig"},
     {"kind": "mark", "id": "barrow_robber", "at": [-284.5, 53, -1055.5], "name": "Scratched with a spade · Dont take the pot. The pot is a list.", "label": "Read the scratches"},
     {"kind": "cache", "id": "barrow_cart", "at": [-322, 51, -1099], "name": "Under the Wagon Seat", "yaw": 20},
