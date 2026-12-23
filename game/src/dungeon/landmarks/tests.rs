@@ -67,6 +67,15 @@ fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
             links.extend(to.into_iter().map(|j| (i, j)));
         }
     }
+    // A shaft opens straight into the room it rises from, with no way between.
+    for (i, p) in pieces.iter().enumerate() {
+        if let PieceKind::Chamber { at, .. } = &p.kind {
+            links.extend((0..pieces.len()).filter_map(|j| {
+                let room = matches!(pieces[j].kind, PieceKind::Chamber { .. });
+                (j != i && room && holds(&pieces[j].kind, *at)).then_some((i, j))
+            }));
+        }
+    }
     let gateways: Vec<_> = ways.iter().filter(|w| w.3).collect();
     assert_eq!(gateways.len(), mouths);
     assert!(gateways.windows(2).all(|pair| pair[0].2 != pair[1].2));
@@ -86,7 +95,11 @@ fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
             }
             i += 1;
         }
-        assert_eq!(seen.len(), pieces.len() - mouths + 1);
+        let missed: Vec<_> = (0..pieces.len())
+            .filter(|i| !seen.contains(i) && !ways.iter().any(|w| w.0 == *i && w.3))
+            .map(|i| &pieces[i].id)
+            .collect();
+        assert!(missed.is_empty(), "no way to {missed:?}");
     }
 }
 

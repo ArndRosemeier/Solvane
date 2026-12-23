@@ -75,6 +75,7 @@ pub(super) fn build(
             m.night_in_the_rock(&room)?;
             m.stern_castle(&room)?
         }
+        Form::ShipSlings => m.slings(&room, s.at)?,
         Form::ShipWindows => m.stern_windows(&room)?,
         Form::StarPool => m.drowned_stars(&room, s.at)?,
         Form::BathRing => m.bath_ring(&room)?,
@@ -166,7 +167,7 @@ impl Casting {
             let tone = tarred().lerp(oak(), rng.range([0.1, 0.7]));
             self.one_frame(frame, tone)?;
             if i % 3 == 1 {
-                self.watch_lantern(frame, i % 2 == 0)?;
+                self.watch_lantern(room, start + EVERY * i as f32, i % 2 == 0)?;
             }
             if i % 2 == 0 {
                 self.deck_beam(room, start + EVERY * i as f32, &mut rng)?;
@@ -321,22 +322,29 @@ impl Casting {
         Ok(())
     }
 
-    /// A lantern on an arm from the frame's side, over head height.
-    fn watch_lantern(&mut self, frame: &[Option<Vec3>; FRAME], left: bool) -> EngineResult<()> {
-        let mut side: Vec<Vec3> = frame
-            .iter()
-            .flatten()
-            .filter(|p| (p.x < 0.) == left)
-            .copied()
-            .collect();
-        side.sort_by(|a, b| (a.y - 3.6).abs().total_cmp(&(b.y - 3.6).abs()));
-        let Some(&post) = side.first() else {
+    /// A lantern on an arm from her side, over head height.
+    fn watch_lantern(&mut self, room: &Room, z: f32, left: bool) -> EngineResult<()> {
+        let out = if left { -X } else { X };
+        let Some(side) = room.wall(Vec3::new(0., 3.6, z), out, room.size.x + 1.5) else {
             return Ok(());
         };
-        let inward = X * -post.x.signum();
-        let hook = post.with_y(3.9) + inward * 1.35;
-        beam(&mut self.bronze, post.with_y(3.6), hook, 0.1, iron())?;
-        self.dock_lantern(hook - Y * 0.52, warm())
+        let hook = side.with_y(3.9) - out * 1.35;
+        beam(&mut self.bronze, side + out * 0.4, hook, 0.1, iron())?;
+        self.dock_lantern(hook - Y * 0.45, warm())
+    }
+
+    /// Two ropes from a hammock's ends to the deck over it.
+    fn slings(&mut self, room: &Room, at: [f32; 2]) -> EngineResult<()> {
+        let mid = Vec3::new(at[0] * room.size.x, 1.88, at[1] * room.size.z);
+        for s in BOTH {
+            let end = mid + Z * s * 1.17;
+            let up = (Y + Z * s * 0.3).normalize();
+            let Some(top) = room.wall(end, up, room.size.y * 2.) else {
+                continue;
+            };
+            beam(&mut self.enamel, end, top + up * 0.4, 0.045, hemp())?;
+        }
+        Ok(())
     }
 
     fn deck_beam(&mut self, room: &Room, z: f32, rng: &mut Rng) -> EngineResult<()> {
@@ -347,6 +355,8 @@ impl Casting {
         let [Some(a), Some(b)] = ends else {
             return Ok(());
         };
+        // What is left of it to hang things on.
+        let mut held = vec![[a, b]];
         let snapped = rng.f32();
         if snapped < 0.35 {
             // The middle fell out: two stubs, one of them sagging.
@@ -354,14 +364,10 @@ impl Casting {
                 a.lerp(b, rng.range([0.2, 0.38])),
                 b.lerp(a, rng.range([0.15, 0.3])),
             );
-            beam(
-                &mut self.enamel,
-                a,
-                p - Y * rng.range([0.3, 0.9]),
-                0.44,
-                oak(),
-            )?;
+            let low = p - Y * rng.range([0.3, 0.9]);
+            beam(&mut self.enamel, a, low, 0.44, oak())?;
             beam(&mut self.enamel, b, q, 0.44, oak())?;
+            held = vec![[a, low], [b, q]];
             for (end, way) in [(p - Y * 0.5, X), (q, -X)] {
                 for k in 0..3 {
                     let side = Vec3::new(0., rng.range([-0.12, 0.12]), rng.range([-0.14, 0.14]));
@@ -392,8 +398,9 @@ impl Casting {
                 .add_box(end + X * s * 0.8, Vec3::new(0.16, 0.5, 0.5), iron())?;
         }
         // Rope and weed hang from it.
-        for _ in 0..3 {
-            let top = a.lerp(b, rng.range([0.1, 0.9])) - Y * 0.2;
+        for k in 0..3 {
+            let [from, to] = held[k % held.len()];
+            let top = from.lerp(to, rng.range([0.1, 0.9])) - Y * 0.15;
             let len = rng.range([0.5, 1.9]);
             let tip = top - Y * len + X * rng.range([-0.12, 0.12]);
             beam(
@@ -487,7 +494,9 @@ impl Casting {
             let b = Vec3::new(x * room.size.x * 0.1, y - 0.1, z + 6.4);
             rag(canvas, a, b, 2.3, 41 + i as u64)?;
             for end in [a, b] {
-                beam(&mut self.enamel, end, end + Y * 0.5, 0.06, hemp())?;
+                if let Some(roof) = room.wall(end, Y, room.size.y) {
+                    beam(&mut self.enamel, end - Y * 0.1, roof + Y * 0.4, 0.06, hemp())?;
+                }
             }
         }
         Ok(())
@@ -664,7 +673,7 @@ impl Casting {
                 0.34,
                 oak(),
             )?;
-            self.dock_lantern(out - Y * 0.95, warm())?;
+            self.dock_lantern(out - Y * 0.66, warm())?;
             self.lamps.push((out - Y * 1.2 - Z * 0.8, warm(), 9., 13.));
             let rail = skin(0.42, 0., s);
             beam(&mut self.enamel, snap, rail, 0.07, hemp())?;

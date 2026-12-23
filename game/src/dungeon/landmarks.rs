@@ -48,6 +48,16 @@ pub struct Setting {
     ways: Option<[f32; 2]>,
 }
 
+#[cfg(test)]
+impl Setting {
+    /// The room, where the ley holds the stones up or the rock itself is a sky:
+    /// what hangs in the air there is meant to.
+    pub(super) fn weightless(&self) -> Option<&str> {
+        matches!(self.form, Form::SpireHanging | Form::SpireShaft | Form::ShipKeel)
+            .then_some(self.chamber.as_str())
+    }
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 enum Form {
@@ -89,6 +99,8 @@ enum Form {
     ShipBow,
     ShipMast,
     ShipKeel,
+    /// The ropes a hammock hangs by, over the hammock laid at `at`.
+    ShipSlings,
     ShipWindows,
     StarPool,
     BathRing,
@@ -303,6 +315,7 @@ impl Casting {
             | Form::ShipBow
             | Form::ShipMast
             | Form::ShipKeel
+            | Form::ShipSlings
             | Form::ShipWindows
             | Form::StarPool
             | Form::BathRing

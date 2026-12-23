@@ -988,7 +988,7 @@ impl Casting {
             let top = room.crest(p);
             let gone = rng.f32() < 0.2 + fbm2(17, p.x * 0.11, p.z * 0.11, 3).max(0.);
             let on_shaft = p.distance(Vec3::new(0., 0., -13.)) < 9.;
-            if gone || on_shaft || !(-0.7..6.).contains(&top) || room.air(p + Y * 1.2) <= 0. {
+            if gone || on_shaft || !(-0.7..14.).contains(&top) || room.air(p + Y * 1.2) <= 0. {
                 continue;
             }
             let turn = rng.range([-0.05, 0.05]);
