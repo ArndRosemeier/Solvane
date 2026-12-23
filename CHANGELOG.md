@@ -15,7 +15,8 @@ The Vault of the Pale Conclave has bosses of its own, and the scholars' camp abo
 - **The Scholars' Cliff Camp** has three people: Ilse Quill gives the two errands about the second sky,
   Bram Ledger sells supplies and Odile Marrow brings back gravestones. Ysolde Varre in Valenport tells
   you where they camp.
-- Six entries for the Vault at the GM's Gate.
+- Six entries for the Vault at the GM's Gate. The entries for the Silver Sovereign and the Sheared Spire work:
+  they answered that the place has no mouth or lies out at sea.
 
 ## 0.834 (2026-12-23)
 

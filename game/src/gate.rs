@@ -59,6 +59,8 @@ pub struct Land {
 const BEFORE_MOUTH_M: f32 = 8.0;
 /// How far before a warren's yard one stands when it has no mouth (metres).
 const BEFORE_YARD_M: f32 = 17.0;
+/// How far inside a mouth with the sea before it one stands (metres).
+const INSIDE_MOUTH_M: f32 = 6.0;
 /// How far down the lane from the estate's gate (metres).
 const BEFORE_BUILT_GATE_M: f32 = 12.0;
 
@@ -228,8 +230,14 @@ impl Land {
                 yaw_deg: (e.yaw_deg + 180.).rem_euclid(360.),
             });
         }
-        if let Some(m) = land.dungeons.iter().flat_map(|w| w.mouths()).find(|m| m.id == id) {
-            return self.before([m.at[0], m.at[2]], None, back_m.unwrap_or(BEFORE_YARD_M), m.yaw());
+        // By a mouth's own pin, or the dungeon's name for its first mouth.
+        let mouth = (land.dungeons.iter().flat_map(|w| w.mouths()).find(|m| m.id == id))
+            .or_else(|| land.dungeons.iter().find(|w| w.id() == id)?.mouths().next());
+        if let Some(m) = mouth {
+            let at = [m.at[0], m.at[2]];
+            // A mouth out in the sea has no yard: one stands just inside it.
+            return (self.before(at, None, back_m.unwrap_or(BEFORE_YARD_M), m.yaw()))
+                .or_else(|_| self.before(at, Some(m.at[1]), -INSIDE_MOUTH_M, m.yaw()));
         }
         let w = (land.dungeons.iter())
             .find(|w| w.id() == id)
@@ -262,7 +270,8 @@ impl Land {
 
     /// Standing on open ground at (x, z), facing `yaw_deg`; `y` puts the
     /// feet under the land, on the dungeon's floor near that height (an
-    /// error where there is none). Sea, lake and river are refused.
+    /// error where there is none), also under the sea. Without it, sea, lake
+    /// and river are refused.
     pub fn on_ground(
         &self,
         x: f32,
@@ -271,7 +280,7 @@ impl Land {
         yaw_deg: f32,
     ) -> Result<DoorEnd, String> {
         let land = &self.continent;
-        if !land.map.on_land([x, z]) {
+        if y.is_none() && !land.map.on_land([x, z]) {
             return Err(format!("{x:.0} {z:.0} is out at sea"));
         }
         let ground = match y {
