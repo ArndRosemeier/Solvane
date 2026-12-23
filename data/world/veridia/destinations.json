@@ -89,15 +89,12 @@
     { "id": "thornwall_cells", "name": "Under Thornwall, the cells", "group": "dungeons", "where": { "camp": "tw_cells", "back_m": 8 } },
     { "id": "thornwall_crypt", "name": "Under Thornwall, the family crypt", "group": "dungeons", "where": { "camp": "tw_mourners", "back_m": 8 } },
     { "id": "thornwall_heart", "name": "Under Thornwall, Lady Maribel", "group": "dungeons", "where": { "camp": "tw_heart", "back_m": 16 } },
-<<<<<<< HEAD
     { "id": "pale_conclave", "name": "Vault of the Pale Conclave, before the air-lock", "group": "dungeons", "where": { "entrance": "vault_of_the_pale_conclave" } },
     { "id": "pale_conclave_index", "name": "Pale Conclave, the Index (an astral sphinx)", "group": "dungeons", "where": { "camp": "vault_index_sphinx", "back_m": 10 } },
     { "id": "pale_conclave_mirrors", "name": "Pale Conclave, Fractured Mirrors (Seraphine)", "group": "dungeons", "where": { "camp": "vault_fractured_mirrors", "back_m": 12, "yaw_deg": 270 } },
     { "id": "pale_conclave_conservatory", "name": "Pale Conclave, the conservatory (Star-Ash Titan)", "group": "dungeons", "where": { "camp": "vault_conservatory", "back_m": 16 } },
     { "id": "pale_conclave_astrolabe", "name": "Pale Conclave, the astrolabe (Malveron)", "group": "dungeons", "where": { "camp": "vault_astrolabe", "back_m": 18, "yaw_deg": 270 } },
     { "id": "scholars_cliff_camp", "name": "Scholars' Cliff Camp, above the Vault", "group": "dungeons", "where": { "place": "scholars_cliff_camp", "back_m": 12 } },
-=======
->>>>>>> origin/main
     { "id": "sovereign", "name": "Silver Sovereign, before the hull", "group": "dungeons", "where": { "entrance": "wreck_of_the_silver_sovereign" } },
     { "id": "sovereign_gun_deck", "name": "Silver Sovereign, the gun deck", "group": "dungeons", "where": { "camp": "sovereign_gun_round", "back_m": 5 } },
     { "id": "sovereign_bath", "name": "Silver Sovereign, the sunken bath (Mother of the Arch)", "group": "dungeons", "where": { "camp": "sovereign_bath_mother", "back_m": 6 } },

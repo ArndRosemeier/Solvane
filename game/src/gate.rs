@@ -1031,6 +1031,7 @@ mod tests {
                 "gnollcrag_warrens",
                 "blighted_abbey_of_saint_veyn",
                 "thornwall_estate",
+                "vault_of_the_pale_conclave",
                 "wreck_of_the_silver_sovereign",
                 "the_sheared_spire",
             ]

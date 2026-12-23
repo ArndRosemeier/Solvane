@@ -200,16 +200,17 @@ fn the_people_of_a_camp_stand_clear_of_its_things() {
         assert!(folk.iter().any(|(p, _)| p == id), "{id}");
     }
     for (id, feet) in &folk {
+        let feet = feet.map(f64::from);
         let camp = plans
             .iter()
-            .min_by(|a, b| flat::dist(*feet, a.centre).total_cmp(&flat::dist(*feet, b.centre)))
+            .min_by(|a, b| flat::dist(feet, a.centre).total_cmp(&flat::dist(feet, b.centre)))
             .unwrap();
         for (s, prop) in camp.solids.iter().zip(&camp.props) {
-            let room = flat::dist(*feet, s.foot) - s.radius;
+            let room = flat::dist(feet, s.foot) - s.radius;
             assert!(room > 0.7, "{id} stands {room:.2} m from {}", prop.key);
         }
         for (other, at) in &folk {
-            assert!(other == id || flat::dist(*feet, *at) > 4., "{id} crowds {other}");
+            assert!(other == id || flat::dist(feet, at.map(f64::from)) > 4., "{id} crowds {other}");
         }
     }
 }
