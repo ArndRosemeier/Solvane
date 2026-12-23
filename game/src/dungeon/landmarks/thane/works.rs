@@ -159,8 +159,10 @@ pub(super) fn ramparts(r: &mut Room, w: &Warren, yard: Vec3) -> EngineResult<()>
         // Weather and dragons have taken a few of the tops.
         let top = if merlon { if rng.f32() < 0.16 { 1.5 } else { rng.range([2.7, 3.1]) } } else { rng.range([1., 1.15]) };
         let axes = [along, Y, out];
-        let c = p + Y * (top - 1.6) * 0.5 + out * rng.range([-0.08, 0.08]);
-        let h = v(half - 0.03, (top + 1.6) * 0.5, 0.72);
+        // Feet at depths of their own, so no two undersides share a plane.
+        let foot = 1.6 + 0.07 * (i % 5) as f32;
+        let c = p + Y * (top - foot) * 0.5 + out * rng.range([-0.08, 0.08]);
+        let h = v(half - 0.03, (top + foot) * 0.5, 0.72);
         let shade = forms::dimmed(basalt(), rng.range([0.8, 1.1]));
         block(&mut m.stone, c, axes, h, 0.13, rng, shade)?;
         m.turned.push((Place::new(c.x, c.y, c.z).with_yaw_deg(flat::yaw_of(out)), h));
@@ -202,8 +204,8 @@ pub(super) fn barracks(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
         }
         beam(&mut m.bronze, v(-1.5, 1.7, 0.), v(1.9, 1.7, 0.), 0.24, steel())?;
     }
-    r.fire_basket(v(0., 0., -14.5), 3.4, 1.15)?;
-    r.fire_basket(v(0., 0., 14.5), 3.4, 1.15)
+    r.fire_basket(v(-5.4, 0., -15.2), 3.4, 1.15)?;
+    r.fire_basket(v(5.4, 0., 15.2), 3.4, 1.15)
 }
 
 fn rack(m: &mut Casting, foot: Vec3, side: f32, rng: &mut Rng) -> EngineResult<()> {
@@ -256,7 +258,7 @@ pub(super) fn foundry(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
         28,
         steel(),
     )?;
-    turned(&mut m.light, pot + Y * 2.7, [(0., 2.1, 0.), (0.18, 2.12, 0.), (0.2, 0.4, 0.)], 28, rgb(255, 150, 52))?;
+    turned(&mut m.light, pot + Y * 2.76, [(0., 2.1, 0.), (0.18, 2.12, 0.), (0.2, 0.4, 0.)], 28, rgb(255, 150, 52))?;
     m.lamps.push((pot + Y * 5., fire(), 16., 20.));
     // What the pot spills over the anvil, and the anvil's own cold runes.
     m.lamps.push((v(0., 8.2, 5.2), fire(), 26., 17.));

@@ -40,14 +40,14 @@
     "brazier": "brazier",
     "seen_m": 95,
     "clusters": [
-      [{"prop": "bone_pile", "at": [-0.6, 0.5], "scale": 1.9}, {"prop": "bone_pile", "at": [1.2, 0.7], "yaw_deg": 70, "scale": 1.4}],
-      [{"prop": "roost_nest", "at": [0, 0.8], "scale": 1.35}, {"prop": "bone_pile", "at": [1.9, 0.7], "yaw_deg": 40, "scale": 1.5}]
+      [{"prop": "bone_pile", "at": [-0.6, 0.5], "scale": 1.9}, {"prop": "bone_pile", "at": [1.2, 0.7], "yaw_deg": 70, "scale": 1.15}],
+      [{"prop": "roost_nest", "at": [0, 0.8], "scale": 1.35}, {"prop": "bone_pile", "at": [1.9, 0.7], "yaw_deg": 40, "scale": 1.15}]
     ],
     "places": [
       {"prop": "titan", "in": "fallen_titans", "at": [0.612, 0.375], "yaw_deg": -90, "up_m": 0.8},
       {"prop": "titan", "in": "fallen_titans", "at": [0.588, -0.431], "yaw_deg": -78, "up_m": 0.8, "scale": 0.94},
       {"prop": "titan_fallen", "in": "fallen_titans", "at": [0.671, -0.028], "yaw_deg": -100, "up_m": 0.8, "scale": 1.1},
-      {"prop": "titan", "in": "fallen_titans", "at": [-0.647, -0.444], "yaw_deg": 84, "scale": 0.98, "up_m": -0.3},
+      {"prop": "titan", "in": "fallen_titans", "at": [-0.529, -0.569], "yaw_deg": 84, "scale": 0.98, "up_m": -0.3},
       {"prop": "titan", "in": "fallen_titans", "at": [-0.635, 0.389], "yaw_deg": 100, "scale": 0.9, "up_m": -0.3},
       {"prop": "longship", "in": "frozen_gold", "at": [-0.586, 0.0], "yaw_deg": 74, "up_m": 0.9, "pitch_deg": -7, "scale": 1.15},
       {"prop": "hung_skull", "in": "aerie", "at": [-0.618, -0.559], "yaw_deg": 120, "scale": 0.95, "up_m": -0.25, "pitch_deg": 4},
@@ -55,6 +55,7 @@
       {"prop": "egg_nest", "in": "aerie", "at": [-0.471, 0.506], "yaw_deg": 150},
       {"prop": "egg_nest", "in": "egg_cave", "at": [-0.309, -0.109], "yaw_deg": 90, "scale": 1.1},
       {"prop": "egg_nest", "in": "egg_cave", "at": [0.418, -0.327], "yaw_deg": -40, "scale": 0.7}
-    ]
+    ],
+    "bare": ["crown_rim"]
   }
 }

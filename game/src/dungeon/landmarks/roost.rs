@@ -38,7 +38,10 @@ fn round_off(rng: &mut Rng, m: f32) -> Vec3 {
 
 /// A room under construction: `m` holds rock in its stone and old ice in its
 /// enamel, `gold` the hoard.
-struct Room {
+struct Room<'a> {
+    w: &'a Warren,
+    /// Where the room's own middle lies in the world.
+    at: Vec3,
     m: Casting,
     gold: Mesh,
     husk: Mesh,
@@ -80,7 +83,7 @@ pub(in crate::dungeon) fn prepare(
             "" | "bridges" => yard,
             _ => Vec3::from_array(w.chamber_spot(id, [0., 0.]).map_err(bad)?.0),
         };
-        let mut r = Room { m: Casting::default(), gold: Mesh::new(), husk: Mesh::new(), bones: Mesh::new(), snow: Mesh::new(), rng: Rng::new(w.file().seed ^ i as u64) };
+        let mut r = Room { w, at: p, m: Casting::default(), gold: Mesh::new(), husk: Mesh::new(), bones: Mesh::new(), snow: Mesh::new(), rng: Rng::new(w.file().seed ^ i as u64) };
         make(&mut r, w, p)?;
         if let Some(size) = room_size(w, id).filter(|_| id != "crown_rim") {
             r.skirt(w, p, size)?;
@@ -124,7 +127,7 @@ fn room_size(w: &Warren, id: &str) -> Option<Vec2> {
     })
 }
 
-impl Room {
+impl Room<'_> {
     /// What gathers at the foot of an ice wall: slabs that have come off it,
     /// and snow blown in behind them. Doorways and chests stay clear.
     fn skirt(&mut self, w: &Warren, at: Vec3, size: Vec2) -> EngineResult<()> {
@@ -207,8 +210,17 @@ impl Room {
         Ok(())
     }
 
-    /// Ice hanging from `top`, `h` long.
-    fn icicle(&mut self, top: Vec3, h: f32, r: f32) -> EngineResult<()> {
+    /// Ice hanging from the roof over or under `near`, `h` long.
+    fn icicle(&mut self, near: Vec3, h: f32, r: f32) -> EngineResult<()> {
+        let open = |y: f32| self.w.drawn_open((self.at + v(near.x, y, near.z)).to_array()) > 0.;
+        let up = open(near.y);
+        let step = if up { 0.25 } else { -0.25 };
+        let roof = (0..80).map(|i| near.y + step * i as f32).find(|&y| open(y) != up);
+        let roof = roof.ok_or_else(|| bad(format!("no roof over an icicle at {near}")))?;
+        self.hanging_ice(v(near.x, roof, near.z), h, r)
+    }
+
+    fn hanging_ice(&mut self, top: Vec3, h: f32, r: f32) -> EngineResult<()> {
         let sway = v(self.rng.range([-0.06, 0.06]), 0., self.rng.range([-0.06, 0.06])) * h;
         let seed = self.rng.range([0., 1e6]) as u64;
         spike(

@@ -320,7 +320,112 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         };
         walk_line(w, &piece.id, points, &fixed, &mut solid_free);
     }
+    // A table or a pillar may stand on the line through a room if one can
+    // walk round it: then every free point of the line is still reached.
+    if !blocked.is_empty() {
+        let reach = Reach::from(w, &obstacles, w.mouths().next().unwrap().at);
+        let ways = w.file().pieces.iter().filter_map(|p| match &p.kind {
+            PieceKind::Tunnel { points, .. } => Some((p.id.as_str(), points)),
+            _ => None,
+        });
+        for (id, points) in ways {
+            if reach.whole(points) {
+                blocked.retain(|b| b.split(' ').next() != Some(id));
+            }
+        }
+        let shut_off = w.fittings.fixtures.iter().filter(|f| !reach.at(Vec3::from_array(f.at)));
+        blocked.extend(shut_off.map(|f| format!("nobody gets to {}", f.id)));
+    }
     assert!(blocked.is_empty(), "{blocked:#?}");
+}
+
+type Obstacle = (Vec3, engine::glam::Mat4, Vec3);
+
+/// Everywhere a walker gets to from a mouth, on a grid of half metres: over
+/// the carved floor and low steps, round whatever is solid.
+struct Reach<'a> {
+    w: &'a Warren,
+    obstacles: &'a [Obstacle],
+    floors: std::collections::HashMap<(i32, i32), Vec<f32>>,
+}
+
+impl<'a> Reach<'a> {
+    const CELL_M: f32 = 0.5;
+    /// What a walker steps onto without a jump.
+    const STEP_M: f32 = 0.45;
+
+    fn from(w: &'a Warren, obstacles: &'a [Obstacle], at: [f32; 3]) -> Self {
+        let mut me = Self { w, obstacles, floors: Default::default() };
+        let cell = |v: f32| (v / Self::CELL_M).round() as i32;
+        let mut queue = std::collections::VecDeque::from([(cell(at[0]), cell(at[2]), at[1])]);
+        while let Some((i, j, y)) = queue.pop_front() {
+            let near = me.floors.entry((i, j)).or_default();
+            if near.iter().any(|f| (f - y).abs() < 0.8) {
+                continue;
+            }
+            near.push(y);
+            for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (i, j) = (i + di, j + dj);
+                let known = me.floors.get(&(i, j));
+                if known.is_some_and(|k| k.iter().any(|f| (f - y).abs() < 0.8)) {
+                    continue;
+                }
+                let (x, z) = (i as f32 * Self::CELL_M, j as f32 * Self::CELL_M);
+                if let Some(floor) = me.step(x, y, z) {
+                    queue.push_back((i, j, floor));
+                }
+            }
+        }
+        me
+    }
+
+    /// The floor one stands on at `x`, `z` coming from the height `y`.
+    fn step(&self, x: f32, y: f32, z: f32) -> Option<f32> {
+        let mut floor = self.w.floor_below([x, y + 0.9, z], 1.7)?;
+        let near = |half: Vec3, d: Vec3, margin: f32| d.x.abs() <= half.x + margin && d.z.abs() <= half.z + margin;
+        for (at, inverse, half) in self.obstacles {
+            let top = at.y + half.y;
+            let on = near(*half, inverse.transform_point3(Vec3::new(x, at.y, z)), 0.);
+            if on && top > floor && top <= y + Self::STEP_M {
+                floor = top;
+            }
+        }
+        if (floor - y).abs() >= 0.72 || [1., 1.8].iter().any(|h| self.w.open([x, floor + h, z]) <= 0.3) {
+            return None;
+        }
+        self.free(x, floor, z).then_some(floor)
+    }
+
+    /// Nothing solid between a walker's knees and head there.
+    fn free(&self, x: f32, floor: f32, z: f32) -> bool {
+        !self.obstacles.iter().any(|(at, inverse, half)| {
+            let d = inverse.transform_point3(Vec3::new(x, at.y, z)).abs() - *half;
+            let (low, high) = (at.y - half.y, at.y + half.y);
+            d.x <= 0.38 && d.z <= 0.38 && high > floor + Self::STEP_M && low < floor + 1.8
+        })
+    }
+
+    fn at(&self, p: Vec3) -> bool {
+        let cell = |v: f32| (v / Self::CELL_M).round() as i32;
+        (-2..=2).any(|i| {
+            (-2..=2).any(|j| {
+                let floors = self.floors.get(&(cell(p.x) + i, cell(p.z) + j));
+                floors.is_some_and(|f| f.iter().any(|f| (f - p.y).abs() < 1.2))
+            })
+        })
+    }
+
+    /// Every point of the line that nothing stands on is reached.
+    fn whole(&self, points: &[[f32; 3]]) -> bool {
+        points.windows(2).all(|s| {
+            let [a, b] = [s[0], s[1]].map(Vec3::from_array);
+            let steps = a.distance(b).ceil().max(1.) as usize;
+            (0..=steps).all(|k| {
+                let p = a.lerp(b, k as f32 / steps as f32);
+                !self.free(p.x, p.y, p.z) || self.at(p)
+            })
+        })
+    }
 }
 
 fn walk_line(

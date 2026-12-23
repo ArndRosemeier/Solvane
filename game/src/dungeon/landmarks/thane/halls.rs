@@ -33,7 +33,7 @@ pub(super) fn mead_hall(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> 
     // The trophies' chains; the skulls hang in them (the looks' `places`).
     for (z, drop) in [(-22., 3.4), (0., 4.2), (22., 3.4)] {
         for k in BOTH {
-            r.m.chain(v(k * 1.5, 12.2, z), v(k * 1.1, 12.2 - drop, z), 0.34, steel())?;
+            r.m.chain(v(k * 1.5, 12.2, z), v(k * 1.1, 11.6 - drop, z), 0.34, steel())?;
         }
     }
     for i in -2..=2 {
@@ -239,11 +239,16 @@ pub(super) fn throne(r: &mut Room) -> EngineResult<()> {
         r.fire_basket(v(12.4 * k, 0., 9.6), 4.6, 1.6)?;
         r.fire_basket(v(5.6 * k, 0., -24.), 3.4, 1.1)?;
         r.m.banner(v(5.4 * k, 20., 25.2), 0., 3.2, rgb(42, 62, 104))?;
+        // Its pole rests on two irons let into the wall behind.
+        for side in BOTH {
+            let x = 5.4 * k + 2. * side;
+            beam(&mut r.m.bronze, v(x, 19.95, 25.05), v(x, 20.7, 31.), 0.24, steel())?;
+        }
     }
     r.m.lamps.push((seat + v(0., 9., -5.), rgb(150, 205, 255), 24., 26.));
     // Clear ice in tall slots behind the seat and down the arms of the cross:
     // the only windows in the hall.
-    for (x, z, low, high, wide) in [(0f32, 27.2f32, 9., 25., 1.5), (-5.2, 27., 7., 20., 1.1), (5.2, 27., 7., 20., 1.1), (-27., 4., 6., 18., 1.2), (-27., -4., 6., 18., 1.2), (27., 4., 6., 18., 1.2), (27., -4., 6., 18., 1.2)] {
+    for (x, z, low, high, wide) in [(0f32, 27.2f32, 9., 25., 1.5), (-5.2, 27.6, 7., 20., 1.1), (5.2, 27.6, 7., 20., 1.1), (-27., 4., 6., 18., 1.2), (-27., -4., 6., 18., 1.2), (27., 4., 6., 18., 1.2), (27., -4., 6., 18., 1.2)] {
         let across: Vec3 = if x.abs() > 20. { Z } else { X };
         for (off, cut) in [(0., 0.), (-0.62, 0.22), (0.62, 0.16)] {
             let foot = v(x, low + (high - low) * cut * 0.5, z) + across * (off * wide);

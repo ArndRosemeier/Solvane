@@ -70,9 +70,10 @@
       {"prop": "hung_skull", "in": "gate_of_skulls", "at": [0.26, 0.867], "yaw_deg": 185, "scale": 0.56, "up_m": 9.06},
       {"prop": "hung_skull", "in": "gate_of_skulls", "at": [-3.667, 0.167], "yaw_deg": -90, "scale": 2.3, "up_m": 12.4, "pitch_deg": 14},
       {"prop": "rune_anvil", "in": "rune_anvil", "at": [0.0, 0.32], "yaw_deg": 180},
-      {"prop": "thane_throne", "in": "throne", "at": [0.0, 0.629], "yaw_deg": 180, "up_m": 1.24},
-      {"prop": "ballista", "in": "middle_bastion", "at": [0.278, 0.356], "yaw_deg": 25},
-      {"prop": "ballista", "in": "west_bastion", "at": [-0.15, 0.52], "yaw_deg": 10}
-    ]
+      {"prop": "thane_throne", "in": "throne", "at": [0.0, 0.629], "yaw_deg": 180, "up_m": 1.12},
+      {"prop": "ballista", "in": "middle_bastion", "at": [-0.356, 0.4], "yaw_deg": -45},
+      {"prop": "ballista", "in": "west_bastion", "at": [-0.15, 0.52], "yaw_deg": -9}
+    ],
+    "bare": ["east_bastion"]
   }
 }

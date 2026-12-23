@@ -72,7 +72,7 @@
     {"kind": "cache", "id": "sky_ledge", "at": [2233.0, 205, -7397.5], "name": "Wyvern-Dropped Satchel", "yaw": -49},
     {"kind": "cache", "id": "sky_eggs", "at": [2303.4, 208, -7431.4], "name": "Warm Down", "yaw": -126},
     {"kind": "cache", "id": "sky_crag", "at": [2266.8, 213, -7476.0], "name": "Bridge-Warden’s Coffer", "yaw": 11},
-    {"kind": "cache", "id": "sky_drift", "at": [2277.0, 211, -7327.0], "name": "Coin That Would Not Melt", "yaw": 122},
+    {"kind": "cache", "id": "sky_drift", "at": [2313.5, 211, -7329.5], "name": "Coin That Would Not Melt", "yaw": -124},
     {"kind": "cache", "id": "sky_plinth", "at": [2445.4, 222, -7427.0], "name": "Thane’s Broken Oath-Ring", "yaw": -7},
     {"kind": "cache", "id": "sky_rim", "at": [2295.0, 230, -7484.0], "name": "What Fell from Orelis", "yaw": 130}
   ]

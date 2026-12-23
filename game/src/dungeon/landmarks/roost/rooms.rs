@@ -10,8 +10,17 @@ pub(super) fn mouth(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
             r.rib_bone(v(k * 5.7, 0., z), h, v(-k * 4.4, 0., 0.6), 0.62 - 0.05 * i as f32)?;
         }
     }
-    for (x, y, h) in [(-3.1, 7.4, 2.6), (-2.1, 9.4, 3.4), (-0.9, 11.6, 2.4), (1.1, 11.4, 3.1), (2.2, 9.2, 2.7), (3.3, 7.2, 3.2)] {
-        r.icicle(v(x, y, -2.6), h, 0.42)?;
+    // An arch of ice from fang to fang, and what hangs from it.
+    let hung = [(-3.1, 7.4, 2.6), (-2.1, 9.4, 3.4), (-0.9, 11.6, 2.4), (1.1, 11.4, 3.1), (2.2, 9.2, 2.7), (3.3, 7.2, 3.2)];
+    let mut arch = vec![v(-7.7, 4., -0.8)];
+    arch.extend(hung.map(|(x, y, _)| v(x, y + 0.5, -2.6)));
+    arch.push(v(7.7, 4., -0.8));
+    for s in arch.windows(2) {
+        let on = (s[1] - s[0]).normalize() * 0.3;
+        beam(&mut r.m.enamel, s[0] - on, s[1] + on, 1.05, ice())?;
+    }
+    for (x, y, h) in hung {
+        r.hanging_ice(v(x, y, -2.6), h, 0.42)?;
     }
     for k in BOTH {
         r.ice_fang(v(k * 7.2, 0., -1.4), 5.6, 1.5, v(k * 0.8, 0., 0.9))?;
@@ -165,7 +174,7 @@ fn wind_harp(r: &mut Room, foot: Vec3, along: Vec3) -> EngineResult<()> {
     for i in 0..8 {
         let t = i as f32 / 7.;
         let low = foot + along * (0.7 + 2.9 * t);
-        beam(&mut m.bronze, low + Y * 0.4, low + Y * (3.4 + 3.4 * (t * 2.4).sin().max(0.4)), 0.035, rgb(190, 176, 150))?;
+        beam(&mut m.bronze, low + Y * 0.05, low + Y * (3.4 + 3.4 * (t * 2.4).sin().max(0.4)), 0.035, rgb(190, 176, 150))?;
     }
     beam(&mut m.bronze, foot, foot + along * 4.2 + Y * 0.3, 0.26, gold())?;
     for i in 0..5 {
@@ -247,7 +256,7 @@ pub(super) fn two_drafts(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> 
             let p = d * wide + Y * h;
             let long = r.rng.range([1.6, 3.6]);
             beam(&mut r.bones, p, p - Y * long, 0.05, bone())?;
-            root(&mut r.bones, [(p - Y * long + d * 0.4, 0.05), (p - Y * (long + 0.7), 0.18), (p - Y * (long + 1.6) + d * 0.2, 0.14), (p - Y * (long + 2.3) - d * 0.3, 0.03)], 0.2, bone())?;
+            root(&mut r.bones, [(p - Y * (long - 0.1), 0.06), (p - Y * (long + 0.7), 0.18), (p - Y * (long + 1.6) + d * 0.2, 0.14), (p - Y * (long + 2.3) - d * 0.3, 0.03)], 0.2, bone())?;
         }
         for k in 0..3 {
             let d = round(120. * k as f32 + 40., wide);
