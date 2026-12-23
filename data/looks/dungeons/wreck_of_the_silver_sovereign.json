@@ -371,7 +371,7 @@
     ]
    },
    "floating_debris": {},
-   "driftwood_log": {
+   "driftwood_log": {"file": "landmarks/sculpt_driftwood_log.glb",
     "scale": 1.3,
     "solid": [
      0.9,

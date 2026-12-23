@@ -38,6 +38,13 @@ pub struct Setting {
     form: Form,
     #[serde(default)]
     yaw_deg: f32,
+    /// A keepers' hall deep in the rock has no windows.
+    #[serde(default)]
+    windowless: bool,
+    /// For `spire_round`: how far from the chamber's middle the ways run
+    /// round it, and up to what height over its floor.
+    #[serde(default)]
+    ways: Option<[f32; 2]>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]

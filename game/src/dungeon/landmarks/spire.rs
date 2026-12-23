@@ -38,11 +38,14 @@ pub(super) fn build(
     let room = Room::of(w, &s.chamber)?;
     let mut m = Casting::default();
     match s.form {
-        Form::SpireHall => m.keepers_hall(&room, s.at)?,
+        Form::SpireHall => m.keepers_hall(&room, !s.windowless)?,
         Form::SpireStorey => m.fallen_storey(&room)?,
         Form::SpireHanging => m.hanging_stones(&room)?,
         Form::SpireShaft => m.light_shaft(&room)?,
-        Form::SpireRound => m.round(&room, s.at)?,
+        Form::SpireRound => {
+            let ways = (s.ways).ok_or_else(|| bad("spire_round needs its `ways`"))?;
+            m.round(&room, ways)?
+        }
         Form::SpireCut => m.open_cut(&room)?,
         other => return Err(bad(format!("{other:?} is no part of a spire"))),
     }
@@ -134,9 +137,8 @@ fn chain(m: &mut Mesh, a: Vec3, b: Vec3) -> EngineResult<()> {
 impl Casting {
     /// A vaulted hall: engaged pillars and ribs on the walls it really has,
     /// tall windows outwards (+z), round ones in to the light (-z), and the
-    /// star chart in its floor. `skew[0]` leaves out the windows (1), as the
-    /// halls inside the hill have none.
-    fn keepers_hall(&mut self, room: &Room, skew: [f32; 2]) -> EngineResult<()> {
+    /// star chart in its floor. The halls inside the hill have no `windows`.
+    fn keepers_hall(&mut self, room: &Room, windows: bool) -> EngineResult<()> {
         const RIBS: usize = 12;
         let eye = Y * room.size.y * 0.42;
         let reach = room.size.x.max(room.size.z) * 1.6 + room.size.y;
@@ -167,7 +169,7 @@ impl Casting {
         for i in 0..RIBS {
             let a = TAU * i as f32 / RIBS as f32;
             let out = X * a.sin() + Z * a.cos();
-            if out.z > 0.45 && skew[0] < 0.5 {
+            if out.z > 0.45 && windows {
                 self.lancet_window(room, Vec3::ZERO, out, 5.2)?;
             } else if out.z < -0.92 {
                 self.round_window(room, Vec3::ZERO, out)?;
@@ -821,7 +823,7 @@ impl Casting {
     }
 
     /// Pillars, arches and windows along the ways round the shaft, on every
-    /// floor and climb: `[radius, first height, last height]` in `skew`.
+    /// floor and climb: `[radius, top]`, metres from the chamber's middle.
     fn round(&mut self, room: &Room, [radius, top]: [f32; 2]) -> EngineResult<()> {
         const BAYS: usize = 48;
         for i in 0..BAYS {

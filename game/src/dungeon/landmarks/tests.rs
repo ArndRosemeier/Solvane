@@ -245,6 +245,14 @@ fn silver_sovereign_interior() {
 }
 
 #[test]
+#[ignore = "slow: walks every metre of the dressed tower"]
+fn sheared_spire_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "the_sheared_spire").unwrap();
+    connected(&w, 17, 1);
+    check_routes(&w, None);
+}
+
+#[test]
 #[ignore = "slow: walks the dressed Underways and all six entrances"]
 fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
     let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap();
