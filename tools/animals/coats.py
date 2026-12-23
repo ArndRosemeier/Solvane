@@ -104,13 +104,16 @@ def main() -> None:
             how = per[str(k)]
             img = images[k]
             mime = doc["images"][img].get("mimeType", "image/png")
-            pic = np.asarray(Image.open(io.BytesIO(image_bytes(doc, binary, img))).convert("RGB"), float) / 255.0
+            source = Image.open(io.BytesIO(image_bytes(doc, binary, img)))
+            pic = np.asarray(source.convert("RGB"), float) / 255.0
             if "tint" in how:  # a grey coat: shading kept, its typical colour made this one
                 to = np.array([int(how["tint"][i:i + 2], 16) / 255.0 for i in (1, 3, 5)])
                 pic = np.clip(pic * to / np.maximum(np.median(pic.reshape(-1, 3), axis=0), 1e-3), 0.0, 1.0)
             if "recolour" in how:
                 pic = recolour(pic, check_rules(how["recolour"]))
             new = Image.fromarray((pic * 255.0 + 0.5).astype(np.uint8))
+            if "A" in source.getbands():  # the cut-out of manes and tufts goes along
+                new.putalpha(source.getchannel("A"))
             buf = io.BytesIO()
             new.save(buf, "JPEG" if mime == "image/jpeg" else "PNG", **({"quality": 92} if mime == "image/jpeg" else {"optimize": True}))
             binary = replace_image(doc, binary, img, buf.getvalue())

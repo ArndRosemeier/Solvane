@@ -4,399 +4,399 @@
     323
   ],
   "drakeborn-f chain": [
-    405,
-    941
+    425,
+    861
   ],
   "drakeborn-f cloth": [
-    564,
-    1799
+    710,
+    2100
   ],
   "drakeborn-f leather": [
-    1169,
-    1311
+    1055,
+    1223
   ],
   "drakeborn-f plate": [
-    1156,
-    1590
+    1085,
+    1539
   ],
   "drakeborn-m base outfit": [
     215,
     260
   ],
   "drakeborn-m chain": [
-    342,
-    796
+    371,
+    756
   ],
   "drakeborn-m cloth": [
-    699,
-    1848
+    512,
+    1809
   ],
   "drakeborn-m leather": [
-    1160,
-    1027
+    865,
+    695
   ],
   "drakeborn-m plate": [
-    1202,
-    1996
+    1091,
+    1651
   ],
   "dwarf-f base outfit": [
     287,
     269
   ],
   "dwarf-f chain": [
-    462,
-    1009
+    325,
+    798
   ],
   "dwarf-f cloth": [
-    821,
-    1216
+    1600,
+    1294
   ],
   "dwarf-f leather": [
-    2273,
-    1466
+    2011,
+    1130
   ],
   "dwarf-f plate": [
-    1660,
-    1521
+    1879,
+    1524
   ],
   "dwarf-m base outfit": [
     263,
     275
   ],
   "dwarf-m chain": [
-    482,
-    725
+    351,
+    728
   ],
   "dwarf-m cloth": [
-    913,
-    939
+    1236,
+    977
   ],
   "dwarf-m leather": [
-    1385,
-    956
+    1159,
+    745
   ],
   "dwarf-m plate": [
-    1719,
-    1028
+    1821,
+    989
   ],
   "elf-f base outfit": [
     232,
     293
   ],
   "elf-f chain": [
-    487,
-    857
+    519,
+    601
   ],
   "elf-f cloth": [
-    1041,
-    2143
+    1311,
+    1955
   ],
   "elf-f leather": [
-    964,
-    1226
+    855,
+    879
   ],
   "elf-f plate": [
-    1493,
-    1879
+    1450,
+    1538
   ],
   "elf-m base outfit": [
     261,
     182
   ],
   "elf-m chain": [
-    281,
-    527
+    333,
+    492
   ],
   "elf-m cloth": [
-    1398,
-    1683
+    1200,
+    1724
   ],
   "elf-m leather": [
-    946,
-    705
+    696,
+    530
   ],
   "elf-m plate": [
-    1437,
-    1706
+    1380,
+    1428
   ],
   "giantkin-f base outfit": [
     406,
     594
   ],
   "giantkin-f chain": [
-    467,
-    2116
+    336,
+    1304
   ],
   "giantkin-f cloth": [
-    729,
-    2891
+    1161,
+    2329
   ],
   "giantkin-f leather": [
-    1240,
-    2712
+    1039,
+    1728
   ],
   "giantkin-f plate": [
-    1752,
-    3240
+    1517,
+    2032
   ],
   "giantkin-m base outfit": [
     283,
     492
   ],
   "giantkin-m chain": [
-    472,
-    1385
+    366,
+    1199
   ],
   "giantkin-m cloth": [
-    1172,
-    2446
+    1227,
+    2425
   ],
   "giantkin-m leather": [
-    942,
-    1949
+    767,
+    1187
   ],
   "giantkin-m plate": [
-    2020,
-    3131
+    1660,
+    2106
   ],
   "goblin-f base outfit": [
     213,
     257
   ],
   "goblin-f chain": [
-    527,
-    564
+    288,
+    380
   ],
   "goblin-f cloth": [
-    2070,
-    929
+    2148,
+    1005
   ],
   "goblin-f leather": [
-    1141,
-    662
+    1886,
+    648
   ],
   "goblin-f plate": [
-    2466,
-    678
+    2377,
+    708
   ],
   "goblin-m base outfit": [
     175,
     203
   ],
   "goblin-m chain": [
-    684,
-    404
+    434,
+    429
   ],
   "goblin-m cloth": [
-    1653,
-    745
+    1198,
+    697
   ],
   "goblin-m leather": [
-    912,
-    457
+    2154,
+    841
   ],
   "goblin-m plate": [
-    2205,
-    589
+    1868,
+    596
   ],
   "halfling-f base outfit": [
     292,
     302
   ],
   "halfling-f chain": [
-    558,
-    742
+    363,
+    457
   ],
   "halfling-f cloth": [
-    1435,
-    1039
+    1546,
+    1130
   ],
   "halfling-f leather": [
-    2081,
-    1086
+    2175,
+    1022
   ],
   "halfling-f plate": [
-    1853,
-    776
+    1895,
+    786
   ],
   "halfling-m base outfit": [
     289,
     211
   ],
   "halfling-m chain": [
-    626,
-    534
+    428,
+    409
   ],
   "halfling-m cloth": [
-    1180,
-    837
+    758,
+    665
   ],
   "halfling-m leather": [
-    1208,
-    968
+    1353,
+    948
   ],
   "halfling-m plate": [
-    1954,
-    853
+    1851,
+    833
   ],
   "human-f base outfit": [
     284,
     330
   ],
   "human-f chain": [
-    339,
-    1115
+    330,
+    830
   ],
   "human-f cloth": [
-    822,
-    1443
+    1057,
+    1255
   ],
   "human-f leather": [
-    1545,
-    1419
+    1311,
+    1102
   ],
   "human-f plate": [
-    1071,
-    1895
+    1031,
+    1533
   ],
   "human-m base outfit": [
     169,
     245
   ],
   "human-m chain": [
-    289,
-    839
+    308,
+    717
   ],
   "human-m cloth": [
-    802,
-    1996
+    556,
+    1768
   ],
   "human-m leather": [
-    983,
-    1219
+    788,
+    662
   ],
   "human-m plate": [
-    1086,
-    1782
+    1013,
+    1289
   ],
   "orc-f base outfit": [
     264,
     354
   ],
   "orc-f chain": [
-    255,
-    1303
+    285,
+    893
   ],
   "orc-f cloth": [
-    671,
-    2467
+    688,
+    2317
   ],
   "orc-f leather": [
-    1247,
-    1854
+    1082,
+    1246
   ],
   "orc-f plate": [
-    1227,
-    2082
+    1153,
+    1606
   ],
   "orc-m base outfit": [
     205,
     196
   ],
   "orc-m chain": [
-    313,
-    851
+    358,
+    828
   ],
   "orc-m cloth": [
-    690,
-    2003
+    416,
+    1996
   ],
   "orc-m leather": [
-    1078,
-    954
+    786,
+    687
   ],
   "orc-m plate": [
-    1241,
-    1775
+    1247,
+    1549
   ],
   "sylvan-f base outfit": [
     207,
     281
   ],
   "sylvan-f chain": [
-    352,
-    1051
+    379,
+    725
   ],
   "sylvan-f cloth": [
-    860,
-    2058
+    973,
+    1821
   ],
   "sylvan-f leather": [
-    1121,
-    1329
+    1072,
+    917
   ],
   "sylvan-f plate": [
-    1050,
-    1996
+    892,
+    1606
   ],
   "sylvan-m base outfit": [
     285,
     222
   ],
   "sylvan-m chain": [
-    256,
-    719
+    312,
+    704
   ],
   "sylvan-m cloth": [
-    694,
-    1699
+    586,
+    1760
   ],
   "sylvan-m leather": [
-    1065,
-    927
+    861,
+    774
   ],
   "sylvan-m plate": [
-    1123,
-    1690
+    1136,
+    1422
   ],
   "umbral-f base outfit": [
     185,
     267
   ],
   "umbral-f chain": [
-    357,
-    901
+    369,
+    667
   ],
   "umbral-f cloth": [
-    779,
-    1921
+    922,
+    1700
   ],
   "umbral-f leather": [
-    1179,
-    1204
+    1032,
+    958
   ],
   "umbral-f plate": [
-    1108,
-    1937
+    940,
+    1589
   ],
   "umbral-m base outfit": [
     287,
     230
   ],
   "umbral-m chain": [
-    253,
-    716
+    326,
+    701
   ],
   "umbral-m cloth": [
-    839,
-    1189
+    729,
+    1171
   ],
   "umbral-m leather": [
-    846,
-    1081
+    643,
+    881
   ],
   "umbral-m plate": [
-    1121,
-    1594
+    1116,
+    1321
   ]
 }

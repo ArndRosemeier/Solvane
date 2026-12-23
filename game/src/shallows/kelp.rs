@@ -70,7 +70,7 @@ fn ribbon(
     Ok(())
 }
 
-pub(super) fn model(seed: u64) -> EngineResult<Mesh> {
+pub(crate) fn model(seed: u64) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let mut rng = Rng::new(seed);
     let colors = match seed % 5 {
@@ -172,7 +172,7 @@ fn colony(m: &mut Mesh, root: Vec3, axis: Vec3, scale: f32) -> EngineResult<()> 
     Ok(())
 }
 
-pub(super) fn fan() -> EngineResult<Mesh> {
+pub(crate) fn fan() -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     m.set_surface_material(SurfaceMaterial::STONE.with_variation(119., 4.));
     basalt(&mut m, Vec3::new(-0.15, 0., 0.), 0.56, 0.561, 2.1)?;

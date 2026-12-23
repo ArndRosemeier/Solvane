@@ -9,12 +9,17 @@ modelling turnaround that Meta Muse drew from Solvane's concept sheets
 (`recipe.json`). No outside asset licence applies; fal's and OpenRouter's terms give the
 outputs to the project.
 
+Every creature made from a picture was built again on 2026-12-23 from its first, full-detail
+model: the light mesh is closed, and colour, relief, roughness and the shade in its folds are
+baked onto it (AssetGenerator's `docs/ASSETKIT.md`, "Bake it"). The dates below say when its
+shape and motion were made.
+
 | File | Bestiary creature | From |
 | --- | --- | --- |
 | `creature_slag_wing.glb` | slag_wing, young_lava_drake | AssetGenerator #284, original OpenAI concept to Hunyuan3D v3, 25 joints and five clips. |
 | `creature_frost_drake.glb` | frost_drake, crystal_wyrm | AssetGenerator #284, Slag-wing rig with a cold palette for scales, membranes and horn tips. |
 | `creature_mirror_thrall.glb` | mirror_thrall | Original procedural mirror and five clips. See below. |
-| `creature_earth_elemental.glb` | earth_elemental (summon) | AssetGenerator #269, built 2026-12-12 |
+| `creature_earth_elemental.glb` | earth_elemental (summon) | AssetGenerator, new model 2026-12-23 |
 | `creature_kiln_spark.glb` | kiln_spark (was the fire elemental summon, which is now a body of its element: `data/looks/summons.json`) | AssetGenerator #269 (`creature_fire_elemental`), built 2026-12-12 |
 | `creature_vault_gale.glb` | vault_gale (was the air elemental summon, which is now a body of its element: `data/looks/summons.json`) | AssetGenerator #269 (`creature_air_elemental`), built 2026-12-12 |
 | `creature_meltwater_shade.glb` | meltwater_shade (was the water elemental summon, which is now a body of its element: `data/looks/summons.json`) | AssetGenerator #269 (`creature_water_elemental`), built 2026-12-12 |
@@ -38,9 +43,9 @@ outputs to the project.
 | `creature_spectral_wraith.glb` | mist_wraith | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_pale_crown_banshee.glb` | weeping_banshee | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_murkwatcher.glb` | murkwatcher | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
-| `creature_vat_slime.glb`, `creature_vat_slime_purple.glb` | vat_slime | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
+| `creature_vat_slime.glb`, `creature_vat_slime_purple.glb` | vat_slime | AssetGenerator, new model 2026-12-23 |
 | `creature_lumen_slime.glb`, `creature_murk_slime.glb` | lumen_slime, murk_slime | AssetGenerator kit generator (creature.quadruped), 2026-12-10; WebP textures made PNG by `tools/creatures/plain_textures.py` |
-| `creature_feral_dog.glb`, `creature_cave_cricket.glb` | feral_dog, cave_cricket | as the slimes |
+| `creature_feral_dog.glb`, `creature_cave_cricket.glb` | feral_dog, cave_cricket | AssetGenerator, new models 2026-12-23 |
 | `creature_wharf_rat.glb`, `creature_wharf_rat_blacktail.glb` | wharf_rat, black_tail_rat | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_slate_gargoyle.glb`, `creature_slate_gargoyle_v2.glb` | stone_gargoyle | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_redjaw_gnoll_duskfang.glb` | redjaw_duskfang | AssetGenerator variant of the Redjaw gnoll, 2026-12-10 |
@@ -86,18 +91,15 @@ edge and the rear view in daylight and in a dark room using the pet demo.
 
 ## Relic expeditions
 
-The source for the four expedition models lives in [tools/creatures/relics](../../../tools/creatures/relics/).
-The scripts write AssetGenerator `prop.assembly` specs with bones, blended skins, procedural
+The source for `creature_tusk_mother_brakk.glb` lives in [tools/creatures/relics](../../../tools/creatures/relics/).
+The scripts write an AssetGenerator `prop.assembly` spec with bones, blended skins, procedural
 surfaces and animation keys. The regular creature graph plays the exported clips. The
-game runs no part of the generators.
+game runs no part of the generators. The mammoth plants her feet in a staggered gait, curls
+her trunk and drives her tusks upward on impact.
 
-- `brakk.py` builds `creature_tusk_mother_brakk.glb`. The mammoth plants her feet in a
-  staggered gait, curls her trunk and drives her tusks upward on impact.
-- `fang.py` builds `creature_high_hierophant_ssketh.glb` and `creature_naga_priestess.glb`.
-  Five joints pass a wave down each tail. Ssketh casts through the eye of his sceptre and
-  the priestess strikes with a pair of ritual knives.
-- The same design supplies `creature_scale_kin_spear_guard.glb`. His stance, spear thrust,
-  shield and Watch clip belong to a separate two-legged rig.
+The other three (`creature_high_hierophant_ssketh.glb`, `creature_naga_priestess.glb`,
+`creature_scale_kin_spear_guard.glb`) are AssetGenerator `mesh.source` creatures since 2026-12-23:
+change their specs there and run `ag.py generate`.
 
 Use a clean [AssetGenerator checkout](https://github.com/ArndRosemeier/AssetGenerator/tree/b4903f44e8db67d8103506707a85e3e0a1b12786)
 at the linked revision. The source scripts need Python, NumPy and Pillow. For the Blender
@@ -109,8 +111,7 @@ python3 -B tools/creatures/relics/build.py --ag ../AssetGenerator
 python3 -B tools/creatures/relics/build.py --ag ../AssetGenerator --generate
 ```
 
-Append `brakk`, `ssketh`, `priestess` or `guard` to limit either command. Both commands
-overwrite those creatures' generated JSON in AssetGenerator's `assets/specs/`. Inspect the
+Both commands overwrite the creature's generated JSON in AssetGenerator's `assets/specs/`. Inspect the
 body and animation sheets in its `assets/out/look/` before using `--generate`. That option
 runs Blender's export and round-trip checks and copies the finished GLBs here. Keep the
 speeds and `hit_at` in [creatures.json](../../../data/looks/creatures.json) in sync with

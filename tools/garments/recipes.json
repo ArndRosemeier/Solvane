@@ -464,7 +464,6 @@
     0.1
    ],
    "loose": 0.5,
-   "swing": true,
    "strap": true,
    "strength": 0.3,
    "texture": 512,
@@ -475,7 +474,8 @@
     ],
     "from": 0.985,
     "by": 0.62
-   }
+   },
+   "joint": "pelvis"
   },
   "hose": {
    "triangles": 6000,
@@ -775,6 +775,290 @@
     "#5b4431"
    ],
    "keep": []
+  },
+  "belt_leather": {
+   "region": "hips",
+   "triangles": 3500,
+   "layer": 6,
+   "clear": 0.028,
+   "dye": [
+    "#5b3320",
+    "#6d4028",
+    "#432418",
+    "#7a4c30"
+   ],
+   "trim": [],
+   "keep": [],
+   "span": [
+    0.86,
+    1.045
+   ],
+   "at": [
+    0,
+    0.02
+   ],
+   "free": [
+    0.03,
+    0.15,
+    0.15,
+    0.1
+   ],
+   "loose": 0.5,
+   "strap": true,
+   "strength": 0.3,
+   "texture": 512,
+   "joint": "pelvis"
+  },
+  "belt_plate": {
+   "region": "hips",
+   "triangles": 3500,
+   "layer": 6,
+   "clear": 0.034,
+   "dye": [
+    "#3a2a22",
+    "#4a352a",
+    "#2c201a"
+   ],
+   "trim": [
+    "#8f8f8c",
+    "#747472",
+    "#a9a9a6"
+   ],
+   "keep": [],
+   "span": [
+    0.89,
+    1.045
+   ],
+   "at": [
+    0,
+    0.02
+   ],
+   "free": [
+    0.03,
+    0.15,
+    0.15,
+    0.1
+   ],
+   "loose": 0.5,
+   "strap": true,
+   "strength": 0.3,
+   "texture": 512,
+   "joint": "pelvis"
+  },
+  "sash": {
+   "region": "hips",
+   "triangles": 4000,
+   "layer": 6,
+   "clear": 0.042,
+   "dye": [
+    "#8a6a35",
+    "#a07f45",
+    "#6d5228"
+   ],
+   "trim": [
+    "#6b6a62",
+    "#55564f"
+   ],
+   "keep": [],
+   "span": [
+    0.86,
+    1.08
+   ],
+   "at": [
+    0,
+    0.02
+   ],
+   "free": [
+    0.03,
+    0.15,
+    0.15,
+    0.1
+   ],
+   "loose": 0.5,
+   "swing": true,
+   "strap": true,
+   "strength": 0.3,
+   "texture": 512
+  },
+  "br_mail": {
+   "region": "arm_near",
+   "triangles": 3500,
+   "layer": 4.4,
+   "clear": 0.013,
+   "mirror": true,
+   "dye": [
+    "#73716f",
+    "#828281",
+    "#63605c",
+    "#979694"
+   ],
+   "trim": [],
+   "keep": [
+    "#3a2820",
+    "#4d3a2b",
+    "#2c201a"
+   ],
+   "free": [
+    0.02,
+    0.03,
+    0.03,
+    0.2
+   ],
+   "pose": {
+    "yaw": 0,
+    "along": [
+     0.134,
+     -0.16,
+     0.163
+    ],
+    "long": 0.232,
+    "at": [
+     0.4,
+     1.119,
+     0.063
+    ]
+   },
+   "strength": 0.6,
+   "texture": 512,
+   "form": {
+    "from": -0.172,
+    "to": -0.004,
+    "peak": 0.03,
+    "flare": 0.006,
+    "rim": 0.006
+   },
+   "reach": 0.16
+  },
+  "br_plate": {
+   "region": "arm_near",
+   "triangles": 3500,
+   "layer": 4.4,
+   "clear": 0.012,
+   "mirror": true,
+   "dye": [
+    "#73716f",
+    "#828281",
+    "#63605c",
+    "#979694"
+   ],
+   "trim": [],
+   "keep": [
+    "#27231f",
+    "#35312c",
+    "#4d3a2b"
+   ],
+   "free": [
+    0.003,
+    0.004,
+    0.06,
+    0.03
+   ],
+   "pose": {
+    "yaw": 0,
+    "along": [
+     0.134,
+     -0.16,
+     0.163
+    ],
+    "long": 0.34,
+    "at": [
+     0.357,
+     1.171,
+     0.01
+    ],
+    "roll": -90
+   },
+   "strength": 0.6,
+   "texture": 512,
+   "stiff": true,
+   "seen": 0.02,
+   "cut": [
+    [
+     [
+      0.134,
+      -0.16,
+      0.163
+     ],
+     -0.555,
+     -0.395
+    ]
+   ]
+  },
+  "gl_plate": {
+   "region": "hand",
+   "triangles": 7000,
+   "layer": 4.6,
+   "clear": 0.003,
+   "mirror": true,
+   "dye": [
+    "#73716f",
+    "#828281",
+    "#63605c",
+    "#979694"
+   ],
+   "trim": [],
+   "keep": [
+    "#27231f",
+    "#35312c",
+    "#4d3a2b"
+   ],
+   "free": [
+    0.02,
+    0.08,
+    0.05,
+    0.25
+   ],
+   "pose": {
+    "yaw": 0,
+    "along": [
+     0.125,
+     -0.19,
+     0.18
+    ],
+    "long": 0.36,
+    "at": [
+     0.462,
+     1.03,
+     0.145
+    ]
+   },
+   "hides": "hand",
+   "strength": 0.6,
+   "texture": 512,
+   "fingers": true,
+   "reach": 0.05,
+   "cut": [],
+   "stiff": true,
+   "seen": 0.02
+  },
+  "sleeves": {
+   "of": "gambeson",
+   "triangles": 2200,
+   "layer": 3.0,
+   "clear": 0.004,
+   "hug": 0.005,
+   "mirror": true,
+   "cloth": true,
+   "strength": 0.85,
+   "texture": 512,
+   "drawn": {
+    "rough": 0.9
+   },
+   "cut": [
+    [
+     "x",
+     0.25,
+     9
+    ]
+   ],
+   "dye": [],
+   "trim": [],
+   "keep": [],
+   "tone": [
+    0.36,
+    0.29,
+    0.25
+   ]
   }
  }
 }

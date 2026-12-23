@@ -1429,10 +1429,16 @@ impl NearTowns {
     /// Only wait for towns the arrival camera can see. An old town
     /// unloading elsewhere must not hold up the new one.
     pub fn ready_near(&self, feet: Vec3) -> bool {
-        self.stage
-            .iter()
-            .enumerate()
-            .all(|(k, s)| matches!(s, Stage::Drawn(_)) || self.dist(&[feet], k) >= NEAR_M)
+        self.missing_near(feet).is_none()
+    }
+
+    /// The first town near `feet` that is not in yet.
+    pub fn missing_near(&self, feet: Vec3) -> Option<String> {
+        let k = (0..self.stage.len()).find(|&k| {
+            !matches!(self.stage[k], Stage::Drawn(_)) && self.dist(&[feet], k) < NEAR_M
+        })?;
+        let town = self.towns.towns[k].place;
+        Some(self.towns.land.map.places[town].id.clone())
     }
 
     fn pending_near(&self, feet: Vec3) -> bool {

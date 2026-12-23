@@ -184,6 +184,12 @@ Use the existing asset recolouring path. Share the base shape, motion and detail
 
 Repeat the kit with different species mixes, palettes, water clarity and depth bands in other regions. Keep shoals in water, clear of the shore, hulls, solid reef and each other. Let small decorative fish live locally. Reserve shared simulation for catches, enemies and changes that affect players. Stream nearby detail, reduce distant motion and bound the cost per visible patch. A harbour full of swimmers must still leave room for a fight.
 
+### Open water in 0.801
+
+The coast kit now streams across Veridia. The [terrain survey](../game/src/land/seabed.rs) samples a world-seeded 32 m grid. A rock belongs to the tile containing its anchor. On submerged ground a low shelf can form in 3 m of water. From 9 m down a bank can carry a short two-ended cave. A 5 by 5 survey checks ground slope, depth and clearance. The same closed mesh supplies the inside floor, ceiling, rim and upper bed for drawing and collision. The underlying terrain remains continuous. The channels stay flooded and have no air pocket.
+
+Reef outcrops, scroll corals, kelp, fans and grass use shared models. Deep banks grow sparser, pale fans. Freshwater has grass and rock without marine colonies. [Nearby schools](../game/src/shallows/waters.rs) use a shared library of swim poses. The corners between candidate reefs leave room for fish to flee. Each client handles these decorative fish locally. Existing dive objectives, dungeon pools and the original beach school keep their own placement.
+
 ## Four adventures that meet underwater
 
 **A Thoroughly Waterproof Contract.** A merchant drops a book into the harbour. He guarantees the binding. Follow silver tails over a sandy lane to a book held open by a clam. The pages are pulp, but pressure marks on the brass cover record shipments of machinery. Bring an impression to Rissa. If you have joined the night crew, she makes a rubbing for them. Either way, Boro recognises a valve order for a street below present sea level.

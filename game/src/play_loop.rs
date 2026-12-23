@@ -4631,8 +4631,12 @@ impl PlayLoop {
             solvane_game::ability_sweep::show::frame(world, s, host, who, now, &ground)?;
         }
         if let Some(s) = self.look_sweep.as_mut() {
-            let loaded = !arrival.waiting() && self.towns.ready_near(feet);
-            let here = solvane_game::look_sweep::Here { continent, gate: &self.gate, loaded, feet, me };
+            let land = arrival.waiting().then(|| {
+                let of = world.stream().and_then(|s| s.waiting_for());
+                format!("the land ({})", of.unwrap_or("the body"))
+            });
+            let missing = land.or_else(|| self.towns.missing_near(feet));
+            let here = solvane_game::look_sweep::Here { continent, gate: &self.gate, missing, feet, me };
             s.frame(world, host, who, &here)?;
         }
         if let Some(c) = climb_check.as_mut() {

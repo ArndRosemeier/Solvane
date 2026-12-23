@@ -198,7 +198,7 @@
           "chest": ["tailored/robe"],
           "wrists": [],
           "hands": [],
-          "waist": ["tailored/belt"],
+          "waist": ["tailored/sash"],
           "legs": ["tailored/hose"],
           "feet": ["tailored/shoe"]
         }
@@ -218,7 +218,7 @@
           "chest": ["tailored/tunic", "tailored/jerkin"],
           "wrists": ["tailored/br_leather"],
           "hands": ["tailored/gl_leather"],
-          "waist": ["tailored/belt"],
+          "waist": ["tailored/belt_leather"],
           "legs": ["tailored/hose"],
           "feet": ["tailored/boots"]
         }
@@ -235,8 +235,8 @@
         "slots": {
           "head": ["tailored/coif"],
           "shoulders": ["tailored/sh_mail"],
-          "chest": ["tailored/hauberk"],
-          "wrists": ["tailored/br_leather"],
+          "chest": ["tailored/sleeves", "tailored/hauberk"],
+          "wrists": ["tailored/br_mail"],
           "hands": ["tailored/gl_leather"],
           "waist": ["tailored/belt"],
           "legs": ["tailored/hose"],
@@ -255,10 +255,10 @@
         "slots": {
           "head": ["tailored/helm"],
           "shoulders": ["tailored/sh_plate"],
-          "chest": ["tailored/hauberk", "tailored/cuirass"],
-          "wrists": ["tailored/br_leather"],
-          "hands": ["tailored/gl_leather"],
-          "waist": ["tailored/belt"],
+          "chest": ["tailored/sleeves", "tailored/hauberk", "tailored/cuirass"],
+          "wrists": ["tailored/br_plate"],
+          "hands": ["tailored/gl_plate"],
+          "waist": ["tailored/belt_plate"],
           "legs": ["tailored/hose", "tailored/cuisse"],
           "feet": ["tailored/sabaton"]
         }

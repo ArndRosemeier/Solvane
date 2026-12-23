@@ -827,9 +827,9 @@ mod tests {
         let mut files = std::collections::BTreeSet::new();
         for (kind, joints) in [
             ("tusk_mother_brakk", ["trunk", "hind_foot.L"]),
-            ("high_hierophant_ssketh", ["wrist.R", "tail4"]),
-            ("naga_priestess", ["wrist.R", "tail4"]),
-            ("scale_kin_spear_guard", ["tail", "leg_foot.R"]),
+            ("high_hierophant_ssketh", ["hand_r", "tail6"]),
+            ("naga_priestess", ["hand_r", "tail6"]),
+            ("scale_kin_spear_guard", ["shield", "foot_r"]),
         ] {
             let ids = looks.models_of(kind).unwrap();
             assert!(!ids.is_empty(), "{kind}");
@@ -1014,7 +1014,7 @@ mod tests {
 
     /// The files among `files` whose creature faces -Z (head behind the middle of its skeleton), so
     /// it walks backwards: the game walks a creature along +Z (yaw 0). AssetGenerator's kit
-    /// creatures (feral dog, cave cricket, slimes) faced -Z until 2026-12-12 (the mangy cur).
+    /// creatures (then the feral dog, cave cricket and slimes) faced -Z until 2026-12-12 (the mangy cur).
     fn facing_backwards(files: impl IntoIterator<Item = PathBuf>) -> Vec<String> {
         let mut backwards = Vec::new();
         for file in files {
@@ -1039,12 +1039,12 @@ mod tests {
     }
 
     #[test]
-    fn the_kit_creatures_face_forward() {
+    fn the_dog_and_the_cricket_face_forward() {
         let assets = solvane_base::repo::game().join("assets/creatures");
-        let kit = ["creature_feral_dog", "creature_cave_cricket"]
+        let files = ["creature_feral_dog", "creature_cave_cricket"]
             .map(|id| assets.join(format!("{id}.glb")));
         assert_eq!(
-            facing_backwards(kit),
+            facing_backwards(files),
             Vec::<String>::new(),
             "they walk backwards"
         );
