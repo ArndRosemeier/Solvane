@@ -224,6 +224,7 @@ fn dais(room: &mut Room, end: f32) -> EngineResult<()> {
 
 pub(super) fn scriptorium(w: &Warren) -> EngineResult<Room> {
     let mut room = Room::new(w, "scriptorium")?;
+    room.floor_rough = 0.62; // the one dry room
     let mut rng = Rng::new(304);
     let colors = [rgb(112, 100, 92), rgb(80, 72, 70), rgb(84, 74, 120)];
     room.pave(w, [8., 8.], 1.2, colors, |x, z| x.abs() < 7.3 && z.abs() < 7.3)?;

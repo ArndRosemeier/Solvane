@@ -85,6 +85,9 @@ pub(in crate::dungeon) struct Academy {
 struct Room {
     at: Place,
     m: Casting,
+    /// The paving, and how rough it is: low where the sea seeps in.
+    floor: Mesh,
+    floor_rough: f32,
     sea: Mesh,
     curtain: Mesh,
     arcs: Mesh,
@@ -161,8 +164,25 @@ impl Room {
                 let tip = (Y + X * self.rng.range([-0.012, 0.012]) + Z * self.rng.range([-0.012, 0.012])).normalize();
                 let side = tip.cross(Z).normalize();
                 let h = size * 0.5 - 0.012;
-                add_turned_box(&mut self.m.stone, v(x, lift - 0.06, z), [side, tip, side.cross(tip)], v(h, 0.06, h), c)?;
+                add_turned_box(&mut self.floor, v(x, lift - 0.06, z), [side, tip, side.cross(tip)], v(h, 0.06, h), c)?;
+                if self.rng.f32() < 0.13 {
+                    self.pages(v(x, lift, z), h)?;
+                }
             }
+        }
+        Ok(())
+    }
+
+    /// Leaves of the library, where the water dropped them.
+    fn pages(&mut self, p: Vec3, spread: f32) -> EngineResult<()> {
+        for i in 0..2 + (self.rng.f32() * 4.) as usize {
+            let [x, z] = [0; 2].map(|_| self.rng.range([-spread, spread]));
+            let along = round(self.rng.range([0., TAU]));
+            let up = (Y + along * self.rng.range([-0.05, 0.05])).normalize();
+            let side = up.cross(along).normalize();
+            let tint = dimmed(rgb(214, 202, 170), self.rng.range([0.5, 0.95]));
+            let half = v(0.11, 0.004, 0.16);
+            add_turned_box(&mut self.m.cloth, p + v(x, 0.022 + 0.011 * i as f32, z), [side, up, side.cross(up)], half, tint)?;
         }
         Ok(())
     }
@@ -171,6 +191,8 @@ impl Room {
         Self {
             at,
             m: Casting::default(),
+            floor: Mesh::new(),
+            floor_rough: 0.24,
             sea: Mesh::new(),
             curtain: Mesh::new(),
             arcs: Mesh::new(),
@@ -200,6 +222,14 @@ impl Room {
                     material: look(kind, self.at.position),
                 });
             }
+        }
+        if self.floor.face_count() > 0 {
+            finish::marble()?.apply_triplanar(&mut self.floor)?;
+            self.floor.set_surface_material(SurfaceMaterial {
+                roughness: self.floor_rough,
+                ..Default::default()
+            });
+            batches.push((self.floor.prepare(), vec![self.at]));
         }
         if self.m.stone.face_count() > 0 {
             finish::marble()?.apply_triplanar(&mut self.m.stone)?;

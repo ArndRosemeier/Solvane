@@ -66,8 +66,13 @@ fn siphon(room: &mut Room) -> EngineResult<()> {
         rib(&mut room.m.bronze, [(top + d * 1.2 + Y * 0.5, 0.18), (top + d * 4.6 + Y * 2.4, 0.22), (top + d * 9. + Y * 6.5, 0.22), (top + d * 16. + Y * 12.4, 0.26)], tarnish())?;
     }
     let core = Y * 14.;
-    shard(&mut room.m.light, core, core + Y * 3.6, 1.1, dimmed(sapphire(), 0.3))?;
-    shard(&mut room.m.light, core, core - Y * 3.2, 1.1, dimmed(sapphire(), 0.3))?;
+    // Grown crystals through one heart, each a shade of its own.
+    for (i, (lean, long, r)) in [(0.05, 3.6, 0.95), (0.2, 2.9, 0.72), (0.27, 2.5, 0.6), (0.22, 3.1, 0.66), (0.34, 1.9, 0.5)].into_iter().enumerate() {
+        let d = round(2.4 * i as f32) * (lean * long);
+        let tint = dimmed(sapphire(), 0.16 + 0.07 * (i % 3) as f32);
+        shard(&mut room.m.light, core - d * 0.3 - Y * 0.4, core + d + Y * long, r, tint)?;
+        shard(&mut room.m.light, core + d * 0.3 + Y * 0.3, core + v(d.z, 0., -d.x) - Y * (long * 0.9), r * 0.94, tint)?;
+    }
     for i in 0..9 {
         let d = round(TAU * i as f32 / 9. + 0.3);
         let lift = Y * room.rng.range([-1.3, 1.3]);

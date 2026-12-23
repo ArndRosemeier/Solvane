@@ -6,6 +6,7 @@ pub(super) fn build(w: &Warren, height: &dyn Fn(f32, f32) -> f32) -> EngineResul
     let mouth = w.mouths().next().ok_or_else(|| bad("the academy has no mouth"))?;
     let at = Vec3::from_array(mouth.at);
     let mut room = Room::at(Place::new(at.x, at.y, at.z).with_yaw_deg(90.), 0x5ea);
+    room.floor_rough = 0.5;
     portal(&mut room)?;
     landing(w, &mut room)?;
     // The lowest ground within `r` metres of a spot of the shore.
