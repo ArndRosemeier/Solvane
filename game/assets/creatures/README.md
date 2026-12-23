@@ -12,7 +12,12 @@ outputs to the project.
 Every creature made from a picture was built again on 2026-12-23 from its first, full-detail
 model: the light mesh is closed, and colour, relief, roughness and the shade in its folds are
 baked onto it (AssetGenerator's `docs/ASSETKIT.md`, "Bake it"). The dates below say when its
-shape and motion were made.
+shape and motion were made. Where a creature falls, its Death clip ends with the body gone limp
+on the ground (`"rest": true` in its spec; not the slimes, which melt).
+
+Ghosts are ordinary models here. What makes them see-through, glowing at the edges and torn at the
+hem is the `ghost` look of their model in `data/looks/creatures.json` (Engine's `BodyFx::ghost`),
+with their mist and glowing eyes as `volumes` beside it.
 
 | File | Bestiary creature | From |
 | --- | --- | --- |
@@ -42,7 +47,8 @@ shape and motion were made.
 | `creature_highland_spirit.glb` | highland_spirit | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_spectral_wraith.glb` | mist_wraith | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
 | `creature_pale_crown_banshee.glb` | weeping_banshee | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
-| `creature_murkwatcher.glb` | murkwatcher | AssetGenerator, rebuilt 2026-12-12 (leg IK fix, AG PR 268) |
+| `creature_blood_wraith.glb` | blood_wraith | AssetGenerator, a hood over a skull and ribbed armour |
+| `creature_murkwatcher.glb` | murkwatcher | AssetGenerator, new model 2026-12-23 |
 | `creature_vat_slime.glb`, `creature_vat_slime_purple.glb` | vat_slime | AssetGenerator, new model 2026-12-23 |
 | `creature_lumen_slime.glb`, `creature_murk_slime.glb` | lumen_slime, murk_slime | AssetGenerator kit generator (creature.quadruped), 2026-12-10; WebP textures made PNG by `tools/creatures/plain_textures.py` |
 | `creature_feral_dog.glb`, `creature_cave_cricket.glb` | feral_dog, cave_cricket | AssetGenerator, new models 2026-12-23 |

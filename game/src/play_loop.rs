@@ -2859,7 +2859,7 @@ impl PlayLoop {
         mb.fx.update(
             world,
             mb.entity,
-            creature_models.looks.volumes_of(&m.creature, &mb.model),
+            creature_models.looks.medium_of(&m.creature, &mb.model),
             f,
             o.yaw_deg,
             look.scale,

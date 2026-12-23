@@ -2,6 +2,27 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.807 (2026-12-23)
+
+All open land polished (#883).
+
+- The 17 newer regions each have their own ground, trees, air and water colour, after concept pictures (`calibration/regions/concepts`): fir and spruce woods in the north, a golden canopy over Vael-Root, palms and acacias in the south, black rock and emerald Veil-fire in the Veil-Scarred Basin, golden meadows on the coasts.
+- Snow lies on trees, rocks, roofs and camps in the cold regions, and stays off what people wear and carry.
+- Mountains are broken ribs of rock with bare chutes between them. From afar they looked like rows of blue pencils.
+- Loose stones are broken blocks in the colour of the ground they lie on. They looked like small paper tents.
+- Two regions meet in patches of both grounds instead of one smear hundreds of metres wide.
+- Bushes stand in thickets with open ground between them, and keep their leaves far away. Dry tussocks grow on the high heaths. Oaks and chestnuts have long ragged bark.
+- 46 models of camps, pockets and landmarks are whole again. They had thousands of tiny cracks through which the sky showed.
+
+## 0.806 (2026-12-23)
+
+Ghosts look like ghosts, and the dead lie on the ground.
+
+- Twelve kinds of spirits, wraiths and banshees are made of light and thin air. You see through them, their edges glow, their hems are torn and drift, mist hangs round them and their eyes burn in the hood. They stood there like plain statues before.
+- The murkwatcher is new: a barnacled, many-eyed head over a fanged mouth, with two clawed feelers and eight tentacles that all move. It has a new portrait, and so has the blood wraith.
+- Fallen creatures go limp and come to rest on the ground. In most kinds a stiff leg, a wing or a raised weapon held the body in the air. 58 models are built again.
+- The spear-guard no longer leaves a toe behind when it falls, nor the skeleton a rag of its cloth.
+
 ## 0.805 (2026-12-23)
 
 New weapons, shields and spell effects (#879).

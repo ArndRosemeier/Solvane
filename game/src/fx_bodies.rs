@@ -7,6 +7,11 @@
 //! Volumes are drawn only near the camera ([`NEAR_M`]): far off the carrier
 //! alone shows. They fade in when the body comes near and fade out when it
 //! dies ([`FADE_DIE_S`]) or goes away.
+//!
+//! A spirit's own body can be a ghost too ([`GhostLook`], Engine
+//! `BodyLook::Ghost`): its model stands there in light and thin air instead
+//! of being drawn solid. It fades like the volumes, so it goes unseen past
+//! [`NEAR_M`] and is never drawn as a far body.
 
 use engine::prelude::*;
 use serde::Deserialize;
@@ -41,6 +46,10 @@ pub struct VolumeLook {
     /// with its clips; the veil follows it). Only the place of the bone's joint (its head) is used.
     #[serde(default)]
     pub bone: Option<String>,
+    /// `at` is in the bone's own turning frame (y along the bone), not the
+    /// body's: eyes stay in a head that looks round.
+    #[serde(default)]
+    pub in_bone: bool,
     pub radius: f32,
     /// A standing capsule this long (the straight part), 0 a ball.
     #[serde(default)]
@@ -72,6 +81,56 @@ pub struct VolumeLook {
     /// How far it drifts round its place (metres), slowly.
     #[serde(default)]
     pub sway: f32,
+}
+
+/// A body that is a ghost: how its model shows through the air.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GhostLook {
+    /// sRGB colour of its light and its cloth.
+    pub color: [u8; 3],
+    /// How much of what is behind it one layer hides, 0 to 1: a pale spirit
+    /// about 0.3, a wraith of smoke 0.8.
+    pub density: f32,
+    /// Light of its edges and of the currents in it (linear, like emission).
+    pub glow: f32,
+    /// The height (metres before the model's `scale`) below which it frays
+    /// into wisps; 0 for one that is whole to its feet.
+    #[serde(default)]
+    pub fray_m: f32,
+}
+
+impl GhostLook {
+    pub fn validate(&self) -> Result<(), String> {
+        if !(0.0..=1.0).contains(&self.density) {
+            return Err(format!("density must be 0 to 1, got {}", self.density));
+        }
+        for (name, v) in [("glow", self.glow), ("fray_m", self.fray_m)] {
+            if !(v.is_finite() && v >= 0.0) {
+                return Err(format!("{name} must be 0 or more, got {v}"));
+            }
+        }
+        Ok(())
+    }
+
+    /// The Engine look on `entity`, drawn at `scale`, faded to `fade`.
+    pub fn look(&self, entity: EntityId, scale: f32, fade: f32) -> BodyFx {
+        let [r, g, b] = self.color;
+        BodyFx {
+            glow: self.glow,
+            ..BodyFx::ghost(entity, rgb(r, g, b))
+        }
+        .density(self.density)
+        .fray(self.fray_m * scale)
+        .amount(fade.clamp(0.0, 1.0))
+    }
+}
+
+/// What a body is besides its solid model.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Medium<'a> {
+    pub volumes: &'a [VolumeLook],
+    pub ghost: Option<&'a GhostLook>,
 }
 
 fn one() -> f32 {
@@ -116,10 +175,11 @@ impl VolumeLook {
     }
 }
 
-/// The volumes of one living (or dying) body.
+/// The volumes and the ghost look of one living (or dying) body.
 #[derive(Default)]
 pub struct FxBody {
     ids: Vec<FxVolumeId>,
+    ghost: Option<BodyFxId>,
     fade: f32,
 }
 
@@ -131,7 +191,7 @@ impl FxBody {
         &mut self,
         world: &mut World,
         entity: EntityId,
-        looks: &[VolumeLook],
+        medium: Medium,
         feet: Vec3,
         yaw_deg: f32,
         scale: f32,
@@ -140,7 +200,8 @@ impl FxBody {
         dt: f32,
         seed: u32,
     ) -> EngineResult<()> {
-        if looks.is_empty() {
+        let looks = medium.volumes;
+        if looks.is_empty() && medium.ghost.is_none() {
             return Ok(());
         }
         let near = crate::fx::viewer_m(world, feet) < NEAR_M;
@@ -155,6 +216,9 @@ impl FxBody {
         } else {
             (self.fade - rate * dt).max(goal)
         };
+        if let Some(g) = medium.ghost {
+            self.show_ghost(world, g.look(entity, scale, self.fade).seed(seed))?;
+        }
         if self.fade <= 0.0 {
             self.remove(world);
             return Ok(());
@@ -169,9 +233,13 @@ impl FxBody {
             }
         }
         for (i, (l, id)) in looks.iter().zip(&self.ids).enumerate() {
-            let base = match &l.bone {
-                Some(b) => world.bone_transform(entity, b)?.w_axis.truncate(),
-                None => feet,
+            let (base, turn) = match &l.bone {
+                Some(b) => {
+                    let m = world.bone_transform(entity, b)?;
+                    let own = m.to_scale_rotation_translation().1;
+                    (m.w_axis.truncate(), if l.in_bone { own } else { turn })
+                }
+                None => (feet, turn),
             };
             let k = i as f32 * 1.7 + seed as f32 * 0.37;
             let drift = Vec3::new((time * 0.7 + k).sin(), 0.0, (time * 0.53 + k).cos()) * l.sway;
@@ -190,8 +258,29 @@ impl FxBody {
         Ok(())
     }
 
-    /// Takes its volumes out of the world (the body is gone).
+    /// Puts the ghost look on its body. The model itself is never drawn, so
+    /// a ghost that has faded away needs no look to stay unseen.
+    fn show_ghost(&mut self, world: &mut World, look: BodyFx) -> EngineResult<()> {
+        world.set_unseen(look.entity, true)?;
+        if look.amount <= 0.0 {
+            return Ok(());
+        }
+        match self.ghost {
+            Some(id) => {
+                if let Some(cur) = world.body_fx_mut().get_mut(id) {
+                    *cur = look;
+                }
+            }
+            None => self.ghost = Some(world.body_fx_mut().spawn(look)?),
+        }
+        Ok(())
+    }
+
+    /// Takes its volumes and its look out of the world (the body is gone).
     pub fn remove(&mut self, world: &mut World) {
+        if let Some(id) = self.ghost.take() {
+            world.body_fx_mut().remove(id);
+        }
         for id in self.ids.drain(..) {
             world.fx_volumes_mut().remove(id);
         }

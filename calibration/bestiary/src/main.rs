@@ -17,7 +17,7 @@ use engine::prelude::*;
 use solvane_game::bodies::{model_extent, CreatureModels};
 use solvane_game::character::load_model;
 use solvane_game::encounters::CreatureLooks;
-use solvane_game::fx_bodies::FxBody;
+use solvane_game::fx_bodies::{FxBody, Medium};
 use std::path::PathBuf;
 
 const GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../game");
@@ -169,7 +169,10 @@ fn main() -> EngineResult<()> {
             fx.update(
                 world,
                 *e,
-                &look.volumes,
+                Medium {
+                    volumes: &look.volumes,
+                    ghost: look.ghost.as_ref(),
+                },
                 *at,
                 0.0,
                 look.scale,
