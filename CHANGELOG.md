@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.829 (2026-12-23)
+
+Every dungeon, delve and hollow has its own stone, rooms and light (#901).
+
+- Six delves and twelve hollows each have a stone, a way of building and a mix of rooms of their own: brick cellars, salt domes, clefts of copper ore, lancet passages under bells, basalt columns, root galleries. The twelve hollows each have their own lamps and air.
+- The wings of the Hollow Sun, the Root Maw, Bel-Khaz, the Shattered Fang, the Underways and the Under-Vaults are built and lined differently from each other, so one can tell where one is.
+- Twelve new wall and floor stones, and a tint for each place on top (Engine 0.501). Loose stones take the colour of the room they lie in.
+- A wing in a dungeon's file can say how it is built and lined (`build`, `lining`); rooms of one stone share their boxes, so all places together use well under the 256 there are.
+- Ramps, a pool, patrols and roofs were fitted to the new rooms. Patrols in Gnollcrag and Bel-Khaz no longer brush the rock.
+
 ## 0.828 (2026-12-23)
 
 The beaches have real waves, and the sea is livelier under water (#907).

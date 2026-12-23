@@ -11,8 +11,8 @@
   ],
   "wings": [
     {"name": "The Waterfall Forecourt & Serpent Steps", "levels": [35, 40], "pieces": ["forecourt", "serpent_steps"]},
-    {"name": "The Drowned Sluice-Temples", "levels": [38, 45], "pieces": ["jade_locks", "forecourt_to_jade_locks", "sluice_vault", "jade_locks_to_sluice_vault", "shale", "salt_drain", "spillway"]},
-    {"name": "The Hall of Shed Scales", "levels": [41, 46], "pieces": ["shed_scales", "split_stair", "forecourt_to_shed_scales", "shed_scales_to_split_stair", "sluice_vault_to_split_stair", "winding_house", "winder", "reflux"]},
+    {"name": "The Drowned Sluice-Temples", "lining": "mossy_temple", "build": { "way": { "section": "trapeze" }, "rock": { "kind": "dressed", "bed_m": 1.6, "joint_m": 3.2, "wear": 0.08 } }, "levels": [38, 45], "pieces": ["jade_locks", "forecourt_to_jade_locks", "sluice_vault", "jade_locks_to_sluice_vault", "shale", "salt_drain", "spillway"]},
+    {"name": "The Hall of Shed Scales", "build": { "room": { "plan": "box", "roof": "steps", "spring": 0.4, "steps": 4 }, "way": { "section": "steps" }, "rock": { "kind": "dressed", "bed_m": 1.6, "joint_m": 3.2, "wear": 0.05 } }, "levels": [41, 46], "pieces": ["shed_scales", "split_stair", "forecourt_to_shed_scales", "shed_scales_to_split_stair", "sluice_vault_to_split_stair", "winding_house", "winder", "reflux"]},
     {"name": "The Open-Air Rift-Altar Summit", "levels": [45, 48], "pieces": ["watch", "east_lip", "north_lip", "rift_altar", "breach", "rim", "return_wall", "high_course", "lost_course"]}
   ],
   "pools": [
@@ -28,7 +28,7 @@
     {"id": "split_stair", "kind": "chamber", "at": [4048, 80, 7063], "size": [15, 16, 13], "pillars": []},
     {"id": "rift_altar", "kind": "chamber", "at": [3970, 132, 7080], "size": [30, 28, 30], "pillars": []},
     {"id": "forecourt_to_jade_locks", "kind": "tunnel", "points": [[3907, 72, 7080], [3920.75, 72, 7091.62], [3950.49, 72, 7116.74], [3965, 72, 7129]], "width_m": 10, "height_m": 8},
-    {"id": "forecourt_to_shed_scales", "kind": "tunnel", "points": [[3907, 72, 7080], [3920.41, 72, 7067.99], [3955.38, 79.7, 7036.68], [3974, 79, 7020]], "width_m": 10, "height_m": 8},
+    {"id": "forecourt_to_shed_scales", "kind": "tunnel", "points": [[3907, 72, 7080], [3920.41, 72, 7067.99], [3947, 79.75, 7044.5], [3974, 79, 7020]], "width_m": 10, "height_m": 8},
     {"id": "jade_locks_to_sluice_vault", "kind": "tunnel", "points": [[3965, 72, 7129], [3983.73, 72, 7132.21], [4010.36, 68, 7136.78], [4035, 68, 7141]], "width_m": 10, "height_m": 8},
     {"id": "shed_scales_to_split_stair", "kind": "tunnel", "points": [[3974, 79, 7020], [3995.62, 79.42, 7032.56], [4032.44, 80, 7053.96], [4048, 80, 7063]], "width_m": 10, "height_m": 8},
     {"id": "sluice_vault_to_split_stair", "kind": "tunnel", "points": [[4035, 68, 7141], [4039.11, 68, 7116.34], [4045.04, 80, 7080.76], [4048, 80, 7063]], "width_m": 10, "height_m": 8},
