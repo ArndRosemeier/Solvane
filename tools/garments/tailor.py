@@ -689,16 +689,52 @@ def new_skirt(points, tris, full, at, how):
     neither hang nor swing as one cloth. The folds come back as its relief.
     Returns the points, the triangles and the first point of the new skirt."""
     worn = at(points)
-    low = np.where(on_arm(worn, 0.0), -1.0, how["from"] - worn[:, 1])
+    arm = lambda p: on_arm(p, 0.0) & (np.abs(p[:, 0]) > 0.36)  # not the hips  # noqa: E731
+    low = np.where(arm(worn), -1.0, how["from"] - worn[:, 1])
     points, tris, _ = cut_off(points, tris, points, low)
     keep, back = np.unique(tris, return_inverse=True)
     points, tris = points[keep], back.reshape(-1, 3)
     worn = at(full)
-    below = (worn[:, 1] < how["from"] + 0.03) & ~on_arm(worn, 0.0)
+    below = (worn[:, 1] < how["from"] + 0.03) & ~arm(worn)
     # In the model's own space, upright as the body is.
     slope, base = np.polyfit(worn[below][:, 1], full[below][:, 1], 1)
     sheet, more = drape.skirt(full[below], slope * how["from"] + base, slope * how["to"] + base, slope, how)
+    if how.get("sewn"):
+        points, tris = sewn_on(points, tris, sheet, how.get("around", 96), slope, np.abs(at(points)[:, 1] - how["from"]) < 1e-3)
     return np.concatenate([points, sheet]), np.concatenate([tris, more + len(points)]), len(points)
+
+
+def sewn_on(points, tris, sheet, around, metre, on_cut):
+    """The cut edge of the top moved onto the skirt's first ring, with a point
+    wherever the ring has one, so that no seam shows between the two. A strip of
+    the top goes on behind the skirt, which moves a little against it."""
+    ring = sheet[:around]
+    e = np.concatenate([tris[:, [0, 1, 2]], tris[:, [1, 2, 0]], tris[:, [2, 0, 1]]])
+    _, index, count = np.unique(np.sort(e[:, :2], 1), axis=0, return_inverse=True, return_counts=True)
+    open_ = (count[index.reshape(-1)] == 1) & on_cut[e[:, 0]] & on_cut[e[:, 1]]
+    edge = np.unique(e[open_][:, :2])
+    spot = np.full(len(points), -1)
+    far, near = cKDTree(ring).query(points[edge])
+    edge, near = edge[far < 0.1 * np.ptp(ring[:, 0])], near[far < 0.1 * np.ptp(ring[:, 0])]  # not a sleeve's
+    spot[edge] = near
+    open_ &= (spot[e[:, 0]] >= 0) & (spot[e[:, 1]] >= 0)
+    gone = {tuple(sorted(t)) for t in e[open_].tolist()}
+    kept = [t for t in tris.tolist() if tuple(sorted(t)) not in gone]
+    behind = ring + unit((np.median(ring, 0) - ring) * [1, 0, 1]) * 0.005 * metre - [0, 0.02 * metre, 0]
+    points = np.concatenate([points, ring, behind])  # its own copy: the skirt is a mesh of its own
+    base = len(points) - 2 * around
+    k, after = np.arange(around), (np.arange(around) + 1) % around
+    strip = [np.stack([k, after, k + around], 1), np.stack([after, after + around, k + around], 1)]
+    for a, b, c in e[open_].tolist():
+        step = (spot[b] - spot[a] + around // 2) % around - around // 2
+        way = 1 if step > 0 else -1
+        for k in range(abs(step)):
+            kept.append([base + (spot[a] + k * way) % around, base + (spot[a] + (k + 1) * way) % around, c])
+    tris = np.array(kept)
+    move = np.concatenate([np.where(spot >= 0, base + spot, np.arange(len(spot))), base + np.arange(2 * around)])
+    tris = np.concatenate([move[tris], *(base + t for t in strip)])
+    flat = (tris[:, 0] == tris[:, 1]) | (tris[:, 1] == tris[:, 2]) | (tris[:, 2] == tris[:, 0])
+    return compact(points, tris[~flat])
 
 
 def lain(p, body, outer, inner, clear):
@@ -709,6 +745,18 @@ def lain(p, body, outer, inner, clear):
     share = share * share * (3 - 2 * share)
     # Its two walls keep their order.
     return p - (share * np.clip(h - clear, 0, None) * 0.75)[:, None] * n
+
+
+def cinched(p, body, belt, clear):
+    """Drawn in to `clear` off the skin between the two heights of a belt, and less
+    and less two hands' breadth above and below it."""
+    low, high = belt
+    away = np.maximum(np.maximum(low - p[:, 1], p[:, 1] - high), 0)
+    share = np.clip(1 - away / 0.16, 0, 1)
+    share = share * share * (3 - 2 * share)
+    h, n = body.height(p)
+    # What is left of a fold's height keeps its sides apart.
+    return p - (share * np.clip(h - clear, 0, None) * 0.88)[:, None] * n
 
 
 def shorter(p, how):
@@ -890,6 +938,8 @@ def tailor(name, recipe, work, body):
     if recipe.get("stiff"):
         joined = made_room(joined, body, recipe["clear"])
     joined = open_out(joined, corners, body, recipe.get("clear", 0.006))
+    if "belt" in recipe:
+        joined = cinched(joined, body, *recipe["belt"])
     if "lies" in recipe:
         joined = lain(joined, body, *recipe["lies"])
     at, normals = joined[back], vertex_normals(joined, corners)[back]

@@ -173,10 +173,11 @@ def worn_form(how):
     if not how["form"].startswith("tailored/"):
         home = home / "peoples/human-m/garments"
     doc, blob = tailor.load_glb(home / f"{how['form']}.glb")
-    q = doc["meshes"][0]["primitives"][0]
+    parts = [q for mesh in doc["meshes"] for q in mesh["primitives"]]  # a skirt of its own shares the points
+    q = parts[0]
     read = lambda k: np.array(tailor.read_accessor(doc, blob, q["attributes"][k]), float)  # noqa: E731
     p, uv = read("POSITION"), read("TEXCOORD_0")
-    tris = np.array(tailor.read_accessor(doc, blob, q["indices"]), np.int64).reshape(-1, 3)
+    tris = np.concatenate([np.array(tailor.read_accessor(doc, blob, q["indices"]), np.int64) for q in parts]).reshape(-1, 3)
     # Finer, for the relief and the colours between its points.
     for _ in range(how.get("finer", 3)):
         p, tris, uv = split(p, tris, uv)
@@ -227,7 +228,7 @@ def trunk_form(how, body):
     aside = np.linalg.norm(way - high[..., None] * n[:, None], axis=2)
     high = np.where((aside < 0.02) & (np.abs(high) < 0.1), high, 0).max(1)
     p = p + n * (tailor.spread_even(high, tris, 12) + how["wall"])[:, None]
-    p = tailor.smoothed(p, tris, np.ones(len(p)), 20)
+    p = tailor.smoothed(tailor.cinched(p, body, *how["belt"]), tris, np.ones(len(p)), 20)
     p, tris, _ = cut_off(p, tris, p, np.maximum(in_neck(p, how["neckline"]), past_shoulder(p, how["sleeveless"])))
     p, tris = tailor.compact(p, tris)
     again, tris, flat = tailor.unwrapped(p, tris, MAP, 8)
@@ -237,6 +238,7 @@ def trunk_form(how, body):
     under, corners, uv = cut_off(under, corners, uv, under[:, 1] - waist + 0.001)
     joined, sides = tailor.weld_normals(under, corners)
     under = (joined + tailor.vertex_normals(joined, sides) * 0.014)[tailor.weld_back(under)]
+    under = tailor.cinched(under, body, *how["belt"])
     points = np.concatenate([p, under])
     uv = np.concatenate([flat * [0.6, 1], uv * [0.4, 1] + [0.6, 0]])
     return points, np.concatenate([tris, corners + len(p)]), uv

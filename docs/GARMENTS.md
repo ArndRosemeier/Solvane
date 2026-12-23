@@ -31,6 +31,14 @@ To make one:
    the left side only), `joint` (rides on one bone: a helmet), `over_ears` (long ears lie flat under it: a
    helm, a hood; a cap lets them out), `skirt` (below), `neckline` (its height in front, at the side and behind), `dye`, `trim` and `keep` (the
    colours in the sheet that take the first dye, the second dye, or none).
+   For a clean shape: `form` (a glove or bracer built on the arm's own skin, the generated model only
+   baked onto it: no holes, no scraps of lining), `drawn.trunk` (a vest built on the trunk's own skin
+   above that height, over the garment `drawn.form` names), `cut` (a straight cut along a plane), `rim`
+   (open edges turned in, so that they show a thickness), `stiff` (a piece with two walls gives way as
+   a whole, so its lining never comes through the outer wall), `lies` (a shoulder's end by the neck
+   drawn down onto what is worn there), `belt` (drawn in at the waist, so that a belt lies over it),
+   `shorter` (a belt's end drawn up).
+   After changing a piece's shape, paint its ornament again (below).
 4. **Look** at it with [`calibration/wardrobe`](../calibration/wardrobe/README.md): whole kits, any
    people, any clip.
 
@@ -82,10 +90,11 @@ are 512, and 1024 for the big pieces on players only.
   tunic's). A new garment with a skirt gets `swing` too. Townsfolk and mobs keep their skirts
   fitted, so they cost no cloth. Cost on players: about 0.15 to 0.22 ms per nearby character per
   frame.
-- **A long skirt is one even sheet.** `skirt` in the recipe (the robe) takes everything below the
+- **A long skirt is one even sheet.** `skirt` in the recipe (robe, jerkin, hauberk, tunic) takes everything below the
   belt off the generated model and lays a single clean sheet round it; the folds come back as
   relief. Flaps and folds inside each other tear when they swing: the simulation follows a net of
-  about 180 points. `flare` widens it toward the hem: a hem of less than about 2.5 m round has no
+  about 180 points. `sewn` joins
+  it to the top without a seam where no belt covers it (the tunic). `flare` widens it toward the hem: a hem of less than about 2.5 m round has no
   room for a running stride, and the thigh comes out through it. The skirt is a mesh of its own
   (`<id> skirt`), so on players it alone swings and the top with its wide sleeves follows the
   arms. In one cloth with the skirt, the sleeves catch in it.

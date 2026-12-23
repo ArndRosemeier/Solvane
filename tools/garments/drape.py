@@ -98,7 +98,8 @@ def skirt(points, top, low, metre, how):
     `metre`: how long one is in the points' space."""
     around, down = how.get("around", 96), how.get("down", 36)
     axis = np.median(points[:, 2])
-    heights = np.linspace(top + 0.012 * metre, low, down)
+    sewn = how.get("sewn", False)  # onto the edge above, not tucked under a belt
+    heights = np.linspace(top + (0 if sewn else 0.012) * metre, low, down)
     r = outermost(points, axis, heights, around)
     # Where no point fell, what lies round it.
     for _ in range(12):
@@ -106,8 +107,8 @@ def skirt(points, top, low, metre, how):
     r = np.minimum(r, median_filter(r, (1, 15), mode="wrap") + 0.012 * metre)  # no spikes
     r = np.maximum(r, gaussian_filter(r, (1.5, 2.0), mode=("nearest", "wrap")))
     r = gaussian_filter(r, (1.0, 0.7), mode=("nearest", "wrap"))
-    # Its top is tucked under the belt; its hem is turned in.
-    r[0] -= 0.006 * metre
+    # Its top is tucked under the belt (unless sewn on); its hem is turned in.
+    r[0] -= (0 if sewn else 0.006) * metre
     r = np.concatenate([r, r[-1:] - 0.008 * metre])
     heights = np.concatenate([heights, [low + 0.012 * metre]])
     way = (np.arange(around) + 0.5) / around * 2 * np.pi

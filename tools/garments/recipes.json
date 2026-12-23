@@ -22,7 +22,20 @@
    "sleeves": true,
    "loose": 0.7,
    "swing": true,
-   "cloth": true
+   "cloth": true,
+   "skirt": {
+    "from": 1.0,
+    "to": 0.742,
+    "flare": 0.02,
+    "sewn": true
+   },
+   "belt": [
+    [
+     1.0,
+     1.085
+    ],
+    0.008
+   ]
   },
   "cuirass": {
    "region": "full",
@@ -698,7 +711,14 @@
      1.488,
      1.535
     ],
-    "trunk": 1.0
+    "trunk": 1.0,
+    "belt": [
+     [
+      0.99,
+      1.09
+     ],
+     0.015
+    ]
    },
    "dye": [
     "#6e3324",
