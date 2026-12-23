@@ -2406,11 +2406,11 @@
           "history": "sundered_coast"
         },
         "sheared spire": {
-          "say": "A master spire cut through on the night the Moon broke. The cut still hums. Three people have tried to light it. Don't be the fourth. [The Sundered Coast]",
+          "say": "A master spire cut through on the night the Moon broke. Its top half lies on its side below it, and you walk in there, along the ceilings. The light in it came back in the gales of 611, and the Keepers never left. Go at 38 or stronger, and with friends by the time you reach the cut. [The Sundered Coast]",
           "history": "sheared_spire"
         },
         "silver sovereign": {
-          "say": "Valenport's finest galleon, on the rocks south of the city since 602 AS. One survivor, who says they steered by a second sky in the water. [The Sundered Coast]",
+          "say": "Valenport's finest galleon, thrown into a reef south of the city in 602 AS. One survivor, who says they steered by a second sky in the water. The winter gales opened a way in under her bow. The crew never left, nor did the silver. Go at 34 or stronger, and with friends by the time you reach the captain. [The Sundered Coast]",
           "history": "silver_sovereign"
         },
         "siren's arch": {

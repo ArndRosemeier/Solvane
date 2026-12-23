@@ -4,18 +4,22 @@
 use super::{DressingBatch, DungeonLooks, DungeonProps, Warren};
 use engine::prelude::*;
 use engine::stream::WorldGenerator as _;
+use solvane_areas::dungeon::PieceKind;
 use std::sync::Arc;
 
+/// The middle and half size of a room where things are meant to float.
+type Aloft = (Vec3, Vec3);
 type Pieces = Vec<(String, engine::mesh::BuiltMesh, Mat4)>;
 
-/// Hands `check` each dungeon's id, its middle, its pieces about that middle
-/// and whether a point there lies in rock or earth.
+/// Hands `check` each dungeon's id, its middle, its pieces about that middle,
+/// whether a point there lies in rock or earth, and its weightless rooms.
 fn each_dungeon(
     mut check: impl FnMut(
         &str,
         Vec3,
         Pieces,
         Arc<dyn Fn(Vec3) -> bool + Send + Sync>,
+        &[Aloft],
     ) -> EngineResult<()>,
 ) -> EngineResult<()> {
     let only = engine::env::text("DUNGEON");
@@ -60,6 +64,18 @@ fn each_dungeon(
             continue;
         };
         let middle = first.position.round();
+        let aloft: Vec<Aloft> = (looks.landmarks.iter())
+            .filter_map(|l| {
+                let room = l.weightless()?;
+                w.file().pieces.iter().find_map(|p| match &p.kind {
+                    PieceKind::Chamber { at, size, .. } if p.id == room => {
+                        let half = Vec3::from_array(*size);
+                        Some((Vec3::from_array(*at) + Vec3::Y * half.y, half))
+                    }
+                    _ => None,
+                })
+            })
+            .collect();
         let pieces = (all.into_iter())
             .map(|(name, mesh, mut at)| {
                 at.position -= middle;
@@ -68,7 +84,7 @@ fn each_dungeon(
             .collect();
         let (w, earth) = (w.clone(), earth.clone());
         let rock = move |p: Vec3| in_rock(&w, &earth, p + middle);
-        check(cave.id.as_str(), middle, pieces, Arc::new(rock))?;
+        check(cave.id.as_str(), middle, pieces, Arc::new(rock), &aloft)?;
     }
     Ok(())
 }
@@ -110,13 +126,16 @@ fn no_wonder_hangs_in_the_air_or_flickers() -> EngineResult<()> {
 #[ignore = "slow: dresses every dungeon of Veridia"]
 fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
     let mut hanging = 0;
-    each_dungeon(|id, middle, pieces, rock| {
+    each_dungeon(|id, middle, pieces, rock, aloft| {
         let mut check = engine::floating::FloatCheck::new(move |p| rock(p));
         for (name, mesh, at) in pieces {
             check.add_built(name, mesh, at);
         }
         let found = check.run();
-        for i in found.hanging().filter(|i| i.size() > 0.1) {
+        let magic = |p: Vec3| {
+            (aloft.iter()).any(|(at, half)| (p + middle - *at).abs().cmple(*half + 1.).all())
+        };
+        for i in found.hanging().filter(|i| i.size() > 0.1 && !magic(i.centre())) {
             hanging += usize::from(i.nearest.is_none_or(|n| n > 0.15));
             let mut of: Vec<_> = i.sources.iter().map(|s| found.source_name(*s)).collect();
             of.dedup();
@@ -135,7 +154,7 @@ fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
 #[ignore = "slow: dresses every dungeon of Veridia"]
 fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
     let mut worst = (0., String::new());
-    each_dungeon(|id, _, pieces, _| {
+    each_dungeon(|id, _, pieces, _, _| {
         let mut check = engine::zfight::ZFightCheck::new();
         for (name, mesh, at) in pieces {
             check.add_built(name, &mesh, at);
