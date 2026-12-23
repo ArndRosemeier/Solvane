@@ -2491,7 +2491,7 @@
       "body": "f",
       "town": "cinderwick",
       "post": "market",
-      "hail": "My books are open, {name}. Your [badge], a sunken [book], [plates] at level 3, the [auction] at 4. Need the island [ledger] or [passage]?",
+      "hail": "Pick a job from my book, {name}: a [badge], a sunken [book], or [plates] and the [auction] once you've found your feet. I also keep the island [ledger] and sell [passage].",
       "greetings": [
         {"after": "a_debt_in_brass", "say": "Eighteen families got their back pay at the [hall]. Mother hung the brass receipt at the Good Aunt by the stranded boiler on Salvage Beach."},
         {"after": "a_place_at_the_table", "say": "The night crew reads a name off your spoon before supper. Visit the Good Aunt's [galley] by the stranded boiler on Salvage Beach."},
@@ -5436,7 +5436,7 @@
           "kind": "talk",
           "to": "boro_rivet",
           "text": "Follow Salvage Road west from Cinderwick market for about 160 m. Hail Inspector Boro Rivet outside the smithy on your left, beside Mili Tongs.",
-          "reply": "A shore crab dragged a boiler past the scale with your badge on it. It paid the weight fee in mussels. If you're partners, I owe you six mussels. Take Salvage Road back east to Rissa Brass at the market scales. Tell her you share the badge with a crab."
+          "reply": "A shore crab dragged a boiler past the scale with your badge on it. It paid the weight fee in mussels. If you're partners, I owe you six mussels. Its cousins are jamming my combs, just south of here. Clear two and I'll pay you for that as well. Then take Salvage Road back east to Rissa Brass at the market scales. Tell her you share the badge with a crab."
         }
       ],
       "back": "Follow Salvage Road east to Rissa Brass at the Cinderwick market scales.",
@@ -5962,12 +5962,11 @@
     {
       "id": "teeth_of_the_comb",
       "title": "Teeth of the Comb",
-      "level": 2,
+      "level": 1,
       "size": "normal",
       "giver": "boro_rivet",
       "requires": {
-        "level": 1,
-        "after_choice": "comb_claim"
+        "level": 1
       },
       "summary": "Free the beach combs from two shore crabs.",
       "offer": "Little shore crabs keep jamming the beach combs. Head south from the smithy to the water. Clear two on the sand below the quays or along the shore to Salvage Beach. Give the big steaming one a wide berth. That's Kettleback.",

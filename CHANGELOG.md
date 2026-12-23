@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.821 (2026-12-23)
+## 0.822 (2026-12-23)
 
 Two new dungeons on the Sundered Coast (#905).
 
@@ -17,6 +17,31 @@ Two new dungeons on the Sundered Coast (#905).
   Bosses: Keeper-Prime Ostra, the Third Man (off the main way) and the Unmoored Core.
 - Each has walls, floors, props and room shapes of its own, a way in that no other dungeon has,
   its own monsters and named items, two wonders and a history in Tivik's books.
+
+## 0.821 (2026-12-23)
+
+A new player's first minutes, played through and smoothed (#902).
+
+- **Creation:** a die beside the name field rolls a name that fits the people. "Surprise me" rolls
+  one too when the field is empty, and names start with a capital by themselves.
+- **Ability tour:** every page has "Start playing" beside "Next", and the world behind the page is
+  darker.
+- **First talk:** people list the jobs you can take now or within three levels and count the rest.
+  After "Take it" the page says where to go, and "On my way" closes it. Rissa names each of her
+  services once.
+- **First fight:** Boro offers Teeth of the Comb from level 1, so the first crab is about one minute
+  away instead of two and a half.
+- **First reward:** the pieces on offer show their picture, their rarity and what they do. After
+  the hand-in "Wear it now" puts the new piece on.
+- **Hint cards** stand under the quest list and no longer cover the person they speak of. The key
+  in "F Talk to ..." is drawn as a key.
+- **Town guards** at peace with you wear the townsfolk's name colour. Their names turn red when they
+  turn on you.
+- **First defeat:** below the level where graves begin, the window says that you keep your coin and
+  experience.
+- Long lines in the message log no longer run over the next one, and the limit that stopped 0.816
+  on the way into the world is eight times higher (Engine 0.503).
+- `SOLVANE_DEMO=newcomer` plays these minutes and takes a picture of each moment.
 
 ## 0.820 (2026-12-23)
 

@@ -2,7 +2,7 @@
 //! words, the order of the pages and the player's controls.
 
 use crate::options::{Action as A, Keys};
-use crate::top_bar::key_name;
+use crate::key_caps::cap;
 
 // Keep the order, saved IDs and copy together. Resolve key names when read.
 macro_rules! lessons {
@@ -24,7 +24,7 @@ macro_rules! lessons {
             }
 
             pub(super) fn lines(self, keys: &Keys) -> [String; 2] {
-                let $key = |action| key_name(keys.get(action));
+                let $key = |action| cap(keys.get(action));
                 match self { $(Self::$lesson => [$first.into(), $second.into()],)+ }
             }
         }
@@ -35,7 +35,7 @@ lessons! {
     key;
     Move => "move", "Move and turn",
         format!("Move {}/{}. Turn {}/{}.", key(A::Forward), key(A::Back), key(A::TurnLeft), key(A::TurnRight)),
-        format!("Hold {} to walk. {} jump. {} auto-run.", key(A::Walk), key(A::Jump), key(A::AutoRun));
+        format!("{} walk   {} jump   {} auto-run", key(A::Walk), key(A::Jump), key(A::AutoRun));
     Camera => "camera", "Look around",
         "Left-drag to look. Right-drag to steer.",
         format!("Step sideways with {} or {}.", key(A::StepLeft), key(A::StepRight));
@@ -178,8 +178,8 @@ mod tests {
             (Lesson::Map, A::Map, A::ActionBars),
             (Lesson::Bars, A::ActionBars, A::Map),
         ] {
-            let old = key_name(before.get(action));
-            let new = key_name(before.get(swapped));
+            let old = cap(before.get(action));
+            let new = cap(before.get(swapped));
             assert_ne!(old, new);
             assert_eq!(
                 lesson.lines(&after)[0],

@@ -168,6 +168,14 @@ impl Host {
         }
     }
 
+    /// Whether `unit` is a guard of a town's watch that lets `who` be
+    /// (read from its team, which a guest's copy knows too).
+    pub fn keeps_watch_for(&self, unit: UnitId, who: PlayerId) -> bool {
+        let watch = |f: &String| self.watch_teams.get(f) == Some(&self.fight.unit(unit).team());
+        self.mobs.get(&unit).and_then(|m| m.faction.as_ref()).is_some_and(watch)
+            && matches!(self.stance(unit, who), Stance::Calm | Stance::Friend)
+    }
+
     /// Whether a mob that sees player `who` (unit `pu`) within its aggro
     /// radius `r` turns on them now. A warning mob warns once, and attacks
     /// one who is still close after `warn_s`.
@@ -939,6 +947,21 @@ mod tests {
             .spawn_mob("valenport_yeoman", 9, [0.0, 0.0, 300.0], 0.0, 7, 0)
             .unwrap();
         assert!(!h.fight.foes(yeoman, outside));
+    }
+
+    #[test]
+    fn a_guard_at_peace_is_no_red_name_until_it_turns_on_the_newcomer() {
+        use crate::bodies::Con;
+        let mut h = host();
+        let guard = watched_town(&mut h);
+        let who = h.join_as("Ava", super::super::Kit::new("warrior", "human", 1), [2., 0., 0.], 0.).unwrap();
+        assert_eq!(Con::seen(&h, who, 1, guard), Con::Watch);
+        let me = h.player(who).unwrap().unit;
+        h.fight.harm_from(Some(me), guard, 1., solvane_rules::Cause::Swing);
+        h.fight.aggro(guard, me);
+        assert_eq!(Con::seen(&h, who, 1, guard), Con::Red);
+        let gnoll = h.spawn_mob("redjaw_scout", 9, [90., 0., 0.], 0., 5, 0).unwrap();
+        assert_eq!(Con::seen(&h, who, 1, gnoll), Con::Red);
     }
 
     #[test]
