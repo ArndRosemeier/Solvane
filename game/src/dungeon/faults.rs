@@ -1,7 +1,7 @@
 //! What is built and laid in every dungeon, held against the rock as the
 //! voxels draw it: nothing hangs in the air, no two faces share a plane.
 //! `DUNGEON=<id>` checks one alone.
-use super::{DressingBatch, DungeonLooks, DungeonProps};
+use super::{DressingBatch, DungeonLooks, DungeonProps, Warren};
 use engine::prelude::*;
 use engine::stream::WorldGenerator as _;
 use std::sync::Arc;
@@ -67,13 +67,42 @@ fn each_dungeon(
             })
             .collect();
         let (w, earth) = (w.clone(), earth.clone());
-        // Under the land the voxels' own surface counts, over it the land's.
-        let rock = move |p: Vec3| {
-            let p = p + middle;
-            earth.solid(p) || (p.y < earth.height(p.x, p.z) && w.drawn_open(p.to_array()) <= 0.)
-        };
+        let rock = move |p: Vec3| in_rock(&w, &earth, p + middle);
         check(cave.id.as_str(), middle, pieces, Arc::new(rock))?;
     }
+    Ok(())
+}
+
+/// Under the land the voxels' own surface counts, over it the land's.
+fn in_rock(w: &Warren, earth: &crate::land::Land, p: Vec3) -> bool {
+    earth.solid(p) || (p.y < earth.height(p.x, p.z) && w.drawn_open(p.to_array()) <= 0.)
+}
+
+#[test]
+#[ignore = "slow: carves the continent's dungeons and builds their wonders"]
+fn no_wonder_hangs_in_the_air_or_flickers() -> EngineResult<()> {
+    let only = engine::env::text("DUNGEON");
+    let data = solvane_base::repo::data();
+    let land = Arc::new(crate::land::game_continent(
+        &data,
+        crate::land::game_area()?,
+        8.,
+    )?);
+    let earth = crate::land::columns::bare(land.clone(), crate::land::game_area()?);
+    let mut faults = 0;
+    for w in &land.dungeons {
+        let mut file = crate::wonders::WondersFile::load(&data).unwrap();
+        file.places.retain(|p| p.dungeon == w.id());
+        if file.places.is_empty() || only.as_ref().is_some_and(|o| o != w.id()) {
+            continue;
+        }
+        let warrens = vec![w.clone()];
+        let prepared = crate::wonders::prepare(&file, &warrens).unwrap();
+        let mut world = World::new();
+        crate::wonders::Wonders::spawn(&mut world, prepared, warrens)?;
+        faults += crate::faults::count(w.id(), &world, &|p| in_rock(w, &earth, p));
+    }
+    assert_eq!(faults, 0, "faults printed above");
     Ok(())
 }
 

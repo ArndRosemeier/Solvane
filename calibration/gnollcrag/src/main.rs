@@ -217,6 +217,7 @@ fn main() -> EngineResult<()> {
                 // time (a software renderer is slow), and say how long it took.
                 let eye_adaptation = EyeAdaptation::default();
                 let underground = c.height(eye.x, eye.z) - eye.y > 6.;
+                world.set_under_land_light(underground.then(|| looks.gloom.light()))?;
                 world.set_eye_adaptation(Some(if underground {
                     let eye = eye_adaptation.range(1.0, looks.eye_brighter_stops)?;
                     eye.compensation(eye.compensation_stops() + looks.eye_compensation_stops)?

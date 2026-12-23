@@ -38,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools" / "beards"))
 import drape  # noqa: E402
+import fingers  # noqa: E402
 from gltf_io import load_glb, read_accessor  # noqa: E402
 
 OUT = REPO / "assets" / "metahuman" / "tailored"
@@ -169,7 +170,7 @@ def place(points, sheet, recipe):
     and `at` its middle in x and z. The generator sometimes turns a small piece
     to face the front: such a one says itself how it lies, by `pose` (degrees
     to turn it about the upright, the way its long side runs on the body, its
-    length that way and its middle).
+    length that way and its middle; `roll`: degrees to turn it about its long side).
     """
     if "drawn" in recipe:  # made on the body (`drawn.py`)
         return lambda p: p
@@ -184,7 +185,16 @@ def place(points, sheet, recipe):
         axis = np.cross(way, along)
         turn = unit(axis) * np.arctan2(np.linalg.norm(axis), way @ along)
         scale = long / np.ptp(q @ way)
-        return lambda p: turned(turned(p - centre, np.zeros(3), np.array([0, np.radians(yaw), 0])), np.zeros(3), turn) * scale + at
+        roll = along * np.radians(recipe["pose"].get("roll", 0))
+        turns = np.array([0, np.radians(yaw), 0]), turn, roll
+
+        def lie(p):
+            p = p - centre
+            for t in turns:
+                p = turned(p, np.zeros(3), t)
+            return p * scale + at
+
+        return lie
     (cx, cy, cz), tall = REGIONS[recipe["region"]]
     m = tall / sheet.height
     mid = sheet.width / 6, sheet.height / 2
@@ -810,10 +820,21 @@ def skin_form(recipe, body):
     points = smoothed(points, tris, moves)
     up = np.clip(d / how["from"], 0, 1)[:, None]
     points = points + vertex_normals(points, tris) * (recipe["clear"] + how["flare"] * up**4)
+    points = straight_ends(points, tris, d, joint, way)
     points, tris = reduce_to(points, tris, recipe["triangles"])
     if "rim" not in how:
         return points, tris
     return rimmed(points, tris, how["rim"])
+
+
+def straight_ends(points, tris, d, joint, way):
+    """With the open edges back where they were cut, `d` along the limb from its joint."""
+    e = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
+    _, index, count = np.unique(np.sort(e, 1), axis=0, return_inverse=True, return_counts=True)
+    ends = np.unique(e[count[index.reshape(-1)] == 1])
+    out = points.copy()
+    out[ends] += (d[ends] - (points[ends] - joint) @ way)[:, None] * way
+    return out
 
 
 def rimmed(points, tris, thick):
@@ -860,9 +881,12 @@ def unwrapped(points, tris, size, padding=None):
 
 def tailor(name, recipe, work, body):
     rng = np.random.default_rng(1)
-    raw = load_raw(work / f"{name}.glb")
-    sheet = Image.open(sheet_file(work, name)).convert("RGB")
+    whole = recipe.get("of", name)  # a part of another garment (its sleeves) is cut out of that one
+    raw = load_raw(work / f"{whole}.glb")
+    sheet = Image.open(sheet_file(work, whole)).convert("RGB")
     points, tris = weld(raw["points"], raw["tris"])
+    if "tone" in recipe:  # another colour than the garment it is a part of
+        raw["albedo"] = np.clip(raw["albedo"] * np.array(recipe["tone"]), 0, 255).astype(np.uint8)
     raw["normals"] = vertex_normals(*weld_normals(raw["points"], raw["tris"]))[weld_back(raw["points"])]
     # A first cut, small enough to work on; crumbs and what `cut` names go.
     want = recipe["triangles"]
@@ -875,11 +899,14 @@ def tailor(name, recipe, work, body):
     tris = tris[big[label] >= recipe.get("crumb", 60)]
     for axis, low, high in recipe.get("cut", []):
         # Along the plane itself, so that the end is straight.
-        q = at[:, "xyz".index(axis)]
+        q = at[:, "xyz".index(axis)] if isinstance(axis, str) else at @ unit(np.array(axis, float))
         points, tris, at = cut_off(points, tris, at, np.maximum(low - q, q - high), 0)
     keep, back = np.unique(tris, return_inverse=True)
     points, at, tris = points[keep], at[keep], back.reshape(-1, 3)
-    if "drawn" in recipe:
+    if recipe.get("fingers"):
+        laid, onto = lay, fingers.onto_hand(at, tris, body, *JOINTS["hand"])
+        lay, at = (lambda p: onto(laid(p))), onto(at)
+    if "drawn" in recipe or recipe.get("fingers"):
         move, moved = (lambda p: p), [0.0]
     else:
         move, moved = settle(at, body, recipe, rng)

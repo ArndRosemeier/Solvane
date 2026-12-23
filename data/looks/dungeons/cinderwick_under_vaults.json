@@ -164,6 +164,7 @@
       "yaw_deg": 0
     }
   ],
+  "gloom": {"fill": [160, 195, 205], "strength": 0.045, "mist": [80, 130, 145], "mist_strength": 0.026, "mist_per_m": 0.014},
   "dressing": {
     "props": {
       "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},

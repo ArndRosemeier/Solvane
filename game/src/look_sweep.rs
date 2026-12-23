@@ -157,8 +157,8 @@ pub struct LookSweep {
 pub struct Here<'a> {
     pub continent: &'a Continent,
     pub gate: &'a Gate,
-    /// The land, towns and dressing round the player are all in.
-    pub loaded: bool,
+    /// What of the land and towns round the player is still on its way.
+    pub missing: Option<String>,
     pub feet: Vec3,
     pub me: EntityId,
 }
@@ -332,14 +332,14 @@ impl LookSweep {
                     .stream()
                     .is_none_or(|s| s.stats().jobs + s.stats().waiting == 0)
                     && !world.land_pending();
-                let settled = if here.loaded && near && still {
+                let settled = if here.missing.is_none() && near && still {
                     settled + 1
                 } else {
                     0
                 };
                 self.step = Step::Settle(waited + 1, settled);
                 if waited % 50 == 49 {
-                    println!("look sweep: {} is coming in ({waited} frames, loaded: {}, land still: {still}, there: {near})", stop.id, here.loaded);
+                    println!("look sweep: {} is coming in ({waited} frames, waits for: {:?}, land still: {still}, there: {near})", stop.id, here.missing);
                 }
                 if settled >= SETTLE_FRAMES || waited >= GIVE_UP_FRAMES {
                     self.scan(world, here, stop, settled >= SETTLE_FRAMES)?;

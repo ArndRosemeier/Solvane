@@ -224,7 +224,8 @@
   }
  },
  "eye_brighter_stops": 0.6,
- "dressing": {
+ "gloom": {"fill": [215, 190, 160], "strength": 0.035, "mist": [140, 110, 80], "mist_strength": 0.018, "mist_per_m": 0.014},
+  "dressing": {
   "props": {
    "torch": {
     "file": "gnoll/torch.glb", "fire": {"at": [0, 2.3, 0.18]},

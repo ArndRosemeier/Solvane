@@ -2,6 +2,27 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.803 (2026-12-23)
+
+Sixth round of the visual sweep: the wild places.
+
+- Marsh trees seen from afar show branches and leaves. They were a few huge dark cut-outs.
+- Moss on stone floors grows in soft patches with a thin green film round them, where it looked like camouflage paint. Ivy spreads over its wall and no longer climbs as one straight strip at the left corner (Engine 0.485).
+- The skulls of the Red-Briar fort and the gnoll palisades sit on their stakes, the crystals of the Star-Glass Thicket hold on to real branches, shelf fungi grow on the bark of logs and fallen giants, and the Crown-Scar's crystal stands in the bed of its pond.
+- Chalk blocks in the Suncoast walls no longer flicker where neighbours run into each other, nor do the iron straps of signposts.
+- Glowing veins in the wonder caves lie on the rock as drawn.
+- New slow checks, on request only, look for hanging and flickering things at every small place, wonder and natural place (docs/TESTING.md).
+
+## 0.802 (2026-12-23)
+
+The last pieces of the new clothes and armour (#878).
+
+- Plate has its own steel gauntlets with overlapping finger plates, arm pieces and a belt with steel plaques. Leather has a broad belt with two pouches, mail splinted arm pieces, robes a woven sash. Higher tiers and rare finds show them gilded.
+- Quilted sleeves under plate and mail: no bare skin at the elbow any more.
+- Belts ride on the hips. In a run their buckles and pouches followed the thighs and tore, on townsfolk too.
+- Armoured enemies wear the new pieces.
+- Plate, leather and mail push through each other less than before over all 20 bodies (`game/clipping-baseline.json` measured anew); robes a little more, where the sash lies on the skirt.
+
 ## 0.801 (2026-12-23)
 
 - Dive along the coast to find coral shelves and short flooded caves with daylight at both ends. Swim through a tunnel, then cross back over its roof. Deep lakes can have these passages too.

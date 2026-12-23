@@ -27,6 +27,7 @@ pub mod underways;
 mod weather;
 pub(crate) use hollow::in_route;
 pub(crate) mod fittings;
+pub mod gloom;
 pub mod keep;
 mod linen;
 pub(crate) mod sluice;
@@ -84,6 +85,8 @@ pub struct DungeonLooks {
     /// between two fires falls dark instead of being opened up to the fires' level.
     #[serde(default)]
     pub eye_compensation_stops: f32,
+    /// Its light and air away from the fires.
+    pub gloom: gloom::Gloom,
     /// What its dwellers built and left in it.
     pub dressing: Dressing,
 }

@@ -2127,6 +2127,15 @@ impl PlayLoop {
         } else if let Some(budget) = self.outdoor_shadows.take() {
             world.set_lamp_shadow_budget(budget);
         }
+        // Its light and air away from the fires. Seen from outside, a mouth
+        // keeps what it had; a cave that is no dungeon has none.
+        let gloom = match carved_at {
+            Some(i) => Some(Some(self.dungeon_looks[i].gloom.light())),
+            None => (self.continent.height(feet.x, feet.z) - feet.y > 6.0).then_some(None),
+        };
+        if let Some(gloom) = gloom.filter(|g| *g != world.under_land_light()) {
+            world.set_under_land_light(gloom)?;
+        }
         if let (Some((_, (cap, settle))), Some(eye)) = (inside, world.eye_adaptation()) {
             let (darker, brighter) = eye.range_stops();
             let eye = eye.range(-darker, brighter.min(cap))?;
@@ -4631,8 +4640,12 @@ impl PlayLoop {
             solvane_game::ability_sweep::show::frame(world, s, host, who, now, &ground)?;
         }
         if let Some(s) = self.look_sweep.as_mut() {
-            let loaded = !arrival.waiting() && self.towns.ready_near(feet);
-            let here = solvane_game::look_sweep::Here { continent, gate: &self.gate, loaded, feet, me };
+            let land = arrival.waiting().then(|| {
+                let of = world.stream().and_then(|s| s.waiting_for());
+                format!("the land ({})", of.unwrap_or("the body"))
+            });
+            let missing = land.or_else(|| self.towns.missing_near(feet));
+            let here = solvane_game::look_sweep::Here { continent, gate: &self.gate, missing, feet, me };
             s.frame(world, host, who, &here)?;
         }
         if let Some(c) = climb_check.as_mut() {

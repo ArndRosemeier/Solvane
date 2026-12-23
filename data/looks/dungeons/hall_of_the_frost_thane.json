@@ -11,6 +11,7 @@
     {"chamber": "oath_table", "form": "standards", "yaw_deg": 0},
     {"chamber": "throne", "form": "high_seat", "yaw_deg": -68}
   ],
+  "gloom": {"fill": [150, 190, 235], "strength": 0.05, "mist": [110, 155, 205], "mist_strength": 0.03, "mist_per_m": 0.014},
   "dressing": {
     "props": {"torch": {"file": "lights/prop_light_frost_rune_lantern.glb", "scale": 1.0, "glow_m": 1.75, "solid": [0.3, 1.2, 0.3]}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]}, "barrel": {"scale": 1.18, "solid": [0.31, 0.45, 0.31]}},
     "torch": "torch",

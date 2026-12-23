@@ -548,34 +548,37 @@ pub fn air_in(w: &Warren, p: Vec3, margin: f32) -> bool {
 pub fn rock_near(w: &Warren, p: Vec3) -> Option<(Vec3, Vec3)> {
     let open = w.drawn_reader();
     let f = |q: Vec3| open(q.to_array());
-    let grad = |q: Vec3| {
+    // How fast the field grows a metre on, and which way.
+    let slope = |q: Vec3| {
         let h = 0.12;
         Vec3::new(
             f(q + Vec3::X * h) - f(q - Vec3::X * h),
             f(q + Vec3::Y * h) - f(q - Vec3::Y * h),
             f(q + Vec3::Z * h) - f(q - Vec3::Z * h),
-        )
-        .normalize_or_zero()
+        ) / (2.0 * h)
     };
     let mut q = p;
-    for _ in 0..6 {
+    for _ in 0..10 {
         let d = f(q);
         if d < -50.0 {
             return None;
         }
-        let n = grad(q);
-        if n == Vec3::ZERO {
+        let g = slope(q);
+        if g == Vec3::ZERO {
             return None;
         }
-        q -= n * d;
-        if d.abs() < 0.03 {
+        // The field is no true distance everywhere: a step of `d` alone
+        // stopped as much as a hand's width in front of the wall.
+        q -= (g * d / g.length_squared()).clamp_length_max(d.abs().max(0.3));
+        if d.abs() < 0.01 {
             break;
         }
     }
-    if f(q).abs() > 0.15 || q.distance(p) > 2.5 {
+    let d = f(q);
+    if !(-0.15..0.04).contains(&d) || q.distance(p) > 2.5 {
         return None;
     }
-    let n = grad(q);
+    let n = slope(q).normalize_or_zero();
     (n != Vec3::ZERO).then_some((q + n * 0.02, n))
 }
 

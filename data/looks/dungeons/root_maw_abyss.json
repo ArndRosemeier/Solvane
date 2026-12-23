@@ -175,6 +175,7 @@
       ]
     }
   ],
+  "gloom": {"fill": [150, 200, 150], "strength": 0.045, "mist": [80, 140, 110], "mist_strength": 0.026, "mist_per_m": 0.016},
   "dressing": {
     "props": {
       "torch": {"file": "lights/prop_light_glowcap_cluster.glb", "scale": 1.1, "glow_m": 1.2, "solid": [0.4, 0.6, 0.4]},

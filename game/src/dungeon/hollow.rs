@@ -27,6 +27,7 @@ struct Recipe {
     eye_brighter_stops: f32,
     #[serde(default)]
     eye_compensation_stops: f32,
+    gloom: super::gloom::Gloom,
     /// Places in metres relative to the yard centre, +Z into the hill.
     dressing: Dressing,
     /// Small groups in metres, +Z facing into the room.
@@ -152,6 +153,7 @@ impl Recipe {
             lights: self.lights,
             eye_brighter_stops: self.eye_brighter_stops,
             eye_compensation_stops: self.eye_compensation_stops,
+            gloom: self.gloom,
             dressing: self.dressing,
         })
     }

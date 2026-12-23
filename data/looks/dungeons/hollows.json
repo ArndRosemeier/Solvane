@@ -7,6 +7,7 @@
       "brazier": {"color": [255, 184, 128], "strength": 1.8, "reach_m": 6.5},
       "fire": {"color": [255, 192, 138], "strength": 1.9, "reach_m": 6.5}
     },
+    "gloom": {"fill": [205, 190, 165], "strength": 0.036, "mist": [120, 105, 85], "mist_strength": 0.018, "mist_per_m": 0.014},
     "dressing": {
       "torch": "torch",
       "brazier": "brazier",
@@ -58,6 +59,7 @@
       "brazier": {"color": [255, 177, 116], "strength": 2.85, "reach_m": 10},
       "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
     },
+    "gloom": {"fill": [170, 190, 205], "strength": 0.04, "mist": [95, 115, 135], "mist_strength": 0.022, "mist_per_m": 0.016},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -112,6 +114,7 @@
       "brazier": {"color": [166, 226, 240], "strength": 3.4, "reach_m": 11},
       "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
     },
+    "gloom": {"fill": [165, 175, 205], "strength": 0.042, "mist": [95, 105, 150], "mist_strength": 0.026, "mist_per_m": 0.02},
     "dressing": {
       "torch": "star_glass_cluster",
       "brazier": "shelf_fungi",
@@ -164,6 +167,7 @@
       "brazier": {"color": [148, 213, 168], "strength": 3.16, "reach_m": 11},
       "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
     },
+    "gloom": {"fill": [180, 200, 160], "strength": 0.04, "mist": [95, 120, 80], "mist_strength": 0.022, "mist_per_m": 0.018},
     "dressing": {
       "torch": "shelf_fungi",
       "brazier": "star_glass_cluster",

@@ -27,6 +27,7 @@
     "fire": {"color": [255, 128, 56], "strength": 3.4, "reach_m": 10}
   },
   "eye_brighter_stops": 2.5,
+  "gloom": {"fill": [165, 190, 175], "strength": 0.042, "mist": [90, 125, 110], "mist_strength": 0.022, "mist_per_m": 0.018},
   "dressing": {
     "props": {
       "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},

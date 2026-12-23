@@ -6,6 +6,7 @@
       "brazier": {"color": [89, 205, 231], "strength": 2.45, "reach_m": 10.1},
       "fire": {"color": [253, 161, 83], "strength": 2.7, "reach_m": 9.5}
     },
+    "gloom": {"fill": [165, 195, 210], "strength": 0.045, "mist": [90, 130, 150], "mist_strength": 0.024, "mist_per_m": 0.014},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -46,6 +47,7 @@
       "brazier": {"color": [255, 190, 112], "strength": 1.65, "reach_m": 9.0},
       "fire": {"color": [165, 201, 206], "strength": 1.9, "reach_m": 9}
     },
+    "gloom": {"fill": [190, 195, 190], "strength": 0.042, "mist": [120, 125, 120], "mist_strength": 0.022, "mist_per_m": 0.016},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -92,6 +94,7 @@
       "brazier": {"color": [255, 186, 118], "strength": 3.0, "reach_m": 10.5},
       "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
     },
+    "gloom": {"fill": [165, 205, 210], "strength": 0.045, "mist": [95, 145, 150], "mist_strength": 0.026, "mist_per_m": 0.016},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -145,6 +148,7 @@
       "brazier": {"color": [255, 185, 71], "strength": 3.25, "reach_m": 11.5},
       "fire": {"color": [255, 118, 48], "strength": 3.6, "reach_m": 11.0}
     },
+    "gloom": {"fill": [140, 205, 205], "strength": 0.045, "mist": [70, 145, 150], "mist_strength": 0.026, "mist_per_m": 0.016},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -191,6 +195,7 @@
       "brazier": {"color": [255, 134, 62], "strength": 3.25, "reach_m": 11.5},
       "fire": {"color": [255, 118, 48], "strength": 3.6, "reach_m": 11.0}
     },
+    "gloom": {"fill": [205, 170, 150], "strength": 0.04, "mist": [150, 90, 65], "mist_strength": 0.022, "mist_per_m": 0.014},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -237,6 +242,7 @@
       "brazier": {"color": [255, 190, 112], "strength": 2.9, "reach_m": 11.0},
       "fire": {"color": [196, 224, 255], "strength": 3.1, "reach_m": 10.5}
     },
+    "gloom": {"fill": [185, 195, 215], "strength": 0.042, "mist": [110, 120, 150], "mist_strength": 0.022, "mist_per_m": 0.014},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
