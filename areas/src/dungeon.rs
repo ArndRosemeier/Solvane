@@ -1257,7 +1257,10 @@ impl Warren {
                 if !posts_in_rock {
                     continue;
                 }
-                if let Some(floor) = self.floor_below([c[0], c[1] + 1.5, c[2]], 4.0) {
+                // (The floor lies at the line; only a heap on it needs the look from higher up.)
+                let floor = self.floor_below([c[0], c[1] + 0.5, c[2]], 3.0);
+                let floor = floor.or_else(|| self.floor_below([c[0], c[1] + 1.5, c[2]], 4.0));
+                if let Some(floor) = floor {
                     out.push(FrameSpot {
                         at: [c[0], floor, c[2]],
                         yaw_deg: flat::yaw_of([ux, uz]),

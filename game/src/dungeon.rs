@@ -44,12 +44,19 @@ mod webs;
 /// list of dungeons grows, a fast test's 100 ms does not.
 #[cfg(test)]
 pub(crate) fn each_warren<T: Send>(check: impl Fn(Warren) -> T + Sync) -> Vec<T> {
+    each_warren_of(|_| true, check)
+}
+
+/// [`each_warren`] of those whose id is picked.
+#[cfg(test)]
+fn each_warren_of<T: Send>(pick: impl Fn(&str) -> bool, check: impl Fn(Warren) -> T + Sync) -> Vec<T> {
     let dir = solvane_base::repo::data().join("dungeons");
     let mut ids: Vec<String> = (std::fs::read_dir(&dir).unwrap())
         .filter_map(|e| {
             let name = e.unwrap().file_name();
             Some(name.to_str()?.strip_suffix(".json")?.to_owned())
         })
+        .filter(|id| pick(id))
         .collect();
     ids.sort();
     let (dir, check) = (&dir, &check);
@@ -1597,17 +1604,25 @@ mod tests {
     }
 
     /// Check the timber rules even in dungeons whose current look omits frames.
+    fn frames_stand_in_carved_air(w: Warren) {
+        let frames = w.frame_spots();
+        assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
+        for f in frames {
+            assert!(
+                w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
+                "{f:?} in rock"
+            );
+        }
+    }
+
     #[test]
     fn tunnel_frames_stand_in_carved_air() {
-        each_warren(|w| {
-            let frames = w.frame_spots();
-            assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
-            for f in frames {
-                assert!(
-                    w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
-                    "{f:?} in rock"
-                );
-            }
-        });
+        each_warren_of(|id| id != underways::ID, frames_stand_in_carved_air);
+    }
+
+    /// (As many tunnels as five other dungeons: a test of its own.)
+    #[test]
+    fn tunnel_frames_of_the_underways_stand_in_carved_air() {
+        each_warren_of(|id| id == underways::ID, frames_stand_in_carved_air);
     }
 }
