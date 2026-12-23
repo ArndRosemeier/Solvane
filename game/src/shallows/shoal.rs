@@ -102,3 +102,44 @@ impl Fish {
         (self.species * fish::PHASES + phase, place)
     }
 }
+
+pub(super) fn wild(seed: u64, water: crate::land::seabed::Water) -> Vec<Fish> {
+    let mut rng = super::Rng::new(seed);
+    let species = if water.sea {
+        rng.count([0, 2]) as usize
+    } else if rng.chance(0.65) {
+        0
+    } else {
+        2
+    };
+    let count = [9, 4, 3][species];
+    let variant = rng.count([0, 2]) as usize;
+    let depth = water.level - water.bed.y;
+    let y = if species == 2 {
+        water.bed.y + 0.53
+    } else {
+        water.level - rng.range([0.85, (depth - 0.65).min(5.)])
+    };
+    let phase = rng.range([0., TAU]);
+    (0..count)
+        .map(|k| {
+            let side = if k % 2 == 0 { -1. } else { 1. };
+            Fish {
+                species,
+                variant: if water.sea {
+                    variant
+                } else if species == 2 {
+                    1
+                } else {
+                    0
+                },
+                center: water.bed.with_y(y + 0.09 * side),
+                radii: [rng.range([1., 1.66]), rng.range([0.68, 1.24])],
+                phase: phase + 0.34 * k as f32,
+                side,
+                length: rng.range([0.21, 0.36]),
+                flight: 0.,
+            }
+        })
+        .collect()
+}

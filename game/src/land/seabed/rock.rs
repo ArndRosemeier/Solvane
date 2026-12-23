@@ -1,0 +1,146 @@
+//! A single closed skin. Walk along the outside, turn through the far
+//! mouth and come back along the inside. The inner floor and the outer
+//! shelf are both part of the collision mesh, even at the same (x, z).
+use super::*;
+use std::f32::consts::TAU;
+
+const SIDES: usize = 24;
+const LENGTHS: usize = 9;
+
+fn fluted(x: f32, power: f32) -> f32 {
+    x.signum() * x.abs().powf(power)
+}
+
+pub(super) fn channel(mesh: &mut Mesh, bed: Place, rng: &mut Rng, salt: bool) -> EngineResult<()> {
+    let pose = bed.to_matrix();
+    let phase = rng.range([0., TAU]);
+    let length = rng.range([4.3, 6.4]);
+    let width = rng.range([5.1, 6.3]);
+    let bend = rng.range([-0.65, 0.65]);
+    let throat = rng.range([2.35, 3.1]);
+    let lip = if salt {
+        rgb(188, 169, 122)
+    } else {
+        rgb(113, 136, 120)
+    };
+    let wall = rgb(72, 91, 94);
+    let mut rings = Vec::new();
+    for inside in [false, true] {
+        for j in 0..LENGTHS {
+            let t = (2. * j as f32 / (LENGTHS - 1) as f32 - 1.) * if inside { -1. } else { 1. };
+            let mut ring = Vec::new();
+            for i in 0..SIDES {
+                let a = TAU * i as f32 / SIDES as f32;
+                let (s, c) = a.sin_cos();
+                let fold = (phase + a * 5. + 2. * t).sin() + 0.5 * (phase - 4. * a + t).cos();
+                let variation = rng.range([-0.10, 0.10]);
+                let flare = t.powi(4);
+                let (x, y, color) = if inside {
+                    let x = fluted(c, 0.71) * (throat + 0.6 * flare + fold * 0.19 + variation);
+                    let h = 2. + (0.18 * fold + variation) * s.max(0.);
+                    let y = 2.52 + fluted(s, 0.72) * h + 0.09 * fold
+                        - 0.18 * flare
+                        - 0.76 * flare * (-s).max(0.).powi(3);
+                    let light = if s < -0.65 { 0.64 } else { 0.13 + flare * 0.38 };
+                    (x + bend * (1. - t * t), y, wall.lerp(lip, light))
+                } else {
+                    // A broad shelf, scalloped shoulders and a buried foot.
+                    let y = 1.9 + 4.35 * fluted(s, 0.68) + fold * 0.12 + variation;
+                    let courses = (y * 3.1 + t + phase).sin();
+                    let reach = width + fold * 0.33 + variation + courses * 0.37 - flare * 0.52;
+                    let x = fluted(c, 0.59) * reach;
+                    let light = (0.46 + 0.30 * s + 0.18 * courses).clamp(0., 1.);
+                    (x, y, wall.lerp(lip, light))
+                };
+                let split = (3. * a + phase).sin() * 0.43 + (a * 7. - phase).sin() * 0.23;
+                let overhang = if inside {
+                    0.10 + split
+                } else {
+                    0.45 * s + 0.6 * split
+                };
+                let z = t * (length + overhang + variation * 1.6);
+                let p = pose.transform_point3(Vec3::new(x, y, z));
+                let id = mesh.add_point(p)?;
+                mesh.set_point_color(id, color.lerp(wall, rng.range([0., 0.22])))?;
+                ring.push(id);
+            }
+            rings.push(ring);
+        }
+    }
+    for j in 0..rings.len() {
+        let (a, b) = (&rings[j], &rings[(j + 1) % rings.len()]);
+        for i in 0..SIDES {
+            let k = (i + 1) % SIDES;
+            mesh.add_quad(a[i], a[k], b[k], b[i])?;
+        }
+    }
+    // Horizontal seams break through the rounded arch at both mouths.
+    // The broken lower lip is high enough for a full-height swimmer.
+    for side in [-1., 1.] {
+        let span = rng.range([3.62, 4.72]);
+        let shift = rng.range([-0.92, 0.92]);
+        let seam = side * (length - 1.28);
+        let shade = lip.lerp(wall, 0.62);
+        reef::turned(
+            mesh,
+            21,
+            &[
+                (0.66, 4.71, wall),
+                (0.96, 4.98, shade),
+                (1., 5.18, lip),
+                (0.84, 5.31, shade),
+                (0.91, 5.57, wall),
+                (1.06, 5.78, lip),
+                (0.95, 6.15, shade),
+                (0.72, 6.35, lip),
+            ],
+            |p, a| {
+                let crack = (a * 4. + side * phase).cos() + 0.43 * (a * 9. + phase).sin();
+                let x = p.x * span * (1. + 0.10 * crack);
+                let z = p.z * 3.16 * (1. + 0.15 * crack);
+                pose.transform_point3(Vec3::new(
+                    x + shift,
+                    p.y + crack * 0.095 + 0.058 * x,
+                    seam + z,
+                ))
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// Low tables have a broken double lip and an undercut on one side.
+/// An asymmetric stack keeps a readable top even in shallow water.
+pub(super) fn shelf(mesh: &mut Mesh, bed: Place, rng: &mut Rng, height: f32) -> EngineResult<()> {
+    let pose = bed.to_matrix();
+    let phase = rng.range([0., TAU]);
+    let spread = rng.range([1.7, 3.25]);
+    let dark = rgb(55, 74, 81);
+    let mid = rgb(116, 121, 106);
+    let pale = rgb(171, 162, 124);
+    reef::turned(
+        mesh,
+        15,
+        &[
+            (0.89, -1.7, dark),
+            (0.85, 0.12, mid),
+            (0.97, 0.29, pale),
+            (0.94, 0.4, mid),
+            (0.61, 0.47, dark),
+            (0.68, 0.71, mid),
+            (1.04, 0.83, mid),
+            (1.01, 0.94, pale),
+            (0.68, 1., mid),
+        ],
+        |p, a| {
+            let wave = (3. * a + phase).cos() + (5. * a - phase).sin() * 0.49;
+            let r = spread * (1. + wave * 0.13);
+            let y = if p.y < 0. {
+                p.y
+            } else {
+                height * (p.y + 0.034 * wave)
+            };
+            pose.transform_point3(Vec3::new(r * p.x + 0.44 * p.y, y, r * p.z * 0.73))
+        },
+    )
+}
