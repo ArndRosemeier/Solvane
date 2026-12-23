@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.824 (2026-12-23)
+## 0.825 (2026-12-23)
 
 The beaches have real waves, and the sea is livelier under water (#907).
 
@@ -11,6 +11,14 @@ The beaches have real waves, and the sea is livelier under water (#907).
 - **Under water:** sunbeams, drifting specks and a moving surface overhead. Corals, kelp and reef rock have textures of their own, reefs have broken ledges, and kelp and sea grass swing with the waves.
 - The shallows at Salvage Beach no longer glow orange, and no white line runs along the horizon.
 - Engine 0.508.
+
+## 0.824 (2026-12-23)
+
+Small repairs around the two new dungeons.
+
+- No loose stones hang in the air where a dungeon cuts the land away. The land's own pebbles were laid at the height it had before the cut, at every cave mouth in the world.
+- Stones on a dungeon's floor are broken from the room they lie in: the Sky-Roost's hoard no longer has ice-white stones in the gold.
+- The dragon nests lie in beds of branches and no longer seem to hover.
 
 ## 0.823 (2026-12-23)
 

@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod chalk;
+mod cut;
 pub use chalk::ChalkWindow;
 #[cfg(test)]
 pub(crate) mod columns;
@@ -492,6 +493,7 @@ impl LandLoader {
             wall_rock: ground_layers
                 .as_ref()
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
+            cut_rock: pal.as_ref().map(cut::CutRock::from_palette).unwrap_or_default(),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
             looks: Arc::new(looks),
@@ -1955,6 +1957,8 @@ pub struct Land {
     wall_rock: Option<Arc<TextureLayer>>,
     /// The stone looks of what the land builds on its tiles (tunnel portals).
     looks: Arc<Looks>,
+    /// What the ground is painted with where a dungeon cut it away.
+    cut_rock: cut::CutRock,
     /// Per region with a recipe: its ground roles' places in the palette.
     roles: Vec<Option<[usize; recipes::ROLES]>>,
     /// The dry-stone wall sections the continent's field walls are built
@@ -4270,6 +4274,9 @@ impl WorldGenerator for Land {
                 *v *= 1. - paved;
             }
             w[TownSets::of(region_roles).street] += paved;
+        }
+        if self.cut_rock.strewn(&w) && self.excavated(x, z) {
+            self.cut_rock.lay(&mut w, [x, self.height(x, z), z]);
         }
         w
     }
