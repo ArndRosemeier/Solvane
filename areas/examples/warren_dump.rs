@@ -15,7 +15,7 @@ fn main() {
     let map = WorldMap::load(&data, "veridia").expect("map");
     let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
     let c = Continent::new(map, Some(patch), 8.0);
-    for p in w.problems(|x, z| c.height(x, z)) {
+    for p in w.problems(|x, z| w.shape_height(x, z, c.height(x, z))) {
         eprintln!("problem: {p}");
     }
     let (lo, hi) = w.bounds();
