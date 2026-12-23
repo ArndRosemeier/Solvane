@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.818 (2026-12-23)
+
+The game no longer stops on the way into the world (#902).
+
+- After creating a character the game could end with "at most 64 custom materials". Since 0.811
+  every dungeon with a fire in it registered its own copy of the one flame material when the world
+  was entered, and together with the title room that used up Engine's limit.
+- All caves now share one flame material, so new dungeons no longer bring that limit closer.
+
 ## 0.817 (2026-12-23)
 
 Dungeons can be built in many ways (#901).
