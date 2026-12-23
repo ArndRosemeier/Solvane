@@ -15,6 +15,7 @@
 
 pub(crate) mod appearance;
 mod arrival;
+mod names;
 mod persona;
 mod preview;
 use solvane_base::rng::Rng;
@@ -24,7 +25,7 @@ use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
 use engine::egui::{pos2, vec2, Align2, Color32, Rect};
 use engine::prelude::*;
-use engine::ui_skin::{ButtonKind, Glyph};
+use engine::ui_skin::{ButtonKind, Glyph, Tooltip};
 use serde::Deserialize;
 use solvane_rules::save::{
     check_name, default_save_root, now_s, Body, CharacterSave, Listed, Look, NewCharacter, SaveDir,
@@ -278,6 +279,7 @@ struct State {
     face_page: usize,
     draft: Draft,
     looks: PeoplesFile,
+    names: names::Names,
     arrival: arrival::Arrival,
     /// The base outfit and the fresh character's plain weapons.
     rack: preview::Rack,
@@ -449,6 +451,7 @@ impl Front {
                 hair_colour: 1,
             },
             looks,
+            names: names::Names::load(&root.join("../data"), rules).map_err(bad)?,
             rack: preview::Rack::load(root)?,
             bases: Base::all(root)?,
             homelands: Homelands::load(root, &PEOPLES)?,
@@ -1411,9 +1414,11 @@ impl State {
             "name",
             Rect::from_min_size(pos2(cx - 210.0, yb), vec2(250.0, 44.0)),
             &mut self.draft.name,
-            "Name",
+            "Name your hero",
             16,
         );
+        names::capitalise(&mut self.draft.name);
+        self.name_die(ui, pos2(cx - 234.0, yb + 22.0));
         let ok = check_name(self.draft.name.trim()).is_ok();
         let begin = ui.button(
             "begin",
@@ -1429,7 +1434,7 @@ impl State {
             && ui
                 .button(
                     "back",
-                    Rect::from_min_size(pos2(cx - 330.0, yb + 2.0), vec2(100.0, 40.0)),
+                    Rect::from_min_size(pos2(cx - 366.0, yb + 2.0), vec2(100.0, 40.0)),
                     "Back",
                     ButtonKind::Normal,
                     true,
@@ -1440,20 +1445,34 @@ impl State {
         }
         if !self.draft.name.trim().is_empty() {
             if let Err(e) = check_name(self.draft.name.trim()) {
-                ui.label(
-                    pos2(cx - 85.0, yb - 10.0),
-                    Align2::CENTER_BOTTOM,
-                    &e.0,
-                    "quiet",
-                );
+                ui.label(pos2(cx - 85.0, yb + 54.0), Align2::CENTER_CENTER, &e.0, "bad");
             }
         }
     }
 
+    /// The die beside the name: a name of the hero's people.
+    fn name_die(&mut self, ui: &SkinUi, at: engine::egui::Pos2) {
+        let die = ui.medallion("name-die", at, 19.0, Glyph::Image("icons/menu/dice.webp"), "", false, true);
+        if die.hovered {
+            ui.tooltip(
+                "name-die-tip",
+                at + vec2(-90.0, -78.0),
+                &Tooltip { title: "Roll a name", title_color: None, lines: &[], width: 180.0 },
+            );
+        }
+        if die.clicked {
+            let d = &mut self.draft;
+            d.name = self.names.roll(&d.people, d.look.body, d.name.trim(), &mut self.dice);
+        }
+    }
+
     /// Everything at random (inside the people's ranges), keeping people,
-    /// body, calling and name.
+    /// body, calling and a name already given.
     fn surprise(&mut self) {
         let p = self.draft.people.clone();
+        if self.draft.name.trim().is_empty() {
+            self.draft.name = self.names.roll(&p, self.draft.look.body, "", &mut self.dice);
+        }
         let Some(r) = self.rules.character.races.get(&p) else {
             return;
         };

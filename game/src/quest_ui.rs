@@ -23,6 +23,8 @@ mod signs;
 
 use crate::host::{Event, Host};
 use crate::intent::{Intent, PlayerId};
+use crate::item_icons::ItemIcons;
+use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
@@ -78,6 +80,11 @@ pub struct QuestUi {
     choices: Vec<(String, u32)>,
     history: Vec<Talk>,
     progress: Vec<progress::Notice>,
+    icons: ItemIcons,
+    /// What the last hand-in paid in gear, and who paid it: worn with one click from their page.
+    earned: (String, Vec<String>),
+    /// Where the quest list on the HUD ended, for what stands under it.
+    pub tracker_end: f32,
     /// Short notes (quest taken, done) and when they came.
     notes: Vec<(String, f32)>,
     /// A long history open in its book (Tivik's link).
@@ -113,12 +120,21 @@ impl QuestUi {
             choices: vec![],
             history: vec![],
             progress: vec![],
+            icons: ItemIcons::new(ui_dir, None),
+            earned: Default::default(),
+            tracker_end: 0.,
             notes: vec![],
             reading: None,
         })
     }
 
     /// Keep the same destination even with the active list folded.
+    /// Item pictures by the looks the bags use.
+    pub fn with_looks(mut self, ui_dir: &Path, looks: Option<ItemLooks>) -> Self {
+        self.icons = ItemIcons::new(ui_dir, looks);
+        self
+    }
+
     pub fn map_contact<'a>(&self, book: &'a QuestBook, log: &QuestLog) -> Option<&'a str> {
         book.current_contact(log, self.pages.preferred(log)?)
     }
@@ -283,12 +299,7 @@ impl QuestUi {
         let size = ui.size();
         // The hint: who can be talked to.
         if let (Some(p), None) = (near.and_then(|p| book.person(p)), &self.talk) {
-            ui.label(
-                pos2(size.x * 0.5, size.y - 190.0),
-                Align2::CENTER_CENTER,
-                &format!("{}  Talk to {}", self.talk_key, p.name),
-                "tip",
-            );
+            crate::key_caps::prompt(&ui, &self.talk_key, &format!("Talk to {}", p.name));
         }
         if let Some(t) = self.talk.clone() {
             let talk_ui = frame.ui.skin(&skin, now).design_fit(size.x.max(1260.), 900.);
@@ -323,7 +334,7 @@ impl QuestUi {
             return;
         };
         let size = ui.size();
-        let list = offers::rows(book, log, access, person);
+        let (list, later) = offers::near_level(offers::rows(book, log, access, person), access.level);
         let spread = !list.is_empty() && t.reply.review.is_empty();
         let rect = if spread {
             Rect::from_center_size(pos2(size.x * 0.5, 450.), vec2(1200., 770.))
@@ -342,7 +353,7 @@ impl QuestUi {
         }
         let page = win.book.expect("a book window has pages");
         if spread {
-            self.offer_list(ui, &page, t, &list, out);
+            self.offer_list(ui, &page, t, &list, later, out);
         }
         let l = page.right.min + vec2(44.0, 40.0);
         let w = page.right.width() - 88.0;
@@ -367,12 +378,16 @@ impl QuestUi {
             );
         }
         ui.ink_rule(&page, l + vec2(0.0, 80.0), l + vec2(w, 80.0), 0.15);
+        // A job just taken: where it leads, in place of the offer.
+        let taken = t.reply.offer.as_deref().filter(|q| log.active.contains_key(*q));
+        let way = taken.and_then(|q| book.journal_line(log, q));
+        let words = way.unwrap_or_else(|| offers::dialogue(&t.reply.text, person, &list));
         let said = ui.ink_words(
-            ("talk-words", t.since.to_bits()),
+            ("talk-words", t.since.to_bits(), taken.is_some()),
             &page,
             l + vec2(0.0, 98.0),
             w,
-            &offers::dialogue(&t.reply.text, person, &list),
+            &words,
             "ink_body",
             "ink_red",
             0.25,
@@ -382,6 +397,7 @@ impl QuestUi {
         }
         let mut y = l.y + 98.0 + said.height + 22.0;
         y += self.history_link(ui, &page, book, t, pos2(l.x, y - 8.0), said.end);
+        y = self.wear_earned(ui, t, inventory, pos2(l.x, y), w, out);
         if !t.reply.review.is_empty() {
             y = self.review(ui, &page, book, log, t, inventory, pos2(l.x, y), w, out);
         }
@@ -398,46 +414,16 @@ impl QuestUi {
                 0.0,
             );
             y += 34.0;
-            let (h, _) = ui.ink_text(
-                &page,
-                pos2(l.x, y),
-                w,
-                &q.summary,
-                "ink_note",
-                said.end + 0.1,
-            );
-            y += h + 10.0;
-            let reward = self.reward_text(book, log, q);
-            let (h, _) = ui.ink_text(&page, pos2(l.x, y), w, &reward, "ink_note", said.end + 0.2);
-            y += h + 18.0;
-            let can = book.can_take(log, &q.id, access);
-            let take = Rect::from_min_size(pos2(l.x, y), vec2(w, 44.0));
-            let ready = page.age > 0.4;
-            if ui
-                .button(
-                    ("take", q.id.as_str()),
-                    take,
-                    "Take it",
-                    ButtonKind::Primary,
-                    ready && can.is_ok(),
-                )
-                .clicked
-            {
-                out.push(Intent::AcceptQuest(q.id.clone()));
-                out.push(Intent::converse(&t.person, None));
-            }
-            y += 44.0;
-            if let Err(why) = can {
-                y += 40.0;
-                ui.ink_label(
-                    &page,
-                    pos2(l.x, y - 28.0),
-                    Align2::LEFT_TOP,
-                    &why.message(),
-                    "ink_note",
-                    said.end + 0.2,
-                    0.0,
-                );
+            if taken.is_some() {
+                y += 8.0;
+                let go = Rect::from_min_size(pos2(l.x, y), vec2(w, 44.0));
+                if ui.button(("go", q.id.as_str()), go, "On my way", ButtonKind::Primary, true).clicked {
+                    self.talk = None;
+                    return;
+                }
+                y += 44.0;
+            } else {
+                y = self.offer_terms(ui, &page, book, log, access, q, pos2(l.x, y), w, said.end, out);
             }
         }
         let controls = if spread { (page.right.max.y - 85.).max(y + 6.) } else { y + 6. };
@@ -445,6 +431,66 @@ impl QuestUi {
         y += 50.;
         // Next frame the page fits what it holds.
         self.talk_h = (y - rect.min.y + 44.0).clamp(340.0, 770.0);
+    }
+
+    /// What a job asks and pays, and the button that takes it, from `at` down;
+    /// returns where it ends.
+    #[allow(clippy::too_many_arguments)]
+    fn offer_terms(
+        &self,
+        ui: &SkinUi,
+        page: &engine::ui_skin::Book,
+        book: &QuestBook,
+        log: &QuestLog,
+        access: solvane_rules::quests::Access<'_>,
+        q: &solvane_rules::quests::QuestDef,
+        at: engine::egui::Pos2,
+        w: f32,
+        ink: f32,
+        out: &mut Vec<Intent>,
+    ) -> f32 {
+        let mut y = at.y;
+        let (h, _) = ui.ink_text(
+            page,
+            pos2(at.x, y),
+            w,
+            &q.summary,
+            "ink_note",
+            ink + 0.1,
+        );
+        y += h + 10.0;
+        let reward = self.reward_text(book, log, q);
+        let (h, _) = ui.ink_text(page, pos2(at.x, y), w, &reward, "ink_note", ink + 0.2);
+        y += h + 18.0;
+        let can = book.can_take(log, &q.id, access);
+        let take = Rect::from_min_size(pos2(at.x, y), vec2(w, 44.0));
+        let ready = page.age > 0.4;
+        if ui
+            .button(
+                ("take", q.id.as_str()),
+                take,
+                "Take it",
+                ButtonKind::Primary,
+                ready && can.is_ok(),
+            )
+            .clicked
+        {
+            out.push(Intent::AcceptQuest(q.id.clone()));
+        }
+        y += 44.0;
+        if let Err(why) = can {
+            y += 40.0;
+            ui.ink_label(
+                page,
+                pos2(at.x, y - 28.0),
+                Align2::LEFT_TOP,
+                &why.message(),
+                "ink_note",
+                ink + 0.2,
+                0.0,
+            );
+        }
+        y
     }
 
     fn journal_book(
