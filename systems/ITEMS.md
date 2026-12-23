@@ -124,16 +124,11 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
   `game/assets/items/README.md`), but the class focus slot is not shown on the body and there
   are no playing clips yet. The towns' bands hold and play all six by their marks
   (`systems/MUSICIANS.md`); a bard player could use the same holds.
-- **Armour on the body:** done in 0.057, polish open. `game/src/outfit.rs` turns the worn items
-  into Actors garments (`data/looks/items.json`: weight and slot to garment ids, tier colours; the
-  base outfit where nothing covers), binds them to the player's joints (Engine 0.122
-  `AnimatedModel::attach_meshes`), tints them like Actors (the texture turned grey, rgb = tint ×
-  texel luminance / meanLum), drops covered skin, and swaps the player's model on every change
-  (`World::set_animated_model`). The player is the Actors-made MetaHuman the garments are fitted to
-  (`assets/metahuman/actors-player.glb` and `garments/`, the wardrobe thread's game variant: 84
-  joints, JPEG); the game does not start without them (`systems/ASSETS.md`).
-  Open: metal garments with textures are matte (metallic 0 in the export), no HUD portrait of the
-  new player yet.
+- **Armour on the body:** `game/src/outfit.rs` turns the worn items into garments
+  (`data/looks/items.json`: weight and slot to garment ids, a pair of dyes per tier; the base outfit
+  where nothing covers), carries them to the player's body and swaps the player's model on every
+  change (`World::set_animated_model`). How garments are made and dyed: `docs/GARMENTS.md`.
+  Open: higher tiers differ by their colours only, not yet by their shapes.
 - **Clothing in motion.** Every outfit goes through Engine's `Dresser` (`Closet::dress_layered`,
   one per body). Fitted cloth follows the skin's weights. Engine caches the skin triangles
   each garment covers and checks crossings in idle, walk, jog and run at 24 poses each when

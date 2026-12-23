@@ -8,7 +8,8 @@ lists every missing file (`game/src/main.rs` `check_assets`, `character::missing
 | Path | What | Made by | Licence |
 | --- | --- | --- | --- |
 | `assets/metahuman/actors-player.glb` (+ `.spec.json`) | the default player (demos, verify runs) | Actors `mh-export.mjs` (`GAME=1`) | Epic MetaHuman |
-| `assets/metahuman/garments/<id>.glb/.json` | the garments fitted to that player | Actors `mh-export.mjs` | Epic MetaHuman (fitted to it) |
+| `assets/metahuman/tailored/<id>.glb/.json/.dye.jpg`, `body.bin`, `head.bin` | all clothes and armour, made once on `human-m` and carried to every body by the game; the two `.bin` are that body's skin points | `tools/garments/` ([how](../docs/GARMENTS.md)) | made for this project (on Epic MetaHuman's body) |
+| `assets/metahuman/garments/<id>.glb/.json` | garments fitted to that player: only the briefs are worn | Actors `mh-export.mjs` | Epic MetaHuman (fitted to it) |
 | `assets/metahuman/peoples/<people>-<f\|m>/` | the 20 people bases: `character.glb`, `look.json`, `hair/`, `garments/` | Actors (wardrobe thread) | Epic MetaHuman |
 | `assets/metahuman/peoples/<people>-<f\|m>/features.bin` | 20 real MetaHuman faces fitted to that base, as moves of its head's vertices: every face is a mix of them | Actors `mh-features.mjs`; names vertices by their place in `character.glb`, so make both anew together | Epic MetaHuman |
 | `assets/metahuman/skins/` | the scanned skins a face can have (colour and relief) | `tools/skins/build.py` from the MetaHuman data of an Actors release; which ones: `data/looks/skins.json` | Epic MetaHuman |

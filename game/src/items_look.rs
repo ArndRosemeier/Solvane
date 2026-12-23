@@ -89,10 +89,19 @@ pub struct Armour {
     pub base_outfit: Vec<String>,
     /// cloth, leather, chain, plate.
     pub weights: BTreeMap<String, Weight>,
+    pub ornate: Ornate,
     /// Tier ("1", "2") -> material (metal, hide, cloth) -> colour.
     pub tier_colours: BTreeMap<String, BTreeMap<String, Srgb>>,
     #[serde(default)]
     pub tier_colours_note: String,
+}
+
+/// From where on armour shows its gilded borders and emblems: either will do.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Ornate {
+    pub tier: u32,
+    pub rarity: solvane_rules::data::Rarity,
 }
 
 impl Armour {
@@ -111,26 +120,9 @@ impl Armour {
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
-pub struct Regalia {
-    pub style: Style,
-    /// First keyed tier unlocks this cut. Main dye, then raised edging.
-    pub colours: BTreeMap<u32, [Srgb; 2]>,
-}
-
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-#[serde(rename_all = "snake_case")]
-pub enum Style {
-    Starweaver,
-    Briar,
-    Tideguard,
-    Sunward,
-}
-
-#[derive(Deserialize, Clone, Debug)]
-#[serde(deny_unknown_fields)]
 pub struct Weight {
     #[serde(default)]
-    pub regalia: Option<Regalia>,
+    pub tier_dyes: BTreeMap<u32, [Srgb; 2]>,
     /// The material whose tier colour the garments take.
     pub finish: String,
     /// Slot (head, shoulders, ...) -> Actors garment ids, inner first.
@@ -239,20 +231,16 @@ mod tests {
     }
 
     #[test]
-    fn shoulder_styles_change_with_material_without_replacing_other_slots() {
+    fn each_weight_of_armour_has_a_silhouette_of_its_own() {
         let looks = looks();
-        for (weight, style) in [
-            ("leather", "med-falcon-pauldrons"),
-            ("plate", "med-bastion-pauldrons"),
-        ] {
-            let at = |slot, tier| looks.armour(weight, slot, tier).unwrap().0;
-            assert_eq!(at("shoulders", 1), ["med-pauldrons"]);
-            assert_eq!(at("shoulders", 2), [style]);
-            assert_eq!(at("shoulders", 6), [style]);
-            assert_eq!(at("chest", 1), at("chest", 2));
-            assert!(looks.armour.weights[weight]
-                .all_garments()
-                .any(|g| g == style));
+        for slot in ["head", "shoulders", "chest", "feet"] {
+            let worn: std::collections::BTreeSet<_> = ["cloth", "leather", "chain", "plate"]
+                .map(|weight| looks.armour(weight, slot, 1).unwrap().0.to_vec())
+                .into();
+            assert!(
+                worn.len() >= if slot == "feet" { 3 } else { 4 },
+                "{slot}: {worn:?}"
+            );
         }
     }
 

@@ -1,4 +1,0 @@
-{
-  "about": "Garments whose skirts swing as cloth on players (Engine dress, Garment::cloth): the part of them that hangs off the legs, and what lies on it, moves; the rest stays bound to the skin. Without it a fitted skirt stands stiff and the thigh shows through it in a stride. Townsfolk and mobs keep them fitted (no cloth cost). The exposed tunic's free hem is in tunic.json.",
-  "swing": ["med-tunic", "med-jerkin", "med-gambeson", "med-hauberk"]
-}

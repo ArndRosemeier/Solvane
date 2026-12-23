@@ -1,46 +1,68 @@
 # Making garments for Solvane
 
 Read this before you make or change a garment (clothes, armour, boots, gloves, headwear) or an
-outfit. Garments are made in Actors, exported per people, and put on in the game by Engine's
-dressing (`engine::dress`, README "Outfits"). Most clipping and see-through problems come from
-how a garment is built, not from the game code, so check these points first.
+outfit. A garment is made once, on one body, carried by the game to every other body, and put on
+by Engine's dressing (`engine::dress`, README "Outfits"). Most clipping and see-through problems
+come from how a garment is built, not from the game code, so check these points first.
 
 ## Where a garment comes from
 
-- Actors makes the garment and fits it to each base (`apps/viewer/scripts/mh-export.mjs`, see
-  `assets/metahuman/garments/README.md`). Every one of the 20 bases (10 peoples, female and male)
-  gets its own fitted copy in `assets/metahuman/peoples/<base>/garments/`. A garment fitted to one
-  base fails on another (`bodyVertexCount` must match).
-- The sidecar `<id>.json` holds `layer`, `tint`, `hidesBodyVertices` and `joints`. The tiers that
-  use it are in `data/looks/items.json`.
-- Colours you pick by eye are sRGB (hex). See Actors CLAUDE.md on `THREE.Color`.
+Every garment but the briefs is a **tailored** one: `assets/metahuman/tailored/<id>.glb` with its
+sidecar `<id>.json` and dye mask `<id>.dye.jpg`, named `tailored/<id>` in the data. It lies on
+`human-m` in its rest pose. All 20 bases have the same skin points in the same order, so
+`game/src/outfit/tailored.rs` (`Carrier`) moves, turns and grows each garment point with the skin
+round it, on the dressing worker. There are no copies per people. The head it is carried to is the
+wearer's own, face shape included.
 
-## Shaped armour and colour variants
+To make one:
 
-For a new colourway, edit `armour.weights.<weight>.regalia.colours` in
-`data/looks/items.json`. Each entry is a material tier and two sRGB colours for the
-body and edging. The first entry unlocks the shaped pieces, and any omitted
-higher tier inherits the last pair. An enchanted item uses its own pair at any
-tier. A weight can omit `regalia` entirely. This changes neither item stats nor saves.
+1. **Sheet.** Draw it with the image model as three orthographic views (front, left side, back) on
+   the reference body of a region (`REGIONS` in `tools/garments/tailor.py`), nothing else in the
+   picture. `tools/garments/sheets/` holds the sheets there are and the words they were drawn with.
+2. **Form.** Either a picture-to-3D model made from the three views (fal, `<id>.glb` in a work
+   folder, needs credit), for what stands off the body in many parts: helmets, shoulders, mail,
+   plate. Or, free and in seconds, `tools/garments/drawn.py`: the sheet laid onto a tube round
+   the leg (boots, greaves), onto a form there is (hose, jerkin, padded coat) or onto cloth
+   draped over other garments (`drape`: the cape lies on robe and hood).
+3. **Cut.** `tools/garments/tailor.py <id> --work <folder>` places it, fits it round the body, cuts
+   it to its triangle count, bakes relief, colour, roughness and crevices, and writes the dye mask.
+   `recipes.json` says how: `triangles`, `layer`, `clear` (how far off the skin), `swing` (its skirt
+   swings as cloth on players), `strap` (a belt: nothing under it is left out), `mirror` (drawn for
+   the left side only), `joint` (rides on one bone: a helmet), `over_ears` (long ears lie flat under it: a
+   helm, a hood; a cap lets them out), `skirt` (below), `neckline` (its height in front, at the side and behind), `dye`, `trim` and `keep` (the
+   colours in the sheet that take the first dye, the second dye, or none).
+   For a clean shape: `form` (a glove or bracer built on the arm's own skin, the generated model only
+   baked onto it: no holes, no scraps of lining), `drawn.trunk` (a vest built on the trunk's own skin
+   above that height, over the garment `drawn.form` names), `cut` (a straight cut along a plane), `rim`
+   (open edges turned in, so that they show a thickness), `stiff` (a piece with two walls gives way as
+   a whole, so its lining never comes through the outer wall), `lies` (a shoulder's end by the neck
+   drawn down onto what is worn there), `belt` (drawn in at the waist, so that a belt lies over it),
+   `shorter` (a belt's end drawn up).
+   After changing a piece's shape, paint its ornament again (below).
+4. **Look** at it with [`calibration/wardrobe`](../calibration/wardrobe/README.md): whole kits, any
+   people, any clip.
 
-Keep each slot's garments in inside-to-outside order. The last garment carries the
-sculpted work. `outfit::add_armour` resolves that choice per item, so a mixed kit
-can wear several styles. `outfit/regalia.rs` builds their geometry together after
-fitting. Pick attachment points from **drawn indices** and keep each rigid piece on
-one pin. The new mesh must never hide skin or participate in cutting its host.
-Keep knee plates on exposed greaves, as hose is also worn under long robes.
+The three full garments under everything have 9,000 triangles, small pieces 2,000 to 6,000. Maps
+are 512, and 1024 for the big pieces on players only.
 
-Run `regalia_follows_the_exported_rigs` for the extra mesh. It checks every base
-for broken weights, invalid normals and stretching during motion. The existing
-clipping gate measures the fitted layers. Inspect the joins, hem clearance and
-mixed pieces visually as well.
+## Colours
+
+- A tier or an enchantment dyes a garment: `armour.weights.<weight>.tier_dyes` and
+  `armour.enchantments.dyes` in `data/looks/items.json` hold pairs of sRGB colours (main, trim).
+  Tier 1 keeps its own colours. The mask says where each goes; buckles, lining and lacing stay.
+- From `armour.ornate` on (a tier, or a rarity) plate, mail and leather also show gilded borders and
+  emblems in the trim's colour (`Wear::ornate`, the blue of the mask). They were painted on views of the
+  finished pieces: [`tools/garments/ornament/`](../tools/garments/ornament/README.md).
+- The undyed tunic takes the colours of the wearer's people (`tailored::house`).
+- Colours you pick by eye are sRGB (hex).
 
 ## Layers
 
-- `layer` decides what is over what. Higher is further out. Today: briefs 1.15, hose 2.15, wizard
-  robe 2.2, boots 2.2, tunic 2.6, gambeson 3.4, jerkin 3.6, hauberk 4.0, greaves 4.6, cuirass 4.8,
-  belt 5.2. Put a new garment between the ones it sits between, and give garments that overlap
-  different layers, so the order between them is clear.
+- `layer` decides what is over what. Higher is further out. Today: briefs 1.15, hose 1.6, boots
+  2.2, shoe 2.2, tunic 2.6, cuisse 2.6, sabaton 2.8, gambeson 2.8, jerkin 3.1, robe 3.2, hauberk
+  3.9, gl_leather 4.2, br_leather 4.4, cuirass 4.8, coif 5, cap 5, sh_leather 5.2,
+  sh_mail 5.2, sh_plate 5.2, helm 6, hood 6, belt 6, mantle 6.2. Put a new garment between the ones it sits
+  between, and give garments that overlap different layers, so the order between them is clear.
 - Each layer is held a few millimetres off the one under it. A garment modelled
   thick or baggy under a tight outer one comes through it. Keep inner garments close to the body
   where something is worn over them.
@@ -63,14 +85,20 @@ mixed pieces visually as well.
   when the garment is marked `.cloth(true)`. A mostly fitted mesh with a short skirt (the jerkin,
   the gambeson, the hauberk, the tunic under the jerkin) is not loose by itself: fitted, its skirt
   follows the hips and the thigh pushes through it in a stride. On players these garments are
-  marked `.cloth(true)` from `data/looks/skirts.json` (Solvane 0.523, Engine 0.372): what hangs
+  marked `.cloth(true)` by `swing` in their recipe (Engine 0.372): what hangs
   off the legs swings, and so does a skirt lying on another swinging skirt (a jerkin's on a
-  tunic's). A new garment with a skirt goes into that list. Townsfolk and mobs keep their skirts
+  tunic's). A new garment with a skirt gets `swing` too. Townsfolk and mobs keep their skirts
   fitted, so they cost no cloth. Cost on players: about 0.15 to 0.22 ms per nearby character per
   frame.
-- Check skirts with cloth faded out too. The gambeson and hauberk share a
-  thigh-relative flare and stride in `outfit/hem.rs` before dressing. Their
-  original leg weights cancelled each other out during a stride. Preserve the centre blend between legs when changing either layer.
+- **A long skirt is one even sheet.** `skirt` in the recipe (robe, jerkin, hauberk, tunic) takes everything below the
+  belt off the generated model and lays a single clean sheet round it; the folds come back as
+  relief. Flaps and folds inside each other tear when they swing: the simulation follows a net of
+  about 180 points. `sewn` joins
+  it to the top without a seam where no belt covers it (the tunic). `flare` widens it toward the hem: a hem of less than about 2.5 m round has no
+  room for a running stride, and the thigh comes out through it. The skirt is a mesh of its own
+  (`<id> skirt`), so on players it alone swings and the top with its wide sleeves follows the
+  arms. In one cloth with the skirt, the sleeves catch in it.
+- Check skirts with cloth faded out too (crowds, and players far away).
 - Rigid armour (plate, greaves, vambraces, pauldrons, belts, helmets) should be bound to one joint
   each. A rigid piece that spans a bending joint (a greave over the knee) tears or lets the limb
   through. Split it at the joint (cuisse above, greave below).
@@ -79,11 +107,6 @@ mixed pieces visually as well.
 
 ## Mesh hygiene
 
-- A garment cut along the body's triangles ends in a zigzag and looks torn. Outer garments whose
-  edges show are laid even when they load: add their id to `SHOWN_EDGES` (`game/src/outfit.rs`,
-  Engine `dress::even_rims`) with the garments that hide those edges when worn over it. Leave out
-  what always lies under others or tight on them, and run the clipping gate after a change to
-  that list.
 - Faces wound consistently outward. Inside-out strips, and panels that overlap at a seam with
   faces turned in, draw as streaks (the tunic's front seam did this).
 - No zero-area sliver triangles at seams. Clean normals at the crotch and armpits: dressing uses
@@ -91,7 +114,7 @@ mixed pieces visually as well.
 - `hidesBodyVertices` only names skin that the garment really covers in every pose. Normally two
   garments must cover the same face and both must still be drawn after
   dressing. Hose left out under a gambeson no longer hides the hip.
-  The closed `gauntlet-gloves` shell is the one exception. Use its own mask
+  The closed gloves (`tailored/gl_leather`) are the one exception. Use its own mask
   where the fitted glove still covers complete hand and finger triangles. Never
   apply that rule to an open glove. Run `armour_fit_on_exported_bodies`
   when changing gloves, mail or the skeleton.
