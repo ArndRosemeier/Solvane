@@ -1,7 +1,7 @@
 //! One set of animated fish meshes for the entire world, including the
 //! original Salvage Beach school. Keep flight state across tile crossings.
 use super::*;
-use crate::land::seabed::{nearby, nursery};
+use crate::land::seabed::{feeding_spots, nearby, nursery};
 use std::collections::{BTreeMap, VecDeque};
 
 type Schools = BTreeMap<Option<[i64; 2]>, Vec<shoal::Fish>>;
@@ -24,6 +24,12 @@ impl Survey {
             for j in b - 2..=b + 2 {
                 if let Some((seed, water)) = nursery(c, i, j) {
                     schools.insert(Some([i, j]), shoal::wild(seed, water));
+                }
+                if let Some(spots) = feeding_spots(c, i, j) {
+                    let school = schools.entry(Some([i, j])).or_default();
+                    for (n, spot) in spots.into_iter().enumerate() {
+                        school.extend(shoal::pair(spot, n));
+                    }
                 }
             }
         }
@@ -145,7 +151,15 @@ pub(super) fn check_schools(c: &Arc<Continent>) -> EngineResult<()> {
         assert_eq!(waters.visible, focus.y < 0.);
         assert_eq!(waters.schools.contains_key(&None), focus == beach.bed);
     }
+    // A real reef off the Concord Span. Both mouths have resident pairs
+    // even if there is no open-water school at this corner of the grid.
+    let [near, far] = feeding_spots(c, -40, 123).unwrap();
+    let reef = Survey::prepare(c, None, near, false)?;
+    let feeding = reef.schools.get(&Some([-40, 123])).unwrap();
+    assert!(feeding.len() >= 4);
+    assert!((near.distance(far) - 16.3).abs() < 0.01);
     for focus in [
+        near,
         Vec3::new(-884., 294., -2956.),
         Vec3::new(-3300., -12., -6990.),
     ] {

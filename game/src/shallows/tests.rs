@@ -41,15 +41,29 @@ fn salvage_beach_dive() {
     let cover = Vec3::from_array(book(&land).unwrap());
     assert!((2.3..2.8).contains(&(site.sea - cover.y)));
     let plan = Plan::prepare(&land, site).unwrap();
+    let mut near_wreck = 0;
+    let wreck = gardens::wreck().unwrap();
     for batch in plan.rocks.iter().chain(&plan.grass) {
         assert!(!batch.places.is_empty());
         for place in &batch.places {
             let p = place.position;
             assert_eq!(p.y, land.height(p.x, p.z));
-            assert!((p.z - cover.z).abs() > 2.);
-            assert!(p.y + place.scale * 0.85 < site.sea);
+            let transform = place.to_matrix();
+            for v in &batch.mesh.built().positions {
+                let tip = transform.transform_point3(*v);
+                assert!((tip.z - cover.z).abs() > 2., "lane blocked at {tip:?}");
+                assert!(tip.y < site.sea - 0.35, "breaks the surface at {tip:?}");
+            }
+            near_wreck += usize::from(solvane_base::flat::dist(p, wreck) < 12.);
+            for find in solvane_rules::quests::dives::finds()
+                .iter()
+                .filter(|f| f.wet)
+            {
+                assert!(solvane_base::flat::dist(p, find.at) > 1.45, "{}", find.id);
+            }
         }
     }
+    assert!(near_wreck >= 50);
     let mut world = World::new();
     let mut scene = plan.spawn(&mut world).unwrap();
     scene.update(&mut world, 0.05).unwrap();
@@ -146,4 +160,29 @@ fn expedition_round_trip() {
             at("coast/hatch").with_y(0.).to_array()
         );
     }
+}
+
+#[test]
+fn the_reef_keeps_warm_colours_up_close_and_fades_to_blue_in_the_distance() {
+    // At arm's length under the surface and for the first 10 m of a
+    // swim-through. Engine attenuates both incident and reflected light.
+    let looks =
+        crate::look::LightFile::load(&solvane_base::repo::data().join("looks/light.json")).unwrap();
+    for coast in [
+        "cinderwick_the_brass_quays",
+        "solkara_the_ember_terraces",
+        "the_emerald_reef_sea_cliffs",
+    ] {
+        let w = &looks.water[coast];
+        let pass = |channel: usize, path: f32| {
+            (-(w.absorption[channel] + w.scatter[channel]) * path).exp()
+        };
+        assert!(pass(0, 3.) > 0.75 && pass(0, 10.) > 0.45, "{coast}");
+        assert!(
+            pass(0, 30.) < pass(2, 30.) && pass(2, 30.) < 0.35,
+            "{coast}"
+        );
+        assert!(w.scatter[2] > w.scatter[0] && w.caustics > 1., "{coast}");
+    }
+    assert!(looks.water["duskhollow_fen"].absorption[0] > 1.);
 }

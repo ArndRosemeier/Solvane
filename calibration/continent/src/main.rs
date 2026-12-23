@@ -10,6 +10,7 @@
 //!   and the run reports the frame-time spread per region. It ends at the goal.
 //! - `tour`: `CONT_STOPS` (6) stops spread along that way, `CONT_STOP_FRAMES`
 //!   (15) frames each, for shots of every stretch in one verify run.
+//! - `dive`: like `shot_list` with ambient life and the dive sites. See docs/TESTING.md.
 //! - `window`: six views through a chalk arch on the Suncoast road.
 //! - `window_ride`: stream continuously through the same breach at CONT_SPEED.
 //! - `place`: from `CONT_FROM`'s road, looking at the place (`CONT_TO`).
@@ -152,10 +153,14 @@ fn check_window(world: &mut World, centre: Vec3, grade: impl Fn([f32; 2]) -> f32
 fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
-    let base_c = solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?;
+    let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
+    let base_c = if view == "dive" {
+        solvane_game::land::game_continent(&data, area.clone(), 8.0)?
+    } else {
+        solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?
+    };
     let pockets_plan =
         Arc::new(solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?);
-    let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
     let unshaped = Arc::new(base_c.with_pockets(pockets_plan.clone()));
     let world_life =
         solvane_game::life_camps::plan_for_continent(&data, area.clone(), unshaped.clone())
@@ -297,6 +302,9 @@ fn main() -> EngineResult<()> {
         .iter()
         .map(solvane_game::sky_clock::moon_spec)
         .collect();
+    let mut ambient = (view == "dive")
+        .then(|| solvane_game::ambient::Ambient::new(area.clone(), c.clone(), 0x0501_7A2E))
+        .transpose()?;
     Engine::run_with_settings(
         "Solvane calibration: Veridia",
         settings,
@@ -424,7 +432,7 @@ fn main() -> EngineResult<()> {
                     let look = Vec3::new(at[0], ground(at).max(0.0) + 1.4, at[1]);
                     (eye, look)
                 }
-                "shot_list" => {
+                "shot_list" | "dive" => {
                     // Cameras one after another, CONT_HERO_FRAMES frames each:
                     // CONT_SHOTS="ex,ez,eye_m,lx,lz,look_m;..." (world x and z,
                     // heights over the ground there), for monuments and set views.
@@ -600,9 +608,20 @@ fn main() -> EngineResult<()> {
                 towns_drawn += 1;
             }
             world.report("towns_drawn", towns_drawn);
-            let jump = if view == "window" { 1. } else { 200. };
+            if let Some(life) = &mut ambient {
+                life.update(world, eye - Vec3::Y * 1.35, hour, &[], frame.dt)?;
+            }
+            let jump = match view.as_str() {
+                "window" => 1.,
+                "dive" => 22.,
+                _ => 200.,
+            };
             if last_eye.is_none_or(|l| (l - eye).length() > jump) {
-                let wait_s = if view == "habitat_tour" { 120.0 } else { 50.0 };
+                let wait_s = match view.as_str() {
+                    "habitat_tour" => 120.,
+                    "dive" => 140.,
+                    _ => 50.,
+                };
                 world.prepare_stream(wait_s);
                 if view == "window" {
                     let [x, z] = WINDOW_XZ;
