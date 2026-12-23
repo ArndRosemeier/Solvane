@@ -10,6 +10,27 @@ Halberds, spears, scythes and staves are carried like what they are (#879).
 - Strikes and sweeps with a long shaft swing clear of the body, but for a moment at most in the widest ones.
 - Hands close round the shaft of a staff.
 
+## 0.818 (2026-12-23)
+
+The game no longer stops on the way into the world (#902).
+
+- After creating a character the game could end with "at most 64 custom materials". Since 0.811
+  every dungeon with a fire in it registered its own copy of the one flame material when the world
+  was entered, and together with the title room that used up Engine's limit.
+- All caves now share one flame material, so new dungeons no longer bring that limit closer.
+
+## 0.817 (2026-12-23)
+
+Dungeons can be built in many ways (#901).
+
+- A dungeon, delve or hollow now says how it is built: square halls, octagons, crosses, apses,
+  clefts, rooms open to the sky, with flat, vaulted, pointed, gabled, stepped or domed roofs, low
+  aisles behind piers and walkable ledges round a wall.
+- Passages have eight sections, and the walls break as beds, basalt columns, ice, earth or
+  dressed blocks. One room can have a stone of its own.
+- No place uses this yet: today's dungeons stay exactly as they were. The new ones and the
+  makeover of the old ones follow. How to: docs/dungeons/forms.md.
+
 ## 0.816 (2026-12-23)
 
 High-tier armour has shapes of its own (#895).

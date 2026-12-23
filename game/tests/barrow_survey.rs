@@ -45,6 +45,7 @@ fn survey_barrow_mounds() {
                 town: "valenport".into(),
                 theme: "cistern".into(),
                 lining: None,
+                build: Default::default(),
                 // A stand-in for the shared walk-in yard and brow profile only.
                 archetype: DelveArchetype::Cistern,
                 levels: [6, 9],
