@@ -1,11 +1,12 @@
 //! Curved outer walls built around the exact openings of the weather-tight
 //! inner rooms. A wall sweeps through a quarter turn at each free corner.
-//! Shared sides stop flush at the neighbouring plot.
+//! Shared sides stop flush at the neighbouring plot. Where a row ends, the
+//! wall goes round the side that shows.
 use super::{crown::rib, Batch, Style};
 use engine::{
     prelude::*,
     settlement::{
-        building::{HouseShape, HouseWall, WallSide},
+        building::{FreeStretch, HouseShape, HouseStorey, HouseWall, WallOpening, WallSide},
         town::TownBuilding,
     },
 };
@@ -41,7 +42,10 @@ struct Wall {
     len: f32,
     height: f32,
     skirt: f32,
-    free: bool,
+    /// Its two ends are closed: a wall that does not run on round the house.
+    capped: bool,
+    /// It sweeps round the corner at its end.
+    turns: bool,
     crystal: bool,
     upper: bool,
     last: bool,
@@ -374,7 +378,25 @@ fn face(m: &mut Mesh, points: [Vec3; 4], color: Color) -> EngineResult<()> {
     m.add_quad(a?, b?, c?, d?)
 }
 
+/// A stretch that begins or stops this near a corner (m) reaches it.
+const NEAR: f64 = 0.3;
+
+/// Whether the side wall that begins where `w` stops shows from there on.
+fn shows_past_the_end(
+    w: &HouseWall,
+    level: &HouseStorey,
+    storey: usize,
+    free: &[FreeStretch],
+) -> bool {
+    let next = (level.walls.iter()).find(|n| (n.a0 - w.a1).hypot(n.b0 - w.b1) < 0.01);
+    next.is_some_and(|n| {
+        (free.iter()).any(|s| s.storey == storey && s.side == n.id && s.from < NEAR)
+    })
+}
+
 impl Batch {
+    /// `free`: the stretches of a row house's side walls that show.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn facade(
         &mut self,
         style: Style,
@@ -383,12 +405,10 @@ impl Batch {
         base: Vec3,
         u: Vec3,
         v: Vec3,
+        free: &[FreeStretch],
     ) -> EngineResult<()> {
-        for level in &shell.storeys {
+        for (storey, level) in shell.storeys.iter().enumerate() {
             for w in &level.walls {
-                if b.attached && matches!(w.id, WallSide::Left | WallSide::Right) {
-                    continue;
-                }
                 let plane = Plane::new(w, base + Y * level.y0 as f32, u, v);
                 let h = (level.y1 - level.y0) as f32;
                 let wall = Wall {
@@ -403,12 +423,76 @@ impl Batch {
                         0.
                     },
                     crystal: style == Style::Crystal,
-                    free: !b.attached,
+                    capped: b.attached,
+                    turns: !b.attached || shows_past_the_end(w, level, storey, free),
                     upper: level.y0 > 0.,
                     last: level.y1 == shell.top,
                 };
+                if b.attached && matches!(w.id, WallSide::Left | WallSide::Right) {
+                    let here = free.iter().filter(|s| s.storey == storey && s.side == w.id);
+                    for stretch in here {
+                        self.row_end(&wall, &w.opens, stretch)?;
+                    }
+                    continue;
+                }
                 self.wall(&wall, &w.opens)?;
             }
+        }
+        Ok(())
+    }
+
+    /// The part of a side wall that shows, as a wall of its own.
+    fn row_end(
+        &mut self,
+        wall: &Wall,
+        openings: &[WallOpening],
+        stretch: &FreeStretch,
+    ) -> EngineResult<()> {
+        let from = if stretch.from < NEAR {
+            0.
+        } else {
+            stretch.from
+        };
+        let whole = stretch.to > f64::from(wall.len) - NEAR;
+        let to = if whole {
+            f64::from(wall.len)
+        } else {
+            stretch.to
+        };
+        let part = Wall {
+            origin: wall.origin + wall.along * from as f32,
+            len: (to - from) as f32,
+            capped: true,
+            turns: whole,
+            ..*wall
+        };
+        let holes: Vec<WallOpening> = (openings.iter())
+            .filter(|o| o.s0 > from && o.s1 < to)
+            .map(|o| WallOpening {
+                s0: o.s0 - from,
+                s1: o.s1 - from,
+                ..*o
+            })
+            .collect();
+        self.wall(&part, &holes)?;
+        if part.upper {
+            // Seen from below where only a lower neighbour's roof is under it.
+            let m = if part.crystal {
+                &mut self.frame
+            } else {
+                &mut self.wood
+            };
+            let inner = |s: f32| part.origin + part.along * s;
+            face(
+                m,
+                [
+                    part.pos(0., 0.),
+                    part.pos(part.len, 0.),
+                    inner(part.len),
+                    inner(0.),
+                ],
+                part.color(0.),
+            )?;
         }
         Ok(())
     }
@@ -416,7 +500,7 @@ impl Batch {
     fn wall(
         &mut self,
         wall: &Wall,
-        openings: &[engine::settlement::building::WallOpening],
+        openings: &[WallOpening],
     ) -> EngineResult<()> {
         let mut holes = openings.to_vec();
         holes.sort_by(|a, b| a.s0.total_cmp(&b.s0));
@@ -450,9 +534,10 @@ impl Batch {
             start = r;
         }
         wall.bay(m, start, wall.len)?;
-        if wall.free {
+        if wall.turns {
             wall.corner(m)?;
-        } else {
+        }
+        if wall.capped {
             wall.reveal(m, wall.len, 0., lower, 1.)?;
         }
         Ok(())
