@@ -76,6 +76,15 @@ with their mist and glowing eyes as `volumes` beside it.
 | `creature_grave_wisp.glb` | grave_wisp (carrier: heart-light; the veil is `volumes`) | AssetGenerator PR 258, built 2026-12-10 |
 | `creature_dust_devil.glb` | dust_devil (carrier: whirling stones; the column is `volumes`) | AssetGenerator PR 258, built 2026-12-10 |
 
+## Casting clips
+
+The creatures that cast hold a pose while they do (`Cast`, a loop) and let go with the spell
+(`Release`): the files listed under `casters` in `data/looks/creatures.json`, last built from
+AssetGenerator main 5b4d360 (PR 307) on 2026-12-23. The three elementals are its
+`creature_fire_elemental` (kiln_spark), `creature_air_elemental` (vault_gale) and
+`creature_water_elemental` (meltwater_shade). The poses, one pair per kind of body, are in the specs'
+`params.rig.clips`. A new caster needs both clips and a place in that list.
+
 To replace one: build it in AssetGenerator, copy the `.glb` here, and copy its walk and run
 speeds from AssetGenerator's `assets/catalogue/creatures.json` into `creatures.json`.
 
