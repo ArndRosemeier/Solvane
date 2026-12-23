@@ -52,7 +52,7 @@ pub(super) fn drowned(s: &mut Site<'_>) -> EngineResult<()> {
         let w = 15. - k as f32 * 2.3;
         let p = v(0., -4.11 + 0.55 * k as f32, 0.);
         s.masonry(p, v(w, 0.55, w - 3.), rgb(185, 87, 48))?;
-        block(&mut s.bronze, p, v(w + 0.15, 0.09, w - 2.85), rgb(67, 144, 131))?;
+        block(&mut s.bronze, p + Vec3::Y * 0.015, v(w + 0.15, 0.09, w - 2.85), rgb(67, 144, 131))?;
     }
     for i in 0..7 {
         let p = v(10.2, 0., -3.2 + i as f32 * 4.5);

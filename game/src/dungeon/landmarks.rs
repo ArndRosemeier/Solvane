@@ -356,6 +356,7 @@ impl Casting {
             jewel(&mut self.light, orb, 0.21, tint)?;
             self.banner(
                 end + Y * 3.48 + Z,
+                1.,
                 0.86,
                 if form == Form::Watch {
                     teal()

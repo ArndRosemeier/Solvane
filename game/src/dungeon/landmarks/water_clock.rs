@@ -8,7 +8,7 @@ impl Casting {
         for k in BOTH {
             let foot = X * (k * 14.);
             self.pier(foot, 29., 1.65)?;
-            self.banner(foot + Y * 25. + Z * 2., 2.8, teal())?;
+            self.banner(foot + Y * 25. + Z * 2., 2., 2.8, teal())?;
             let bearing = foot + Y * 28.;
             beam(&mut self.bronze, bearing, hub, 0.39, gold())?;
             for j in BOTH {
@@ -75,7 +75,8 @@ impl Casting {
             }
             // Open scoops aligned to the rim, with a bright lip on every third.
             for k in BOTH {
-                let lip = p + Z * k * 0.95;
+                // Two centimetres proud of the rim hoop's face.
+                let lip = p + Z * k * 0.97;
                 beam(
                     &mut self.enamel,
                     lip,

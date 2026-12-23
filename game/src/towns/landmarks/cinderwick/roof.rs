@@ -56,7 +56,7 @@ pub(super) fn dress(
             &mut w.frame,
             point(-ridge, 0.),
             point(ridge, 0.),
-            0.24,
+            0.252,
             trim,
         )?;
     }
@@ -224,7 +224,8 @@ fn lantern(w: &mut Works, p: Vec3, r: f32, h: f32, seed: u32) -> EngineResult<()
     for (y, width, depth) in [
         (0.56, 0.88, 0.23),
         (1.6, 0.85, 0.2),
-        (1.79, 1.26, 0.095),
+        // (Between the band under it and the hood it closes from below.)
+        (1.77, 1.29, 0.15),
         (2.37, 0.62, 0.12),
         (1.7 + h, 0.19, 0.3),
     ] {

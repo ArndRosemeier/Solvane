@@ -56,7 +56,7 @@ impl Casting {
                 .add_box(p(k * 1.1, 0., 0.), p(0.13, 0.1, 9.1), gold())?;
             let a = p(5.1 * k, 0., -3.);
             self.pier(a, 6.1, 0.69)?;
-            self.banner(a + Y * 5.7 + Z * 0.65, 0.85, teal())?;
+            self.banner(a + Y * 5.7 + Z * 0.65, 0.65, 0.85, teal())?;
             self.lamps.push((a + Y * 4. + Z, warm(), 6., 10.));
         }
         self.bronze
@@ -67,20 +67,20 @@ impl Casting {
     // Pair each pressure gauge with two cast mains reaching into the
     // side walls. Keep all flanges above the headroom of the service walk.
     fn pipe(&mut self, from: Vec3, to: Vec3, radius: f32) -> EngineResult<()> {
-        beam(&mut self.bronze, from, to, radius, iron())?;
         let dir = (to - from).normalize();
+        let main = Mesh::cylinder(
+            (from + to) * 0.5,
+            dir,
+            radius,
+            from.distance(to),
+            24,
+            iron(),
+        )?;
+        self.bronze.append_translated(&main, Vec3::ZERO)?;
         let normal = Y.cross(dir);
         for i in 0..(from.distance(to) / 3.).ceil() as usize {
             let at = from + dir * (i as f32 * 3.);
-            hoop(
-                &mut self.bronze,
-                at,
-                Y,
-                normal,
-                radius + 0.085,
-                0.12,
-                gold(),
-            )?;
+            hoop(&mut self.bronze, at, Y, normal, radius + 0.05, 0.12, gold())?;
             hoop(
                 &mut self.bronze,
                 at + dir * 0.25,
@@ -108,14 +108,24 @@ impl Casting {
                 beam(&mut self.bronze, b, b + Y * 8., 0.19, iron())?;
                 beam(
                     &mut self.light,
-                    b + Z * 0.18 + Y,
-                    b + Z * 0.18 + Y * (4. + j as f32),
+                    b + Z * 0.12 + Y,
+                    b + Z * 0.12 + Y * (4. + j as f32),
                     0.065,
                     cold(),
                 )?;
             }
-            // Hung in front of the main below it, not through it.
-            self.banner(base + Y * 8. + X * k * 1.3 + Z * 0.55, 1.25, teal())?;
+            // Clamps hold the three risers to the pier.
+            for y in [1.3, 4.5, 7.6] {
+                self.bronze
+                    .add_box(base + p(0., y, 0.85), p(1.24, 0.14, 0.72), iron())?;
+            }
+            // Hung in front of the mains below it, on two arms from the pier.
+            let post = base + Y * 8.;
+            let hung = post + Z * 0.9;
+            for x in [0.2, 1.7] {
+                beam(&mut self.bronze, post, hung + X * k * x, 0.1, iron())?;
+            }
+            self.banner(hung + X * k * 1.3, 0., 1.25, teal())?;
             self.lamps.push((base + Y * 4. + Z * 3., cold(), 10., 15.));
         }
         self.stone
@@ -126,6 +136,7 @@ impl Casting {
             self.bronze.add_box(b, p(0.18, 7.9, 0.21), gold())?;
         }
         let o = Y * 4.7 + Z * 0.6;
+        beam(&mut self.bronze, o - Z * 0.7, o + Z * 0.1, 0.62, iron())?;
         self.toothed(o, X, Y, 3.38, 36)?;
         hoop(&mut self.light, o + Z * 0.22, X, Y, 2.38, 0.075, cold())?;
         beam(
@@ -160,10 +171,10 @@ impl Casting {
             (5.5, 4.22),
             (6., 4.15),
             (9., 2.96),
-            (11.8, 3.26),
+            (11.8, 3.18),
         ] {
             hoop(&mut self.bronze, Y * y, X, Z, r, 0.19, iron())?;
-            hoop(&mut self.bronze, Y * (y + 0.18), X, Z, r, 0.058, gold())?;
+            hoop(&mut self.bronze, Y * (y + 0.12), X, Z, r, 0.058, gold())?;
         }
         let mouth = p(0., 3.4, 4.48);
         rib(
@@ -190,7 +201,7 @@ impl Casting {
                 0.4,
                 gold(),
             )?;
-            self.banner(foot + Y * 8. + Z * 1.2, 1.15, rgb(163, 40, 22))?;
+            self.banner(foot + Y * 8. + Z * 1.2, 1.2, 1.15, rgb(163, 40, 22))?;
         }
         let crest = p(0., 7.8, 3.75);
         self.bronze.add_box(crest, p(3.2, 2.8, 0.45), iron())?;
@@ -256,7 +267,7 @@ impl Casting {
         for side in BOTH {
             let root = X * side * 6.7;
             self.pier(root, 16., 1.75)?;
-            self.banner(root + Y * 13. + Z * 2., 2., rgb(133, 37, 18))?;
+            self.banner(root + Y * 13. + Z * 2., 2., 2., rgb(133, 37, 18))?;
             for j in 0..3 {
                 let b = root + X * side * (j as f32 * 1.3 + 1.6);
                 beam(
@@ -266,7 +277,7 @@ impl Casting {
                     0.55,
                     iron(),
                 )?;
-                hoop(&mut self.bronze, b + Y * 5., X, Z, 0.57, 0.1, gold())?;
+                hoop(&mut self.bronze, b + Y * 5., X, Z, 0.42, 0.1, gold())?;
             }
             self.lamps.push((root + Y * 7. + Z * 3., warm(), 18., 22.));
         }

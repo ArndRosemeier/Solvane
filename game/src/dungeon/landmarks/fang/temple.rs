@@ -52,9 +52,9 @@ pub(super) fn sanctuary(
                 let p = vault + v(17., 8., j as f32 * 4.);
                 m.stone.add_box(p, v(2., 19., 3.92), lava())?;
                 m.enamel.add_box(p - X * 1.05, v(0.6, 17., 1.78), jade())?;
-                hoop(&mut m.bronze, p - X * 1.56, Y, Z, 1.68, 0.26, gold())?;
+                hoop(&mut m.bronze, p - X * 1.46, Y, Z, 1.68, 0.26, gold())?;
                 if j % 2 == 0 {
-                    ivy(m, p - X * 1.6 + Y * 8., rng, Z)?;
+                    ivy(m, p - X * 1.42 + Y * 8. - Z * 0.5, rng, Z)?;
                 }
             }
             m.stops.push((vault + v(17., 8., 0.), v(1.35, 9., 10.)));
@@ -203,7 +203,8 @@ fn pillar(m: &mut Casting, p: Vec3, h: f32, rng: &mut Rng) -> EngineResult<()> {
 
 fn altar(m: &mut Casting, rng: &mut Rng) -> EngineResult<()> {
     for r in [7., 13., 13.6, 20.] {
-        hoop(&mut m.bronze, Y * 0.065, X, Z, r, 0.17, gold())?;
+        // Half sunk: the drawn floor lies a hand below the summit in places.
+        hoop(&mut m.bronze, Vec3::ZERO, X, Z, r, 0.17, gold())?;
     }
     for i in 0..26 {
         let a = TAU * i as f32 / 26.;

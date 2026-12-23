@@ -119,7 +119,7 @@ impl Workshop {
             radius * 0.04,
             d.ash,
         )?;
-        self.sigil(key + v(0., 0.25, -0.131) * radius, 0.117 * radius)
+        self.sigil(key + v(0., 0.25, -0.116) * radius, 0.117 * radius)
     }
 
     /// The shaft, arrises and splayed footing all fit the supplied bounds.

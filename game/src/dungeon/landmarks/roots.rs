@@ -181,17 +181,19 @@ impl Casting {
             let f = j as f32;
             let phase = seed * 5. + f * 2.32;
             let start = top + X * (1.9 * phase.sin()) - Z * phase.cos() * 0.48;
-            let path: [_; 10] = std::array::from_fn(|i| {
-                let t = i as f32 / 9.;
+            // The first point lies up in the braid the vine grows from.
+            let path: [_; 11] = std::array::from_fn(|i| {
+                let t = i.saturating_sub(1) as f32 / 9.;
                 let a = phase + 7.3 * t;
                 let length = (0.32 + 0.24 * (phase * 2.8).cos()) * depth;
                 let p = start + X * (t * phase.sin() + 0.22 * a.sin()) - Y * (t * length)
-                    + Z * (0.19 * a.cos());
+                    + Z * (0.19 * a.cos())
+                    + Y * if i == 0 { 0.9 } else { 0. };
                 (p, 0.012 + (0.09 + 0.06 * phase.cos()) * (1. - t))
             });
             rib(&mut self.enamel, path, rgb(104, 127, 82))?;
             if j % 3 == 0 {
-                let p = path[5].0;
+                let p = path[6].0;
                 rib(
                     &mut self.light,
                     [(p, 0.065), (p - Y * 0.36, 0.014)],

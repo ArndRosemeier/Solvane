@@ -158,7 +158,8 @@ impl Works<'_> {
         }
         for d in [0., 1.5, 3.] {
             let a = origin + outward * d + Vec3::Y * height;
-            beam(&mut self.wood, a - side * 3.2, a + side * 3.2, 0.35, c)?;
+            // Out into the eaves of the awning, which lies on them.
+            beam(&mut self.wood, a - side * 3.9, a + side * 3.9, 0.35, c)?;
         }
         self.furnish(origin + Vec3::Y * 1.535, side, outward, trim, address.kind)?;
         self.awning(origin + Vec3::Y * height, outward, side, trim, address.kind)

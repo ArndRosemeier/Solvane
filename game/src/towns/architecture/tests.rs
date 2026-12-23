@@ -841,19 +841,22 @@ fn local_work_reaches_each_street_and_clears_the_walk() -> EngineResult<()> {
     Ok(())
 }
 
+/// A town's pieces round its middle: what they are, their meshes and places.
+type Pieces = Vec<(String, engine::mesh::BuiltMesh, Mat4)>;
+
 /// Each town as the game draws it: Engine's houses, rooms and walls, this
-/// module's trim and the landmarks, through the z-fighting check. `FLICKER_TOWN=<id>` does one.
-#[test]
-#[ignore = "slow: builds every town twice over"]
-fn no_face_of_a_town_flickers() -> EngineResult<()> {
-    use crate::{flicker, towns::landmarks::Art};
+/// module's trim, the landmarks and the outposts of its country, handed to
+/// `check` with the town's id and middle and the bare land. `FLICKER_TOWN=<id>` does one.
+fn each_town(
+    mut check: impl FnMut(&str, Vec3, Pieces, &std::sync::Arc<crate::land::Land>) -> EngineResult<()>,
+) -> EngineResult<()> {
+    use crate::towns::landmarks::Art;
     use engine::settlement::draw::{engine_mesh, town_pieces_with};
     let only = engine::env::text("FLICKER_TOWN");
     let data = solvane_base::repo::data();
     let land = std::sync::Arc::new(crate::land::game_continent(&data, crate::land::game_area()?, 8.)?);
     let towns = crate::towns::MapTowns::new(land.clone());
-    let earth = crate::land::columns::bare(land.clone(), crate::land::game_area()?);
-    let mut causes = 0;
+    let earth = std::sync::Arc::new(crate::land::columns::bare(land.clone(), crate::land::game_area()?));
     for t in &towns.towns {
         let place = &land.map.places[t.place];
         if only.as_ref().is_some_and(|o| *o != place.id) {
@@ -863,26 +866,79 @@ fn no_face_of_a_town_flickers() -> EngineResult<()> {
         let [x, z] = town.plan.centre;
         let y = land.height(x as f32, z as f32);
         let middle = Vec3::new(x as f32, y, z as f32);
-        let mut check = engine::zfight::ZFightCheck::new();
+        let mut pieces = Pieces::new();
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         for p in town_pieces_with(&town.plan, &height, 64., true, true, true) {
             let [px, py, pz] = p.origin;
             let at = Place::new((px - x) as f32, py as f32 - y, (pz - z) as f32);
-            check.add(format!("house {:?}", p.mat), &engine_mesh(&p.near, p.mat, 0.)?, at);
+            let mesh = engine_mesh(&p.near, p.mat, 0.)?;
+            pieces.push((format!("house {:?}", p.mat), mesh.build(), at.to_matrix()));
         }
-        flicker::notes();
+        crate::flicker::notes();
         let mut art = Art::prepare(&place.id, &town.plan, &land)?;
         let landmarks = art.as_ref().map_or(0, |a| a.near().count());
         t.architecture.prepare(&town.plan, &town.spans, place.local_work, &mut art)?;
-        let notes = flicker::notes();
         for (k, (mut at, mesh)) in art.iter().flat_map(Art::near).enumerate() {
             at.position -= middle;
             let name = if k < landmarks { "landmark" } else { "trim" };
-            check.add_built(name, mesh.built(), at.to_matrix());
+            pieces.push((name.into(), mesh.built().clone(), at.to_matrix()));
+        }
+        check(&place.id, middle, pieces, &earth)?;
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "slow: builds every town twice over"]
+fn no_face_of_a_town_flickers() -> EngineResult<()> {
+    use crate::flicker;
+    let mut causes = 0;
+    each_town(|id, middle, pieces, earth| {
+        let notes = flicker::notes();
+        let mut check = engine::zfight::ZFightCheck::new();
+        for (name, mesh, at) in pieces {
+            check.add_built(name, &mesh, at);
         }
         let found = flicker::Flickers::new(&check, &notes, middle, "house", |p| earth.solid(p));
-        causes += found.print(&place.id, (60, 0.9));
-    }
+        causes += found.print(id, (60, 0.9));
+        Ok(())
+    })?;
     assert_eq!(causes, 0, "causes of faces that fight over the same place (printed above)");
+    Ok(())
+}
+
+/// Nothing bigger than a hand hangs in the air by more than a hand's width. What shines by itself (flames, lamps' glass) may.
+#[test]
+#[ignore = "slow: builds every town"]
+fn nothing_of_a_town_hangs_in_the_air() -> EngineResult<()> {
+    let mut hanging = 0;
+    each_town(|id, middle, pieces, earth| {
+        let notes = crate::flicker::notes();
+        let earth = earth.clone();
+        let mut check = engine::floating::FloatCheck::new(move |p| earth.solid(p + middle));
+        for (name, mesh, at) in pieces {
+            check.add_built(name, mesh, at);
+        }
+        let found = check.run();
+        for i in found.hanging().filter(|i| i.size() > 0.1) {
+            let by = crate::flicker::makers(&notes, i.lo + middle, i.hi + middle);
+            // Joints between great stones, a leaf before a wall: they are
+            // printed, but only a gap one sees is a fault. Ships are afloat.
+            // A flower head stands a hand above the turf it grows from.
+            let near = if i.size() < 0.15 { 0.2 } else { 0.15 };
+            let gap = i.nearest.is_none_or(|n| n > near);
+            // The founders of Khaz Durn wear their belt under their mail.
+            let belt = id == "khaz_durn" && by.is_empty() && i.size() < 1.3;
+            hanging += usize::from(gap && !belt && !by.contains("ships.rs"));
+            let mut of: Vec<_> = i.sources.iter().map(|s| found.source_name(*s)).collect();
+            of.dedup();
+            println!(
+                "{id}: {:.2} m across at {:.2} (world {:.1}), {} triangles, next {:?}, ground {:?} below, {of:?} [{by}]",
+                i.size(), i.centre(), i.centre() + middle, i.triangles, i.nearest, i.drop
+            );
+        }
+        Ok(())
+    })?;
+    assert_eq!(hanging, 0, "things that hang in the air (printed above)");
     Ok(())
 }

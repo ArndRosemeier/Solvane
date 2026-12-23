@@ -55,6 +55,26 @@ pub(crate) fn notes() -> Vec<Note> {
     PLACED.take()
 }
 
+/// The lines that drew the largest things inside the box `lo` to `hi`, in the
+/// frame of the notes.
+pub(crate) fn makers(notes: &[Note], lo: Vec3, hi: Vec3) -> String {
+    let mut inside: Vec<&Note> = (notes.iter())
+        .filter(|(a, b, _)| a.cmpge(lo - 0.02).all() && b.cmple(hi + 0.02).all())
+        .collect();
+    inside.sort_by(|a, b| {
+        let size = |n: &Note| (n.1 - n.0).length();
+        size(b).total_cmp(&size(a))
+    });
+    let mut lines: Vec<String> = Vec::new();
+    for (.., b) in inside.iter().take(12) {
+        let line = callers(b);
+        if !lines.contains(&line) {
+            lines.push(line);
+        }
+    }
+    lines.join(", ")
+}
+
 /// Clashes smaller than this, m², nobody sees.
 const SPECK: f64 = 0.0025;
 
@@ -197,6 +217,9 @@ fn callers(trace: &Rc<Backtrace>) -> String {
         else {
             continue;
         };
+        // "  12: path::to::name::<T>"; an inlined one may come without its path.
+        let function =
+            function.trim_start_matches(|c: char| c.is_ascii_digit() || " :".contains(c));
         let function = function.split("::<").next().unwrap_or(function);
         let name = function.rsplit("::").next().unwrap_or(function);
         let Some(file) = at.split("game/src/").nth(1).or(at.strip_prefix("./src/")) else {

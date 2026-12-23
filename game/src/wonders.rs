@@ -546,7 +546,8 @@ pub fn air_in(w: &Warren, p: Vec3, margin: f32) -> bool {
 /// down the slope of the carved field, as the voxels draw it (on the
 /// carve's own shape glow-worms hung in front of the ceiling).
 pub fn rock_near(w: &Warren, p: Vec3) -> Option<(Vec3, Vec3)> {
-    let f = |q: Vec3| w.drawn_open(q.to_array());
+    let open = w.drawn_reader();
+    let f = |q: Vec3| open(q.to_array());
     let grad = |q: Vec3| {
         let h = 0.12;
         Vec3::new(

@@ -12,6 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub mod delves;
+#[cfg(test)]
+mod faults;
 pub mod hoist;
 pub mod ladder;
 mod hollow;

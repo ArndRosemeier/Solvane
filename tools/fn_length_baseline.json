@@ -71,7 +71,7 @@
   "game/src/title.rs::Title::menu": 175,
   "game/src/towns/landmarks/bazaar.rs::gantry": 230,
   "game/src/towns/landmarks/brambleford.rs::Shop::roofs": 164,
-  "game/src/towns/landmarks/cinderwick.rs::crane": 155,
+  "game/src/towns/landmarks/cinderwick.rs::crane": 153,
   "game/src/towns/landmarks/cinderwick/trail/cove.rs::build": 215,
   "game/src/towns/landmarks/valenport/ships.rs::wharf": 167,
   "game/src/towns/landmarks/valenport/street.rs::Street::sail_shade": 210,

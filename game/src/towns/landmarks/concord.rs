@@ -462,6 +462,13 @@ impl Section<'_> {
                 )?;
             }
         }
+        // The lamp's foot on the gallery's floor.
+        block(
+            &mut self.stone,
+            p + Vec3::Y * 2.76,
+            Vec3::new(1.1, 0.36, 1.1),
+            coping(),
+        )?;
         block(
             &mut self.glow,
             p + Vec3::Y * 3.1,

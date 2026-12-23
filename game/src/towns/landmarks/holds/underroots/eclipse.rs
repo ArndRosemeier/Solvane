@@ -26,7 +26,8 @@ pub(super) fn halo(
             let outer = if i % 8 == 0 { 1.38 } else { 1.17 };
             taper(
                 &mut w.metal,
-                edge(i, 1.04),
+                // From inside the shining ring: the rays hold both together.
+                edge(i, 0.99),
                 edge(i, outer),
                 r * 0.046,
                 r * 0.006,

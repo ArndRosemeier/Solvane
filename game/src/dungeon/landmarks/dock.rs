@@ -236,7 +236,7 @@ impl Casting {
                     )?;
                 }
                 if i % 7 == 3 {
-                    self.dock_lantern(foot + Y * 1.78, warm())?;
+                    self.dock_lantern(foot + Y * 1.75, warm())?;
                 }
             }
         }
@@ -258,6 +258,13 @@ impl Casting {
         }
         self.lamps.push((p, tint, 15., 9.));
         Ok(())
+    }
+
+    /// A lantern on an arm that reaches `out` along Z from the middle of a post.
+    fn post_lantern(&mut self, post: Vec3, out: f32, tint: Color) -> EngineResult<()> {
+        let arm = post + Y * 0.39;
+        beam(&mut self.bronze, arm, arm + Z * out, 0.1, iron())?;
+        self.dock_lantern(post + Z * out, tint)
     }
 
     fn hull(&mut self, h: f32, r: f32) -> EngineResult<()> {
@@ -439,7 +446,7 @@ impl Casting {
                     .add_box(p + Y * 2.31, Vec3::new(0.38, 4.62, r - 1.74), timber())?;
                 self.stops
                     .push((p + Y * 2.3, Vec3::new(0.2, 2.3, r * 0.5 - 0.87)));
-                self.dock_lantern(p + X * k * 0.46 + Y * 2.6, warm())?;
+                self.dock_lantern(p + X * k * 0.41 + Y * 2.6, warm())?;
             }
         }
         self.lamps.push((top - Y * 1.5, warm(), 25., 10.));
@@ -497,12 +504,12 @@ impl Casting {
         if form == Form::CountHouse {
             for s in BOTH {
                 self.pier(X * s * 4.3, 5.6, 0.95)?;
-                self.dock_lantern(X * s * 4.3 + Y * 2.7 + Z * 1.23, cold())?;
+                self.post_lantern(X * s * 4.3 + Y * 2.7, 1.23, cold())?;
             }
             self.stone
-                .add_box(Y * 6.2, Vec3::new(11., 1., 2.55), rgb(208, 201, 187))?;
+                .add_box(Y * 6.09, Vec3::new(11., 1., 2.55), rgb(208, 201, 187))?;
             self.bronze
-                .add_box(Y * 6.72, Vec3::new(11.45, 0.16, 2.88), gold())?;
+                .add_box(Y * 6.61, Vec3::new(11.45, 0.16, 2.88), gold())?;
             for i in 0..53 {
                 let f = i as f32;
                 let p = X * (3.25 + 1.1 * (f * 2.4).sin()) + Z * (1.82 + 0.72 * f.cos());
@@ -524,7 +531,7 @@ impl Casting {
                 self.bronze
                     .add_box(p + Y * y, Vec3::new(1.32, 0.27, 1.51), iron())?;
             }
-            self.dock_lantern(p + Z * 1.03 + Y * 2., warm())?;
+            self.post_lantern(p + Y * 2., 1.03, warm())?;
             if mouth {
                 let q = p * 1.6;
                 self.bronze.append_translated(

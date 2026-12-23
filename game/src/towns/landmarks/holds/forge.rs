@@ -50,7 +50,10 @@ fn gate(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
             w.pier(foot, width, h)?;
             let front = foot - Vec3::Z * (width * 0.5);
             if x > 20. {
-                w.standard(front + Vec3::Y * (h - 5.), width * 0.81, h * 0.62)?;
+                let rod = front + Vec3::Y * (h - 5.);
+                w.standard(rod, width * 0.81, h * 0.62)?;
+                // A pier's shaft stands back 0.12 of its width under the capital.
+                w.brackets(rod, width * 0.62, width * 0.12)?;
                 w.sigil(front + Vec3::Y * (h - 1.), width * 0.18)?;
             }
         }
@@ -77,8 +80,10 @@ fn nave(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
                 let foot = v(x, -0.65, z);
                 b.solid(foot + Vec3::Y * 21., v(9., 42., 9.));
                 w.pier(foot, 9., 42.)?;
-                w.standard(v(x, 28., z - 4.55), 5.45, 17.4)?;
-                w.sigil(v(x, 3.2, z - 4.5), 1.3)?;
+                let rod = v(x, 28., z - 4.55);
+                w.standard(rod, 5.45, 17.4)?;
+                w.brackets(rod, 5.45, 1.13)?;
+                w.sigil(v(x, 3.2, z - 4.34), 1.3)?;
             }
             w.arcade(v(s * 34.5, 25., z), 6, 4.35, 3)?;
             block(

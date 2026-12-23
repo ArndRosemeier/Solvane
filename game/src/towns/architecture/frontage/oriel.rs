@@ -138,9 +138,9 @@ impl<'a> Bay<'a> {
             &mut b.wood,
             centre,
             // Up into the sill board, clear of the windows' own sills.
-            (self.sill + 0.355) * 0.5,
+            (self.sill + 0.35) * 0.5,
             r - l,
-            self.sill - 0.475,
+            self.sill - 0.49,
             d + 0.02,
             paint,
         )?;
