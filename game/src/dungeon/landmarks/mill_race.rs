@@ -436,12 +436,17 @@ fn loft(k: &mut Works) -> EngineResult<()> {
     flour(k, "flour_loft", 6)
 }
 
+/// How wide an eel trap is along its length, of its widest.
+fn trap_wide(t: f32) -> f32 {
+    0.35 + 0.65 * (1. - (t * 1.25 - 0.25).abs().powf(2.2)).max(0.)
+}
+
 /// A wicker trap: hoops drawn in to a throat, withies along them.
 fn trap(m: &mut Mesh, a: Vec3, b: Vec3, r: f32) -> EngineResult<()> {
     let run = (b - a).normalize();
     let u = run.any_orthonormal_vector();
     let v = run.cross(u);
-    let wide = |t: f32| r * (0.35 + 0.65 * (1. - (t * 1.25 - 0.25).abs().powf(2.2)).max(0.));
+    let wide = |t: f32| r * trap_wide(t);
     let tint = rgb(164, 132, 88);
     for i in 0..=5 {
         let t = i as f32 / 5.;
@@ -467,8 +472,13 @@ fn eels(k: &mut Works) -> EngineResult<()> {
         let top = roof_over(&room, x, z);
         let hang = 1.3 + 0.35 * (i % 3) as f32;
         let p = Vec3::new(x, top - hang, z);
-        rope(&mut m.enamel, p, p + Y * (hang + 0.2), 0., 0.022)?;
+        let knot = p + Y * 0.4;
+        rope(&mut m.enamel, knot, p + Y * (hang + 0.2), 0., 0.022)?;
         trap(&mut m.enamel, p, p - Y * 1.35, 0.34)?;
+        for j in 0..3 {
+            let a = TAU * j as f32 / 3.;
+            rope(&mut m.enamel, knot, p + Vec3::new(a.cos(), 0., a.sin()) * 0.34 * trap_wide(0.), 0., 0.016)?;
+        }
     }
     k.lay(m, vec![room.place()])?;
     let feet = k.feet(&room, 9, 0.9, 2.9);

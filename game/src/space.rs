@@ -68,8 +68,8 @@ impl Space for LandSpace {
     fn sees(&self, a: Pos, b: Pos) -> bool {
         let (ya, yb) = (eye(a).y, eye(b).y);
         let cave = self.continent.as_ref().and_then(|c| {
-            c.dungeon_at(a[0], a[2])
-                .or_else(|| c.dungeon_at(b[0], b[2]))
+            c.dungeon_near([a[0], ya, a[2]])
+                .or_else(|| c.dungeon_near([b[0], yb, b[2]]))
         });
         if let Some(w) = cave {
             let len = self.distance([a[0], ya, a[2]], [b[0], yb, b[2]]);

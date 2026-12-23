@@ -408,7 +408,7 @@ fn great_root(m: &mut Mesh, from: Vec3, to: Vec3, r: f32, rng: &mut Rng) -> Engi
             0.8,
             dimmed(pale_root(), 0.9),
         )?;
-        let start = from.lerp(to, 0.1 + 0.17 * i as f32) - out * 0.1;
+        let start = path[[1, 1, 2, 3][i]].0;
         let hang = rng.range([1., 2.6]);
         root(
             m,

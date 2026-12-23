@@ -3955,8 +3955,7 @@ impl Land {
     fn excavated(&self, x: f32, z: f32) -> bool {
         self.continent
             .as_ref()
-            .and_then(|c| c.dungeon_at(x, z))
-            .is_some_and(|w| surface_cut(w, x, self.height(x, z), z))
+            .is_some_and(|c| c.dungeons_at(x, z).any(|w| surface_cut(w, x, self.height(x, z), z)))
     }
 
     /// Under rock that hangs over the land (a tunnel's roof, an overhang):
@@ -4022,10 +4021,8 @@ impl WorldGenerator for Land {
             Some((rock, rise)) => d.max(rock.solid(p.y - (ground - rise))),
             None => d,
         };
-        match self.continent.as_ref().and_then(|c| c.dungeon_at(p.x, p.z)) {
-            Some(w) => w.carve([p.x, p.y, p.z], d),
-            None => d,
-        }
+        let dungeons = self.continent.iter().flat_map(|c| c.dungeons_at(p.x, p.z));
+        dungeons.fold(d, |d, w| w.carve([p.x, p.y, p.z], d))
     }
 
     fn cliff_face(&self, x: f32, z: f32) -> Option<CliffFace> {

@@ -1755,9 +1755,34 @@ impl Continent {
         self
     }
 
-    /// The dungeon whose pieces lie over (x, z), if any.
+    /// The dungeons whose pieces lie over (x, z). One may lie under another
+    /// (Barrow-Hill over the Hollow Sun).
+    pub fn dungeons_at(&self, x: f32, z: f32) -> impl Iterator<Item = &Arc<Warren>> {
+        self.dungeons.iter().filter(move |d| d.covers(x, z))
+    }
+
+    /// Whether any dungeon lies at (x, z), and one of them. Who stands in it
+    /// is a question for [`Self::dungeon_near`].
     pub fn dungeon_at(&self, x: f32, z: f32) -> Option<&Arc<Warren>> {
-        self.dungeons.iter().find(|d| d.covers(x, z))
+        self.dungeons_at(x, z).next()
+    }
+
+    /// The dungeon a body at `p` is in: where one lies under another, the one
+    /// whose carved air is nearest.
+    pub fn dungeon_near(&self, p: [f32; 3]) -> Option<&Arc<Warren>> {
+        let mut here = self.dungeons_at(p[0], p[2]);
+        let first = here.next()?;
+        let mut best = (first, f32::NAN);
+        for d in here {
+            if best.1.is_nan() {
+                best.1 = first.open(p);
+            }
+            let air = d.open(p);
+            if air > best.1 {
+                best = (d, air);
+            }
+        }
+        Some(best.0)
     }
 
     pub fn cloister(&self) -> Option<veyn::Cloister> {

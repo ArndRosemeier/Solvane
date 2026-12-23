@@ -94,7 +94,7 @@
     { "id": "sheared_spire_chapter", "name": "Sheared Spire, the chapter house (Keeper-Prime Ostra)", "group": "dungeons", "where": { "camp": "spire_ostra", "back_m": 8 } },
     { "id": "sheared_spire_refectory", "name": "Sheared Spire, the tilted refectory", "group": "dungeons", "where": { "camp": "spire_refectory_low", "back_m": 5 } },
     { "id": "sheared_spire_cut", "name": "Sheared Spire, the Cut (Unmoored Core)", "group": "dungeons", "where": { "camp": "spire_core", "back_m": 10 } },
-    {"id": "ash_well_stair", "name": "Ash-Well Cisterns, the carriers’ stair", "group": "dungeons", "where": {"at": [4165, -2160], "y": 156.2, "yaw_deg": -90}},
+    {"id": "ash_well_stair", "name": "Ash-Well Cisterns, the carriers’ stair", "group": "dungeons", "where": {"at": [4165, -2160], "y": 152, "yaw_deg": -90}},
     {"id": "ash_well_floor", "name": "Ash-Well Cisterns, the bottom of the well", "group": "dungeons", "where": {"at": [4126, -2175], "y": 133, "yaw_deg": 180}},
     {"id": "ash_well_horses", "name": "Ash-Well Cisterns, the horse vault", "group": "dungeons", "where": {"at": [4092, -2129], "y": 130, "yaw_deg": 180}},
     {"id": "ash_well_dry", "name": "Ash-Well Cisterns, the dry cistern", "group": "dungeons", "where": {"at": [4124, -2125], "y": 126, "yaw_deg": 80}},

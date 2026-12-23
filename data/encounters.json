@@ -153,7 +153,7 @@
     "the_mill_race": {"camps": [
         {"id": "mr_leat", "name": "Down the dry leat", "at": [296, -1438], "y": 50.3, "mobs": [{"creature": "mill_rat", "level": 5, "at": [0, 0.5], "yaw_deg": -90}, {"creature": "mill_rat", "level": 5, "at": [3, -1], "yaw_deg": -90}]},
         {"id": "mr_rack", "name": "At the trash rack", "at": [318, -1440], "y": 47, "mobs": [{"creature": "flour_thief", "level": 5, "at": [-1, -3], "yaw_deg": -90}, {"creature": "flour_thief", "level": 5, "at": [2, 2], "yaw_deg": -100}]},
-        {"id": "mr_wheel", "name": "Watching the wheel", "at": [344, -1442], "y": 43, "mobs": [{"creature": "flour_thief", "level": 6, "at": [0, 0], "yaw_deg": -20}, {"creature": "mill_rat", "level": 5, "at": [3, -1.5], "yaw_deg": 0}]},
+        {"id": "mr_wheel", "name": "Watching the wheel", "at": [343, -1437.5], "y": 43, "mobs": [{"creature": "flour_thief", "level": 6, "at": [0, 0], "yaw_deg": -20}, {"creature": "mill_rat", "level": 5, "at": [0.5, 2.8], "yaw_deg": 0}]},
         {"id": "mr_wheel_far", "name": "Fishing in the pit", "at": [346.5, -1426], "y": 43, "mobs": [{"creature": "flour_thief", "level": 6, "at": [0, 0], "yaw_deg": 180}]},
         {"id": "mr_grinding", "name": "Bagging it wrong", "at": [350, -1478], "y": 46, "mobs": [{"creature": "flour_thief", "level": 6, "at": [-2.5, 1], "yaw_deg": 0}, {"creature": "flour_thief", "level": 6, "at": [2, 2.5], "yaw_deg": 10}, {"creature": "flour_thief", "level": 7, "at": [0.5, -3], "yaw_deg": 0}]},
         {"id": "mr_snagg", "name": "Snagg Fourteen-Sacks", "at": [389, -1490], "y": 48.5, "mobs": [{"creature": "snagg_fourteen_sacks", "level": 7, "at": [0, 0], "yaw_deg": -90}, {"creature": "mill_rat", "level": 6, "at": [1, -3], "yaw_deg": -60}]},

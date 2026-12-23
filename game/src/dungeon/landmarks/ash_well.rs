@@ -313,6 +313,7 @@ fn dry_cistern(k: &mut Works) -> EngineResult<()> {
                 let yaw = 36. * j as f32 + 7. * i as f32;
                 let [side, _, out] = axes(yaw);
                 let half = Vec3::new(r * 0.325, h, 0.45);
+                let y = y + 0.011 * (j % 2) as f32;
                 block(&mut m.stone, foot + out * (r - 0.4) + Y * y, [side, Y, out], half, ochre()[j % 2], SPLIT, &mut k.rng)?;
             }
         }

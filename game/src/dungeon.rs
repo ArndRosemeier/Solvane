@@ -473,7 +473,7 @@ pub fn gate_ends(warren: &Warren) -> Vec<(DoorEnd, DoorEnd, [f32; 2])> {
 /// when that lies near it. An error when neither is there.
 pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, String> {
     continent
-        .dungeon_at(x, z)
+        .dungeon_near([x, y + 1.0, z])
         .and_then(|w| w.floor_below([x, y + 2.0, z], 8.0))
         .or_else(|| Some(continent.height(x, z)).filter(|g| (g - y).abs() < 4.0))
         .ok_or_else(|| format!("no floor near ({x:.1}, {y:.1}, {z:.1})"))
@@ -483,7 +483,7 @@ pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, 
 /// floor when it stands in one, else the land when that lies at its feet,
 /// else where it stood (a ledge the walk left the floor of).
 pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
-    let Some(w) = continent.dungeon_at(x, z) else {
+    let Some(w) = continent.dungeon_near([x, y + 1.0, z]) else {
         return continent.height(x, z);
     };
     if let Some(floor) = w.floor_below([x, y + 1.5, z], 5.0) {

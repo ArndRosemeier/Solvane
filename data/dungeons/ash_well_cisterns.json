@@ -7,7 +7,7 @@
   "seed": 4126218,
   "lookouts": [],
   "build": {"room": {"plan": "cross", "roof": "flat", "spring": 0.5}, "way": {"section": "trapeze"}, "rock": {"kind": "dressed", "bed_m": 1.6, "joint_m": 3.2, "wear": 0.04}},
-  "site": {"yard": {"at": [4170, 156.2, -2160], "radius_m": 5, "wall_steep": 2.2}, "gorge": {"from": [4186, 158.3, -2166], "to": [4170, 156.2, -2160], "width_m": [8, 9], "wall_steep": 2.2}},
+  "site": {"yard": {"at": [4170, 152, -2160], "radius_m": 5, "wall_steep": 2.2}, "gorge": {"from": [4190, 156.0, -2161], "to": [4170, 152, -2160], "width_m": [8, 9], "wall_steep": 2.2}},
   "entrances": [
     {"tunnel": "carriers_stair", "pin": "ash_well_stair", "name": "Ash-Well Cisterns · Water-carriers’ Stair"}
   ],
@@ -29,7 +29,7 @@
       {"from": "horse_vault", "to": "dry_cistern", "via": [], "bore": [5.5, 6]}
     ],
     "fixed": [
-      {"id": "carriers_stair", "kind": "tunnel", "points": [[4167, 156.2, -2160], [4161, 156.2, -2160], [4142, 150.4, -2151], [4126, 146, -2156], [4126, 146, -2171]], "width_m": 6, "height_m": 5.5, "daylight": true},
+      {"id": "carriers_stair", "kind": "tunnel", "points": [[4167, 152, -2160], [4161, 152, -2160], [4142, 148.6, -2151], [4126, 146, -2156], [4126, 146, -2171]], "width_m": 6.8, "height_m": 5.5, "daylight": true},
       {"id": "ring_door", "kind": "tunnel", "points": [[4126, 146, -2191], [4126, 146, -2196], [4126, 141, -2210], [4126, 141, -2226]], "width_m": 5, "height_m": 5},
       {"id": "cleaners_climb", "kind": "tunnel", "points": [[4140, 126, -2122], [4160, 126, -2132], [4166, 129, -2152], [4158, 133, -2172], [4142, 133, -2181], [4126, 133, -2181]], "width_m": 4.5, "height_m": 4.5}
     ]
