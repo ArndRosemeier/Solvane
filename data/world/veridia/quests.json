@@ -1140,8 +1140,8 @@
       "town": "valenport",
       "post": "gate",
       "faction": "valenport_admiralty",
-      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]? I also need a steady hand for the [shoals]. Still seeing two skies? I’ve traced the second to an [astrolabe].",
-      "topics": {
+      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]? I also need a steady hand for the [shoals]. Still seeing two skies? I’ve traced the second to an [astrolabe]. There’s a [twelfth cask] I’ve never seen.",
+      "topics": {"twelfth cask": {"say": "The old harbour lies under the new one, and somebody has mended its gate. The guard won’t go below the cisterns. I can’t order them to. I tried.", "offer": "the_twelfth_cask", "after": "The water gate is mine now. I have the only key. I believe Mags had the only other one."}, 
         "lighthouse": {
           "say": "The Lighthouse of Solarius, south-west of our market, where the sea-wall ends. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
           "offer": "the_lighthouse_watch",
@@ -1566,7 +1566,7 @@
       "post": "stall:3",
       "faction": "valenport_merchant_senate",
       "trade": "provisioner",
-      "hail": "Lamps, torches, lightstones, bags. Nobody ever drowned in the Undercroft for want of a bag, but plenty went down for want of a light."
+      "hail": "Lamps, torches, lightstones, bags. Nobody ever drowned in the Undercroft for want of a bag, but plenty went down for want of a light. There’s something in the [drains]. My family used to keep the [cistern].", "topics": {"drains": {"say": "Three ways down. The harbour drain west of the market is the honest one. The Cutlers’ grate saves you a walk. The one by the Basilica is barred, and from the inside, which I try not to think about.", "offer": "good_teeth", "after": "Quieter. Now I can hear the [cistern]."}, "cistern": {"say": "The great cistern watered the whole Concord city. It has sixteen columns from sixteen other buildings, because the masons were paid by the column.", "offer": "what_settled", "after": "Below it is Quay Street, still with its numbers on. Take a lamp. Take two."}}
     },
     {
       "id": "ivo_ashgrove",
@@ -1787,7 +1787,7 @@
       "post": "temple",
       "faction": "order_of_the_dawnwarden",
       "serves": "grave_keeper",
-      "hail": "Peace, {name}. When you fall, a piece of you stays behind with your stone, calling for the rest. I can call it home for you, for the temple's tithe, so you need not walk back to the place that killed you."
+      "hail": "Peace, {name}. When you fall, a piece of you stays behind with your stone, calling for the rest. I can call it home for you, for the temple's tithe, so you need not walk back to the place that killed you. Below us are older graves than mine. I worry about the [wardens], and about the [king].", "topics": {"wardens": {"say": "The surge of Year 0 filled the cisterns with the drowned of the lower ward. The first of our order carried them down to the ossuary, a shelf for every street.", "offer": "out_of_order", "after": "They lie quiet now. You might look in on the [king]."}, "king": {"say": "Aurel the Fourth, last of the Valen Kings. Not a grand king. I have come to think he was a good one.", "offer": "the_king_is_in", "after": "We ring for him now. Only once. He would not want the fuss."}}
     },
     {
       "id": "mercer_quill",
@@ -2076,7 +2076,7 @@
       "post": "hall",
       "faction": "iron_tusk_clans",
       "serves": "banker",
-      "hail": "The clans keep a guild vault too, {name}, and nobody robs it twice. Leave what you can't carry."
+      "hail": "The clans keep a guild vault too, {name}, and nobody robs it twice. Leave what you can't carry. Ask me about the [quarry]. I have the numbers.", "topics": {"quarry": {"say": "Ur-Korrath, south of here, where the giants cut the standing stones. The Blood-Fang exiles sell what they break out of it. They pay for it in people.", "offer": "counted_down", "after": "Drogg has a [name] for you, if you want it. Ask at the Hearth."}, "name": {"say": "Gruul Twice-Branded. Say it to Warmaster Drogg and stand back."}}
     },
     {
       "id": "warmaster_drogg",
@@ -2089,7 +2089,7 @@
       "faction": "iron_tusk_clans",
       "serves": "trainer",
       "hall": "arms",
-      "hail": "You want to hit harder, {name}? Warriors, paladins, monks: come back with a level and coin and I'll show you how."
+      "hail": "You want to hit harder, {name}? Warriors, paladins, monks: come back with a level and coin and I'll show you how. If Vorg sent you, ask me about [Gruul].", "topics": {"gruul": {"say": "He runs the quarry at Ur-Korrath for the exiles. Runs it the way he ran a war-band. Into the ground.", "offer": "twice_is_enough", "after": "The brand is cooling. Kaltha wants to talk to you about what is under him."}}
     },
     {
       "id": "seer_kaltha",
@@ -2102,7 +2102,7 @@
       "faction": "iron_tusk_clans",
       "serves": "trainer",
       "hall": "faith",
-      "hail": "The spirits speak to those who listen, {name}. Shamans, clerics, druids: when your level is ready, I'll teach the next word."
+      "hail": "The spirits speak to those who listen, {name}. Shamans, clerics, druids: when your level is ready, I'll teach the next word. There is an old stone at Ur-Korrath with [runes] on it, and something under it that [looks] back.", "topics": {"runes": {"say": "The giants did not sign their work. They left instructions. I would like to hear them before the exiles sell the letters.", "offer": "leave_it_lying", "after": "I have told the clans what it says. Now they argue about who it said it to."}, "looks": {"say": "Basilisks have nested on Bone-Cairn Ridge since the ash. This one went down instead of up. It has had a long time in the dark to grow.", "offer": "do_not_look", "after": "The exiles still will not go down there. Good. Neither should you."}}
     },
     {
       "id": "resh_ashtrail",
@@ -2189,7 +2189,7 @@
           "history": "cinderwick"
         },
         "valenport": {
-          "say": "If you go to Valenport, ask what lies under the guild halls. The cisterns still hold the bones of an older city. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. The [Lighthouse of Solarius] has a story of its own. [The Low Roads], [Heartland]",
+          "say": "If you go to Valenport, ask what lies under the guild halls. The [Undercroft Cisterns] still hold the bones of an older city. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. The [Lighthouse of Solarius] has a story of its own. [The Low Roads], [Heartland]",
           "history": "valenport"
         },
         "brambleford": {
@@ -2354,7 +2354,7 @@
           "history": "ash_well_cisterns"
         },
         "the bloodsteppe": {
-          "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
+          "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Ur-Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
           "history": "bloodsteppe"
         },
         "nomad caravan oasis": {
@@ -2445,7 +2445,7 @@
           "say": "Where Vael-Root's taproots break into the deep. The sylvans sang on it until House Drath poisoned the sap. They don't sing there now. [Morrow Post] keeps the ferry across the chasm. [Vael-Root]",
           "history": "root_maw"
         },
-        "underways": {
+        "undercroft cisterns": {"say": "The old city of Valenport stands under the new one, streets and all. Go by the harbour drain while you are finding your feet. The deeper wards belong to smugglers, and below those to a king who never went home. [Valenport]", "history": "undercroft_cisterns"}, "ur-korrath": {"say": "The giants’ quarry on the steppe, west of the Shattered Pillar. One stone was left lying on its rollers with the bronze still in its letters. Exiles hold the pit. What holds the bottom of it is older. [The Bloodsteppe]", "history": "ur_korrath"}, "underways": {
           "say": "Start at the market grate or the hatch in the inn floor. The upper drains make a fine first outing. Deeper down lie the Buried City and the flood engine. Tess Reed gives directions; she finds her way by ear. [Cinderwick]",
           "history": "underways"
         },
@@ -3527,6 +3527,15 @@
     }
   ],
   "quests": [
+    {"id": "good_teeth", "title": "Rats With Good Teeth", "level": 5, "size": "normal", "giver": "pell_harrow", "requires": {"level": 4}, "summary": "Clear the storm drains under the harbour.", "offer": "Something is chewing through my lamp stock from below. I put a crate over the hole. They ate the crate. Take the ladder in the harbour drain and thin them out, and I’ll stop charging people for the smell.", "steps": [{"kind": "kill", "targets": ["cistern_rat"], "count": 6, "text": "Find the grate at the harbour drain, 180 m west of the market and a little north, and climb down. Defeat six cistern rats in the storm drains."}], "back": "Return to Pell Harrow in Valenport.", "done": "Six? I counted nine on the stair this morning. Never mind. Three is a number I can live with.", "emblem": "skull", "faction": "valenport_merchant_senate"},
+    {"id": "what_settled", "title": "What Settled", "level": 8, "size": "boss", "giver": "pell_harrow", "requires": {"level": 7, "done": ["good_teeth"]}, "summary": "Defeat Mother Silt and find what she sits on.", "offer": "My grandfather was the last man paid to keep the great cistern. He used to say the water was fine, it was what settled that worried him. There’s a lever in the silt trap that he never found. Something was sitting on it.", "steps": [{"kind": "kill", "targets": ["mother_silt"], "count": 1, "text": "From the storm drains take the weir stair down to the great cistern. Follow the ledge to the grate in the east wall and defeat Mother Silt."}, {"kind": "discover", "fixture": "undercroft_cisterns/old_sluice", "text": "Pull the sluice lever on the far side of the silt trap."}], "back": "Return to Pell Harrow in Valenport.", "done": "So that’s what it does. He told my grandmother it opened a wine cellar. She married him for that.", "emblem": "eye", "faction": "valenport_merchant_senate", "equipment": true},
+    {"id": "the_twelfth_cask", "title": "The Twelfth Cask", "level": 10, "size": "boss", "giver": "ysolde_varre", "requires": {"level": 9}, "summary": "Put Quartermaster Mags out of business.", "offer": "Eleven casks in twelve pay duty at my gate. I have wondered for two years where the twelfth goes. It goes downhill. There is a wharf under Quay Street with its own water gate, and a woman called Mags who keeps better books than I do. Close them.", "steps": [{"kind": "discover", "fixture": "undercroft_cisterns/undercroft_ledger", "text": "From the great cistern go through the old baths to Quay Street, then through the chandlery to the wharf. Read the ledger on the ledge."}, {"kind": "kill", "targets": ["quartermaster_mags"], "count": 1, "text": "Defeat Quartermaster Mags at the south end of the wharf."}], "back": "Return to Ysolde Varre at the land gate in Valenport.", "done": "She had my signature on file. A very good one. I may keep it.", "emblem": "letter", "faction": "valenport_admiralty", "equipment": true},
+    {"id": "out_of_order", "title": "Out of Order", "level": 12, "size": "boss", "giver": "brother_anselm", "requires": {"level": 11}, "summary": "Lay the First Warden to rest.", "offer": "The wardens of the first ossuary swore to keep the bones of the lower ward in order. Nobody told them to stop. Now they are putting the living in order too, {name}, and there is only one way to file us. Go down by Quay Street and the pilgrims’ way.", "steps": [{"kind": "kill", "targets": ["ossuary_warden"], "count": 4, "text": "Beyond the drowned market take the pilgrims’ way down to the first ossuary. Defeat four ossuary wardens."}, {"kind": "kill", "targets": ["the_first_warden"], "count": 1, "text": "Defeat the First Warden in the round chapel east of the nave."}], "back": "Return to Brother Anselm in Valenport.", "done": "I found his name in our own roll. Warden Emmer, first of his office. The column for the day he was relieved is blank. I have filled it in.", "emblem": "skull", "faction": "order_of_the_dawnwarden", "equipment": true},
+    {"id": "the_king_is_in", "title": "The King Is Still In", "level": 13, "size": "boss", "giver": "brother_anselm", "requires": {"level": 12, "done": ["out_of_order"]}, "summary": "Find Aurel the Fourth in the ward he would not leave.", "offer": "Aurel the Fourth was in the lower ward the night the sea came. The histories say it as if it were bad luck. His own steward wrote that he had walked down there and sat, and said he would go up when everyone else had. Somebody ought to tell him they have.", "steps": [{"kind": "kill", "targets": ["aurel_the_drowned"], "count": 1, "text": "Pull the sluice lever in the silt trap to open the ossuary seal, then go south to north through the first ossuary to the King’s Ward. Defeat the Drowned King."}], "back": "Return to Brother Anselm in Valenport.", "done": "Six hundred years, and he waited for the last of them. They carved him such a small line on the memorial. I think I will speak to the masons.", "emblem": "eye", "faction": "order_of_the_dawnwarden", "equipment": true},
+    {"id": "counted_down", "title": "Counted Down", "level": 18, "size": "big", "giver": "vorg_tallybone", "requires": {"level": 17}, "summary": "Break the Blood-Fang watch at the old quarry.", "offer": "Forty-one of our people went down into Ur-Korrath with a rope on. Nine came up. The exiles have the pit now and they work it. I count things, {name}. I want you to take some away from their side.", "steps": [{"kind": "explore", "place": "quarry_of_ur_korrath", "text": "From Grom-Vash go 1,090 m south and a little west, to the pit 300 m west of the Shattered Pillar of Korrath."}, {"kind": "kill", "targets": ["quarry_driver"], "count": 5, "text": "Follow the haul road down. Defeat five Blood-Fang slave-drivers on the benches or in the galleries."}], "back": "Return to Vorg Tallybone in Grom-Vash.", "done": "Five. Good. It does not come out even. It never will.", "emblem": "skull", "faction": "iron_tusk_clans"},
+    {"id": "twice_is_enough", "title": "Twice Is Enough", "level": 20, "size": "boss", "giver": "warmaster_drogg", "requires": {"level": 19, "done": ["counted_down"]}, "summary": "Defeat Overseer Gruul Twice-Branded.", "offer": "I branded Gruul myself, the first time. Iron-Tusk throws a man out once and he goes and thinks about it. He went to the Red Scrub clans and they branded him too. Same crime. He never could leave a tired man alone.", "steps": [{"kind": "discover", "fixture": "quarry_of_ur_korrath/quarry_tally", "text": "Enter the galleries from the north side of the pit floor. Go through the first gallery to the tally hall below and read what Gruul wrote."}, {"kind": "kill", "targets": ["overseer_gruul"], "count": 1, "text": "Defeat Overseer Gruul in the tally hall."}], "back": "Return to Warmaster Drogg in Grom-Vash.", "done": "No third brand then. Pity. I had it in the fire.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
+    {"id": "leave_it_lying", "title": "Leave It Lying", "level": 21, "size": "normal", "giver": "seer_kaltha", "requires": {"level": 20, "done": ["counted_down"]}, "summary": "Trace the giants’ runes in the splitting hall.", "offer": "The exiles are cutting up the last stone for its bronze. Before they finish I want to know what it was for. The giants wrote it down once, for their own masons, in the hall where the stone was split from the hill. Put your hand in the letters. You will hear it better than you read it.", "steps": [{"kind": "discover", "fixture": "quarry_of_ur_korrath/quarry_song", "text": "In the galleries take the east passage from the first gallery to the splitting hall. Trace the giant-script on the far wall."}], "back": "Return to Seer Kaltha in Grom-Vash.", "done": "Cut the last for whoever comes after. That is us, {name}. They left us a stone and we have been arguing about whose it is.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
+    {"id": "do_not_look", "title": "Do Not Look", "level": 24, "size": "boss", "giver": "seer_kaltha", "requires": {"level": 23, "done": ["twice_is_enough"]}, "summary": "Close the eyes of the Long Stare.", "offer": "Below the pillars there is a court the exiles do not count, because everyone they send to count it stays. The hunters call it the Long Stare. When it lifts its head, put one of its statues between you. They were people. They would not mind.", "steps": [{"kind": "kill", "targets": ["the_long_stare"], "count": 1, "text": "From the tally hall go down through the deep pillars and on to the grey court. Defeat the Long Stare."}], "back": "Return to Seer Kaltha in Grom-Vash.", "done": "They are still stone. I had hoped. Take this. I will send people with small stones to put at their feet.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
     {
       "id": "the_fourth_stroke",
       "title": "The Fourth Stroke",

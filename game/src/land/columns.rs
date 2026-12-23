@@ -22,6 +22,7 @@ pub(crate) fn bare(continent: Arc<Continent>, area: Arc<Area>) -> Land {
         pocket_layers: None,
         habitat_pockets: None,
         habitat_layers: None,
+        quarries: vec![],
         habitat_models: None,
         models: Models::default(),
         bridges: vec![],

@@ -187,13 +187,16 @@ impl super::Warren {
     /// Whether the piece `id` lies under the sky (a terrace, a ledge).
     pub fn outdoors(&self, id: &str) -> bool {
         let on = |t: &super::Terraces| t.open.iter().any(|o| o == id);
-        self.file.terraces.as_ref().is_some_and(on) || self.file.open_air.as_ref().is_some_and(|o| o.holds(id))
+        self.file.terraces.as_ref().is_some_and(on)
+            || self.file.pit.as_ref().is_some_and(|p| p.open.iter().any(|o| o == id))
+            || self.file.open_air.as_ref().is_some_and(|o| o.holds(id))
     }
 
     /// Whether the piece `id` comes out from under the rock onto open ground.
     pub(super) fn breaks_out(&self, id: &str) -> bool {
         let exits = |e: &[String]| e.iter().any(|o| o == id);
         self.file.terraces.as_ref().is_some_and(|t| exits(&t.exits))
+            || self.file.pit.as_ref().is_some_and(|p| exits(&p.exits))
             || self.file.open_air.as_ref().is_some_and(|o| exits(&o.exits))
     }
 

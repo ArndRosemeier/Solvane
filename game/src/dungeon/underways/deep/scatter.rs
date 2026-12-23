@@ -46,6 +46,7 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
                     at: [i as f32 * 1.53, i as f32 * 0.39],
                     yaw_deg: rng.range([-32., 32.]),
                     scale: rng.range([0.85, 1.08]),
+                    draught_m: None,
                     up_m: 0.,
                     pitch_deg: 0.,
                 })

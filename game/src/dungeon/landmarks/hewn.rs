@@ -1,0 +1,343 @@
+//! Stone as a mason leaves it: blocks a little out of true with their edges
+//! knocked off in flat breaks, never rounded. Shared by the castings of the
+//! Undercroft and of the Quarry.
+use super::*;
+use engine::anim::sample_joint_matrices;
+use solvane_areas::noise::Rng;
+
+/// Planes that touch: closer than this a cut takes nothing off.
+const GRAZE_M: f32 = 1e-4;
+
+/// The axes of a thing turned by `yaw_deg` about the upright.
+pub(super) fn axes(yaw_deg: f32) -> [Vec3; 3] {
+    let m = Place::new(0., 0., 0.).with_yaw_deg(yaw_deg).to_matrix();
+    [X, Y, Z].map(|a| m.transform_vector3(a))
+}
+
+/// A solid with flat faces, cut down plane by plane.
+struct Cut {
+    faces: Vec<Vec<Vec3>>,
+}
+
+impl Cut {
+    fn boxed(h: Vec3) -> Self {
+        let face = |n: Vec3, u: Vec3| {
+            let v = n.cross(u);
+            [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)]
+                .map(|(a, b)| (n + u * a + v * b) * h)
+                .to_vec()
+        };
+        Self {
+            faces: vec![
+                face(X, Y),
+                face(-X, Y),
+                face(Y, Z),
+                face(-Y, Z),
+                face(Z, X),
+                face(-Z, X),
+            ],
+        }
+    }
+
+    /// Take off everything past the plane `n·p = reach`.
+    fn cut(&mut self, n: Vec3, reach: f32) {
+        let mut rim: Vec<Vec3> = vec![];
+        for face in &mut self.faces {
+            let mut kept = Vec::with_capacity(face.len() + 1);
+            for (i, &a) in face.iter().enumerate() {
+                let b = face[(i + 1) % face.len()];
+                let (da, db) = (n.dot(a) - reach, n.dot(b) - reach);
+                if da <= GRAZE_M {
+                    kept.push(a);
+                }
+                if (da > GRAZE_M) != (db > GRAZE_M) {
+                    let p = a + (b - a) * (da / (da - db)).clamp(0., 1.);
+                    kept.push(p);
+                    rim.push(p);
+                }
+            }
+            *face = kept;
+        }
+        self.faces.retain(|f| f.len() > 2);
+        if rim.len() < 3 {
+            return;
+        }
+        let mid = rim.iter().sum::<Vec3>() / rim.len() as f32;
+        let u = n.any_orthonormal_vector();
+        let v = n.cross(u);
+        rim.sort_by(|a, b| {
+            let turn = |p: &Vec3| (*p - mid).dot(v).atan2((*p - mid).dot(u));
+            turn(a).total_cmp(&turn(b))
+        });
+        rim.dedup_by(|a, b| a.distance_squared(*b) < 1e-8);
+        if rim.len() > 2 {
+            self.faces.push(rim);
+        }
+    }
+}
+
+/// How roughly a block was dressed.
+#[derive(Clone, Copy)]
+pub(super) struct Dress {
+    /// How deep its edges are broken, m.
+    pub chip_m: f32,
+    /// The share of its edges that are.
+    pub worn: f32,
+}
+
+pub(super) const SAWN: Dress = Dress { chip_m: 0.05, worn: 0.5 };
+pub(super) const SPLIT: Dress = Dress { chip_m: 0.16, worn: 0.85 };
+
+/// One block, half sizes `h` along `axes`, centred on `c`.
+pub(super) fn block(
+    m: &mut Mesh,
+    c: Vec3,
+    axes: [Vec3; 3],
+    h: Vec3,
+    color: Color,
+    dress: Dress,
+    rng: &mut Rng,
+) -> EngineResult<()> {
+    #[cfg(test)]
+    {
+        let long = axes[0] * h.x + axes[1] * h.y + axes[2] * h.z;
+        crate::flicker::note(&[c - long, c + long], 0.02);
+    }
+    let mut s = Cut::boxed(h);
+    let most = h.min_element() * 0.45;
+    let chip = |rng: &mut Rng, share: f32| (dress.chip_m * rng.range([0.35, 1.3]) * share).min(most);
+    // The twelve edges: a slanting break along each that was knocked.
+    for (a, b, c) in [(X, Y, Z), (Y, Z, X), (Z, X, Y)] {
+        for (sa, sb) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.)] {
+            if rng.f32() > dress.worn {
+                continue;
+            }
+            let n = (a * sa + b * sb * rng.range([0.6, 1.5]) + c * rng.range([-0.03, 0.03])).normalize();
+            let corner = n.abs().dot(h);
+            s.cut(n, corner - chip(rng, 0.7));
+        }
+    }
+    for i in 0..8 {
+        if rng.f32() > dress.worn * 0.6 {
+            continue;
+        }
+        let side = |bit: usize| if i >> bit & 1 == 0 { -1. } else { 1. };
+        let n = Vec3::new(
+            side(0) * rng.range([0.5, 1.3]),
+            side(1) * rng.range([0.5, 1.3]),
+            side(2) * rng.range([0.5, 1.3]),
+        )
+        .normalize();
+        s.cut(n, n.abs().dot(h) - chip(rng, 2.2));
+    }
+    for face in &s.faces {
+        let ids = (face.iter())
+            .map(|p| {
+                let id = m.add_point(c + axes[0] * p.x + axes[1] * p.y + axes[2] * p.z)?;
+                m.set_point_color(id, color)?;
+                Ok(id)
+            })
+            .collect::<EngineResult<Vec<_>>>()?;
+        for i in 1..ids.len() - 1 {
+            m.add_triangle(ids[0], ids[i], ids[i + 1])?;
+        }
+    }
+    Ok(())
+}
+
+/// The stone of a lining (`<name>_wall` or `<name>_floor`), so that what is
+/// built of it matches the walls it stands against.
+pub(super) fn stone_of(set: &str, tile_m: f32, part: &mut Mesh) -> EngineResult<()> {
+    if part.face_count() == 0 {
+        return Ok(());
+    }
+    crate::material_assets::layer(crate::land::textures_dir().join(set), tile_m)?.apply_triplanar(part)
+}
+
+/// A creature caught in the middle of `clip` and turned to stone.
+pub(super) fn petrified(
+    creature: &str,
+    clip: &str,
+    at_s: f32,
+    scale: f32,
+    color: Color,
+) -> EngineResult<Mesh> {
+    let root = crate::game_root();
+    let file = root.join(format!("assets/creatures/{creature}.glb"));
+    let model = AnimatedModel::load_with(&file, &root, &EngineLimits::default())?;
+    let clip = (model.clip_names().position(|n| n == clip))
+        .ok_or_else(|| bad(format!("{creature} has no clip {clip:?}")))?;
+    let pose = sample_joint_matrices(&model, clip, at_s);
+    let mut out = Mesh::new();
+    for part in &model.meshes {
+        let mut ids = Vec::with_capacity(part.positions.len());
+        for (i, p) in part.positions.iter().enumerate() {
+            let (mut at, mut n) = (Vec3::ZERO, Vec3::ZERO);
+            for (j, w) in part.joints[i].iter().zip(part.weights[i]) {
+                let joint = &pose[*j as usize];
+                at += joint.transform_point3(*p) * w;
+                n += joint.transform_vector3(part.normals[i]) * w;
+            }
+            let id = out.add_point(at * scale)?;
+            out.set_point_color(id, color)?;
+            out.set_point_normal(id, n.normalize_or(Y))?;
+            ids.push(id);
+        }
+        let whole = without_scraps(&part.positions, &part.indices);
+        for t in whole.chunks_exact(3) {
+            out.add_triangle(ids[t[0] as usize], ids[t[1] as usize], ids[t[2] as usize])?;
+        }
+    }
+    Ok(out)
+}
+
+/// The triangles of a model without its loose scraps: a tuft or a strap end
+/// that swings beside the living body would hang in the air beside a statue.
+fn without_scraps(points: &[Vec3], indices: &[u32]) -> Vec<u32> {
+    const SCRAP: usize = 48;
+    // Points in one place belong together, whatever their normals and uvs.
+    let mut first = std::collections::HashMap::new();
+    let mut parent: Vec<usize> = (0..points.len())
+        .map(|i| *first.entry((points[i] * 1e4).round().as_ivec3()).or_insert(i))
+        .collect();
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    for t in indices.chunks_exact(3) {
+        let a = root(&mut parent, t[0] as usize);
+        for v in &t[1..] {
+            let b = root(&mut parent, *v as usize);
+            parent[b] = a;
+        }
+    }
+    let mut size = vec![0; points.len()];
+    for t in indices.chunks_exact(3) {
+        size[root(&mut parent, t[0] as usize)] += 1;
+    }
+    let kept = indices.chunks_exact(3).filter(|t| size[root(&mut parent, t[0] as usize)] >= SCRAP);
+    kept.flatten().copied().collect()
+}
+
+/// A room of the warren in its own axes: where it stands and its half sizes
+/// (across, height, along).
+pub(super) struct Hall {
+    pub home: Place,
+    pub half: Vec3,
+    pub pillars: Vec<[f32; 2]>,
+}
+
+impl Hall {
+    pub fn of(w: &Warren, id: &str) -> EngineResult<Self> {
+        let piece = (w.file().pieces.iter().find(|p| p.id == id))
+            .ok_or_else(|| bad(format!("{}: no room {id:?}", w.id())))?;
+        let PieceKind::Chamber { at, size, yaw_deg, pillars, .. } = &piece.kind else {
+            return Err(bad(format!("{id:?} is not a room")));
+        };
+        Ok(Self {
+            home: Place::new(at[0], at[1], at[2]).with_yaw_deg(*yaw_deg),
+            half: Vec3::from_array(*size),
+            pillars: (pillars.iter().flatten())
+                .map(|p| [p[0] * size[0], p[1] * size[2]])
+                .collect(),
+        })
+    }
+
+    pub fn world(&self, local: Vec3) -> Vec3 {
+        self.home.to_matrix().transform_point3(local)
+    }
+
+    pub fn place(&self, local: Vec3, yaw_deg: f32) -> Place {
+        let p = self.world(local);
+        Place::new(p.x, p.y, p.z).with_yaw_deg(self.home.yaw_degrees + yaw_deg)
+    }
+
+    /// Spots `every` metres along both long walls where nothing `wide`
+    /// opens: the point on the wall's foot, facing into the room.
+    pub fn wall_spots(&self, w: &Warren, every: f32, wide: f32, inset: f32) -> Vec<Place> {
+        let mut spots = vec![];
+        for k in BOTH {
+            let n = ((self.half.z * 2. - 1.) / every) as usize;
+            for i in 0..n {
+                let z = (i as f32 + 0.5 - n as f32 * 0.5) * every;
+                let shut = [-0.5, -0.25, 0., 0.25, 0.5].iter().all(|t| {
+                    [1.2, 2.6].iter().all(|y| {
+                        let q = Vec3::new(k * (self.half.x + 1.6), *y, z + t * wide);
+                        w.open(self.world(q).to_array()) < 0.
+                    })
+                });
+                if shut {
+                    let at = Vec3::new(k * (self.half.x - inset), 0., z);
+                    spots.push(self.place(at, -90. * k));
+                }
+            }
+        }
+        spots
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cut_block_stays_closed_and_inside_its_box() -> EngineResult<()> {
+        let mut rng = Rng::new(7);
+        for _ in 0..20 {
+            let mut m = Mesh::new();
+            let h = Vec3::new(1.2, 0.5, 0.8);
+            block(&mut m, Vec3::ZERO, [X, Y, Z], h, iron(), SPLIT, &mut rng)?;
+            let (lo, hi) = m.bounds().unwrap();
+            assert!((lo + h).min_element() > -0.01 && (h - hi).min_element() > -0.01, "{lo} {hi}");
+            assert!(m.face_count() > 12, "no edge was knocked");
+        }
+        Ok(())
+    }
+
+    /// Whoever lives in a place stands clear of what was built there, and so
+    /// do the caches, levers and signs one has to reach.
+    #[test]
+    #[ignore = "slow: builds every casting of both places"]
+    fn nobody_stands_inside_a_set_piece() -> EngineResult<()> {
+        let data = solvane_base::repo::data();
+        let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let mut stuck = vec![];
+        for w in Warren::load_all(&data.join("dungeons")).unwrap() {
+            if !["quarry_of_ur_korrath", "undercroft_cisterns"].contains(&w.id()) {
+                continue;
+            }
+            let looks = crate::dungeon::DungeonLooks::load(&data.join("looks/dungeons"), w.id())?;
+            let (mut batches, mut lamps, mut stops) = (vec![], vec![], vec![]);
+            let pit = w.file().pit.as_ref();
+            let land = |x: f32, z: f32| pit.map_or(130., |p| p.height(x, z, 126.));
+            super::super::prepare(&w, &looks, &land, &mut batches, &mut lamps, &mut stops)?;
+            let mut clear = |what: String, at: [f32; 3], berth: f32| {
+                for (place, half) in &stops {
+                    let q = place.to_matrix().inverse().transform_point3(Vec3::from_array(at) + Y);
+                    let out = (q.abs() - *half).max(Vec3::ZERO);
+                    if out.y < 0.6 && out.x.hypot(out.z) < berth {
+                        stuck.push(format!("{what} at {at:?} in {place:?} {half}"));
+                    }
+                }
+            };
+            for camp in &file.maps[w.id()].camps {
+                for i in 0..camp.mobs.len() {
+                    let ([x, z], y) = camp.home(i);
+                    let y = y.unwrap_or_else(|| land(x, z));
+                    clear(format!("{} {i}", camp.id), [x, y, z], 0.5);
+                }
+                let route = camp.patrol.iter().flat_map(|p| &p.route);
+                for (i, q) in route.enumerate() {
+                    let (x, z) = (camp.at[0] + q[0], camp.at[1] + q[1]);
+                    let y = camp.y.unwrap_or_else(|| land(x, z));
+                    clear(format!("{} walks to {i}", camp.id), [x, y, z], 0.5);
+                }
+            }
+        }
+        assert!(stuck.is_empty(), "{}", stuck.join("\n"));
+        Ok(())
+    }
+}
