@@ -653,17 +653,20 @@
     "sleeveless": 0.004,
     "longer": [
      0.98,
-     0.68
+     0.655
     ],
     "wall": 0.012,
     "span": [
-     0.68,
+     0.655,
      1.53
     ],
     "rough": 0.62,
     "mean": "#6b4530",
-    "neck": 1.4,
-    "dark": 38
+    "neckline": [
+     1.447,
+     1.482,
+     1.525
+    ]
    },
    "dye": [
     "#6e3324",
@@ -673,7 +676,12 @@
    "trim": [],
    "keep": [
     "#2a1a14"
-   ]
+   ],
+   "skirt": {
+    "from": 1.0,
+    "to": 0.71,
+    "flare": 0.03
+   }
   },
   "gambeson": {
    "triangles": 8000,
@@ -696,9 +704,12 @@
      1.54
     ],
     "rough": 0.9,
-    "neck": 1.42,
-    "dark": 45,
-    "sleeves": true
+    "sleeves": true,
+    "neckline": [
+     1.46,
+     1.54,
+     1.53
+    ]
    },
    "dye": [
     "#9c8b6e",

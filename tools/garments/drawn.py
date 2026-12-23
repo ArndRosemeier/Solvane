@@ -24,7 +24,7 @@ from scipy.spatial import ConvexHull
 
 import drape
 import tailor
-from tailor import HERE, REPO, on_arm, unit
+from tailor import HERE, REPO, cut_off, on_arm, past_shoulder, unit
 
 MAP = 2048
 
@@ -181,12 +181,20 @@ def worn_form(how):
     for _ in range(how.get("finer", 3)):
         p, tris, uv = split(p, tris, uv)
     if "sleeveless" in how:
-        tris = tris[~on_arm(p, how["sleeveless"])[tris].any(1)]
+        p, tris, uv = cut_off(p, tris, uv, past_shoulder(p, how["sleeveless"]))
+        # The under side of the sleeve hangs below the armpit, off the flank.
+        aside = np.min([np.abs(p[:, 0]) - 0.2, 1.3 - p[:, 1], p[:, 1] - 1.05], 0)
+        p, tris, uv = cut_off(p, tris, uv, aside)
     if "longer" in how:
         # What hangs below `from` reaches down to `to`.
         top, hem = how["longer"]
         below = p[:, 1] < top
         p[below, 1] = top - (top - p[below, 1]) * (top - hem) / (top - p[:, 1].min())
+    if "neckline" in how:
+        # Round in front, rising to the shoulders, higher behind.
+        front, side, back = how["neckline"]
+        rise = np.maximum((np.abs(p[:, 0]) / 0.075) ** 2 * (side - front), np.clip((0.05 - p[:, 2]) / 0.1, 0, 1) * (back - front))
+        p, tris, uv = cut_off(p, tris, uv, p[:, 1] - front - rise)
     points, corners = tailor.weld_normals(p, tris)
     n = tailor.vertex_normals(points, corners)
     return (points + n * how.get("wall", 0.004))[tailor.weld_back(p)], tris, uv
@@ -237,6 +245,9 @@ def laid_on(sheet, p, n, parts):
             (2, other, 1 - across, np.clip(-m[:, 2], 0, 1)),
             (1, "all", 1 - depth, np.abs(m[:, 0])),
         ):
+            if part == "trunk":
+                # From the side the sleeve hangs before it.
+                w = np.zeros_like(w) if view == 1 else np.maximum(w, 0.05)
             edge = sheet.extent(view, name, bins)
             a, b = np.interp(y, bins, edge[:, 0]) + 3, np.interp(y, bins, edge[:, 1]) - 3
             w = w**5
@@ -308,12 +319,6 @@ def build(name, recipe, work, body):
         # The sheet's leather in the shade of the pieces it is worn with.
         want = np.array([int(how["mean"][k : k + 2], 16) for k in (1, 3, 5)])
         albedo = np.clip(albedo * want / albedo[on].mean(0), 0, 255)
-    if "neck" in how:
-        # Where the sheet shows the dark inside above the front's edge there is no cloth.
-        middle = uv[tris].mean(1)
-        x, y = (np.clip(middle[:, k] * MAP, 0, MAP - 1).astype(int) for k in (0, 1))
-        inside = gaussian_filter(albedo.mean(2), 3)[y, x] < how["dark"]
-        tris = tris[~(inside & (p[tris].mean(1)[:, 1] > how["neck"]))]
     finish(name, how, work, p, tris, uv, albedo, on)
 
 

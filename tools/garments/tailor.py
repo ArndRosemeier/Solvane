@@ -219,14 +219,18 @@ def sleeves_moved(p, down, forward, longer):
     return q * np.concatenate([side, np.ones((len(p), 2))], 1)
 
 
-def on_arm(p, past):
-    """Whether points of a garment lie on a sleeve, `past` metres beyond the shoulder:
-    the arm hangs away from the body, so they are outside the flank."""
+def past_shoulder(p, past):
+    """Above 0 where a point of a garment lies on a sleeve, `past` metres beyond the
+    shoulder: the arm hangs away from the body, so they are outside the flank."""
     way = unit(ELBOW - SHOULDER)
     out = np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - SHOULDER
     # The forearm hangs steeper, so from there on the limit moves out no more.
-    flank = out[:, 0] > np.minimum(out[:, 1] * way[0] / way[1] - 0.085, 0.10)
-    return (out @ way > past) & flank & (np.abs(p[:, 0]) > 0.13)
+    flank = out[:, 0] - np.minimum(out[:, 1] * way[0] / way[1] - 0.085, 0.10)
+    return np.min([out @ way - past, flank, np.abs(p[:, 0]) - 0.13], 0)
+
+
+def on_arm(p, past):
+    return past_shoulder(p, past) > 0
 
 
 def settle(points, body, recipe, rng):
@@ -626,13 +630,45 @@ def load_raw(path):
     }
 
 
+def cut_off(p, tris, uv, off):
+    """Without what lies where `off` is above 0, the faces across cut along its 0."""
+    p, uv, off = list(p), list(uv), list(off)
+    kept, cuts = [], {}
+
+    def between(a, b):
+        key = (min(a, b), max(a, b))
+        if key not in cuts:
+            a, b = key
+            t = off[a] / (off[a] - off[b])
+            cuts[key] = len(p)
+            p.append(p[a] + (p[b] - p[a]) * t)
+            uv.append(uv[a] + (uv[b] - uv[a]) * t)
+        return cuts[key]
+
+    for t in tris.tolist():
+        gone = [bool(off[k] > 0) for k in t]
+        if not any(gone):
+            kept.append(t)
+        elif not all(gone):
+            k = next(k for k in range(3) if gone.count(gone[k]) == 1)  # alone on its side
+            a, b, c = t[k], t[(k + 1) % 3], t[(k + 2) % 3]
+            ab, ca = between(a, b), between(c, a)
+            kept += [[ab, b, c], [ab, c, ca]] if gone[k] else [[a, ab, ca]]
+    p, tris, uv = np.array(p), np.array(kept), np.array(uv)
+    # Shreds that hung on by what was cut go too.
+    joined, corners = weld_normals(p, tris)
+    label = pieces(corners, len(joined))
+    return p, tris[np.bincount(label)[label] > len(tris) * 0.05], uv
+
+
 def new_skirt(points, tris, full, at, how):
     """The skirt below the belt made anew as one even sheet round the outside of
     the model's: a generated skirt is flaps and folds inside each other, which
     neither hang nor swing as one cloth. The folds come back as its relief.
     Returns the points, the triangles and the first point of the new skirt."""
-    worn = at(points)[tris].mean(1)
-    tris = tris[(worn[:, 1] > how["from"]) | on_arm(worn, 0.0)]
+    worn = at(points)
+    low = np.where(on_arm(worn, 0.0), -1.0, how["from"] - worn[:, 1])
+    points, tris, _ = cut_off(points, tris, points, low)
     keep, back = np.unique(tris, return_inverse=True)
     points, tris = points[keep], back.reshape(-1, 3)
     worn = at(full)
