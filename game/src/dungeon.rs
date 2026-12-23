@@ -19,7 +19,7 @@ mod faults;
 pub mod hoist;
 pub mod ladder;
 mod hollow;
-mod landmarks;
+pub(crate) mod landmarks;
 pub(crate) use landmarks::pale_stone;
 pub(crate) use fires::material as burning;
 pub(crate) use landmarks::conclave::moving as drowned_conclave;
