@@ -137,6 +137,7 @@ fn main() -> EngineResult<()> {
         .window(WIDTH, HEIGHT)
         .vsync(false)
         .quality(Quality::High);
+    let waters = solvane_game::look::LightFile::load(&data.join("looks/light.json")).map_err(bad)?.water;
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
     let mut lantern: Option<LampId> = None;
@@ -249,6 +250,9 @@ fn main() -> EngineResult<()> {
                     format!("ready {ready} after {:.1} s", t0.elapsed().as_secs_f32()),
                 );
                 shown_view = name.clone();
+            }
+            if let Some((id, _)) = waters.get_key_value(warren.id()) {
+                solvane_game::look::WaterTint::follow_with_override(world, &waters, [], Some((id, 1.)));
             }
             doorways.update(world, frame.time)?;
             world.report("view", &name);

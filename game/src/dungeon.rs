@@ -44,12 +44,19 @@ mod webs;
 /// list of dungeons grows, a fast test's 100 ms does not.
 #[cfg(test)]
 pub(crate) fn each_warren<T: Send>(check: impl Fn(Warren) -> T + Sync) -> Vec<T> {
+    each_warren_of(|_| true, check)
+}
+
+/// [`each_warren`] of those whose id is picked.
+#[cfg(test)]
+fn each_warren_of<T: Send>(pick: impl Fn(&str) -> bool, check: impl Fn(Warren) -> T + Sync) -> Vec<T> {
     let dir = solvane_base::repo::data().join("dungeons");
     let mut ids: Vec<String> = (std::fs::read_dir(&dir).unwrap())
         .filter_map(|e| {
             let name = e.unwrap().file_name();
             Some(name.to_str()?.strip_suffix(".json")?.to_owned())
         })
+        .filter(|id| pick(id))
         .collect();
     ids.sort();
     let (dir, check) = (&dir, &check);
@@ -96,6 +103,14 @@ pub struct DungeonLooks {
     pub stone: Option<crate::cave_litter::Stones>,
 }
 
+impl DungeonLooks {
+    /// Castings to make for it, named one by one or built by its style.
+    fn has_set_pieces(&self) -> bool {
+        use landmarks::EntranceStyle::{Quarry, Undercroft};
+        !self.landmarks.is_empty() || matches!(self.entrance_style, Quarry | Undercroft)
+    }
+}
+
 /// A dungeon's dressing: the prop models, which of them the rules use
 /// (a torch at each tunnel light, a brazier at each chamber light, a frame
 /// across the tunnels), and the pieces placed by hand.
@@ -118,6 +133,9 @@ pub struct Dressing {
     /// Chambers that get no groups: a set piece or a fight fills them.
     #[serde(default)]
     pub bare: Vec<String>,
+    /// Rooms without fire bowls: something else lights them, or nothing does.
+    #[serde(default)]
+    pub unlit: BTreeSet<String>,
 }
 
 /// One prop model: a glb under `game/assets/props/`, feet at its origin,
@@ -144,6 +162,14 @@ pub struct PropLook {
     /// (a carved statue), and how many metres one tile of it covers.
     #[serde(default)]
     pub finish: Option<(String, f32)>,
+    /// What darkens or stains a model made paler than this place wants it
+    /// (sRGB, white leaves it alone).
+    #[serde(default = "untinted")]
+    pub tint: [u8; 3],
+}
+
+fn untinted() -> [u8; 3] {
+    [255; 3]
 }
 
 impl PropLook {
@@ -199,6 +225,9 @@ pub struct Dress {
     pub yaw_deg: f32,
     #[serde(default = "one")]
     pub scale: f32,
+    /// A boat: how deep it lies in the water over this spot, m.
+    #[serde(default)]
+    pub draught_m: Option<f32>,
     /// How far over the floor its foot hangs (a trophy on chains), m.
     #[serde(default)]
     pub up_m: f32,
@@ -224,7 +253,14 @@ impl Dress {
                 self.yaw_deg,
             ),
         };
-        Ok(Place::new(at.x, at.y + self.up_m, at.z)
+        let y = match self.draught_m {
+            Some(deep) => {
+                let level = warren.water_level(at.x, at.z);
+                level.ok_or_else(|| bad(format!("{}: no water to float on", self.prop)))? - deep
+            }
+            None => at.y,
+        };
+        Ok(Place::new(at.x, y + self.up_m, at.z)
             .with_yaw_deg(yaw)
             .with_pitch_deg(self.pitch_deg)
             .with_scale(scale * self.scale))
@@ -444,6 +480,21 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
 pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
     let ground = ground_under(continent, x, z, y);
     crate::land::afloat_y(continent.water_level(x, z), ground, tall)
+}
+
+/// The flame that burns for the drowned kings (sRGB).
+const COLD_FIRE: [u8; 3] = [96, 176, 255];
+
+/// The dust a shaft of daylight shows: a dungeon's only spotlights are the
+/// holes in its roofs.
+fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
+    let LampShape::Spot { direction, angle_deg, .. } = lamp.shape else {
+        return None;
+    };
+    let tall = lamp.range * 0.7;
+    let wide = (angle_deg * 0.5).to_radians().tan() * tall * 2. + 2.;
+    let middle = lamp.position + direction.normalize_or(Vec3::NEG_Y) * tall * 0.5;
+    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).edge(1.6).density(0.026).patchiness(0.4))
 }
 
 /// What a dungeon put into Engine.
@@ -719,6 +770,23 @@ fn light_beds(
     }
 }
 
+/// The blue fires: no coals, no smoke, no sound.
+fn light_cold(beds: &[landmarks::Bed], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
+    let blue = FireLight { color: COLD_FIRE, strength: 1.7, reach_m: 7.5 };
+    for &(at, r) in beds {
+        blazes.push(Blaze::over_coals(at, r, &blue));
+        lamps.push(blue.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
+    }
+}
+
+/// The [`cave_spots`] with the generated fire bowls and their colliders kept
+/// off the walkable centreline.
+fn lit_spots(warren: &Warren, suppressed: &BTreeSet<String>, unlit: &BTreeSet<String>) -> Vec<LightSpot> {
+    let mut spots = cave_spots(warren, &suppressed.union(unlit).cloned().collect());
+    spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
+    spots
+}
+
 fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> {
     if warren.id() == underways::ID {
         // Keep the deep floor dark below the keeper's window.
@@ -792,11 +860,13 @@ impl DressingBatch {
                 .get_key_value(name)
                 .expect("checked by DungeonProps::load");
             let s = look.scale * scale;
+            let [r, g, b] = look.tint;
             stands.entry(name.as_str()).or_default().push(
                 Place::new(at.x, at.y, at.z)
                     .with_yaw_deg(yaw_deg)
                     .with_pitch_deg(pitch_deg)
-                    .with_scale(s),
+                    .with_scale(s)
+                    .with_tint(rgb(r, g, b)),
             );
             if let Some(h) = look.solid {
                 let half = Vec3::from_array(h) * s;
@@ -809,9 +879,7 @@ impl DressingBatch {
         };
         // The bowls' coals: one heap to a colour of fire (braziers', torches').
         let mut coals: [Vec<Place>; 2] = [vec![], vec![]];
-        let mut spots = cave_spots(warren, suppressed_braziers);
-        // Keep the generated fire bowls and their colliders off the walkable centreline.
-        spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
+        let spots = lit_spots(warren, suppressed_braziers, &dress.unlit);
         let mut fixtures = cave_lights(&spots, looks, &mut hearths)?;
         let Hearths { rings, mut lamps, mut fires, mut blazes } = hearths;
         if let Some(frame) = &dress.frame {
@@ -865,8 +933,9 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
-        if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
-            landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
+        if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
+            let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
+            light_cold(&cold, &mut blazes, &mut lamps);
         }
         let landmarks::Art { mut rotors, live, beds } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
@@ -998,6 +1067,9 @@ impl DressingBatch {
             }
         }
         for lamp in lamps {
+            if let Some(dust) = dust_in(&lamp) {
+                world.local_fog_mut().spawn(dust)?;
+            }
             shown.lamps.push(world.add_lamp(lamp)?);
         }
         if let Some(rocks) = &props.rocks {
@@ -1362,7 +1434,8 @@ mod tests {
             let camps = &file.maps.get(w.id()).expect("the dungeon has camps").camps;
             for camp in camps {
                 if camp.y.is_none() {
-                    let lowest = w.file().terraces.as_ref().map(|t| t.lowest());
+                    let (temple, pit) = (&w.file().terraces, &w.file().pit);
+                    let lowest = temple.as_ref().map(|t| t.lowest()).or(pit.as_ref().map(|p| p.at[1]));
                     assert!(camp.patrol.is_none());
                     for i in 0..camp.mobs.len() {
                         let ([x, z], _) = camp.home(i);
@@ -1370,8 +1443,9 @@ mod tests {
                         assert!(g.is_finite() && g > 0.);
                         if w.covers(x, z) {
                             assert!(lowest.is_none_or(|low| g >= low - 0.1));
-                            let floor = w.floor_below([x, g + 1., z], 2.).unwrap();
-                            assert!((g - floor).abs() < 0.5, "{}", camp.id);
+                            // (A pit is the land itself, a temple is carved over it.)
+                            let floor = w.floor_below([x, g + 1., z], 2.);
+                            assert!(pit.is_some() || (g - floor.unwrap()).abs() < 0.5, "{}", camp.id);
                         }
                     }
                     continue;
@@ -1485,17 +1559,25 @@ mod tests {
     }
 
     /// Check the timber rules even in dungeons whose current look omits frames.
+    fn frames_stand_in_carved_air(w: Warren) {
+        let frames = w.frame_spots();
+        assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
+        for f in frames {
+            assert!(
+                w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
+                "{f:?} in rock"
+            );
+        }
+    }
+
     #[test]
     fn tunnel_frames_stand_in_carved_air() {
-        each_warren(|w| {
-            let frames = w.frame_spots();
-            assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
-            for f in frames {
-                assert!(
-                    w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
-                    "{f:?} in rock"
-                );
-            }
-        });
+        each_warren_of(|id| id != underways::ID, frames_stand_in_carved_air);
+    }
+
+    /// (As many tunnels as five other dungeons: a test of its own.)
+    #[test]
+    fn tunnel_frames_of_the_underways_stand_in_carved_air() {
+        each_warren_of(|id| id == underways::ID, frames_stand_in_carved_air);
     }
 }

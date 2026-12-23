@@ -20,7 +20,9 @@
 
 mod catalog;
 mod lookup;
+mod pit;
 mod terraces;
+pub use pit::Pit;
 pub use terraces::Terraces;
 mod open_air;
 pub use open_air::OpenAir;
@@ -133,6 +135,9 @@ pub struct WarrenFile {
     pub crossings: Vec<Crossing>,
     #[serde(default)]
     pub terraces: Option<Terraces>,
+    /// An open quarry with benches, sunk into the ground.
+    #[serde(default)]
+    pub pit: Option<Pit>,
     /// Pieces under the sky that follow the mountain ([`OpenAir`]).
     #[serde(default)]
     pub open_air: Option<OpenAir>,
@@ -570,6 +575,9 @@ impl Warren {
         if let Some(t) = &file.terraces {
             t.check(&file)?;
         }
+        if let Some(p) = &file.pit {
+            p.check(&file)?;
+        }
         if let Some(o) = &file.open_air {
             o.check(&file)?;
         }
@@ -618,6 +626,9 @@ impl Warren {
             return Err(WarrenError(format!("{}: no pieces", file.id)));
         }
         town::survey(&file, &mut min, &mut max)?;
+        if let Some(p) = &file.pit {
+            p.survey(&mut min, &mut max);
+        }
         let fittings = Fittings::build(&file)?;
         let floods = file.pools.iter().map(|_| Default::default()).collect();
         let mut warren = Self {
@@ -654,7 +665,11 @@ impl Warren {
     /// What it is lined with, by name, and where: the whole place first, then
     /// what has a stone of its own (the last box that holds a point wins).
     pub fn linings(&self) -> Vec<(&str, [f32; 3], [f32; 3])> {
-        let whole = self.file.lining.as_deref().map(|name| (name, self.min, self.max));
+        let mut top = self.max;
+        if let Some(p) = &self.file.pit {
+            top[1] = top[1].max(p.top());
+        }
+        let whole = self.file.lining.as_deref().map(|name| (name, self.min, top));
         let own = lining::boxes(&self.file, self.pieces.iter().map(|pc| (pc.min, pc.max)));
         whole.into_iter().chain(own).collect()
     }
@@ -828,6 +843,9 @@ impl Warren {
         if let Some(t) = &self.file.terraces {
             return t.height(x, z, h);
         }
+        if let Some(p) = &self.file.pit {
+            return p.height(x, z, h);
+        }
         if self.is_walk_in() {
             let h = self.mouths().fold(h, |ground, m| self.brow(m, x, z, ground));
             return self.open_air_height(x, z, h);
@@ -872,6 +890,9 @@ impl Warren {
         if self.bare_court(x, z) {
             return true;
         }
+        if let Some(p) = &self.file.pit {
+            return p.lane(x, z);
+        }
         if self.is_walk_in() {
             return self.shaft_floor(x, z) >= 0.99 || self.mouths().any(|m| self.apron(m, x, z) >= 0.99);
         }
@@ -887,6 +908,9 @@ impl Warren {
     pub fn site_floor(&self, x: f32, z: f32) -> f32 {
         if self.bare_court(x, z) {
             return 1.;
+        }
+        if let Some(p) = &self.file.pit {
+            return if p.covers(x, z, 0.) || p.lane(x, z) { 1. } else { 0. };
         }
         if self.is_walk_in() {
             return self.mouths().map(|m| self.apron(m, x, z)).fold(self.shaft_floor(x, z), f32::max);
@@ -1344,6 +1368,11 @@ impl Warren {
     /// ends in the air on a floor, wings naming real pieces.
     pub fn problems(&self, height: impl Fn(f32, f32) -> f32) -> Vec<String> {
         let mut out = vec![];
+        // What a pit takes away covers nothing.
+        let height = |x: f32, z: f32| {
+            let land = height(x, z);
+            self.file.pit.as_ref().map_or(land, |p| p.height(x, z, land))
+        };
         let ids: Vec<&str> = self.file.pieces.iter().map(|p| p.id.as_str()).collect();
         for (d, pc) in self.file.pieces.iter().zip(&self.pieces) {
             let (open, exit) = (self.outdoors(&d.id), self.breaks_out(&d.id));
