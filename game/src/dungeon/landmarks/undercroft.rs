@@ -45,18 +45,20 @@ pub(super) fn prepare(
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
+    cold: &mut Vec<Bed>,
 ) -> EngineResult<()> {
     let mut rng = Rng::new(w.file().seed);
-    let mut out: Out = (batches, lamps, solids);
+    let mut out: Out = (batches, lamps, solids, cold);
     cistern(w, &mut rng, &mut out)?;
     street(w, &mut rng, &mut out)?;
     baths(w, &mut rng, &mut out)?;
     wharf(w, &mut rng, &mut out)?;
     bones(w, &mut rng, &mut out)?;
-    throne(w, &mut rng, &mut out)
+    throne(w, &mut rng, &mut out)?;
+    blue_lights(w, &mut out)
 }
 
-type Out<'a> = (&'a mut Batch, &'a mut Vec<Lamp>, &'a mut Stops);
+type Out<'a> = (&'a mut Batch, &'a mut Vec<Lamp>, &'a mut Stops, &'a mut Vec<Bed>);
 
 /// Give the stone the walls' own texture and hand the casting over.
 fn finish(mut m: Casting, set: &str, places: Vec<Place>, out: &mut Out) -> EngineResult<()> {
@@ -69,6 +71,10 @@ fn finish(mut m: Casting, set: &str, places: Vec<Place>, out: &mut Out) -> Engin
     }
     if m.bronze.face_count() > 0 {
         weather::metal().apply_scaled(&mut m.bronze, 1.6)?;
+    }
+    for p in &places {
+        let at = p.to_matrix();
+        out.3.extend(m.beds.iter().map(|&(v, r)| (at.transform_point3(v), r)));
     }
     m.publish(places, out.0, out.1, out.2)
 }
@@ -324,6 +330,12 @@ const EYE_M: f32 = 2.6;
 /// The shaft down which the city once drew its water, a grate over it now.
 fn well_head(m: &mut Casting, roof: f32, rng: &mut Rng) -> EngineResult<()> {
     let y = SPRING_M + RISE_M + 0.2;
+    oculus(m, y, y.max(roof - 0.9), rgb(176, 208, 216), rng)
+}
+
+/// A round hole in a roof: three courses of stone from `y` up, a grate over
+/// it, and the sky a street up behind that.
+fn oculus(m: &mut Casting, y: f32, grate: f32, sky: Color, rng: &mut Rng) -> EngineResult<()> {
     for row in 0..3 {
         for i in 0..14 {
             let a = TAU * (i as f32 + 0.5 * (row % 2) as f32) / 14.;
@@ -333,7 +345,6 @@ fn well_head(m: &mut Casting, roof: f32, rng: &mut Rng) -> EngineResult<()> {
             block(&mut m.stone, c, [d, Y, d.cross(Y)], half, washed(9., rng), SPLIT, rng)?;
         }
     }
-    let grate = y.max(roof - 0.9);
     for i in -4..=4 {
         let x = i as f32 * 0.6;
         let long = (EYE_M * EYE_M - x * x).max(0.1).sqrt() + 0.3;
@@ -342,16 +353,24 @@ fn well_head(m: &mut Casting, roof: f32, rng: &mut Rng) -> EngineResult<()> {
             beam(&mut m.bronze, p - b * long, p + b * long, 0.1, iron())?;
         }
     }
-    // The sky, a street up.
-    let sky = (0..24)
+    let rim = (0..24)
         .map(|i| {
             let a = TAU * i as f32 / 24.;
             let id = m.light.add_point(Vec3::new(a.cos(), 0., a.sin()) * (EYE_M + 0.2) + Y * (grate + 0.5))?;
-            m.light.set_point_color(id, rgb(176, 208, 216))?;
+            m.light.set_point_color(id, sky)?;
             Ok(id)
         })
         .collect::<EngineResult<Vec<_>>>()?;
-    cap_down(&mut m.light, &sky)
+    cap_down(&mut m.light, &rim)
+}
+
+/// How high the carved roof stands over a spot of a room (its own metres).
+fn roof_over(w: &Warren, room: &Hall, x: f32, z: f32) -> f32 {
+    let mut y = 2.;
+    while w.open(room.world(Vec3::new(x, y, z)).to_array()) > 0. && y < room.half.y + 4. {
+        y += 0.1;
+    }
+    y
 }
 
 fn cap_down(m: &mut Mesh, ring: &[PointId]) -> EngineResult<()> {
@@ -843,6 +862,7 @@ fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         beam(&mut m.bronze, sun + d * 0.75, sun + d * long, 0.13, verdigris())?;
     }
     hoop(&mut m.bronze, sun, X, Y, 0.72, 0.17, verdigris())?;
+    relief(&mut m, seat - Z * 0.71, pale)?;
     // What grew on it.
     for _ in 0..70 {
         let k = if rng.f32() < 0.5 { -1. } else { 1. };
@@ -860,9 +880,120 @@ fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
             rgb(255, 252, 240),
         )?;
     }
-    m.lamps.push((seat + Vec3::new(0., 3.4, 2.8), rgb(122, 190, 226), 5.5, 13.));
-    finish(m, TOMB, vec![room.place(Vec3::new(0., 0., -room.half.z * 0.56), 0.)], out)?;
+    m.lamps.push((seat + Vec3::new(0., 3.4, 2.8), rgb(122, 190, 226), 3., 10.));
+    let back = -room.half.z * 0.56;
+    finish(m, TOMB, vec![room.place(Vec3::new(0., 0., back), 0.)], out)?;
+    // An old well of the upper town ends in the dome before his feet.
+    let shaft = Vec3::new(0., 0., back + 1.6);
+    let roof = roof_over(w, &room, shaft.x, shaft.z);
+    let mut m = Casting::default();
+    oculus(&mut m, roof - 0.35, roof + 0.2, rgb(150, 206, 232), rng)?;
+    finish(m, TOMB, vec![room.place(shaft, 0.)], out)?;
+    let lit = room.world(shaft + Y * (roof - 0.5));
+    out.1.push(Lamp::spot(lit, -Y, 26., rgb(168, 216, 240), 900., 30.));
+    chains(w, &room, out)?;
+    gold_drift(w, &room, back, rng, out)?;
     tombs(w, &room, rng, out)
+}
+
+/// The king's ship under sail over three lines of sea, cut into his chair's
+/// back: `at` is the middle of its foot, on the face, +z the room.
+fn relief(m: &mut Casting, at: Vec3, tint: Color) -> EngineResult<()> {
+    let p = |x: f32, y: f32| at + Vec3::new(x, y, 0.02);
+    for row in 0..3 {
+        let y = 1.75 + 0.24 * row as f32;
+        for i in 0..6 {
+            let x = -1.05 + 0.36 * i as f32 + 0.08 * row as f32;
+            beam(&mut m.stone, p(x, y), p(x + 0.17, y + 0.12), 0.07, tint)?;
+            beam(&mut m.stone, p(x + 0.17, y + 0.12), p(x + 0.34, y), 0.065, tint)?;
+        }
+    }
+    let hull = [(-0.95, 3.0), (-0.62, 2.66), (0.55, 2.62), (1., 3.12)];
+    for pair in hull.windows(2) {
+        beam(&mut m.stone, p(pair[0].0, pair[0].1), p(pair[1].0, pair[1].1), 0.13, tint)?;
+    }
+    beam(&mut m.stone, p(-0.95, 3.02), p(1., 3.1), 0.08, tint)?;
+    beam(&mut m.stone, p(-0.02, 3.06), p(-0.02, 4.72), 0.09, tint)?;
+    for (y, half) in [(3.35, 0.78), (4.5, 0.6)] {
+        beam(&mut m.stone, p(-half, y), p(half, y), 0.075, tint)?;
+    }
+    for i in 0..5 {
+        let t = i as f32 / 4. * 2. - 1.;
+        beam(&mut m.stone, p(t * 0.74, 3.38), p(t * 0.56, 4.47), 0.055, tint)?;
+    }
+    Ok(())
+}
+
+/// Chains that carried the ward's lamps, hanging from the dome.
+fn chains(w: &Warren, room: &Hall, out: &mut Out) -> EngineResult<()> {
+    let spots = [(-0.52, -0.2), (0.5, -0.32), (-0.3, 0.42), (0.36, 0.36), (0.62, 0.1), (-0.66, 0.16)];
+    for (kind, group) in spots.chunks(3).enumerate() {
+        let mut m = Casting::default();
+        let links = 22 + 9 * kind;
+        for i in 0..links {
+            let c = -Y * (0.05 + 0.27 * i as f32);
+            let side = if i % 2 == 0 { X } else { Z };
+            hoop(&mut m.bronze, c, side, Y * 1.45, 0.12, 0.045, iron())?;
+        }
+        let end = -Y * (0.27 * links as f32 + 0.05);
+        hoop(&mut m.bronze, end, X, Z, 0.42, 0.07, iron())?;
+        let spots = (group.iter())
+            .map(|&(u, v)| {
+                let (x, z) = (u * room.half.x, v * room.half.z);
+                room.place(Vec3::new(x, roof_over(w, room, x, z) + 0.1, z), 50. * u)
+            })
+            .collect();
+        finish(m, TOMB, spots, out)?;
+    }
+    Ok(())
+}
+
+/// Coins under the water round the king's steps: his people still pay him.
+fn gold_drift(w: &Warren, room: &Hall, back: f32, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
+    let mut m = Casting::default();
+    for i in 0..150 {
+        let a = rng.f32() * PI;
+        let far = 5.6 + 6. * rng.f32() * rng.f32();
+        let p = Vec3::new(a.cos() * far, 0., back + a.sin() * far * 0.85);
+        let at = room.world(p);
+        let floor = w.drawn_floor(at.x, at.y, at.z).unwrap_or(at.y);
+        let c = p + Y * (floor - at.y + 0.012 + 0.0012 * (i % 9) as f32);
+        let r = rng.range([0.05, 0.085]);
+        turned(&mut m.bronze, c, [(0., r, 0.), (0.016, r, 0.), (0.02, r * 0.85, 0.)], 9, gold())?;
+    }
+    finish(m, TOMB, vec![room.home], out)
+}
+
+/// The iron stands whose flames burn blue: two rows on the way to the king,
+/// and a ring round him.
+fn blue_lights(w: &Warren, out: &mut Out) -> EngineResult<()> {
+    let mut m = Casting::default();
+    for i in 0..3 {
+        let a = TAU * i as f32 / 3.;
+        let d = Vec3::new(a.sin(), 0., a.cos());
+        beam(&mut m.bronze, d * 0.42 - Y * 0.1, Y * 0.62, 0.07, iron())?;
+    }
+    turned(
+        &mut m.bronze,
+        Y * 0.55,
+        [(0., 0.06, 0.), (0.35, 0.045, 0.), (0.4, 0.085, 0.), (0.46, 0.045, 0.), (0.95, 0.05, 0.), (1.02, 0.2, 0.), (1.14, 0.25, 0.), (1.16, 0.2, 0.)],
+        12,
+        iron(),
+    )?;
+    m.beds.push((Y * 1.68, 0.19));
+    m.stops.push((Y * 0.85, Vec3::new(0.2, 0.85, 0.2)));
+    let nave = Hall::of(w, "first_ossuary")?;
+    let ward = Hall::of(w, "kings_ward")?;
+    let mut places = vec![];
+    for k in BOTH {
+        for v in [-0.86, -0.6] {
+            places.push(nave.place(Vec3::new(k * nave.half.x * 0.4, 0., v * nave.half.z), 0.));
+        }
+        for (u, v) in [(0.2, -0.38), (0.36, -0.5), (0.5, 0.28)] {
+            places.push(ward.place(Vec3::new(k * u * ward.half.x, 0., v * ward.half.z), 0.));
+        }
+    }
+    finish(m, TOMB, places, out)
 }
 
 fn tombs(w: &Warren, room: &Hall, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {

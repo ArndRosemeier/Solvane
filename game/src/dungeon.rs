@@ -209,6 +209,9 @@ pub struct Dress {
     pub yaw_deg: f32,
     #[serde(default = "one")]
     pub scale: f32,
+    /// A boat: how deep it lies in the water over this spot, m.
+    #[serde(default)]
+    pub draught_m: Option<f32>,
 }
 
 impl Dress {
@@ -228,7 +231,14 @@ impl Dress {
                 self.yaw_deg,
             ),
         };
-        Ok(Place::new(at.x, at.y, at.z)
+        let y = match self.draught_m {
+            Some(deep) => {
+                let level = warren.water_level(at.x, at.z);
+                level.ok_or_else(|| bad(format!("{}: no water to float on", self.prop)))? - deep
+            }
+            None => at.y,
+        };
+        Ok(Place::new(at.x, y, at.z)
             .with_yaw_deg(yaw)
             .with_scale(scale * self.scale))
     }
@@ -447,6 +457,21 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
 pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
     let ground = ground_under(continent, x, z, y);
     crate::land::afloat_y(continent.water_level(x, z), ground, tall)
+}
+
+/// The flame that burns for the drowned kings (sRGB).
+const COLD_FIRE: [u8; 3] = [96, 176, 255];
+
+/// The dust a shaft of daylight shows: a dungeon's only spotlights are the
+/// holes in its roofs.
+fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
+    let LampShape::Spot { direction, angle_deg, .. } = lamp.shape else {
+        return None;
+    };
+    let tall = lamp.range * 0.62;
+    let wide = (angle_deg * 0.5).to_radians().tan() * tall * 1.5;
+    let middle = lamp.position + direction.normalize_or(Vec3::NEG_Y) * tall * 0.5;
+    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).ellipsoid().density(0.05).patchiness(0.4))
 }
 
 /// What a dungeon put into Engine.
@@ -844,7 +869,12 @@ impl DressingBatch {
             lamps.push(lamp);
         }
         if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
-            landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
+            let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
+            let blue = FireLight { color: COLD_FIRE, strength: 1.7, reach_m: 7.5 };
+            for (at, r) in cold {
+                blazes.push(Blaze::over_coals(at, r, &blue));
+                lamps.push(blue.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
+            }
         }
         let current = if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
             let (flow, at, beds) =
@@ -986,6 +1016,9 @@ impl DressingBatch {
             }
         }
         for lamp in lamps {
+            if let Some(dust) = dust_in(&lamp) {
+                world.local_fog_mut().spawn(dust)?;
+            }
             shown.lamps.push(world.add_lamp(lamp)?);
         }
         if let Some(rocks) = &props.rocks {

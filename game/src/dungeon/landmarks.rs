@@ -146,6 +146,7 @@ pub enum EntranceStyle {
 /// A burning bowl in the world: the middle of its coals and half across them.
 pub(super) type Bed = (Vec3, f32);
 
+/// Build the place's castings. Returns the bowls of cold blue fire among them.
 pub(super) fn prepare(
     w: &Warren,
     looks: &super::DungeonLooks,
@@ -153,8 +154,9 @@ pub(super) fn prepare(
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
-) -> EngineResult<()> {
+) -> EngineResult<Vec<Bed>> {
     let mut groups = BTreeMap::<Form, Vec<Place>>::new();
+    let mut cold = vec![];
     use solvane_areas::dungeon::SpanKind;
     for span in &w.file().crossings {
         match span.kind {
@@ -169,7 +171,7 @@ pub(super) fn prepare(
     }
     match looks.entrance_style {
         EntranceStyle::Quarry => quarry::prepare(w, land, batches, lamps, solids)?,
-        EntranceStyle::Undercroft => undercroft::prepare(w, batches, lamps, solids)?,
+        EntranceStyle::Undercroft => undercroft::prepare(w, batches, lamps, solids, &mut cold)?,
         _ => {}
     }
     for (i, m) in w.mouths().enumerate() {
@@ -221,7 +223,7 @@ pub(super) fn prepare(
     for (form, places) in groups {
         Casting::make(form)?.publish(places, batches, lamps, solids)?;
     }
-    Ok(())
+    Ok(cold)
 }
 
 impl Casting {

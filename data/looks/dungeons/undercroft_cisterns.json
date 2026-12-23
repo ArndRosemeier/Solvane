@@ -308,6 +308,15 @@
    "cobweb": {
     "file": "pockets/prop_rag_stake.glb",
     "scale": 1.0
+   },
+   "boat": {
+    "file": "dungeon/prop_boat_jolly.glb",
+    "scale": 1.15,
+    "solid": [
+     0.75,
+     0.45,
+     2.1
+    ]
    }
   },
   "torch": "torch",
@@ -473,6 +482,110 @@
     ],
     "yaw_deg": 60,
     "scale": 1.2
+   },
+   {
+    "prop": "boat",
+    "in": "low_tide_wharf",
+    "at": [
+     0.4,
+     -0.36
+    ],
+    "yaw_deg": 6,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "boat",
+    "in": "low_tide_wharf",
+    "at": [
+     0.42,
+     0.1
+    ],
+    "yaw_deg": -9,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "boat",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.34,
+     0.66
+    ],
+    "yaw_deg": 171,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "boat",
+    "in": "great_cistern",
+    "at": [
+     0.52,
+     -0.44
+    ],
+    "yaw_deg": 28,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "crate",
+    "in": "low_tide_wharf",
+    "at": [
+     0.78,
+     -0.2
+    ],
+    "yaw_deg": 8,
+    "scale": 1.1
+   },
+   {
+    "prop": "barrel",
+    "in": "low_tide_wharf",
+    "at": [
+     0.86,
+     -0.14
+    ],
+    "yaw_deg": 0,
+    "scale": 1.05
+   },
+   {
+    "prop": "barrel",
+    "in": "low_tide_wharf",
+    "at": [
+     0.8,
+     0.36
+    ],
+    "yaw_deg": 0,
+    "scale": 1.1
+   },
+   {
+    "prop": "sacks",
+    "in": "low_tide_wharf",
+    "at": [
+     0.84,
+     0.42
+    ],
+    "yaw_deg": 70,
+    "scale": 1.1
+   },
+   {
+    "prop": "crate",
+    "in": "low_tide_wharf",
+    "at": [
+     0.8,
+     -0.82
+    ],
+    "yaw_deg": 30,
+    "scale": 1.25
+   },
+   {
+    "prop": "crate",
+    "in": "low_tide_wharf",
+    "at": [
+     0.84,
+     -0.76
+    ],
+    "yaw_deg": -5,
+    "scale": 1.0
    }
   ],
   "clusters": [

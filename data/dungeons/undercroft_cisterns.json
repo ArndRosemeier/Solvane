@@ -363,7 +363,8 @@
      "roof": "dome",
      "spring": 0.4,
      "ribs": 8
-    }
+    },
+    "lining": "undercroft_ossuary"
    },
    {
     "id": "quay_street",
@@ -1042,6 +1043,22 @@
       -2474,
       -44,
       -365
+     ]
+    ],
+    "width_m": 7,
+    "height_m": 7.5,
+    "way": {
+     "section": "lancet"
+    }
+   },
+   {
+    "id": "pilgrims_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2474,
+      -44,
+      -365
      ],
      [
       -2474,
@@ -1260,6 +1277,7 @@
    ],
    "pieces": [
     "pilgrims_way",
+    "pilgrims_stair",
     "first_ossuary",
     "wardens_rest",
     "plague_shelf",
