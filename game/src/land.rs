@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod chalk;
+mod cut;
 pub use chalk::ChalkWindow;
 #[cfg(test)]
 pub(crate) mod columns;
@@ -492,6 +493,7 @@ impl LandLoader {
             wall_rock: ground_layers
                 .as_ref()
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
+            cut_rock: pal.as_ref().map(cut::CutRock::from_palette).unwrap_or_default(),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
             looks: Arc::new(looks),
@@ -1955,6 +1957,8 @@ pub struct Land {
     wall_rock: Option<Arc<TextureLayer>>,
     /// The stone looks of what the land builds on its tiles (tunnel portals).
     looks: Arc<Looks>,
+    /// What the ground is painted with where a dungeon cut it away.
+    cut_rock: cut::CutRock,
     /// Per region with a recipe: its ground roles' places in the palette.
     roles: Vec<Option<[usize; recipes::ROLES]>>,
     /// The dry-stone wall sections the continent's field walls are built
@@ -4220,12 +4224,15 @@ impl WorldGenerator for Land {
         };
         if site > 0.0 {
             let mud = site * (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
-            let earth = site - mud;
             for v in w.iter_mut() {
                 *v *= 1.0 - site;
             }
-            w[recipes::EARTH] += earth;
-            w[recipes::MUD] += mud;
+            // Where snow lies, the feet have trodden snow, down to the rock.
+            let snow = self.continent.as_ref().and_then(|c| c.snow_role(c.region_index(x, z))).zip(region_roles);
+            let (dry, wet) = snow.map_or((recipes::EARTH, recipes::MUD), |(role, roles)| (roles[role], roles[recipes::TALUS]));
+            let mud = if snow.is_some() { mud * 0.3 } else { mud };
+            w[dry] += site - mud;
+            w[wet] += mud;
         }
         let (worn, mud) = self.camp_wear(x, z);
         if worn > 0.0 {
@@ -4259,6 +4266,9 @@ impl WorldGenerator for Land {
                 *v *= 1. - paved;
             }
             w[TownSets::of(region_roles).street] += paved;
+        }
+        if self.cut_rock.strewn(&w) && self.excavated(x, z) {
+            self.cut_rock.lay(&mut w, [x, self.height(x, z), z]);
         }
         w
     }

@@ -32,7 +32,7 @@
     "ruts": {"set": "forest_ruts", "tile_m": 3.0},
     "verge": {"set": "jungle_floor", "tile_m": 3.0},
     "town_earth": {
-      "set": "trodden_earth",
+      "set": "earth_lane",
       "tile_m": 3.0
     },
     "town_street": {

@@ -41,7 +41,7 @@ impl DungeonLooks {
     /// Resolve a dungeon's authored or recipe dressing before loading props.
     pub fn for_warren(dir: &Path, w: &Warren) -> EngineResult<Self> {
         let mut looks = Self::dressed(dir, w)?;
-        looks.stone = Some(crate::cave_litter::stone_color(dir, w)?);
+        looks.stone = Some(crate::cave_litter::Stones::load(dir, w)?);
         Ok(looks)
     }
 
@@ -484,7 +484,7 @@ mod tests {
             ]
         })).unwrap()).unwrap();
         let dir = solvane_base::repo::game().join("../data/looks/dungeons");
-        let mut looks = DungeonLooks::load(&dir, "vault_of_the_pale_conclave").unwrap();
+        let mut looks = DungeonLooks::load(&dir, "root_maw_abyss").unwrap();
         looks.landmarks.clear();
         looks.dressing.places.clear();
         looks.dressing.bare = vec!["fight".into()];

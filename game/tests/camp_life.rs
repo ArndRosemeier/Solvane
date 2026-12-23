@@ -466,8 +466,10 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
     caves.extend(Warren::delves_flat(&veridia.join("delves.json"), 55.).unwrap());
     // And every patrol of the hand-built dungeons.
     caves.extend(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap());
+    // DUNGEON=<id> walks one place alone.
+    let only = std::env::var("DUNGEON").ok();
     let mut walkers = 0;
-    for w in &caves {
+    for w in caves.iter().filter(|w| only.as_ref().is_none_or(|o| o == w.id())) {
         let generated = w.hollow().is_some() || w.delve().is_some();
         let camps = book.dungeon_camps(w, rules(), &looks()).unwrap();
         // A generated room's pacing (across the room, not from its middle)
@@ -510,11 +512,13 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
                     frame_on(&mut host, 1. / (3. * TICK_HZ), |unit, [x, last_y, z]| {
                         let y = w.floor_below([x, last_y + 1.5, z], 5.).unwrap_or(last_y);
                         assert!((y - last_y).abs() < 0.6, "{}: {unit} stepped from {last_y} to {y} at ({x}, {z})", camp.id);
+                        // Out on a ledge the land is levelled: nothing but sky over it.
+                        let ledge = w.open_floor(x, z);
                         // A lump of the floor beside the shins is stepped over;
                         // the body itself needs its whole width.
                         for (up, need) in [(0.6, 0.25), (1., BODY_RADIUS_M - 0.1), (1.5, BODY_RADIUS_M - 0.1)] {
                             assert!(
-                                w.open([x, y + up, z]) >= need,
+                                w.open([x, y + up, z]) >= need || ledge.is_some_and(|f| y + up > f),
                                 "{}: {unit} meets rock at ({x}, {y}, {z}) + {up}",
                                 camp.id
                             );
@@ -538,7 +542,7 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
             assert!(done, "{} never came back", camp.id);
         }
     }
-    assert!(walkers >= 30, "only {walkers} walkers");
+    assert!(only.is_some() || walkers >= 30, "only {walkers} walkers");
 }
 
 /// A patrol of two scouts on a three-point round over rolling ground.

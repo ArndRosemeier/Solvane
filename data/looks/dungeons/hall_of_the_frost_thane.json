@@ -1,53 +1,79 @@
 {
-  "views": {"rune_anvil": {"eye": [4783, 83, -6445], "look": [4806, 86, -6447]}, "mead_hall": {"eye": [4754, 83, -6352], "look": [4778, 86, -6354]}, "throne": {"eye": [4878, 86, -6340], "look": [4888, 92, -6315]}},
-  "lights": {"torch": {"color": [136, 199, 255], "strength": 1.5, "reach_m": 7.0}, "brazier": {"color": [255, 144, 63], "strength": 2.6, "reach_m": 8.0}, "fire": {"color": [136, 199, 255], "strength": 3.4, "reach_m": 10.0}},
+  "entrance_style": "thane",
+  "views": {
+    "gate": {"eye": [4613, 98, -6410], "look": [4640, 98, -6410]},
+    "skulls": {"eye": [4682, 94, -6418], "look": [4702, 95.5, -6402]},
+    "ramparts": {"eye": [4696, 109, -6381], "look": [4735, 107, -6365]},
+    "bastion": {"eye": [4727, 109, -6371], "look": [4740, 107.5, -6350]},
+    "mead_hall": {"eye": [4790, 107, -6338], "look": [4850, 108, -6338]},
+    "under_bench": {"eye": [4815, 104, -6334], "look": [4835, 104, -6328]},
+    "undercroft": {"eye": [4781, 98, -6386], "look": [4798, 97.5, -6379]},
+    "barracks": {"eye": [4733, 92, -6479], "look": [4772, 92, -6471]},
+    "rune_anvil": {"eye": [4793, 88.5, -6451], "look": [4806, 87.5, -6424]},
+    "oath_table": {"eye": [4877, 99, -6390], "look": [4892, 99, -6379]},
+    "throne": {"eye": [4894, 107, -6329], "look": [4898, 110, -6288]}
+  },
+  "lights": {
+    "torch": {"color": [136, 199, 255], "strength": 1.5, "reach_m": 7.0},
+    "brazier": {"color": [255, 144, 63], "strength": 2.6, "reach_m": 8.0},
+    "fire": {"color": [136, 199, 255], "strength": 3.4, "reach_m": 10.0}
+  },
   "eye_brighter_stops": 1.3,
   "eye_compensation_stops": -0.4,
-  "landmarks": [
-    {"chamber": "ramparts", "form": "standards", "yaw_deg": 0},
-    {"chamber": "barracks", "form": "forge", "yaw_deg": -75},
-    {"chamber": "rune_anvil", "form": "forge", "yaw_deg": 0},
-    {"chamber": "mead_hall", "form": "standards", "yaw_deg": 0},
-    {"chamber": "oath_table", "form": "standards", "yaw_deg": 0},
-    {"chamber": "throne", "form": "high_seat", "yaw_deg": -68}
-  ],
-  "gloom": {"fill": [178, 200, 228], "strength": 0.065, "mist": [130, 155, 185], "mist_strength": 0.03, "mist_per_m": 0.014},
+  "landmarks": [],
+  "gloom": {"fill": [178, 200, 228], "strength": 0.1, "mist": [130, 155, 185], "mist_strength": 0.03, "mist_per_m": 0.014},
   "dressing": {
-    "props": {"torch": {"file": "lights/prop_light_frost_rune_lantern.glb", "scale": 1.0, "glow_m": 1.75, "solid": [0.3, 1.2, 0.3]}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]}, "barrel": {"scale": 1.18, "solid": [0.31, 0.45, 0.31]}, "crate_prop": {"solid": [0.3, 0.27, 0.28]}, "antler_totem": {"solid": [0.25, 1.6, 0.25]}, "canvas_bundle": {"solid": [0.45, 0.32, 0.28]}, "firewood_heap": {"solid": [1.0, 0.42, 0.6]}, "bone_pile": {}, "stone_cairn": {"solid": [0.4, 0.5, 0.3]}},
+    "props": {
+      "torch": {"file": "lights/prop_light_frost_rune_lantern.glb", "scale": 1.0, "glow_m": 1.75, "solid": [0.3, 1.2, 0.3]},
+      "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
+      "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]},
+      "barrel": {"scale": 1.18, "solid": [0.31, 0.45, 0.31]},
+      "crate_prop": {"solid": [0.3, 0.27, 0.28]},
+      "antler_totem": {"solid": [0.25, 1.6, 0.25]},
+      "canvas_bundle": {"solid": [0.45, 0.32, 0.28]},
+      "firewood_heap": {"solid": [1.0, 0.42, 0.6]},
+      "bone_pile": {},
+      "stone_cairn": {"solid": [0.4, 0.5, 0.3]},
+      "hung_skull": {"file": "crown/prop_dragon_skull.glb"},
+      "rune_anvil": {"file": "crown/prop_giant_rune_anvil.glb", "solid": [3.3, 2.2, 2.9]},
+      "thane_throne": {"file": "crown/prop_thane_throne.glb", "solid": [3.9, 5.0, 3.0]},
+      "ballista": {"file": "crown/prop_giant_ballista.glb", "solid": [2.2, 2.4, 2.6]}
+    },
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 95,
     "clusters": [
-      [{"prop": "barrel", "at": [-0.6, 0.1], "scale": 1.441}, {"prop": "barrel", "at": [0.6, 0], "yaw_deg": 50, "scale": 1.271}, {"prop": "crate_prop", "at": [0.05, 1.1], "yaw_deg": 20, "scale": 1.9}],
+      [
+        {"prop": "barrel", "at": [-0.6, 0.1], "scale": 1.441},
+        {"prop": "barrel", "at": [0.6, 0], "yaw_deg": 50, "scale": 1.271},
+        {"prop": "crate_prop", "at": [0.05, 1.1], "yaw_deg": 20, "scale": 1.9}
+      ],
       [{"prop": "antler_totem", "at": [0, 0.1], "scale": 1.45}, {"prop": "canvas_bundle", "at": [1.3, 0.4], "yaw_deg": 30, "scale": 1.7}],
       [{"prop": "firewood_heap", "at": [0, 0.4], "scale": 1.35}, {"prop": "barrel", "at": [2.0, 0.3], "yaw_deg": 15, "scale": 1.271}],
-      [{"prop": "bone_pile", "at": [-0.5, 0.2], "scale": 2.1}, {"prop": "bone_pile", "at": [0.7, 0.5], "yaw_deg": 70, "scale": 1.5}, {"prop": "stone_cairn", "at": [0.2, -0.2], "yaw_deg": 20, "scale": 1.7}]
+      [
+        {"prop": "bone_pile", "at": [-0.5, 0.2], "scale": 2.1},
+        {"prop": "bone_pile", "at": [0.7, 0.5], "yaw_deg": 70, "scale": 1.5},
+        {"prop": "stone_cairn", "at": [0.2, -0.2], "yaw_deg": 20, "scale": 1.7}
+      ]
     ],
     "places": [
-      {"prop": "brazier", "in": "ramparts", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "ramparts", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "ramparts", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "ramparts", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "barracks", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "barracks", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "barracks", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "barracks", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "rune_anvil", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "rune_anvil", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "rune_anvil", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "rune_anvil", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "mead_hall", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "mead_hall", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "mead_hall", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "mead_hall", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "oath_table", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "oath_table", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "oath_table", "at": [0.09, 0.73], "scale": 1.32},
-      {"prop": "barrel", "in": "oath_table", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "throne", "at": [-0.09, -0.73], "scale": 1.32},
-      {"prop": "barrel", "in": "throne", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "throne", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "barrel", "in": "throne", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37}
-    ]
+      {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, -0.647], "yaw_deg": 180, "scale": 1.25, "up_m": 5.2, "pitch_deg": 10},
+      {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, 0.0], "yaw_deg": 180, "scale": 1.25, "up_m": 4.4, "pitch_deg": 10},
+      {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, 0.647], "yaw_deg": 180, "scale": 1.25, "up_m": 5.2, "pitch_deg": 10},
+      {"prop": "hung_skull", "in": "gate_of_skulls", "at": [-0.347, 0.867], "yaw_deg": 186, "scale": 0.62, "up_m": 1.86},
+      {"prop": "hung_skull", "in": "gate_of_skulls", "at": [0.08, 0.867], "yaw_deg": 176, "scale": 0.7, "up_m": 1.86},
+      {"prop": "hung_skull", "in": "gate_of_skulls", "at": [0.507, 0.867], "yaw_deg": 171, "scale": 0.58, "up_m": 1.86},
+      {"prop": "hung_skull", "in": "gate_of_skulls", "at": [-0.24, 0.867], "yaw_deg": 173, "scale": 0.55, "up_m": 5.46},
+      {"prop": "hung_skull", "in": "gate_of_skulls", "at": [0.107, 0.867], "yaw_deg": 183, "scale": 0.62, "up_m": 5.46},
+      {"prop": "hung_skull", "in": "gate_of_skulls", "at": [0.44, 0.867], "yaw_deg": 188, "scale": 0.52, "up_m": 5.46},
+      {"prop": "hung_skull", "in": "gate_of_skulls", "at": [-0.08, 0.867], "yaw_deg": 177, "scale": 0.5, "up_m": 9.06},
+      {"prop": "hung_skull", "in": "gate_of_skulls", "at": [0.26, 0.867], "yaw_deg": 185, "scale": 0.56, "up_m": 9.06},
+      {"prop": "hung_skull", "in": "gate_of_skulls", "at": [-3.667, 0.167], "yaw_deg": -90, "scale": 2.3, "up_m": 12.4, "pitch_deg": 14},
+      {"prop": "rune_anvil", "in": "rune_anvil", "at": [0.0, 0.32], "yaw_deg": 180},
+      {"prop": "thane_throne", "in": "throne", "at": [0.0, 0.629], "yaw_deg": 180, "up_m": 1.12},
+      {"prop": "ballista", "in": "middle_bastion", "at": [-0.356, 0.4], "yaw_deg": -45},
+      {"prop": "ballista", "in": "west_bastion", "at": [-0.15, 0.52], "yaw_deg": -9}
+    ],
+    "bare": ["east_bastion"]
   }
 }

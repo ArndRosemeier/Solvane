@@ -41,7 +41,7 @@
     },
     "verge": {"set": "moss_hollow", "tile_m": 3.2},
     "town_earth": {
-      "set": "trodden_earth",
+      "set": "earth_lane",
       "tile_m": 3.0
     },
     "town_street": {

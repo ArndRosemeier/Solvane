@@ -41,7 +41,7 @@
     },
     "verge": {"set": "gold_litter", "tile_m": 2.5},
     "town_earth": {
-      "set": "trodden_earth",
+      "set": "earth_lane",
       "tile_m": 3.0
     },
     "town_street": {
