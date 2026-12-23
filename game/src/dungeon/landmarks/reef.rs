@@ -10,12 +10,12 @@ use solvane_areas::noise::Rng;
 /// Colours of living coral, the last ones where the ash lies thickest.
 fn tint(rng: &mut Rng) -> Color {
     let tones = [
-        rgb(226, 118, 84),
-        rgb(222, 142, 156),
-        rgb(214, 172, 96),
-        rgb(178, 84, 120),
-        rgb(132, 108, 206),
-        rgb(96, 158, 178),
+        rgb(190, 118, 92),
+        rgb(206, 158, 158),
+        rgb(196, 170, 116),
+        rgb(142, 86, 104),
+        rgb(134, 122, 172),
+        rgb(120, 150, 148),
     ];
     let c = tones[(rng.f32() * tones.len() as f32) as usize % tones.len()];
     dimmed(c, rng.range([0.72, 1.05]))
@@ -37,7 +37,7 @@ pub(super) fn build(
         let p = Vec3::new(rng.range([-1., 1.]), 0., rng.range([-1., 1.])) * room.size;
         let p = p.with_y(0.);
         // Off the way through: only where a wall is near.
-        if !(0.5..2.9).contains(&room.air(p + Y * 0.7)) {
+        if !(0.5..2.9).contains(&room.air(p + Y * 0.7)) || room.on_a_way(p, 2.4) {
             continue;
         }
         m.colony(p - Y * 0.1, Y, rng.range([0.7, 1.7]), &mut rng)?;
@@ -52,6 +52,7 @@ pub(super) fn build(
             m.colony(hit + dir * 0.12, grow, rng.range([0.5, 1.1]), &mut rng)?;
         }
     }
+    finish::coral()?.apply_triplanar(&mut m.enamel)?;
     m.publish(vec![room.place()], batches, lamps, solids)
 }
 

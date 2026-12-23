@@ -34,7 +34,7 @@
     "ship_deck",
     "bath_wall",
     "bath_floor",
-    "spire_wall",
+    "spire_wall", "toppled_wall", "toppled_floor",
     "spire_floor"
   ],
   "strata": {

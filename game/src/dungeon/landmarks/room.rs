@@ -45,6 +45,24 @@ impl<'a> Room<'a> {
             .open(self.place().to_matrix().transform_point3(p).to_array())
     }
 
+    /// Whether a passage's own floor runs within `room` metres of `p`: what
+    /// stands there stands in the way.
+    pub(super) fn on_a_way(&self, p: Vec3, room: f32) -> bool {
+        let p = self.place().to_matrix().transform_point3(p);
+        self.warren.file().pieces.iter().any(|piece| {
+            let PieceKind::Tunnel { points, .. } = &piece.kind else {
+                return false;
+            };
+            points.windows(2).any(|ends| {
+                let [a, b] = [ends[0], ends[1]].map(Vec3::from_array);
+                let run = b - a;
+                let t = ((p - a).dot(run) / run.length_squared()).clamp(0., 1.);
+                let near = a + run * t;
+                (near.y - p.y).abs() < 2.5 && engine::flat::dist(near, p) < room
+            })
+        })
+    }
+
     /// Where a line from `from` along `dir` meets the rock, if it does
     /// within `reach` metres.
     pub(super) fn wall(&self, from: Vec3, dir: Vec3, reach: f32) -> Option<Vec3> {

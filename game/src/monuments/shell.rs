@@ -32,7 +32,7 @@ struct Face<'a> {
 
 fn marble(p: Vec3) -> Color {
     let stain = fbm2(83, (p.x + p.z) * 0.09, p.y * 0.035, 4) + 0.5;
-    rgb(150, 143, 136).lerp(rgb(222, 214, 202), stain.clamp(0., 1.))
+    rgb(196, 188, 178).lerp(rgb(252, 246, 234), stain.clamp(0., 1.))
 }
 
 fn glass(p: Vec3) -> Color {
@@ -425,10 +425,10 @@ fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
     const RIBS: usize = 10;
     let spec = face.spec;
     let mid = Vec3::Y * (spec.crest - spec.radius);
-    // The rock behind leans back as it rises.
+    // The rock behind leans back as it rises, and scree lies against its foot.
     let at = |p: Vec3, proud: f32| {
         let p = mid + p;
-        p.with_z(face.end(0.) + (spec.crest - p.y) * spec.batter + proud)
+        p.with_z(face.end(0.) + (spec.crest - p.y) * (spec.batter + 0.17) + proud)
     };
     let open = |p: Vec3, room: f32| {
         spec.mouth.is_none_or(|[x, y, r]| (p.x - x).hypot(p.y - y) > r + room)
@@ -449,8 +449,8 @@ fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
             }
             let tilt = rng.range([-0.05, 0.05]);
             let across = Vec3::new(out.y, -out.x, tilt).normalize();
-            let half = Vec3::new(PI * r / n as f32 - 0.04, RING_M * 0.5 - 0.04, 1.3);
-            face.block(m, at(out * r, proud - 1.2), [across, out, across.cross(out)], half)?;
+            let half = Vec3::new(PI * r / n as f32 - 0.04, RING_M * 0.5 - 0.04, 2.6);
+            face.block(m, at(out * r, proud - 2.2), [across, out, across.cross(out)], half)?;
         }
     }
     for i in 0..RIBS {

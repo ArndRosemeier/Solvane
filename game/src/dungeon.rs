@@ -781,6 +781,24 @@ fn tunnel_frames(warren: &Warren) -> impl Iterator<Item = (Vec3, f32, f32)> {
     })
 }
 
+/// The pieces that hang upside down or lie on their side, and what of them
+/// stops walkers.
+fn stand_turned<'a>(
+    dress: &'a Dressing,
+    turned: Vec<(&'a Dress, Place)>,
+    stands: &mut BTreeMap<&'a str, Vec<Place>>,
+    solids: &mut Vec<(Place, Vec3)>,
+) {
+    for (d, place) in turned {
+        if let (Some(h), false) = (dress.props[&d.prop].solid, d.hung) {
+            let mid = place.to_matrix().transform_point3(Vec3::Y * h[1]);
+            let half = Vec3::from_array(h) * place.scale;
+            solids.push((Place { position: mid, scale: 1., ..place }, half));
+        }
+        stands.entry(d.prop.as_str()).or_default().push(place);
+    }
+}
+
 impl DressingBatch {
     pub fn prepare(
         &mut self,
@@ -876,14 +894,7 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
-        for (d, place) in stands_turned {
-            if let (Some(h), false) = (dress.props[&d.prop].solid, d.hung) {
-                let mid = place.to_matrix().transform_point3(Vec3::Y * h[1]);
-                let half = Vec3::from_array(h) * place.scale;
-                solids.push((Place { position: mid, scale: 1., ..place }, half));
-            }
-            stands.entry(d.prop.as_str()).or_default().push(place);
-        }
+        stand_turned(dress, stands_turned, &mut stands, &mut solids);
         if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
         }

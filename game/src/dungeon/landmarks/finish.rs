@@ -15,6 +15,12 @@ pub(super) fn cloth() -> EngineResult<Arc<TextureLayer>> {
     kept(&KEPT, "relic_cloth", 0.9)
 }
 
+/// Living coral: pores and crusts, fine enough for a hand's breadth.
+pub(super) fn coral() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "reef_wall", 1.3)
+}
+
 /// Carved and glazed stone: horns, fangs, tiles.
 pub(crate) fn carved() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();

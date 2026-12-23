@@ -22,10 +22,11 @@ fn hemp() -> Color {
 fn night(p: Vec3, deep: f32) -> Color {
     let cloud = fbm2(71, p.x * 0.11 + p.y * 0.05, p.z * 0.11 + p.y * 0.1, 5) + 0.5;
     let knot = (fbm2(73, p.x * 0.3 + p.y * 0.2, p.z * 0.3 - p.y * 0.2, 4) * 2.).clamp(0., 1.);
-    rgb(10, 8, 30)
-        .lerp(rgb(96, 58, 214), (cloud * 1.5 - 0.5).clamp(0., 1.))
-        .lerp(rgb(196, 170, 255), knot * cloud.clamp(0., 1.))
-        .lerp(rgb(6, 5, 16), 1. - (deep * 3.).clamp(0., 1.))
+    // Dark from the edge in, or the ragged fields end in steps.
+    rgb(9, 7, 24)
+        .lerp(rgb(32, 19, 80), (cloud * 1.7 - 0.5).clamp(0., 1.))
+        .lerp(rgb(80, 66, 128), knot * cloud.clamp(0., 1.))
+        .lerp(rgb(4, 3, 9), 1. - smoothstep(0., 0.75, deep))
 }
 /// Daylight that came through sea water.
 fn sea() -> Color {
@@ -223,7 +224,7 @@ impl Casting {
         // From the foot over the turn of the bilge up to the keel.
         let spot = |s: f32, t: f32, z: f32| {
             let a = t * PI * 0.5;
-            Vec3::new(s * 5.3 * a.cos().powf(0.62), 8.6 * a.sin().powf(0.9), z)
+            Vec3::new(s * 5.3 * a.cos().max(0.).powf(0.62), 8.6 * a.sin().powf(0.9), z)
         };
         for (z, whole, thick) in [(0.9, 1., 0.62), (-1.1, 1., 0.52), (-2.7, 0.72, 0.46)] {
             for s in BOTH {
@@ -279,7 +280,45 @@ impl Casting {
         }
         let name = Inscription::new(SignFont::Noble, 5.5, 0.56).raised("Silver Sovereign", 0.03, gold())?;
         self.bronze.append_translated(&name, board + Z * 0.085)?;
+        self.foremast()?;
         weather::wood().apply_scaled(&mut self.enamel, 2.1)
+    }
+
+    /// Her foremast, driven up through the crag over the way in: one sees on
+    /// the beach that there is a ship in this rock.
+    fn foremast(&mut self) -> EngineResult<()> {
+        let (foot, head) = (Vec3::new(-7., 9., -9.), Vec3::new(-2.5, 31., 5.));
+        let along = (head - foot).normalize();
+        let side = along.cross(Z).normalize();
+        rib(
+            &mut self.enamel,
+            [(foot, 0.62), (foot.lerp(head, 0.5), 0.56), (head, 0.4)],
+            oak(),
+        )?;
+        // Splinters where the topmast went.
+        for i in 0..7 {
+            let a = TAU * i as f32 / 7.;
+            let at = head + (side * a.cos() + along.cross(side) * a.sin()) * 0.24;
+            let long = 0.7 + 1.3 * (i as f32 * 2.3).sin().abs();
+            beam(&mut self.enamel, at - along * 0.4, at + along * long, 0.17, rgb(170, 142, 108))?;
+        }
+        for d in [0.3, 0.44, 0.58, 0.74, 0.9] {
+            let p = foot.lerp(head, d);
+            hoop(&mut self.bronze, p, side, along.cross(side), 0.62, 0.12, iron())?;
+        }
+        for (d, r, tilt) in [(0.56, 7.5, 0.24), (0.84, 5.2, -0.3)] {
+            let at = foot.lerp(head, d) + Z * 0.55;
+            let arm = (X + Y * tilt).normalize();
+            let (a, b) = (at - arm * r * 0.8, at + arm * r);
+            beam(&mut self.enamel, a, b, 0.32, tarred())?;
+            let seed = (d * 100.) as u64;
+            rag(&mut self.cloth, a.lerp(at, 0.1), at - arm * 0.5, r * 0.62, seed)?;
+            rag(&mut self.cloth, at + arm * 0.7, b.lerp(at, 0.12), r * 0.4, seed + 7)?;
+            for (end, hold) in [(a, Vec3::new(-6.2, 6., 0.6)), (b, Vec3::new(5.6, 6.4, 0.6))] {
+                beam(&mut self.enamel, end, hold, 0.07, hemp())?;
+            }
+        }
+        Ok(())
     }
 
     /// A lantern on an arm from the frame's side, over head height.
@@ -833,11 +872,11 @@ impl Casting {
                     });
                     let [a, b, c, d] = ids;
                     self.light.add_quad(a?, b?, c?, d?)?;
-                    if rng.f32() < 0.2 {
+                    if q[0].1 > 0.2 && rng.f32() < 0.42 {
                         let at = q[0].0.lerp(q[2].0, rng.f32());
                         let toward = (eye - at).normalize();
                         let u = toward.cross(Y).normalize();
-                        let r = 0.05 + 0.3 * rng.f32().powi(6);
+                        let r = 0.03 + 0.34 * rng.f32().powi(8);
                         self.spark(at + toward * 0.12, u, u.cross(toward), r, rgb(226, 220, 255))?;
                     }
                 }
@@ -1072,7 +1111,8 @@ impl Casting {
         let ring = Vec2::new(room.size.x * 0.62, room.size.z * 0.62);
         let marble = rgb(206, 208, 196);
         let spot = |i: usize| {
-            let a = TAU * (i as f32 + 0.5) / COLUMNS as f32;
+            // Turned so that the three ways in pass between two columns.
+            let a = TAU * (i as f32 + 0.9) / COLUMNS as f32;
             Vec3::new(a.cos() * ring.x, 0., a.sin() * ring.y)
         };
         let whole = |i: usize| ![3, 4, 9].contains(&(i % COLUMNS));

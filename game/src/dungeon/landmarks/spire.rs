@@ -15,12 +15,16 @@ fn worn() -> Color {
 fn bronze() -> Color {
     rgb(172, 134, 80)
 }
+/// The rings that steer the light: a pale bronze, or its violet turns them red.
+fn way_metal() -> Color {
+    rgb(214, 204, 170)
+}
 fn blue() -> Color {
     rgb(36, 54, 128)
 }
 /// The way-light, and the glass it leaves where it cut.
 fn ley() -> Color {
-    rgb(150, 92, 255)
+    rgb(168, 124, 255)
 }
 /// Storm light through a window.
 fn storm() -> Color {
@@ -152,6 +156,10 @@ impl Casting {
             }
             let inward = -(X * a.sin() + Z * a.cos());
             let foot = Vec3::new(line[0].x, 0., line[0].z) + inward * 0.12;
+            // A way leaves here: a pillar would stand in it.
+            if [1.2, 2.8].iter().any(|y| room.air(foot + Y * *y - inward * 0.9) > 0.) {
+                continue;
+            }
             let head = line[2].y.max(room.size.y * 0.3);
             self.engaged_pillar(foot, inward, head)?;
             for pair in line[2..].windows(2) {
@@ -174,7 +182,7 @@ impl Casting {
             if out.z > 0.45 && windows {
                 self.lancet_window(room, Vec3::ZERO, out, 5.2)?;
             } else if out.z < -0.92 {
-                self.round_window(room, Vec3::ZERO, out)?;
+                self.round_window(room, Vec3::ZERO, out, 1.55)?;
             }
         }
         self.star_chart(Y * 0.035, [X, Z], room.size.x.min(room.size.z) * 0.62)
@@ -325,15 +333,16 @@ impl Casting {
         Ok(())
     }
 
-    /// A bronze-bound round window on the light in the shaft.
-    fn round_window(&mut self, room: &Room, floor: Vec3, out: Vec3) -> EngineResult<()> {
-        let Some(at) = flat_wall(room, floor + Y * 1.5, out, 3.).map(|p| p + Y * 1.5) else {
+    /// A bronze-bound round window, `r` in radius, on the light in the shaft.
+    fn round_window(&mut self, room: &Room, floor: Vec3, out: Vec3, r: f32) -> EngineResult<()> {
+        // The vault bends in over a low way: the window stays under it.
+        let (thick, low) = (r / 1.55, r * 0.97);
+        let Some(at) = flat_wall(room, floor + Y * low, out, r * 1.94).map(|p| p + Y * low) else {
             return Ok(());
         };
         let side = Y.cross(-out);
         let mid = at - out * 0.14;
         const N: usize = 28;
-        let r = 1.55;
         let heart = self.light.add_point(mid)?;
         self.light.set_point_color(heart, rgb(214, 190, 255))?;
         let mut rim = Vec::with_capacity(N);
@@ -356,8 +365,8 @@ impl Casting {
             mid - out * 0.1,
             side,
             Y,
-            r + 0.12,
-            0.3,
+            r + 0.12 * thick,
+            0.3 * thick,
             bronze(),
         )?;
         hoop(
@@ -365,8 +374,8 @@ impl Casting {
             mid - out * 0.04,
             side,
             Y,
-            r + 0.46,
-            0.42,
+            r + 0.46 * thick,
+            0.42 * thick,
             marble(),
         )?;
         for i in 0..8 {
@@ -374,8 +383,8 @@ impl Casting {
             let d = side * a.cos() + Y * a.sin();
             boss(
                 &mut self.bronze,
-                mid - out * 0.24 + d * (r + 0.12),
-                0.13,
+                mid - out * 0.24 * thick + d * (r + 0.12 * thick),
+                0.13 * thick,
                 bronze(),
             )?;
             if i % 2 == 0 {
@@ -388,7 +397,7 @@ impl Casting {
                 )?;
             }
         }
-        self.lamps.push((mid - out * 1.8, ley(), 12., 11.));
+        self.lamps.push((mid - out * 1.8, ley(), 8., 10.));
         Ok(())
     }
 
@@ -699,7 +708,7 @@ impl Casting {
                     a.cos() * room.size.z * 0.5,
                 ),
                 ley(),
-                15.,
+                7.5,
                 12.,
             ));
         }
@@ -758,66 +767,56 @@ impl Casting {
         )
     }
 
-    /// The light itself, from the pool to far over the cut, in the bronze
-    /// rings that once steered it, with a rail round each ledge.
+    /// The light in the rings that once steered it, with a rail round each ledge.
     fn light_shaft(&mut self, room: &Room) -> EngineResult<()> {
-        const SIDES: usize = 10;
-        let column = |m: &mut Mesh,
-                      y0: f32,
-                      y1: f32,
-                      r0: f32,
-                      r1: f32,
-                      c0: Color,
-                      c1: Color|
-         -> EngineResult<()> {
-            let ring = |m: &mut Mesh, y: f32, r: f32, c: Color| -> EngineResult<Vec<_>> {
-                (0..SIDES)
-                    .map(|i| {
-                        let a = TAU * i as f32 / SIDES as f32;
-                        let id = m.add_point(Vec3::new(a.sin() * r, y, a.cos() * r))?;
-                        m.set_point_color(id, c)?;
-                        Ok(id)
-                    })
-                    .collect()
-            };
-            let (low, high) = (ring(m, y0, r0, c0)?, ring(m, y1, r1, c1)?);
-            for i in 0..SIDES {
-                let j = (i + 1) % SIDES;
-                m.add_quad(low[i], low[j], high[j], high[i])?;
-            }
-            Ok(())
-        };
-        let (white, deep) = (rgb(196, 168, 255), rgb(92, 46, 205));
-        for k in 0..18 {
-            let y = 4.6 + k as f32 * 5.;
-            // It pinches where a ring holds it.
-            let r = |k: usize| if k % 3 == 0 { 0.34 } else { 0.52 };
-            let c = |k: usize| {
-                if k % 3 == 0 {
-                    white
-                } else {
-                    white.lerp(deep, 0.35)
-                }
-            };
-            column(&mut self.light, y, y + 5., r(k), r(k + 1), c(k), c(k + 1))?;
-        }
+        self.way_light()?;
         for (k, y) in [12., 21.5, 29., 37.5, 44.].into_iter().enumerate() {
             let tilt = 0.16 * (k as f32 * 2.1).sin();
             let (a, b) = ((X + Y * tilt).normalize(), (Z - Y * tilt * 0.6).normalize());
-            hoop(&mut self.bronze, Y * y, a, b, 2.5, 0.42, bronze())?;
+            hoop(&mut self.bronze, Y * y, a, b, 2.5, 0.42, way_metal())?;
             hoop(&mut self.bronze, Y * y, a, b, 2.05, 0.14, gold())?;
             for i in 0..4 {
                 let t = TAU * (i as f32 + 0.5) / 4.;
                 let out = a * t.cos() + b * t.sin();
                 if let Some(wall) = room.wall(Y * y + out * 2.8, out, 14.) {
-                    chain(&mut self.bronze, Y * y + out * 2.6, wall + out * 0.2)?;
+                    chain(&mut self.bronze, Y * y + out * 2.6, wall + out * 1.1)?;
                 }
             }
-            self.lamps.push((Y * (y + 2.) + X * 3.4, ley(), 70., 21.));
+            self.lamps.push((Y * (y + 2.) + X * 3.4, ley(), 34., 21.));
         }
-        self.lamps.push((Y * 7. - X * 2.5, ley(), 60., 18.));
+        self.lamps.push((Y * 7. - X * 2.5, ley(), 30., 18.));
         for y in [20., 36.] {
             self.ledge_rail(room, y)?;
+        }
+        Ok(())
+    }
+
+    /// The light itself, from the pool to far over the cut: four strands wound
+    /// round each other, deep violet in the grooves, drawn tight at each ring.
+    fn way_light(&mut self) -> EngineResult<()> {
+        const SIDES: usize = 24;
+        const ROWS: usize = 114;
+        let (white, deep) = (rgb(214, 192, 255), rgb(74, 30, 190));
+        let m = &mut self.light;
+        let mut below: Vec<_> = Vec::new();
+        for row in 0..=ROWS {
+            let y = 4.6 + row as f32 * 0.8;
+            let swell = 0.5 + 0.12 * (y * 0.42).sin() * (y * 0.131).cos();
+            let ring = (0..SIDES)
+                .map(|i| {
+                    let a = TAU * i as f32 / SIDES as f32;
+                    let strand = 0.5 + 0.5 * (4. * a - y * 0.95).cos();
+                    let r = swell * (0.62 + 0.46 * strand);
+                    let id = m.add_point(Vec3::new(a.sin() * r, y, a.cos() * r))?;
+                    m.set_point_color(id, deep.lerp(white, strand * strand))?;
+                    Ok(id)
+                })
+                .collect::<EngineResult<Vec<_>>>()?;
+            for i in 0..below.len() {
+                let j = (i + 1) % SIDES;
+                m.add_quad(below[i], below[j], ring[j], ring[i])?;
+            }
+            below = ring;
         }
         Ok(())
     }
@@ -894,7 +893,7 @@ impl Casting {
                         self.lancet_window(room, foot, out, (head.y - eye.y + 0.6).min(3.4))?;
                     }
                 } else if inner.distance(eye) < 4.2 {
-                    self.round_window(room, eye - Y * 2.4, -out)?;
+                    self.round_window(room, eye - Y * 2.4, -out, 1.05)?;
                 }
             }
         }
@@ -974,7 +973,33 @@ impl Casting {
         for i in 0..BAYS * 2 {
             self.cut_face(room, out(i as f32 * 0.5), out(i as f32 * 0.5 + 0.5))?;
         }
+        self.old_paving(room, &mut rng)?;
         self.shaft_mouth(Vec3::new(0., 0., -13.))
+    }
+
+    /// What is left of the storey's paving where the stroke took everything
+    /// over it, and grass has come up between the slabs.
+    fn old_paving(&mut self, room: &Room, rng: &mut Rng) -> EngineResult<()> {
+        const SLAB_M: f32 = 2.1;
+        // Near the land's own surface the floor wears the land's paint: grass.
+        let n = (room.size.x.max(room.size.z) / SLAB_M) as i32;
+        for (i, j) in (-n..=n).flat_map(|i| (-n..=n).map(move |j| (i, j))) {
+            let p = Vec3::new(i as f32 + 0.5 * (j % 2) as f32, 0., j as f32) * SLAB_M;
+            let top = room.crest(p);
+            let gone = rng.f32() < 0.2 + fbm2(17, p.x * 0.11, p.z * 0.11, 3).max(0.);
+            let on_shaft = p.distance(Vec3::new(0., 0., -13.)) < 9.;
+            if gone || on_shaft || !(-0.7..6.).contains(&top) || room.air(p + Y * 1.2) <= 0. {
+                continue;
+            }
+            let turn = rng.range([-0.05, 0.05]);
+            let (across, along) = (X + Z * turn, Z - X * turn);
+            let up = (Y + X * rng.range([-0.02, 0.02]) + Z * rng.range([-0.02, 0.02])).normalize();
+            let half = Vec3::new(rng.range([0.8, 1.02]), 0.14, rng.range([0.8, 1.02]));
+            let c = marble().lerp(worn(), rng.f32());
+            let mid = p + Y * (top.min(0.) - 0.09);
+            add_turned_box(&mut self.stone, mid, [across, up, along], half, c)?;
+        }
+        Ok(())
     }
 
     /// One arched room seen from outside between pillars at `a` and `b`,

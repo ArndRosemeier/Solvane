@@ -28,41 +28,65 @@ fn the_two_gates_lead_into_one_connected_network() {
 }
 
 fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
-    let mut rooms = Vec::new();
-    let mut ends = Vec::new();
-    for p in &w.file().pieces {
-        match &p.kind {
-            PieceKind::Chamber { at, .. } => rooms.push(*at),
-            PieceKind::Tunnel {
-                points, daylight, ..
-            } => ends.push((points[0], *points.last().unwrap(), *daylight)),
-            _ => panic!("add a connectivity check for {}", p.id),
+    let pieces = &w.file().pieces;
+    // A way may end in the middle of a room, on a ledge of a tall one, or on
+    // another way.
+    let holds = |piece: &PieceKind, end: [f32; 3]| match piece {
+        PieceKind::Chamber { at, size, .. } => {
+            let rise = end[1] - at[1];
+            let far = solvane_base::flat::dist(end, *at);
+            end == *at || ((-1.5..2. * size[1]).contains(&rise) && far <= size[0].max(size[2]))
+        }
+        PieceKind::Tunnel { points, .. } => points.windows(2).any(|ends| {
+            let [a, b, p] = [ends[0], ends[1], end].map(Vec3::from_array);
+            let t = ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.);
+            a.lerp(b, t).distance(p) < 0.5
+        }),
+        _ => panic!("add a connectivity check for this kind of piece"),
+    };
+    let ways: Vec<_> = pieces
+        .iter()
+        .enumerate()
+        .filter_map(|(i, p)| match &p.kind {
+            PieceKind::Tunnel { points, daylight, .. } => {
+                Some((i, points[0], *points.last().unwrap(), *daylight))
+            }
+            _ => None,
+        })
+        .collect();
+    let rooms = pieces.len() - ways.len();
+    assert!(rooms >= min_rooms);
+    let mut links = Vec::new();
+    for &(i, a, b, daylight) in &ways {
+        // The outer end of a daylight way is under the sky.
+        for end in if daylight { vec![b] } else { vec![a, b] } {
+            let to: Vec<_> = (0..pieces.len())
+                .filter(|j| *j != i && holds(&pieces[*j].kind, end))
+                .collect();
+            assert!(!to.is_empty(), "{} ends nowhere at {end:?}", pieces[i].id);
+            links.extend(to.into_iter().map(|j| (i, j)));
         }
     }
-    assert!(rooms.len() >= min_rooms);
-    let gateways: Vec<_> = ends.iter().filter(|e| e.2).map(|e| e.1).collect();
+    let gateways: Vec<_> = ways.iter().filter(|w| w.3).collect();
     assert_eq!(gateways.len(), mouths);
-    assert!(gateways.windows(2).all(|pair| pair[0] != pair[1]));
+    assert!(gateways.windows(2).all(|pair| pair[0].2 != pair[1].2));
     // Bidirectional links, including a way out from every boss. Removing
     // either entrance leaves the whole network reachable from the other.
     for start in gateways {
-        let mut seen = vec![start];
+        let mut seen = vec![start.0];
         let mut i = 0;
         while i < seen.len() {
-            for &(a, b, daylight) in &ends {
-                if daylight {
-                    continue;
-                }
-                assert!(rooms.contains(&a) && rooms.contains(&b));
+            for &(a, b) in &links {
                 for (u, v) in [(a, b), (b, a)] {
-                    if seen[i] == u && !seen.contains(&v) {
+                    let mouth = ways.iter().any(|w| w.0 == v && w.3);
+                    if seen[i] == u && !mouth && !seen.contains(&v) {
                         seen.push(v);
                     }
                 }
             }
             i += 1;
         }
-        assert_eq!(seen.len(), rooms.len());
+        assert_eq!(seen.len(), pieces.len() - mouths + 1);
     }
 }
 

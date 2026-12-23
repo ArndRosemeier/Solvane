@@ -2,6 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.821 (2026-12-23)
+
+Two new dungeons on the Sundered Coast (#905).
+
+- **The Wreck of the *Silver Sovereign*** (34 to 40): a galleon rammed into a reef south of Valenport.
+  In under her figurehead, through the forepeak and a gun deck with sea light in its ports, down to a
+  flooded hold full of silver, across a sunken Korrathi bath the hull broke into, and through a
+  captain's cabin that stands on its head. Under her keel lies black water with the wrong stars.
+  Bosses: Mother of the Arch, Bosun Hale Grey-Lung and Captain Aurel Severin.
+- **The Sheared Spire** (38 to 44): a way-tower cut through on the night the Moon broke, seen from far
+  along the coast. The half that fell lies on its side, and one walks along its walls to the half that
+  still stands: halls round a shaft of violet light, tables on the ceiling, and the open cut on top.
+  Bosses: Keeper-Prime Ostra, the Third Man (off the main way) and the Unmoored Core.
+- Each has walls, floors, props and room shapes of its own, a way in that no other dungeon has,
+  its own monsters and named items, two wonders and a history in Tivik's books.
+
 ## 0.820 (2026-12-23)
 
 The side walls of the towns are no longer blank (#880, engine 0.502).
