@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.808 (2026-12-23)
+
+- The scale-kin spear-guard falls with a foot on the ground. Its tail propped it up in the air halfway down.
+- The cave cricket lunges when it bites. Before, it only nodded.
+
 ## 0.807 (2026-12-23)
 
 All open land polished (#883).
