@@ -79,8 +79,7 @@ impl RoomShape {
             Plan::Box | Plan::Apse => 0.88,
             Plan::Octagon => 0.96,
             Plan::Cross => 1.15,
-            Plan::Lens => 1.2,
-            Plan::Cave | Plan::Oval => 1.0,
+            Plan::Cave | Plan::Oval | Plan::Lens => 1.0,
         };
         if self.kind == RoomKind::Hall {
             // seam-ok: the furthest bay of the hall's own row
@@ -89,11 +88,17 @@ impl RoomShape {
             self.lobes.clear();
         }
         self.lobes.truncate(1);
+        if form.plan == Plan::Lens {
+            // A crack is long and narrow.
+            self.lobes.clear();
+            self.size[0] *= 0.72;
+            self.size[2] = (self.size[2] * 1.35).max(self.size[0] * 1.8);
+        }
         for s in std::iter::once(&mut self.size).chain(self.lobes.iter_mut().map(|l| &mut l.size)) {
             s[0] *= share;
             s[2] *= share;
         }
-        if form.aisles.is_some() {
+        if form.fitting(self.size).aisles.is_some() {
             self.pillars.clear();
         }
         for p in &mut self.pillars {

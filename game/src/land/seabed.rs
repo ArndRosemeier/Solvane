@@ -6,13 +6,14 @@ mod rock;
 mod tests;
 
 use super::{Footing, Land, ModelSets};
-use crate::shallows::{kelp, reef};
+use crate::shallows::{kelp, reef, skin};
 use engine::{glam::Vec2, prelude::*, stream::Tile};
 use solvane_areas::{continent::Continent, noise::hash3, recipes::CLIFF};
 use solvane_base::{flat, rng::Rng};
 use std::collections::BTreeMap;
 
 const TALUS: &str = "reef_talus";
+const LEDGE: &str = "reef_ledge";
 const GRASS: &str = "bed_grass";
 const FANS: &str = "reef_fans";
 const PLATES: &str = "reef_plates";
@@ -25,12 +26,21 @@ const SUNLIT_DEPTH: f32 = 18.;
 
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     for (kind, count, range, make) in [
-        (GRASS, 3, 35., reef::grass as fn(u64) -> EngineResult<Mesh>),
-        (TALUS, 3, 35., rock::talus),
-        (FANS, 4, 51., reef::outcrop),
-        (PLATES, 3, 55., reef::plates),
-        (KELP, 3, 56., kelp::model),
-        (IVORY, 1, 50., |_| kelp::fan()),
+        (GRASS, 3, 35., (|n| skin::blades(reef::grass(n)?, 0.45, 0.09)) as fn(u64) -> EngineResult<Mesh>),
+        (TALUS, 3, 35., |n| {
+            let mut stones = rock::talus(n)?;
+            skin::rock(&mut stones)?;
+            Ok(stones)
+        }),
+        (LEDGE, 4, 75., |n| {
+            let mut block = rock::ledge(n)?;
+            skin::rock(&mut block)?;
+            Ok(block)
+        }),
+        (FANS, 4, 51., |n| skin::coral(reef::outcrop(n)?)),
+        (PLATES, 3, 55., |n| skin::coral(reef::plates(n)?)),
+        (KELP, 3, 56., |n| skin::blades(kelp::model(n)?, 2.9, 0.42)),
+        (IVORY, 1, 50., |_| skin::coral(kelp::fan()?)),
     ] {
         let mut variants = vec![];
         for seed in 1..=count {
@@ -223,7 +233,8 @@ impl Site {
         })
     }
 
-    fn draw(self, mesh: &mut Mesh, origin: Vec3) -> EngineResult<()> {
+    /// The formation's skin, around `origin`, and the loose blocks on it.
+    fn draw(self, mesh: &mut Mesh, blocks: &mut Vec<Place>, origin: Vec3) -> EngineResult<()> {
         let mut rng = Rng::new(self.seed);
         let at = Place {
             position: self.water.bed - origin,
@@ -232,14 +243,14 @@ impl Site {
         };
         match self.form {
             Some(Form::Channel) => {
-                rock::channel(mesh, at, &mut rng, self.water.sea)?;
+                rock::channel(mesh, blocks, at, &mut rng, self.water.sea)?;
                 for (mut shoulder, h) in self.shoulders() {
                     shoulder.position -= origin;
-                    rock::shelf(mesh, shoulder, &mut rng, h)?;
+                    rock::shelf(mesh, blocks, shoulder, &mut rng, h)?;
                 }
                 Ok(())
             }
-            Some(Form::Table(h)) => rock::shelf(mesh, at, &mut rng, h),
+            Some(Form::Table(h)) => rock::shelf(mesh, blocks, at, &mut rng, h),
             None => Ok(()),
         }
     }
@@ -267,8 +278,18 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
                     .get(c.scatter_region(p.x, p.y))
                     .copied()
                     .flatten()
-                    .map(|r| r[CLIFF]);
-                site.draw(groups.entry(layer).or_insert_with(Mesh::new), origin)?;
+                    .map(|r| r[CLIFF])
+                    .filter(|_| !site.water.sea);
+                let mut blocks = Vec::new();
+                site.draw(groups.entry(layer).or_insert_with(Mesh::new), &mut blocks, origin)?;
+                // The sea breaks its rock. A lake's stays smooth.
+                for (k, mut block) in blocks.into_iter().enumerate().filter(|_| site.water.sea) {
+                    block.position += origin;
+                    if let Some(model) = land.models.by_kind(LEDGE, seed.wrapping_add(k as u64)) {
+                        tile.place(model, block);
+                        tile.add_solid(rock::ledge_solid(&block));
+                    }
+                }
             }
             site.plant(c, |name, seed, place| {
                 if let Some(model) = land.models.by_kind(name, seed) {
@@ -278,8 +299,14 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
         }
     }
     for (layer, mut mesh) in groups {
-        if let Some(texture) = layer.and_then(|id| land.rock_layers.get(id)) {
-            texture.apply_triplanar(&mut mesh)?;
+        // The sea grows over its rock. A lake's keeps the region's own.
+        match layer {
+            Some(id) => {
+                if let Some(texture) = land.rock_layers.get(id) {
+                    texture.apply_triplanar(&mut mesh)?;
+                }
+            }
+            None => skin::rock(&mut mesh)?,
         }
         mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(271.));
         mesh.set_growth(Growth {

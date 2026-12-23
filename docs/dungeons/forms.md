@@ -16,6 +16,10 @@ hollow (`hollows.json`), and holds for the whole place:
 }
 ```
 
+A **wing** of a big dungeon (`wings` in `data/dungeons/*.json`) may have a `build` and a
+`lining` of its own: they hold for the pieces it lists, so two districts of one place never look
+the same. A piece's own words win over its wing's, the wing's over the place's.
+
 One piece may differ: `form` (as `room`), `way`, `rock` and `lining` beside its `id`. In the
 [object form](excavation.md) a room takes `form`, `rock`, `lining`, a link takes `way`, `rock`,
 `lining`, and `form` beside `rooms` holds for all rooms (use it instead of `build.room` there:
@@ -40,3 +44,26 @@ thinner than 1.5 m is lost, and trim belongs to the dressing.
 
 A `box` reaches further than a round room of the same size: keep 3 m of rock between its
 corners and what it does not join.
+
+## Its stone
+
+A `lining` names a pair of walls and floors in the ground paint
+(`data/areas/biomes/suncoast_downs.json`, `linings`). Its `tint` (`walls`, `floors`: red, green,
+blue in linear light, 1 leaves it alone) makes one texture set serve several places. Give each
+lining a colour for its loose stones in `data/looks/dungeons/stones.json`: the wall as it looks
+after the tint. Rooms and wings with a stone of their own become boxes (`dungeon/lining.rs` lays
+neighbours of one stone together). Engine takes 256 in all, for every dungeon of the world.
+
+## Hollows
+
+Beside `build` and `lining` a hollow's site may say what its theme's recipe otherwise says:
+
+| Field | What it does |
+| --- | --- |
+| `room_kinds` | how often each kind of room comes (`nook`, `chamber`, `hall`, `pillared`, `cavern`) |
+| `keeper` | the kind of its last room |
+| `passage_kinds` | how often each kind of passage comes (`tunnel`, `gallery`, `squeeze`, `rift`) |
+| `tall` | how much higher its rooms are than usual |
+
+What burns in it and how its air looks stands in `data/looks/dungeons/hollow_lights.json`, one entry
+for each hollow. See them all with `calibration/gnollcrag` (`WARREN_ID=<id> GNOLL_ROOMS=1`).

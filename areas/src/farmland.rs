@@ -172,6 +172,7 @@ impl Continent {
         // Keep the entire cell, including the boundary hedges, off gate approaches.
         if self.embassy_clearance(x, z, 0.65 * f.cell_m[0].hypot(f.cell_m[1]))
             || !self.cell_clear_of_landforms(r, f, cu, cv)
+            || self.cell_on_the_strand(r, f, cu, cv)
         {
             return false;
         }
@@ -227,6 +228,18 @@ impl Continent {
             !self
                 .landform_at(r, x, z)
                 .is_some_and(|l| l.cliff + l.talus + l.top > 0.05 || l.rise > 0.5)
+        })
+    }
+
+    /// Does a corner of the cell reach down onto the sea's beach? Nobody
+    /// sows sand, however high the middle of the field lies.
+    fn cell_on_the_strand(&self, r: usize, f: &FarmSpec, cu: i64, cv: i64) -> bool {
+        (0..4).any(|k| {
+            let [x, z] = self.farm_grid(r, f).point(
+                (cu + (k & 1)) as f32 * f.cell_m[0],
+                (cv + (k >> 1)) as f32 * f.cell_m[1],
+            );
+            self.beach(x, z, self.height(x, z), 0.0) > 0.0
         })
     }
 
