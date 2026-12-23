@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.815 (2026-12-23)
+
+Ivy and plain walls in the towns (#880, engine 0.500).
+
+- Ivy on a wall in the shade is green. From across the market in Sylvaris it was still almost black.
+- Rain streaks on plain walls run in loose groups. Ruled from side to side they looked like corrugated metal.
+- Walls inside houses darken evenly towards the ceiling, and no fireplace stands over a window.
+
 ## 0.814 (2026-12-23)
 
 - Look among the reef gardens for little crabs, creeping starfish, scallop shells and spiral whelks.
