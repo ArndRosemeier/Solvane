@@ -136,7 +136,7 @@
         {"id": "qk_one_eye", "name": "Old One-Eye", "at": [4062, -1765], "y": 52, "mobs": [{"creature": "old_one_eye", "level": 23, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "qk_deep_south", "name": "What holds the roof up", "at": [4076, -1789], "y": 52, "mobs": [{"creature": "walking_rubble", "level": 22, "at": [0, 0], "yaw_deg": 0}, {"creature": "walking_rubble", "level": 22, "at": [-4, 1], "yaw_deg": 10}]},
         {"id": "qk_court_door", "name": "The first to be looked at", "at": [3984, -1806], "y": 44, "mobs": [{"creature": "grey_basilisk", "level": 22, "at": [0, 0], "yaw_deg": 90}]},
-        {"id": "qk_grey_gaze", "name": "The Grey Gaze", "at": [3963, -1805], "y": 44, "mobs": [{"creature": "the_grey_gaze", "level": 24, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "qk_long_stare", "name": "The Long Stare", "at": [3963, -1805], "y": 44, "mobs": [{"creature": "the_long_stare", "level": 24, "at": [0, 0], "yaw_deg": 90}]},
         {"id": "qk_court_west", "name": "The brood", "at": [3950, -1797], "y": 44, "mobs": [{"creature": "grey_basilisk", "level": 22, "at": [0, 0], "yaw_deg": 60}]}
     ]},
     "underways": {

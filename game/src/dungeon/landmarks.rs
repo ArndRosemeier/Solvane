@@ -149,6 +149,7 @@ pub(super) type Bed = (Vec3, f32);
 pub(super) fn prepare(
     w: &Warren,
     looks: &super::DungeonLooks,
+    land: &dyn Fn(f32, f32) -> f32,
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
@@ -167,7 +168,7 @@ pub(super) fn prepare(
         groups.entry(s.form).or_default().push(s.pose(w)?);
     }
     match looks.entrance_style {
-        EntranceStyle::Quarry => quarry::prepare(w, batches, lamps, solids)?,
+        EntranceStyle::Quarry => quarry::prepare(w, land, batches, lamps, solids)?,
         EntranceStyle::Undercroft => undercroft::prepare(w, batches, lamps, solids)?,
         _ => {}
     }

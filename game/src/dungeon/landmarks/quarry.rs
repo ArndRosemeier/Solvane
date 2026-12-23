@@ -3,7 +3,7 @@
 //! and those the basilisk looked at. All of it stands where the warren's data
 //! puts the pit, its block and its pieces.
 use super::super::weather;
-use super::hewn::{axes, block, petrified, stone_of, SAWN, SPLIT};
+use super::hewn::{axes, block, petrified, stone_of, Hall, SAWN, SPLIT};
 use super::*;
 use solvane_areas::dungeon::Pit;
 use solvane_areas::noise::Rng;
@@ -36,6 +36,7 @@ type Out<'a> = (&'a mut Batch, &'a mut Vec<Lamp>, &'a mut Stops);
 
 pub(super) fn prepare(
     w: &Warren,
+    land: &dyn Fn(f32, f32) -> f32,
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
@@ -43,12 +44,13 @@ pub(super) fn prepare(
     let pit = (w.file().pit.as_ref()).ok_or_else(|| bad("a quarry needs its pit"))?;
     let mut rng = Rng::new(w.file().seed);
     let mut out: Out = (batches, lamps, solids);
-    faces(w, pit, &mut rng, &mut out)?;
+    faces(w, pit, land, &mut rng, &mut out)?;
     monolith(pit, &mut rng, &mut out)?;
     gate(w, &mut rng, &mut out)?;
     stacks(w, pit, &mut rng, &mut out)?;
     engines(w, pit, &mut rng, &mut out)?;
     giants_stair(w, &mut rng, &mut out)?;
+    halls(w, &mut rng, &mut out)?;
     saw(w, &mut rng, &mut out)?;
     looked_at(w, &mut out)?;
     Ok(())
@@ -76,24 +78,32 @@ fn on_ground(pit: &Pit, at: [f32; 2], yaw_deg: f32) -> Place {
     Place::new(p[0], ground(pit, p), p[1]).with_yaw_deg(pit.yaw_deg + yaw_deg)
 }
 
-/// The walls between the benches as they were cut: three courses of blocks,
-/// some gone, some half freed. Left out where a road, a passage or a mouth
-/// goes through.
-fn faces(w: &Warren, pit: &Pit, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
-    const ROWS: usize = 3;
+/// The walls between the benches as they were cut: courses of blocks, some
+/// gone, some half freed. The last face runs up to the open `land`. Left out
+/// where a road, a passage or a mouth goes through.
+fn faces(
+    w: &Warren,
+    pit: &Pit,
+    land: &dyn Fn(f32, f32) -> f32,
+    rng: &mut Rng,
+    out: &mut Out,
+) -> EngineResult<()> {
+    /// How far a bench's own lip stands over its level ground.
+    const LIP_M: f32 = 0.09;
     let frame = pit.frame();
     let home = Place::new(pit.at[0], pit.at[1], pit.at[2]).with_yaw_deg(pit.yaw_deg);
     let (mut foot, mut base) = (0., 0.);
-    for bench in &pit.benches {
+    let steps = (pit.benches.iter()).map(|b| (b.rise_m, b.tread_m, 3, false));
+    for (rise, tread, rows, last) in steps.chain([(30., 0., 10, true)]) {
         let mut m = Casting::default();
-        let h = bench.rise_m / ROWS as f32;
+        let h = rise / rows as f32;
         for (side, along, half, end) in [
             (X, Z, pit.half_m[0], pit.half_m[1]),
             (-X, Z, pit.half_m[0], pit.half_m[1]),
             (Z, X, pit.half_m[1], pit.half_m[0]),
             (-Z, X, pit.half_m[1], pit.half_m[0]),
         ] {
-            for row in 0..ROWS {
+            for row in 0..rows {
                 let end = end + foot + 1.;
                 let mut a = -end;
                 while a < end - 0.5 {
@@ -101,13 +111,25 @@ fn faces(w: &Warren, pit: &Pit, rng: &mut Rng, out: &mut Out) -> EngineResult<()
                     let mid = a + long * 0.5;
                     a += long;
                     let gone = row > 0 && rng.f32() < 0.12;
+                    let over = if last {
+                        let p = frame.to_world([0, 2].map(|i| (side * (half + foot + 2.) + along * mid)[i]));
+                        land(p[0], p[1]) - pit.at[1] - base - h * row as f32
+                    } else {
+                        h
+                    };
+                    let h = if over < h { over - 0.25 } else { h };
+                    if h < 0.8 {
+                        continue;
+                    }
+                    let lip = row + 1 == rows && !last;
                     // Two sides cross at every corner: one lies 3 cm lower.
-                    let y = base + h * (row as f32 + 0.5) - 0.03 * side.x.abs();
+                    let y = base + rise / rows as f32 * row as f32 + h * 0.5 - 0.03 * side.x.abs()
+                        + if lip { LIP_M } else { 0. };
                     // Each stands a little before or behind the next.
                     let proud = (rng.range([-0.9, 0.75]) / 0.07).round() * 0.07 - 0.011 * row as f32;
                     let freed = rng.f32() < 0.05;
                     let front = half + foot - proud - if freed { 0.9 } else { 0. };
-                    let deep = 1.9;
+                    let deep = if lip { 1.45 } else { 1.9 };
                     let c = side * (front + deep) + along * mid + Y * y;
                     if gone || !clear(w, pit, &frame, [c, side, along], [long, h, deep]) {
                         continue;
@@ -125,8 +147,8 @@ fn faces(w: &Warren, pit: &Pit, rng: &mut Rng, out: &mut Out) -> EngineResult<()
             }
         }
         finish(m, vec![home], out)?;
-        foot += bench.tread_m;
-        base += bench.rise_m;
+        foot += tread;
+        base += rise;
     }
     Ok(())
 }
@@ -534,6 +556,131 @@ fn giants_stair(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         }
     }
     finish(m, vec![Place::new(home.x, home.y, home.z)], out)
+}
+
+/// The cut galleries: pillars left square, bays where the next stone was half
+/// freed, and shafts sunk from the steppe for light.
+fn halls(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
+    for id in ["first_gallery", "saw_floor", "deep_pillars"] {
+        let room = Hall::of(w, id)?;
+        let mut kinds: [Vec<Place>; 3] = Default::default();
+        for (i, p) in room.pillars.iter().enumerate() {
+            kinds[(i * 2 + i / 5) % 3].push(room.place(Vec3::new(p[0], 0., p[1]), 90. * i as f32));
+        }
+        for spots in kinds {
+            finish(pillar(room.half.y, rng)?, spots, out)?;
+        }
+    }
+    for id in ["first_gallery", "split_hall", "tally_hall", "deep_pillars", "stair_foot"] {
+        let room = Hall::of(w, id)?;
+        let mut kinds: [Vec<Place>; 3] = Default::default();
+        for (i, at) in room.wall_spots(w, 7.6, 7., 0.).into_iter().enumerate() {
+            if rng.f32() < 0.75 {
+                kinds[i % 3].push(at);
+            }
+        }
+        for spots in kinds {
+            finish(bay(rng)?, spots, out)?;
+        }
+    }
+    let shafts = [
+        ("split_hall", [0.1, -0.35], 0.99),
+        ("tally_hall", [-0.2, 0.1], 0.99),
+        ("deep_pillars", [0.41, 0.4], 0.99),
+        ("deep_pillars", [-0.41, -0.4], 0.99),
+    ];
+    for (id, [u, v], up) in shafts {
+        let room = Hall::of(w, id)?;
+        let at = Vec3::new(u * room.half.x, up * room.half.y, v * room.half.z);
+        let lit = room.world(at - Y * 0.5);
+        out.1.push(Lamp::spot(lit, Vec3::new(0.16, -1., 0.1), 24., rgb(255, 238, 206), 900., 32.));
+        out.1.push(Lamp::point(lit - Y * (at.y - 1.6), rgb(255, 206, 168), 7., 15.));
+        finish(shaft(rng)?, vec![room.place(at, 0.)], out)?;
+    }
+    Ok(())
+}
+
+/// Half a pillar's width once it was squared up.
+const PILLAR_M: f32 = 2.75;
+
+/// A pillar of the living rock, `tall` high, sawn down in lifts.
+fn pillar(tall: f32, rng: &mut Rng) -> EngineResult<Casting> {
+    let mut m = Casting::default();
+    let (mut y, mut row) = (-0.3, 0);
+    while y < tall + 0.3 {
+        let h = rng.range([1.5, 2.9]).min(tall + 0.4 - y).max(0.5);
+        let out = PILLAR_M - 0.05 * (row % 2) as f32 - rng.range([0., 0.07]);
+        let half = Vec3::new(out, h * 0.5 - 0.02, out - 0.02);
+        let dress = if rng.f32() < 0.4 { SPLIT } else { SAWN };
+        block(&mut m.stone, Y * (y + h * 0.5), axes(0.), half, tone(rng), dress, rng)?;
+        // The kerf the saw left between two lifts.
+        let kerf = Vec3::new(out - 0.12, 0.03, out - 0.12);
+        add_turned_box(&mut m.stone, Y * (y + h), axes(0.), kerf, cut_dark())?;
+        if h > 1.8 && rng.f32() < 0.5 {
+            drilled(&mut m, Y * (y + h * 0.5) + Z * (out - 0.02), Z, X, [out * 1.7, h], rng)?;
+        }
+        y += h;
+        row += 1;
+    }
+    m.stops.push((Y * tall * 0.5, Vec3::new(PILLAR_M, tall * 0.5, PILLAR_M)));
+    Ok(m)
+}
+
+/// The next stones of a wall, drilled along their tops and never taken: the
+/// wall's foot is the origin and +z the room.
+fn bay(rng: &mut Rng) -> EngineResult<Casting> {
+    let mut m = Casting::default();
+    let mut y = -0.1;
+    for row in 0..3 {
+        let h = rng.range([1.2, 2.1]);
+        let mut x = -3.3;
+        while x < 3. {
+            let long = rng.range([1.7, 3.6]).min(3.3 - x);
+            let front = rng.range([0.35, 1.3]) - 0.28 * row as f32;
+            let c = Vec3::new(x + long * 0.5, y + h * 0.5, front - 1.);
+            x += long;
+            if row > 0 && rng.f32() < 0.3 {
+                continue;
+            }
+            let half = Vec3::new(long * 0.5 - 0.04, h * 0.5 - 0.03, 1.);
+            block(&mut m.stone, c, axes(0.), half, tone(rng), SAWN, rng)?;
+            m.stops.push((c, half));
+            if rng.f32() < 0.5 {
+                drilled(&mut m, c + Z, Z, X, [long, h], rng)?;
+            }
+        }
+        y += h;
+    }
+    Ok(m)
+}
+
+/// The foot of a light shaft in a ceiling, and the sky at the top of it.
+fn shaft(rng: &mut Rng) -> EngineResult<Casting> {
+    const HALF_M: f32 = 2.2;
+    let mut m = Casting::default();
+    for k in BOTH {
+        for (a, long, y) in [(X, HALF_M, 0.), (Z, HALF_M + 0.9, 0.03)] {
+            let b = Y.cross(a);
+            let c = a * (k * (HALF_M + 0.45)) + Y * y;
+            block(&mut m.stone, c, [a, Y, a.cross(Y)], Vec3::new(0.45, 0.6, long), tone(rng), SPLIT, rng)?;
+            // The rope that let the first cutters down still hangs there.
+            if a == X && k > 0. {
+                let p = b * 0.7 + X * (HALF_M - 0.3);
+                beam(&mut m.cloth, p + Y * 0.3, p - Y * 7.5, 0.06, rope())?;
+            }
+        }
+    }
+    let sky = [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)]
+        .iter()
+        .map(|&(x, z)| {
+            let id = m.light.add_point(Vec3::new(x, 0.22, z) * Vec3::new(HALF_M + 0.1, 1., HALF_M + 0.1))?;
+            m.light.set_point_color(id, rgb(255, 240, 214))?;
+            Ok(id)
+        })
+        .collect::<EngineResult<Vec<_>>>()?;
+    m.light.add_triangle(sky[0], sky[1], sky[2])?;
+    m.light.add_triangle(sky[0], sky[2], sky[3])?;
+    Ok(m)
 }
 
 /// The long saw in its frame, halfway through a block.

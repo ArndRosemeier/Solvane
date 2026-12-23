@@ -840,7 +840,7 @@ impl DressingBatch {
             lamps.push(lamp);
         }
         if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
-            landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
+            landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
         }
         let current = if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
             let (flow, at, beds) =

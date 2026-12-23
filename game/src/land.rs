@@ -472,6 +472,7 @@ impl LandLoader {
         let ground_layers = self.rock_layers(ground_layers, pal.as_ref())?;
         let pocket_layers = pal.as_ref().map(PocketLayers::from_palette).transpose()?;
         let habitat_layers = pal.as_ref().map(HabitatLayers::from_palette);
+        let quarries = pal.as_ref().map_or_else(Vec::new, |p| quarries(p, area, self.continent.as_deref()));
         let land = Land {
             window: self.window.take(),
             area: area.clone(),
@@ -483,6 +484,7 @@ impl LandLoader {
             pocket_layers,
             habitat_pockets: self.habitat_pockets.clone(),
             habitat_layers,
+            quarries,
             habitat_models: self.habitat_models.take(),
             models: self.models.take().expect("models"),
             bridges,
@@ -1939,6 +1941,8 @@ pub struct Land {
     pub habitat_pockets: Option<Arc<HabitatPocketPlan>>,
     /// Palette layer indices for habitat pocket ground patinas, resolved by name.
     habitat_layers: Option<HabitatLayers>,
+    /// Open pits, painted in the stone they are cut into.
+    quarries: Vec<Quarry>,
     /// Registered LOD models for streamed habitat pocket placement.
     habitat_models: Option<crate::habitat_pockets::HabitatModels>,
     pub models: Models,
@@ -3714,6 +3718,49 @@ impl HabitatLayers {
     }
 }
 
+/// An open pit of a dungeon and the ground layers of its stone.
+struct Quarry {
+    warren: Arc<solvane_areas::dungeon::Warren>,
+    walls: usize,
+    floors: usize,
+}
+
+fn quarries(pal: &Palette, area: &Area, continent: Option<&Continent>) -> Vec<Quarry> {
+    let linings = area.biome.ground.paint.as_ref().map(|p| &p.linings);
+    let of = |w: &Arc<solvane_areas::dungeon::Warren>| {
+        w.file().pit.as_ref()?;
+        let stone = linings?.get(w.file().lining.as_deref()?)?;
+        Some(Quarry {
+            warren: w.clone(),
+            walls: pal.index_of(&stone.walls.set)?,
+            floors: pal.index_of(&stone.floors.set)?,
+        })
+    };
+    continent.map_or_else(Vec::new, |c| c.dungeons.iter().filter_map(of).collect())
+}
+
+impl Quarry {
+    /// Bare stone wherever the pit was cut, and a dusting of it past the rim.
+    fn lay(&self, w: &mut [f32; recipes::MAX_SETS], x: f32, z: f32, slope: f32) {
+        let Some(pit) = &self.warren.file().pit else {
+            return;
+        };
+        let bare = if pit.covers(x, z, 0.5) || pit.lane(x, z) {
+            1.
+        } else if pit.covers(x, z, 5.) {
+            smoothstep(0.35, 0.65, noise::fbm2(0x51, x * 0.21, z * 0.21, 2) * 0.5 + 0.5)
+        } else {
+            return;
+        };
+        let steep = smoothstep(0.5, 1.1, slope);
+        for v in w.iter_mut() {
+            *v *= 1. - bare;
+        }
+        w[self.walls] += bare * steep;
+        w[self.floors] += bare * (1. - steep);
+    }
+}
+
 /// Currents sort the submerged part of the bank into long ribbons of
 /// ochre sand and shingle. On the Brass Coast the dry bank is ash, which
 /// also carries forest litter. Trade only that bank share, never the cliff.
@@ -4226,6 +4273,9 @@ impl WorldGenerator for Land {
             }
             w[recipes::EARTH] += earth;
             w[recipes::MUD] += mud;
+        }
+        for q in &self.quarries {
+            q.lay(&mut w, x, z, self.slope(x, z));
         }
         let (worn, mud) = self.camp_wear(x, z);
         if worn > 0.0 {

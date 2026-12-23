@@ -645,7 +645,11 @@ impl Warren {
     /// What it is lined with, by name, and where: the whole place first, then
     /// each piece with a stone of its own (the last box that holds a point wins).
     pub fn linings(&self) -> Vec<(&str, [f32; 3], [f32; 3])> {
-        let whole = self.file.lining.as_deref().map(|name| (name, self.min, self.max));
+        let mut top = self.max;
+        if let Some(p) = &self.file.pit {
+            top[1] = top[1].max(p.top());
+        }
+        let whole = self.file.lining.as_deref().map(|name| (name, self.min, top));
         let own = self.file.pieces.iter().zip(&self.pieces).filter_map(|(d, pc)| {
             let mut max = pc.max;
             if let (PieceKind::Chamber { at, size, .. }, true) = (&d.kind, pc.open_top) {

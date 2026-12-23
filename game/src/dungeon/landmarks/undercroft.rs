@@ -2,7 +2,7 @@
 //! street's house fronts, the bone galleries and the last Valen king, who is
 //! still in his chair. Each piece stands where the warren's rooms are.
 use super::super::weather;
-use super::hewn::{axes, block, stone_of, SAWN, SPLIT};
+use super::hewn::{axes, block, stone_of, Hall, SAWN, SPLIT};
 use super::*;
 use solvane_areas::noise::{smoothstep, Rng};
 
@@ -73,63 +73,6 @@ fn finish(mut m: Casting, set: &str, places: Vec<Place>, out: &mut Out) -> Engin
     m.publish(places, out.0, out.1, out.2)
 }
 
-/// A room of the warren in its own axes: where it stands and its half sizes
-/// (across, height, along).
-struct Room {
-    home: Place,
-    half: Vec3,
-    pillars: Vec<[f32; 2]>,
-}
-
-impl Room {
-    fn of(w: &Warren, id: &str) -> EngineResult<Self> {
-        let piece = (w.file().pieces.iter().find(|p| p.id == id))
-            .ok_or_else(|| bad(format!("{}: no room {id:?}", w.id())))?;
-        let PieceKind::Chamber { at, size, yaw_deg, pillars, .. } = &piece.kind else {
-            return Err(bad(format!("{id:?} is not a room")));
-        };
-        Ok(Self {
-            home: Place::new(at[0], at[1], at[2]).with_yaw_deg(*yaw_deg),
-            half: Vec3::from_array(*size),
-            pillars: (pillars.iter().flatten())
-                .map(|p| [p[0] * size[0], p[1] * size[2]])
-                .collect(),
-        })
-    }
-
-    fn world(&self, local: Vec3) -> Vec3 {
-        self.home.to_matrix().transform_point3(local)
-    }
-
-    fn place(&self, local: Vec3, yaw_deg: f32) -> Place {
-        let p = self.world(local);
-        Place::new(p.x, p.y, p.z).with_yaw_deg(self.home.yaw_degrees + yaw_deg)
-    }
-
-    /// Spots `every` metres along both long walls where nothing `wide`
-    /// opens: the point on the wall's foot, facing into the room.
-    fn wall_spots(&self, w: &Warren, every: f32, wide: f32, inset: f32) -> Vec<Place> {
-        let mut spots = vec![];
-        for k in BOTH {
-            let n = ((self.half.z * 2. - 1.) / every) as usize;
-            for i in 0..n {
-                let z = (i as f32 + 0.5 - n as f32 * 0.5) * every;
-                let shut = [-0.5, -0.25, 0., 0.25, 0.5].iter().all(|t| {
-                    [1.2, 2.6].iter().all(|y| {
-                        let q = Vec3::new(k * (self.half.x + 1.6), *y, z + t * wide);
-                        w.open(self.world(q).to_array()) < 0.
-                    })
-                });
-                if shut {
-                    let at = Vec3::new(k * (self.half.x - inset), 0., z);
-                    spots.push(self.place(at, -90. * k));
-                }
-            }
-        }
-        spots
-    }
-}
-
 /// Where the arches of the cistern spring, above its floor.
 const SPRING_M: f32 = 8.6;
 /// How far they rise from there.
@@ -143,7 +86,7 @@ fn arch(t: f32) -> f32 {
 /// The forest of columns: no two capitals from the same temple, a brick
 /// vault over every bay.
 fn cistern(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
-    let room = Room::of(w, "great_cistern")?;
+    let room = Hall::of(w, "great_cistern")?;
     let mut kinds: [Vec<Place>; 4] = Default::default();
     for (i, p) in room.pillars.iter().enumerate() {
         kinds[(i * 5 + i / 4) % 4].push(room.place(Vec3::new(p[0], 0., p[1]), 90. * i as f32));
@@ -439,7 +382,7 @@ const FRONT_M: f32 = 8.4;
 
 /// The houses of Quay Street, two storeys under the new city's vaults.
 fn street(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
-    let room = Room::of(w, "quay_street")?;
+    let room = Hall::of(w, "quay_street")?;
     let spots = room.wall_spots(w, FRONT_M + 0.35, FRONT_M * 0.8, 0.55);
     let mut kinds: [Vec<Place>; 4] = Default::default();
     for (i, p) in spots.into_iter().enumerate() {
@@ -643,7 +586,7 @@ fn balcony(m: &mut Casting, y: f32, half: f32) -> EngineResult<()> {
 
 /// The bath house: eight columns round a dry basin and its broken fountain.
 fn baths(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
-    let room = Room::of(w, "old_baths")?;
+    let room = Hall::of(w, "old_baths")?;
     let mut m = Casting::default();
     let r = 5.2;
     for i in 0..24 {
@@ -711,7 +654,7 @@ fn slim_column(rng: &mut Rng) -> EngineResult<Casting> {
 /// The low tide wharf: the barred water gate the smugglers have the key to,
 /// and the crane that empties their boats.
 fn wharf(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
-    let room = Room::of(w, "low_tide_wharf")?;
+    let room = Hall::of(w, "low_tide_wharf")?;
     let mut m = Casting::default();
     let (r, spring) = (4.6, 4.2);
     // The gate's arch stands in the end wall, daylight behind its bars.
@@ -849,8 +792,8 @@ fn bones(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let ids = (rim.iter()).map(|p| heap.add_point(*p)).collect::<EngineResult<Vec<_>>>()?;
     cap_down(&mut heap, &ids)?;
     stone_of("undercroft_bones", 2.2, &mut heap)?;
-    let mut places = Room::of(w, "first_ossuary")?.wall_spots(w, 4.6, 3.6, 0.15);
-    places.extend(Room::of(w, "plague_shelf")?.wall_spots(w, 4.6, 3.6, 0.15));
+    let mut places = Hall::of(w, "first_ossuary")?.wall_spots(w, 4.6, 3.6, 0.15);
+    places.extend(Hall::of(w, "plague_shelf")?.wall_spots(w, 4.6, 3.6, 0.15));
     out.0.push((heap.prepare(), places.clone()));
     finish(m, TOMB, places, out)
 }
@@ -858,7 +801,7 @@ fn bones(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
 /// Aurel the Fourth's chair on its three steps, and his house round him in
 /// stone boxes with their likenesses on the lids.
 fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
-    let room = Room::of(w, "kings_ward")?;
+    let room = Hall::of(w, "kings_ward")?;
     let mut m = Casting::default();
     for i in 0..3 {
         let half = Vec3::new(5.2 - 1.1 * i as f32, 0.2, 3.9 - 0.9 * i as f32);
@@ -922,7 +865,7 @@ fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     tombs(w, &room, rng, out)
 }
 
-fn tombs(w: &Warren, room: &Room, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
+fn tombs(w: &Warren, room: &Hall, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let mut m = Casting::default();
     let body = Y * 0.72;
     block(&mut m.stone, Y * 0.12, axes(0.), Vec3::new(1.12, 0.16, 2.05), washed(3., rng), SPLIT, rng)?;
@@ -947,7 +890,7 @@ fn tombs(w: &Warren, room: &Room, rng: &mut Rng, out: &mut Out) -> EngineResult<
         }
         places.push(room.place(p, 90. - a.to_degrees()));
     }
-    let rest = Room::of(w, "wardens_rest")?;
+    let rest = Hall::of(w, "wardens_rest")?;
     for i in 0..8 {
         let a = TAU * (i as f32 + 0.5) / 8.;
         let p = Vec3::new(a.cos() * 8.6, 0., a.sin() * 8.6);

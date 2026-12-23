@@ -15,14 +15,14 @@
   },
   "floor": {
    "eye": [
-    3930,
+    3950,
     73.8,
-    -1540
+    -1532
    ],
    "look": [
-    3985,
-    78,
-    -1572
+    3978,
+    76,
+    -1560
    ]
   },
   "mouth": {
@@ -198,11 +198,376 @@
      0.57,
      0.6
     ]
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "scale": 1.0,
+    "solid": [
+     0.36,
+     0.45,
+     0.36
+    ]
+   },
+   "crate": {
+    "file": "pockets/prop_crate.glb",
+    "scale": 1.0,
+    "solid": [
+     0.45,
+     0.4,
+     0.45
+    ]
+   },
+   "sacks": {
+    "file": "pockets/prop_flour_sacks.glb",
+    "scale": 1.0,
+    "solid": [
+     0.5,
+     0.3,
+     0.4
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "bench": {
+    "file": "pockets/prop_half_log_bench.glb",
+    "scale": 1.0,
+    "solid": [
+     0.8,
+     0.25,
+     0.3
+    ]
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb",
+    "scale": 1.0
+   },
+   "cage": {
+    "file": "gnoll/cage.glb",
+    "scale": 1.0,
+    "solid": [
+     0.9,
+     1.1,
+     0.9
+    ]
+   },
+   "scaffold": {
+    "file": "gnoll/scaffold.glb",
+    "scale": 1.0,
+    "solid": [
+     1.6,
+     1.6,
+     0.8
+    ]
+   },
+   "barrow": {
+    "file": "pockets/prop_wheelbarrow.glb",
+    "scale": 1.1,
+    "solid": [
+     0.5,
+     0.4,
+     0.9
+    ]
+   },
+   "rank": {
+    "file": "pockets/prop_cordwood_rank.glb",
+    "scale": 1.0,
+    "solid": [
+     1.2,
+     0.5,
+     0.5
+    ]
+   },
+   "trough": {
+    "file": "pockets/prop_water_trough.glb",
+    "scale": 1.0,
+    "solid": [
+     0.9,
+     0.4,
+     0.45
+    ]
+   },
+   "sawhorse": {
+    "file": "pockets/prop_sawhorse_log.glb",
+    "scale": 1.0,
+    "solid": [
+     0.9,
+     0.5,
+     0.5
+    ]
+   },
+   "cart": {
+    "file": "pockets/prop_burned_cart_wreck.glb",
+    "scale": 1.0,
+    "solid": [
+     1.2,
+     0.7,
+     1.8
+    ]
+   },
+   "skids": {
+    "file": "pockets/prop_log_stack_skids.glb",
+    "scale": 1.0,
+    "solid": [
+     1.8,
+     0.7,
+     1.2
+    ]
+   },
+   "fire": {
+    "file": "pockets/prop_cold_fire_ring.glb",
+    "scale": 1.0
    }
   },
   "torch": "torch",
   "brazier": "brazier",
   "seen_m": 300,
-  "places": []
+  "places": [
+   {
+    "prop": "cage",
+    "in": "brand_pens",
+    "at": [
+     -0.7,
+     -0.72
+    ],
+    "yaw_deg": 10,
+    "scale": 1.2
+   },
+   {
+    "prop": "cage",
+    "in": "brand_pens",
+    "at": [
+     -0.7,
+     -0.3
+    ],
+    "yaw_deg": -6,
+    "scale": 1.2
+   },
+   {
+    "prop": "cage",
+    "in": "brand_pens",
+    "at": [
+     -0.7,
+     0.1
+    ],
+    "yaw_deg": 4,
+    "scale": 1.2
+   },
+   {
+    "prop": "cage",
+    "in": "brand_pens",
+    "at": [
+     0.7,
+     -0.5
+    ],
+    "yaw_deg": 170,
+    "scale": 1.2
+   },
+   {
+    "prop": "trough",
+    "in": "brand_pens",
+    "at": [
+     0.72,
+     0.05
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "brand_pens",
+    "at": [
+     0.4,
+     0.72
+    ],
+    "yaw_deg": 0,
+    "scale": 1.2
+   },
+   {
+    "prop": "bedroll",
+    "in": "brand_pens",
+    "at": [
+     -0.55,
+     0.55
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "grey_court",
+    "at": [
+     0.3,
+     -0.42
+    ],
+    "yaw_deg": 30,
+    "scale": 1.4
+   },
+   {
+    "prop": "bones",
+    "in": "grey_court",
+    "at": [
+     -0.42,
+     0.38
+    ],
+    "yaw_deg": 120,
+    "scale": 1.4
+   },
+   {
+    "prop": "cart",
+    "in": "tally_hall",
+    "at": [
+     0.62,
+     0.6
+    ],
+    "yaw_deg": 35,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "tally_hall",
+    "at": [
+     -0.62,
+     -0.72
+    ],
+    "yaw_deg": 0,
+    "scale": 1.2
+   },
+   {
+    "prop": "crate",
+    "in": "tally_hall",
+    "at": [
+     -0.52,
+     -0.74
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "barrow",
+     "at": [
+      -0.6,
+      0.4
+     ],
+     "yaw_deg": 30,
+     "scale": 1.1
+    },
+    {
+     "prop": "sacks",
+     "at": [
+      0.8,
+      0.2
+     ],
+     "yaw_deg": 10,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "skids",
+     "at": [
+      0.0,
+      0.6
+     ],
+     "yaw_deg": 0,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "crate",
+     "at": [
+      -0.6,
+      0.1
+     ],
+     "yaw_deg": 6,
+     "scale": 1.15
+    },
+    {
+     "prop": "barrel",
+     "at": [
+      0.5,
+      0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.1
+    },
+    {
+     "prop": "canvas",
+     "at": [
+      1.4,
+      0.5
+     ],
+     "yaw_deg": 40,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "scaffold",
+     "at": [
+      0.0,
+      0.6
+     ],
+     "yaw_deg": 0,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "sawhorse",
+     "at": [
+      -0.2,
+      0.7
+     ],
+     "yaw_deg": 12,
+     "scale": 1.1
+    },
+    {
+     "prop": "rank",
+     "at": [
+      2.0,
+      0.3
+     ],
+     "yaw_deg": 0,
+     "scale": 0.9
+    }
+   ],
+   [
+    {
+     "prop": "trough",
+     "at": [
+      0.0,
+      0.2
+     ],
+     "yaw_deg": 0,
+     "scale": 1.1
+    },
+    {
+     "prop": "barrel",
+     "at": [
+      1.5,
+      0.1
+     ],
+     "yaw_deg": 30,
+     "scale": 1.0
+    }
+   ]
+  ],
+  "bare": [
+   "grey_court",
+   "deep_pillars",
+   "brand_pens",
+   "chip_yard",
+   "east_floor"
+  ]
  }
 }

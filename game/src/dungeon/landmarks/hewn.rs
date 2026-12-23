@@ -190,6 +190,63 @@ pub(super) fn petrified(
     Ok(out)
 }
 
+/// A room of the warren in its own axes: where it stands and its half sizes
+/// (across, height, along).
+pub(super) struct Hall {
+    pub home: Place,
+    pub half: Vec3,
+    pub pillars: Vec<[f32; 2]>,
+}
+
+impl Hall {
+    pub fn of(w: &Warren, id: &str) -> EngineResult<Self> {
+        let piece = (w.file().pieces.iter().find(|p| p.id == id))
+            .ok_or_else(|| bad(format!("{}: no room {id:?}", w.id())))?;
+        let PieceKind::Chamber { at, size, yaw_deg, pillars, .. } = &piece.kind else {
+            return Err(bad(format!("{id:?} is not a room")));
+        };
+        Ok(Self {
+            home: Place::new(at[0], at[1], at[2]).with_yaw_deg(*yaw_deg),
+            half: Vec3::from_array(*size),
+            pillars: (pillars.iter().flatten())
+                .map(|p| [p[0] * size[0], p[1] * size[2]])
+                .collect(),
+        })
+    }
+
+    pub fn world(&self, local: Vec3) -> Vec3 {
+        self.home.to_matrix().transform_point3(local)
+    }
+
+    pub fn place(&self, local: Vec3, yaw_deg: f32) -> Place {
+        let p = self.world(local);
+        Place::new(p.x, p.y, p.z).with_yaw_deg(self.home.yaw_degrees + yaw_deg)
+    }
+
+    /// Spots `every` metres along both long walls where nothing `wide`
+    /// opens: the point on the wall's foot, facing into the room.
+    pub fn wall_spots(&self, w: &Warren, every: f32, wide: f32, inset: f32) -> Vec<Place> {
+        let mut spots = vec![];
+        for k in BOTH {
+            let n = ((self.half.z * 2. - 1.) / every) as usize;
+            for i in 0..n {
+                let z = (i as f32 + 0.5 - n as f32 * 0.5) * every;
+                let shut = [-0.5, -0.25, 0., 0.25, 0.5].iter().all(|t| {
+                    [1.2, 2.6].iter().all(|y| {
+                        let q = Vec3::new(k * (self.half.x + 1.6), *y, z + t * wide);
+                        w.open(self.world(q).to_array()) < 0.
+                    })
+                });
+                if shut {
+                    let at = Vec3::new(k * (self.half.x - inset), 0., z);
+                    spots.push(self.place(at, -90. * k));
+                }
+            }
+        }
+        spots
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

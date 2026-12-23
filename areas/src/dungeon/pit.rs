@@ -77,6 +77,11 @@ impl Pit {
         self.half_m.map(|h| h + out)
     }
 
+    /// Above everything that was cut: the last face runs on up to the land.
+    pub fn top(&self) -> f32 {
+        self.at[1] + self.benches.iter().map(|b| b.rise_m).sum::<f32>() + 40.
+    }
+
     pub fn frame(&self) -> Frame<f32> {
         Frame::new(self.at, self.yaw_deg)
     }
