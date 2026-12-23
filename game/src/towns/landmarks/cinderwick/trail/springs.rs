@@ -143,7 +143,7 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
     s.metal
         .append_translated(&super::super::wheel(0.41)?, joint + Vec3::Y * 0.57)?;
     let stack = foot + Vec3::Y * 6.31;
-    bazaar::pipe(&mut s.metal, foot + Vec3::Y * 2.39, stack, 0.346, copper())?;
+    bazaar::pipe(&mut s.metal, foot + Vec3::Y * 2.36, stack, 0.346, copper())?;
     s.art.steam.push(s.at.position + stack);
     Ok(())
 }

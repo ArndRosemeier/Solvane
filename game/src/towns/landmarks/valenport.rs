@@ -395,11 +395,12 @@ fn tier(m: &mut Masonry, n: usize, bottom: f32, top: f32, r: f32, sill: f32) -> 
             top - sill - 2.25,
         )?;
         let rib = Mat4::from_rotation_y(t + angle * 0.5)
-            * Mat4::from_translation(Vec3::new(0., bottom, r));
+            * Mat4::from_translation(Vec3::new(0., bottom - 0.03, r));
+        // The foot sinks into what the tier stands on.
         add_box(
             &mut m.stone,
             &rib,
-            Vec3::new(0.62, top - bottom, 0.59),
+            Vec3::new(0.62, top - bottom + 0.03, 0.59),
             chalk(),
         )?;
     }

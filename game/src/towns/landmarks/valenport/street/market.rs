@@ -256,18 +256,23 @@ impl Garden {
 // Engine seats the complete fixture against the lowest ground under its feet.
 // Read that result on the worker, including the quay override and sack positions.
 fn seated(f: &Fixture, height: &dyn Fn(f64, f64) -> f64) -> f32 {
-    let m = fixture_mesh_with(
-        std::slice::from_ref(f),
-        height,
-        [f.x, 0., f.z],
-        true,
-        true,
-        &|_, _| true,
-    );
-    m.position
-        .iter()
-        .map(|p| p[1])
-        .fold(f32::INFINITY, f32::min)
+    // The first thing drawn is the counter (the well's own ring). A sack beside
+    // it may slump lower: how high the first corner stands over the bare
+    // fixture's foot tells where that foot is in the dressed one.
+    let drawn = |dressed: bool| {
+        fixture_mesh_with(
+            std::slice::from_ref(f),
+            height,
+            [f.x, 0., f.z],
+            true,
+            dressed,
+            &|_, _| true,
+        )
+        .position
+    };
+    let (bare, dressed) = (drawn(false), drawn(true));
+    let foot = (bare.iter().map(|p| p[1])).fold(f32::INFINITY, f32::min);
+    dressed[0][1] - (bare[0][1] - foot)
 }
 
 impl Street {
@@ -608,7 +613,8 @@ impl Street {
                 oak.lerp(dark, sun),
             )?;
         }
-        for y in [0.09, 0.835] {
+        // The upper band runs up into the shelf.
+        for y in [0.09, 0.845] {
             add_box(
                 &mut self.canvas,
                 &offset(f, 0.45, y, 0.),
@@ -636,7 +642,7 @@ impl Street {
         add_box(
             &mut self.oak,
             &offset(f, 0.445, 0.89, 0.),
-            Vec3::new(0.146, 0.04, 2.42),
+            Vec3::new(0.146, 0.047, 2.42),
             oak,
         )?;
 

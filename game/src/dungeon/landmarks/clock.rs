@@ -1,14 +1,23 @@
 use super::*;
 
 impl Casting {
-    pub(super) fn banner(&mut self, top: Vec3, s: f32, c: Color) -> EngineResult<()> {
-        beam(&mut self.bronze, top - X * s, top + X * s, 0.12, gold())?;
+    /// A banner on a bar at `top`, held off the post whose middle stands
+    /// `back` behind it. A negative `back` turns the cloth to face -Z.
+    pub(super) fn banner(&mut self, top: Vec3, back: f32, s: f32, c: Color) -> EngineResult<()> {
+        let (x, z) = (X * back.signum(), Z * back.signum());
+        beam(&mut self.bronze, top - x * s, top + x * s, 0.12, gold())?;
+        if back != 0. {
+            for k in BOTH {
+                let post = top - Z * back;
+                beam(&mut self.bronze, top + x * (k * s * 0.45), post, 0.09, iron())?;
+            }
+        }
         let point = |i: usize, j: usize| {
             let u = i as f32 / 8. - 0.5;
             let v = j as f32 / 6.;
             top + s
-                * (X * u * 1.52 - Y * v * (2.5 + 0.9 * u.abs())
-                    + Z * (0.14 * (u * 16. + v * 1.6).cos() + 0.18 * v))
+                * (x * u * 1.52 - Y * v * (2.5 + 0.9 * u.abs())
+                    + z * (0.14 * (u * 16. + v * 1.6).cos() + 0.18 * v))
         };
         for j in 0..6 {
             for i in 0..8 {
@@ -26,7 +35,7 @@ impl Casting {
             }
         }
         // Stitch both folds and the forked hem onto the same cloth grid.
-        let needle = |i, j| point(i, j) + Z * (s * 0.012);
+        let needle = |i, j| point(i, j) + z * (s * 0.012);
         for i in [1, 7] {
             for j in 0..6 {
                 beam(
@@ -52,18 +61,34 @@ impl Casting {
             let a = needle(i, 6).lerp(needle(i + 1, 6), 0.5);
             beam(&mut self.bronze, a, a - Y * s * 0.13, s * 0.027, gold())?;
         }
-        let p = top - Y * (s * 1.14) + Z * (0.34 * s);
-        hoop(&mut self.bronze, p, X, Y, s * 0.32, s * 0.045, gold())?;
-        for i in 0..12 {
-            let t = TAU * i as f32 / 12.;
-            let d = X * t.sin() + Y * t.cos();
+        // The sun is sewn on: every stitch of it follows the folds.
+        let sewn = |turn: f32, r: f32| {
+            let (across, up) = (turn.sin() * r, turn.cos() * r - 1.14);
+            let u = across / 1.52;
+            let v = -up / (2.5 + 0.9 * u.abs());
+            let (i, j) = ((u + 0.5) * 8., v * 6.);
+            let (a, b) = (i as usize, j as usize);
+            let row = |j| needle(a, j).lerp(needle(a + 1, j), i.fract());
+            row(b).lerp(row(b + 1), j.fract())
+        };
+        for i in 0..24 {
+            let [t, next] = [i, i + 1].map(|i| TAU * i as f32 / 24.);
             beam(
                 &mut self.bronze,
-                p + d * s * 0.32,
-                p + d * s * 0.49,
-                0.04 * s,
+                sewn(t, 0.32),
+                sewn(next, 0.32),
+                s * 0.045,
                 gold(),
             )?;
+            if i % 2 == 0 {
+                beam(
+                    &mut self.bronze,
+                    sewn(t, 0.32),
+                    sewn(t, 0.49),
+                    s * 0.04,
+                    gold(),
+                )?;
+            }
         }
         Ok(())
     }
@@ -174,7 +199,7 @@ impl Casting {
         for k in BOTH {
             let base = X * k * 7. - Z * 4.;
             self.pier(base, 6.6, 1.12)?;
-            self.banner(base + Y * 5.7 + Z, 1.38, teal())?;
+            self.banner(base + Y * 5.7 + Z, 1., 1.38, teal())?;
             let a = base + Y * 7.6;
             hoop(&mut self.bronze, a, X, Y, 1.41, 0.2, gold())?;
             for j in BOTH {
@@ -194,6 +219,7 @@ impl Casting {
         )?;
         let p = Y * 6.4 - Z * 4.;
         hoop(&mut self.light, p, X, Y, 1.16, 0.075, warm())?;
+        beam(&mut self.bronze, p - Y * 1.16, p + Y * 1.16, 0.09, iron())?;
         jewel(&mut self.bronze, p, 0.73, iron())
     }
 
@@ -254,8 +280,8 @@ impl Casting {
                 )?;
             }
         }
-        for r in [4.57, 5.63, 6.17] {
-            hoop(&mut self.bronze, o, X, Y, r * s, 0.16 * s, gold())?;
+        for r in [4.46, 5.63, 6.17] {
+            hoop(&mut self.bronze, o, X, Y, r * s, 0.19 * s, gold())?;
         }
         hoop(&mut self.light, o, X, Y, 4.32 * s, 0.16 * s, warm())
     }
@@ -268,7 +294,8 @@ impl Casting {
                 let p = (X * k * 13.8 + Z * side * 8.6) * s;
                 self.pier(p, 18. * s, 2.06 * s)?;
                 let q = p + Y * 18. * s;
-                self.banner(q + Z * 1.98 * s - Y * 1.4 * s, 3.4 * s, teal())?;
+                let hung = q + Z * 1.98 * s - Y * 1.4 * s;
+                self.banner(hung, 1.98 * s, 3.4 * s, teal())?;
                 self.crystal(q, 1.65 * s, cold())?;
                 let hook = o + X * k * 5.54 * s;
                 let link = |i| {

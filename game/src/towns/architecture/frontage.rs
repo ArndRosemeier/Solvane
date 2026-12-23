@@ -300,7 +300,8 @@ impl Front {
                     0.3,
                     self.body,
                 )?;
-                self.wall_piece(&mut b.frame, mid, bottom + ht + 0.036, width + WRAP, 0.07, 0.32, self.trim)?;
+                // Wraps the string course the port's fronts lay at the same height.
+                self.wall_piece(&mut b.frame, mid, bottom + ht + 0.0415, width + WRAP, 0.097, 0.32, self.trim)?;
             }
         }
         Ok(())

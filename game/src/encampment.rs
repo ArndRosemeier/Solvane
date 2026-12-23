@@ -196,6 +196,11 @@ const BOARDWALK_SINK_M: f32 = 0.3;
 
 /// The watch-camp's ring: the great tree, off the roads (local x, m).
 const WATCH_X: f32 = -21.0;
+/// The end of the hook on the limb of `prop_hanging_oak`, along its own +X:
+/// how far out and how high (m), with a hand's width to hold on by.
+const OAK_HOOK: [f32; 2] = [3.9, 3.92];
+/// `prop_gibbet_cage` from its floor to the top of its ring (m).
+const GIBBET_M: f32 = 1.9;
 /// How far the tents stand from the tree (m).
 const WATCH_R: f32 = 11.5;
 /// A wall tent's footprint radius (m; `prop_wall_tent`, about 4 x 3 m).
@@ -220,16 +225,15 @@ pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> 
     };
 
     // The great tree in the middle, a gibbet cage hung from its road-side
-    // limb.
-    let tree = camp.put("hanging_oak", WATCH_X, 0.0, 200.0 + jitter(20.0), |p| p);
+    // limb: its ring holds the end of the hook the oak has at `OAK_HOOK`.
+    let turn = jitter(20.0) - 23.0;
+    let tree = camp.put("hanging_oak", WATCH_X, 0.0, turn, |p| p);
     camp.solid(tree, 2.6, 7.0);
-    camp.put_sunk(
-        "gibbet_cage",
-        [WATCH_X + 3.8, 1.6],
-        jitter(40.0),
-        -2.4,
-        |p| p,
-    );
+    let (cx, cz) = round(90.0 + turn, OAK_HOOK[0]);
+    camp.put_sunk("gibbet_cage", [cx, cz], jitter(40.0), 0.0, |mut p| {
+        p.position.y = tree.ground + OAK_HOOK[1] - GIBBET_M;
+        p
+    });
 
     // The camp fire between the tree and the mouth, logs to sit on.
     let (fx, fz) = (WATCH_X + 7.0, -1.5);

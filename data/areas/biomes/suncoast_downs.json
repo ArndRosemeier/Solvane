@@ -203,8 +203,8 @@
   ],
   "gpu_scatter": [
     {
-      "note": "Weathered chalk and limestone pebbles along banks, road verges and worn chalk soil.",
-      "kind": "pebble",
+      "note": "Broken chalk, flint and limestone along banks, road verges and worn chalk soil.",
+      "kind": "shard",
       "roles": ["bank", "verge", "soil"],
       "min_layer_weight": 0.28,
       "density": 0.44,
@@ -271,21 +271,21 @@
       "seed": 404
     },
     {
-      "note": "Rare clumped woodland-edge mushrooms in damp verge and meadow pockets.",
+      "note": "Clumped woodland-edge mushrooms in damp verge and meadow pockets (Oakhaven's rule, shared).",
       "kind": "mushroom",
       "roles": ["verge", "turf"],
       "min_layer_weight": 0.45,
-      "density": 0.14,
-      "spacing_m": 1.1,
-      "scale": [0.65, 1.3],
-      "reach_m": 20.0,
-      "max_slope": 0.42,
-      "clump_m": 6.0,
-      "clump_strength": 0.85,
-      "colors": ["#B39670", "#7D5B3C"],
+      "density": 0.24,
+      "spacing_m": 0.95,
+      "scale": [0.65, 1.35],
+      "reach_m": 22.0,
+      "max_slope": 0.45,
+      "clump_m": 5.0,
+      "clump_strength": 0.78,
+      "colors": ["#A98760", "#724E32"],
       "roughness": 0.68,
       "wind": 0.0,
-      "seed": 405
+      "seed": 103
     },
     {
       "note": "Freshwater river and lake bank reeds (stays off steep chalk banks and sea beaches).",

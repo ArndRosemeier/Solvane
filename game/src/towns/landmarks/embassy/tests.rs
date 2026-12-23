@@ -67,27 +67,32 @@ fn the_nine_embassies_fit_their_plots() {
     }
 }
 
+/// Every mesh of a dressed hall and its roofline, in the station's own frame.
+fn dressed(city: &'static str) -> [(&'static str, Mesh); 6] {
+    let mut art = Art::default();
+    let mut e = Embassy::new(&mut art, &sample(city)).unwrap();
+    e.hall().unwrap();
+    e.crown().unwrap();
+    let Embassy { w, wood, roof, .. } = e;
+    [
+        ("cut", w.cut),
+        ("light", w.light),
+        ("metal", w.metal),
+        ("fine", w.fine),
+        ("wood", wood),
+        ("roof", roof),
+    ]
+}
+
 /// The halls are boxes laid on each other: no two faces may share a plane.
 #[test]
 #[ignore = "slow: build all nine dressed halls and their rooflines"]
 fn no_face_of_an_embassy_flickers() {
     let mut worst = (0., "");
     for city in CITIES {
-        let mut art = Art::default();
-        let mut e = Embassy::new(&mut art, &sample(city)).unwrap();
-        e.hall().unwrap();
-        e.crown().unwrap();
         let mut check = engine::zfight::ZFightCheck::new();
-        let w = &e.w;
-        for (name, mesh) in [
-            ("cut", &w.cut),
-            ("light", &w.light),
-            ("metal", &w.metal),
-            ("fine", &w.fine),
-            ("wood", &e.wood),
-            ("roof", &e.roof),
-        ] {
-            check.add(name, mesh, Place::default());
+        for (name, mesh) in dressed(city) {
+            check.add(name, &mesh, Place::default());
         }
         let found = check.run();
         println!("{city}: {}", found.summary(25));
@@ -98,6 +103,24 @@ fn no_face_of_an_embassy_flickers() {
         }
     }
     assert!(worst.0 < 0.05, "{:.2} m² flickers in {}", worst.0, worst.1);
+}
+
+#[test]
+#[ignore = "slow: build all nine dressed halls and their rooflines"]
+fn nothing_of_an_embassy_hangs_in_the_air() {
+    let mut hanging = 0;
+    for city in CITIES {
+        let mut check = engine::floating::FloatCheck::new(|p| p.y < 0.);
+        for (name, mesh) in dressed(city) {
+            check.add(name, &mesh, Place::default());
+        }
+        let found = check.run();
+        println!("{city}: {found}");
+        hanging += (found.hanging())
+            .filter(|i| i.size() > 0.1 && i.nearest.is_none_or(|n| n > 0.05))
+            .count();
+    }
+    assert_eq!(hanging, 0, "pieces of the halls hang in the air (printed above)");
 }
 
 #[test]

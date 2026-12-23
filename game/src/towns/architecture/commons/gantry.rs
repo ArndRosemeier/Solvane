@@ -93,7 +93,8 @@ impl Batch {
         beam(m, edge(-w, -0.48), edge(w, -0.48), 0.128, patina())?;
         rib(
             m,
-            [(edge(-w, 0.68), 0.214), (edge(w, 0.68), 0.214)],
+            // It ends inside the wall flanges, not in their own plane.
+            [(edge(0.02 - w, 0.68), 0.214), (edge(w - 0.02, 0.68), 0.214)],
             copper(),
         )?;
         let side = if seed & 1 == 0 { 1. } else { -1. };

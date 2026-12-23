@@ -161,8 +161,8 @@
       "seed": 103
     },
     {
-      "note": "Stones on the tracks and screes (the Suncoast pebble rule, shared).",
-      "kind": "pebble",
+      "note": "Broken stone on the tracks and screes (the Suncoast's rule, shared).",
+      "kind": "shard",
       "roles": [
         "road",
         "talus"

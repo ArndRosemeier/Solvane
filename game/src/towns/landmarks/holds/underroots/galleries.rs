@@ -144,7 +144,8 @@ fn bridge(b: &mut Works<'_>, w: &mut Workshop, p: Vec3, c: Color) -> EngineResul
         }
     }
     let ring = p + Vec3::Y * 11.35;
-    beam(&mut w.metal, ring + Vec3::Y * 3.39, deck, 0.22, d.bronze)?;
+    // The rod carries the ring and, on through it, the lamp in its middle.
+    beam(&mut w.metal, ring + Vec3::Y * 0.9, deck, 0.22, d.bronze)?;
     eclipse::halo(w, ring, Vec3::Z, 3.23, c)?;
     b.lamp(ring, c)?;
     Ok(())

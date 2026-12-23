@@ -42,6 +42,8 @@ pub(super) fn compass(mesh: &mut Mesh, frame: &Mat4, radius: f32) -> EngineResul
 
 fn cap(m: &mut Masonry, base: Vec3, radius: f32, height: f32) -> EngineResult<()> {
     for (low, high, tint) in [
+        // Its underside, in to what it stands on.
+        ((0., 0.6), (0., 1.), gold()),
         ((0., 1.), (0.06, 1.), gold()),
         ((0.06, 1.), (0.22, 0.78), rgb(52, 104, 101)),
         ((0.22, 0.78), (0.80, 0.10), rgb(45, 93, 89)),

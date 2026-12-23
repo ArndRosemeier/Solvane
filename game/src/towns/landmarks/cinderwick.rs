@@ -212,6 +212,8 @@ fn crane(art: &mut Art, b: &TownBuilding, front: bool) -> EngineResult<()> {
         drum(&mut w.frame, sheave, Vec3::Z, 1.08, 0.42, iron())?;
         drum(&mut w.frame, sheave, Vec3::Z, 0.71, 0.47, brass())?;
     }
+    // The drum between the sheaves: the cables run down off its sides.
+    drum(&mut w.frame, head, Vec3::Z, 0.9, 1.3, brass())?;
     let hook = head - Vec3::Y * if front { 14. } else { 18. };
     drum(&mut w.frame, hook, Vec3::Z, 0.49, 0.63, brass())?;
     let crate_at = hook - Vec3::Y * 5.45;

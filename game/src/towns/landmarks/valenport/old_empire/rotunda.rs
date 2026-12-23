@@ -300,15 +300,21 @@ fn works(site: &Site, base: f32, ground: &Ground, art: &mut Art, seed: u32) -> E
         let foot = Vec3::new(sin * r, floor, cos * r);
         let top = SPRING - floor + 4.2;
         tower(&mut timber, foot, 3.2, top)?;
-        // Ties back to the attic, and shores up to the broken edge.
-        let wall = Vec3::new(sin, 0., cos) * (site.apothem - WALL);
+        // Ties from the two outer posts back to the attic, either side of
+        // its window, and shores up to the broken edge.
+        let (ws, wc) = (side * 720. / SIDES as f32).to_radians().sin_cos();
+        let post = |z: f32| foot + Vec3::new(side * 1.6, -floor, z * 1.6);
         for y in [PIER + ENTABLATURE + 2., SPRING - 1.] {
-            beam(&mut timber, foot + Vec3::new(0., y - floor, 0.), wall + Vec3::Y * y, 0.2, oak())?;
+            for z in [-1f32, 1.] {
+                let along = Vec3::new(-wc, 0., ws) * (side * z * 2.3);
+                let wall = Vec3::new(ws, 0., wc) * (site.apothem - WALL + 0.5) + along;
+                beam(&mut timber, post(z) + Vec3::Y * y, wall + Vec3::Y * y, 0.2, oak())?;
+            }
         }
         let (es, ec) = (side * 70f32).to_radians().sin_cos();
         let edge = Vec3::new(es, 0., ec) * (d.inner * 0.94) + Vec3::Y * (SPRING + d.inner * 0.34);
-        for x in [-1.3, 1.3] {
-            beam(&mut timber, foot + Vec3::new(x, top, 0.), edge, 0.22, oak())?;
+        for z in [-1., 1.] {
+            beam(&mut timber, post(z) + Vec3::Y * (floor + top), edge, 0.22, oak())?;
         }
         let middle = frame.transform_point3(foot + Vec3::Y * 3.);
         art.solid(Place { position: middle, ..at }, Vec3::new(1.8, 3., 1.8));

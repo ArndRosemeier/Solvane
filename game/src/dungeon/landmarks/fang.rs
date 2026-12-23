@@ -83,7 +83,11 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
             let mut run = 0;
             while a < r + 2. {
                 let mut b = (a + rng.range([3.8, 8.2])).min(r + 2.);
-                if a < -gap && b > -gap {
+                // No sliver of a stone at the end of a run or before an opening.
+                if r + 2. - b < 1.5 {
+                    b = r + 2.;
+                }
+                if a < -gap && b > -gap - 1.5 {
                     b = -gap;
                 }
                 if a >= -gap && a < gap {
@@ -92,7 +96,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                     continue;
                 }
                 if tier + 1 == t.steps && out == X {
-                    if a < -80. && b > -80. {
+                    if a < -80. && b > -81.5 {
                         b = -80.;
                     }
                     if (-80. ..-66.).contains(&a) {
@@ -107,8 +111,14 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                 let (wall, coping) = &mut runs[run];
                 let u = (a + b) * 0.5;
                 let depth = if outer { 3.8 } else { 2.6 };
-                let base = Y * (top - h * (row as f32 + 0.5)) + side * u;
-                let face = base + out * (depth + r + rng.range([-0.14, 0.53]) + 0.07 * row as f32);
+                // Two sides cross at every corner: one lies 2 cm lower.
+                let lap = 0.02 * out.x.abs();
+                let base = Y * (top - lap - h * (row as f32 + 0.5)) + side * u;
+                // Rows overlap a little: stones above each other never stand
+                // equally far out.
+                let bulge = (rng.range([-0.14, 0.53]) / 0.03).round() * 0.03;
+                let proud = bulge + 0.075 * row as f32;
+                let face = base + out * (depth + r + proud);
                 let c = [
                     lava(),
                     rgb(131, 74, 59),
@@ -117,11 +127,13 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                     rgb(103, 71, 63),
                 ][(rng.f32() * 4.99) as usize];
                 let width = (b - a).max(0.1);
+                // Nor do two of them end in one plane beside an opening.
+                let joint = 0.01 + 0.02 * (row % 2) as f32;
                 add_turned_box(
                     wall,
                     face - out * 2.,
                     [out, Y, side],
-                    v(2., h * 0.506, width * 0.499),
+                    v(2., h * 0.506, (width * 0.5 - joint).max(0.02)),
                     c,
                 )?;
                 if row == 0 {
@@ -131,7 +143,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                             coping,
                             p,
                             [out, Y, side],
-                            v(0.61, 1.3, width * 0.498),
+                            v(0.61, 1.3, (width * 0.5 - 0.04).max(0.02)),
                             jade(),
                         )?;
                         for k in BOTH {
@@ -153,7 +165,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                         coping,
                         ledge - out * 1.95,
                         [out, Y, side],
-                        v(2.24, 0.48, width * 0.496),
+                        v(2.24, 0.5, (width * 0.5 - 0.02).max(0.02)),
                         if rng.f32() < 0.25 {
                             rgb(68, 95, 75)
                         } else {
@@ -168,7 +180,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                             beam(&mut m.bronze, p + k * d, p - Y * 0.37, 0.11, gold())?;
                         }
                     }
-                    if rng.f32() < 0.7 {
+                    if rng.f32() < 0.7 && width > 2.2 {
                         ivy(m, p + Y * 0.46, rng, side)?;
                     }
                 }

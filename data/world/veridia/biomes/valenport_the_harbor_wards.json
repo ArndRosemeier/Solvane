@@ -141,8 +141,8 @@
   },
   "gpu_scatter": [
     {
-      "note": "Pale limestone stones on the tracks, verges and screes (the Suncoast's pebble rule, so they share one Engine rule).",
-      "kind": "pebble",
+      "note": "Broken pale limestone on the tracks, verges and screes (the Suncoast's rule, so they share one Engine rule).",
+      "kind": "shard",
       "roles": [
         "road",
         "verge",

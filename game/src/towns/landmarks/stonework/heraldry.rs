@@ -26,6 +26,24 @@ impl Workshop {
         )
     }
 
+    /// Two arms that carry a standard's rod off the stone `reach` m behind it.
+    pub fn brackets(&mut self, rod: V, width: f32, reach: f32) -> EngineResult<()> {
+        let gold = self.dye.bronze;
+        for s in SIDES {
+            let front = rod + V::X * s * width * 0.38;
+            let wall = front + V::Z * reach;
+            beam(&mut self.metal, front, wall + V::Z * 0.1, width * 0.05, gold)?;
+            block(
+                &mut self.metal,
+                wall,
+                v(width * 0.13, width * 0.2, 0.16),
+                width * 0.02,
+                gold,
+            )?;
+        }
+        Ok(())
+    }
+
     /// The border and the device follow the same folds as the blue field.
     pub fn standard(&mut self, rod: V, width: f32, length: f32) -> EngineResult<()> {
         let gold = self.dye.bronze;
