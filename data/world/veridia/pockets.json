@@ -3418,8 +3418,8 @@
       "id": "sheared_spire",
       "name": "The Sheared Spire",
       "kind": "composed",
-      "at": [-1150, 1900],
-      "radius_m": 34,
+      "at": [-1088, 2082],
+      "radius_m": 28,
       "seed": 61402,
       "terrain": {
         "kind": "none"
@@ -3427,7 +3427,7 @@
       "ground": {
         "paint": "gravel",
         "paint_strength": 0.6,
-        "clear_trees_m": 30.0,
+        "clear_trees_m": 26.0,
         "suppress_grass": 0.4,
         "suppress_wild": 0.55,
         "suppress_cliffs": true
@@ -3438,69 +3438,17 @@
       "lore": {
         "anchor_label": "Concord survey stone",
         "title": "The Sheared Spire",
-        "body": "A Silver Concord spire cut through in one stroke on the night the Moon broke. Its top lies where it fell, and the cut still hums when star-ash drifts in off the shoals. The Scholars of Mirelle call it inactive. They also keep their distance.",
+        "body": "A Silver Concord spire cut through in one stroke on the night the Moon broke. Its top lies here where it fell, on its side and torn open at the end. The light inside came on again in the gales of 611. The Scholars of Mirelle still call it inactive. They also keep their distance.",
         "discovery_xp": 90.0
       },
       "anchor": [-7, -13],
       "dress": [
-        {
-          "what": "prop:concord_milestone",
-          "at": [-7, -13],
-          "yaw_deg": 200,
-          "scale": [1.0, 1.0]
-        },
-        {
-          "what": "prop:star_glass_cluster",
-          "at": [0, 0],
-          "ring": [7, 22],
-          "count": 9,
-          "scale": [0.35, 0.8],
-          "sink_m": 0.15,
-          "lamp": {
-            "color": [176, 150, 255],
-            "intensity": 0.5,
-            "range_m": 4.0,
-            "height_m": 0.5
-          }
-        },
-        {
-          "what": "prop:concord_column_drum",
-          "at": [0, 0],
-          "ring": [12, 28],
-          "count": 5,
-          "scale": [0.9, 1.3],
-          "tilt_deg": 80,
-          "sink_m": 0.3
-        },
-        {
-          "what": "lod:concord_block_rock",
-          "at": [0, 0],
-          "ring": [9, 30],
-          "count": 14,
-          "scale": [0.4, 0.9],
-          "tilt_deg": 20,
-          "sink_m": 0.2,
-          "tint": [236, 234, 230]
-        },
-        {
-          "what": "lod:granite_block",
-          "at": [0, 0],
-          "ring": [2.0, 24],
-          "count": 46,
-          "scale": [0.05, 0.16],
-          "tilt_deg": 35,
-          "sink_m": 0.02,
-          "tint": [238, 236, 232]
-        },
-        {
-          "what": "lod:granite_boulder",
-          "at": [0, 0],
-          "ring": [3.0, 24],
-          "count": 9,
-          "scale": [0.12, 0.3],
-          "sink_m": 0.1,
-          "tint": [238, 236, 232]
-        }
+        {"what": "prop:concord_milestone", "at": [-7, -13], "yaw_deg": 200, "scale": [1.0, 1.0]},
+        {"what": "prop:star_glass_cluster", "at": [0, 0], "ring": [9, 22], "count": 7, "scale": [0.35, 0.8], "sink_m": 0.15, "lamp": {"color": [176, 150, 255], "intensity": 0.5, "range_m": 4.0, "height_m": 0.5}},
+        {"what": "prop:concord_column_drum", "at": [0, 0], "ring": [13, 26], "count": 4, "scale": [0.9, 1.3], "tilt_deg": 80, "sink_m": 0.3},
+        {"what": "lod:concord_block_rock", "at": [0, 0], "ring": [10, 28], "count": 12, "scale": [0.4, 0.9], "tilt_deg": 20, "sink_m": 0.2, "tint": [236, 234, 230]},
+        {"what": "lod:granite_block", "at": [0, 0], "ring": [2.0, 24], "count": 46, "scale": [0.05, 0.16], "tilt_deg": 35, "sink_m": 0.02, "tint": [238, 236, 232]},
+        {"what": "lod:granite_boulder", "at": [0, 0], "ring": [6.0, 24], "count": 9, "scale": [0.12, 0.3], "sink_m": 0.1, "tint": [238, 236, 232]}
       ]
     },
     {
