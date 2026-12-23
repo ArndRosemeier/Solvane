@@ -606,6 +606,9 @@ impl Warren {
             return Err(WarrenError(format!("{}: no pieces", file.id)));
         }
         town::survey(&file, &mut min, &mut max)?;
+        if let Some(p) = &file.pit {
+            p.survey(&mut min, &mut max);
+        }
         let fittings = Fittings::build(&file)?;
         let floods = file.pools.iter().map(|_| Default::default()).collect();
         let mut warren = Self {
@@ -1352,6 +1355,11 @@ impl Warren {
     /// ends in the air on a floor, wings naming real pieces.
     pub fn problems(&self, height: impl Fn(f32, f32) -> f32) -> Vec<String> {
         let mut out = vec![];
+        // What a pit takes away covers nothing.
+        let height = |x: f32, z: f32| {
+            let land = height(x, z);
+            self.file.pit.as_ref().map_or(land, |p| p.height(x, z, land))
+        };
         let ids: Vec<&str> = self.file.pieces.iter().map(|p| p.id.as_str()).collect();
         for (d, pc) in self.file.pieces.iter().zip(&self.pieces) {
             let (open, exit) = (self.file.under_the_sky(&d.id), self.file.breaks_out(&d.id));

@@ -159,6 +159,16 @@ impl Pit {
         y.min(ground)
     }
 
+    /// The whole pit belongs to the dungeon, not only what is cut under it.
+    pub(super) fn survey(&self, min: &mut [f32; 3], max: &mut [f32; 3]) {
+        let [a, b] = self.reach();
+        for (u, v) in [(-a, -b), (-a, b), (a, -b), (a, b)] {
+            let [x, z] = self.frame().to_world([u, v]);
+            (min[0], max[0]) = (min[0].min(x), max[0].max(x));
+            (min[2], max[2]) = (min[2].min(z), max[2].max(z));
+        }
+    }
+
     pub(super) fn check(&self, file: &WarrenFile) -> Result<(), WarrenError> {
         let bad = |why: String| Err(WarrenError(format!("{}: pit {why}", file.id)));
         if self.benches.is_empty()

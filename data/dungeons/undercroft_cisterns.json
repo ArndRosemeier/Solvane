@@ -1,0 +1,1426 @@
+{
+ "id": "undercroft_cisterns",
+ "lining": "undercroft",
+ "name": "The Undercroft Cisterns",
+ "place": "valenport",
+ "note": "Old Valenport, still standing under the new one. The storm drains lead down to the great cistern; beneath it lie the lower ward that drowned in Year 0 and the First Ossuary, where the last Valen King went with it.",
+ "seed": 90417,
+ "lookouts": [],
+ "build": {
+  "room": {
+   "plan": "box",
+   "roof": "barrel",
+   "spring": 0.5
+  },
+  "way": {
+   "section": "barrel"
+  },
+  "rock": {
+   "kind": "dressed",
+   "bed_m": 0.9,
+   "joint_m": 1.9,
+   "wear": 0.05
+  }
+ },
+ "site": {
+  "yard": {
+   "at": [
+    -2628,
+    5,
+    -554
+   ],
+   "radius_m": 2,
+   "wall_steep": 2
+  },
+  "gorge": {
+   "from": [
+    -2628,
+    5,
+    -558
+   ],
+   "to": [
+    -2628,
+    5,
+    -554
+   ],
+   "width_m": [
+    3,
+    3
+   ],
+   "wall_steep": 2
+  }
+ },
+ "town_entries": [
+  {
+   "pin": "undercroft_harbour",
+   "name": "Harbour drain · 5",
+   "at": [
+    -2628,
+    5.0,
+    -554
+   ],
+   "width_m": 3,
+   "depth_m": 3,
+   "yaw_deg": 0,
+   "drop_m": 16.0
+  },
+  {
+   "pin": "undercroft_cutlers",
+   "name": "Cutlers’ grate · 6",
+   "at": [
+    -2492,
+    7.06,
+    -472
+   ],
+   "width_m": 3,
+   "depth_m": 3,
+   "yaw_deg": 0,
+   "drop_m": 19.06
+  },
+  {
+   "pin": "undercroft_basilica",
+   "name": "Basilica bone-hatch · 12",
+   "at": [
+    -2482,
+    4.12,
+    -546
+   ],
+   "width_m": 3,
+   "depth_m": 3,
+   "yaw_deg": 0,
+   "drop_m": 17.12,
+   "barred": true
+  }
+ ],
+ "pieces": {
+  "rooms": [
+   {
+    "id": "harbour_landing",
+    "at": [
+     -2628,
+     -11,
+     -554
+    ],
+    "size": [
+     7,
+     6.5,
+     6
+    ]
+   },
+   {
+    "id": "culvert",
+    "at": [
+     -2590,
+     -12,
+     -540
+    ],
+    "size": [
+     10,
+     8,
+     10
+    ],
+    "form": {
+     "plan": "octagon",
+     "roof": "dome",
+     "spring": 0.45
+    }
+   },
+   {
+    "id": "rat_cellar",
+    "at": [
+     -2598,
+     -13,
+     -503
+    ],
+    "size": [
+     7,
+     6,
+     8
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat",
+     "spring": 0.5
+    }
+   },
+   {
+    "id": "settling_tank",
+    "at": [
+     -2551,
+     -14,
+     -522
+    ],
+    "size": [
+     12,
+     8,
+     9
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "barrel",
+     "spring": 0.4
+    }
+   },
+   {
+    "id": "drain_cross",
+    "at": [
+     -2526,
+     -13,
+     -486
+    ],
+    "size": [
+     12,
+     8,
+     12
+    ],
+    "form": {
+     "plan": "cross",
+     "roof": "barrel",
+     "spring": 0.45
+    }
+   },
+   {
+    "id": "cutlers_drop",
+    "at": [
+     -2492,
+     -12,
+     -472
+    ],
+    "size": [
+     7,
+     7,
+     7
+    ]
+   },
+   {
+    "id": "weir_house",
+    "at": [
+     -2550,
+     -17,
+     -452
+    ],
+    "size": [
+     9,
+     10,
+     8
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "gable",
+     "spring": 0.5
+    }
+   },
+   {
+    "id": "great_cistern",
+    "at": [
+     -2470,
+     -25.8,
+     -425
+    ],
+    "size": [
+     36,
+     15,
+     28
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat",
+     "ledges": [
+      {
+       "y_m": 1.8,
+       "width_m": 4
+      }
+     ]
+    },
+    "pillars": [
+     [
+      -0.6666666666666666,
+      -0.6785714285714286,
+      1.0
+     ],
+     [
+      -0.6666666666666666,
+      -0.26785714285714285,
+      1.0
+     ],
+     [
+      -0.6666666666666666,
+      0.26785714285714285,
+      1.0
+     ],
+     [
+      -0.6666666666666666,
+      0.6785714285714286,
+      1.0
+     ],
+     [
+      -0.2222222222222222,
+      -0.6785714285714286,
+      1.0
+     ],
+     [
+      -0.2222222222222222,
+      -0.26785714285714285,
+      1.0
+     ],
+     [
+      -0.2222222222222222,
+      0.26785714285714285,
+      1.0
+     ],
+     [
+      -0.2222222222222222,
+      0.6785714285714286,
+      1.0
+     ],
+     [
+      0.2222222222222222,
+      -0.6785714285714286,
+      1.0
+     ],
+     [
+      0.2222222222222222,
+      -0.26785714285714285,
+      1.0
+     ],
+     [
+      0.2222222222222222,
+      0.26785714285714285,
+      1.0
+     ],
+     [
+      0.2222222222222222,
+      0.6785714285714286,
+      1.0
+     ],
+     [
+      0.6666666666666666,
+      -0.6785714285714286,
+      1.0
+     ],
+     [
+      0.6666666666666666,
+      -0.26785714285714285,
+      1.0
+     ],
+     [
+      0.6666666666666666,
+      0.26785714285714285,
+      1.0
+     ],
+     [
+      0.6666666666666666,
+      0.6785714285714286,
+      1.0
+     ]
+    ]
+   },
+   {
+    "id": "keepers_cell",
+    "at": [
+     -2452,
+     -24,
+     -384
+    ],
+    "size": [
+     7,
+     6,
+     6
+    ]
+   },
+   {
+    "id": "silt_trap",
+    "at": [
+     -2400,
+     -24,
+     -428
+    ],
+    "size": [
+     14,
+     10,
+     12
+    ],
+    "form": {
+     "plan": "oval",
+     "roof": "dome",
+     "spring": 0.4
+    }
+   },
+   {
+    "id": "old_baths",
+    "at": [
+     -2499,
+     -34,
+     -361
+    ],
+    "size": [
+     13,
+     12,
+     12
+    ],
+    "form": {
+     "plan": "octagon",
+     "roof": "dome",
+     "spring": 0.4,
+     "ribs": 8
+    }
+   },
+   {
+    "id": "quay_street",
+    "at": [
+     -2545,
+     -36,
+     -400
+    ],
+    "size": [
+     9,
+     14,
+     46
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "barrel",
+     "spring": 0.4
+    }
+   },
+   {
+    "id": "bakehouse",
+    "at": [
+     -2577,
+     -36,
+     -428
+    ],
+    "size": [
+     8,
+     8,
+     7
+    ],
+    "yaw_deg": 90,
+    "form": {
+     "plan": "box",
+     "roof": "gable",
+     "spring": 0.5
+    }
+   },
+   {
+    "id": "chandlery",
+    "at": [
+     -2577,
+     -36,
+     -386
+    ],
+    "size": [
+     8,
+     7,
+     8
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat",
+     "spring": 0.5
+    }
+   },
+   {
+    "id": "drowned_market",
+    "at": [
+     -2545,
+     -37,
+     -320
+    ],
+    "size": [
+     19,
+     15,
+     19
+    ],
+    "form": {
+     "plan": "cross",
+     "roof": "barrel",
+     "spring": 0.4
+    }
+   },
+   {
+    "id": "low_tide_wharf",
+    "at": [
+     -2615,
+     -40,
+     -372
+    ],
+    "size": [
+     15,
+     14,
+     27
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "barrel",
+     "spring": 0.4,
+     "ledges": [
+      {
+       "y_m": 1.8,
+       "width_m": 5.5
+      }
+     ]
+    }
+   },
+   {
+    "id": "salt_store",
+    "at": [
+     -2620,
+     -34,
+     -318
+    ],
+    "size": [
+     9,
+     8,
+     7
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "gable",
+     "spring": 0.4
+    }
+   },
+   {
+    "id": "first_ossuary",
+    "at": [
+     -2490,
+     -50,
+     -478
+    ],
+    "size": [
+     13,
+     14,
+     30
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "lancet",
+     "spring": 0.4,
+     "aisles": {
+      "width_m": 4,
+      "height_m": 6,
+      "every_m": 7.5,
+      "pier_m": 2
+     }
+    },
+    "lining": "undercroft_ossuary"
+   },
+   {
+    "id": "wardens_rest",
+    "at": [
+     -2446,
+     -50,
+     -480
+    ],
+    "size": [
+     12,
+     12,
+     12
+    ],
+    "form": {
+     "plan": "octagon",
+     "roof": "dome",
+     "spring": 0.45,
+     "ribs": 8
+    },
+    "lining": "undercroft_ossuary"
+   },
+   {
+    "id": "plague_shelf",
+    "at": [
+     -2534,
+     -51,
+     -478
+    ],
+    "size": [
+     9,
+     9,
+     13
+    ],
+    "form": {
+     "plan": "apse",
+     "roof": "lancet",
+     "spring": 0.4
+    },
+    "lining": "undercroft_ossuary"
+   },
+   {
+    "id": "kings_ward",
+    "at": [
+     -2490,
+     -53,
+     -548
+    ],
+    "size": [
+     20,
+     18,
+     18
+    ],
+    "form": {
+     "plan": "oval",
+     "roof": "dome",
+     "spring": 0.35,
+     "ribs": 12
+    },
+    "lining": "undercroft_ossuary"
+   },
+   {
+    "id": "drowned_vestry",
+    "at": [
+     -2440,
+     -50,
+     -545
+    ],
+    "size": [
+     8,
+     8,
+     7
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "lancet",
+     "spring": 0.4
+    },
+    "lining": "undercroft_ossuary"
+   },
+   {
+    "id": "basilica_undercroft",
+    "at": [
+     -2482,
+     -13,
+     -546
+    ],
+    "size": [
+     7,
+     7,
+     7
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "lancet",
+     "spring": 0.45
+    }
+   }
+  ],
+  "links": [
+   {
+    "from": "harbour_landing",
+    "to": "culvert",
+    "via": [],
+    "bore": [
+     5,
+     5.5
+    ]
+   },
+   {
+    "from": "culvert",
+    "to": "rat_cellar",
+    "via": [
+     [
+      -2592,
+      -522
+     ]
+    ],
+    "bore": [
+     5,
+     5.5
+    ]
+   },
+   {
+    "from": "culvert",
+    "to": "settling_tank",
+    "via": [],
+    "bore": [
+     5,
+     5.5
+    ]
+   },
+   {
+    "from": "settling_tank",
+    "to": "drain_cross",
+    "via": [
+     [
+      -2545,
+      -505
+     ],
+     [
+      -2538,
+      -492
+     ]
+    ],
+    "bore": [
+     5,
+     5.5
+    ]
+   },
+   {
+    "from": "drain_cross",
+    "to": "cutlers_drop",
+    "via": [],
+    "bore": [
+     5,
+     5.5
+    ]
+   },
+   {
+    "from": "drain_cross",
+    "to": "weir_house",
+    "via": [
+     [
+      -2534,
+      -466
+     ]
+    ],
+    "bore": [
+     5,
+     5.5
+    ]
+   },
+   {
+    "from": "great_cistern",
+    "to": "silt_trap",
+    "via": [],
+    "bore": [
+     6,
+     6
+    ]
+   },
+   {
+    "from": "keepers_cell",
+    "to": "old_baths",
+    "via": [
+     [
+      -2462,
+      -366
+     ]
+    ],
+    "bore": [
+     5,
+     5.5
+    ]
+   },
+   {
+    "from": "first_ossuary",
+    "to": "wardens_rest",
+    "via": [],
+    "bore": [
+     5,
+     5.5
+    ],
+    "way": {
+     "section": "lancet"
+    }
+   },
+   {
+    "from": "first_ossuary",
+    "to": "plague_shelf",
+    "via": [],
+    "bore": [
+     5,
+     5.5
+    ],
+    "way": {
+     "section": "lancet"
+    }
+   },
+   {
+    "from": "first_ossuary",
+    "to": "kings_ward",
+    "via": [],
+    "bore": [
+     8,
+     9
+    ],
+    "way": {
+     "section": "lancet"
+    }
+   },
+   {
+    "from": "kings_ward",
+    "to": "drowned_vestry",
+    "via": [],
+    "bore": [
+     5,
+     5.5
+    ],
+    "way": {
+     "section": "lancet"
+    }
+   }
+  ],
+  "fixed": [
+   {
+    "id": "weir_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2550,
+      -17,
+      -452
+     ],
+     [
+      -2538,
+      -17,
+      -447
+     ],
+     [
+      -2514,
+      -24,
+      -430
+     ],
+     [
+      -2503.5,
+      -24,
+      -426
+     ]
+    ],
+    "width_m": 6,
+    "height_m": 6
+   },
+   {
+    "id": "keepers_door",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2452,
+      -24,
+      -384
+     ],
+     [
+      -2452,
+      -24,
+      -398.5
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5
+   },
+   {
+    "id": "silt_walk",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2400,
+      -24,
+      -428
+     ],
+     [
+      -2408,
+      -24,
+      -447
+     ],
+     [
+      -2422,
+      -24,
+      -450
+     ],
+     [
+      -2436.5,
+      -24,
+      -446
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5.5
+   },
+   {
+    "id": "bath_lane",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2499,
+      -34,
+      -361
+     ],
+     [
+      -2513,
+      -34,
+      -361
+     ],
+     [
+      -2532,
+      -36,
+      -364
+     ],
+     [
+      -2545,
+      -36,
+      -366
+     ]
+    ],
+    "width_m": 6,
+    "height_m": 6
+   },
+   {
+    "id": "bakehouse_door",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2577,
+      -36,
+      -428
+     ],
+     [
+      -2545,
+      -36,
+      -428
+     ]
+    ],
+    "width_m": 4.5,
+    "height_m": 5
+   },
+   {
+    "id": "chandlery_door",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2577,
+      -36,
+      -386
+     ],
+     [
+      -2545,
+      -36,
+      -386
+     ]
+    ],
+    "width_m": 4.5,
+    "height_m": 5
+   },
+   {
+    "id": "street_end",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2545,
+      -36,
+      -364
+     ],
+     [
+      -2545,
+      -36,
+      -353
+     ],
+     [
+      -2545,
+      -37,
+      -338
+     ],
+     [
+      -2545,
+      -37,
+      -320
+     ]
+    ],
+    "width_m": 8,
+    "height_m": 8
+   },
+   {
+    "id": "wharf_lane",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2577,
+      -36,
+      -386
+     ],
+     [
+      -2587,
+      -36,
+      -386
+     ],
+     [
+      -2598,
+      -38.2,
+      -386
+     ],
+     [
+      -2603,
+      -38.2,
+      -386
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 6
+   },
+   {
+    "id": "loft_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2616,
+      -38.2,
+      -347.5
+     ],
+     [
+      -2616,
+      -38.2,
+      -343
+     ],
+     [
+      -2620,
+      -34,
+      -328
+     ],
+     [
+      -2620,
+      -34,
+      -318
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 6
+   },
+   {
+    "id": "smugglers_climb",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2620,
+      -34,
+      -318
+     ],
+     [
+      -2634,
+      -34,
+      -318
+     ],
+     [
+      -2650,
+      -30,
+      -334
+     ],
+     [
+      -2654,
+      -21,
+      -380
+     ],
+     [
+      -2654,
+      -11,
+      -440
+     ],
+     [
+      -2652,
+      -11,
+      -505
+     ],
+     [
+      -2640,
+      -11,
+      -542
+     ],
+     [
+      -2628,
+      -11,
+      -554
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5.5
+   },
+   {
+    "id": "pilgrims_way",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2545,
+      -37,
+      -320
+     ],
+     [
+      -2524,
+      -37,
+      -320
+     ],
+     [
+      -2486,
+      -41,
+      -335
+     ],
+     [
+      -2474,
+      -44,
+      -365
+     ],
+     [
+      -2474,
+      -49,
+      -405
+     ],
+     [
+      -2476,
+      -49,
+      -432
+     ],
+     [
+      -2484,
+      -50,
+      -446
+     ],
+     [
+      -2490,
+      -50,
+      -456
+     ]
+    ],
+    "width_m": 7,
+    "height_m": 7.5,
+    "way": {
+     "section": "lancet"
+    },
+    "lining": "undercroft_ossuary"
+   },
+   {
+    "id": "vestry_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2440,
+      -50,
+      -545
+     ],
+     [
+      -2428,
+      -50,
+      -545
+     ],
+     [
+      -2404,
+      -42,
+      -536
+     ],
+     [
+      -2396,
+      -32,
+      -508
+     ],
+     [
+      -2410,
+      -24,
+      -482
+     ],
+     [
+      -2440,
+      -17,
+      -500
+     ],
+     [
+      -2464,
+      -13,
+      -530
+     ],
+     [
+      -2482,
+      -13,
+      -546
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5.5
+   }
+  ]
+ },
+ "pools": [
+  {
+   "id": "tank_water",
+   "at": [
+    -2551,
+    -522
+   ],
+   "radius_m": 12,
+   "level": -13.35
+  },
+  {
+   "id": "cistern_water",
+   "at": [
+    -2470,
+    -419
+   ],
+   "radius_m": 36,
+   "level": -24.45
+  },
+  {
+   "id": "wharf_water",
+   "at": [
+    -2615,
+    -372
+   ],
+   "radius_m": 27,
+   "level": -38.75
+  },
+  {
+   "id": "kings_water",
+   "at": [
+    -2490,
+    -548
+   ],
+   "radius_m": 20,
+   "level": -52.75
+  }
+ ],
+ "crossings": [
+  {
+   "kind": "gantry",
+   "width_m": 4,
+   "from": [
+    -2502,
+    -24,
+    -425
+   ],
+   "to": [
+    -2438,
+    -24,
+    -425
+   ]
+  },
+  {
+   "kind": "gantry",
+   "width_m": 4,
+   "from": [
+    -2470,
+    -24,
+    -423
+   ],
+   "to": [
+    -2470,
+    -24,
+    -401
+   ]
+  }
+ ],
+ "wings": [
+  {
+   "name": "The Storm Drains",
+   "levels": [
+    5,
+    7
+   ],
+   "pieces": [
+    "harbour_landing",
+    "culvert",
+    "rat_cellar",
+    "settling_tank",
+    "drain_cross",
+    "cutlers_drop",
+    "weir_house",
+    "harbour_landing_to_culvert",
+    "culvert_to_rat_cellar",
+    "culvert_to_settling_tank",
+    "settling_tank_to_drain_cross",
+    "drain_cross_to_cutlers_drop",
+    "drain_cross_to_weir_house",
+    "weir_stair"
+   ]
+  },
+  {
+   "name": "The Great Cistern",
+   "levels": [
+    6,
+    9
+   ],
+   "pieces": [
+    "great_cistern",
+    "keepers_cell",
+    "silt_trap",
+    "great_cistern_to_silt_trap",
+    "silt_walk",
+    "keepers_door",
+    "keepers_cell_to_old_baths"
+   ]
+  },
+  {
+   "name": "Quay Street",
+   "levels": [
+    8,
+    11
+   ],
+   "pieces": [
+    "old_baths",
+    "quay_street",
+    "bakehouse",
+    "chandlery",
+    "drowned_market",
+    "low_tide_wharf",
+    "salt_store",
+    "bath_lane",
+    "bakehouse_door",
+    "chandlery_door",
+    "street_end",
+    "wharf_lane",
+    "loft_stair",
+    "smugglers_climb"
+   ]
+  },
+  {
+   "name": "The First Ossuary",
+   "levels": [
+    10,
+    13
+   ],
+   "pieces": [
+    "pilgrims_way",
+    "first_ossuary",
+    "wardens_rest",
+    "plague_shelf",
+    "kings_ward",
+    "drowned_vestry",
+    "first_ossuary_to_wardens_rest",
+    "first_ossuary_to_plague_shelf",
+    "first_ossuary_to_kings_ward",
+    "kings_ward_to_drowned_vestry",
+    "vestry_stair",
+    "basilica_undercroft"
+   ]
+  }
+ ],
+ "fittings": [
+  {
+   "kind": "mark",
+   "id": "old_sluice",
+   "at": [
+    -2388.6,
+    -24,
+    -428
+   ],
+   "name": "Ossuary seal",
+   "label": "Turn the old sluice wheel",
+   "lever": 270
+  },
+  {
+   "kind": "door",
+   "id": "ossuary_seal",
+   "at": [
+    -2475,
+    -49,
+    -424
+   ],
+   "yaw": 0,
+   "key": "old_sluice",
+   "name": "Ossuary seal"
+  },
+  {
+   "kind": "mark",
+   "id": "wharf_winch",
+   "at": [
+    -2654.6,
+    -11,
+    -468
+   ],
+   "name": "Smugglers’ door",
+   "label": "Draw the bolt",
+   "lever": 90
+  },
+  {
+   "kind": "door",
+   "id": "smugglers_door",
+   "at": [
+    -2652.4,
+    -11,
+    -492
+   ],
+   "yaw": 0,
+   "key": "wharf_winch",
+   "name": "Smugglers’ door"
+  },
+  {
+   "kind": "mark",
+   "id": "undercroft_ledger",
+   "at": [
+    -2582,
+    -36,
+    -391
+   ],
+   "name": "Shipping ledger · Eleven casks in at low tide, twelve out. Mags takes the twelfth. Nobody counts the twelfth.",
+   "label": "Read the ledger"
+  },
+  {
+   "kind": "mark",
+   "id": "undercroft_gauge",
+   "at": [
+    -2456,
+    -24,
+    -381
+   ],
+   "name": "Keeper’s gauge book · Year 214. The water rose a hand with no rain. Something down there is breathing.",
+   "label": "Read the gauge book"
+  },
+  {
+   "kind": "mark",
+   "id": "undercroft_vow",
+   "at": [
+    -2446,
+    -50,
+    -489
+   ],
+   "name": "Warden’s vow · I hold this door for Aurel until the sea gives back the lower ward.",
+   "label": "Read the vow"
+  },
+  {
+   "kind": "cache",
+   "id": "undercroft_rats",
+   "at": [
+    -2602,
+    -13,
+    -498
+   ],
+   "name": "Drain-ganger’s Sack",
+   "yaw": 135
+  },
+  {
+   "kind": "cache",
+   "id": "undercroft_keeper",
+   "at": [
+    -2447.5,
+    -24,
+    -380.5
+   ],
+   "name": "Cistern Keeper’s Locker",
+   "yaw": 200
+  },
+  {
+   "kind": "cache",
+   "id": "undercroft_loft",
+   "at": [
+    -2626,
+    -34,
+    -314
+   ],
+   "name": "The Twelfth Cask",
+   "yaw": 135
+  },
+  {
+   "kind": "cache",
+   "id": "undercroft_oven",
+   "at": [
+    -2582.5,
+    -36,
+    -431
+   ],
+   "name": "Baker’s Strongbox",
+   "yaw": 70
+  },
+  {
+   "kind": "cache",
+   "id": "undercroft_plague",
+   "at": [
+    -2534,
+    -51,
+    -469
+   ],
+   "name": "Plague-Year Alms",
+   "yaw": 180
+  },
+  {
+   "kind": "cache",
+   "id": "undercroft_vestry",
+   "at": [
+    -2436,
+    -50,
+    -549.5
+   ],
+   "name": "Vestry Chest",
+   "yaw": 330
+  }
+ ]
+}
