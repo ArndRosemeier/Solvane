@@ -724,6 +724,21 @@ fn prepare_bridges(
     Ok(())
 }
 
+/// Timber frames across the tunnels (place, heading, size of the model), as
+/// wide as the tunnel and no higher; the posts' feet a little in the floor.
+fn tunnel_frames(warren: &Warren) -> impl Iterator<Item = (Vec3, f32, f32)> {
+    warren.frame_spots().into_iter().map(|f| {
+        let FrameSpot {
+            at,
+            yaw_deg,
+            width_m,
+            height_m,
+        } = f;
+        let fit = ((width_m + 0.5) / FRAME_WIDE_M).min((height_m - 0.1) / FRAME_HIGH_M);
+        (Vec3::from_array(at) - Vec3::Y * 0.15, yaw_deg, fit)
+    })
+}
+
 impl DressingBatch {
     pub fn prepare(
         &mut self,
@@ -765,23 +780,9 @@ impl DressingBatch {
         spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
         let mut fixtures = cave_lights(&spots, looks, &mut hearths)?;
         let Hearths { rings, mut lamps, mut fires, mut blazes } = hearths;
-        // Timber frames across the tunnels, as wide as the tunnel and no
-        // higher than it; the posts' feet a little in the floor.
         if let Some(frame) = &dress.frame {
-            for f in warren.frame_spots() {
-                let FrameSpot {
-                    at,
-                    yaw_deg,
-                    width_m,
-                    height_m,
-                } = f;
-                let fit = ((width_m + 0.5) / FRAME_WIDE_M).min((height_m - 0.1) / FRAME_HIGH_M);
-                stand(
-                    frame,
-                    Vec3::from_array(at) - Vec3::Y * 0.15,
-                    yaw_deg,
-                    fit / dress.props[frame].scale,
-                );
+            for (at, yaw_deg, fit) in tunnel_frames(warren) {
+                stand(frame, at, yaw_deg, fit / dress.props[frame].scale);
             }
         }
         // The pieces placed by hand or by a hollow recipe.
@@ -841,10 +842,10 @@ impl DressingBatch {
         } else {
             None
         };
-        let mut rotors = Vec::new();
-        if let Some(mill) = &looks.tide_mill {
-            rotors = mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?;
-        }
+        let rotors = match &looks.tide_mill {
+            Some(mill) => mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?,
+            None => vec![],
+        };
         let reveal = underways::Prepared::prepare(warren, &mut solids)?;
         if let Some(view) = &reveal {
             lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
