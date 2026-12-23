@@ -35,7 +35,8 @@ fn salvage_beach_dive() {
     let data = solvane_base::repo::data();
     let land = crate::land::game_continent(data, crate::land::game_area().unwrap(), 8.).unwrap();
     let pockets = Arc::new(PocketPlan::load(data, "veridia", &land).unwrap());
-    let land = land.with_pockets(pockets);
+    let land = Arc::new(land.with_pockets(pockets));
+    waters::check_schools(&land).unwrap();
     let site = Site::locate(&land).unwrap();
     let cover = Vec3::from_array(book(&land).unwrap());
     assert!((2.3..2.8).contains(&(site.sea - cover.y)));
@@ -51,7 +52,7 @@ fn salvage_beach_dive() {
     }
     let mut world = World::new();
     let mut scene = plan.spawn(&mut world).unwrap();
-    scene.update(&mut world, cover, 0.05).unwrap();
+    scene.update(&mut world, 0.05).unwrap();
     let report = world.find_z_fighting_with(&WorldScan {
         skip_under_terrain: false,
         ..WorldScan::default()
@@ -63,10 +64,11 @@ fn salvage_beach_dive() {
         report.notes
     );
     report.assert_clean();
+    let mut school = shoal::stock(site);
     for tick in 0..300 {
         let t = tick as f32 * 0.1;
         let swimmer = site.surface() + Vec3::new(t - 15., -1., 0.);
-        for fish in &mut scene.fish {
+        for fish in &mut school {
             let (_, place) = fish.swim(t, 0.1, swimmer);
             let p = place.position;
             let clearance = place.scale * 0.35;

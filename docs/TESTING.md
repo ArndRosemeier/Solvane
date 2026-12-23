@@ -12,6 +12,12 @@ the rules for runs on Arnd's PCs. Everything here is read from the code (`game/s
 `game/src/bot.rs`, `game/src/*_check.rs`, `game/src/intent.rs`, `game/src/host.rs`); when the
 code and this page differ, the code wins: fix this page.
 
+## Open water
+
+Run `cargo test --locked -p solvane_game --lib -- land::seabed shallows:: --include-ignored --nocapture`. The survey samples every fourth cell in each direction and prints a coastal channel, its heading and totals by habitat. Set `SOLVANE_REEF_STUDIO` to an output file to export the sampled reef, plants and ground for the [camera study](../calibration/seabed/concept/README.md).
+
+For a GPU pass approach from both mouths with water breathing, swim through at mid-height and come back over the crest. Check the follow camera against the roof, collision at the sides and an unobstructed ascent at either end. Swim out of streaming range and return with a guest. Compare the rock and the clearance above it, check `hitch.log`, then revisit Salvage Beach and the siphon route. In a lake look for weed beds and silver or olive fish. Cross from deep water to shore and check for stranded fish and floating plants.
+
 ## Salvage Beach
 
 Run the [Brass Coast](BRASS_COAST.md) checks without a renderer from the repository root.

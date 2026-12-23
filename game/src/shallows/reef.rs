@@ -16,7 +16,7 @@ fn radial(angle: f32) -> Vec3 {
 
 /// Close a stack of coloured rings. Each course can follow the same folds
 /// through the body, even when the profile turns back into a hollow lip.
-pub(super) fn turned(
+pub(crate) fn turned(
     mesh: &mut Mesh,
     sides: usize,
     profile: &[(f32, f32, Color)],
@@ -61,7 +61,7 @@ pub(super) fn turned(
 
 /// Several small crowns. Long leaves stream with the current (+X), the short
 /// outer ones arch back to the sand. Red weed stays below the green canopy.
-pub(super) fn grass(seed: u64) -> EngineResult<Mesh> {
+pub(crate) fn grass(seed: u64) -> EngineResult<Mesh> {
     let mut mesh = Mesh::new();
     let mut rng = Rng::new(seed);
     let weed = rng.chance(0.55);
@@ -174,7 +174,7 @@ fn sponges(mesh: &mut Mesh, rng: &mut Rng, root: Vec3) -> EngineResult<()> {
     Ok(())
 }
 
-pub(super) fn outcrop(seed: u64) -> EngineResult<Mesh> {
+pub(crate) fn outcrop(seed: u64) -> EngineResult<Mesh> {
     let mut mesh = Mesh::new();
     let mut rng = Rng::new(seed);
     let phase = rng.range([0., TAU]);
@@ -356,4 +356,57 @@ mod tests {
             .run()
             .assert_clean();
     }
+}
+
+/// Massive scroll corals. Each cup folds back into a darker bowl. The
+/// growing edge is pale, the older underside almost purple in the water.
+pub(crate) fn plates(seed: u64) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let mut rng = Rng::new(seed);
+    let dark = rgb(83, 49, 66);
+    let rim = rgb(252, 208, 142);
+    let coral = rgb(205, 79, 51).lerp(rgb(227, 145, 54), rng.f32());
+    let phase = rng.range([0., TAU]);
+    turned(
+        &mut m,
+        13,
+        &[
+            (0.39, -0.36, dark),
+            (0.43, 0.12, dark),
+            (0.27, 0.34, coral),
+            (0.16, 0.76, dark),
+        ],
+        |p, a| p + radial(a) * 0.041 * (a * 5. + phase).sin(),
+    )?;
+    for i in 0..7 {
+        let age = i as f32 / 6.;
+        let dir = phase + 2.4 * i as f32;
+        let root = Y * (0.1 + age * 0.61) + radial(dir) * (0.29 - age * 0.18);
+        let width = rng.range([0.45, 0.61]) - 0.13 * age;
+        let color = coral.lerp(rim, rng.range([0., 0.22]));
+        turned(
+            &mut m,
+            19,
+            &[
+                (0.18, -0.095, dark),
+                (0.65, 0., coral),
+                (1., 0.18, color),
+                (0.99, 0.208, rim),
+                (0.91, 0.18, color),
+                (0.58, 0.07, coral),
+                (0.19, 0.035, dark),
+            ],
+            |p, a| {
+                let wave = (6. * a + dir).sin() + 0.52 * (a * 9. - phase).sin();
+                let r = width * (1. + wave * 0.07);
+                let edge = (a - dir).cos();
+                root + Vec3::new(
+                    p.x * r,
+                    p.y + p.length() * (wave * 0.031 + edge * 0.095),
+                    p.z * r,
+                ) + radial(dir) * p.length() * 0.16
+            },
+        )?;
+    }
+    Ok(m)
 }
