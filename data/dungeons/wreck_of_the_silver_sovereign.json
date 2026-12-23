@@ -10,10 +10,10 @@
     {"tunnel": "cave_mouth", "pin": "silver_sovereign_reef", "name": "Silver Sovereign · Broken Bow"}
   ],
   "raises": [
-    {"form": "crag", "at": [-2430, 18, 1888], "half_m": [104, 152], "batter": 0.7},
+    {"form": "crag", "at": [-2430, 19, 1888], "half_m": [116, 154], "batter": 0.7},
     {"form": "crag", "at": [-2427, 6, 1712], "half_m": [40, 26], "batter": 1.4},
-    {"form": "crag", "at": [-2434, 34, 1776], "half_m": [42, 34], "yaw_deg": 20, "batter": 0.5},
-    {"form": "crag", "at": [-2362, 29, 1864], "half_m": [36, 38], "yaw_deg": -15, "batter": 0.5},
+    {"form": "crag", "at": [-2434, 36, 1772], "half_m": [42, 38], "yaw_deg": 20, "batter": 0.5},
+    {"form": "crag", "at": [-2360, 29, 1872], "half_m": [38, 50], "yaw_deg": -15, "batter": 0.5},
     {"form": "crag", "at": [-2456, 39, 1990], "half_m": [42, 46], "yaw_deg": 35, "batter": 0.5},
     {"form": "crag", "at": [-2236, 2.4, 1622], "half_m": [7, 5.5], "yaw_deg": 34.0, "batter": 1.1},
     {"form": "crag", "at": [-2281, 2.4, 1641], "half_m": [7, 5.5], "yaw_deg": 71.39999999999999, "batter": 1.1},
@@ -22,9 +22,9 @@
   ],
   "wings": [
     {"name": "The Reef & Broken Bow", "levels": [34, 36], "pieces": ["cave_mouth", "bow_cave", "tide_garden", "tide_channel", "torn_side", "forepeak", "surgeons_walk", "sick_bay"]},
-    {"name": "The Sirens’ Bath", "levels": [35, 37], "pieces": ["sirens_stair", "baths_door", "processional", "siren_bath", "warm_flue"]},
-    {"name": "Midships & the Silver Hold", "levels": [36, 39], "pieces": ["companionway", "gun_deck", "hold_ladderway", "silver_hold", "sally_way"]},
-    {"name": "The Upturned Stern", "levels": [38, 40], "pieces": ["broken_keel", "upturned_cabin", "stern_fall", "bilge_run", "second_sky"]}
+    {"name": "The Sirens’ Bath", "levels": [35, 37], "pieces": ["sirens_stair", "baths_door", "processional", "siren_bath", "warm_flue", "ash_drop", "furnace_floor", "flooded_drain"]},
+    {"name": "Midships & the Silver Hold", "levels": [36, 39], "pieces": ["companionway", "gun_deck", "hold_ladderway", "silver_hold", "bullion_door", "bullion_room", "sally_way"]},
+    {"name": "The Upturned Stern", "levels": [38, 40], "pieces": ["broken_keel", "upturned_cabin", "stern_gallery", "chart_room", "stern_fall", "bilge_run", "second_sky"]}
   ],
   "pools": [
     {"id": "star_ash_shallows", "at": [-2383, 1784], "level": -3.62, "radius_m": 12},
@@ -42,6 +42,9 @@
     {"id": "baths_door", "kind": "chamber", "at": [-2372, -7, 1822], "size": [11, 11, 11], "pillars": [], "form": {"plan": "octagon", "roof": "dome", "ribs": 8}, "lining": "siren_bath"},
     {"id": "siren_bath", "kind": "chamber", "at": [-2364, -11, 1868], "size": [23, 22, 22], "pillars": [], "form": {"plan": "oval", "roof": "dome", "spring": 0.5, "ledges": [{"y_m": 6, "width_m": 4}]}, "lining": "siren_bath"},
     {"id": "silver_hold", "kind": "chamber", "at": [-2472, -18, 1872], "size": [14, 22, 22], "pillars": [], "form": {"plan": "lens", "roof": "flat"}},
+    {"id": "bullion_room", "kind": "chamber", "at": [-2504, -18, 1872], "size": [8, 7, 8], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+    {"id": "furnace_floor", "kind": "chamber", "at": [-2350, -14, 1914], "size": [14, 6, 12], "pillars": [[-0.66, -0.6, 1.3], [-0.66, 0, 1.3], [-0.66, 0.6, 1.3], [-0.22, -0.6, 1.3], [-0.22, 0, 1.3], [-0.22, 0.6, 1.3], [0.22, -0.6, 1.3], [0.22, 0, 1.3], [0.22, 0.6, 1.3], [0.66, -0.6, 1.3], [0.66, 0, 1.3], [0.66, 0.6, 1.3]], "form": {"plan": "box", "roof": "flat"}, "lining": "siren_bath"},
+    {"id": "chart_room", "kind": "chamber", "at": [-2393, -12, 1928], "size": [9, 10, 10], "pillars": [], "form": {"plan": "apse", "roof": "gable", "spring": 0.4}},
     {"id": "upturned_cabin", "kind": "chamber", "at": [-2427, -12, 1926], "size": [11, 13, 17], "pillars": [], "form": {"plan": "lens", "roof": "gable", "spring": 0.35}},
     {"id": "second_sky", "kind": "chamber", "at": [-2438, -22, 2004], "size": [34, 26, 28], "pillars": [], "form": {"plan": "oval", "roof": "gable", "spring": 0.4}, "rock": {"kind": "bedded", "bed_m": 2.4, "joint_m": 5, "jut": 1.0}, "lining": "tidal_reef"},
     {"id": "cave_mouth", "kind": "tunnel", "points": [[-2427, 1, 1721], [-2427, 1, 1727], [-2427, -1.5, 1748], [-2427, -1.5, 1768]], "width_m": 11, "height_m": 9, "daylight": true, "way": {"section": "cleft"}},
@@ -49,13 +52,17 @@
     {"id": "tide_channel", "kind": "tunnel", "points": [[-2427, -1.5, 1768], [-2408, -1.5, 1773], [-2396, -4, 1780], [-2383, -4, 1784]], "width_m": 7, "height_m": 6, "way": {"section": "cleft"}},
     {"id": "companionway", "kind": "tunnel", "points": [[-2427, -4, 1813], [-2427, -4, 1829], [-2427, -7, 1839], [-2427, -7, 1866]], "width_m": 6, "height_m": 5.5, "way": {"section": "square"}},
     {"id": "surgeons_walk", "kind": "tunnel", "points": [[-2427, -4, 1813], [-2436, -4, 1812], [-2449, -4, 1810], [-2457, -4, 1810]], "width_m": 5, "height_m": 4.8, "way": {"section": "square"}},
-    {"id": "sirens_stair", "kind": "tunnel", "points": [[-2383, -4, 1784], [-2380, -4, 1796], [-2374, -7, 1811], [-2372, -7, 1822]], "width_m": 7, "height_m": 6, "way": {"section": "lancet"}},
+    {"id": "sirens_stair", "kind": "tunnel", "points": [[-2383, -4, 1784], [-2380.5, -3.2, 1795], [-2374, -7, 1811], [-2372, -7, 1822]], "width_m": 7, "height_m": 6, "way": {"section": "lancet"}},
     {"id": "processional", "kind": "tunnel", "points": [[-2372, -7, 1822], [-2370, -7, 1833], [-2367, -11, 1846], [-2364, -11, 1868]], "width_m": 8, "height_m": 7, "way": {"section": "barrel"}},
     {"id": "warm_flue", "kind": "tunnel", "points": [[-2364, -11, 1868], [-2387, -11, 1872], [-2417, -7, 1874], [-2427, -7, 1866]], "width_m": 5, "height_m": 5, "way": {"section": "barrel"}},
     {"id": "hold_ladderway", "kind": "tunnel", "points": [[-2427, -7, 1866], [-2437, -7, 1856], [-2451, -9.5, 1842], [-2468, -14, 1833], [-2472, -18, 1850], [-2472, -18, 1872]], "width_m": 6, "height_m": 5.5, "way": {"section": "trapeze"}},
+    {"id": "bullion_door", "kind": "tunnel", "points": [[-2472, -18, 1872], [-2486, -17.2, 1872], [-2496, -17.2, 1872], [-2504, -18, 1872]], "width_m": 5, "height_m": 5, "way": {"section": "square"}},
+    {"id": "ash_drop", "kind": "tunnel", "points": [[-2364, -11, 1868], [-2361, -10.0, 1888.5], [-2356, -14, 1902], [-2350, -14, 1914]], "width_m": 6, "height_m": 5.5, "way": {"section": "barrel"}},
+    {"id": "flooded_drain", "kind": "tunnel", "points": [[-2350, -14, 1914], [-2364, -14, 1917], [-2384, -12, 1926], [-2393, -12, 1928]], "width_m": 6, "height_m": 5.5, "way": {"section": "round"}},
+    {"id": "stern_gallery", "kind": "tunnel", "points": [[-2393, -12, 1928], [-2402, -12, 1928], [-2416, -12, 1927], [-2427, -12, 1926]], "width_m": 6, "height_m": 5.5, "way": {"section": "trapeze"}},
     {"id": "broken_keel", "kind": "tunnel", "points": [[-2427, -7, 1866], [-2427, -7, 1893], [-2427, -12, 1909], [-2427, -12, 1926]], "width_m": 7, "height_m": 6.5, "way": {"section": "cleft"}},
     {"id": "stern_fall", "kind": "tunnel", "points": [[-2427, -12, 1926], [-2427, -12, 1943], [-2430, -22, 1977], [-2438, -22, 2004]], "width_m": 7, "height_m": 7, "way": {"section": "cleft"}},
-    {"id": "bilge_run", "kind": "tunnel", "points": [[-2472, -18, 1872], [-2472, -18, 1894], [-2474, -18.5, 1915], [-2470, -21.5, 1950], [-2462, -22, 1984], [-2438, -22, 2004]], "width_m": 6, "height_m": 5.5, "way": {"section": "round"}},
-    {"id": "sally_way", "kind": "tunnel", "points": [[-2438, -22, 2004], [-2470, -22, 2002], [-2498, -20, 1986], [-2508, -15, 1920], [-2506, -9, 1860], [-2494, -3, 1800], [-2470, -1.5, 1774], [-2447, -1.5, 1769], [-2427, -1.5, 1768]], "width_m": 6, "height_m": 5.5, "way": {"section": "cleft"}}
+    {"id": "bilge_run", "kind": "tunnel", "points": [[-2472, -18, 1872], [-2472, -17.1, 1893], [-2474, -18.5, 1915], [-2470, -21.5, 1950], [-2462, -22, 1984], [-2438, -22, 2004]], "width_m": 6, "height_m": 5.5, "way": {"section": "round"}},
+    {"id": "sally_way", "kind": "tunnel", "points": [[-2438, -22, 2004], [-2470, -22, 2002], [-2504, -20, 1984], [-2523, -15, 1920], [-2522, -9, 1860], [-2502, -3, 1800], [-2470, -1.5, 1774], [-2447, -1.5, 1769], [-2427, -1.5, 1768]], "width_m": 6, "height_m": 5.5, "way": {"section": "cleft"}}
   ]
 }
