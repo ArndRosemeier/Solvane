@@ -651,8 +651,9 @@ def load_raw(path):
     }
 
 
-def cut_off(p, tris, uv, off):
-    """Without what lies where `off` is above 0, the faces across cut along its 0."""
+def cut_off(p, tris, uv, off, shreds=0.05):
+    """Without what lies where `off` is above 0, the faces across cut along its 0;
+    nor what is left in pieces of less than `shreds` of it all."""
     p, uv, off = list(p), list(uv), list(off)
     kept, cuts = [], {}
 
@@ -679,7 +680,7 @@ def cut_off(p, tris, uv, off):
     # Shreds that hung on by what was cut go too.
     joined, corners = weld_normals(p, tris)
     label = pieces(corners, len(joined))
-    return p, tris[np.bincount(label)[label] > len(tris) * 0.05], uv
+    return p, tris[np.bincount(label)[label] > len(tris) * shreds], uv
 
 
 def new_skirt(points, tris, full, at, how):
@@ -698,6 +699,16 @@ def new_skirt(points, tris, full, at, how):
     slope, base = np.polyfit(worn[below][:, 1], full[below][:, 1], 1)
     sheet, more = drape.skirt(full[below], slope * how["from"] + base, slope * how["to"] + base, slope, how)
     return np.concatenate([points, sheet]), np.concatenate([tris, more + len(points)]), len(points)
+
+
+def lain(p, body, outer, inner, clear):
+    """A shoulder's end by the neck, from `outer` to `inner` metres off the middle,
+    drawn down to `clear` over the skin, so that it lies on what is worn there."""
+    h, n = body.height(p)
+    share = np.clip((outer - p[:, 0]) / (outer - inner), 0, 1)
+    share = share * share * (3 - 2 * share)
+    # Its two walls keep their order.
+    return p - (share * np.clip(h - clear, 0, None) * 0.75)[:, None] * n
 
 
 def shorter(p, how):
@@ -754,18 +765,49 @@ def skin_form(recipe, body):
     points, tris = reduce_to(points, tris, recipe["triangles"])
     if "rim" not in how:
         return points, tris
-    # Its open edges turned in, so that they show a thickness.
+    return rimmed(points, tris, how["rim"])
+
+
+def rimmed(points, tris, thick):
+    """With the open edges turned in, so that they show a thickness."""
+    points, tris = weld_normals(points, tris)
     n = vertex_normals(points, tris)
     e = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
     _, index, count = np.unique(np.sort(e, 1), axis=0, return_inverse=True, return_counts=True)
     e = e[count[index.reshape(-1)] == 1]
     a, b = e[:, 0], e[:, 1]
-    turned_in = points - n * how["rim"]
     c, d = len(points) + a, len(points) + b
     tris = np.concatenate([tris, np.stack([b, a, c], 1), np.stack([b, c, d], 1)])
-    points = np.concatenate([points, turned_in])
-    keep, back = np.unique(tris, return_inverse=True)
-    return points[keep], back.reshape(-1, 3)
+    return compact(np.concatenate([points, points - n * thick]), tris)
+
+
+def spread_even(value, tris, rounds):
+    """A value per point, smoothed over the mesh but nowhere made less at a peak's own ring."""
+    e = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
+    for step in range(rounds):
+        most = value.copy()
+        if step < 2:
+            np.maximum.at(most, e[:, 0], value[e[:, 1]])
+            np.maximum.at(most, e[:, 1], value[e[:, 0]])
+            value = most
+            continue
+        total = np.bincount(e[:, 0], value[e[:, 1]], len(value)) + np.bincount(e[:, 1], value[e[:, 0]], len(value))
+        value = 0.5 * value + 0.5 * total / np.maximum(np.bincount(e.reshape(-1), minlength=len(value)), 1)
+    return value
+
+
+def unwrapped(points, tris, size, padding=None):
+    """Points, triangles and texture places of a mesh, cut open into charts."""
+    atlas = xatlas.Atlas()
+    atlas.add_mesh(points.astype(np.float32), tris.astype(np.uint32), vertex_normals(points, tris).astype(np.float32))
+    chart, pack = xatlas.ChartOptions(), xatlas.PackOptions()
+    chart.max_iterations = 2
+    chart.normal_deviation_weight, chart.max_cost = 1.0, 6.0
+    pack.resolution, pack.padding, pack.bilinear = size, padding or max(2, size // 256), True
+    atlas.generate(chart, pack)
+    again, index, uv = atlas[0]
+    uv = uv * [atlas.width / max(atlas.width, atlas.height), atlas.height / max(atlas.width, atlas.height)]
+    return again, index.astype(np.int64), uv
 
 
 def tailor(name, recipe, work, body):
@@ -784,8 +826,9 @@ def tailor(name, recipe, work, body):
     big = np.bincount(label)
     tris = tris[big[label] >= recipe.get("crumb", 60)]
     for axis, low, high in recipe.get("cut", []):
-        mid = at[tris].mean(1)[:, "xyz".index(axis)]
-        tris = tris[(mid >= low) & (mid <= high)]
+        # Along the plane itself, so that the end is straight.
+        q = at[:, "xyz".index(axis)]
+        points, tris, at = cut_off(points, tris, at, np.maximum(low - q, q - high), 0)
     keep, back = np.unique(tris, return_inverse=True)
     points, at, tris = points[keep], at[keep], back.reshape(-1, 3)
     if "drawn" in recipe:
@@ -806,6 +849,8 @@ def tailor(name, recipe, work, body):
     label = pieces(tris, len(points))
     tris = tris[np.bincount(label)[label] >= recipe.get("crumb", 60) // 3]
     points, tris = reduce_to(points, tris, want)
+    if "rim" in recipe:
+        points, tris = rimmed(points, tris, recipe["rim"])
     first = None
     if "skirt" in recipe:
         points, tris, first = new_skirt(points, tris, raw["points"], lambda p: move(lay(p)), recipe["skirt"])
@@ -823,17 +868,9 @@ def tailor(name, recipe, work, body):
         points, tris = skin_form(recipe, body)
         lay = move = lambda p: p
     # Unwrap in the model's own space, where the full model lies on it.
-    atlas = xatlas.Atlas()
-    atlas.add_mesh(points.astype(np.float32), tris.astype(np.uint32), vertex_normals(points, tris).astype(np.float32))
-    chart, pack = xatlas.ChartOptions(), xatlas.PackOptions()
-    chart.max_iterations = 2
-    chart.normal_deviation_weight, chart.max_cost = 1.0, 6.0
     size = recipe.get("texture", 1024)
-    pack.resolution, pack.padding, pack.bilinear = size, max(2, size // 256), True
-    atlas.generate(chart, pack)
-    again, index, uv = atlas[0]
-    uv = uv * [atlas.width / max(atlas.width, atlas.height), atlas.height / max(atlas.width, atlas.height)]
-    points, tris = points[again], index.astype(np.int64)
+    again, tris, uv = unwrapped(points, tris, size)
+    points = points[again]
     hung = None if first is None else (again[tris] >= first).all(1)
     # Twice as fine as it is kept, so that rings and seams do not crawl.
     maps, on = bake(points, uv, tris, raw, size * 2, recipe.get("reach", 0.05))
@@ -853,6 +890,8 @@ def tailor(name, recipe, work, body):
     if recipe.get("stiff"):
         joined = made_room(joined, body, recipe["clear"])
     joined = open_out(joined, corners, body, recipe.get("clear", 0.006))
+    if "lies" in recipe:
+        joined = lain(joined, body, *recipe["lies"])
     at, normals = joined[back], vertex_normals(joined, corners)[back]
     images = [
         (picture(maps["albedo"], quality=90, subsampling=0), "image/jpeg"),

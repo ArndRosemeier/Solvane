@@ -203,7 +203,14 @@
    ],
    "keep": [],
    "strength": 0.5,
-   "texture": 512
+   "texture": 512,
+   "cut": [
+    [
+     "y",
+     1.583,
+     9
+    ]
+   ]
   },
   "sh_leather": {
    "region": "shoulder",
@@ -246,7 +253,12 @@
     ]
    ],
    "strength": 0.5,
-   "texture": 512
+   "texture": 512,
+   "lies": [
+    0.21,
+    0.12,
+    0.026
+   ]
   },
   "sh_mail": {
    "region": "shoulder",
@@ -660,7 +672,7 @@
    ]
   },
   "jerkin": {
-   "triangles": 7000,
+   "triangles": 5500,
    "layer": 3.1,
    "clear": 0.01,
    "swing": true,
@@ -677,15 +689,16 @@
     "wall": 0.012,
     "span": [
      0.655,
-     1.53
+     1.552
     ],
     "rough": 0.62,
     "mean": "#6b4530",
     "neckline": [
-     1.447,
-     1.482,
-     1.525
-    ]
+     1.44,
+     1.488,
+     1.535
+    ],
+    "trunk": 1.0
    },
    "dye": [
     "#6e3324",
@@ -700,7 +713,8 @@
     "from": 1.0,
     "to": 0.71,
     "flare": 0.03
-   }
+   },
+   "rim": 0.007
   },
   "gambeson": {
    "triangles": 8000,

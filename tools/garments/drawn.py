@@ -191,13 +191,55 @@ def worn_form(how):
         below = p[:, 1] < top
         p[below, 1] = top - (top - p[below, 1]) * (top - hem) / (top - p[:, 1].min())
     if "neckline" in how:
-        # Round in front, rising to the shoulders, higher behind.
-        front, side, back = how["neckline"]
-        rise = np.maximum((np.abs(p[:, 0]) / 0.075) ** 2 * (side - front), np.clip((0.05 - p[:, 2]) / 0.1, 0, 1) * (back - front))
-        p, tris, uv = cut_off(p, tris, uv, p[:, 1] - front - rise)
+        p, tris, uv = cut_off(p, tris, uv, in_neck(p, how["neckline"]))
     points, corners = tailor.weld_normals(p, tris)
     n = tailor.vertex_normals(points, corners)
     return (points + n * how.get("wall", 0.004))[tailor.weld_back(p)], tris, uv
+
+
+def in_neck(p, neckline):
+    """Above 0 where a neckline leaves the neck free: round in front, rising to
+    the shoulders, higher behind."""
+    front, side, back = neckline
+    rise = np.maximum((np.abs(p[:, 0]) / 0.075) ** 2 * (side - front), np.clip((0.05 - p[:, 2]) / 0.1, 0, 1) * (back - front))
+    return p[:, 1] - front - rise
+
+
+def trunk_form(how, body):
+    """A vest's form: the trunk's own skin above the waist (`trunk`), smoothed and
+    far enough out to lie over the garment `form` names, whose skirt it keeps
+    below the waist. It has no slits or folds of what it is worn over."""
+    under, corners, uv = worn_form({**how, "neckline": [9, 9, 9], "wall": 0.0})
+    waist = how["trunk"]
+    # The upper chest belongs to the head's skin: both sewn together at their edge.
+    p, tris = body.points.copy(), body.tris
+    near, i = tailor.cKDTree(p[: body.body_points]).query(p[body.body_points :])
+    p[body.body_points :][near < 0.004] = p[i[near < 0.004]]
+    p, tris = tailor.weld_normals(p, tris)
+    p, tris, _ = cut_off(p, tris, p, np.max([waist - 0.03 - p[:, 1], p[:, 1] - 1.56, past_shoulder(p, 0.03)], 0))
+    p, tris = tailor.compact(p, tris)
+    p = tailor.smoothed(p, tris, np.clip((p[:, 1] - waist + 0.03) / 0.02, 0, 1), 200)
+    n = tailor.vertex_normals(p, tris)
+    # Out over the highest of the cloth beneath round each point, evenly.
+    d, i = tailor.cKDTree(under).query(p, k=60, workers=-1)
+    way = under[i] - p[:, None]
+    high = (way * n[:, None]).sum(2)
+    aside = np.linalg.norm(way - high[..., None] * n[:, None], axis=2)
+    high = np.where((aside < 0.02) & (np.abs(high) < 0.1), high, 0).max(1)
+    p = p + n * (tailor.spread_even(high, tris, 12) + how["wall"])[:, None]
+    p = tailor.smoothed(p, tris, np.ones(len(p)), 20)
+    p, tris, _ = cut_off(p, tris, p, np.maximum(in_neck(p, how["neckline"]), past_shoulder(p, how["sleeveless"])))
+    p, tris = tailor.compact(p, tris)
+    again, tris, flat = tailor.unwrapped(p, tris, MAP, 8)
+    p = p[again]
+    for _ in range(how.get("finer", 3) - 1):
+        p, tris, flat = split(p, tris, flat)
+    under, corners, uv = cut_off(under, corners, uv, under[:, 1] - waist + 0.001)
+    joined, sides = tailor.weld_normals(under, corners)
+    under = (joined + tailor.vertex_normals(joined, sides) * 0.014)[tailor.weld_back(under)]
+    points = np.concatenate([p, under])
+    uv = np.concatenate([flat * [0.6, 1], uv * [0.4, 1] + [0.6, 0]])
+    return points, np.concatenate([tris, corners + len(p)]), uv
 
 
 def split(p, tris, uv):
@@ -286,7 +328,9 @@ def build(name, recipe, work, body):
         return finish(name, how, work, p, tris, uv, albedo, np.ones((MAP, MAP), bool))
     low, high = how["span"]
     sheet = Sheet(tailor.sheet_file(work, name), low, high, how.get("smooth", 2.0))
-    if "form" in how:
+    if "trunk" in how:
+        p, tris, uv = trunk_form(how, body)
+    elif "form" in how:
         p, tris, uv = worn_form(how)
     else:
         p, tris, uv = leg_tube(sheet, body, how)
