@@ -5666,6 +5666,33 @@ mod tests {
         assert_eq!(gl.scatter().len(), rules.len());
     }
 
+    /// One rule more than Engine takes and the game stops while loading, so
+    /// the data files are counted here without the continent they are for.
+    #[test]
+    fn the_biomes_scatter_rules_fit_the_engine() {
+        let data = solvane_base::repo::data();
+        let mut files = vec![data.join("areas/biomes/suncoast_downs.json")];
+        let biomes = std::fs::read_dir(data.join("world/veridia/biomes")).unwrap();
+        files.extend(biomes.map(|f| f.unwrap().path()));
+        let mut rules = std::collections::BTreeSet::new();
+        for file in files {
+            let biome: serde_json::Value = solvane_base::files::read_json(&file).unwrap();
+            for spec in biome["gpu_scatter"].as_array().into_iter().flatten() {
+                let mut rule = spec.as_object().unwrap().clone();
+                rule.remove("note");
+                rule.remove("roles");
+                // A rule for one region alone is never shared.
+                let home = rule.get("only_here").map(|_| file.clone());
+                rules.insert((serde_json::to_string(&rule).unwrap(), home));
+            }
+        }
+        assert!(
+            rules.len() <= MAX_SCATTER_RULES,
+            "{} different scatter rules, Engine takes {MAX_SCATTER_RULES}: share one (all but roles and note the same)",
+            rules.len()
+        );
+    }
+
     #[test]
     #[ignore = "slow: 93 ms here, too close to the 100 ms fast-test limit"]
     fn gpu_scatter_rejects_unknown_role_and_budget_overflow() {

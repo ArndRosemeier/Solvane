@@ -21,7 +21,7 @@ use engine::AlbedoMap;
 use engine::dress::{DressStyle, Dresser, Layered};
 use engine::glam::Vec4;
 use engine::prelude::*;
-use engine::AlbedoMap;
+use engine::srgb::{self, Srgb};
 use serde::Deserialize;
 use solvane_rules::inventory::Inventory;
 use solvane_rules::items::Slot;

@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.796 (2026-12-23)
+## 0.797 (2026-12-23)
 
 New clothes and armour, made in full detail.
 
@@ -14,6 +14,17 @@ New clothes and armour, made in full detail.
 - Townsfolk, guards, bandits and the noble houses wear the new clothes too.
 - The clipping baseline is measured anew. The new pieces have more points and more layers, so more of them cross out of sight, and the counts can't be compared with the old ones. Pictures of the bodies with the highest counts, at a run, show nothing coming through.
 - How they are made: `docs/GARMENTS.md` and `tools/garments/`. New calibration scene `wardrobe`: whole outfits on any people (Engine 0.482).
+
+## 0.796 (2026-12-23)
+
+Fourth round of the visual sweep: things that hung in the air, surfaces that flickered, and light from the ground.
+
+- Light bounces off the land again. Since 19 December the ground was missing from the bounce light's picture of the world, so the underside of ledges, cave walls and the foot of houses got too much sky and nothing of the ground's colour (Engine 0.483).
+- In the ten dungeons about 500 small gaps are closed: banners hang from brackets, lanterns from arms, chains link up, pipes meet their flanges, scoops touch their wheel. The terraces of the Shattered Fang no longer flicker.
+- In the towns wells, lanterns, cranes, watchtowers, beacon baskets, altars and temple domes are joined to what carries them (Engine 0.477 and 0.479), and the last flicker on shop fronts, venues and landmarks is gone. Climbing roses sit on their leaves.
+- The cage at the watch camps hangs from its tree.
+- Dry ground is strewn with broken stone instead of river pebbles.
+- New slow checks, on request only, find what hangs in the air or flickers in a town, a dungeon, an embassy or a camp without starting the game (docs/TESTING.md).
 
 ## 0.795 (2026-12-23)
 

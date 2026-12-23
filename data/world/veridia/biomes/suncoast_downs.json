@@ -124,8 +124,8 @@
   },
   "gpu_scatter": [
     {
-      "note": "White and grey flints on the chalk track, its verges and the chalk screes (the patch's pebble rule, so they share one Engine rule).",
-      "kind": "pebble",
+      "note": "White and grey flints on the chalk track, its verges and the chalk screes (broken, never round; the patch's rule, so they share one Engine rule).",
+      "kind": "shard",
       "roles": [
         "road",
         "verge",

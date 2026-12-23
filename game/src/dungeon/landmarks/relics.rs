@@ -97,7 +97,7 @@ impl Casting {
             }
             jewel(&mut self.light, c - d * 1.45, 0.39, cold())?;
         }
-        hoop(&mut self.bronze, Y * 14., X, Z, 10.4, 0.28, gold())?;
+        hoop(&mut self.bronze, Y * 14., X, Z, 10.2, 0.28, gold())?;
         self.lamps.push((Y * 6., cold(), 4., 16.));
         Ok(())
     }
@@ -117,7 +117,7 @@ impl Casting {
                     0.34,
                     gold(),
                 )?;
-                self.banner(top, 2.4, rgb(47, 74, 130))?;
+                self.banner(top, 0., 2.4, rgb(47, 74, 130))?;
                 jewel(&mut self.light, top - Z * 0.61, 0.5, blue)?;
             }
         }
@@ -138,7 +138,8 @@ impl Casting {
             self.pier(foot, 14., 2.45)?;
             let shoulder = foot + Y * 14.;
             self.crystal(shoulder, 1.65, blue)?;
-            self.banner(shoulder - Z * 2.18 - Y * 0.9, 2.7, rgb(41, 65, 113))?;
+            let hung = shoulder - Z * 2.18 - Y * 0.9;
+            self.banner(hung, -2.18, 2.7, rgb(41, 65, 113))?;
             for j in 0..3 {
                 let p = shoulder - Y * (4. + j as f32 * 0.86);
                 beam(
@@ -162,7 +163,13 @@ impl Casting {
             let p = lintel + X * (i as f32 * 1.28);
             let tip = p + Y * (8. - (i as f32).abs() * 1.36);
             beam(&mut self.bronze, p, tip, 1.3, iron())?;
-            beam(&mut self.light, p - Z * 0.68, tip - Z * 0.68, 0.11, blue)?;
+            beam(
+                &mut self.light,
+                p - Z * 0.68 + Y * 0.03,
+                tip - Z * 0.68,
+                0.11,
+                blue,
+            )?;
             jewel(&mut self.bronze, tip, 0.82, gold())?;
         }
         let seal = back + Y * 8.6;
@@ -207,7 +214,7 @@ impl Casting {
                 if hoard {
                     hoop(&mut self.bronze, mid, X, Z, 2.31, 0.3, gold())?;
                     for j in 0..4 {
-                        let p = tip - Y * (0.62 + j as f32 * 0.61);
+                        let p = tip - Y * (0.62 + j as f32 * 0.67);
                         hoop(
                             &mut self.bronze,
                             p,

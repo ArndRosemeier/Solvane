@@ -177,32 +177,32 @@
       "seed": 403
     },
     {
-      "note": "Mushrooms in damp meadow pockets (the patch's mushroom rule).",
+      "note": "Mushrooms in damp meadow pockets (Oakhaven's rule, shared).",
       "kind": "mushroom",
       "roles": [
         "scrub"
       ],
       "min_layer_weight": 0.45,
-      "density": 0.14,
-      "spacing_m": 1.1,
+      "density": 0.24,
+      "spacing_m": 0.95,
       "scale": [
         0.65,
-        1.3
+        1.35
       ],
-      "reach_m": 20.0,
-      "max_slope": 0.42,
-      "clump_m": 6.0,
-      "clump_strength": 0.85,
+      "reach_m": 22.0,
+      "max_slope": 0.45,
+      "clump_m": 5.0,
+      "clump_strength": 0.78,
       "colors": [
-        "#B39670",
-        "#7D5B3C"
+        "#A98760",
+        "#724E32"
       ],
       "roughness": 0.68,
       "wind": 0.0,
-      "seed": 405
+      "seed": 103
     },
     {
-      "note": "Pebbles on the lanes and stream beds (the patch's pebble rule).",
+      "note": "Pebbles on the lanes and stream beds (worn by water; the river regions share it).",
       "kind": "pebble",
       "roles": [
         "road",

@@ -40,7 +40,9 @@ pub(super) fn road(m: &mut Casting, p: Vec3, rng: &mut Rng) -> EngineResult<()> 
             m.enamel.add_box(a + Y * 2.04, cap * 2., jade())?;
             m.stops.push((a + Y * 2.04, cap));
             for i in 0..9 {
-                let edge = a - X * 11.4 + Y * 2.33 + Z * rng.range([-half.z, half.z]);
+                // The four strands of ivy take up the last metre.
+                let along = rng.range([-half.z, half.z - 1.05]);
+                let edge = a - X * 11.4 + Y * 2.33 + Z * along;
                 ivy(m, edge, rng, Z)?;
                 if i % 2 == 0 {
                     let size = v(3.2, rng.range([0.6, 3.8]), 3.3);
@@ -119,7 +121,7 @@ fn buttress(m: &mut Casting, foot: Vec3, rng: &mut Rng) -> EngineResult<()> {
             )?;
             ivy(
                 m,
-                face + Y * 1.9 + Z * k * rng.range([1.7, 3.2]) - X * 0.4,
+                face + Y * 1.9 + Z * (k * 0.95 - 0.5 + rng.range([-0.25, 0.25])) - X * 0.3,
                 rng,
                 Z,
             )?;

@@ -29,6 +29,8 @@ use solvane_rules::world_rules::SpotKind;
 
 #[path = "encampment.rs"]
 mod encampment;
+#[cfg(test)]
+mod faults;
 mod fieldwork;
 mod layout;
 mod outposts;

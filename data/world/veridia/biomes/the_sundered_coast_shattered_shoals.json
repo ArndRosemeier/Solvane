@@ -82,10 +82,9 @@
   },
   "gpu_scatter": [
     {
-      "note": "Stones on the paths, screes and rock tops (the Suncoast pebble rule, shared).",
-      "kind": "pebble",
+      "note": "Broken stone on the screes and rock tops (the Suncoast's rule, shared). The paths are the Vale's earth lanes and have its pebbles.",
+      "kind": "shard",
       "roles": [
-        "road",
         "verge",
         "talus",
         "top"
