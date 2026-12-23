@@ -33,6 +33,8 @@ mod chalk;
 pub use chalk::ChalkWindow;
 #[cfg(test)]
 pub(crate) mod columns;
+#[cfg(test)]
+mod faults;
 mod foliage;
 pub(crate) mod fracture;
 mod gnollcrag;
@@ -99,6 +101,8 @@ pub fn spawn_land(
 pub enum Footing {
     /// Walked through: a shrub.
     None,
+    /// A fallen log, stepped over: from its middle line to its bark (m).
+    Log { radius: f32 },
     /// A tree: its trunk's radius, and how high the trunk counts (m).
     Trunk { radius: f32, height: f32 },
     /// A rock: how far it reaches from its middle near the ground, and its top (m).
@@ -1269,11 +1273,20 @@ pub struct Models {
 }
 
 impl Models {
+    /// How thick a fallen log is, from its middle line to the bark (m, at
+    /// scale 1); `None` for anything else.
+    pub fn log_radius(&self, model: LodId) -> Option<f32> {
+        match *self.footing.get(&model)? {
+            Footing::Log { radius } => Some(radius),
+            _ => None,
+        }
+    }
+
     /// What stops a walker where `model` stands at `place`: a tree's trunk,
     /// a rock (low ones are stepped over); `None` for shrubs.
     pub fn solid(&self, model: LodId, place: &Place) -> Option<Solid> {
         match *self.footing.get(&model)? {
-            Footing::None => None,
+            Footing::None | Footing::Log { .. } => None,
             Footing::Trunk { radius, height } => Some(Solid::trunk(place, radius, height)),
             Footing::Rock { foot, height } => {
                 let tall = height * place.scale * place.stretch.y.abs() * 0.8;
@@ -1633,8 +1646,10 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
 fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
     let footing = |t: &TreeModel| match name {
         // One steps over a log (and the trunk solid is upright).
-        "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
-        | "birch_log" | "fern" | "reed" => Footing::None,
+        "pine_log" | "oak_log" | "mossy_oak_log" | "birch_log" => Footing::Log {
+            radius: t.trunk_radius,
+        },
+        "shrub" | "dry_shrub" | "rust_shrub" | "fern" | "reed" => Footing::None,
         "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
             radius: t.trunk_radius,
             height: t.height,
