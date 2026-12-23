@@ -2,24 +2,11 @@
   "name": "Soul-Heart Flare",
   "power_size": 0.0,
   "layers": [
-    { "phase": "cast", "at": "target_feet", "kind": "sigil", "shape": "ring",
-      "offset": [0, 0.22, 0], "radius": [3.4, 0.48], "width": 0.042, "color": "#a77bff",
-      "glow": [1.9, 4.0], "fade_in": 0.12, "fade_out": 0.06 },
-    { "phase": "cast", "at": "target_feet", "kind": "sigil", "shape": "ring",
-      "offset": [0, 0.55, 0], "radius": [2.4, 0.36], "width": 0.025, "color": "#fa89dc",
-      "glow": [1.4, 3.8], "delay": 1.2, "fade_in": 0.18, "fade_out": 0.08 },
-    { "phase": "cast", "at": "target", "kind": "light", "color": "#a77bff",
-      "intensity": [4.5, 4.5], "range": 6.0, "fade_in": 2.8, "fade_out": 0.12 },
-    { "phase": "cast", "at": "target_feet", "kind": "particles", "silhouette": "wisp",
-      "color": "#7d43fc", "end_color": "#fecbff", "additive": true, "alpha": [0.85, 0.26],
-      "ring": true, "spread": [0.51, 0.14, 0.51], "velocity": [0, 1.65, 0], "jitter": [0.18, 0.41, 0.18],
-      "rate": 14, "lifetime": 1.05, "size": 0.16, "size_over_life": "fade_in_out", "glow": 2.8 },
-    { "phase": "impact", "at": "target_feet", "kind": "sigil", "shape": "ring",
-      "offset": [0, 0.43, 0], "radius": [0.32, 9.0], "width": 0.059, "color": "#dfb9ff",
-      "glow": [4.8, 0.2], "duration": 0.5, "fade_out": 0.18 },
-    { "phase": "impact", "at": "target", "kind": "particles", "silhouette": "wisp",
-      "burst": 18, "color": "#fff3ff", "end_color": "#8f30ff", "additive": true,
-      "spread": [0.32, 0.12, 0.32], "ring": true, "velocity": [0, -0.75, 0], "jitter": [4.8, 0.6, 4.8],
-      "size": 0.24, "lifetime": 0.82, "spin": 1.75, "alpha": [0.92, 0], "glow": 2.4 }
+    {"phase": "cast", "at": "target_feet", "offset": [0, 0.05, 0], "fade_in": 0.5, "fade_out": 0.35, "kind": "sigil", "shape": "seal", "art": "moon", "radius": [3.4, 1.0], "color": "#a77bff", "glow": [1.6, 3.4], "spin": 0.1, "drape": 0.6},
+    {"phase": "cast", "at": "target_feet", "kind": "sigil", "shape": "ring", "offset": [0, 0.55, 0], "radius": [2.4, 0.36], "width": 0.025, "color": "#fa89dc", "glow": [1.4, 3.8], "delay": 1.2, "fade_in": 0.18, "fade_out": 0.08},
+    {"phase": "cast", "at": "target", "kind": "light", "color": "#a77bff", "intensity": [4.5, 4.5], "range": 6.0, "fade_in": 2.8, "fade_out": 0.12},
+    {"phase": "cast", "at": "target_feet", "kind": "particles", "silhouette": "wisp", "color": "#7d43fc", "end_color": "#fecbff", "additive": true, "alpha": [0.85, 0.26], "ring": true, "spread": [0.51, 0.14, 0.51], "velocity": [0, 1.65, 0], "jitter": [0.18, 0.41, 0.18], "rate": 14, "lifetime": 1.05, "size": 0.16, "size_over_life": "fade_in_out", "glow": 2.8},
+    {"phase": "impact", "at": "target_feet", "kind": "sigil", "shape": "ring", "offset": [0, 0.43, 0], "radius": [0.32, 9.0], "width": 0.059, "color": "#dfb9ff", "glow": [4.8, 0.2], "duration": 0.5, "fade_out": 0.18},
+    {"phase": "impact", "at": "target", "kind": "particles", "silhouette": "wisp", "burst": 18, "color": "#fff3ff", "end_color": "#8f30ff", "additive": true, "spread": [0.32, 0.12, 0.32], "ring": true, "velocity": [0, -0.75, 0], "jitter": [4.8, 0.6, 4.8], "size": 0.24, "lifetime": 0.82, "spin": 1.75, "alpha": [0.92, 0], "glow": 2.4}
   ]
 }

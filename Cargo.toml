@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["base", "calibration/plate07", "calibration/closeup", "calibration/patch", "calibration/continent", "calibration/bridges", "calibration/gnollcrag", "calibration/humanoids", "calibration/hair_showroom", "calibration/faces", "calibration/wardrobe", "calibration/loading", "calibration/bestiary", "calibration/duskhollow_creatures", "calibration/elementals", "areas", "game", "rules", "sim", "coop", "server", "song", "song/web"]
+members = ["base", "calibration/plate07", "calibration/closeup", "calibration/patch", "calibration/continent", "calibration/bridges", "calibration/gnollcrag", "calibration/humanoids", "calibration/hair_showroom", "calibration/faces", "calibration/wardrobe", "calibration/loading", "calibration/bestiary", "calibration/duskhollow_creatures", "calibration/elementals", "calibration/spell_effects", "areas", "game", "rules", "sim", "coop", "server", "song", "song/web"]
 
 [workspace.package]
 edition = "2021"

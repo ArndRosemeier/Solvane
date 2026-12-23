@@ -2,15 +2,9 @@
   "name": "Scalding steam",
   "power_size": 0.0,
   "layers": [
-    { "phase": "cast", "at": "target_feet", "kind": "sigil", "shape": "ring",
-      "offset": [0, 0.13, 0], "radius": [6, 6], "width": 0.048, "color": "#ff9839",
-      "glow": [1.4, 3.2], "fade_in": 0.12, "fade_out": 0.08 },
-    { "phase": "cast", "at": "target_feet", "kind": "particles", "silhouette": "wisp",
-      "spread": [0.73, 0.2, 0.73], "ring": true, "velocity": [0, 1.55, 0], "jitter": [0.35, 0.5, 0.35],
-      "rate": 14, "lifetime": 1.13, "size": 0.23, "size_over_life": "fade_in_out",
-      "color": "#ff8e31", "end_color": "#fff9db", "additive": true, "glow": 1.75 },
-    { "phase": "impact", "at": "target_feet", "kind": "sigil", "shape": "ring",
-      "offset": [0, 0.32, 0], "radius": [0.34, 6], "width": 0.12, "color": "#ffdfaa",
-      "glow": [3.8, 0.22], "duration": 0.57, "fade_out": 0.18 }
+    {"phase": "cast", "at": "target_feet", "kind": "sigil", "shape": "ring", "offset": [0, 0.13, 0], "radius": [6, 6], "width": 0.048, "color": "#ff9839", "glow": [1.4, 3.2], "fade_in": 0.12, "fade_out": 0.08},
+    {"phase": "cast", "at": "target_feet", "kind": "particles", "silhouette": "wisp", "spread": [0.73, 0.2, 0.73], "ring": true, "velocity": [0, 1.55, 0], "jitter": [0.35, 0.5, 0.35], "rate": 14, "lifetime": 1.13, "size": 0.23, "size_over_life": "fade_in_out", "color": "#ff8e31", "end_color": "#fff9db", "additive": true, "glow": 1.75},
+    {"phase": "impact", "at": "target_feet", "kind": "sigil", "shape": "ring", "offset": [0, 0.32, 0], "radius": [0.34, 6], "width": 0.12, "color": "#ffdfaa", "glow": [3.8, 0.22], "duration": 0.57, "fade_out": 0.18},
+    {"phase": "cast", "at": "target_feet", "offset": [0, 0.05, 0], "fade_in": 0.6, "fade_out": 0.35, "kind": "sigil", "shape": "seal", "art": "ember", "radius": [5.85, 5.85], "color": "#ff9839", "glow": [0.9, 2.2], "spin": 0.04, "drape": 0.9}
   ]
 }

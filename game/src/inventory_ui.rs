@@ -172,14 +172,19 @@ impl InventoryUi {
     /// The icon of an item base or goods id, relative to the skin folder.
     fn icon(&mut self, base: &str) -> Option<String> {
         let dir = self.dir.clone();
-        let made = self.looks.as_ref().map(|l| l.item_icon(base));
+        let of_base = crate::item_view::base_of_icon(base);
+        let made = [base, of_base].map(|b| self.looks.as_ref().map(|l| l.item_icon(b)));
         self.icons
             .entry(base.to_string())
             .or_insert_with(|| {
                 let trophy = crate::item_view::trophy_icon(base);
                 crate::item_view::rune_icon(base)
                     .into_iter()
-                    .chain(made.and_then(|m| m.strip_prefix("ui/").map(str::to_string)))
+                    .chain(
+                        made.iter()
+                            .flatten()
+                            .filter_map(|m| m.strip_prefix("ui/").map(str::to_string)),
+                    )
                     .chain(trophy)
                     .find(|p| dir.join(p).exists())
             })

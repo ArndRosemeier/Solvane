@@ -24,17 +24,15 @@ fn signal(distance: Option<f32>, radius: f32) -> f32 {
 }
 
 impl Glimmer {
+    /// Puts an enchantment's sheen on a metal part (grips stay as they are).
     pub fn finish(&mut self, rules: &Rules, looks: &Enchantments, item: &Item, mesh: &mut Mesh) {
         let cap = rules.items.rarities[&item.rarity].emissive_cap;
         if cap <= 0. || item.aspect.is_none() {
             return;
         }
         let mut mat = mesh.surface_material();
-        // Keep authored lights and wooden grips intact.
-        if mat.emission > 0.
-            || mat.glow_channel != 0
-            || mat.profile == SurfaceMaterial::WOOD.profile
-        {
+        // Keep authored lights intact.
+        if mat.emission > 0. || mat.glow_channel != 0 {
             return;
         }
         let seeker = self.local && rules.aspect_tags(item).any(|tag| tag == "treasure_seeker");
@@ -124,14 +122,14 @@ fn seeker_works_on_real_blades_at_every_tier() {
             .and_then(|d| d.one())
             .unwrap();
         item.aspect = Some(aspect.id.clone());
-        for tier in 1..=3 {
+        for tier in 1..=6 {
             let file = looks.held_model(&base.id, tier).unwrap();
             let mut model = read_model(root, &file).unwrap();
             let mut glimmer = Glimmer {
                 local: true,
                 ..Default::default()
             };
-            for part in &mut model.parts {
+            for (part, _) in model.parts.iter_mut().zip(&model.metal).filter(|(_, m)| **m) {
                 glimmer.finish(&rules, &looks.enchantments, &item, part);
             }
             assert!(

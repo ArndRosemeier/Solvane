@@ -1,0 +1,1064 @@
+{
+ "longsword_t1": {
+  "size": "1920x640",
+  "prompt": "A longsword: straight double-edged blade with a fuller, crossguard, one-handed grip, pommel. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "longsword_t2": {
+  "size": "1920x640",
+  "prompt": "A longsword: straight double-edged blade with a fuller, crossguard, one-handed grip, pommel. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "longsword_t3": {
+  "size": "1920x640",
+  "prompt": "A longsword: straight double-edged blade with a fuller, crossguard, one-handed grip, pommel. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "longsword_t4": {
+  "size": "1920x640",
+  "prompt": "A longsword: straight double-edged blade with a fuller, crossguard, one-handed grip, pommel. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "longsword_t5": {
+  "size": "1920x640",
+  "prompt": "A longsword: straight double-edged blade with a fuller, crossguard, one-handed grip, pommel. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "longsword_t6": {
+  "size": "1920x640",
+  "prompt": "A longsword: straight double-edged blade with a fuller, crossguard, one-handed grip, pommel. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "short_sword_t1": {
+  "size": "1920x640",
+  "prompt": "A short sword (arming sword, gladius length): broad straight double-edged leaf-pointed blade, compact crossguard, one-handed grip, pommel. The grip takes one sixth of the length. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "short_sword_t2": {
+  "size": "1920x640",
+  "prompt": "A short sword (arming sword, gladius length): broad straight double-edged leaf-pointed blade, compact crossguard, one-handed grip, pommel. The grip takes one sixth of the length. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "short_sword_t3": {
+  "size": "1920x640",
+  "prompt": "A short sword (arming sword, gladius length): broad straight double-edged leaf-pointed blade, compact crossguard, one-handed grip, pommel. The grip takes one sixth of the length. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "short_sword_t4": {
+  "size": "1920x640",
+  "prompt": "A short sword (arming sword, gladius length): broad straight double-edged leaf-pointed blade, compact crossguard, one-handed grip, pommel. The grip takes one sixth of the length. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "short_sword_t5": {
+  "size": "1920x640",
+  "prompt": "A short sword (arming sword, gladius length): broad straight double-edged leaf-pointed blade, compact crossguard, one-handed grip, pommel. The grip takes one sixth of the length. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "short_sword_t6": {
+  "size": "1920x640",
+  "prompt": "A short sword (arming sword, gladius length): broad straight double-edged leaf-pointed blade, compact crossguard, one-handed grip, pommel. The grip takes one sixth of the length. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "greatsword_t1": {
+  "size": "1920x640",
+  "prompt": "A two-handed greatsword: very long broad straight double-edged blade with a ricasso and fuller, wide crossguard, long two-handed grip one fifth of the whole length, pommel. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "greatsword_t2": {
+  "size": "1920x640",
+  "prompt": "A two-handed greatsword: very long broad straight double-edged blade with a ricasso and fuller, wide crossguard, long two-handed grip one fifth of the whole length, pommel. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "greatsword_t3": {
+  "size": "1920x640",
+  "prompt": "A two-handed greatsword: very long broad straight double-edged blade with a ricasso and fuller, wide crossguard, long two-handed grip one fifth of the whole length, pommel. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "greatsword_t4": {
+  "size": "1920x640",
+  "prompt": "A two-handed greatsword: very long broad straight double-edged blade with a ricasso and fuller, wide crossguard, long two-handed grip one fifth of the whole length, pommel. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "greatsword_t5": {
+  "size": "1920x640",
+  "prompt": "A two-handed greatsword: very long broad straight double-edged blade with a ricasso and fuller, wide crossguard, long two-handed grip one fifth of the whole length, pommel. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "greatsword_t6": {
+  "size": "1920x640",
+  "prompt": "A two-handed greatsword: very long broad straight double-edged blade with a ricasso and fuller, wide crossguard, long two-handed grip one fifth of the whole length, pommel. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "dirk_t1": {
+  "size": "1920x640",
+  "prompt": "A dagger: tapering double-edged blade, small crossguard, one-handed grip one third of the whole length, pommel. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "dirk_t2": {
+  "size": "1920x640",
+  "prompt": "A dagger: tapering double-edged blade, small crossguard, one-handed grip one third of the whole length, pommel. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "dirk_t3": {
+  "size": "1920x640",
+  "prompt": "A dagger: tapering double-edged blade, small crossguard, one-handed grip one third of the whole length, pommel. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "dirk_t4": {
+  "size": "1920x640",
+  "prompt": "A dagger: tapering double-edged blade, small crossguard, one-handed grip one third of the whole length, pommel. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "dirk_t5": {
+  "size": "1920x640",
+  "prompt": "A dagger: tapering double-edged blade, small crossguard, one-handed grip one third of the whole length, pommel. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "dirk_t6": {
+  "size": "1920x640",
+  "prompt": "A dagger: tapering double-edged blade, small crossguard, one-handed grip one third of the whole length, pommel. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "rapier_t1": {
+  "size": "1920x640",
+  "prompt": "A rapier: extremely long slender narrow straight blade, a swept hilt of a few thin curved bars close around the grip, straight quillons, slim grip, pommel. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "rapier_t2": {
+  "size": "1920x640",
+  "prompt": "A rapier: extremely long slender narrow straight blade, a swept hilt of a few thin curved bars close around the grip, straight quillons, slim grip, pommel. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "rapier_t3": {
+  "size": "1920x640",
+  "prompt": "A rapier: extremely long slender narrow straight blade, a swept hilt of a few thin curved bars close around the grip, straight quillons, slim grip, pommel. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "rapier_t4": {
+  "size": "1920x640",
+  "prompt": "A rapier: extremely long slender narrow straight blade, a swept hilt of a few thin curved bars close around the grip, straight quillons, slim grip, pommel. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "rapier_t5": {
+  "size": "1920x640",
+  "prompt": "A rapier: extremely long slender narrow straight blade, a swept hilt of a few thin curved bars close around the grip, straight quillons, slim grip, pommel. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "rapier_t6": {
+  "size": "1920x640",
+  "prompt": "A rapier: extremely long slender narrow straight blade, a swept hilt of a few thin curved bars close around the grip, straight quillons, slim grip, pommel. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "scimitar_t1": {
+  "size": "1920x640",
+  "prompt": "A scimitar: single-edged curved blade widening before the point, the convex cutting edge facing DOWN and the point curving UP, short crossguard, slightly bent grip, pommel cap. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "scimitar_t2": {
+  "size": "1920x640",
+  "prompt": "A scimitar: single-edged curved blade widening before the point, the convex cutting edge facing DOWN and the point curving UP, short crossguard, slightly bent grip, pommel cap. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "scimitar_t3": {
+  "size": "1920x640",
+  "prompt": "A scimitar: single-edged curved blade widening before the point, the convex cutting edge facing DOWN and the point curving UP, short crossguard, slightly bent grip, pommel cap. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "scimitar_t4": {
+  "size": "1920x640",
+  "prompt": "A scimitar: single-edged curved blade widening before the point, the convex cutting edge facing DOWN and the point curving UP, short crossguard, slightly bent grip, pommel cap. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "scimitar_t5": {
+  "size": "1920x640",
+  "prompt": "A scimitar: single-edged curved blade widening before the point, the convex cutting edge facing DOWN and the point curving UP, short crossguard, slightly bent grip, pommel cap. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "scimitar_t6": {
+  "size": "1920x640",
+  "prompt": "A scimitar: single-edged curved blade widening before the point, the convex cutting edge facing DOWN and the point curving UP, short crossguard, slightly bent grip, pommel cap. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "throwing_knife_t1": {
+  "size": "1920x640",
+  "prompt": "A throwing knife: compact leaf-shaped double-edged blade, no guard, slim wrapped handle one third of the length, small ring at the handle end. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "throwing_knife_t2": {
+  "size": "1920x640",
+  "prompt": "A throwing knife: compact leaf-shaped double-edged blade, no guard, slim wrapped handle one third of the length, small ring at the handle end. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "throwing_knife_t3": {
+  "size": "1920x640",
+  "prompt": "A throwing knife: compact leaf-shaped double-edged blade, no guard, slim wrapped handle one third of the length, small ring at the handle end. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "throwing_knife_t4": {
+  "size": "1920x640",
+  "prompt": "A throwing knife: compact leaf-shaped double-edged blade, no guard, slim wrapped handle one third of the length, small ring at the handle end. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "throwing_knife_t5": {
+  "size": "1920x640",
+  "prompt": "A throwing knife: compact leaf-shaped double-edged blade, no guard, slim wrapped handle one third of the length, small ring at the handle end. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "throwing_knife_t6": {
+  "size": "1920x640",
+  "prompt": "A throwing knife: compact leaf-shaped double-edged blade, no guard, slim wrapped handle one third of the length, small ring at the handle end. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "hand_axe_t1": {
+  "size": "1920x900",
+  "prompt": "A one-handed battle axe: bearded head whose cutting edge faces straight DOWN, a small flat poll on top, slightly curved haft, wrapped grip. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "hand_axe_t2": {
+  "size": "1920x900",
+  "prompt": "A one-handed battle axe: bearded head whose cutting edge faces straight DOWN, a small flat poll on top, slightly curved haft, wrapped grip. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "hand_axe_t3": {
+  "size": "1920x900",
+  "prompt": "A one-handed battle axe: bearded head whose cutting edge faces straight DOWN, a small flat poll on top, slightly curved haft, wrapped grip. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "hand_axe_t4": {
+  "size": "1920x900",
+  "prompt": "A one-handed battle axe: bearded head whose cutting edge faces straight DOWN, a small flat poll on top, slightly curved haft, wrapped grip. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "hand_axe_t5": {
+  "size": "1920x900",
+  "prompt": "A one-handed battle axe: bearded head whose cutting edge faces straight DOWN, a small flat poll on top, slightly curved haft, wrapped grip. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "hand_axe_t6": {
+  "size": "1920x900",
+  "prompt": "A one-handed battle axe: bearded head whose cutting edge faces straight DOWN, a small flat poll on top, slightly curved haft, wrapped grip. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "throwing_axe_t1": {
+  "size": "1920x900",
+  "prompt": "A small throwing axe (francisca): upswept slim head whose cutting edge faces straight DOWN, short straight haft, wrapped grip. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "throwing_axe_t2": {
+  "size": "1920x900",
+  "prompt": "A small throwing axe (francisca): upswept slim head whose cutting edge faces straight DOWN, short straight haft, wrapped grip. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "throwing_axe_t3": {
+  "size": "1920x900",
+  "prompt": "A small throwing axe (francisca): upswept slim head whose cutting edge faces straight DOWN, short straight haft, wrapped grip. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "throwing_axe_t4": {
+  "size": "1920x900",
+  "prompt": "A small throwing axe (francisca): upswept slim head whose cutting edge faces straight DOWN, short straight haft, wrapped grip. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "throwing_axe_t5": {
+  "size": "1920x900",
+  "prompt": "A small throwing axe (francisca): upswept slim head whose cutting edge faces straight DOWN, short straight haft, wrapped grip. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "throwing_axe_t6": {
+  "size": "1920x900",
+  "prompt": "A small throwing axe (francisca): upswept slim head whose cutting edge faces straight DOWN, short straight haft, wrapped grip. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "greataxe_t1": {
+  "size": "1920x900",
+  "prompt": "A long two-handed double-bitted greataxe: two large crescent blades, one edge facing straight DOWN and the other straight UP, symmetrical, on a long straight haft about five times as long as the head, a short spike on top at the right end, wrapped at two places. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "greataxe_t2": {
+  "size": "1920x900",
+  "prompt": "A long two-handed double-bitted greataxe: two large crescent blades, one edge facing straight DOWN and the other straight UP, symmetrical, on a long straight haft about five times as long as the head, a short spike on top at the right end, wrapped at two places. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "greataxe_t3": {
+  "size": "1920x900",
+  "prompt": "A long two-handed double-bitted greataxe: two large crescent blades, one edge facing straight DOWN and the other straight UP, symmetrical, on a long straight haft about five times as long as the head, a short spike on top at the right end, wrapped at two places. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "greataxe_t4": {
+  "size": "1920x900",
+  "prompt": "A long two-handed double-bitted greataxe: two large crescent blades, one edge facing straight DOWN and the other straight UP, symmetrical, on a long straight haft about five times as long as the head, a short spike on top at the right end, wrapped at two places. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "greataxe_t5": {
+  "size": "1920x900",
+  "prompt": "A long two-handed double-bitted greataxe: two large crescent blades, one edge facing straight DOWN and the other straight UP, symmetrical, on a long straight haft about five times as long as the head, a short spike on top at the right end, wrapped at two places. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "greataxe_t6": {
+  "size": "1920x900",
+  "prompt": "A long two-handed double-bitted greataxe: two large crescent blades, one edge facing straight DOWN and the other straight UP, symmetrical, on a long straight haft about five times as long as the head, a short spike on top at the right end, wrapped at two places. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "halberd_t1": {
+  "size": "1920x640",
+  "prompt": "A very long halberd polearm: at the right end a long spear point, below it an axe blade whose edge faces straight DOWN and a back spike pointing UP, langets, a long thin straight wooden shaft that is most of the length, iron butt cap at the left end. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "halberd_t2": {
+  "size": "1920x640",
+  "prompt": "A very long halberd polearm: at the right end a long spear point, below it an axe blade whose edge faces straight DOWN and a back spike pointing UP, langets, a long thin straight wooden shaft that is most of the length, iron butt cap at the left end. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "halberd_t3": {
+  "size": "1920x640",
+  "prompt": "A very long halberd polearm: at the right end a long spear point, below it an axe blade whose edge faces straight DOWN and a back spike pointing UP, langets, a long thin straight wooden shaft that is most of the length, iron butt cap at the left end. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "halberd_t4": {
+  "size": "1920x640",
+  "prompt": "A very long halberd polearm: at the right end a long spear point, below it an axe blade whose edge faces straight DOWN and a back spike pointing UP, langets, a long thin straight wooden shaft that is most of the length, iron butt cap at the left end. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "halberd_t5": {
+  "size": "1920x640",
+  "prompt": "A very long halberd polearm: at the right end a long spear point, below it an axe blade whose edge faces straight DOWN and a back spike pointing UP, langets, a long thin straight wooden shaft that is most of the length, iron butt cap at the left end. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "halberd_t6": {
+  "size": "1920x640",
+  "prompt": "A very long halberd polearm: at the right end a long spear point, below it an axe blade whose edge faces straight DOWN and a back spike pointing UP, langets, a long thin straight wooden shaft that is most of the length, iron butt cap at the left end. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "scythe_t1": {
+  "size": "1920x900",
+  "prompt": "A war scythe with the handle horizontal: long gently curved wooden snath with two short wraps, and at the right end one long narrow curved blade standing at a right angle to the handle, pointing straight DOWN, its cutting edge on the left inner side. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "scythe_t2": {
+  "size": "1920x900",
+  "prompt": "A war scythe with the handle horizontal: long gently curved wooden snath with two short wraps, and at the right end one long narrow curved blade standing at a right angle to the handle, pointing straight DOWN, its cutting edge on the left inner side. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "scythe_t3": {
+  "size": "1920x900",
+  "prompt": "A war scythe with the handle horizontal: long gently curved wooden snath with two short wraps, and at the right end one long narrow curved blade standing at a right angle to the handle, pointing straight DOWN, its cutting edge on the left inner side. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "scythe_t4": {
+  "size": "1920x900",
+  "prompt": "A war scythe with the handle horizontal: long gently curved wooden snath with two short wraps, and at the right end one long narrow curved blade standing at a right angle to the handle, pointing straight DOWN, its cutting edge on the left inner side. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "scythe_t5": {
+  "size": "1920x900",
+  "prompt": "A war scythe with the handle horizontal: long gently curved wooden snath with two short wraps, and at the right end one long narrow curved blade standing at a right angle to the handle, pointing straight DOWN, its cutting edge on the left inner side. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "scythe_t6": {
+  "size": "1920x900",
+  "prompt": "A war scythe with the handle horizontal: long gently curved wooden snath with two short wraps, and at the right end one long narrow curved blade standing at a right angle to the handle, pointing straight DOWN, its cutting edge on the left inner side. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "warhammer_t1": {
+  "size": "1920x900",
+  "prompt": "A one-handed war hammer: a compact square hammer face pointing straight DOWN and a short curved spike pointing straight UP on one head at the right end, straight haft, wrapped grip. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "warhammer_t2": {
+  "size": "1920x900",
+  "prompt": "A one-handed war hammer: a compact square hammer face pointing straight DOWN and a short curved spike pointing straight UP on one head at the right end, straight haft, wrapped grip. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "warhammer_t3": {
+  "size": "1920x900",
+  "prompt": "A one-handed war hammer: a compact square hammer face pointing straight DOWN and a short curved spike pointing straight UP on one head at the right end, straight haft, wrapped grip. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "warhammer_t4": {
+  "size": "1920x900",
+  "prompt": "A one-handed war hammer: a compact square hammer face pointing straight DOWN and a short curved spike pointing straight UP on one head at the right end, straight haft, wrapped grip. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "warhammer_t5": {
+  "size": "1920x900",
+  "prompt": "A one-handed war hammer: a compact square hammer face pointing straight DOWN and a short curved spike pointing straight UP on one head at the right end, straight haft, wrapped grip. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "warhammer_t6": {
+  "size": "1920x900",
+  "prompt": "A one-handed war hammer: a compact square hammer face pointing straight DOWN and a short curved spike pointing straight UP on one head at the right end, straight haft, wrapped grip. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "maul_t1": {
+  "size": "1920x900",
+  "prompt": "A two-handed maul: a huge heavy block head at the right end, its two flat striking faces pointing straight UP and straight DOWN, on a long straight haft, wrapped at two places. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "maul_t2": {
+  "size": "1920x900",
+  "prompt": "A two-handed maul: a huge heavy block head at the right end, its two flat striking faces pointing straight UP and straight DOWN, on a long straight haft, wrapped at two places. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "maul_t3": {
+  "size": "1920x900",
+  "prompt": "A two-handed maul: a huge heavy block head at the right end, its two flat striking faces pointing straight UP and straight DOWN, on a long straight haft, wrapped at two places. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "maul_t4": {
+  "size": "1920x900",
+  "prompt": "A two-handed maul: a huge heavy block head at the right end, its two flat striking faces pointing straight UP and straight DOWN, on a long straight haft, wrapped at two places. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "maul_t5": {
+  "size": "1920x900",
+  "prompt": "A two-handed maul: a huge heavy block head at the right end, its two flat striking faces pointing straight UP and straight DOWN, on a long straight haft, wrapped at two places. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "maul_t6": {
+  "size": "1920x900",
+  "prompt": "A two-handed maul: a huge heavy block head at the right end, its two flat striking faces pointing straight UP and straight DOWN, on a long straight haft, wrapped at two places. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "mace_t1": {
+  "size": "1920x640",
+  "prompt": "A one-handed mace: a compact flanged head at the right end, slim socket, straight haft, wrapped grip, butt cap. The head is narrow, about one eighth of the length wide. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "mace_t2": {
+  "size": "1920x640",
+  "prompt": "A one-handed mace: a compact flanged head at the right end, slim socket, straight haft, wrapped grip, butt cap. The head is narrow, about one eighth of the length wide. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "mace_t3": {
+  "size": "1920x640",
+  "prompt": "A one-handed mace: a compact flanged head at the right end, slim socket, straight haft, wrapped grip, butt cap. The head is narrow, about one eighth of the length wide. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "mace_t4": {
+  "size": "1920x640",
+  "prompt": "A one-handed mace: a compact flanged head at the right end, slim socket, straight haft, wrapped grip, butt cap. The head is narrow, about one eighth of the length wide. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "mace_t5": {
+  "size": "1920x640",
+  "prompt": "A one-handed mace: a compact head at the right end made of six short parallel vertical flanges like a closed bulb, no horns, no hammer, no cross, slim socket, straight haft, wrapped grip, butt cap. The head is narrow, about one eighth of the length wide. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "mace_t6": {
+  "size": "1920x640",
+  "prompt": "A one-handed mace: a compact flanged head at the right end, slim socket, straight haft, wrapped grip, butt cap. The head is narrow, about one eighth of the length wide. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "scepter_t1": {
+  "size": "1920x640",
+  "prompt": "A priest's sceptre: a slim one-handed rod with a small ornate head at the right end like a closed lantern of flanges, a few turned rings, wrapped grip, end knob. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "scepter_t2": {
+  "size": "1920x640",
+  "prompt": "A priest's sceptre: a slim one-handed rod with a small ornate head at the right end like a closed lantern of flanges, a few turned rings, wrapped grip, end knob. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "scepter_t3": {
+  "size": "1920x640",
+  "prompt": "A priest's sceptre: a slim one-handed rod with a small ornate head at the right end like a closed lantern of flanges, a few turned rings, wrapped grip, end knob. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "scepter_t4": {
+  "size": "1920x640",
+  "prompt": "A priest's sceptre: a slim one-handed rod with a small ornate head at the right end like a closed lantern of flanges, a few turned rings, wrapped grip, end knob. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "scepter_t5": {
+  "size": "1920x640",
+  "prompt": "A priest's sceptre: a slim one-handed rod with a small ornate head at the right end like a closed lantern of flanges, a few turned rings, wrapped grip, end knob. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "scepter_t6": {
+  "size": "1920x640",
+  "prompt": "A priest's sceptre: a slim one-handed rod with a small ornate head at the right end like a closed lantern of flanges, a few turned rings, wrapped grip, end knob. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "club_t1": {
+  "size": "1920x640",
+  "prompt": "A heavy one-handed war club: thick tapering wooden cudgel growing wider to the right end, bound with metal bands and studs, wrapped grip. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "club_t2": {
+  "size": "1920x640",
+  "prompt": "A heavy one-handed war club: thick tapering wooden cudgel growing wider to the right end, bound with metal bands and studs, wrapped grip. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "club_t3": {
+  "size": "1920x640",
+  "prompt": "A heavy one-handed war club: thick tapering wooden cudgel growing wider to the right end, bound with metal bands and studs, wrapped grip. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "club_t4": {
+  "size": "1920x640",
+  "prompt": "A heavy one-handed war club: thick tapering wooden cudgel growing wider to the right end, bound with metal bands and studs, wrapped grip. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "club_t5": {
+  "size": "1920x640",
+  "prompt": "A heavy one-handed war club: thick tapering wooden cudgel growing wider to the right end, bound with metal bands and studs, wrapped grip. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "club_t6": {
+  "size": "1920x640",
+  "prompt": "A heavy one-handed war club: thick tapering wooden cudgel growing wider to the right end, bound with metal bands and studs, wrapped grip. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "hand_torch_t1": {
+  "size": "1920x640",
+  "prompt": "An unlit torch: a wooden handle with a wrapped grip and at the right end a thick bundle of pitch-soaked charred cloth bound with metal bands, no flame. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "hand_torch_t2": {
+  "size": "1920x640",
+  "prompt": "An unlit torch: a wooden handle with a wrapped grip and at the right end a thick bundle of pitch-soaked charred cloth bound with metal bands, no flame. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "hand_torch_t3": {
+  "size": "1920x640",
+  "prompt": "An unlit torch: a wooden handle with a wrapped grip and at the right end a thick bundle of pitch-soaked charred cloth bound with metal bands, no flame. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "hand_torch_t4": {
+  "size": "1920x640",
+  "prompt": "An unlit torch: a wooden handle with a wrapped grip and at the right end a thick bundle of pitch-soaked charred cloth bound with metal bands, no flame. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "hand_torch_t5": {
+  "size": "1920x640",
+  "prompt": "An unlit torch: a wooden handle with a wrapped grip and at the right end a thick bundle of pitch-soaked charred cloth bound with metal bands, no flame. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "hand_torch_t6": {
+  "size": "1920x640",
+  "prompt": "An unlit torch: a wooden handle with a wrapped grip and at the right end a thick bundle of pitch-soaked charred cloth bound with metal bands, no flame. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "wand_t1": {
+  "size": "1920x640",
+  "prompt": "A magic wand: a slender tapering carved rod with a wrapped handle at the left and a small claw setting that holds a rounded crystal at the right tip. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "wand_t2": {
+  "size": "1920x640",
+  "prompt": "A magic wand: a slender tapering carved rod with a wrapped handle at the left and a small claw setting that holds a rounded crystal at the right tip. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "wand_t3": {
+  "size": "1920x640",
+  "prompt": "A magic wand: a slender tapering carved rod with a wrapped handle at the left and a small claw setting that holds a rounded crystal at the right tip. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "wand_t4": {
+  "size": "1920x640",
+  "prompt": "A magic wand: a slender tapering carved rod with a wrapped handle at the left and a small claw setting that holds a rounded crystal at the right tip. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "wand_t5": {
+  "size": "1920x640",
+  "prompt": "A magic wand: a slender tapering carved rod with a wrapped handle at the left and a small claw setting that holds a rounded crystal at the right tip. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "wand_t6": {
+  "size": "1920x640",
+  "prompt": "A magic wand: a slender tapering carved rod with a wrapped handle at the left and a small claw setting that holds a rounded crystal at the right tip. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "quarterstaff_t1": {
+  "size": "1920x640",
+  "prompt": "A long quarterstaff: a very long slim straight round pole with metal shod ends and a wrapped middle. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "quarterstaff_t2": {
+  "size": "1920x640",
+  "prompt": "A long quarterstaff: a very long slim straight round pole with a wrapped middle; BOTH ends are the same: a short plain cylindrical metal ferrule cut off flat and blunt. No point, no spike, no blade, no spearhead anywhere, the pole has the same thickness everywhere. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "quarterstaff_t3": {
+  "size": "1920x640",
+  "prompt": "A long quarterstaff: a very long slim straight round pole with metal shod ends and a wrapped middle. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "quarterstaff_t4": {
+  "size": "1920x640",
+  "prompt": "A long quarterstaff: a very long slim straight round pole with a wrapped middle; BOTH ends are the same: a short plain cylindrical metal ferrule cut off flat and blunt. No point, no spike, no blade, no spearhead anywhere, the pole has the same thickness everywhere. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "quarterstaff_t5": {
+  "size": "1920x640",
+  "prompt": "A long quarterstaff: a very long slim straight round pole with a wrapped middle; BOTH ends are the same: a short plain cylindrical metal ferrule cut off flat and blunt. No point, no spike, no blade, no spearhead anywhere, the pole has the same thickness everywhere. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "quarterstaff_t6": {
+  "size": "1920x640",
+  "prompt": "A long quarterstaff: a very long slim straight round pole with metal shod ends and a wrapped middle. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "staff_t1": {
+  "size": "1920x900",
+  "prompt": "A wizard's long staff: a long slim gnarled wooden pole whose right end curls into a crook bending DOWN and back, holding a small glowing-free crystal inside the curl, wrapped grip in the middle, metal foot at the left end. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "staff_t2": {
+  "size": "1920x900",
+  "prompt": "A wizard's long staff: a long slim gnarled wooden pole whose right end curls into a crook bending DOWN and back, holding a small glowing-free crystal inside the curl, wrapped grip in the middle, metal foot at the left end. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "staff_t3": {
+  "size": "1920x900",
+  "prompt": "A wizard's long staff: a long slim gnarled wooden pole whose right end curls into a crook bending DOWN and back, holding a small glowing-free crystal inside the curl, wrapped grip in the middle, metal foot at the left end. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "staff_t4": {
+  "size": "1920x900",
+  "prompt": "A wizard's long staff: a long slim gnarled wooden pole whose right end curls into a crook bending DOWN and back, holding a small glowing-free crystal inside the curl, wrapped grip in the middle, metal foot at the left end. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "staff_t5": {
+  "size": "1920x900",
+  "prompt": "A wizard's long staff: a long slim gnarled wooden pole whose right end curls into a crook bending DOWN and back, holding a small glowing-free crystal inside the curl, wrapped grip in the middle, metal foot at the left end. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "staff_t6": {
+  "size": "1920x900",
+  "prompt": "A wizard's long staff: a long slim gnarled wooden pole whose right end curls into a crook bending DOWN and back, holding a small glowing-free crystal inside the curl, wrapped grip in the middle, metal foot at the left end. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "spear_t1": {
+  "size": "1920x640",
+  "prompt": "A very long spear: a long leaf-shaped spearhead with a socket at the right end, taking about one sixth of the length, a long thin straight wooden shaft with a wrap in the middle, metal butt spike at the left end. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "spear_t2": {
+  "size": "1920x640",
+  "prompt": "A very long spear: a long leaf-shaped spearhead with a socket at the right end, taking about one sixth of the length, a long thin straight wooden shaft with a wrap in the middle, metal butt spike at the left end. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "spear_t3": {
+  "size": "1920x640",
+  "prompt": "A very long spear: a long leaf-shaped spearhead with a socket at the right end, taking about one sixth of the length, a long thin straight wooden shaft with a wrap in the middle, metal butt spike at the left end. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "spear_t4": {
+  "size": "1920x640",
+  "prompt": "A very long spear: a long leaf-shaped spearhead with a socket at the right end, taking about one sixth of the length, a long thin straight wooden shaft with a wrap in the middle, metal butt spike at the left end. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "spear_t5": {
+  "size": "1920x640",
+  "prompt": "A very long spear: a long leaf-shaped spearhead with a socket at the right end, taking about one sixth of the length, a long thin straight wooden shaft with a wrap in the middle, metal butt spike at the left end. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "spear_t6": {
+  "size": "1920x640",
+  "prompt": "A very long spear: a long leaf-shaped spearhead with a socket at the right end, taking about one sixth of the length, a long thin straight wooden shaft with a wrap in the middle, metal butt spike at the left end. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "longbow_t1": {
+  "size": "1920x640",
+  "prompt": "A strung-less longbow without any string, seen exactly from the side: one long slender stave lying horizontal, both tips curving gently UP, a wrapped handle exactly in the middle, horn nocks at the tips. No string at all. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "longbow_t2": {
+  "size": "1920x640",
+  "prompt": "A strung-less longbow without any string, seen exactly from the side: one long slender stave lying horizontal, both tips curving gently UP, a wrapped handle exactly in the middle, horn nocks at the tips. No string at all. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "longbow_t3": {
+  "size": "1920x640",
+  "prompt": "A strung-less longbow without any string, seen exactly from the side: one long slender stave lying horizontal, both tips curving gently UP, a wrapped handle exactly in the middle, horn nocks at the tips. No string at all. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "longbow_t4": {
+  "size": "1920x640",
+  "prompt": "A strung-less longbow without any string, seen exactly from the side: one long slender stave lying horizontal, both tips curving gently UP, a wrapped handle exactly in the middle, horn nocks at the tips. No string at all. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "longbow_t5": {
+  "size": "1920x640",
+  "prompt": "A strung-less longbow without any string, seen exactly from the side: one long slender stave lying horizontal, both tips curving gently UP, a wrapped handle exactly in the middle, horn nocks at the tips. No string at all. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "longbow_t6": {
+  "size": "1920x640",
+  "prompt": "A strung-less longbow without any string, seen exactly from the side: one long slender stave lying horizontal, both tips curving gently UP, a wrapped handle exactly in the middle, horn nocks at the tips. No string at all. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "recurve_t1": {
+  "size": "1920x640",
+  "prompt": "A short recurve composite bow without any string, seen exactly from the side, lying horizontal: a handle exactly in the middle, both limbs curve UP and their tips flick back DOWN outward, symmetrical left and right. No string at all. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "recurve_t2": {
+  "size": "1920x640",
+  "prompt": "A short recurve composite bow without any string, seen exactly from the side, lying horizontal: a handle exactly in the middle, both limbs curve UP and their tips flick back DOWN outward, symmetrical left and right. No string at all. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "recurve_t3": {
+  "size": "1920x640",
+  "prompt": "A short recurve composite bow without any string, seen exactly from the side, lying horizontal: a handle exactly in the middle, both limbs curve UP and their tips flick back DOWN outward, symmetrical left and right. No string at all. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "recurve_t4": {
+  "size": "1920x640",
+  "prompt": "A short recurve composite bow without any string, seen exactly from the side, lying horizontal: a handle exactly in the middle, both limbs curve UP and their tips flick back DOWN outward, symmetrical left and right. No string at all. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "recurve_t5": {
+  "size": "1920x640",
+  "prompt": "A short recurve composite bow without any string, seen exactly from the side, lying horizontal: a handle exactly in the middle, both limbs curve UP and their tips flick back DOWN outward, symmetrical left and right. No string at all. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "recurve_t6": {
+  "size": "1920x640",
+  "prompt": "A short recurve composite bow without any string, seen exactly from the side, lying horizontal: a handle exactly in the middle, both limbs curve UP and their tips flick back DOWN outward, symmetrical left and right. No string at all. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "shuriken_t1": {
+  "size": "1024x1024",
+  "prompt": "A four-pointed steel throwing star seen exactly from the front, one point up, a hole in the centre. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": true
+ },
+ "shuriken_t2": {
+  "size": "1024x1024",
+  "prompt": "A four-pointed steel throwing star seen exactly from the front, one point up, a hole in the centre. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": true
+ },
+ "shuriken_t3": {
+  "size": "1024x1024",
+  "prompt": "A four-pointed steel throwing star seen exactly from the front, one point up, a hole in the centre. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": true
+ },
+ "shuriken_t4": {
+  "size": "1024x1024",
+  "prompt": "A four-pointed steel throwing star seen exactly from the front, one point up, a hole in the centre. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": true
+ },
+ "shuriken_t5": {
+  "size": "1024x1024",
+  "prompt": "A four-pointed steel throwing star seen exactly from the front, one point up, a hole in the centre. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": true
+ },
+ "shuriken_t6": {
+  "size": "1024x1024",
+  "prompt": "A four-pointed steel throwing star seen exactly from the front, one point up, a hole in the centre. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": true
+ },
+ "tonfa_t1": {
+  "size": "1920x900",
+  "prompt": "A tonfa (police baton with a side handle): a thick straight baton lying horizontal, and one short round knobbed side handle standing straight UP from it at about one quarter of its length from the right end. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord.",
+  "free": false
+ },
+ "tonfa_t2": {
+  "size": "1920x900",
+  "prompt": "A tonfa (police baton with a side handle): a thick straight baton lying horizontal, and one short round knobbed side handle standing straight UP from it at about one quarter of its length from the right end. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire.",
+  "free": false
+ },
+ "tonfa_t3": {
+  "size": "1920x900",
+  "prompt": "A tonfa (police baton with a side handle): a thick straight baton lying horizontal, and one short round knobbed side handle standing straight UP from it at about one quarter of its length from the right end. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather.",
+  "free": false
+ },
+ "tonfa_t4": {
+  "size": "1920x900",
+  "prompt": "A tonfa (police baton with a side handle): a thick straight baton lying horizontal, and one short round knobbed side handle standing straight UP from it at about one quarter of its length from the right end. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire.",
+  "free": false
+ },
+ "tonfa_t5": {
+  "size": "1920x900",
+  "prompt": "A tonfa (police baton with a side handle): a thick straight baton lying horizontal, and one short round knobbed side handle standing straight UP from it at about one quarter of its length from the right end. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather.",
+  "free": false
+ },
+ "tonfa_t6": {
+  "size": "1920x900",
+  "prompt": "A tonfa (police baton with a side handle): a thick straight baton lying horizontal, and one short round knobbed side handle standing straight UP from it at about one quarter of its length from the right end. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire.",
+  "free": false
+ },
+ "buckler_t1": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The FRONT of a small perfectly ROUND buckler shield, a big hemispherical metal boss in the exact centre (its diameter is 40 percent of the shield), a metal rim with rivets; its field is plain weathered pine planks with a faded hand-painted red and white field. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "buckler_t1_back": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The BACK (inner side) of a small perfectly ROUND buckler shield: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "buckler_t2": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The FRONT of a small perfectly ROUND buckler shield, a big hemispherical metal boss in the exact centre (its diameter is 40 percent of the shield), a metal rim with rivets; its field is a dark oxblood and pale blue painted linen field with a fine silver vine pattern. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "buckler_t2_back": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The BACK (inner side) of a small perfectly ROUND buckler shield: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "buckler_t3": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The FRONT of a small perfectly ROUND buckler shield, a big hemispherical metal boss in the exact centre (its diameter is 40 percent of the shield), a metal rim with rivets; its field is iron plates over black ironbark with copper knotwork. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "buckler_t3_back": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The BACK (inner side) of a small perfectly ROUND buckler shield: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "buckler_t4": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The FRONT of a small perfectly ROUND buckler shield, a big hemispherical metal boss in the exact centre (its diameter is 40 percent of the shield), a metal rim with rivets; its field is a black lacquered field with a big cast bronze sunburst. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "buckler_t4_back": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The BACK (inner side) of a small perfectly ROUND buckler shield: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "buckler_t5": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The FRONT of a small perfectly ROUND buckler shield, a big hemispherical metal boss in the exact centre (its diameter is 40 percent of the shield), a metal rim with rivets; its field is a pale ice-blue runesteel field with carved glowing-free runes round the rim. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "buckler_t5_back": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The BACK (inner side) of a small perfectly ROUND buckler shield: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "buckler_t6": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The FRONT of a small perfectly ROUND buckler shield, a big hemispherical metal boss in the exact centre (its diameter is 40 percent of the shield), a metal rim with rivets; its field is midnight blue enamel and flowing damascus steel with gold filigree and a small star sapphire. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ },
+ "buckler_t6_back": {
+  "size": "1024x1024",
+  "free": true,
+  "prompt": "The BACK (inner side) of a small perfectly ROUND buckler shield: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ },
+ "kite_shield_t1": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The FRONT of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide, a small round metal boss at one third from the top, a metal rim with rivets; its field is plain weathered pine planks with a faded hand-painted red and white field. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "kite_shield_t1_back": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The BACK (inner side) of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "kite_shield_t2": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The FRONT of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide, a small round metal boss at one third from the top, a metal rim with rivets; its field is a dark oxblood and pale blue painted linen field with a fine silver vine pattern. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "kite_shield_t2_back": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The BACK (inner side) of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "kite_shield_t3": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The FRONT of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide, a small round metal boss at one third from the top, a metal rim with rivets; its field is iron plates over black ironbark with copper knotwork. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "kite_shield_t3_back": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The BACK (inner side) of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "kite_shield_t4": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The FRONT of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide, a small round metal boss at one third from the top, a metal rim with rivets; its field is a black lacquered field with a big cast bronze sunburst. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "kite_shield_t4_back": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The BACK (inner side) of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "kite_shield_t5": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The FRONT of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide, a small round metal boss at one third from the top, a metal rim with rivets; its field is a pale ice-blue runesteel field with carved glowing-free runes round the rim. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "kite_shield_t5_back": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The BACK (inner side) of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "kite_shield_t6": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The FRONT of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide, a small round metal boss at one third from the top, a metal rim with rivets; its field is midnight blue enamel and flowing damascus steel with gold filigree and a small star sapphire. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ },
+ "kite_shield_t6_back": {
+  "size": "1024x1600",
+  "free": true,
+  "prompt": "The BACK (inner side) of a tall KITE shield: rounded top edge, long sides curving to one point at the bottom, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ },
+ "tower_shield_t1": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The FRONT of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide, a round metal boss in the centre, a wide metal rim with rivets, metal corner fittings; its field is plain weathered pine planks with a faded hand-painted red and white field. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "tower_shield_t1_back": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The BACK (inner side) of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "tower_shield_t2": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The FRONT of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide, a round metal boss in the centre, a wide metal rim with rivets, metal corner fittings; its field is a dark oxblood and pale blue painted linen field with a fine silver vine pattern. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "tower_shield_t2_back": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The BACK (inner side) of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "tower_shield_t3": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The FRONT of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide, a round metal boss in the centre, a wide metal rim with rivets, metal corner fittings; its field is iron plates over black ironbark with copper knotwork. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "tower_shield_t3_back": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The BACK (inner side) of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "tower_shield_t4": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The FRONT of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide, a round metal boss in the centre, a wide metal rim with rivets, metal corner fittings; its field is a black lacquered field with a big cast bronze sunburst. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "tower_shield_t4_back": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The BACK (inner side) of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "tower_shield_t5": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The FRONT of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide, a round metal boss in the centre, a wide metal rim with rivets, metal corner fittings; its field is a pale ice-blue runesteel field with carved glowing-free runes round the rim. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "tower_shield_t5_back": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The BACK (inner side) of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "tower_shield_t6": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The FRONT of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide, a round metal boss in the centre, a wide metal rim with rivets, metal corner fittings; its field is midnight blue enamel and flowing damascus steel with gold filigree and a small star sapphire. Upright, seen exactly from the front, perfectly symmetrical outline, filling the picture height. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ },
+ "tower_shield_t6_back": {
+  "size": "1024x1920",
+  "free": true,
+  "prompt": "The BACK (inner side) of a big TOWER shield: a tall rectangle with slightly arched top edge and rounded corners, twice as tall as wide: bare boards or bare metal behind, rivet ends, the metal rim folded over the edge. Completely bare: NO straps, NO belts, NO handle, NO grip, nothing fixed to it, no emblem. Upright, seen exactly from behind, perfectly symmetrical outline, filling the picture height. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ },
+ "crossbow_t1_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a MEDIEVAL war crossbow from the year 1400, without its bow limbs and without a string, long before firearms: one long slim straight square wooden beam of nearly constant height from the left end to the right end, slightly thicker at the nut, top edge perfectly straight with a bolt lying in a groove on the right half, a round nut on top at the middle, below it one very long thin straight iron squeeze lever running left under the beam, cord binding and an iron foot stirrup loop at the right end. It must not resemble a gun or rifle: no shoulder butt, no barrel, no trigger guard, no pistol grip. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "crossbow_t2_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a MEDIEVAL war crossbow from the year 1400, without its bow limbs and without a string, long before firearms: one long slim straight square wooden beam of nearly constant height from the left end to the right end, slightly thicker at the nut, top edge perfectly straight with a bolt lying in a groove on the right half, a round nut on top at the middle, below it one very long thin straight iron squeeze lever running left under the beam, cord binding and an iron foot stirrup loop at the right end. It must not resemble a gun or rifle: no shoulder butt, no barrel, no trigger guard, no pistol grip. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "crossbow_t3_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a MEDIEVAL war crossbow from the year 1400, without its bow limbs and without a string, long before firearms: one long slim straight square wooden beam of nearly constant height from the left end to the right end, slightly thicker at the nut, top edge perfectly straight with a bolt lying in a groove on the right half, a round nut on top at the middle, below it one very long thin straight iron squeeze lever running left under the beam, cord binding and an iron foot stirrup loop at the right end. It must not resemble a gun or rifle: no shoulder butt, no barrel, no trigger guard, no pistol grip. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "crossbow_t4_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a MEDIEVAL war crossbow from the year 1400, without its bow limbs and without a string, long before firearms: one long slim straight square wooden beam of nearly constant height from the left end to the right end, slightly thicker at the nut, top edge perfectly straight with a bolt lying in a groove on the right half, a round nut on top at the middle, below it one very long thin straight iron squeeze lever running left under the beam, cord binding and an iron foot stirrup loop at the right end. It must not resemble a gun or rifle: no shoulder butt, no barrel, no trigger guard, no pistol grip. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "crossbow_t5_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a MEDIEVAL war crossbow from the year 1400, without its bow limbs and without a string, long before firearms: one long slim straight square wooden beam of nearly constant height from the left end to the right end, slightly thicker at the nut, top edge perfectly straight with a bolt lying in a groove on the right half, a round nut on top at the middle, below it one very long thin straight iron squeeze lever running left under the beam, cord binding and an iron foot stirrup loop at the right end. It must not resemble a gun or rifle: no shoulder butt, no barrel, no trigger guard, no pistol grip. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "crossbow_t6_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a MEDIEVAL war crossbow from the year 1400, without its bow limbs and without a string, long before firearms: one long slim straight square wooden beam of nearly constant height from the left end to the right end, slightly thicker at the nut, top edge perfectly straight with a bolt lying in a groove on the right half, a round nut on top at the middle, below it one very long thin straight iron squeeze lever running left under the beam, cord binding and an iron foot stirrup loop at the right end. It must not resemble a gun or rifle: no shoulder butt, no barrel, no trigger guard, no pistol grip. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ },
+ "light_crossbow_t1_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a small MEDIEVAL hand crossbow from the year 1300, without its bow limbs and without a string, long before firearms: a short straight square wooden beam, its top edge perfectly straight with a bolt lying in a groove, a round turned wooden peg handle standing straight DOWN near the left end like the handle of a carpenter's plane, a thin bent iron lever in front of the peg, a round nut on top, iron and cord binding at the right end. It must not resemble a gun or pistol: no barrel, no stock, no trigger guard. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "light_crossbow_t2_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a small MEDIEVAL hand crossbow from the year 1300, without its bow limbs and without a string, long before firearms: a short straight square wooden beam, its top edge perfectly straight with a bolt lying in a groove, a round turned wooden peg handle standing straight DOWN near the left end like the handle of a carpenter's plane, a thin bent iron lever in front of the peg, a round nut on top, iron and cord binding at the right end. It must not resemble a gun or pistol: no barrel, no stock, no trigger guard. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "light_crossbow_t3_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a small MEDIEVAL hand crossbow from the year 1300, without its bow limbs and without a string, long before firearms: a short straight square wooden beam, its top edge perfectly straight with a bolt lying in a groove, a round turned wooden peg handle standing straight DOWN near the left end like the handle of a carpenter's plane, a thin bent iron lever in front of the peg, a round nut on top, iron and cord binding at the right end. It must not resemble a gun or pistol: no barrel, no stock, no trigger guard. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "light_crossbow_t4_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a small MEDIEVAL hand crossbow from the year 1300, without its bow limbs and without a string, long before firearms: a short straight square wooden beam, its top edge perfectly straight with a bolt lying in a groove, a round turned wooden peg handle standing straight DOWN near the left end like the handle of a carpenter's plane, a thin bent iron lever in front of the peg, a round nut on top, iron and cord binding at the right end. It must not resemble a gun or pistol: no barrel, no stock, no trigger guard. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "light_crossbow_t5_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a small MEDIEVAL hand crossbow from the year 1300, without its bow limbs and without a string, long before firearms: a short straight square wooden beam, its top edge perfectly straight with a bolt lying in a groove, a round turned wooden peg handle standing straight DOWN near the left end like the handle of a carpenter's plane, a thin bent iron lever in front of the peg, a round nut on top, iron and cord binding at the right end. It must not resemble a gun or pistol: no barrel, no stock, no trigger guard. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "light_crossbow_t6_stock": {
+  "size": "1920x900",
+  "prompt": "Side view of the wooden tiller of a small MEDIEVAL hand crossbow from the year 1300, without its bow limbs and without a string, long before firearms: a short straight square wooden beam, its top edge perfectly straight with a bolt lying in a groove, a round turned wooden peg handle standing straight DOWN near the left end like the handle of a carpenter's plane, a thin bent iron lever in front of the peg, a round nut on top, iron and cord binding at the right end. It must not resemble a gun or pistol: no barrel, no stock, no trigger guard. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ },
+ "crossbow_t1_prod": {
+  "size": "1920x640",
+  "prompt": "Only the bow part (prod) of a crossbow, nothing else, no stock, no string: a short thick laminated steel bow limb lying horizontally, exactly symmetrical left and right, thickest in the middle where a binding of cord and iron holds it, both ends curving gently UP and ending in small nocks. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "crossbow_t2_prod": {
+  "size": "1920x640",
+  "prompt": "Only the bow part (prod) of a crossbow, nothing else, no stock, no string: a short thick laminated steel bow limb lying horizontally, exactly symmetrical left and right, thickest in the middle where a binding of cord and iron holds it, both ends curving gently UP and ending in small nocks. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "crossbow_t3_prod": {
+  "size": "1920x640",
+  "prompt": "Only the bow part (prod) of a crossbow, nothing else, no stock, no string: a short thick laminated steel bow limb lying horizontally, exactly symmetrical left and right, thickest in the middle where a binding of cord and iron holds it, both ends curving gently UP and ending in small nocks. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "crossbow_t4_prod": {
+  "size": "1920x640",
+  "prompt": "Only the bow part (prod) of a crossbow, nothing else, no stock, no string: a short thick laminated steel bow limb lying horizontally, exactly symmetrical left and right, thickest in the middle where a binding of cord and iron holds it, both ends curving gently UP and ending in small nocks. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "crossbow_t5_prod": {
+  "size": "1920x640",
+  "prompt": "Only the bow part (prod) of a crossbow, nothing else, no stock, no string: a short thick laminated steel bow limb lying horizontally, exactly symmetrical left and right, thickest in the middle where a binding of cord and iron holds it, both ends curving gently UP and ending in small nocks. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "crossbow_t6_prod": {
+  "size": "1920x640",
+  "prompt": "Only the bow part (prod) of a crossbow, nothing else, no stock, no string: a short thick laminated steel bow limb lying horizontally, exactly symmetrical left and right, thickest in the middle where a binding of cord and iron holds it, both ends curving gently UP and ending in small nocks. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ },
+ "fist_wrap_t1": {
+  "size": "1920x640",
+  "free": true,
+  "prompt": "A fighter's hand wrap strap unrolled and laid out flat: one long straight horizontal rectangular band with exactly parallel straight edges from the left end to the right end, made of overlapping layers of wrapped leather strips and stitching, and exactly in the middle of its length a stiff plate crossing the band from the top edge to the bottom edge with a VERTICAL column of four heavy domed metal knuckle studs one above the other. The band is five times as long as it is high. Made by a poor frontier smith, crude but honest: dark hammered frontier iron with forge scale, dents, nicks and bright worn edges; plain pale pinewood; worn brown rawhide and cord."
+ },
+ "fist_wrap_t2": {
+  "size": "1920x640",
+  "free": true,
+  "prompt": "A fighter's hand wrap strap unrolled and laid out flat: one long straight horizontal rectangular band with exactly parallel straight edges from the left end to the right end, made of overlapping layers of wrapped leather strips and stitching, and exactly in the middle of its length a stiff plate crossing the band from the top edge to the bottom edge with a VERTICAL column of four heavy domed metal knuckle studs one above the other. The band is five times as long as it is high. Made by a master smith of the free cities, elegant and well kept: polished blue-grey steel with fine etched vine scrollwork, small brass accents; dark reddish heartwood; dark oxblood leather with silver wire."
+ },
+ "fist_wrap_t3": {
+  "size": "1920x640",
+  "free": true,
+  "prompt": "A fighter's hand wrap strap unrolled and laid out flat: one long straight horizontal rectangular band with exactly parallel straight edges from the left end to the right end, made of overlapping layers of wrapped leather strips and stitching, and exactly in the middle of its length a stiff plate crossing the band from the top edge to the bottom edge with a VERTICAL column of four heavy domed metal knuckle studs one above the other. The band is five times as long as it is high. Made by mountain dwarves, massive and angular: dark gunmetal deep-iron with crisp bevelled facets, engraved geometric knotwork bands filled with copper, heavy domed rivets; near-black ironbark; dark green drake-scale leather."
+ },
+ "fist_wrap_t4": {
+  "size": "1920x640",
+  "free": true,
+  "prompt": "A fighter's hand wrap strap unrolled and laid out flat: one long straight horizontal rectangular band with exactly parallel straight edges from the left end to the right end, made of overlapping layers of wrapped leather strips and stitching, and exactly in the middle of its length a stiff plate crossing the band from the top edge to the bottom edge with a VERTICAL column of four heavy domed metal knuckle studs one above the other. The band is five times as long as it is high. Made for the desert sun priests, regal: glossy black obsidian-dark steel with bright ground edges, inlaid and mounted with warm cast bronze in sunburst and ray patterns, one dark red garnet; black ebony; black sharkskin with bronze wire."
+ },
+ "fist_wrap_t5": {
+  "size": "1920x640",
+  "free": true,
+  "prompt": "A fighter's hand wrap strap unrolled and laid out flat: one long straight horizontal rectangular band with exactly parallel straight edges from the left end to the right end, made of overlapping layers of wrapped leather strips and stitching, and exactly in the middle of its length a stiff plate crossing the band from the top edge to the bottom edge with a VERTICAL column of four heavy domed metal knuckle studs one above the other. The band is five times as long as it is high. Made by frost giants' rune smiths, austere and cold: pale silvery-blue runesteel with a frosted surface, a row of deeply carved angular runes filled with pale ice-blue enamel, facets like cleaved ice; pale bleached ashwood; white wyrm-scale leather."
+ },
+ "fist_wrap_t6": {
+  "size": "1920x640",
+  "free": true,
+  "prompt": "A fighter's hand wrap strap unrolled and laid out flat: one long straight horizontal rectangular band with exactly parallel straight edges from the left end to the right end, made of overlapping layers of wrapped leather strips and stitching, and exactly in the middle of its length a stiff plate crossing the band from the top edge to the bottom edge with a VERTICAL column of four heavy domed metal knuckle studs one above the other. The band is five times as long as it is high. Made from a fallen star, a legendary masterpiece: flowing water-pattern damascus steel in silver and dark violet-grey with strong wavy banding, delicate gold filigree, one small star sapphire; deep golden-brown ancient heartwood; midnight blue leather with gold wire."
+ }
+}

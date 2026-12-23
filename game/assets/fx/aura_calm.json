@@ -2,8 +2,8 @@
   "name": "Calmed",
   "layers": [
     {"phase": "impact", "at": "target_top", "offset": [0, 0.2, 0], "kind": "particles", "burst": 6, "silhouette": "leaf", "additive": true, "color": "#cfeeb0", "end_color": "#7ab060", "alpha": [0.9, 0.2], "ring": true, "spread": [0.3, 0.05, 0.3], "velocity": [0, -0.3, 0], "jitter": [0.15, 0.1, 0.15], "size": 0.05, "size_variation": 0.15, "lifetime": 1.2, "glow": 0.4, "size_over_life": "fade_in_out", "spin": 0.5, "turbulence": 0.3},
-    {"phase": "impact", "at": "target_top", "offset": [0, 0.2, 0], "duration": 0.5, "fade_in": 0.08, "fade_out": 0.2, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.45, 0.26], "width": 0.006, "color": "#d8f5c0", "glow": [1.8, 0.4]},
-    {"phase": "status", "at": "target_top", "offset": [0, 0.2, 0], "fade_in": 0.2, "fade_out": 0.2, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.26, 0.26], "width": 0.005, "color": "#c6eeb0", "glow": [0.9, 0.9], "spin": 0.05},
+    {"phase": "impact", "at": "target_top", "offset": [0, 0.2, 0], "duration": 0.7, "fade_in": 0.3, "fade_out": 0.2, "kind": "sigil", "shape": "seal", "art": "bloom", "radius": [0.6, 0.34], "color": "#d8f5c0", "glow": [2.4, 1.0], "spin": 0.04},
+    {"phase": "status", "at": "target_top", "offset": [0, 0.2, 0], "fade_in": 0.4, "fade_out": 0.3, "kind": "sigil", "shape": "seal", "art": "bloom", "radius": [0.34, 0.34], "color": "#c6eeb0", "glow": [1.5, 1.5], "spin": 0.08},
     {"phase": "status", "at": "target_top", "offset": [0, 0.2, 0], "kind": "particles", "rate": 0.8, "silhouette": "leaf", "additive": true, "color": "#cfeeb0", "end_color": "#86b870", "alpha": [0.9, 0.2], "ring": true, "spread": [0.26, 0.02, 0.26], "velocity": [0, -0.15, 0], "jitter": [0.03, 0.03, 0.03], "size": 0.04, "size_variation": 0.15, "lifetime": 1.6, "glow": 0.3, "size_over_life": "fade_in_out", "spin": 0.5}
   ]
 }
