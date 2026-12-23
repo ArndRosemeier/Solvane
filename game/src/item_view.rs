@@ -464,6 +464,20 @@ fn capital(s: &str) -> String {
 
 const RUNE_ICON: &str = "augment:";
 
+/// A piece of gear's card icon, `<base>_t<metal>`: weapons and shields have a picture in every
+/// metal they are made of, other gear one for its base ([`base_of_icon`]).
+fn gear_icon(rules: &Rules, item: &Item) -> String {
+    format!("{}_t{}", item.base, rules.tier_for(item.ilvl).tier)
+}
+
+/// The item base in a card icon of `gear_icon`; any other icon as it is.
+pub fn base_of_icon(icon: &str) -> &str {
+    match icon.rsplit_once("_t") {
+        Some((base, tier)) if tier.parse::<u32>().is_ok() => base,
+        _ => icon,
+    }
+}
+
 /// The picture of an augment rune's card icon (`augment:<id>`): its
 /// augment's emblem; of an ability scroll's (`scroll:<class>/<id>`): the
 /// ability's icon.
@@ -598,7 +612,7 @@ pub(crate) fn gear_card(
     Card {
         id,
         name: item.name.clone(),
-        icon: item.base.clone(),
+        icon: gear_icon(rules, item),
         rarity: Some(item.rarity),
         count: 1,
         lines,

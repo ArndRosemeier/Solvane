@@ -26,7 +26,7 @@ pub(crate) const CHARACTER_MAP_MAX: u32 = 512;
 
 /// The one way to a character, creature or garment file: read once, shared
 /// by everyone who asks ([`model_shelf`]).
-pub(crate) fn load_model(path: impl AsRef<Path>, root: &Path) -> EngineResult<AnimatedModel> {
+pub fn load_model(path: impl AsRef<Path>, root: &Path) -> EngineResult<AnimatedModel> {
     model_shelf::load(path.as_ref(), root, CHARACTER_MAP_MAX)
 }
 

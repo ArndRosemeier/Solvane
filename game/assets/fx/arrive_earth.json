@@ -2,25 +2,11 @@
   "name": "Breaking ground",
   "power_size": 1,
   "layers": [
-    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 0.12, "kind": "decal",
-      "decal": "crack", "size": 1.95, "lasts": 3.4},
-    {"phase": "impact", "at": "target_feet", "offset": [0, 0.08, 0], "duration": 0.36, "kind": "volume",
-      "look": "smoke", "color": "#96744f", "radius": [0.23, 0.57], "heat": [0, 0], "flow_scale_m": 0.18,
-      "density": 0.77, "flow": [0, 0.54, 0], "erosion": 0.77, "fade_out": 0.52},
-    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 0.31, "kind": "particles",
-      "silhouette": "chunk", "color": "#ac8460", "end_color": "#58432d", "size": 0.079, "lifetime": 0.8,
-      "rate": 15, "burst": 11, "lit": 0.84, "spin": 8, "velocity": [0, 3.05, 0], "jitter": [1.05, 0.82, 1.05],
-      "acceleration": [0, -9.8, 0], "spread": [0.38, 0.05, 0.38], "ring": true, "size_variation": 0.67,
-      "size_over_life": "shrink", "delay": 0.1},
-    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 0.38, "kind": "particles",
-      "silhouette": "puff", "color": "#c49b71", "end_color": "#b18f6d", "size": 0.17, "lifetime": 0.72,
-      "rate": 28, "burst": 6, "alpha": [0.52, 0], "ring": true, "lit": 0.82, "spread": [0.46, 0.04, 0.46],
-      "velocity": [0, 0.52, 0], "jitter": [0.47, 0.31, 0.47], "turbulence": 0.66, "size_over_life": "expand",
-      "delay": 0.16},
-    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 0.41, "kind": "particles",
-      "silhouette": "chunk", "color": "#9c7354", "end_color": "#533e33", "size": 0.045, "lifetime": 0.44,
-      "rate": 22, "spin": 5.8, "lit": 0.81, "velocity": [0, 1.42, 0], "jitter": [0.27, 0.46, 0.27],
-      "acceleration": [0, -5, 0], "size_over_life": "shrink", "orbit": {"axis": "up", "radius": [0.62, 0.27],
-      "turns": 0.87, "advance": 0.54}}
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 0.12, "kind": "decal", "decal": "crack", "size": 1.95, "lasts": 3.4},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.08, 0], "duration": 0.36, "kind": "volume", "look": "smoke", "color": "#96744f", "radius": [0.23, 0.57], "heat": [0, 0], "flow_scale_m": 0.18, "density": 0.77, "flow": [0, 0.54, 0], "erosion": 0.77, "fade_out": 0.52},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 0.31, "kind": "particles", "silhouette": "chunk", "color": "#ac8460", "end_color": "#58432d", "size": 0.079, "lifetime": 0.8, "rate": 15, "burst": 11, "lit": 0.84, "spin": 8, "velocity": [0, 3.05, 0], "jitter": [1.05, 0.82, 1.05], "acceleration": [0, -9.8, 0], "spread": [0.38, 0.05, 0.38], "ring": true, "size_variation": 0.67, "size_over_life": "shrink", "delay": 0.1},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 0.38, "kind": "particles", "silhouette": "puff", "color": "#c49b71", "end_color": "#b18f6d", "size": 0.17, "lifetime": 0.72, "rate": 28, "burst": 6, "alpha": [0.52, 0], "ring": true, "lit": 0.82, "spread": [0.46, 0.04, 0.46], "velocity": [0, 0.52, 0], "jitter": [0.47, 0.31, 0.47], "turbulence": 0.66, "size_over_life": "expand", "delay": 0.16},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.06, 0], "duration": 0.41, "kind": "particles", "silhouette": "chunk", "color": "#9c7354", "end_color": "#533e33", "size": 0.045, "lifetime": 0.44, "rate": 22, "spin": 5.8, "lit": 0.81, "velocity": [0, 1.42, 0], "jitter": [0.27, 0.46, 0.27], "acceleration": [0, -5, 0], "size_over_life": "shrink", "orbit": {"axis": "up", "radius": [0.62, 0.27], "turns": 0.87, "advance": 0.54}},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.04, 0], "duration": 1.1, "fade_in": 0.3, "fade_out": 0.5, "kind": "sigil", "shape": "seal", "art": "ward", "radius": [0.7, 1.9], "color": "#e0b878", "glow": [3.0, 0.4], "spin": 0.04, "drape": 0.45}
   ]
 }

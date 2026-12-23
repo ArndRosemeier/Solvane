@@ -7,8 +7,15 @@
 //! `BESTIARY_ACT=attack` strikes every 1.6 s, `death` falls at 0.5 s,
 //! `walk` walks in place; `BESTIARY_HOUR` (default 15.5; 21 for dusk),
 //! `BESTIARY_YAW`/`BESTIARY_PITCH`/`BESTIARY_DIST` move the camera.
+//! `BESTIARY_TOUR=<n>` visits them one by one instead, `n` frames each and
+//! each filling the picture (`BESTIARY_DIST` then counts in body sizes):
+//! shoot frame `n * k` for the k-th (`verify.py --shots`).
+//! `BESTIARY_FILES=<file>.glb,...` (paths from the repository) shows bare
+//! models instead, farm and wild animals or one not in the game yet, always
+//! as a tour, playing `BESTIARY_CLIP` (default the file's idle).
 use engine::prelude::*;
-use solvane_game::bodies::CreatureModels;
+use solvane_game::bodies::{model_extent, CreatureModels};
+use solvane_game::character::load_model;
 use solvane_game::encounters::CreatureLooks;
 use solvane_game::fx_bodies::FxBody;
 use std::path::PathBuf;
@@ -16,11 +23,77 @@ use std::path::PathBuf;
 const GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../game");
 const DEFAULT: &str = "canyon_scorpion,giant_scorpion,canyon_drake_hatchling,stone_basilisk,manticore,cyclops_brute,hill_giant,ivory_skeleton,bog_stained_skeleton,sun_bleached_skeleton,goblin_scavenger,forest_sprite,snapping_turtle,grave_wisp,dust_devil";
 
+/// Metres from one creature to the next on a tour.
+const TOUR_GAP_M: f32 = 30.0;
+
 fn bad(e: impl std::fmt::Display) -> EngineError {
     EngineError::InvalidValue(e.to_string())
 }
 
+fn num(key: &str, default: f32) -> f32 {
+    std::env::var(key)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(default)
+}
+
+/// Looks at a model standing at `place` so that it fills the picture.
+fn look_at_model(world: &mut World, model: &AnimatedModel, scale: f32, place: Vec3) {
+    let (tall, half) = model_extent(model);
+    let size = (tall.max(half * 2.0) * scale).max(0.2);
+    world.look_orbit(
+        place + Vec3::Y * (tall * scale * 0.5),
+        size * num("BESTIARY_DIST", 1.5),
+        num("BESTIARY_YAW", 0.0),
+        num("BESTIARY_PITCH", 8.0),
+    );
+}
+
+fn ground(world: &mut World, width: f32) -> EngineResult<()> {
+    world.set_physical_sky(Some(PhysicalSky::at_hour(num("BESTIARY_HOUR", 15.5))));
+    let ground = world.spawn(Shape::box_at(
+        (0.0, 0.0, 0.0),
+        (width * 2.0 + 40.0, 0.2, 60.0),
+        rgb(150, 112, 84),
+    )?);
+    world.set_place(ground, Place::new(0.0, -0.1, 0.0))
+}
+
+/// `BESTIARY_FILES`: bare models, one after the other.
+fn show_files(files: &str) -> EngineResult<()> {
+    let repo = PathBuf::from(GAME).join("..");
+    let models = files
+        .split(',')
+        .map(|f| Ok(std::sync::Arc::new(load_model(&repo.join(f), &repo)?)))
+        .collect::<EngineResult<Vec<_>>>()?;
+    let clip = std::env::var("BESTIARY_CLIP").ok();
+    let each = num("BESTIARY_TOUR", 8.0).max(1.0) as usize;
+    let mut frames = 0usize;
+    let place = |i: usize| Vec3::new(i as f32 * TOUR_GAP_M, 0.0, 0.0);
+    Engine::run_with_settings("bestiary", Settings::default().vsync(false), move |world, frame| {
+        if frame.first {
+            ground(world, models.len() as f32 * TOUR_GAP_M)?;
+            for (i, m) in models.iter().enumerate() {
+                let at = place(i);
+                let e = world.spawn_animated_shared(m.clone(), Place::new(at.x, at.y, at.z))?;
+                let idle = m.clips.iter().find(|c| c.name.to_lowercase().starts_with("idle"));
+                if let Some(name) = clip.as_ref().or(idle.or(m.clips.first()).map(|c| &c.name)) {
+                    world.play_animation(e, name)?;
+                }
+            }
+            world.report("creatures", models.len());
+        }
+        let at = (frames.saturating_sub(1) / each).min(models.len() - 1);
+        look_at_model(world, &models[at], 1.0, place(at));
+        frames += 1;
+        Ok(())
+    })
+}
+
 fn main() -> EngineResult<()> {
+    if let Ok(files) = std::env::var("BESTIARY_FILES") {
+        return show_files(&files);
+    }
     let root = PathBuf::from(GAME);
     let ids: Vec<String> = std::env::var("BESTIARY")
         .unwrap_or_else(|_| DEFAULT.into())
@@ -28,17 +101,7 @@ fn main() -> EngineResult<()> {
         .map(str::to_string)
         .collect();
     let act = std::env::var("BESTIARY_ACT").unwrap_or_default();
-    let num = |k: &str, d: f32| {
-        std::env::var(k)
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(d)
-    };
-    let (yaw, pitch, hour) = (
-        num("BESTIARY_YAW", 0.0),
-        num("BESTIARY_PITCH", 8.0),
-        num("BESTIARY_HOUR", 15.5),
-    );
+    let (yaw, pitch) = (num("BESTIARY_YAW", 0.0), num("BESTIARY_PITCH", 8.0));
     let looks = CreatureLooks::load(&root.join("../data/looks/creatures.json")).map_err(bad)?;
     let models = CreatureModels::load(
         &root.join("assets/creatures"),
@@ -55,19 +118,23 @@ fn main() -> EngineResult<()> {
         row.push((model, x + w * 0.5));
         x += w;
     }
+    // On a tour nobody stands in a neighbour's picture.
+    let tour = num("BESTIARY_TOUR", 0.0) as usize;
+    if tour > 0 {
+        x = 0.0;
+        for (_, at) in &mut row {
+            *at = x;
+            x += TOUR_GAP_M;
+        }
+    }
     let width = x;
     let dist = num("BESTIARY_DIST", width * 0.55 + 3.0);
     let mut bodies: Vec<(EntityId, String, Vec3, FxBody)> = vec![];
+    let mut frames = 0usize;
     let settings = Settings::default().vsync(false);
     Engine::run_with_settings("bestiary", settings, move |world, frame| {
         if frame.first {
-            world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
-            let ground = world.spawn(Shape::box_at(
-                (0.0, 0.0, 0.0),
-                (width + 40.0, 0.2, 60.0),
-                rgb(150, 112, 84),
-            )?);
-            world.set_place(ground, Place::new(0.0, -0.1, 0.0))?;
+            ground(world, width)?;
             for (i, (model, x)) in row.iter().enumerate() {
                 let m = &models.models[model];
                 let at = Vec3::new(x - width * 0.5, 0.0, 0.0);
@@ -112,7 +179,15 @@ fn main() -> EngineResult<()> {
                 i as u32,
             )?;
         }
-        world.look_orbit(Vec3::new(0.0, 1.2, 0.0), dist, yaw, pitch);
+        if tour == 0 {
+            world.look_orbit(Vec3::new(0.0, 1.2, 0.0), dist, yaw, pitch);
+        } else {
+            let at = (frames.saturating_sub(1) / tour).min(bodies.len() - 1);
+            let (_, model, place, _) = &bodies[at];
+            let m = &models.models[model.as_str()];
+            look_at_model(world, &m.model, m.scale, *place);
+            frames += 1;
+        }
         Ok(())
     })
 }

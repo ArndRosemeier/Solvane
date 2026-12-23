@@ -2,6 +2,27 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.805 (2026-12-23)
+
+New weapons, shields and spell effects (#879).
+
+- All 32 kinds of weapon and shield are new, and each has a design of its own in every metal: 192 instead of 70. A star-ash sword no longer looks like a steel one. Each takes a third of the video memory of the old ones and slightly fewer triangles.
+- The bags, the trader and the loot window show the very weapon you will hold, metal by metal.
+- An enchantment's sheen plays on the metal of a weapon and leaves wood and leather alone.
+- Spells draw painted magic circles in place of thin stars and rings: twelve designs, one for each kind of magic. They lie on the ground and follow its steps, under the caster while they cast and under whoever is hit. Fields, blessings and curses have them too.
+- Bolts hit harder to look at: a bigger burst, sparks, shards, leaves or drops flying off, and the circle of their magic on the ground.
+- Roots that hold you have bark, knots and rootlets and grip your legs (Engine 0.486).
+
+## 0.804 (2026-12-23)
+
+All creatures polished (#882).
+
+- 44 creatures and their colour and size variants are whole again. Most had hundreds of small tears through which the sky showed. Their fur, scales, folds and wrinkles now come from the first, fully detailed models.
+- New models, skeletons and motions: earth elemental (and every golem and automaton made from it), vat slime, scale-kin spear-guard, High Hierophant Ssketh, naga priestess, feral dog and cave cricket.
+- The bear has a real coat, horses and donkeys have full manes and tails, and cows, calves, goats and donkeys have round outlines.
+- The basilisk's hind leg reaches its hip, and nothing floats beside the Redjaw shaman any more.
+- Memory stays the same, and the creature files are half as large (170 MB less to download).
+
 ## 0.803 (2026-12-23)
 
 Sixth round of the visual sweep: the wild places.
