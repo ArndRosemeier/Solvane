@@ -20,7 +20,9 @@
 
 mod catalog;
 mod lookup;
+mod pit;
 mod terraces;
+pub use pit::Pit;
 pub use terraces::Terraces;
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
@@ -123,6 +125,23 @@ pub struct WarrenFile {
     pub crossings: Vec<Crossing>,
     #[serde(default)]
     pub terraces: Option<Terraces>,
+    /// An open quarry with benches, sunk into the ground.
+    #[serde(default)]
+    pub pit: Option<Pit>,
+}
+
+impl WarrenFile {
+    /// A piece on open ground: a terrace of an earthwork, a court of a pit.
+    fn under_the_sky(&self, id: &String) -> bool {
+        self.terraces.as_ref().is_some_and(|t| t.open.contains(id))
+            || self.pit.as_ref().is_some_and(|p| p.open.contains(id))
+    }
+
+    /// A gallery that comes out through a wall of the earthwork or pit.
+    fn breaks_out(&self, id: &String) -> bool {
+        self.terraces.as_ref().is_some_and(|t| t.exits.contains(id))
+            || self.pit.as_ref().is_some_and(|p| p.exits.contains(id))
+    }
 }
 
 /// A rope bridge of planks over a drop (the ravine in front of a mouth):
@@ -504,6 +523,9 @@ impl Warren {
         if let Some(t) = &file.terraces {
             t.check(&file)?;
         }
+        if let Some(p) = &file.pit {
+            p.check(&file)?;
+        }
         for span in &file.crossings {
             span.validate()?;
         }
@@ -747,6 +769,9 @@ impl Warren {
         if let Some(t) = &self.file.terraces {
             return t.height(x, z, h);
         }
+        if let Some(p) = &self.file.pit {
+            return p.height(x, z, h);
+        }
         if self.is_walk_in() {
             return self.mouths().fold(h, |ground, m| self.brow(m, x, z, ground));
         }
@@ -795,6 +820,9 @@ impl Warren {
         {
             return true;
         }
+        if let Some(p) = &self.file.pit {
+            return p.lane(x, z);
+        }
         if self.is_walk_in() {
             return self.shaft_floor(x, z) >= 0.99 || self.mouths().any(|m| self.apron(m, x, z) >= 0.99);
         }
@@ -815,6 +843,9 @@ impl Warren {
             .is_some_and(|t| t.distance(x, z) <= 1.)
         {
             return 1.;
+        }
+        if let Some(p) = &self.file.pit {
+            return if p.covers(x, z, 0.) || p.lane(x, z) { 1. } else { 0. };
         }
         if self.is_walk_in() {
             return self.mouths().map(|m| self.apron(m, x, z)).fold(self.shaft_floor(x, z), f32::max);
@@ -1022,11 +1053,7 @@ impl Warren {
 
     fn interior_pieces(&self) -> impl Iterator<Item = &PieceDef> {
         self.file.pieces.iter().filter(|piece| {
-            !self
-                .file
-                .terraces
-                .as_ref()
-                .is_some_and(|t| t.open.contains(&piece.id) || t.exits.contains(&piece.id))
+            !self.file.under_the_sky(&piece.id) && !self.file.breaks_out(&piece.id)
         })
     }
 
@@ -1274,16 +1301,7 @@ impl Warren {
         let mut out = vec![];
         let ids: Vec<&str> = self.file.pieces.iter().map(|p| p.id.as_str()).collect();
         for (d, pc) in self.file.pieces.iter().zip(&self.pieces) {
-            let open = self
-                .file
-                .terraces
-                .as_ref()
-                .is_some_and(|t| t.open.contains(&d.id));
-            let exit = self
-                .file
-                .terraces
-                .as_ref()
-                .is_some_and(|t| t.exits.contains(&d.id));
+            let (open, exit) = (self.file.under_the_sky(&d.id), self.file.breaks_out(&d.id));
             match &d.kind {
                 PieceKind::Tunnel { .. } => tunnel_problems(d, open, exit, &height, &mut out),
                 PieceKind::Chamber {

@@ -138,6 +138,7 @@ impl Site {
         Warren::new(WarrenFile {
             lining: None,
             terraces: None,
+            pit: None,
             crossings: vec![],
             lookouts: None,
             fittings: vec![],

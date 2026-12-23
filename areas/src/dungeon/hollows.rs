@@ -696,6 +696,7 @@ impl SiteSpec {
         let mut w = Warren::new(WarrenFile {
             lining: self.lining.clone(),
             terraces: None,
+            pit: None,
             crossings: vec![],
             lookouts: None,
             fittings: vec![],

@@ -1005,6 +1005,7 @@ fn carved_warren(
     Warren::new(WarrenFile {
         lining: spec.lining.clone(),
         terraces: None,
+        pit: None,
         crossings: vec![],
         lookouts: None,
         fittings: vec![],
