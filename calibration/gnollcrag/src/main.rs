@@ -10,6 +10,7 @@
 //! one verify run with `--shots` takes them all (the run reports which view
 //! each frame range shows). `GNOLL_HOUR` sets the hour (15.5). `GNOLL_EYE` and
 //! `GNOLL_LOOK` ("x,y,z") add a view named `here` (`GNOLL_VIEW=here`);
+//! `GNOLL_ROOMS=1` adds a view in every room, named by the room's id;
 //! `GNOLL_LANTERN=1` carries the player's lantern at the camera (`=<metres>`: a
 //! bright work light reaching that far). `GNOLL_LAND=0` leaves the rock away: a
 //! quick look at the stonework and the lamps alone.
@@ -75,11 +76,12 @@ fn main() -> EngineResult<()> {
         .collect();
     let mut all = all;
     // A made dungeon (a hollow, a delve) has no cameras of its own: one
-    // stands in each room, off to a side and looking across it.
-    if all.is_empty() {
+    // stands in each room, off to a side and looking across it. (GNOLL_ROOMS=1
+    // gives any dungeon these views too, by the id of the room.)
+    if all.is_empty() || setting("GNOLL_ROOMS").is_some() {
         for p in &warren.file().pieces {
-            let eye = warren.chamber_spot(&p.id, [0.55, 0.45]);
-            let across = warren.chamber_spot(&p.id, [-0.5, -0.4]);
+            let eye = warren.chamber_spot(&p.id, [0.35, 0.3]);
+            let across = warren.chamber_spot(&p.id, [-0.7, -0.5]);
             if let (Ok((eye, _)), Ok((look, _))) = (eye, across) {
                 let up = |[x, y, z]: [f32; 3], h: f32| Vec3::new(x, y + h, z);
                 all.push((p.id.clone(), (up(eye, 1.7), up(look, 1.1))));
@@ -110,7 +112,10 @@ fn main() -> EngineResult<()> {
         all.iter()
             .find(|(k, _)| k == name)
             .cloned()
-            .ok_or_else(|| bad(format!("GNOLL_VIEW: no view {name}")))
+            .ok_or_else(|| {
+                    let known: Vec<&str> = all.iter().map(|v| v.0.as_str()).collect();
+                    bad(format!("GNOLL_VIEW: no view {name} among {known:?}"))
+                })
     };
     // The views shown, in order: all of them, a list, or one held.
     let (views, tour) = match view.strip_prefix("tour") {

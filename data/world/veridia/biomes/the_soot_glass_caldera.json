@@ -22,8 +22,8 @@
     "verge": {"set": "wildfire_ash", "tile_m": 6.8},
     "town_earth": {"set": "trodden_earth", "tile_m": 3.0},
     "town_street": {
-      "set": "road_flags",
-      "tile_m": 4.0
+      "set": "basalt_setts",
+      "tile_m": 3.2
     },
     "beach": {"set": "cinder_field", "tile_m": 3.0},
     "bank": {"set": "cinder_field", "tile_m": 3.0},
