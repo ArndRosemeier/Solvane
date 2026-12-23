@@ -450,7 +450,7 @@
       "main": "axe_1h",
       "off": "buckler",
       "wear": [
-        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap", "tailored/hauberk"],
+        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/cap", "tailored/hauberk"],
         ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"]
       ]
     },
@@ -496,7 +496,7 @@
       "main": "maul",
       "variants": 1,
       "wear": [
-        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/helm", "tailored/mantle", "tailored/cuisse", "tailored/sabaton", "tailored/hauberk"]
+        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/helm", "tailored/mantle", "tailored/cuisse", "tailored/sabaton", "tailored/hauberk"]
       ]
     },
     "blood_tusk_marauder": {
@@ -554,8 +554,8 @@
       "main": "axe_1h",
       "off": "buckler",
       "wear": [
-        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm", "tailored/hauberk"],
-        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap", "tailored/hauberk"]
+        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle", "tailored/helm", "tailored/hauberk"],
+        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/cap", "tailored/hauberk"]
       ]
     },
     "cliff_bandit_footpad": {
@@ -596,7 +596,7 @@
       "off": "kite_shield",
       "wear": [
         ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm", "tailored/gl_leather"],
-        ["briefs", "tailored/hauberk", "tailored/cuirass", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif", "tailored/gl_leather"]
+        ["briefs", "tailored/hauberk", "tailored/cuirass", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/coif", "tailored/gl_plate"]
       ]
     },
     "dawnwarden_witch_hunter": {

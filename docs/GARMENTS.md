@@ -28,12 +28,17 @@ To make one:
    it to its triangle count, bakes relief, colour, roughness and crevices, and writes the dye mask.
    `recipes.json` says how: `triangles`, `layer`, `clear` (how far off the skin), `swing` (its skirt
    swings as cloth on players), `strap` (a belt: nothing under it is left out), `mirror` (drawn for
-   the left side only), `joint` (rides on one bone: a helmet), `over_ears` (long ears lie flat under it: a
+   the left side only), `joint` (rides on one bone: a helmet on the head; a belt on the pelvis,
+   or its front and pouches lift with the thighs and tear), `over_ears` (long ears lie flat under it: a
    helm, a hood; a cap lets them out), `skirt` (below), `neckline` (its height in front, at the side and behind), `dye`, `trim` and `keep` (the
    colours in the sheet that take the first dye, the second dye, or none).
    For a clean shape: `form` (a glove or bracer built on the arm's own skin, the generated model only
    baked onto it: no holes, no scraps of lining), `drawn.trunk` (a vest built on the trunk's own skin
-   above that height, over the garment `drawn.form` names), `cut` (a straight cut along a plane), `rim`
+   above that height, over the garment `drawn.form` names), `fingers` (a plate gauntlet: the model's own
+   five fingers bent onto the hand's, `fingers.py`; count them in the generated model first, one in
+   three came with too few), `cut` (a straight cut along a plane: an axis or a direction, from, to),
+   `of` and `tone` (a part cut out of another garment, in another shade: the arming sleeves are the
+   padded coat's), `rim`
    (open edges turned in, so that they show a thickness), `stiff` (a piece with two walls gives way as
    a whole, so its lining never comes through the outer wall), `lies` (a shoulder's end by the neck
    drawn down onto what is worn there), `belt` (drawn in at the waist, so that a belt lies over it),
@@ -59,13 +64,19 @@ are 512, and 1024 for the big pieces on players only.
 ## Layers
 
 - `layer` decides what is over what. Higher is further out. Today: briefs 1.15, hose 1.6, boots
-  2.2, shoe 2.2, tunic 2.6, cuisse 2.6, sabaton 2.8, gambeson 2.8, jerkin 3.1, robe 3.2, hauberk
-  3.9, gl_leather 4.2, br_leather 4.4, cuirass 4.8, coif 5, cap 5, sh_leather 5.2,
-  sh_mail 5.2, sh_plate 5.2, helm 6, hood 6, belt 6, mantle 6.2. Put a new garment between the ones it sits
+  2.2, shoe 2.2, tunic 2.6, cuisse 2.6, sabaton 2.8, gambeson 2.8, sleeves 3, jerkin 3.1, robe 3.2, hauberk
+  3.9, gl_leather 4.2, br_leather, br_mail and br_plate 4.4, gl_plate 4.6, cuirass 4.8, coif 5, cap 5, sh_leather 5.2,
+  sh_mail 5.2, sh_plate 5.2, helm 6, hood 6, belts and sash 6, mantle 6.2. Put a new garment between the ones it sits
   between, and give garments that overlap different layers, so the order between them is clear.
 - Each layer is held a few millimetres off the one under it. A garment modelled
   thick or baggy under a tight outer one comes through it. Keep inner garments close to the body
   where something is worn over them.
+- Let a hard piece end soon after the next one covers it. A plate that runs on under a shoulder or
+  into a gauntlet's cuff is not seen there and comes through both.
+- Where hard pieces meet over a joint, the mail between them is cut and what is under it shows.
+  Plate and mail wear `sleeves` for that: dark cloth there, never skin.
+- A glove that closes round every finger goes into `GLOVES` (`game/src/outfit.rs`), or the
+  fingertips come through its plates.
 
 ## What dressing cuts, and what it keeps
 
