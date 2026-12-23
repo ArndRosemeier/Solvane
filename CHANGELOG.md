@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.813 (2026-12-23)
+## 0.815 (2026-12-23)
 
 High-tier armour has shapes of its own (#895).
 
@@ -10,6 +10,22 @@ High-tier armour has shapes of its own (#895).
 - Horns and crystals on a shoulder keep their shape on every people and in every stride.
 - Ears lie flat under helmets and no longer show through their sides, and hair stays under every kind of helmet.
 - The mail shirt has a clean hem. No scraps show between it and the plate knees any more.
+
+## 0.814 (2026-12-23)
+
+- Look among the reef gardens for little crabs, creeping starfish, scallop shells and spiral whelks.
+- A shy octopus explores the sand around its jar. Swim close and it changes colour, releases ink and jets back into hiding. Wait for it to peek out.
+
+## 0.813 (2026-12-23)
+
+Kitchen gardens, woodpiles and old walls in the towns (#880, engine 0.498).
+
+- Kitchen gardens grow real beans, cabbages and leeks in beds of dug earth. They were striped balls.
+- Bunches of herbs hang leafy from the kitchen beams.
+- Woodpiles are stacked from round and split logs.
+- Plaster comes off old walls in one or two large stretches near the ground. The elves of Sylvaris keep their walls whole; the small patches there looked like black holes.
+- Ivy stays green in the shade.
+- Flower pots before a house on a slope stand on the ground, willows are round from every side, and moss beards are whole.
 
 ## 0.812 (2026-12-23)
 
