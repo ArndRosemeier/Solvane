@@ -1,0 +1,212 @@
+{
+ "entrance_style": "sluice",
+ "views": {
+  "landing": {
+   "eye": [
+    -2625,
+    -9.3,
+    -551
+   ],
+   "look": [
+    -2631,
+    -9.5,
+    -557
+   ]
+  },
+  "cistern": {
+   "eye": [
+    -2502,
+    -22.2,
+    -432
+   ],
+   "look": [
+    -2470,
+    -21,
+    -418
+   ]
+  },
+  "boardwalk": {
+   "eye": [
+    -2499,
+    -22.3,
+    -425
+   ],
+   "look": [
+    -2440,
+    -21.5,
+    -425
+   ]
+  },
+  "silt": {
+   "eye": [
+    -2411,
+    -22.3,
+    -436
+   ],
+   "look": [
+    -2396,
+    -22.5,
+    -424
+   ]
+  },
+  "baths": {
+   "eye": [
+    -2508,
+    -32.3,
+    -368
+   ],
+   "look": [
+    -2494,
+    -31,
+    -354
+   ]
+  },
+  "street": {
+   "eye": [
+    -2542,
+    -34.3,
+    -358
+   ],
+   "look": [
+    -2546,
+    -32,
+    -420
+   ]
+  },
+  "market": {
+   "eye": [
+    -2533,
+    -35.3,
+    -308
+   ],
+   "look": [
+    -2550,
+    -33,
+    -326
+   ]
+  },
+  "wharf": {
+   "eye": [
+    -2604,
+    -36.5,
+    -394
+   ],
+   "look": [
+    -2618,
+    -36,
+    -352
+   ]
+  },
+  "nave": {
+   "eye": [
+    -2490,
+    -48.2,
+    -452
+   ],
+   "look": [
+    -2490,
+    -46,
+    -505
+   ]
+  },
+  "throne": {
+   "eye": [
+    -2487,
+    -51.2,
+    -532
+   ],
+   "look": [
+    -2490,
+    -49.5,
+    -562
+   ]
+  },
+  "warden": {
+   "eye": [
+    -2454,
+    -48.3,
+    -472
+   ],
+   "look": [
+    -2442,
+    -47.5,
+    -486
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    184,
+    112
+   ],
+   "strength": 1.5,
+   "reach_m": 7.0
+  },
+  "brazier": {
+   "color": [
+    255,
+    176,
+    104
+   ],
+   "strength": 2.4,
+   "reach_m": 8.0
+  },
+  "fire": {
+   "color": [
+    255,
+    168,
+    96
+   ],
+   "strength": 3.2,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 1.6,
+ "eye_compensation_stops": -0.3,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   150,
+   205,
+   196
+  ],
+  "strength": 0.06,
+  "mist": [
+   96,
+   134,
+   126
+  ],
+  "mist_strength": 0.024,
+  "mist_per_m": 0.014
+ },
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "lights/prop_light_dwarf_gas_lamp.glb",
+    "scale": 1.0,
+    "glow_m": 1.7,
+    "solid": [
+     0.3,
+     1.2,
+     0.3
+    ]
+   },
+   "brazier": {
+    "file": "lights/prop_light_barrow_candles.glb",
+    "scale": 1.2,
+    "glow_m": 0.6,
+    "solid": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": []
+ }
+}

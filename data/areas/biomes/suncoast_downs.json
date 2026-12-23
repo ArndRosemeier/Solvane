@@ -149,6 +149,18 @@
           "walls": { "set": "barrow_wall", "tile_m": 3.5 },
           "floors": { "set": "barrow_floor", "tile_m": 3.5 }
         },
+        "undercroft": {
+          "walls": { "set": "undercroft_wall", "tile_m": 4.0 },
+          "floors": { "set": "undercroft_floor", "tile_m": 4.0 }
+        },
+        "undercroft_ossuary": {
+          "walls": { "set": "undercroft_ossuary_wall", "tile_m": 5.0 },
+          "floors": { "set": "undercroft_ossuary_floor", "tile_m": 4.0 }
+        },
+        "ur_korrath": {
+          "walls": { "set": "korrath_wall", "tile_m": 6.0 },
+          "floors": { "set": "korrath_floor", "tile_m": 4.0 }
+        },
         "burrow": {
           "walls": { "set": "earth_wall", "tile_m": 3.0 },
           "floors": { "set": "root_floor", "tile_m": 3.0 }

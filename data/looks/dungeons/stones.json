@@ -10,5 +10,8 @@
   "chalk_barrow": [150, 147, 140],
   "barrow": [100, 93, 82],
   "burrow": [98, 86, 74],
+  "undercroft": [138, 136, 122],
+  "undercroft_ossuary": [160, 155, 145],
+  "ur_korrath": [150, 88, 66],
   "natural": [112, 109, 102]
 }
