@@ -607,7 +607,7 @@ pub fn ground_layers(
             engine::ground_paint::UnderTint {
                 walls: Vec3::from_array(site.tint.walls),
                 floors: Vec3::from_array(site.tint.floors),
-                damp: 1.0,
+                damp: 1.0, // as damp as the caves
             },
             Vec3::from_array(site.min),
             Vec3::from_array(site.max),

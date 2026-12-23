@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.835 (2026-12-23)
+## 0.836 (2026-12-24)
 
 Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.513).
 
@@ -12,6 +12,13 @@ Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.513).
 - **Distant trees** are masses of leaves with ragged edges, no longer smooth green balls.
 - **Ferns** are bracken, willows hang as strands of single leaves, and grass has finer blades that arch over.
 - For builders: before and after of real places in `calibration/foliage_quality`.
+
+## 0.835 (2026-12-23)
+
+- Vael Root: where a row of houses ends, the side wall wears the same carved timber, leaves and
+  window frames as the fronts. It was a plain yellow wall.
+- Kraghold and other towns of rough stone: the walled-up arches are grey dressed stone. They were
+  bright orange plaster (Engine 0.511).
 
 ## 0.834 (2026-12-23)
 
