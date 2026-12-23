@@ -17,6 +17,7 @@ use actors_core::ClipLibraryClips;
 use engine::prelude::*;
 use solvane_rules::data::{Ability, WeaponStyle};
 use solvane_rules::world_rules::LifeAct;
+use solvane_rules::Rules;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -77,7 +78,28 @@ pub struct PlayerRig {
     pub model: Arc<AnimatedModel>,
     /// "metahuman", for reports.
     pub kind: &'static str,
+    /// The moves of the class's own weapon style.
+    own: Moves,
+    /// Its moves with a weapon in hand that has moves of its own (a halberd,
+    /// a staff), each with the weapon kinds they are for.
+    in_hand: Vec<(Vec<String>, Moves)>,
+    /// Which of them goes with what is in hand ([`PlayerRig::take_up`]).
+    taken_up: Option<usize>,
+    /// How many clips were baked from the library, and how long it took.
+    pub baked: usize,
+    pub bake_s: f32,
+    /// The model file (`actors-player.glb`, or `character.glb` of a people base).
+    pub file: String,
+    /// Where its garments are (`garments/` beside the MetaHuman), if any.
+    pub garments: Option<PathBuf>,
+}
+
+/// One way a player body moves: its graph, and which triggers exist.
+/// [`PlayerRig`] stands for the one that goes with what is in hand.
+#[derive(Clone)]
+pub struct Moves {
     graph: AnimGraph,
+    holds: Option<crate::clips::StyleHolds>,
     /// Trigger names of the swing variants, in order.
     pub swings: Vec<String>,
     /// A bow class's swings with its close arms (the Ranger's blades), and
@@ -93,16 +115,38 @@ pub struct PlayerRig {
     pub has_death: bool,
     /// Seconds from the start of a swing clip to the blow.
     pub swing_hit_s: f32,
-    /// How many clips were baked from the library, and how long it took.
-    pub baked: usize,
-    pub bake_s: f32,
-    /// The model file (`actors-player.glb`, or `character.glb` of a people base).
-    pub file: String,
-    /// Where its garments are (`garments/` beside the MetaHuman), if any.
-    pub garments: Option<PathBuf>,
     /// Each walk and run clip with the moments its feet plant (seconds),
     /// where its footsteps sound.
     pub footfalls: Vec<(String, Vec<f32>)>,
+}
+
+impl std::ops::Deref for PlayerRig {
+    type Target = Moves;
+    fn deref(&self) -> &Moves {
+        self.taken_up.map_or(&self.own, |i| &self.in_hand[i].1)
+    }
+}
+
+/// What a body fights with, as far as its clips go.
+#[derive(Clone, Debug)]
+pub struct Arms {
+    pub style: WeaponStyle,
+    /// A bow class's close-arms style (the Ranger's twin blades): its swings
+    /// and its melee abilities are baked from that style.
+    pub close: Option<WeaponStyle>,
+    /// The weapon kinds it may take up that have moves of their own
+    /// ([`ClipBook::in_hand`]).
+    pub kinds: Vec<String>,
+}
+
+impl Arms {
+    pub fn of(rules: &Rules, book: &ClipBook, class: &str) -> EngineResult<Arms> {
+        let weapon = &rules.class(class).map_err(bad)?.weapon;
+        let kinds = (rules.items.class_use.get(class).into_iter())
+            .flat_map(|c| c.weapons.iter().filter(|k| book.in_hand.contains_key(*k)).cloned())
+            .collect();
+        Ok(Arms { style: weapon.style, close: weapon.close.as_ref().map(|c| c.style), kinds })
+    }
 }
 
 /// The licensed assets the game ships in this repo: `assets/` (see
@@ -133,20 +177,17 @@ pub fn player_rig(
     style: WeaponStyle,
     abilities: &[Ability],
 ) -> EngineResult<PlayerRig> {
-    player_rig_as(root, book, style, None, abilities, None)
+    player_rig_as(root, book, &Arms { style, close: None, kinds: vec![] }, abilities, None)
 }
 
 /// [`player_rig`] for a made character: its people's base body
 /// ([`crate::character::Base`]) dressed in its look (hair and tints; the face
 /// sliders and height go on the entity). No stand-in: a model that is missing
 /// or does not load is an error that names it.
-/// `close` is a bow class's close-arms style (the Ranger's twin blades):
-/// its swings and its melee abilities are baked from that style.
 pub fn player_rig_as(
     root: &Path,
     book: &ClipBook,
-    style: WeaponStyle,
-    close: Option<WeaponStyle>,
+    arms: &Arms,
     abilities: &[Ability],
     character: Option<(&crate::character::Base, &solvane_rules::save::Look)>,
 ) -> EngineResult<PlayerRig> {
@@ -162,134 +203,236 @@ pub fn player_rig_as(
     let pack = clip_pack(root);
     let mut speeds: BTreeMap<String, f32> = BTreeMap::new();
     let mut wanted: Vec<String> = vec![];
-    let mut slot = |name: &str, n: usize| -> Vec<String> {
-        let v: Vec<String> = book
-            .slot(style, name)
-            .map(|c| {
-                c.all()
-                    .iter()
-                    .filter(|c| !c.starts_with("pack:"))
-                    .take(n)
-                    .cloned()
-                    .collect()
-            })
-            .unwrap_or_default();
-        wanted.extend(v.iter().cloned());
-        v
-    };
-    let ready = slot("combat.idle", 1);
-    let fwalk = slot("walk.forward", 1);
-    let travel = slot("run.travel", 1);
-    let frun = slot("run.forward", 1);
-    let walk_back = slot("walk.back", 1);
-    let run_back = slot("run.back", 1);
-    let attacks = slot("attack", 5);
-    let flinch = slot("hit.light", 2);
-    let death = slot("death", 1);
-    let get_up = slot("react.get_up", 1);
-    // Meditation (sit, X): down onto the floor (the stand-up clip played
-    // backwards), sitting with the knees up, standing up again.
-    let sit = slot("sit", 1);
-    let sit_up = slot("sit.up", 1);
-    // In deep water: treading at the surface, swimming on, swimming under.
-    let tread = slot("swim.tread", 1);
-    let swim_on = slot("swim.forward", 1);
-    let swim_under = slot("swim.under", 1);
-    // On a wall: hanging, up, down, along; pulling up onto a ledge or a box.
-    let climb_hang = slot("climb.hang", 1);
-    let climb_up = slot("climb.up", 1);
-    let climb_down = slot("climb.down", 1);
-    let climb_left = slot("climb.left", 1);
-    let climb_right = slot("climb.right", 1);
-    let climb_over = slot("climb.over", 1);
-    let climb_onto = slot("climb.onto", 1);
-    let close_attacks = close_attack_clips(book, close, &mut wanted);
-    let ability_clips = ability_clips_of(book, style, close, abilities, &mut wanted);
-    let shot_plan = shot_plan(book, style, close, abilities, &mut wanted);
+    let own = ClipSet::of_class(book, arms, abilities, &mut wanted);
+    let mut ways: Vec<(Vec<String>, Vec<String>)> = vec![];
+    for kind in &arms.kinds {
+        let way = book.way(arms.style, Some(kind));
+        match ways.iter_mut().find(|(w, _)| *w == way) {
+            Some((_, kinds)) => kinds.push(kind.clone()),
+            None => ways.push((way, vec![kind.clone()])),
+        }
+    }
+    let in_hand: Vec<_> = (ways.into_iter())
+        .map(|(way, kinds)| (kinds, ClipSet::of(book, way, abilities, &mut wanted)))
+        .collect();
     let saddle = riding::Saddle::fit(root, &mut model)?;
     let travel_of = climb_travel(
-        &climb_hang,
-        &[&climb_up, &climb_down, &climb_left, &climb_right],
-        &[&climb_over, &climb_onto],
+        &own.climb_hang,
+        &[&own.climb_up, &own.climb_down, &own.climb_left, &own.climb_right],
+        &[&own.climb_over, &own.climb_onto],
     );
     let BakedClips { library, baked, started, } =
-        bake_library_clips(&pack, &mut wanted, &mut model, &mut speeds, &sit_up, &travel_of)?;
-    let has = |c: &str| model.find_clip(c).is_some();
-    let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();
-    let mps = |c: &str, fallback: f32| {
-        speeds
-            .get(c)
-            .copied()
-            .filter(|s| *s > 0.3)
-            .unwrap_or(fallback)
-    };
-
-    let travel = if library {
-        let clip = first(&travel).ok_or_else(|| bad("missing run.travel clip"))?;
-        let scale = character.map_or(1.0, |(base, look)| base.scale(look));
-        let stride = travel_stride(mps(&clip, 0.0), scale)?;
-        Some((clip, stride))
-    } else {
-        has("jog").then(|| ("jog".to_string(), 3.2))
-    };
-    let locos = rig_locos(travel, &ready, &fwalk, &frun, &walk_back, &has, &run_back, &mps, &first);
-
-    let mut g = saddle.states(AnimGraph::new("idle").state(AnimState::looped("idle", "idle")));
-    let stand_fight = first(&ready);
-    if let Some(c) = &stand_fight {
-        g = g.state(AnimState::looped("ready", c.clone()));
-    }
-    for l in &locos {
-        g = g.state(l.animation());
-    }
-    // One-shots on layers over the stance (Engine animation layers): swings
-    // and abilities on "upper", so a running player keeps running while the
-    // arms swing; standing still the whole body takes the clip (footwork).
-    // Flinches add on top of whatever plays ("flinch", additive).
-    let RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, shot, g, } =
-        rig_overlays(&attacks, &close_attacks, g, &has, &model, &ability_clips, &flinch, shot_plan)?;
-    let DeathStates { has_death, g, } =
-        death_states(&death, g, &get_up, &first)?;
-    let MeditationStates { meditates, g, } =
-        meditation_states(&sit, &sit_up, library, g, &has, &first)?;
-    let mut g = moving_states(meditates, &stand_fight, &locos, has_death, &get_up, g, &tread, &swim_on, &swim_under, library, &model, &mps, &climb_hang, &climb_up, &climb_down, &climb_left, &climb_right, &climb_over, &climb_onto, &first)?;
-    // Footstep events share the clip's playback clock even at a different stride.
-    let mut footfalls = Vec::new();
-    for l in &locos {
-        let clip = model.find_clip(&l.clip).expect("locomotion only uses loaded clips");
-        let at = book.footfalls(&l.clip, clip.duration, || model.footfalls(&l.clip));
-        if at.is_empty() {
-            return Err(EngineError::InvalidValue(format!(
-                "player body {file}: no footfalls found in the `{}` clip ({})",
-                l.clip, l.state
-            )));
-        }
-        for t in &at {
-            g = g.event(l.clip.clone(), *t, if l.run { RUN_STEP } else { WALK_STEP });
-        }
-        footfalls.push((l.clip.clone(), at));
-    }
-    g.validate(&model)?;
+        bake_library_clips(&pack, book, &mut wanted, &mut model, &mut speeds, &own.sit_up, &travel_of)?;
+    let scale = character.map_or(1.0, |(base, look)| base.scale(look));
+    let body = Baked { model: &model, saddle: &saddle, speeds: &speeds, library, scale, file: &file };
+    let own = own.moves(book, &body)?;
+    let in_hand = (in_hand.into_iter())
+        .map(|(kinds, set)| Ok((kinds, set.moves(book, &body)?)))
+        .collect::<EngineResult<Vec<_>>>()?;
     Ok(PlayerRig {
         saddle,
         fit,
         model: Arc::new(model),
         kind,
-        graph: g,
-        swings,
-        close_swings,
-        close_holds: close.and_then(|c| book.holds.get(crate::clips::style_key(c)).copied()),
-        abilities: abilities_t,
-        shot,
-        flinches,
-        has_death,
-        swing_hit_s: swing_hit_s.unwrap_or(0.35),
+        own,
+        in_hand,
+        taken_up: None,
         baked,
         bake_s: started.elapsed().as_secs_f32(),
         garments: Some(dir.join("garments")),
-        footfalls,
         file,
     })
+}
+
+/// A body with its clips baked, as its [`Moves`] are made on it.
+struct Baked<'a> {
+    model: &'a AnimatedModel,
+    saddle: &'a riding::Saddle,
+    /// How fast each baked clip travels (m/s).
+    speeds: &'a BTreeMap<String, f32>,
+    library: bool,
+    scale: f32,
+    file: &'a str,
+}
+
+/// The library clips a body moves with, by what they are for.
+struct ClipSet {
+    holds: Option<crate::clips::StyleHolds>,
+    close_holds: Option<crate::clips::StyleHolds>,
+    idle: Vec<String>,
+    walk: Vec<String>,
+    ready: Vec<String>,
+    fwalk: Vec<String>,
+    travel: Vec<String>,
+    frun: Vec<String>,
+    walk_back: Vec<String>,
+    run_back: Vec<String>,
+    attacks: Vec<String>,
+    flinch: Vec<String>,
+    death: Vec<String>,
+    get_up: Vec<String>,
+    /// Meditation (sit, X): down onto the floor (the stand-up clip played
+    /// backwards), sitting with the knees up, standing up again.
+    sit: Vec<String>,
+    sit_up: Vec<String>,
+    /// In deep water: treading at the surface, swimming on, swimming under.
+    tread: Vec<String>,
+    swim_on: Vec<String>,
+    swim_under: Vec<String>,
+    /// On a wall: hanging, up, down, along; pulling up onto a ledge or a box.
+    climb_hang: Vec<String>,
+    climb_up: Vec<String>,
+    climb_down: Vec<String>,
+    climb_left: Vec<String>,
+    climb_right: Vec<String>,
+    climb_over: Vec<String>,
+    climb_onto: Vec<String>,
+    close_attacks: Vec<String>,
+    ability_clips: BTreeMap<String, String>,
+    shot_plan: Option<ShotPlan>,
+}
+
+impl ClipSet {
+    /// The clips of a class's own style, a bow class's shots and close arms
+    /// with them, added to the clips to bake.
+    fn of_class(book: &ClipBook, arms: &Arms, abilities: &[Ability], wanted: &mut Vec<String>) -> ClipSet {
+        let (style, close) = (arms.style, arms.close);
+        ClipSet {
+            close_holds: close.and_then(|c| book.holds_in(&book.way(c, None))),
+            close_attacks: close_attack_clips(book, close, wanted),
+            ability_clips: ability_clips_of(abilities, wanted, |a| book.ability(ability_style(style, close, a), a)),
+            shot_plan: shot_plan(book, style, close, abilities, wanted),
+            ..ClipSet::of(book, book.way(style, None), &[], wanted)
+        }
+    }
+
+    /// The clips of a [`ClipBook::way`], added to the clips to bake.
+    fn of(book: &ClipBook, way: Vec<String>, abilities: &[Ability], wanted: &mut Vec<String>) -> ClipSet {
+        let mut slot = |name: &str, n: usize| -> Vec<String> {
+            let v: Vec<String> = book
+                .slot_in(&way, name)
+                .map(|c| {
+                    c.all()
+                        .iter()
+                        .filter(|c| !c.starts_with("pack:"))
+                        .take(n)
+                        .cloned()
+                        .collect()
+                })
+                .unwrap_or_default();
+            wanted.extend(v.iter().cloned());
+            v
+        };
+        ClipSet {
+            holds: book.holds_in(&way),
+            close_holds: None,
+            idle: slot("calm.idle", 1),
+            walk: slot("calm.walk", 1),
+            ready: slot("combat.idle", 1),
+            fwalk: slot("walk.forward", 1),
+            travel: slot("run.travel", 1),
+            frun: slot("run.forward", 1),
+            walk_back: slot("walk.back", 1),
+            run_back: slot("run.back", 1),
+            attacks: slot("attack", 5),
+            flinch: slot("hit.light", 2),
+            death: slot("death", 1),
+            get_up: slot("react.get_up", 1),
+            sit: slot("sit", 1),
+            sit_up: slot("sit.up", 1),
+            tread: slot("swim.tread", 1),
+            swim_on: slot("swim.forward", 1),
+            swim_under: slot("swim.under", 1),
+            climb_hang: slot("climb.hang", 1),
+            climb_up: slot("climb.up", 1),
+            climb_down: slot("climb.down", 1),
+            climb_left: slot("climb.left", 1),
+            climb_right: slot("climb.right", 1),
+            climb_over: slot("climb.over", 1),
+            climb_onto: slot("climb.onto", 1),
+            close_attacks: vec![],
+            ability_clips: ability_clips_of(abilities, wanted, |a| book.slot_in(&way, book.ability_slot(a)?)),
+            shot_plan: None,
+        }
+    }
+
+    /// The graph over these clips on a baked body.
+    fn moves(self, book: &ClipBook, body: &Baked) -> EngineResult<Moves> {
+        let Baked { model, library, file, .. } = *body;
+        let has = |c: &str| model.find_clip(c).is_some();
+        let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();
+        let mps = |c: &str, fallback: f32| {
+            body.speeds
+                .get(c)
+                .copied()
+                .filter(|s| *s > 0.3)
+                .unwrap_or(fallback)
+        };
+        let travel = if library {
+            let clip = first(&self.travel).ok_or_else(|| bad("missing run.travel clip"))?;
+            let stride = travel_stride(mps(&clip, 0.0), body.scale)?;
+            Some((clip, stride))
+        } else {
+            has("jog").then(|| ("jog".to_string(), 3.2))
+        };
+        let walk = first(&self.walk).or_else(|| has("walk").then(|| "walk".to_string()));
+        let locos = rig_locos(travel, walk, &self.ready, &self.fwalk, &self.frun, &self.walk_back, &self.run_back, &mps, &first);
+
+        let idle = first(&self.idle).unwrap_or_else(|| "idle".into());
+        let mut g = body.saddle.states(AnimGraph::new("idle").state(AnimState::looped("idle", idle)));
+        let stand_fight = first(&self.ready);
+        if let Some(c) = &stand_fight {
+            g = g.state(AnimState::looped("ready", c.clone()));
+        }
+        for l in &locos {
+            g = g.state(l.animation());
+        }
+        // One-shots on layers over the stance (Engine animation layers): swings
+        // and abilities on "upper", so a running player keeps running while the
+        // arms swing; standing still the whole body takes the clip (footwork).
+        // Flinches add on top of whatever plays ("flinch", additive).
+        let RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, shot, g, } =
+            rig_overlays(&self.attacks, &self.close_attacks, g, &has, model, &self.ability_clips, &self.flinch, self.shot_plan)?;
+        let DeathStates { has_death, g, } =
+            death_states(&self.death, g, &self.get_up, &first)?;
+        let MeditationStates { meditates, g, } =
+            meditation_states(&self.sit, &self.sit_up, library, g, &has, &first)?;
+        let mut g = moving_states(meditates, &stand_fight, &locos, has_death, &self.get_up, g, &self.tread, &self.swim_on, &self.swim_under, library, model, &mps, &self.climb_hang, &self.climb_up, &self.climb_down, &self.climb_left, &self.climb_right, &self.climb_over, &self.climb_onto, &first)?;
+        // Footstep events share the clip's playback clock even at a different stride.
+        let mut footfalls: Vec<(String, Vec<f32>)> = Vec::new();
+        for l in &locos {
+            // (A staff's calm walk is its fighting walk: its feet sound once.)
+            if footfalls.iter().any(|(clip, _)| *clip == l.clip) {
+                continue;
+            }
+            let clip = model.find_clip(&l.clip).expect("locomotion only uses loaded clips");
+            let at = book.footfalls(&l.clip, clip.duration, || model.footfalls(&l.clip));
+            if at.is_empty() {
+                return Err(EngineError::InvalidValue(format!(
+                    "player body {file}: no footfalls found in the `{}` clip ({})",
+                    l.clip, l.state
+                )));
+            }
+            for t in &at {
+                g = g.event(l.clip.clone(), *t, if l.run { RUN_STEP } else { WALK_STEP });
+            }
+            footfalls.push((l.clip.clone(), at));
+        }
+        g.validate(model)?;
+        Ok(Moves {
+            graph: g,
+            holds: self.holds,
+            swings,
+            close_swings,
+            close_holds: self.close_holds,
+            abilities: abilities_t,
+            shot,
+            flinches,
+            has_death,
+            swing_hit_s: swing_hit_s.unwrap_or(0.35),
+            footfalls,
+        })
+    }
 }
 
 impl PlayerRig {
@@ -304,17 +447,22 @@ impl PlayerRig {
     }
 
     /// How the hands hold what they hold now: the close arms' grip at close
-    /// quarters, else `own` (the class weapon style's).
-    pub fn holds_now<'a>(
-        &'a self,
-        own: Option<&'a crate::clips::StyleHolds>,
-        close: bool,
-    ) -> Option<&'a crate::clips::StyleHolds> {
-        if close && self.close_holds.is_some() {
-            self.close_holds.as_ref()
-        } else {
-            own
+    /// quarters, else the weapon style's.
+    pub fn holds_now(&self, close: bool) -> Option<&crate::clips::StyleHolds> {
+        self.close_holds.as_ref().filter(|_| close).or(self.holds.as_ref())
+    }
+
+    /// Moves the body the way what is now in hand is carried and swung: a
+    /// halberd or a staff its own way, everything else in the class's style.
+    /// `kind` is the weapon kind in the main hand
+    /// ([`crate::held::kind_in_hand`]). Cheap when nothing changed.
+    pub fn take_up(&mut self, world: &mut World, body: EntityId, kind: Option<&str>) -> EngineResult<()> {
+        let now = kind.and_then(|k| self.in_hand.iter().position(|(kinds, _)| kinds.iter().any(|x| x == k)));
+        if now == self.taken_up {
+            return Ok(());
         }
+        self.taken_up = now;
+        world.set_anim_graph(body, self.graph())
     }
 }
 
@@ -404,7 +552,7 @@ fn climb_travel(hang: &[String], wall: &[&Vec<String>], pulls: &[&Vec<String>]) 
 }
 
 /// Bake the combat clips the rig wants from the encrypted library, and make the sit-down clip from the rise.
-fn bake_library_clips(pack: &PathBuf, wanted: &mut Vec<String>, model: &mut AnimatedModel, speeds: &mut BTreeMap<String, f32>, sit_up: &Vec<String>, travel_of: &dyn Fn(&str) -> clipbake::Travel) -> EngineResult<BakedClips> {
+fn bake_library_clips(pack: &PathBuf, book: &ClipBook, wanted: &mut Vec<String>, model: &mut AnimatedModel, speeds: &mut BTreeMap<String, f32>, sit_up: &Vec<String>, travel_of: &dyn Fn(&str) -> clipbake::Travel) -> EngineResult<BakedClips> {
     let started = std::time::Instant::now();
     let mut baked: usize = 0;
     // SOLVANE_CLIPS=off leaves the library out on purpose (reported as
@@ -421,12 +569,20 @@ fn bake_library_clips(pack: &PathBuf, wanted: &mut Vec<String>, model: &mut Anim
         let mut lib = ClipLibraryClips::load(source, crate::cliplib::INDEX).map_err(bad)?;
         wanted.sort();
         wanted.dedup();
-        let names: Vec<&str> = wanted.iter().map(String::as_str).collect();
+        let mut parts = book.parts_of(wanted);
+        parts.retain(|c| model.find_clip(c).is_none());
+        let names: Vec<&str> = parts.iter().map(String::as_str).collect();
         for (name, mps) in
             clipbake::add_library_clips_as(&mut *model, &mut lib, &names, 30.0, travel_of).map_err(bad)?
         {
             speeds.insert(name, mps);
             baked += 1;
+        }
+        clipbake::finish(model, book, wanted).map_err(bad)?;
+        for (name, made) in &book.made {
+            if let Some(mps) = speeds.get(&made.body).copied() {
+                speeds.insert(name.clone(), mps);
+            }
         }
     } else {
         crate::glog!("solvane: SOLVANE_CLIPS=off: the player fights without combat clips");
@@ -455,11 +611,11 @@ fn travel_stride(recorded_mps: f32, scale: f32) -> EngineResult<f32> {
 /// The travel run, relaxed walk, the style's combat clips and backward movement.
 fn rig_locos(
     travel: Option<(String, f32)>,
+    walk: Option<String>,
     ready: &[String],
     fwalk: &[String],
     frun: &[String],
     walk_back: &[String],
-    has: &dyn Fn(&str) -> bool,
     run_back: &[String],
     mps: &dyn Fn(&str, f32) -> f32,
     first: &dyn Fn(&[String]) -> Option<String>,
@@ -487,14 +643,7 @@ fn rig_locos(
             });
         }
     };
-    add(
-        "walk",
-        has("walk").then(|| "walk".to_string()),
-        1.4,
-        calm,
-        false,
-        false,
-    );
+    add("walk", walk, 1.4, calm, false, false);
     if calm.is_some() {
         add("fwalk", first(fwalk), 1.4, Some(true), false, false);
         add("frun", first(frun), 3.6, Some(true), false, true);
@@ -771,17 +920,14 @@ fn rig_overlays(attacks: &Vec<String>, close_attacks: &[String], mut g: AnimGrap
 }
 
 /// Each ability's clip (by id), added to the clips to bake.
-fn ability_clips_of(
-    book: &ClipBook,
-    style: WeaponStyle,
-    close: Option<WeaponStyle>,
-    abilities: &[Ability],
+fn ability_clips_of<'a>(
+    abilities: &'a [Ability],
     wanted: &mut Vec<String>,
+    clips: impl Fn(&'a Ability) -> Option<&'a crate::clips::Clips>,
 ) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     for a in abilities {
-        if let Some(c) = book
-            .ability(ability_style(style, close, a), a)
+        if let Some(c) = clips(a)
             .map(|c| c.pick(0).to_string())
             .filter(|c| !c.starts_with("pack:"))
         {
@@ -1651,6 +1797,30 @@ mod tests {
                     (0.35..0.65).contains(&gap),
                     "{clip}: left and right {gap} of a loop apart"
                 );
+            }
+        }
+    }
+
+    /// A warrior with a halberd stands and swings like one with a staff, by
+    /// the same triggers, and goes back to his own ways with a sword.
+    #[test]
+    #[ignore = "slow: loads the player's MetaHuman and bakes its clips"]
+    fn a_long_shaft_changes_how_a_body_moves_but_not_its_triggers() {
+        let root = solvane_base::repo::game();
+        let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        for class in ["warrior", "shadowknight", "ranger", "monk", "necromancer"] {
+            let arms = Arms::of(rules, &book, class).unwrap();
+            assert!(!arms.kinds.is_empty(), "{class}");
+            let abilities: Vec<Ability> = rules.class_spells(class).cloned().collect();
+            let rig = player_rig_as(root, &book, &arms, &abilities, None).unwrap();
+            println!("{class}: {} clips in {:.1} s", rig.baked, rig.bake_s);
+            let idle = |m: &Moves| m.graph.states.iter().find(|s| s.name == "idle").unwrap().clip.clone();
+            assert_eq!(idle(&rig.own), "idle");
+            for (kinds, shaft) in &rig.in_hand {
+                assert_eq!(idle(shaft), "stand with a shaft", "{kinds:?}");
+                assert_eq!(rig.own.abilities, shaft.abilities, "{class}");
+                assert!(!shaft.swings.is_empty() && !shaft.flinches.is_empty());
             }
         }
     }

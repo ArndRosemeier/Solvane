@@ -1,6 +1,6 @@
 //! Dress the fresh character from the same roll the save receives. New
 //! characters have the base clothes and plain weapons, no earned armour.
-use crate::clips::{style_key, ClipBook, StyleHolds};
+use crate::clips::{ClipBook, StyleHolds};
 use crate::held::{displayed_items, read_model, worn_grip};
 use crate::intent::PlayerId;
 use crate::items_look::ItemLooks;
@@ -24,7 +24,7 @@ struct Prepared {
 pub(super) struct Rack {
     root: PathBuf,
     pub(super) looks: ItemLooks,
-    holds: Arc<BTreeMap<String, StyleHolds>>,
+    book: Arc<ClipBook>,
     cache: BTreeMap<String, Arc<Prepared>>,
 }
 
@@ -51,7 +51,7 @@ impl Rack {
         Ok(Self {
             root: root.into(),
             looks: ItemLooks::load(data.join("items.json")).map_err(EngineError::InvalidValue)?,
-            holds: Arc::new(book.holds),
+            book: Arc::new(book),
             cache: BTreeMap::new(),
         })
     }
@@ -74,17 +74,14 @@ impl Rack {
             .map_err(|e| bad(e.to_string()))?
             .weapon
             .style;
-        let holds = self
-            .holds
-            .get(style_key(style))
-            .copied()
-            .unwrap_or_default();
         let mut weapons = vec![];
         for (i, _) in displayed_items(gear.ranged_weapon, |i| inv.worn_at(i).map(|s| s.id)) {
             let item = inv
                 .worn_at(i)
                 .and_then(|s| s.thing.gear())
                 .ok_or_else(|| bad(format!("missing starting weapon for {class}")))?;
+            let kind = &rules.base(&item.base).map_err(|e| bad(e.to_string()))?.kind;
+            let holds = self.book.holds_in(&self.book.way(style, Some(kind))).unwrap_or_default();
             let file = self
                 .looks
                 .held_model(&item.base, rules.tier_for(item.ilvl).tier)
