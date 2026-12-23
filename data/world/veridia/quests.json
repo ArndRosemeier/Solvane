@@ -1089,12 +1089,27 @@
         "rook": {
           "say": "He used to let the children sit up on the box. Now he takes a purse for every child he brings through those gates. I want him off that seat for good.",
           "offer": "room_on_the_box",
-          "after": "The driver came back alone. He says the little girl in the coach wore a dress with a high lace collar. Nobody’s worn those in a hundred years. We need to look in the [gallery]."
+          "after": "The driver came back alone. He says the little girl in the coach wore a dress with a high lace collar. Nobody’s worn those in a hundred years. We need to look in the [gallery]. And somebody has been leaving [oranges] on my saddle."
         },
         "gallery": {
           "say": "There’s a portrait upstairs of a child in a lace collar. A traveller once told me her eyes follow you from the frame, and the book on the stand reads out whatever you’re thinking. It knows her way home.",
           "offer": "the_portrait_sitter",
-          "after": "The coach came through at first light. This time there was a little girl up on the box. She waved as they took the road out of the fen."
+          "after": "The coach came through at first light. This time there was a little girl up on the box. She waved as they took the road out of the fen. Before that she asked me about a [kitchen boy]."
+        },
+        "kitchen boy": {
+          "say": "The girl on the coach asked after a kitchen boy. Tam. She said he was sent down for candles the week before the dinner and nobody sent him back up. There’s a grate in the kitchen garden with a ladder under it. I put my ear to it last night. Something down there is turning a key.",
+          "offer": "tam_who_is_nine",
+          "after": "Nine years old. I’ve had the names cut into the milestone at the crossroads, his first. If you go down again, ask me about [the empty tomb]."
+        },
+        "oranges": {
+          "say": "Somebody left a basket of oranges on my saddle. Ripe, in this weather. My mare wouldn’t touch them and she eats hats. They’re from the glasshouse at Thornwall. Whoever tends those trees has stopped being particular about what he digs into the beds.",
+          "offer": "out_of_season",
+          "after": "We cut one open. The pips had roots on them already, and the roots were moving. I burned the basket."
+        },
+        "the empty tomb": {
+          "say": "The stonemason’s boy told me his father carved a tomb for Lady Thornwall. Paid in advance. She told him to leave the year blank, as she wouldn’t be needing it. The tomb is open and she isn’t in it. Find where she went. If you see petals fall, don’t stand there admiring them.",
+          "offer": "nobody_cut_the_year",
+          "after": "The roses dropped this morning. All of them, right along the wall, as if somebody had let go. I sent the mason’s boy up with his chisel. He knew the year."
         }
       }
     },
@@ -2201,7 +2216,7 @@
           "history": "oakhaven"
         },
         "thornwall": {
-          "say": "From the carriage drive, follow the fountain to the old estate. Mind the mist on the stairs. Someone paid handsomely to get the roof painted whole. The artist gave the money back. How else would you know where the rain comes in? The heir, Rook, holds the coach house now, with his Red-Briars in the yard. The [Red-Briar Fort] grew out of that house. [The Low Roads], [The Amber Riverlands]",
+          "say": "From the carriage drive, follow the fountain to the old estate. Mind the mist on the stairs. Someone paid handsomely to get the roof painted whole. The artist gave the money back. How else would you know where the rain comes in? The heir, Rook, holds the coach house now, with his Red-Briars in the yard. His mother, Lady Maribel, has everything under the floor. The [Red-Briar Fort] grew out of that house. [The Low Roads], [The Amber Riverlands]",
           "history": "thornwall"
         },
         "saint veyn": {
@@ -6659,7 +6674,7 @@
         }
       ],
       "back": "Return to Hester Fenn at the market in Wayfarer's Rest.",
-      "done": "The driver came back alone. He says the little girl in the coach wore a dress with a high lace collar. Nobody’s worn those in a hundred years. We need to look in the [gallery].",
+      "done": "The driver came back alone. He says the little girl in the coach wore a dress with a high lace collar. Nobody’s worn those in a hundred years. We need to look in the [gallery]. And somebody has been leaving [oranges] on my saddle.",
       "emblem": "eye",
       "faction": "valenport_yeomanry",
       "equipment": true
@@ -6695,6 +6710,100 @@
       ],
       "back": "Return to Hester Fenn at the market in Wayfarer's Rest.",
       "done": "The coach came through at first light. This time there was a little girl up on the box. She waved as they took the road out of the fen.",
+      "emblem": "eye",
+      "faction": "order_of_the_dawnwarden",
+      "equipment": true
+    },
+    {
+      "id": "tam_who_is_nine",
+      "title": "Tam, Who Is Nine",
+      "level": 18,
+      "size": "big",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 17,
+        "done": [
+          "the_portrait_sitter"
+        ]
+      },
+      "summary": "Find out who was kept in the cells under Thornwall.",
+      "offer": "The girl on the coach asked after a kitchen boy. Tam. She said he was sent down for candles the week before the dinner and nobody sent him back up. There’s a grate in the kitchen garden with a ladder under it. I put my ear to it last night. Something down there is turning a key.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "thornwall/tally",
+          "text": "From Wayfarer's Rest go 535 m west and 370 m south to Thornwall Estate. Inside the gate turn right to the kitchen garden and climb down the grate by the terrace wall. Follow the long passage to the cells. Read the plaster in the cell where a candle burns."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "the_turnkey"
+          ],
+          "count": 1,
+          "text": "Stop the Turnkey. He walks round the chained post in the middle of the cells."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer's Rest.",
+      "done": "Nine years old. I’ve had the names cut into the milestone at the crossroads, his first. If you go down again, ask me about [the empty tomb].",
+      "emblem": "eye",
+      "faction": "order_of_the_dawnwarden",
+      "equipment": true
+    },
+    {
+      "id": "out_of_season",
+      "title": "Out of Season",
+      "level": 18,
+      "size": "big",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 17,
+        "done": [
+          "room_on_the_box"
+        ]
+      },
+      "summary": "Stop the Gardener in Thornwall’s orangery.",
+      "offer": "Somebody left a basket of oranges on my saddle. Ripe, in this weather. My mare wouldn’t touch them and she eats hats. They’re from the glasshouse at Thornwall. Whoever tends those trees has stopped being particular about what he digs into the beds.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "the_gardener"
+          ],
+          "count": 1,
+          "text": "From Wayfarer's Rest go 535 m west and 370 m south to Thornwall Estate. Climb the stair to the upper terrace and keep right of the house to the broken glass dome at the back. Defeat the Gardener under the orange trees."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer's Rest.",
+      "done": "We cut one open. The pips had roots on them already, and the roots were moving. I burned the basket.",
+      "emblem": "eye",
+      "faction": "order_of_the_dawnwarden"
+    },
+    {
+      "id": "nobody_cut_the_year",
+      "title": "Nobody Cut the Year",
+      "level": 20,
+      "size": "boss",
+      "giver": "hester_fenn",
+      "requires": {
+        "level": 19,
+        "done": [
+          "tam_who_is_nine"
+        ]
+      },
+      "summary": "Lay Lady Maribel Thornwall to rest.",
+      "offer": "The stonemason’s boy told me his father carved a tomb for Lady Thornwall. Paid in advance. She told him to leave the year blank, as she wouldn’t be needing it. The tomb is open and she isn’t in it. Find where she went. If you see petals fall, don’t stand there admiring them.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "lady_maribel"
+          ],
+          "count": 1,
+          "text": "Climb down the grate in Thornwall’s kitchen garden. Take the passage behind it to the root cellar, then the wide way down to the family crypt. The mourners’ stair leads on to the heart of the briar. Defeat Lady Maribel Thornwall."
+        }
+      ],
+      "back": "Return to Hester Fenn at the market in Wayfarer's Rest.",
+      "done": "The roses dropped this morning. All of them, right along the wall, as if somebody had let go. I sent the mason’s boy up with his chisel. He knew the year.",
       "emblem": "eye",
       "faction": "order_of_the_dawnwarden",
       "equipment": true
