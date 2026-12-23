@@ -22,14 +22,16 @@ pub(super) fn heart(room: &mut Room) -> EngineResult<()> {
         let p = out * d;
         if d < 23. && room.free(p, 2.2) {
             if i % 2 == 0 {
-                room.recess(p, -out, [2.7, 4.6, 1.5], 1., false)?;
-                room.candles(p - out * 0.6 + Y * 0.1, 6, i % 4 == 0)?;
+                room.recess(p, -out, [4., 7., 1.7], 1., false)?;
+                room.candles(p - out * 1.2 + Y * 0.1, 6, i % 4 == 0)?;
+                climbing(room, p, -out)?;
             } else {
                 room.pier(out * (d - 0.2) + Y * 8., -out, [0.55, 0.45])?;
             }
         }
     }
     taproot(room)?;
+    runners(room)?;
     // What the roots hold: a bier, and over it what beats.
     block(&mut room.m.stone, TAP + Y * 0.3, [X, Y, Z], v(1.7, 0.5, 1.05), 0.07, &mut room.rng, dimmed(limestone(), 0.7))?;
     block(&mut room.m.stone, TAP + Y * 0.95, [X, Y, Z], v(1.5, 0.16, 0.85), 0.05, &mut room.rng, dimmed(limestone(), 0.85))?;
@@ -39,13 +41,80 @@ pub(super) fn heart(room: &mut Room) -> EngineResult<()> {
     for (p, power, reach) in [(TAP + v(0., HEART_Y, -3.2), 26., 20.), (TAP + v(3.4, 1.6, 0.6), 7., 11.), (TAP + v(-3.4, 1.6, 0.6), 7., 11.)] {
         room.m.lamps.push((p, heart_red(), power, reach));
     }
-    room.strewn(TAP - Z * 1.5, 520, 10.5, [0.11, 0.08], rgb(150, 26, 44))?;
-    room.strewn(v(0., 0., -4.), 160, 15., [0.11, 0.08], rgb(132, 24, 40))?;
+    room.strewn(TAP - Z * 1.5, 900, 11.5, [0.17, 0.13], rgb(170, 30, 50))?;
+    room.strewn(v(0., 0., -4.), 420, 17., [0.17, 0.13], rgb(150, 28, 46))?;
     let pale = rgb(120, 190, 190);
     room.m.lamps.push((v(0., 15., -4.), pale, 24., 25.));
     room.beam_of_light(v(1., 21., 5.), v(-1., 0.4, -2.), [4., 9.], pale, 0.38)?;
     for a in [0.3, 1.9, 3.6, 5.2] {
         cellars::hanging(room, round(a) * 11. + Y * 7., 9)?;
+    }
+    Ok(())
+}
+
+/// A stem that grew up out of a grave recess and over its arch.
+fn climbing(room: &mut Room, p: Vec3, out: Vec3) -> EngineResult<()> {
+    let side = Y.cross(out);
+    for k in BOTH {
+        let wild = room.rng.range([0.8, 1.2]);
+        let line = [
+            (p + side * (k * 0.6) + out * 3.2 - Y * 0.3, 0.14),
+            (p + side * (k * 1.3) + out * 2.1 + Y * 0.3, 0.2),
+            (p + side * (k * 2.25 * wild) + out * 1.8 + Y * 2.4, 0.18),
+            (p + side * (k * 2.5) + out * 1.75 + Y * 4.8, 0.15),
+            (p + side * (k * 1.5) + out * 1.8 + Y * 7.2, 0.12),
+            (p + side * (k * -0.9 * wild) + out * 1.7 + Y * 8.1, 0.09),
+            (p + side * (k * -2.2) + out * 1.2 + Y * 8.6, 0.02),
+        ];
+        room.briar(&line, k > 0.)?;
+        let line = parts::bent(&line);
+        for _ in 0..9 {
+            let (q, r) = line[10 + (room.rng.f32() * 32.) as usize];
+            let way = (out + round(room.rng.range([0., TAU])) * 0.6 + Y * room.rng.range([-0.2, 0.7])).normalize();
+            let size = room.rng.range([0.13, 0.24]);
+            room.rose(q + way * (r + 0.05), way, size, rgb(160, 26, 44))?;
+        }
+    }
+    Ok(())
+}
+
+/// Stems that crept over the floor from the taproot to the walls and up
+/// them, clear of the way in.
+fn runners(room: &mut Room) -> EngineResult<()> {
+    for i in 0..13 {
+        let a = -0.75 + (PI + 1.5) * i as f32 / 12.;
+        let out = round(a);
+        let d = room.reach(TAP + Y * 1.6, out, 26.);
+        let foot = TAP + out * d;
+        if d > 25. || !room.free(foot, 1.5) {
+            continue;
+        }
+        let side = Y.cross(out);
+        let bend = |room: &mut Room| side * room.rng.range([-1.4, 1.4]);
+        let low = |room: &Room, p: Vec3| room.ground(v(p.x, 0.4, p.z)).unwrap_or(0.);
+        let mut path = vec![];
+        for t in [0.24, 0.45, 0.66, 0.86] {
+            let p = TAP + out * (d * t) + bend(room);
+            path.push((v(p.x, low(room, p) + 0.06, p.z), 0.3 - 0.12 * t));
+        }
+        let mut wall = foot + bend(room) * 0.4;
+        for y in [1.6, 4.4, 7.4, 10.4] {
+            wall += bend(room) * 0.7;
+            let from = v(wall.x, y, wall.z) - out * 5.;
+            let r = room.reach(from, out, 14.);
+            if r >= 13.9 {
+                break;
+            }
+            path.push((from + out * (r - 0.1), 0.2 - 0.012 * y));
+        }
+        room.briar(&path, true)?;
+        let line = parts::bent(&path);
+        for _ in 0..8 {
+            let (q, r) = line[14 + (room.rng.f32() * 29.) as usize];
+            let way = (Y * 0.5 - out * 0.8 + round(room.rng.range([0., TAU])) * 0.5).normalize();
+            let size = room.rng.range([0.14, 0.24]);
+            room.rose(q + way * (r + 0.05), way, size, rgb(160, 26, 44))?;
+        }
     }
     Ok(())
 }
@@ -56,7 +125,8 @@ fn taproot(room: &mut Room) -> EngineResult<()> {
     const STEMS: usize = 9;
     let top = 6. + room.reach(TAP + Y * 6., Y, 24.);
     for i in 0..STEMS {
-        let a = TAU * i as f32 / STEMS as f32 + 0.2;
+        // They part in front, where the heart shows.
+        let a = 0.95 - PI * 0.5 + (TAU - 1.9) * (i as f32 + 0.25) / (STEMS as f32 - 0.5) - 0.72;
         let r = room.rng.range([0.5, 0.72]);
         let far = room.rng.range([7., 10.5]);
         let at = |turn: f32, out: f32, y: f32| TAP + round(a + turn) * out + Y * y;
@@ -68,8 +138,8 @@ fn taproot(room: &mut Room) -> EngineResult<()> {
             (at(-0.9, 1.05, top * 0.72), r * 1.1),
             (at(-0.25, 0.95, top * 0.5), r * 1.1),
             (at(0.25, 1.35, 6.6), r * 1.05),
-            (at(0.6, 2.25, 4.3), r),
-            (at(0.85, 2.75, 2.2), r * 0.95),
+            (at(0.6, 2.5, 4.3), r),
+            (at(0.85, 3., 2.2), r * 0.95),
             (at(1.05, 3.9, 0.7), r * 0.8),
             (at(1.3, far * 0.72, 0.18), r * 0.52),
             (at(1.55, far, -0.3), r * 0.18),

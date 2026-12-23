@@ -42,7 +42,10 @@ pub(super) fn boat_cellar(room: &mut Room) -> EngineResult<()> {
         cellars::hanging(room, v(5., 6., z + 2.), 5)?;
     }
     room.rubble(v(-9., 0., -12.), 18, 2.2, true)?;
-    room.m.lamps.push((v(-5.8, 2.2, 6.8), candle(), 3.4, 9.));
+    for z in [-9.6, 0., 9.6] {
+        room.lantern(v(-4.6, 3.9, z), 4.6, 14.)?;
+    }
+    room.lantern(v(6.2, 3.4, -11.), 3.6, 13.)?;
     Ok(())
 }
 
@@ -102,12 +105,13 @@ fn water_gate(room: &mut Room) -> EngineResult<()> {
         let top = head(wide * 0.75) + 0.2;
         room.glow_sheet([v(BASIN_X - wide, top, at), v(BASIN_X + wide, top, at), v(BASIN_X + wide, -1.6, at), v(BASIN_X - wide, -1.6, at)], Color { a: 1.6, ..green })?;
     }
+    room.m.lamps.push((v(BASIN_X - 1., 3.2, z - 10.), green, 16., 24.));
     for i in 0..5 {
         let x = BASIN_X + 1.3 * (i as f32 - 2.);
         let (a, b) = (v(x, 3.4, z - 0.2), v(x * 0.96, WATER_Y, z - 7.));
         room.glow_sheet([a - X * 0.7, a + X * 0.7, b + X * 1.1, b - X * 1.1], Color { a: 0.55, ..green })?;
     }
-    room.m.lamps.push((v(BASIN_X, 2.4, z - 2.4), green, 15., 17.));
+    room.m.lamps.push((v(BASIN_X, 2.4, z - 2.4), green, 30., 30.));
     room.stop(v(BASIN_X, 1.4, z + 0.1), Z, v(r + 0.6, 4., 0.3));
     Ok(())
 }

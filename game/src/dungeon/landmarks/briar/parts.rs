@@ -84,15 +84,9 @@ impl Room<'_> {
                     deep * 0.5 * self.rng.range([0.93, 1.05]),
                     wide * 0.5 * self.rng.range([0.96, 1.02]),
                 );
-                let axes = [way, way.cross(along).normalize(), along];
+                let axes = [way, along.cross(way).normalize(), along];
                 let shade = self.rng.range([0.62, 1.12]);
-                if brick {
-                    let c = dimmed(red_brick(), shade);
-                    add_turned_box(&mut self.brick, p, axes, half, c)?;
-                } else {
-                    let c = dimmed(limestone(), shade);
-                    block(&mut self.m.stone, p, axes, half, 0.04, &mut self.rng, c)?;
-                }
+                self.lay(p, axes, half, brick, shade)?;
             }
         }
         Ok(Some([line[0], line[RAYS - 1]]))
@@ -142,7 +136,6 @@ impl Room<'_> {
         let side = Y.cross(out);
         let spring = high - wide * if point > 0.5 { 0.72 } else { 0.5 };
         let (mid, half) = (p + out * (deep * 0.5 - 0.35), deep * 0.5 + 0.35);
-        let tint = if brick { red_brick() } else { limestone() };
         for k in BOTH {
             let q = mid + side * (k * (wide * 0.5 + 0.32));
             let foot = dimmed(limestone(), self.rng.range([0.6, 0.85]));
@@ -151,11 +144,10 @@ impl Room<'_> {
             let rows = ((spring - 0.72) / 0.46).round().max(1.) as usize;
             let h = (spring - 0.72) / rows as f32;
             for i in 0..rows {
-                let c = dimmed(tint, self.rng.range([0.66, 1.08]));
+                let shade = self.rng.range([0.66, 1.08]);
                 let size = v(0.32, h * 0.5 - 0.006, half + self.rng.range([-0.02, 0.02]));
                 let at = q + Y * (0.72 + h * (i as f32 + 0.5));
-                let mesh = if brick { &mut self.brick } else { &mut self.m.stone };
-                add_turned_box(mesh, at, [side, Y, out], size, c)?;
+                self.lay(at, [side, Y, out], size, brick, shade)?;
             }
             let cap = dimmed(limestone(), self.rng.range([0.8, 1.]));
             let size = v(0.41, 0.1, half + 0.07);
@@ -166,20 +158,18 @@ impl Room<'_> {
         for pair in line.windows(2) {
             let [a, b] = [pair[0], pair[1]].map(|(x, y)| mid + side * x + Y * (spring + 0.1 + y));
             let way = (b - a).normalize();
-            let c = dimmed(tint, self.rng.range([0.7, 1.15]));
+            let shade = self.rng.range([0.7, 1.15]);
             let size = v(a.distance(b) * 0.5 - 0.008, 0.19, half + 0.03);
-            let mesh = if brick { &mut self.brick } else { &mut self.m.stone };
-            add_turned_box(mesh, (a + b) * 0.5, [way, way.cross(out).normalize(), out], size, c)?;
+            self.lay((a + b) * 0.5, [way, out.cross(way).normalize(), out], size, brick, shade)?;
             // The wall that stands on the arch, up to a level course.
-            let (low, top) = ((a.y + b.y) * 0.5 - p.y, high + 0.52);
+            let (low, top) = (a.y.max(b.y) - p.y, high + 0.52);
             let x = (pair[0].0 + pair[1].0) * 0.5;
             let across = (pair[0].0 - pair[1].0).abs() * 0.5;
-            if across > 0.03 {
-                let c = dimmed(tint, self.rng.range([0.6, 0.95]));
+            if across > 0.03 && top - low > 0.04 {
+                let shade = self.rng.range([0.6, 0.95]);
                 let at = mid + side * x + Y * (p.y + (low + top) * 0.5) - Y * mid.y;
                 let size = v(across - 0.004, (top - low) * 0.5, half - 0.03);
-                let mesh = if brick { &mut self.brick } else { &mut self.m.stone };
-                add_turned_box(mesh, at, [side, Y, out], size, c)?;
+                self.lay(at, [side, Y, out], size, brick, shade)?;
             }
         }
         let n = (wide / 0.8).round() as usize + 1;
@@ -365,6 +355,65 @@ impl Room<'_> {
         Ok(())
     }
 
+    /// An iron lantern on a chain from the rock over `p`, burning at `p`.
+    pub(super) fn lantern(&mut self, p: Vec3, power: f32, reach: f32) -> EngineResult<()> {
+        let up = self.reach(p, Y, 24.);
+        if up >= 23.9 {
+            return Ok(());
+        }
+        self.m.chain(p + Y * (up + 0.1), p + Y * 0.5, 0.12, old_iron())?;
+        for (y, r) in [(-0.3, 0.2), (0.24, 0.2)] {
+            hoop(&mut self.m.bronze, p + Y * y, X, Z, r, 0.05, old_iron())?;
+        }
+        for i in 0..6 {
+            let q = p + round(TAU * i as f32 / 6.) * 0.2;
+            beam(&mut self.m.bronze, q - Y * 0.32, q + Y * 0.26, 0.026, old_iron())?;
+            beam(&mut self.m.bronze, q + Y * 0.24, p + Y * 0.5, 0.026, old_iron())?;
+        }
+        turned(&mut self.m.bronze, p, [(-0.34, 0.21, 0.), (-0.3, 0.21, 0.), (-0.28, 0.05, 0.)], 6, old_iron())?;
+        rib(&mut self.m.light, [(p - Y * 0.28, 0.05), (p - Y * 0.1, 0.075), (p + Y * 0.12, 0.006)], candle())?;
+        self.m.lamps.push((p, candle(), power, reach));
+        Ok(())
+    }
+
+    /// Worn slabs with the names of those below, `rows` of them along `way`.
+    pub(super) fn ledgers(&mut self, from: Vec3, way: Vec3, rows: usize, across: i32) -> EngineResult<()> {
+        let side = Y.cross(way);
+        let half = v(0.66, 0.1, 1.08);
+        for i in 0..rows {
+            for k in -across..=across {
+                if self.rng.f32() < 0.12 {
+                    continue;
+                }
+                let p = from + way * (2.24 * i as f32) + side * (1.38 * k as f32);
+                let Some(y) = self.ground(p) else { continue };
+                let tip = round(self.rng.range([0., TAU])) * self.rng.range([0., 0.022]);
+                let up = (Y + tip).normalize();
+                let x = up.cross(way).normalize();
+                let at = v(p.x, y - 0.045, p.z);
+                let c = dimmed(limestone(), self.rng.range([0.62, 0.98]));
+                block(&mut self.m.stone, at, [x, up, x.cross(up)], half, 0.035, &mut self.rng, c)?;
+                // A cross and a worn line or two of letters, sunk and dark.
+                let top = at + up * (half.y + 0.002);
+                let dark = dimmed(c, 0.42);
+                let z = x.cross(up);
+                for (a, b) in [(z * 0.8, z * 0.1), (z * 0.6 - x * 0.2, z * 0.6 + x * 0.2)] {
+                    beam(&mut self.m.stone, top + a, top + b, 0.035, dark)?;
+                }
+                for n in 0..4 {
+                    let row = -z * (0.12 + 0.17 * n as f32);
+                    let mut s = -0.42;
+                    while s < 0.36 {
+                        let long = self.rng.range([0.05, 0.17]);
+                        beam(&mut self.m.stone, top + row + x * s, top + row + x * (s + long), 0.02, dark)?;
+                        s += long + 0.05;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Fallen masonry and dust round `p`.
     pub(super) fn rubble(&mut self, p: Vec3, count: usize, spread: f32, brick: bool) -> EngineResult<()> {
         for _ in 0..count {
@@ -435,8 +484,8 @@ impl Room<'_> {
                     let side = (X - ways[i.min(42)] * ways[i.min(42)].x).normalize_or(Z);
                     let other = side.cross(ways[i.min(42)]);
                     let d = Vec2::from_angle(turn + PI * k as f32 + 0.24 * j as f32);
-                    let thick = if j == 0 || j == 13 { 0.004 } else { 0.012 + r * 0.045 };
-                    (p + (side * d.x + other * d.y) * r * 0.985, thick)
+                    let thick = if j == 0 || j == 13 { 0.004 } else { 0.014 + r * 0.06 };
+                    (p + (side * d.x + other * d.y) * (r * 1.05), thick)
                 });
                 rib(&mut self.veins, thread, heart_red())?;
             }

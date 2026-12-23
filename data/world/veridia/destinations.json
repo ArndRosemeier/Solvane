@@ -83,6 +83,12 @@
     { "id": "thornwall_coach_house", "name": "Thornwall, coach house (Captain Rook)", "group": "dungeons", "where": { "camp": "thornwall_coach_house", "back_m": 8 } },
     { "id": "thornwall_fountain", "name": "Thornwall, the Singing Fountain", "group": "dungeons", "where": { "camp": "thornwall_fountain_walk", "back_m": 8 } },
     { "id": "thornwall_orangery", "name": "Thornwall, the orangery walk", "group": "dungeons", "where": { "camp": "thornwall_orangery_walk", "back_m": 8 } },
+    { "id": "thornwall_gardener", "name": "Thornwall, the orangery (the Gardener)", "group": "dungeons", "where": { "camp": "thornwall_orangery", "back_m": 8 } },
+    { "id": "thornwall_cellar", "name": "Under Thornwall, the wine cellar", "group": "dungeons", "where": { "camp": "tw_tuns", "back_m": 8 } },
+    { "id": "thornwall_landing", "name": "Under Thornwall, the smugglers' landing", "group": "dungeons", "where": { "camp": "tw_quay", "back_m": 8 } },
+    { "id": "thornwall_cells", "name": "Under Thornwall, the cells", "group": "dungeons", "where": { "camp": "tw_cells", "back_m": 8 } },
+    { "id": "thornwall_crypt", "name": "Under Thornwall, the family crypt", "group": "dungeons", "where": { "camp": "tw_mourners", "back_m": 8 } },
+    { "id": "thornwall_heart", "name": "Under Thornwall, Lady Maribel", "group": "dungeons", "where": { "camp": "tw_heart", "back_m": 16 } },
 
     { "id": "redjaw_lookout", "name": "Redjaw lookout", "group": "camps", "where": { "camp": "redjaw_lookout", "back_m": 30 } },
     { "id": "redjaw_cookfire", "name": "Redjaw cookfire", "group": "camps", "where": { "camp": "redjaw_cookfire", "back_m": 30 } },

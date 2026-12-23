@@ -12,7 +12,7 @@ fn white() -> Color {
 
 pub(super) fn crypt(room: &mut Room) -> EngineResult<()> {
     for k in BOTH {
-        for d in [6.9, 10.4, 13.9] {
+        for d in [7.9, 11.2, 14.5] {
             room.arch(v(0., SPRING, k * d), X, 9., [0.6, 0.7], false)?;
             room.arch(v(k * d, SPRING, 0.), Z, 9., [0.6, 0.7], false)?;
         }
@@ -65,6 +65,11 @@ pub(super) fn crypt(room: &mut Room) -> EngineResult<()> {
     room.strewn(v(0., 0., -9.), 120, 5., [0.09, 0.07], white())?;
     room.strewn(Vec3::ZERO, 160, 14., [0.12, 0.05], rgb(88, 70, 50))?;
     room.rubble(v(5., 0., -5.), 16, 2.2, false)?;
+    room.ledgers(-Z * 7.4, Z, 8, 1)?;
+    for k in BOTH {
+        room.ledgers(X * (k * 3.6), X * k, 4, 1)?;
+        room.lantern(v(k * 3.4, 4.6, 3.4), 3.2, 11.)?;
+    }
     Ok(())
 }
 
@@ -91,7 +96,7 @@ fn coffins(room: &mut Room, p: Vec3, out: Vec3) -> EngineResult<()> {
         if n == 1 && room.rng.f32() < 0.25 {
             continue;
         }
-        let c = dimmed(rgb(118, 74, 54), room.rng.range([0.55, 0.95]));
+        let c = dimmed(rgb(106, 86, 68), room.rng.range([0.55, 0.95]));
         let at = p + out * 0.56 + Y * (y + 0.36);
         block(&mut room.m.enamel, at, [side, Y, out], v(0.98, 0.25, 0.31), 0.05, &mut room.rng, c)?;
         block(&mut room.m.enamel, at + Y * 0.3, [side, Y, out], v(1.02, 0.055, 0.35), 0.03, &mut room.rng, dimmed(c, 1.12))?;
@@ -157,13 +162,14 @@ pub(super) fn ossuary(room: &mut Room) -> EngineResult<()> {
         room.candles(p + v(x, 1.13, 0.), 5, x > 0.)?;
     }
     skull(room, p + Y * 1.12, -Z)?;
+    room.lantern(v(0., 3.6, 0.5), 3.4, 11.)?;
     room.strewn(Vec3::ZERO, 40, 6., [0.12, 0.05], rgb(88, 70, 50))
 }
 
 /// One stretch of the bone wall, `wide` metres.
 fn bones(room: &mut Room, p: Vec3, out: Vec3, wide: f32) -> EngineResult<()> {
     let side = Y.cross(out);
-    let bone = rgb(190, 172, 136);
+    let bone = rgb(226, 208, 170);
     let deep = 0.42;
     for row in 0..15 {
         let y = 0.1 + 0.155 * row as f32;
@@ -178,7 +184,7 @@ fn bones(room: &mut Room, p: Vec3, out: Vec3, wide: f32) -> EngineResult<()> {
         for i in 0..n {
             let x = wide * ((i as f32 + 0.5 + 0.5 * (row % 2) as f32) / n as f32 - 0.5);
             let q = p + side * x + Y * y + out * room.rng.range([deep - 0.05, deep + 0.03]);
-            let c = dimmed(bone, room.rng.range([0.5, 1.]));
+            let c = dimmed(bone, room.rng.range([0.7, 1.05]));
             // The end of a thigh bone: two knuckles.
             lathe(&mut room.m.stone, q - out * 0.3, [out, side], &[(0., 0.04, 0.), (0.24, 0.045, 0.), (0.3, 0.07, 0.), (0.35, 0.03, 0.)], 6, |_| c)?;
         }
@@ -189,7 +195,7 @@ fn bones(room: &mut Room, p: Vec3, out: Vec3, wide: f32) -> EngineResult<()> {
 
 fn skull(room: &mut Room, p: Vec3, out: Vec3) -> EngineResult<()> {
     let side = Y.cross(out);
-    let c = dimmed(rgb(200, 184, 150), room.rng.range([0.6, 1.]));
+    let c = dimmed(rgb(236, 220, 186), room.rng.range([0.6, 1.]));
     let r = 0.092;
     lathe(&mut room.m.stone, p - out * 0.09 + Y * 0.13, [out, side], &[(0., 0.02, 0.), (0.02, r * 0.62, 0.), (0.07, r, 0.), (0.14, r * 0.95, 0.), (0.185, r * 0.62, 0.), (0.195, r * 0.3, 0.)], 10, |_| c)?;
     add_turned_box(&mut room.m.stone, p + out * 0.06 + Y * 0.045, [side, Y, out], v(0.045, 0.035, 0.035), dimmed(c, 0.9))?;

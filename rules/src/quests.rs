@@ -672,9 +672,11 @@ pub mod fixtures {
     pub const SHUTTER: &str = "underways/shutter";
     pub const SIGNAL: &str = "underways/signal";
     pub const HEART: &str = "underways/heart";
+    /// The names scratched in a cell under Thornwall.
+    pub const TALLY: &str = "thornwall/tally";
     pub(super) const ALL: &[&str] = &[
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
-        SHUTTER, SIGNAL, HEART,
+        SHUTTER, SIGNAL, HEART, TALLY,
     ];
 }
 

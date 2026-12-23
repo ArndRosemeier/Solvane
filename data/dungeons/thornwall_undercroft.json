@@ -140,6 +140,129 @@
    ]
   }
  ],
+ "fittings": [
+  {
+   "kind": "mark",
+   "id": "thornwall/tally",
+   "at": [
+    1259.65,
+    -7.56,
+    -343.11
+   ],
+   "label": "Read the scratched plaster",
+   "name": "Scratched in the plaster · Ann. Wil. Old Peter. Joss. Tam, who is nine. She said a week"
+  },
+  {
+   "kind": "mark",
+   "id": "tw_butlers_book",
+   "at": [
+    1326.54,
+    2.44,
+    -387.9
+   ],
+   "label": "Read the cellar book",
+   "name": "Cellar book · For the last dinner: the 579, all of it. Pour for everyone. Pour for yourself"
+  },
+  {
+   "kind": "mark",
+   "id": "tw_cargo_list",
+   "at": [
+    1344.08,
+    -3.56,
+    -359.24
+   ],
+   "label": "Read the cargo list",
+   "name": "Cargo list · Out: six crates of glass. In: one chest of earth, warm to the touch"
+  },
+  {
+   "kind": "mark",
+   "id": "tw_open_tomb",
+   "at": [
+    1297.14,
+    -4.56,
+    -424.84
+   ],
+   "label": "Read the open tomb",
+   "name": "Maribel Thornwall · Beloved of her house and garden. Nobody ever cut the year"
+  },
+  {
+   "kind": "cache",
+   "id": "tw_butlers_cache",
+   "at": [
+    1330.31,
+    2.44,
+    -384.33
+   ],
+   "name": "The Butler's Strongbox",
+   "yaw": -239.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_landing_cache",
+   "at": [
+    1343.98,
+    -3.56,
+    -366.99
+   ],
+   "name": "Cargo Nobody Fetched",
+   "yaw": 31.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_cells_cache",
+   "at": [
+    1264.97,
+    -1.56,
+    -340.46
+   ],
+   "name": "Turnkey's Chest",
+   "yaw": -89.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_larder_cache",
+   "at": [
+    1271.55,
+    -2.56,
+    -400.63
+   ],
+   "name": "Preserving Pan With a Lid",
+   "yaw": -9.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_crypt_cache",
+   "at": [
+    1297.28,
+    -4.56,
+    -419.56
+   ],
+   "name": "Jewels for the Burial",
+   "yaw": -149.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_ossuary_cache",
+   "at": [
+    1258.11,
+    -4.56,
+    -438.97
+   ],
+   "name": "Sexton's Ossuary Box",
+   "yaw": 31.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_heart_cache",
+   "at": [
+    1284.45,
+    -14.56,
+    -467.37
+   ],
+   "name": "Seed Coffer",
+   "yaw": -104.0
+  }
+ ],
  "pools": [
   {
    "id": "dock_water",

@@ -38,6 +38,9 @@ pub(super) fn cells(room: &mut Room) -> EngineResult<()> {
     for a in [0.4, 2.2, 3.7, 5.3] {
         cellars::hanging(room, round(a) * 7. + Y * 9., 6)?;
     }
+    for a in [0.9, 2.5, 4., 5.6] {
+        room.lantern(round(a) * 8.6 + Y * 7.6, 4.6, 14.)?;
+    }
     room.beam_of_light(v(0., 15., 0.), v(-1.4, 0.5, 1.), [2.2, 5.5], daylight(), 0.5)?;
     room.m.lamps.push((v(2.4, 11., 0.), daylight(), 13., 17.));
     Ok(())

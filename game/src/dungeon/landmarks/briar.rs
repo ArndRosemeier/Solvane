@@ -20,10 +20,10 @@ const fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
 }
 fn red_brick() -> Color {
-    rgb(150, 92, 74)
+    rgb(142, 112, 98)
 }
 fn limestone() -> Color {
-    rgb(152, 148, 136)
+    rgb(188, 182, 168)
 }
 fn oak() -> Color {
     rgb(126, 98, 72)
@@ -32,7 +32,7 @@ fn old_iron() -> Color {
     rgb(92, 78, 70)
 }
 fn bark() -> Color {
-    rgb(112, 92, 80)
+    rgb(150, 122, 104)
 }
 fn heart_red() -> Color {
     rgb(255, 58, 96)
@@ -116,6 +116,15 @@ impl<'a> Room<'a> {
             veins: Mesh::new(),
             beams: Mesh::new(),
         }
+    }
+
+    /// One brick or one dressed stone: `half` along each of `axes`.
+    fn lay(&mut self, p: Vec3, axes: [Vec3; 3], half: Vec3, brick: bool, shade: f32) -> EngineResult<()> {
+        if brick {
+            return add_turned_box(&mut self.brick, p, axes, half, dimmed(red_brick(), shade));
+        }
+        let c = dimmed(limestone(), shade);
+        block(&mut self.m.stone, p, axes, half, 0.035, &mut self.rng, c)
     }
 
     fn world(&self, p: Vec3) -> Vec3 {

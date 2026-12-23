@@ -1045,6 +1045,7 @@ pub(crate) fn add_turned_box(
     h: Vec3,
     color: Color,
 ) -> EngineResult<()> {
+    debug_assert!(axes[0].cross(axes[1]).dot(axes[2]) > 0., "a box turned inside out: {axes:?}");
     turned_box_faces(m, c, axes, h, color, 6)
 }
 
