@@ -175,11 +175,12 @@ impl HumanoidSpec {
                         glb: None,
                         height_m: None,
                         volumes: Vec::new(),
+                        ghost: None,
                         figure: None,
                     },
                 );
             }
-            looks.creatures.insert(id.clone(), CreatureLook { models, volumes: None });
+            looks.creatures.insert(id.clone(), CreatureLook { models, volumes: None, ghost: None });
         }
     }
 }

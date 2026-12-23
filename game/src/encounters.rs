@@ -597,6 +597,9 @@ pub struct ModelLook {
     /// only carries what is solid (a heart-light, whirling stones).
     #[serde(default)]
     pub volumes: Vec<crate::fx_bodies::VolumeLook>,
+    /// A spirit: its model is drawn as a ghost, never solid.
+    #[serde(default)]
+    pub ghost: Option<crate::fx_bodies::GhostLook>,
     /// A body made of its element instead of the model: its key in
     /// `data/looks/summons.json` (`crate::element_body`). The file then
     /// only lends its clip timings and is never drawn.
@@ -628,6 +631,9 @@ pub struct CreatureLook {
     /// Optional medium specific to this kind, e.g. a spirit using a living wolf's rig.
     #[serde(default)]
     pub volumes: Option<Vec<crate::fx_bodies::VolumeLook>>,
+    /// Makes this kind a ghost of its model, whatever the model says.
+    #[serde(default)]
+    pub ghost: Option<crate::fx_bodies::GhostLook>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -685,6 +691,13 @@ impl CreatureLooks {
                     .map_err(|e| EncounterError(format!("model look {id}: volume {i}: {e}")))?;
             }
         }
+        let ghosts = (looks.models.iter().map(|(id, m)| (id, &m.ghost)))
+            .chain(looks.creatures.iter().map(|(id, c)| (id, &c.ghost)));
+        for (id, ghost) in ghosts {
+            let Some(g) = ghost else { continue };
+            g.validate()
+                .map_err(|e| EncounterError(format!("look {id}: ghost: {e}")))?;
+        }
         for (id, c) in &looks.creatures {
             if c.models.is_empty() {
                 return Err(EncounterError(format!("creature look {id} has no model")));
@@ -701,11 +714,12 @@ impl CreatureLooks {
     }
 
     /// One resolver for camp and summoned bodies sharing a rig.
-    pub fn volumes_of(&self, creature: &str, model: &str) -> &[crate::fx_bodies::VolumeLook] {
-        self.creatures[creature]
-            .volumes
-            .as_deref()
-            .unwrap_or_else(|| &self.models[model].volumes)
+    pub fn medium_of(&self, creature: &str, model: &str) -> crate::fx_bodies::Medium<'_> {
+        let (kind, model) = (&self.creatures[creature], &self.models[model]);
+        crate::fx_bodies::Medium {
+            volumes: kind.volumes.as_deref().unwrap_or(&model.volumes),
+            ghost: kind.ghost.as_ref().or(model.ghost.as_ref()),
+        }
     }
 
     pub fn model_for(&self, creature: &str, variant: usize) -> Result<&str, EncounterError> {
@@ -940,7 +954,7 @@ mod tests {
                 None => {
                     assert_eq!(id, "creature_earth_elemental");
                     assert!(model.glb.is_none() && model.file.is_none());
-                    assert!(!looks.volumes_of(&kind, id).is_empty());
+                    assert!(!looks.medium_of(&kind, id).volumes.is_empty());
                 }
             }
         }
@@ -950,8 +964,8 @@ mod tests {
             assert_eq!(looks.models_of(mob).unwrap(), &[model.as_str()]);
             assert!(looks.models[&model].figure.is_none());
         }
-        assert!(!looks.volumes_of("spirit_wolf", "grey-wolf").is_empty());
-        assert!(looks.volumes_of("grey_timber_wolf", "grey-wolf").is_empty());
+        assert!(!looks.medium_of("spirit_wolf", "grey-wolf").volumes.is_empty());
+        assert!(looks.medium_of("grey_timber_wolf", "grey-wolf").volumes.is_empty());
     }
 
     fn glb_metadata(path: &Path) -> Option<serde_json::Value> {

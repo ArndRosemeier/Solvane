@@ -321,7 +321,7 @@ impl Pets {
             b.fx.update(
                 world,
                 b.entity,
-                models.looks.volumes_of(&b.kind, &b.model),
+                models.looks.medium_of(&b.kind, &b.model),
                 b.feet,
                 b.yaw,
                 look.scale * b.size,
