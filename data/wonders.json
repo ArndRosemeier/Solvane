@@ -164,6 +164,28 @@
         { "part": "sound", "emitter": "wonder_vent", "height_m": 1.2 }
       ]
     },
+    "star_tide": {"name": "Star-ash shallows", "about": "Star-ash settles where the tide comes in under a rock and cannot get out again. It lies on the bottom and shines, violet and white, and the clams that live in it shine too. Stir the water and the light goes with your hand.", "xp": 320, "found_m": 16, "parts": [
+      {"part": "glow_worms", "color": [168, 120, 255], "spacing_m": 0.6, "area": [0.8, 0.8], "glow": 3.6},
+      {"part": "wisps", "color": [186, 150, 255], "count": 5, "lamps": 3, "size_m": 0.26, "reach": [0.6, 0.12, 0.6], "height_m": 1.5, "lead_to": [0.5, 0.4]},
+      {"part": "motes", "color": [196, 164, 255], "rate": 7.0, "spread": [0.7, 0.3, 0.7], "height_m": 0.7, "velocity": [0, 0.16, 0], "size_m": 0.022, "glow": 2.6},
+      {"part": "sound", "emitter": "wonder_seam", "height_m": 1.2}
+    ]},
+    "second_sky": {"name": "A sky in the water", "about": "Black water with stars in it that are not the stars overhead. They keep steady when the surface moves. People who look for a long time begin to say which one they would steer by.", "xp": 380, "found_m": 26, "parts": [
+      {"part": "wisps", "color": [220, 226, 255], "count": 7, "lamps": 3, "size_m": 0.2, "reach": [0.5, 0.16, 0.5], "height_m": 3.4, "lead_to": [0.3, 0.6]},
+      {"part": "motes", "color": [206, 212, 255], "rate": 9.0, "spread": [0.62, 0.45, 0.62], "height_m": 2.6, "velocity": [0, 0.1, 0], "size_m": 0.02, "lifetime_s": 9.0, "glow": 2.8},
+      {"part": "mist", "color": [126, 112, 196], "density": 0.1, "height_m": 1.4, "falloff_m": 0.8, "glow": [34, 26, 72], "spread": 0.8},
+      {"part": "sound", "emitter": "wonder_bell", "height_m": 3.0}
+    ]},
+    "way_light": {"name": "The way-light", "about": "The light the old spires were built round. It rises without a sound through the middle of the tower, and everything loose near it rises a little as well. Dust goes up. So does hair.", "xp": 380, "found_m": 22, "parts": [
+      {"part": "motes", "color": [186, 146, 255], "rate": 14.0, "spread": [0.4, 0.5, 0.4], "height_m": 10.0, "velocity": [0, 1.5, 0], "size_m": 0.03, "streak": true, "lifetime_s": 5.0, "glow": 3.8},
+      {"part": "mist", "color": [134, 96, 220], "density": 0.09, "height_m": 3.0, "falloff_m": 2.0, "glow": [44, 24, 96], "spread": 0.7},
+      {"part": "sound", "emitter": "wonder_seam", "height_m": 8.0}
+    ]},
+    "glass_cut": {"name": "The glass cut", "about": "Where the stroke passed, stone ran like wax and set as violet glass. It hums, and small lightnings walk about on it as if looking for something they dropped.", "xp": 400, "found_m": 22, "parts": [
+      {"part": "crystals", "crystal": [172, 126, 255, 215], "count": 5, "points": 9, "size_m": 1.5, "spread": 0.8, "glow": 1.0},
+      {"part": "motes", "color": [214, 190, 255], "rate": 10.0, "spread": [0.7, 0.3, 0.7], "height_m": 1.2, "velocity": [0.1, 0.7, 0], "size_m": 0.026, "streak": true, "lifetime_s": 3.0, "glow": 3.6},
+      {"part": "sound", "emitter": "wonder_seam", "height_m": 1.5}
+    ]},
     "unsetting_sun": {"name": "The Unsetting Sun", "about": "The black disc moves against the light. The gold hands count the same instant, over and over.", "xp": 380, "found_m": 22, "parts": [{"part": "wall_murals", "color": [225, 174, 90], "count": 6, "size_m": 4.5, "height_m": 4.5, "emission": 2.2, "lamp_color": [249, 164, 92]}, {"part": "wisps", "color": [255, 168, 67], "count": 6, "lamps": 2, "size_m": 0.28, "reach": [0.35, 0.12, 0.28], "height_m": 6.5, "lead_to": [-0.44, 0.34]}, {"part": "motes", "color": [255, 178, 78], "rate": 11.0, "spread": [0.62, 0.39, 0.62], "height_m": 4.2, "velocity": [0.0, 0.26, 0.0], "size_m": 0.026, "lifetime_s": 7.0, "glow": 2.6}, {"part": "sound", "emitter": "wonder_bell", "height_m": 3.5}]},
     "astrolabe_nave": {
       "name": "Pale astrolabe nave",
@@ -346,6 +368,10 @@
       "seed": 223,
       "about": "Below the cantilevered basalt drop of Korrath's sump lies a broad magma-veined vault where a harmless deep-earth flue breathes vertical ribbons of bright embers every ten seconds, lighting the stone like a sleeping smithy."
     },
+    {"id": "sovereign_star_shallows", "name": "The Star-Ash Shallows", "kind": "star_tide", "dungeon": "wreck_of_the_silver_sovereign", "chamber": "tide_garden", "seed": 311, "about": "In a pool under the reef the clams have taken in star-ash instead of sand. They open together, slowly, like people waking, and the whole pool goes violet. Then something splashes and they all close at once."},
+    {"id": "sovereign_second_sky", "name": "The Second Sky", "kind": "second_sky", "dungeon": "wreck_of_the_silver_sovereign", "chamber": "second_sky", "seed": 313, "about": "The boy was right. There are stars in the water below the keel, and they are not ours. A group of them stands low in the south in the shape of a lantern, where our sky has nothing at all. The captain is still steering by it."},
+    {"id": "spire_way_light", "name": "The Way-Light", "kind": "way_light", "dungeon": "the_sheared_spire", "chamber": "ley_shaft", "seed": 317, "about": "It goes up through five bronze rings and out at the top, and it makes no sound at all. My hat went with it. I am told this happens."},
+    {"id": "spire_the_cut", "name": "The Cut", "kind": "glass_cut", "dungeon": "the_sheared_spire", "chamber": "the_cut", "seed": 331, "about": "You come out on top of half a tower, and the floor is glass, and it slopes the way a page slopes when someone is about to tear it off. From here the light points straight out to sea. I followed the line with my finger as far as the drowned vault, and then put my hand back in my pocket."},
     {
       "id": "ash_censer_pale_astrolabe_nave",
       "name": "The Pale Astrolabe Nave",

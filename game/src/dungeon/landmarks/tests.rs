@@ -4,7 +4,7 @@ use crate::{
     encounters::{CreatureLooks, EncountersFile},
 };
 use solvane_areas::{continent::Continent, world::WorldMap};
-use solvane_base::flat::{self, Turn};
+use solvane_base::flat;
 use std::{collections::BTreeSet, sync::Arc};
 
 fn sun() -> Warren {
@@ -29,77 +29,88 @@ fn the_two_gates_lead_into_one_connected_network() {
 }
 
 fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
-    let mut rooms = Vec::new();
-    let mut ends = Vec::new();
-    let mut halls = Vec::new();
-    for p in &w.file().pieces {
-        match &p.kind {
-            PieceKind::Chamber { at, size, yaw_deg, .. } => {
-                rooms.push(*at);
-                halls.push((*at, *size, Turn::deg(*yaw_deg)));
-            }
-            PieceKind::Tunnel {
-                points, daylight, ..
-            } => ends.push((points[0], *points.last().unwrap(), *daylight)),
-            _ => panic!("add a connectivity check for {}", p.id),
+    let pieces = &w.file().pieces;
+    // A way may end in the middle of a room, on a ledge of a tall one, or on
+    // another way.
+    let holds = |piece: &PieceKind, end: [f32; 3]| match piece {
+        PieceKind::Chamber { at, size, .. } => {
+            let rise = end[1] - at[1];
+            let far = solvane_base::flat::dist(end, *at);
+            end == *at || ((-1.5..2. * size[1]).contains(&rise) && far <= size[0].max(size[2]))
         }
-    }
-    // A way that ends on a hall's gallery or beside its middle ends in that
-    // hall. One that ends in another way joins it there: `walk_authored_wings`
-    // walks both, so the end is a place of its own.
-    let hall_of = |p: [f32; 3]| {
-        let inside = halls.iter().find(|(at, size, turn)| {
-            let [x, z] = turn.to_own([p[0] - at[0], p[2] - at[2]]);
-            x.abs() < size[0] && z.abs() < size[2] && (-0.5..size[1]).contains(&(p[1] - at[1]))
-        });
-        inside.map(|(at, ..)| *at)
+        PieceKind::Tunnel { points, .. } => points.windows(2).any(|ends| {
+            let [a, b, p] = [ends[0], ends[1], end].map(Vec3::from_array);
+            let t = ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.);
+            a.lerp(b, t).distance(p) < 0.5
+        }),
+        _ => panic!("add a connectivity check for this kind of piece"),
     };
-    for (a, b, daylight) in &mut ends {
-        for (end, outside) in [(a, false), (b, *daylight)] {
-            if !outside && !rooms.contains(end) {
-                *end = hall_of(*end).unwrap_or(*end);
+    let ways: Vec<_> = pieces
+        .iter()
+        .enumerate()
+        .filter_map(|(i, p)| match &p.kind {
+            PieceKind::Tunnel { points, daylight, .. } => {
+                Some((i, points[0], *points.last().unwrap(), *daylight))
             }
+            _ => None,
+        })
+        .collect();
+    let rooms = pieces.len() - ways.len();
+    assert!(rooms >= min_rooms);
+    let mut links = Vec::new();
+    for &(i, a, b, daylight) in &ways {
+        // The outer end of a daylight way is under the sky.
+        for end in if daylight { vec![b] } else { vec![a, b] } {
+            let to: Vec<_> = (0..pieces.len())
+                .filter(|j| *j != i && holds(&pieces[*j].kind, end))
+                .collect();
+            assert!(!to.is_empty(), "{} ends nowhere at {end:?}", pieces[i].id);
+            links.extend(to.into_iter().map(|j| (i, j)));
         }
     }
-    let joints: Vec<_> = ends.iter().filter(|e| !e.2).flat_map(|e| [e.0, e.1]).collect();
-    for p in joints.iter().filter(|p| joints.iter().filter(|q| q == p).count() > 1) {
-        if !rooms.contains(p) {
-            rooms.push(*p);
-        }
-    }
-    // A bay with no way of its own opens onto the hall beside it.
+    // A bay or a shaft with no way of its own opens onto the hall beside it.
+    let room = |i: usize| match &pieces[i].kind {
+        PieceKind::Chamber { at, .. } => Some(*at),
+        _ => None,
+    };
     let eye = |p: [f32; 3]| [p[0], p[1] + 2., p[2]];
-    for (i, bay) in rooms.iter().enumerate() {
-        if !joints.contains(bay) {
-            let beside = |hall: &&[f32; 3]| *hall != bay && w.clear_line(eye(*bay), eye(**hall));
-            let hall = rooms.iter().find(beside);
-            ends.push((*bay, *hall.unwrap_or_else(|| panic!("room {i} at {bay:?} is shut in")), false));
-        }
+    for i in 0..pieces.len() {
+        let Some(at) = room(i).filter(|_| !links.iter().any(|l| l.1 == i)) else {
+            continue;
+        };
+        let beside = |j: &usize| {
+            *j != i
+                && room(*j).is_some_and(|hall| {
+                    holds(&pieces[*j].kind, at) || w.clear_line(eye(at), eye(hall))
+                })
+        };
+        let hall = (0..pieces.len()).find(beside);
+        links.push((i, hall.unwrap_or_else(|| panic!("{} is shut in", pieces[i].id))));
     }
-    assert!(rooms.len() >= min_rooms);
-    let gateways: Vec<_> = ends.iter().filter(|e| e.2).map(|e| e.1).collect();
+    let gateways: Vec<_> = ways.iter().filter(|w| w.3).collect();
     assert_eq!(gateways.len(), mouths);
-    assert!(gateways.windows(2).all(|pair| pair[0] != pair[1]));
+    assert!(gateways.windows(2).all(|pair| pair[0].2 != pair[1].2));
     // Bidirectional links, including a way out from every boss. Removing
     // either entrance leaves the whole network reachable from the other.
     for start in gateways {
-        let mut seen = vec![start];
+        let mut seen = vec![start.0];
         let mut i = 0;
         while i < seen.len() {
-            for &(a, b, daylight) in &ends {
-                if daylight {
-                    continue;
-                }
-                assert!(rooms.contains(&a) && rooms.contains(&b));
+            for &(a, b) in &links {
                 for (u, v) in [(a, b), (b, a)] {
-                    if seen[i] == u && !seen.contains(&v) {
+                    let mouth = ways.iter().any(|w| w.0 == v && w.3);
+                    if seen[i] == u && !mouth && !seen.contains(&v) {
                         seen.push(v);
                     }
                 }
             }
             i += 1;
         }
-        assert_eq!(seen.len(), rooms.len());
+        let missed: Vec<_> = (0..pieces.len())
+            .filter(|i| !seen.contains(i) && !ways.iter().any(|w| w.0 == *i && w.3))
+            .map(|i| &pieces[i].id)
+            .collect();
+        assert!(missed.is_empty(), "no way to {missed:?}");
     }
 }
 
@@ -278,6 +289,22 @@ fn hollow_sun_interior() {
 }
 
 #[test]
+#[ignore = "slow: walks every metre of the dressed wreck"]
+fn silver_sovereign_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "wreck_of_the_silver_sovereign").unwrap();
+    connected(&w, 13, 1);
+    check_routes(&w, None);
+}
+
+#[test]
+#[ignore = "slow: walks every metre of the dressed tower"]
+fn sheared_spire_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "the_sheared_spire").unwrap();
+    connected(&w, 17, 1);
+    check_routes(&w, None);
+}
+
+#[test]
 #[ignore = "slow: walks the dressed Underways and all six entrances"]
 fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
     let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap();
@@ -346,7 +373,13 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         for i in -3..=25 {
             let x = m.at[0] - m.axis[0] * i as f32;
             let z = m.at[2] - m.axis[1] * i as f32;
-            let h = height(x, z);
+            // A mouth in a pit's sheer face lies under the bench from its sill on.
+            let under = w.file().pit.is_some() && i <= 0 && height(x, z) - y > 2.;
+            let h = if under { w.floor_below([x, y + 1.5, z], 3.).unwrap() } else { height(x, z) };
+            // A bench is a road along the pit: one turns off before its edge.
+            if w.file().pit.is_some() && i >= 9 && h < y - 0.7 {
+                break;
+            }
             assert!((h - y).abs() < 0.7, "{}: {i} {h} {y}", m.name);
             solid_free(&m.name, Vec3::new(x, h + 1., z));
             y = h;

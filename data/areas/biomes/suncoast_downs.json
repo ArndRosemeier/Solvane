@@ -173,9 +173,45 @@
           "walls": { "set": "barrow_wall", "tile_m": 3.5 },
           "floors": { "set": "barrow_floor", "tile_m": 3.5 }
         },
+        "undercroft": {
+          "walls": { "set": "undercroft_wall", "tile_m": 4.0 },
+          "floors": { "set": "undercroft_floor", "tile_m": 4.0 }
+        },
+        "undercroft_ossuary": {
+          "walls": { "set": "undercroft_ossuary_wall", "tile_m": 5.0 },
+          "floors": { "set": "undercroft_ossuary_floor", "tile_m": 4.0 }
+        },
+        "grey_court": {
+          "walls": { "set": "granite", "tile_m": 5.0 },
+          "floors": { "set": "granite_scree", "tile_m": 3.0 }
+        },
+        "ur_korrath": {
+          "walls": { "set": "korrath_wall", "tile_m": 6.0, "strata": {"beds": ["#a8583f", "#c98a6c", "#8e4636", "#d8b08e"], "bed_m": 2.6, "strength": 0.34, "on_slopes": 0.2} },
+          "floors": { "set": "korrath_floor", "tile_m": 4.0 }
+        },
         "burrow": {
           "walls": { "set": "earth_wall", "tile_m": 3.0 },
           "floors": { "set": "root_floor", "tile_m": 3.0 }
+        },
+        "galleon": {
+          "walls": { "set": "ship_hull", "tile_m": 4.0 },
+          "floors": { "set": "ship_deck", "tile_m": 3.5 }
+        },
+        "tidal_reef": {
+          "walls": { "set": "reef_wall", "tile_m": 4.5 },
+          "floors": { "set": "reef_floor", "tile_m": 4.0 }
+        },
+        "siren_bath": {
+          "walls": { "set": "bath_wall", "tile_m": 4.0 },
+          "floors": { "set": "bath_floor", "tile_m": 3.0 }
+        },
+        "keepers_spire": {
+          "walls": { "set": "spire_wall", "tile_m": 4.5 },
+          "floors": { "set": "spire_floor", "tile_m": 4.0 }
+        },
+        "fallen_spire": {
+          "walls": { "set": "toppled_wall", "tile_m": 5.0 },
+          "floors": { "set": "toppled_floor", "tile_m": 4.0 }
         }
       },
       "under_land": {

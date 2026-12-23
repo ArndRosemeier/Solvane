@@ -2458,7 +2458,7 @@
     "Lighthouse of Solarius (own place)",
     "Exchange Wharf",
     "Dawnwarden Basilica",
-    "Undercroft Cisterns (Lv 1-4 sewer training)"
+    "Undercroft Cisterns (Lv 5-13, three ladders)"
    ]
   },
   {
@@ -2763,6 +2763,16 @@
    "ground": "keep"
   },
   {
+   "id": "quarry_of_ur_korrath",
+   "name": "The Quarry of Ur-Korrath",
+   "kind": "dungeon",
+   "region": "the_eastern_bloodsteppe",
+   "at": [3955, -1560],
+   "footprint_m": 110,
+   "ground": "cut",
+   "note": "The open pit is cut by data/dungeons/quarry_of_ur_korrath.json."
+  },
+  {
    "id": "shattered_pillar_of_korrath",
    "name": "Shattered Pillar of Korrath",
    "kind": "landmark",
@@ -2898,7 +2908,7 @@
   {
    "id": "wreck_of_the_silver_sovereign",
    "name": "Wreck of the Silver Sovereign",
-   "kind": "hand_area",
+   "kind": "dungeon",
    "region": "the_sundered_coast_shattered_shoals",
    "at": [-2427, 1843],
    "footprint_m": 80,

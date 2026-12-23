@@ -17,15 +17,22 @@ pub(super) mod briar;
 mod clock;
 pub(super) mod conclave;
 mod dock;
-mod forms;
-mod foundry;
 pub(super) mod fang;
 mod finish;
+mod forms;
+mod foundry;
 pub(crate) use finish::carved as pale_stone;
+mod reef;
+mod hewn;
+mod quarry;
 mod relics;
+mod room;
 pub(super) mod roost;
 mod roots;
+mod ship;
+mod spire;
 mod stand;
+mod undercroft;
 pub(super) mod thane;
 mod water_clock;
 
@@ -41,6 +48,23 @@ pub struct Setting {
     form: Form,
     #[serde(default)]
     yaw_deg: f32,
+    /// A keepers' hall deep in the rock has no windows.
+    #[serde(default)]
+    windowless: bool,
+    /// For `spire_round`: how far from the chamber's middle the ways run
+    /// round it, and up to what height over its floor.
+    #[serde(default)]
+    ways: Option<[f32; 2]>,
+}
+
+#[cfg(test)]
+impl Setting {
+    /// The room, where the ley holds the stones up or the rock itself is a sky:
+    /// what hangs in the air there is meant to.
+    pub(super) fn weightless(&self) -> Option<&str> {
+        matches!(self.form, Form::SpireHanging | Form::SpireShaft | Form::ShipKeel)
+            .then_some(self.chamber.as_str())
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -48,6 +72,7 @@ pub struct Setting {
 enum Form {
     RootArch,
     SluiceArch,
+    HullArch,
     CountHouse,
     Aqueduct,
     Conks,
@@ -77,6 +102,25 @@ enum Form {
     HighSeat,
     Spines,
     Hoard,
+    // Laid against the walls of the room they stand in (`ship`).
+    ShipFrames,
+    ShipGuns,
+    ShipBow,
+    ShipMast,
+    ShipKeel,
+    /// The ropes a hammock hangs by, over the hammock laid at `at`.
+    ShipSlings,
+    ShipWindows,
+    StarPool,
+    BathRing,
+    Reef,
+    // The same, in the Sheared Spire (`spire`).
+    SpireHall,
+    SpireStorey,
+    SpireHanging,
+    SpireShaft,
+    SpireRound,
+    SpireCut,
 }
 
 #[derive(Default)]
@@ -115,9 +159,17 @@ fn cold() -> Color {
     rgb(63, 226, 217)
 }
 
+impl Form {
+    fn fits_its_room(self) -> bool {
+        self >= Form::ShipFrames
+    }
+}
+
 impl Setting {
     pub(super) fn stands(&self, w: &Warren) -> EngineResult<[f32; 3]> {
-        w.chamber_spot(&self.chamber, self.at).map(|(p, _)| p).map_err(bad)
+        w.chamber_spot(&self.chamber, self.at)
+            .map(|(p, _)| p)
+            .map_err(bad)
     }
     fn pose(&self, w: &Warren) -> EngineResult<Place> {
         let (p, yaw) = w.chamber_spot(&self.chamber, self.at).map_err(bad)?;
@@ -149,6 +201,14 @@ pub enum EntranceStyle {
     Root,
     Sluice,
     Serpent,
+    /// Two frames of a wrecked ship, with her name board across them.
+    Hull,
+    /// Nothing of its own: the monument round the mouth is the entrance.
+    Bare,
+    /// An open pit: its stone, engines and stair ([`quarry`]).
+    Quarry,
+    /// Under a living town, by ladders ([`undercroft`]).
+    Undercroft,
     /// The dragon's skull of the Frost-Thane.
     Thane,
     /// The ribs and ice fangs of the Sky-Roost.
@@ -196,19 +256,28 @@ pub(super) fn built(
         EntranceStyle::Briar => art.live = briar::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Thane => art.beds = thane::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
-        EntranceStyle::Processional | EntranceStyle::Root | EntranceStyle::Sluice => {}
+        // (The quarry and the undercroft are laid out in [`prepare`].)
+        EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
+        EntranceStyle::Processional
+        | EntranceStyle::Root
+        | EntranceStyle::Sluice
+        | EntranceStyle::Hull
+        | EntranceStyle::Bare => {}
     }
     Ok(art)
 }
 
+/// Build the place's castings. Returns the bowls of cold blue fire among them.
 pub(super) fn prepare(
     w: &Warren,
     looks: &super::DungeonLooks,
+    land: &dyn Fn(f32, f32) -> f32,
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
-) -> EngineResult<()> {
+) -> EngineResult<Vec<Bed>> {
     let mut groups = BTreeMap::<Form, Vec<Place>>::new();
+    let mut cold = vec![];
     use solvane_areas::dungeon::SpanKind;
     for span in &w.file().crossings {
         match span.kind {
@@ -219,7 +288,24 @@ pub(super) fn prepare(
         }
     }
     for s in &looks.landmarks {
+        if s.form >= Form::SpireHall {
+            spire::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
+        if s.form == Form::Reef {
+            reef::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
+        if s.form.fits_its_room() {
+            ship::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
         groups.entry(s.form).or_default().push(s.pose(w)?);
+    }
+    match looks.entrance_style {
+        EntranceStyle::Quarry => quarry::prepare(w, land, batches, lamps, solids)?,
+        EntranceStyle::Undercroft => undercroft::prepare(w, batches, lamps, solids, &mut cold)?,
+        _ => {}
     }
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
@@ -227,8 +313,12 @@ pub(super) fn prepare(
             EntranceStyle::Serpent
             | EntranceStyle::Drowned
             | EntranceStyle::Briar
+            | EntranceStyle::Quarry
+            | EntranceStyle::Undercroft
             | EntranceStyle::Thane
-            | EntranceStyle::Roost => continue,
+            | EntranceStyle::Roost
+            | EntranceStyle::Bare => continue,
+            EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
             EntranceStyle::Processional if i == 0 => Form::Sunrise,
@@ -274,7 +364,7 @@ pub(super) fn prepare(
     for (form, places) in groups {
         Casting::make(form)?.publish(places, batches, lamps, solids)?;
     }
-    Ok(())
+    Ok(cold)
 }
 
 impl Casting {
@@ -296,6 +386,7 @@ impl Casting {
             Form::Forge => m.balance()?,
             Form::RootArch | Form::Conks | Form::Tangle => m.grove(form)?,
             Form::SluiceArch | Form::CountHouse | Form::Aqueduct => m.quays(form)?,
+            Form::HullArch => m.hull_arch()?,
             Form::Turntable => m.turntable()?,
             Form::Regulator => m.regulator()?,
             Form::FurnaceOne => m.furnace(1)?,
@@ -309,6 +400,22 @@ impl Casting {
             Form::Mirrors => m.mirrors()?,
             Form::Standards | Form::HighSeat => m.standard(form == Form::HighSeat)?,
             Form::Spines | Form::Hoard => m.spines(form == Form::Hoard)?,
+            Form::ShipFrames
+            | Form::ShipGuns
+            | Form::ShipBow
+            | Form::ShipMast
+            | Form::ShipKeel
+            | Form::ShipSlings
+            | Form::ShipWindows
+            | Form::StarPool
+            | Form::BathRing
+            | Form::Reef
+            | Form::SpireHall
+            | Form::SpireStorey
+            | Form::SpireHanging
+            | Form::SpireShaft
+            | Form::SpireRound
+            | Form::SpireCut => return Err(bad(format!("{form:?} needs a room to fit"))),
         }
         Ok(m)
     }
@@ -385,8 +492,11 @@ impl Casting {
         let grey = rgb(119, 118, 116);
         // The plinth's foot goes into the floor, which is never quite level.
         let (sunk, head) = (h * -0.15, h * 0.09);
-        self.stone
-            .add_box(p + Y * (sunk + head) * 0.5, Vec3::new(r * 1.6, head - sunk, r * 1.6), grey)?;
+        self.stone.add_box(
+            p + Y * (sunk + head) * 0.5,
+            Vec3::new(r * 1.6, head - sunk, r * 1.6),
+            grey,
+        )?;
         let flute = r * 0.055;
         turned(
             &mut self.stone,
@@ -412,15 +522,31 @@ impl Casting {
             24,
             grey,
         )?;
-        self.stone
-            .add_box(p + Y * h * 0.97, Vec3::new(r * 1.62, h * 0.06, r * 1.62), grey)?;
+        self.stone.add_box(
+            p + Y * h * 0.97,
+            Vec3::new(r * 1.62, h * 0.06, r * 1.62),
+            grey,
+        )?;
         for (t, out) in [(0.25, 0.655), (0.81, 0.568)] {
-            hoop(&mut self.bronze, p + Y * (t * h), X, Z, r * out, r * 0.13, gold())?;
+            hoop(
+                &mut self.bronze,
+                p + Y * (t * h),
+                X,
+                Z,
+                r * out,
+                r * 0.13,
+                gold(),
+            )?;
         }
         // Bosses on the lower collar, the way straps are pinned.
         for i in 0..8 {
             let d = Vec2::from_angle(TAU * (i as f32 + 0.5) / 8.) * r * 0.72;
-            boss(&mut self.bronze, p + Vec3::new(d.x, h * 0.25, d.y), r * 0.07, gold())?;
+            boss(
+                &mut self.bronze,
+                p + Vec3::new(d.x, h * 0.25, d.y),
+                r * 0.07,
+                gold(),
+            )?;
         }
         Ok(())
     }

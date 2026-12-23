@@ -210,7 +210,16 @@ fn door_arch_preserves_the_opening_in_both_styles() -> EngineResult<()> {
 }
 
 #[test]
-fn curved_walls_turn_at_free_corners_and_stop_at_shared_sides() -> EngineResult<()> {
+fn curved_walls_of_crystal_turn_at_free_corners_and_stop_at_shared_sides() -> EngineResult<()> {
+    curved_walls_turn(Style::Crystal)
+}
+
+#[test]
+fn curved_walls_of_an_arbor_turn_at_free_corners_and_stop_at_shared_sides() -> EngineResult<()> {
+    curved_walls_turn(Style::Arbor)
+}
+
+fn curved_walls_turn(style: Style) -> EngineResult<()> {
     let site = TownSite::new(1, 0., 0., 2., &|_, _| 3.);
     let mut b = make_building(
         0,
@@ -231,50 +240,48 @@ fn curved_walls_turn_at_free_corners_and_stop_at_shared_sides() -> EngineResult<
         &mut Rng::new(18),
     );
     b.style.people = 0;
-    for style in [Style::Crystal, Style::Arbor] {
-        // A shared wall of one storey is the lower half of one of two.
-        for (attached, floors) in [(true, 2), (false, 1), (false, 2)] {
-            b.attached = attached;
-            b.floors = floors;
-            preset(vec![if style == Style::Crystal {
-                Street::Crystal
-            } else {
-                Street::Arbor
-            }])
-            .shape(std::slice::from_mut(&mut b));
-            let shell = house_shape(&b);
-            let mut batch = Batch::default();
-            batch.facade(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
-            let body = if style == Style::Arbor {
-                batch.wood
-            } else {
-                batch.frame
-            };
-            let mesh = body.build();
-            assert!(mesh.normals.iter().all(|n| n.is_finite()));
-            let half = b.hu as f32;
-            let depth = b.hv as f32;
-            let front = &shell.storeys[0].walls[0];
-            let door = front.opens.iter().find(|o| o.door).unwrap();
-            let l = (front.a0 + door.s0) as f32;
-            let r = (front.a0 + door.s1) as f32;
-            let mut turn = false;
-            let mut flare = false;
-            for p in mesh.positions {
-                assert!(p.is_finite());
-                if attached {
-                    assert!(p.x.abs() <= half + 0.001);
-                }
-                if p.z <= -depth && p.y > 0. && p.y < door.t1 as f32 - 0.001 {
-                    // The reveal is splayed 14 mm into the doorway.
-                    assert!(p.x <= l + 0.015 || p.x >= r - 0.015);
-                }
-                turn |= p.x > half + 0.07 && p.z < -depth - 0.07;
-                flare |= p.y >= shell.top as f32 - 0.001 && p.z < -depth - 0.75;
+    // A shared wall of one storey is the lower half of one of two.
+    for (attached, floors) in [(true, 2), (false, 1), (false, 2)] {
+        b.attached = attached;
+        b.floors = floors;
+        preset(vec![if style == Style::Crystal {
+            Street::Crystal
+        } else {
+            Street::Arbor
+        }])
+        .shape(std::slice::from_mut(&mut b));
+        let shell = house_shape(&b);
+        let mut batch = Batch::default();
+        batch.facade(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+        let body = if style == Style::Arbor {
+            batch.wood
+        } else {
+            batch.frame
+        };
+        let mesh = body.build();
+        assert!(mesh.normals.iter().all(|n| n.is_finite()));
+        let half = b.hu as f32;
+        let depth = b.hv as f32;
+        let front = &shell.storeys[0].walls[0];
+        let door = front.opens.iter().find(|o| o.door).unwrap();
+        let l = (front.a0 + door.s0) as f32;
+        let r = (front.a0 + door.s1) as f32;
+        let mut turn = false;
+        let mut flare = false;
+        for p in mesh.positions {
+            assert!(p.is_finite());
+            if attached {
+                assert!(p.x.abs() <= half + 0.001);
             }
-            assert_eq!(turn, !attached);
-            assert!(flare);
+            if p.z <= -depth && p.y > 0. && p.y < door.t1 as f32 - 0.001 {
+                // The reveal is splayed 14 mm into the doorway.
+                assert!(p.x <= l + 0.015 || p.x >= r - 0.015);
+            }
+            turn |= p.x > half + 0.07 && p.z < -depth - 0.07;
+            flare |= p.y >= shell.top as f32 - 0.001 && p.z < -depth - 0.75;
         }
+        assert_eq!(turn, !attached);
+        assert!(flare);
     }
     Ok(())
 }

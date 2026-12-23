@@ -137,6 +137,21 @@ Valenport governed itself after that, through the Admiralty, the guild halls and
 
 > The Admiralty's own history says the city was never taken in seven thousand years. That is true if you do not count the sea. The sea took it once and handed it back.
 
+### The Undercroft Cisterns {#undercroft_cisterns}
+*The drowned lower ward of Concord Valenport · under the harbour wards · sealed about 40 AS, never quite*
+
+When the surge of Year 0 went out again, the lower ward of Valenport was full of silt to the first-floor sills. There were not enough hands left in the city to dig it out, and there was a winter coming, so the survivors did what tired people do. They bricked up the doors, threw brick vaults across the streets from cornice to cornice, and built their new houses on top. The Undercroft is what they covered. Quay Street still has its house numbers. The baths still have their tiles. On the drowned market a stall is still set out, and nobody I have asked will tell me who dusts it.
+
+The great cistern is older than any of it. The Concord dug it to hold the water of the Long Aqueduct, and the masons, who were paid by the column, held up its vaults with sixteen columns taken from sixteen older buildings, no two of a height and no two capitals alike. A single shaft in the middle bay lets the daylight in. The city drew from it until about 230 AS, when the last keeper retired and was not replaced. He had said for years that the water was perfectly good and that it was what settled that worried him.
+
+Below the street is the First Ossuary. The dead of the lower ward were carried there by the grave-wardens of the Dawnwarden, a shelf for every street, so that neighbours should lie by neighbours. The first of the wardens swore an oath to keep them in order. It did not occur to anyone to put an end date in it. At the far end of the nave is the King's Ward, where Aurel the Fourth, last of the Valen Kings, sat down on the night of the surge and said that he would go up when everyone else had. The water round his chair has never drained, although it stands well above the sea.
+
+The smugglers came back for the wharf. The old low-tide harbour has a water gate of its own under the sea-wall, and since the 590s a quartermaster named Mags has run it by the book. The Admiralty knows. The Admiralty has counted eleven casks in every twelve for years.
+
+Three ladders go down: the harbour drain, which is the one for beginners, the Cutlers' grate, and the bone-hatch by the Basilica, which is barred from below.
+
+> In the bakehouse on Quay Street the ovens are cold and the counter is swept, and there was a loaf on it when I was there. I did not touch it. It was fresh.
+
 ### The Lighthouse of Solarius {#lighthouse_of_solarius}
 *On the Grand Sea-Wall · Concord stone, re-lit about 212 AS · kept by the Dawn-Watch*
 
@@ -457,6 +472,21 @@ There is water near the pillar, hidden between the stones, which the caravans kn
 
 > The giants' sigils on the fallen drums include one nobody has identified, a circle with seven marks inside it. A Kraghold scholar told me it was a count. "Of what?" I asked. "Of the times it has fallen," she said, and would say no more.
 
+### The Quarry of Ur-Korrath {#ur_korrath places=quarry_of_ur_korrath}
+*Where the monoliths of the steppe were cut · First Sculpting · held by Blood-Fang exiles*
+
+Every standing stone on the Bloodsteppe came out of one hole. Ur-Korrath lies three hundred metres west of the Shattered Pillar, an open pit in four benches of nine metres each, which is a comfortable step if you are a giant with a crane. The Stoneborn cut downwards for as long as the First Sculpting lasted, and when the surface stone ran out they went in under the north face and left square pillars standing to hold up the hill. You can still count the days in the pick marks.
+
+The last stone never left. It lies on the floor of the pit on its rollers, finished, lettered and inlaid with bronze, pointing at the haul road. Nobody knows why they stopped. In the hall where it was split from the rock there is an instruction to the masons, in giant-script a metre high: cut one for the storm, cut one for the sea, cut the last for whoever comes after, and leave it lying. The clans of Grom-Vash have never agreed on who came after.
+
+The Blood-Fang exiles took the quarry in the 590s, and put thralls into it to break the last stone up for its bronze. They have got through about a third. Their overseer keeps a tally by the door of the lower hall, and it is the most honest document I have seen on the steppe, because he does not understand what it says about him. The galleries below his hall are left to the cyclopes, who like the ceilings.
+
+Under the cyclopes there is a natural cave that the giants broke into and then walled off from their side. The exiles opened it. It is called the Grey Court now, for the people standing in it. A basilisk went down there from Bone-Cairn Ridge at some time in the Centuries of Ash, and it has not needed to come up. The hunters call it the Long Stare, and they do not hunt it.
+
+There is a second way out, west of the pit: a stair with treads a metre high, cut for its owners, with a ramp down one side that they must have made for their children, or their dogs, or us.
+
+> A quarryman in Kraghold told me the giants never wasted a stone. I described the one on the rollers. He was quiet for some time. "Then it isn't waste," he said.
+
 ### Bone-Cairn Ridge {#bone_cairn_ridge}
 *A ridge of hunters' cairns on the Bloodsteppe · basilisk ground*
 
@@ -608,21 +638,25 @@ Treasure-hunters come anyway. The Silver Shore was rich, and the sea gives some 
 
 > A Concord guidebook to the Silver Shore survives, the only copy, in Sylvaris. Its advice on bathing is still sound. Its advice on where to dine is now about two hundred feet under water.
 
-### The Sheared Spire {#sheared_spire}
-*A Concord Way-Spire on the Sundered Coast · cut through on the night of Year 0 AS*
+### The Sheared Spire {#sheared_spire places=the_sheared_spire}
+*A Concord Way-Spire on the Sundered Coast · cut through on the night of Year 0 AS, lit again since 611*
 
 The spire on the headland was one of the master spires of the Concord, the ones the Shattered Conclave seized on the night it broke the Moon. Its weave ran straight out to sea, to the Conclave's sanctum, and it carried more of the siphon's force than almost any other spire in the world. When the Thrones shut the conduits, the backlash came back down that weave and cut the spire through in a single stroke, on a clean diagonal, as if a god had swung a sword.
 
-The top half lies where it fell, on the cliff below. The stump still stands, and the cut face still hums, a low sound you feel in your teeth, which grows louder when star-ash drifts in off the shoals. Sparks crawl over the iron of the cut on stormy nights. The Scholars of Mirelle, who have studied the spire since 520 AS, call it inactive. They also keep their camp half a mile away and will not let anyone touch the cut.
+The top half lies where it fell, on its side on the cliff below, with its libraries and observatories still in it. The stump still stands, higher than any tower in Valenport, and the cut face hums, a low sound you feel in your teeth, which grows louder when star-ash drifts in off the shoals. Sparks crawl over the glass of the cut on stormy nights, and on that headland most nights are stormy. The Scholars of Mirelle, who have studied the spire since 520 AS, call it inactive. They also keep their camp half a mile away and will not let anyone touch the cut.
 
-There have been three attempts to re-light it, all private and all illegal under the Valenport Charter. The first, in 455 AS, ended in a flash seen from Valenport. The second, in 519 AS, ended with the would-be Keeper appearing at the Bloodsteppe spire, alive but without his boots, his hat or his memory of the previous week. The third, in 588 AS, has not ended yet, in the sense that the man who attempted it has not been found.
+There were forty-one Keepers in the spire on the night it was cut. Their Prime, Ostra Venn, had refused the Conclave the use of the weave and shut the wards against the Conclave's own men, who came up the stairs anyway. When the light came back down the shaft it took all forty-one at whatever they were doing, and they are doing it still. The stones it tore out of the upper rounds never fell. The Keepers chained them to the floor so that people could get past.
 
-The spire still points at the drowned vault, and the Scholars believe it is still connected to it. That is the real reason nobody is allowed to touch the cut.
+There have been three attempts to re-light it, all private and all illegal under the Valenport Charter. The first, in 455 AS, ended in a flash seen from Valenport. The second, in 519 AS, ended with the would-be Keeper appearing at the Bloodsteppe spire, alive but without his boots, his hat or his memory of the previous week. The third, in 588 AS, was thought for years not to have ended, in the sense that the man who attempted it had not been found.
+
+It has ended now, or rather it has worked. In the gales of 611 AS the light in the shaft came on by itself. The wards let go, the fallen half cracked open along its ring, and anybody who can keep their footing may walk in at the broken end, through the fallen storeys and the split in the foundations, and up inside the stump to the cut. The heart of the spire turns there in the open, in the pieces of its own rings: the Scholars call it the Unmoored Core. The third man has a camp under the fallen half. He has been there twenty-three years, and thinks it is still the first week.
+
+The spire still points at the drowned vault, and now there is light in it again. That is the real reason nobody is allowed to touch the cut, and the reason the Scholars have begun, quietly, to pay people who can.
 
 > The Bloodsteppe Keepers kept the second man's boots, which arrived some hours after he did. They are on a shelf in the spire, labelled "unclaimed". The Keepers have a dry sense of humour.
 
 ### The Wreck of the Silver Sovereign {#silver_sovereign places=wreck_of_the_silver_sovereign}
-*On the rocks south of Valenport · a Valenport galleon lost in 602 AS*
+*In a reef south of Valenport · a Valenport galleon lost in 602 AS, open since the winter gales of 611*
 
 The Silver Sovereign was the pride of the Valenport Admiralty, a four-masted galleon launched in 588 AS to carry passengers and silver between Valenport, Sylvaris and Cinderwick. She was fast, she was lucky and she was, by every account, very well run. On the night of the ninth of Mistrise, 602 AS, she left Valenport for Sylvaris in calm weather and a following wind, and was found the next morning on the rocks two and a half miles south of the city, nearly due south of the harbour, with her masts gone and her hull broken in two.
 
@@ -630,7 +664,11 @@ Of the hundred and forty aboard, one survived: a ship's boy named Callum Rees, w
 
 The inquiry found that the pilot had been drinking. The pilot's family, and most of the Mariners' Guild, do not believe it. The Scholars of Mirelle noted, in a letter the inquiry did not enter into the record, that the wreck lies almost exactly on a line between the Sheared Spire and the drowned vault of the Conclave, and that the Veil-Tear offshore was unusually bright that week.
 
-The wreck is still there, half under water, and the sea brings up silver from it every winter. Salvagers who work it at night report lights in the water below them. The Scholars have asked them to write down what the lights look like. Most of them have stopped working at night.
+The surge that took her had come in with the tear, and it threw her stern first into the reef and through it. Behind the rock lay a hollow nobody knew of: the bathing hall of the same Korrathi temple whose gate still stands in the surf as the Siren's Arch. The reef had closed over it six centuries ago with the tiles still on the walls. Her bow stuck in the cave mouth with the figurehead looking out to sea. Her middle settled across the baths. Her stern broke off, turned over and slid to the bottom, and lies there keel up in black water.
+
+For years the rocks were awash and salvagers worked what the sea brought up. The winter gales of 611 AS moved the shingle, and now there is a beach in front of the reef and a way in under the bow at any tide. The silver is mostly still in the hold. So is the crew. They stand their watches, count the bars and hold the course they were given, and Captain Aurel Severin is on his quarterdeck at the very bottom, steering by the stars in the water, which are there every night whether or not there are any overhead.
+
+The sirens found the bathing hall before the salvagers did. It has a better echo than the arch.
 
 > Callum Rees lives in Valenport and keeps a small chart-shop by the Exchange Wharf. He will sell you any chart you like. If you ask him about the second sky, he will sell you one of that too. He has drawn it very carefully. I own a copy.
 

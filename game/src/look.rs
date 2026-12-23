@@ -829,8 +829,9 @@ mod tests {
         for id in f.water.keys() {
             assert!(
                 map.regions.iter().any(|g| &g.biome == id)
-                    || pockets.pockets.iter().any(|p| &p.id == id),
-                "light.json water names no region or pocket: {id}"
+                    || pockets.pockets.iter().any(|p| &p.id == id)
+                    || solvane_base::repo::data().join(format!("dungeons/{id}.json")).is_file(),
+                "light.json water names no region, pocket or dungeon: {id}"
             );
         }
     }

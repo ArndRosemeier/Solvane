@@ -11,7 +11,8 @@
     "roost_wall",
     "hoard_wall",
     "root_wall",
-    "earth_wall"
+    "earth_wall",
+    "reef_wall"
   ],
   "plain": [
     "road_flags",
@@ -34,7 +35,13 @@
     "sun_floor",
     "barrow_wall",
     "thornwall_brick",
-    "briar_crypt"
+    "briar_crypt",
+    "ship_hull",
+    "ship_deck",
+    "bath_wall",
+    "bath_floor",
+    "spire_wall", "toppled_wall", "toppled_floor",
+    "spire_floor"
   ],
   "strata": {
     "granite": {

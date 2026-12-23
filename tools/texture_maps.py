@@ -94,7 +94,7 @@ def main():
     ap.add_argument("--size", type=int, default=1024)
     ap.add_argument("--relief-blur", type=float, default=40, help="pixels: features wider than this are not relief")
     ap.add_argument("--bump", type=float, default=6, help="normal strength")
-    ap.add_argument("--band", type=float, default=0.1, help="share of the edge blended to tile")
+    ap.add_argument("--band", type=float, default=0.1, help="share of the edge blended to tile (0: the photo tiles already)")
     ap.add_argument(
         "--calm",
         type=float,
@@ -106,7 +106,8 @@ def main():
 
     img = Image.open(args.photo).convert("RGB").resize((args.size, args.size), Image.LANCZOS)
     rgb = np.asarray(img, dtype=np.float64) / 255.0
-    rgb = np.clip(seamless(rgb, args.band), 0, 1)
+    if args.band > 0:
+        rgb = np.clip(seamless(rgb, args.band), 0, 1)
 
     lin = rgb ** 2.2
     lum = lin @ np.array([0.2126, 0.7152, 0.0722])

@@ -243,7 +243,7 @@ impl Casting {
         Ok(())
     }
 
-    fn dock_lantern(&mut self, p: Vec3, tint: Color) -> EngineResult<()> {
+    pub(super) fn dock_lantern(&mut self, p: Vec3, tint: Color) -> EngineResult<()> {
         self.light.add_box(p, Vec3::new(0.3, 0.62, 0.3), tint)?;
         for s in BOTH {
             self.bronze
