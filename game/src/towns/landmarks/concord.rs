@@ -123,12 +123,6 @@ impl Concord {
             && (self.foot.z - 3. - margin..=self.landing.z + 3. + margin).contains(&z)
     }
 
-    /// Whether the road, its walls or its foot towers stand within `margin`.
-    pub(in crate::towns) fn covers(self, x: f32, z: f32, margin: f32) -> bool {
-        (x - self.foot.x).abs() < HALF + 1.5 + margin
-            && (self.foot.z - 3. - margin..=self.landing.z + 3. + margin).contains(&z)
-    }
-
     pub(in crate::towns) fn floor(self, [x, y, z]: [f32; 3]) -> Option<f32> {
         // A swimmer or a diver below an arch stays below the road.
         self.deck(x, z).filter(|h| y >= *h - 0.65)

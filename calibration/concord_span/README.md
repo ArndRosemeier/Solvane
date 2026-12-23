@@ -32,3 +32,11 @@ The concept pictures `concept/mended-*.jpg` (Meta Muse, 2026-12-23) were made fr
 before any of it was built. What they taught: one great arch above the road reads from the harbour,
 the stumps must stay visible under it, the iron is many colours of rust and never one, and what
 hangs below the road needs people's things on it to give the height away.
+
+## The Drowned Teeth (2026-12-23)
+
+The land raises them as smooth cones. `towns/landmarks/concord/teeth.rs` lays the rock over them:
+sheets standing on edge along one strike, jointed into blocks, hard ones left proud, every top a
+rough break. Two first tries laid level beds and looked like cushions, then like stacked cubes.
+`reference/teeth.jpg` is a paint-over (Meta Muse) of the first: take its sharp edges, the dark wet
+band at the waterline and the fallen blocks at the foot, not its level courses.
