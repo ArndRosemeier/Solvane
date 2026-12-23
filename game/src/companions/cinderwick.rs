@@ -64,7 +64,7 @@ impl Visits {
     fn claim(&self, h: &mut Host, word: &str, quest: &str, faction: &str) {
         let badge = "one_badge_two_owners";
         let (_, lines) = lead(h, 0., Some(RISSA)).unwrap();
-        assert!(lines[0].contains("Press [F]") && lines[1].contains("badge"));
+        assert!(lines[0].contains("Press [F]") && lines[1].contains("One Badge, Two Owners"), "{lines:?}");
         assert!(lead(h, 0., Some(BORO)).unwrap().1[0].contains("Click Rissa Brass"));
         let hello = self.talk(h, RISSA, None, None);
         let race = &h.player(ME).unwrap().kit.race;
