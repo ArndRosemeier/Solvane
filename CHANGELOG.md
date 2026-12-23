@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.814 (2026-12-23)
+
+- Look among the reef gardens for little crabs, creeping starfish, scallop shells and spiral whelks.
+- A shy octopus explores the sand around its jar. Swim close and it changes colour, releases ink and jets back into hiding. Wait for it to peek out.
+
 ## 0.813 (2026-12-23)
 
 Kitchen gardens, woodpiles and old walls in the towns (#880, engine 0.498).

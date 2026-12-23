@@ -12,6 +12,7 @@ pub use expedition::Expedition;
 mod fish;
 pub(crate) mod reef;
 mod shoal;
+mod tide;
 mod waters;
 pub(crate) const SHED: [f32; 2] = [-1804., 3768.];
 

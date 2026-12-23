@@ -12,3 +12,6 @@ this repository. Rebuild one with `python tools/ag.py generate <id>` in AssetGen
 The four [relic expedition creatures](README.md#relic-expeditions) are original procedural
 models made with AssetGenerator from Solvane's own geometry and animation recipes.
 They ship under the same terms as the rest of this repository.
+
+The reef octopus is an original procedural asset created with Solvane's
+`tools/creatures/reef_octopus.py`. It ships under the same terms as the rest of the repository.

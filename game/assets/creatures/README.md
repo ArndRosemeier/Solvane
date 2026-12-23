@@ -122,3 +122,7 @@ body and animation sheets in its `assets/out/look/` before using `--generate`. T
 runs Blender's export and round-trip checks and copies the finished GLBs here. Keep the
 speeds and `hit_at` in [creatures.json](../../../data/looks/creatures.json) in sync with
 the stride length, clip duration and impact pose when changing the motions.
+
+## Reef octopus
+
+Rebuild `creature_reef_octopus.glb` with `python3 tools/creatures/reef_octopus.py` from the repository root with NumPy and SciPy installed. The generator creates the mesh, pigments, skin and clips from scratch. It uses 10 joints in each of eight arms plus a root and mantle. The animal faces +Z, rests on Y=0 and swims backwards in Jet. Idle, Walk and Jet play in the shallows. Attack and Die are available for future creatures. The ambient animal has no combat or loot entry.

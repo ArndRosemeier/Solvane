@@ -196,6 +196,12 @@ From the striped shed on Salvage Beach, look for the orange buoy. The two banks 
 
 Offshore, a pair of buttonfish patrols each end of a shallow reef tunnel. Watch them part as you swim through. Look back from the other side for the small fans, violet sponges and orange scrolls on the stepped rock. The tallest ribbons grow behind the low colonies. The clear coasts admit warm light for the first few metres, with a bluer distance. The fjords stay colder and the fens stay murky.
 
+### Under the ledges
+
+Swim out from Salvage Beach towards the buoy. A chipped jar sits on the right, a few metres before the book. Watch its occupant from a short distance. A closer look sends the octopus backwards into the jar in a puff of ink. Wait to see it peek out, then back away to let it explore again.
+
+Small crabs slip under slabs of stone. Starfish creep across the sand and perch on the stone above them. Look for fluted scallops and spiral whelks among the pebbles. These are local scenery throughout the coastal waters. The shore crabs for Boro’s quest remain separate.
+
 ## Four adventures that meet underwater
 
 **A Thoroughly Waterproof Contract.** A merchant drops a book into the harbour. He guarantees the binding. Follow silver tails over a sandy lane to a book held open by a clam. The pages are pulp, but pressure marks on the brass cover record shipments of machinery. Bring an impression to Rissa. If you have joined the night crew, she makes a rubbing for them. Either way, Boro recognises a valve order for a street below present sea level.

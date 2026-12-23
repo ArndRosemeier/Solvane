@@ -15,3 +15,11 @@ Original fantasy RPG art direction, two wide landscape underwater concept painti
 The Veridia sample centred on x −1265.46, z 3950.61, bed −9.52 m, yaw 235.65° comes from `reef_survey`. Its two openings face northwest and southeast. The export includes one channel, its terrain and its rooted growth. These are Blender studio views with camera haze and side lighting. The game applies regional rock material, animates fish and streams adjacent cells. Check the moving camera and performance on a GPU.
 
 The first pass exposed a flat rim. The second pass added a broken limestone cap, two stepped shoulders per opening and colonies along the edges. They leave the central swim lane open in both directions.
+
+## The neighbours in the sand
+
+[OpenAI ImageGen concept](tide.png). The octopus's eyes should read even from inside the jar. The small animals need distinct silhouettes against the sand. Keep the arms free to curl, break up the starfish with raised knobs and let the fans of the scallops catch the sun.
+
+### Prompt
+
+Original Solvane fantasy RPG asset design reference. One sheet of richly colored miniature shore life in a stylized, faceted hand-painted low poly 3D game. Three-quarter overhead, subtle realistic light underwater, on pale warm textured rippled sand with small pebbles, reddish plate coral ledge at right framing background. In center one charming expressive burnt orange octopus with 8 independently curled arms, large golden eyes with dark horizontal pupils, speckled mantle, copper and pale suckers, shyly looking up from beside a broken terracotta pot. Nearby ONE tiny teal copper-shelled crab, two orange and violet five armed knobbly starfish, a pink striped scallop and a pearly spiraled seashell. All inviting and clear silhouettes like high-end stylized game assets, no faces on shells or starfish. No humans, no UI, no lettering.

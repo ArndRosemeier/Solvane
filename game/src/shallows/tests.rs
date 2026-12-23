@@ -67,6 +67,7 @@ fn salvage_beach_dive() {
     let mut world = World::new();
     let mut scene = plan.spawn(&mut world).unwrap();
     scene.update(&mut world, 0.05).unwrap();
+    tide::check_beach(&mut world, &land, site).unwrap();
     let report = world.find_z_fighting_with(&WorldScan {
         skip_under_terrain: false,
         ..WorldScan::default()
@@ -185,4 +186,56 @@ fn the_reef_keeps_warm_colours_up_close_and_fades_to_blue_in_the_distance() {
         assert!(w.scatter[2] > w.scatter[0] && w.caustics > 1., "{coast}");
     }
     assert!(looks.water["duskhollow_fen"].absorption[0] > 1.);
+}
+
+#[test]
+#[ignore = "slow: samples the skinned marine creatures in their clips"]
+fn tide_pool_poses() -> EngineResult<()> {
+    let dir = crate::game_root();
+    for (root, file, clips) in [
+        (
+            crate::bodies::assets(&dir),
+            "wildmesh3d/crab.glb",
+            ["Idle", "Strafe", "Walk"],
+        ),
+        (
+            dir.join("assets/creatures"),
+            "creature_reef_octopus.glb",
+            ["Idle", "Walk", "Jet"],
+        ),
+    ] {
+        let model = crate::character::load_model(root.join(file), &root)?;
+        for name in clips {
+            let clip = model.clips.iter().position(|c| c.name == name).unwrap();
+            let duration = model.clips[clip].duration;
+            let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
+            for k in 0..8 {
+                let pose =
+                    engine::anim::sample_joint_matrices(&model, clip, duration * k as f32 / 8.);
+                for mesh in &model.meshes {
+                    for (i, p) in mesh.positions.iter().enumerate() {
+                        let mut q = Vec3::ZERO;
+                        for b in 0..4 {
+                            let w = mesh.weights[i][b];
+                            if w > 0. {
+                                q += pose[mesh.joints[i][b] as usize].transform_point3(*p) * w;
+                            }
+                        }
+                        assert!(q.is_finite());
+                        lo = lo.min(q);
+                        hi = hi.max(q);
+                    }
+                }
+            }
+            assert!(
+                duration > 0. && lo.y > -0.035 && hi.y < 0.63,
+                "{file} {name} {lo:?} {hi:?}"
+            );
+            assert!(lo.y < 0.05 && hi.y > 0.28);
+            if name == "Jet" {
+                assert!(hi.x - lo.x < 0.49, "too wide for the jar");
+            }
+        }
+    }
+    Ok(())
 }
