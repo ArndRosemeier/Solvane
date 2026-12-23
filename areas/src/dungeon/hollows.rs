@@ -211,21 +211,23 @@ fn realize(
     floor: f32,
     roof_limit: f32,
     rng: &mut Rng,
-    form: &super::RoomForm,
+    site: &SiteSpec,
 ) -> Result<Vec<PieceDef>, String> {
     let count = cells.len();
-    let kinds_w: Vec<(RoomKind, f32)> = r.room_kinds.iter().map(|(k, w)| (*k, *w)).collect();
-    let pass_w: Vec<(PassageKind, f32)> = r.passage_kinds.iter().map(|(k, w)| (*k, *w)).collect();
+    let kinds = site.room_kinds.as_ref().unwrap_or(&r.room_kinds);
+    let kinds_w: Vec<(RoomKind, f32)> = kinds.iter().map(|(k, w)| (*k, *w)).collect();
+    let ways = site.passage_kinds.as_ref().unwrap_or(&r.passage_kinds);
+    let pass_w: Vec<(PassageKind, f32)> = ways.iter().map(|(k, w)| (*k, *w)).collect();
     // Kinds by cell; the entrance is a chamber, the last room the keeper's.
     let mut kind = vec![RoomKind::Chamber; count];
     for (i, &cell) in order.iter().enumerate().skip(1) {
         kind[cell] = if i + 1 == count {
-            r.keeper
+            site.keeper.unwrap_or(r.keeper)
         } else {
             layout::pick(rng, &kinds_w)
         };
     }
-    let (shapes, sink) = room_shapes(&kind, order, rng, form);
+    let (shapes, sink) = room_shapes(&kind, order, rng, site);
     let reach: Vec<f32> = shapes.iter().map(|s| s.reach_m()).collect();
     let link_kind: Vec<PassageKind> = edges
         .iter()
@@ -272,7 +274,9 @@ fn realize(
         .collect();
     let mut routes = vec![];
     for (&(a, b), &k) in edges.iter().zip(&link_kind) {
-        let bend = rng.range([0.06, 0.2]) * if rng.chance(0.5) { 1. } else { -1. };
+        // Whoever cuts to a line cuts straight.
+        let straight = if site.build.is_cut() { 0.3 } else { 1.0 };
+        let bend = straight * rng.range([0.06, 0.2]) * if rng.chance(0.5) { 1. } else { -1. };
         let route = layout::route(
             k,
             &layout::End {
@@ -353,17 +357,25 @@ fn room_shapes(
     kind: &[RoomKind],
     order: &[usize],
     rng: &mut Rng,
-    form: &super::RoomForm,
+    site: &SiteSpec,
 ) -> (Vec<RoomShape>, Vec<f32>) {
     let count = kind.len();
     let mut sink = vec![0.0f32; count];
     let shapes: Vec<RoomShape> = (0..count)
         .map(|cell| {
-            let yaw = rng.range([0.0, 360.0]);
+            let mut yaw = rng.range([0.0, 360.0]);
+            if site.build.is_cut() {
+                yaw = site.yaw_deg + (yaw / 90.0).floor() * 90.0;
+            }
             if cell != order[0] {
                 sink[cell] = rng.range([0.0, 2.5]);
             }
             let mut shape = kind[cell].shape(rng, yaw, ROOF_OVER_FLOOR_M + 6.0);
+            if let Some(tall) = site.tall {
+                for h in std::iter::once(&mut shape.size).chain(shape.lobes.iter_mut().map(|l| &mut l.size)) {
+                    h[1] = (h[1] * tall).clamp(MIN_HEADROOM_M + 0.2, ROOF_OVER_FLOOR_M + 6.0);
+                }
+            }
             // Tall rooms sink so their roofs stay under the limit.
             sink[cell] = sink[cell].max(shape.top_m() - ROOF_OVER_FLOOR_M);
             if cell == order[0] {
@@ -371,7 +383,7 @@ fn room_shapes(
                 shape = RoomKind::Chamber.shape(rng, yaw, ROOF_OVER_FLOOR_M);
                 sink[cell] = 0.0;
             }
-            shape.built_as(form)
+            shape.built_as(&site.build.room)
         })
         .collect();
     (shapes, sink)
@@ -469,7 +481,7 @@ fn tunnel_piece(id: String, route: layout::Route) -> PieceDef {
             daylight: false,
         })
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct SiteSpec {
     id: String,
@@ -482,12 +494,32 @@ struct SiteSpec {
     /// How its rooms and passages are built.
     #[serde(default)]
     build: super::Build,
+    /// What sets its rooms apart from its theme's others: their kinds, the
+    /// keeper's room, the kinds of its passages (as in [`Recipe`]) and how many
+    /// times as tall they stand.
+    #[serde(default)]
+    room_kinds: Option<BTreeMap<RoomKind, f32>>,
+    #[serde(default)]
+    keeper: Option<RoomKind>,
+    #[serde(default)]
+    passage_kinds: Option<BTreeMap<PassageKind, f32>>,
+    #[serde(default)]
+    tall: Option<f32>,
     route: Route,
     level: u32,
     seed: u64,
     at: [f32; 2],
     yaw_deg: f32,
 }
+impl SiteSpec {
+    /// Every number of its own that must be over 0.
+    fn weights(&self) -> impl Iterator<Item = f32> + '_ {
+        let rooms = self.room_kinds.iter().flat_map(|k| k.values());
+        let ways = self.passage_kinds.iter().flat_map(|k| k.values());
+        rooms.chain(ways).chain(&self.tall).copied()
+    }
+}
+
 impl Book {
     fn read(path: &Path) -> Result<Self, WarrenError> {
         let book: Self = solvane_base::files::read_json(path).map_err(WarrenError)?;
@@ -498,6 +530,7 @@ impl Book {
                 || site.name.is_empty()
                 || !(1..=60).contains(&site.level)
                 || !book.recipes.contains_key(&site.theme)
+                || !site.weights().all(|w| w > 0.0)
             {
                 return Err(WarrenError(format!("invalid hollow {:?}", site.id)));
             }
@@ -664,7 +697,7 @@ impl SiteSpec {
         for attempt in 0..LAYOUT_ATTEMPTS {
             let mut rng = Rng::new(self.seed ^ 0x1a40 ^ (attempt as u64).wrapping_mul(0x9e37));
             match realize(
-                r, &cells, &edges, &order, &bypasses, &world, floor, roof_limit, &mut rng, &self.build.room,
+                r, &cells, &edges, &order, &bypasses, &world, floor, roof_limit, &mut rng, self,
             ) {
                 Ok(pieces) => {
                     return self.finish(
@@ -984,9 +1017,10 @@ mod tests {
             assert_ne!(sites[0].theme, sites[1].theme);
             assert!(sites.iter().any(|s| s.level <= 3) && sites.iter().any(|s| s.level >= 5));
         }
-        let mut distinct = BTreeSet::new();
-        for mut site in book.sites {
+        let distinct: BTreeSet<_> = crate::spread::map(&book.sites, |site| {
+            let mut site = site.clone();
             let recipe = &book.recipes[&site.theme];
+            let mut first = None;
             for i in 0..8 {
                 site.seed += i;
                 let w = site.build(recipe, 55.).unwrap();
@@ -1023,10 +1057,13 @@ mod tests {
                         .any(|&(a, b)| a.min(b) < next && a.max(b) == next));
                 }
                 if i == 0 {
-                    distinct.insert(links);
+                    first = Some(links);
                 }
             }
-        }
+            first.unwrap()
+        })
+        .into_iter()
+        .collect();
         assert!(distinct.len() >= 4, "{distinct:?}");
     }
 }

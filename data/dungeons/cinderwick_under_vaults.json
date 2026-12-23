@@ -17,10 +17,10 @@
     {"from": [-1302, -31, 3508], "to": [-1198, -31, 3508], "kind": "brig", "width_m": 8}
   ],
   "wings": [
-    {"name": "The Soot-Choked Bilge Sewers", "levels": [28, 32], "pieces": ["sieve", "oil_locks", "counting", "gauges", "bilge", "high", "flue", "low", "pump"]},
-    {"name": "The Spinning Gear-Works", "levels": [31, 36], "pieces": ["pawl", "sump", "clutch", "drum", "axle", "ballast", "top_walk", "ratchet", "bleed", "chain_walk", "service", "cistern", "tailrace"]},
-    {"name": "The Smugglers' Drydock Cove", "levels": [33, 38], "pieces": ["sail_loft", "winch", "stern", "bow", "customs", "smokehouse", "hawser", "loft_walk", "cable", "boarding", "red_sail", "goods", "pilot", "sea_arch", "salvage"]},
-    {"name": "The Governor's Drowned Treasury", "levels": [36, 40], "pieces": ["keel", "pump_house", "coin_steps", "deed", "drain", "slipway", "chain_locker", "marble", "ledgers", "tollgate", "broken_seal", "bypass"]}
+    {"name": "The Soot-Choked Bilge Sewers", "lining": "red_brick", "build": { "room": { "plan": "box", "roof": "barrel", "spring": 0.3 }, "way": { "section": "barrel" }, "rock": { "kind": "dressed", "bed_m": 1, "joint_m": 2, "wear": 0.05 } }, "levels": [28, 32], "pieces": ["sieve", "oil_locks", "counting", "gauges", "bilge", "high", "flue", "low", "pump"]},
+    {"name": "The Spinning Gear-Works", "lining": "machine_iron", "build": { "room": { "plan": "octagon", "roof": "flat" }, "way": { "section": "square" }, "rock": { "kind": "dressed", "bed_m": 3, "joint_m": 3.5, "wear": 0 } }, "levels": [31, 36], "pieces": ["pawl", "sump", "clutch", "drum", "axle", "ballast", "top_walk", "ratchet", "bleed", "chain_walk", "service", "cistern", "tailrace"]},
+    {"name": "The Smugglers' Drydock Cove", "lining": "quay_timber", "build": { "room": { "plan": "box", "roof": "gable", "spring": 0.45 }, "way": { "section": "trapeze" }, "rock": { "kind": "dressed", "bed_m": 3, "joint_m": 3, "wear": 0.03 } }, "levels": [33, 38], "pieces": ["sail_loft", "winch", "stern", "bow", "customs", "smokehouse", "hawser", "loft_walk", "cable", "boarding", "red_sail", "goods", "pilot", "sea_arch", "salvage"]},
+    {"name": "The Governor's Drowned Treasury", "lining": "bell_stone", "build": { "room": { "plan": "octagon", "spring": 0.45, "ribs": 8 }, "way": { "section": "barrel" }, "rock": { "kind": "dressed", "bed_m": 1.6, "joint_m": 3, "wear": 0.04 } }, "levels": [36, 40], "pieces": ["keel", "pump_house", "coin_steps", "deed", "drain", "slipway", "chain_locker", "marble", "ledgers", "tollgate", "broken_seal", "bypass"]}
   ],
   "pieces": [
     {"id": "sieve", "kind": "chamber", "at": [-1282, -6, 3470], "size": [9, 7, 9], "yaw_deg": 0, "pillars": []},

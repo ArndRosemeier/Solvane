@@ -67,7 +67,7 @@ fn frame(h: &mut Host, dt: f32) {
     frame_on(h, dt, |_, [x, _, z]| ground(x, z));
 }
 
-fn frame_on(h: &mut Host, dt: f32, floor: impl Fn(UnitId, [f32; 3]) -> f32) {
+fn frame_on(h: &mut Host, dt: f32, mut floor: impl FnMut(UnitId, [f32; 3]) -> f32) {
     let units: Vec<UnitId> = h.mobs().map(|m| m.unit).collect();
     for u in units {
         let feet = h.mob(u).unwrap().feet;
@@ -469,6 +469,7 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
     // DUNGEON=<id> walks one place alone.
     let only = std::env::var("DUNGEON").ok();
     let mut walkers = 0;
+    let mut bad = std::collections::BTreeMap::new();
     for w in caves.iter().filter(|w| only.as_ref().is_none_or(|o| o == w.id())) {
         let generated = w.hollow().is_some() || w.delve().is_some();
         let camps = book.dungeon_camps(w, rules(), &looks()).unwrap();
@@ -517,11 +518,10 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
                         // A lump of the floor beside the shins is stepped over;
                         // the body itself needs its whole width.
                         for (up, need) in [(0.6, 0.25), (1., BODY_RADIUS_M - 0.1), (1.5, BODY_RADIUS_M - 0.1)] {
-                            assert!(
-                                w.open([x, y + up, z]) >= need || ledge.is_some_and(|f| y + up > f),
-                                "{}: {unit} meets rock at ({x}, {y}, {z}) + {up}",
-                                camp.id
-                            );
+                            if w.open([x, y + up, z]) < need && ledge.is_none_or(|f| y + up <= f) {
+                                bad.entry(camp.id.clone())
+                                    .or_insert_with(|| format!("{unit} meets rock at ({x}, {y}, {z}) + {up}"));
+                            }
                         }
                         y
                     });
@@ -542,6 +542,7 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
             assert!(done, "{} never came back", camp.id);
         }
     }
+    assert!(bad.is_empty(), "{bad:#?}");
     assert!(only.is_some() || walkers >= 30, "only {walkers} walkers");
 }
 

@@ -21,6 +21,14 @@ pub struct Build {
     pub rock: RockForm,
 }
 
+impl Build {
+    /// Cut to a line by someone, so its rooms stand square to each other and its
+    /// passages run straight.
+    pub fn is_cut(&self) -> bool {
+        self.rock.kind == RockKind::Dressed
+    }
+}
+
 /// A room's outline on the ground, inside its half sizes.
 #[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -289,6 +297,17 @@ impl RoomForm {
             return Some("ledges go from the lowest up and leave 6 m of floor".into());
         }
         None
+    }
+
+    /// The form a room of this size can take: a small room has no aisles, and no
+    /// ledge.
+    pub fn fitting(&self, size: [f32; 3]) -> RoomForm {
+        let mut form = self.clone();
+        if form.problem(size).is_some() {
+            form.aisles = None;
+            form.ledges.clear();
+        }
+        form
     }
 
     /// How far below the roof the point is (its own frame, `v` over the floor,

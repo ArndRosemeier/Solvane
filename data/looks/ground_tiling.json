@@ -12,6 +12,8 @@
     "hoard_wall",
     "root_wall",
     "earth_wall",
+    "salt_wall",
+    "copper_wall",
     "reef_wall"
   ],
   "plain": [
@@ -38,6 +40,12 @@
     "sun_wall",
     "sun_floor",
     "barrow_wall",
+    "sewer_brick",
+    "boiler_plate",
+    "ember_sandstone",
+    "quay_timber",
+    "ash_crypt",
+    "basalt_columns",
     "ship_hull",
     "ship_deck",
     "bath_wall",
