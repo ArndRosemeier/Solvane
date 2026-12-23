@@ -976,6 +976,7 @@ pub struct DungeonLining {
     pub max: [f32; 3],
     pub walls: usize,
     pub floors: usize,
+    pub tint: crate::data::LiningTint,
 }
 
 /// The towns' trodden earth: the set at [`EARTH`].
@@ -1199,6 +1200,7 @@ impl Palette {
                 max,
                 walls,
                 floors,
+                tint: finish.tint,
             });
         }
         Ok(self)
@@ -1293,14 +1295,23 @@ mod tests {
         });
         let base = Palette::from_paint(&paint, &RegionRecipes::default()).unwrap();
         let pal = base.clone().with_linings(&paint, &sites).unwrap();
-        assert_eq!(pal.sets.len(), base.sets.len() + 2);
         assert_eq!(pal.under_land, base.under_land);
-        assert_eq!(pal.linings.len(), 2);
-        for (site, lining) in [&sites[0], &sites[2]].into_iter().zip(&pal.linings) {
-            assert_eq!(site.bounds(), (lining.min, lining.max));
-            assert_eq!(pal.sets[lining.walls].set, "ashlar");
-            assert_eq!(pal.sets[lining.floors].set, "limestone_setts");
+        // Each site's own stone comes first, over its whole box. Its wings and
+        // rooms follow, so they win over it where they lie.
+        let boxes: Vec<_> = sites.iter().flat_map(|s| s.linings()).collect();
+        assert_eq!(pal.linings.len(), boxes.len());
+        for (lining, (name, min, max)) in pal.linings.iter().zip(&boxes) {
+            let pair = &paint.linings[name];
+            assert_eq!((lining.min, lining.max), (*min, *max));
+            assert_eq!(pal.sets[lining.walls].set, pair.walls.set, "{name}");
+            assert_eq!(pal.sets[lining.floors].set, pair.floors.set, "{name}");
         }
+        for site in [&sites[0], &sites[2]] {
+            let whole = site.linings().remove(0);
+            assert_eq!(whole.0, "cinderwick_drains");
+            assert_eq!((whole.1, whole.2), site.bounds());
+        }
+        assert!(sites[1].linings().is_empty());
         paint.linings.clear();
         let natural = base.clone().with_linings(&paint, &sites[1..2]).unwrap();
         assert!(natural.linings.is_empty());

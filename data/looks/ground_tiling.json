@@ -9,7 +9,9 @@
     "peat_bank",
     "glacier_wall",
     "root_wall",
-    "earth_wall"
+    "earth_wall",
+    "salt_wall",
+    "copper_wall"
   ],
   "plain": [
     "road_flags",
@@ -28,7 +30,13 @@
     "conclave_floor",
     "sun_wall",
     "sun_floor",
-    "barrow_wall"
+    "barrow_wall",
+    "sewer_brick",
+    "boiler_plate",
+    "ember_sandstone",
+    "quay_timber",
+    "ash_crypt",
+    "basalt_columns"
   ],
   "strata": {
     "granite": {

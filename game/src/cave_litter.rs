@@ -65,23 +65,53 @@ fn stone(pieces: &[[f32; 2]], seed: u64) -> EngineResult<Mesh> {
     Ok(mesh)
 }
 
-/// What the loose stones of a dungeon are broken from: its own walls
-/// (`data/looks/dungeons/stones.json`, by the warren's lining).
-pub(super) fn stone_color(dir: &std::path::Path, w: &Warren) -> EngineResult<Color> {
-    let stones: std::collections::BTreeMap<String, [u8; 3]> =
-        solvane_base::files::read_json(&dir.join("stones.json")).map_err(EngineError::InvalidValue)?;
-    let lining = w.file().lining.as_deref().unwrap_or("natural");
-    let [r, g, b] = stones.get(lining).ok_or_else(|| {
-        EngineError::InvalidValue(format!("stones.json: no stone for the lining {lining:?}"))
-    })?;
-    // (Their pale map and its hollows take light away: given back here.)
-    let c = rgb(*r, *g, *b);
-    Ok(Color {
-        r: c.r * 2.2,
-        g: c.g * 2.2,
-        b: c.b * 2.2,
-        a: 1.0,
-    })
+/// What the loose stones of a dungeon are broken from: its own walls, room by
+/// room (`data/looks/dungeons/stones.json`, by the lining there).
+#[derive(Clone, Debug)]
+pub(super) struct Stones {
+    natural: Color,
+    /// As [`Warren::linings`]: the last box that holds a point wins.
+    lined: Vec<(Color, [f32; 3], [f32; 3])>,
+}
+
+impl Stones {
+    pub(super) fn load(dir: &std::path::Path, w: &Warren) -> EngineResult<Self> {
+        let stones: std::collections::BTreeMap<String, [u8; 3]> =
+            solvane_base::files::read_json(&dir.join("stones.json"))
+                .map_err(EngineError::InvalidValue)?;
+        let color = |lining: &str| {
+            let [r, g, b] = stones.get(lining).ok_or_else(|| {
+                EngineError::InvalidValue(format!(
+                    "stones.json: no stone for the lining {lining:?}"
+                ))
+            })?;
+            // (Their pale map and its hollows take light away: given back here.)
+            let c = rgb(*r, *g, *b);
+            EngineResult::Ok(Color {
+                r: c.r * 2.2,
+                g: c.g * 2.2,
+                b: c.b * 2.2,
+                a: 1.0,
+            })
+        };
+        Ok(Self {
+            natural: color("natural")?,
+            lined: w
+                .linings()
+                .into_iter()
+                .map(|(name, lo, hi)| Ok((color(name)?, lo, hi)))
+                .collect::<EngineResult<_>>()?,
+        })
+    }
+
+    fn at(&self, p: [f32; 3]) -> Color {
+        let holds = |lo: &[f32; 3], hi: &[f32; 3]| (0..3).all(|k| p[k] >= lo[k] && p[k] <= hi[k]);
+        self.lined
+            .iter()
+            .rev()
+            .find(|(_, lo, hi)| holds(lo, hi))
+            .map_or(self.natural, |(c, ..)| *c)
+    }
 }
 
 /// How a kind's model lies: its size at scale 1, how far it sinks into the
@@ -192,7 +222,7 @@ pub(super) struct Plan {
 pub(super) fn prepare_litter(
     warren: &Warren,
     keep_clear: &[(Vec3, f32)],
-    rock: Color,
+    rock: &Stones,
     bank: &mut Models,
 ) -> EngineResult<Plan> {
     let all: Vec<Litter> = engine::parallel::on_background_threads(|| litter(warren))
@@ -253,7 +283,7 @@ pub(super) fn prepare_litter(
                     // Each piece a little lighter or darker than the next. Bones
                     // bring their own colour.
                     let grey = 0.8 + 0.35 * ((l.variant % 97) as f32 / 97.0);
-                    let c = if bones(kind).is_empty() { rock } else { Color::WHITE };
+                    let c = if bones(kind).is_empty() { rock.at(l.at) } else { Color::WHITE };
                     Place::new(l.at[0], l.at[1] - lie.sink * l.size_m + lift * s, l.at[2])
                         .with_yaw_deg(l.yaw_deg)
                         .with_pitch_deg(pitch + up)

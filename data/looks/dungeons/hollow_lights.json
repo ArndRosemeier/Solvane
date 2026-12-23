@@ -1,0 +1,112 @@
+{
+  "silk_salt": {
+    "lights": {
+      "torch": {"color": [133, 182, 255], "strength": 2.1, "reach_m": 10},
+      "brazier": {"color": [166, 226, 240], "strength": 3.0, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [165, 185, 215], "strength": 0.05, "mist": [105, 125, 165], "mist_strength": 0.024, "mist_per_m": 0.016}
+  },
+  "silkroot_grotto": {
+    "lights": {
+      "torch": {"color": [190, 150, 255], "strength": 2.1, "reach_m": 10},
+      "brazier": {"color": [160, 240, 225], "strength": 3.0, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [185, 165, 215], "strength": 0.05, "mist": [125, 100, 155], "mist_strength": 0.024, "mist_per_m": 0.016},
+    "torch": {"file": "lights/prop_light_glowcap_cluster.glb", "scale": 1.1, "glow_m": 1.2, "solid": [0.4, 0.6, 0.4]},
+    "brazier": {"file": "lights/prop_light_amber_root_lamp.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.45, 0.55, 0.45]}
+  },
+  "emberweb_rift": {
+    "lights": {
+      "torch": {"color": [255, 185, 125], "strength": 1.7, "reach_m": 10},
+      "brazier": {"color": [255, 160, 95], "strength": 2.4, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [205, 188, 175], "strength": 0.07, "mist": [150, 75, 45], "mist_strength": 0.024, "mist_per_m": 0.016},
+    "torch": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.5, 0.55, 0.5]},
+    "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.6, 0.6]}
+  },
+  "the_blind_mint": {
+    "lights": {
+      "torch": {"color": [255, 214, 150], "strength": 2.0, "reach_m": 10},
+      "brazier": {"color": [255, 190, 110], "strength": 3.0, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [215, 205, 180], "strength": 0.05, "mist": [130, 120, 95], "mist_strength": 0.024, "mist_per_m": 0.016},
+    "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
+    "brazier": {"file": "lights/prop_light_astrolabe_bowl.glb", "scale": 0.95, "fire": {"at": [0, 1.12, -0.04], "bowl_m": 0.33}, "solid": [0.4, 0.6, 0.4]}
+  },
+  "boiler_sink": {
+    "lights": {
+      "torch": {"color": [170, 225, 255], "strength": 2.1, "reach_m": 10},
+      "brazier": {"color": [255, 150, 80], "strength": 3.0, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [170, 190, 200], "strength": 0.05, "mist": [95, 115, 125], "mist_strength": 0.024, "mist_per_m": 0.016},
+    "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
+    "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.5, 0.55, 0.5]}
+  },
+  "saltwick_cut": {
+    "lights": {
+      "torch": {"color": [255, 206, 158], "strength": 1.8, "reach_m": 10},
+      "brazier": {"color": [255, 178, 120], "strength": 2.2, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [225, 195, 185], "strength": 0.05, "mist": [150, 120, 110], "mist_strength": 0.024, "mist_per_m": 0.016}
+  },
+  "the_copper_lode": {
+    "lights": {
+      "torch": {"color": [255, 200, 130], "strength": 1.9, "reach_m": 10},
+      "brazier": {"color": [190, 235, 205], "strength": 3.0, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [195, 205, 190], "strength": 0.05, "mist": [85, 130, 110], "mist_strength": 0.024, "mist_per_m": 0.016},
+    "brazier": {"file": "lights/prop_light_storm_crystal.glb", "scale": 0.95, "glow_m": 1.0, "solid": [0.5, 0.5, 0.5]}
+  },
+  "the_lost_assay": {
+    "lights": {
+      "torch": {"color": [137, 210, 239], "strength": 2.1, "reach_m": 10},
+      "brazier": {"color": [255, 177, 116], "strength": 3.0, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [170, 190, 205], "strength": 0.05, "mist": [95, 115, 135], "mist_strength": 0.024, "mist_per_m": 0.016}
+  },
+  "bellkeepers_rest": {
+    "lights": {
+      "torch": {"color": [255, 232, 190], "strength": 1.9, "reach_m": 10},
+      "brazier": {"color": [255, 214, 150], "strength": 2.4, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [215, 210, 195], "strength": 0.05, "mist": [140, 138, 125], "mist_strength": 0.024, "mist_per_m": 0.016},
+    "brazier": {"file": "lights/prop_light_barrow_candles.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.4, 0.3, 0.4]}
+  },
+  "the_ash_vault": {
+    "lights": {
+      "torch": {"color": [255, 192, 135], "strength": 1.7, "reach_m": 10},
+      "brazier": {"color": [255, 175, 110], "strength": 2.3, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [210, 180, 160], "strength": 0.05, "mist": [130, 100, 80], "mist_strength": 0.024, "mist_per_m": 0.016},
+    "torch": {"file": "lights/prop_light_sun_torch.glb", "scale": 1.0, "fire": {"at": [-0.05, 1.91, 0.03], "bowl_m": 0.21}},
+    "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.6, 0.6]}
+  },
+  "briarjaw_hollow": {
+    "lights": {
+      "torch": {"color": [210, 235, 137], "strength": 2.1, "reach_m": 10},
+      "brazier": {"color": [148, 213, 168], "strength": 3.0, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [180, 200, 160], "strength": 0.05, "mist": [95, 120, 80], "mist_strength": 0.024, "mist_per_m": 0.016}
+  },
+  "greybough_deep": {
+    "lights": {
+      "torch": {"color": [150, 215, 150], "strength": 2.1, "reach_m": 10},
+      "brazier": {"color": [255, 205, 120], "strength": 3.0, "reach_m": 11},
+      "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
+    },
+    "gloom": {"fill": [170, 205, 165], "strength": 0.05, "mist": [80, 115, 85], "mist_strength": 0.024, "mist_per_m": 0.016},
+    "torch": {"file": "lights/prop_light_glowcap_cluster.glb", "scale": 1.1, "glow_m": 1.2, "solid": [0.4, 0.6, 0.4]},
+    "brazier": {"file": "lights/prop_light_amber_root_lamp.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.45, 0.55, 0.45]}
+  }
+}

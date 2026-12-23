@@ -35,6 +35,7 @@ mod flood;
 mod form;
 mod hollows;
 pub mod layout;
+mod lining;
 mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
 use solvane_base::ease::s_curve;
@@ -335,6 +336,25 @@ pub struct GateEnd {
     pub yaw_deg: f32,
 }
 
+impl WarrenFile {
+    /// Hand each wing's way of building down to its pieces that say nothing
+    /// themselves.
+    fn build_wings(&mut self) {
+        for wing in &self.wings {
+            for d in self.pieces.iter_mut().filter(|d| wing.pieces.contains(&d.id)) {
+                if let Some(build) = &wing.build {
+                    if d.form.is_none() && matches!(d.kind, PieceKind::Chamber { .. }) {
+                        d.form = Some(form_of(d, build));
+                    }
+                    d.way.get_or_insert(build.way);
+                    d.rock.get_or_insert(build.rock);
+                }
+                d.lining = d.lining.take().or_else(|| wing.lining.clone());
+            }
+        }
+    }
+}
+
 /// A wing of the dungeon (bestiary `dungeons[].wings`), and its pieces.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -342,6 +362,11 @@ pub struct Wing {
     pub name: String,
     pub levels: [u32; 2],
     pub pieces: Vec<String>,
+    /// Where this wing is built and lined otherwise than the whole place.
+    #[serde(default)]
+    pub build: Option<Build>,
+    #[serde(default)]
+    pub lining: Option<String>,
 }
 
 /// Mutate only via Warren::light_spots_filtered. Every light has a supported base.
@@ -535,7 +560,8 @@ impl Warren {
         names.iter().map(|n| Self::load(dir, n)).collect()
     }
 
-    pub fn new(file: WarrenFile) -> Result<Self, WarrenError> {
+    pub fn new(mut file: WarrenFile) -> Result<Self, WarrenError> {
+        file.build_wings();
         if let Some(t) = &file.terraces {
             t.check(&file)?;
         }
@@ -554,7 +580,7 @@ impl Warren {
             }
             pieces.push(Piece {
                 kind: d.kind.clone(),
-                form: d.form.as_ref().unwrap_or(&file.build.room).clone(),
+                form: form_of(d, &file.build),
                 way: d.way.unwrap_or(file.build.way),
                 cut_in: d.rock.unwrap_or(file.build.rock),
                 min: lo,
@@ -618,16 +644,10 @@ impl Warren {
     }
 
     /// What it is lined with, by name, and where: the whole place first, then
-    /// each piece with a stone of its own (the last box that holds a point wins).
+    /// what has a stone of its own (the last box that holds a point wins).
     pub fn linings(&self) -> Vec<(&str, [f32; 3], [f32; 3])> {
         let whole = self.file.lining.as_deref().map(|name| (name, self.min, self.max));
-        let own = self.file.pieces.iter().zip(&self.pieces).filter_map(|(d, pc)| {
-            let mut max = pc.max;
-            if let (PieceKind::Chamber { at, size, .. }, true) = (&d.kind, pc.open_top) {
-                max[1] = at[1] + size[1] + PAD_M;
-            }
-            Some((d.lining.as_deref()?, pc.min, max))
-        });
+        let own = lining::boxes(&self.file, self.pieces.iter().map(|pc| (pc.min, pc.max)));
         whole.into_iter().chain(own).collect()
     }
 
@@ -1584,12 +1604,22 @@ fn seg_t(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> (f32, f32) {
     (t, (p[0] - qx).hypot(p[1] - qz))
 }
 
+/// The form a room is built to: its own as it says, or the place's as far as
+/// its size takes it.
+fn form_of(d: &PieceDef, build: &Build) -> RoomForm {
+    match (&d.form, &d.kind) {
+        (Some(own), _) => own.clone(),
+        (None, PieceKind::Chamber { size, .. }) => build.room.fitting(*size),
+        (None, _) => build.room.clone(),
+    }
+}
+
 /// The box a piece carves (with room for its noise) and whether it opens to the sky.
 pub(crate) fn bounds(
     d: &PieceDef,
     build: &Build,
 ) -> Result<([f32; 3], [f32; 3], bool), String> {
-    let form = d.form.as_ref().unwrap_or(&build.room);
+    let form = form_of(d, build);
     let mut lo = [f32::MAX; 3];
     let mut hi = [f32::MIN; 3];
     let mut grow = |p: [f32; 3], r: [f32; 3]| {
@@ -2285,10 +2315,13 @@ fn built_room(
     let (mut air, mut above) = pc.form.air(l, v, size);
     for bay in lobes {
         let own = [l[0] - bay.at[0], l[1] - bay.at[1]];
+        // One bay is built like its room; a row of them was dug where a seam
+        // ran, and is rounded.
         let form = RoomForm {
             aisles: None,
             ledges: vec![],
-            ..pc.form.clone()
+            ribs: 0,
+            ..if lobes.len() > 1 { RoomForm { plan: Plan::Oval, ..Default::default() } } else { pc.form.clone() }
         };
         let (more, over) = form.air(own, v, bay.size);
         if more > air {
