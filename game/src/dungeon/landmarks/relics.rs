@@ -12,14 +12,15 @@ impl Casting {
                 let t = j as f32;
                 let tip = o + (X * k * (3.3 + t.abs()) + Z * t * 2.7 - Y * (6. - t.abs())) * scale;
                 let bend = tip + (X * k * 2.8 + Y * 5.) * scale;
-                rib(
+                spike(
                     &mut self.enamel,
-                    [
+                    &[
                         (bend + (X * k * 5. + Y * 15.) * scale, 2.3 * scale),
                         (bend, 1.14 * scale),
                         (tip + (X * k * 1.6 + Y * 1.8) * scale, 0.65 * scale),
-                        (tip, 0.015),
+                        (tip, 0.03),
                     ],
+                    (j + 9) as u64,
                     rgb(68, 131, 84),
                 )?;
                 jewel(&mut self.light, bend - X * k * scale, 0.34 * scale, jade)?;
@@ -170,7 +171,7 @@ impl Casting {
                 0.11,
                 blue,
             )?;
-            jewel(&mut self.bronze, tip, 0.82, gold())?;
+            boss(&mut self.bronze, tip, 0.82, gold())?;
         }
         let seal = back + Y * 8.6;
         for r in [4.1, 4.65] {
@@ -200,17 +201,18 @@ impl Casting {
                 let o = Z * z + X * k * (15. - z.abs() * 0.32);
                 let tip = (o - X * k * 6. + Y * (7. + z.abs() * 0.45)) * scale;
                 let mid = (o + Y * 15.) * scale;
-                rib(
-                    &mut self.lens,
-                    [
-                        (tip, 0.045),
+                spike(
+                    &mut self.enamel,
+                    &[
+                        (tip, 0.05),
                         (mid, 2.25 * scale),
                         ((o + X * k * 8. + Y * 33.) * scale, 4. * scale),
                     ],
-                    rgb(76, 68, 103),
+                    (i + 9) as u64,
+                    rgb(92, 88, 112),
                 )?;
                 beam(&mut self.light, tip, mid - X * k * 2.23 * scale, 0.11, glow)?;
-                jewel(&mut self.bronze, tip, 0.52, gold())?;
+                boss(&mut self.bronze, tip, 0.52, gold())?;
                 if hoard {
                     hoop(&mut self.bronze, mid, X, Z, 2.31, 0.3, gold())?;
                     for j in 0..4 {

@@ -477,6 +477,7 @@ fn no_face_of_a_forge_casting_flickers() {
             ("stone", &c.stone),
             ("bronze", &c.bronze),
             ("enamel", &c.enamel),
+            ("cloth", &c.cloth),
             ("lens", &c.lens),
             ("light", &c.light),
         ] {

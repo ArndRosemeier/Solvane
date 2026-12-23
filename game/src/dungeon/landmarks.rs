@@ -1,10 +1,7 @@
 //! Reusable dungeon landmarks. Each casting is made once on the land
 //! worker. Both the colliders and the batched instances use its local frame.
 use super::{add_turned_box, bad, glow};
-use crate::towns::{
-    architecture::{rib, sheet},
-    landmarks::beam,
-};
+use crate::towns::architecture::{rib, sheet};
 use engine::{
     prelude::*,
     texgen::{self, MedievalLayer},
@@ -17,11 +14,15 @@ use std::f32::consts::{PI, TAU};
 
 mod clock;
 mod dock;
+mod forms;
 mod foundry;
 pub(super) mod fang;
+mod finish;
 mod relics;
 mod roots;
 mod water_clock;
+
+use forms::{beam, boss, hoop, shard, spike, turned};
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -76,6 +77,7 @@ struct Casting {
     stone: Mesh,
     bronze: Mesh,
     enamel: Mesh,
+    cloth: Mesh,
     lens: Mesh,
     light: Mesh,
     stops: Vec<(Vec3, Vec3)>,
@@ -264,16 +266,20 @@ impl Casting {
         if self.stone.face_count() > 0 && self.stone.material_maps().is_none() {
             texgen::layer(MedievalLayer::Blockwork).apply_triplanar(&mut self.stone)?;
         }
-        // Keep the alloy's colour. Only the hammered normal and roughness
-        // come from the iron layer, shared by every casting.
+        // The maps are pale, so that each part keeps the colour it was given.
         if self.bronze.face_count() > 0 && self.bronze.material_maps().is_none() {
-            self.bronze
-                .set_material_maps(texgen::layer(MedievalLayer::Iron).material_maps())?;
+            finish::bronze()?.apply_triplanar(&mut self.bronze)?;
             self.bronze.set_surface_material(SurfaceMaterial {
                 metallic: 0.66,
                 roughness: 0.52,
                 ..Default::default()
             });
+        }
+        if self.enamel.face_count() > 0 && self.enamel.material_maps().is_none() {
+            finish::carved()?.apply_triplanar(&mut self.enamel)?;
+        }
+        if self.cloth.face_count() > 0 {
+            finish::cloth()?.apply_triplanar(&mut self.cloth)?;
         }
         self.lens.set_surface_material(SurfaceMaterial {
             metallic: 0.96,
@@ -281,7 +287,14 @@ impl Casting {
             ..Default::default()
         });
         self.light.set_surface_material(glow(1.34));
-        for mesh in [self.stone, self.bronze, self.enamel, self.light, self.lens] {
+        for mesh in [
+            self.stone,
+            self.bronze,
+            self.enamel,
+            self.cloth,
+            self.light,
+            self.lens,
+        ] {
             if mesh.face_count() > 0 {
                 batches.push((mesh.prepare(), places.clone()));
             }
@@ -292,37 +305,45 @@ impl Casting {
     fn pier(&mut self, p: Vec3, h: f32, r: f32) -> EngineResult<()> {
         self.stops
             .push((p + Y * h * 0.5, Vec3::new(r * 0.82, h * 0.5, r * 0.82)));
-        for (u, v, lo, hi) in [
-            (-0.15, 0.12, 1., 1.),
-            (0.12, 0.25, 1., 0.74),
-            (0.25, 0.83, 0.74, 0.58),
-            (0.83, 0.94, 0.58, 0.87),
-            (0.94, 1., 0.87, 0.87),
-        ] {
-            rib(
-                &mut self.stone,
-                [(p + Y * (h * u), r * lo), (p + Y * (h * v), r * hi)],
-                rgb(119, 118, 116),
-            )?;
+        // A square plinth, a moulded base, a fluted shaft that swells a little
+        // and a moulded head, held by bronze collars.
+        let grey = rgb(119, 118, 116);
+        self.stone
+            .add_box(p + Y * h * 0.045, Vec3::new(r * 1.6, h * 0.09, r * 1.6), grey)?;
+        let flute = r * 0.055;
+        turned(
+            &mut self.stone,
+            p,
+            [
+                (h * 0.088, r * 0.76, 0.),
+                (h * 0.11, r * 0.82, 0.),
+                (h * 0.135, r * 0.8, 0.),
+                (h * 0.15, r * 0.7, 0.),
+                (h * 0.18, r * 0.69, 0.),
+                (h * 0.2, r * 0.75, 0.),
+                (h * 0.225, r * 0.73, 0.),
+                (h * 0.24, r * 0.655, 0.),
+                (h * 0.26, r * 0.65, flute),
+                (h * 0.52, r * 0.645, flute),
+                (h * 0.8, r * 0.57, flute),
+                (h * 0.82, r * 0.565, 0.),
+                (h * 0.85, r * 0.6, 0.),
+                (h * 0.88, r * 0.63, 0.),
+                (h * 0.93, r * 0.79, 0.),
+                (h * 0.945, r * 0.8, 0.),
+            ],
+            24,
+            grey,
+        )?;
+        self.stone
+            .add_box(p + Y * h * 0.97, Vec3::new(r * 1.62, h * 0.06, r * 1.62), grey)?;
+        for (t, out) in [(0.25, 0.655), (0.81, 0.568)] {
+            hoop(&mut self.bronze, p + Y * (t * h), X, Z, r * out, r * 0.13, gold())?;
         }
-        for (t, w) in [(0.12, 1.02), (0.25, 0.76), (0.83, 0.63), (0.94, 0.9)] {
-            let v = p + Y * (t * h);
-            rib(
-                &mut self.bronze,
-                [(v - Y * 0.06, r * w), (v + Y * 0.06, r * w)],
-                gold(),
-            )?;
-        }
-        for i in 0..6 {
-            let t = TAU * i as f32 / 6.;
-            let d = X * t.cos() + Z * t.sin();
-            beam(
-                &mut self.bronze,
-                p + Y * h * 0.25 + d * r * 0.715,
-                p + Y * h * 0.83 + d * r * 0.56,
-                r * 0.145,
-                gold(),
-            )?;
+        // Bosses on the lower collar, the way straps are pinned.
+        for i in 0..8 {
+            let d = Vec2::from_angle(TAU * (i as f32 + 0.5) / 8.) * r * 0.72;
+            boss(&mut self.bronze, p + Vec3::new(d.x, h * 0.25, d.y), r * 0.07, gold())?;
         }
         Ok(())
     }
@@ -395,7 +416,7 @@ impl Casting {
                     0.065,
                     gold(),
                 )?;
-                jewel(&mut self.bronze, p + Z * (k * 0.69), 0.085, gold())?;
+                boss(&mut self.bronze, p + Z * (k * 0.69), 0.085, gold())?;
             }
             if i % 4 == 0 {
                 add_turned_box(
@@ -427,17 +448,6 @@ impl Casting {
 }
 fn jewel(m: &mut Mesh, p: Vec3, r: f32, color: Color) -> EngineResult<()> {
     rib(m, [(p - Y * r, 0.01), (p, r), (p + Y * r, 0.01)], color)
-}
-fn hoop(m: &mut Mesh, p: Vec3, a: Vec3, b: Vec3, r: f32, w: f32, col: Color) -> EngineResult<()> {
-    let n = if r > 3. { 56 } else { 24 };
-    let point = |i| {
-        let t = TAU * i as f32 / n as f32;
-        p + (a * t.sin() + b * t.cos()) * r
-    };
-    for i in 0..n {
-        beam(m, point(i), point(i + 1), w, col)?;
-    }
-    Ok(())
 }
 
 #[cfg(test)]
