@@ -1329,6 +1329,11 @@ impl PlayLoop {
             if humanoids_awaited || self.far_life.waiting() {
                 return Ok(false);
             }
+            // The player's own body and whoever stands near: until a body is
+            // on the card, only the staff it holds is drawn.
+            if world.bodies_pending(self.feet0, BODIES_READY_M) {
+                return Ok(false);
+            }
             // No inputs or host movement while the first physics step runs
             // under cover. Next frame still polls co-op and checks uploads.
             let release = loading.poll(world, frame.time, frame.dt)?;
@@ -2274,10 +2279,12 @@ impl PlayLoop {
             for g in folk.givers().iter().filter(|g| roster.at(&g.id).is_none()) {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
+            // The dead talk to nobody.
             // Keep the key with a conversation through its last reply. Between
             // conversations a closer discovery (e.g. Tilda's bucket) can use it.
+            let alive = host.player(who).is_some_and(|p| p.dead_since.is_none());
             *talk_near = talk_click.near_before_inspection(folk.givers().iter()
-                .filter(|g| g.entity.is_some() || roster.at(&g.id).is_none())
+                .filter(|g| alive && (g.entity.is_some() || roster.at(&g.id).is_none()))
                 .map(|g| (solvane_game::host::interaction_distance(g.feet.to_array(), feet.to_array()), g.id.as_str()))
                 .filter(|(d, _)| *d <= solvane_game::host::TALK_M), || {
                     if self.quest_ui.talking_to().is_some() || self.service_ui.open().is_some()
@@ -5213,7 +5220,9 @@ impl PlayLoop {
                 Self::turn_archive_page(world, &mut self.towns, quest_book, &i)?;
                 session.act(host, who, i);
             }
-            if !map_ui.open && !quest_ui.open() && !hide_hud {
+            // The dead reach for nothing: the only thing to do is on the defeat window.
+            let alive = host.player(who).is_some_and(|p| p.dead_since.is_none());
+            if alive && !map_ui.open && !quest_ui.open() && !hide_hud {
                 let inspect_near = field_note(&self.towns, self.reveal.as_ref(), host.player(who))
                     .or_else(|| pocket_world.as_ref().and_then(|pw| pw.inspect_near([feet.x, feet.z])));
                 let hint = talk_near.is_none().then(|| {
@@ -6622,6 +6631,8 @@ fn out_of_the_floor(
 
 /// A pointer over a fixture this near the player's feet becomes a hand, metres.
 const HOVER_REACH_M: f32 = 3.5;
+/// Bodies this near the player are on the card before the loading screen opens.
+const BODIES_READY_M: f32 = 40.0;
 
 /// The fixtures a click names by the body it hits: a door's leaf, a
 /// dungeon's fittings, a delve's chest (or the plain box it stands on).

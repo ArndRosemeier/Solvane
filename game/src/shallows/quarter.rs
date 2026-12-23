@@ -416,10 +416,8 @@ mod tests {
     use solvane_base::flat;
 
     #[test]
-    fn drowned_quarter_leaves_daylight_over_the_street_and_the_pull() {
+    fn the_belfry_leaves_its_ascent_clear() {
         let tower = belfry().unwrap().build();
-        let road = street().unwrap().build();
-        let passage = hatch().unwrap().build();
         for p in &tower.positions {
             let r = flat::dist(*p, [0., 0.]);
             assert!(r < 3.12 && p.y < 5., "tower bounds {p:?}");
@@ -427,6 +425,11 @@ mod tests {
                 assert!(r > 0.38, "ascent {p:?}");
             }
         }
+    }
+
+    #[test]
+    fn drowned_quarter_leaves_daylight_over_the_street() {
+        let road = street().unwrap().build();
         for p in &road.positions {
             assert!(
                 p.x.abs() <= 3.4 && p.z >= -11. && p.z <= -3.5,
@@ -436,6 +439,11 @@ mod tests {
                 assert!(p.x.abs() > 1.8, "road {p:?}");
             }
         }
+    }
+
+    #[test]
+    fn the_pull_keeps_its_landing_clear() {
+        let passage = hatch().unwrap().build();
         for p in &passage.positions {
             assert!(flat::dist(*p, [0., 0.]) < 1.3, "hatch {p:?}");
             if p.y > 0.35 {

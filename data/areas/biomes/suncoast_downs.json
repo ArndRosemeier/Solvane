@@ -185,6 +185,116 @@
           "walls": { "set": "earth_wall", "tile_m": 3.0 },
           "floors": { "set": "root_floor", "tile_m": 3.0 }
         },
+        "mossy_temple": {
+          "walls": { "set": "serpent_wall", "tile_m": 5.0 },
+          "floors": { "set": "serpent_floor", "tile_m": 4.0 },
+          "tint": { "walls": [0.75, 1.15, 0.85], "floors": [0.75, 1.1, 0.85] }
+        },
+        "sap_wood": {
+          "walls": { "set": "root_wall", "tile_m": 4.0 },
+          "floors": { "set": "root_floor", "tile_m": 3.0 },
+          "tint": { "walls": [1.7, 1.15, 0.5], "floors": [1.4, 1.0, 0.6] }
+        },
+        "abyss_silt": {
+          "walls": { "set": "earth_wall", "tile_m": 3.0 },
+          "floors": { "set": "silt_bank", "tile_m": 4.0 },
+          "tint": { "walls": [0.6, 1.1, 1.8], "floors": [0.4, 0.5, 0.6] }
+        },
+        "red_brick": {
+          "walls": { "set": "sewer_brick", "tile_m": 3.0 },
+          "floors": { "set": "limestone_setts", "tile_m": 2.4 },
+          "tint": { "walls": [1, 1, 1], "floors": [0.85, 0.75, 0.68] }
+        },
+        "amber_ashlar": {
+          "walls": { "set": "ashlar", "tile_m": 3.0 },
+          "floors": { "set": "limestone_setts", "tile_m": 2.4 },
+          "tint": { "walls": [1.35, 1.0, 0.6], "floors": [1.2, 0.95, 0.62] }
+        },
+        "bell_stone": {
+          "walls": { "set": "ashlar", "tile_m": 3.0 },
+          "floors": { "set": "limestone_setts", "tile_m": 2.4 },
+          "tint": { "walls": [1.5, 1.5, 1.4], "floors": [1.45, 1.4, 1.25] }
+        },
+        "basalt_columns": {
+          "walls": { "set": "basalt_columns", "tile_m": 4.0 },
+          "floors": { "set": "scorched_earth", "tile_m": 3.0 },
+          "tint": { "walls": [0.95, 1.05, 1.2], "floors": [1.3, 1.25, 1.2] }
+        },
+        "boiler_iron": {
+          "walls": { "set": "boiler_plate", "tile_m": 3.5 },
+          "floors": { "set": "slag_floor", "tile_m": 3.0 },
+          "tint": { "walls": [1.7, 1.6, 1.5], "floors": [1.3, 1.4, 1.4] }
+        },
+        "machine_iron": {
+          "walls": { "set": "boiler_plate", "tile_m": 3.5 },
+          "floors": { "set": "forge_flags", "tile_m": 4.0 },
+          "tint": { "walls": [0.5, 1.0, 1.25], "floors": [0.9, 1, 1.1] }
+        },
+        "cold_slag": {
+          "walls": { "set": "clinker_wall", "tile_m": 3.0 },
+          "floors": { "set": "slag_floor", "tile_m": 3.0 },
+          "tint": { "walls": [0.7, 1.15, 1.4], "floors": [0.45, 1.0, 1.35] }
+        },
+        "ember_rift": {
+          "walls": { "set": "clinker_wall", "tile_m": 3.0 },
+          "floors": { "set": "scorched_earth", "tile_m": 3.0 },
+          "tint": { "walls": [1.35, 1.0, 0.9], "floors": [1.3, 1.0, 0.9] }
+        },
+        "rose_salt": {
+          "walls": { "set": "salt_wall", "tile_m": 5.0 },
+          "floors": { "set": "salt_floor", "tile_m": 4.0 },
+          "tint": { "walls": [0.72, 0.66, 0.64], "floors": [0.68, 0.66, 0.66] }
+        },
+        "pale_salt": {
+          "walls": { "set": "salt_wall", "tile_m": 5.0 },
+          "floors": { "set": "salt_floor", "tile_m": 4.0 },
+          "tint": { "walls": [0.5, 0.72, 0.9], "floors": [0.52, 0.66, 0.74] }
+        },
+        "copper_ore": {
+          "walls": { "set": "copper_wall", "tile_m": 5.0 },
+          "floors": { "set": "cave_floor", "tile_m": 3.0 },
+          "tint": { "walls": [0.95, 1.12, 1.05], "floors": [1, 1, 1] }
+        },
+        "ember_sandstone": {
+          "walls": { "set": "ember_sandstone", "tile_m": 4.0 },
+          "floors": { "set": "red_sand", "tile_m": 3.0 },
+          "tint": { "walls": [0.85, 0.8, 0.75], "floors": [1, 1, 1] }
+        },
+        "spore_loam": {
+          "walls": { "set": "spore_wall", "tile_m": 3.0 },
+          "floors": { "set": "root_floor", "tile_m": 3.0 },
+          "tint": { "walls": [1.1, 1, 1.2], "floors": [0.9, 0.85, 1.25] }
+        },
+        "quay_timber": {
+          "walls": { "set": "quay_timber", "tile_m": 3.5 },
+          "floors": { "set": "silt_bank", "tile_m": 4.0 },
+          "tint": { "walls": [1, 1, 1], "floors": [0.55, 0.55, 0.55] }
+        },
+        "ash_crypt": {
+          "walls": { "set": "ash_crypt", "tile_m": 4.0 },
+          "floors": { "set": "pocket_ash_soft", "tile_m": 4.2 },
+          "tint": { "walls": [1.6, 1.6, 1.7], "floors": [1.5, 1.5, 1.6] }
+        },
+        "coiners_rubble": {
+          "walls": { "set": "rubble", "tile_m": 3.5 },
+          "floors": { "set": "forge_flags", "tile_m": 4.0 },
+          "tint": { "walls": [1, 1, 1], "floors": [1.7, 1.5, 1.15] }
+        },
+        "red_barrow": {
+          "walls": { "set": "barrow_wall", "tile_m": 3.5 },
+          "floors": { "set": "barrow_floor", "tile_m": 3.5 },
+          "tint": { "walls": [1.5, 0.95, 0.75], "floors": [1.35, 0.95, 0.8] }
+        },
+        "pale_roots": {
+          "walls": { "set": "root_wall", "tile_m": 4.0 },
+          "floors": { "set": "root_floor", "tile_m": 3.0 },
+          "tint": { "walls": [1.0, 2.0, 2.3], "floors": [1.0, 1.25, 1.25] }
+        },
+        "mossy_rock": {
+          "walls": { "set": "bedded_limestone", "tile_m": 4.0 },
+          "floors": { "set": "moss_hollow", "tile_m": 3.2 },
+          "tint": { "walls": [0.7, 0.9, 0.62], "floors": [1, 1, 1] }
+        },
         "galleon": {
           "walls": { "set": "ship_hull", "tile_m": 4.0 },
           "floors": { "set": "ship_deck", "tile_m": 3.5 }

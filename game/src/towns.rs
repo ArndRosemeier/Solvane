@@ -811,6 +811,20 @@ impl MapTowns {
     pub fn paint(&self, x: f32, z: f32) -> Option<TownPaint> {
         let t = self.town_at(x, z)?;
         let mut paint = t.ground.paint(x as f64, z as f64);
+        if t.ground.field(x as f64, z as f64).is_some() {
+            // The town's fields end where the sea's sand begins.
+            let sand = self.land.beach(x, z, self.land.height(x, z), 0.0);
+            let (mine, bare) = (1.0 - sand, TownPaint::default());
+            paint = TownPaint {
+                paved: paint.paved * mine,
+                gravel: paint.gravel * mine,
+                earth: paint.earth * mine,
+                ruts: paint.ruts * mine,
+                green: paint.green * mine + bare.green * sand,
+                grain: paint.grain * mine,
+                wild: paint.wild * mine,
+            };
+        }
         if let Some(wear) = &t.wear {
             wear.apply(x, z, &mut paint);
         }

@@ -37,6 +37,23 @@ struct Recipe {
     heart: Vec<Dress>,
 }
 
+/// What one hollow burns and how its air looks, where it differs from its
+/// theme's (`hollow_lights.json`, by hollow): no two of a theme are lit alike.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OwnLight {
+    lights: Lights,
+    #[serde(default)]
+    eye_compensation_stops: f32,
+    gloom: super::gloom::Gloom,
+    /// Its standing light by the walls and the big one of a room, for the
+    /// theme's.
+    #[serde(default)]
+    torch: Option<PropLook>,
+    #[serde(default)]
+    brazier: Option<PropLook>,
+}
+
 impl DungeonLooks {
     /// Resolve a dungeon's authored or recipe dressing before loading props.
     pub fn for_warren(dir: &Path, w: &Warren) -> EngineResult<Self> {
@@ -52,7 +69,7 @@ impl DungeonLooks {
             let recipe = themes
                 .remove(&h.theme)
                 .ok_or_else(|| bad(format!("{}: no dressing for {}", w.id(), h.theme)))?;
-            return recipe.arrange(w, h.yaw_deg);
+            return recipe.with_own_light(dir, w.id())?.arrange(w, h.yaw_deg);
         }
         if let Some(d) = w.delve() {
             return Recipe::delve(dir, &d.theme)?.arrange(w, d.yaw_deg);
@@ -79,6 +96,24 @@ pub(super) fn delve_props(dir: &Path, theme: &str) -> EngineResult<Dressing> {
 }
 
 impl Recipe {
+    fn with_own_light(mut self, dir: &Path, id: &str) -> EngineResult<Self> {
+        let mut all: BTreeMap<String, OwnLight> =
+            solvane_base::files::read_json(&dir.join("hollow_lights.json")).map_err(bad)?;
+        let own = all
+            .remove(id)
+            .ok_or_else(|| bad(format!("hollow_lights.json: no light for {id}")))?;
+        self.lights = own.lights;
+        self.gloom = own.gloom;
+        self.eye_compensation_stops = own.eye_compensation_stops;
+        let d = &mut self.dressing;
+        for (key, look) in [(&d.torch, own.torch), (&d.brazier, own.brazier)] {
+            if let Some(look) = look {
+                d.props.insert(key.clone(), look);
+            }
+        }
+        Ok(self)
+    }
+
     fn delve(dir: &Path, theme: &str) -> EngineResult<Self> {
         let mut themes: BTreeMap<String, Self> =
             solvane_base::files::read_json(&dir.join("delves.json")).map_err(bad)?;

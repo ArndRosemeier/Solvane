@@ -1,6 +1,6 @@
 //! The approach from the beach, and the banks that frame the wreck.
 //! Each patch has a tall back, a broken lip and an apron of moving grass.
-use super::{kelp, reef, Batch, Continent, EngineResult, Mesh, Place, Rng, Site};
+use super::{kelp, reef, skin, Batch, Continent, EngineResult, Mesh, Place, Rng, Site};
 use solvane_base::flat;
 
 #[derive(Clone, Copy)]
@@ -21,7 +21,7 @@ pub(super) fn wreck() -> Option<[f32; 2]> {
 }
 
 /// The same screens can serve several patches, including the much deeper
-/// water around the Free Rent. Only the small meadow batches sway here.
+/// water around the Free Rent.
 pub(super) struct Gardens {
     pub rock: Vec<Batch>,
     pub grass: Vec<Batch>,
@@ -40,10 +40,10 @@ impl Gardens {
             rng: Rng::new(1931),
         };
         for seed in 1..=3 {
-            out.rock.push(make(reef::outcrop(seed)?));
-            out.rock.push(make(reef::plates(seed)?));
-            out.rock.push(make(kelp::model(seed)?));
-            out.grass.push(make(reef::grass(seed)?));
+            out.rock.push(make(skin::coral(reef::outcrop(seed)?)?));
+            out.rock.push(make(skin::coral(reef::plates(seed)?)?));
+            out.rock.push(make(skin::blades(kelp::model(seed)?, 2.9, 0.42)?));
+            out.grass.push(make(skin::blades(reef::grass(seed)?, 0.45, 0.09)?));
         }
         let p = site.bed;
         for side in [-1., 1.] {

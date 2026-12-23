@@ -2,6 +2,72 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.832 (2026-12-23)
+
+The game starts again (it stopped while loading since 0.829).
+
+- The new dungeon stones and the new town paving together needed 136 ground textures, and Engine allowed 128.
+  Engine 0.509 holds 224, so the dungeons still to come have room for stone of their own.
+- A fast test lays the stone of every dungeon at once, as the game does, and fails when there is too much.
+
+## 0.831 (2026-12-23)
+
+Three rough edges of a new player's first minutes (#902).
+
+- The view opens only when your own body and the people near you are drawn. Before, a slow PC could show
+  a staff in nobody's hand for a moment (Engine 0.507).
+- The defeat window stands before a darkened world, so names and the town's title no longer run through its words.
+- While you lie defeated, nothing around you offers to talk, open or be inspected.
+
+## 0.830 (2026-12-23)
+
+Streets, markets and washing lines of the towns (#880, engine 0.505).
+
+- Towns are paved in the stone of their land: grey granite in the mountains and fjords, dark basalt in the volcanic lands, mossy slabs in the forests and jungles, pale polygonal slabs in Sylvaris. Before, one cream paving served 18 regions, with stones cut in half.
+- The cream paving that stays, and Valenport's, is made of whole stones.
+- Awnings, sacks, bedding and temple banners are woven canvas, baskets are wicker, and carrots, cabbages, pears and other goods have shapes of their own.
+- Washing hangs in folds from pegs, shirts among it.
+- The earth along house walls and in unpaved lanes is red only where the land is, and brown soil elsewhere.
+- Snow no longer turns roses, window boxes and weeds at the houses into white blobs.
+
+## 0.829 (2026-12-23)
+
+Every dungeon, delve and hollow has its own stone, rooms and light (#901).
+
+- Six delves and twelve hollows each have a stone, a way of building and a mix of rooms of their own: brick cellars, salt domes, clefts of copper ore, lancet passages under bells, basalt columns, root galleries. The twelve hollows each have their own lamps and air.
+- The wings of the Hollow Sun, the Root Maw, Bel-Khaz, the Shattered Fang, the Underways and the Under-Vaults are built and lined differently from each other, so one can tell where one is.
+- Twelve new wall and floor stones, and a tint for each place on top (Engine 0.501). Loose stones take the colour of the room they lie in.
+- A wing in a dungeon's file can say how it is built and lined (`build`, `lining`); rooms of one stone share their boxes, so all places together use well under the 256 there are.
+- Ramps, a pool, patrols and roofs were fitted to the new rooms. Patrols in Gnollcrag and Bel-Khaz no longer brush the rock.
+
+## 0.828 (2026-12-23)
+
+The beaches have real waves, and the sea is livelier under water (#907).
+
+- **Waves:** rows of waves roll in on every open coast, break into whitewater and run up the sand, which stays dark where it was wet. Harbours, creeks and lakes stay calm. A swimmer rides the waves.
+- **Beaches:** pale sand in the warm south, and shingle, ash or silt on the cold, burnt and fen coasts. The shoreline bends in bays and bars, with beach grass at its top. Grass, forest litter and Valenport's wheat no longer reach the water. Rocks off the coast are bare, stepped rock.
+- **Under water:** sunbeams, drifting specks and a moving surface overhead. Corals, kelp and reef rock have textures of their own, reefs have broken ledges, and kelp and sea grass swing with the waves.
+- The shallows at Salvage Beach no longer glow orange, and no white line runs along the horizon.
+- Engine 0.508.
+
+## 0.827 (2026-12-23)
+
+Visual sweep: clothes on moving bodies (Engine 0.506).
+
+- A belt lies over the clothes under it. It had sunk into thick tunics.
+- Trousers hardly come through the tunics of bandits, guards and orcs in their fighting stance any more, and one no longer sees through the arm at the arm holes of bare-armed orcs.
+- Long hair falls down the back over a shoulder cape instead of through it.
+- Mobs with a shoulder cape wear no big shoulder plates and mobs in robes no bracers, the new ones of the Quarry of Ur-Korrath included. These pieces went through each other.
+- No small square shadow lies beside each boot any more.
+- Every humanoid mob has a limit of its own for how much its clothes may come through each other, counted in the clips it really moves in (`game/mob-clipping-baseline.json`, a slow check on request). The players' limits are lower, but for two that went up by a single point.
+
+What Engine 0.497 brought, told late:
+
+- The willows of the marsh have rounded crowns that part into tresses, with shade between them. They had stood there as flat green curtains.
+- The swamp cypresses of the sunken village hang full of moss. It had come apart into tufts that floated round the crowns.
+- Flower pots before a house stand on the ground on a slope. In Sylvaris some hung on the wall.
+- The look sweep no longer takes a waterfall's own see-through layers for flicker.
+
 ## 0.826 (2026-12-23)
 
 Two new dungeons on the Sundered Coast (#905).

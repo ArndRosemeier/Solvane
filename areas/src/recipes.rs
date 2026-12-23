@@ -623,8 +623,12 @@ pub struct GroundRecipe {
     pub talus: PaintSet,
     pub road: PaintSet,
     pub verge: PaintSet,
-    /// River, lake and sea banks.
+    /// River and lake banks.
     pub bank: PaintSet,
+    /// The sea's beach and its bed (none: pale sand, `beach_sand`). Cold and
+    /// burnt coasts name shingle or cinders.
+    #[serde(default)]
+    pub beach: Option<PaintSet>,
     /// The ground of its fields (`farmland`; none: the floor's set).
     #[serde(default)]
     pub field: Option<PaintSet>,
@@ -880,7 +884,7 @@ impl RegionRecipes {
 
 /// The roles of a region's ground, in the order [`GroundRecipe::sets`]
 /// lists them.
-pub const ROLES: usize = 13;
+pub const ROLES: usize = 14;
 pub const FLOOR: usize = 0;
 pub const SCRUB: usize = 1;
 pub const TOP: usize = 2;
@@ -908,6 +912,7 @@ pub enum Stone {
 /// A town's paved streets: always a set without loose stones.
 pub const TOWN_STREET: usize = 11;
 pub const SLOPE_COVER: usize = 12;
+pub const BEACH: usize = 13;
 
 /// Shared by the palette allocator and GPU scatter mask compiler.
 pub fn region_role_slot(role: &str) -> Option<usize> {
@@ -920,6 +925,7 @@ pub fn region_role_slot(role: &str) -> Option<usize> {
         "road" => Some(ROAD),
         "verge" => Some(VERGE),
         "bank" => Some(BANK),
+        "beach" => Some(BEACH),
         "ruts" => Some(RUTS),
         "field" => Some(FIELD),
         "town_earth" => Some(TOWN_EARTH),
@@ -932,7 +938,8 @@ impl GroundRecipe {
     /// bank, ruts (the road's own set where it has none), field (the
     /// floor's where it has none), town earth (the towns' `trodden_earth`,
     /// [`EARTH`], where it has none), town street (the road's where it has
-    /// none; the palette drops its stones), then slope cover.
+    /// none; the palette drops its stones), then slope cover, then the sea's
+    /// beach ([`BEACH_SAND`] where it has none).
     pub fn sets(&self) -> [&PaintSet; ROLES] {
         [
             &self.floor,
@@ -948,6 +955,7 @@ impl GroundRecipe {
             self.town_earth.as_ref().unwrap_or(&TRODDEN),
             self.town_street.as_ref().unwrap_or(&self.road),
             self.slope_cover.as_ref().map_or(&self.scrub, |c| &c.mat),
+            self.beach.as_ref().unwrap_or(&BEACH_SAND),
         ]
     }
 }
@@ -976,12 +984,24 @@ pub struct DungeonLining {
     pub max: [f32; 3],
     pub walls: usize,
     pub floors: usize,
+    pub tint: crate::data::LiningTint,
 }
 
 /// The towns' trodden earth: the set at [`EARTH`].
 static TRODDEN: std::sync::LazyLock<PaintSet> = std::sync::LazyLock::new(|| PaintSet {
     set: "trodden_earth".into(),
     tile_m: 3.0,
+    crop: None,
+    joints: 0.0,
+    strata: None,
+    stones: None,
+    glow: None,
+});
+
+/// The sand of every sea beach whose region names no other.
+static BEACH_SAND: std::sync::LazyLock<PaintSet> = std::sync::LazyLock::new(|| PaintSet {
+    set: "beach_sand".into(),
+    tile_m: 2.6,
     crop: None,
     joints: 0.0,
     strata: None,
@@ -1114,6 +1134,7 @@ impl Palette {
             ("moss_hollow", 3.2),
             ("alkali_crust", 3.5),
             ("gravel", 3.0),
+            ("reef_rock", 3.4),
         ] {
             if !sets.iter().any(|s| s.set == set) {
                 let key = (set.to_string(), tile_m.to_bits(), String::new());
@@ -1199,6 +1220,7 @@ impl Palette {
                 max,
                 walls,
                 floors,
+                tint: finish.tint,
             });
         }
         Ok(self)
@@ -1224,9 +1246,9 @@ impl Palette {
         };
         let walls = place(walls);
         let floors = place(floors);
-        if self.sets.len() > MAX_SETS {
+        if self.sets.len() > MAX_SETS_WITH_CAVES {
             return Err(AreaError(format!(
-                "the ground and caves need {} texture sets, but Engine supports at most {MAX_SETS}",
+                "the ground and caves need {} texture sets, but Engine supports at most {MAX_SETS_WITH_CAVES}",
                 self.sets.len()
             )));
         }
@@ -1241,7 +1263,9 @@ impl Palette {
 }
 
 /// Use the same capacity as Engine's renderer, including for offline maps.
-pub use engine_procgen::MAX_GROUND_LAYERS as MAX_SETS;
+/// So many sets the land can be painted with, and so many there can be with
+/// the stone of the caves and dungeons, which is never painted.
+pub use engine_procgen::{MAX_GROUND_LAYERS as MAX_SETS, MAX_GROUND_SETS as MAX_SETS_WITH_CAVES};
 
 #[cfg(test)]
 mod tests {
@@ -1274,12 +1298,20 @@ mod tests {
         let biome: crate::data::Biome =
             crate::read(&data.join("areas/biomes/suncoast_downs.json")).unwrap();
         let paint = biome.ground.paint.unwrap();
-        let pal = Palette::from_paint(&paint, &recipes).unwrap();
+        let mut pal = Palette::from_paint(&paint, &recipes).unwrap();
         let [walls, floors] = pal.under_land.unwrap();
-        let caves = paint.under_land.unwrap();
+        let caves = paint.under_land.as_ref().unwrap();
         assert_eq!(pal.sets[walls].set, caves.walls.set);
         assert_eq!(pal.sets[floors].set, caves.floors.set);
         assert!(pal.sets.len() <= MAX_SETS);
+        // The stone of every dungeon with them, as the game lays them all at
+        // once: with one set too many it does not start (0.829).
+        for (name, finish) in &paint.linings {
+            if let Err(e) = pal.cave_layers(&finish.walls, &finish.floors) {
+                panic!("lining {name}: {e:?}");
+            }
+        }
+        println!("{} of {MAX_SETS_WITH_CAVES} texture sets", pal.sets.len());
     }
 
     #[test]
@@ -1293,14 +1325,23 @@ mod tests {
         });
         let base = Palette::from_paint(&paint, &RegionRecipes::default()).unwrap();
         let pal = base.clone().with_linings(&paint, &sites).unwrap();
-        assert_eq!(pal.sets.len(), base.sets.len() + 2);
         assert_eq!(pal.under_land, base.under_land);
-        assert_eq!(pal.linings.len(), 2);
-        for (site, lining) in [&sites[0], &sites[2]].into_iter().zip(&pal.linings) {
-            assert_eq!(site.bounds(), (lining.min, lining.max));
-            assert_eq!(pal.sets[lining.walls].set, "ashlar");
-            assert_eq!(pal.sets[lining.floors].set, "limestone_setts");
+        // Each site's own stone comes first, over its whole box. Its wings and
+        // rooms follow, so they win over it where they lie.
+        let boxes: Vec<_> = sites.iter().flat_map(|s| s.linings()).collect();
+        assert_eq!(pal.linings.len(), boxes.len());
+        for (lining, (name, min, max)) in pal.linings.iter().zip(&boxes) {
+            let pair = &paint.linings[*name];
+            assert_eq!((lining.min, lining.max), (*min, *max));
+            assert_eq!(pal.sets[lining.walls].set, pair.walls.set, "{name}");
+            assert_eq!(pal.sets[lining.floors].set, pair.floors.set, "{name}");
         }
+        for site in [&sites[0], &sites[2]] {
+            let whole = site.linings().remove(0);
+            assert_eq!(whole.0, "cinderwick_drains");
+            assert_eq!((whole.1, whole.2), site.bounds());
+        }
+        assert!(sites[1].linings().is_empty());
         paint.linings.clear();
         let natural = base.clone().with_linings(&paint, &sites[1..2]).unwrap();
         assert!(natural.linings.is_empty());
@@ -1309,7 +1350,7 @@ mod tests {
     }
 
     #[test]
-    fn cave_sets_can_cross_the_old_limit_and_fill_the_palette() {
+    fn cave_sets_can_go_past_the_painted_ones_and_fill_the_palette() {
         let caves = crate::data::UnderLandSpec {
             walls: set("cave_walls", 2.0),
             floors: set("cave_floors", 2.0),
@@ -1322,12 +1363,12 @@ mod tests {
                 .extend((pal.sets.len()..count).map(|i| set(&format!("surface_{i}"), 3.0)));
             pal
         };
-        for n in [63, 126] {
+        for n in [63, 126, 127, MAX_SETS_WITH_CAVES - 2] {
             let pal = surface(n).with_under_land(&caves).unwrap();
             assert_eq!(pal.under_land, Some([n, n + 1]));
             assert_eq!(pal.with_under_land(&caves).unwrap().sets.len(), n + 2);
         }
-        assert!(surface(127).with_under_land(&caves).is_err());
+        assert!(surface(MAX_SETS_WITH_CAVES - 1).with_under_land(&caves).is_err());
     }
 
     #[test]
