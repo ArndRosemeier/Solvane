@@ -13,6 +13,8 @@ use engine::{
 };
 use solvane_areas::continent::thornwall::{DEPTH, HALF_U, RISE, STEP_V, TOP_V};
 
+mod range;
+
 /// Mutate only via Stone::prepare. Sight, the walk raster and physics share
 /// the solids.
 pub(in crate::dungeon) struct Stone {
@@ -580,7 +582,7 @@ impl Builder {
                 u = next;
             }
         }
-        for u in [u0, u1, (u0 + u1) * 0.5] {
+        for u in [u0, u1] {
             let tall = if u == u1 { h } else { h - 1.8 };
             self.wall(
                 [u, base, (v0 + v1) * 0.5],
@@ -589,6 +591,7 @@ impl Builder {
                 0.7,
             )?;
         }
+        self.range_rooms()?;
         // Charred joist ends still in their pockets.
         for i in 0..7 {
             let u = u0 + 2. + i as f32 * 3.9;
