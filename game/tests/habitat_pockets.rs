@@ -6,7 +6,7 @@ use solvane_base::flat;
 use std::sync::Arc;
 
 use engine::ground_paint::MAX_SCATTER_RULES;
-use solvane_areas::recipes::MAX_SETS;
+use solvane_areas::recipes::MAX_SETS_WITH_CAVES;
 use solvane_areas::Area;
 use solvane_game::camps::{self, CampGrounds};
 use solvane_game::encounters::{Camp, CampSite};
@@ -139,15 +139,15 @@ fn veridia_palette_and_gpu_scatter_stay_within_engine_budgets() {
     let continent = land::continent(solvane_base::repo::data(), "veridia", Some(area.clone()), 16.0).unwrap();
     let pal = land::palette(&area, Some(&continent)).unwrap().unwrap();
     assert!(
-        pal.sets.len() <= MAX_SETS,
-        "Palette grew to {} sets (limit {MAX_SETS})",
+        pal.sets.len() <= MAX_SETS_WITH_CAVES,
+        "Palette grew to {} sets (limit {MAX_SETS_WITH_CAVES})",
         pal.sets.len()
     );
     let scatter = land::compile_gpu_scatter(&pal, &continent.recipes, &area).unwrap();
     println!(
         "veridia_budgets: palette_sets={}/{} gpu_scatter_rules={}/{}",
         pal.sets.len(),
-        MAX_SETS,
+        MAX_SETS_WITH_CAVES,
         scatter.len(),
         MAX_SCATTER_RULES
     );
