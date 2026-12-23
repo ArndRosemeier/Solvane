@@ -15,7 +15,8 @@ at 32 between z 40 and z 640, the refuge at z 360. `CONCORD_HOUR` sets the clock
 
 ## The Drowned Teeth (2026-12-23)
 
-The land raises them as smooth cones. `towns/landmarks/concord/teeth.rs` lays the rock over them bed
-by bed, jointed blocks on one strike and one dip a tooth, so the outline steps. `reference/teeth.jpg`
-is a paint-over (Meta Muse) of the first try, whose blocks were too round and too dark: sharp
-edges, a dark wet band at the waterline, fallen blocks at the foot.
+The land raises them as smooth cones. `towns/landmarks/concord/teeth.rs` lays the rock over them:
+sheets standing on edge along one strike, jointed into blocks, hard ones left proud, every top a
+rough break. Two first tries laid level beds and looked like cushions, then like stacked cubes.
+`reference/teeth.jpg` is a paint-over (Meta Muse) of the first: take its sharp edges, the dark wet
+band at the waterline and the fallen blocks at the foot, not its level courses.
