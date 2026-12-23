@@ -111,26 +111,9 @@ impl Armour {
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
-pub struct Regalia {
-    pub style: Style,
-    /// First keyed tier unlocks this cut. Main dye, then raised edging.
-    pub colours: BTreeMap<u32, [Srgb; 2]>,
-}
-
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-#[serde(rename_all = "snake_case")]
-pub enum Style {
-    Starweaver,
-    Briar,
-    Tideguard,
-    Sunward,
-}
-
-#[derive(Deserialize, Clone, Debug)]
-#[serde(deny_unknown_fields)]
 pub struct Weight {
     #[serde(default)]
-    pub regalia: Option<Regalia>,
+    pub tier_dyes: BTreeMap<u32, [Srgb; 2]>,
     /// The material whose tier colour the garments take.
     pub finish: String,
     /// Slot (head, shoulders, ...) -> Actors garment ids, inner first.

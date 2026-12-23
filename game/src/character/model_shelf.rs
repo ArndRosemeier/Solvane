@@ -6,7 +6,6 @@
 //! (Engine's `Shared` and `MapBytes`), so a copy from here costs next to
 //! nothing until somebody changes it.
 
-use super::CHARACTER_MAP_MAX;
 use engine::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -18,7 +17,7 @@ const IDLE: Duration = Duration::from_secs(60);
 
 /// Mutate only via [`load`].
 #[derive(Default)]
-struct Shelf(HashMap<PathBuf, (AnimatedModel, Instant)>);
+struct Shelf(HashMap<(PathBuf, u32), (AnimatedModel, Instant)>);
 
 fn shelf() -> MutexGuard<'static, Shelf> {
     static SHELF: OnceLock<Mutex<Shelf>> = OnceLock::new();
@@ -34,34 +33,40 @@ fn used(model: &AnimatedModel) -> bool {
 }
 
 impl Shelf {
-    fn take(&mut self, path: &Path, now: Instant) -> Option<AnimatedModel> {
-        let (model, asked) = self.0.get_mut(path)?;
+    fn take(&mut self, path: &Path, map_max: u32, now: Instant) -> Option<AnimatedModel> {
+        let (model, asked) = self.0.get_mut(&(path.to_path_buf(), map_max))?;
         *asked = now;
         Some(model.clone())
     }
 
     /// Lets go of what nobody uses, puts `model` up and hands out a copy:
     /// of the one that is there if two threads read the file together.
-    fn put(&mut self, path: PathBuf, model: AnimatedModel, now: Instant) -> AnimatedModel {
+    fn put(
+        &mut self,
+        path: PathBuf,
+        map_max: u32,
+        model: AnimatedModel,
+        now: Instant,
+    ) -> AnimatedModel {
         self.0
             .retain(|_, (m, asked)| used(m) || now.duration_since(*asked) < IDLE);
-        self.0.entry(path).or_insert((model, now)).0.clone()
+        self.0.entry((path, map_max)).or_insert((model, now)).0.clone()
     }
 }
 
-/// The model in `path`, its maps limited to [`CHARACTER_MAP_MAX`] on the
+/// The model in `path`, its maps limited to `map_max` texels a side on the
 /// loading worker, before dressing, tinting or building crowd variants.
-pub(super) fn load(path: &Path, root: &Path) -> EngineResult<AnimatedModel> {
-    if let Some(had) = shelf().take(path, Instant::now()) {
+pub(super) fn load(path: &Path, root: &Path, map_max: u32) -> EngineResult<AnimatedModel> {
+    if let Some(had) = shelf().take(path, map_max, Instant::now()) {
         return Ok(had);
     }
     // Not under the lock: other files are read at the same time.
     let mut model = AnimatedModel::load_with(path, root, &EngineLimits::default())?;
     for mesh in &mut model.meshes {
-        mesh.limit_texture_size(CHARACTER_MAP_MAX);
+        mesh.limit_texture_size(map_max);
     }
     model.pack();
-    Ok(shelf().put(path.to_path_buf(), model, Instant::now()))
+    Ok(shelf().put(path.to_path_buf(), map_max, model, Instant::now()))
 }
 
 #[cfg(test)]
@@ -104,16 +109,16 @@ mod tests {
     #[test]
     fn a_file_is_shared_while_used_and_goes_when_idle() {
         let (mut shelf, start) = (Shelf::default(), Instant::now());
-        let a = shelf.put("a".into(), model(), start);
+        let a = shelf.put("a".into(), 512, model(), start);
         // Two threads read it together: both get the first one's.
-        let twin = shelf.put("a".into(), model(), start);
+        let twin = shelf.put("a".into(), 512, model(), start);
         assert!(twin.meshes[0].positions.shares(&a.meshes[0].positions));
-        let again = shelf.take(Path::new("a"), start).expect("it is there");
+        let again = shelf.take(Path::new("a"), 512, start).expect("it is there");
         assert!(again.meshes[0].positions.shares(&a.meshes[0].positions));
-        drop(shelf.put("b".into(), model(), start));
+        drop(shelf.put("b".into(), 512, model(), start));
         let late = start + IDLE * 2;
-        drop(shelf.put("c".into(), model(), late));
-        assert!(shelf.take(Path::new("a"), late).is_some(), "still worn");
-        assert!(shelf.take(Path::new("b"), late).is_none(), "nobody's");
+        drop(shelf.put("c".into(), 512, model(), late));
+        assert!(shelf.take(Path::new("a"), 512, late).is_some(), "still worn");
+        assert!(shelf.take(Path::new("b"), 512, late).is_none(), "nobody's");
     }
 }

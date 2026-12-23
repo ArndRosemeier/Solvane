@@ -8,7 +8,14 @@ pub(crate) fn covers_hair(meshes: &[SkinMesh]) -> bool {
         !m.indices.is_empty()
             && matches!(
                 m.material.as_str(),
-                "monk-hood" | "leather-helmet" | "med-coif" | "knight-helmet"
+                "monk-hood"
+                    | "leather-helmet"
+                    | "med-coif"
+                    | "knight-helmet"
+                    | "hood"
+                    | "cap"
+                    | "coif"
+                    | "helm"
             )
     })
 }
@@ -135,7 +142,7 @@ mod tests {
         for weight in looks.armour.weights.values() {
             let mut dressed = original.to_vec();
             for id in &weight.slots["head"] {
-                dressed.push(mesh(id));
+                dressed.push(mesh(id.trim_start_matches("tailored/")));
             }
             assert!(covers_hair(&dressed));
             tuck(&mut dressed);

@@ -1,0 +1,603 @@
+{
+ "garments": {
+  "tunic": {
+   "region": "full",
+   "span": [
+    0.8,
+    1.54
+   ],
+   "triangles": 9000,
+   "layer": 2.6,
+   "clear": 0.006,
+   "dye": [
+    "#1f5570",
+    "#163f55",
+    "#2a6884"
+   ],
+   "trim": [
+    "#b29a78",
+    "#8d7355"
+   ],
+   "keep": [],
+   "sleeves": true,
+   "loose": 0.7,
+   "swing": true,
+   "cloth": true
+  },
+  "cuirass": {
+   "region": "full",
+   "span": [
+    0.69,
+    1.535
+   ],
+   "triangles": 9000,
+   "layer": 4.8,
+   "clear": 0.012,
+   "dye": [
+    "#837f7c",
+    "#736f6b",
+    "#95918e",
+    "#625c57",
+    "#aea9a5"
+   ],
+   "trim": [],
+   "keep": [
+    "#524a44",
+    "#7a5230",
+    "#433d39"
+   ],
+   "strength": 0.6,
+   "swing": true
+  },
+  "hauberk": {
+   "region": "full",
+   "span": [
+    0.57,
+    1.56
+   ],
+   "triangles": 9000,
+   "layer": 3.9,
+   "clear": 0.009,
+   "dye": [
+    "#7e7e7d",
+    "#a5a5a4",
+    "#61605e",
+    "#494846"
+   ],
+   "trim": [],
+   "keep": [
+    "#2f2b29",
+    "#3f3734",
+    "#131312"
+   ],
+   "sleeves": true,
+   "swing": true,
+   "strength": 0.5
+  },
+  "robe": {
+   "region": "full",
+   "span": [
+    0.08,
+    1.56
+   ],
+   "triangles": 11000,
+   "layer": 3.2,
+   "loose": 0.5,
+   "clear": 0.007,
+   "dye": [
+    "#3e4145",
+    "#343639",
+    "#494c50",
+    "#292a2c",
+    "#5a5d5e"
+   ],
+   "trim": [
+    "#7f7d73",
+    "#5e5a48"
+   ],
+   "keep": [],
+   "sleeves": true,
+   "swing": true,
+   "cloth": true
+  },
+  "helm": {
+   "region": "head",
+   "span": [
+    1.46,
+    1.86
+   ],
+   "triangles": 6000,
+   "layer": 6,
+   "clear": 0.012,
+   "dye": [
+    "#6a6865",
+    "#797775",
+    "#8d8b89",
+    "#5b5855"
+   ],
+   "trim": [],
+   "keep": [
+    "#25201a",
+    "#3b3632"
+   ],
+   "strength": 0.6,
+   "texture": 512
+  },
+  "hood": {
+   "region": "head",
+   "span": [
+    1.42,
+    1.86
+   ],
+   "triangles": 6000,
+   "layer": 6,
+   "clear": 0.008,
+   "dye": [
+    "#494e53",
+    "#52575b",
+    "#3d4247",
+    "#5f6367"
+   ],
+   "trim": [
+    "#8d8775",
+    "#716d60"
+   ],
+   "keep": [],
+   "cloth": true,
+   "texture": 512
+  },
+  "coif": {
+   "region": "head",
+   "span": [
+    1.41,
+    1.83
+   ],
+   "triangles": 6000,
+   "layer": 5,
+   "clear": 0.007,
+   "dye": [
+    "#918e8a",
+    "#716d6a",
+    "#585350"
+   ],
+   "trim": [],
+   "keep": [
+    "#1b1713",
+    "#43362d",
+    "#2d2721"
+   ],
+   "strength": 0.5,
+   "texture": 512
+  },
+  "cap": {
+   "region": "head",
+   "span": [
+    1.55,
+    1.835
+   ],
+   "triangles": 5000,
+   "layer": 5,
+   "clear": 0.007,
+   "dye": [
+    "#593a28",
+    "#4b3022",
+    "#664532",
+    "#38281f",
+    "#785941"
+   ],
+   "trim": [
+    "#a4876f"
+   ],
+   "keep": [],
+   "strength": 0.5,
+   "texture": 512
+  },
+  "sh_leather": {
+   "region": "shoulder",
+   "triangles": 4500,
+   "layer": 5.2,
+   "clear": 0.022,
+   "mirror": true,
+   "dye": [
+    "#5d3a26",
+    "#513322",
+    "#462b1c",
+    "#6e4a33",
+    "#3b2317"
+   ],
+   "trim": [
+    "#84654a"
+   ],
+   "keep": [],
+   "free": [
+    0.03,
+    0.1,
+    0.05,
+    0.12
+   ],
+   "pose": {
+    "yaw": 90,
+    "along": null,
+    "long": 0.33,
+    "at": [
+     0.225,
+     1.37,
+     -0.022
+    ]
+   },
+   "cut": [
+    [
+     "x",
+     0.115,
+     9
+    ]
+   ],
+   "strength": 0.5,
+   "texture": 512
+  },
+  "sh_mail": {
+   "region": "shoulder",
+   "triangles": 4500,
+   "layer": 5.2,
+   "clear": 0.026,
+   "mirror": true,
+   "dye": [
+    "#777471",
+    "#645f5b",
+    "#8a8784"
+   ],
+   "trim": [],
+   "keep": [
+    "#2f2a25",
+    "#4d3a2b",
+    "#735d48"
+   ],
+   "free": [
+    0.03,
+    0.06,
+    0.04,
+    0.12
+   ],
+   "pose": {
+    "yaw": -90,
+    "along": null,
+    "long": 0.3,
+    "at": [
+     0.225,
+     1.355,
+     -0.022
+    ]
+   },
+   "strength": 0.6,
+   "texture": 512
+  },
+  "sh_plate": {
+   "region": "shoulder",
+   "triangles": 5500,
+   "layer": 5.2,
+   "clear": 0.028,
+   "mirror": true,
+   "dye": [
+    "#73716f",
+    "#828281",
+    "#63605c",
+    "#979694"
+   ],
+   "trim": [],
+   "keep": [
+    "#27231f",
+    "#35312c"
+   ],
+   "free": [
+    0.05,
+    0.12,
+    0.05,
+    0.25
+   ],
+   "cut": [
+    [
+     "x",
+     0.085,
+     9
+    ]
+   ],
+   "strength": 0.6,
+   "texture": 512
+  },
+  "br_leather": {
+   "region": "arm_near",
+   "triangles": 3500,
+   "layer": 4.4,
+   "clear": 0.012,
+   "mirror": true,
+   "dye": [
+    "#5b3925",
+    "#6d4b35",
+    "#43281a",
+    "#54392b"
+   ],
+   "trim": [
+    "#876348",
+    "#847664"
+   ],
+   "keep": [],
+   "free": [
+    0.02,
+    0.03,
+    0.03,
+    0.2
+   ],
+   "pose": {
+    "yaw": 0,
+    "along": [
+     0.134,
+     -0.16,
+     0.163
+    ],
+    "long": 0.195,
+    "at": [
+     0.41,
+     1.108,
+     0.074
+    ]
+   },
+   "strength": 0.3,
+   "texture": 512
+  },
+  "gl_leather": {
+   "region": "hand",
+   "triangles": 4500,
+   "layer": 4.2,
+   "clear": 0.002,
+   "mirror": true,
+   "dye": [
+    "#5b4031",
+    "#4b3326",
+    "#513b2e",
+    "#6a4f3f",
+    "#3c281e"
+   ],
+   "trim": [],
+   "keep": [],
+   "free": [
+    0.02,
+    0.08,
+    0.05,
+    0.25
+   ],
+   "pose": {
+    "yaw": 90,
+    "along": [
+     0.125,
+     -0.19,
+     0.18
+    ],
+    "long": 0.36,
+    "at": [
+     0.462,
+     1.03,
+     0.145
+    ]
+   },
+   "hug": 0.003,
+   "hides": "hand",
+   "strength": 0.3,
+   "texture": 512
+  },
+  "belt": {
+   "region": "hips",
+   "triangles": 3000,
+   "layer": 6,
+   "clear": 0.022,
+   "dye": [
+    "#533629",
+    "#482e22",
+    "#6c4c3a",
+    "#5e4234",
+    "#7d5c48"
+   ],
+   "trim": [],
+   "keep": [],
+   "span": [
+    0.8,
+    1.045
+   ],
+   "at": [
+    0,
+    0.02
+   ],
+   "free": [
+    0.03,
+    0.15,
+    0.15,
+    0.1
+   ],
+   "loose": 0.5,
+   "swing": true,
+   "strap": true,
+   "strength": 0.3,
+   "texture": 512,
+   "cut": [
+    [
+     "y",
+     0.885,
+     9
+    ]
+   ]
+  },
+  "hose": {
+   "triangles": 6000,
+   "layer": 1.6,
+   "clear": 0.004,
+   "texture": 1024,
+   "cloth": true,
+   "drawn": {
+    "form": "med-hose",
+    "span": [
+     0.085,
+     1.045
+    ],
+    "crotch": 0.83,
+    "rough": 0.88,
+    "wall": 0.003
+   },
+   "dye": [
+    "#5a4c40",
+    "#6b5b4c",
+    "#4a3e34"
+   ],
+   "trim": [],
+   "keep": [
+    "#3a2618",
+    "#4a2f1e"
+   ]
+  },
+  "boots": {
+   "triangles": 4500,
+   "layer": 2.2,
+   "clear": 0.011,
+   "texture": 512,
+   "mirror": true,
+   "hides": "foot",
+   "strength": 0.3,
+   "drawn": {
+    "span": [
+     0.0,
+     0.47
+    ],
+    "sole": true,
+    "rough": 0.62,
+    "wall": 0.013,
+    "top": 0.452
+   },
+   "dye": [
+    "#5d3a26",
+    "#6b4630",
+    "#4a2f1f"
+   ],
+   "trim": [],
+   "keep": [
+    "#8a7a60"
+   ]
+  },
+  "shoe": {
+   "triangles": 3000,
+   "layer": 2.2,
+   "clear": 0.012,
+   "texture": 512,
+   "mirror": true,
+   "hides": "foot",
+   "strength": 0.3,
+   "drawn": {
+    "span": [
+     0.0,
+     0.165
+    ],
+    "sole": true,
+    "rough": 0.62,
+    "wall": 0.013,
+    "top": 0.15
+   },
+   "dye": [
+    "#5d3a26",
+    "#6b4630",
+    "#4a2f1f"
+   ],
+   "trim": [],
+   "keep": [
+    "#8a7a60"
+   ]
+  },
+  "sabaton": {
+   "triangles": 5000,
+   "layer": 2.8,
+   "clear": 0.014,
+   "texture": 512,
+   "mirror": true,
+   "hides": "foot",
+   "strength": 0.6,
+   "drawn": {
+    "span": [
+     0.0,
+     0.445
+    ],
+    "sole": true,
+    "rough": 0.42,
+    "metal": true,
+    "wall": 0.016,
+    "even": 0.8,
+    "top": 0.4,
+    "smooth": 9,
+    "relief": 6
+   },
+   "dye": [
+    "#8a8a88",
+    "#6a6a68",
+    "#aaaaa8"
+   ],
+   "trim": [],
+   "keep": [
+    "#4a3a2a"
+   ]
+  },
+  "mantle": {
+   "triangles": 4000,
+   "layer": 4.4,
+   "clear": 0.03,
+   "texture": 512,
+   "cloth": true,
+   "drawn": {
+    "form": "med-mantle",
+    "span": [
+     1.311,
+     1.534
+    ],
+    "rough": 0.9,
+    "wall": 0.026
+   },
+   "dye": [
+    "#3f4a56",
+    "#4d5966",
+    "#333c46"
+   ],
+   "trim": [
+    "#8a7648",
+    "#a08a5a"
+   ],
+   "keep": [
+    "#1c1c1e"
+   ]
+  },
+  "cuisse": {
+   "triangles": 4000,
+   "layer": 2.6,
+   "clear": 0.012,
+   "texture": 512,
+   "mirror": true,
+   "strength": 0.6,
+   "drawn": {
+    "span": [
+     0.385,
+     0.8
+    ],
+    "bottom": 0.412,
+    "top": 0.765,
+    "rough": 0.42,
+    "metal": true,
+    "wall": 0.014,
+    "even": 0.8,
+    "smooth": 10,
+    "relief": 5
+   },
+   "dye": [
+    "#8a8a88",
+    "#6a6a68",
+    "#aaaaa8"
+   ],
+   "trim": [],
+   "keep": [
+    "#4a3a2a"
+   ]
+  }
+ }
+}

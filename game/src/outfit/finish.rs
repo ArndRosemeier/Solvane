@@ -85,6 +85,19 @@ fn people(dir: &Path) -> Option<usize> {
     PEOPLES.iter().position(|&p| p == people)
 }
 
+/// The dyes of a tailored garment: what the wearer chose, and for the undyed
+/// tunic under everything the colours of the wearer's people.
+pub(super) fn house(w: &Wear, dir: &Path) -> EngineResult<(Option<Srgb>, Option<Srgb>)> {
+    if w.id != "tailored/tunic" || w.colour.is_some() {
+        return Ok((w.colour, w.trim));
+    }
+    let Some(i) = people(dir) else {
+        return Ok((None, None));
+    };
+    let p = Portrait::for_people(PEOPLES[i])?;
+    Ok((Some(p.tunic), Some(p.trim)))
+}
+
 pub(super) fn apply(mesh: &mut SkinMesh, w: &Wear, dir: &Path) -> EngineResult<()> {
     if mesh.albedo.is_some() || mesh.uvs.is_empty() {
         return Ok(());

@@ -25,8 +25,17 @@ pub(crate) const CHARACTER_MAP_MAX: u32 = 512;
 /// The one way to a character, creature or garment file: read once, shared
 /// by everyone who asks ([`model_shelf`]).
 pub(crate) fn load_model(path: impl AsRef<Path>, root: &Path) -> EngineResult<AnimatedModel> {
-    model_shelf::load(path.as_ref(), root)
+    model_shelf::load(path.as_ref(), root, CHARACTER_MAP_MAX)
 }
+
+/// [`load_model`] with maps of up to [`CLOSE_UP_MAP_MAX`]: a coat or a mail
+/// shirt covers half a player, and its weave shows at arm's length.
+pub(crate) fn load_close_up(path: &Path, root: &Path) -> EngineResult<AnimatedModel> {
+    model_shelf::load(path, root, CLOSE_UP_MAP_MAX)
+}
+
+/// The largest side of the maps of the big garments players wear.
+const CLOSE_UP_MAP_MAX: u32 = 1024;
 
 /// One face slider of a base: its morph target and how the people's faces spread on it.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -462,6 +471,15 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
         }
     };
     need(mh.join("actors-player.glb"));
+    use crate::outfit::tailored;
+    let (tailored, garments): (Vec<&String>, Vec<&String>) =
+        garments.iter().partition(|g| g.starts_with(tailored::PREFIX));
+    for g in &tailored {
+        tailored::files(&mh, g).into_iter().for_each(&mut need);
+    }
+    if !tailored.is_empty() {
+        tailored::reference_files(&mh).into_iter().for_each(&mut need);
+    }
     for style in shared_hair::catalogue() {
         need(mh.join("hair_fits").join(format!("{}.fit", style.id)));
     }
@@ -477,13 +495,13 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
             for h in look.iter().flat_map(|l| l.hair.iter()) {
                 need(dir.join(&h.file));
             }
-            for g in garments {
+            for g in &garments {
                 need(dir.join("garments").join(format!("{g}.glb")));
                 need(dir.join("garments").join(format!("{g}.json")));
             }
         }
     }
-    for g in garments {
+    for g in &garments {
         need(mh.join("garments").join(format!("{g}.glb")));
         need(mh.join("garments").join(format!("{g}.json")));
     }

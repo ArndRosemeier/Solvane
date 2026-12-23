@@ -155,178 +155,86 @@
     "props_note": "Held things that are no item base: the inn bards' lyre and fiddle (townsfolk). Instruments carry grip (playing hand), grip2 (other hand), sheath, and mouth (flute, horn) or chin (fiddle): the player's head frame while playing (+Y up, +Z facing). The drum's beater and the fiddle's bow are their own mesh node (beater, bow) with the grip on them. Specs: AssetGenerator tools/weapons/instruments.py; all procedural, no third-party assets."
   },
   "armour": {
-    "base_outfit": [
-      "briefs",
-      "med-tunic",
-      "med-hose",
-      "medieval-boots"
-    ],
+    "base_outfit": ["briefs", "tailored/tunic", "tailored/hose", "tailored/shoe"],
     "weights": {
       "cloth": {
-        "regalia": {
-          "style": "starweaver",
-          "colours": {
-            "2": ["#413967", "#c9bfed"],
-            "3": ["#1c525e", "#bbe5db"],
-            "4": ["#6d374f", "#ebbf85"],
-            "5": ["#403252", "#d691b2"],
-            "6": ["#252941", "#ebddaf"]
-          }
+        "tier_dyes": {
+          "2": ["#413967", "#c9bfed"],
+          "3": ["#1c525e", "#bbe5db"],
+          "4": ["#6d374f", "#ebbf85"],
+          "5": ["#403252", "#d691b2"],
+          "6": ["#252941", "#ebddaf"]
         },
         "finish": "cloth",
         "slots": {
-          "head": [
-            "monk-hood"
-          ],
-          "shoulders": [
-            "med-mantle"
-          ],
-          "chest": [
-            "wizard-robe"
-          ],
+          "head": ["tailored/hood"],
+          "shoulders": ["tailored/mantle"],
+          "chest": ["tailored/robe"],
           "wrists": [],
           "hands": [],
-          "waist": [
-            "med-belt"
-          ],
-          "legs": [
-            "med-hose"
-          ],
-          "feet": [
-            "ankle-boots"
-          ]
+          "waist": ["tailored/belt"],
+          "legs": ["tailored/hose"],
+          "feet": ["tailored/shoe"]
         }
       },
       "leather": {
-        "regalia": {
-          "style": "briar",
-          "colours": {
-            "2": ["#36523b", "#c69252"],
-            "3": ["#743830", "#e2a865"],
-            "4": ["#4d3228", "#aac399"],
-            "5": ["#343844", "#bacbce"],
-            "6": ["#294344", "#ebb76a"]
-          }
+        "tier_dyes": {
+          "2": ["#36523b", "#c69252"],
+          "3": ["#743830", "#e2a865"],
+          "4": ["#4d3228", "#aac399"],
+          "5": ["#343844", "#bacbce"],
+          "6": ["#294344", "#ebb76a"]
         },
         "finish": "hide",
-        "tier_slots": {
-          "2": {
-            "shoulders": ["med-falcon-pauldrons"]
-          }
-        },
         "slots": {
-          "head": [
-            "leather-helmet"
-          ],
-          "shoulders": [
-            "med-pauldrons"
-          ],
-          "chest": [
-            "med-tunic",
-            "med-jerkin"
-          ],
-          "wrists": [
-            "med-vambraces"
-          ],
-          "hands": [
-            "gauntlet-gloves"
-          ],
-          "waist": [
-            "med-belt"
-          ],
-          "legs": [
-            "med-hose"
-          ],
-          "feet": [
-            "leather-boots"
-          ]
+          "head": ["tailored/cap"],
+          "shoulders": ["tailored/sh_leather"],
+          "chest": ["tailored/tunic"],
+          "wrists": ["tailored/br_leather"],
+          "hands": ["tailored/gl_leather"],
+          "waist": ["tailored/belt"],
+          "legs": ["tailored/hose"],
+          "feet": ["tailored/boots"]
         }
       },
       "chain": {
-        "regalia": {
-          "style": "tideguard",
-          "colours": {
-            "2": ["#245863", "#9dddd6"],
-            "3": ["#3a4465", "#b5c1dc"],
-            "4": ["#34584d", "#ecd88f"],
-            "5": ["#453862", "#9bd7d6"],
-            "6": ["#22435e", "#f5d39c"]
-          }
+        "tier_dyes": {
+          "2": ["#245863", "#9dddd6"],
+          "3": ["#3a4465", "#b5c1dc"],
+          "4": ["#34584d", "#ecd88f"],
+          "5": ["#453862", "#9bd7d6"],
+          "6": ["#22435e", "#f5d39c"]
         },
         "finish": "metal",
         "slots": {
-          "head": [
-            "med-coif"
-          ],
-          "shoulders": [
-            "med-pauldrons"
-          ],
-          "chest": [
-            "med-gambeson",
-            "med-hauberk"
-          ],
-          "wrists": [
-            "med-vambraces"
-          ],
-          "hands": [
-            "gauntlet-gloves"
-          ],
-          "waist": [
-            "med-belt"
-          ],
-          "legs": [
-            "med-hose"
-          ],
-          "feet": [
-            "leather-boots"
-          ]
+          "head": ["tailored/coif"],
+          "shoulders": ["tailored/sh_mail"],
+          "chest": ["tailored/hauberk"],
+          "wrists": ["tailored/br_leather"],
+          "hands": ["tailored/gl_leather"],
+          "waist": ["tailored/belt"],
+          "legs": ["tailored/hose"],
+          "feet": ["tailored/boots"]
         }
       },
       "plate": {
-        "regalia": {
-          "style": "sunward",
-          "colours": {
-            "2": ["#3a445a", "#e8b660"],
-            "3": ["#763630", "#ecbd79"],
-            "4": ["#44617a", "#d1e0e7"],
-            "5": ["#282630", "#e19858"],
-            "6": ["#805827", "#fff0c1"]
-          }
+        "tier_dyes": {
+          "2": ["#3a445a", "#e8b660"],
+          "3": ["#763630", "#ecbd79"],
+          "4": ["#44617a", "#d1e0e7"],
+          "5": ["#282630", "#e19858"],
+          "6": ["#805827", "#fff0c1"]
         },
         "finish": "metal",
-        "tier_slots": {
-          "2": {
-            "shoulders": ["med-bastion-pauldrons"]
-          }
-        },
         "slots": {
-          "head": [
-            "knight-helmet"
-          ],
-          "shoulders": [
-            "med-pauldrons"
-          ],
-          "chest": [
-            "med-gambeson",
-            "med-hauberk",
-            "med-cuirass"
-          ],
-          "wrists": [
-            "med-vambraces"
-          ],
-          "hands": [
-            "gauntlet-gloves"
-          ],
-          "waist": [
-            "med-belt"
-          ],
-          "legs": [
-            "med-hose",
-            "med-greaves"
-          ],
-          "feet": [
-            "leather-boots"
-          ]
+          "head": ["tailored/helm"],
+          "shoulders": ["tailored/sh_plate"],
+          "chest": ["tailored/hauberk", "tailored/cuirass"],
+          "wrists": ["tailored/br_leather"],
+          "hands": ["tailored/gl_leather"],
+          "waist": ["tailored/belt"],
+          "legs": ["tailored/hose", "tailored/cuisse"],
+          "feet": ["tailored/sabaton"]
         }
       }
     },
@@ -342,7 +250,7 @@
         "cloth": "#3f5a4c"
       }
     },
-    "tier_colours_note": "Plain gear uses the material tint. The first regalia colour tier unlocks the shaped set, with later tiers inheriting its last colour pair. Enchanted pieces get the shapes at any tier and use their own dye and trim."
+    "tier_colours_note": "Plain gear keeps the colours of its own cloth, leather and steel (the few older garments take the material tint). From the first of its tier_dyes on, armour takes a pair: the main dye, then the trim. Enchanted pieces use their own pair at any tier."
   },
   "icons": {
     "items": "ui/icons/items/{base}.webp",

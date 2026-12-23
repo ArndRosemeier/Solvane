@@ -16,10 +16,10 @@ mod finish;
 mod gauntlet;
 pub(crate) mod headwear;
 mod hem;
-mod regalia;
+pub(crate) mod tailored;
 
 use engine::srgb::{self, Srgb};
-use crate::items_look::{ItemLooks, Style};
+use crate::items_look::ItemLooks;
 use engine::dress::{DressStyle, Dresser, Layered};
 use engine::glam::Vec4;
 use engine::prelude::*;
@@ -59,6 +59,8 @@ struct GarmentFile {
 struct Garment {
     model: AnimatedModel,
     file: GarmentFile,
+    /// Where a tailored garment takes its dyes (None: an Actors export).
+    dyes: Option<tailored::Dyes>,
 }
 
 /// One garment to wear and the sRGB colour it takes (None: its own colour).
@@ -67,7 +69,6 @@ pub struct Wear {
     pub id: String,
     pub colour: Option<Srgb>,
     pub trim: Option<Srgb>,
-    pub relief: Option<(Style, Slot)>,
 }
 
 impl Wear {
@@ -76,7 +77,6 @@ impl Wear {
             id,
             colour,
             trim: None,
-            relief: None,
         }
     }
 }
@@ -162,7 +162,11 @@ fn dyes<'a>(
         })
 }
 
-/// Inner garments share the dye. Only the outside shell carries raised work.
+/// How much of a dye the older garments take over their material's colour:
+/// they have no mask, so a whole boot would turn blue, sole and all.
+const OLDER_DYED: f32 = 0.3;
+
+/// The garments of one armour piece, inner first; they share its dyes.
 fn add_armour(
     out: &mut Vec<Wear>,
     looks: &ItemLooks,
@@ -172,20 +176,31 @@ fn add_armour(
     enchantment: Option<&[Srgb; 2]>,
 ) -> Option<String> {
     let key = serde_json::to_value(slot).ok()?.as_str()?.to_owned();
-    let (garments, colour) = looks.armour(weight, &key, tier)?;
-    let cut = looks.armour.weights.get(weight)?.regalia.as_ref();
-    let pair = enchantment.or_else(|| cut?.colours.range(..=tier).next_back().map(|(_, p)| p));
-    for (i, g) in garments.iter().enumerate() {
-        out.push(Wear {
-            id: g.clone(),
-            colour: Some(pair.map_or(colour, |d| d[0])),
-            trim: pair.map(|d| d[1]),
-            relief: cut
-                .filter(|_| pair.is_some() && i + 1 == garments.len())
-                .map(|c| (c.style, slot)),
-        });
-    }
+    let (garments, material) = looks.armour(weight, &key, tier)?;
+    let dyes = &looks.armour.weights.get(weight)?.tier_dyes;
+    let pair = enchantment.or_else(|| dyes.range(..=tier).next_back().map(|(_, p)| p));
+    out.extend(garments.iter().map(|id| {
+        // A tailored garment has its own colours: plain, it keeps them, and a
+        // dye only goes where its mask says.
+        let tailored = id.starts_with(tailored::PREFIX);
+        let colour = match pair {
+            Some([dye, _]) if tailored => Some(*dye),
+            Some([dye, _]) => Some(mixed(material, *dye, OLDER_DYED)),
+            None => Some(material).filter(|_| !tailored),
+        };
+        Wear {
+            id: id.clone(),
+            colour,
+            trim: pair.filter(|_| tailored).map(|d| d[1]),
+        }
+    }));
     Some(key)
+}
+
+fn mixed(a: Srgb, b: Srgb, share: f32) -> Srgb {
+    let (a, b) = (Vec3::from(a.linear()), Vec3::from(b.linear()));
+    let c = a.lerp(b, share).to_array();
+    Srgb(c.map(|c| (srgb::from_linear(c).clamp(0.0, 1.0) * 255.0).round() as u8))
 }
 
 /// The garments `inv`'s worn items put on, the base outfit under the parts they leave bare.
@@ -220,9 +235,9 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     }
     // The base outfit: underwear always, the rest where nothing covers that part.
     let part = |g: &str| match g {
-        "med-tunic" => Some("chest"),
-        "med-hose" => Some("legs"),
-        "medieval-boots" => Some("feet"),
+        "tailored/tunic" => Some("chest"),
+        "tailored/hose" => Some("legs"),
+        "tailored/shoe" => Some("feet"),
         _ => None,
     };
     for g in &looks.armour.base_outfit {
@@ -233,6 +248,26 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
     out.sort();
     out.dedup_by(|a, b| a.id == b.id);
     out
+}
+
+/// A whole set of one armour weight at a tier, or `base`, the clothes under
+/// it: what the clipping gate dresses and the `wardrobe` scene shows.
+pub fn kit(looks: &ItemLooks, weight: &str, tier: u32) -> EngineResult<Vec<Wear>> {
+    let plain = |g: &str| Wear::plain(g.to_owned(), None);
+    if weight == "base" {
+        return Ok(looks.armour.base_outfit.iter().map(|g| plain(g)).collect());
+    }
+    let unknown = || EngineError::InvalidValue(format!("no {weight} armour of tier {tier}"));
+    let set = looks.armour.weights.get(weight).ok_or_else(unknown)?;
+    let mut wear = vec![plain("briefs")];
+    for slot in set.slots.keys() {
+        let slot = serde_json::from_value(serde_json::Value::String(slot.clone()))
+            .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+        add_armour(&mut wear, looks, weight, slot, tier, None).ok_or_else(unknown)?;
+    }
+    wear.sort();
+    wear.dedup();
+    Ok(wear)
 }
 
 fn luminance(c: Vec3) -> f32 {
@@ -285,6 +320,8 @@ struct Closet {
     /// Engine's dresser for this body (made on first use; it keeps what it
     /// worked out per garment and pair, so later outfits are quick).
     dresser: Option<Dresser>,
+    /// Carries tailored garments to this body (made on first use).
+    carrier: Option<tailored::Carrier>,
 }
 
 impl Wardrobe {
@@ -320,6 +357,7 @@ impl Wardrobe {
                 body,
                 garments: BTreeMap::new(),
                 dresser: None,
+                carrier: None,
             })),
             worn: vec![],
             request: OutfitRequest::default(),
@@ -554,6 +592,22 @@ fn cut_for(id: &str, wear: &[Wear]) -> String {
     format!("{id}{}", if shown { EVEN } else { "" })
 }
 
+/// The gloves that enclose the hand, fingers and all.
+const GLOVES: [&str; 2] = ["gauntlet-gloves", "tailored/gl_leather"];
+
+/// The folder of all MetaHuman files, from a base's garments folder in it.
+fn metahuman_folder(garments: &Path) -> EngineResult<&Path> {
+    garments
+        .ancestors()
+        .find(|p| p.join("tailored").is_dir())
+        .ok_or_else(|| {
+            EngineError::InvalidValue(format!(
+                "missing asset folder: no `tailored` above {}",
+                garments.display()
+            ))
+        })
+}
+
 impl Closet {
     /// Which of [`CHECK_CLIPS`] the body has; none is an error (a body with no
     /// idle cannot be checked, and is not one the game can use).
@@ -575,6 +629,15 @@ impl Closet {
     /// that names the file: the game never leaves a garment off quietly.
     /// `key` is its id or what [`cut_for`] makes of it.
     fn garment(&mut self, key: &str) -> EngineResult<&Garment> {
+        if !self.garments.contains_key(key) && key.starts_with(tailored::PREFIX) {
+            let metahuman = metahuman_folder(&self.dir)?;
+            if self.carrier.is_none() {
+                self.carrier = Some(tailored::Carrier::new(metahuman, &self.body)?);
+            }
+            let carrier = self.carrier.as_ref().expect("made above");
+            let garment = carrier.garment(metahuman, key, &self.body, self.free_hem.is_some())?;
+            self.garments.insert(key.to_string(), garment);
+        }
         if !self.garments.contains_key(key) {
             let id = key.trim_end_matches(EVEN);
             let glb = self.dir.join(format!("{id}.glb"));
@@ -603,7 +666,7 @@ impl Closet {
             }
             let file = solvane_base::files::read_json(&json).map_err(EngineError::InvalidValue)?;
             self.garments
-                .insert(key.to_string(), Garment { model, file });
+                .insert(key.to_string(), Garment { model, file, dyes: None });
         }
         Ok(&self.garments[key])
     }
@@ -618,7 +681,7 @@ impl Closet {
     ) {
         let gloves = masks
             .iter()
-            .position(|&(gi, _)| wear[gi].id == "gauntlet-gloves");
+            .position(|&(gi, _)| GLOVES.contains(&wear[gi].id.as_str()));
         let mut worn = Vec::with_capacity(masks.len());
         let body = &self.body.meshes[b];
         for &(gi, mask) in masks {
@@ -708,14 +771,17 @@ impl Closet {
                     g.file.layer,
                 )
                 .cloth(true)
-            } else if self.free_hem.is_some() && hem::swings(&w.id) {
+            } else if self.free_hem.is_some()
+                && (hem::swings(&w.id) || g.dyes.as_ref().is_some_and(|d| d.swing))
+            {
                 // A skirt fitted to the thigh stands stiff and the leg comes
                 // through it in a stride: on players it swings as cloth.
                 engine::dress::Garment::new(key, &g.model, g.file.layer).cloth(true)
             } else {
                 engine::dress::Garment::new(key, &g.model, g.file.layer)
             };
-            parts.push(item);
+            let strap = g.dyes.as_ref().is_some_and(|d| d.strap);
+            parts.push(if strap { item.strap() } else { item });
         }
         let dresser = self.dresser.as_mut().expect("made above");
         let (mut model, layers) = dresser.dress_garments(&parts)?;
@@ -730,6 +796,11 @@ impl Closet {
                 engine::dress::even_rims(&mut model.meshes[l.mesh]);
             }
             let g = &self.garments[&keys[gi]];
+            if let Some(dyes) = &g.dyes {
+                let (dye, trim) = finish::house(w, &self.dir)?;
+                dyes.apply(&mut model.meshes[l.mesh], dye, trim);
+                continue;
+            }
             let t = Vec3::from(w.colour.unwrap_or(g.file.tint.colour).linear());
             {
                 // Actors' recolour: the texture's brightness pattern in the tier's colour,
@@ -740,25 +811,7 @@ impl Closet {
                 // The grey texture is stored stretched to its brightest texel (8 bits
                 // keep the pattern); the vertex colour carries that scale back.
                 let peak = m.albedo.as_mut().map_or(1.0, grey);
-                let trim = w.trim.map(|c| Vec3::from(c.linear()));
-                let mut low = f32::INFINITY;
-                let mut high = f32::NEG_INFINITY;
-                if trim.is_some() {
-                    for &index in m.indices.iter() {
-                        let y = m.positions[index as usize].y;
-                        low = low.min(y);
-                        high = high.max(y);
-                    }
-                }
-                for (i, c) in m.colors.iter_mut().enumerate() {
-                    let t = if let Some(edge) = trim {
-                        // Dye the rolled hems on the fitted rest pose. Vertex
-                        // colours follow skinning and need no extra texture.
-                        let v = (m.positions[i].y - low) / (high - low).max(0.001);
-                        t.lerp(edge, (1.0 - v.min(1.0 - v) / 0.095).clamp(0., 1.))
-                    } else {
-                        t
-                    };
+                for c in m.colors.iter_mut() {
                     let k = luminance(Vec3::new(c.x, c.y, c.z)) * peak / mean;
                     let rgb = (t * k).min(Vec3::splat(4.0));
                     *c = Vec4::new(rgb.x, rgb.y, rgb.z, c.w);
@@ -766,7 +819,6 @@ impl Closet {
             }
             finish::apply(&mut model.meshes[l.mesh], w, &self.dir)?;
         }
-        regalia::attach(&mut model.meshes, &layers, wear);
         // The shared maps' hashes, here and not on the main thread.
         model.pack();
         model.prepare();
@@ -1263,35 +1315,13 @@ mod tests {
     /// The kits every base must wear without clipping: the base outfit, and each
     /// armour weight's full set at every change of silhouette over the underwear.
     fn kits(looks: &ItemLooks) -> Vec<(String, u32, Vec<Wear>)> {
-        let mut out = vec![(
-            "base outfit".to_string(),
-            1,
-            looks
-                .armour
-                .base_outfit
-                .iter()
-                .map(|g| Wear::plain(g.clone(), None))
-                .collect(),
-        )];
+        let mut out = vec![("base outfit".to_string(), 1, kit(looks, "base", 1).unwrap())];
         for (name, weight) in &looks.armour.weights {
-            let first_cut = weight
-                .regalia
-                .as_ref()
-                .and_then(|c| c.colours.keys().next().copied());
             let tiers: BTreeSet<_> = std::iter::once(1)
                 .chain(weight.tier_slots.keys().copied())
-                .chain(first_cut)
                 .collect();
             for tier in tiers {
-                let mut wear = vec![Wear::plain("briefs".into(), None)];
-                for slot in weight.slots.keys() {
-                    let slot =
-                        serde_json::from_value(serde_json::Value::String(slot.clone())).unwrap();
-                    add_armour(&mut wear, looks, name, slot, tier, None).unwrap();
-                }
-                wear.sort();
-                wear.dedup();
-                out.push((name.clone(), tier, wear));
+                out.push((name.clone(), tier, kit(looks, name, tier).unwrap()));
             }
         }
         out
@@ -1438,95 +1468,26 @@ mod tests {
     }
 
     #[test]
-    fn armour_dyes_change_independently_of_the_cut() {
+    fn every_tier_and_enchantment_has_dyes_of_its_own() {
         let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
-        let mut styles = BTreeSet::new();
         for name in ["cloth", "leather", "chain", "plate"] {
             let chest = |tier, dyes| {
                 let mut wear = Vec::new();
                 add_armour(&mut wear, &looks, name, Slot::Chest, tier, dyes).unwrap();
-                assert!(wear.iter().rev().skip(1).all(|g| g.relief.is_none()));
                 wear.pop().unwrap()
             };
-            assert!(chest(1, None).relief.is_none());
-            let cut = chest(2, None).relief.unwrap();
-            assert!(styles.insert(cut.0));
-            let mut colours = BTreeSet::new();
-            for tier in 2..=6 {
-                let w = chest(tier, None);
-                assert_eq!(w.relief, Some(cut));
-                assert!(colours.insert((w.colour, w.trim)));
-            }
+            let plain = chest(1, None);
+            assert!(plain.id.starts_with(tailored::PREFIX));
+            assert_eq!((plain.colour, plain.trim), (None, None), "its own colours");
+            let tiers: BTreeSet<_> = (2..=6)
+                .map(|t| chest(t, None))
+                .map(|w| (w.colour, w.trim))
+                .collect();
+            assert_eq!(tiers.len(), 5, "{name}");
             for pair in &looks.enchantments.dyes {
                 let w = chest(1, Some(pair));
-                assert_eq!(w.relief, Some(cut));
-                assert_eq!(w.colour.as_ref(), Some(&pair[0]));
-                assert_eq!(w.trim.as_ref(), Some(&pair[1]));
+                assert_eq!((w.colour, w.trim), (Some(pair[0]), Some(pair[1])));
                 assert_eq!(w, chest(6, Some(pair)));
-            }
-        }
-    }
-
-    #[test]
-    #[ignore = "slow: load every character and armour shell, sample posed relief"]
-    fn regalia_follows_the_exported_rigs() {
-        let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
-        let kits = kits(&looks);
-        for (id, base) in crate::character::Base::all(solvane_base::repo::game()).unwrap() {
-            let body = base.model().unwrap();
-            let motions: Vec<_> = ["idle", "walk", "jog"]
-                .iter()
-                .map(|&name| {
-                    let i = body.clip_names().position(|n| n == name).unwrap();
-                    let t = body.find_clip(name).unwrap().duration * 0.37;
-                    engine::anim::sample_joint_matrices(&body, i, t)
-                })
-                .collect();
-            for (name, _, wear) in &kits {
-                if !wear.iter().any(|g| g.relief.is_some()) {
-                    continue;
-                }
-                let (mut model, layers) = plain_model(&base, body.clone(), wear);
-                for w in wear {
-                    if matches!(w.id.as_str(), "leather-helmet" | "knight-helmet") {
-                        eyes_clear(&model, &w.id);
-                    }
-                }
-                let before = model.meshes.len();
-                regalia::attach(&mut model.meshes, &layers, wear);
-                assert_eq!(model.meshes.len(), before + 1, "{id} {name}");
-                let detail = &model.meshes[before];
-                assert!((500..3500).contains(&(detail.indices.len() / 3)));
-                assert!(detail.normals.iter().all(|n| n.is_normalized()));
-                for mats in &motions {
-                    let posed: Vec<_> = detail
-                        .positions
-                        .iter()
-                        .enumerate()
-                        .map(|(i, p)| {
-                            detail.joints[i]
-                                .iter()
-                                .zip(detail.weights[i])
-                                .map(|(&j, w)| mats[j as usize].transform_point3(*p) * w)
-                                .sum::<Vec3>()
-                        })
-                        .collect();
-                    // A stiff plate may move with the rig but never span
-                    // two independently moving pins or explode in a pose.
-                    for tri in detail.indices.chunks_exact(3) {
-                        let [a, b, c] = [tri[0], tri[1], tri[2]].map(|i| i as usize);
-                        assert_eq!(detail.joints[a], detail.joints[b]);
-                        assert_eq!(detail.weights[a], detail.weights[c]);
-                        for (i, j) in [(a, b), (b, c), (c, a)] {
-                            let rest = detail.positions[i].distance(detail.positions[j]);
-                            let now = posed[i].distance(posed[j]);
-                            assert!(
-                                now > 0. && now <= rest * 1.10,
-                                "{id} {name} {rest} -> {now}"
-                            );
-                        }
-                    }
-                }
             }
         }
     }
