@@ -19,11 +19,11 @@
 use crate::host::TradeOp;
 use crate::intent::Intent;
 use crate::item_view::{rarity_rgb, Card, TradeView, WareRow};
+use crate::item_icons::ItemIcons;
 use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Rows on one page of the table.
@@ -61,8 +61,7 @@ enum Pick {
 pub struct TradeUi {
     skin: UiSkin,
     dir: PathBuf,
-    looks: Option<ItemLooks>,
-    icons: BTreeMap<String, Option<String>>,
+    icons: ItemIcons,
     /// The vendor whose window is open (a quests.json person id).
     open: Option<String>,
     tab: Tab,
@@ -94,8 +93,7 @@ impl TradeUi {
         Ok(TradeUi {
             skin: UiSkin::load(ui_dir.join("skin.json"))?,
             dir: ui_dir.to_path_buf(),
-            looks,
-            icons: BTreeMap::new(),
+            icons: ItemIcons::new(ui_dir, looks),
             open: None,
             tab: Tab::Wares,
             page: 0,
@@ -184,29 +182,6 @@ impl TradeUi {
         took
     }
 
-    fn icon(&mut self, base: &str) -> Option<String> {
-        let dir = self.dir.clone();
-        let of_base = crate::item_view::base_of_icon(base);
-        let made = [base, of_base].map(|b| self.looks.as_ref().map(|l| l.item_icon(b)));
-        self.icons
-            .entry(base.to_string())
-            .or_insert_with(|| {
-                let own = format!("icons/items/{of_base}.webp");
-                let trophy = crate::item_view::trophy_icon(base);
-                crate::item_view::rune_icon(base)
-                    .into_iter()
-                    .chain(
-                        made.iter()
-                            .flatten()
-                            .filter_map(|m| m.strip_prefix("ui/").map(str::to_string)),
-                    )
-                    .chain(Some(own))
-                    .chain(trophy)
-                    .find(|p| dir.join(p).exists())
-            })
-            .clone()
-    }
-
     /// The hint over a vendor in reach while the window is shut.
     pub fn hint(&self, frame: &Frame, name: &str) {
         self.action_hint(frame, &self.key, &format!("Trade with {name}"));
@@ -215,13 +190,7 @@ impl TradeUi {
     /// The same position and key treatment for the current contextual action.
     pub fn action_hint(&self, frame: &Frame, key: &str, action: &str) {
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
-        let size = ui.size();
-        ui.label(
-            pos2(size.x * 0.5, size.y - 190.0),
-            Align2::CENTER_CENTER,
-            &format!("{key}  {action}"),
-            "tip",
-        );
+        crate::key_caps::prompt(&ui, key, action);
     }
 
     /// Draws the open window from `v`; returns the intents asked for.
@@ -233,11 +202,11 @@ impl TradeUi {
         let now = frame.time;
         // Icons first: the skin borrows the UI for the rest of the frame.
         let ware_icons: Vec<Option<String>> =
-            v.wares.iter().map(|w| self.icon(&w.card.icon)).collect();
+            v.wares.iter().map(|w| self.icons.of(&w.card.icon)).collect();
         let back_icons: Vec<Option<String>> =
-            v.buyback.iter().map(|w| self.icon(&w.card.icon)).collect();
+            v.buyback.iter().map(|w| self.icons.of(&w.card.icon)).collect();
         let cell_icons: Vec<Option<String>> = (v.cells.iter())
-            .map(|c| c.card.as_ref().and_then(|c| self.icon(&c.icon)))
+            .map(|c| c.card.as_ref().and_then(|c| self.icons.of(&c.icon)))
             .collect();
         let portrait = format!("img/portraits/vendors/{}.webp", v.vendor);
         let portrait = if self.dir.join(&portrait).is_file() {

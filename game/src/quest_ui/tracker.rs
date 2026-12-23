@@ -139,6 +139,7 @@ impl QuestUi {
         area: Option<Rect>,
     ) {
         self.progress.retain(|n| log.active.contains_key(&n.quest));
+        self.tracker_end = area.map_or(0., |a| a.top());
         if self.open() || log.active.is_empty() {
             return;
         }
@@ -222,6 +223,7 @@ impl QuestUi {
             }
             at.y = rect.bottom() + GAP;
         }
+        self.tracker_end = at.y;
         if let Some(id) = clicked {
             self.pages.toggle_tracking(id);
         }

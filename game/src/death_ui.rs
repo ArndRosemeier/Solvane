@@ -223,6 +223,10 @@ impl DeathUi {
             .map(|(_, lines)| lines.clone())
             .unwrap_or_default();
         lines.extend(recovery(host, p));
+        if p.kit.gravestone.is_none() && !host.rules().death_debt_applies(p.kit.level) {
+            let from = host.rules().death.xp_debt.from_level;
+            lines.push(format!("You keep your coin and experience. Graves begin at level {from}."));
+        }
         if host.in_party() {
             lines.push("A friend's resurrection can still raise you here.".into());
         }
