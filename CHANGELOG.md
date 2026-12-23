@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.803 (2026-12-23)
+
+Sixth round of the visual sweep: the wild places.
+
+- Marsh trees seen from afar show branches and leaves. They were a few huge dark cut-outs.
+- Moss on stone floors grows in soft patches with a thin green film round them, where it looked like camouflage paint. Ivy spreads over its wall and no longer climbs as one straight strip at the left corner (Engine 0.485).
+- The skulls of the Red-Briar fort and the gnoll palisades sit on their stakes, the crystals of the Star-Glass Thicket hold on to real branches, shelf fungi grow on the bark of logs and fallen giants, and the Crown-Scar's crystal stands in the bed of its pond.
+- Chalk blocks in the Suncoast walls no longer flicker where neighbours run into each other, nor do the iron straps of signposts.
+- Glowing veins in the wonder caves lie on the rock as drawn.
+- New slow checks, on request only, look for hanging and flickering things at every small place, wonder and natural place (docs/TESTING.md).
+
 ## 0.802 (2026-12-23)
 
 The last pieces of the new clothes and armour (#878).

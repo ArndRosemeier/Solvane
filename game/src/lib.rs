@@ -61,6 +61,8 @@ pub mod encounters;
 pub mod face;
 pub mod far_life;
 #[cfg(test)]
+mod faults;
+#[cfg(test)]
 mod flicker;
 pub mod front;
 pub mod fx;
