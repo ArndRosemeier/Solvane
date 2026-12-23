@@ -27,6 +27,12 @@ A new player's first minutes, played through and smoothed (#902).
   on the way into the world is eight times higher (Engine 0.503).
 - `SOLVANE_DEMO=newcomer` plays these minutes and takes a picture of each moment.
 
+The side walls of the towns are no longer blank (#880, engine 0.502).
+
+- Where a row of houses ends, the wall that shows has windows with shutters and flower boxes, some walled up again, corner stones and iron wall anchors. In Sylvaris it has pointed arches and slim half columns.
+- Temples have buttresses and a stone course under their high windows.
+- Ivy between two windows grows as a bush, not as a straight green ribbon up to the roof.
+
 ## 0.819 (2026-12-23)
 
 Halberds, spears, scythes and staves are carried like what they are (#879).
