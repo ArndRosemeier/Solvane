@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.801 (2026-12-23)
+
+The last pieces of the new clothes and armour (#878).
+
+- Plate has its own steel gauntlets with overlapping finger plates, arm pieces and a belt with steel plaques. Leather has a broad belt with two pouches, mail splinted arm pieces, robes a woven sash. Higher tiers and rare finds show them gilded.
+- Quilted sleeves under plate and mail: no bare skin at the elbow any more.
+- Belts ride on the hips. In a run their buckles and pouches followed the thighs and tore, on townsfolk too.
+- Armoured enemies wear the new pieces.
+- Plate, leather and mail push through each other less than before over all 20 bodies (`game/clipping-baseline.json` measured anew); robes a little more, where the sash lies on the skirt.
+
 ## 0.800 (2026-12-23)
 
 - Elves grow no beards. The creator offers them none, random elves and elf townsmen never get one, and an elf saved with a beard comes back clean-shaven (save format 10). The four elf beard models are gone, and elf men lose the beard shadow some skins had (#876).
