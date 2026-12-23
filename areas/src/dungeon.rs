@@ -1210,47 +1210,51 @@ impl Warren {
     /// meet rock (not where a narrow tunnel runs on inside a wider one) and
     /// not at a gate's end.
     pub fn frame_spots(&self) -> Vec<FrameSpot> {
+        let pieces: Vec<&PieceDef> = self.interior_pieces().collect();
+        crate::spread::map(&pieces, |d| self.frames_of(d)).concat()
+    }
+
+    /// Those of one tunnel.
+    fn frames_of(&self, d: &PieceDef) -> Vec<FrameSpot> {
         let mut out = vec![];
-        for d in self.interior_pieces() {
-            let PieceKind::Tunnel {
-                points,
-                width_m,
-                height_m,
-                widths,
-                heights,
-                ..
-            } = &d.kind
-            else {
+        let PieceKind::Tunnel {
+            points,
+            width_m,
+            height_m,
+            widths,
+            heights,
+            ..
+        } = &d.kind
+        else {
+            return out;
+        };
+        for (c, ux, uz, i, t) in frame_stops(points) {
+            let width_m = tunnel_profile(widths, *width_m, i, t);
+            let height_m = tunnel_profile(heights, *height_m, i, t);
+            let near_gate = self.file.gates.iter().any(|g| {
+                [&g.outside, &g.inside].iter().any(|e| {
+                    flat::dist(e.at, c) < FRAME_OFF_GATE_M && (e.at[1] - c[1]).abs() < 4.0
+                })
+            });
+            if near_gate {
                 continue;
-            };
-            for (c, ux, uz, i, t) in frame_stops(points) {
-                let width_m = tunnel_profile(widths, *width_m, i, t);
-                let height_m = tunnel_profile(heights, *height_m, i, t);
-                let near_gate = self.file.gates.iter().any(|g| {
-                    [&g.outside, &g.inside].iter().any(|e| {
-                        flat::dist(e.at, c) < FRAME_OFF_GATE_M && (e.at[1] - c[1]).abs() < 4.0
-                    })
+            }
+            // Both posts in rock a little outside the tunnel's width.
+            let r = width_m * 0.5 + 0.6;
+            let posts_in_rock = [-1.0f32, 1.0].iter().all(|side| {
+                self.open([c[0] - uz * side * r, c[1] + 1.2, c[2] + ux * side * r]) <= 0.0
+            });
+            // Reject openings before the much costlier vertical search.
+            if !posts_in_rock {
+                continue;
+            }
+            if let Some(floor) = self.floor_below([c[0], c[1] + 1.5, c[2]], 4.0) {
+                out.push(FrameSpot {
+                    at: [c[0], floor, c[2]],
+                    yaw_deg: flat::yaw_of([ux, uz]),
+                    width_m,
+                    height_m,
                 });
-                if near_gate {
-                    continue;
-                }
-                // Both posts in rock a little outside the tunnel's width.
-                let r = width_m * 0.5 + 0.6;
-                let posts_in_rock = [-1.0f32, 1.0].iter().all(|side| {
-                    self.open([c[0] - uz * side * r, c[1] + 1.2, c[2] + ux * side * r]) <= 0.0
-                });
-                // Reject openings before the much costlier vertical search.
-                if !posts_in_rock {
-                    continue;
-                }
-                if let Some(floor) = self.floor_below([c[0], c[1] + 1.5, c[2]], 4.0) {
-                    out.push(FrameSpot {
-                        at: [c[0], floor, c[2]],
-                        yaw_deg: flat::yaw_of([ux, uz]),
-                        width_m,
-                        height_m,
-                    });
-                }
             }
         }
         out
