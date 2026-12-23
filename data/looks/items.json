@@ -1,5 +1,5 @@
 {
-  "about": "What items look like (alpha plan: item base + tier -> model + material row). Held items: an AssetGenerator model per base (`<model>_t<tier>.glb`: weapons `weapon_*` from AssetGenerator tools/weapons/kit.py, bard instruments `instrument_*` from tools/weapons/instruments.py) carrying grip marks (grip, grip2, sheath, tip, nock, strap, mouth, chin; see AssetGenerator assetkit/marks.py); `props` are held things with no item base (inn bards' instruments); tiers without a built model use the nearest built one. Armour: Actors garments on the character per weight and slot, coloured by the tier's material (items.json `tiers`); garments under the chest piece come first. Empty slots wear `base_outfit`. Icons: one per base (ui/icons/items/<base>.webp) and one per ability (ui/icons/abilities/<class>/<id>.webp), prompts in tools/icons/. Read by game/src/items_look.rs.",
+  "about": "What items look like (alpha plan: item base + tier -> model + material row). Held items: a model per base and metal (`<model>_t<tier>.glb`: weapons `weapon_*` from tools/items/drawn, bard instruments `instrument_*` from AssetGenerator tools/weapons/instruments.py) carrying grip marks (grip, grip2, sheath, tip, nock, strap, mouth, chin; see AssetGenerator assetkit/marks.py); `props` are held things with no item base (inn bards' instruments); tiers without a built model use the nearest built one. Armour: Actors garments on the character per weight and slot, coloured by the tier's material (items.json `tiers`); garments under the chest piece come first. Empty slots wear `base_outfit`. Icons: one per base (ui/icons/items/<base>.webp), for weapons and shields also one per metal (<base>_t<tier>.webp, tools/icons/render_item_icons.py), and one per ability (ui/icons/abilities/<class>/<id>.webp), prompts in tools/icons/. Read by game/src/items_look.rs.",
   "enchantments": {
     "note": "The rolled seed selects a matched dye and edging. An aspect can bind the colours to its tradition. Seeker replaces decorative light on the local weapon.",
     "dyes": [
@@ -31,105 +31,131 @@
     "bases": {
       "sword_1h": {
         "model": "weapon_short_sword",
-        "extra_tiers": [3]
+        "extra_tiers": [3, 4, 5, 6]
       },
       "longsword_1h": {
         "model": "weapon_longsword",
-        "extra_tiers": [3]
+        "extra_tiers": [3, 4, 5, 6]
       },
       "axe_1h": {
         "model": "weapon_hand_axe",
-        "extra_tiers": [3]
+        "extra_tiers": [3, 4, 5, 6]
       },
       "mace_1h": {
-        "model": "weapon_mace"
+        "model": "weapon_mace",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "hammer_1h": {
         "model": "weapon_warhammer",
-        "extra_tiers": [3]
+        "extra_tiers": [3, 4, 5, 6]
       },
       "dagger": {
-        "model": "weapon_dirk"
+        "model": "weapon_dirk",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "rapier": {
-        "model": "weapon_rapier"
+        "model": "weapon_rapier",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "scimitar": {
-        "model": "weapon_scimitar"
+        "model": "weapon_scimitar",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "club": {
-        "model": "weapon_club"
+        "model": "weapon_club",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "wand": {
-        "model": "weapon_wand"
+        "model": "weapon_wand",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "scepter": {
-        "model": "weapon_scepter"
+        "model": "weapon_scepter",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "tonfa": {
-        "model": "weapon_tonfa"
+        "model": "weapon_tonfa",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "greatsword": {
         "model": "weapon_greatsword",
-        "extra_tiers": [3]
+        "extra_tiers": [3, 4, 5, 6]
       },
       "greataxe": {
-        "model": "weapon_greataxe"
+        "model": "weapon_greataxe",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "maul": {
-        "model": "weapon_maul"
+        "model": "weapon_maul",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "spear": {
-        "model": "weapon_spear"
+        "model": "weapon_spear",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "polearm": {
-        "model": "weapon_halberd"
+        "model": "weapon_halberd",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "scythe": {
-        "model": "weapon_scythe"
+        "model": "weapon_scythe",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "staff": {
-        "model": "weapon_staff"
+        "model": "weapon_staff",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "quarterstaff": {
-        "model": "weapon_quarterstaff"
+        "model": "weapon_quarterstaff",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "fist_wraps": {
-        "model": "weapon_fist_wrap"
+        "model": "weapon_fist_wrap",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "longbow": {
-        "model": "weapon_longbow"
+        "model": "weapon_longbow",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "recurve": {
-        "model": "weapon_recurve"
+        "model": "weapon_recurve",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "crossbow": {
-        "model": "weapon_crossbow"
+        "model": "weapon_crossbow",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "light_crossbow": {
-        "model": "weapon_light_crossbow"
+        "model": "weapon_light_crossbow",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "throwing_knives": {
-        "model": "weapon_throwing_knife"
+        "model": "weapon_throwing_knife",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "throwing_axes": {
-        "model": "weapon_throwing_axe"
+        "model": "weapon_throwing_axe",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "shuriken": {
-        "model": "weapon_shuriken"
+        "model": "weapon_shuriken",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "buckler": {
-        "model": "weapon_buckler"
+        "model": "weapon_buckler",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "kite_shield": {
         "model": "weapon_kite_shield",
-        "extra_tiers": [3]
+        "extra_tiers": [3, 4, 5, 6]
       },
       "tower_shield": {
-        "model": "weapon_tower_shield"
+        "model": "weapon_tower_shield",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "hand_torch": {
-        "model": "weapon_hand_torch"
+        "model": "weapon_hand_torch",
+        "extra_tiers": [3, 4, 5, 6]
       },
       "lute": {
         "model": "instrument_lute"

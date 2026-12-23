@@ -33,6 +33,8 @@ use std::sync::Arc;
 /// A held item's model: its parts and its marks (weapon space).
 pub struct HeldModel {
     pub parts: Vec<Mesh>,
+    /// Which parts are metal: only those take an enchantment's sheen.
+    pub(crate) metal: Vec<bool>,
     pub marks: BTreeMap<String, GripMark>,
 }
 
@@ -189,11 +191,32 @@ pub struct Held {
     shown: Vec<(u8, ItemId, bool, Vec<EntityId>)>,
 }
 
+/// Whether most of a part's surface is metal, by its own map (a blade, not its grip).
+fn mostly_metal(part: &Mesh) -> bool {
+    let factor = part.surface_material().metallic;
+    let Some(orm) = part.material_maps().and_then(|m| m.orm.as_ref()) else {
+        return factor > 0.5;
+    };
+    let texels = orm.rgba.texels();
+    let at = |v: f32, side: u32| ((v.rem_euclid(1.0) * side as f32) as usize).min(side as usize - 1);
+    let mesh = part.build();
+    let sum: f32 = mesh
+        .uvs
+        .iter()
+        .map(|[u, v]| {
+            let texel = at(*v, orm.height) * orm.width as usize + at(*u, orm.width);
+            f32::from(texels[texel * 4 + 2]) / 255.0
+        })
+        .sum();
+    factor * sum > 0.5 * mesh.uvs.len() as f32
+}
+
 /// Reads a held item's model and its marks (file work: not for the main thread).
-pub(crate) fn read_model(root: &Path, file: &str) -> Result<HeldModel, String> {
+pub fn read_model(root: &Path, file: &str) -> Result<HeldModel, String> {
     let path = root.join(file);
     let scene = crate::material_assets::scene(&path, root).map_err(|e| e.to_string())?;
     Ok(HeldModel {
+        metal: scene.parts.iter().map(mostly_metal).collect(),
         parts: scene.parts,
         marks: read_marks(&path).map_err(|e| e.to_string())?,
     })
@@ -382,9 +405,9 @@ impl Held {
                 continue;
             };
             let mut parts = vec![];
-            for mesh in &m.parts {
+            for (mesh, metal) in m.parts.iter().zip(&m.metal) {
                 let mut part = mesh.clone();
-                if active {
+                if active && *metal {
                     self.glimmer
                         .finish(rules, &self.looks.enchantments, item, &mut part);
                 }

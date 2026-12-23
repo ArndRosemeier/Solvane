@@ -1,8 +1,8 @@
 {
   "name": "Marked",
   "layers": [
-    {"phase": "impact", "at": "target_top", "offset": [0, 0.3, 0], "duration": 0.4, "fade_in": 0.04, "fade_out": 0.2, "kind": "sigil", "shape": "polygon", "sides": 4, "step": 2, "radius": [0.6, 0.24], "width": 0.01, "color": "#ff7a5a", "glow": [2.6, 0.6], "spin": 0.4, "plane": "facing"},
-    {"phase": "status", "at": "target_top", "offset": [0, 0.3, 0], "fade_in": 0.2, "fade_out": 0.2, "kind": "sigil", "shape": "polygon", "sides": 4, "step": 2, "radius": [0.16, 0.16], "width": 0.008, "color": "#ff6a4a", "glow": [1.6, 1.6], "spin": 0.15, "plane": "facing"},
-    {"phase": "status", "at": "target_feet", "offset": [0, 0.05, 0], "fade_in": 0.2, "fade_out": 0.2, "kind": "sigil", "shape": "ring", "sides": 6, "step": 2, "radius": [0.55, 0.55], "width": 0.008, "color": "#ff7050", "glow": [0.9, 0.9]}
+    {"phase": "impact", "at": "target_top", "offset": [0, 0.35, 0], "duration": 0.6, "fade_in": 0.2, "fade_out": 0.2, "kind": "sigil", "shape": "seal", "art": "mark", "radius": [0.8, 0.3], "color": "#ff7a5a", "glow": [2.6, 2.0], "spin": 0.1, "plane": "facing"},
+    {"phase": "status", "at": "target_top", "offset": [0, 0.35, 0], "fade_in": 0.5, "fade_out": 0.2, "kind": "sigil", "shape": "seal", "art": "mark", "radius": [0.24, 0.24], "color": "#ff6a4a", "glow": [2.2, 2.2], "spin": 0.0, "plane": "facing"},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.04, 0], "fade_in": 0.7, "fade_out": 0.5, "kind": "sigil", "shape": "seal", "art": "mark", "radius": [0.8, 0.8], "color": "#ff7050", "glow": [1.4, 1.4], "spin": 0.015, "drape": 0.4}
   ]
 }
