@@ -25,7 +25,7 @@ screen once.
 | Page | Settings | Engine |
 | --- | --- | --- |
 | Display | Full screen (default) / window (also Ctrl+Enter), vertical sync; live window size, 3D size, fps | `set_fullscreen`, `set_vsync` |
-| Graphics | Quality (Low..Ultra), TAA, render scale 50-100 %, automatic resolution (hold off/30/60/90/120/144 fps, default 60), lowest render scale (default 80 %) | `set_quality`, `set_taa`, `set_render_scale`, `set_target_fps`, `set_min_render_scale` |
+| Graphics | Quality (Low..Ultra), TAA, render scale 50-100 %, automatic resolution (hold off/30/60/90/120/144 fps, default 60), lowest render scale (default 80 %), stored ground (default on, about 225 MB of video memory) | `set_quality`, `set_taa`, `set_render_scale`, `set_target_fps`, `set_min_render_scale`, `set_ground_store` |
 | Sound | Master, Music (soundtrack), Bard songs, Effects, Ambience, Interface | master + bus volumes, per-voice levels |
 | Controls | Mouse look speed, invert mouse, every key (click, then press a key; a key already used swaps) | game input |
 | Interface | Damage and healing numbers, frame rate in the corner, onboarding tips for all characters | |
