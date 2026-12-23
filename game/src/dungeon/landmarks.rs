@@ -19,8 +19,11 @@ mod foundry;
 pub(super) mod fang;
 mod finish;
 pub(crate) use finish::carved as pale_stone;
+mod hewn;
+mod quarry;
 mod relics;
 mod roots;
+mod undercroft;
 mod water_clock;
 
 use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
@@ -134,6 +137,10 @@ pub enum EntranceStyle {
     Root,
     Sluice,
     Serpent,
+    /// An open pit: its stone, engines and stair ([`quarry`]).
+    Quarry,
+    /// Under a living town, by ladders ([`undercroft`]).
+    Undercroft,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -159,10 +166,15 @@ pub(super) fn prepare(
     for s in &looks.landmarks {
         groups.entry(s.form).or_default().push(s.pose(w)?);
     }
+    match looks.entrance_style {
+        EntranceStyle::Quarry => quarry::prepare(w, batches, lamps, solids)?,
+        EntranceStyle::Undercroft => undercroft::prepare(w, batches, lamps, solids)?,
+        _ => {}
+    }
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
         let form = match looks.entrance_style {
-            EntranceStyle::Serpent => continue,
+            EntranceStyle::Serpent | EntranceStyle::Quarry | EntranceStyle::Undercroft => continue,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
             EntranceStyle::Processional if i == 0 => Form::Sunrise,

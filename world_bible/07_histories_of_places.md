@@ -137,6 +137,21 @@ Valenport governed itself after that, through the Admiralty, the guild halls and
 
 > The Admiralty's own history says the city was never taken in seven thousand years. That is true if you do not count the sea. The sea took it once and handed it back.
 
+### The Undercroft Cisterns {#undercroft_cisterns}
+*The drowned lower ward of Concord Valenport · under the harbour wards · sealed about 40 AS, never quite*
+
+When the surge of Year 0 went out again, the lower ward of Valenport was full of silt to the first-floor sills. There were not enough hands left in the city to dig it out, and there was a winter coming, so the survivors did what tired people do. They bricked up the doors, threw brick vaults across the streets from cornice to cornice, and built their new houses on top. The Undercroft is what they covered. Quay Street still has its house numbers. The baths still have their tiles. On the drowned market a stall is still set out, and nobody I have asked will tell me who dusts it.
+
+The great cistern is older than any of it. The Concord dug it to hold the water of the Long Aqueduct, and the masons, who were paid by the column, held up its vaults with sixteen columns taken from sixteen older buildings, no two of a height and no two capitals alike. A single shaft in the middle bay lets the daylight in. The city drew from it until about 230 AS, when the last keeper retired and was not replaced. He had said for years that the water was perfectly good and that it was what settled that worried him.
+
+Below the street is the First Ossuary. The dead of the lower ward were carried there by the grave-wardens of the Dawnwarden, a shelf for every street, so that neighbours should lie by neighbours. The first of the wardens swore an oath to keep them in order. It did not occur to anyone to put an end date in it. At the far end of the nave is the King's Ward, where Aurel the Fourth, last of the Valen Kings, sat down on the night of the surge and said that he would go up when everyone else had. The water round his chair has never drained, although it stands well above the sea.
+
+The smugglers came back for the wharf. The old low-tide harbour has a water gate of its own under the sea-wall, and since the 590s a quartermaster named Mags has run it by the book. The Admiralty knows. The Admiralty has counted eleven casks in every twelve for years.
+
+Three ladders go down: the harbour drain, which is the one for beginners, the Cutlers' grate, and the bone-hatch by the Basilica, which is barred from below.
+
+> In the bakehouse on Quay Street the ovens are cold and the counter is swept, and there was a loaf on it when I was there. I did not touch it. It was fresh.
+
 ### The Lighthouse of Solarius {#lighthouse_of_solarius}
 *On the Grand Sea-Wall · Concord stone, re-lit about 212 AS · kept by the Dawn-Watch*
 
@@ -456,6 +471,21 @@ The pillar is contested ground now. The Iron-Tusk clans say it marks their grazi
 There is water near the pillar, hidden between the stones, which the caravans know and the war-bands guard. The route to it is one of the steppe's oldest secrets and one of its least kept.
 
 > The giants' sigils on the fallen drums include one nobody has identified, a circle with seven marks inside it. A Kraghold scholar told me it was a count. "Of what?" I asked. "Of the times it has fallen," she said, and would say no more.
+
+### The Quarry of Ur-Korrath {#ur_korrath places=quarry_of_ur_korrath}
+*Where the monoliths of the steppe were cut · First Sculpting · held by Blood-Fang exiles*
+
+Every standing stone on the Bloodsteppe came out of one hole. Ur-Korrath lies three hundred metres west of the Shattered Pillar, an open pit in four benches of nine metres each, which is a comfortable step if you are a giant with a crane. The Stoneborn cut downwards for as long as the First Sculpting lasted, and when the surface stone ran out they went in under the north face and left square pillars standing to hold up the hill. You can still count the days in the pick marks.
+
+The last stone never left. It lies on the floor of the pit on its rollers, finished, lettered and inlaid with bronze, pointing at the haul road. Nobody knows why they stopped. In the hall where it was split from the rock there is an instruction to the masons, in giant-script a metre high: cut one for the storm, cut one for the sea, cut the last for whoever comes after, and leave it lying. The clans of Grom-Vash have never agreed on who came after.
+
+The Blood-Fang exiles took the quarry in the 590s, and put thralls into it to break the last stone up for its bronze. They have got through about a third. Their overseer keeps a tally by the door of the lower hall, and it is the most honest document I have seen on the steppe, because he does not understand what it says about him. The galleries below his hall are left to the cyclopes, who like the ceilings.
+
+Under the cyclopes there is a natural cave that the giants broke into and then walled off from their side. The exiles opened it. It is called the Grey Court now, for the people standing in it. A basilisk went down there from Bone-Cairn Ridge at some time in the Centuries of Ash, and it has not needed to come up.
+
+There is a second way out, west of the pit: a stair with treads a metre high, cut for its owners, with a ramp down one side that they must have made for their children, or their dogs, or us.
+
+> A quarryman in Kraghold told me the giants never wasted a stone. I described the one on the rollers. He was quiet for some time. "Then it isn't waste," he said.
 
 ### Bone-Cairn Ridge {#bone_cairn_ridge}
 *A ridge of hunters' cairns on the Bloodsteppe · basilisk ground*

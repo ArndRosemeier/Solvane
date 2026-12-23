@@ -95,6 +95,14 @@ pub struct DungeonLooks {
     pub stone: Option<Color>,
 }
 
+impl DungeonLooks {
+    /// Castings to make for it, named one by one or built by its style.
+    fn has_set_pieces(&self) -> bool {
+        use landmarks::EntranceStyle::{Quarry, Undercroft};
+        !self.landmarks.is_empty() || matches!(self.entrance_style, Quarry | Undercroft)
+    }
+}
+
 /// A dungeon's dressing: the prop models, which of them the rules use
 /// (a torch at each tunnel light, a brazier at each chamber light, a frame
 /// across the tunnels), and the pieces placed by hand.
@@ -831,7 +839,7 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
-        if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
+        if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
         }
         let current = if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {

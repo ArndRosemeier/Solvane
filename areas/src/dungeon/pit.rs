@@ -145,7 +145,7 @@ impl Pit {
             y += bench.rise_m * (d / BATTER_M).min(1.);
             foot += bench.tread_m;
         }
-        if out > foot {
+        if out > self.reach()[0] - self.half_m[0] {
             y = ground;
         }
         for b in &self.blocks {
@@ -220,6 +220,11 @@ mod tests {
         assert_eq!(p.height(56., 0., 40.), 40., "the land beyond the rim");
         assert_eq!(p.height(50., 0., 22.), 22., "a bench ends where the land is lower");
         assert_eq!(p.height(0., 0., 40.), 17., "the block left standing");
+        // No strip of uncut land is left between a bench and the wall behind it.
+        for i in 0..240 {
+            let (at, z) = (30. + i as f32 * 0.1, i as f32 * 0.1 - 12.);
+            assert!(p.height(at, z, 40.) <= 28., "land stands in the pit at {at} {z}");
+        }
         assert!((p.height(-5., 22., 40.) - 14.5).abs() < 0.01, "the road");
         assert!(p.lane(-5., 22.) && !p.lane(0., 0.));
         assert!(p.covers(53., 0., 0.) && !p.covers(56., 0., 0.));
