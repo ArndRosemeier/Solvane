@@ -4,11 +4,11 @@
 //! the player's own base comes back the same way. Only the drawn body
 //! changes: the walker keeps the player's real size.
 
-use crate::bodies::{player_rig_as, PlayerRig};
+use crate::bodies::{player_rig_as, Arms, PlayerRig};
 use crate::character::Base;
 use crate::clips::ClipBook;
 use engine::prelude::*;
-use solvane_rules::data::{Ability, WeaponStyle};
+use solvane_rules::data::Ability;
 use solvane_rules::save::Look;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
@@ -47,9 +47,7 @@ pub struct Made {
 pub struct IllusionBody {
     root: PathBuf,
     book: ClipBook,
-    style: WeaponStyle,
-    /// A bow class's close-arms style ([`player_rig_as`]).
-    close: Option<WeaponStyle>,
+    arms: Arms,
     abilities: Vec<Ability>,
     look: Look,
     own: String,
@@ -63,7 +61,7 @@ impl IllusionBody {
     pub fn new(
         root: PathBuf,
         book: ClipBook,
-        weapon: &solvane_rules::data::WeaponDef,
+        arms: Arms,
         abilities: Vec<Ability>,
         own: String,
         look: Look,
@@ -71,8 +69,7 @@ impl IllusionBody {
         Self {
             root,
             book,
-            style: weapon.style,
-            close: weapon.close.as_ref().map(|c| c.style),
+            arms,
             abilities,
             look,
             shown: own.clone(),
@@ -109,7 +106,7 @@ impl IllusionBody {
     }
 
     fn start(&mut self, people: String) {
-        let (root, book, style, close) = (self.root.clone(), self.book.clone(), self.style, self.close);
+        let (root, book, arms) = (self.root.clone(), self.book.clone(), self.arms.clone());
         let (abilities, look) = (self.abilities.clone(), self.look.clone());
         let own = self.own.clone();
         let p = people.clone();
@@ -118,7 +115,7 @@ impl IllusionBody {
             let made = (|| -> EngineResult<Made> {
                 let base = Base::find(&root, &p, look.body)?;
                 let look = if p == own { look } else { illusion_look(&base, &look) };
-                let rig = player_rig_as(&root, &book, style, close, &abilities, Some((&base, &look)))?;
+                let rig = player_rig_as(&root, &book, &arms, &abilities, Some((&base, &look)))?;
                 Ok(Made {
                     rig,
                     scale: base.scale(&look),
@@ -163,10 +160,11 @@ mod tests {
                 eye_colour: None,
             })
         };
+        let arms = Arms::of(rules, &book, &class.id).unwrap();
         let mut ib = IllusionBody::new(
             root.to_path_buf(),
             book,
-            &class.weapon,
+            arms,
             class.abilities.clone(),
             "human".into(),
             look,

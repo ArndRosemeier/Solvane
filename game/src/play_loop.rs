@@ -300,7 +300,6 @@ pub(super) struct PlayLoop {
     pub(super) states_seen: BTreeSet<String>,
     pub(super) stepped_out: u32,
     pub(super) steps: u32,
-    pub(super) style_holds: Option<solvane_game::clips::StyleHolds>,
     pub(super) summon_demo: bool,
     pub(super) summoning: Option<pets::SummonDemo>,
     pub(super) swim_check: Option<solvane_game::swim_check::SwimCheck>,
@@ -3707,7 +3706,7 @@ impl PlayLoop {
             ref mut inv_ui, ref mut items_check, mut lens_on, ref mut lights_ab,
             ref mut outfit_looks, paused, ref mut persona, pet_demo, ref mut quest_check,
             quest_demo, ref mut quest_ui, ref mut rig, rules, shot_view, ref mut spells,
-            ref mut style_holds, ref mut summoning, ref mut trade_check, trade_demo,
+            ref mut summoning, ref mut trade_check, trade_demo,
             ref mut wardrobe, who, .. } = *self;
         let Tick { me, .. } = *t;
         let IntentsOut { chatting, frozen, .. } = *intents_out;
@@ -3770,7 +3769,8 @@ impl PlayLoop {
             world.report("belt_lantern", belt_lantern.lit());
         }
         if let (Some(h), Some(player)) = (in_hand.as_mut(), host.player(who)) {
-            let holds = rig.holds_now(style_holds.as_ref(), host.fight().fights_close(player.unit));
+            rig.take_up(world, me, solvane_game::held::kind_in_hand(&host, player))?;
+            let holds = rig.holds_now(host.fight().fights_close(player.unit));
             h.sync(world, me, &rig.model, &host, player, holds)?;
         }
         // SOLVANE_VIEW=turn,pitch holds the camera turned and tilted (sky shots).

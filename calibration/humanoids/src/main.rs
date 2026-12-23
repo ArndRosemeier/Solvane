@@ -5,6 +5,7 @@
 //! `HUMANOIDS_FACTION=<factions.json id>` (default `cliff_bandits`).
 //! `HUMANOIDS_ACT=attack` swings every second; `death` falls; a camp-life
 //! act (`sit`, `talk`, `watch`, ...) plays that act; default stands idle.
+//! `HUMANOIDS_SPEED=<m/s>` has them walk or run on the spot.
 //! `HUMANOIDS_VIEW=close` goes near the first three.
 use engine::prelude::*;
 use solvane_game::bodies::CreatureModels;
@@ -32,6 +33,7 @@ fn main() -> EngineResult<()> {
             .and_then(|v| v.parse().ok())
             .unwrap_or(d)
     };
+    let pace = num("HUMANOIDS_SPEED", 0.0);
     let (yaw, pitch) = (num("HUMANOIDS_YAW", 90.0), num("HUMANOIDS_PITCH", 6.0));
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root.join("../data")).map_err(bad)?));
@@ -87,7 +89,7 @@ fn main() -> EngineResult<()> {
             world.report("looks", n);
         }
         for (e, id) in &bodies {
-            world.set_anim_value(*e, "speed", 0.0)?;
+            world.set_anim_value(*e, "speed", pace)?;
             match act.as_str() {
                 "attack" => {
                     if (frame.time % 1.6) < frame.dt {

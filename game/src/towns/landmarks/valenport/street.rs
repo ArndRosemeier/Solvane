@@ -2,7 +2,7 @@
 //! market road. All three batches are prepared once by the town worker.
 use super::{add_box, add_box_on_wall, beam, chalk, compass, gold, offset, quad, Art};
 use engine::prelude::*;
-use engine::settlement::building::{house_shape, WallSide};
+use engine::settlement::building::{house_shape_in, WallSide};
 use engine::settlement::town::{dist_to_line, BuildingKind, TownPlan};
 use solvane_base::flat;
 
@@ -56,7 +56,7 @@ pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent,
         {
             continue;
         }
-        let shape = house_shape(b);
+        let shape = house_shape_in(plan, b);
         let Some(g) = shape.storeys.first() else {
             continue;
         };
