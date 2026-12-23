@@ -34,6 +34,7 @@ mod cyclic;
 mod delves;
 mod excavation;
 mod flood;
+mod form;
 mod hollows;
 pub mod layout;
 mod validate;
@@ -42,6 +43,9 @@ use solvane_base::ease::s_curve;
 use solvane_base::flat::{self, Turn};
 use std::cell::{Cell, RefCell};
 pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
+pub use form::{
+    Aisles, Build, Ledge, Plan, RockForm, RockKind, Roof, RoomForm, Section, WayForm,
+};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
 pub use delves::{
     wall_lever, LeverMount, LEVER_PIVOT_M,
@@ -94,6 +98,9 @@ pub struct WarrenFile {
     /// Named wall and floor finish from the ground palette. Omit for natural rock.
     #[serde(default)]
     pub lining: Option<String>,
+    /// How its rooms and passages are built; left out, as natural caves.
+    #[serde(default)]
+    pub build: Build,
     /// Opt in to room-local populations. Extra lookout pairs can see one another.
     #[serde(default)]
     pub lookouts: Option<Vec<[String; 2]>>,
@@ -206,6 +213,30 @@ pub struct PieceDef {
     pub id: String,
     #[serde(flatten)]
     pub kind: PieceKind,
+    /// Where it differs from the place's own [`Build`]: a room's plan and roof,
+    /// a passage's section, the rock, the stone it is lined with.
+    #[serde(default)]
+    pub form: Option<RoomForm>,
+    #[serde(default)]
+    pub way: Option<WayForm>,
+    #[serde(default)]
+    pub rock: Option<RockForm>,
+    #[serde(default)]
+    pub lining: Option<String>,
+}
+
+impl PieceDef {
+    /// A piece built as its place is.
+    pub fn new(id: impl Into<String>, kind: PieceKind) -> Self {
+        PieceDef {
+            id: id.into(),
+            kind,
+            form: None,
+            way: None,
+            rock: None,
+            lining: None,
+        }
+    }
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -410,6 +441,9 @@ impl std::error::Error for WarrenError {}
 #[derive(Clone, Debug)]
 struct Piece {
     kind: PieceKind,
+    form: RoomForm,
+    way: WayForm,
+    cut_in: RockForm,
     min: [f32; 3],
     max: [f32; 3],
     /// Whether it opens to the sky (shafts and cuts).
@@ -423,6 +457,7 @@ struct Piece {
 /// there), and the pillars of hard rock left standing in a chamber.
 #[derive(Clone, Debug, Default)]
 struct Dig {
+    cut_in: RockForm,
     /// The rock round the piece, and the rock of its pillars.
     rock: Rock,
     pillar_rock: Rock,
@@ -534,13 +569,16 @@ impl Warren {
         let mut max = [f32::MIN; 3];
         for d in &file.pieces {
             let (lo, hi, open_top) =
-                bounds(&d.kind).map_err(|e| WarrenError(format!("{}: {e}", d.id)))?;
+                bounds(d, &file.build).map_err(|e| WarrenError(format!("{}: {e}", d.id)))?;
             for k in 0..3 {
                 min[k] = min[k].min(lo[k]);
                 max[k] = max[k].max(hi[k]);
             }
             pieces.push(Piece {
                 kind: d.kind.clone(),
+                form: d.form.as_ref().unwrap_or(&file.build.room).clone(),
+                way: d.way.unwrap_or(file.build.way),
+                cut_in: d.rock.unwrap_or(file.build.rock),
                 min: lo,
                 max: hi,
                 open_top,
@@ -556,7 +594,8 @@ impl Warren {
             .flatten()
             .collect();
         for (pc, d) in pieces.iter_mut().zip(&file.pieces) {
-            pc.dig = dig_for(&d.kind, file.seed, &d.id, &ends);
+            pc.dig = dig_for(&d.kind, &pc.form, file.seed, &d.id, &ends);
+            pc.dig.cut_in = pc.cut_in;
             pc.dig.rock = Rock::new(match d.kind {
                 PieceKind::Cut { .. } => file.seed ^ 0x3c,
                 _ => file.seed,
@@ -598,6 +637,20 @@ impl Warren {
     /// The box holding every carved piece: (x, y, z) min and max.
     pub fn bounds(&self) -> ([f32; 3], [f32; 3]) {
         (self.min, self.max)
+    }
+
+    /// What it is lined with, by name, and where: the whole place first, then
+    /// each piece with a stone of its own (the last box that holds a point wins).
+    pub fn linings(&self) -> Vec<(&str, [f32; 3], [f32; 3])> {
+        let whole = self.file.lining.as_deref().map(|name| (name, self.min, self.max));
+        let own = self.file.pieces.iter().zip(&self.pieces).filter_map(|(d, pc)| {
+            let mut max = pc.max;
+            if let (PieceKind::Chamber { at, size, .. }, true) = (&d.kind, pc.open_top) {
+                max[1] = at[1] + size[1] + PAD_M;
+            }
+            Some((d.lining.as_deref()?, pc.min, max))
+        });
+        whole.into_iter().chain(own).collect()
     }
 
     /// Whether (x, z) lies over the warren (or its site).
@@ -1324,13 +1377,17 @@ impl Warren {
                         out.push(format!("{}: unsupported open court", d.id));
                     }
                 }
+                PieceKind::Chamber { .. } if pc.open_top => {}
                 PieceKind::Chamber {
                     at,
                     size,
                     yaw_deg,
                     lobes,
                     ..
-                } => chamber_problems(&d.id, *at, *size, *yaw_deg, lobes, &height, &mut out),
+                } => {
+                    let form = (&d.id[..], pc.form.plan);
+                    chamber_problems(form, *at, *size, *yaw_deg, lobes, &height, &mut out)
+                }
                 PieceKind::Shaft {
                     at,
                     radius_m,
@@ -1355,7 +1412,6 @@ impl Warren {
                 }
                 PieceKind::Cut { .. } => {}
             }
-            let _ = pc.open_top;
         }
         for g in &self.file.gates {
             for (name, end) in [("outside", g.outside), ("inside", g.inside)] {
@@ -1493,7 +1549,7 @@ fn tunnel_problems(
 
 /// A chamber's headroom and rock cover, for its main dome and each lobe.
 fn chamber_problems(
-    id: &str,
+    (id, plan): (&str, Plan),
     at: [f32; 3],
     size: [f32; 3],
     yaw_deg: f32,
@@ -1507,9 +1563,11 @@ fn chamber_problems(
             out.push(format!("{id}: {} m high, at least {MIN_HEADROOM_M}", size[1]));
         }
         let (dx, dz) = chamber_to_map(yaw_deg, mid);
+        // A square room's roof goes on into its corners.
+        let far = plan.reach(size[0], size[2]) / size[0].max(size[2]) * 0.7;
         let ground = [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)]
             .iter()
-            .map(|(u, v)| height(at[0] + dx + u * size[0] * 0.7, at[2] + dz + v * size[2] * 0.7))
+            .map(|(u, v)| height(at[0] + dx + u * size[0] * far, at[2] + dz + v * size[2] * far))
             .fold(f32::MAX, f32::min);
         if ground - (at[1] + size[1]) < MIN_COVER_M {
             out.push(format!(
@@ -1545,7 +1603,11 @@ fn seg_t(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> (f32, f32) {
 }
 
 /// The box a piece carves (with room for its noise) and whether it opens to the sky.
-pub(crate) fn bounds(k: &PieceKind) -> Result<([f32; 3], [f32; 3], bool), String> {
+pub(crate) fn bounds(
+    d: &PieceDef,
+    build: &Build,
+) -> Result<([f32; 3], [f32; 3], bool), String> {
+    let form = d.form.as_ref().unwrap_or(&build.room);
     let mut lo = [f32::MAX; 3];
     let mut hi = [f32::MIN; 3];
     let mut grow = |p: [f32; 3], r: [f32; 3]| {
@@ -1554,7 +1616,7 @@ pub(crate) fn bounds(k: &PieceKind) -> Result<([f32; 3], [f32; 3], bool), String
             hi[i] = hi[i].max(p[i] + r[i]);
         }
     };
-    let open_top = match k {
+    let open_top = match &d.kind {
         PieceKind::Tunnel {
             points,
             width_m,
@@ -1594,20 +1656,26 @@ pub(crate) fn bounds(k: &PieceKind) -> Result<([f32; 3], [f32; 3], bool), String
             lobes,
             ..
         } => {
-            let r = size[0].max(size[2]) + PAD_M;
+            if let Some(why) = form.problem(*size) {
+                return Err(why);
+            }
+            let sky = form.roof == Roof::Sky;
+            // Up to well above any ground: the land caps it.
+            let high = if sky { 800.0 } else { size[1] };
+            let r = form.plan.reach(size[0], size[2]) + PAD_M;
             grow(
-                [at[0], at[1] + size[1] * 0.5, at[2]],
-                [r, size[1] * 0.5 + PAD_M, r],
+                [at[0], at[1] + high * 0.5, at[2]],
+                [r, high * 0.5 + PAD_M, r],
             );
             for l in lobes {
                 let (dx, dz) = chamber_to_map(*yaw_deg, l.at);
-                let r = l.size[0].max(l.size[2]) + PAD_M;
+                let r = form.plan.reach(l.size[0], l.size[2]) + PAD_M;
                 grow(
                     [at[0] + dx, at[1] + l.size[1] * 0.5, at[2] + dz],
                     [r, l.size[1] * 0.5 + PAD_M, r],
                 );
             }
-            false
+            sky
         }
         PieceKind::Shaft { at, radius_m, .. } => {
             // Up to well above any ground: the land caps it.
@@ -1815,7 +1883,9 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
                 .iter()
                 .map(|q| smoothstep(0.8, 3.0, flat::dist(p, q)))
                 .fold(1.0, f32::min);
-            let free = ends * shore;
+            // (Built to a line, it does not.)
+            let built = pc.way.section != Section::Vault || dig.cut_in.kind == RockKind::Dressed;
+            let free = if built { 0.0 } else { ends * shore };
             let half = width_m * 0.5;
             let room = (half - LANE_HALF_M).max(0.0);
             let wander =
@@ -1824,7 +1894,11 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let swell = 1.0 + (noise3(seed ^ 0x121, s * 0.12, 0.0, 0.0) * 0.16).max(-0.05) * free;
             let tall = 1.0 + noise3(seed ^ 0x122, s * 0.1, 0.0, 0.0) * 0.1 * free;
             let v = p[1] - floor;
-            vault(u, v, half * swell, height_m * tall, seed, p, dig)
+            let (half, high) = (half * swell, height_m * tall);
+            if built {
+                return built_way(pc.way, [u, v], half, high, seed, p, dig);
+            }
+            vault(u, v, half, high, seed, p, dig)
         }
         PieceKind::Chamber {
             at,
@@ -1839,6 +1913,9 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let lx = dx * cos - dz * sin;
             let lz = dx * sin + dz * cos;
             let v = p[1] - at[1];
+            if pc.form.built() {
+                return built_room(pc, [lx, lz], v, *size, lobes, seed, p);
+            }
             let q_plan = ((lx / size[0]).powi(2) + (lz / size[2]).powi(2)).sqrt();
             let small = size[0].min(size[2]);
             let floor_n = noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
@@ -1847,32 +1924,14 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
             let o = above.min(room);
             let mut o = o
                 + dug(&dig.rock, p, o, above, dig)
-                + 0.3 * rough(seed, p) * smoothstep(0.0, 1.5, above);
+                + 0.3 * dig.cut_in.roughness() * rough(seed, p) * smoothstep(0.0, 1.5, above);
             // The furnished floor: within CORE_Q of the planned outline the
             // floor stays clear up to CORE_H_M, so the bays and hard lumps
             // never take a place the dressing stands on.
             let core = (CORE_Q - q_plan) * small.min(6.0) * 0.5;
             let core = core.min(CORE_H_M - v).min(above);
             o = smax(o, core, 0.6);
-            // Pillars of rock too hard to dig, floor to roof, flaring at the foot.
-            // Their faces are the same bedded, jointed rock as the walls.
-            for (c, r) in &dig.pillars {
-                let (dx, dz) = (p[0] - c[0], p[2] - c[2]);
-                let a = dz.atan2(dx);
-                let rr = r
-                    * (1.0
-                        + (PILLAR_REACH - 1.0)
-                            * noise3(
-                                seed ^ 0x131,
-                                a.cos() * 1.2 + c[0],
-                                p[1] * 0.12,
-                                a.sin() * 1.2,
-                            ))
-                    + (1.6 - above).max(0.0) * (PILLAR_FLARE_M / 1.6);
-                let face = dx.hypot(dz) - rr;
-                o = o.min(face + dug(&dig.pillar_rock, p, face.max(0.0), above, dig).max(-0.4));
-            }
-            o
+            left_standing(dig, p, o, above, seed)
         }
         PieceKind::Shaft {
             at,
@@ -1934,6 +1993,28 @@ fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
     }
 }
 
+/// Pillars of rock too hard to dig, floor to roof, flaring at the foot.
+/// Their faces are the same bedded, jointed rock as the walls.
+fn left_standing(dig: &Dig, p: [f32; 3], mut o: f32, above: f32, seed: u64) -> f32 {
+    for (c, r) in &dig.pillars {
+        let (dx, dz) = (p[0] - c[0], p[2] - c[2]);
+        let a = dz.atan2(dx);
+        let rr = r
+            * (1.0
+                + (PILLAR_REACH - 1.0)
+                    * noise3(
+                        seed ^ 0x131,
+                        a.cos() * 1.2 + c[0],
+                        p[1] * 0.12,
+                        a.sin() * 1.2,
+                    ))
+            + (1.6 - above).max(0.0) * (PILLAR_FLARE_M / 1.6);
+        let face = dx.hypot(dz) - rr;
+        o = o.min(face + dug(&dig.pillar_rock, p, face.max(0.0), above, dig).max(-0.4));
+    }
+    o
+}
+
 /// Where a tunnel's timber frames may stand: one near each end and more
 /// about every [`FRAME_EVERY_M`] between. Each: the point on its floor line
 /// and the way the tunnel runs there (x, z).
@@ -1971,9 +2052,6 @@ fn frame_stops(points: &[[f32; 3]]) -> Vec<([f32; 3], f32, f32, usize, f32)> {
     out
 }
 
-/// Bed thickness of the rock (metres, mean) and the spacing of its joints.
-const BED_M: f32 = 1.8;
-const JOINT_M: f32 = 4.2;
 /// The furthest the rock juts into a piece (metres): a share of its half
 /// width, between these.
 const JUT_SHARE: f32 = 0.24;
@@ -2005,7 +2083,13 @@ pub const PILLAR_FLARE_M: f32 = 1.12;
 const PILLAR_ROOM_M: f32 = 9.0;
 
 /// The digging facts of one piece (see [`Dig`]).
-fn dig_for(k: &PieceKind, seed: u64, id: &str, ends: &[[f32; 3]]) -> Dig {
+fn dig_for(
+    k: &PieceKind,
+    form: &RoomForm,
+    seed: u64,
+    id: &str,
+    ends: &[[f32; 3]],
+) -> Dig {
     let key = id.bytes().fold(seed, |h, b| hash3(h, b as i64, 7));
     match k {
         PieceKind::Tunnel {
@@ -2035,7 +2119,7 @@ fn dig_for(k: &PieceKind, seed: u64, id: &str, ends: &[[f32; 3]]) -> Dig {
                     let (dx, dz) = chamber_to_map(*yaw_deg, [g[0] * size[0], g[1] * size[2]]);
                     pillars.push(([at[0] + dx, at[1], at[2] + dz], g[2]));
                 }
-            } else if small >= PILLAR_ROOM_M {
+            } else if small >= PILLAR_ROOM_M && !form.built() {
                 // The ways in, as angles in the chamber's own frame.
                 let way_ends: Vec<[f32; 3]> = ends
                     .iter()
@@ -2138,10 +2222,24 @@ fn dug(rock: &Rock, p: [f32; 3], o: f32, above: f32, dig: &Dig) -> f32 {
     if k <= 0.0 {
         return 0.0;
     }
+    let faded = |d: f32| {
+        let d = d * k * if d > 0.0 { out_fade } else { in_fade };
+        d.clamp(-dig.max_in, RECESS_MAX_M)
+    };
+    let RockForm {
+        kind,
+        bed_m,
+        joint_m,
+        jut,
+        ..
+    } = dig.cut_in;
+    if kind != RockKind::Bedded {
+        return faded(dig.cut_in.breaks(seed, p));
+    }
     // Beds: gently warped, each with its own hardness (varying along strike).
     let warp = noise3(seed ^ 0x101, p[0] * 0.015, 0.0, p[2] * 0.015) * 3.0
         + noise3(seed ^ 0x102, p[0] * 0.07, 0.0, p[2] * 0.07) * 0.5;
-    let yb = (p[1] + warp) / BED_M;
+    let yb = (p[1] + warp) / bed_m;
     let bed_i = yb.floor();
     let f = yb - bed_i;
     let hard = (unit(hash3(seed ^ 0x103, bed_i as i64, 1))
@@ -2161,8 +2259,8 @@ fn dug(rock: &Rock, p: [f32; 3], o: f32, above: f32, dig: &Dig) -> f32 {
                 p[1] * 0.02,
                 p[2] * 0.05,
             ) * 1.6;
-        let c = (s / JOINT_M).floor();
-        let g = s / JOINT_M - c;
+        let c = (s / joint_m).floor();
+        let g = s / joint_m - c;
         cells[j] = c as i64;
         let open = unit(hash3(
             seed ^ (0x108 + j as u64),
@@ -2186,8 +2284,71 @@ fn dug(rock: &Rock, p: [f32; 3], o: f32, above: f32, dig: &Dig) -> f32 {
     );
     let fine = noise3(seed ^ 0x77, p[0] * 0.7, p[1] * 0.7, p[2] * 0.7) * 0.18;
     let d = 0.75 * bed + 1.5 * block + joints - 1.6 * lump + fine;
-    let d = d * k * if d > 0.0 { out_fade } else { in_fade };
-    d.clamp(-dig.max_in, RECESS_MAX_M)
+    faded(d * jut)
+}
+
+/// How far inside a room cut to a shape the point is: `l` in its own frame,
+/// `v` over its floor. Its lobes are bays of the same form.
+fn built_room(
+    pc: &Piece,
+    l: [f32; 2],
+    v: f32,
+    size: [f32; 3],
+    lobes: &[Lobe],
+    seed: u64,
+    p: [f32; 3],
+) -> f32 {
+    let dig = &pc.dig;
+    let v = v - noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
+    let (mut air, mut above) = pc.form.air(l, v, size);
+    for bay in lobes {
+        let own = [l[0] - bay.at[0], l[1] - bay.at[1]];
+        let form = RoomForm {
+            aisles: None,
+            ledges: vec![],
+            ..pc.form.clone()
+        };
+        let (more, over) = form.air(own, v, bay.size);
+        if more > air {
+            (air, above) = (more, over);
+        }
+    }
+    let mut o = air
+        + dug(&dig.rock, p, air, above, dig)
+        + 0.3 * dig.cut_in.roughness() * rough(seed, p) * smoothstep(0.0, 1.5, above);
+    // Pillars left standing: square where the walls are dressed.
+    for (c, r) in &dig.pillars {
+        let (dx, dz) = (p[0] - c[0], p[2] - c[2]);
+        let off = if dig.cut_in.kind == RockKind::Dressed {
+            let PieceKind::Chamber { yaw_deg, .. } = &pc.kind else {
+                unreachable!("only chambers have pillars")
+            };
+            let [sin, cos] = flat::toward(*yaw_deg);
+            (dx * cos - dz * sin).abs().max((dx * sin + dz * cos).abs())
+        } else {
+            // seam-ok: the distance is wanted beside the square one above
+            dx.hypot(dz)
+        };
+        o = o.min(off - r - (1.2 - above).max(0.0) * 0.35);
+    }
+    o
+}
+
+/// How far inside a passage of a shape of its own the point is.
+fn built_way(
+    way: WayForm,
+    [u, v]: [f32; 2],
+    half: f32,
+    height: f32,
+    seed: u64,
+    p: [f32; 3],
+    dig: &Dig,
+) -> f32 {
+    let above = v - noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
+    let o = way.air(u, above, half, height);
+    let rough = 0.3 * dig.cut_in.roughness() * rough(seed, p) * smoothstep(0.0, 1.5, above);
+    let lane = (LANE_HALF_M.min(half) - u).min(CORE_H_M - v).min(above);
+    (o + rough + dug(&dig.rock, p, o, above, dig)).max(lane)
 }
 
 /// Inside a tunnel's cross-section: `u` across from the middle, `v` up from
@@ -2205,7 +2366,8 @@ fn vault(u: f32, v: f32, half: f32, height: f32, seed: u64, p: [f32; 3], dig: &D
         let e = ((u / half).powi(2) + ((v - wall_h) / ry).powi(2)).sqrt();
         (1.0 - e) * half.min(ry)
     };
-    let o = above.min(roof) + 0.3 * rough(seed, p) * smoothstep(0.0, 1.5, above);
+    let o = above.min(roof)
+        + 0.3 * dig.cut_in.roughness() * rough(seed, p) * smoothstep(0.0, 1.5, above);
     // Wall noise can leave a floating shelf above a perfectly good ramp.
     // Keep the walking lane open down to its own uneven floor.
     let lane = (LANE_HALF_M.min(half) - u).min(CORE_H_M - v).min(above);
@@ -2271,6 +2433,47 @@ mod tests {
         }))
         .unwrap();
         Warren::new(file).unwrap()
+    }
+
+    /// A place built to forms of its own: the hall is square, one passage and
+    /// one room differ, each can be walked, and a room has its own stone.
+    #[test]
+    fn a_place_is_built_to_its_forms_and_can_be_walked() {
+        let file: WarrenFile = serde_json::from_value(serde_json::json!({
+            "id": "t", "name": "T", "place": "x", "seed": 5, "lining": "brick",
+            "site": {
+                "gorge": { "from": [0, 0, -100], "to": [0, 0, -60], "width_m": [10, 20], "wall_steep": 2.5 },
+                "yard": { "at": [0, 0, -60], "radius_m": 15, "wall_steep": 2.5 }
+            },
+            "build": {
+                "room": { "plan": "box", "roof": "barrel" },
+                "way": { "section": "square" },
+                "rock": { "kind": "dressed", "wear": 0 }
+            },
+            "pieces": [
+                { "id": "hall", "kind": "chamber", "at": [0, 0, 0], "size": [9, 9, 14], "yaw_deg": 90,
+                  "pillars": [[0.5, 0.5, 1.5]] },
+                { "id": "way", "kind": "tunnel", "points": [[0, 0, 0], [40, 0, 0]],
+                  "width_m": 5, "height_m": 4.6 },
+                { "id": "well", "kind": "chamber", "at": [40, 0, 0], "size": [8, 12, 8], "pillars": [],
+                  "form": { "plan": "octagon", "roof": "sky" }, "lining": "tile" }
+            ]
+        }))
+        .unwrap();
+        let w = Warren::new(file).unwrap();
+        // The hall runs along x (yaw 90): its corner is open, past it is rock.
+        assert!(w.open([12.5, 2.0, 7.5]) > 0.5 && w.open([12.5, 2.0, 10.0]) < 0.0);
+        assert!(w.open([7.0, 2.0, -4.5]).min(w.open([7.0, 2.0, 4.5])) < 0.0, "a pillar");
+        // Square to the top of the passage, the well open far up.
+        assert!(w.open([26.0, 4.0, 2.0]) > 0.0 && w.open([26.0, 5.2, 0.0]) < 0.0);
+        assert!(w.open([40.0, 90.0, 0.0]) > 0.0);
+        for x in -10..45 {
+            let floor = w.floor_below([x as f32, 1.5, 0.0], 3.0).expect("a floor all the way");
+            assert!(floor.abs() < 0.5 && w.open([x as f32, floor + 2.0, 0.0]) > 0.5, "at {x}");
+        }
+        let named = w.linings();
+        assert_eq!(named.iter().map(|l| l.0).collect::<Vec<_>>(), ["brick", "tile"]);
+        assert!(named[1].1[0] > 25.0 && named[1].2[1] < 20.0);
     }
 
     /// A pool fills its hollow to the walls, not a circle of its radius

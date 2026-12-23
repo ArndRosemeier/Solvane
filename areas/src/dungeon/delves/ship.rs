@@ -206,8 +206,8 @@ pub(super) fn build(
     ];
     // The longship's hold and the boarding hall keep their planned shapes:
     // the ship and the boarding stair are fitted to them.
-    let keep = [keeper, deck];
-    let pieces = carved_pieces(&rooms, &mut passages, &fixtures, &keep, &[], &world, DECK, seed);
+    let (keep, own) = ([keeper, deck], (seed, spec.build.room.plan));
+    let pieces = carved_pieces(&rooms, &mut passages, &fixtures, &keep, &[], &world, DECK, own);
     let mut warren = carved_warren(spec, seed, &world, pieces, vec![], "Ship burial")?;
     let landing = |[x, y, z]: [f32; 3], offset: f32| {
         warren

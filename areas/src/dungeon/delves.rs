@@ -65,6 +65,9 @@ pub struct DelveSpec {
     /// The named wall and floor finish its rooms wear ([`crate::data::Paint::linings`]).
     #[serde(default)]
     pub lining: Option<String>,
+    /// How its rooms and passages are built.
+    #[serde(default)]
+    pub build: super::Build,
     pub archetype: DelveArchetype,
     pub levels: [u32; 2],
     pub seed: u64,
@@ -899,7 +902,7 @@ fn carved_pieces(
     extra_ways: &[(usize, [f32; 3])],
     world: &impl Fn(f32, f32, f32) -> [f32; 3],
     drop_m: f32,
-    seed: u64,
+    (seed, plan): (u64, super::Plan),
 ) -> Vec<PieceDef> {
     let mouth = [
         world(0.0, 0.0, 3.0),
@@ -912,31 +915,25 @@ fn carved_pieces(
     // No new roof comes nearer the ground at the yard than the rock cover
     // asks, with room to spare where the land dips.
     let roof_limit = world(0.0, 0.0, 0.0)[1] + 5.0 - super::MIN_COVER_M - 1.5;
-    let variety = vary::vary(rooms, passages, fixtures, keep, &ways, roof_limit, seed);
+    let variety = vary::vary(rooms, passages, fixtures, keep, &ways, roof_limit, seed, plan);
     let mut pieces = Vec::with_capacity(rooms.len() + passages.len() + 1);
     for (room, lobes) in rooms.iter().zip(variety.lobes) {
-        pieces.push(PieceDef {
-            id: room.piece_id.clone(),
-            kind: PieceKind::Chamber {
+        pieces.push(PieceDef::new(room.piece_id.clone(), PieceKind::Chamber {
                 at: room.center,
                 size: room.half,
                 yaw_deg: room.yaw_deg,
                 pillars: Some(Vec::new()),
                 lobes,
-            },
-        });
+            }));
     }
-    pieces.push(PieceDef {
-        id: "mouth".into(),
-        kind: PieceKind::Tunnel {
+    pieces.push(PieceDef::new("mouth", PieceKind::Tunnel {
             points: mouth.to_vec(),
             width_m: 8.5,
             height_m: 5.2,
             daylight: true,
             widths: vec![],
             heights: vec![],
-        },
-    });
+        }));
     for (p, route) in passages.iter_mut().zip(variety.routes) {
         let (widths, heights) = match route {
             Some(r) => {
@@ -947,17 +944,14 @@ fn carved_pieces(
             }
             None => (vec![], vec![]),
         };
-        pieces.push(PieceDef {
-            id: format!("link_{}", p.link_id),
-            kind: PieceKind::Tunnel {
+        pieces.push(PieceDef::new(format!("link_{}", p.link_id), PieceKind::Tunnel {
                 points: p.points.clone(),
                 width_m: p.width_m,
                 height_m: p.height_m,
                 daylight: false,
                 widths,
                 heights,
-            },
-        });
+            }));
     }
 
     pieces
@@ -966,17 +960,14 @@ fn carved_pieces(
 /// Clear the lower floor beneath a stair or cantilever independently of the
 /// cavern's noisy perimeter. Leave the rounded end beyond the upper threshold.
 fn landing_bay(id: &str, bottom: [f32; 3], head: [f32; 3], height_m: f32) -> PieceDef {
-    PieceDef {
-        id: id.into(),
-        kind: PieceKind::Tunnel {
+    PieceDef::new(id, PieceKind::Tunnel {
             points: vec![bottom, head],
             width_m: 5.6,
             height_m,
             daylight: false,
             widths: vec![],
             heights: vec![],
-        },
-    }
+        })
 }
 
 /// Cut the floor beyond the rail along the sightline to the lower hall.
@@ -1004,6 +995,7 @@ fn carved_warren(
     let yard = world(0.0, 0.0, 0.0);
     Warren::new(WarrenFile {
         lining: spec.lining.clone(),
+        build: spec.build.clone(),
         terraces: None,
         pit: None,
         crossings: vec![],
@@ -1343,7 +1335,7 @@ fn build_cistern(
         &[(r3, lever_way)],
         &world,
         GALLERY_DROP_M,
-        attempt_seed,
+        (attempt_seed, spec.build.room.plan),
     );
     let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic mid-level delve")?;
 
@@ -1807,7 +1799,7 @@ fn build_basalt_sump(
         ],
         &world,
         UPPER_DROP_M,
-        attempt_seed,
+        (attempt_seed, spec.build.room.plan),
     );
     pieces.push(landing_bay(
         "stair_bay",
@@ -2307,20 +2299,17 @@ fn build_gallery_vault(
         &[(r2, world(u_st, LOWER_DROP_M, 75.0)), (r3, lever_way)],
         &world,
         UPPER_DROP_M,
-        attempt_seed,
+        (attempt_seed, spec.build.room.plan),
     );
     // Dry chest shelf rising gently out of the far side of the flooded sump.
-    pieces.push(PieceDef {
-        id: "sump_shelf".into(),
-        kind: PieceKind::Tunnel {
+    pieces.push(PieceDef::new("sump_shelf", PieceKind::Tunnel {
             points: vec![c5, sump_chest_end],
             width_m: 5.0,
             height_m: 5.2,
             daylight: false,
             widths: vec![],
             heights: vec![],
-        },
-    });
+        }));
     // Level double-height stair bay carved out along the flank of r2 so both
     // stair flights and the mid-landing have guaranteed >= 4.5 m headroom
     // independent of dome wall noise while leaving solid rock under top landing.
