@@ -20,6 +20,7 @@ pub mod hoist;
 pub mod ladder;
 mod hollow;
 mod landmarks;
+pub(crate) use landmarks::pale_stone;
 pub(crate) use fires::material as burning;
 pub(crate) use landmarks::fang::material as reverse_current;
 pub mod tide;
@@ -89,6 +90,9 @@ pub struct DungeonLooks {
     pub gloom: gloom::Gloom,
     /// What its dwellers built and left in it.
     pub dressing: Dressing,
+    /// The colour of its loose stones, from its lining (`for_warren`).
+    #[serde(skip)]
+    pub stone: Option<Color>,
 }
 
 /// A dungeon's dressing: the prop models, which of them the rules use
@@ -106,6 +110,13 @@ pub struct Dressing {
     /// Props are drawn up to this far away, m.
     pub seen_m: f32,
     pub places: Vec<Dress>,
+    /// Small groups set along the walls of every chamber, in metres, +z into
+    /// the room (`hollow::along_walls`).
+    #[serde(default)]
+    pub clusters: Vec<Vec<Dress>>,
+    /// Chambers that get no groups: a set piece or a fight fills them.
+    #[serde(default)]
+    pub bare: Vec<String>,
 }
 
 /// One prop model: a glb under `game/assets/props/`, feet at its origin,
@@ -128,6 +139,32 @@ pub struct PropLook {
     /// walkers, standing on the prop's foot. None: one walks through.
     #[serde(default)]
     pub solid: Option<[f32; 3]>,
+    /// A texture set laid over a model that comes without maps of its own
+    /// (a carved statue), and how many metres one tile of it covers.
+    #[serde(default)]
+    pub finish: Option<(String, f32)>,
+}
+
+impl PropLook {
+    /// What tells its model from every other: the file and the finish on it.
+    fn model(&self) -> String {
+        match &self.finish {
+            Some((set, tile_m)) => format!("{} in {set} at {tile_m}", self.file),
+            None => self.file.clone(),
+        }
+    }
+
+    fn load(&self, dir: &Path) -> EngineResult<Vec<PreparedMesh>> {
+        let mut parts = crate::pockets::scene_prop_meshes(&dir.join(&self.file), dir, &self.file)?;
+        if let Some((set, tile_m)) = &self.finish {
+            let layer =
+                crate::material_assets::layer(crate::land::textures_dir().join(set), *tile_m)?;
+            for mesh in &mut parts {
+                layer.apply_triplanar(mesh)?;
+            }
+        }
+        Ok(parts.into_iter().map(|m| m.prepare()).collect())
+    }
 }
 
 /// Where a prop's fire burns, in the model's own metres (before `scale`).
@@ -200,7 +237,7 @@ impl Dressing {
         for name in [&self.torch, &self.brazier]
             .into_iter()
             .chain(&self.frame)
-            .chain(self.places.iter().map(|p| &p.prop))
+            .chain(self.places.iter().chain(self.clusters.iter().flatten()).map(|p| &p.prop))
         {
             if !self.props.contains_key(name) {
                 return Err(bad(format!("dressing: no prop {name:?}")));
@@ -225,18 +262,15 @@ impl DungeonProps {
     /// The game decodes each unique dungeon model once. Surface models
     /// already on the land worker are linked when that worker returns.
     pub fn load_all(looks: &[DungeonLooks], dir: &Path) -> EngineResult<Vec<Self>> {
-        let wanted: BTreeSet<&String> = looks
+        let wanted: BTreeMap<String, &PropLook> = looks
             .iter()
             .flat_map(|l| l.dressing.props.values())
-            .map(|look| &look.file)
-            .filter(|file| !file.is_empty())
+            .filter(|look| !look.file.is_empty())
+            .map(|look| (look.model(), look))
             .collect();
         let wanted: Vec<_> = wanted.into_iter().collect();
         let mut files: BTreeMap<_, _> = engine::parallel::on_background_threads(|| {
-            build_all(&wanted, |file| {
-                let parts = crate::pockets::load_scene_prop(&dir.join(file), dir, file)?;
-                Ok(((*file).clone(), parts))
-            })
+            build_all(&wanted, |(model, look)| Ok((model.clone(), look.load(dir)?)))
         })?
         .into_iter()
         .collect();
@@ -270,12 +304,11 @@ impl DungeonProps {
                     );
                 }
             } else {
-                if !files.contains_key(&look.file) {
-                    let path = dir.join(&look.file);
-                    let parts = crate::pockets::load_scene_prop(&path, dir, &look.file)?;
-                    files.insert(look.file.clone(), parts);
+                let model = look.model();
+                if !files.contains_key(&model) {
+                    files.insert(model.clone(), look.load(dir)?);
                 }
-                meshes.insert(name.clone(), files[&look.file].clone());
+                meshes.insert(name.clone(), files[&model].clone());
             }
         }
         Ok(Self {
@@ -644,6 +677,21 @@ fn fire_meshes(
         .collect()
 }
 
+/// Coals, flames and their sound in the bowls that belong to a set piece.
+fn light_beds(
+    beds: &[landmarks::Bed],
+    light: &FireLight,
+    blazes: &mut Vec<Blaze>,
+    coals: &mut Vec<Place>,
+    fires: &mut Vec<(&'static str, Vec3)>,
+) {
+    for &(at, r) in beds {
+        blazes.push(Blaze::over_coals(at, r, light));
+        coals.push(Place::new(at.x, at.y, at.z).with_scale(r / BOWL_M));
+        fires.push(("campfire", at));
+    }
+}
+
 fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> {
     if warren.id() == underways::ID {
         // Keep the deep floor dark below the keeper's window.
@@ -775,7 +823,8 @@ impl DressingBatch {
                             .with_yaw_deg(yaw)
                             .with_scale(bowl * s / BOWL_M);
                         coals[usize::from(torch)].push(heap);
-                        light.lamp(head + Vec3::Y * 0.3, flicker, size).shadows(shadow)
+                        // (From the middle of the flames, over the rim of the bowl.)
+                        light.lamp(head + Vec3::Y * (0.2 + bowl * s), flicker, size).shadows(shadow)
                     }
                 }
             };
@@ -785,7 +834,10 @@ impl DressingBatch {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
         }
         let current = if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
-            Some(landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?)
+            let (flow, at, beds) =
+                landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?;
+            light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
+            Some((flow, at))
         } else {
             None
         };
@@ -798,7 +850,9 @@ impl DressingBatch {
             lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
-        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;
+        let rock = looks.stone.ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
+        let models = &mut self.models;
+        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
         // Still water in the pools (the land's water window would pour it down

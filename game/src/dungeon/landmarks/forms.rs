@@ -24,8 +24,17 @@ pub(super) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> E
     // The eight corners of the section, for a half size of `r`.
     let ring = |m: &mut Mesh, along: f32, r: f32| {
         let s = r - cut;
-        [(s, -r), (r, -s), (r, s), (s, r), (-s, r), (-r, s), (-r, -s), (-s, -r)]
-            .map(|(u, v)| point(m, mid + x * u + y * v + z * along, color))
+        [
+            (s, -r),
+            (r, -s),
+            (r, s),
+            (s, r),
+            (-s, r),
+            (-r, s),
+            (-r, -s),
+            (-s, -r),
+        ]
+        .map(|(u, v)| point(m, mid + x * u + y * v + z * along, color))
     };
     let face = cut.min(long * 0.5);
     let rings = [
@@ -99,7 +108,8 @@ pub(super) fn hoop(
     let across = a.cross(b).normalize();
     let mut rings: Vec<Vec<PointId>> = Vec::with_capacity(round);
     for i in 0..round {
-        let out = a * (TAU * i as f32 / round as f32).sin() + b * (TAU * i as f32 / round as f32).cos();
+        let out =
+            a * (TAU * i as f32 / round as f32).sin() + b * (TAU * i as f32 / round as f32).cos();
         let ring = (0..sides).map(|k| {
             let n = Vec2::from_angle(TAU * k as f32 / sides as f32);
             let n = out * n.x + across * n.y;
@@ -163,6 +173,145 @@ fn cap(m: &mut Mesh, ring: &[PointId], top: bool) -> EngineResult<()> {
         }
     }
     Ok(())
+}
+
+/// A living root or a vine along `path` (middle, radius): it bends smoothly
+/// through every point and is round. `gnarl` (0 to 1) swells and furrows it,
+/// darker in the furrows and mossy on top, as old wood is.
+pub(super) fn root<const N: usize>(
+    m: &mut Mesh,
+    path: [(Vec3, f32); N],
+    gnarl: f32,
+    color: Color,
+) -> EngineResult<()> {
+    #[cfg(test)]
+    crate::flicker::note(&path.map(|p| p.0), path.iter().fold(0., |r, p| p.1.max(r)));
+    let thick = path.iter().fold(0f32, |r, p| p.1.max(r));
+    let sides = if thick > 0.3 {
+        10
+    } else if thick > 0.1 {
+        6
+    } else {
+        4
+    };
+    // Long finely stepped paths need fewer points between their own.
+    let parts = if N > 40 { 1 } else { 3 };
+    let at = |i: isize| path[i.clamp(0, N as isize - 1) as usize];
+    let spots: Vec<(Vec3, f32)> = (0..(N - 1) * parts + 1)
+        .map(|k| {
+            let (i, t) = ((k / parts) as isize, (k % parts) as f32 / parts as f32);
+            let [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(at);
+            let bend = |a: Vec3, b: Vec3, c: Vec3, d: Vec3| {
+                b + (c - a) * (0.5 * t)
+                    + (a * 2. - b * 5. + c * 4. - d) * (0.5 * t * t)
+                    + (b * 3. - a - c * 3. + d) * (0.5 * t * t * t)
+            };
+            (bend(a.0, b.0, c.0, d.0), b.1 + (c.1 - b.1) * t)
+        })
+        .collect();
+    let moss = rgb(94, 118, 62);
+    let mut across = (spots[1].0 - spots[0].0)
+        .any_orthogonal_vector()
+        .normalize();
+    let mut along = 0.;
+    let mut under: Vec<PointId> = vec![];
+    for (k, &(p, r)) in spots.iter().enumerate() {
+        let [before, after] =
+            [k.saturating_sub(1), (k + 1).min(spots.len() - 1)].map(|k| spots[k].0);
+        let way = (after - before).normalize_or(Y);
+        across =
+            (across - way * across.dot(way)).normalize_or(way.any_orthogonal_vector().normalize());
+        let up = way.cross(across);
+        along += (p - before).length();
+        let ring = (0..sides)
+            .map(|j| {
+                let a = TAU * j as f32 / sides as f32;
+                // Furrows that wind round it, and knots along it.
+                let furrow = (3. * a + along * 0.55 / thick.max(0.2)).cos();
+                let knot = (along * 1.7 / thick.max(0.2) + a).sin();
+                let out = across * a.cos() + up * a.sin();
+                let shade = 1. + gnarl * (0.2 * furrow - 0.12);
+                let mut c = dimmed(color, shade);
+                let green = gnarl * ((out.y - 0.45) * 1.4 + 0.3 * knot).clamp(0., 0.7);
+                c = c.lerp(moss, green);
+                point(
+                    m,
+                    p + out * r * (1. + gnarl * (0.13 * furrow + 0.07 * knot)),
+                    c,
+                )
+            })
+            .collect::<EngineResult<Vec<_>>>()?;
+        if k == 0 {
+            cap(m, &ring, true)?;
+        } else {
+            for j in 0..sides {
+                let l = (j + 1) % sides;
+                m.add_quad(under[j], under[l], ring[l], ring[j])?;
+            }
+        }
+        under = ring;
+    }
+    cap(m, &under, false)
+}
+
+/// A mushroom's cap with its rim round `p`: a smooth dome over gills that
+/// run up to the stem, both paler towards the rim.
+pub(super) fn toadstool(
+    dome: &mut Mesh,
+    p: Vec3,
+    r: f32,
+    [heart, rim, gills]: [Color; 3],
+) -> EngineResult<()> {
+    const SIDES: usize = 20;
+    #[cfg(test)]
+    crate::flicker::note(&[p, p + Y * r * 0.5], r);
+    let ring = |m: &mut Mesh, out: f32, h: f32, c: Color| {
+        (0..SIDES)
+            .map(|i| {
+                let a = i as f32 * TAU / SIDES as f32;
+                // The rim waves and is a little torn, the middle is round.
+                let wave = out * out * out;
+                let reach = out * (1. + 0.08 * wave * (5. * a).sin());
+                let d = X * a.cos() + Z * a.sin();
+                point(
+                    m,
+                    p + (d * reach + Y * (h + 0.07 * wave * (3. * a).cos())) * r,
+                    c,
+                )
+            })
+            .collect::<EngineResult<Vec<_>>>()
+    };
+    // From the crown down over the rim and in along the gills.
+    let steps = [
+        (0.1, 0.46, 0.),
+        (0.34, 0.43, 0.1),
+        (0.6, 0.34, 0.3),
+        (0.82, 0.21, 0.6),
+        (0.96, 0.08, 0.9),
+        (1., 0., 1.),
+        (0.94, -0.05, 1.),
+        (0.6, -0.02, 0.45),
+        (0.2, -0.16, 0.),
+    ];
+    let mut over = vec![];
+    for (k, (out, h, pale)) in steps.into_iter().enumerate() {
+        let c = if k < 6 {
+            heart.lerp(rim, pale)
+        } else {
+            gills.lerp(rim, pale)
+        };
+        let next = ring(dome, out, h, c)?;
+        if k == 0 {
+            cap(dome, &next, true)?;
+        } else {
+            for i in 0..SIDES {
+                let j = (i + 1) % SIDES;
+                dome.add_quad(over[i], over[j], next[j], next[i])?;
+            }
+        }
+        over = next;
+    }
+    cap(dome, &over, false)
 }
 
 /// A round boss or finial of `r` metres.
@@ -232,7 +381,11 @@ pub(super) fn spike(
                     let a = TAU * (k as f32 + turns[k]) / SIDES as f32;
                     let out = r * shelf * (1. + wobble(0.13));
                     let up = along * wobble(0.24 * r);
-                    point(m, centre + (side * a.cos() + other * a.sin()) * out + up, color)
+                    point(
+                        m,
+                        centre + (side * a.cos() + other * a.sin()) * out + up,
+                        color,
+                    )
                 })
                 .collect::<EngineResult<Vec<_>>>()?;
             match &last {
@@ -308,8 +461,7 @@ mod tests {
         let built = m.build_smooth();
         (built.indices.chunks_exact(3))
             .map(|t| {
-                let [a, b, c] =
-                    [t[0], t[1], t[2]].map(|i| built.positions[i as usize]);
+                let [a, b, c] = [t[0], t[1], t[2]].map(|i| built.positions[i as usize]);
                 a.dot(b.cross(c)) / 6.
             })
             .sum()
@@ -337,5 +489,17 @@ mod tests {
         let mut m = Mesh::new();
         spike(&mut m, &[(Vec3::ZERO, 1.), (Y * 4., 1.)], 3, col).unwrap();
         assert!(volume(&m) > 8., "{}", volume(&m));
+        let mut m = Mesh::new();
+        root(
+            &mut m,
+            [(Vec3::ZERO, 1.), (Y * 2., 1.), (Y * 4., 1.)],
+            0.,
+            col,
+        )
+        .unwrap();
+        near(volume(&m), PI * 4. * 0.94);
+        let mut m = Mesh::new();
+        toadstool(&mut m, Y, 1., [col; 3]).unwrap();
+        near(volume(&m), 0.92);
     }
 }

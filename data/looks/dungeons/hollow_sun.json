@@ -26,7 +26,7 @@
     {"chamber": "corona", "form": "prism"},
     {"chamber": "black_sun", "form": "eclipse"}
   ],
-  "gloom": {"fill": [230, 195, 140], "strength": 0.045, "mist": [185, 140, 80], "mist_strength": 0.028, "mist_per_m": 0.012},
+  "gloom": {"fill": [225, 205, 170], "strength": 0.085, "mist": [165, 142, 108], "mist_strength": 0.026, "mist_per_m": 0.012},
   "dressing": {
     "props": {"torch": {"file": "lights/prop_light_sun_torch.glb", "scale": 1.0, "fire": {"at": [-0.05, 1.91, 0.03], "bowl_m": 0.21}, "solid": [0.25, 1.1, 0.25]}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "lights/prop_light_sun_bowl.glb", "scale": 1.0, "fire": {"at": [0, 1.18, 0], "bowl_m": 0.3}, "solid": [0.4, 0.6, 0.4]}, "wheelbarrow": {"file": "pockets/prop_wheelbarrow.glb"}, "concord_column_base": {"solid": [0.45, 1.35, 0.45]}, "barrel": {"scale": 1.18, "solid": [0.31, 0.45, 0.31]}, "crate_prop": {"scale": 1.25, "solid": [0.3, 0.27, 0.28]}, "stone_cairn": {"scale": 1.15}, "bone_pile": {"scale": 1.2}},
     "torch": "torch",

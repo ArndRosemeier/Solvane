@@ -39,6 +39,12 @@ struct Recipe {
 impl DungeonLooks {
     /// Resolve a dungeon's authored or recipe dressing before loading props.
     pub fn for_warren(dir: &Path, w: &Warren) -> EngineResult<Self> {
+        let mut looks = Self::dressed(dir, w)?;
+        looks.stone = Some(crate::cave_litter::stone_color(dir, w)?);
+        Ok(looks)
+    }
+
+    fn dressed(dir: &Path, w: &Warren) -> EngineResult<Self> {
         if let Some(h) = w.hollow() {
             let mut themes: BTreeMap<String, Recipe> =
                 solvane_base::files::read_json(&dir.join("hollows.json")).map_err(bad)?;
@@ -51,6 +57,7 @@ impl DungeonLooks {
             return Recipe::delve(dir, &d.theme)?.arrange(w, d.yaw_deg);
         }
         let mut looks = Self::load(dir, w.id())?;
+        along_walls(w, &mut looks)?;
         if w.id() == super::underways::ID {
             super::underways::deep::dress(w, &mut looks.dressing);
         }
@@ -102,11 +109,9 @@ impl Recipe {
         }
         let mut rng = Rng::new(w.file().seed ^ 0x4011_0abc);
         let mut index = rng.next_u64() as usize % self.clusters.len();
-        let mut occupied: Vec<_> = w.light_spots().into_iter().map(|s| s.at).collect();
+        let mut occupied = lit(w);
         if let Some(delve) = w.delve() {
-            for fx in &delve.fixtures {
-                occupied.push(fx.at);
-            }
+            occupied.extend(delve.fixtures.iter().map(|fx| (fx.at, BERTH_M)));
         }
         let mut rooms = w
             .file()
@@ -137,7 +142,7 @@ impl Recipe {
                         wall_group(w, id, size, set, start + angle, &occupied, &d.props)
                     {
                         d.places.extend(group);
-                        occupied.push(at);
+                        occupied.push((at, BERTH_M));
                         break;
                     }
                 }
@@ -155,8 +160,71 @@ impl Recipe {
             eye_compensation_stops: self.eye_compensation_stops,
             gloom: self.gloom,
             dressing: self.dressing,
+            stone: None,
         })
     }
+}
+
+/// How far a group keeps from lights, fixtures and other groups, m.
+pub(super) const BERTH_M: f32 = 1.85;
+/// And from the middle of a set piece.
+const SET_PIECE_M: f32 = 6.5;
+/// One group to about so much wall, and never more of them in one hall.
+const WALL_EACH_M: f32 = 17.;
+const MOST_GROUPS: usize = 6;
+
+pub(super) fn lit(w: &Warren) -> Vec<([f32; 3], f32)> {
+    w.light_spots().into_iter().map(|s| (s.at, BERTH_M)).collect()
+}
+
+/// An authored dungeon's groups along the walls of its chambers: what its
+/// people stored, broke or left there. The hand-placed pieces, the set
+/// pieces, the gates and the ways through stay clear.
+fn along_walls(w: &Warren, looks: &mut DungeonLooks) -> EngineResult<()> {
+    let clusters = std::mem::take(&mut looks.dressing.clusters);
+    if clusters.is_empty() {
+        return Ok(());
+    }
+    let file = w.file();
+    let mut occupied = lit(w);
+    for s in &looks.landmarks {
+        occupied.push((s.stands(w)?, SET_PIECE_M));
+    }
+    for d in &looks.dressing.places {
+        if let Some(c) = &d.chamber {
+            occupied.push((w.chamber_spot(c, d.at).map_err(bad)?.0, BERTH_M));
+        }
+    }
+    occupied.extend(file.gates.iter().flat_map(|g| [(g.outside.at, 5.), (g.inside.at, 5.)]));
+    let mut rng = Rng::new(file.seed ^ 0xa10e_3a11);
+    let mut index = rng.next_u64() as usize % clusters.len();
+    for p in &file.pieces {
+        let PieceKind::Chamber { size, .. } = &p.kind else {
+            continue;
+        };
+        if looks.dressing.bare.contains(&p.id) {
+            continue;
+        }
+        let round = std::f32::consts::PI * (size[0] + size[2]);
+        let groups = ((round / WALL_EACH_M) as usize).clamp(1, MOST_GROUPS);
+        let phase = rng.range([0., 360.]);
+        for k in 0..groups {
+            let start = phase + (k as f32 + rng.range([-0.2, 0.2])) * 360. / groups as f32;
+            let set = &clusters[index];
+            for turn in [0., 14., -14., 28., -28.] {
+                let props = &looks.dressing.props;
+                if let Some((group, at)) =
+                    wall_group(w, &p.id, *size, set, start + turn, &occupied, props)
+                {
+                    looks.dressing.places.extend(group);
+                    occupied.push((at, BERTH_M));
+                    index = (index + 1) % clusters.len();
+                    break;
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// A group faces inward from a point on the chamber's ellipse. A blocked
@@ -170,7 +238,7 @@ pub(super) fn wall_group(
     size: [f32; 3],
     set: &[Dress],
     yaw: f32,
-    occupied: &[[f32; 3]],
+    occupied: &[([f32; 3], f32)],
     props: &BTreeMap<String, PropLook>,
 ) -> Option<(Vec<Dress>, [f32; 3])> {
     let [sin, cos] = flat::toward(yaw);
@@ -193,7 +261,7 @@ fn place_group(
     set: &[Dress],
     yaw: f32,
     reach: f32,
-    occupied: &[[f32; 3]],
+    occupied: &[([f32; 3], f32)],
 ) -> Option<(Vec<Dress>, [f32; 3])> {
     let [sin, cos] = flat::toward(yaw);
     let mut group = Vec::new();
@@ -208,7 +276,7 @@ fn place_group(
         if w.open([x, y + 1., z]) < 0.2
             || occupied
                 .iter()
-                .any(|q| (q[1] - y).abs() < 4. && (q[0] - x).hypot(q[2] - z) < 1.85)
+                .any(|(q, berth)| (q[1] - y).abs() < 4. && flat::dist(*q, [x, y, z]) < *berth)
             || in_route(w, [x, y, z])
         {
             return None;
@@ -352,5 +420,37 @@ mod tests {
         let game_setup = concat!(include_str!("../main.rs"), include_str!("../play_loop.rs"));
         assert!(game_setup.contains("DungeonLooks::for_warren("));
         assert!(!game_setup.contains("DungeonLooks::load("));
+    }
+
+    #[test]
+    fn groups_line_a_hall_and_leave_bare_rooms_bare() {
+        let room = |id: &str, x: f32| {
+            serde_json::json!({"id":id,"kind":"chamber","at":[x,0,0],"size":[16,9,16],"pillars":[]})
+        };
+        let w = Warren::new(serde_json::from_value(serde_json::json!({
+            "id":"a", "name":"Test", "place":"a", "seed":5,
+            "site":{
+                "gorge":{"from":[-24,0,0],"to":[0,0,0],"width_m":[8,9],"wall_steep":2.5},
+                "yard":{"at":[0,0,0],"radius_m":5,"wall_steep":2.5}
+            },
+            "pieces":[
+                {"id":"mouth","kind":"tunnel","points":[[3,0,0],[36,0,0]],"width_m":8.5,"height_m":6},
+                {"id":"way","kind":"tunnel","points":[[36,0,0],[86,0,0]],"width_m":8.5,"height_m":6},
+                room("hall", 36.), room("fight", 86.)
+            ]
+        })).unwrap()).unwrap();
+        let dir = solvane_base::repo::game().join("../data/looks/dungeons");
+        let mut looks = DungeonLooks::load(&dir, "vault_of_the_pale_conclave").unwrap();
+        looks.landmarks.clear();
+        looks.dressing.places.clear();
+        looks.dressing.bare = vec!["fight".into()];
+        along_walls(&w, &mut looks).unwrap();
+        let d = &looks.dressing;
+        assert!(d.places.len() >= 4, "{}", d.places.len());
+        for p in &d.places {
+            assert_eq!(p.chamber.as_deref(), Some("hall"));
+            let (at, _) = w.chamber_spot("hall", p.at).unwrap();
+            assert!(!in_route(&w, at), "{p:?}");
+        }
     }
 }

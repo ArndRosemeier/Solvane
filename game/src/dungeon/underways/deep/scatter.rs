@@ -1,11 +1,12 @@
 //! Reuse the hollows' wall probe, route exclusion and material batches.
 //! Seed by permanent chamber id so a new branch never moves old stock.
 use super::{PieceKind, Warren};
-use crate::dungeon::{hollow::wall_group, Dress, Dressing};
+use crate::dungeon::hollow::{lit, wall_group, BERTH_M};
+use crate::dungeon::{Dress, Dressing};
 use solvane_areas::noise::Rng;
 
 pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
-    let mut occupied: Vec<_> = w.light_spots().into_iter().map(|s| s.at).collect();
+    let mut occupied = lit(w);
     for piece in &w.file().pieces {
         let PieceKind::Chamber { size, .. } = &piece.kind else {
             continue;
@@ -52,7 +53,7 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
                 if let Some((group, at)) =
                     wall_group(w, id, *size, &set, yaw, &occupied, &d.props)
                 {
-                    occupied.push(at);
+                    occupied.push((at, BERTH_M));
                     d.places.extend(group);
                     break;
                 }

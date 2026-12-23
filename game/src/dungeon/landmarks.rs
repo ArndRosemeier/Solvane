@@ -18,11 +18,12 @@ mod forms;
 mod foundry;
 pub(super) mod fang;
 mod finish;
+pub(crate) use finish::carved as pale_stone;
 mod relics;
 mod roots;
 mod water_clock;
 
-use forms::{beam, boss, hoop, shard, spike, turned};
+use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -85,6 +86,8 @@ struct Casting {
     /// casting's, the pitch and roll are the box's own.
     turned: Vec<(Place, Vec3)>,
     lamps: Vec<(Vec3, Color, f32, f32)>,
+    /// Bowls that burn: the middle of the coals and half across them.
+    beds: Vec<(Vec3, f32)>,
 }
 const X: Vec3 = Vec3::X;
 const Y: Vec3 = Vec3::Y;
@@ -107,6 +110,9 @@ fn cold() -> Color {
 }
 
 impl Setting {
+    pub(super) fn stands(&self, w: &Warren) -> EngineResult<[f32; 3]> {
+        w.chamber_spot(&self.chamber, self.at).map(|(p, _)| p).map_err(bad)
+    }
     fn pose(&self, w: &Warren) -> EngineResult<Place> {
         let (p, yaw) = w.chamber_spot(&self.chamber, self.at).map_err(bad)?;
         Ok(Place::new(p[0], p[1], p[2]).with_yaw_deg(yaw + 90. + self.yaw_deg))
@@ -129,6 +135,9 @@ pub enum EntranceStyle {
     Sluice,
     Serpent,
 }
+
+/// A burning bowl in the world: the middle of its coals and half across them.
+pub(super) type Bed = (Vec3, f32);
 
 pub(super) fn prepare(
     w: &Warren,

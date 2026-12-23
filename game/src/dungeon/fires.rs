@@ -81,24 +81,28 @@ pub(super) fn coals(radius_m: f32, light: &FireLight, seed: u64) -> EngineResult
         // (Coals burn redder than their flames, and cool to black.)
         let part = |c: u8, k: f32| ((c as f32) * k * share + 9.0 * (1.0 - share)) as u8;
         let [r, g, b] = light.color;
-        rgb(part(r, 1.0), part(g, 0.62), part(b, 0.45))
+        rgb(part(r, 1.0), part(g, 0.4), part(b, 0.16))
     };
-    let lumps = 34;
+    let lumps = 72;
     for k in 0..lumps {
         // Sunflower spread: even, and never in rings.
         let out = ((k as f32 + 0.5) / lumps as f32).sqrt();
         let a = k as f32 * 2.399_963 + rng.range([-0.2, 0.2]);
-        let size = radius_m * rng.range([0.13, 0.22]);
+        let size = radius_m * rng.range([0.065, 0.13]);
         let heap = (1.0 - out * out) * radius_m * 0.28;
         let at = Vec3::new(
             a.cos() * out * radius_m * 0.9,
             heap + size * rng.range([-0.2, 0.25]),
             a.sin() * out * radius_m * 0.9,
         );
-        let share = (1.15 - out * 0.9 - rng.range([0.0, 0.75])).clamp(0.0, 1.0);
+        let share = (1.0 - out * 0.75 - rng.range([0.0, 0.85])).clamp(0.0, 1.0);
         lump(&mut m, at, Vec3::new(1.0, 0.75, 0.9) * size, &mut rng, hot(share))?;
     }
-    m.set_surface_material(glow(2.4));
+    // (Rough: near-black coal under its own flame must not shine grey.)
+    m.set_surface_material(SurfaceMaterial {
+        roughness: 1.0,
+        ..glow(2.0)
+    });
     Ok(m)
 }
 
@@ -196,9 +200,10 @@ fn fire_depth(q: vec3<f32>, h: f32, t: f32, seed: vec3<f32>) -> f32 {
     let p = q.xz + sway * 1.3 * h;
     // Tongues: noise that climbs, stretched along the flame.
     let up = vec3<f32>(p.x * 1.5, q.y * 0.75 - t * 2.9, p.y * 1.5) + seed;
-    let n = fire_noise(up) * 0.65 + fire_noise(up * 2.3 + 17.0) * 0.35;
+    let n = fire_noise(up) * 0.5 + fire_noise(up * 2.3 + 17.0) * 0.32
+        + fire_noise(up * 5.1 + 5.0) * 0.18;
     let wide = (0.62 + 0.38 * smoothstep(0.0, 0.16, h)) * pow(max(1.0 - h, 0.0), 0.7);
-    return wide - length(p) - (n - 0.32) * (0.35 + 1.5 * h);
+    return wide - length(p) - (n - 0.34) * (0.7 + 2.0 * h);
 }
 fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     var o = base;
@@ -228,8 +233,9 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
         let h = clamp(q.y / tall, 0.0, 1.0);
         let d = fire_depth(q, h, m.time, seed);
         if d > 0.0 {
+            // Thin at its skin, so the edge of a tongue is a veil and no cut.
             let hot = clamp(d * 1.9, 0.0, 1.0) * (1.0 - 0.45 * h);
-            let a = 1.0 - exp(-(0.6 + 2.6 * hot) * dt * 1.6);
+            let a = 1.0 - exp(-(0.5 * smoothstep(0.0, 0.1, d) + 3.0 * hot) * dt * 1.6);
             light += clear * a * mix(edge * 1.4, core * 3.4, hot * hot);
             clear *= 1.0 - a;
         }

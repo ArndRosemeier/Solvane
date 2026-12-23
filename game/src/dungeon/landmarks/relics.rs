@@ -212,7 +212,7 @@ impl Casting {
                     rgb(92, 88, 112),
                 )?;
                 beam(&mut self.light, tip, mid - X * k * 2.23 * scale, 0.11, glow)?;
-                boss(&mut self.bronze, tip, 0.52, gold())?;
+                boss(&mut self.bronze, tip, 0.17, gold())?;
                 if hoard {
                     hoop(&mut self.bronze, mid, X, Z, 2.31, 0.3, gold())?;
                     for j in 0..4 {

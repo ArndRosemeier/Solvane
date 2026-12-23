@@ -240,15 +240,20 @@
       "yaw_deg": 90
     }
   ],
-  "gloom": {"fill": [225, 170, 130], "strength": 0.04, "mist": [190, 105, 60], "mist_strength": 0.026, "mist_per_m": 0.014},
+  "gloom": {"fill": [215, 195, 178], "strength": 0.085, "mist": [150, 125, 108], "mist_strength": 0.026, "mist_per_m": 0.014},
   "dressing": {
     "props": {
       "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
-      "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]}
-    },
+      "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]}, "ancestor": {"file": "statues/braids.glb", "solid": [5.4, 12.5, 4.2], "finish": ["forge_basalt", 4.0]}, "crate_prop": {"solid": [0.3, 0.27, 0.28]}, "barrel": {"solid": [0.31, 0.45, 0.31]}, "goblin_scrap_pile": {"solid": [1.0, 0.5, 0.85]}, "wheelbarrow": {}},
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 95,
+    "clusters": [
+      [{"prop": "ancestor", "at": [0, 1.1], "scale": 0.19}],
+      [{"prop": "crate_prop", "at": [-0.55, 0.1], "yaw_deg": 12, "scale": 1.5}, {"prop": "crate_prop", "at": [0.55, 0], "yaw_deg": -20, "scale": 1.3}, {"prop": "barrel", "at": [0.1, 0.95], "yaw_deg": 40, "scale": 1.2}],
+      [{"prop": "goblin_scrap_pile", "at": [0, 0.5], "yaw_deg": 25, "scale": 0.95}, {"prop": "wheelbarrow", "at": [1.9, 0.7], "yaw_deg": 130, "scale": 1.15}],
+      [{"prop": "barrel", "at": [-0.45, 0], "scale": 1.25}, {"prop": "barrel", "at": [0.4, 0.05], "yaw_deg": 60, "scale": 1.2}, {"prop": "barrel", "at": [0.0, 0.75], "yaw_deg": 110, "scale": 1.15}]
+    ],
     "places": [],
     "frame": null
   },

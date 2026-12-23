@@ -44,18 +44,24 @@ impl Casting {
                 beam(&mut self.bronze, a, a - Y * s * 0.15, s * 0.035, gold())?;
             }
         }
-        // The sun is sewn on: every stitch of it follows the folds.
-        let sewn = |turn: f32, r: f32| {
-            let (across, up) = (turn.sin() * r, turn.cos() * r - 1.14);
-            let u = across / 1.52;
-            cord(u, -up / (2.5 + 0.9 * u.abs()))
-        };
-        for i in 0..32 {
-            let [t, next] = [i, i + 1].map(|i| TAU * i as f32 / 32.);
-            beam(&mut self.bronze, sewn(t, 0.32), sewn(next, 0.32), s * 0.04, gold())?;
-            if i % 4 == 0 {
-                let far = if i % 8 == 0 { 0.56 } else { 0.47 };
-                beam(&mut self.bronze, sewn(t, 0.32), sewn(t, far), s * 0.036, gold())?;
+        // A sun sewn on each face: every stitch of it follows the folds, a
+        // little proud of the wool so that no fold swallows it.
+        for face in BOTH {
+            let sewn = |turn: f32, r: f32| {
+                let (across, up) = (turn.sin() * r, turn.cos() * r - 1.14);
+                let u = across / 1.52;
+                point(u, -up / (2.5 + 0.9 * u.abs())) + z * (face * s * 0.034)
+            };
+            for i in 0..32 {
+                let [t, next] = [i, i + 1].map(|i| TAU * i as f32 / 32.);
+                beam(&mut self.bronze, sewn(t, 0.32), sewn(next, 0.32), s * 0.04, gold())?;
+                if i % 4 == 0 {
+                    let far = if i % 8 == 0 { 0.56 } else { 0.47 };
+                    for j in 0..3 {
+                        let [a, b] = [j, j + 1].map(|j| 0.32 + (far - 0.32) * j as f32 / 3.);
+                        beam(&mut self.bronze, sewn(t, a), sewn(t, b), s * 0.036, gold())?;
+                    }
+                }
             }
         }
         Ok(())

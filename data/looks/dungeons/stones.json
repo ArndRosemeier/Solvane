@@ -1,0 +1,14 @@
+{
+  "cinderwick_drains": [115, 114, 105],
+  "glacier": [150, 162, 174],
+  "rimed_granite": [134, 141, 150],
+  "dwarf_forge": [104, 92, 85],
+  "great_roots": [104, 80, 64],
+  "serpent_temple": [112, 86, 72],
+  "drowned_library": [140, 146, 148],
+  "sun_observatory": [118, 100, 86],
+  "chalk_barrow": [205, 203, 198],
+  "barrow": [104, 91, 75],
+  "burrow": [104, 82, 66],
+  "natural": [112, 109, 102]
+}

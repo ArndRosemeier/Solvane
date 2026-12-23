@@ -1,11 +1,14 @@
 //! The litter on a dungeon's floors (`solvane_areas::litter`): rock chips,
-//! rubble and fallen blocks in Engine's rocks, bones and skulls, each kind
+//! rubble and fallen blocks broken from its own walls, bones and skulls, each kind
 //! one instanced model per variant, seen only near by. Fallen blocks stop
 //! walkers. Litter is left out where the game put a prop, a fire or a
 //! light, so nothing lies inside a brazier or a cage.
 use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::litter::{litter, Litter, LitterKind};
+use solvane_areas::noise::Rng;
+
+use crate::land::fracture::split;
 
 /// How far off each kind is still drawn (metres).
 fn seen_m(kind: LitterKind) -> f32 {
@@ -16,27 +19,69 @@ fn seen_m(kind: LitterKind) -> f32 {
     }
 }
 
-/// The rock models a kind draws from: (shape, seed).
-fn rocks(kind: LitterKind) -> &'static [(RockShape, u32)] {
+/// The broken stones a kind draws from, each about 1 m across: how high and
+/// how deep the pieces of one are, and their seeds. A block that fell from
+/// the wall lies cracked, with a corner off.
+fn stones(kind: LitterKind) -> &'static [(&'static [[f32; 2]], u64)] {
     match kind {
         LitterKind::Chip => &[
-            (RockShape::Block, 11),
-            (RockShape::Slab, 12),
-            (RockShape::Block, 13),
-            (RockShape::Slab, 14),
+            (&[[0.42, 0.36]], 11),
+            (&[[0.2, 0.42]], 12),
+            (&[[0.55, 0.3]], 13),
+            (&[[0.26, 0.34]], 14),
         ],
         LitterKind::Rubble => &[
-            (RockShape::Block, 21),
-            (RockShape::Slab, 22),
-            (RockShape::Boulder, 23),
+            (&[[0.55, 0.42]], 21),
+            (&[[0.3, 0.46], [0.24, 0.2]], 22),
+            (&[[0.7, 0.38]], 23),
+            (&[[0.44, 0.34], [0.3, 0.16]], 24),
         ],
         LitterKind::Block => &[
-            (RockShape::Block, 31),
-            (RockShape::Block, 32),
-            (RockShape::Slab, 33),
+            (&[[0.56, 0.42], [0.26, 0.17], [0.16, 0.12]], 31),
+            (&[[0.68, 0.36], [0.3, 0.2]], 32),
+            (&[[0.36, 0.46], [0.4, 0.2], [0.14, 0.14]], 33),
         ],
         LitterKind::Bone | LitterKind::Skull => &[],
     }
+}
+
+/// One of them: flat broken faces in a pale stone, coloured where it lies.
+fn stone(pieces: &[[f32; 2]], seed: u64) -> EngineResult<Mesh> {
+    let mut rng = Rng::new(seed ^ 0x5706e);
+    let mut mesh = Mesh::new();
+    for (k, &[high, deep]) in pieces.iter().enumerate() {
+        // The first is the stone itself, the others broke off beside it.
+        let half = if k == 0 { 0.5 } else { deep * 1.15 };
+        let foot = match k {
+            0 => Vec3::ZERO,
+            1 => Vec3::new(0.12, 0., 0.42 + deep),
+            _ => Vec3::new(-0.5, 0., -0.38 - deep),
+        };
+        let drift = Vec3::new(rng.range([-0.06, 0.06]), 0., rng.range([-0.06, 0.06]));
+        let mut slab = split(&mut rng, foot, Vec3::new(half, high, deep), drift);
+        slab.color = rgb(255, 255, 255);
+        slab.draw(&mut mesh)?;
+    }
+    Ok(mesh)
+}
+
+/// What the loose stones of a dungeon are broken from: its own walls
+/// (`data/looks/dungeons/stones.json`, by the warren's lining).
+pub(super) fn stone_color(dir: &std::path::Path, w: &Warren) -> EngineResult<Color> {
+    let stones: std::collections::BTreeMap<String, [u8; 3]> =
+        solvane_base::files::read_json(&dir.join("stones.json")).map_err(EngineError::InvalidValue)?;
+    let lining = w.file().lining.as_deref().unwrap_or("natural");
+    let [r, g, b] = stones.get(lining).ok_or_else(|| {
+        EngineError::InvalidValue(format!("stones.json: no stone for the lining {lining:?}"))
+    })?;
+    // (Their pale map and its hollows take light away: given back here.)
+    let c = rgb(*r, *g, *b);
+    Ok(Color {
+        r: c.r * 2.2,
+        g: c.g * 2.2,
+        b: c.b * 2.2,
+        a: 1.0,
+    })
 }
 
 /// How a kind's model lies: its size at scale 1, how far it sinks into the
@@ -147,6 +192,7 @@ pub(super) struct Plan {
 pub(super) fn prepare_litter(
     warren: &Warren,
     keep_clear: &[(Vec3, f32)],
+    rock: Color,
     bank: &mut Models,
 ) -> EngineResult<Plan> {
     let all: Vec<Litter> = engine::parallel::on_background_threads(|| litter(warren))
@@ -171,14 +217,14 @@ pub(super) fn prepare_litter(
                 for (name, lie) in bones(kind) {
                     models.push((bone_levels(name)?, *lie));
                 }
-                for &(shape, seed) in rocks(kind) {
-                    let r = rock_model(shape, seed)?;
-                    let across = (2.0 * r.foot).max(0.1);
+                for &(pieces, seed) in stones(kind) {
+                    let mut mesh = stone(pieces, seed)?;
+                    crate::dungeon::pale_stone()?.apply_triplanar(&mut mesh)?;
                     models.push((
-                        vec![(r.near.prepare(), seen_m(kind))],
+                        vec![(mesh.prepare(), seen_m(kind))],
                         Lie {
-                            across,
-                            sink: 0.2,
+                            across: 1.0,
+                            sink: 0.08,
                             rolls: false,
                         },
                     ));
@@ -204,17 +250,19 @@ pub(super) fn prepare_litter(
                         (0.0, 0.0, 0.0)
                     };
                     let (up, over) = tilt(l.yaw_deg, l.rise);
-                    // Each piece a little lighter or darker than the next.
+                    // Each piece a little lighter or darker than the next. Bones
+                    // bring their own colour.
                     let grey = 0.8 + 0.35 * ((l.variant % 97) as f32 / 97.0);
+                    let c = if bones(kind).is_empty() { rock } else { Color::WHITE };
                     Place::new(l.at[0], l.at[1] - lie.sink * l.size_m + lift * s, l.at[2])
                         .with_yaw_deg(l.yaw_deg)
                         .with_pitch_deg(pitch + up)
                         .with_roll_deg(roll + over)
                         .with_scale(s)
                         .with_tint(Color {
-                            r: grey,
-                            g: grey,
-                            b: grey * 0.97,
+                            r: grey * c.r,
+                            g: grey * c.g,
+                            b: grey * c.b * 0.97,
                             a: 1.0,
                         })
                 })
@@ -287,6 +335,33 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn a_broken_stone_is_closed_flat_faced_and_of_its_size() {
+        for kind in [LitterKind::Chip, LitterKind::Rubble, LitterKind::Block] {
+            for &(pieces, seed) in stones(kind) {
+                let mesh = stone(pieces, seed);
+                let (lo, hi) = mesh.unwrap().bounds().unwrap();
+                let across = (hi - lo).x.max((hi - lo).z);
+                assert!((0.7..1.45).contains(&across), "{kind:?} {seed}: {across}");
+                assert!(lo.y <= 0.0 && hi.y > 0.12, "{kind:?} {seed}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_lining_has_a_stone() {
+        let data = solvane_base::repo::data();
+        let stones: std::collections::BTreeMap<String, [u8; 3]> =
+            solvane_base::files::read_json(&data.join("looks/dungeons/stones.json")).unwrap();
+        let biome: serde_json::Value =
+            solvane_base::files::read_json(&data.join("areas/biomes/suncoast_downs.json")).unwrap();
+        let linings = biome["ground"]["paint"]["linings"].as_object();
+        for name in linings.expect("the paint's linings").keys() {
+            assert!(stones.contains_key(name), "{name}");
+        }
+        assert!(stones.contains_key("natural"));
+    }
+
     #[test]
     fn two_caves_share_a_model_but_keep_their_own_places() {
         let mut world = World::new();

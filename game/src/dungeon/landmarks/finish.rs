@@ -16,7 +16,7 @@ pub(super) fn cloth() -> EngineResult<Arc<TextureLayer>> {
 }
 
 /// Carved and glazed stone: horns, fangs, tiles.
-pub(super) fn carved() -> EngineResult<Arc<TextureLayer>> {
+pub(crate) fn carved() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();
     kept(&KEPT, "granite", 2.2)
 }

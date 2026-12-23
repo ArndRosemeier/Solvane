@@ -105,7 +105,7 @@
   "eye_brighter_stops": 1.3,
   "eye_compensation_stops": -0.4,
   "landmarks": [],
-  "gloom": {"fill": [190, 205, 130], "strength": 0.045, "mist": [120, 150, 70], "mist_strength": 0.026, "mist_per_m": 0.016},
+  "gloom": {"fill": [200, 205, 165], "strength": 0.055, "mist": [132, 142, 98], "mist_strength": 0.026, "mist_per_m": 0.016},
   "dressing": {
     "props": {
       "torch": {"file": "lights/prop_light_serpent_torch.glb", "scale": 1.0, "fire": {"at": [0.01, 2.08, -0.02], "bowl_m": 0.2}, "solid": [0.35, 1.0, 0.35]},
@@ -116,11 +116,15 @@
       "brazier": {"file": "lights/prop_light_serpent_bowl.glb", "scale": 0.85, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.48}, "solid": [0.6, 0.57, 0.6]},
       "bone_pile": {
         "scale": 1.2
-      }
-    },
+      }, "fallen_column_drum": {"solid": [0.55, 0.55, 0.85]}, "broken_capital": {"solid": [0.42, 0.38, 0.36]}, "urn": {"file": "thornwall/prop_thornwall_urn_lod1.glb", "solid": [0.4, 0.45, 0.4]}},
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 450,
+    "clusters": [
+      [{"prop": "fallen_column_drum", "at": [0, 0.3], "yaw_deg": 60, "scale": 1.5}, {"prop": "broken_capital", "at": [1.7, 0.4], "yaw_deg": 15, "scale": 1.5}],
+      [{"prop": "urn", "at": [-0.6, 0.1], "scale": 1.5}, {"prop": "urn", "at": [0.7, 0.1], "yaw_deg": 40, "scale": 1.2}],
+      [{"prop": "bone_pile", "at": [-0.5, 0.2], "scale": 1.5}, {"prop": "bone_pile", "at": [0.6, 0.4], "yaw_deg": 60, "scale": 1.167}, {"prop": "urn", "at": [0.1, -0.1], "scale": 1.3}]
+    ],
     "places": [
       {
         "prop": "brazier",
