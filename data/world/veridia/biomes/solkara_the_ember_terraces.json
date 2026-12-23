@@ -19,7 +19,7 @@
     "ruts": {"set": "red_ruts", "tile_m": 3.0},
     "verge": {"set": "terra_rossa", "tile_m": 3.0},
     "town_earth": {"set": "red_earth", "tile_m": 3.0},
-    "town_street": {"set": "road_flags", "tile_m": 4.0},
+    "town_street": {"set": "basalt_setts", "tile_m": 3.2},
     "bank": {"set": "gravel", "tile_m": 3.0},
     "steep": [0.36, 0.76]
   },

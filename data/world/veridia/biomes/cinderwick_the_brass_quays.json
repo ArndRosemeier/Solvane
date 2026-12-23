@@ -24,7 +24,7 @@
       }
     },
     "talus": {"set": "granite_scree", "tile_m": 3.0},
-    "road": {"set": "road_flags", "tile_m": 4.0},
+    "road": {"set": "basalt_setts", "tile_m": 3.2},
     "ruts": {"set": "lane_ruts", "tile_m": 3.0},
     "verge": {"set": "verge", "tile_m": 2.0},
     "bank": {"set": "ash_floor", "tile_m": 2.5},
