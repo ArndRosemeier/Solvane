@@ -138,13 +138,20 @@ impl Standing {
                 continue;
             }
             let each = 1.0 / foot.len() as f32;
-            let mut moved = Vec3::ZERO;
             let mut held = Vec::new();
             for &v in &foot {
-                moved += (dressed.positions[v] - undressed.positions[v]) * each;
                 hold(&mut held, &dressed.joints[v], &dressed.weights[v], each);
             }
             let (joints, weights) = strongest(held);
+            // As high as the part of the foot that what is worn below lifts
+            // most: by the mean of it, the rest would sink into that.
+            let mut lifts: Vec<Vec3> = foot
+                .iter()
+                .map(|&v| dressed.positions[v] - undressed.positions[v])
+                .collect();
+            lifts.sort_by(|a, b| b.y.total_cmp(&a.y));
+            lifts.truncate(foot.len().div_ceil(4));
+            let moved = lifts.iter().sum::<Vec3>() / lifts.len() as f32;
             for v in (0..n).filter(on_side) {
                 let share = self.share[v];
                 if share <= 0.0 {

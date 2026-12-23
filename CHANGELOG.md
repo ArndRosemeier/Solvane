@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.813 (2026-12-23)
+
+High-tier armour has shapes of its own (#895).
+
+- From item level 49 each kind of armour has its own helmet and shoulders: a winged sun helmet and rayed shoulders for plate, a shell for mail, a spined cap and wyrm-hide leaves with horns for leather, a peaked cowl and shoulders set with crystals for robes.
+- Horns and crystals on a shoulder keep their shape on every people and in every stride.
+- Ears lie flat under helmets and no longer show through their sides, and hair stays under every kind of helmet.
+- The mail shirt has a clean hem. No scraps show between it and the plate knees any more.
+
 ## 0.812 (2026-12-23)
 
 - Swim between gardens of branching fans, sponges, ruffled plate corals and waving grass at Salvage Beach. Look for more growth around the wreck of the Free Rent.
