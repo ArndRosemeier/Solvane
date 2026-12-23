@@ -1,5 +1,6 @@
 //! All placement uses the same survey as the host. Distant regions are
-//! static batches. Only kelp and the two columns of air move near a diver.
+//! static batches. Only the two columns of air move near a diver. The kelp
+//! swings by its own surface (`skin::blades`).
 use super::*;
 use std::collections::BTreeMap;
 use std::f32::consts::TAU;
@@ -94,7 +95,7 @@ impl Trail {
                 }
             }
             ribbons.push(Batch {
-                mesh: kelp::model(seed)?.prepare(),
+                mesh: skin::blades(kelp::model(seed)?, 2.9, 0.42)?.prepare(),
                 places,
             });
         }
@@ -113,7 +114,7 @@ impl Trail {
         }
         models.push((
             Batch {
-                mesh: kelp::fan()?.prepare(),
+                mesh: skin::coral(kelp::fan()?)?.prepare(),
                 places: fans,
             },
             65.,
@@ -135,12 +136,10 @@ impl Trail {
         for (batch, range) in self.models {
             instance(w, batch.mesh, &batch.places, range)?;
         }
-        let mut ribbons = Vec::new();
         for b in self.ribbons {
-            ribbons.push((instance(w, b.mesh, &b.places, 53.)?, b.places));
+            instance(w, b.mesh, &b.places, 53.)?;
         }
         Ok(Motion {
-            ribbons,
             air: self.air,
             bubbles: instance(w, self.bubble, &[], 38.)?,
             time: 0.,
@@ -150,7 +149,6 @@ impl Trail {
 }
 
 pub(super) struct Motion {
-    ribbons: Vec<(LodId, Vec<Place>)>,
     bubbles: LodId,
     air: Vec<Vec3>,
     time: f32,
@@ -167,13 +165,6 @@ impl Motion {
             return Ok(());
         }
         self.time += std::mem::take(&mut self.elapsed).min(0.15);
-        for (id, patch) in &mut self.ribbons {
-            for tuft in patch.iter_mut() {
-                tuft.roll_degrees =
-                    5. * (self.time * 1.12 + tuft.position.x * 0.27 + tuft.position.z * 0.33).sin();
-            }
-            world.set_lod_places(*id, patch)?;
-        }
         let mut bubbles = Vec::with_capacity(36);
         for p in &self.air {
             for i in 0..18 {

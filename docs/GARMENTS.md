@@ -142,6 +142,21 @@ tier with garments of its own against the same limit of its weight (`GATE_KITS=p
   apply that rule to an open glove. Run `armour_fit_on_exported_bodies`
   when changing gloves, mail or the skeleton.
 
+## Mobs, belts, capes and hair
+
+- Mobs' skirts are stiff and their fighting stance is a deep crouch, so mobs are dressed against
+  their own clips (`humanoids::way_clips` → `Wardrobe::check_in`) and `tucked` (Engine
+  `DressStyle::tucked`): hose is laid closer to the leg where it would come through a tunic, and
+  the cloth under a belt moves with the belt. Players' skirts swing, so players are not tucked:
+  tying the cloth to the belt stretches it more than their gate allows.
+- A strap (`belt`, `sash`) is lifted over what is worn under it, for everyone.
+- Skin that is bare in one of its clips is never left out of a mob, also where it comes through a
+  garment in another: at an arm hole one would see through the arm.
+- Long hair lies on the outside of a `mantle` down the back and moves with it
+  (`outfit/long_hair.rs`). In front it hangs into the collar.
+- A `mantle` does not cover the big shoulder plates (`sh_plate`), nor a robe's wide sleeve a bracer:
+  an outfit has one or the other, and `HumanoidSpec::check` refuses both.
+
 ## Checks before you merge
 
 The fast tests don't dress garments. These are slow tests: they run only when Arnd starts or
@@ -154,6 +169,9 @@ approves them, so ask him first. Run them in release from `game/`:
 - `legs_never_show_through_any_kit`: at most 10 cm² of leg skin shows through in any base and kit
   (`engine::dress::exposed_skin`). It catches holes, which the gate can't see.
 - `the_base_outfit_stays_over_the_skin_while_standing`, `starter_leggings_stay_covered`.
+- `no_mobs_clothes_come_through_each_other`: the same count for every humanoid mob, in the clips
+  it moves in (standing ready, walking, running, striking), against `game/mob-clipping-baseline.json`. `SOLVANE_TEST_FACTION=<id>` narrows it.
+  To look at them: calibration `humanoids`, with `HUMANOIDS_VIEW=walk` for the row in a stride.
 - Look at it. Shoot idle, walk and jog from the front, side and back on a few peoples, including
   goblin, halfling and giantkin (the extremes). Compare before and after side by side. A number
   that goes down is not enough on its own: the meters can miss what a picture shows.

@@ -152,3 +152,4 @@ deeper than the mortar joints. A set that needs exact height wants a real height
 `forge_basalt`, `forge_flags`, `root_wall`, `root_floor`, `serpent_wall`, `serpent_floor`, `sun_wall`, `earth_wall`,
 `reef_wall`, `reef_floor` and `barrow_floor` came out so dark that no lamp showed their detail: their albedo is multiplied in linear light (by 1.3 to 2.9)
 to a mean of about 88 to 100 of 255, the brightest texels rolled off.
+| `beach_sand`, `reef_rock`, `kelp_blade`, `coral_polyps` | The sea's sets (2026-12-23, `meta/muse-image-2`): pale rippled beach sand with shell grit; grey reef limestone with pink coralline crusts, olive turf and small ochre sponges; a translucent olive kelp blade, ribs along it and small blisters; bone-white coral skeleton of close round cups (tinted by each coral's own colour). Their exact prompts were not kept; the source pictures are beside the maps. |

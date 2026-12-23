@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.827 (2026-12-23)
+## 0.829 (2026-12-23)
 
 Three rough edges of a new player's first minutes (#902).
 
@@ -10,6 +10,34 @@ Three rough edges of a new player's first minutes (#902).
   a staff in nobody's hand for a moment (Engine 0.507).
 - The defeat window stands before a darkened world, so names and the town's title no longer run through its words.
 - While you lie defeated, nothing around you offers to talk, open or be inspected.
+
+## 0.828 (2026-12-23)
+
+The beaches have real waves, and the sea is livelier under water (#907).
+
+- **Waves:** rows of waves roll in on every open coast, break into whitewater and run up the sand, which stays dark where it was wet. Harbours, creeks and lakes stay calm. A swimmer rides the waves.
+- **Beaches:** pale sand in the warm south, and shingle, ash or silt on the cold, burnt and fen coasts. The shoreline bends in bays and bars, with beach grass at its top. Grass, forest litter and Valenport's wheat no longer reach the water. Rocks off the coast are bare, stepped rock.
+- **Under water:** sunbeams, drifting specks and a moving surface overhead. Corals, kelp and reef rock have textures of their own, reefs have broken ledges, and kelp and sea grass swing with the waves.
+- The shallows at Salvage Beach no longer glow orange, and no white line runs along the horizon.
+- Engine 0.508.
+
+## 0.827 (2026-12-23)
+
+Visual sweep: clothes on moving bodies (Engine 0.506).
+
+- A belt lies over the clothes under it. It had sunk into thick tunics.
+- Trousers hardly come through the tunics of bandits, guards and orcs in their fighting stance any more, and one no longer sees through the arm at the arm holes of bare-armed orcs.
+- Long hair falls down the back over a shoulder cape instead of through it.
+- Mobs with a shoulder cape wear no big shoulder plates and mobs in robes no bracers, the new ones of the Quarry of Ur-Korrath included. These pieces went through each other.
+- No small square shadow lies beside each boot any more.
+- Every humanoid mob has a limit of its own for how much its clothes may come through each other, counted in the clips it really moves in (`game/mob-clipping-baseline.json`, a slow check on request). The players' limits are lower, but for two that went up by a single point.
+
+What Engine 0.497 brought, told late:
+
+- The willows of the marsh have rounded crowns that part into tresses, with shade between them. They had stood there as flat green curtains.
+- The swamp cypresses of the sunken village hang full of moss. It had come apart into tufts that floated round the crowns.
+- Flower pots before a house stand on the ground on a slope. In Sylvaris some hung on the wall.
+- The look sweep no longer takes a waterfall's own see-through layers for flicker.
 
 ## 0.826 (2026-12-23)
 

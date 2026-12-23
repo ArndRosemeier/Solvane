@@ -135,6 +135,13 @@ impl HumanoidSpec {
             if k.wear.is_empty() || k.wear.iter().any(|w| w.is_empty()) {
                 return e(format!("{id}: every outfit needs garments"));
             }
+            // They come through each other (docs/GARMENTS.md).
+            for (a, b) in [("mantle", "sh_plate"), ("robe", "br_leather")] {
+                let has = |w: &Vec<String>, g: &str| w.iter().any(|x| *x == format!("tailored/{g}"));
+                if k.wear.iter().any(|w| has(w, a) && has(w, b)) {
+                    return e(format!("{id}: {a} or {b}, not both in one outfit"));
+                }
+            }
             for w in [&k.main, &k.off].into_iter().flatten() {
                 if items.held_model(w, 1).is_none() {
                     return e(format!("{id}: {w} is not a held base in looks/items.json"));
@@ -450,33 +457,52 @@ pub(crate) fn bake(model: &mut AnimatedModel, assets: &Path, book: &ClipBook, cl
     crate::clipbake::finish(model, book, &wanted)
 }
 
-/// Dresses every look of `faction`'s creatures (on a thread).
-fn build(
-    root: PathBuf,
-    spec: Arc<HumanoidSpec>,
-    book: Arc<ClipBook>,
-    items: ItemLooks,
-    rules: &'static Rules,
-    faction: String,
-) -> Result<Built, String> {
-    let started = std::time::Instant::now();
-    let fl = spec
-        .factions
-        .get(&faction)
-        .ok_or_else(|| format!("{FILE}: no faction {faction}"))?;
-    let assets = crate::bodies::assets(&root);
-    // Each look's people and body, by the faction's shares.
-    struct Plan {
-        creature: String,
-        v: usize,
-        people: String,
-        body: Body,
-        seed: u64,
-    }
+/// How a mob of this kind moves and holds its things: what it holds may have
+/// moves of its own (a halberd, a staff).
+fn way_of(rules: &Rules, book: &ClipBook, k: &KindLook) -> Vec<String> {
+    let held = k.main.as_ref().and_then(|m| rules.base(m).ok());
+    book.way(k.style, held.map(|b| b.kind.as_str()))
+}
+
+/// What dresses mobs on this base, for bodies that play `clips`.
+fn wardrobe(
+    base: &Base,
+    assets: &Path,
+    book: &ClipBook,
+    clips: BTreeSet<String>,
+) -> Result<Wardrobe, String> {
+    let mut model = base.crowd_model().map_err(|e| e.to_string())?;
+    bake(&mut model, assets, book, clips)?;
+    Ok(Wardrobe::crowd(&base.garments(), Arc::new(model)))
+}
+
+/// The clips a mob's clothes are fitted for: a fighting stance bends the body
+/// far more than the plain idle does.
+fn moves(c: &CreatureClips) -> BTreeSet<String> {
+    [&c.idle, &c.walk, &c.run, &c.attack]
+        .map(String::clone)
+        .into()
+}
+
+/// The garments the `v`th look of this kind wears.
+fn worn_by(k: &KindLook, v: usize) -> impl Iterator<Item = &String> {
+    k.wear[v % k.wear.len()].iter()
+}
+
+/// One look to dress: its people and body, by the faction's shares.
+struct Plan {
+    creature: String,
+    v: usize,
+    people: String,
+    body: Body,
+    seed: u64,
+}
+
+fn plans(spec: &HumanoidSpec, rules: &Rules, faction: &str, fl: &FactionLook) -> Vec<Plan> {
     let mut plans = vec![];
     let total: f32 = fl.peoples.values().sum::<f32>().max(1e-6);
     for (id, k) in spec.creatures.iter().filter(|(id, _)| {
-        mob_faction(rules, id).as_deref() == Some(faction.as_str())
+        mob_faction(rules, id).as_deref() == Some(faction)
     }) {
         for v in 0..spec.variants_of(k) {
             let seed = Rng::raw(
@@ -507,13 +533,25 @@ fn build(
             });
         }
     }
-    // The clips every look of a base needs: its styles' attack and death,
-    // and the life acts.
-    // (What it holds may have moves of its own: a halberd, a staff.)
-    let way_of = |k: &KindLook| {
-        let kind = k.main.as_ref().and_then(|m| rules.base(m).ok()).map(|b| b.kind.as_str());
-        book.way(k.style, kind)
-    };
+    plans
+}
+
+/// Dresses every look of `faction`'s creatures (on a thread).
+fn build(
+    root: PathBuf,
+    spec: Arc<HumanoidSpec>,
+    book: Arc<ClipBook>,
+    items: ItemLooks,
+    rules: &'static Rules,
+    faction: String,
+) -> Result<Built, String> {
+    let started = std::time::Instant::now();
+    let fl = spec
+        .factions
+        .get(&faction)
+        .ok_or_else(|| format!("{FILE}: no faction {faction}"))?;
+    let assets = crate::bodies::assets(&root);
+    let plans = plans(&spec, rules, &faction, fl);
     let mut looks = vec![];
     let mut groups: BTreeMap<(String, &'static str), Vec<&Plan>> = BTreeMap::new();
     for p in &plans {
@@ -523,29 +561,29 @@ fn build(
             .push(p);
     }
     let mut held_cache: BTreeMap<String, Arc<crate::held::HeldModel>> = BTreeMap::new();
-    for ((people, _), plans) in groups {
+    for ((people, _), mut plans) in groups {
         let body = plans[0].body;
         let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
-        let mut model = base.crowd_model().map_err(|e| e.to_string())?;
-        let mut clips: BTreeSet<String> = spec.life.values().cloned().collect();
+        let mut all: BTreeSet<String> = spec.life.values().cloned().collect();
         for p in &plans {
-            let c = way_clips(&book, &way_of(&spec.creatures[&p.creature]))?;
-            clips.extend([c.idle, c.walk, c.run, c.attack, c.death]);
+            let c = way_clips(&book, &way_of(rules, &book, &spec.creatures[&p.creature]))?;
+            all.extend(moves(&c));
+            all.insert(c.death);
         }
-        bake(&mut model, &assets, &book, clips)?;
-        let mut wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
+        let mut wardrobe = wardrobe(&base, &assets, &book, all)?;
+        plans.sort_by_key(|p| way_of(rules, &book, &spec.creatures[&p.creature]));
         for p in plans {
             let k = &spec.creatures[&p.creature];
+            let way = way_of(rules, &book, k);
+            let clips = way_clips(&book, &way)?;
+            wardrobe.check_in(moves(&clips));
             let mut pick = Rng::raw(p.seed ^ 0xc0105);
-            let wear: Vec<Wear> = k.wear[p.v % k.wear.len()]
-                .iter()
+            let wear: Vec<Wear> = worn_by(k, p.v)
                 .map(|g| Wear::plain(g.clone(), fl.colours.get(g).and_then(|c| pick.pick(c)).cloned()))
                 .collect();
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
             let look = crate::townsfolk::rolled_look(&base, body, p.seed, None);
             character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
-            let way = way_of(k);
-            let clips = way_clips(&book, &way)?;
             let hit_s = m
                 .find_clip(&clips.attack)
                 .map_or(0.4, |c| (c.duration * 0.42).clamp(0.15, 0.6));
@@ -677,5 +715,73 @@ mod tests {
             assert!(l.model.height_m > 0.8 && l.model.scale > 0.3);
         }
         crate::glog!("{f}: {} looks in {:.1} s", built.looks.len(), built.seconds);
+    }
+
+    /// Every mob's clothes stay in their order in the clips it moves in:
+    /// how many points of an inner garment, a belt's cloth or the skin come
+    /// through an outer one, over all poses. A ratchet against
+    /// `game/mob-clipping-baseline.json`: `GATE_UPDATE=1` writes what went down
+    /// or is new. Slow (a minute or two a faction); `SOLVANE_TEST_FACTION`
+    /// names one.
+    #[test]
+    #[ignore = "slow: dresses every mob"]
+    fn no_mobs_clothes_come_through_each_other() {
+        let path = solvane_base::repo::game().join("mob-clipping-baseline.json");
+        let mut baseline: std::collections::BTreeMap<String, usize> =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let update = engine::env::flag("GATE_UPDATE", false);
+        let spec = HumanoidSpec::load(solvane_base::repo::data()).unwrap();
+        let book = ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap();
+        let root = solvane_base::repo::game();
+        let only = engine::env::text("SOLVANE_TEST_FACTION");
+        let mut bad = vec![];
+        for (faction, fl) in &spec.factions {
+            if only.as_ref().is_some_and(|o| o != faction) {
+                continue;
+            }
+            for p in plans(&spec, rules(), faction, fl) {
+                let k = &spec.creatures[&p.creature];
+                let c = way_clips(&book, &way_of(rules(), &book, k)).unwrap();
+                let moves = moves(&c);
+                let base = Base::find(root, &p.people, p.body).unwrap();
+                let assets = crate::bodies::assets(root);
+                let mut dresser = wardrobe(&base, &assets, &book, moves.clone()).unwrap();
+                dresser.check_in(moves.clone());
+                let wear: Vec<Wear> = worn_by(k, p.v)
+                    .map(|g| Wear::plain(g.clone(), None))
+                    .collect();
+                let (model, layers) = dresser.dress_layered(&wear).unwrap();
+                let times: Vec<Vec<f32>> = moves
+                    .iter()
+                    .map(|c| {
+                        let long = model.find_clip(c).unwrap().duration;
+                        (0..6).map(|i| long * (i as f32 + 0.37) / 6.0).collect()
+                    })
+                    .collect();
+                let at: Vec<(&str, &[f32])> = moves
+                    .iter()
+                    .zip(&times)
+                    .map(|(c, t)| (c.as_str(), t.as_slice()))
+                    .collect();
+                let r = engine::dress::clipping_in(&model, &layers, &at).unwrap();
+                let who = format!("{} ({}-{})", model_id(&p.creature, p.v), p.people, p.body.id());
+                println!("{who}: {r}");
+                match baseline.get(&who) {
+                    Some(&most) if r.total() > most => {
+                        bad.push(format!("{who}: at most {most} allowed, {r}"));
+                    }
+                    None if !update => bad.push(format!("{who}: not in the baseline, {r}")),
+                    _ => {
+                        baseline.insert(who, r.total());
+                    }
+                }
+            }
+        }
+        if update {
+            let mut text = serde_json::to_string_pretty(&baseline).unwrap();
+            text.push('\n');
+            std::fs::write(&path, text).unwrap();
+        }
+        assert!(bad.is_empty(), "clothes come through:\n{}", bad.join("\n"));
     }
 }
