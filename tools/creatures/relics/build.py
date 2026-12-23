@@ -10,7 +10,6 @@ from pathlib import Path
 
 import numpy as np
 from brakk import brakk
-from fang import guard, priestess, ssketh
 from PIL import Image
 from recipe import key
 
@@ -60,7 +59,7 @@ def install(source):
 
 
 def main():
-    models = {make.__name__: make for make in [brakk, ssketh, priestess, guard]}
+    models = {make.__name__: make for make in [brakk]}
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--ag", required=True, type=Path)
     cli.add_argument("--generate", action="store_true", help="Export and install the GLB after inspection")
