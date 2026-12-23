@@ -530,7 +530,11 @@ fn glass_leaf(s: Site, id: &'static str, at: [f32; 2], side: f32) -> EngineResul
             beam(&mut m, at(i), Vec3::new(0., 0., -0.085), 0.032, gold)?;
         }
     }
-    for (r, depth, z, c) in [(0.095, 0.09, -0.115, gold), (0.043, 0.043, -0.165, metal)] {
+    for (r, depth, z, c) in [
+        (0.03, 0.09, -0.04, metal),
+        (0.095, 0.09, -0.115, gold),
+        (0.043, 0.043, -0.165, metal),
+    ] {
         m.append_translated(
             &Mesh::cylinder(Vec3::ZERO, Vec3::Z, r, depth, 16, c)?,
             Vec3::Z * z,
@@ -543,6 +547,10 @@ fn glass_leaf(s: Site, id: &'static str, at: [f32; 2], side: f32) -> EngineResul
         )?;
     }
     m.add_box([0.75 * arm, -0.36, -0.13], [0.051, 0.39, 0.051], gold)?;
+    // The pull stands off the panel on two studs.
+    for y in [-0.5, -0.22] {
+        m.add_box([0.75 * arm, y, -0.06], [0.03, 0.03, 0.12], metal)?;
+    }
     let closed = s.place(at[0] - arm, HEIGHT * 0.5, at[1], 0.);
     Ok(Part {
         id,

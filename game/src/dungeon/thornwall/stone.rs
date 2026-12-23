@@ -374,6 +374,16 @@ impl Builder {
         let hinge = Vec3::new(3.4, 0.15, 0.6);
         let dir = Vec3::new(-0.35, -0.02, 0.94).normalize();
         self.leaf(hinge, dir, 3.3, 0.)?;
+        for y in [0.35, 2.75] {
+            let pintle = hinge + Vec3::Y * y;
+            beam(
+                &mut self.iron,
+                pintle,
+                pintle + Vec3::X * 0.15,
+                0.05,
+                iron(),
+            )?;
+        }
         // Fallen leaf, flat in the grass inside the east pier.
         let foot = Vec3::new(-6.2, 0.08, 2.6);
         for i in 0..12 {
@@ -558,7 +568,7 @@ impl Builder {
                 } else {
                     self.wall([mid, base + 3.2, v], [next - u, 0.7 + 0.5, 0.7], 0., 0.)?;
                     for s in [-1., 1.] {
-                        self.wall([mid + s * 1.55, base, v], [0.9, 3.7, 0.7], 0., 0.)?;
+                        self.wall([mid + s * 1.55, base, v], [0.9, 3.2, 0.7], 0., 0.)?;
                     }
                 }
                 // Upper floor: a window in each bay.
@@ -682,7 +692,7 @@ impl Builder {
                 self.wall([at, RISE + base, v - 0.18], [w, h, depth], 0., 0.)?;
             }
         }
-        self.wall([u, RISE + 3.62, v - 0.22], [3.7, 0.36, 0.92], 0., 0.)?;
+        self.wall([u, RISE + 3.62, v - 0.24], [3.7, 0.36, 0.92], 0., 0.)?;
         self.wall([u, RISE + 3.98, v - 0.23], [4.1, 0.19, 1.12], 0., 0.)?;
         // Broad shallow flags, with a few missing from the outer edges.
         for row in 0..10 {

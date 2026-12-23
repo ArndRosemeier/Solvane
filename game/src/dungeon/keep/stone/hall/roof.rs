@@ -161,7 +161,7 @@ impl Dress {
                 .add_box(q - Vec3::Y * (h * 0.5), [0.17, h, 0.054], cloth)?;
             let diamond = 1. - (g - 0.72).abs() / 0.8;
             self.metal
-                .add_box(q - Vec3::Y * 1.25, [0.166, 0.96 * diamond, 0.063], brass())?;
+                .add_box(q - Vec3::Y * 1.25, [0.158, 0.96 * diamond, 0.063], brass())?;
         }
         Ok(())
     }

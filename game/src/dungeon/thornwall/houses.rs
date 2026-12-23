@@ -173,7 +173,7 @@ impl Rooms {
                 let p = crate::towns::in_building(b, a, floor.y + h, v);
                 panes.add_box(
                     p - Vec3::from_array(origin.map(|v| v as f32)),
-                    [0.154, 0.274, 0.154],
+                    [0.16, 0.274, 0.16],
                     tint,
                 )?;
                 self.lamps.push(

@@ -162,7 +162,7 @@ impl Builder {
         self.timber(
             d,
             Place::new(0., 1.62, 39.57),
-            Vec3::new(1.64, 2.52, 0.2),
+            Vec3::new(1.6, 2.52, 0.2),
             oak(),
         )?;
         d.wood
@@ -179,7 +179,7 @@ impl Builder {
                 brass(),
             )?;
             d.wood
-                .add_box([0.72 * s, 0.975, 39.11], [0.2, 0.41, 1.15], oak())?;
+                .add_box([0.72 * s, 0.975, 39.11], [0.22, 0.41, 1.15], oak())?;
         }
         Ok(())
     }

@@ -330,7 +330,8 @@ impl LookSweep {
                 let near = here.feet.distance(stop.at) < 30.0;
                 let still = world
                     .stream()
-                    .is_none_or(|s| s.stats().jobs + s.stats().waiting == 0);
+                    .is_none_or(|s| s.stats().jobs + s.stats().waiting == 0)
+                    && !world.land_pending();
                 let settled = if here.loaded && near && still {
                     settled + 1
                 } else {
@@ -447,10 +448,11 @@ impl LookSweep {
             ..WorldScan::default()
         };
         let z = world.find_z_fighting_with(&scan);
-        // A clash inside the ground is not seen.
+        // A clash inside the ground is not seen, nor one between two faces
+        // of the same look.
         let ground = |p: Vec3| world.voxel_terrain().is_some_and(|t| t.is_solid(p));
         let spots: Vec<_> = (z.spots(2.0).into_iter())
-            .filter(|s| !ground((s.at + s.normal * 0.05).as_vec3()))
+            .filter(|s| !s.same_look && !ground((s.at + s.normal * 0.05).as_vec3()))
             .collect();
         let f = world.find_floating_with(&FloatScan {
             world: scan,

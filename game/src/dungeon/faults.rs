@@ -124,3 +124,119 @@ fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
     assert!(worst.0 < 0.3, "{:.2} m² flickers in {}", worst.0, worst.1);
     Ok(())
 }
+
+#[test]
+#[ignore = "slow: builds the keep, the abbey and the estate"]
+fn no_built_site_hangs_in_the_air_or_flickers() -> EngineResult<()> {
+    use super::{keep, thornwall, veyn};
+    use crate::host::{Host, OpenGround};
+    let bad = |e: String| EngineError::InvalidValue(e);
+    let only = engine::env::text("DUNGEON");
+    let data = solvane_base::repo::data();
+    let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
+    let mut faults = 0;
+    for site in ["keep", "veyn", "thornwall"] {
+        if only.as_ref().is_some_and(|o| o != site) {
+            continue;
+        }
+        let mut world = World::new();
+        let mut host = Host::new(solvane_rules::test_rules(), OpenGround, site, vec![]);
+        match site {
+            "keep" => {
+                let plan = keep::Plan::prepare(&land)?;
+                plan.rules().install(&mut host).map_err(bad)?;
+                plan.spawn(&mut world, &host)?;
+            }
+            "veyn" => {
+                let plan = veyn::Plan::prepare(&land)?;
+                plan.rules().install(&mut host).map_err(bad)?;
+                plan.spawn(&mut world, &host)?;
+            }
+            _ => thornwall::Plan::prepare(&land)?.spawn(&mut world)?,
+        }
+        // The solids answer rays only once physics has run, and it rests in a
+        // world where nothing moves (the estate has no doors).
+        let ball = world.spawn(Shape::ball(Vec3::ZERO, 0.1, rgb(0, 0, 0))?);
+        world.set_place(ball, Place::new(0., 900., 0.))?;
+        world.add_body(ball, Body::dynamic())?;
+        world.tick_physics(1. / 60.);
+        world.despawn(ball);
+        // Stones are open shells to the finder: what lies in a wall's own
+        // solid is out of sight.
+        let walled = |p: Vec3| {
+            world
+                .cast_ray(p, Vec3::Y, 0.01)
+                .is_some_and(|hit| hit.distance == 0.)
+        };
+        let ground = |p: Vec3| p.y <= land.height(p.x, p.z);
+        faults += report(site, &world, &walled, &ground);
+    }
+    assert_eq!(faults, 0, "faults printed above");
+    Ok(())
+}
+
+/// Prints what flickers and what hangs of a built site; how much of it is
+/// more than one lets pass.
+fn report(
+    site: &str,
+    world: &World,
+    walled: &dyn Fn(Vec3) -> bool,
+    ground: &(dyn Fn(Vec3) -> bool + Sync),
+) -> usize {
+    use engine::world::{FloatScan, WorldScan};
+    let mut faults = 0;
+    let scan = WorldScan {
+        max_triangles: 16_000_000,
+        ..Default::default()
+    };
+    let flicker = world.find_z_fighting_with(&scan);
+    let mut spots = flicker.spots(0.5);
+    let all = spots.len();
+    spots.retain(|s| {
+        let p = (s.at + s.normal * 0.03).as_vec3();
+        // Mortar of two walls that cross: the stones of both stand before
+        // it. And two shades nobody can tell apart.
+        let [a, b] = s.colors;
+        let alike = (0..3).all(|i| a[i].abs_diff(b[i]) <= 10);
+        !s.same_look && !alike && !walled(p) && !ground(p)
+    });
+    println!("{site}: {} flickering spots in sight of {all}", spots.len());
+    for s in spots.iter().filter(|s| s.area > 0.02) {
+        faults += 1;
+        let of = s.sources.map(|k| flicker.source_name(k));
+        let hex = s.colors.map(engine::zfight::hex);
+        println!(
+            "{site}: {:.2} m² flickers at {:.2} facing {:.1}, {:.1} mm, {hex:?} {of:?}",
+            s.area,
+            s.at,
+            s.normal,
+            s.gap * 1000.
+        );
+    }
+    let hanging = world.find_floating_with(&FloatScan {
+        ground: Some(ground),
+        world: scan,
+        ..Default::default()
+    });
+    // The keep's loose quires, which spiral up to the bell, and the fire
+    // in the abbey's bowl.
+    let magic = |p: Vec3| {
+        let near = |x, z, r| Vec2::new(p.x, p.z).distance(Vec2::new(x, z)) < r;
+        site == "keep" && near(2150., 1901.8, 3.2) || site == "veyn" && near(3963.7, 1910.3, 1.)
+    };
+    for i in (hanging.hanging()).filter(|i| i.size() > 0.1 && !magic(i.centre())) {
+        faults += usize::from(i.nearest.is_none_or(|n| n > 0.05));
+        let of: Vec<_> = (i.sources.iter().take(2))
+            .map(|s| hanging.source_name(*s))
+            .collect();
+        println!(
+            "{site}: {:.2} hangs at {:.2}, {} triangles, next {:?}, ground {:?} below {of:?}",
+            i.hi - i.lo,
+            i.centre(),
+            i.triangles,
+            i.nearest,
+            i.drop
+        );
+    }
+    faults
+}

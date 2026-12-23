@@ -202,7 +202,7 @@ impl Builder {
         for i in -10_i32..=10 {
             let u = 8.2 + i as f32 * 0.25;
             self.bronze
-                .add_box([u, 4.46, 33.55], [0.049, 2.32, 0.071], iron)?;
+                .add_box([u, 4.47, 33.55], [0.049, 2.3, 0.071], iron)?;
         }
         for y in [HEIGHT + 0.06, 5.55] {
             self.bronze
