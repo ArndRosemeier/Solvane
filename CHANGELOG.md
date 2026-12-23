@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.835 (2026-12-23)
+
+Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.513).
+
+- **Leaves, needles and bark** are made from pictures with relief: 30 kinds of twig, 12 kinds of bark. An
+  oak's "leaf" was one huge drawn shape before.
+- **Trunks** spread into roots at the foot, with moss where the wood is damp.
+- **Distant trees** are masses of leaves with ragged edges, no longer smooth green balls.
+- **Ferns** are bracken, willows hang as strands of single leaves, and grass has finer blades that arch over.
+- For builders: before and after of real places in `calibration/foliage_quality`.
+
 ## 0.834 (2026-12-23)
 
 The Sky-Roost and the Hall of the Frost-Thane have a dragon and giants of their own (#917).
