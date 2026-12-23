@@ -619,3 +619,10 @@ fn rubble(m: &mut Casting, p: Vec3, rng: &mut Rng, count: usize, spread: f32) ->
     }
     Ok(())
 }
+
+#[test]
+fn the_sea_and_its_other_looks_are_valid() {
+    for kind in [Look::Sea, Look::Curtain, Look::Arc, Look::Mirror] {
+        look(kind, Vec3::ZERO).check().unwrap();
+    }
+}

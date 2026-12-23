@@ -36,7 +36,7 @@ pub(super) fn vestibule(w: &Warren) -> EngineResult<Room> {
     }
     coffers(&mut room)?;
     balcony(&mut room)?;
-    for (k, z) in [(1., -12.5), (1., 2.5), (-1., 12.5), (1., 12.5), (1., -2.5)] {
+    for (k, z) in [(1., -12.5), (1., 2.5), (1., 12.5), (1., -2.5)] {
         niche(&mut room, v(k * (a - 0.5), 0., z), -k)?;
     }
     for (z, x) in [(-7.5, 3.), (7.5, 0.)] {
@@ -209,11 +209,11 @@ fn drawers(room: &mut Room, i: usize) -> EngineResult<()> {
     candles(&mut room.m, at(2., high + 0.9, 0.4), &mut rng, 5)
 }
 
-/// The registrar's ring desk, open to the north and the south.
+/// The registrar's ring desk, open towards each of the four doors.
 fn desk(room: &mut Room) -> EngineResult<()> {
     let n = 20;
     for i in 0..n {
-        if i % 10 < 2 {
+        if matches!(i % 5, 0 | 4) {
             continue;
         }
         let a = TAU * (i as f32 + 0.5) / n as f32;
@@ -229,7 +229,7 @@ fn desk(room: &mut Room) -> EngineResult<()> {
         }
     }
     let mut rng = Rng::new(42);
-    candles(&mut room.m, round(1.7) * 4.4 + Y * 1.15, &mut rng, 5)
+    candles(&mut room.m, round(0.785) * 4.4 + Y * 1.15, &mut rng, 5)
 }
 
 pub(super) fn stacks(w: &Warren) -> EngineResult<Room> {
@@ -254,7 +254,8 @@ pub(super) fn stacks(w: &Warren) -> EngineResult<Room> {
     }
     // Dry stepping stones: capitals of the porch, one stride apart.
     for i in 0..11 {
-        let p = v((i as f32 * 1.7).sin() * 1.1, 0., 14.2 - 2.1 * i as f32);
+        // Beside the middle, which is for wading.
+        let p = v(2.4 + (i as f32 * 1.7).sin() * 0.4, 0., 14.2 - 2.1 * i as f32);
         let c = dimmed(marble(), rng.range([0.7, 1.]));
         turned(&mut room.m.stone, p, [(-0.1, 0.7, 0.), (0.55, 0.78, 0.), (0.82, 0.98, 0.), (1., 0.96, 0.)], 14, c)?;
         room.m.stops.push((p + Y * 0.45, v(0.72, 0.55, 0.72)));
@@ -272,6 +273,7 @@ pub(super) fn stacks(w: &Warren) -> EngineResult<Room> {
         candles(&mut room.m, v(x, 1.53, -18.4), &mut rng, 7)?;
         column(&mut room.m, v(x * 1.6, 1.5, -16.3), 5.2, 0.42, None)?;
     }
+    reading_apse(&mut room, &mut rng)?;
     arch(&mut room.m.stone, v(0., 6.6, -16.3), X, [5.4, 2.4, 0.3], 0.5, 16, marble())?;
     for i in 0..4 {
         let z = -11. + 7. * i as f32;
@@ -282,6 +284,27 @@ pub(super) fn stacks(w: &Warren) -> EngineResult<Room> {
         weed(&mut room.m.cloth, v(rng.range([-8., 8.]), 11.6, z), rng.range([1., 3.4]), &mut rng)?;
     }
     Ok(room)
+}
+
+/// What the water never reached: three cases round the apse, a reading table
+/// each side of the chest and what was being read that night.
+fn reading_apse(room: &mut Room, rng: &mut Rng) -> EngineResult<()> {
+    const FLOOR: f32 = 1.5;
+    bookcase(&mut room.m, v(0., FLOOR, -24.3), Z, 4.4, 3.7, rng)?;
+    for k in BOTH {
+        let out = v(-k, 0., 0.35).normalize();
+        bookcase(&mut room.m, v(k * 4.9, FLOOR, -21.), out, 3.4, 3.7, rng)?;
+        let p = v(k * 2.7, FLOOR, -21.6);
+        room.m.enamel.add_box(p + Y * 0.8, v(1.7, 0.1, 0.9), rgb(112, 88, 74))?;
+        for (x, z) in [(-0.7, -0.34), (0.7, -0.34), (-0.7, 0.34), (0.7, 0.34)] {
+            beam(&mut room.m.enamel, p + v(x, 0., z), p + v(x, 0.78, z), 0.1, rgb(74, 58, 54))?;
+        }
+        room.m.stops.push((p + Y * 0.42, v(0.85, 0.42, 0.45)));
+        candles(&mut room.m, p + v(k * 0.5, 0.85, 0.1), rng, 3)?;
+        spilt_books(&mut room.m, p + v(-k * 0.2, 0.86, 0.), rng, 4, 0.3)?;
+        spilt_books(&mut room.m, v(k * 2.4, FLOOR + 0.03, -18.2), rng, 9, 1.)?;
+    }
+    Ok(())
 }
 
 /// A range that toppled against its neighbour's place and spilt.
