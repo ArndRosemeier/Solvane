@@ -65,20 +65,20 @@ fn stone(pieces: &[[f32; 2]], seed: u64) -> EngineResult<Mesh> {
     Ok(mesh)
 }
 
-/// The colour of a warren's loose stones: that of the walls they fell from
-/// (`data/looks/dungeons/stones.json`, by the warren's lining, or by that of
-/// the piece they lie in).
+/// What the loose stones of a dungeon are broken from: the walls they lie by
+/// (`data/looks/dungeons/stones.json`, by the lining of the room or the warren).
 #[derive(Clone, Debug)]
 pub struct Stones {
-    all: Color,
-    parts: Vec<([f32; 3], [f32; 3], Color)>,
+    natural: Color,
+    /// The linings' bounds. The last one that holds a stone wins, as in the paint.
+    linings: Vec<([f32; 3], [f32; 3], Color)>,
 }
 
 impl Stones {
-    pub(super) fn of(dir: &std::path::Path, w: &Warren) -> EngineResult<Self> {
+    pub(super) fn load(dir: &std::path::Path, w: &Warren) -> EngineResult<Self> {
         let stones: std::collections::BTreeMap<String, [u8; 3]> =
             solvane_base::files::read_json(&dir.join("stones.json")).map_err(EngineError::InvalidValue)?;
-        let color = |lining: &str| -> EngineResult<Color> {
+        let of = |lining: &str| -> EngineResult<Color> {
             let [r, g, b] = stones.get(lining).ok_or_else(|| {
                 EngineError::InvalidValue(format!("stones.json: no stone for the lining {lining:?}"))
             })?;
@@ -86,19 +86,13 @@ impl Stones {
             let c = rgb(*r, *g, *b);
             Ok(Color { r: c.r * 2.2, g: c.g * 2.2, b: c.b * 2.2, a: 1.0 })
         };
-        let all = color(w.file().lining.as_deref().unwrap_or("natural"))?;
-        let parts = (w.linings().into_iter())
-            .map(|(name, min, max)| Ok((min, max, color(name)?)))
-            .collect::<EngineResult<_>>()?;
-        Ok(Self { all, parts })
+        let linings = w.linings().into_iter().map(|(name, min, max)| Ok((min, max, of(name)?)));
+        Ok(Self { natural: of("natural")?, linings: linings.collect::<EngineResult<_>>()? })
     }
 
-    /// The stone at a spot: the last lining that holds it, as in the paint.
     fn at(&self, p: [f32; 3]) -> Color {
-        let holds = |min: &[f32; 3], max: &[f32; 3]| (0..3).all(|i| p[i] >= min[i] && p[i] <= max[i]);
-        (self.parts.iter().rev())
-            .find(|(min, max, _)| holds(min, max))
-            .map_or(self.all, |part| part.2)
+        let holds = |(min, max, _): &&([f32; 3], [f32; 3], Color)| (0..3).all(|a| (min[a]..=max[a]).contains(&p[a]));
+        self.linings.iter().rev().find(holds).map_or(self.natural, |l| l.2)
     }
 }
 
@@ -378,6 +372,21 @@ mod tests {
             assert!(stones.contains_key(name), "{name}");
         }
         assert!(stones.contains_key("natural"));
+    }
+
+    #[test]
+    fn a_room_of_its_own_stone_strews_its_own() {
+        use solvane_areas::dungeon::PieceKind;
+        let data = solvane_base::repo::data();
+        let w = Warren::load(&data.join("dungeons"), "sky_roost_of_vaelryx").unwrap();
+        let stones = Stones::load(&data.join("looks/dungeons"), &w).unwrap();
+        let in_room = |id: &str| match w.file().pieces.iter().find(|p| p.id == id).unwrap().kind {
+            PieceKind::Chamber { at, .. } => stones.at(at),
+            _ => panic!("{id} is no room"),
+        };
+        let (gold, ice) = (in_room("frozen_gold"), in_room("egg_cave"));
+        assert!(gold.b < gold.r, "ice among the gold: {gold:?}");
+        assert!(ice.b > ice.r, "gold among the ice: {ice:?}");
     }
 
     #[test]
