@@ -7,17 +7,17 @@
       "tile_m": 2.5
     },
     "scrub": {
-      "set": "pine_moss",
-      "tile_m": 2.5
+      "set": "hay_meadow",
+      "tile_m": 3.0
     },
     "scrub_share": 0.45,
     "scrub_m": 28.0,
     "scrub_edge": 0.15,
     "tufts": 0.54,
-    "green": 0.81,
+    "green": 0.66,
     "soil": 0.43,
     "top": {"set": "granite", "tile_m": 5.0},
-    "outcrops": 0.11,
+    "outcrops": 0.24,
     "cliff": {
       "set": "basalt_face",
       "tile_m": 1.65
@@ -60,8 +60,8 @@
     "tree": "stone_pine",
     "tree_mix": ["stone_pine", "stone_pine", "palm"],
     "trees": 1.31,
-    "shrub": "heath_shrub",
-    "rock_tint": "#816d54",
+    "shrub": "shrub",
+    "rock_tint": "#57504E",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.76,

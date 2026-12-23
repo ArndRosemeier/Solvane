@@ -42,6 +42,13 @@ pub fn max_grade(class: &str) -> f32 {
     }
 }
 
+/// Bushes stand in thickets with open ground between them (0 in a gap, up
+/// to 1.9 inside): the factor on a region's `brush`. One bush every few
+/// metres all over a hill reads as polka dots.
+fn thicket(seed: u64, x: f32, z: f32) -> f32 {
+    1.9 * smoothstep(-0.06, 0.34, fbm2(seed ^ 0x7C1C, x / 13.0, z / 13.0, 2))
+}
+
 /// The regions' weights ([`Continent::regions_at`]) as their grounds meet: in
 /// patches a stride to a house wide, each of one ground with a short seam.
 /// The even mix of two grounds over the whole width of a border is a third
@@ -2255,7 +2262,7 @@ impl Continent {
             return 0.;
         }
         let plain = if slope <= 0.6 {
-            brush * self.scrub_patch(&rc.ground, seed, x, z)
+            brush * thicket(seed, x, z) * self.scrub_patch(&rc.ground, seed, x, z)
         } else {
             0.
         };
@@ -2276,7 +2283,7 @@ impl Continent {
             return 0.;
         }
         let seed = self.map.seed ^ (region as u64 * 0x9E37);
-        let plain = brush * self.scrub_patch(&rc.ground, seed, x, z);
+        let plain = brush * thicket(seed, x, z) * self.scrub_patch(&rc.ground, seed, x, z);
         let ledge = rc.ground.slope_cover.as_ref().map_or(0., |_| (brush * 2.).min(1.));
         plain.max(ledge)
     }
@@ -4602,6 +4609,17 @@ mod tests {
             }
         }
         assert_eq!(roads[1].profile[2], 7.);
+    }
+
+    #[test]
+    fn bushes_stand_in_thickets_with_gaps_between() {
+        let at: Vec<f32> =
+            (0..4096).map(|i| thicket(7, (i % 64) as f32 * 5., (i / 64) as f32 * 5.)).collect();
+        let share = |f: &dyn Fn(f32) -> bool| at.iter().filter(|v| f(**v)).count() as f32 / 4096.;
+        assert!((0.15..0.6).contains(&share(&|v| v < 0.1)), "gaps");
+        assert!((0.1..0.5).contains(&share(&|v| v > 1.4)), "thickets");
+        let mean = at.iter().sum::<f32>() / 4096.;
+        assert!((0.6..1.05).contains(&mean), "about as many bushes as before: {mean}");
     }
 
     #[test]

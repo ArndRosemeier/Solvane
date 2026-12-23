@@ -12,7 +12,7 @@
     "soil": 0.92,
     "top": {
       "set": "scorched_earth",
-      "tile_m": 3.2,
+      "tile_m": 3.0,
       "glow": {
         "color": "#4CFF9A",
         "strength": 2.4,
