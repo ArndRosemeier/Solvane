@@ -1,0 +1,531 @@
+//! What lies in the small dungeons of the red steppe: burrows with roots in
+//! their roofs, shed husks and a heap of mica sand under a hole in the roof;
+//! travertine clefts with flowstone on their walls round a blue spring.
+use super::super::{tide, weather};
+use super::hewn::{axes, block, petrified, stone_of, SPLIT};
+use super::room::Room;
+use super::*;
+use solvane_areas::noise::{fbm2, smoothstep, Rng};
+
+const SAND_TILE_M: f32 = 4.;
+const FLOW: &str = "travertine_wall";
+const FLOW_TILE_M: f32 = 3.;
+
+/// Shed skin: dry amber.
+fn husk() -> Color {
+    rgb(236, 176, 104)
+}
+fn rootlet() -> Color {
+    rgb(150, 112, 84)
+}
+fn point(m: &mut Mesh, p: Vec3, color: Color) -> EngineResult<PointId> {
+    let id = m.add_point(p)?;
+    m.set_point_color(id, color)?;
+    Ok(id)
+}
+fn round(a: f32) -> Vec3 {
+    X * a.sin() + Z * a.cos()
+}
+
+pub(super) fn build(
+    w: &Warren,
+    s: &Setting,
+    batches: &mut Batch,
+    lamps: &mut Vec<Lamp>,
+    solids: &mut Stops,
+) -> EngineResult<()> {
+    let room = Room::of(w, &s.chamber)?;
+    let seed = (s.chamber.bytes()).fold(w.file().seed ^ s.form as u64, |a, b| a * 131 + b as u64);
+    let mut rng = Rng::new(seed);
+    let mut m = Casting::default();
+    match s.form {
+        Form::Burrow => {
+            m.burrow(&room, &mut rng)?;
+            stone_of("burrow_sand", SAND_TILE_M, &mut m.stone)?;
+        }
+        Form::Brood => {
+            m.brood(&room, batches, &mut rng)?;
+            if m.stone.face_count() > 0 {
+                finish::old_bone()?.apply_triplanar(&mut m.stone)?;
+            }
+        }
+        Form::SandWell => {
+            m.sand_well(s.at, &room, &mut rng)?;
+            stone_of("mica_sand", SAND_TILE_M, &mut m.stone)?;
+        }
+        Form::Flowstone => {
+            m.flowstone(&room, &mut rng)?;
+            stone_of(FLOW, FLOW_TILE_M, &mut m.stone)?;
+        }
+        Form::SpringRim => {
+            m.spring_rim(&room, &mut rng)?;
+            stone_of(FLOW, FLOW_TILE_M, &mut m.stone)?;
+        }
+        Form::SevenRiders => {
+            let mut painted = Mesh::new();
+            picture(&mut painted, &room, [6.8, 3.7], 1.1)?;
+            crate::material_assets::layer(crate::land::textures_dir().join("seven_riders"), 1.)?
+                .apply_uv(&mut painted)?;
+            batches.push((painted.prepare(), vec![room.place()]));
+        }
+        Form::Awnings => {
+            let mut canvas = Mesh::new();
+            m.awnings(&room, &mut canvas, &mut rng)?;
+            weather::canvas().apply_uv(&mut canvas)?;
+            batches.push((canvas.prepare(), vec![room.place()]));
+        }
+        other => return Err(bad(format!("{other:?} is no part of a lair"))),
+    }
+    if m.enamel.face_count() > 0 {
+        weather::wood().apply_scaled(&mut m.enamel, 1.4)?;
+    }
+    m.publish(vec![room.place()], batches, lamps, solids)
+}
+
+/// Schools of small fish that go round in the blue spring.
+pub(super) fn schools(w: &Warren) -> EngineResult<Vec<tide::Wheel>> {
+    let room = Room::of(w, "spring_deep")?;
+    let water = w.file().pools.iter().map(|p| p.level).fold(f32::MIN, f32::max) - room.mid.y;
+    let mut out = vec![];
+    for (school, (r, y, period, n)) in
+        [(4.2, 0.62, 74., 13), (6.4, 0.74, -118., 17), (2.6, 0.4, -61., 7)].into_iter().enumerate()
+    {
+        let mut m = Mesh::new();
+        let mut rng = Rng::new(594 + school as u64);
+        let turn: f32 = if period > 0. { 1. } else { -1. };
+        for _ in 0..n {
+            let a = rng.range([0., 2.1]) + school as f32 * 1.9;
+            let r = r + rng.range([-0.9, 0.9]);
+            let at = round(a) * r + Y * (water * y + rng.range([-0.35, 0.25]));
+            let along = round(a + turn * PI * 0.5);
+            let s = rng.range([0.22, 0.4]);
+            let part = crate::shallows::a_fish(school, (rng.f32() * 7.9) as usize)?;
+            let c = [rgb(255, 172, 92), rgb(226, 240, 255), rgb(255, 214, 104)][school];
+            let part = part.build_smooth();
+            let turn_in = |v: Vec3| Y.cross(along) * v.x + Y * v.y + along * v.z;
+            let ids = (part.positions.iter().zip(&part.normals))
+                .map(|(p, n)| {
+                    let id = point(&mut m, at + turn_in(*p) * s, c)?;
+                    m.set_point_normal(id, turn_in(*n))?;
+                    Ok(id)
+                })
+                .collect::<EngineResult<Vec<_>>>()?;
+            for t in part.indices.chunks_exact(3) {
+                m.add_triangle(ids[t[0] as usize], ids[t[1] as usize], ids[t[2] as usize])?;
+            }
+        }
+        out.push(tide::Wheel::turning(
+            m.prepare(),
+            Place::new(room.mid.x, room.mid.y, room.mid.z),
+            period,
+        ));
+    }
+    Ok(out)
+}
+
+/// A painted wall at the far end (+z), its picture `size` m, `up` over the floor.
+fn picture(m: &mut Mesh, room: &Room, size: [f32; 2], up: f32) -> EngineResult<()> {
+    const N: [usize; 2] = [28, 16];
+    let mut ids = vec![];
+    for j in 0..=N[1] {
+        for i in 0..=N[0] {
+            let (u, v) = (i as f32 / N[0] as f32, j as f32 / N[1] as f32);
+            let eye = Vec3::new((0.5 - u) * size[0], up + v * size[1], 0.);
+            let hit = room
+                .wall(eye, Z, room.size.z * 1.6)
+                .ok_or_else(|| bad("a painted wall needs a wall"))?;
+            // Its edge runs out into the rock.
+            let edge = (u.min(1. - u) * size[0]).min(v.min(1. - v) * size[1]);
+            let id = m.add_point(hit - Z * (smoothstep(0., 0.5, edge) * 0.42 - 0.3))?;
+            m.set_point_uv(id, [u, 1. - v])?;
+            m.set_point_color(id, rgb(255, 255, 255))?;
+            ids.push(id);
+        }
+    }
+    let wide = N[0] + 1;
+    for j in 0..N[1] {
+        for i in 0..N[0] {
+            let k = j * wide + i;
+            m.add_quad(ids[k], ids[k + 1], ids[k + wide + 1], ids[k + wide])?;
+        }
+    }
+    Ok(())
+}
+
+/// A lap of sheet between corners `p` that sags in its middle, seen from
+/// both sides.
+fn awning(m: &mut Mesh, p: [Vec3; 4], sag: f32, dyes: [Color; 2], seed: u64) -> EngineResult<()> {
+    const N: usize = 14;
+    for back in [false, true] {
+        let mut ids = vec![];
+        for j in 0..=N {
+            for i in 0..=N {
+                let (u, v) = (i as f32 / N as f32, j as f32 / N as f32);
+                let flat = p[0].lerp(p[1], u).lerp(p[3].lerp(p[2], u), v);
+                let low = sag * ((u * PI).sin() * 0.6 + (v * PI).sin() * 0.7)
+                    + 0.12 * fbm2(seed, u * 5., v * 5., 3);
+                let id = m.add_point(flat - Y * (low + if back { 0.012 } else { 0. }))?;
+                let dye = dyes[i / 2 % 2];
+                let dirt = 0.62 + 0.5 * fbm2(seed ^ 9, u * 6., v * 6., 3);
+                m.set_point_color(id, dimmed_to(dye, dirt))?;
+                m.set_point_uv(id, [u * 2.2, v * 2.2])?;
+                ids.push(id);
+            }
+        }
+        for j in 0..N {
+            for i in 0..N {
+                let k = j * (N + 1) + i;
+                // Its hem is torn.
+                if j == N - 1 && fbm2(seed ^ 3, i as f32 * 0.9, 0.3, 2) > 0.05 {
+                    continue;
+                }
+                let q = [ids[k], ids[k + 1], ids[k + N + 2], ids[k + N + 1]];
+                if back {
+                    m.add_quad(q[0], q[1], q[2], q[3])?;
+                } else {
+                    m.add_quad(q[3], q[2], q[1], q[0])?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+fn dimmed_to(c: Color, by: f32) -> Color {
+    forms::dimmed(c, by.clamp(0.25, 1.))
+}
+
+impl Casting {
+    /// Rootlets out of the roof, crusted earth fallen at the walls' feet.
+    fn burrow(&mut self, room: &Room, rng: &mut Rng) -> EngineResult<()> {
+        let half = room.size;
+        let area = half.x * half.z;
+        for _ in 0..(area * 0.42) as usize {
+            let at = Vec3::new(rng.range([-0.9, 0.9]) * half.x, 1.4, rng.range([-0.9, 0.9]) * half.z);
+            let Some(roof) = room.wall(at, Y, half.y * 1.5) else {
+                continue;
+            };
+            let long = rng.range([0.5, 1.9]).min((roof.y - 2.3).max(0.35));
+            let strands = 2 + (rng.f32() * 3.) as usize;
+            for _ in 0..strands {
+                let lean = round(rng.range([0., TAU]));
+                let l = long * rng.range([0.45, 1.]);
+                let r = rng.range([0.012, 0.034]);
+                let top = roof + Y * 0.25 + lean * 0.05;
+                root(
+                    &mut self.enamel,
+                    [
+                        (top, r * 1.6),
+                        (roof - Y * l * 0.35 + lean * l * 0.16, r),
+                        (roof - Y * l * 0.7 + lean * l * 0.05, r * 0.7),
+                        (roof - Y * l + lean * l * 0.24, r * 0.25),
+                    ],
+                    0.,
+                    rootlet().lerp(rgb(96, 66, 50), rng.f32()),
+                )?;
+            }
+        }
+        for _ in 0..(half.x + half.z) as usize {
+            let out = round(rng.range([0., TAU]));
+            let Some(foot) = room.wall(Y * 0.5, out, half.x.max(half.z) * 1.5) else {
+                continue;
+            };
+            let foot = foot - out * rng.range([0.1, 0.7]) - Y * 0.5;
+            if room.on_a_way(foot, 3.6) {
+                continue;
+            }
+            let [x, y, z] = axes(rng.range([0., 360.]));
+            let tip = rng.range([-0.35, 0.35]);
+            let h = Vec3::new(rng.range([0.25, 0.8]), rng.range([0.1, 0.28]), rng.range([0.2, 0.6]));
+            let up = (y + x * tip).normalize();
+            let turned = [(x - y * tip).normalize(), up, z];
+            block(&mut self.stone, foot + Y * h.y * 0.5, turned, h, rgb(255, 238, 226), SPLIT, rng)?;
+        }
+        Ok(())
+    }
+
+    /// Eggs in the hollows by the wall, and the husks their mothers left.
+    fn brood(&mut self, room: &Room, batches: &mut Batch, rng: &mut Rng) -> EngineResult<()> {
+        let reach = room.size.x.max(room.size.z) * 1.5;
+        let mut nests = 0;
+        for i in 0..24 {
+            let out = round(i as f32 * 2.399);
+            let Some(wall) = room.wall(Y * 0.6, out, reach) else {
+                continue;
+            };
+            let foot = wall - out * 1.3 - Y * 0.6;
+            if nests == 5 || room.on_a_way(foot, 4.) {
+                continue;
+            }
+            nests += 1;
+            if nests % 2 == 0 {
+                let mut skin = petrified("creature_canyon_scorpion", "Attack", 0.4, 1.15, husk())?;
+                finish::shed_skin()?.apply_triplanar(&mut skin)?;
+                let yaw = flat::yaw_of([-out.x, -out.z]) + rng.range([-50., 50.]);
+                let lies = room.place().to_matrix().transform_point3(foot - Y * 0.04);
+                let at = Place::new(lies.x, lies.y, lies.z).with_yaw_deg(room.place().yaw_degrees + yaw);
+                batches.push((skin.prepare(), vec![at]));
+                continue;
+            }
+            for _ in 0..11 {
+                let r = rng.range([0.13, 0.27]);
+                let p = foot + round(rng.range([0., TAU])) * rng.range([0., 0.85]);
+                let c = rgb(255, 232, 196).lerp(rgb(224, 150, 106), rng.f32());
+                boss(&mut self.stone, p + Y * r * 0.55, r, c)?;
+            }
+            self.stops.push((foot + Y * 0.2, Vec3::new(0.7, 0.2, 0.7)));
+        }
+        Ok(())
+    }
+
+    /// The heap the desert has poured through the roof, and the thread of
+    /// sand still falling on it.
+    fn sand_well(&mut self, at: [f32; 2], room: &Room, rng: &mut Rng) -> EngineResult<()> {
+        const RINGS: usize = 14;
+        const SIDES: usize = 40;
+        const R: f32 = 5.4;
+        const TOP: f32 = 3.;
+        let mid = Vec3::new(at[0] * room.size.x, 0., at[1] * room.size.z);
+        let seed = (rng.f32() * 9e6) as u64;
+        let mut rings: Vec<Vec<PointId>> = vec![];
+        for j in 0..=RINGS {
+            let t = j as f32 / RINGS as f32;
+            let ring = (0..SIDES)
+                .map(|i| {
+                    let d = round(TAU * i as f32 / SIDES as f32);
+                    let lobe = 1. + 0.2 * fbm2(seed, d.x * 1.6 + 3., d.z * 1.6, 3);
+                    let r = R * t * lobe;
+                    // Slides of its own weight: straight sides, a soft foot.
+                    let run = fbm2(seed ^ 5, d.x * 5. + t * 1.5, d.z * 5., 3) * 0.22 * (t * PI).sin();
+                    let y = TOP * (1. - t).powf(1.18) + run - 0.12 * smoothstep(0.86, 1., t);
+                    let c = rgb(255, 236, 216).lerp(rgb(255, 214, 184), t);
+                    point(&mut self.stone, mid + d * r + Y * y, c)
+                })
+                .collect::<EngineResult<Vec<_>>>()?;
+            if let Some(last) = rings.last() {
+                for i in 0..SIDES {
+                    let k = (i + 1) % SIDES;
+                    self.stone.add_quad(last[i], ring[i], ring[k], last[k])?;
+                }
+            }
+            rings.push(ring);
+        }
+        for (y, r) in [(0.45, 2.9), (1.25, 1.75), (2., 0.75)] {
+            self.stops.push((mid + Y * y, Vec3::new(r * 0.8, 0.42, r * 0.8)));
+        }
+        let Some(roof) = room.wall(mid + Y * 4., Y, room.size.y * 1.4) else {
+            return Err(bad("a sand well needs a roof to fall from"));
+        };
+        for (k, r) in [0.05, 0.035, 0.03].into_iter().enumerate() {
+            let off = round(k as f32 * 2.1) * 0.07 * k as f32;
+            let c = rgb(236, 190, 130);
+            turned(
+                &mut self.light,
+                mid + off + Y * (TOP - 0.1),
+                [(0., r * 1.7, 0.), (2.5, r * 1.2, 0.), (roof.y - TOP + 0.4, r, 0.)],
+                7,
+                forms::dimmed(c, 0.6),
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Curtains of travertine down the walls, and what hangs over them.
+    fn flowstone(&mut self, room: &Room, rng: &mut Rng) -> EngineResult<()> {
+        let around = (room.size.x + room.size.z) * 0.38;
+        let n = around.max(5.) as usize;
+        for i in 0..n {
+            let a = TAU * (i as f32 + rng.range([-0.3, 0.3])) / n as f32;
+            self.curtain(room, a, rng.range([1.1, 2.4]), rng)?;
+        }
+        for _ in 0..(room.size.x * room.size.z * 0.3) as usize {
+            let at = Vec3::new(
+                rng.range([-0.85, 0.85]) * room.size.x,
+                2.,
+                rng.range([-0.85, 0.85]) * room.size.z,
+            );
+            let Some(roof) = room.wall(at, Y, room.size.y * 1.5) else {
+                continue;
+            };
+            let long = rng.range([0.3, 1.]).powi(2) * (roof.y - 3.4).max(0.5) * 0.7;
+            let r = 0.07 + long * 0.085;
+            let c = rgb(255, 244, 222).lerp(rgb(255, 206, 150), rng.f32());
+            spike(
+                &mut self.stone,
+                &[(roof + Y * 0.5, r * 1.5), (roof - Y * long * 0.4, r * 0.7), (roof - Y * long, 0.02)],
+                (rng.f32() * 1e6) as u64,
+                c,
+            )?;
+        }
+        Ok(())
+    }
+
+    /// One curtain `half` m to each side of the wall at angle `a`.
+    fn curtain(&mut self, room: &Room, a: f32, half: f32, rng: &mut Rng) -> EngineResult<()> {
+        const N: [usize; 2] = [22, 14];
+        let reach = room.size.x.max(room.size.z) * 1.5;
+        let out = round(a);
+        let side = Y.cross(out);
+        let Some(foot) = room.wall(Y * 1.2, out, reach) else {
+            return Ok(());
+        };
+        let foot = foot - Y * 1.2;
+        let near = foot - out * 1.2;
+        if [-half, 0., half].iter().any(|s| room.on_a_way(near + side * *s, 3.8)) {
+            return Ok(());
+        }
+        let Some(roof) = room.wall(near + Y * 1.5, Y, room.size.y * 1.4) else {
+            return Ok(());
+        };
+        let tall = roof.y * rng.range([0.72, 1.]);
+        let deep = rng.range([0.55, 1.15]);
+        let seed = (rng.f32() * 1e6) as u64;
+        let folds = rng.range([2.2, 3.6]) / half.max(1.);
+        let mut ids = vec![];
+        for j in 0..=N[1] {
+            let v = j as f32 / N[1] as f32;
+            for i in 0..=N[0] {
+                let u = i as f32 / N[0] as f32 * 2. - 1.;
+                // Wider at its foot, where the water spreads.
+                let s = u * half * (1.18 - 0.3 * v);
+                let eye = near + side * s + Y * (v * tall).max(0.15) - out * 1.;
+                let Some(hit) = room.wall(eye, out, reach) else {
+                    return Ok(());
+                };
+                let round_off = (1. - u * u).max(0.).sqrt();
+                let ripple = (s * folds * TAU + 1.6 * fbm2(seed, s, v * 3., 2)).sin();
+                let swell = 0.16 * (v * 17. + 2. * fbm2(seed ^ 1, u * 2., 0.4, 2)).sin();
+                let stand = deep * round_off * (1. + 0.26 * ripple + swell) * (1.12 - 0.35 * v)
+                    - 0.35 * (1. - round_off)
+                    - 0.5 * smoothstep(0.9, 1., v);
+                let c = rgb(255, 240, 214)
+                    .lerp(rgb(255, 188, 112), (0.42 + 0.4 * ripple + 0.3 * fbm2(seed ^ 7, s, v * 2., 2)).clamp(0., 1.));
+                ids.push(point(&mut self.stone, Vec3::new(hit.x, v * tall - 0.1, hit.z) - out * stand, c)?);
+            }
+        }
+        let wide = N[0] + 1;
+        for j in 0..N[1] {
+            for i in 0..N[0] {
+                let k = j * wide + i;
+                self.stone.add_quad(ids[k + 1], ids[k], ids[k + wide], ids[k + wide + 1])?;
+            }
+        }
+        let yaw = flat::yaw_of([out.x, out.z]);
+        self.turned.push((
+            Place::new(foot.x, tall * 0.4, foot.z).with_yaw_deg(yaw),
+            Vec3::new(half * 0.8, tall * 0.4, deep * 0.8),
+        ));
+        Ok(())
+    }
+
+    /// The scalloped lip that holds the spring, lesser lips outside it, and
+    /// the palms' roots that have come down through the roof to drink.
+    fn spring_rim(&mut self, room: &Room, rng: &mut Rng) -> EngineResult<()> {
+        let basin = Room::of(room.warren(), "spring_shallow")?;
+        let mid = basin.mid - room.mid;
+        let seed = 5940;
+        for (grow, high, wide) in [(0.25, 0.3, 0.55), (1.7, 0.17, 0.4), (3., 0.12, 0.34)] {
+            self.lip(room, mid, [basin.size.x + grow, basin.size.z + grow * 0.8], [high, wide], seed)?;
+        }
+        let eye = Vec3::new(0., 6., 0.36 * room.size.z);
+        for i in 0..26 {
+            let a = TAU * i as f32 / 26. + rng.range([-0.1, 0.1]);
+            let from = eye + round(a) * rng.range([3.6, 7.5]);
+            let Some(roof) = room.wall(from, Y, room.size.y * 1.4) else {
+                continue;
+            };
+            let l = rng.range([3., 11.]).min(roof.y - 3.5);
+            let r = rng.range([0.05, 0.16]);
+            let lean = round(a + rng.range([-1., 1.]));
+            root(
+                &mut self.enamel,
+                [
+                    (roof + Y * 0.6 + lean * 0.4, r * 1.5),
+                    (roof - Y * l * 0.25 + lean * 0.35, r),
+                    (roof - Y * l * 0.6 - lean * 0.2, r * 0.7),
+                    (roof - Y * l * 0.85 + lean * 0.15, r * 0.4),
+                    (roof - Y * l, r * 0.14),
+                ],
+                0.5,
+                rgb(168, 140, 104).lerp(rgb(112, 120, 70), rng.f32()),
+            )?;
+        }
+        self.flowstone(room, rng)
+    }
+
+    /// A low bank of travertine round `mid`, in scallops as a slow spring
+    /// lays it; open where a way comes over it.
+    fn lip(&mut self, room: &Room, mid: Vec3, half: [f32; 2], [high, wide]: [f32; 2], seed: u64) -> EngineResult<()> {
+        const N: usize = 150;
+        const SECTION: [(f32, f32); 6] = [(-1., -0.5), (-0.8, 0.7), (-0.2, 1.), (0.35, 0.9), (0.8, 0.35), (1.15, -0.5)];
+        let ring = |i: usize| {
+            let a = TAU * i as f32 / N as f32;
+            let d = round(a);
+            let scallop = 0.42 * (a * 11. + 2. * fbm2(seed, d.x * 2., d.z * 2., 2)).sin().abs();
+            let r = 1. / ((d.x / half[0]).powi(2) + (d.z / half[1]).powi(2)).sqrt();
+            (d, mid + d * (r + scallop + 0.5 * fbm2(seed ^ 3, d.x * 3., d.z * 3., 2)))
+        };
+        let mut last: Option<Vec<PointId>> = None;
+        for i in 0..=N {
+            let (d, p) = ring(i % N);
+            let p = Vec3::new(p.x, 0., p.z);
+            if room.air(p + Y * 0.8) < 0.3 {
+                last = None;
+                continue;
+            }
+            let worn = 1. + 0.3 * fbm2(seed ^ 8, d.x * 9., d.z * 9., 2);
+            let row = SECTION
+                .iter()
+                .map(|&(u, v)| {
+                    let c = rgb(255, 250, 236).lerp(rgb(255, 214, 160), (1. - v).clamp(0., 1.));
+                    point(&mut self.stone, p + d * u * wide + Y * (v * high * worn), c)
+                })
+                .collect::<EngineResult<Vec<_>>>()?;
+            if let Some(last) = &last {
+                for k in 0..SECTION.len() - 1 {
+                    self.stone.add_quad(last[k], row[k], row[k + 1], last[k + 1])?;
+                }
+            }
+            last = Some(row);
+        }
+        Ok(())
+    }
+
+    /// Hides and striped cloth on spears, hung out from the walls.
+    fn awnings(&mut self, room: &Room, canvas: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
+        let dyes = [
+            [rgb(150, 52, 40), rgb(206, 170, 120)],
+            [rgb(92, 60, 48), rgb(176, 116, 64)],
+            [rgb(186, 148, 98), rgb(122, 40, 34)],
+        ];
+        let mut hung = 0;
+        for i in 0..18 {
+            let out = round(i as f32 * 2.399 + 0.7);
+            let side = Y.cross(out);
+            let reach = room.size.x.max(room.size.z) * 1.5;
+            let Some(wall) = room.wall(Y * 2.6, out, reach) else {
+                continue;
+            };
+            let foot = wall - Y * 2.6;
+            let front = foot - out * 3.;
+            if hung == 3 || [-1.7, 0., 1.7].iter().any(|s| room.on_a_way(front + side * *s, 3.)) {
+                continue;
+            }
+            let half = rng.range([1.5, 2.]);
+            let poles = [-half, half].map(|s| front + side * s);
+            if poles.iter().any(|p| room.air(*p + Y * 0.6) < 0.4 || room.air(*p + Y * 3.) < 0.2) {
+                continue;
+            }
+            hung += 1;
+            for p in poles {
+                let tip = p + Y * 3.2 + out * 0.1;
+                beam(&mut self.enamel, p - Y * 0.2, tip, 0.11, rgb(150, 118, 84))?;
+                spike(&mut self.bronze, &[(tip - Y * 0.05, 0.08), (tip + Y * 0.12, 0.1), (tip + Y * 0.5, 0.01)], 7, iron())?;
+                self.stops.push((p + Y * 1.4, Vec3::new(0.12, 1.4, 0.12)));
+            }
+            let back = [-half, half].map(|s| foot + side * s + out * 0.5 + Y * rng.range([3.2, 3.7]));
+            let head = poles.map(|p| p + Y * 2.95 - out * 0.35);
+            awning(canvas, [back[0], back[1], head[1], head[0]], 0.32, dyes[hung % 3], i as u64)?;
+        }
+        Ok(())
+    }
+}

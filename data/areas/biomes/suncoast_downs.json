@@ -197,6 +197,8 @@
           "walls": { "set": "bath_wall", "tile_m": 4.0 },
           "floors": { "set": "bath_floor", "tile_m": 3.0 }
         },
+        "scorpion_burrow": {"walls": {"set": "burrow_sand", "tile_m": 5.0}, "floors": {"set": "mica_sand", "tile_m": 4.0}},
+        "spring_travertine": {"walls": {"set": "travertine_wall", "tile_m": 5.5}, "floors": {"set": "travertine_floor", "tile_m": 4.5}},
         "keepers_spire": {
           "walls": { "set": "spire_wall", "tile_m": 4.5 },
           "floors": { "set": "spire_floor", "tile_m": 4.0 }

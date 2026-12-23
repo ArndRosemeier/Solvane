@@ -23,6 +23,7 @@ mod foundry;
 pub(crate) use finish::carved as pale_stone;
 mod reef;
 mod hewn;
+mod lairs;
 mod quarry;
 mod relics;
 mod room;
@@ -119,6 +120,14 @@ enum Form {
     SpireShaft,
     SpireRound,
     SpireCut,
+    // The same, in the lairs of the red steppe (`lairs`).
+    Burrow,
+    Brood,
+    SandWell,
+    Flowstone,
+    SpringRim,
+    SevenRiders,
+    Awnings,
 }
 
 #[derive(Default)]
@@ -213,6 +222,8 @@ pub enum EntranceStyle {
     Roost,
     /// The drowned academy builds its own water gate.
     Drowned,
+    /// A cleft in the rock, and fish in the spring behind it ([`lairs`]).
+    Spring,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -251,6 +262,7 @@ pub(super) fn built(
         }
         EntranceStyle::Thane => art.beds = thane::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
+        EntranceStyle::Spring => art.rotors = lairs::schools(w)?,
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::Processional
@@ -283,6 +295,10 @@ pub(super) fn prepare(
         }
     }
     for s in &looks.landmarks {
+        if s.form >= Form::Burrow {
+            lairs::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
         if s.form >= Form::SpireHall {
             spire::build(w, s, batches, lamps, solids)?;
             continue;
@@ -311,6 +327,7 @@ pub(super) fn prepare(
             | EntranceStyle::Undercroft
             | EntranceStyle::Thane
             | EntranceStyle::Roost
+            | EntranceStyle::Spring
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,
@@ -409,7 +426,14 @@ impl Casting {
             | Form::SpireHanging
             | Form::SpireShaft
             | Form::SpireRound
-            | Form::SpireCut => return Err(bad(format!("{form:?} needs a room to fit"))),
+            | Form::SpireCut
+            | Form::Burrow
+            | Form::Brood
+            | Form::SandWell
+            | Form::Flowstone
+            | Form::SpringRim
+            | Form::SevenRiders
+            | Form::Awnings => return Err(bad(format!("{form:?} needs a room to fit"))),
         }
         Ok(m)
     }

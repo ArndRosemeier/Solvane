@@ -959,6 +959,28 @@
           "mobs": [{ "creature": "weeping_banshee", "level": 19, "yaw_deg": 150 }] }
       ]
     },
+    "redstingers_hollows": {
+      "camps": [
+        {"id": "redstinger_porch", "name": "Sand Porch", "at": [4437, -1743], "y": 115.5, "mobs": [{"creature": "mica_stinger", "level": 7, "at": [0, 0], "yaw_deg": 20}, {"creature": "barbling", "level": 7, "at": [4, 1], "yaw_deg": 0}]},
+        {"id": "redstinger_moult", "name": "Shed Skins", "at": [4405, -1767], "y": 112.5, "mobs": [{"creature": "mica_stinger", "level": 8, "at": [0, 0], "yaw_deg": 60}, {"creature": "mica_stinger", "level": 8, "at": [2, 4], "yaw_deg": 40}]},
+        {"id": "redstinger_nursery", "name": "The Nursery", "at": [4476, -1772], "y": 112.5, "mobs": [{"creature": "barbling", "level": 7, "at": [0, 0], "yaw_deg": -60}, {"creature": "barbling", "level": 7, "at": [3, 2], "yaw_deg": -90}, {"creature": "barbling", "level": 8, "at": [-3, -2], "yaw_deg": -20}, {"creature": "giant_scorpion", "level": 8, "at": [5, -2], "yaw_deg": -60}]},
+        {"id": "redstinger_caravan", "name": "The Buried Caravan", "at": [4403, -1811], "y": 107.5, "mobs": [{"creature": "giant_scorpion", "level": 9, "at": [0, 0], "yaw_deg": 0}, {"creature": "barbling", "level": 8, "at": [-3, 3], "yaw_deg": 20}]},
+        {"id": "redstinger_well_west", "name": "Under the Well", "at": [4434, -1814], "y": 105.5, "mobs": [{"creature": "mica_stinger", "level": 9, "at": [0, 0], "yaw_deg": 60}, {"creature": "mica_stinger", "level": 9, "at": [-2, -5], "yaw_deg": 60}]},
+        {"id": "redstinger_well_east", "name": "The Well’s Edge", "at": [4451, -1819], "y": 105.5, "mobs": [{"creature": "giant_scorpion", "level": 9, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "redstinger_mother", "name": "Old Mother Barb", "at": [4491, -1849], "y": 101.5, "mobs": [{"creature": "old_mother_barb", "level": 10, "at": [0, 0], "yaw_deg": -45}, {"creature": "barbling", "level": 9, "at": [-5, -3], "yaw_deg": -20}, {"creature": "barbling", "level": 9, "at": [4, 6], "yaw_deg": -80}]}
+      ]
+    },
+    "caravan_pool_grotto": {
+      "camps": [
+        {"id": "grotto_gate", "name": "Water Tolls", "at": [3990, -19], "y": 102, "mobs": [{"creature": "blood_fang_raider", "level": 18, "at": [0, 0], "yaw_deg": 180}, {"creature": "blood_fang_bowman", "level": 18, "at": [1, 5], "yaw_deg": 190}]},
+        {"id": "grotto_store", "name": "Waterskin Store", "at": [3956, 12], "y": 100, "mobs": [{"creature": "blood_fang_raider", "level": 18, "at": [0, 0], "yaw_deg": 130}, {"creature": "blood_fang_raider", "level": 18, "at": [-3, 3], "yaw_deg": 140}]},
+        {"id": "grotto_camp", "name": "Raiders’ Camp", "at": [4021, 13], "y": 100, "mobs": [{"creature": "blood_fang_raider", "level": 19, "at": [-3, 1], "yaw_deg": 200}, {"creature": "blood_fang_bonecaller", "level": 19, "at": [2, -4], "yaw_deg": 210}, {"creature": "blood_fang_bowman", "level": 19, "at": [-2, -6], "yaw_deg": 215}]},
+        {"id": "grotto_spring_west", "name": "Spring’s West Bank", "at": [3973, 65], "y": 96, "mobs": [{"creature": "steppe_lioness", "level": 19, "at": [0, 0], "yaw_deg": 60}, {"creature": "steppe_lioness", "level": 19, "at": [2, -4], "yaw_deg": 30}]},
+        {"id": "grotto_spring_east", "name": "Spring’s East Bank", "at": [4008, 74], "y": 96, "mobs": [{"creature": "grotto_drinker", "level": 19, "at": [0, 0], "yaw_deg": -90}, {"creature": "grotto_drinker", "level": 19, "at": [-1, 5], "yaw_deg": -110}]},
+        {"id": "grotto_shrine", "name": "Painted Shrine", "at": [3939, 63], "y": 96, "mobs": [{"creature": "grotto_drinker", "level": 19, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "grotto_urgha", "name": "Urgha Seventh-Cup", "at": [4050, 110], "y": 93.5, "mobs": [{"creature": "urgha_seventh_cup", "level": 21, "at": [0, 0], "yaw_deg": -130}, {"creature": "steppe_lioness", "level": 20, "at": [-5, 4], "yaw_deg": -150}, {"creature": "steppe_lioness", "level": 20, "at": [5, -4], "yaw_deg": -110}]}
+      ]
+    },
     "gnollcrag_warrens": {
       "camps": [
         {

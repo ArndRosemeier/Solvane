@@ -1,0 +1,42 @@
+{
+ "id": "redstingers_hollows",
+ "lining": "scorpion_burrow",
+ "name": "Redstinger’s Hollows",
+ "place": "red_scrub_flats",
+ "seed": 807,
+ "note": "Scorpions dug these. Low, round, and none of it straight. A caravan fell in once; the sand above still runs down through the hole it made.",
+ "site": {"yard": {"at": [4440, 117, -1698], "radius_m": 7, "wall_steep": 2.2}, "gorge": {"from": [4440, 124, -1655], "to": [4440, 117, -1698], "width_m": [14, 12], "wall_steep": 1.8}},
+ "entrances": [
+  {"tunnel": "scrape", "pin": "redstingers_hollows_scrape", "name": "Redstinger’s Hollows"}
+ ],
+ "wings": [
+  {"name": "The Runs", "levels": [7, 9], "pieces": ["scrape", "sand_porch", "west_run", "east_run", "shed_skins", "nursery", "sand_slide", "buried_caravan", "cellar_crawl", "cool_cellar"]},
+  {"name": "The Mica Well", "levels": [8, 10], "pieces": ["brood_run", "wheel_rut", "mica_well", "last_run", "barb_hall", "bolt_hole"]}
+ ],
+ "fittings": [
+  {"kind": "mark", "id": "redstinger_prop", "at": [4499, 102.3, -1853], "name": "Wedged cart axle", "label": "Pull the axle out", "lever": -120},
+  {"kind": "door", "id": "redstinger_bolt", "at": [4456, 115.5, -1742], "name": "Fallen cart bed", "key": "redstinger_prop", "yaw": 90},
+  {"kind": "cache", "id": "redstinger_cart", "at": [4396, 107.5, -1816], "name": "Caravan Strongbox", "yaw": 40},
+  {"kind": "cache", "id": "redstinger_cellar", "at": [4372, 109.5, -1846], "name": "Drover’s Cellar", "yaw": 30},
+  {"kind": "mark", "id": "redstinger_ledger", "at": [4409, 107.5, -1801], "name": "Drover’s tally · 14 beasts, 9 carts, 31 people. Under it, in another hand: 0 beasts, 1 cart, 2 people. It is dry down here.", "label": "Read the tally"}
+ ],
+ "build": {"room": {"plan": "cave", "roof": "barrel", "spring": 0.4}, "way": {"section": "round"}, "rock": {"kind": "earth", "jut": 0.7}},
+ "pieces": [
+  {"id": "sand_porch", "kind": "chamber", "at": [4440, 115.5, -1742], "size": [10, 6.5, 8], "pillars": []},
+  {"id": "shed_skins", "kind": "chamber", "at": [4408, 112.5, -1766], "size": [11, 6.5, 9], "pillars": [], "yaw_deg": 20},
+  {"id": "nursery", "kind": "chamber", "at": [4474, 112.5, -1770], "size": [11, 6.5, 9], "pillars": [], "yaw_deg": -25},
+  {"id": "buried_caravan", "kind": "chamber", "at": [4402, 107.5, -1808], "size": [10, 8, 12], "pillars": []},
+  {"id": "cool_cellar", "kind": "chamber", "at": [4376, 109.5, -1842], "size": [7, 5.5, 7], "pillars": []},
+  {"id": "mica_well", "kind": "chamber", "at": [4442, 105.5, -1816], "size": [16, 21, 15], "pillars": [], "form": {"plan": "cave", "roof": "bell"}},
+  {"id": "barb_hall", "kind": "chamber", "at": [4488, 101.5, -1846], "size": [15, 9, 13], "pillars": [], "yaw_deg": 30},
+  {"id": "scrape", "kind": "tunnel", "points": [[4440, 117, -1701], [4440, 117, -1708], [4440, 115.5, -1730], [4440, 115.5, -1742]], "width_m": 8, "height_m": 6, "daylight": true, "way": {"section": "round"}},
+  {"id": "west_run", "kind": "tunnel", "points": [[4440, 115.5, -1742], [4428.8, 115.5, -1750.4], [4420.2, 112.5, -1756.8], [4408, 112.5, -1766]], "width_m": 6, "height_m": 5.2, "way": {"section": "round"}},
+  {"id": "east_run", "kind": "tunnel", "points": [[4440, 115.5, -1742], [4450.9, 115.5, -1751.0], [4461.9, 112.5, -1760.0], [4474, 112.5, -1770]], "width_m": 5.5, "height_m": 5, "way": {"section": "round"}},
+  {"id": "sand_slide", "kind": "tunnel", "points": [[4408, 112.5, -1766], [4406.5, 112.5, -1776.5], [4403.9, 107.5, -1794.5], [4402, 107.5, -1808]], "width_m": 6.5, "height_m": 5.5, "way": {"section": "round"}},
+  {"id": "brood_run", "kind": "tunnel", "points": [[4474, 112.5, -1770], [4466.9, 112.5, -1780.2], [4453.3, 105.5, -1799.8], [4442, 105.5, -1816]], "width_m": 5.5, "height_m": 5, "way": {"section": "round"}},
+  {"id": "wheel_rut", "kind": "tunnel", "points": [[4402, 107.5, -1808], [4413.5, 107.5, -1810.3], [4424.5, 105.5, -1812.5], [4442, 105.5, -1816]], "width_m": 6.5, "height_m": 5.5, "way": {"section": "round"}},
+  {"id": "cellar_crawl", "kind": "tunnel", "points": [[4402, 107.5, -1808], [4391.9, 107.5, -1821.2], [4382.3, 109.5, -1833.8], [4376, 109.5, -1842]], "width_m": 5, "height_m": 4.8, "way": {"section": "round"}},
+  {"id": "last_run", "kind": "tunnel", "points": [[4442, 105.5, -1816], [4459.3, 105.5, -1827.3], [4471.7, 101.5, -1835.4], [4488, 101.5, -1846]], "width_m": 6.5, "height_m": 5.5, "way": {"section": "round"}},
+  {"id": "bolt_hole", "kind": "tunnel", "points": [[4488, 101.5, -1846], [4505, 101.5, -1840], [4517, 105.5, -1815], [4513, 110.5, -1785], [4499, 114.5, -1754], [4470, 115.5, -1742], [4452, 115.5, -1742], [4440, 115.5, -1742]], "width_m": 5, "height_m": 4.8, "way": {"section": "round"}}
+ ]
+}

@@ -29,6 +29,10 @@ impl<'a> Room<'a> {
         })
     }
 
+    pub(super) fn warren(&self) -> &'a Warren {
+        self.warren
+    }
+
     pub(super) fn place(&self) -> Place {
         Place::new(self.mid.x, self.mid.y, self.mid.z).with_yaw_deg(self.yaw_deg)
     }
