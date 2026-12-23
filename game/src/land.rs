@@ -4228,12 +4228,15 @@ impl WorldGenerator for Land {
         };
         if site > 0.0 {
             let mud = site * (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
-            let earth = site - mud;
             for v in w.iter_mut() {
                 *v *= 1.0 - site;
             }
-            w[recipes::EARTH] += earth;
-            w[recipes::MUD] += mud;
+            // Where snow lies, the feet have trodden snow, down to the rock.
+            let snow = self.continent.as_ref().and_then(|c| c.snow_role(c.region_index(x, z))).zip(region_roles);
+            let (dry, wet) = snow.map_or((recipes::EARTH, recipes::MUD), |(role, roles)| (roles[role], roles[recipes::TALUS]));
+            let mud = if snow.is_some() { mud * 0.3 } else { mud };
+            w[dry] += site - mud;
+            w[wet] += mud;
         }
         let (worn, mud) = self.camp_wear(x, z);
         if worn > 0.0 {
