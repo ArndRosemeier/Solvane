@@ -310,20 +310,13 @@ impl PlayerRig {
             fit: self.fit,
             model: self.model.clone(),
             kind: self.kind,
-            graph: self.graph.clone(),
-            swings: self.swings.clone(),
-            close_swings: self.close_swings.clone(),
-            close_holds: self.close_holds,
-            abilities: self.abilities.clone(),
-            shot: self.shot.clone(),
-            flinches: self.flinches.clone(),
-            has_death: self.has_death,
-            swing_hit_s: self.swing_hit_s,
+            own: self.own.clone(),
+            in_hand: self.in_hand.clone(),
+            taken_up: self.taken_up,
             baked: self.baked,
             bake_s: self.bake_s,
             file: self.file.clone(),
             garments: self.garments.clone(),
-            footfalls: self.footfalls.clone(),
         }
     }
 
