@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.828 (2026-12-23)
+
+The beaches have real waves, and the sea is livelier under water (#907).
+
+- **Waves:** rows of waves roll in on every open coast, break into whitewater and run up the sand, which stays dark where it was wet. Harbours, creeks and lakes stay calm. A swimmer rides the waves.
+- **Beaches:** pale sand in the warm south, and shingle, ash or silt on the cold, burnt and fen coasts. The shoreline bends in bays and bars, with beach grass at its top. Grass, forest litter and Valenport's wheat no longer reach the water. Rocks off the coast are bare, stepped rock.
+- **Under water:** sunbeams, drifting specks and a moving surface overhead. Corals, kelp and reef rock have textures of their own, reefs have broken ledges, and kelp and sea grass swing with the waves.
+- The shallows at Salvage Beach no longer glow orange, and no white line runs along the horizon.
+- Engine 0.508.
+
 ## 0.827 (2026-12-23)
 
 Visual sweep: clothes on moving bodies (Engine 0.506).

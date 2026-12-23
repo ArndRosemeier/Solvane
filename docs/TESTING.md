@@ -25,6 +25,8 @@ ENGINE_VERIFY=target/dive ENGINE_VERIFY_FRAMES=200 ENGINE_VERIFY_SHOTS=40,80,120
 cargo run --locked --release -p continent
 ```
 
+For the waves use `CONT_VIEW=shot_list` with [the beach views](../calibration/surf/concept/README.md). Waves come every seven seconds, so take several shots of one view before judging it.
+
 Check the anchor through the school, warm rims on near corals, sand between the banks and daylight through the far mouth. See [the reference](../calibration/seabed/reference/README.md).
 
 For the [little animals](../calibration/seabed/concept/README.md#the-neighbours-in-the-sand) use the same camera at `-1755,3776.48,-1.47,-1751.87,3777.44,-2.36` (jar) and `-1752,3774.7,-1.59,-1750.13,3772.5,-2.38` (slate). In the game, approach from the side. The crab should scuttle sideways. The octopus darkens and leaves a single puff of ink, then looks out while you wait. Back away three metres and watch it return to the sand. Try targeting both. Neither should take a target or count for Teeth of the Comb. The book, buoy and expedition finds should still work.

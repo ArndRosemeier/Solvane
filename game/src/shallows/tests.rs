@@ -66,7 +66,9 @@ fn salvage_beach_dive() {
     assert!(near_wreck >= 50);
     let mut world = World::new();
     let mut scene = plan.spawn(&mut world).unwrap();
-    scene.update(&mut world, 0.05).unwrap();
+    scene
+        .update(&mut world, Vec3::new(-1740., -2., 3855.), 0.05)
+        .unwrap();
     tide::check_beach(&mut world, &land, site).unwrap();
     let report = world.find_z_fighting_with(&WorldScan {
         skip_under_terrain: false,

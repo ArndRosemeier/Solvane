@@ -39,6 +39,7 @@
       "set": "pine_moss",
       "tile_m": 2.5
     },
+    "beach": {"set": "silt_bank", "tile_m": 2.5},
     "bank": {
       "set": "bog_pool",
       "tile_m": 3.0
