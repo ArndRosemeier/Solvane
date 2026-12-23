@@ -2,6 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.834 (2026-12-23)
+
+The Sky-Roost and the Hall of the Frost-Thane have a dragon and giants of their own (#917).
+
+- **An elder dragon** for Vaelryx (pale silver), Kaelithra (storm blue), Aurelion Cinder-Wing (molten gold)
+  and the green echo in the Shattered Fang, with a crown of horns, torn wings and scaled hide.
+- **King Torvald**, **Jarlkona Skadi** and **the frost giants** have models of their own; Hrungnir and the
+  obsidian giants are the dark ones. They wore recoloured hill giants before. Eight new portraits.
+- **Casts show.** These creatures draw breath or hold the weapon high for as long as a cast lasts, and let go
+  as it lands. Vaelryx beats her wings in the air while the wind carries her. Any model can do this: name the
+  clips under `casting` and `aloft` in `data/looks/creatures.json`.
+- Skadi waits in front of the high table, no longer with her head in a hanging dragon skull, and the skulls
+  hang above the giants' heads.
+- For builders: the dungeon viewer puts creatures in their rooms (`GNOLL_MOBS`), the bestiary shows casts and flight.
+
 ## 0.832 (2026-12-23)
 
 The game starts again (it stopped while loading since 0.829).
