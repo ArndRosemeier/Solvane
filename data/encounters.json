@@ -539,6 +539,10 @@
         {"id": "brass_coast_reef_crab", "name": "Wreck Garden · the broken davit", "at": [-1707, 3820], "mobs": [{"creature": "reef_crab", "level": 3, "yaw_deg": 268}, {"creature": "old_clamps", "level": 4, "yaw_deg": 268}], "named": [[1, 0]]},
         {"id": "brass_coast_brine_slime", "name": "Kelp Forest · the salt beds", "at": [-1715, 3864], "mobs": [{"creature": "brine_slime", "level": 4, "yaw_deg": 268}, {"creature": "green_account", "level": 5, "yaw_deg": 268}], "named": [[1, 0]]},
         {"id": "brass_coast_drowned_tollkeeper", "name": "Drowned Quarter · the toll line", "at": [-1724, 3910], "mobs": [{"creature": "drowned_tollkeeper", "level": 6, "yaw_deg": 268}, {"creature": "mister_exact", "level": 7, "yaw_deg": 268}], "named": [[1, 0]]},
+        {"id": "concord_gallery_stray", "name": "The Concord Span · the fitters' gallery", "at": [-1240.9, 3834], "y": 24, "mobs": [{"creature": "canyon_drake_hatchling", "level": 5, "yaw_deg": 200}]},
+        {"id": "concord_gallery_nest", "name": "The Concord Span · the nest under the road", "at": [-1235, 3849], "y": 24, "mobs": [{"creature": "canyon_drake_hatchling", "level": 5, "at": [-2.6, 2.4], "yaw_deg": 240}, {"creature": "canyon_drake_hatchling", "level": 6, "at": [0.8, -3.2], "yaw_deg": 300}, {"creature": "rattlegut", "level": 7, "at": [0.8, -3.2], "yaw_deg": 300}], "named": [[2, 1]]},
+        {"id": "concord_gallery_thieves", "name": "The Concord Span · the old winch", "at": [-1236, 3889], "y": 24, "mobs": [{"creature": "brass_picker", "level": 5, "at": [-1.2, -5.6], "yaw_deg": 60}, {"creature": "brass_picker", "level": 6, "at": [-1.4, 6], "yaw_deg": 110}]},
+        {"id": "concord_wreck_harpies", "name": "The Concord Span · the fallen foremast", "at": [-1246, 4166], "y": 32, "mobs": [{"creature": "cliff_harpy", "level": 6, "at": [0.4, -3.4], "yaw_deg": 340}, {"creature": "cliff_harpy", "level": 6, "at": [0.2, 9], "yaw_deg": 200}]},
         {
           "id": "cinderwick_shore_quays_1",
           "name": "Below the brass quays",

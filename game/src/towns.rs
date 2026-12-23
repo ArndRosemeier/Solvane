@@ -224,6 +224,47 @@ pub const PREPARE_M: f32 = 2.0 * NEAR_M;
 const FORGET_M: f32 = PREPARE_M + 300.0;
 mod collection;
 pub(crate) use collection::distance as view_distance;
+
+/// The chest the fitters left behind their winch, under the road of the
+/// Concord Span. Its contents follow the land's seed like every other cache.
+pub(crate) fn concord_cache(
+    land: &Continent,
+    rules: &solvane_rules::Rules,
+) -> Result<Option<crate::dungeon::delves::treasure::Cache>, String> {
+    const LEVEL: u32 = 6;
+    let Some(at) = landmarks::Concord::find(land).map(landmarks::Concord::strongbox) else {
+        return Ok(None);
+    };
+    let region = &land.map.regions[land.region_index(at.x, at.z)];
+    let source = solvane_rules::LootSource::Treasure {
+        level: LEVEL,
+        region: land.map.region_continent(region),
+    };
+    let seed = solvane_areas::noise::hash3(land.map.seed ^ 0x434f4e43, at.x as i64, at.z as i64);
+    let item = rules.loot(&source, seed).and_then(|d| d.one()).map_err(|e| format!("concord chest: {e}"))?;
+    Ok(Some(crate::dungeon::delves::treasure::Cache {
+        id: "concord_strongbox".into(),
+        at: at.to_array(),
+        yaw_deg: 270.,
+        reward: solvane_rules::inventory::Thing::Gear(Box::new(item)),
+    }))
+}
+
+/// The Concord Span by itself, for its calibration scene: everything of it
+/// put into `world` at once. Returns its northern foot.
+pub fn spawn_concord(world: &mut World, land: &Continent) -> EngineResult<Vec3> {
+    let span = landmarks::Concord::find(land)
+        .ok_or_else(|| EngineError::InvalidValue("this map has no Concord Span".into()))?;
+    let mut art = landmarks::Art::default();
+    span.build(&mut art)?;
+    let mut here = Here::default();
+    let mut materials = landmarks::TownMaterials::default();
+    for p in std::mem::take(&mut art.lanterns) {
+        world.add_lamp(Lamp::point(p, rgb(255, 176, 92), 9.0, 14.0))?;
+    }
+    while !art.spawn_some(world, &mut here, &mut materials, 64)? {}
+    Ok(span.foot())
+}
 /// How long taking a town out of the world may hold a frame (s).
 const LEAVE_S: f32 = 0.002;
 /// How thick the dust over a war town is (light lost per metre): a
@@ -828,6 +869,12 @@ impl MapTowns {
 
     /// True where a town keeps the land clear of wild trees and rocks:
     /// inside its farm edge (fields, yards, streets).
+    /// Within `margin` of the great Concord bridge's walls. What grew there
+    /// would stand in the road at either foot.
+    pub fn on_span(&self, x: f32, z: f32, margin: f32) -> bool {
+        self.concord.is_some_and(|span| span.covers(x, z, margin))
+    }
+
     pub fn farmed(&self, x: f32, z: f32) -> bool {
         self.town_at(x, z)
             .is_some_and(|t| point_in_poly(&t.plan.farmland.edge, x as f64, z as f64))

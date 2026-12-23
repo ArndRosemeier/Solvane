@@ -2744,7 +2744,7 @@ impl Land {
         }) {
             return None;
         }
-        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
+        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z) || t.on_span(x, z, rule.clear))
             || self.building_clear(x, z)
             || self.pocket_clear(x, z)
             || self.habitat_clear(x, z)
@@ -3313,7 +3313,7 @@ impl Land {
         }) {
             return false;
         }
-        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
+        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z) || t.on_span(x, z, 6.))
             || self.building_clear(x, z)
             || self.pocket_clear(x, z)
         {
@@ -3958,9 +3958,11 @@ impl Land {
     /// Under a bridge's deck: no grass, flowers or scatter (where the
     /// ground eases up to the road at the ends they would show through).
     fn under_deck(&self, x: f32, z: f32) -> bool {
-        self.continent
-            .as_ref()
-            .is_some_and(|c| !self.in_patch(x, z) && c.under_deck(x, z))
+        self.towns.as_ref().is_some_and(|t| t.on_span(x, z, 0.))
+            || self
+                .continent
+                .as_ref()
+                .is_some_and(|c| !self.in_patch(x, z) && c.under_deck(x, z))
     }
 
     /// How much of a dungeon site's trodden floor is at (x, z) (0 elsewhere).

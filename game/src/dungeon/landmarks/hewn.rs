@@ -9,7 +9,7 @@ use solvane_areas::noise::Rng;
 const GRAZE_M: f32 = 1e-4;
 
 /// The axes of a thing turned by `yaw_deg` about the upright.
-pub(super) fn axes(yaw_deg: f32) -> [Vec3; 3] {
+pub(crate) fn axes(yaw_deg: f32) -> [Vec3; 3] {
     let m = Place::new(0., 0., 0.).with_yaw_deg(yaw_deg).to_matrix();
     [X, Y, Z].map(|a| m.transform_vector3(a))
 }
@@ -78,18 +78,18 @@ impl Cut {
 
 /// How roughly a block was dressed.
 #[derive(Clone, Copy)]
-pub(super) struct Dress {
+pub(crate) struct Dress {
     /// How deep its edges are broken, m.
     pub chip_m: f32,
     /// The share of its edges that are.
     pub worn: f32,
 }
 
-pub(super) const SAWN: Dress = Dress { chip_m: 0.05, worn: 0.5 };
-pub(super) const SPLIT: Dress = Dress { chip_m: 0.16, worn: 0.85 };
+pub(crate) const SAWN: Dress = Dress { chip_m: 0.05, worn: 0.5 };
+pub(crate) const SPLIT: Dress = Dress { chip_m: 0.16, worn: 0.85 };
 
 /// One block, half sizes `h` along `axes`, centred on `c`.
-pub(super) fn block(
+pub(crate) fn block(
     m: &mut Mesh,
     c: Vec3,
     axes: [Vec3; 3],
