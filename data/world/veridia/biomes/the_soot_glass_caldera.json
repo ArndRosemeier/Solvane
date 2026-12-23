@@ -25,6 +25,7 @@
       "set": "basalt_setts",
       "tile_m": 3.2
     },
+    "beach": {"set": "cinder_field", "tile_m": 3.0},
     "bank": {"set": "cinder_field", "tile_m": 3.0},
     "steep": [
       0.36,

@@ -194,161 +194,22 @@
   },
   {
    "place": "sheared_spire",
+   "at": [-1150, 1900],
    "yaw_deg": 0,
    "seed": 5201,
    "pieces": [
     {
-     "shape": {
-      "kind": "tower",
-      "radius": [9.2, 8.8],
-      "height": 1.8
-     },
+     "shape": {"kind": "shell", "radius": 42, "crest": 83.6, "lean": [0, -0.5], "batter": 0.05, "foot": 8, "glow": 1.1},
      "at": [0, 0],
-     "sink_m": 0.9,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
-    },
-    {
-     "shape": {
-      "kind": "tower",
-      "radius": [6.4, 3.6],
-      "height": 58.0,
-      "shear": {"low": 24.0, "high": 43.0, "toward_deg": 180.0, "ragged": 0.0, "glaze": {"color": [64, 44, 120], "emission": 0.15}}
-     },
-     "at": [0, 0],
-     "y": 1.0,
      "on": "free",
-     "lamp": {"color": [176, 150, 255], "intensity": 5.0, "range_m": 34.0, "y": 30.0},
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
+     "look": "marble_block"
     },
     {
-     "shape": {
-      "kind": "tower",
-      "radius": [4.0, 3.6],
-      "height": 8.0,
-      "shear": {"low": 5.5, "high": 8.0, "ragged": 1.5}
-     },
-     "at": [13, 12],
-     "yaw_deg": 70,
-     "tilt_deg": [86, 0],
-     "y": 3.4,
-     "sink_m": 0.4,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
-    },
-    {
-     "shape": {
-      "kind": "tower",
-      "radius": [3.5, 3.2],
-      "height": 6.0,
-      "shear": {"low": 3.0, "high": 6.0, "toward_deg": 90, "ragged": 0.0, "glaze": {"color": [64, 44, 120], "emission": 0.12}}
-     },
-     "at": [-11, 18],
-     "yaw_deg": -30,
-     "tilt_deg": [80, 10],
-     "y": 2.9,
-     "sink_m": 0.5,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
-    },
-    {
-     "shape": {
-      "kind": "tower",
-      "radius": [3.1, 2.9],
-      "height": 4.0,
-      "shear": {"low": 2.5, "high": 4.0, "ragged": 1.2}
-     },
-     "at": [3, 26],
-     "yaw_deg": 15,
-     "tilt_deg": [92, -6],
-     "y": 2.6,
-     "sink_m": 0.4,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
-    },
-    {
-     "shape": {
-      "kind": "block",
-      "size": [1.5, 1.0, 2.2]
-     },
-     "at": [9, -9],
-     "yaw_deg": 20,
-     "tilt_deg": [12, 6.0],
-     "sink_m": 0.35,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
-    },
-    {
-     "shape": {
-      "kind": "block",
-      "size": [1.5, 1.0, 2.2]
-     },
-     "at": [-10, -6],
-     "yaw_deg": 70,
-     "tilt_deg": [-18, -9.0],
-     "sink_m": 0.35,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
-    },
-    {
-     "shape": {
-      "kind": "block",
-      "size": [1.5, 1.0, 2.2]
-     },
-     "at": [18, 3],
-     "yaw_deg": 140,
-     "tilt_deg": [25, 12.5],
-     "sink_m": 0.35,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
-    },
-    {
-     "shape": {
-      "kind": "block",
-      "size": [1.5, 1.0, 2.2]
-     },
-     "at": [-4, 13],
-     "yaw_deg": 10,
-     "tilt_deg": [8, 4.0],
-     "sink_m": 0.35,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
-    },
-    {
-     "shape": {
-      "kind": "block",
-      "size": [1.5, 1.0, 2.2]
-     },
-     "at": [7, 19],
-     "yaw_deg": 95,
-     "tilt_deg": [-30, -15.0],
-     "sink_m": 0.35,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
-    },
-    {
-     "shape": {
-      "kind": "block",
-      "size": [1.5, 1.0, 2.2]
-     },
-     "at": [-17, 9],
-     "yaw_deg": 40,
-     "tilt_deg": [15, 7.5],
-     "sink_m": 0.35,
-     "look": "marble_block",
-     "growth": [0.05, 0.35, 0.45],
-     "masonry": {"course": [0.7, 0.95], "block": [1.3, 2.2], "chipped": 0.45}
+     "shape": {"kind": "shell", "radius": 22, "crest": 47, "batter": 0.05, "foot": 8, "half_length": 57, "mouth": [1.3, 26, 8.4], "glow": 0.9},
+     "at": [18.8, 95.1],
+     "yaw_deg": 13.5,
+     "on": "free",
+     "look": "marble_block"
     }
    ]
   },

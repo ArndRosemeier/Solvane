@@ -122,6 +122,7 @@ pub(super) fn survey(
     if !file.gates.is_empty()
         || !file.entrances.is_empty()
         || file.terraces.is_some()
+        || file.pit.is_some()
         || file.pieces.iter().any(|p| {
             matches!(
                 p.kind,

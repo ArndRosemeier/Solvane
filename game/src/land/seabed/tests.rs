@@ -12,7 +12,7 @@ fn tunnel(seed: u64) -> EngineResult<Mesh> {
         form: Some(Form::Channel),
         yaw: 0.,
     }
-    .draw(&mut m, Vec3::ZERO)?;
+    .draw(&mut m, &mut vec![], Vec3::ZERO)?;
     Ok(m)
 }
 
@@ -79,8 +79,8 @@ fn swim_through_then_cross_the_roof() -> EngineResult<()> {
 #[test]
 fn corals_and_rock_are_closed_and_clear_of_flicker() -> EngineResult<()> {
     let mut mesa = Mesh::new();
-    rock::shelf(&mut mesa, Place::default(), &mut Rng::new(71), 2.3)?;
-    for model in [mesa, tunnel(2)?, reef::plates(1)?, reef::plates(2)?] {
+    rock::shelf(&mut mesa, &mut vec![], Place::default(), &mut Rng::new(71), 2.3)?;
+    for model in [mesa, rock::ledge(1)?, tunnel(2)?, reef::plates(1)?, reef::plates(2)?] {
         let built = model.build();
         assert!(built.positions.iter().all(|p| p.is_finite()));
         let mut edges = std::collections::HashMap::with_capacity(built.indices.len());
@@ -207,14 +207,21 @@ fn export(c: &Continent, site: Site, path: &std::path::Path) -> EngineResult<()>
         }
     };
     let mut m = Mesh::new();
-    site.draw(&mut m, origin)?;
+    let mut blocks = vec![];
+    site.draw(&mut m, &mut blocks, origin)?;
     write(&m, Place::default());
     let mut models = vec![];
     prepare(&mut models)?;
-    site.plant(c, |name, seed, mut at| {
+    let mut put = |name: &str, seed: u64, at: Place| {
         let (_, _, choices) = models.iter().find(|(k, _, _)| k == name).unwrap();
-        at.position -= origin;
         write(&choices[seed as usize % choices.len()].0[0].mesh, at);
+    };
+    for (k, at) in blocks.into_iter().enumerate() {
+        put(LEDGE, k as u64, at);
+    }
+    site.plant(c, |name, seed, mut at| {
+        at.position -= origin;
+        put(name, seed, at);
     });
     let mut ground = Mesh::new();
     let mut rows = Vec::new();

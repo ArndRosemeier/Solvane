@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.825 (2026-12-23)
+## 0.829 (2026-12-23)
 
 Streets, markets and washing lines of the towns (#880, engine 0.505).
 
@@ -12,6 +12,59 @@ Streets, markets and washing lines of the towns (#880, engine 0.505).
 - Washing hangs in folds from pegs, shirts among it.
 - The earth along house walls and in unpaved lanes is red only where the land is, and brown soil elsewhere.
 - Snow no longer turns roses, window boxes and weeds at the houses into white blobs.
+
+## 0.828 (2026-12-23)
+
+The beaches have real waves, and the sea is livelier under water (#907).
+
+- **Waves:** rows of waves roll in on every open coast, break into whitewater and run up the sand, which stays dark where it was wet. Harbours, creeks and lakes stay calm. A swimmer rides the waves.
+- **Beaches:** pale sand in the warm south, and shingle, ash or silt on the cold, burnt and fen coasts. The shoreline bends in bays and bars, with beach grass at its top. Grass, forest litter and Valenport's wheat no longer reach the water. Rocks off the coast are bare, stepped rock.
+- **Under water:** sunbeams, drifting specks and a moving surface overhead. Corals, kelp and reef rock have textures of their own, reefs have broken ledges, and kelp and sea grass swing with the waves.
+- The shallows at Salvage Beach no longer glow orange, and no white line runs along the horizon.
+- Engine 0.508.
+
+## 0.827 (2026-12-23)
+
+Visual sweep: clothes on moving bodies (Engine 0.506).
+
+- A belt lies over the clothes under it. It had sunk into thick tunics.
+- Trousers hardly come through the tunics of bandits, guards and orcs in their fighting stance any more, and one no longer sees through the arm at the arm holes of bare-armed orcs.
+- Long hair falls down the back over a shoulder cape instead of through it.
+- Mobs with a shoulder cape wear no big shoulder plates and mobs in robes no bracers, the new ones of the Quarry of Ur-Korrath included. These pieces went through each other.
+- No small square shadow lies beside each boot any more.
+- Every humanoid mob has a limit of its own for how much its clothes may come through each other, counted in the clips it really moves in (`game/mob-clipping-baseline.json`, a slow check on request). The players' limits are lower, but for two that went up by a single point.
+
+What Engine 0.497 brought, told late:
+
+- The willows of the marsh have rounded crowns that part into tresses, with shade between them. They had stood there as flat green curtains.
+- The swamp cypresses of the sunken village hang full of moss. It had come apart into tufts that floated round the crowns.
+- Flower pots before a house stand on the ground on a slope. In Sylvaris some hung on the wall.
+- The look sweep no longer takes a waterfall's own see-through layers for flicker.
+
+## 0.826 (2026-12-23)
+
+Two new dungeons on the Sundered Coast (#905).
+
+- **The Wreck of the *Silver Sovereign*** (34 to 40): a galleon rammed into a reef south of Valenport.
+  In under her figurehead, through the forepeak and a gun deck with sea light in its ports, down to a
+  flooded hold full of silver, across a sunken Korrathi bath the hull broke into, and through a
+  captain's cabin that stands on its head. Under her keel lies black water with the wrong stars.
+  Bosses: Mother of the Arch, Bosun Hale Grey-Lung and Captain Aurel Severin.
+- **The Sheared Spire** (38 to 44): a way-tower cut through on the night the Moon broke, seen from far
+  along the coast. The half that fell lies on its side, and one walks along its walls to the half that
+  still stands: halls round a shaft of violet light, tables on the ceiling, and the open cut on top.
+  Bosses: Keeper-Prime Ostra, the Third Man (off the main way) and the Unmoored Core.
+- Each has walls, floors, props and room shapes of its own, a way in that no other dungeon has,
+  its own monsters and named items, two wonders and a history in Tivik's books.
+
+## 0.825 (2026-12-23)
+
+Two new full dungeons: the Undercroft Cisterns and the Quarry of Ur-Korrath (#904, engine 0.502).
+
+- The Undercroft Cisterns lie under Valenport, for levels 5 to 13: drains, a columned cistern crossed by a boardwalk, a drowned street with its house fronts, old baths, a smugglers' wharf with moored boats, bone galleries, and the flooded tomb of King Aurel the Fourth.
+- The Quarry of Ur-Korrath is an open pit in the south, for levels 18 to 24: four benches of red stone with haul roads and cranes, pillared galleries lit by shafts from the steppe, and at the bottom the Grey Court, where the last work gang stands turned to stone.
+- Both have their own stone, their own rooms, their own bosses with loot of their own, nine quests, and histories Tivik can tell.
+- New for every dungeon: open pits, daylight that shows in the dust under a hole in the roof, cold blue flames, boats that float, and water with a look of its own.
 
 ## 0.824 (2026-12-23)
 

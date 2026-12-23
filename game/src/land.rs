@@ -172,7 +172,11 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
                 c,
             )
             .map_err(|e| EngineError::InvalidValue(e.0))?;
-            crate::monuments::build(&plan, &looks)?
+            let carved = |p: Vec3| {
+                let open = c.dungeons.iter().map(|w| w.open(p.to_array()));
+                open.fold(f32::NEG_INFINITY, f32::max)
+            };
+            crate::monuments::build(&plan, &looks, &carved)?
         }
         None => vec![],
     };
@@ -473,6 +477,7 @@ impl LandLoader {
         let ground_layers = self.rock_layers(ground_layers, pal.as_ref())?;
         let pocket_layers = pal.as_ref().map(PocketLayers::from_palette).transpose()?;
         let habitat_layers = pal.as_ref().map(HabitatLayers::from_palette);
+        let quarries = pal.as_ref().map_or_else(Vec::new, |p| quarries(p, area, self.continent.as_deref()));
         let land = Land {
             window: self.window.take(),
             area: area.clone(),
@@ -484,6 +489,7 @@ impl LandLoader {
             pocket_layers,
             habitat_pockets: self.habitat_pockets.clone(),
             habitat_layers,
+            quarries,
             habitat_models: self.habitat_models.take(),
             models: self.models.take().expect("models"),
             bridges,
@@ -1941,6 +1947,8 @@ pub struct Land {
     pub habitat_pockets: Option<Arc<HabitatPocketPlan>>,
     /// Palette layer indices for habitat pocket ground patinas, resolved by name.
     habitat_layers: Option<HabitatLayers>,
+    /// Open pits, painted in the stone they are cut into.
+    quarries: Vec<Quarry>,
     /// Registered LOD models for streamed habitat pocket placement.
     habitat_models: Option<crate::habitat_pockets::HabitatModels>,
     pub models: Models,
@@ -2682,6 +2690,7 @@ impl Land {
             return None;
         }
         if self.in_patch(x, z)
+            || quarried(c, x, z)
             || (tunnel_floor::Lies::of(rule.salt).is_none()
                 && c.old_track(x, z).is_some_and(|(off, _)| off < 3.5))
         {
@@ -2695,6 +2704,10 @@ impl Land {
             return None;
         }
         if [FOREST.salt, GROVE.salt].contains(&rule.salt) && on_bare_rock(c, x, z) {
+            return None;
+        }
+        // Nothing roots in the sand the sea keeps moving.
+        if c.beach(x, z, height.unwrap_or_else(|| c.height(x, z)), 0.) > 0.35 {
             return None;
         }
         let reed = rule.salt == REED.salt;
@@ -3699,6 +3712,7 @@ struct HabitatLayers {
     turf: Option<usize>,
     red_earth: Option<usize>,
     red_sand: Option<usize>,
+    reef_rock: Option<usize>,
 }
 
 impl HabitatLayers {
@@ -3714,31 +3728,84 @@ impl HabitatLayers {
             turf: pal.index_of("turf"),
             red_earth: pal.index_of("red_earth"),
             red_sand: pal.index_of("red_sand"),
+            reef_rock: pal.index_of("reef_rock"),
         }
     }
 }
 
-/// Currents sort the submerged part of the bank into long ribbons of
-/// ochre sand and shingle. On the Brass Coast the dry bank is ash, which
-/// also carries forest litter. Trade only that bank share, never the cliff.
+/// An open pit of a dungeon and the ground layers of its stone.
+struct Quarry {
+    warren: Arc<solvane_areas::dungeon::Warren>,
+    walls: usize,
+    floors: usize,
+}
+
+fn quarries(pal: &Palette, area: &Area, continent: Option<&Continent>) -> Vec<Quarry> {
+    let linings = area.biome.ground.paint.as_ref().map(|p| &p.linings);
+    let of = |w: &Arc<solvane_areas::dungeon::Warren>| {
+        w.file().pit.as_ref()?;
+        let stone = linings?.get(w.file().lining.as_deref()?)?;
+        Some(Quarry {
+            warren: w.clone(),
+            walls: pal.index_of(&stone.walls.set)?,
+            floors: pal.index_of(&stone.floors.set)?,
+        })
+    };
+    continent.map_or_else(Vec::new, |c| c.dungeons.iter().filter_map(of).collect())
+}
+
+/// Inside a dungeon's open pit: its faces and what lies about on its floors
+/// are the pit's own, never the region's rock and brush.
+fn quarried(c: &Continent, x: f32, z: f32) -> bool {
+    let pits = c.dungeons.iter().filter_map(|d| d.file().pit.as_ref());
+    pits.into_iter().any(|p| p.covers(x, z, 1.) || p.lane(x, z))
+}
+
+impl Quarry {
+    /// Bare stone wherever the pit was cut, and a dusting of it past the rim.
+    fn lay(&self, w: &mut [f32; recipes::MAX_SETS], x: f32, z: f32, slope: f32) {
+        let Some(pit) = &self.warren.file().pit else {
+            return;
+        };
+        let bare = if pit.covers(x, z, 0.5) || pit.lane(x, z) {
+            1.
+        } else if pit.covers(x, z, 5.) {
+            smoothstep(0.35, 0.65, noise::fbm2(0x51, x * 0.21, z * 0.21, 2) * 0.5 + 0.5)
+        } else {
+            return;
+        };
+        let steep = smoothstep(0.5, 1.1, slope);
+        for v in w.iter_mut() {
+            *v *= 1. - bare;
+        }
+        w[self.walls] += bare * steep;
+        w[self.floors] += bare * (1. - steep);
+    }
+}
+
+/// Currents sort the sea's bed: long ribbons of shingle over the rippled
+/// sand, and from a few metres down low pavements of overgrown reef rock.
 fn sea_sediment(
     paint: &mut [f32; recipes::MAX_SETS],
-    bank: usize,
-    sand: usize,
-    gravel: usize,
+    beach: usize,
+    layers: [usize; 2],
     depth: f32,
     x: f32,
     z: f32,
 ) {
-    let bed = paint[bank] * smoothstep(0., 0.65, depth);
-    if bed > 0. {
-        let drift = noise::noise2(0x5EAB, x * 0.054, z * 0.054);
-        let ripples = noise::fbm2(0xCA1C, x * 0.098, z * 0.32 + drift * 1.65, 2);
-        let coarse = smoothstep(-0.45, 0.62, ripples + 0.65 * drift);
-        paint[bank] -= bed;
-        paint[sand] += bed * (1. - coarse);
-        paint[gravel] += bed * coarse;
+    let bed = paint[beach] * smoothstep(0.9, 2.4, depth);
+    if bed <= 0. {
+        return;
     }
+    let drift = noise::noise2(0x5EAB, x * 0.054, z * 0.054);
+    let ribbons = noise::fbm2(0xCA1C, x * 0.098, z * 0.32 + drift * 1.65, 2);
+    let shingle = 0.7 * smoothstep(0.12, 0.5, ribbons + 0.4 * drift);
+    let pavement = noise::fbm2(0x4EEF, x * 0.071, z * 0.071, 3);
+    let reef = 0.85 * smoothstep(0.1, 0.24, pavement) * smoothstep(2.5, 5., depth);
+    let [gravel, rock] = layers;
+    paint[beach] -= bed * (1. - (1. - shingle) * (1. - reef));
+    paint[gravel] += bed * shingle * (1. - reef);
+    paint[rock] += bed * reef;
 }
 
 /// Lays a habitat pocket's ragged ground patina over the paint palette using
@@ -3960,7 +4027,7 @@ impl WorldGenerator for Land {
     fn cliff_face(&self, x: f32, z: f32) -> Option<CliffFace> {
         let _kept = self.remember();
         let c = self.continent.as_ref()?;
-        if self.in_patch(x, z) {
+        if self.in_patch(x, z) || quarried(c, x, z) {
             return None;
         }
         // A second voxel bulge would push through the planar limestone.
@@ -4185,16 +4252,16 @@ impl WorldGenerator for Land {
             Some(c),
             Some(roles),
             Some(HabitatLayers {
-                red_sand: Some(sand),
+                reef_rock: Some(rock),
                 gravel: Some(gravel),
                 ..
             }),
         ) = (&self.continent, region_roles, self.habitat_layers)
         {
-            let bank = roles[recipes::BANK];
-            if w[bank] > 0. && c.coast_distance(x, z) < 0. {
+            let beach = roles[recipes::BEACH];
+            if w[beach] > 0. && c.coast_distance(x, z) < 0. {
                 let depth = c.map.frame.sea_level_m - c.height(x, z);
-                sea_sediment(&mut w, bank, sand, gravel, depth, x, z);
+                sea_sediment(&mut w, beach, [gravel, rock], depth, x, z);
             }
         }
         if let Some(t) = self.town_paint(x, z) {
@@ -4233,6 +4300,9 @@ impl WorldGenerator for Land {
             let mud = if snow.is_some() { mud * 0.3 } else { mud };
             w[dry] += site - mud;
             w[wet] += mud;
+        }
+        for q in &self.quarries {
+            q.lay(&mut w, x, z, self.slope(x, z));
         }
         let (worn, mud) = self.camp_wear(x, z);
         if worn > 0.0 {
@@ -4279,11 +4349,16 @@ impl WorldGenerator for Land {
 
     fn sea(&self) -> Option<engine::water::Sea> {
         self.continent.as_ref().map(|c| {
-            engine::water::Sea::calm(c.map.frame.sea_level_m).with_swell(engine::water::Swell {
-                height: 0.5,
-                period: 7.0,
-                direction_deg: 250.0,
-            })
+            engine::water::Sea::calm(c.map.frame.sea_level_m)
+                .with_swell(engine::water::Swell {
+                    height: 0.5,
+                    period: 7.0,
+                    direction_deg: 250.0,
+                })
+                .with_surf(engine::water::Surf {
+                    height: 0.85,
+                    period: 7.0,
+                })
         })
     }
 
@@ -5294,27 +5369,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn marine_banks_lose_land_litter_but_keep_their_rock_and_dry_beach() {
+    fn the_seas_bed_is_sorted_under_water_and_the_strand_stays_sand() {
         let mut original = [0.; recipes::MAX_SETS];
         original[0] = 0.8;
         original[1] = 0.2;
-        for gravel in [0, 3] {
-            let mut range = [1.0f32, 0.0f32];
-            for i in 0..96 {
+        let mut most = [0.0f32; 3];
+        for i in 0..400 {
+            let x = i as f32 * 1.75;
+            let at = |depth: f32| {
                 let mut paint = original;
-                let x = i as f32 * 0.75;
-                sea_sediment(&mut paint, 0, 2, gravel, -0.1, x, 12.);
-                assert_eq!(paint, original);
-                sea_sediment(&mut paint, 0, 2, gravel, 2., x, 12.);
-                assert_eq!(paint[1], 0.2);
-                if gravel != 0 {
-                    assert_eq!(paint[0], 0.);
-                }
+                sea_sediment(&mut paint, 0, [2, 3], depth, x, 12.);
                 assert!((paint.iter().sum::<f32>() - 1.).abs() < 1e-5);
-                range = [range[0].min(paint[2]), range[1].max(paint[2])];
+                assert_eq!(paint[1], 0.2, "rock is no sediment");
+                paint
+            };
+            assert_eq!(at(-0.1), original);
+            assert_eq!(at(0.6), original);
+            assert_eq!(at(2.4)[3], 0., "no reef where the waves break");
+            let deep = at(8.);
+            for (most, layer) in most.iter_mut().zip([0, 2, 3]) {
+                *most = most.max(deep[layer]);
             }
-            assert!(range[1] - range[0] > 0.5);
         }
+        assert!(most.iter().all(|m| *m > 0.4), "{most:?}");
     }
 
     #[test]

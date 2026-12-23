@@ -320,6 +320,14 @@
     }
   },
   "creatures": {
+    
+    "undercroft_smuggler": {"style": "dual_wield", "main": "sword_1h", "off": "sword_1h", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
+    "undercroft_lookout": {"style": "ranged", "off": "recurve", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe"]]},
+    "quartermaster_mags": {"style": "two_hand", "main": "spear", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather", "tailored/cap"]]},
+    "quarry_driver": {"style": "one_hand_shield", "main": "axe_1h", "off": "buckler", "wear": [["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
+    "quarry_slinger": {"style": "ranged", "off": "recurve", "wear": [["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/boots"]]},
+    "quarry_hexer": {"style": "staff", "main": "quarterstaff", "wear": [["briefs", "tailored/robe", "tailored/boots"]]},
+    "overseer_gruul": {"style": "two_hand", "main": "greataxe", "variants": 1, "wear": [["briefs", "tailored/cuirass", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/helm", "tailored/mantle", "tailored/cuisse", "tailored/sabaton", "tailored/hauberk"]]},
     "red_sail_cutthroat": {"style": "one_hand", "main": "sword_1h", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
     "bilge_baron_skrixx": {"style": "one_hand_shield", "main": "scimitar", "off": "buckler", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]]},
     "drath_assassin": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/mantle", "tailored/shoe"]]},
@@ -465,7 +473,7 @@
       "style": "staff",
       "main": "staff",
       "wear": [
-        ["briefs", "tailored/robe", "tailored/br_leather", "tailored/boots", "tailored/mantle"]
+        ["briefs", "tailored/robe", "tailored/boots", "tailored/mantle"]
       ]
     },
     "blood_fang_raider": {
@@ -488,7 +496,7 @@
       "style": "staff",
       "main": "quarterstaff",
       "wear": [
-        ["briefs", "tailored/robe", "tailored/br_leather", "tailored/boots"]
+        ["briefs", "tailored/robe", "tailored/boots"]
       ]
     },
     "blood_fang_warlord": {
@@ -496,7 +504,7 @@
       "main": "maul",
       "variants": 1,
       "wear": [
-        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/helm", "tailored/mantle", "tailored/cuisse", "tailored/sabaton", "tailored/hauberk"]
+        ["briefs", "tailored/cuirass", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/helm", "tailored/mantle", "tailored/cuisse", "tailored/sabaton", "tailored/hauberk"]
       ]
     },
     "blood_tusk_marauder": {
@@ -505,7 +513,7 @@
       "off": "axe_1h",
       "wear": [
         ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/cuisse", "tailored/sabaton"],
-        ["briefs", "tailored/tunic", "tailored/sh_plate", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
       ]
     },
     "cinderwick_town_guard": {
@@ -554,7 +562,7 @@
       "main": "axe_1h",
       "off": "buckler",
       "wear": [
-        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle", "tailored/helm", "tailored/hauberk"],
+        ["briefs", "tailored/cuirass", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle", "tailored/helm", "tailored/hauberk"],
         ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/cap", "tailored/hauberk"]
       ]
     },

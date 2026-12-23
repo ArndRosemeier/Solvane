@@ -1,0 +1,920 @@
+{
+ "id": "quarry_of_ur_korrath",
+ "lining": "ur_korrath",
+ "name": "The Quarry of Ur-Korrath",
+ "place": "quarry_of_ur_korrath",
+ "note": "Where the Stoneborn giants cut the monoliths of the steppe in the First Sculpting. Four benches go down round the last stone they began. Exiled orcs have put their thralls back to work on it, and a basilisk has moved into the galleries under it.",
+ "seed": 71823,
+ "lookouts": [],
+ "build": {
+  "room": {
+   "plan": "box",
+   "roof": "flat"
+  },
+  "way": {
+   "section": "trapeze"
+  },
+  "rock": {
+   "kind": "dressed",
+   "bed_m": 1.6,
+   "joint_m": 3.4,
+   "wear": 0.07
+  }
+ },
+ "site": {
+  "yard": {
+   "at": [
+    3985,
+    72,
+    -1590
+   ],
+   "radius_m": 6,
+   "wall_steep": 2.5
+  },
+  "gorge": {
+   "from": [
+    3985,
+    72,
+    -1570
+   ],
+   "to": [
+    3985,
+    72,
+    -1590
+   ],
+   "width_m": [
+    10,
+    10
+   ],
+   "wall_steep": 2.5
+  }
+ },
+ "entrances": [
+  {
+   "tunnel": "gallery_mouth",
+   "name": "Ur-Korrath · The Gallery Mouth"
+  },
+  {
+   "tunnel": "giants_stair",
+   "name": "Ur-Korrath · The Giants’ Stair",
+   "pin": "ur_korrath_stair"
+  }
+ ],
+ "pit": {
+  "at": [
+   3955,
+   72,
+   -1560
+  ],
+  "yaw_deg": 0,
+  "half_m": [
+   44,
+   30
+  ],
+  "benches": [
+   {
+    "rise_m": 9,
+    "tread_m": 13
+   },
+   {
+    "rise_m": 9,
+    "tread_m": 13
+   },
+   {
+    "rise_m": 9,
+    "tread_m": 13
+   },
+   {
+    "rise_m": 9,
+    "tread_m": 13
+   }
+  ],
+  "roads": [
+   {
+    "width_m": 9,
+    "points": [
+     [
+      3866,
+      119.5,
+      -1462
+     ],
+     [
+      3915,
+      108,
+      -1484.5
+     ],
+     [
+      3988,
+      108,
+      -1484.5
+     ],
+     [
+      4030,
+      99,
+      -1498
+     ],
+     [
+      4031.5,
+      99,
+      -1560
+     ],
+     [
+      4018.5,
+      90,
+      -1604
+     ],
+     [
+      4008,
+      90,
+      -1609.5
+     ],
+     [
+      3962,
+      90,
+      -1609.5
+     ],
+     [
+      3916,
+      81,
+      -1597
+     ],
+     [
+      3904.5,
+      81,
+      -1586
+     ],
+     [
+      3904.5,
+      81,
+      -1546
+     ],
+     [
+      3917,
+      75,
+      -1526
+     ],
+     [
+      3944,
+      72,
+      -1532
+     ]
+    ]
+   }
+  ],
+  "blocks": [
+   {
+    "at": [
+     6,
+     3
+    ],
+    "half_m": [
+     21,
+     4.5
+    ],
+    "top_y": 80.5,
+    "yaw_deg": 8
+   },
+   {
+    "at": [
+     -32,
+     -20
+    ],
+    "half_m": [
+     4,
+     3
+    ],
+    "top_y": 75,
+    "yaw_deg": -14
+   }
+  ],
+  "open": [
+   "east_floor",
+   "chip_yard"
+  ],
+  "exits": [
+   "gallery_mouth"
+  ]
+ },
+ "pieces": {
+  "rooms": [
+   {
+    "id": "first_gallery",
+    "at": [
+     3990,
+     70,
+     -1642
+    ],
+    "size": [
+     27,
+     13,
+     22
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    },
+    "pillars": [
+     [
+      -0.5555555555555556,
+      -0.45454545454545453,
+      2.4
+     ],
+     [
+      -0.5555555555555556,
+      0.45454545454545453,
+      2.4
+     ],
+     [
+      0.5555555555555556,
+      -0.45454545454545453,
+      2.4
+     ],
+     [
+      0.5555555555555556,
+      0.45454545454545453,
+      2.4
+     ],
+     [
+      0,
+      -0.45454545454545453,
+      2.4
+     ]
+    ]
+   },
+   {
+    "id": "split_hall",
+    "at": [
+     4066,
+     66,
+     -1672
+    ],
+    "size": [
+     18,
+     17,
+     25
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "steps",
+     "steps": 3,
+     "spring": 0.55
+    }
+   },
+   {
+    "id": "saw_floor",
+    "at": [
+     3930,
+     64,
+     -1680
+    ],
+    "size": [
+     17,
+     12,
+     16
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    },
+    "pillars": [
+     [
+      -0.47,
+      0.5,
+      2.4
+     ],
+     [
+      0.47,
+      0.5,
+      2.4
+     ]
+    ]
+   },
+   {
+    "id": "tally_hall",
+    "at": [
+     3992,
+     62,
+     -1722
+    ],
+    "size": [
+     21,
+     15,
+     18
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "steps",
+     "steps": 2,
+     "spring": 0.6
+    }
+   },
+   {
+    "id": "brand_pens",
+    "at": [
+     3908,
+     58,
+     -1742
+    ],
+    "size": [
+     10,
+     8,
+     15
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    }
+   },
+   {
+    "id": "deep_pillars",
+    "at": [
+     4062,
+     52,
+     -1765
+    ],
+    "size": [
+     34,
+     13,
+     30
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    },
+    "pillars": [
+     [
+      -0.6176470588235294,
+      -0.6,
+      2.2
+     ],
+     [
+      -0.6176470588235294,
+      -0.2,
+      2.2
+     ],
+     [
+      -0.6176470588235294,
+      0.2,
+      2.2
+     ],
+     [
+      -0.6176470588235294,
+      0.6,
+      2.2
+     ],
+     [
+      -0.20588235294117646,
+      -0.6,
+      2.2
+     ],
+     [
+      -0.20588235294117646,
+      -0.2,
+      2.2
+     ],
+     [
+      -0.20588235294117646,
+      0.2,
+      2.2
+     ],
+     [
+      -0.20588235294117646,
+      0.6,
+      2.2
+     ],
+     [
+      0.20588235294117646,
+      -0.6,
+      2.2
+     ],
+     [
+      0.20588235294117646,
+      -0.2,
+      2.2
+     ],
+     [
+      0.20588235294117646,
+      0.2,
+      2.2
+     ],
+     [
+      0.20588235294117646,
+      0.6,
+      2.2
+     ],
+     [
+      0.6176470588235294,
+      -0.6,
+      2.2
+     ],
+     [
+      0.6176470588235294,
+      -0.2,
+      2.2
+     ],
+     [
+      0.6176470588235294,
+      0.2,
+      2.2
+     ],
+     [
+      0.6176470588235294,
+      0.6,
+      2.2
+     ]
+    ]
+   },
+   {
+    "id": "grey_court",
+    "at": [
+     3965,
+     44,
+     -1805
+    ],
+    "size": [
+     25,
+     19,
+     23
+    ],
+    "form": {
+     "plan": "cave",
+     "roof": "dome"
+    },
+    "rock": {
+     "kind": "bedded",
+     "bed_m": 1.6,
+     "joint_m": 3.6
+    },
+    "lining": "grey_court"
+   },
+   {
+    "id": "stair_foot",
+    "at": [
+     3872,
+     62,
+     -1684
+    ],
+    "size": [
+     13,
+     17,
+     14
+    ],
+    "form": {
+     "plan": "box",
+     "roof": "flat"
+    }
+   }
+  ],
+  "links": [
+   {
+    "from": "first_gallery",
+    "to": "split_hall",
+    "via": [
+     [
+      4024,
+      -1642
+     ],
+     [
+      4040,
+      -1656
+     ]
+    ],
+    "bore": [
+     7,
+     8
+    ]
+   },
+   {
+    "from": "first_gallery",
+    "to": "saw_floor",
+    "via": [
+     [
+      3954,
+      -1642
+     ],
+     [
+      3930,
+      -1654
+     ]
+    ],
+    "bore": [
+     7,
+     8
+    ]
+   },
+   {
+    "from": "split_hall",
+    "to": "tally_hall",
+    "via": [
+     [
+      4040,
+      -1716
+     ]
+    ],
+    "bore": [
+     7,
+     8
+    ]
+   },
+   {
+    "from": "saw_floor",
+    "to": "tally_hall",
+    "via": [
+     [
+      3954,
+      -1680
+     ],
+     [
+      3962,
+      -1712
+     ]
+    ],
+    "bore": [
+     7,
+     8
+    ]
+   },
+   {
+    "from": "saw_floor",
+    "to": "brand_pens",
+    "via": [
+     [
+      3914,
+      -1708
+     ]
+    ],
+    "bore": [
+     6,
+     6
+    ],
+    "way": {
+     "section": "square"
+    }
+   },
+   {
+    "from": "saw_floor",
+    "to": "stair_foot",
+    "via": [],
+    "bore": [
+     9,
+     10
+    ],
+    "way": {
+     "section": "square"
+    }
+   },
+   {
+    "from": "tally_hall",
+    "to": "deep_pillars",
+    "via": [
+     [
+      4014,
+      -1765
+     ]
+    ],
+    "bore": [
+     9,
+     10
+    ]
+   },
+   {
+    "from": "deep_pillars",
+    "to": "grey_court",
+    "via": [
+     [
+      4062,
+      -1803
+     ],
+     [
+      4020,
+      -1812
+     ]
+    ],
+    "bore": [
+     7,
+     8
+    ]
+   },
+   {
+    "from": "grey_court",
+    "to": "brand_pens",
+    "via": [
+     [
+      3918,
+      -1786
+     ]
+    ],
+    "bore": [
+     6,
+     6
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "id": "gallery_mouth",
+    "kind": "tunnel",
+    "points": [
+     [
+      3985,
+      72,
+      -1593
+     ],
+     [
+      3985,
+      72,
+      -1603
+     ],
+     [
+      3987,
+      70,
+      -1618
+     ],
+     [
+      3990,
+      70,
+      -1642
+     ]
+    ],
+    "width_m": 10,
+    "height_m": 7,
+    "daylight": true
+   },
+   {
+    "id": "giants_stair",
+    "kind": "tunnel",
+    "points": [
+     [
+      3856.5,
+      108,
+      -1545
+     ],
+     [
+      3846,
+      108,
+      -1545
+     ],
+     [
+      3834,
+      108,
+      -1556
+     ],
+     [
+      3826,
+      103,
+      -1580
+     ],
+     [
+      3820,
+      86,
+      -1632
+     ],
+     [
+      3828,
+      70.5,
+      -1679
+     ],
+     [
+      3854,
+      62,
+      -1685
+     ],
+     [
+      3872,
+      62,
+      -1684
+     ]
+    ],
+    "width_m": 11,
+    "height_m": 13,
+    "daylight": true,
+    "widths": [
+     8,
+     8,
+     9,
+     11,
+     11,
+     11,
+     11,
+     11
+    ],
+    "heights": [
+     7.5,
+     7.5,
+     8.5,
+     12,
+     13,
+     13,
+     13,
+     13
+    ],
+    "way": {
+     "section": "square"
+    }
+   },
+   {
+    "id": "east_floor",
+    "kind": "chamber",
+    "at": [
+     3992,
+     72,
+     -1552
+    ],
+    "size": [
+     6,
+     8,
+     15
+    ],
+    "pillars": []
+   },
+   {
+    "id": "chip_yard",
+    "kind": "chamber",
+    "at": [
+     3930,
+     72,
+     -1575
+    ],
+    "size": [
+     14,
+     8,
+     8
+    ],
+    "pillars": []
+   }
+  ]
+ },
+ "wings": [
+  {
+   "name": "The Open Pit",
+   "levels": [
+    18,
+    20
+   ],
+   "pieces": [
+    "east_floor",
+    "chip_yard",
+    "gallery_mouth"
+   ]
+  },
+  {
+   "name": "The Cut Galleries",
+   "levels": [
+    19,
+    22
+   ],
+   "pieces": [
+    "first_gallery",
+    "split_hall",
+    "saw_floor",
+    "tally_hall",
+    "brand_pens",
+    "first_gallery_to_split_hall",
+    "first_gallery_to_saw_floor",
+    "split_hall_to_tally_hall",
+    "saw_floor_to_tally_hall",
+    "saw_floor_to_brand_pens"
+   ]
+  },
+  {
+   "name": "The Giants’ Stair",
+   "levels": [
+    20,
+    22
+   ],
+   "pieces": [
+    "stair_foot",
+    "giants_stair",
+    "saw_floor_to_stair_foot"
+   ]
+  },
+  {
+   "name": "The Deep Pillars",
+   "levels": [
+    21,
+    24
+   ],
+   "pieces": [
+    "deep_pillars",
+    "grey_court",
+    "tally_hall_to_deep_pillars",
+    "deep_pillars_to_grey_court",
+    "grey_court_to_brand_pens"
+   ]
+  }
+ ],
+ "fittings": [
+  {
+   "kind": "door",
+   "id": "stair_gate",
+   "at": [
+    3834,
+    108,
+    -1555.5
+   ],
+   "yaw": 135,
+   "key": "stair_windlass",
+   "name": "Stair gate"
+  },
+  {
+   "kind": "mark",
+   "id": "stair_windlass",
+   "at": [
+    3824.2,
+    97,
+    -1598
+   ],
+   "name": "Stair gate",
+   "label": "Wind up the gate",
+   "lever": 90
+  },
+  {
+   "kind": "mark",
+   "id": "quarry_tally",
+   "at": [
+    4001,
+    62,
+    -1734
+   ],
+   "name": "Gruul’s tally · Forty-one thralls down. Nine up. The rest are still standing there, that is the trouble.",
+   "label": "Read the tally"
+  },
+  {
+   "kind": "mark",
+   "id": "quarry_song",
+   "at": [
+    4076,
+    66,
+    -1690
+   ],
+   "name": "Giant-script · Cut one for the storm. Cut one for the sea. Cut the last for whoever comes after, and leave it lying.",
+   "label": "Trace the runes"
+  },
+  {
+   "kind": "cache",
+   "id": "quarry_payroll",
+   "at": [
+    3981,
+    62,
+    -1734
+   ],
+   "name": "The Overseer’s Payroll",
+   "yaw": 30
+  },
+  {
+   "kind": "cache",
+   "id": "quarry_saw",
+   "at": [
+    3918,
+    64,
+    -1691
+   ],
+   "name": "Saw-Boss’s Chest",
+   "yaw": 45
+  },
+  {
+   "kind": "cache",
+   "id": "quarry_wedge",
+   "at": [
+    4055,
+    66,
+    -1652
+   ],
+   "name": "Bronze Wedge Box",
+   "yaw": 160
+  },
+  {
+   "kind": "cache",
+   "id": "quarry_pens",
+   "at": [
+    3902,
+    58,
+    -1752
+   ],
+   "name": "What the Thralls Hid",
+   "yaw": 30
+  },
+  {
+   "kind": "cache",
+   "id": "quarry_eye",
+   "at": [
+    4088,
+    52,
+    -1786
+   ],
+   "name": "One-Eye’s Larder",
+   "yaw": 315
+  },
+  {
+   "kind": "cache",
+   "id": "quarry_gaze",
+   "at": [
+    3950,
+    44,
+    -1818
+   ],
+   "name": "The Petrified Paymaster",
+   "yaw": 35
+  }
+ ]
+}

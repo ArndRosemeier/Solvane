@@ -41,6 +41,7 @@
       "set": "granite_setts",
       "tile_m": 2.6
     },
+    "beach": {"set": "gravel", "tile_m": 3.0},
     "bank": {
       "set": "granite_scree",
       "tile_m": 3.0
