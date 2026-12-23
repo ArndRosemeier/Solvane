@@ -481,7 +481,7 @@ The last stone never left. It lies on the floor of the pit on its rollers, finis
 
 The Blood-Fang exiles took the quarry in the 590s, and put thralls into it to break the last stone up for its bronze. They have got through about a third. Their overseer keeps a tally by the door of the lower hall, and it is the most honest document I have seen on the steppe, because he does not understand what it says about him. The galleries below his hall are left to the cyclopes, who like the ceilings.
 
-Under the cyclopes there is a natural cave that the giants broke into and then walled off from their side. The exiles opened it. It is called the Grey Court now, for the people standing in it. A basilisk went down there from Bone-Cairn Ridge at some time in the Centuries of Ash, and it has not needed to come up.
+Under the cyclopes there is a natural cave that the giants broke into and then walled off from their side. The exiles opened it. It is called the Grey Court now, for the people standing in it. A basilisk went down there from Bone-Cairn Ridge at some time in the Centuries of Ash, and it has not needed to come up. The hunters call it the Long Stare, and they do not hunt it.
 
 There is a second way out, west of the pit: a stair with treads a metre high, cut for its owners, with a ramp down one side that they must have made for their children, or their dogs, or us.
 

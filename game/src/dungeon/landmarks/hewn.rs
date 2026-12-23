@@ -264,4 +264,48 @@ mod tests {
         }
         Ok(())
     }
+
+    /// Whoever lives in a place stands clear of what was built there, and so
+    /// do the caches, levers and signs one has to reach.
+    #[test]
+    #[ignore = "slow: builds every casting of both places"]
+    fn nobody_stands_inside_a_set_piece() -> EngineResult<()> {
+        let data = solvane_base::repo::data();
+        let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let mut stuck = vec![];
+        for w in Warren::load_all(&data.join("dungeons")).unwrap() {
+            if !["quarry_of_ur_korrath", "undercroft_cisterns"].contains(&w.id()) {
+                continue;
+            }
+            let looks = crate::dungeon::DungeonLooks::load(&data.join("looks/dungeons"), w.id())?;
+            let (mut batches, mut lamps, mut stops) = (vec![], vec![], vec![]);
+            let pit = w.file().pit.as_ref();
+            let land = |x: f32, z: f32| pit.map_or(130., |p| p.height(x, z, 126.));
+            super::super::prepare(&w, &looks, &land, &mut batches, &mut lamps, &mut stops)?;
+            let mut clear = |what: String, at: [f32; 3], berth: f32| {
+                for (place, half) in &stops {
+                    let q = place.to_matrix().inverse().transform_point3(Vec3::from_array(at) + Y);
+                    let out = (q.abs() - *half).max(Vec3::ZERO);
+                    if out.y < 0.6 && out.x.hypot(out.z) < berth {
+                        stuck.push(format!("{what} at {at:?} in {place:?} {half}"));
+                    }
+                }
+            };
+            for camp in &file.maps[w.id()].camps {
+                for i in 0..camp.mobs.len() {
+                    let ([x, z], y) = camp.home(i);
+                    let y = y.unwrap_or_else(|| land(x, z));
+                    clear(format!("{} {i}", camp.id), [x, y, z], 0.5);
+                }
+                let route = camp.patrol.iter().flat_map(|p| &p.route);
+                for (i, q) in route.enumerate() {
+                    let (x, z) = (camp.at[0] + q[0], camp.at[1] + q[1]);
+                    let y = camp.y.unwrap_or_else(|| land(x, z));
+                    clear(format!("{} walks to {i}", camp.id), [x, y, z], 0.5);
+                }
+            }
+        }
+        assert!(stuck.is_empty(), "{}", stuck.join("\n"));
+        Ok(())
+    }
 }

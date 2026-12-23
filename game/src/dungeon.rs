@@ -125,6 +125,9 @@ pub struct Dressing {
     /// Chambers that get no groups: a set piece or a fight fills them.
     #[serde(default)]
     pub bare: Vec<String>,
+    /// Rooms without fire bowls: something else lights them, or nothing does.
+    #[serde(default)]
+    pub unlit: BTreeSet<String>,
 }
 
 /// One prop model: a glb under `game/assets/props/`, feet at its origin,
@@ -783,7 +786,8 @@ impl DressingBatch {
         };
         // The bowls' coals: one heap to a colour of fire (braziers', torches').
         let mut coals: [Vec<Place>; 2] = [vec![], vec![]];
-        let mut spots = cave_spots(warren, suppressed_braziers);
+        let unlit = suppressed_braziers.union(&looks.dressing.unlit).cloned().collect();
+        let mut spots = cave_spots(warren, &unlit);
         // Keep the generated fire bowls and their colliders off the walkable centreline.
         spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
         let mut fixtures = cave_lights(&spots, looks, &mut hearths)?;
@@ -1346,14 +1350,17 @@ mod tests {
             let camps = &file.maps.get(w.id()).expect("the dungeon has camps").camps;
             for camp in camps {
                 if camp.y.is_none() {
-                    let t = w.file().terraces.as_ref().expect("outdoor temple");
+                    let (temple, pit) = (&w.file().terraces, &w.file().pit);
+                    let lowest = (temple.as_ref().map(|t| t.lowest()))
+                        .or(pit.as_ref().map(|p| p.at[1]))
+                        .expect("an outdoor temple or an open pit");
                     assert!(camp.patrol.is_none());
                     for i in 0..camp.mobs.len() {
                         let ([x, z], _) = camp.home(i);
                         let g = c.height(x, z);
                         assert!(g.is_finite() && g > 0.);
                         if w.covers(x, z) {
-                            assert!(g >= t.lowest() - 0.1);
+                            assert!(g >= lowest - 0.1);
                             let floor = w.floor_below([x, g + 1., z], 2.).unwrap();
                             assert!((g - floor).abs() < 0.5, "{}", camp.id);
                         }

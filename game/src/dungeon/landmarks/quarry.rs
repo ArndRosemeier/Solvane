@@ -12,7 +12,7 @@ const STONE: &str = "korrath_wall";
 const TILE_M: f32 = 4.2;
 
 fn timber() -> Color {
-    rgb(150, 122, 92)
+    rgb(226, 194, 158)
 }
 fn rope() -> Color {
     rgb(170, 138, 94)
@@ -30,6 +30,22 @@ fn tone(rng: &mut Rng) -> Color {
         rgb(226, 196, 176),
     ];
     tones[(rng.f32() * 4.99) as usize]
+}
+
+/// The bed a stone was cut from, by its height in the world: rust, rose and
+/// cream lie on one another down the whole pit.
+fn bed(y: f32, rng: &mut Rng) -> Color {
+    let beds = [
+        rgb(236, 176, 150),
+        rgb(255, 214, 192),
+        rgb(214, 132, 108),
+        rgb(255, 236, 212),
+        rgb(228, 152, 124),
+        rgb(250, 200, 170),
+        rgb(196, 116, 96),
+    ];
+    let at = (y + rng.range([-0.35, 0.35])) / 2.6;
+    beds[at.floor().rem_euclid(beds.len() as f32) as usize]
 }
 
 type Out<'a> = (&'a mut Batch, &'a mut Vec<Lamp>, &'a mut Stops);
@@ -138,7 +154,7 @@ fn faces(
                     let lengths = Vec3::new(deep, h * 0.5 - 0.02, long * 0.5 - rng.range([0.02, 0.07]));
                     let dress = if rng.f32() < 0.3 { SPLIT } else { SAWN };
                     let face = [x, Y, along];
-                    block(&mut m.stone, c, face, lengths, tone(rng), dress, rng)?;
+                    block(&mut m.stone, c, face, lengths, bed(pit.at[1] + y, rng), dress, rng)?;
                     m.stops.push((c, (x * deep + Y * h * 0.5 + along * long * 0.5).abs()));
                     if rng.f32() < 0.34 || freed {
                         drilled(&mut m, c - side * deep, side, along, [long, h], rng)?;
@@ -194,14 +210,14 @@ fn drilled(
             continue;
         }
         let p = face + along * ((i as f32 / n as f32 - 0.5) * long) + Y * (h * 0.47);
-        let down = h * rng.range([0.35, 0.8]);
+        let down = h * rng.range([0.2, 0.62]);
         let x = along.cross(Y);
         add_turned_box(
             &mut m.stone,
             p - Y * down * 0.5 + side * 0.03,
             [x, Y, along],
-            Vec3::new(0.05, down * 0.5, 0.045),
-            cut_dark(),
+            Vec3::new(0.034, down * 0.5, 0.045),
+            rgb(128, 88, 74),
         )?;
         if rng.f32() < 0.12 {
             let head = p - side * 0.09 + Y * 0.05;
@@ -212,13 +228,14 @@ fn drilled(
 }
 
 /// One sign of the giants' script in a square of `size`, struck into the face
-/// whose axes are `u` (along the writing), `v` (up) and `n` (out).
-fn rune(
-    m: &mut Mesh,
+/// whose axes are `u` (along the writing), `v` (up) and `n` (out). In a
+/// `filled` one the bronze still lies in most of the strokes.
+fn carved(
+    m: &mut Casting,
     c: Vec3,
     [u, v, n]: [Vec3; 3],
     size: f32,
-    color: Color,
+    filled: bool,
     rng: &mut Rng,
 ) -> EngineResult<()> {
     let spots = [-0.36, 0., 0.36];
@@ -240,7 +257,11 @@ fn rune(
         let half = Vec3::new(size * 0.055, (b - a).length() * 0.5, 0.05);
         // Strokes cross: each lies half a finger over the one before.
         let mid = c + (a + b) * 0.5 + n * (0.008 * i as f32 - 0.03);
-        add_turned_box(m, mid, [d.cross(n), d, n], half, color)?;
+        add_turned_box(&mut m.stone, mid, [d.cross(n), d, n], half, cut_dark())?;
+        if filled && rng.f32() < 0.75 {
+            let left = Vec3::new(half.x * 0.62, half.y * rng.range([0.6, 0.93]), half.z);
+            add_turned_box(&mut m.bronze, mid + n * 0.024, [d.cross(n), d, n], left, gold())?;
+        }
     }
     Ok(())
 }
@@ -275,10 +296,7 @@ fn monolith(pit: &Pit, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
                 continue;
             }
             let c = X * x + Y * half.y * 1.06 + n * (half.z + 0.01);
-            rune(&mut m.stone, c, [u, Y, n], 3.1, cut_dark(), rng)?;
-            if rng.f32() < 0.4 {
-                rune(&mut m.bronze, c + n * 0.03, [u, Y, n], 2.95, gold(), rng)?;
-            }
+            carved(&mut m, c, [u, Y, n], 3.1, rng.f32() < 0.4, rng)?;
         }
         // A moulding above and below the script.
         for y in [0.42, 1.72] {
@@ -315,17 +333,14 @@ fn gate(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         m.stops.push((c, Vec3::new(1.6, 5.1, 1.8)));
         for i in 0..3 {
             let at = c + Y * (2.7 - 2.3 * i as f32) + Z * 1.75;
-            rune(&mut m.stone, at, [X, Y, Z], 1.7, cut_dark(), rng)?;
+            carved(&mut m, at, [X, Y, Z], 1.7, false, rng)?;
         }
     }
     let lintel = Y * 11.1 + Z * 0.15;
     block(&mut m.stone, lintel, axes(0.6), Vec3::new(10., 1.5, 2.), pale, SPLIT, rng)?;
     for i in 0..5 {
         let at = lintel + X * ((i as f32 - 2.) * 3.4) + Z * 2.06;
-        rune(&mut m.stone, at, [X, Y, Z], 2., cut_dark(), rng)?;
-        if i % 2 == 0 {
-            rune(&mut m.bronze, at + Z * 0.03, [X, Y, Z], 1.9, gold(), rng)?;
-        }
+        carved(&mut m, at, [X, Y, Z], 2., i % 2 == 0, rng)?;
     }
     let mouth = w.mouths().next().ok_or_else(|| bad("the quarry has no way in"))?;
     let p = mouth.at;
@@ -584,17 +599,23 @@ fn halls(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         }
     }
     let shafts = [
-        ("split_hall", [0.1, -0.35], 0.99),
-        ("tally_hall", [-0.2, 0.1], 0.99),
-        ("deep_pillars", [0.41, 0.4], 0.99),
-        ("deep_pillars", [-0.41, -0.4], 0.99),
+        ("first_gallery", [0., 0.42]),
+        ("split_hall", [0.1, -0.35]),
+        ("tally_hall", [-0.2, 0.1]),
+        ("deep_pillars", [0.41, 0.4]),
+        ("deep_pillars", [-0.41, -0.4]),
+        ("grey_court", [-0.05, 0.12]),
+        ("grey_court", [0.45, -0.35]),
     ];
-    for (id, [u, v], up) in shafts {
+    for (id, [u, v]) in shafts {
         let room = Hall::of(w, id)?;
-        let at = Vec3::new(u * room.half.x, up * room.half.y, v * room.half.z);
-        let lit = room.world(at - Y * 0.5);
-        out.1.push(Lamp::spot(lit, Vec3::new(0.16, -1., 0.1), 24., rgb(255, 238, 206), 900., 32.));
-        out.1.push(Lamp::point(lit - Y * (at.y - 1.6), rgb(255, 206, 168), 7., 15.));
+        let mut at = Vec3::new(u * room.half.x, 3., v * room.half.z);
+        while w.open(room.world(at).to_array()) > 0. && at.y < room.half.y + 3. {
+            at.y += 0.1;
+        }
+        let lit = room.world(at - Y * 0.9);
+        out.1.push(Lamp::spot(lit, Vec3::new(0.16, -1., 0.1), 34., rgb(255, 246, 230), 2600., 34.));
+        out.1.push(Lamp::point(lit - Y * (at.y * 0.55), rgb(196, 212, 240), 11., 24.));
         finish(shaft(rng)?, vec![room.place(at, 0.)], out)?;
     }
     Ok(())
@@ -673,7 +694,7 @@ fn shaft(rng: &mut Rng) -> EngineResult<Casting> {
     let sky = [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)]
         .iter()
         .map(|&(x, z)| {
-            let id = m.light.add_point(Vec3::new(x, 0.22, z) * Vec3::new(HALF_M + 0.1, 1., HALF_M + 0.1))?;
+            let id = m.light.add_point(Vec3::new(x, -0.35, z) * Vec3::new(HALF_M + 0.1, 1., HALF_M + 0.1))?;
             m.light.set_point_color(id, rgb(255, 240, 214))?;
             Ok(id)
         })
@@ -744,7 +765,7 @@ fn looked_at(w: &Warren, out: &mut Out) -> EngineResult<()> {
     for (creature, clip, at_s, scale, spots) in caught {
         let mut mesh = petrified(creature, clip, at_s, scale, grey)?;
         let half = mesh.bounds().map_or(1., |(lo, hi)| (hi.y - lo.y) * 0.5);
-        stone_of(STONE, 1.6, &mut mesh)?;
+        stone_of("granite", 1.6, &mut mesh)?;
         let mut places = vec![];
         for (i, &at) in spots.iter().enumerate() {
             let (p, _) = w.chamber_spot(COURT, at).map_err(bad)?;

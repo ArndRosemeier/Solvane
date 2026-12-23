@@ -444,7 +444,8 @@
      "kind": "bedded",
      "bed_m": 1.6,
      "joint_m": 3.6
-    }
+    },
+    "lining": "grey_court"
    },
    {
     "id": "stair_foot",

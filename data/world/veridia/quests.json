@@ -2189,7 +2189,7 @@
           "history": "cinderwick"
         },
         "valenport": {
-          "say": "If you go to Valenport, ask what lies under the guild halls. The cisterns still hold the bones of an older city. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. The [Lighthouse of Solarius] has a story of its own. [The Low Roads], [Heartland]",
+          "say": "If you go to Valenport, ask what lies under the guild halls. The [Undercroft Cisterns] still hold the bones of an older city. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. The [Lighthouse of Solarius] has a story of its own. [The Low Roads], [Heartland]",
           "history": "valenport"
         },
         "brambleford": {
@@ -2354,7 +2354,7 @@
           "history": "ash_well_cisterns"
         },
         "the bloodsteppe": {
-          "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
+          "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Ur-Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
           "history": "bloodsteppe"
         },
         "nomad caravan oasis": {

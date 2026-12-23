@@ -126,20 +126,20 @@
   "torch": {
    "color": [
     255,
-    176,
-    104
+    190,
+    130
    ],
-   "strength": 1.7,
+   "strength": 1.5,
    "reach_m": 8.0
   },
   "brazier": {
    "color": [
     255,
-    166,
-    88
+    186,
+    124
    ],
-   "strength": 2.8,
-   "reach_m": 9.0
+   "strength": 2.0,
+   "reach_m": 8.5
   },
   "fire": {
    "color": [
@@ -156,18 +156,18 @@
  "landmarks": [],
  "gloom": {
   "fill": [
-   215,
-   190,
-   170
+   186,
+   196,
+   220
   ],
-  "strength": 0.07,
+  "strength": 0.1,
   "mist": [
-   176,
-   140,
-   116
+   158,
+   150,
+   150
   ],
   "mist_strength": 0.02,
-  "mist_per_m": 0.009
+  "mist_per_m": 0.008
  },
  "dressing": {
   "props": {
@@ -568,6 +568,10 @@
    "brand_pens",
    "chip_yard",
    "east_floor"
+  ],
+  "unlit": [
+   "grey_court",
+   "deep_pillars"
   ]
  }
 }

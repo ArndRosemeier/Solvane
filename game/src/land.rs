@@ -2682,6 +2682,7 @@ impl Land {
             return None;
         }
         if self.in_patch(x, z)
+            || quarried(c, x, z)
             || (tunnel_floor::Lies::of(rule.salt).is_none()
                 && c.old_track(x, z).is_some_and(|(off, _)| off < 3.5))
         {
@@ -3739,6 +3740,13 @@ fn quarries(pal: &Palette, area: &Area, continent: Option<&Continent>) -> Vec<Qu
     continent.map_or_else(Vec::new, |c| c.dungeons.iter().filter_map(of).collect())
 }
 
+/// Inside a dungeon's open pit: its faces and what lies about on its floors
+/// are the pit's own, never the region's rock and brush.
+fn quarried(c: &Continent, x: f32, z: f32) -> bool {
+    let pits = c.dungeons.iter().filter_map(|d| d.file().pit.as_ref());
+    pits.into_iter().any(|p| p.covers(x, z, 1.) || p.lane(x, z))
+}
+
 impl Quarry {
     /// Bare stone wherever the pit was cut, and a dusting of it past the rim.
     fn lay(&self, w: &mut [f32; recipes::MAX_SETS], x: f32, z: f32, slope: f32) {
@@ -4003,7 +4011,7 @@ impl WorldGenerator for Land {
     fn cliff_face(&self, x: f32, z: f32) -> Option<CliffFace> {
         let _kept = self.remember();
         let c = self.continent.as_ref()?;
-        if self.in_patch(x, z) {
+        if self.in_patch(x, z) || quarried(c, x, z) {
             return None;
         }
         // A second voxel bulge would push through the planar limestone.
