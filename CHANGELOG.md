@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.831 (2026-12-23)
+
+Three rough edges of a new player's first minutes (#902).
+
+- The view opens only when your own body and the people near you are drawn. Before, a slow PC could show
+  a staff in nobody's hand for a moment (Engine 0.507).
+- The defeat window stands before a darkened world, so names and the town's title no longer run through its words.
+- While you lie defeated, nothing around you offers to talk, open or be inspected.
+
 ## 0.830 (2026-12-23)
 
 Streets, markets and washing lines of the towns (#880, engine 0.505).

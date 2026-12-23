@@ -1235,7 +1235,8 @@ impl CombatHud {
     fn draw_notices(input: &HudInput<'_>, cx: f32, ui: &SkinUi<'_>) {
         // The place name as you arrive, a refusal, auto-run, the controls at first.
         if let Some(w) = input.walk {
-            if let Some(b) = &w.banner {
+            // (never behind the words of the defeat window)
+            if let Some(b) = w.banner.as_ref().filter(|_| !input.combat.dead) {
                 let a = b.alpha();
                 let title = b.title.to_uppercase();
                 let at = pos2(cx, BANNER_Y);
