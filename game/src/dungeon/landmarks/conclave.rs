@@ -179,7 +179,8 @@ impl Room {
         for i in -nx..=nx {
             for j in -nz..=nz {
                 let (x, z) = (i as f32 * size, j as f32 * size);
-                let lost = self.rng.f32() < 0.07;
+                // Only the sea lifts slabs: the dry room kept all of its own.
+                let lost = self.rng.f32() < 0.07 && self.floor_rough < 0.6;
                 if lost || !inside(x, z) {
                     continue;
                 }
