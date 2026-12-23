@@ -183,11 +183,43 @@ pub(super) fn petrified(
             out.set_point_normal(id, n.normalize_or(Y))?;
             ids.push(id);
         }
-        for t in part.indices.chunks_exact(3) {
+        let whole = without_scraps(&part.positions, &part.indices);
+        for t in whole.chunks_exact(3) {
             out.add_triangle(ids[t[0] as usize], ids[t[1] as usize], ids[t[2] as usize])?;
         }
     }
     Ok(out)
+}
+
+/// The triangles of a model without its loose scraps: a tuft or a strap end
+/// that swings beside the living body would hang in the air beside a statue.
+fn without_scraps(points: &[Vec3], indices: &[u32]) -> Vec<u32> {
+    const SCRAP: usize = 48;
+    // Points in one place belong together, whatever their normals and uvs.
+    let mut first = std::collections::HashMap::new();
+    let mut parent: Vec<usize> = (0..points.len())
+        .map(|i| *first.entry((points[i] * 1e4).round().as_ivec3()).or_insert(i))
+        .collect();
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    for t in indices.chunks_exact(3) {
+        let a = root(&mut parent, t[0] as usize);
+        for v in &t[1..] {
+            let b = root(&mut parent, *v as usize);
+            parent[b] = a;
+        }
+    }
+    let mut size = vec![0; points.len()];
+    for t in indices.chunks_exact(3) {
+        size[root(&mut parent, t[0] as usize)] += 1;
+    }
+    let kept = indices.chunks_exact(3).filter(|t| size[root(&mut parent, t[0] as usize)] >= SCRAP);
+    kept.flatten().copied().collect()
 }
 
 /// A room of the warren in its own axes: where it stands and its half sizes

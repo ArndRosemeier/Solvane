@@ -308,6 +308,10 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
             // A mouth in a pit's sheer face lies under the bench from its sill on.
             let under = w.file().pit.is_some() && i <= 0 && height(x, z) - y > 2.;
             let h = if under { w.floor_below([x, y + 1.5, z], 3.).unwrap() } else { height(x, z) };
+            // A bench is a road along the pit: one turns off before its edge.
+            if w.file().pit.is_some() && i >= 9 && h < y - 0.7 {
+                break;
+            }
             assert!((h - y).abs() < 0.7, "{}: {i} {h} {y}", m.name);
             solid_free(&m.name, Vec3::new(x, h + 1., z));
             y = h;

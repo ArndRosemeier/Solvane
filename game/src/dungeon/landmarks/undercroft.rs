@@ -113,13 +113,13 @@ fn cistern(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let mut m = Casting::default();
     let (nx, nz) = (xs.len() - 1, zs.len() - 1);
     for (i, &x) in xs.iter().enumerate().take(nx).skip(1) {
-        for pair in zs.windows(2) {
-            rib_arch(&mut m, Vec3::new(x, SPRING_M, 0.), Z, [pair[0], pair[1]], i, rng)?;
+        for (j, pair) in zs.windows(2).enumerate() {
+            rib_arch(&mut m, Vec3::new(x, SPRING_M, 0.), Z, [pair[0], pair[1]], i + j, rng)?;
         }
     }
     for (i, &z) in zs.iter().enumerate().take(nz).skip(1) {
-        for pair in xs.windows(2) {
-            rib_arch(&mut m, Vec3::new(0., SPRING_M, z), X, [pair[0], pair[1]], i + 1, rng)?;
+        for (j, pair) in xs.windows(2).enumerate() {
+            rib_arch(&mut m, Vec3::new(0., SPRING_M, z), X, [pair[0], pair[1]], i + j + 1, rng)?;
         }
     }
     let mut vaults = Mesh::new();
@@ -264,6 +264,8 @@ fn rib_arch(
 ) -> EngineResult<()> {
     let (mid, half) = ((from + to) * 0.5, (to - from) * 0.5);
     let n = 17;
+    // Neighbours along a line meet over a column: one is a little slimmer.
+    let slim = 0.016 * (seed % 2) as f32;
     let at = |i: f32| {
         // Even steps round the arch, not along the ground.
         let t = -(PI * i / n as f32).cos();
@@ -278,7 +280,7 @@ fn rib_arch(
         let pale = (i + seed) % 4 == 0;
         // Pale stones stand proud, so that no two share a face.
         let half = Vec3::new(
-            if pale { 0.78 } else { 0.72 },
+            if pale { 0.78 } else { 0.72 } - slim,
             if pale { 0.5 } else { 0.46 },
             (b - a).length() * 0.5 + 0.01,
         );
@@ -523,7 +525,7 @@ fn opening(m: &mut Casting, g: &Gap, rng: &mut Rng) -> EngineResult<()> {
         block(&mut m.stone, sill, axes(0.), Vec3::new(a + 0.34, 0.1, 0.56), washed(y, rng), SAWN, rng)?;
     }
     let dark = rgb(26, 27, 25);
-    add_turned_box(&mut m.stone, c - Z * 0.42, axes(0.), Vec3::new(a, b, 0.05), dark)?;
+    add_turned_box(&mut m.stone, c - Z * 0.42, axes(0.), Vec3::new(a + 0.04, b + 0.04, 0.05), dark)?;
     match g.fill {
         Fill::Dark => {
             // The frame hangs on, and one leaf of it.
@@ -583,7 +585,7 @@ fn balcony(m: &mut Casting, y: f32, half: f32) -> EngineResult<()> {
     let deep = 1.35;
     for i in 0..5 {
         let x = (i as f32 - 2.) * half * 0.48;
-        let p = Vec3::new(x, y - 0.12, 0.3);
+        let p = Vec3::new(x, y - 0.105, 0.3);
         beam(&mut m.enamel, p, p + Z * (deep + 0.2), 0.16, timber())?;
     }
     for i in 0..6 {
@@ -935,8 +937,13 @@ fn chains(w: &Warren, room: &Hall, out: &mut Out) -> EngineResult<()> {
             let side = if i % 2 == 0 { X } else { Z };
             hoop(&mut m.bronze, c, side, Y * 1.45, 0.12, 0.045, iron())?;
         }
-        let end = -Y * (0.27 * links as f32 + 0.05);
-        hoop(&mut m.bronze, end, X, Z, 0.42, 0.07, iron())?;
+        // Three arms hold the ring that held the candles.
+        let hub = -Y * (0.27 * links as f32 - 0.06);
+        hoop(&mut m.bronze, hub - Y * 0.5, X, Z, 0.42, 0.07, iron())?;
+        for i in 0..3 {
+            let a = TAU * i as f32 / 3.;
+            beam(&mut m.bronze, hub, hub - Y * 0.5 + Vec3::new(a.cos(), 0., a.sin()) * 0.42, 0.03, iron())?;
+        }
         let spots = (group.iter())
             .map(|&(u, v)| {
                 let (x, z) = (u * room.half.x, v * room.half.z);

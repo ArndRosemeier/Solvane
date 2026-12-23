@@ -5,7 +5,7 @@
 use super::super::weather;
 use super::hewn::{axes, block, petrified, stone_of, Hall, SAWN, SPLIT};
 use super::*;
-use solvane_areas::dungeon::Pit;
+use solvane_areas::dungeon::{Mouth, Pit};
 use solvane_areas::noise::Rng;
 
 const STONE: &str = "korrath_wall";
@@ -219,7 +219,7 @@ fn drilled(
         let x = along.cross(Y);
         add_turned_box(
             &mut m.stone,
-            p - Y * down * 0.5 + side * 0.03,
+            p - Y * down * 0.5 + side * 0.016,
             [x, Y, along],
             Vec3::new(0.034, down * 0.5, 0.045),
             rgb(128, 88, 74),
@@ -361,21 +361,28 @@ fn stacks(w: &Warren, pit: &Pit, rng: &mut Rng, out: &mut Out) -> EngineResult<(
     for _ in 0..240 {
         let at = [rng.range([-r[0], r[0]]), rng.range([-r[1], r[1]])];
         let p = pit.frame().to_world(at);
+        // Drawn before anything is refused, so one stack less moves no other.
+        let [turn, askew, kind] = [rng.f32(), rng.range([-14., 14.]), rng.f32()];
         let level = |dx: f32, dz: f32| ground(pit, [p[0] + dx, p[1] + dz]);
         let y = level(0., 0.);
         let flat = [(-3.4, 0.), (3.4, 0.), (0., -3.4), (0., 3.4)];
         if flat.iter().any(|&(a, b)| (level(a, b) - y).abs() > 0.3 || pit.lane(p[0] + a, p[1] + b)) {
             continue;
         }
-        if w.mouths().any(|m| flat::dist(m.at, [p[0], y, p[1]]) < 17.) {
+        // The way up to a gate stays open as far as one sees it.
+        let before_a_gate = |m: &Mouth| {
+            let out = Vec3::from_array(m.at) + Vec3::new(m.axis[0], 0., m.axis[1]) * 14.;
+            flat::dist(m.at, [p[0], y, p[1]]) < 17. || flat::dist(out, [p[0], y, p[1]]) < 17.
+        };
+        if w.mouths().any(before_a_gate) {
             continue;
         }
         let near = |q: &Place| flat::dist(q.position, [p[0], y, p[1]]) < 8.;
         if places.iter().flatten().any(near) {
             continue;
         }
-        let yaw = (rng.f32() * 4.).floor() * 90. + rng.range([-14., 14.]);
-        places[(rng.f32() * 3.99) as usize].push(Place::new(p[0], y, p[1]).with_yaw_deg(yaw));
+        let yaw = (turn * 4.).floor() * 90. + askew;
+        places[(kind * 3.99) as usize].push(Place::new(p[0], y, p[1]).with_yaw_deg(yaw));
     }
     for (kind, spots) in places.into_iter().enumerate() {
         finish(stack(kind, rng)?, spots, out)?;
@@ -568,9 +575,9 @@ fn giants_stair(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         for i in 1..steps as usize {
             let t = i as f32 / steps;
             let mid = a.lerp(b, t) - home;
-            // From the inner wall to just short of the middle.
-            let half = Vec3::new(width_m * 0.25, 1.1, run / steps * 0.5 - 0.02);
-            let c = mid + ax[0] * (width_m * 0.27) + Y * (0.45 - half.y + rng.range([-0.05, 0.05]));
+            // From the inner wall to well short of the middle: the ramp stays wide enough to ride.
+            let half = Vec3::new(width_m * 0.2, 1.1, run / steps * 0.5 - 0.02);
+            let c = mid + ax[0] * (width_m * 0.32) + Y * (0.45 - half.y + rng.range([-0.05, 0.05]));
             block(&mut m.stone, c, ax, half, tone(rng), SPLIT, rng)?;
             m.turned.push((Place::new(c.x, c.y, c.z).with_yaw_deg(yaw), half));
         }
@@ -751,7 +758,8 @@ fn saw(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     beam(&mut m.enamel, mid - X * reach, mid + X * reach, 0.24, timber())?;
     beam(&mut m.cloth, mid + Y * 1.05 - X * reach, mid + Y * 1.05 + X * reach, 0.075, rope())?;
     beam(&mut m.enamel, Y * 6.7 - X * 5.3, Y * 6.7 + X * 5.3, 0.4, timber())?;
-    let (p, yaw) = w.chamber_spot("saw_floor", [0., 0.]).map_err(bad)?;
+    // In the corner no way through the room crosses.
+    let (p, yaw) = w.chamber_spot("saw_floor", [0.45, -0.42]).map_err(bad)?;
     finish(m, vec![Place::new(p[0], p[1], p[2]).with_yaw_deg(yaw + 24.)], out)
 }
 
