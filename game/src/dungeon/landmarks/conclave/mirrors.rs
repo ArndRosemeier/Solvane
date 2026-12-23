@@ -40,19 +40,28 @@ pub(super) fn nave(w: &Warren) -> EngineResult<Room> {
         let y = spring + (crown - spring - 0.5) * (1. - (x / half).powi(2)).sqrt();
         beam(&mut room.m.stone, v(x, y, -b + 0.5), v(x, y, b - 0.5), 0.4, worn_marble())?;
     }
-    rose(&mut room, -b + 0.6)?;
+    // The end wall is dressed smooth to carry the window.
+    room.m.stone.add_box(v(0., 8.1, -b - 0.1), v(11., 16.4, 0.7), dimmed(worn_marble(), 0.8))?;
+    rose(&mut room, -b + 0.55)?;
     dais(&mut room, -b)?;
     Ok(room)
+}
+
+/// How high the nave's vault stands `x` from its middle.
+fn crown_of(x: f32) -> f32 {
+    let [half, spring, crown, ..] = NAVE;
+    spring + (crown - spring) * (1. - (x / half).powi(2)).max(0.).sqrt()
 }
 
 /// Along the crown: violet orbs, and between them weed and hanging shards.
 fn orb_or_ruin(room: &mut Room, i: i32, z: f32) -> EngineResult<()> {
     let mut rng = Rng::new(900 + i.unsigned_abs() as u64 * 7 + u64::from(i > 0));
     if i % 2 == 0 {
-        orb_lamp(&mut room.m, v(0., 9.2, z), v(0., 18.8, z), 0.5, violet(), 13., 17.)?;
+        orb_lamp(&mut room.m, v(0., 9.2, z), v(0., crown_of(0.) + 0.6, z), 0.5, violet(), 13., 17.)?;
     } else {
         for _ in 0..5 {
-            weed(&mut room.m.cloth, v(rng.range([-4., 4.]), 17.2, z), rng.range([1., 4.2]), &mut rng)?;
+            let x = rng.range([-4., 4.]);
+            weed(&mut room.m.cloth, v(x, crown_of(x) - 0.75, z), rng.range([1., 4.2]), &mut rng)?;
         }
     }
     Ok(())
@@ -190,7 +199,9 @@ fn dais(room: &mut Room, end: f32) -> EngineResult<()> {
     for i in 0..3 {
         let mut step = Mesh::new();
         let (h, d, wide) = (0.24 * (i + 1) as f32, 6.6 - 1.1 * i as f32, 12. - 1.4 * i as f32);
-        step.add_box(v(0., h * 0.5 - 0.1, end + d * 0.5), v(wide, h + 0.2, d), dimmed(marble(), 0.8 + 0.1 * i as f32))?;
+        // (No two steps share a plane, even inside the stack.)
+        let sunk = 0.2 + 0.03 * i as f32;
+        step.add_box(v(0., (h - sunk) * 0.5, end + d * 0.5 - 0.03 * i as f32), v(wide, h + sunk, d), dimmed(marble(), 0.8 + 0.1 * i as f32))?;
         room.m.solid(&step);
         room.m.stone.append_translated(&step, Vec3::ZERO)?;
     }
@@ -236,7 +247,7 @@ pub(super) fn scriptorium(w: &Warren) -> EngineResult<Room> {
         beam(&mut room.m.enamel, v(-5.4, 5.2, z), v(5.4, 5.2, z), 0.26, rgb(70, 56, 52))?;
     }
     for z in [-4., 4.] {
-        orb_lamp(&mut room.m, v(0., 3.9, z), v(0., 5.2, z), 0.28, candle(), 7., 10.)?;
+        orb_lamp(&mut room.m, v(0., 3.9, z), v(0., 7.8, z), 0.28, candle(), 7., 10.)?;
     }
     let mut far = Rng::new(9);
     candles(&mut room.m, v(0., 0.03, -6.4), &mut far, 9)?;

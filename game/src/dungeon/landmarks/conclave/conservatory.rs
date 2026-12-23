@@ -77,6 +77,15 @@ fn siphon(room: &mut Room) -> EngineResult<()> {
     for (r, a, b) in [(3.4, X, Z), (4., (X + Y * 0.5).normalize(), Z), (4.5, X, (Z + Y * 0.6).normalize())] {
         hoop(&mut room.m.bronze, core, a, b, r, 0.2, silver())?;
     }
+    // Pins join the rings; three chains carry them from the funnel's lip.
+    for k in BOTH {
+        beam(&mut room.m.bronze, core + Z * (k * 3.35), core + Z * (k * 4.05), 0.12, brass())?;
+        beam(&mut room.m.bronze, core + X * (k * 3.35), core + X * (k * 4.55), 0.12, brass())?;
+    }
+    for i in 0..3 {
+        let d = round(TAU * i as f32 / 3.);
+        beam(&mut room.m.bronze, core + d * 3.4, top + d * 0.95 + Y * 0.3, 0.11, tarnish())?;
+    }
     shaft(&mut room.arcs, core + Y * 3., top, 3.4, sapphire())?;
     shaft(&mut room.arcs, core - Y * 3., Y * 0.1, 2.2, dimmed(sapphire(), 0.7))?;
     for k in BOTH {
@@ -97,7 +106,11 @@ fn pylon(room: &mut Room, i: usize) -> EngineResult<()> {
     room.m.stops.push((p + Y * 2., v(0.95, 2.2, 0.95)));
     turned(&mut room.m.bronze, p + Y, [(0., 0.5, 0.), (0.5, 0.62, 0.), (0.8, 0.36, 0.), (6.8, 0.22, 0.04), (7., 0.4, 0.), (7.3, 0.24, 0.)], 12, silver())?;
     for j in 0..5 {
-        hoop(&mut room.m.bronze, p + Y * (3. + 1.05 * j as f32), X, Z, 0.72 - 0.08 * j as f32, 0.13, brass())?;
+        let (c, r) = (p + Y * (3. + 1.05 * j as f32), 0.72 - 0.08 * j as f32);
+        hoop(&mut room.m.bronze, c, X, Z, r, 0.13, brass())?;
+        for s in [X, Z] {
+            beam(&mut room.m.bronze, c - s * r, c + s * r, 0.06, tarnish())?;
+        }
     }
     let head = p + Y * 8.9;
     boss(&mut room.m.light, head, 0.42, dimmed(sapphire(), 0.6))?;
@@ -118,16 +131,18 @@ fn alcoves(room: &mut Room) -> EngineResult<()> {
         for i in 0..n {
             let a = TAU * (i as f32 + 0.5) / n as f32;
             let (out, side) = (round(a), Y.cross(round(a)));
-            let p = out * (r - 0.75) + Y * (y + 1.4);
+            let p = out * (r - 0.6) + Y * (y + 1.4);
             if !room.free(p, 1.7) {
                 continue;
             }
             for k in BOTH {
                 beam(&mut room.m.stone, p + side * (k * wide), p + side * (k * wide) + Y * (high - 2.), 0.42, marble())?;
+                // Its return into the wall.
+                beam(&mut room.m.stone, p + side * (k * wide) + Y * 0.3, p + side * (k * wide) + Y * 0.3 + out, 0.36, worn_marble())?;
             }
             beam(&mut room.m.stone, p - side * (wide + 0.3), p + side * (wide + 0.3), 0.5, worn_marble())?;
             arch(&mut room.m.stone, p + Y * (high - 2.), side, [wide, 2.1, 1.], 0.42, 12, marble())?;
-            let glass = p + out * 0.12;
+            let glass = p + out * 0.1;
             let rows = 6;
             for j in 0..rows {
                 let [y0, y1] = [j, j + 1].map(|j| (high - 0.5) * j as f32 / rows as f32);
@@ -249,8 +264,8 @@ pub(super) fn works(w: &Warren) -> EngineResult<Room> {
             24,
             brass(),
         )?;
-        for y in [0.6, 1.5, 2.2] {
-            hoop(&mut room.m.bronze, p + Y * y, X, Z, 1.16 * s, 0.12, tarnish())?;
+        for (y, r) in [(0.6, 1.06), (1.5, 1.16), (2.2, 0.95)] {
+            hoop(&mut room.m.bronze, p + Y * y, X, Z, r * s, 0.12, tarnish())?;
         }
         boss(&mut room.m.light, p + v(-1.08 * s, 1.1, 0.), 0.28, sapphire())?;
         let up = p + Y * 4.;

@@ -73,8 +73,9 @@ fn ring_walk(room: &mut Room) -> EngineResult<()> {
         let out = round(a);
         for j in 0..5 {
             let h = y * (j + 1) as f32 / 6.;
-            let p = out * (r - 2.1 + 0.46 * j as f32) + Y * (h * 0.5 - 0.05);
-            let half = v(3.4 - 0.1 * j as f32, h * 0.5 + 0.05, 0.36);
+            let sunk = 0.3 + 0.02 * j as f32;
+            let p = out * (r - 2.1 + 0.46 * j as f32) + Y * ((h - sunk) * 0.5);
+            let half = v(3.4 - 0.1 * j as f32, (h + sunk) * 0.5, 0.36);
             add_turned_box(&mut room.m.stone, p, [Y.cross(out), Y, out], half, dimmed(marble(), 0.8 + 0.04 * j as f32))?;
             room.m.turned.push((Place::new(p.x, p.y, p.z).with_yaw_deg(a.to_degrees()), half));
         }
@@ -154,7 +155,7 @@ fn orrery(room: &mut Room, wheels: &mut Vec<tide::Wheel>) -> EngineResult<()> {
     // It hangs on three chains from the crown, over an empty ring of steps.
     for i in 0..3 {
         let d = round(TAU * i as f32 / 3.);
-        beam(&mut room.m.bronze, d * 3. + Y * 33.6, d * 1.6 + Y * 20.4, 0.2, tarnish())?;
+        beam(&mut room.m.bronze, d * 3.5 + Y * 35., d * 1.6 + Y * 20.4, 0.2, tarnish())?;
         rib(&mut room.m.bronze, [(d * 1.6 + Y * 20.4, 0.16), (d * 2.5 + Y * 18.5, 0.2), (d * 1.2 + Y * 16., 0.12)], silver())?;
     }
     Ok(())
@@ -194,9 +195,9 @@ fn seats(room: &mut Room) -> EngineResult<()> {
         let axes = [Y.cross(out), Y, out];
         if i < 10 {
             add_turned_box(&mut room.m.stone, p + Y * 0.45, axes, v(0.8, 0.45, 0.6), marble())?;
-            add_turned_box(&mut room.m.stone, p + Y * 1.7 + out * 0.5, axes, v(0.8, 1.7, 0.16), worn_marble())?;
+            add_turned_box(&mut room.m.stone, p + Y * 1.7 + out * 0.5, axes, v(0.84, 1.73, 0.16), worn_marble())?;
             for k in BOTH {
-                add_turned_box(&mut room.m.stone, p + axes[0] * (k * 0.76) + Y * 0.7, axes, v(0.14, 0.7, 0.62), marble())?;
+                add_turned_box(&mut room.m.stone, p + axes[0] * (k * 0.76) + Y * 0.7, axes, v(0.14, 0.685, 0.63), marble())?;
                 boss(&mut room.m.bronze, p + axes[0] * (k * 0.76) + Y * 3.45 + out * 0.5, 0.16, silver())?;
             }
             hoop(&mut room.m.bronze, p + Y * 2.6 + out * 0.3, axes[0], Y, 0.42, 0.08, brass())?;

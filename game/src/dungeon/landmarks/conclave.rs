@@ -221,6 +221,7 @@ impl Room {
 
 pub(in crate::dungeon) fn prepare(
     w: &Warren,
+    height: &dyn Fn(f32, f32) -> f32,
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
@@ -228,7 +229,7 @@ pub(in crate::dungeon) fn prepare(
     let mut live = vec![];
     let mut wheels = vec![];
     let mut done = |room: Room, batches: &mut Batch| room.publish(&mut live, batches, lamps, solids);
-    done(seawall::build(w)?, batches)?;
+    done(seawall::build(w, height)?, batches)?;
     done(halls::vestibule(w)?, batches)?;
     done(halls::index(w)?, batches)?;
     done(halls::stacks(w)?, batches)?;
@@ -447,7 +448,7 @@ fn bookcase(m: &mut Casting, foot: Vec3, out: Vec3, wide: f32, h: f32, rng: &mut
         add_turned_box(mesh, foot + side * c.x + Y * c.y + out * c.z, [side, Y, -out], half, tint)
     };
     let oak = rgb(70, 58, 56);
-    place(&mut m.enamel, v(0., h * 0.5, 0.05), v(wide * 0.5, h * 0.5, 0.05), dimmed(oak, 0.5))?;
+    place(&mut m.enamel, v(0., h * 0.5, 0.07), v(wide * 0.5 - 0.02, h * 0.5, 0.05), dimmed(oak, 0.5))?;
     for k in BOTH {
         place(&mut m.enamel, v(k * (wide * 0.5 - 0.09), h * 0.5, deep * 0.5), v(0.1, h * 0.5 + 0.02, deep * 0.5), oak)?;
     }

@@ -40,7 +40,7 @@ pub(super) fn vestibule(w: &Warren) -> EngineResult<Room> {
         niche(&mut room, v(k * (a - 0.5), 0., z), -k)?;
     }
     for (z, x) in [(-7.5, 3.), (7.5, 0.)] {
-        orb_lamp(&mut room.m, v(x, 7.4, z), v(x, crown - 1.4, z), 0.55, violet(), 14., 17.)?;
+        orb_lamp(&mut room.m, v(x, 7.4, z), v(x, crown + 0.6, z), 0.55, violet(), 14., 17.)?;
     }
     room.m.lamps.push((v(-7., 0.4, -5.), sea_light(), 6., 12.));
     let mut rng = Rng::new(301);
@@ -92,8 +92,11 @@ fn coffers(room: &mut Room) -> EngineResult<()> {
             if room.rng.f32() < 0.25 {
                 continue;
             }
-            let p = v((pair[0].0 + pair[1].0) * 0.5, spring + (pair[0].1 + pair[1].1) * 0.5 + 0.1, -12.5 + 5. * i as f32);
+            let p = v((pair[0].0 + pair[1].0) * 0.5, spring + (pair[0].1 + pair[1].1) * 0.5, -12.5 + 5. * i as f32);
             boss(&mut room.m.bronze, p, 0.24, silver())?;
+            // Held by a strap from beam to beam.
+            let [a, b] = [pair[0], pair[1]].map(|(x, y)| v(x, spring + y, p.z));
+            beam(&mut room.m.bronze, a, b, 0.09, tarnish())?;
         }
     }
     Ok(())
@@ -152,7 +155,11 @@ pub(super) fn index(w: &Warren) -> EngineResult<Room> {
     }
     hoop(&mut room.m.bronze, Y * 16.3, X, Z, 1.3, 0.3, silver())?;
     armillary(&mut room.m, Y * 10., 2.7)?;
-    beam(&mut room.m.bronze, Y * 12.8, Y * 16.6, 0.12, tarnish())?;
+    // The axles its rings turn on, and the rod it hangs from.
+    beam(&mut room.m.bronze, Y * 7.2, Y * 18., 0.12, tarnish())?;
+    for (axis, r) in [(X, 2.7), (Z, 2.45)] {
+        beam(&mut room.m.bronze, Y * 10. - axis * r, Y * 10. + axis * r, 0.07, tarnish())?;
+    }
     room.m.lamps.push((Y * 9., violet(), 22., 22.));
     desk(&mut room)?;
     let mut rng = Rng::new(302);
@@ -265,7 +272,8 @@ pub(super) fn stacks(w: &Warren) -> EngineResult<Room> {
         let mut step = Mesh::new();
         let h = 0.375 * (i + 1) as f32;
         let wide = 8.6 - 0.8 * i as f32;
-        step.add_box(v(0., h * 0.5 - 0.1, -13.5 - 0.55 * i as f32), v(wide, h + 0.2, 1.1), dimmed(marble(), 0.75 + 0.08 * i as f32))?;
+        let sunk = 0.2 + 0.03 * i as f32;
+        step.add_box(v(0., (h - sunk) * 0.5, -13.5 - 0.55 * i as f32), v(wide, h + sunk, 1.1), dimmed(marble(), 0.75 + 0.08 * i as f32))?;
         room.m.solid(&step);
         room.m.stone.append_translated(&step, Vec3::ZERO)?;
     }
@@ -277,11 +285,13 @@ pub(super) fn stacks(w: &Warren) -> EngineResult<Room> {
     arch(&mut room.m.stone, v(0., 6.6, -16.3), X, [5.4, 2.4, 0.3], 0.5, 16, marble())?;
     for i in 0..4 {
         let z = -11. + 7. * i as f32;
-        for k in BOTH {
-            arch(&mut room.m.stone, v(k * 5.4, 9.4, z), X, [5.2, 3.7, 0.4], 0.5, 12, worn_marble())?;
+        // One low rib from wall to wall under the flat roof.
+        arch(&mut room.m.stone, v(0., 9.2, z), X, [11.2, 4.6, 0.], 0.6, 24, worn_marble())?;
+        orb_lamp(&mut room.m, v(0., 7.6, z + 3.), v(0., 14.8, z + 3.), 0.42, sea_light(), 9., 13.)?;
+        for _ in 0..3 {
+            let (x, y) = arc_line(20, 10.9, 4.4, 0.)[4 + (rng.f32() * 13.) as usize];
+            weed(&mut room.m.cloth, v(x, 9.2 + y, z), rng.range([1., 4.]), &mut rng)?;
         }
-        orb_lamp(&mut room.m, v(0., 7.6, z + 3.), v(0., 13.6, z + 3.), 0.42, sea_light(), 9., 13.)?;
-        weed(&mut room.m.cloth, v(rng.range([-8., 8.]), 11.6, z), rng.range([1., 3.4]), &mut rng)?;
     }
     Ok(room)
 }
@@ -318,5 +328,5 @@ fn fallen_case(m: &mut Casting, foot: Vec3, k: f32, rng: &mut Rng) -> EngineResu
         beam(&mut m.enamel, p - X * 3.2, p + X * 3.2, 0.09, rgb(84, 68, 62))?;
     }
     m.stops.push((mid, v(3.3, 1.5, 2.6)));
-    spilt_books(m, foot + v(-k * 1.5, 0.05, 1.5), rng, 26, 2.2)
+    spilt_books(m, foot + v(-k * 1.5, -0.1, 1.5), rng, 26, 2.2)
 }

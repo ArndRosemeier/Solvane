@@ -100,6 +100,8 @@ fn instrument(room: &mut Room, i: i32, k: f32, z: f32) -> EngineResult<()> {
     pane(&mut room.sea, p, side, sea_light())?;
     for j in 0..4 {
         beam(&mut room.m.stone, p[j], p[(j + 1) % 4], 0.36, marble())?;
+        // Its return into the wall.
+        beam(&mut room.m.stone, p[j], p[j] + X * k, 0.32, worn_marble())?;
     }
     for t in [-0.7, 0.7] {
         beam(&mut room.m.bronze, v(back.x, 1.3, z + t), v(back.x, 4.3, z + t), 0.12, silver())?;

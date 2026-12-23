@@ -847,7 +847,7 @@ impl DressingBatch {
             None => vec![],
         };
         if matches!(looks.entrance_style, landmarks::EntranceStyle::Drowned) {
-            let art = landmarks::conclave::prepare(warren, &mut glows, &mut lamps, &mut solids)?;
+            let art = landmarks::conclave::prepare(warren, land, &mut glows, &mut lamps, &mut solids)?;
             live.extend(art.live);
             rotors.extend(art.wheels);
         }
