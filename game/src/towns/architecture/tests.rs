@@ -6,15 +6,16 @@ use engine::settlement::{
 use solvane_areas::world::WorldMap;
 
 fn preset(styles: Vec<Street>) -> Styles {
-    Styles {
-        crafts: styles.into_iter().map(Construction::from).collect(),
-        coiled: false,
-    }
+    Styles { crafts: styles.into_iter().map(Construction::from).collect(), coiled: false }
 }
 
 #[test]
 fn lower_streets_and_mixed_quarters_follow_their_builders() {
-    let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+    let map = WorldMap::load(
+        solvane_base::repo::data(),
+        "veridia",
+    )
+    .unwrap();
     let at = |id| {
         let p = map.places.iter().find(|p| p.id == id).unwrap();
         Styles::new(&map.town_recipe(p).unwrap().unwrap())
@@ -575,11 +576,7 @@ fn the_same_hide_fits_a_quay_shop_and_an_orc_home() -> EngineResult<()> {
             roof: RoofCraft::Hide,
             entrance: Entrance::Arcade,
         };
-        Styles {
-            crafts: vec![mixed],
-            coiled: false,
-        }
-        .shape(std::slice::from_mut(&mut other));
+        Styles { crafts: vec![mixed], coiled: false }.shape(std::slice::from_mut(&mut other));
         let homes = preset(vec![Street::WarTent]);
         homes.shape(std::slice::from_mut(&mut b));
         assert_eq!((b.roof, b.cover), (RoofKind::Gable, RoofCover::Shingle));
@@ -853,11 +850,7 @@ fn no_face_of_a_town_flickers() -> EngineResult<()> {
     use engine::settlement::draw::{engine_mesh, town_pieces_with};
     let only = engine::env::text("FLICKER_TOWN");
     let data = solvane_base::repo::data();
-    let land = std::sync::Arc::new(crate::land::game_continent(
-        &data,
-        crate::land::game_area()?,
-        8.,
-    )?);
+    let land = std::sync::Arc::new(crate::land::game_continent(&data, crate::land::game_area()?, 8.)?);
     let towns = crate::towns::MapTowns::new(land.clone());
     let earth = crate::land::columns::bare(land.clone(), crate::land::game_area()?);
     let mut causes = 0;
@@ -875,17 +868,12 @@ fn no_face_of_a_town_flickers() -> EngineResult<()> {
         for p in town_pieces_with(&town.plan, &height, 64., true, true, true) {
             let [px, py, pz] = p.origin;
             let at = Place::new((px - x) as f32, py as f32 - y, (pz - z) as f32);
-            check.add(
-                format!("house {:?}", p.mat),
-                &engine_mesh(&p.near, p.mat, 0.)?,
-                at,
-            );
+            check.add(format!("house {:?}", p.mat), &engine_mesh(&p.near, p.mat, 0.)?, at);
         }
         flicker::notes();
         let mut art = Art::prepare(&place.id, &town.plan, &land)?;
         let landmarks = art.as_ref().map_or(0, |a| a.near().count());
-        t.architecture
-            .prepare(&town.plan, &town.spans, place.local_work, &mut art)?;
+        t.architecture.prepare(&town.plan, &town.spans, place.local_work, &mut art)?;
         let notes = flicker::notes();
         for (k, (mut at, mesh)) in art.iter().flat_map(Art::near).enumerate() {
             at.position -= middle;
@@ -895,9 +883,6 @@ fn no_face_of_a_town_flickers() -> EngineResult<()> {
         let found = flicker::Flickers::new(&check, &notes, middle, "house", |p| earth.solid(p));
         causes += found.print(&place.id, (60, 0.9));
     }
-    assert_eq!(
-        causes, 0,
-        "causes of faces that fight over the same place (printed above)"
-    );
+    assert_eq!(causes, 0, "causes of faces that fight over the same place (printed above)");
     Ok(())
 }

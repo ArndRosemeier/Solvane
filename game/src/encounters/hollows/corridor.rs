@@ -38,11 +38,7 @@ pub(super) fn walk(
         .iter()
         .map(|b| w.floor_below([b[0], b[1] + 1.5, b[2]], 3.0))
         .collect::<Option<_>>()?;
-    let way: Vec<[f32; 3]> = bends
-        .iter()
-        .zip(&floors)
-        .map(|(b, f)| [b[0], *f, b[2]])
-        .collect();
+    let way: Vec<[f32; 3]> = bends.iter().zip(&floors).map(|(b, f)| [b[0], *f, b[2]]).collect();
     if !walkable(w, &way, &slots) {
         return None;
     }
@@ -115,11 +111,7 @@ fn walkable(w: &Warren, way: &[[f32; 3]], slots: &[[f32; 2]]) -> bool {
         (0..=n).all(|k| {
             let head = lerp(a, b, k as f32 / n as f32);
             slots.iter().all(|s| {
-                let signs: &[f32] = if *s == [0.0, 0.0] {
-                    &[1.0]
-                } else {
-                    &[1.0, -1.0]
-                };
+                let signs: &[f32] = if *s == [0.0, 0.0] { &[1.0] } else { &[1.0, -1.0] };
                 signs.iter().all(|sign| {
                     let x = head[0] + (rx * s[0] - fx * s[1]) * sign;
                     let z = head[2] + (rz * s[0] - fz * s[1]) * sign;
@@ -167,9 +159,5 @@ fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
 }
 
 fn lerp(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
-    [
-        a[0] + (b[0] - a[0]) * t,
-        a[1] + (b[1] - a[1]) * t,
-        a[2] + (b[2] - a[2]) * t,
-    ]
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }

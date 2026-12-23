@@ -274,10 +274,7 @@ impl Reel {
             clips.push(Clip {
                 name: name.into(),
                 moment: effects.table.moments.values().any(|m| m == name),
-                cast: fx
-                    .layers
-                    .iter()
-                    .any(|l| matches!(l.phase, FxPhase::Cast | FxPhase::Travel)),
+                cast: fx.layers.iter().any(|l| matches!(l.phase, FxPhase::Cast | FxPhase::Travel)),
                 fx,
             });
         }

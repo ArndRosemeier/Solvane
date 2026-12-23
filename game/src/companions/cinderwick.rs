@@ -4,7 +4,7 @@ use super::*;
 use crate::test_rules as rules;
 use solvane_base::flat;
 use solvane_game::field_guide::BadgeLead;
-use solvane_game::host::{services::Lore, Books, DoorEnd, OpenGround, Stance, XpFrom};
+use solvane_game::host::{Books, services::Lore, DoorEnd, OpenGround, Stance, XpFrom};
 use solvane_rules::{quests::Reply, services::Offer};
 
 const TOWN: &str = "cinderwick";
@@ -216,7 +216,9 @@ fn round_trip(h: &mut Host) {
     let coin = h.inventory(ME).unwrap().coin();
     let door = &h.doorways()[0];
     let (near, far) = (door.near, door.far);
-    let offset = |end: DoorEnd, m: f32| flat::ahead(end.at, end.yaw_deg, m);
+    let offset = |end: DoorEnd, m: f32| {
+        flat::ahead(end.at, end.yaw_deg, m)
+    };
     h.put_player(ME, offset(near, 0.2), 180.);
     h.move_order(ME);
     for (from, to) in [(near, far), (far, near)] {

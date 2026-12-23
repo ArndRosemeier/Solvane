@@ -116,7 +116,9 @@ impl AtlasLook {
     }
 
     pub fn roof(&self, cover: &str) -> Rgb {
-        self.roofs.get(cover).map_or([0.6, 0.4, 0.3], |c| c.unit())
+        self.roofs
+            .get(cover)
+            .map_or([0.6, 0.4, 0.3], |c| c.unit())
     }
 }
 
@@ -372,8 +374,7 @@ mod tests {
     #[test]
     fn a_mainland_chart_keeps_its_visits_as_the_map_grows_south() {
         use solvane_rules::chart::Chart;
-        let map =
-            solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+        let map = solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let town = |name: &str| map.places.iter().find(|p| p.id == name).unwrap().at;
         let [x, z] = town("valenport");
         let [u, v] = town("cinderwick");
@@ -392,8 +393,7 @@ mod tests {
     #[test]
     fn a_chart_from_before_the_northern_expansion_keeps_world_coordinates() {
         use solvane_rules::chart::Chart;
-        let map =
-            solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+        let map = solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let town = |name: &str| map.places.iter().find(|p| p.id == name).unwrap().at;
         let known = ["valenport", "cinderwick", "solkara"].map(town);
         let mut old = Chart::new("veridia", [-3600., -4000., 5600., 5664.], 16.);
@@ -416,8 +416,7 @@ mod tests {
     #[test]
     fn knowledge_names_real_places() {
         let k = Knowledge::load(solvane_base::repo::data(), "veridia").unwrap();
-        let map =
-            solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+        let map = solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         for p in &k.places {
             assert!(
                 map.places.iter().any(|q| &q.id == p),

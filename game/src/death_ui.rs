@@ -231,11 +231,7 @@ impl DeathUi {
             (left / 60.) as u32,
             (left % 60.) as u32
         ));
-        let height = 130.
-            + lines
-                .iter()
-                .map(|line| ui.paragraph_height(600., line, "body"))
-                .sum::<f32>();
+        let height = 130. + lines.iter().map(|line| ui.paragraph_height(600., line, "body")).sum::<f32>();
         let rect = Rect::from_center_size(pos2(ui.size().x * 0.5, 405.), vec2(640., height));
         ui.window(
             Window::titled("death", rect, "You have fallen")
@@ -264,6 +260,7 @@ mod tests {
     use crate::gravestone::Gravestones;
     use crate::host::{Kit, OpenGround, Publisher};
     use solvane_rules::ItemOp;
+    
 
     use solvane_rules::test_rules as rules;
 
@@ -329,11 +326,9 @@ mod tests {
         let facts = recovery(&h, p).join(" ");
         assert!(facts.contains(&coin_text(340)) && facts.contains("Grave-keeper"));
         assert!(facts.contains("XP debt") && facts.contains("Gear bonuses"));
-        let chat = events
-            .iter()
+        let chat = events.iter()
             .filter_map(|e| crate::view::log_line(&h, me, &e.event).map(|s| s.0))
-            .collect::<Vec<_>>()
-            .join(" ");
+            .collect::<Vec<_>>().join(" ");
         assert!(chat.contains(&coin_text(340)) && chat.contains("Gear bonuses"));
         assert_eq!(Gravestones::location(&h, me), None);
         h.apply_intent(me, Intent::Release);
@@ -354,40 +349,25 @@ mod tests {
         h.take_events();
         let mut publisher = Publisher::new();
         let mut guest = Host::from_snapshot(
-            rules(),
-            OpenGround,
-            "Downs",
-            vec![],
-            None,
-            &publisher.snapshot(&h, 0.),
-            me,
-        )
-        .unwrap();
-        h.fight_mut_for_test()
-            .harm_from(Some(foe), u, 50000., Cause::Swing);
+            rules(), OpenGround, "Downs", vec![], None, &publisher.snapshot(&h, 0.), me,
+        ).unwrap();
+        h.fight_mut_for_test().harm_from(Some(foe), u, 50000., Cause::Swing);
         h.tick();
         let events = h.take_events();
-        guest
-            .apply_tick(&publisher.tick(&h, &events, 0.), me)
-            .unwrap();
+        guest.apply_tick(&publisher.tick(&h, &events, 0.), me).unwrap();
         let p = guest.player(me).unwrap();
         assert!(p.dead_since.is_some());
         assert!(recovery(&guest, p).is_empty());
         h.apply_intent(me, Intent::Release);
         let events = h.take_events();
-        guest
-            .apply_tick(&publisher.tick(&h, &events, 0.), me)
-            .unwrap();
+        guest.apply_tick(&publisher.tick(&h, &events, 0.), me).unwrap();
         let p = guest.player(me).unwrap();
         assert!(p.dead_since.is_none() && p.kit.gravestone.is_none());
         assert_eq!(p.inventory.coin(), 340);
         assert_eq!(Gravestones::location(&guest, me), None);
-        let chat = guest
-            .take_events()
-            .iter()
+        let chat = guest.take_events().iter()
             .filter_map(|e| crate::view::log_line(&guest, me, &e.event).map(|s| s.0))
-            .collect::<Vec<_>>()
-            .join(" ");
+            .collect::<Vec<_>>().join(" ");
         assert!(chat.contains("You wake at your bind point."));
         assert!(!chat.contains("grave") && !chat.contains("debt") && !chat.contains("recover"));
     }

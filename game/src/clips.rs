@@ -187,10 +187,7 @@ fn effects_present(a: &Ability) -> Vec<&'static str> {
     add(e.pick_lock, "pick_lock");
     add(e.portal.is_some(), "portal");
     add(!a.requires.is_empty(), "requires");
-    add(
-        a.costs.iter().any(|c| c.resource == Resource::Edge),
-        "spends_edge",
-    );
+    add(a.costs.iter().any(|c| c.resource == Resource::Edge), "spends_edge");
     add(e.statuses.iter().any(|s| s.cc == Some(Cc::Stun)), "stun");
     v
 }
@@ -247,9 +244,7 @@ impl ClipBook {
         let book: ClipBook = solvane_base::files::read_json(path).map_err(ClipError)?;
         for (clip, &[a, b]) in &book.footfall_phases {
             if !(0.0 <= a && a < b && b < 1.0) {
-                return Err(ClipError(format!(
-                    "{clip}: expected two increasing footfall phases in [0, 1)"
-                )));
+                return Err(ClipError(format!("{clip}: expected two increasing footfall phases in [0, 1)")));
             }
         }
         Ok(book)
@@ -275,25 +270,16 @@ impl ClipBook {
     /// for a shot ([`crate::fx::is_shot`]), else its rule's slot.
     pub fn ability(&self, style: WeaponStyle, a: &Ability) -> Option<&Clips> {
         let bow = style == WeaponStyle::Ranged;
-        let shot = crate::fx::is_shot(a, bow)
-            .then(|| self.slot(style, "shot"))
-            .flatten();
+        let shot = crate::fx::is_shot(a, bow).then(|| self.slot(style, "shot")).flatten();
         shot.or_else(|| self.ability_slot(a).and_then(|s| self.slot(style, s)))
     }
 
     /// Authored contacts take precedence when a foot starts swinging back
     /// well before it lands. Other loops use the engine's detector.
-    pub fn footfalls(
-        &self,
-        clip: &str,
-        duration: f32,
-        detect: impl FnOnce() -> Vec<f32>,
-    ) -> Vec<f32> {
-        self.footfall_phases
-            .get(clip)
-            .map_or_else(detect, |phases| {
-                phases.iter().map(|phase| phase * duration).collect()
-            })
+    pub fn footfalls(&self, clip: &str, duration: f32, detect: impl FnOnce() -> Vec<f32>) -> Vec<f32> {
+        self.footfall_phases.get(clip).map_or_else(detect, |phases| {
+            phases.iter().map(|phase| phase * duration).collect()
+        })
     }
 
     /// Every clip name the book uses (for checking them against the library).
@@ -314,6 +300,8 @@ impl ClipBook {
 #[cfg(test)]
 mod tests {
     use super::*;
+    
+    
 
     fn book() -> ClipBook {
         ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap()

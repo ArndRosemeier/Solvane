@@ -109,8 +109,7 @@ impl IllusionBody {
     }
 
     fn start(&mut self, people: String) {
-        let (root, book, style, close) =
-            (self.root.clone(), self.book.clone(), self.style, self.close);
+        let (root, book, style, close) = (self.root.clone(), self.book.clone(), self.style, self.close);
         let (abilities, look) = (self.abilities.clone(), self.look.clone());
         let own = self.own.clone();
         let p = people.clone();
@@ -118,13 +117,8 @@ impl IllusionBody {
         engine::parallel::spawn_background("illusion body", move || {
             let made = (|| -> EngineResult<Made> {
                 let base = Base::find(&root, &p, look.body)?;
-                let look = if p == own {
-                    look
-                } else {
-                    illusion_look(&base, &look)
-                };
-                let rig =
-                    player_rig_as(&root, &book, style, close, &abilities, Some((&base, &look)))?;
+                let look = if p == own { look } else { illusion_look(&base, &look) };
+                let rig = player_rig_as(&root, &book, style, close, &abilities, Some((&base, &look)))?;
                 Ok(Made {
                     rig,
                     scale: base.scale(&look),
@@ -153,24 +147,21 @@ mod tests {
         let human = Base::find(&root, "human", solvane_rules::save::Body::M).unwrap();
         let look = Look {
             hair: "".into(),
-            ..illusion_look(
-                &human,
-                &Look {
-                    body: solvane_rules::save::Body::M,
-                    height_m: 1.8,
-                    face_seed: 7,
-                    persona: Default::default(),
-                    face: Default::default(),
-                    skin_tone: 0.0,
-                    hair: String::new(),
-                    beard: String::new(),
-                    hair_colour: Some(engine::srgb::Srgb([0x3b, 0x26, 0x18])),
-                    skin_colour: None,
-                    brows: String::new(),
-                    complexion: String::new(),
-                    eye_colour: None,
-                },
-            )
+            ..illusion_look(&human, &Look {
+                body: solvane_rules::save::Body::M,
+                height_m: 1.8,
+                face_seed: 7,
+                persona: Default::default(),
+                face: Default::default(),
+                skin_tone: 0.0,
+                hair: String::new(),
+                beard: String::new(),
+                hair_colour: Some(engine::srgb::Srgb([0x3b, 0x26, 0x18])),
+                skin_colour: None,
+                brows: String::new(),
+                complexion: String::new(),
+                eye_colour: None,
+            })
         };
         let mut ib = IllusionBody::new(
             root.to_path_buf(),
@@ -180,10 +171,7 @@ mod tests {
             "human".into(),
             look,
         );
-        assert!(
-            ib.update(None).unwrap().is_none(),
-            "no illusion: nothing to make"
-        );
+        assert!(ib.update(None).unwrap().is_none(), "no illusion: nothing to make");
         let wait = |ib: &mut IllusionBody, want: Option<&str>| {
             for _ in 0..1200 {
                 if let Some(m) = ib.update(want).unwrap() {

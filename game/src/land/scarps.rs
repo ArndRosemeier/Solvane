@@ -182,8 +182,7 @@ fn clad(
             // of the top course otherwise stands over the rim as a tooth,
             // and one at a wall's corner hangs half in the air.
             let behind = [-0.85, 0., 0.85].map(|side| {
-                let p =
-                    q + Vec2::new(right.x, right.z) * (side * width * 0.5) + run.uphill * BEDDED;
+                let p = q + Vec2::new(right.x, right.z) * (side * width * 0.5) + run.uphill * BEDDED;
                 height(p.x, p.y)
             });
             let rise = rise.min(behind.into_iter().fold(f32::MAX, f32::min) - RIM - y);
@@ -326,28 +325,15 @@ pub fn fallen(kind: Fallen, seed: u64) -> EngineResult<(Mesh, f32, f32)> {
     // (The first two keep the stream of numbers they were made with.)
     let mut rng = Rng::new(hash3(0xFA11, seed as i64, kind as i64));
     let (half, rise, deep) = match kind {
-        Fallen::Slab => (
-            rng.range([1.1, 1.9]),
-            rng.range([0.45, 0.8]),
-            rng.range([1.6, 2.6]),
-        ),
-        Fallen::Block => (
-            rng.range([0.8, 1.4]),
-            rng.range([1., 1.7]),
-            rng.range([1.3, 2.1]),
-        ),
-        Fallen::Rubble => (
-            rng.range([0.2, 0.42]),
-            rng.range([0.22, 0.5]),
-            rng.range([0.3, 0.7]),
-        ),
+        Fallen::Slab => (rng.range([1.1, 1.9]), rng.range([0.45, 0.8]), rng.range([1.6, 2.6])),
+        Fallen::Block => (rng.range([0.8, 1.4]), rng.range([1., 1.7]), rng.range([1.3, 2.1])),
+        Fallen::Rubble => (rng.range([0.2, 0.42]), rng.range([0.22, 0.5]), rng.range([0.3, 0.7])),
     };
     // A small piece is rooted less deep.
     let root = if kind == Fallen::Rubble { 0.35 } else { ROOT };
     // Tipped a little about both level axes (a slab lies flatter).
     let most = if slab { 0.2 } else { 0.38 };
-    let turn = Quat::from_rotation_z(rng.range([-most, most]))
-        * Quat::from_rotation_x(rng.range([-most, most]));
+    let turn = Quat::from_rotation_z(rng.range([-most, most])) * Quat::from_rotation_x(rng.range([-most, most]));
     // It goes on into the ground, so it also lies in a slope (and when
     // the scatter makes it larger) with nothing of its foot in the air.
     let block = |at: Vec3| Block {
@@ -369,8 +355,7 @@ pub fn fallen(kind: Fallen, seed: u64) -> EngineResult<(Mesh, f32, f32)> {
     };
     // Where it lies when its foot's highest corner is just under the ground.
     let rough = block(Vec3::ZERO);
-    let foot = [(0, None), (1, None), (0, Some(deep)), (1, Some(deep))]
-        .map(|(side, z)| rough.corner(side, 0., z));
+    let foot = [(0, None), (1, None), (0, Some(deep)), (1, Some(deep))].map(|(side, z)| rough.corner(side, 0., z));
     let middle = foot.iter().sum::<Vec3>() / 4.;
     let sunk = foot.iter().map(|p| p.y).fold(f32::MIN, f32::max) + root;
     let mut mesh = Mesh::new();
@@ -404,72 +389,38 @@ fn a_sheer_run_is_clad_once_with_blocks_bedded_in_its_face() -> EngineResult<()>
         assert!(model.positions.len() > 100, "courses up the wall");
         for p in &model.positions {
             let out = 20. + p.y.clamp(0., 30.) * 0.07 - p.x;
-            assert!(
-                p.is_finite() && (-2.6..2.6).contains(&out),
-                "{p} stands {out} m out"
-            );
+            assert!(p.is_finite() && (-2.6..2.6).contains(&out), "{p} stands {out} m out");
         }
-        assert!(
-            model.positions.iter().any(|p| p.x < 19.6),
-            "blocks stand out of the face"
-        );
+        assert!(model.positions.iter().any(|p| p.x < 19.6), "blocks stand out of the face");
         // Every face looks outward: away from the wall, up, down or along it.
         for (p, n) in model.positions.iter().zip(&model.normals) {
             assert!(n.x < 0.5, "a face at {p} looks into the wall: {n}");
         }
         assert!(model.positions.iter().any(|p| p.y > 26.), "up to the top");
         let over = model.positions.iter().map(|p| p.y).fold(f32::MIN, f32::max);
-        assert!(
-            over <= 30.,
-            "a block stands {} m over the rim: a tooth",
-            over - 30.
-        );
+        assert!(over <= 30., "a block stands {} m over the rim: a tooth", over - 30.);
     }
     assert_eq!(runs, 1, "one cell owns the stretch");
     // A fallen block is whole, flat-faced and lies in the ground.
     use Fallen::{Block as B, Rubble, Slab};
-    for (kind, seed) in [
-        (B, 11),
-        (B, 12),
-        (Slab, 11),
-        (Slab, 13),
-        (Rubble, 11),
-        (Rubble, 12),
-        (Rubble, 13),
-    ] {
+    for (kind, seed) in [(B, 11), (B, 12), (Slab, 11), (Slab, 13), (Rubble, 11), (Rubble, 12), (Rubble, 13)] {
         let (mesh, reach, top) = fallen(kind, seed)?;
         let model = mesh.build();
         let middle = model.positions.iter().sum::<Vec3>() / model.positions.len() as f32;
         for (p, n) in model.positions.iter().zip(&model.normals) {
-            assert!(
-                n.dot(*p - middle) > 0.,
-                "a face at {p} looks into the block: {n}"
-            );
+            assert!(n.dot(*p - middle) > 0., "a face at {p} looks into the block: {n}");
         }
         let low = model.positions.iter().map(|p| p.y).fold(f32::MAX, f32::min);
         if kind == Rubble {
             // Small enough to lie by a tunnel's wall and be stepped over.
-            assert!(
-                low < -0.3 && top > 0.12 && top < 0.75,
-                "it lies in the ground: {low} to {top}"
-            );
+            assert!(low < -0.3 && top > 0.12 && top < 0.75, "it lies in the ground: {low} to {top}");
             assert!((0.2..0.95).contains(&reach), "reach {reach}");
         } else {
-            assert!(
-                low < -1. && top > 0.3 && top < 2.6,
-                "it lies in the ground: {low} to {top}"
-            );
+            assert!(low < -1. && top > 0.3 && top < 2.6, "it lies in the ground: {low} to {top}");
             assert!((0.8..3.4).contains(&reach), "reach {reach}");
         }
-        assert!(
-            model.positions.len() <= 64,
-            "a few flat faces: {}",
-            model.positions.len()
-        );
+        assert!(model.positions.len() <= 64, "a few flat faces: {}", model.positions.len());
     }
-    assert!(
-        survey(&|x, _| x * 0.5, 2, 0).is_none(),
-        "a slope is no wall"
-    );
+    assert!(survey(&|x, _| x * 0.5, 2, 0).is_none(), "a slope is no wall");
     Ok(())
 }

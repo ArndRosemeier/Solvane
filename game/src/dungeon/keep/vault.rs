@@ -28,20 +28,18 @@ pub(super) fn install(host: &mut Host, at: Vec3) -> Result<(), String> {
         "Take House Vane signet",
         name,
     ))?;
-    host.install_mechanism(
-        Mechanism::progress_door(
-            DOOR.id,
-            here(DOOR.at),
-            0.,
-            DOOR.width,
-            DOOR.height,
-            KEY,
-            name,
-        )
-        // From the baron's side the seal lifts by hand: nobody put inside the
-        // vault (the Gate, a save from another world) is shut in with him.
-        .opens_from_behind(),
-    )?;
+    host.install_mechanism(Mechanism::progress_door(
+        DOOR.id,
+        here(DOOR.at),
+        0.,
+        DOOR.width,
+        DOOR.height,
+        KEY,
+        name,
+    )
+    // From the baron's side the seal lifts by hand: nobody put inside the
+    // vault (the Gate, a save from another world) is shut in with him.
+    .opens_from_behind())?;
     host.install_sluice(
         (RELEASE, here(HANDLE)),
         (CACHE, here(SHRINE)),
@@ -302,28 +300,17 @@ mod tests {
     #[test]
     fn the_vault_seal_never_shuts_anyone_in_with_the_baron() {
         let origin = Vec3::new(2150., 6., 1850.);
-        let mut h = Host::new(
-            solvane_rules::test_rules(),
-            crate::host::OpenGround,
-            "Keep",
-            vec![],
-        );
+        let mut h = Host::new(solvane_rules::test_rules(), crate::host::OpenGround, "Keep", vec![]);
         install(&mut h, origin).unwrap();
         let door = origin + AT + DOOR.at;
         let aisle = h.join("Ada", (door + Vec3::Z * 1.2).to_array(), 180.);
         let vault = h.join("Bea", (door - Vec3::Z * 1.2).to_array(), 0.);
         assert_eq!(h.mechanism_hint(aisle), Some("Requires House Vane signet"));
         h.apply_intent(aisle, Intent::Interact(DOOR.id.into()));
-        assert!(
-            !h.mechanism_open(DOOR.id),
-            "the aisle side still needs the signet"
-        );
+        assert!(!h.mechanism_open(DOOR.id), "the aisle side still needs the signet");
         assert_eq!(h.mechanism_hint(vault), Some("Unlock door"));
         h.apply_intent(vault, Intent::Interact(DOOR.id.into()));
         assert!(h.mechanism_open(DOOR.id), "shut in with the baron");
-        assert!(
-            !h.mechanism_open(KEY),
-            "lifting the seal is not finding the signet"
-        );
+        assert!(!h.mechanism_open(KEY), "lifting the seal is not finding the signet");
     }
 }

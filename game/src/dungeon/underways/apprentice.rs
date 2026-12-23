@@ -47,11 +47,7 @@ impl Plan {
         Ok(Self([wood.prepare(), bright.prepare()]))
     }
 
-    pub(super) fn spawn(
-        self,
-        world: &mut World,
-        entities: &mut Vec<EntityId>,
-    ) -> EngineResult<Scene> {
+    pub(super) fn spawn(self, world: &mut World, entities: &mut Vec<EntityId>) -> EngineResult<Scene> {
         let [wood, bright] = self.0;
         let ids = [
             world.place_prepared(wood, place(ORIGIN))?,
@@ -82,8 +78,7 @@ impl Scene {
 // Work in metres from the spill. Even a small droplet follows the carved
 // floor, including the two-metre descent between the bends.
 fn floor(w: &Warren, p: Vec3) -> EngineResult<Vec3> {
-    let y = w
-        .dry_floor_below((p + Y * 1.5).to_array(), 3.)
+    let y = w.dry_floor_below((p + Y * 1.5).to_array(), 3.)
         .ok_or_else(|| bad(format!("No dry footing in the salt cellar at {p:?}")))?;
     Ok(Vec3::new(p.x, y, p.z) - ORIGIN)
 }
@@ -93,37 +88,17 @@ fn cylinder(m: &mut Mesh, p: Vec3, axis: Vec3, r: f32, length: f32, c: Color) ->
 }
 
 fn trail(w: &Warren, wood: &mut Mesh, glass: &mut Mesh) -> EngineResult<()> {
-    let Some(PieceKind::Tunnel { points, .. }) = w
-        .file()
-        .pieces
-        .iter()
-        .find(|p| p.id == "salt_run")
-        .map(|p| &p.kind)
-    else {
-        return Err(bad("The alchemist needs the salt run"));
-    };
+    let Some(PieceKind::Tunnel { points, .. }) = w.file().pieces.iter()
+        .find(|p| p.id == "salt_run").map(|p| &p.kind)
+    else { return Err(bad("The alchemist needs the salt run")) };
     let violet = rgb(157, 50, 223);
     let direction = (Z - X).normalize();
     let flask = floor(w, Vec3::new(-1526., -20., 3543.))? + Y * 0.216;
     glass.append_translated(&Mesh::ball(flask, 0.22, rgb(115, 34, 178))?, Vec3::ZERO)?;
     let neck = (direction - Y * 0.38).normalize();
     cylinder(glass, flask + neck * 0.29, neck, 0.082, 0.23, violet)?;
-    cylinder(
-        wood,
-        flask + neck * 0.40,
-        neck,
-        0.108,
-        0.048,
-        rgb(216, 144, 50),
-    )?;
-    cylinder(
-        glass,
-        floor(w, flask + ORIGIN + direction * 0.5)?,
-        Y,
-        0.248,
-        0.067,
-        violet,
-    )?;
+    cylinder(wood, flask + neck * 0.40, neck, 0.108, 0.048, rgb(216, 144, 50))?;
+    cylinder(glass, floor(w, flask + ORIGIN + direction * 0.5)?, Y, 0.248, 0.067, violet)?;
     for segment in points.windows(2).take_while(|s| s[0][2] < BEND.z) {
         let [a, b] = [segment[0], segment[1]].map(Vec3::from_array);
         let steps = (a.distance(b) / 0.65).ceil() as usize;
@@ -146,13 +121,7 @@ fn cage(wood: &mut Mesh, glass: &mut Mesh, at: Vec3, wall: Vec3) -> EngineResult
     let brass = rgb(158, 95, 31);
     let iron = rgb(65, 53, 49);
     let bar = p + Y * 0.49;
-    beam(
-        wood,
-        bar - wall * 0.17,
-        bar + wall * 3.2,
-        0.14,
-        rgb(117, 69, 37),
-    )?;
+    beam(wood, bar - wall * 0.17, bar + wall * 3.2, 0.14, rgb(117, 69, 37))?;
     beam(wood, bar, p, 0.045, iron)?;
     cylinder(glass, p, Y, 0.198, 0.39, rgb(255, 185, 71))?;
     for y in [-0.206, 0.206] {
@@ -168,11 +137,7 @@ fn cage(wood: &mut Mesh, glass: &mut Mesh, at: Vec3, wall: Vec3) -> EngineResult
         beam(wood, bar, bar - X * 1.95, 0.065, brass)?;
         for i in 0..4 {
             let h = [0.47, 0.65, 0.50, 0.56][i];
-            let colour = if i % 2 == 0 {
-                rgb(212, 78, 20)
-            } else {
-                rgb(255, 183, 41)
-            };
+            let colour = if i % 2 == 0 { rgb(212, 78, 20) } else { rgb(255, 183, 41) };
             let top = bar - X * (0.53 + 0.37 * i as f32);
             wood.add_box(top - Y * (h * 0.5), [0.31, h, 0.028], colour)?;
             for dx in [-0.09, 0., 0.09] {
@@ -191,13 +156,7 @@ fn salt(w: &Warren, m: &mut Mesh) -> EngineResult<()> {
     cylinder(m, sack - Z * 0.476, Z, 0.31, 0.02, rgb(85, 62, 42))?;
     for dx in [-0.23, -0.07, 0.09, 0.20] {
         let end = sack - Z * 0.48 + X * dx + Y * 0.26;
-        beam(
-            m,
-            end,
-            end - Z * 0.13 - Y * (0.13 + dx * 0.35),
-            0.032,
-            rgb(235, 201, 140),
-        )?;
+        beam(m, end, end - Z * 0.13 - Y * (0.13 + dx * 0.35), 0.032, rgb(235, 201, 140))?;
     }
     // A low irregular edge at the contact radius. Sample the floor beneath
     // each grain so even the far side reads clearly on an uneven carve.
@@ -226,21 +185,8 @@ fn broken_cask(w: &Warren, m: &mut Mesh) -> EngineResult<()> {
         let q = CASK - forward * (0.34 + i as f32 * 0.31);
         let at = floor(w, q)? + Y * 0.012;
         let width = if i % 4 == 1 { 0.13 } else { 0.20 };
-        add_turned_box(
-            m,
-            at,
-            [across, Y, -forward],
-            Vec3::new(width, 0.023, 0.16),
-            rgb(124, 142, 49),
-        )?;
-        cylinder(
-            m,
-            at + across * width + Y * 0.022,
-            Y,
-            0.046,
-            0.03,
-            rgb(178, 191, 86),
-        )?;
+        add_turned_box(m, at, [across, Y, -forward], Vec3::new(width, 0.023, 0.16), rgb(124, 142, 49))?;
+        cylinder(m, at + across * width + Y * 0.022, Y, 0.046, 0.03, rgb(178, 191, 86))?;
     }
     let oak = rgb(143, 79, 40);
     let heart = rgb(237, 172, 92);
@@ -266,13 +212,7 @@ fn broken_cask(w: &Warren, m: &mut Mesh) -> EngineResult<()> {
     }
     for sign in [-1., 1.] {
         let edge = cask + across * (0.32 * sign);
-        beam(
-            m,
-            edge + Y * 0.22,
-            edge + across * sign * 0.82 + forward * 0.62,
-            0.125,
-            oak,
-        )?;
+        beam(m, edge + Y * 0.22, edge + across * sign * 0.82 + forward * 0.62, 0.125, oak)?;
         beam(m, edge + Y * 0.16, edge - forward * 1.03, 0.082, heart)?;
     }
     Ok(())
@@ -281,6 +221,7 @@ fn broken_cask(w: &Warren, m: &mut Mesh) -> EngineResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    
 
     #[test]
     fn the_spill_and_broken_cask_keep_the_charge_lane_clear() {

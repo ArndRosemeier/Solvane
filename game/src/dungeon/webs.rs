@@ -186,7 +186,12 @@ impl Anchors {
         clear.extend(self.0.iter().flatten().map(|s| (s.foot, s.radius + 0.3)));
     }
 
-    pub(super) fn spawn(self, world: &mut World, rocks: &Rocks, seen: f32) -> EngineResult<()> {
+    pub(super) fn spawn(
+        self,
+        world: &mut World,
+        rocks: &Rocks,
+        seen: f32,
+    ) -> EngineResult<()> {
         let mut solids = Vec::new();
         for (batch, stone) in self.0.into_iter().zip(&rocks.0) {
             if batch.is_empty() {

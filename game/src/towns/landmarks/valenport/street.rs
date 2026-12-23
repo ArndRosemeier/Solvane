@@ -26,12 +26,7 @@ fn publish_wood(art: &mut Art, oak: Mesh, chips: Mesh, at: Place) -> EngineResul
     super::oak_part(art, chips, at, true)
 }
 
-pub(super) fn build(
-    plan: &TownPlan,
-    land: &solvane_areas::continent::Continent,
-    art: &mut Art,
-    saffron: bool,
-) -> EngineResult<()> {
+pub(super) fn build(plan: &TownPlan, land: &solvane_areas::continent::Continent, art: &mut Art, saffron: bool) -> EngineResult<()> {
     let way = plan.harbour_way();
     let [cx, cz] = plan.centre;
     let distance = |x: f64, z: f64| {
@@ -283,8 +278,7 @@ pub(super) fn build(
         crate::towns::landmarks::limestone(&mut s.stone)?;
         if saffron {
             use engine::settlement::{building::BuildingMat, draw::wall_growth};
-            s.stone
-                .set_growth(wall_growth(BuildingMat::Ashlar, 0.91, 0.8))?;
+            s.stone.set_growth(wall_growth(BuildingMat::Ashlar, 0.91, 0.8))?;
         }
         art.add(s.stone, at);
     }
@@ -405,25 +399,15 @@ impl Street {
             // Canvas bolts on a slatted pallet, bound to stop them rolling.
             // Use the same admitted cargo footprint and report the full stack.
             for x in [-0.39, 0., 0.39] {
-                add_box(
-                    &mut self.oak,
-                    &offset(f, x, 0., 0.),
-                    Vec3::new(0.18, 0.105, 1.),
-                    strap,
-                )?;
+                add_box(&mut self.oak, &offset(f, x, 0., 0.), Vec3::new(0.18, 0.105, 1.), strap)?;
             }
             for z in [-0.39, -0.13, 0.13, 0.39] {
-                add_box(
-                    &mut self.oak,
-                    &offset(f, 0., 0.105, z),
-                    Vec3::new(1.03, 0.068, 0.24),
-                    rgb(215, 164, 112),
-                )?;
+                add_box(&mut self.oak, &offset(f, 0., 0.105, z), Vec3::new(1.03, 0.068, 0.24), rgb(215, 164, 112))?;
             }
             let axis = f.transform_vector3(Vec3::Z);
             let dyes = [rgb(185, 68, 34), rgb(230, 171, 83), rgb(41, 126, 128)];
             for row in 0..3 {
-                for j in 0..(3 - row) {
+                for j in 0..(3-row) {
                     let x = (j as f32 + 0.5 * row as f32 - 1.) * 0.33;
                     let p = f.transform_point3(Vec3::new(x, 0.299 + row as f32 * 0.286, 0.));
                     let dye = dyes[(seed / 3 + j + row) % dyes.len()];
@@ -433,10 +417,7 @@ impl Street {
                         (0.167, 0.045, -0.31, gold()),
                         (0.167, 0.045, 0.31, gold()),
                     ] {
-                        self.canvas.append_translated(
-                            &Mesh::cylinder(p + axis * z, axis, r, len, 10, c)?,
-                            Vec3::ZERO,
-                        )?;
+                        self.canvas.append_translated(&Mesh::cylinder(p + axis*z, axis, r, len, 10, c)?, Vec3::ZERO)?;
                     }
                 }
             }
@@ -465,15 +446,9 @@ impl Street {
                     let end = |k: usize| {
                         let a = k as f32 * std::f32::consts::TAU / 12.;
                         let r = 0.118 + k as f32 * 0.0061;
-                        f.transform_point3(Vec3::new(r * a.cos(), 1.313, r * a.sin()))
+                        f.transform_point3(Vec3::new(r*a.cos(), 1.313, r*a.sin()))
                     };
-                    beam(
-                        &mut self.canvas,
-                        end(j),
-                        end(j + 1),
-                        0.063,
-                        rgb(182, 134, 74),
-                    )?;
+                    beam(&mut self.canvas, end(j), end(j+1), 0.063, rgb(182, 134, 74))?;
                 }
                 return Ok(1.345);
             }
@@ -482,9 +457,7 @@ impl Street {
         let count = if seed % 3 == 1 { 2 } else { 1 };
         for n in 0..count {
             // Sit a smaller, cross-loaded case on the lower battens.
-            let f = if n == 0 {
-                f
-            } else {
+            let f = if n == 0 { f } else {
                 let yaw = if seed % 2 == 0 { 0.21 } else { -0.15 };
                 offset(f, 0.054, 0.998, -0.033)
                     * Mat4::from_rotation_y(yaw)
@@ -522,11 +495,7 @@ impl Street {
                 )?;
             }
         }
-        Ok(if count == 2 {
-            0.998 + 0.77 * 0.99
-        } else {
-            0.99
-        })
+        Ok(if count == 2 { 0.998 + 0.77 * 0.99 } else { 0.99 })
     }
 
     /// Reuse the sailmakers' scalloped fabric on the landward edge.
@@ -964,7 +933,7 @@ mod tests {
                 for u in [-0.54, 0.54] {
                     for v in [-0.54, 0.54] {
                         let p = pose.to_matrix().transform_point3(Vec3::new(u, 0., v));
-                        assert!(p.x.abs() < last && p.x.abs() < shade_width(true) * 0.5 - 0.35);
+                        assert!(p.x.abs() < last && p.x.abs() < shade_width(true)*0.5-0.35);
                         assert!(p.z > 0. && p.z < 2.5);
                         near = near.min(p.x.abs());
                     }

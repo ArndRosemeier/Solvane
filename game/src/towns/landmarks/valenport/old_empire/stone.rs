@@ -73,47 +73,19 @@ pub(super) fn drum() -> Masonry {
 
 /// One flat stone: `p` runs bottom left, bottom right, top right, top left;
 /// darker at its foot, as a cut block is under its own edge.
-pub(super) fn flat_stone(
-    mesh: &mut Mesh,
-    p: [Vec3; 4],
-    normals: [Vec3; 2],
-    tint: f32,
-) -> EngineResult<()> {
-    flat_face(
-        mesh,
-        p,
-        normals,
-        Color {
-            r: tint,
-            g: tint,
-            b: tint,
-            a: 1.,
-        },
-    )
+pub(super) fn flat_stone(mesh: &mut Mesh, p: [Vec3; 4], normals: [Vec3; 2], tint: f32) -> EngineResult<()> {
+    flat_face(mesh, p, normals, Color { r: tint, g: tint, b: tint, a: 1. })
 }
 
 /// A flat face in any colour, shaded like [`flat_stone`].
-pub(super) fn flat_face(
-    mesh: &mut Mesh,
-    p: [Vec3; 4],
-    normals: [Vec3; 2],
-    tint: Color,
-) -> EngineResult<()> {
+pub(super) fn flat_face(mesh: &mut Mesh, p: [Vec3; 4], normals: [Vec3; 2], tint: Color) -> EngineResult<()> {
     let mut ids = Vec::with_capacity(4);
     for (i, at) in p.iter().enumerate() {
         let id = mesh.add_point(*at)?;
         // Left and right edges may face differently (a round shaft).
         mesh.set_point_normal(id, normals[usize::from(i == 1 || i == 2)])?;
         let shade = if i < 2 { 0.8 } else { 0.94 };
-        mesh.set_point_color(
-            id,
-            Color {
-                r: tint.r * shade,
-                g: tint.g * shade,
-                b: tint.b * shade,
-                a: 1.,
-            },
-        )?;
+        mesh.set_point_color(id, Color { r: tint.r * shade, g: tint.g * shade, b: tint.b * shade, a: 1. })?;
         ids.push(id);
     }
     let face = (p[1] - p[0]).cross(p[2] - p[0]);
@@ -286,25 +258,11 @@ impl Stonework {
     /// A block `size` across with the middle of its foot at `foot`.
     pub(super) fn ashlar(&mut self, foot: Vec3, size: Vec3, m: &Masonry) -> EngineResult<()> {
         let seed = self.seed();
-        self.near
-            .append_translated(&masonry_box(size, m, seed)?, foot)?;
+        self.near.append_translated(&masonry_box(size, m, seed)?, foot)?;
         // A ruined top stands lower on average than its full height.
         let worn = size - Vec3::Y * (m.ruin * m.course[0] * 0.6).min(size.y * 0.3);
-        coursed_box(
-            &mut self.mid,
-            foot,
-            worn,
-            &mut Courses {
-                m,
-                rng: &mut self.rng,
-            },
-        )?;
-        add_box(
-            &mut self.far,
-            &Mat4::from_translation(foot),
-            worn,
-            far_shade(),
-        )
+        coursed_box(&mut self.mid, foot, worn, &mut Courses { m, rng: &mut self.rng })?;
+        add_box(&mut self.far, &Mat4::from_translation(foot), worn, far_shade())
     }
 
     /// A round arch over an opening `size.x` wide that springs at `spring`
@@ -315,12 +273,7 @@ impl Stonework {
         self.near.append_translated(&arch, spring)?;
         // An arch is few stones and all outline: its ring stays as cut.
         self.mid.append_translated(&arch, spring)?;
-        add_arch(
-            &mut self.far,
-            &Mat4::from_translation(spring),
-            size,
-            far_shade(),
-        )
+        add_arch(&mut self.far, &Mat4::from_translation(spring), size, far_shade())
     }
 
     /// A round shaft standing on `foot`, whole or broken off.
@@ -334,17 +287,10 @@ impl Stonework {
     ) -> EngineResult<()> {
         let seed = self.seed();
         let top = shear.as_ref().map_or(height, |s| (s.low + s.high) * 0.5);
-        let tower = Tower {
-            radius,
-            height,
-            shear,
-        };
+        let tower = Tower { radius, height, shear };
         self.near
             .append_translated(Architecture::tower(&tower, m, seed)?.mesh(), foot)?;
-        let mut courses = Courses {
-            m,
-            rng: &mut self.rng,
-        };
+        let mut courses = Courses { m, rng: &mut self.rng };
         coursed_shaft(&mut self.mid, foot, radius, [height, top], &mut courses)?;
         let middle = foot + Vec3::Y * (top * 0.5);
         let mean = (radius[0] + radius[1]) * 0.5;
@@ -408,26 +354,13 @@ impl Stonework {
 
 /// A fallen block or two at `p` where they came down and nobody carted them
 /// off: tumbled, tipped and half sunk in the turf.
-pub(super) fn tumbled(
-    art: &mut Art,
-    ground: &Ground,
-    p: Vec2,
-    rng: &mut SplitMix64,
-) -> EngineResult<()> {
+pub(super) fn tumbled(art: &mut Art, ground: &Ground, p: Vec2, rng: &mut SplitMix64) -> EngineResult<()> {
     let mut heap = Stonework::new(rng.next_u64() as u32);
     let big = Vec3::new(rng.range(2.6, 4.), rng.range(1.3, 1.8), rng.range(1.7, 2.5));
     heap.ashlar(Vec3::ZERO, big, &cut(0.))?;
     if rng.chance(0.6) {
-        let small = Vec3::new(
-            rng.range(1.4, 2.2),
-            rng.range(0.9, 1.3),
-            rng.range(1.2, 1.8),
-        );
-        heap.ashlar(
-            Vec3::new(rng.range(-0.8, 0.8), big.y - 0.15, rng.range(-0.3, 0.3)),
-            small,
-            &fine(0.),
-        )?;
+        let small = Vec3::new(rng.range(1.4, 2.2), rng.range(0.9, 1.3), rng.range(1.2, 1.8));
+        heap.ashlar(Vec3::new(rng.range(-0.8, 0.8), big.y - 0.15, rng.range(-0.3, 0.3)), small, &fine(0.))?;
     }
     let at = Place {
         pitch_degrees: rng.range(-16., 16.),
@@ -444,11 +377,7 @@ pub(super) fn tumbled(
 /// The old empire's limestone after its centuries: stained, mossed, crusted.
 fn weather(mesh: &mut Mesh) -> EngineResult<()> {
     crate::towns::landmarks::limestone(mesh)?;
-    mesh.set_growth(Growth {
-        moss: 0.5,
-        lichen: 0.7,
-        stains: 1.,
-    })
+    mesh.set_growth(Growth { moss: 0.5, lichen: 0.7, stains: 1. })
 }
 
 /// The figures the empire set on its arches and columns: its legates, consuls
@@ -513,19 +442,13 @@ mod tests {
     fn distant_stone_keeps_the_courses_of_the_cut_blocks() {
         let m = cut(0.);
         let mut rng = SplitMix64::new(3);
-        let mut c = Courses {
-            m: &m,
-            rng: &mut rng,
-        };
+        let mut c = Courses { m: &m, rng: &mut rng };
         let rows = c.rows(26.);
         assert_eq!((rows[0][0], rows[rows.len() - 1][1]), (0., 26.));
         for (i, [y0, y1]) in rows.iter().enumerate() {
             // The last course takes up what is left, never a sliver.
             let h = y1 - y0;
-            assert!(
-                h >= m.course[0] * 0.6 && h <= m.course[1] * 1.6,
-                "course {i}: {h}"
-            );
+            assert!(h >= m.course[0] * 0.6 && h <= m.course[1] * 1.6, "course {i}: {h}");
             assert!(i == 0 || rows[i - 1][1] == *y0);
         }
         let stones = c.stones(23.);
@@ -534,11 +457,7 @@ mod tests {
         // One flat stone per cut block, give or take: a pier of 5 x 26 x 6.6 m.
         let mut mesh = Mesh::new();
         coursed_box(&mut mesh, Vec3::ZERO, Vec3::new(5., 26., 6.6), &mut c).unwrap();
-        assert!(
-            (60..260).contains(&mesh.face_count()),
-            "{}",
-            mesh.face_count()
-        );
+        assert!((60..260).contains(&mesh.face_count()), "{}", mesh.face_count());
         let mut shaft = Mesh::new();
         coursed_shaft(&mut shaft, Vec3::ZERO, [1.9, 1.7], [27., 14.], &mut c).unwrap();
         let rings = shaft.face_count() / ROUND - 1;

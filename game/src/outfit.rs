@@ -17,10 +17,10 @@ pub(crate) mod headwear;
 pub(crate) mod tailored;
 
 use crate::items_look::ItemLooks;
+use engine::AlbedoMap;
 use engine::dress::{DressStyle, Dresser, Layered};
 use engine::glam::Vec4;
 use engine::prelude::*;
-use engine::srgb::{self, Srgb};
 use engine::AlbedoMap;
 use serde::Deserialize;
 use solvane_rules::inventory::Inventory;
@@ -1140,9 +1140,11 @@ mod tests {
         let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let inv = starting_inventory(&rules, "enchanter", 1, PlayerId(0), 1).unwrap();
         let wear = outfit(&rules, &looks, &inv);
-        assert!(["tailored/tunic", "tailored/hose"]
-            .iter()
-            .all(|id| wear.iter().any(|w| w.id == *id)));
+        assert!(
+            ["tailored/tunic", "tailored/hose"]
+                .iter()
+                .all(|id| wear.iter().any(|w| w.id == *id))
+        );
         let limits: BTreeMap<String, [usize; 2]> =
             serde_json::from_str(include_str!("../clipping-baseline.json")).unwrap();
         let mut bad = vec![];
@@ -1232,8 +1234,7 @@ mod tests {
             let from = inv.find(added).unwrap();
             inv.apply(&rules, ItemOp::Equip { from }).unwrap();
         }
-        let base =
-            crate::character::Base::find(solvane_base::repo::game(), "human", Body::M).unwrap();
+        let base = crate::character::Base::find(solvane_base::repo::game(), "human", Body::M).unwrap();
         let look = Look {
             body: Body::M,
             height_m: base.height_m(),

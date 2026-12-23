@@ -32,15 +32,9 @@ impl ItemAction {
     pub fn of(op: &ItemOp) -> Option<Self> {
         match op {
             ItemOp::Move { from, to } if from == to => None,
-            ItemOp::Equip { .. }
-            | ItemOp::Move {
-                to: Loc::Worn(_), ..
-            } => Some(Self::Wear),
+            ItemOp::Equip { .. } | ItemOp::Move { to: Loc::Worn(_), .. } => Some(Self::Wear),
             ItemOp::Move { from, to } | ItemOp::Split { from, to, .. }
-                if from.banked() || to.banked() =>
-            {
-                Some(Self::Bank)
-            }
+                if from.banked() || to.banked() => Some(Self::Bank),
             _ => None,
         }
     }
@@ -501,10 +495,7 @@ impl Host {
             }
         }
         if !taken.is_empty() {
-            self.emit(Event::ItemHandled {
-                who,
-                action: ItemAction::Loot,
-            });
+            self.emit(Event::ItemHandled { who, action: ItemAction::Loot });
             self.emit(Event::Looted {
                 who,
                 corpse,
@@ -586,6 +577,8 @@ mod tests {
     use crate::intent::Intent;
     use solvane_rules::inventory::paperdoll_index;
     use solvane_rules::items::Slot;
+    
+    
 
     use solvane_rules::test_rules as rules;
 
@@ -644,15 +637,7 @@ mod tests {
         assert_eq!(ctx.seeded_pool, ["isolde_pendant"]);
         assert_eq!(ctx.family, "spectral");
         assert_eq!(ctx.lineage.as_deref(), Some("hollowed_dead"));
-        let pendant = r
-            .loot(
-                &LootSource::Seeded {
-                    id: "isolde_pendant",
-                },
-                17,
-            )
-            .and_then(|d| d.one())
-            .unwrap();
+        let pendant = r.loot(&LootSource::Seeded { id: "isolde_pendant" }, 17).and_then(|d| d.one()).unwrap();
         assert_eq!(pendant.aspect.as_deref(), Some("isolde_hush"));
         keep_rewards("lady_isolde", 23);
     }
@@ -702,9 +687,7 @@ mod tests {
             for x in 0..exposed {
                 h.join("Guest", [-(x as f32), 0., 6.], 0.);
             }
-            let boss = h
-                .spawn_mob("baron_aldric_vane", 26, [0.; 3], 0., 0, 0)
-                .unwrap();
+            let boss = h.spawn_mob("baron_aldric_vane", 26, [0.; 3], 0., 0, 0).unwrap();
             h.fight.enable_events();
             h.fight.set_controlled(boss, true);
             h.fight.revive(boss, 0.5);
@@ -726,16 +709,8 @@ mod tests {
             let mut buffs = 0;
             for event in h.fight.take_events() {
                 match event {
-                    FightEvent::Hit {
-                        target,
-                        cause: Cause::Ability(id),
-                        ..
-                    }
-                    | FightEvent::Missed {
-                        target,
-                        cause: Cause::Ability(id),
-                        ..
-                    } if id == flare => {
+                    FightEvent::Hit { target, cause: Cause::Ability(id), .. }
+                    | FightEvent::Missed { target, cause: Cause::Ability(id), .. } if id == flare => {
                         assert_ne!(target, mark);
                         rolls += 1;
                     }
@@ -786,15 +761,7 @@ mod tests {
 
         let ctx = r.drop_context(id, sheet.level, false).unwrap();
         assert_eq!(ctx.seeded_pool, ["matron_girdle"]);
-        let girdle = r
-            .loot(
-                &LootSource::Seeded {
-                    id: &ctx.seeded_pool[0],
-                },
-                17,
-            )
-            .and_then(|d| d.one())
-            .unwrap();
+        let girdle = r.loot(&LootSource::Seeded { id: &ctx.seeded_pool[0] }, 17).and_then(|d| d.one()).unwrap();
         assert_eq!(girdle.aspect.as_deref(), Some("matron_suture"));
         let base = r.base(&girdle.base).unwrap();
         assert!(r.classes.keys().all(|c| r.can_use(c, base).unwrap()));
@@ -861,18 +828,7 @@ mod tests {
         let ctx = r.drop_context(id, sheet.level, true).unwrap();
         assert_eq!(ctx.seeded_pool, ["veyn_lantern", "veyn_crozier"]);
         for (i, base) in ["oil_lantern", "staff"].into_iter().enumerate() {
-            assert_eq!(
-                r.loot(
-                    &LootSource::Seeded {
-                        id: &ctx.seeded_pool[i]
-                    },
-                    17
-                )
-                .and_then(|d| d.one())
-                .unwrap()
-                .base,
-                base
-            );
+            assert_eq!(r.loot(&LootSource::Seeded { id: &ctx.seeded_pool[i] }, 17).and_then(|d| d.one()).unwrap().base, base);
         }
         boss_rewards(
             id,
@@ -926,10 +882,7 @@ mod tests {
             .iter()
             .zip(&r.boss(creature).unwrap().relic_templates)
         {
-            let item = r
-                .loot(&LootSource::Seeded { id }, 17)
-                .and_then(|d| d.one())
-                .unwrap();
+            let item = r.loot(&LootSource::Seeded { id }, 17).and_then(|d| d.one()).unwrap();
             assert!(item.name.starts_with(name.as_str()));
             assert!(item.aspect.is_some());
         }
@@ -1069,35 +1022,19 @@ mod tests {
             h.mobs.get_mut(&body).unwrap().underground = true;
             h.reward_kill(body, h.player(friend).unwrap().unit);
             h.fight.lay_dead(body);
-            assert!(
-                crate::item_view::loot(&h, far, &crate::loot_click::LootFrom::Corpse(body))
-                    .is_none()
-            );
+            assert!(crate::item_view::loot(&h, far, &crate::loot_click::LootFrom::Corpse(body)).is_none());
             h.loot(friend, body, None);
             if id == "deep_web" {
-                assert!(h.corpses().any(|(u, c)| u == body
-                    && c.owner == hero
+                assert!(h.corpses().any(|(u, c)| u == body && c.owner == hero
                     && c.things.iter().any(|(t, _)| t.gear().is_some())));
-            } else if h.corpses().any(|(u, c)| {
-                u == body
-                    && c.owner == hero
-                    && c.things
-                        .iter()
-                        .any(|(t, _)| matches!(t, Thing::Goods(g) if g.name == "Spider Silk"))
-            }) {
+            } else if h.corpses().any(|(u, c)| u == body && c.owner == hero &&
+                c.things.iter().any(|(t, _)| matches!(t, Thing::Goods(g) if g.name == "Spider Silk"))) {
                 silk += 1;
             }
-            if crate::item_view::loot(&h, hero, &crate::loot_click::LootFrom::Corpse(body))
-                .is_some()
-            {
+            if crate::item_view::loot(&h, hero, &crate::loot_click::LootFrom::Corpse(body)).is_some() {
                 assert_eq!(LootClick::default().corpse(&h, hero, body), Clicked::Opened);
                 h.loot(hero, body, None);
-                assert!(crate::item_view::loot(
-                    &h,
-                    hero,
-                    &crate::loot_click::LootFrom::Corpse(body)
-                )
-                .is_none());
+                assert!(crate::item_view::loot(&h, hero, &crate::loot_click::LootFrom::Corpse(body)).is_none());
             }
         }
         assert!(silk > 0);
@@ -1140,10 +1077,7 @@ mod tests {
         assert!(sword(&h, away, u).is_none());
         assert!(h.inventory(guest).unwrap().coin() > save.inventory.coin());
         let (_, pile) = h.corpses().find(|(_, c)| c.owner == guest).unwrap();
-        assert!(pile
-            .things
-            .iter()
-            .any(|(t, _)| t.gear().is_some_and(|g| g.seeded.is_none())));
+        assert!(pile.things.iter().any(|(t, _)| t.gear().is_some_and(|g| g.seeded.is_none())));
         // Someone who missed credit cannot take a pile by stepping closer.
         stand(&mut h, away, [0.0; 3]);
         h.loot(away, u, None);
@@ -1511,10 +1445,7 @@ mod tests {
         let mut receipt = 0;
         for e in h.take_events() {
             click.on_event(&e, me);
-            if let Event::Looted {
-                who, corpse, coin, ..
-            } = e.event
-            {
+            if let Event::Looted { who, corpse, coin, .. } = e.event {
                 assert_eq!(who, me);
                 purse += coin;
                 if corpse == bare {
@@ -1537,10 +1468,7 @@ mod tests {
         assert_eq!(click.corpse(&h, me, full), Clicked::Opened);
         click.tick(&h, me);
         assert_eq!(click.corpse_open(), Some(full));
-        assert!(
-            crate::item_view::loot(&h, me, &crate::loot_click::LootFrom::Corpse(full))
-                .is_some_and(|l| !l.things.is_empty())
-        );
+        assert!(crate::item_view::loot(&h, me, &crate::loot_click::LootFrom::Corpse(full)).is_some_and(|l| !l.things.is_empty()));
         stand(&mut h, me, [40.0, 0.0, 0.0]);
         click.tick(&h, me);
         assert_eq!(click.open(), None);

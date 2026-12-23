@@ -7,11 +7,7 @@ use std::process::{Command, ExitCode};
 
 fn main() -> ExitCode {
     let game = match std::env::current_exe() {
-        Ok(me) => me.with_file_name(if cfg!(windows) {
-            "solvane.exe"
-        } else {
-            "solvane"
-        }),
+        Ok(me) => me.with_file_name(if cfg!(windows) { "solvane.exe" } else { "solvane" }),
         Err(e) => {
             eprintln!("solvane-server: cannot find where it is installed: {e}");
             return ExitCode::FAILURE;

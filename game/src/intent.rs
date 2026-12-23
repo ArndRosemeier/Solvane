@@ -128,29 +128,17 @@ pub enum Intent {
     /// (`world.json` bind.home_stone). The host picks both ends.
     HomeStone,
     /// Buy one public opening. Price only guards against a changed quote.
-    OpenPassage {
-        person: String,
-        to: String,
-        price: u64,
-    },
+    OpenPassage { person: String, to: String, price: u64 },
     /// Empty choices request a preview. The host reruns the same conversation
     /// on confirmation, validating both the quest ids and the item indices.
-    Converse {
-        person: String,
-        keyword: Option<String>,
-        choices: Vec<(String, u32)>,
-    },
+    Converse { person: String, keyword: Option<String>, choices: Vec<(String, u32)> },
     /// May only relinquish the host's protection, never request it.
     PortalArrived,
 }
 
 impl Intent {
     pub fn converse(person: &str, keyword: Option<String>) -> Self {
-        Self::Converse {
-            person: person.to_owned(),
-            keyword,
-            choices: vec![],
-        }
+        Self::Converse { person: person.to_owned(), keyword, choices: vec![] }
     }
 }
 

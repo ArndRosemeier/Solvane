@@ -10,15 +10,15 @@
 use crate::host::Event;
 use crate::intent::{Intent, PlayerId};
 use crate::item_view::{rarity_name, rarity_rgb, rune_effect, rune_price};
-use crate::spell_card::{self, PetInfo};
-use crate::spell_text::{ability_details, costs, num, AbilityDetails};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
 use solvane_rules::augments::{is_rune_pick, pick_augment, pick_grade, ranks, AugmentDef, Picks};
-use solvane_rules::data::{Ability, Rarity, Resource};
 use solvane_rules::inventory::{Goods, Inventory, Thing};
+use solvane_rules::data::{Ability, Rarity, Resource};
 use solvane_rules::Rules;
+use crate::spell_card::{self, PetInfo};
+use crate::spell_text::{ability_details, costs, num, AbilityDetails};
 use std::path::{Path, PathBuf};
 
 /// A pool's name in words ("mana", "ley charge").
@@ -59,13 +59,21 @@ pub fn abilities(rules: &Rules, class: &str, level: u32) -> Vec<Ability> {
 }
 
 /// The ability as it would be with `picks` (cast time and costs priced in).
-pub fn with_picks(rules: &Rules, class: &str, ab: &Ability, picks: &[String]) -> Option<Ability> {
+pub fn with_picks(
+    rules: &Rules,
+    class: &str,
+    ab: &Ability,
+    picks: &[String],
+) -> Option<Ability> {
     let main = rules
         .class(class)
         .ok()
         .and_then(|c| c.pools.first())
         .map(|p| p.resource);
-    rules.augmented(class, ab, picks, main).ok().map(|(a, _)| a)
+    rules
+        .augmented(class, ab, picks, main)
+        .ok()
+        .map(|(a, _)| a)
 }
 
 /// The runes in the bags (not the bank), one entry per kind with its count,
@@ -111,12 +119,8 @@ pub fn tray<'r>(
     }
     let mut found = vec![];
     for (pick, in_bags) in picks {
-        let Some(g) = rules.pick_rune(&pick) else {
-            continue;
-        };
-        let Ok(def) = rules.usable_rune(class, &g) else {
-            continue;
-        };
+        let Some(g) = rules.pick_rune(&pick) else { continue };
+        let Ok(def) = rules.usable_rune(class, &g) else { continue };
         if rules.augment_fits(class, ab, &def.id).is_err() {
             continue;
         }
@@ -469,9 +473,9 @@ impl AugmentUi {
                 format!("{} is changed", name(ability))
             }
             Event::AugmentRefused { who, why } if *who == me => why.clone(),
-            Event::RunesMoved {
-                who, back, waiting, ..
-            } if *who == me && !(back.is_empty() && waiting.is_empty()) => {
+            Event::RunesMoved { who, back, waiting, .. }
+                if *who == me && !(back.is_empty() && waiting.is_empty()) =>
+            {
                 let mut t = vec![];
                 if !back.is_empty() {
                     t.push(format!("Back in your bags: {}", back.join(", ")));
@@ -566,7 +570,13 @@ impl AugmentUi {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn screen(&mut self, ui: &SkinUi, v: &BookView, now: f32, out: &mut Vec<Intent>) {
+    fn screen(
+        &mut self,
+        ui: &SkinUi,
+        v: &BookView,
+        now: f32,
+        out: &mut Vec<Intent>,
+    ) {
         let rules = self.rules;
         let size = ui.size();
         let lay = Layout::new(size);
@@ -765,9 +775,9 @@ impl AugmentUi {
             &ab.name,
             "title",
         );
-        let line = new_ab.as_ref().map_or("does not fit".to_string(), |a| {
-            price_line(rules, a, v.level)
-        });
+        let line = new_ab
+            .as_ref()
+            .map_or("does not fit".to_string(), |a| price_line(rules, a, v.level));
         ui.label(
             lay.center + vec2(0.0, lay.orbit + 98.0),
             Align2::CENTER_CENTER,
@@ -912,9 +922,7 @@ impl AugmentUi {
             Rect::from_center_size(pos2(lay.center.x + i * (width + 10.), by), vec2(width, 44.))
         };
         let ready = changed && why.is_none() && valid;
-        let known = v
-            .sheet
-            .is_some_and(|s| s.abilities.iter().any(|a| a.id == ab.id));
+        let known = v.sheet.is_some_and(|s| s.abilities.iter().any(|a| a.id == ab.id));
         if ui
             .button(
                 ("aug-try", ab.id.as_str()),
@@ -929,26 +937,14 @@ impl AugmentUi {
         }
         let apply = button(0.);
         if ui
-            .button(
-                ("aug-apply", ab.id.as_str()),
-                apply,
-                "Apply",
-                ButtonKind::Primary,
-                ready,
-            )
+            .button(("aug-apply", ab.id.as_str()), apply, "Apply", ButtonKind::Primary, ready)
             .clicked
         {
             self.confirm = true;
         }
         let undo = button(1.);
         if ui
-            .button(
-                ("aug-undo", ab.id.as_str()),
-                undo,
-                "Undo",
-                ButtonKind::Normal,
-                changed,
-            )
+            .button(("aug-undo", ab.id.as_str()), undo, "Undo", ButtonKind::Normal, changed)
             .clicked
         {
             self.draft = old.to_vec();
@@ -990,9 +986,7 @@ impl AugmentUi {
             self.ability_card(ui, lay, v, ab, now_ab);
             return;
         };
-        let Ok(d) = rules.augment(pick_augment(&id)) else {
-            return;
-        };
+        let Ok(d) = rules.augment(pick_augment(&id)) else { return };
         if let Some(e) = self.emblem(&id) {
             ui.picture(
                 Rect::from_center_size(pos2(cx, r.min.y + 90.0), vec2(130.0, 130.0)),
@@ -1113,12 +1107,8 @@ impl AugmentUi {
             ab.id,
             self.draft,
             (shown_ab.cast, shown_ab.costs.len()),
-            v.sheet.map(|s| (
-                s.level,
-                s.weapon_dps.to_bits(),
-                s.spell_power.to_bits(),
-                s.attack_power.to_bits()
-            ))
+            v.sheet
+                .map(|s| (s.level, s.weapon_dps.to_bits(), s.spell_power.to_bits(), s.attack_power.to_bits()))
         );
         if self.details.as_ref().is_none_or(|(k, _)| k != &key) {
             let same_ability = self.details.as_ref().is_some_and(|(_, d)| d.id == ab.id);
@@ -1186,11 +1176,7 @@ impl AugmentUi {
         let r = Rect::from_center_size(pos2(size.x * 0.5, 430.0), vec2(820.0, 470.0));
         let title = format!("Change {}?", ab.name);
         if ui
-            .window(
-                Window::titled("aug-confirm", r, &title)
-                    .modal()
-                    .no_close_button(),
-            )
+            .window(Window::titled("aug-confirm", r, &title).modal().no_close_button())
             .closed
         {
             self.confirm = false;
@@ -1343,26 +1329,13 @@ mod tests {
         // Runes take a point like neutral picks.
         let have = r.augment_points("paladin", 10).unwrap() as i64;
         let mut picks = Picks::new();
-        picks.insert(
-            "flash_of_dawn".into(),
-            vec!["hobbling".into(), searing.clone()],
-        );
+        picks.insert("flash_of_dawn".into(), vec!["hobbling".into(), searing.clone()]);
         let free = fits.iter().find(|d| d.price.is_free()).unwrap().id.clone();
         assert_eq!(
-            points_left(
-                r,
-                "paladin",
-                10,
-                &picks,
-                "sun_lance_smite",
-                &[searing.clone(), free]
-            ),
+            points_left(r, "paladin", 10, &picks, "sun_lance_smite", &[searing.clone(), free]),
             have - 4
         );
-        assert_eq!(
-            points_left(r, "paladin", 10, &picks, "flash_of_dawn", &[]),
-            have
-        );
+        assert_eq!(points_left(r, "paladin", 10, &picks, "flash_of_dawn", &[]), have);
         assert_eq!(
             picks_text(r, &[searing.clone(), searing.clone(), "hobbling".into()]),
             format!(
@@ -1387,20 +1360,10 @@ mod tests {
         let other = r.graded_rune(&foreign.id, 10, Rarity::Rare).unwrap();
         let runes = vec![(rare.clone(), 2), (other, 1)];
         let offered = tray(r, "paladin", smite, &runes, &[], &[]);
-        assert!(offered
-            .iter()
-            .filter(|(_, _, n)| n.is_none())
-            .all(|(_, d, _)| d.price.is_free()));
+        assert!(offered.iter().filter(|(_, _, n)| n.is_none()).all(|(_, d, _)| d.price.is_free()));
         let priced: Vec<_> = offered.iter().filter(|(_, _, n)| n.is_some()).collect();
-        assert_eq!(
-            priced.len(),
-            1,
-            "only the paladin's rune, not unlearned ones"
-        );
-        assert_eq!(
-            (priced[0].0.as_str(), priced[0].2),
-            (rare.id.as_str(), Some(2))
-        );
+        assert_eq!(priced.len(), 1, "only the paladin's rune, not unlearned ones");
+        assert_eq!((priced[0].0.as_str(), priced[0].2), (rare.id.as_str(), Some(2)));
         // One in the draft leaves one; one set before counts as there.
         let draft = vec![rare.id.clone()];
         let left = |old: &[String], draft: &[String]| {

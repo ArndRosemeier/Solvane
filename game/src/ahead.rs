@@ -130,11 +130,7 @@ fn dress(
     wonders: &WondersFile,
 ) -> EngineResult<Job<EngineResult<(PreparedCamps, DressingBatch)>>> {
     let map = land.continent.clone();
-    let BuiltSites {
-        dungeon_looks,
-        camp_plans,
-        ..
-    } = &land.built;
+    let BuiltSites { dungeon_looks, camp_plans, .. } = &land.built;
     let (looks, camps) = (dungeon_looks.clone(), camp_plans.clone());
     let wonders = wonders.clone();
     Job::start("entry dressing", move || {

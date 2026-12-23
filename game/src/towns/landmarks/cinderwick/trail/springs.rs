@@ -30,17 +30,7 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
         let top = v(x, level, z);
         levels.push(top);
         let floor = low - 0.64;
-        pool(
-            &mut rock,
-            &mut water,
-            &mut spray,
-            &mut still,
-            s.at.position,
-            top,
-            r,
-            floor,
-            down,
-        )?;
+        pool(&mut rock, &mut water, &mut spray, &mut still, s.at.position, top, r, floor, down)?;
         for i in 0..4 {
             s.art.solid(
                 s.place(v(x, (level + low - 0.64) * 0.5, z))
@@ -158,9 +148,7 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
     Ok(())
 }
 
-fn axis(a: f32) -> Vec3 {
-    v(a.cos(), 0., a.sin())
-}
+fn axis(a: f32) -> Vec3 { v(a.cos(), 0., a.sin()) }
 
 fn profile(top: Vec3, r: f32, a: f32) -> (f32, f32) {
     let seed = top.x;
@@ -439,38 +427,16 @@ mod tests {
         let (mut rock, mut veil, mut spray, mut still) = (Mesh::new(), Mesh::new(), vec![], vec![]);
         let origin = v(100., 5., -40.);
         let (top, lower) = (v(0., 1.2, 0.), v(0., 0.3, -5.));
-        pool(
-            &mut rock,
-            &mut veil,
-            &mut spray,
-            &mut still,
-            origin,
-            top,
-            2.,
-            -0.5,
-            Some(lower),
-        )
-        .unwrap();
-        let [water] = &still[..] else {
-            panic!("one pool, one water")
-        };
+        pool(&mut rock, &mut veil, &mut spray, &mut still, origin, top, 2., -0.5, Some(lower))
+            .unwrap();
+        let [water] = &still[..] else { panic!("one pool, one water") };
         let c = origin + top;
         assert_eq!(water.level(), c.y);
         let deep = water.depth_at(c.x, c.z);
-        assert!(
-            deep.is_some_and(|d| (d - BED).abs() < 0.02),
-            "the bed: {deep:?}"
-        );
-        assert_eq!(
-            water.surface_at(c.x, c.z + 1.2),
-            Some(c.y),
-            "short of the rim"
-        );
+        assert!(deep.is_some_and(|d| (d - BED).abs() < 0.02), "the bed: {deep:?}");
+        assert_eq!(water.surface_at(c.x, c.z + 1.2), Some(c.y), "short of the rim");
         assert_eq!(water.surface_at(c.x + 3., c.z), None, "past the crest");
-        assert!(
-            veil.point_count() > 0 && spray.len() == 2,
-            "the outlet still falls"
-        );
+        assert!(veil.point_count() > 0 && spray.len() == 2, "the outlet still falls");
     }
 
     #[test]

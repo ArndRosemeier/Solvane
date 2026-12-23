@@ -36,8 +36,7 @@ impl Skins {
     pub fn get() -> &'static Skins {
         static ALL: OnceLock<Skins> = OnceLock::new();
         ALL.get_or_init(|| {
-            serde_json::from_str(include_str!("../../../data/looks/skins.json"))
-                .expect("skins.json")
+            serde_json::from_str(include_str!("../../../data/looks/skins.json")).expect("skins.json")
         })
     }
 
@@ -69,19 +68,13 @@ impl Skins {
 
 fn files(peoples: &Path, id: &str) -> [PathBuf; 2] {
     let dir = peoples.with_file_name("skins");
-    [
-        dir.join(format!("{id}.webp")),
-        dir.join(format!("{id}_n.webp")),
-    ]
+    [dir.join(format!("{id}.webp")), dir.join(format!("{id}_n.webp"))]
 }
 
 /// Every file the skins and the bases' own need.
 pub(super) fn needed(peoples: &Path, own: impl Iterator<Item = String>) -> Vec<PathBuf> {
     let skins = Skins::get();
-    let offered = [Body::F, Body::M]
-        .into_iter()
-        .flat_map(|b| skins.offered(b))
-        .map(str::to_string);
+    let offered = [Body::F, Body::M].into_iter().flat_map(|b| skins.offered(b)).map(str::to_string);
     let all: std::collections::BTreeSet<String> = offered.chain(own).collect();
     all.iter().flat_map(|id| files(peoples, id)).collect()
 }
@@ -104,10 +97,7 @@ fn scan(peoples: &Path, id: &str) -> EngineResult<Scan> {
         let picture = image::open(path)
             .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
         if (picture.width() as usize, picture.height() as usize) != (wide, SIDE) {
-            return Err(EngineError::InvalidValue(format!(
-                "{}: not {wide} x {SIDE}",
-                path.display()
-            )));
+            return Err(EngineError::InvalidValue(format!("{}: not {wide} x {SIDE}", path.display())));
         }
         Ok(picture)
     };
@@ -159,13 +149,8 @@ pub(super) fn wear(model: &mut AnimatedModel, base: &Base, id: &str) -> EngineRe
     if id.is_empty() || id == own {
         return Ok(());
     }
-    if ![Body::F, Body::M]
-        .iter()
-        .any(|b| Skins::get().offered(*b).any(|s| s == id))
-    {
-        return Err(EngineError::InvalidValue(format!(
-            "data/looks/skins.json has no skin {id:?}"
-        )));
+    if ![Body::F, Body::M].iter().any(|b| Skins::get().offered(*b).any(|s| s == id)) {
+        return Err(EngineError::InvalidValue(format!("data/looks/skins.json has no skin {id:?}")));
     }
     let peoples = base.dir.parent().unwrap_or(&base.dir);
     let (new, mut old) = (scan(peoples, id)?, scan(peoples, own)?);
@@ -225,9 +210,8 @@ mod tests {
             assert_eq!(once.len(), all.len());
             assert!(skins.crowd <= skins.of(body).young.len());
             let mut dice = Rng::raw(5);
-            let few: std::collections::BTreeSet<String> = (0..200)
-                .map(|_| skins.roll(body, true, &mut dice))
-                .collect();
+            let few: std::collections::BTreeSet<String> =
+                (0..200).map(|_| skins.roll(body, true, &mut dice)).collect();
             assert_eq!(few.len(), skins.crowd, "a crowd shares its skins");
         }
         // A sparse checkout has no MetaHuman files.
@@ -244,11 +228,7 @@ mod tests {
         let root = Path::new(solvane_base::repo::game());
         for base in Base::all(root).unwrap().values() {
             let raw = base.model().unwrap();
-            let body = if base.look.body == "f" {
-                Body::F
-            } else {
-                Body::M
-            };
+            let body = if base.look.body == "f" { Body::F } else { Body::M };
             for id in Skins::get().offered(body) {
                 wear(&mut raw.clone(), base, id).unwrap();
             }

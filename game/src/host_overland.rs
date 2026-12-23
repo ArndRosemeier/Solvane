@@ -130,7 +130,10 @@ impl OverlandStreamer {
         if host.is_mirror() {
             return Ok(0);
         }
-        let players: Vec<[f32; 3]> = host.population_players().map(|(_, p)| p.feet).collect();
+        let players: Vec<[f32; 3]> = host
+            .population_players()
+            .map(|(_, p)| p.feet)
+            .collect();
         self.sync_with_players(host, &players, max_new_cells)
     }
 
@@ -195,14 +198,19 @@ impl OverlandStreamer {
                         let camps = planned
                             .into_iter()
                             .filter_map(|p| {
-                                camp_from_planned(p, &continent, planner.guidelines().life(), rules)
-                                    .and_then(|camp| worker.prepare(camp))
-                                    .map_err(|e| {
-                                        crate::gnote!(
-                                            "population: skipped overland camp in ({x}, {z}): {e}"
-                                        )
-                                    })
-                                    .ok()
+                                camp_from_planned(
+                                    p,
+                                    &continent,
+                                    planner.guidelines().life(),
+                                    rules,
+                                )
+                                .and_then(|camp| worker.prepare(camp))
+                                .map_err(|e| {
+                                    crate::gnote!(
+                                        "population: skipped overland camp in ({x}, {z}): {e}"
+                                    )
+                                })
+                                .ok()
                             })
                             .collect();
                         ((x, z), camps)
@@ -321,7 +329,7 @@ mod tests {
     use solvane_base::flat;
     use solvane_rules::save::WorldSave;
     use solvane_rules::Rules;
-
+    
     use std::sync::OnceLock;
 
     struct OpenMeadow;

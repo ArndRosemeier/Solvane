@@ -52,22 +52,14 @@ fn veridia() -> &'static Veridia {
             n.door = [n.door[0] + off[0], 0.0, n.door[2] + off[1]];
         }
         let books = Books::of(&map, Arc::new(quests)).unwrap();
-        Veridia {
-            map: Arc::new(map),
-            books,
-            nodes,
-        }
+        Veridia { map: Arc::new(map), books, nodes }
     })
 }
 
 /// Every named person, a few steps apart in two rows along the party's way.
 fn people() -> impl Iterator<Item = (&'static str, [f32; 3])> {
-    (veridia().books.quests.file.people.iter().enumerate()).map(|(i, p)| {
-        (
-            p.id.as_str(),
-            [(i / 2) as f32 * 4.0, 0.0, (i % 2) as f32 * 6.0 - 3.0],
-        )
-    })
+    (veridia().books.quests.file.people.iter().enumerate())
+        .map(|(i, p)| (p.id.as_str(), [(i / 2) as f32 * 4.0, 0.0, (i % 2) as f32 * 6.0 - 3.0]))
 }
 
 /// What the game gives a host's world and a guest's copy alike.
@@ -85,9 +77,7 @@ fn open_ground() -> Host {
 }
 
 fn env(name: &str, usual: u64) -> u64 {
-    std::env::var(name).map_or(usual, |v| {
-        v.parse().unwrap_or_else(|e| panic!("{name}={v}: {e}"))
-    })
+    std::env::var(name).map_or(usual, |v| v.parse().unwrap_or_else(|e| panic!("{name}={v}: {e}")))
 }
 
 fn below(rng: &mut SplitMix64, n: usize) -> usize {
@@ -148,10 +138,7 @@ fn bestiary() -> Vec<(String, u32)> {
 fn camps(rng: &mut SplitMix64, host: &mut Host) {
     let all = bestiary();
     for n in 0..14 {
-        let at = [
-            below(rng, 700) as f32 - 100.0,
-            below(rng, 160) as f32 - 80.0,
-        ];
+        let at = [below(rng, 700) as f32 - 100.0, below(rng, 160) as f32 - 80.0];
         let mobs: Vec<CampMob> = (0..1 + below(rng, 4))
             .map(|i| {
                 let (creature, level) = pick(rng, &all).unwrap().clone();
@@ -161,21 +148,14 @@ fn camps(rng: &mut SplitMix64, host: &mut Host) {
                 .unwrap()
             })
             .collect();
-        let looks = vec![
-            LifeLook {
-                can: vec![],
-                walk_mps: 1.4
-            };
-            mobs.len()
-        ];
+        let looks = vec![LifeLook { can: vec![], walk_mps: 1.4 }; mobs.len()];
         let mut camp: Camp = serde_json::from_value(serde_json::json!({
             "id": format!("fuzz_{n}"), "name": format!("Camp {n}"), "at": at, "mobs": [],
         }))
         .unwrap();
         camp.mobs = mobs;
         camp.sleeps = true;
-        host.register_sleepy_camp(camp, None, looks, |_, _, _| Ok(0.0))
-            .unwrap();
+        host.register_sleepy_camp(camp, None, looks, |_, _, _| Ok(0.0)).unwrap();
     }
 }
 
@@ -192,9 +172,8 @@ fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
     let r = rules();
     let p = host.player(who).unwrap();
     let book = &veridia().books.quests;
-    let known: Vec<String> = (host.fight().unit(p.unit).sheet().abilities.iter())
-        .map(|a| a.id.clone())
-        .collect();
+    let known: Vec<String> =
+        (host.fight().unit(p.unit).sheet().abilities.iter()).map(|a| a.id.clone()).collect();
     let quests: Vec<&str> = book.file.quests.iter().map(|q| q.id.as_str()).collect();
     // Someone who can do it, near; else to one of them first.
     let what = below(rng, 24);
@@ -211,17 +190,10 @@ fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
         })
         .collect();
     let near = |at: &[f32; 3]| (at[0] - p.feet[0]).hypot(at[2] - p.feet[2]) < 4.5;
-    let here: Vec<&str> = able
-        .iter()
-        .filter(|(_, at)| near(at))
-        .map(|(id, _)| *id)
-        .collect();
+    let here: Vec<&str> = able.iter().filter(|(_, at)| near(at)).map(|(id, _)| *id).collect();
     let Some(person) = pick(rng, &here).copied() else {
         let (_, at) = pick(rng, &able).unwrap();
-        return Intent::Cheat(Cheat::PutAt {
-            feet: [at[0], 0.0, at[2] + 2.0],
-            yaw_deg: 0.0,
-        });
+        return Intent::Cheat(Cheat::PutAt { feet: [at[0], 0.0, at[2] + 2.0], yaw_deg: 0.0 });
     };
     let np = book.person(person).unwrap();
     let person = person.to_string();
@@ -241,13 +213,7 @@ fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
             Intent::AcceptQuest(pick(rng, &own).or(pick(rng, &quests)).unwrap().to_string())
         }
         7 => Intent::AbandonQuest(
-            p.kit
-                .quests
-                .active
-                .keys()
-                .next()
-                .cloned()
-                .unwrap_or_else(|| quests[0].into()),
+            p.kit.quests.active.keys().next().cloned().unwrap_or_else(|| quests[0].into()),
         ),
         8 | 9 => {
             // Everything that can be handed in to them now.
@@ -255,51 +221,24 @@ fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
                 .filter(|q| p.kit.quests.active.contains_key(&q.id) && below(rng, 2) == 0)
                 .map(|q| (q.id.clone(), 0))
                 .collect();
-            Intent::Converse {
-                person,
-                keyword: None,
-                choices,
-            }
+            Intent::Converse { person, keyword: None, choices }
         }
         10..=13 => Intent::Trade(match below(rng, 5) {
-            0 | 1 => TradeOp::Buy {
-                vendor,
-                ware: below(rng, 12) as u32,
-                count: 1,
-            },
-            2 => TradeOp::Sell {
-                vendor,
-                from: places(rng, host, who),
-                count: 1,
-            },
+            0 | 1 => TradeOp::Buy { vendor, ware: below(rng, 12) as u32, count: 1 },
+            2 => TradeOp::Sell { vendor, from: places(rng, host, who), count: 1 },
             3 => TradeOp::BuyBack { vendor, index: 0 },
             _ => TradeOp::Repair { vendor, at: None },
         }),
         14 | 15 => {
             let desk = host.desk(who, &person).map_or(vec![], |d| d.offers);
             let offer = pick(rng, &desk).map_or(Offer::Room, |o| o.offer);
-            let class: Vec<&String> = r.classes[&p.kit.class]
-                .abilities
-                .iter()
-                .map(|a| &a.id)
-                .collect();
+            let class: Vec<&String> =
+                r.classes[&p.kit.class].abilities.iter().map(|a| &a.id).collect();
             let ability = (offer == Offer::Train).then(|| pick(rng, &class).unwrap().to_string());
-            Intent::Service(ServiceOp {
-                person,
-                offer,
-                ability,
-            })
+            Intent::Service(ServiceOp { person, offer, ability })
         }
-        16 => match host
-            .desk(who, &person)
-            .ok()
-            .and_then(|d| d.passages.into_iter().next())
-        {
-            Some(g) => Intent::OpenPassage {
-                person,
-                to: g.to,
-                price: g.price,
-            },
+        16 => match host.desk(who, &person).ok().and_then(|d| d.passages.into_iter().next()) {
+            Some(g) => Intent::OpenPassage { person, to: g.to, price: g.price },
             None => Intent::HomeStone,
         },
         17 => Intent::Ride,
@@ -309,12 +248,7 @@ fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
         },
         19 => Intent::Illusion {
             ability: pick(rng, &known).unwrap().clone(),
-            people: r
-                .races
-                .keys()
-                .nth(below(rng, r.races.len()))
-                .unwrap()
-                .clone(),
+            people: r.races.keys().nth(below(rng, r.races.len())).unwrap().clone(),
         },
         20 => {
             let on = host.fight().unit(p.unit).status_ids();
@@ -322,17 +256,10 @@ fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
         }
         21 => {
             let all: Vec<&String> = r.augments.augments.iter().map(|a| &a.id).collect();
-            let picks = (0..below(rng, 3))
-                .map(|_| pick(rng, &all).unwrap().to_string())
-                .collect();
-            Intent::Augment {
-                ability: pick(rng, &known).unwrap().clone(),
-                picks,
-            }
+            let picks = (0..below(rng, 3)).map(|_| pick(rng, &all).unwrap().to_string()).collect();
+            Intent::Augment { ability: pick(rng, &known).unwrap().clone(), picks }
         }
-        22 => Intent::Scribe {
-            from: places(rng, host, who),
-        },
+        22 => Intent::Scribe { from: places(rng, host, who) },
         _ => Intent::PartyChat("Over here".into()),
     }
 }
@@ -344,14 +271,9 @@ fn intent(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
         .filter(|(_, u)| u.alive() && (u.pos()[0] - p.feet[0]).hypot(u.pos()[2] - p.feet[2]) < 40.0)
         .map(|(i, _)| i as u32)
         .collect();
-    let known: Vec<String> = (host.fight().unit(p.unit).sheet().abilities.iter())
-        .map(|a| a.id.clone())
-        .collect();
-    let others: Vec<PlayerId> = host
-        .players()
-        .map(|(w, _)| w)
-        .filter(|w| *w != who)
-        .collect();
+    let known: Vec<String> =
+        (host.fight().unit(p.unit).sheet().abilities.iter()).map(|a| a.id.clone()).collect();
+    let others: Vec<PlayerId> = host.players().map(|(w, _)| w).filter(|w| *w != who).collect();
     if p.dead_since.is_some() && below(rng, 2) == 0 {
         return Intent::Release;
     }
@@ -370,10 +292,7 @@ fn intent(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
             ][below(rng, 4)],
         ),
         67..=72 => match host.corpses().find(|(_, c)| c.owner == who) {
-            Some((u, _)) => Intent::Loot {
-                corpse: u as u32,
-                index: None,
-            },
+            Some((u, _)) => Intent::Loot { corpse: u as u32, index: None },
             None => Intent::StopCast,
         },
         73..=79 => {
@@ -382,19 +301,14 @@ fn intent(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
                 0 => ItemOp::Move { from, to },
                 1 => ItemOp::Split { from, count: 1, to },
                 2 => ItemOp::Destroy { from },
-                3 => ItemOp::Unequip {
-                    slot: below(rng, 19) as u8,
-                },
+                3 => ItemOp::Unequip { slot: below(rng, 19) as u8 },
                 _ => ItemOp::Equip { from },
             })
         }
         80..=85 => Intent::Exchange(match below(rng, 6) {
             0 => pick(rng, &others).map_or(ExchangeOp::Cancel, |w| ExchangeOp::Ask { with: *w }),
             1 => ExchangeOp::Answer { accept: true },
-            2 => ExchangeOp::Put {
-                from: places(rng, host, who),
-                count: 1,
-            },
+            2 => ExchangeOp::Put { from: places(rng, host, who), count: 1 },
             3 => ExchangeOp::Coin(5),
             _ => ExchangeOp::Accept(true),
         }),
@@ -410,14 +324,9 @@ fn intent(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
             yaw_deg: 90.0,
         }),
         96 => pick(rng, &bestiary()).map_or(Intent::StopCast, |(c, l)| {
-            Intent::Cheat(Cheat::Spawn {
-                creature: c.clone(),
-                level: *l,
-            })
+            Intent::Cheat(Cheat::Spawn { creature: c.clone(), level: *l })
         }),
-        _ => Intent::Face {
-            yaw_deg: below(rng, 360) as f32,
-        },
+        _ => Intent::Face { yaw_deg: below(rng, 360) as f32 },
     }
 }
 
@@ -431,30 +340,19 @@ fn walk(rng: &mut SplitMix64, host: &mut Host) {
             continue;
         }
         let step = if below(rng, 3) == 0 { 0.3 } else { 0.0 };
-        let feet = order.and_then(|o| o.teleport).unwrap_or([
-            p.feet[0] + step * (1.0 - 2.0 * (below(rng, 5) == 0) as u8 as f32),
-            0.0,
-            p.feet[2],
-        ]);
+        let feet = order
+            .and_then(|o| o.teleport)
+            .unwrap_or([p.feet[0] + step * (1.0 - 2.0 * (below(rng, 5) == 0) as u8 as f32), 0.0, p.feet[2]]);
         host.report_motion(
             who,
-            Motion {
-                feet,
-                grounded: true,
-                velocity: [step * 20.0, 0.0, 0.0],
-                ..Default::default()
-            },
+            Motion { feet, grounded: true, velocity: [step * 20.0, 0.0, 0.0], ..Default::default() },
         );
     }
     let units: Vec<usize> = host.mobs().map(|m| m.unit).collect();
     for u in units {
         if let Some(o) = host.mob_order(u, 0.05) {
             let m = host.mob(u).unwrap().feet;
-            let to = [
-                m[0] + o.velocity[0] * 0.05,
-                m[1],
-                m[2] + o.velocity[2] * 0.05,
-            ];
+            let to = [m[0] + o.velocity[0] * 0.05, m[1], m[2] + o.velocity[2] * 0.05];
             host.report_mob(u, o.teleport.unwrap_or(to), false);
         }
     }
@@ -468,12 +366,7 @@ fn differ(at: &str, a: &serde_json::Value, b: &serde_json::Value, out: &mut Vec<
             let keys: std::collections::BTreeSet<_> = x.keys().chain(y.keys()).collect();
             for k in keys {
                 let none = serde_json::Value::Null;
-                differ(
-                    &format!("{at}.{k}"),
-                    x.get(k).unwrap_or(&none),
-                    y.get(k).unwrap_or(&none),
-                    out,
-                );
+                differ(&format!("{at}.{k}"), x.get(k).unwrap_or(&none), y.get(k).unwrap_or(&none), out);
             }
         }
         (Array(x), Array(y)) if x.len() == y.len() => {
@@ -499,20 +392,12 @@ fn snap_of(host: &Host) -> WorldSnap {
 /// What the wire makes of a value.
 fn wired<T: serde::Serialize + serde::de::DeserializeOwned>(what: &str, v: &T) -> T {
     let bytes = serde_json::to_vec(v).unwrap();
-    serde_json::from_slice(&bytes)
-        .unwrap_or_else(|e| panic!("{what} does not come back off the wire: {e}"))
+    serde_json::from_slice(&bytes).unwrap_or_else(|e| panic!("{what} does not come back off the wire: {e}"))
 }
 
 fn copy_of(snap: &WorldSnap, me: PlayerId) -> Host {
-    let copy = Host::from_snapshot(
-        rules(),
-        OpenGround,
-        "Downs",
-        vec![],
-        None,
-        &wired("a snapshot", snap),
-        me,
-    );
+    let copy =
+        Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &wired("a snapshot", snap), me);
     furnished(copy.unwrap_or_else(|e| panic!("a copy for {me:?}: {e}")))
 }
 
@@ -521,13 +406,7 @@ fn copy_of(snap: &WorldSnap, me: PlayerId) -> Host {
 fn facts(host: &Host, now: f32, sees: &dyn Fn(usize) -> bool) -> serde_json::Value {
     let s = snap_of(host);
     let mut units = serde_json::Map::new();
-    for (u, (b, m)) in s
-        .born
-        .iter()
-        .zip(&s.units)
-        .enumerate()
-        .filter(|(u, _)| sees(*u))
-    {
+    for (u, (b, m)) in s.born.iter().zip(&s.units).enumerate().filter(|(u, _)| sees(*u)) {
         let mut born = serde_json::to_value(b).unwrap();
         let mut fight = serde_json::to_value(m).unwrap();
         // Places travel on their own, eased; a sleeping patrol's home is not sent.
@@ -552,10 +431,7 @@ fn facts(host: &Host, now: f32, sees: &dyn Fn(usize) -> bool) -> serde_json::Val
         if let Some(mob) = born.pointer_mut("/Mob/mob").and_then(|m| m.as_object_mut()) {
             mob.retain(|k, _| !k.starts_with("home"));
         }
-        units.insert(
-            u.to_string(),
-            serde_json::json!({ "born": born, "fight": fight }),
-        );
+        units.insert(u.to_string(), serde_json::json!({ "born": born, "fight": fight }));
     }
     let corpses: Vec<_> = s.corpses.iter().filter(|(u, _)| sees(*u)).collect();
     // The tables of the vendors by the party's way, as laid out for a customer.
@@ -567,40 +443,20 @@ fn facts(host: &Host, now: f32, sees: &dyn Fn(usize) -> bool) -> serde_json::Val
 fn same(what: &str, host: &Host, copy: &Host, sees: &dyn Fn(usize) -> bool) {
     let mut out = vec![];
     let now = host.fight().time();
-    differ(
-        "",
-        &facts(host, now, sees),
-        &facts(copy, now, sees),
-        &mut out,
-    );
-    assert!(
-        out.is_empty(),
-        "{what} differs from the host (host / copy):\n{}",
-        out.join("\n")
-    );
+    differ("", &facts(host, now, sees), &facts(copy, now, sees), &mut out);
+    assert!(out.is_empty(), "{what} differs from the host (host / copy):\n{}", out.join("\n"));
 }
 
 /// A character saved, loaded into a new world and saved again is the same.
 fn save_and_load(host: &Host, who: PlayerId, base: &CharacterSave) {
     let save = |h: &Host, w, from: &CharacterSave| {
-        h.character_save(
-            w,
-            from,
-            "Veridia",
-            "veridia",
-            1.0,
-            solvane_rules::save::now_s(),
-            BUILD,
-        )
-        .unwrap()
+        h.character_save(w, from, "Veridia", "veridia", 1.0, solvane_rules::save::now_s(), BUILD).unwrap()
     };
     let once = save(host, who, base);
     let read: CharacterSave = wired("a character", &once);
     let mut h = open_ground();
     let feet = once.place.as_ref().unwrap().feet;
-    let me = h
-        .join_saved_as(who, &read, feet, 0.0)
-        .unwrap_or_else(|e| panic!("{} cannot come back: {e}", once.name));
+    let me = h.join_saved_as(who, &read, feet, 0.0).unwrap_or_else(|e| panic!("{} cannot come back: {e}", once.name));
     let twice = save(&h, me, &read);
     let mut out = vec![];
     let json = |c: &CharacterSave| {
@@ -614,16 +470,9 @@ fn save_and_load(host: &Host, who: PlayerId, base: &CharacterSave) {
     // A stone in another world is recalled on arrival: this one is the same world by name only.
     // A bind point is a place without a facing.
     out.retain(|l| {
-        !["gravestone", ".coin", ".debt", ".bind.yaw_deg"]
-            .iter()
-            .any(|k| l.contains(k))
+        !["gravestone", ".coin", ".debt", ".bind.yaw_deg"].iter().any(|k| l.contains(k))
     });
-    assert!(
-        out.is_empty(),
-        "{} changed by saving and loading:\n{}",
-        once.name,
-        out.join("\n")
-    );
+    assert!(out.is_empty(), "{} changed by saving and loading:\n{}", once.name, out.join("\n"));
 }
 
 struct Party {
@@ -644,9 +493,7 @@ impl Party {
 
     fn join(&mut self, seat: u8) {
         let at = [seat as f32 * 1.5, 0.0, 0.0];
-        self.host
-            .join_saved_as(PlayerId(seat), &self.saves[seat as usize], at, 90.0)
-            .unwrap();
+        self.host.join_saved_as(PlayerId(seat), &self.saves[seat as usize], at, 90.0).unwrap();
     }
 
     fn act(&mut self) {
@@ -677,16 +524,10 @@ fn relay(seed: u64, ticks: u64) {
         p.host.tick();
         let events = p.host.take_events();
         let tick = wired("a tick", &net.tick(&p.host, &events, CLOCK_S));
-        copy.apply_tick(&tick, me)
-            .unwrap_or_else(|e| panic!("tick {t}: {e}"));
+        copy.apply_tick(&tick, me).unwrap_or_else(|e| panic!("tick {t}: {e}"));
         copy.take_events();
         if p.host.tick_count() % 5 == 0 {
-            same(
-                &format!("tick {t}: the relay guest's copy"),
-                &p.host,
-                &copy,
-                &|_| true,
-            );
+            same(&format!("tick {t}: the relay guest's copy"), &p.host, &copy, &|_| true);
         }
         if t % 97 == 0 {
             let late = copy_of(&snap_of(&p.host), me);
@@ -696,9 +537,7 @@ fn relay(seed: u64, ticks: u64) {
             for s in 0..3 {
                 save_and_load(&p.host, PlayerId(s), &p.saves[s as usize]);
             }
-            let w = p
-                .host
-                .world_save(WorldSave::new("Veridia", BUILD, 0), CLOCK_S, 0, BUILD);
+            let w = p.host.world_save(WorldSave::new("Veridia", BUILD, 0), CLOCK_S, 0, BUILD);
             let w: WorldSave = wired("a world", &w);
             open_ground().restore_world(&w);
         }
@@ -710,8 +549,7 @@ fn direct(seed: u64, ticks: u64) {
     let mut p = Party::new(seed);
     p.join(0);
     let mut seats = Seats::default();
-    let mut server: Server<Solvane, ServerEnd> =
-        Server::new(memory::network(), Settings::new(BUILD));
+    let mut server: Server<Solvane, ServerEnd> = Server::new(memory::network(), Settings::new(BUILD));
     let mut views: Vec<View<Solvane, ClientEnd>> = (1..3)
         .map(|s| {
             let c = p.saves[s].clone();
@@ -752,12 +590,7 @@ fn direct(seed: u64, ticks: u64) {
             }
             if let Some(c) = copy.as_ref().filter(|_| t % 5 == 0) {
                 let sees = |u: usize| v.unit(solvane_server::UnitId(u as u32)).is_some();
-                same(
-                    &format!("tick {t}: the copy of guest {}", me.0),
-                    &p.host,
-                    c,
-                    &sees,
-                );
+                same(&format!("tick {t}: the copy of guest {}", me.0), &p.host, c, &sees);
             }
         }
     }
@@ -776,9 +609,7 @@ fn every_seed(what: &str, run: fn(u64, u64)) {
     std::thread::scope(|scope| {
         for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
             scope.spawn(|| loop {
-                let Some(seed) = next.lock().unwrap().next() else {
-                    break;
-                };
+                let Some(seed) = next.lock().unwrap().next() else { break };
                 if std::panic::catch_unwind(|| run(seed, ticks)).is_err() {
                     eprintln!("^^^ {what}: FUZZ_SEED={seed}\n");
                     bad.lock().unwrap().push(seed);
@@ -787,10 +618,7 @@ fn every_seed(what: &str, run: fn(u64, u64)) {
         }
     });
     let bad = bad.into_inner().unwrap();
-    assert!(
-        bad.is_empty(),
-        "{what}: seeds {bad:?} failed (play one again with FUZZ_SEED=<n>)"
-    );
+    assert!(bad.is_empty(), "{what}: seeds {bad:?} failed (play one again with FUZZ_SEED=<n>)");
 }
 
 #[test]

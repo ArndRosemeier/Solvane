@@ -177,14 +177,7 @@ pub const HOME_STONE_ICON: &str = "icons/items/home_stone.webp";
 /// Columns and cell size of a grid of `n` cells that fits `w` × `h`: at
 /// least `min_cols` columns, cells at most `max_cell`, as large as fit. More
 /// bags make more columns of smaller cells rather than running off the window.
-pub fn fit_grid(
-    n: usize,
-    w: f32,
-    h: f32,
-    gap: f32,
-    min_cols: usize,
-    max_cell: f32,
-) -> (usize, f32) {
+pub fn fit_grid(n: usize, w: f32, h: f32, gap: f32, min_cols: usize, max_cell: f32) -> (usize, f32) {
     let size = |cols: usize| {
         let rows = n.div_ceil(cols).max(1) as f32;
         ((w - gap * (cols - 1) as f32) / cols as f32)
@@ -192,16 +185,9 @@ pub fn fit_grid(
             .min(max_cell)
     };
     let min_cols = min_cols.max(1);
-    let (cols, cell) =
-        (min_cols..=n.max(min_cols))
-            .map(|c| (c, size(c)))
-            .fold((min_cols, f32::MIN), |best, c| {
-                if c.1 > best.1 + 0.01 {
-                    c
-                } else {
-                    best
-                }
-            });
+    let (cols, cell) = (min_cols..=n.max(min_cols))
+        .map(|c| (c, size(c)))
+        .fold((min_cols, f32::MIN), |best, c| if c.1 > best.1 + 0.01 { c } else { best });
     (cols, cell.max(20.0))
 }
 
@@ -371,19 +357,10 @@ fn compare(rules: &Rules, item: &Item, pieces: [Option<&Item>; 2], out: &mut Vec
     }
     let start = out.len();
     let mut delta = |name: &str, d: f32, frac: bool, pct: bool| {
-        if d.abs() < if frac { 0.05 } else { 0.5 } {
-            return;
-        }
-        let n = if frac {
-            format!("{d:+.1}")
-        } else {
-            format!("{d:+.0}")
-        };
+        if d.abs() < if frac { 0.05 } else { 0.5 } { return; }
+        let n = if frac { format!("{d:+.1}") } else { format!("{d:+.0}") };
         let suffix = if pct { "%" } else { "" };
-        out.push((
-            format!("{n}{suffix} {name}"),
-            if d > 0.0 { "good" } else { "bad" },
-        ));
+        out.push((format!("{n}{suffix} {name}"), if d > 0.0 { "good" } else { "bad" }));
     };
     let dps = |i: &Item| i.weapon.as_ref().map_or(0.0, |w| w.dps);
     let mut weapon = dps(item);
@@ -419,17 +396,12 @@ fn compare(rules: &Rules, item: &Item, pieces: [Option<&Item>; 2], out: &mut Vec
         }
     }
     if let Some(new) = aspect {
-        if !worn()
-            .filter_map(|i| rules.item_aspect(i))
-            .any(|a| a.id == new.id)
-        {
+        if !worn().filter_map(|i| rules.item_aspect(i)).any(|a| a.id == new.id) {
             out.push((format!("Gain {}", new.name), "good"));
         }
     }
     let silvered = pieces.into_iter().enumerate().any(|(i, old)| {
-        old.is_some_and(|w| {
-            w.magic && (w.slot == Slot::TwoHand || (i == 0 && w.slot == Slot::MainHand))
-        })
+        old.is_some_and(|w| w.magic && (w.slot == Slot::TwoHand || (i == 0 && w.slot == Slot::MainHand)))
     });
     match (item.magic, silvered) {
         (true, false) => out.push(("Gain silvered attacks".into(), "good")),
@@ -572,10 +544,7 @@ fn rune_card(rules: &Rules, class: &str, g: &Goods, id: ItemId, count: u32) -> O
         Ok(_) => ("Click to set it into an ability (K)".into(), "gold"),
         Err(why) => (why.clone(), "bad"),
     });
-    lines.push((
-        "One ability at a time, one point; taken out, it comes back".into(),
-        "quiet",
-    ));
+    lines.push(("One ability at a time, one point; taken out, it comes back".into(), "quiet"));
     let sells = rules.sell_price(g.value, 1, 0.0);
     lines.push((format!("Sells for {}", coin_text(sells)), "quiet"));
     Some(Card {
@@ -666,10 +635,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             let sheet = host.player(who).map(|p| host.fight().unit(p.unit).sheet());
             let d = crate::spell_text::ability_details(rules, a, sheet);
             if d.planned {
-                lines.push((
-                    "Not in the game yet: using it does nothing for now".into(),
-                    "bad",
-                ));
+                lines.push(("Not in the game yet: using it does nothing for now".into(), "bad"));
                 lines.push((d.description.clone(), "quiet"));
             }
             for l in &d.lines {
@@ -827,24 +793,15 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
     }
     let bags = (0..inv.bag_slots() as u8)
         .map(|b| {
-            let first = cells
-                .iter()
-                .position(|(l, _)| matches!(l, Loc::Bag { bag, .. } if *bag == b));
+            let first = cells.iter().position(|(l, _)| matches!(l, Loc::Bag { bag, .. } if *bag == b));
             let n = inv.bag(b).map_or(0, |(_, n)| n as usize);
             let range = first.map_or(0..0, |f| f..f + n);
-            let used = cells[range.clone()]
-                .iter()
-                .filter(|(_, c)| c.is_some())
-                .count();
-            let card = inv
-                .get(Loc::BagSlot(b))
-                .and_then(|s| card(host, who, s, false))
-                .map(|mut c| {
-                    c.lines.push((format!("{used} of {n} in use"), "quiet"));
-                    c.lines
-                        .push(("Click to open it; empty it to take it off".into(), "quiet"));
-                    c
-                });
+            let used = cells[range.clone()].iter().filter(|(_, c)| c.is_some()).count();
+            let card = inv.get(Loc::BagSlot(b)).and_then(|s| card(host, who, s, false)).map(|mut c| {
+                c.lines.push((format!("{used} of {n} in use"), "quiet"));
+                c.lines.push(("Click to open it; empty it to take it off".into(), "quiet"));
+                c
+            });
             BagView {
                 card,
                 cells: range,
@@ -1050,13 +1007,7 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
             Thing::Bag(_) => Thing::Bag(rules.vendor_bag(level).ok()?),
             t => t.clone(),
         };
-        let mut r = row(
-            i,
-            &thing,
-            1,
-            rules.buy_price(value, 1, counter.m),
-            w.loom_forged,
-        )?;
+        let mut r = row(i, &thing, 1, rules.buy_price(value, 1, counter.m), w.loom_forged)?;
         // Which ware it is on the table (sold-out ones are skipped above).
         r.card.id = ItemId(i as u64);
         if w.loom_forged {
@@ -1067,33 +1018,15 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
     if let Some((horse, price)) = host.horse_offer(who, &counter) {
         let need = rules.world.mounts.from_level;
         wares.push(WareRow {
-            horse: true,
-            price,
-            afford: price <= coin,
-            usable: level >= need,
-            loom_forged: false,
+            horse: true, price, afford: price <= coin, usable: level >= need, loom_forged: false,
             card: Card {
-                id: ItemId(u64::MAX),
-                name: horse.name.clone(),
-                icon: "saddle".into(),
-                rarity: None,
-                count: 1,
-                upgrade: false,
-                wear: vec![],
-                broken: false,
-                quest: false,
-                set_rune: false,
-                scribe: false,
+                id: ItemId(u64::MAX), name: horse.name.clone(), icon: "saddle".into(),
+                rarity: None, count: 1, upgrade: false, wear: vec![], broken: false, quest: false,
+                set_rune: false, scribe: false,
                 lines: vec![
                     (format!("Riding horse · Level {need}"), "gold"),
-                    (
-                        format!("+{:.0}% riding speed", horse.speed * 100.0),
-                        "quiet",
-                    ),
-                    (
-                        "Call mount / dismount outdoors. See Controls for your key.".into(),
-                        "quiet",
-                    ),
+                    (format!("+{:.0}% riding speed", horse.speed * 100.0), "quiet"),
+                    ("Call mount / dismount outdoors. See Controls for your key.".into(), "quiet"),
                 ],
             },
         });
@@ -1222,8 +1155,9 @@ pub fn exchange(host: &Host, who: PlayerId) -> Option<ExchangeView> {
                     .position(|o| o.id == s.id)
                     .map(|i| i as u32)
             }),
-            tradable: s
-                .is_some_and(|s| !matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND)),
+            tradable: s.is_some_and(
+                |s| !matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND),
+            ),
         })
         .collect();
     let class = rules
@@ -1288,10 +1222,7 @@ pub fn bank(host: &Host, who: PlayerId, banker: &str) -> Option<BankView> {
             locked,
         }
     };
-    let with = door
-        .sanctum_with
-        .clone()
-        .unwrap_or_else(|| "the city".into());
+    let with = door.sanctum_with.clone().unwrap_or_else(|| "the city".into());
     Some(BankView {
         banker: banker.to_string(),
         name: person.name.clone(),
@@ -1331,10 +1262,7 @@ mod tests {
             .unwrap();
         let card = show(&foreign, &rare);
         assert!(!card.set_rune);
-        assert!(card
-            .lines
-            .iter()
-            .any(|(t, s)| *s == "bad" && t.contains("cannot use")));
+        assert!(card.lines.iter().any(|(t, s)| *s == "bad" && t.contains("cannot use")));
         let cleanse = rules.graded_rune("purifying", 10, Rarity::Rare).unwrap();
         assert!(show("paladin", &cleanse).lines[0].0.contains("surcharge"));
     }
@@ -1360,10 +1288,7 @@ mod tests {
         let gnoll = trophy_icon("trophy_gnoll_12");
         assert_eq!(gnoll.as_deref(), Some("icons/items/trophy_gnoll.webp"));
         let rabbit = trophy_icon("trophy_small_game_3");
-        assert_eq!(
-            rabbit.as_deref(),
-            Some("icons/items/trophy_small_game.webp")
-        );
+        assert_eq!(rabbit.as_deref(), Some("icons/items/trophy_small_game.webp"));
         assert_eq!(trophy_icon("trophy_gnoll").as_deref(), gnoll.as_deref());
         assert_eq!(trophy_icon("sword_1h"), None);
         for family in rules.loot.mob_families.keys() {

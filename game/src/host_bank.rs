@@ -46,12 +46,7 @@ impl Host {
         let book = self.quests()?;
         (book.file.people.iter())
             .filter(|n| n.serves.as_deref() == Some("banker"))
-            .filter_map(|n| {
-                Some((
-                    super::interaction_distance(p.feet, self.quest_person(&n.id)?),
-                    n,
-                ))
-            })
+            .filter_map(|n| Some((super::interaction_distance(p.feet, self.quest_person(&n.id)?), n)))
             .filter(|(d, _)| *d <= TRADE_M)
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, n)| n.id.clone())
@@ -154,13 +149,15 @@ mod tests {
     use crate::host::{Event, OpenGround};
     use crate::intent::Intent;
     use solvane_rules::quests::QuestBook;
-
+    
+    
     use std::sync::Arc;
 
     use solvane_rules::test_rules as rules;
 
     fn host() -> (Host, PlayerId) {
-        let at = solvane_base::repo::data().join("world/veridia/quests.json");
+        let at =
+            solvane_base::repo::data().join("world/veridia/quests.json");
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         h.set_quests(Arc::new(QuestBook::load(at, rules()).unwrap()));
         let me = h.join("Ysra", [0.0, 0.0, 0.0], 0.0);
@@ -253,25 +250,12 @@ mod tests {
         x(&mut h, bo, ExchangeOp::Accept(true));
         assert!(banked(&h), "not handed over out of the vault");
         x(&mut h, me, ExchangeOp::Remove { index: 0 });
-        x(
-            &mut h,
-            me,
-            ExchangeOp::Put {
-                from: Loc::Vault(0),
-                count: 1,
-            },
-        );
+        x(&mut h, me, ExchangeOp::Put { from: Loc::Vault(0), count: 1 });
         assert!(h.exchange(me).unwrap().sides[0].things.is_empty());
         x(&mut h, me, ExchangeOp::Cancel);
         // Far from the banker, at a shop.
         h.put_player(me, [80.0, 0.0, 0.0], 0.0);
-        let sell = |from| {
-            Intent::Trade(TradeOp::Sell {
-                vendor: vendor.into(),
-                from,
-                count: 1,
-            })
-        };
+        let sell = |from| Intent::Trade(TradeOp::Sell { vendor: vendor.into(), from, count: 1 });
         h.apply_intent(me, sell(Loc::Vault(0)));
         assert!(banked(&h), "not sold out of the vault");
         // The same thing out of the bags does sell there.

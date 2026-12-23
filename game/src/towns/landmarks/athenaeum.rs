@@ -82,10 +82,7 @@ struct Hall<'a> {
 }
 
 fn hall_frame(site: [f32; 3]) -> Place {
-    frame(
-        Vec3::from_array(site) + UP * 0.14,
-        ARCHIVE_BEARING.to_radians(),
-    )
+    frame(Vec3::from_array(site) + UP * 0.14, ARCHIVE_BEARING.to_radians())
 }
 
 /// The town worker adds ground height when the resident arrives.

@@ -78,8 +78,7 @@ fn a_relic_and_a_champion_for_each_wing() {
         .unwrap();
     assert_eq!(def.levels, [5, 25]);
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
-    let models =
-        CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+    let models = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
     let camps = book.dungeon_camps(&w, rules, &models).unwrap();
     let mut champions = BTreeSet::new();
     assert_eq!(w.file().wings.len(), def.wings.len());
@@ -149,10 +148,8 @@ fn check_drops(id: &str, level: u32) {
 /// Check the same camp lookup and combat sheet used by the host.
 #[test]
 fn relic_fights_have_one_live_home_each() {
-    let quests: serde_json::Value = serde_json::from_slice(
-        &std::fs::read(solvane_base::repo::data().join("quests.json")).unwrap(),
-    )
-    .unwrap();
+    let quests: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(solvane_base::repo::data().join("quests.json")).unwrap()).unwrap();
     let targets: BTreeSet<_> = quests["relics"]["lines"]
         .as_array()
         .unwrap()
@@ -163,8 +160,7 @@ fn relic_fights_have_one_live_home_each() {
         .collect();
     assert!(targets.len() >= 14);
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
-    let mut models =
-        CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+    let mut models = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
     crate::humanoids::HumanoidSpec::load(solvane_base::repo::data())
         .unwrap()
         .register(&mut models);
@@ -215,12 +211,7 @@ fn relic_fights_have_one_live_home_each() {
 #[test]
 #[ignore = "slow: full terrain, carving, camp clearance and all approaches"]
 fn walk_authored_wings() {
-    let c = crate::land::game_continent(
-        solvane_base::repo::data(),
-        crate::land::game_area().unwrap(),
-        8.,
-    )
-    .unwrap();
+    let c = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
     for w in c
         .dungeons
         .iter()
@@ -254,8 +245,7 @@ fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
 
 fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) {
     let height = |x, z| land.map_or_else(|| w.shape_height(x, z, 100.), |c| c.height(x, z));
-    let look =
-        DungeonLooks::for_warren(&solvane_base::repo::data().join("looks/dungeons"), w).unwrap();
+    let look = DungeonLooks::for_warren(&solvane_base::repo::data().join("looks/dungeons"), w).unwrap();
     let mut batch = super::super::DressingBatch::default();
     batch.prepare(w, &look, &height, &BTreeSet::new()).unwrap();
     let plan = batch.pending.front().unwrap();
@@ -403,11 +393,7 @@ fn the_two_suns_share_an_axis_but_have_separate_floors() {
 #[test]
 #[ignore = "build and survey every casting and camp in the full forge"]
 fn forge_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "sunken_forge_of_bel_khaz",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
     check_routes(&w, None);
     for f in &w.fittings.fixtures {
         let [x, y, z] = f.at;
@@ -419,11 +405,7 @@ fn forge_interior() {
 }
 
 fn root_maw() -> Warren {
-    Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "root_maw_abyss",
-    )
-    .unwrap()
+    Warren::load(&solvane_base::repo::data().join("dungeons"), "root_maw_abyss").unwrap()
 }
 
 #[test]
@@ -484,11 +466,8 @@ fn walk_span(span: &solvane_areas::dungeon::Crossing, stops: Stops) {
 #[test]
 #[ignore = "slow: builds and checks every forge casting"]
 fn no_face_of_a_forge_casting_flickers() {
-    let look = DungeonLooks::load(
-        &solvane_base::repo::data().join("looks/dungeons"),
-        "sunken_forge_of_bel_khaz",
-    )
-    .unwrap();
+    let look =
+        DungeonLooks::load(&solvane_base::repo::data().join("looks/dungeons"), "sunken_forge_of_bel_khaz").unwrap();
     let mut forms: BTreeSet<Form> = look.landmarks.iter().map(|s| s.form).collect();
     forms.extend([Form::Sunrise, Form::Watch, Form::Arcade]);
     for form in forms {
@@ -510,11 +489,7 @@ fn no_face_of_a_forge_casting_flickers() {
 #[test]
 #[ignore = "slow: cross each dressed span and check both dry approaches"]
 fn cinderwick_walks() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "cinderwick_under_vaults",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "cinderwick_under_vaults").unwrap();
     connected(&w, 19, 2);
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
     let mobs = || book.maps[w.id()].camps.iter().flat_map(|c| &c.mobs);
@@ -544,11 +519,7 @@ fn cinderwick_walks() {
 #[test]
 #[ignore = "slow: builds the ziggurat and walks every route"]
 fn fang_walks() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "ziggurat_of_the_shattered_fang",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "ziggurat_of_the_shattered_fang").unwrap();
     let issues = w.problems(|x, z| w.shape_height(x, z, 80.));
     assert!(issues.is_empty(), "{issues:?}");
     connected(&w, 10, 1);

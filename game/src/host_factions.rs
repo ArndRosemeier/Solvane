@@ -261,8 +261,7 @@ impl Host {
         // At its post and at peace a guard stands watch (its life map's
         // `watch` stance), not in its weapon's fighting stance.
         let units: Vec<UnitId> = self
-            .mobs
-            .awake()
+            .mobs.awake()
             .iter()
             .copied()
             .filter(|u| {
@@ -283,8 +282,7 @@ impl Host {
             };
         }
         let guards: Vec<(UnitId, [f32; 3], TownWatch)> = self
-            .mobs
-            .awake()
+            .mobs.awake()
             .iter()
             .filter_map(|u| {
                 let m = self.mobs.get(u)?;
@@ -298,8 +296,7 @@ impl Host {
         for (g, at, w) in guards {
             let inside = |p: [f32; 3]| flat::dist(p, w.centre) <= w.radius;
             let foe = self
-                .mobs
-                .awake()
+                .mobs.awake()
                 .iter()
                 .filter_map(|u| self.mobs.get(u))
                 .filter(|o| {
@@ -335,8 +332,7 @@ impl Host {
         let fa = &self.rules.ai.factions;
         let (feud_m, aid_m) = (fa.feud_radius, fa.aid_radius);
         let awake: Vec<(UnitId, u16, [f32; 3], bool)> = self
-            .mobs
-            .awake()
+            .mobs.awake()
             .iter()
             .filter_map(|u| self.mobs.get(u))
             .filter(|m| {
@@ -397,8 +393,7 @@ impl Host {
                 }
                 // The player's foes that are this mob's foes too.
                 let foe = self
-                    .mobs
-                    .awake()
+                    .mobs.awake()
                     .iter()
                     .filter_map(|o| self.mobs.get(o))
                     .find(|o| {
@@ -428,17 +423,16 @@ impl Host {
         let zone = self.world_map.as_ref().map_or(self.region(), |map| {
             map.region_at([m.home[0], m.home[2]]).id.as_str()
         });
-        let changes =
-            match self
-                .rules
-                .kill_standing(m.faction.as_deref(), m.rank, &m.creature, zone)
-            {
-                Ok(changes) => changes,
-                Err(e) => {
-                    crate::glog!("solvane: standing for a slain {}: {e}", m.creature);
-                    return;
-                }
-            };
+        let changes = match self
+            .rules
+            .kill_standing(m.faction.as_deref(), m.rank, &m.creature, zone)
+        {
+            Ok(changes) => changes,
+            Err(e) => {
+                crate::glog!("solvane: standing for a slain {}: {e}", m.creature);
+                return;
+            }
+        };
         for &who in credit.sharers() {
             self.change_standing(who, &changes);
         }
@@ -471,6 +465,8 @@ mod tests {
     use super::super::{Intent, Motion, OpenGround, TICK_HZ};
     use super::*;
     use solvane_rules::society::FactionEvent;
+    
+    
 
     use solvane_rules::test_rules as rules;
 

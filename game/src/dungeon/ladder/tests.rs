@@ -76,7 +76,9 @@ pub(crate) fn round_trip(
                 // Walk off the rounded voxel edge onto the first full
                 // metre of ground. Its height can differ from the rim.
                 let [_, z] = e.local_xz(state.feet.x, state.feet.z);
-                if (speed > 0. && z >= lip + 1.) || (speed < 0. && state.feet.y < bottom + 0.2) {
+                if (speed > 0. && z >= lip + 1.)
+                    || (speed < 0. && state.feet.y < bottom + 0.2)
+                {
                     world.walk(id, Vec3::ZERO)?;
                 } else {
                     world.walk(id, Vec3::from_array(order.velocity))?;
@@ -142,11 +144,7 @@ fn all_six_ladders_reach_the_lip_and_catch_the_return() -> EngineResult<()> {
 #[test]
 fn stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs() -> EngineResult<()> {
     let w = underways();
-    let e = w
-        .town_entries()
-        .iter()
-        .find(|e| e.pin == "underways_market")
-        .unwrap();
+    let e = w.town_entries().iter().find(|e| e.pin == "underways_market").unwrap();
     let mut world = World::new();
     // An open grate: the rungs alone, without the fittings' meshes.
     let mut l = Ladder {
@@ -176,11 +174,7 @@ fn stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs() -> EngineResult<(
         assert!(world.character(id).unwrap().fall.y > -3.5);
     }
     let feet = world.character(id).unwrap().feet.y;
-    assert!(
-        (feet - hang(e, height)).abs() < 0.06,
-        "{feet} vs {}",
-        hang(e, height)
-    );
+    assert!((feet - hang(e, height)).abs() < 0.06, "{feet} vs {}", hang(e, height));
     assert!(feet + height < e.at[1], "the head stays under the lip");
     Ok(())
 }

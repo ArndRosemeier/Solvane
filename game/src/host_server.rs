@@ -466,6 +466,8 @@ impl Simulation for HostWorld<'_> {
 mod tests {
     use super::super::{Kit, OpenGround};
     use super::*;
+    
+    
 
     use solvane_rules::test_rules as rules;
 
@@ -476,12 +478,7 @@ mod tests {
         let mut who = vec![];
         for (n, name) in ["Ava", "Bo"].into_iter().enumerate() {
             let w = host
-                .join_as(
-                    name,
-                    Kit::new("cleric", "human", 10),
-                    [n as f32, 0., 0.],
-                    0.,
-                )
+                .join_as(name, Kit::new("cleric", "human", 10), [n as f32, 0., 0.], 0.)
                 .unwrap();
             seats.by_client.insert(ClientId(n as u32), w);
             who.push(w);
@@ -499,18 +496,9 @@ mod tests {
         let mine = Reach::Unit(wired(world.unit_of(me).unwrap()));
         // The one who raised, called or sent another reads a line of their own.
         for e in [
-            Event::Raised {
-                who: me,
-                by: friend,
-            },
-            Event::Called {
-                who: me,
-                by: friend,
-            },
-            Event::SentHome {
-                who: me,
-                by: friend,
-            },
+            Event::Raised { who: me, by: friend },
+            Event::Called { who: me, by: friend },
+            Event::SentHome { who: me, by: friend },
         ] {
             assert_eq!(world.reach(&e), Reach::Everyone, "{e:?}");
         }
@@ -531,9 +519,6 @@ mod tests {
         assert_eq!(world.reach(&splash), mine);
         assert_eq!(world.reach(&Event::PortalFizzled { who: me }), mine);
         // Bags and purses stay a player's own.
-        assert_eq!(
-            world.reach(&Event::Equipped { who: me }),
-            Reach::Client(ClientId(0))
-        );
+        assert_eq!(world.reach(&Event::Equipped { who: me }), Reach::Client(ClientId(0)));
     }
 }

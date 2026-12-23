@@ -1,12 +1,12 @@
 //! The cheat menu's deeds on the host ([`crate::intent::Cheat`], the menu is
 //! `cheat_ui.rs`). For testing only: nothing here is a game rule.
 
-use super::{Event, Host};
-use crate::intent::{Cheat, PlayerId};
 use solvane_base::flat;
-use solvane_rules::fight::Cause;
+use super::{Event, Host};
 use solvane_rules::inventory::{ItemOp, Thing};
 use solvane_rules::LootSource::Seeded;
+use crate::intent::{Cheat, PlayerId};
+use solvane_rules::fight::Cause;
 
 impl Host {
     pub(super) fn cheat(&mut self, who: PlayerId, cheat: Cheat) {
@@ -60,8 +60,7 @@ impl Host {
                 let hp = self.fight.unit(unit).hp();
                 let unhurt = self.fight.unhurt(unit);
                 self.fight.set_unhurt(unit, false);
-                self.fight
-                    .harm(unit, hp + 1.0, Cause::Status("cheat".into()));
+                self.fight.harm(unit, hp + 1.0, Cause::Status("cheat".into()));
                 self.fight.set_unhurt(unit, unhurt);
                 self.drain_fight();
                 "You died".to_string()
@@ -143,16 +142,10 @@ impl Host {
                 let found = (self.rules.loot.seeded_items.iter())
                     .find(|s| s.id == want || s.name.to_lowercase() == want);
                 match found {
-                    None => {
-                        format!("No named item `{what}` (an id or name of the Library's items)")
-                    }
+                    None => format!("No named item `{what}` (an id or name of the Library's items)"),
                     Some(sd) => {
                         let (id, name) = (sd.id.clone(), sd.name.clone());
-                        match self
-                            .rules
-                            .loot(&Seeded { id: &id }, self.tick ^ 0x9e37_79b9)
-                            .and_then(|d| d.one())
-                        {
+                        match self.rules.loot(&Seeded { id: &id }, self.tick ^ 0x9e37_79b9).and_then(|d| d.one()) {
                             Err(e) => format!("Cannot make {name}: {e}"),
                             Ok(item) => {
                                 let p = self.players.get_mut(&who).expect("looked up above");

@@ -35,7 +35,10 @@ struct Appearance {
 impl Appearance {
     fn matches(&self, p: &crate::host::Avatar, rules: &Rules) -> bool {
         let disguise = p.disguise(rules);
-        let people = p.look.as_ref().map(|l| disguise.unwrap_or(&l.people));
+        let people = p
+            .look
+            .as_ref()
+            .map(|l| disguise.unwrap_or(&l.people));
         self.unit == p.unit
             && self.people.as_deref() == people
             && self.illusion == disguise.is_some()
@@ -91,19 +94,10 @@ struct Other {
 impl Other {
     /// What the hands do this frame: the ability being shown (a bow's
     /// draw held or loosed) and what they hold.
-    fn hands(
-        &mut self,
-        world: &mut World,
-        host: &Host,
-        p: &crate::host::Avatar,
-    ) -> EngineResult<()> {
-        self.casting
-            .tick(world, self.entity, &self.rig, host.fight().time())?;
-        let holds = self
-            .rig
-            .holds_now(self.holds.as_ref(), host.fight().fights_close(p.unit));
-        self.held
-            .sync(world, self.entity, &self.rig.model, host, p, holds)
+    fn hands(&mut self, world: &mut World, host: &Host, p: &crate::host::Avatar) -> EngineResult<()> {
+        self.casting.tick(world, self.entity, &self.rig, host.fight().time())?;
+        let holds = self.rig.holds_now(self.holds.as_ref(), host.fight().fights_close(p.unit));
+        self.held.sync(world, self.entity, &self.rig.model, host, p, holds)
     }
 
     fn drawn_height(&self) -> f32 {
@@ -191,20 +185,13 @@ impl Others {
     /// Draws `who` of `host` in a copy of a body already drawn (the
     /// player's own, for the dojo's copy) in place of making one on a
     /// thread. The copy must show what `who` looks like: no illusion.
-    pub fn offer(
-        &mut self,
-        rules: &Rules,
-        host: &Host,
-        who: PlayerId,
-        copy: BodyCopy,
-    ) -> EngineResult<()> {
+    pub fn offer(&mut self, rules: &Rules, host: &Host, who: PlayerId, copy: BodyCopy) -> EngineResult<()> {
         let Some(p) = host.player(who) else {
             return Ok(());
         };
         if p.disguise(rules).is_some() {
             return Err(EngineError::InvalidValue(format!(
-                "{} wears an illusion: their body cannot be copied",
-                p.name
+                "{} wears an illusion: their body cannot be copied", p.name
             )));
         }
         let appearance = Appearance {
@@ -413,8 +400,7 @@ impl Others {
                 crate::face::Activity::Still
             };
             let persona = p.look.as_ref().map(|l| l.look.persona).unwrap_or_default();
-            o.expression
-                .update(world, o.entity, dt, persona, activity)?;
+            o.expression.update(world, o.entity, dt, persona, activity)?;
             o.hands(world, host, p)?;
         }
         Ok(())
@@ -422,12 +408,7 @@ impl Others {
 
     /// Copies handed over become bodies at once; finished bakes become
     /// bodies (one a frame, all at once in a verify run).
-    fn adopt_ready(
-        &mut self,
-        world: &mut World,
-        rules: &'static Rules,
-        host: &Host,
-    ) -> EngineResult<()> {
+    fn adopt_ready(&mut self, world: &mut World, rules: &'static Rules, host: &Host) -> EngineResult<()> {
         for (w, b) in std::mem::take(&mut self.copies) {
             self.adopt(world, rules, host, w, b)?;
         }
@@ -452,20 +433,11 @@ impl Others {
 
     /// `b` drawn as `w`'s body where the world saw them; false if they are
     /// gone or look otherwise now (made again next frame).
-    fn adopt(
-        &mut self,
-        world: &mut World,
-        rules: &'static Rules,
-        host: &Host,
-        w: PlayerId,
-        b: Built,
-    ) -> EngineResult<bool> {
+    fn adopt(&mut self, world: &mut World, rules: &'static Rules, host: &Host, w: PlayerId, b: Built) -> EngineResult<bool> {
         let Some((feet, yaw, _)) = host.seen_player(w) else {
             return Ok(false);
         };
-        let Some(p) = host.player(w) else {
-            return Ok(false);
-        };
+        let Some(p) = host.player(w) else { return Ok(false) };
         // A seat or illusion may have changed during the bake. Rebuild next frame.
         if !b.appearance.matches(p, rules) {
             return Ok(false);
@@ -536,12 +508,7 @@ impl Others {
     /// Swings and casts of other players start their clips at once (as the
     /// game does for its own player).
     /// `host` says who fights at close quarters (a ranger's blade swings).
-    pub fn on_fight_event(
-        &mut self,
-        world: &mut World,
-        host: &Host,
-        fe: &FightEvent,
-    ) -> EngineResult<()> {
+    pub fn on_fight_event(&mut self, world: &mut World, host: &Host, fe: &FightEvent) -> EngineResult<()> {
         let unit = match fe {
             FightEvent::Swing { unit, .. }
             | FightEvent::CastStarted { unit, .. }
@@ -560,9 +527,7 @@ impl Others {
                 o.swing_n += 1;
             }
             FightEvent::Swing { .. } => {}
-            _ => o
-                .casting
-                .on_event(world, o.entity, &o.rig, fe, host.fight().time())?,
+            _ => o.casting.on_event(world, o.entity, &o.rig, fe, host.fight().time())?,
         }
         Ok(())
     }

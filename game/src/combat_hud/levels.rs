@@ -155,7 +155,7 @@ mod tests {
     fn level_survives_arrival_and_leaves_a_live_reminder() {
         use crate::host::{Event, Kit, OpenGround, XpFrom};
         use crate::view::hud;
-
+        
         let rules = solvane_rules::test_rules();
         let mut h = Host::new(rules, OpenGround, "Downs", vec![]);
         let me = h

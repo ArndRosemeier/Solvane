@@ -64,7 +64,8 @@ fn main() -> EngineResult<()> {
         .quality(Quality::High)
         .vsync(false);
     let mut n: usize = 0;
-    let lap_frames = engine::env::number::<u32>("SOLVANE_SHAFT_LAP_FRAMES").filter(|n| *n > 0);
+    let lap_frames = engine::env::number::<u32>("SOLVANE_SHAFT_LAP_FRAMES")
+        .filter(|n| *n > 0);
     let tour = engine::env::flag("SOLVANE_SHAFT_TOUR", false);
     // Keep the same camera path for a stationary machinery comparison.
     let stationary = engine::env::flag("SOLVANE_SHAFT_STATIC", false);

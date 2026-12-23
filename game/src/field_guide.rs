@@ -86,9 +86,7 @@ pub struct FieldGuide {
 
 impl Context {
     fn card_origin(&self) -> engine::egui::Pos2 {
-        let left = self
-            .tracker
-            .map_or(if self.party { 336. } else { 176. }, |r| r.right() + 12.);
+        let left = self.tracker.map_or(if self.party { 336. } else { 176. }, |r| r.right() + 12.);
         pos2(left, 337.)
     }
 }
@@ -160,12 +158,8 @@ impl FieldGuide {
             Event::Quest { who, news } if *who == me => {
                 use solvane_rules::quests::News;
                 match news {
-                    News::Completed { quest, .. } if quest == BADGE_QUEST => {
-                        book.complete(Badge.id())
-                    }
-                    News::Abandoned { quest } if quest == BADGE_QUEST => {
-                        book.retire(Badge.id(), false)
-                    }
+                    News::Completed { quest, .. } if quest == BADGE_QUEST => book.complete(Badge.id()),
+                    News::Abandoned { quest } if quest == BADGE_QUEST => book.retire(Badge.id(), false),
                     _ => {}
                 }
                 Quest
@@ -177,9 +171,8 @@ impl FieldGuide {
             }
             Event::DoorOpened(door) if door.by == Some(me) => Portal,
             Event::Released { who } | Event::Raised { who, .. } if *who == me => Death,
-            Event::CacheLooted { who, .. } | Event::ProgressKeyFound { who, .. } if *who == me => {
-                Mechanism
-            }
+            Event::CacheLooted { who, .. } | Event::ProgressKeyFound { who, .. }
+                if *who == me => Mechanism,
             Event::Fight(
                 FightEvent::Used {
                     unit: actor,
@@ -343,11 +336,7 @@ impl FieldGuide {
 
     fn toggle_review(&mut self) {
         if self.review.take().is_none() {
-            self.review = Some(
-                ALL.iter()
-                    .position(|l| Some(*l) == self.showing)
-                    .unwrap_or(0),
-            );
+            self.review = Some(ALL.iter().position(|l| Some(*l) == self.showing).unwrap_or(0));
         }
     }
 
@@ -500,13 +489,7 @@ impl FieldGuide {
         } else {
             "Turn off tips for all characters"
         };
-        if button(
-            "profile-tips",
-            13.,
-            if review.is_some() { 230. } else { 101. },
-            401.,
-            caption,
-        ) {
+        if button("profile-tips", 13., if review.is_some() { 230. } else { 101. }, 401., caption) {
             prefs.set_onboarding_tips(c.tips_off);
             self.showing = None;
             self.visible = 0.;
@@ -548,19 +531,17 @@ impl FieldGuide {
         if button("next", 139., 190., 44., ">") {
             self.review = Some((page + 1) % ALL.len());
         }
-        if !c.tips_off
-            && button(
-                "tips",
-                202.,
-                190.,
-                116.,
-                if b.muted() {
-                    "Unmute hero"
-                } else {
-                    "Mute hero"
-                },
-            )
-        {
+        if !c.tips_off && button(
+            "tips",
+            202.,
+            190.,
+            116.,
+            if b.muted() {
+                "Unmute hero"
+            } else {
+                "Mute hero"
+            },
+        ) {
             b.set_muted(!b.muted());
             self.showing = None;
             self.delay = 8.;
@@ -581,11 +562,7 @@ mod tests {
     fn lessons_clear_the_left_quest_column() {
         for seats in 0..=3 {
             let column = crate::combat_hud::left_column(seats);
-            let c = Context {
-                tracker: Some(column),
-                party: seats > 0,
-                ..Default::default()
-            };
+            let c = Context { tracker: Some(column), party: seats > 0, ..Default::default() };
             assert!(c.card_origin().x > column.right());
         }
     }
@@ -666,10 +643,7 @@ mod tests {
         assert!(drag.lesson(Gear.id()).tried && !drag.done(Gear.id()));
         FieldGuide::action(&mut b, &Intent::Item(ItemOp::Equip { from: Loc::Pack(0) }));
         assert!(b.lesson("gear").tried && !b.done("gear"));
-        let wore = |who| Event::ItemHandled {
-            who,
-            action: ItemAction::Wear,
-        };
+        let wore = |who| Event::ItemHandled { who, action: ItemAction::Wear };
         g.event(&mut b, &wore(PlayerId(2)), me, 0, |_| false);
         assert!(!b.done("gear"));
         g.event(&mut b, &wore(me), me, 0, |_| false);
@@ -691,10 +665,7 @@ mod tests {
     #[test]
     fn closing_a_card_silences_it_without_teaching_the_action() {
         let (mut g, mut b) = (ready(), GuideProgress::default());
-        let c = Context {
-            vendor: true,
-            ..Default::default()
-        };
+        let c = Context { vendor: true, ..Default::default() };
         g.advance(&mut b, &c, 0.1, false);
         assert_eq!(g.showing, Some(Vendor));
         g.retire(&mut b, true);
@@ -705,19 +676,10 @@ mod tests {
     #[test]
     fn opening_a_window_only_counts_as_trying_the_transaction() {
         let (mut g, mut b) = (ready(), GuideProgress::default());
-        g.observe(
-            &mut b,
-            &Context {
-                loot_open: true,
-                trading: true,
-                banking: true,
-                augments: true,
-                bars: true,
-                chatting: true,
-                party: true,
-                ..Default::default()
-            },
-        );
+        g.observe(&mut b, &Context {
+            loot_open: true, trading: true, banking: true, augments: true,
+            bars: true, chatting: true, party: true, ..Default::default()
+        });
         for lesson in [Loot, Vendor, Bank, Augment, Bars, Chat] {
             assert!(b.lesson(lesson.id()).tried && !b.done(lesson.id()));
         }
@@ -726,10 +688,7 @@ mod tests {
     #[test]
     fn profile_switch_hides_active_and_new_tips_without_muting_the_hero() {
         let (mut g, mut b) = (ready(), GuideProgress::default());
-        let mut c = Context {
-            swimming: true,
-            ..Default::default()
-        };
+        let mut c = Context { swimming: true, ..Default::default() };
         g.advance(&mut b, &c, 0.1, false);
         assert_eq!(g.showing, Some(Swim));
         c.tips_off = true;
@@ -766,16 +725,8 @@ mod tests {
         }
         assert!(b.quiet("loot") && !b.done("loot"));
         assert!(!b.lesson("loot").dismissed);
-        g.event(
-            &mut b,
-            &Event::ItemHandled {
-                who: PlayerId(0),
-                action: ItemAction::Loot,
-            },
-            PlayerId(0),
-            0,
-            |_| false,
-        );
+        g.event(&mut b, &Event::ItemHandled { who: PlayerId(0), action: ItemAction::Loot },
+            PlayerId(0), 0, |_| false);
         assert!(b.done("loot"));
         b.set_muted(true);
         c.swimming = true;

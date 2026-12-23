@@ -269,20 +269,12 @@ mod tests {
     #[test]
     fn cover_hides_only_what_it_hides_from_the_eyes_and_below_them() {
         let cover = |bottom: f64, top: f64| {
-            TownCover::new(vec![panel(
-                [0., (bottom + top) * 0.5, 0.],
-                [3., (top - bottom) * 0.5, 0.05],
-                0.,
-            )])
+            TownCover::new(vec![panel([0., (bottom + top) * 0.5, 0.], [3., (top - bottom) * 0.5, 0.05], 0.)])
         };
-        let hidden =
-            |c: &TownCover| cover_hides([0., 0., -2.], [0., 0., 2.], |p, q| c.blocks(p, q));
+        let hidden = |c: &TownCover| cover_hides([0., 0., -2.], [0., 0., 2.], |p, q| c.blocks(p, q));
         assert!(hidden(&cover(0., 3.)), "a wall");
         assert!(!hidden(&cover(0., 1.)), "a low wall: the eyes see over it");
-        assert!(
-            !hidden(&cover(0.9, 1.9)),
-            "a railing at eye height: the body shows below"
-        );
+        assert!(!hidden(&cover(0.9, 1.9)), "a railing at eye height: the body shows below");
     }
 
     #[test]

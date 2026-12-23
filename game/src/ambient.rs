@@ -237,8 +237,7 @@ impl Ambient {
             daylight: daylight(hour),
             movers,
         };
-        self.shallows
-            .update(world, &self.land.land.continent, focus, dt)?;
+        self.shallows.update(world, &self.land.land.continent, focus, dt)?;
         self.critters.update(world, &self.land, &scene, dt)?;
         Ok(self.critters.stats())
     }

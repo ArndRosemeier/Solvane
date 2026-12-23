@@ -214,7 +214,10 @@ impl PetUi {
             }
         }
         if dismiss.hovered {
-            tip = Some(("Dismiss", "Send your pet away. Its spell summons it again."));
+            tip = Some((
+                "Dismiss",
+                "Send your pet away. Its spell summons it again.",
+            ));
         }
         if dismiss.clicked {
             out.push(Intent::Pet(PetCommand::Dismiss));
@@ -246,7 +249,9 @@ mod tests {
     fn pet_buttons_have_distinct_art_and_disjoint_hit_areas() {
         let rect = bounds(vec2(1600., 900.), None, false);
         for (i, (cmd, icon, title, detail)) in BUTTONS.into_iter().enumerate() {
-            assert!(solvane_base::repo::game().join("ui").join(icon).is_file());
+            assert!(solvane_base::repo::game().join("ui")
+                .join(icon)
+                .is_file());
             assert!(!title.is_empty() && !detail.is_empty());
             let center = button_center(rect.min, i);
             assert!(rect.shrink(RADIUS).contains(center));

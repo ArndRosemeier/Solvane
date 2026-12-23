@@ -242,10 +242,7 @@ impl Host {
         let (creature, level, faction) = (m.creature.clone(), m.level, m.faction.clone());
         let made = self.rules.creature(&creature).and_then(|def| {
             let key = self.fight.difficulty().key();
-            Ok((
-                def,
-                (self.rules).mob_sheet(&def.family, def.rank, level, key)?,
-            ))
+            Ok((def, (self.rules).mob_sheet(&def.family, def.rank, level, key)?))
         });
         let (def, mut sheet) = match made {
             Ok(made) => made,
@@ -407,6 +404,9 @@ mod tests {
     use crate::intent::{Cheat, Intent};
     use solvane_rules::data::Rank;
     use solvane_rules::inventory::Thing;
+    
+    
+    
 
     use solvane_rules::test_rules as rules;
 
@@ -424,8 +424,7 @@ mod tests {
                 [30.0 * a.sin(), 0.0, 30.0 * a.cos()]
             })
             .collect();
-        let looks =
-            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         crate::camps::spawn(&mut h, vec![c], &looks, |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
         let me = h.join("Ava", [3.0, 0.0, 3.0], 0.0);

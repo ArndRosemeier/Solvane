@@ -311,8 +311,7 @@ mod tests {
         })).unwrap()).unwrap();
         let game = solvane_base::repo::game();
         let themes: BTreeMap<String, Recipe> =
-            solvane_base::files::read_json(&game.join("../data/looks/dungeons/hollows.json"))
-                .unwrap();
+            solvane_base::files::read_json(&game.join("../data/looks/dungeons/hollows.json")).unwrap();
         for key in ["mine", "web", "barrow", "den"] {
             assert!(themes.contains_key(key));
         }

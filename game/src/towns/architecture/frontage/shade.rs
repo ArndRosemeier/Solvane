@@ -275,26 +275,10 @@ impl Front {
             let w = (o.s1 - o.s0) as f32;
             let x = (o.s0 + o.s1) as f32 * 0.5;
             if o.t0 > 0.3 {
-                self.wall_piece(
-                    &mut b.wood,
-                    x,
-                    o.t0 as f32 - 0.12,
-                    w,
-                    0.19,
-                    0.285,
-                    self.trim,
-                )?;
+                self.wall_piece(&mut b.wood, x, o.t0 as f32 - 0.12, w, 0.19, 0.285, self.trim)?;
             }
             if self.h - o.t1 as f32 > 0.24 {
-                self.wall_piece(
-                    &mut b.wood,
-                    x,
-                    o.t1 as f32 + 0.11,
-                    w,
-                    0.18,
-                    0.275,
-                    self.trim,
-                )?;
+                self.wall_piece(&mut b.wood, x, o.t1 as f32 + 0.11, w, 0.18, 0.275, self.trim)?;
             }
         }
         self.shade(b, anchors[0], anchors[1], clearance, house.seed)

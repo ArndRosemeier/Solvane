@@ -23,22 +23,23 @@
 
 mod ahead;
 mod checkpoint;
+mod server_mode;
 mod companions;
-mod harbour_check;
-mod hollow_check;
-mod keep_check;
 mod memory_log;
 mod pets;
+mod spell_check;
+mod harbour_check;
+mod keep_check;
+mod hollow_check;
 mod play_loop;
 #[cfg(test)]
 mod population_report;
-mod server_mode;
-mod spell_check;
 use engine::prelude::*;
+use solvane_game::dungeon::{keep, thornwall, veyn};
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
-use solvane_areas::destinations::{Destinations, Starts};
 use solvane_areas::overland_cells::Population;
+use solvane_areas::destinations::{Destinations, Starts};
 use solvane_base::flat;
 use solvane_game::bard_music::{BardMusic, Heard};
 use solvane_game::bodies::{self, Con, CreatureModels, PlayerRig};
@@ -50,7 +51,6 @@ use solvane_game::clips::ClipBook;
 use solvane_game::combat_hud::{CombatHud, HudInput};
 use solvane_game::coop::{self as net, GuestSide, HostSide, HubConfig, Notice};
 use solvane_game::direct::DirectGuest;
-use solvane_game::dungeon::{keep, thornwall, veyn};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::front::{self, Front, FrontOut, Open, Step};
 use solvane_game::fx::{Blows, Bodies, Body, SpellFx, Stage};
@@ -130,7 +130,10 @@ fn ground_at(land: &Continent, p: Vec3) -> f32 {
 /// it, behind it, and a point through it.
 fn round_doorway(at: Vec3, yaw_deg: f32) -> [Vec3; 3] {
     let [sin, cos] = flat::toward(yaw_deg);
-    let (out, right) = (Vec3::new(sin, 0.0, cos), Vec3::new(cos, 0.0, -sin));
+    let (out, right) = (
+        Vec3::new(sin, 0.0, cos),
+        Vec3::new(cos, 0.0, -sin),
+    );
     [at + right * 3.4 + out * 0.5, at - out * 5.0, at + out * 3.0]
 }
 
@@ -198,7 +201,9 @@ fn muted() -> EngineResult<bool> {
         Some(other) => Err(bad(format!(
             "SOLVANE_MUTE is `{other}`: use 1 (mute) or 0 (heard)"
         ))),
-        None => Ok(engine::env::verify_run() || setting("SOLVANE_DEMO").is_some()),
+        None => {
+            Ok(engine::env::verify_run() || setting("SOLVANE_DEMO").is_some())
+        }
     }
 }
 
@@ -333,20 +338,9 @@ fn fight_number(
         }
         FightEvent::Healed { amount, crit, .. } => {
             let cause = cause_name(host, cause);
-            numbers.push(
-                target,
-                own,
-                head,
-                *amount,
-                0.0,
-                &cause,
-                NumberKind::Heal,
-                *crit,
-            );
+            numbers.push(target, own, head, *amount, 0.0, &cause, NumberKind::Heal, *crit);
         }
-        FightEvent::Missed {
-            kind: miss, status, ..
-        } => {
+        FightEvent::Missed { kind: miss, status, .. } => {
             let word = match miss {
                 MissKind::Resist => "Resisted",
                 MissKind::Immune => "Immune",
@@ -417,13 +411,7 @@ fn person_targets(world: &World, folk: &solvane_game::townsfolk::Folk) -> Vec<Pi
     (folk.givers().iter().enumerate())
         .filter_map(|(i, g)| {
             let feet = world.world_transform(g.entity?).ok()?.w_axis.truncate();
-            Some(Pickable {
-                unit: i,
-                feet,
-                height_m: 1.8,
-                radius_m: 0.45,
-                alive: true,
-            })
+            Some(Pickable { unit: i, feet, height_m: 1.8, radius_m: 0.45, alive: true })
         })
         .collect()
 }
@@ -887,10 +875,7 @@ enum Coop {
     Serve,
     /// A friend's world over its game server: the lobby code, and the
     /// addresses it gave on the host's own network (Join game).
-    Visit {
-        code: String,
-        direct: Vec<String>,
-    },
+    Visit { code: String, direct: Vec<String> },
 }
 
 /// The co-op session in play (alpha M6, `coop.rs`).
@@ -993,12 +978,8 @@ fn demo_character_with_faith(
     faith: Option<&str>,
 ) -> EngineResult<CharacterSave> {
     use solvane_rules::save::{Body, Look, NewCharacter};
-    let [low, high] = rules
-        .character
-        .races
-        .get(people)
-        .ok_or_else(|| bad(format!("Unknown people {people}")))?
-        .height_m;
+    let [low, high] = rules.character.races.get(people)
+        .ok_or_else(|| bad(format!("Unknown people {people}")))?.height_m;
     let deity = match faith {
         Some(id) => Some(id.to_owned()),
         None => rules
@@ -1101,8 +1082,7 @@ fn town_arrived(
     let planned = towns
         .planned_of(id)
         .ok_or_else(|| bad(format!("the town {id} was drawn without a plan")))?;
-    folk.town_drawn(id, planned.clone(), towns.map().world_map())
-        .map_err(bad)?;
+    folk.town_drawn(id, planned.clone(), towns.map().world_map()).map_err(bad)?;
     sounds.town_drawn(&planned, towns.fires_inside(id));
     Ok(())
 }
@@ -1208,11 +1188,7 @@ fn startup_mark(step: &str) {
 fn check_install() -> EngineResult<()> {
     solvane_game::manual::check().map_err(bad)?;
     UiSkin::load(root().join("ui/skin.json"))?;
-    for dir in [
-        land::textures_dir(),
-        land::areas_dir(),
-        solvane_game::pockets::props_dir(),
-    ] {
+    for dir in [land::textures_dir(), land::areas_dir(), solvane_game::pockets::props_dir()] {
         if !dir.is_dir() {
             return Err(bad(format!("Missing directory {}", dir.display())));
         }
@@ -1236,10 +1212,7 @@ fn windowless(rules: &'static Rules) -> Option<EngineResult<()>> {
         let args: Vec<String> = std::env::args().skip(2).collect();
         return Some(server_mode::run(rules, &args));
     }
-    if let Err(e) = solvane_game::options::install_bindings(rules)
-        .map_err(bad)
-        .and_then(|()| check_assets())
-    {
+    if let Err(e) = solvane_game::options::install_bindings(rules).map_err(bad).and_then(|()| check_assets()) {
         return Some(Err(e));
     }
     (first.as_deref() == Some(std::ffi::OsStr::new("--check-install"))).then(check_install)
@@ -1255,17 +1228,9 @@ fn main() -> EngineResult<()> {
         return done;
     }
     startup_mark("rules and assets");
-    let FrontEndSetup {
-        front_demo,
-        mut front,
-        title_demo,
-        prefs,
-        direct,
-        settings,
-        options_skin,
-        demo,
-        options_shot,
-    } = front_end_setup(rules)?;
+    let FrontEndSetup { front_demo, mut front, title_demo, prefs, direct, settings, options_skin,
+        demo, options_shot, } =
+        front_end_setup(rules)?;
     // The title screen comes first whenever the front end does, except in
     // the scripted front end demo.
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
@@ -1321,31 +1286,10 @@ fn main() -> EngineResult<()> {
             if let Some(back) = to_menu.take() {
                 play = None;
                 world.reset();
-                world.check(
-                    "the world is empty after the reset",
-                    world.entity_count() == 0,
-                );
+                world.check("the world is empty after the reset", world.entity_count() == 0);
                 match back {
-                    Back::Menu(notice) => {
-                        returning = Some(back_to_menu(
-                            world,
-                            &mut front,
-                            notice,
-                            &options_skin,
-                            rules,
-                        )?)
-                    }
-                    Back::Play(c, how, text) => {
-                        switching = Some(switch_world(
-                            world,
-                            *c,
-                            how,
-                            &text,
-                            &options_skin,
-                            rules,
-                            prefs.borrow().opts.population,
-                        )?)
-                    }
+                    Back::Menu(notice) => returning = Some(back_to_menu(world, &mut front, notice, &options_skin, rules)?),
+                    Back::Play(c, how, text) => switching = Some(switch_world(world, *c, how, &text, &options_skin, rules, prefs.borrow().opts.population)?),
                 }
             }
             return Ok(());
@@ -1406,26 +1350,7 @@ fn main() -> EngineResult<()> {
         // The front end and the title room; then the passage behind the
         // room's mouth, seen from the camera as this frame left it.
         let r = (|| -> EngineResult<()> {
-            front_frame(
-                world,
-                frame,
-                &mut front,
-                &mut entering,
-                &mut ahead,
-                &mut travel,
-                &prefs,
-                &mut front_music,
-                &mut title,
-                &light,
-                &mut play,
-                &to_menu,
-                &mut plays,
-                &mut in_front,
-                &options_shot,
-                &options_skin,
-                rules,
-                front_demo,
-            )?;
+            front_frame(world, frame, &mut front, &mut entering, &mut ahead, &mut travel, &prefs, &mut front_music, &mut title, &light, &mut play, &to_menu, &mut plays, &mut in_front, &options_shot, &options_skin, rules, front_demo)?;
             Ok(())
         })();
         if let Some(n) = reveal {
@@ -1436,35 +1361,13 @@ fn main() -> EngineResult<()> {
                 Some(n + 1)
             };
         }
-        title_room_reports(
-            world,
-            frame,
-            &play,
-            &title,
-            &reveal,
-            &mut menu_told,
-            menu_since,
-            &demo,
-            &front,
-            &mut way_ms,
-        )?;
+        title_room_reports(world, frame, &play, &title, &reveal, &mut menu_told, menu_since, &demo, &front, &mut way_ms)?;
         r
     })
 }
 
 /// While the title room shows: the SOLVANE_DEMO=menu census, and the passage in its wall drawn under the loading screen.
-fn title_room_reports(
-    world: &mut World,
-    frame: &Frame,
-    play: &Option<Play>,
-    title: &Option<Title>,
-    reveal: &Option<u32>,
-    menu_told_io: &mut bool,
-    menu_since: f32,
-    demo: &Option<String>,
-    front: &Option<Front>,
-    way_ms_io: &mut f32,
-) -> EngineResult<()> {
+fn title_room_reports(world: &mut World, frame: &Frame, play: &Option<Play>, title: &Option<Title>, reveal: &Option<u32>, menu_told_io: &mut bool, menu_since: f32, demo: &Option<String>, front: &Option<Front>, way_ms_io: &mut f32) -> EngineResult<()> {
     let mut menu_told = *menu_told_io;
     let mut way_ms = *way_ms_io;
     // SOLVANE_DEMO=menu: what the world and the GPU hold in the title
@@ -1478,10 +1381,7 @@ fn title_room_reports(
     {
         menu_told = true;
         let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
-        world.report(
-            format!("census_menu{trips}"),
-            world.resource_census().to_string(),
-        );
+        world.report(format!("census_menu{trips}"), world.resource_census().to_string());
     }
     if play.is_none() {
         if let (Some(t), Some(f)) = (title.as_ref(), front.as_ref()) {
@@ -1555,7 +1455,9 @@ fn front_end_setup(rules: &'static Rules) -> EngineResult<FrontEndSetup> {
     // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead,
     // =settings opens the Settings screen over the room.
     let title_demo = demo.as_deref() == Some("title");
-    let direct = (engine::env::verify_run() || demo.is_some()) && !front_demo && !title_demo;
+    let direct = (engine::env::verify_run() || demo.is_some())
+        && !front_demo
+        && !title_demo;
     let front = if direct {
         None
     } else {
@@ -1616,26 +1518,11 @@ fn front_end_setup(rules: &'static Rules) -> EngineResult<FrontEndSetup> {
         }
         Some(f)
     };
-    Ok(FrontEndSetup {
-        front_demo,
-        front,
-        title_demo,
-        prefs,
-        direct,
-        settings,
-        options_skin,
-        demo,
-        options_shot,
-    })
+    Ok(FrontEndSetup { front_demo, front, title_demo, prefs, direct, settings, options_skin, demo, options_shot })
 }
 
 /// The title room behind the front end (scripted in SOLVANE_DEMO=title).
-fn open_title(
-    front: &mut Option<Front>,
-    front_demo: bool,
-    light: &LightFile,
-    title_demo: bool,
-) -> EngineResult<Option<Title>> {
+fn open_title(front: &mut Option<Front>, front_demo: bool, light: &LightFile, title_demo: bool) -> EngineResult<Option<Title>> {
     let title = match front.as_mut() {
         Some(f) if front_demo => {
             let t = Title::new(&root(), &light, false)?;
@@ -1657,9 +1544,7 @@ fn open_title(
                 // thrown to High at 6.5 s and to Low at 8 s (shots of a throw).
                 match setting("SOLVANE_TITLE_PICK").as_deref() {
                     Some("none") => {}
-                    Some("lever") => {
-                        t.script_lever(vec![(6.5, Population::High), (8.0, Population::Low)])
-                    }
+                    Some("lever") => t.script_lever(vec![(6.5, Population::High), (8.0, Population::Low)]),
                     _ => t.script(vec![(8.0, None), (12.0, Some(pick))]),
                 }
                 t.cat_awake();
@@ -1673,17 +1558,8 @@ fn open_title(
 
 /// Back to the menu after the world reset: the title room and the front end
 /// are made ready on a thread under the loading screen.
-fn back_to_menu(
-    world: &mut World,
-    front: &mut Option<Front>,
-    notice: Option<String>,
-    skin: &UiSkin,
-    rules: &'static Rules,
-) -> EngineResult<Returning> {
-    solvane_game::gnote!(
-        "solvane: back to the menu (world reset {})",
-        world.generation()
-    );
+fn back_to_menu(world: &mut World, front: &mut Option<Front>, notice: Option<String>, skin: &UiSkin, rules: &'static Rules) -> EngineResult<Returning> {
+    solvane_game::gnote!("solvane: back to the menu (world reset {})", world.generation());
     world.show_loading(solvane_game::loading::screen(skin, "Back to the hall..."));
     let kept = front.take();
     let load = engine::parallel::spawn_background("menu load", move || {
@@ -1701,31 +1577,14 @@ fn back_to_menu(
 
 /// Into another world after the world reset (Join game, Leave game): the
 /// saved character's play is made on a worker under the loading screen.
-fn switch_world(
-    world: &mut World,
-    character: CharacterSave,
-    how: Coop,
-    text: &str,
-    skin: &UiSkin,
-    rules: &'static Rules,
-    population: Population,
-) -> EngineResult<engine::parallel::Job<EngineResult<PlayPrep>>> {
+fn switch_world(world: &mut World, character: CharacterSave, how: Coop, text: &str, skin: &UiSkin, rules: &'static Rules, population: Population) -> EngineResult<engine::parallel::Job<EngineResult<PlayPrep>>> {
     solvane_game::gnote!("solvane: {text} (world reset {})", world.generation());
     world.show_loading(solvane_game::loading::screen(skin, text));
-    Ok(engine::parallel::Job::start("play load", move || {
-        prepare_play(rules, Some(character), false, how, population, None)
-    })?)
+    Ok(engine::parallel::Job::start("play load", move || prepare_play(rules, Some(character), false, how, population, None))?)
 }
 
 /// SOLVANE_COOP and SOLVANE_PLAY: open or join a world, and go straight into it with a saved or the default character.
-fn start_direct_play(
-    rules: &'static Rules,
-    front: &mut Option<Front>,
-    play: &mut Option<Play>,
-    prefs: &Rc<RefCell<Prefs>>,
-    to_menu: &ToMenu,
-    direct: bool,
-) -> EngineResult<()> {
+fn start_direct_play(rules: &'static Rules, front: &mut Option<Front>, play: &mut Option<Play>, prefs: &Rc<RefCell<Prefs>>, to_menu: &ToMenu, direct: bool) -> EngineResult<()> {
     let coop = match setting("SOLVANE_COOP") {
         None => Coop::Solo,
         Some(v) if v == "host" => Coop::Host,
@@ -1803,26 +1662,7 @@ fn first_frame(world: &mut World, mute: bool) -> EngineResult<()> {
 }
 
 /// One frame of the front end: the way into the world while it loads, the title room and its plates, and the character screens.
-fn front_frame(
-    world: &mut World,
-    frame: &Frame,
-    front: &mut Option<Front>,
-    entering: &mut Option<WorldEntry>,
-    ahead: &mut Option<ahead::Ahead>,
-    travel: &mut Option<TravelSong>,
-    prefs: &Rc<RefCell<Prefs>>,
-    front_music: &mut Soundtrack,
-    title: &mut Option<Title>,
-    light: &LightFile,
-    play: &mut Option<Play>,
-    to_menu: &ToMenu,
-    plays: &mut u32,
-    in_front: &mut bool,
-    options_shot: &Option<String>,
-    options_skin: &UiSkin,
-    rules: &'static Rules,
-    front_demo: bool,
-) -> EngineResult<()> {
+fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, entering: &mut Option<WorldEntry>, ahead: &mut Option<ahead::Ahead>, travel: &mut Option<TravelSong>, prefs: &Rc<RefCell<Prefs>>, front_music: &mut Soundtrack, title: &mut Option<Title>, light: &LightFile, play: &mut Option<Play>, to_menu: &ToMenu, plays: &mut u32, in_front: &mut bool, options_shot: &Option<String>, options_skin: &UiSkin, rules: &'static Rules, front_demo: bool) -> EngineResult<()> {
     let Some(f) = front.as_mut() else {
         return Ok(());
     };
@@ -1918,14 +1758,7 @@ fn front_frame(
                 }
                 TitleOut::Continue => match f.newest() {
                     Some(c) => {
-                        *entering = Some(WorldEntry::start(
-                            rules,
-                            c,
-                            front_demo,
-                            Coop::Solo,
-                            prefs.borrow().opts.population,
-                            ahead.take(),
-                        )?);
+                        *entering = Some(WorldEntry::start(rules, c, front_demo, Coop::Solo, prefs.borrow().opts.population, ahead.take())?);
                         None
                     }
                     None => Some(Open::Create),
@@ -1957,14 +1790,7 @@ fn front_frame(
         FrontOut::Stay => {}
         FrontOut::Quit => world.request_exit(),
         FrontOut::Play(c) => {
-            *entering = Some(WorldEntry::start(
-                rules,
-                *c,
-                front_demo,
-                Coop::Solo,
-                prefs.borrow().opts.population,
-                ahead.take(),
-            )?);
+            *entering = Some(WorldEntry::start(rules, *c, front_demo, Coop::Solo, prefs.borrow().opts.population, ahead.take())?);
         }
     }
     Ok(())
@@ -1986,13 +1812,7 @@ fn save_diff(a: &CharacterSave, b: &CharacterSave) -> String {
         .keys()
         .chain(jb.keys().filter(|k| !ja.contains_key(*k)))
         .filter(|k| ja.get(*k) != jb.get(*k))
-        .map(|k| {
-            format!(
-                "{k}: in memory {} / loaded {}",
-                short(ja.get(k)),
-                short(jb.get(k))
-            )
-        })
+        .map(|k| format!("{k}: in memory {} / loaded {}", short(ja.get(k)), short(jb.get(k))))
         .collect::<Vec<_>>()
         .join("; ");
     if !fields.is_empty() {
@@ -2001,11 +1821,7 @@ fn save_diff(a: &CharacterSave, b: &CharacterSave) -> String {
     // Equal as JSON but not as values (a NaN reads back as null): where
     // their debug text first differs.
     let (da, db) = (format!("{a:?}"), format!("{b:?}"));
-    let at = da
-        .bytes()
-        .zip(db.bytes())
-        .take_while(|(x, y)| x == y)
-        .count();
+    let at = da.bytes().zip(db.bytes()).take_while(|(x, y)| x == y).count();
     let from = da[..at].char_indices().rev().nth(120).map_or(0, |(i, _)| i);
     format!(
         "same as JSON; debug text differs at {at}: in memory ...{} / loaded ...{}",
@@ -2043,7 +1859,8 @@ fn enter_text(name: &str) -> String {
 
 /// The client and the dedicated server select the same arrival table.
 fn opening_starts(continent: &str) -> EngineResult<Starts> {
-    Starts::load(&root().join("../data"), continent).map_err(bad)
+    Starts::load(&root().join("../data"), continent)
+        .map_err(bad)
 }
 
 /// Plan the likely town early, from the place in
@@ -2100,9 +1917,7 @@ impl WorldEntry {
         ahead: Option<ahead::Ahead>,
     ) -> EngineResult<Self> {
         let text = match &how {
-            Coop::Join(code) | Coop::Visit { code, .. } => {
-                format!("{} joins the world {code}...", character.name)
-            }
+            Coop::Join(code) | Coop::Visit { code, .. } => format!("{} joins the world {code}...", character.name),
             _ => enter_text(&character.name),
         };
         startup_mark("title and front end");
@@ -2193,8 +2008,7 @@ fn stand_in_host(
                 LandSpace {
                     area: area.clone(),
                     continent: Some(continent.clone()),
-                }
-                .with_towns(map_towns.clone()),
+                }.with_towns(map_towns.clone()),
                 area.region_name(),
                 sites.clone(),
             )
@@ -2218,932 +2032,186 @@ fn prepare_play(
     ahead: Option<ahead::Ahead>,
 ) -> EngineResult<PlayPrep> {
     let (stage, creatures) = ahead::Ahead::or_start(ahead, rules)?;
-    let ahead::Stage {
-        land,
-        map_towns,
-        loader,
-        dungeon_props,
-        wonders_file,
-        wonders_job,
-        dressing_job,
-    } = stage;
+    let ahead::Stage { land, map_towns, loader, dungeon_props, wonders_file, wonders_job, dressing_job } = stage;
     let (character, joining) = who_enters(rules, character, &coop)?;
-    let Land {
-        built,
-        continent,
-        map_id,
-        area,
-        veyn_rules,
-        thornwall_rules,
-        camps,
-        humanoid_spec,
-        life_field,
-        overland_guidelines,
-        guest_demo,
-        looks,
-        passage_demo,
-        forest_start,
-        continent_id,
-        encounters,
-        planned_clashes,
-        pockets_plan,
-        coop_demo,
-        cloister,
-        faction_demo,
-        planned_camp_count,
-        planned_clash_count,
-        planned_pocket_count,
-        thornwall_plan,
-        veyn_plan,
-    } = land;
-    let Places {
-        shafts,
-        world_sites,
-        camp_plans,
-        dungeon_looks,
-        mut host,
-        starts,
-        world_map,
-        sites,
-        delve_plan,
-        delve_set,
-        doorways,
-        gatehouse,
-        keep_plan,
-    } = prepare_places(
-        &map_towns,
-        &continent,
-        built,
-        &map_id,
-        &character,
-        joining,
-        &area,
-        rules,
-        &veyn_rules,
-        &thornwall_rules,
-    )?;
-    let Life {
-        camp_floors,
-        camp_sites,
-        wildlife,
-        creature_models,
-        peril,
-        gm_source,
-        demo_camp,
-        camp_plans,
-        in_process,
-        demo_host_camps,
-        camp_ground,
-        ambient,
-        far_life,
-        mut overland,
-        land_job,
-        portal_stone,
-        wonders,
-    } = prepare_life(
-        &encounters,
-        &continent,
-        camp_plans,
-        camps,
-        &life_field,
-        &overland_guidelines,
-        rules,
-        &coop,
-        guest_demo,
-        loader,
-        &map_towns,
-        joining,
-        &mut host,
-        looks,
-        creatures,
-        &area,
-    )?;
-    overland
-        .iter_mut()
-        .for_each(|stream| stream.set_population(population));
-    let Demos {
-        items_demo,
-        pet_demo,
-        spell_demo,
-        inn_demo,
-        summon_demo,
-        summoning,
-        portal_demo,
-        gate_demo,
-        demo,
-        approach,
-        demo_spell,
-        demo_to,
-        faction_opened,
-        gate_sink,
-        hud_demo,
-        inn_elapsed,
-        inn_step,
-        land_gap_told,
-        portal_from_behind,
-        quest_demo,
-        walk_step,
-        watch_demo,
-        watch_stood,
-    } = demo_flags(front_demo, rules, passage_demo, forest_start, &map_towns)?;
-    let LateDemos {
-        light,
-        veil_demo,
-        bars_demo,
-        aug_demo,
-        aug_demo_from,
-        aug_demo_rune,
-        aug_demo_set,
-        bars_demo_from,
-        climb_check,
-        climb_demo,
-        death_check,
-        death_demo,
-        glade_fog,
-        hud_check,
-        hud_ms,
-        moons,
-        quest_check,
-        recovery_check,
-        recovery_demo,
-        region_airs,
-        region_grades,
-        region_mist,
-        region_mists,
-        region_waters,
-        services_check,
-        services_demo,
-        solids_check,
-        solids_demo,
-        stepped_out,
-        swim_check,
-        swim_demo,
-        trade_check,
-        trade_demo,
-        veil_check,
-        sweep,
-        dialog_demo,
-    } = demo_flags_late(items_demo, &mut host, &area)?;
-    let WorldBooks {
-        mut start,
-        hour,
-        books,
-        quest_book,
-        mut folk,
-        world_dir,
-        air_follow,
-        aug_ui,
-        bar_shown,
-        bar_ui,
-        death_ui,
-        gravestones,
-        quest_ui,
-        sky_speed,
-        talk_near,
-        weather_sys,
-        wonders_ui,
-    } = prepare_world_books(
-        &light,
-        &continent_id,
-        &continent,
-        rules,
-        &mut host,
-        &wonders_file,
-        &area,
-    )?;
-    let GateAndStart {
-        way_in,
-        spots,
-        gate,
-        gate_floor,
-    } = gate_and_start(
-        &continent,
-        &map_towns,
-        &encounters,
-        &camp_floors,
-        &continent_id,
-        &starts,
-        rules,
-        &mut start,
-    )?;
-    let ShotStarts {
-        mut start_floor,
-        camp_shot,
-        camp_eye_away,
-    } = shot_starts(
-        &map_towns,
-        &camp_sites,
-        &mut start,
-        &planned_clashes,
-        &mut host,
-        &mut overland,
-        pet_demo,
-        spell_demo,
-        inn_demo,
-        &way_in,
-        &wildlife,
-        gate_floor,
-    )?;
-    let StartPlace {
-        feet0,
-        saves,
-        world_save,
-        hollow_walk,
-        keep_walk,
-        start_pitch,
-        harbour_walk,
-        veyn_walk,
-    } = place_start(
-        &character,
-        &map_id,
-        joining,
-        &starts,
-        &spots,
-        &mut start,
-        &area,
-        &continent,
-        &mut start_floor,
-        &map_towns,
-        rules,
-    )?;
-    let CharacterPrep {
-        who,
-        base,
-        played_s,
-        clock_s,
-        drawn_scale,
-        face_weights,
-        front_check,
-        height_m,
-        menu_skin,
-        paused,
-        saved_at,
-        scale,
-        since_save,
-        towns,
-        towns_arrive,
-        writer,
-        character,
-    } = prepare_character(
-        &mut host,
-        character,
-        joining,
-        feet0,
-        &start,
-        summon_demo,
-        &summoning,
-        sweep.as_ref().map(|s| s.first_kit()).or_else(|| {
-            dialog_demo
-                .as_ref()
-                .map(|d| solvane_game::host::Kit::new(d.class.as_str(), "human", d.level))
-        }),
-        veil_demo,
-        spell_demo,
-        portal_demo,
-        gate_demo,
-        bars_demo,
-        items_demo,
-        rules,
-        &saves,
-        &world_save,
-        &camp_shot,
-        &hollow_walk,
-        &keep_walk,
-        &map_towns,
-        &continent,
-        hour,
-        &mut overland,
-    )?;
-    let PlayerUi {
-        book,
-        style,
-        rig,
-        mut combat_hud,
-        kit,
-        slot_ids,
-        items,
-        belt_lantern,
-        came_out,
-        cheat_gate,
-        cheat_stats,
-        cheat_ui,
-        crossed,
-        crossed_at,
-        entered_at,
-        field_guide,
-        gate_spells,
-        grounded_after_crossing,
-        guest_aggro_off,
-        guest_god,
-        hinges,
-        humanoids,
-        illusion_body,
-        illusion_menu,
-        illusion_spells,
-        in_hand,
-        inv_ui,
-        is_banker,
-        library,
-        lights_ab,
-        my_hall,
-        my_unit,
-        on_from_door_m,
-        outfit_looks,
-        passage_duration,
-        portal_menu,
-        portal_spells,
-        portal_step,
-        service_ui,
-        settings_from_bar,
-        trade_ui,
-        wardrobe,
-        who,
-        top_bar,
-        memory_log,
-    } = prepare_player_ui(
-        &character,
-        joining,
-        who,
-        &host,
-        rules,
-        &base,
-        &creature_models,
-        humanoid_spec,
-        &quest_book,
-    )?;
-    let MapAndBot {
-        bot,
-        charting,
-        click,
-        clicks_right,
-        clicks_tried,
-        face,
-        face_shot,
-        hide_hud,
-        items_check,
-        known,
-        landscape,
-        lens_on,
-        loot_click,
-        map_shot,
-        map_ui,
-        numbers,
-        numbers_seen,
-        persona,
-        pocket_inspect,
-        pocket_world,
-        style_holds,
-        target_marks,
-        target_marks_seen,
-    } = prepare_map_and_bot(
-        &continent,
-        &pockets_plan,
-        &character,
-        peril,
-        gm_source,
-        &map_towns,
-        feet0,
-        &book,
-        style,
-        &rig,
-        &mut combat_hud,
-        &kit,
-        rules,
-        &demo_camp,
-        &start,
-        &area,
-        &camp_plans,
-        &mut host,
-        demo,
-        joining,
-        &slot_ids,
-    )?;
+    let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, humanoid_spec, life_field, overland_guidelines,
+        guest_demo, looks, passage_demo, forest_start, continent_id, encounters, planned_clashes, pockets_plan, coop_demo,
+        cloister, faction_demo, planned_camp_count, planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan } = land;
+    let Places { shafts, world_sites, camp_plans, dungeon_looks, mut host, starts,
+        world_map, sites, delve_plan, delve_set, doorways, gatehouse, keep_plan, } =
+        prepare_places(&map_towns, &continent, built, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
+    let Life { camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
+        demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient,
+        far_life, mut overland, land_job, portal_stone, wonders, } =
+        prepare_life(&encounters, &continent, camp_plans, camps, &life_field, &overland_guidelines, rules, &coop, guest_demo, loader, &map_towns, joining, &mut host, looks, creatures, &area)?;
+    overland.iter_mut().for_each(|stream| stream.set_population(population));
+    let Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo,
+        gate_demo, demo, approach, demo_spell, demo_to, faction_opened, gate_sink, hud_demo,
+        inn_elapsed, inn_step, land_gap_told, portal_from_behind, quest_demo, walk_step, watch_demo,
+        watch_stood, } =
+        demo_flags(front_demo, rules, passage_demo, forest_start, &map_towns)?;
+    let LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune,
+        aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog,
+        hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs,
+        region_grades, region_mist, region_mists, region_waters, services_check, services_demo,
+        solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo,
+        veil_check, sweep, dialog_demo, } =
+        demo_flags_late(items_demo, &mut host, &area)?;
+    let WorldBooks { mut start, hour, books, quest_book, mut folk, world_dir, air_follow, aug_ui,
+        bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
+        wonders_ui, } =
+        prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area)?;
+    let GateAndStart { way_in, spots, gate, gate_floor } =
+        gate_and_start(&continent, &map_towns, &encounters, &camp_floors, &continent_id, &starts, rules, &mut start)?;
+    let ShotStarts { mut start_floor, camp_shot, camp_eye_away, } =
+        shot_starts(&map_towns, &camp_sites, &mut start, &planned_clashes, &mut host, &mut overland, pet_demo, spell_demo, inn_demo, &way_in, &wildlife, gate_floor)?;
+    let StartPlace { feet0, saves, world_save, hollow_walk, keep_walk, start_pitch, harbour_walk,
+        veyn_walk, } =
+        place_start(&character, &map_id, joining, &starts, &spots, &mut start, &area, &continent, &mut start_floor, &map_towns, rules)?;
+    let CharacterPrep { who, base, played_s, clock_s, drawn_scale, face_weights, front_check,
+        height_m, menu_skin, paused, saved_at, scale, since_save, towns, towns_arrive, writer,
+        character, } =
+        prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()).or_else(|| dialog_demo.as_ref().map(|d| solvane_game::host::Kit::new(d.class.as_str(), "human", d.level))), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland)?;
+    let PlayerUi { book, style, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
+        cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
+        gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids,
+        illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library,
+        lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu,
+        portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar,
+        memory_log, } =
+        prepare_player_ui(&character, joining, who, &host, rules, &base, &creature_models, humanoid_spec, &quest_book)?;
+    let MapAndBot { bot, charting, click, clicks_right, clicks_tried, face, face_shot, hide_hud,
+        items_check, known, landscape, lens_on, loot_click, map_shot, map_ui, numbers, numbers_seen,
+        persona, pocket_inspect, pocket_world, style_holds, target_marks, target_marks_seen, } =
+        prepare_map_and_bot(&continent, &pockets_plan, &character, peril, gm_source, &map_towns, feet0, &book, style, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
 
-    let CoopStart { relay, make } = start_coop(
-        &host,
-        &books,
-        &world_sites,
-        &map_towns,
-        &area,
-        &continent,
-        &world_map,
-        &sites,
-        rules,
-    )?;
+    let CoopStart { relay, make, } =
+        start_coop(&host, &books, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
     let stand_in = stand_in_host(rules, &map_towns, &area, &continent, &world_map, &sites);
-    let PartyAndHud {
-        my_name,
-        local_friend,
-        continuing,
-        bard_music,
-        body,
-        cam,
-        code_file,
-        companion,
-        companion_ui,
-        controls,
-        coop_code,
-        friend_seen,
-        friends_joined,
-        headless,
-        hud_pick,
-        mob_bodies,
-        mob_gap_told,
-        mob_units,
-        most_looking,
-        other_drawn,
-        others,
-        over,
-        party_ui,
-        pet_ui,
-        rifts,
-        roster,
-        session_start_played_s,
-        shot_view,
-        sounds,
-        spell_fx,
-        spells,
-        stage,
-        tour,
-        ui_open,
-        options,
-        pets,
-        soundtrack,
-        ability_dialog,
-        dojo,
-    } = prepare_party_and_hud(
-        &character,
-        rules,
-        in_process,
-        demo,
-        front_demo,
-        &saves,
-        &quest_book,
-        &mut folk,
-        &world_dir,
-        coop_demo,
-        &mut host,
-        who,
-        book,
-        items,
-        spell_demo,
-        &continent,
-        start_pitch,
-        &start,
-        played_s,
-        &stand_in,
-    )?;
-    let RunState {
-        arrival,
-        arrived,
-        art_ready,
-        camp_acts_seen,
-        camp_fires,
-        casting,
-        cave_cursor,
-        cave_lamps,
-        cave_props,
-        clash_seen,
-        done_at,
-        drawn_yaw,
-        entry,
-        fight_s,
-        fight_started,
-        first,
-        flinch_n,
-        ground_waits,
-        hits_seen,
-        hud_warm,
-        kills,
-        last_feet,
-        last_fight,
-        levels_gained,
-        load_budget,
-        mob_states_seen,
-        moved_m,
-        outdoor_shadows,
-        patrol_seen_at,
-        patrol_walk_frames,
-        patrol_walk_stalls,
-        pending_camps,
-        player_died,
-        player_kills,
-        prepared_caves,
-        shot_cat,
-        shot_herd,
-        shot_wild,
-        states_seen,
-        steps,
-        swing_n,
-        towns_left,
-        towns_near_start,
-        was_airborne,
-        enter_text,
-    } = start_run_state(&start, &character)?;
+    let PartyAndHud { my_name, local_friend, continuing, bard_music, body, cam, code_file,
+        companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless,
+        hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over,
+        party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx,
+        spells, stage, tour, ui_open, options, pets, soundtrack, ability_dialog, dojo, } =
+        prepare_party_and_hud(&character, rules, in_process, demo, front_demo, &saves, &quest_book, &mut folk, &world_dir, coop_demo, &mut host, who, book, items, spell_demo, &continent, start_pitch, &start, played_s, &stand_in)?;
+    let RunState { arrival, arrived, art_ready, camp_acts_seen, camp_fires, casting, cave_cursor,
+        cave_lamps, cave_props, clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started,
+        first, flinch_n, ground_waits, hits_seen, hud_warm, kills, last_feet, last_fight,
+        levels_gained, load_budget, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at,
+        patrol_walk_frames, patrol_walk_stalls, pending_camps, player_died, player_kills,
+        prepared_caves, shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left,
+        towns_near_start, was_airborne, enter_text, } =
+        start_run_state(&start, &character)?;
     startup_mark("the rest of the play");
-    Ok(Box::new(
-        move |prefs: Rc<RefCell<Prefs>>,
-              travel: Option<TravelSong>,
-              to_menu: ToMenu|
-              -> EngineResult<Play> {
-            // The link to the hub lives on the main thread (its transport is not Send).
-            let mut peer: Option<Peer> = None;
-            let add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)> =
-                Box::new(
-                    |peer: &mut Option<Peer>,
-                     relay: &net::Relay,
-                     code: &str,
-                     c: CharacterSave,
-                     copy: Host| {
-                        let bg = net::BotGuest::join(
-                            net::memory_hub(relay, &c.name),
-                            code,
-                            version(),
-                            c,
-                            copy,
-                        );
-                        if let Peer::Guests(group) =
-                            peer.get_or_insert_with(|| Peer::Guests(Vec::new()))
-                        {
-                            group.push(bg);
-                        }
-                    },
-                );
-            let session = if let Some(camps) = demo_host_camps {
-                // The host's world runs here without a screen; this screen joins it.
-                let mut h = stand_in().with_continent(area.map.continent.clone());
-                world_sites.install(&mut h).map_err(bad)?;
-                h.set_travel_nodes(host.travel_nodes().to_vec())
-                    .map_err(bad)?;
-                h.set_books(&books);
-                solvane_game::camps::spawn(
-                    &mut h,
-                    camps,
-                    &creature_models.looks,
-                    |x, z| continent.height(x, z),
-                    &camp_ground,
-                )
-                .map_err(bad)?;
-                for w in &continent.dungeons {
-                    for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
-                        h.add_gate(near, far, size);
-                    }
-                }
-                h.join("Hostling", feet0.to_array(), start.yaw_deg);
-                let side = HostSide::open(
-                    net::memory_hub(&relay, "Hostling"),
-                    options("Hostling"),
-                    &mut h,
-                );
-                let mut hh = net::HeadlessHost { host: h, side };
-                let ground = |x: f32, z: f32| continent.height(x, z);
-                let code = (0..5)
-                    .find_map(|_| {
-                        hh.step(0, 0.0, clock_s, ground)
-                            .into_iter()
-                            .find_map(|n| match n {
-                                Notice::Opened { code } => Some(code),
-                                _ => None,
-                            })
+    Ok(Box::new(move |prefs: Rc<RefCell<Prefs>>, travel: Option<TravelSong>, to_menu: ToMenu| -> EngineResult<Play> {
+    // The link to the hub lives on the main thread (its transport is not Send).
+    let mut peer: Option<Peer> = None;
+    let add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)> = Box::new(|peer: &mut Option<Peer>, relay: &net::Relay, code: &str, c: CharacterSave, copy: Host| {
+        let bg = net::BotGuest::join(net::memory_hub(relay, &c.name), code, version(), c, copy);
+        if let Peer::Guests(group) = peer.get_or_insert_with(|| Peer::Guests(Vec::new())) {
+            group.push(bg);
+        }
+    });
+    let session = if let Some(camps) = demo_host_camps {
+        // The host's world runs here without a screen; this screen joins it.
+        let mut h = stand_in().with_continent(area.map.continent.clone());
+        world_sites.install(&mut h).map_err(bad)?;
+        h.set_travel_nodes(host.travel_nodes().to_vec()).map_err(bad)?;
+        h.set_books(&books);
+        solvane_game::camps::spawn(
+            &mut h,
+            camps,
+            &creature_models.looks,
+            |x, z| continent.height(x, z),
+            &camp_ground,
+        )
+        .map_err(bad)?;
+        for w in &continent.dungeons {
+            for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
+                h.add_gate(near, far, size);
+            }
+        }
+        h.join("Hostling", feet0.to_array(), start.yaw_deg);
+        let side = HostSide::open(
+            net::memory_hub(&relay, "Hostling"),
+            options("Hostling"),
+            &mut h,
+        );
+        let mut hh = net::HeadlessHost { host: h, side };
+        let ground = |x: f32, z: f32| continent.height(x, z);
+        let code = (0..5)
+            .find_map(|_| {
+                hh.step(0, 0.0, clock_s, ground)
+                    .into_iter()
+                    .find_map(|n| match n {
+                        Notice::Opened { code } => Some(code),
+                        _ => None,
                     })
-                    .ok_or_else(|| bad("the in-process host did not open its world"))?;
-                peer = Some(Peer::Host(Box::new(hh)));
-                let c = character
-                    .clone()
-                    .expect("the guest demo makes its character");
-                Session::Guest(Box::new(GuestSide::join(
-                    net::memory_hub(&relay, &my_name),
-                    &code,
-                    version(),
-                    c,
-                )))
-            } else if local_friend.is_some() || !continuing.is_empty() {
-                Session::Hosting(Box::new(HostSide::open(
-                    net::memory_hub(&relay, &my_name),
-                    options(&my_name),
-                    &mut host,
-                )))
-            } else {
-                coop_session(&coop, &character, &my_name, &mut host, &*options)?
-            };
-            let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
-            let mut play = play_loop::PlayLoop {
-                add_local,
-                air_follow,
-                ambient,
-                approach,
-                area,
-                arrival,
-                arrived,
-                art_ready,
-                aug_demo,
-                aug_demo_from,
-                aug_demo_rune,
-                aug_demo_set,
-                aug_ui,
-                bar_shown,
-                bar_ui,
-                bard_music,
-                bars_demo,
-                bars_demo_from,
-                belt_lantern,
-                body,
-                bot,
-                cam,
-                came_out,
-                camp_acts_seen,
-                camp_eye_away,
-                camp_fires,
-                camp_plans,
-                camp_shot,
-                casting,
-                cave_cursor,
-                cave_lamps,
-                cave_props,
-                character,
-                charting,
-                cheat_gate,
-                cheat_stats,
-                cheat_ui,
-                clash_seen,
-                click,
-                clicks_right,
-                clicks_tried,
-                climb_check,
-                climb_demo,
-                clock_s,
-                close: Default::default(),
-                cloister,
-                code_file,
-                combat_hud,
-                companion,
-                companion_ui,
-                continent,
-                continuing,
-                controls,
-                coop_code,
-                coop_demo,
-                coop_menu: Default::default(),
-                game_server,
-                creature_models,
-                forms: Default::default(),
-                objects: planted_objects()?,
-                crossed,
-                crossed_at,
-                death_check,
-                death_demo,
-                death_ui,
-                delve_plan,
-                ladders: vec![],
-                rotors: vec![],
-                reveal: None,
-                grille: None,
-                slime: None,
-                shafts,
-                delve_set,
-                demo,
-                demo_spell,
-                demo_to,
-                done_at,
-                doorways,
-                drawn_scale,
-                drawn_yaw,
-                dressing_job,
-                dungeon_looks,
-                dungeon_props,
-                enter_text,
-                entered_at,
-                entry,
-                face,
-                face_shot,
-                face_weights,
-                faction_demo,
-                faction_opened,
-                far_life,
-                feet0,
-                field_guide,
-                fight_s,
-                fight_started,
-                first,
-                flinch_n,
-                folk,
-                forest_start,
-                friend_seen,
-                friends_joined,
-                front_check,
-                front_demo,
-                gate,
-                gate_demo,
-                gate_sink,
-                gate_spells,
-                gatehouse,
-                glade_fog,
-                gravestones,
-                ground_waits,
-                out_of_rock: 0,
-                grounded_after_crossing,
-                guest_aggro_off,
-                guest_demo,
-                guest_god,
-                harbour_walk,
-                headless,
-                height_m,
-                hide_hud,
-                hinges,
-                hits_seen,
-                hollow_walk,
-                host,
-                hour,
-                hud_check,
-                hud_demo,
-                hud_ms,
-                hud_pick,
-                hud_warm,
-                humanoids,
-                illusion_body,
-                illusion_menu,
-                illusion_spells,
-                in_hand,
-                in_process,
-                inn_demo,
-                inn_elapsed,
-                inn_step,
-                inv_ui,
-                is_banker,
-                items_check,
-                items_demo,
-                keep_plan,
-                keep_walk,
-                kills,
-                kit,
-                known,
-                land_gap_told,
-                land_loader: land_job,
-                landscape,
-                last_feet,
-                last_fight,
-                lens_on,
-                levels_gained,
-                library,
-                light,
-                lights_ab,
-                load_budget,
-                local_friend,
-                loot_click,
-                make,
-                map_id,
-                map_shot,
-                map_towns,
-                map_ui,
-                memory_log,
-                menu_skin,
-                mob_bodies,
-                mob_gap_told,
-                mob_states_seen,
-                mob_units,
-                moons,
-                most_looking,
-                moved_m,
-                my_hall,
-                my_name,
-                my_unit,
-                numbers,
-                numbers_seen,
-                on_from_door_m,
-                options,
-                other_drawn,
-                others,
-                outdoor_shadows,
-                outfit_looks,
-                over,
-                overland,
-                party_ui,
-                passage_demo,
-                passage_duration,
-                patrol_seen_at,
-                patrol_walk_frames,
-                patrol_walk_stalls,
-                paused,
-                peer,
-                pending_camps,
-                persona,
-                pet_demo,
-                pet_ui,
-                pets,
-                planned_camp_count,
-                planned_clash_count,
-                planned_pocket_count,
-                played_s,
-                player_died,
-                player_kills,
-                pocket_inspect,
-                pocket_world,
-                pockets_plan,
-                portal_demo,
-                portal_from_behind,
-                portal_menu,
-                portal_spells,
-                portal_step,
-                portal_stone,
-                prefs,
-                prepared_caves,
-                quest_book,
-                quest_check,
-                quest_demo,
-                quest_ui,
-                recovery_check,
-                recovery_demo,
-                region_airs,
-                region_grades,
-                region_mist,
-                region_mists,
-                region_waters,
-                relay,
-                rifts,
-                rig,
-                roster,
-                rules,
-                saved_at,
-                saves,
-                scale,
-                service_ui,
-                services_check,
-                services_demo,
-                session,
-                session_start_played_s,
-                settings_from_bar,
-                shot_cat,
-                shot_herd,
-                shot_view,
-                shot_wild,
-                since_save,
-                sky_speed,
-                slot_ids,
-                solids_check,
-                solids_demo,
-                sounds,
-                soundtrack,
-                spell_demo,
-                spell_fx,
-                spells,
-                stage,
-                start,
-                states_seen,
-                stepped_out,
-                steps,
-                style_holds,
-                summon_demo,
-                summoning,
-                swim_check,
-                swim_demo,
-                swing_n,
-                talk_click: Default::default(),
-                talk_near,
-                target_marks,
-                target_marks_seen,
-                thornwall_plan,
-                to_menu,
-                top_bar,
-                tour,
-                towns,
-                towns_arrive,
-                towns_left,
-                towns_near_start,
-                trade_check,
-                trade_demo,
-                trade_ui,
-                travel,
-                ui_open,
-                sweep,
-                veil_check,
-                veil_demo,
-                veyn_plan,
-                veyn_rules,
-                veyn_walk,
-                walk_step,
-                wardrobe,
-                was_airborne,
-                watch_demo,
-                watch_stood,
-                way_in,
-                weather_sys,
-                who,
-                wildlife,
-                wonders,
-                wonders_job,
-                wonders_ui,
-                world_save,
-                writer,
-                ability_dialog,
-                dojo,
-                dialog_demo,
-                look_sweep: look_sweep()?,
-            };
-            Ok(Box::new(move |world: &mut World, frame: &Frame| {
-                play.frame(world, frame)
-            }))
-        },
-    ))
+            })
+            .ok_or_else(|| bad("the in-process host did not open its world"))?;
+        peer = Some(Peer::Host(Box::new(hh)));
+        let c = character
+            .clone()
+            .expect("the guest demo makes its character");
+        Session::Guest(Box::new(GuestSide::join(
+            net::memory_hub(&relay, &my_name),
+            &code,
+            version(),
+            c,
+        )))
+    } else if local_friend.is_some() || !continuing.is_empty() {
+        Session::Hosting(Box::new(HostSide::open(
+            net::memory_hub(&relay, &my_name),
+            options(&my_name),
+            &mut host,
+        )))
+    } else {
+        coop_session(&coop, &character, &my_name, &mut host, &*options)?
+    };
+    let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
+    let mut play = play_loop::PlayLoop {
+        add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
+        aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
+        bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,
+        camp_eye_away, camp_fires, camp_plans, camp_shot, casting, cave_cursor,
+        cave_lamps, cave_props, character, charting, cheat_gate, cheat_stats, cheat_ui, clash_seen,
+        click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
+        combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
+        coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
+        ladders: vec![], rotors: vec![], reveal: None, grille: None, slime: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
+        dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
+        face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
+        fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
+        front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
+        gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
+        harbour_walk, headless, height_m, hide_hud, hinges, hits_seen, hollow_walk, host, hour,
+        hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, illusion_body, illusion_menu,
+        illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
+        items_check, items_demo, keep_plan, keep_walk, kills, kit, known, land_gap_told,
+        land_loader: land_job, landscape, last_feet, last_fight, lens_on, levels_gained, library, light,
+        lights_ab, load_budget, local_friend, loot_click, make, map_id, map_shot, map_towns, map_ui,
+        memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, moons,
+        most_looking, moved_m, my_hall, my_name, my_unit, numbers, numbers_seen, on_from_door_m,
+        options, other_drawn, others, outdoor_shadows, outfit_looks, over, overland, party_ui, passage_demo,
+        passage_duration, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, paused, peer,
+        pending_camps, persona, pet_demo, pet_ui, pets, planned_camp_count, planned_clash_count,
+        planned_pocket_count, played_s, player_died, player_kills, pocket_inspect, pocket_world,
+        pockets_plan, portal_demo, portal_from_behind, portal_menu, portal_spells, portal_step,
+        portal_stone, prefs, prepared_caves, quest_book, quest_check, quest_demo, quest_ui,
+        recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists,
+        region_waters, relay, rifts, rig, roster, rules, saved_at, saves, scale, service_ui,
+        services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
+        shot_herd, shot_view, shot_wild, since_save, sky_speed, slot_ids, solids_check, solids_demo,
+        sounds, soundtrack, spell_demo, spell_fx, spells, stage, start, states_seen, stepped_out,
+        steps, style_holds, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_click: Default::default(), talk_near,
+        target_marks, target_marks_seen, thornwall_plan, to_menu, top_bar, tour, towns,
+        towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
+        ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
+        was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, wonders,
+        wonders_job, wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo, look_sweep: look_sweep()?,
+    };
+    Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
+    }))
 }
 
 /// SOLVANE_DEMO=look: the sweep over the world's places.
@@ -3158,64 +2226,33 @@ fn planted_objects() -> EngineResult<solvane_game::objects::Objects> {
 }
 
 /// The session for how the world was entered (outside the co-op demos).
-fn coop_session(
-    coop: &Coop,
-    character: &Option<CharacterSave>,
-    my_name: &str,
-    host: &mut Host,
-    options: &dyn Fn(&str) -> solvane_coop::HostOptions,
-) -> EngineResult<Session> {
-    let made = || {
-        character
-            .clone()
-            .ok_or_else(|| bad("joining a friend needs a made character"))
-    };
+fn coop_session(coop: &Coop, character: &Option<CharacterSave>, my_name: &str, host: &mut Host, options: &dyn Fn(&str) -> solvane_coop::HostOptions) -> EngineResult<Session> {
+    let made = || character.clone().ok_or_else(|| bad("joining a friend needs a made character"));
     Ok(match coop {
         Coop::Solo => Session::Solo,
         Coop::Host => {
             let cfg = HubConfig::load(&root()).map_err(bad)?;
-            Session::Hosting(Box::new(HostSide::open(
-                cfg.connect(my_name),
-                options(my_name),
-                host,
-            )))
+            Session::Hosting(Box::new(HostSide::open(cfg.connect(my_name), options(my_name), host)))
         }
         Coop::Join(code) => {
             let cfg = HubConfig::load(&root()).map_err(bad)?;
-            Session::Guest(Box::new(GuestSide::join(
-                cfg.connect(my_name),
-                code,
-                version(),
-                made()?,
-            )))
+            Session::Guest(Box::new(GuestSide::join(cfg.connect(my_name), code, version(), made()?)))
         }
         // Opened with the play's game server (`game_server_for`).
         Coop::Serve => Session::Serving,
         Coop::Visit { code, direct } => {
             let cfg = HubConfig::load(&root()).map_err(bad)?;
-            Session::Visiting(Box::new(
-                DirectGuest::find(&cfg, code, direct, version(), made()?).map_err(bad)?,
-            ))
+            Session::Visiting(Box::new(DirectGuest::find(&cfg, code, direct, version(), made()?).map_err(bad)?))
         }
     })
 }
 
 /// The play's game server, open to others when the session serves.
-fn game_server_for(
-    session: &Session,
-    host: &mut Host,
-    my_name: &str,
-    options: &dyn Fn(&str) -> solvane_coop::HostOptions,
-    rules: &'static Rules,
-) -> EngineResult<solvane_game::game_server::GameServer> {
-    let mut gs = solvane_game::game_server::GameServer::new(
-        version(),
-        rules.session.party.max_players as usize,
-    );
+fn game_server_for(session: &Session, host: &mut Host, my_name: &str, options: &dyn Fn(&str) -> solvane_coop::HostOptions, rules: &'static Rules) -> EngineResult<solvane_game::game_server::GameServer> {
+    let mut gs = solvane_game::game_server::GameServer::new(version(), rules.session.party.max_players as usize);
     if matches!(session, Session::Serving) {
         let cfg = HubConfig::load(&root()).map_err(bad)?;
-        gs.open(host, &cfg, cfg.connect(my_name), options(my_name))
-            .map_err(bad)?;
+        gs.open(host, &cfg, cfg.connect(my_name), options(my_name)).map_err(bad)?;
     }
     Ok(gs)
 }
@@ -3292,17 +2329,11 @@ fn built_plans(continent: &Arc<Continent>) -> EngineResult<BuiltPlans> {
 
 /// Who enters: the chosen character or the demo's own, and whether into a
 /// world that belongs to someone else.
-fn who_enters(
-    rules: &'static Rules,
-    character: Option<CharacterSave>,
-    coop: &Coop,
-) -> EngineResult<(Option<CharacterSave>, bool)> {
+fn who_enters(rules: &'static Rules, character: Option<CharacterSave>, coop: &Coop) -> EngineResult<(Option<CharacterSave>, bool)> {
     let guest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "coop-guest");
     let character = if setting("SOLVANE_DEMO").is_some_and(|v| v == "passage") {
         if setting("SOLVANE_SAVES").is_none() {
-            return Err(bad(
-                "Set SOLVANE_SAVES to a scratch directory for the passage demo",
-            ));
+            return Err(bad("Set SOLVANE_SAVES to a scratch directory for the passage demo"));
         }
         Some(demo_character(rules, "Brin", "goblin", "warrior", 1)?)
     } else if guest_demo {
@@ -3397,12 +2428,7 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
             continent: unshaped.clone(),
         };
         engine::parallel::on_background_threads(|| {
-            solvane_game::life_camps::fixed_camps(
-                &root().join("../data"),
-                &life_land,
-                rules,
-                &looks,
-            )
+            solvane_game::life_camps::fixed_camps(&root().join("../data"), &life_land, rules, &looks)
         })
         .map_err(bad)?
     };
@@ -3428,12 +2454,8 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     for camp in &mut camps {
         solvane_game::life_camps::settle_camp_perches(&continent, camp).map_err(bad)?;
     }
-    let BuiltPlans {
-        veyn: veyn_plan,
-        thornwall: thornwall_plan,
-        keep: keep_plan,
-        delves: mut delve_plan,
-    } = built_plans(&continent)?;
+    let BuiltPlans { veyn: veyn_plan, thornwall: thornwall_plan, keep: keep_plan, delves: mut delve_plan } =
+        built_plans(&continent)?;
     let veyn_rules = veyn_plan.rules();
     camps.extend(veyn_rules.population_sources(&encounters));
     let veyn_plan = Some(veyn_plan);
@@ -3441,8 +2463,7 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     let thornwall_rules = thornwall_plan.rules();
     camps.extend(thornwall_rules.population_sources(&encounters));
     let thornwall_plan = Some(thornwall_plan);
-    let overland_guidelines =
-        build_overland_guidelines(&continent, &camps, rules, life_data, &world_life.field);
+    let overland_guidelines = build_overland_guidelines(&continent, &camps, rules, life_data, &world_life.field);
     solvane_game::gnote!(
         "solvane: prepared {} fixed camps ({planned_camp_count} planned fixed, {planned_pocket_count} habitat pockets); overland cells stream on demand",
         camps.len()
@@ -3454,69 +2475,23 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     }
     // One set of real tent, lookout and fire positions for treasure and actors.
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &continent));
-    delve_plan
-        .add_treasure(
-            &continent,
-            &overland_guidelines,
-            &camps,
-            &camp_plans,
-            rules,
-            &root().join("../data/world/treasure.json"),
-        )
-        .map_err(bad)?;
+    delve_plan.add_treasure(&continent, &overland_guidelines, &camps, &camp_plans, rules,
+        &root().join("../data/world/treasure.json")).map_err(bad)?;
     // How each dungeon looks inside (data/looks/dungeons/<id>.json).
     let looks_dir = root().join("../data/looks/dungeons");
-    let mut dungeon_looks = continent
-        .dungeons
-        .iter()
+    let mut dungeon_looks = continent.dungeons.iter()
         .map(|w| solvane_game::dungeon::DungeonLooks::for_warren(&looks_dir, w))
         .collect::<EngineResult<Vec<_>>>()?;
     if light_ab()?.dim_fires {
         for l in &mut dungeon_looks {
-            for f in [
-                &mut l.lights.torch,
-                &mut l.lights.brazier,
-                &mut l.lights.fire,
-            ] {
+            for f in [&mut l.lights.torch, &mut l.lights.brazier, &mut l.lights.fire] {
                 f.strength *= 0.5;
                 f.reach_m *= 0.6;
             }
         }
     }
-    let built = BuiltSites {
-        keep_plan,
-        camp_plans,
-        delve_plan,
-        dungeon_looks,
-    };
-    Ok(Land {
-        built,
-        continent,
-        map_id,
-        area,
-        veyn_rules,
-        thornwall_rules,
-        camps,
-        humanoid_spec,
-        life_field: world_life.field,
-        overland_guidelines,
-        guest_demo,
-        looks,
-        passage_demo,
-        forest_start,
-        continent_id,
-        encounters,
-        planned_clashes,
-        pockets_plan,
-        coop_demo,
-        cloister,
-        faction_demo,
-        planned_camp_count,
-        planned_clash_count,
-        planned_pocket_count,
-        thornwall_plan,
-        veyn_plan,
-    })
+    let built = BuiltSites { keep_plan, camp_plans, delve_plan, dungeon_looks };
+    Ok(Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, humanoid_spec, life_field: world_life.field, overland_guidelines, guest_demo, looks, passage_demo, forest_start, continent_id, encounters, planned_clashes, pockets_plan, coop_demo, cloister, faction_demo, planned_camp_count, planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan })
 }
 
 fn build_overland_guidelines(
@@ -3534,28 +2509,18 @@ fn build_overland_guidelines(
             recipe.faction = recipe.mobs.iter().find_map(|m| allegiance(&m.creature));
         }
     }
-    let rooms = continent
-        .dungeons
-        .iter()
-        .flat_map(|w| EncountersFile::room_pins(w))
+    let rooms = continent.dungeons.iter().flat_map(|w| EncountersFile::room_pins(w))
         .map(|(_, [x, _, z])| solvane_areas::overland_cells::FixedPin {
-            at: [x, z],
-            is_site: false,
-            faction: None,
+            at: [x,z], is_site: false, faction: None,
         });
-    let fixed_mask = solvane_areas::overland_cells::FixedCampMask::new(
-        camps
-            .iter()
-            .map(|c| {
-                let faction = c.mobs.iter().find_map(|m| allegiance(&m.creature));
-                solvane_areas::overland_cells::FixedPin {
-                    at: c.at,
-                    is_site: c.site.is_some(),
-                    faction,
-                }
-            })
-            .chain(rooms),
-    );
+    let fixed_mask = solvane_areas::overland_cells::FixedCampMask::new(camps.iter().map(|c| {
+        let faction = c.mobs.iter().find_map(|m| allegiance(&m.creature));
+        solvane_areas::overland_cells::FixedPin {
+            at: c.at,
+            is_site: c.site.is_some(),
+            faction,
+        }
+    }).chain(rooms));
     Arc::new(solvane_areas::overland_cells::OverlandGuidelines::new(
         solvane_game::life_camps::SEED,
         life_data,
@@ -3582,18 +2547,7 @@ struct Places {
 }
 
 /// The map's towns, regions and arrival places, travel nodes, dungeon mouths and their looks.
-fn prepare_places(
-    map_towns: &Arc<solvane_game::towns::MapTowns>,
-    continent: &Arc<Continent>,
-    built: BuiltSites,
-    map_id: &String,
-    character: &Option<CharacterSave>,
-    joining: bool,
-    area: &Arc<solvane_areas::Area>,
-    rules: &'static Rules,
-    veyn_rules: &solvane_game::dungeon::veyn::SiteRules,
-    thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules,
-) -> EngineResult<Places> {
+fn prepare_places(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Continent>, built: BuiltSites, map_id: &String, character: &Option<CharacterSave>, joining: bool, area: &Arc<solvane_areas::Area>, rules: &'static Rules, veyn_rules: &solvane_game::dungeon::veyn::SiteRules, thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules) -> EngineResult<Places> {
     let starts = opening_starts(&continent.map.id)?;
     // The faction demo specifically visits the Valenport and Pineward watches.
     let starts = if setting("SOLVANE_DEMO").as_deref() == Some("factions") {
@@ -3633,21 +2587,7 @@ fn prepare_places(
     let gatehouse = None;
     let delve_set = None;
     let doorways = Portals::load(portal_looks, &root().join("assets/fx"))?;
-    Ok(Places {
-        shafts,
-        world_sites,
-        camp_plans,
-        dungeon_looks,
-        host,
-        starts,
-        world_map,
-        sites,
-        delve_plan,
-        delve_set,
-        doorways,
-        gatehouse,
-        keep_plan,
-    })
+    Ok(Places { shafts, world_sites, camp_plans, dungeon_looks, host, starts, world_map, sites, delve_plan, delve_set, doorways, gatehouse, keep_plan })
 }
 
 /// The world as the rules see it, built the same way by the game and by the
@@ -3667,15 +2607,7 @@ struct WorldHost {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn world_host(
-    map_towns: &Arc<solvane_game::towns::MapTowns>,
-    continent: &Arc<Continent>,
-    built: BuiltSites,
-    area: &Arc<solvane_areas::Area>,
-    rules: &'static Rules,
-    veyn_rules: &solvane_game::dungeon::veyn::SiteRules,
-    thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules,
-) -> EngineResult<WorldHost> {
+fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Continent>, built: BuiltSites, area: &Arc<solvane_areas::Area>, rules: &'static Rules, veyn_rules: &solvane_game::dungeon::veyn::SiteRules, thornwall_rules: &solvane_game::dungeon::thornwall::SiteRules) -> EngineResult<WorldHost> {
     // Which region a player stands in, and the towns one arrives at.
     let world_map = Arc::new(continent.map.clone());
     // The places one arrives at: the area's, and the dungeons (by their name
@@ -3690,19 +2622,13 @@ fn world_host(
         LandSpace {
             area: area.clone(),
             continent: Some(continent.clone()),
-        }
-        .with_towns(map_towns.clone()),
+        }.with_towns(map_towns.clone()),
         area.region_name(),
         sites.clone(),
     )
     .with_continent(area.map.continent.clone())
     .with_world_map(world_map.clone());
-    let BuiltSites {
-        keep_plan,
-        camp_plans,
-        delve_plan,
-        dungeon_looks,
-    } = built;
+    let BuiltSites { keep_plan, camp_plans, delve_plan, dungeon_looks } = built;
     let keep_rules = keep_plan.rules();
     let keep_plan = Some(keep_plan);
     let delve_rules = delve_plan.rules();
@@ -3710,16 +2636,8 @@ fn world_host(
     let portal_looks =
         PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
     let world_sites = WorldSites {
-        underways: continent
-            .dungeons
-            .iter()
-            .find(|w| w.id() == solvane_game::dungeon::underways::ID)
-            .cloned(),
-        entries: continent
-            .dungeons
-            .iter()
-            .flat_map(|w| w.town_entries().iter().cloned())
-            .collect(),
+        underways: continent.dungeons.iter().find(|w| w.id() == solvane_game::dungeon::underways::ID).cloned(),
+        entries: continent.dungeons.iter().flat_map(|w| w.town_entries().iter().cloned()).collect(),
         stations: Arc::new(solvane_game::embassies::stations(continent)),
         opening: [portal_looks.doorway.width_m, portal_looks.doorway.height_m],
         keep: keep_rules,
@@ -3737,8 +2655,7 @@ fn world_host(
         rules,
         &portal_looks,
         |x, z| continent.height(x, z),
-    ))
-    .map_err(bad)?;
+    )).map_err(bad)?;
     // The dungeons' mouths: doorways that stand for good.
     for w in &continent.dungeons {
         for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
@@ -3795,53 +2712,28 @@ struct Life {
 
 /// The camps and their floors, the home stone, creature rigs, far sleepers, critters and wildlife.
 #[allow(clippy::too_many_arguments)]
-fn prepare_life(
-    encounters: &EncountersFile,
-    continent: &Arc<Continent>,
-    camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
-    camps: Vec<solvane_game::encounters::Camp>,
-    life_field: &solvane_areas::life::LevelField,
-    overland_guidelines: &Arc<solvane_areas::overland_cells::OverlandGuidelines>,
-    rules: &'static Rules,
-    coop: &Coop,
-    guest_demo: bool,
-    land_loader: land::LandLoader,
-    map_towns: &Arc<solvane_game::towns::MapTowns>,
-    joining: bool,
-    host: &mut Host,
-    looks: CreatureLooks,
-    creatures: engine::parallel::Job<EngineResult<CreatureModels>>,
-    area: &Arc<solvane_areas::Area>,
-) -> EngineResult<Life> {
+fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>, camps: Vec<solvane_game::encounters::Camp>, life_field: &solvane_areas::life::LevelField, overland_guidelines: &Arc<solvane_areas::overland_cells::OverlandGuidelines>, rules: &'static Rules, coop: &Coop, guest_demo: bool, land_loader: land::LandLoader, map_towns: &Arc<solvane_game::towns::MapTowns>, joining: bool, host: &mut Host, looks: CreatureLooks, creatures: engine::parallel::Job<EngineResult<CreatureModels>>, area: &Arc<solvane_areas::Area>) -> EngineResult<Life> {
     let wonders: Option<solvane_game::wonders::Wonders> = None;
     let portal_stone = Stone::load(&land::textures_dir())?;
     // Use the final outdoor plans before the host takes ownership. This
     // runs in play preparation, never as part of opening or moving the map.
-    let peril = solvane_game::world_map::Peril::survey(&continent, life_field, &camps, rules);
+    let peril = solvane_game::world_map::Peril::survey(
+        &continent, life_field, &camps, rules,
+    );
     // The GM map layers' sources (the land is only sampled when a GM looks).
-    let gm_source =
-        solvane_game::world_map::GmSource::new(continent, area, life_field, &camps, rules);
+    let gm_source = solvane_game::world_map::GmSource::new(continent, area, life_field, &camps, rules);
     let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
     // The in-process host of the guest demo gets the same camps.
     // (With SOLVANE_COOP the demos use the real server and another process.)
     let in_process = matches!(coop, Coop::Solo);
     let demo_host_camps = (guest_demo && in_process).then(|| camps.clone());
-    let rooms = continent
-        .dungeons
-        .iter()
-        .flat_map(|w| EncountersFile::room_pins(w))
-        .map(|(id, [x, y, z])| (id, [x, z], Some(y)));
-    let camp_floors: Vec<_> = camps
-        .iter()
-        .map(|c| (c.id.clone(), c.at, c.y))
-        .chain(rooms)
-        .collect();
-    let camp_sites = camp_floors
-        .iter()
-        .map(|(id, at, _)| (id.clone(), *at))
-        .collect();
-    let land_job =
-        Some(land_loader.with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans))));
+    let rooms = continent.dungeons.iter().flat_map(|w| EncountersFile::room_pins(w))
+        .map(|(id, [x,y,z])| (id, [x,z], Some(y)));
+    let camp_floors: Vec<_> = camps.iter().map(|c| (c.id.clone(), c.at, c.y)).chain(rooms).collect();
+    let camp_sites = camp_floors.iter().map(|(id, at, _)| (id.clone(), *at)).collect();
+    let land_job = Some(land_loader.with_camps(Arc::new(
+        solvane_game::camps::CampGrounds::new(&camp_plans),
+    )));
     // Solo and guest hosts store the same supported home for respawns.
     let camp_ground: Box<dyn Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send> = Box::new({
         let towns = map_towns.clone();
@@ -3862,8 +2754,7 @@ fn prepare_life(
                 let towns = map_towns.clone();
                 move |x, z, y| towns.camp_floor(x, z, y)
             },
-        )
-        .with_encounters(host, camps, encounters)
+        ).with_encounters(host, camps, encounters)
     });
     let creature_models = creatures.wait().map_err(bad)??;
     startup_mark("creature models");
@@ -3881,25 +2772,7 @@ fn prepare_life(
         0x3117_D11F,
     )?;
     wildlife.check_rules(rules)?;
-    Ok(Life {
-        camp_floors,
-        camp_sites,
-        wildlife,
-        creature_models,
-        peril,
-        gm_source,
-        demo_camp,
-        camp_plans,
-        in_process,
-        demo_host_camps,
-        camp_ground,
-        ambient,
-        far_life,
-        overland,
-        land_job,
-        portal_stone,
-        wonders,
-    })
+    Ok(Life { camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, land_job, portal_stone, wonders })
 }
 
 /// What `demo_flags` hands on to the rest of the setup.
@@ -3930,16 +2803,11 @@ struct Demos {
 }
 
 /// Which demo runs: the front end, items, HUD, portal, Gate, inn, quests, watch.
-fn demo_flags(
-    front_demo: bool,
-    rules: &'static Rules,
-    passage_demo: bool,
-    forest_start: bool,
-    map_towns: &Arc<solvane_game::towns::MapTowns>,
-) -> EngineResult<Demos> {
+fn demo_flags(front_demo: bool, rules: &'static Rules, passage_demo: bool, forest_start: bool, map_towns: &Arc<solvane_game::towns::MapTowns>) -> EngineResult<Demos> {
     // The front-end demo plays no bot: it only enters, saves and loads back.
-    let demo =
-        !front_demo && setting("SOLVANE_DEMO").map_or_else(engine::env::verify_run, |v| v != "0");
+    let demo = !front_demo
+        && setting("SOLVANE_DEMO")
+            .map_or_else(engine::env::verify_run, |v| v != "0");
     let pet_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "pet");
     let spell_demo = setting("SOLVANE_DEMO").as_deref() == Some("spells");
     let summon_demo = pet_demo || setting("SOLVANE_DEMO").is_some_and(|v| v == "summon");
@@ -3984,8 +2852,7 @@ fn demo_flags(
         .unwrap_or(0.0);
     // SOLVANE_PORTAL_SIDE=back: the portal demo walks round its doorway and
     // goes in from behind (a spell's doorway has two faces).
-    let portal_from_behind =
-        !passage_demo && setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
+    let portal_from_behind = !passage_demo && setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
     // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
@@ -4022,31 +2889,7 @@ fn demo_flags(
         None => None,
     };
     let land_gap_told = false;
-    Ok(Demos {
-        items_demo,
-        pet_demo,
-        spell_demo,
-        inn_demo,
-        summon_demo,
-        summoning,
-        portal_demo,
-        gate_demo,
-        demo,
-        approach,
-        demo_spell,
-        demo_to,
-        faction_opened,
-        gate_sink,
-        hud_demo,
-        inn_elapsed,
-        inn_step,
-        land_gap_told,
-        portal_from_behind,
-        quest_demo,
-        walk_step,
-        watch_demo,
-        watch_stood,
-    })
+    Ok(Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo, gate_demo, demo, approach, demo_spell, demo_to, faction_opened, gate_sink, hud_demo, inn_elapsed, inn_step, land_gap_told, portal_from_behind, quest_demo, walk_step, watch_demo, watch_stood })
 }
 
 /// What `demo_flags_late` hands on to the rest of the setup.
@@ -4090,11 +2933,7 @@ struct LateDemos {
 }
 
 /// Which demo runs, second half: augments, bars, trade, services, solids, death, recovery, veil, swim, climb, the XP rate.
-fn demo_flags_late(
-    items_demo: bool,
-    host: &mut Host,
-    area: &Arc<solvane_areas::Area>,
-) -> EngineResult<LateDemos> {
+fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::Area>) -> EngineResult<LateDemos> {
     // SOLVANE_DEMO=augments: the augment book opens, Searing goes on the
     // first ability, the old-and-new page, then the timed change (augment_ui.rs).
     let aug_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "augments");
@@ -4164,44 +3003,7 @@ fn demo_flags_late(
     let region_mist = solvane_game::look::MistFollow::default();
     let glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
-    Ok(LateDemos {
-        light,
-        veil_demo,
-        bars_demo,
-        aug_demo,
-        aug_demo_from,
-        aug_demo_rune,
-        aug_demo_set,
-        bars_demo_from,
-        climb_check,
-        climb_demo,
-        death_check,
-        death_demo,
-        glade_fog,
-        hud_check,
-        hud_ms,
-        moons,
-        quest_check,
-        recovery_check,
-        recovery_demo,
-        region_airs,
-        region_grades,
-        region_mist,
-        region_mists,
-        region_waters,
-        services_check,
-        services_demo,
-        solids_check,
-        solids_demo,
-        stepped_out,
-        swim_check,
-        swim_demo,
-        trade_check,
-        trade_demo,
-        veil_check,
-        sweep,
-        dialog_demo,
-    })
+    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep, dialog_demo })
 }
 
 /// What `prepare_world_books` hands on to the rest of the setup.
@@ -4226,15 +3028,7 @@ struct WorldBooks {
 }
 
 /// The air, the world clock, quests and markets, death, and the books the player opens.
-fn prepare_world_books(
-    light: &RegionLight,
-    continent_id: &String,
-    continent: &Arc<Continent>,
-    rules: &'static Rules,
-    host: &mut Host,
-    wonders_file: &solvane_game::wonders::WondersFile,
-    area: &Arc<solvane_areas::Area>,
-) -> EngineResult<WorldBooks> {
+fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &Arc<Continent>, rules: &'static Rules, host: &mut Host, wonders_file: &solvane_game::wonders::WondersFile, area: &Arc<solvane_areas::Area>) -> EngineResult<WorldBooks> {
     // The air follows the camera from region to region (SOLVANE_AIR=off: none).
     let air_follow = light
         .atmosphere
@@ -4251,7 +3045,9 @@ fn prepare_world_books(
     let world_dir = root().join("../data/world").join(&continent_id);
     let mut weather_file =
         solvane_game::weather::WeatherFile::load(&world_dir.join("weather.json")).map_err(bad)?;
-    weather_file.resolve_places(&continent.map).map_err(bad)?;
+    weather_file
+        .resolve_places(&continent.map)
+        .map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
     let weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let books = world_books(host, continent, rules, &world_dir)?;
@@ -4301,35 +3097,12 @@ fn prepare_world_books(
         .start
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
-    Ok(WorldBooks {
-        start,
-        hour,
-        books,
-        quest_book,
-        folk,
-        world_dir,
-        air_follow,
-        aug_ui,
-        bar_shown,
-        bar_ui,
-        death_ui,
-        gravestones,
-        quest_ui,
-        sky_speed,
-        talk_near,
-        weather_sys,
-        wonders_ui,
-    })
+    Ok(WorldBooks { start, hour, books, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
 }
 
 /// The world's named people's quests, the passages and the towns' markets,
 /// on the host (the game and the standalone server alike).
-fn world_books(
-    host: &mut Host,
-    continent: &Arc<Continent>,
-    rules: &'static Rules,
-    world_dir: &std::path::Path,
-) -> EngineResult<Books> {
+fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     let books = Books::of(&continent.map, quest_book).map_err(bad)?;
     host.set_books(&books);
@@ -4346,16 +3119,7 @@ struct GateAndStart {
 }
 
 /// Where characters are put down: the Gate's destinations and SOLVANE_START.
-fn gate_and_start(
-    continent: &Arc<Continent>,
-    map_towns: &Arc<solvane_game::towns::MapTowns>,
-    encounters: &EncountersFile,
-    camp_floors: &Vec<(String, [f32; 2], Option<f32>)>,
-    continent_id: &String,
-    starts: &Starts,
-    rules: &'static Rules,
-    start: &mut solvane_areas::data::Start,
-) -> EngineResult<GateAndStart> {
+fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::towns::MapTowns>, encounters: &EncountersFile, camp_floors: &Vec<(String, [f32; 2], Option<f32>)>, continent_id: &String, starts: &Starts, rules: &'static Rules, start: &mut solvane_areas::data::Start) -> EngineResult<GateAndStart> {
     // Where characters are put down (gate.rs): a new character's start town
     // (starts.json) and the GM gate's destinations (destinations.json).
     let spots = Arc::new(
@@ -4370,12 +3134,7 @@ fn gate_and_start(
         return Err(bad(wrong.join("; ")));
     }
     // Every hollow, delve and pocket joins the file's lines (gate.rs).
-    let destinations = solvane_game::gate::with_found(
-        destinations,
-        &continent,
-        encounters,
-        &rules.bestiary.bosses,
-    );
+    let destinations = solvane_game::gate::with_found(destinations, &continent, encounters, &rules.bestiary.bosses);
     let gate = Gate::new(destinations, spots.clone());
     // SOLVANE_START=<place id> (valenport, grom_vash, ...): start there
     // instead, on the nearest road, facing along it.
@@ -4424,17 +3183,10 @@ fn gate_and_start(
                 }
             }
         }
-        if house
-            .as_deref()
-            .is_some_and(|s| s == "market" || solvane_areas::destinations::Spot::raised(s))
-        {
-            let end = spots
-                .start(&solvane_areas::destinations::Spot {
-                    place: Some(id),
-                    spot: house,
-                    ..Default::default()
-                })
-                .map_err(bad)?;
+        if house.as_deref().is_some_and(|s| s == "market" || solvane_areas::destinations::Spot::raised(s)) {
+            let end = spots.start(&solvane_areas::destinations::Spot {
+                place: Some(id), spot: house, ..Default::default()
+            }).map_err(bad)?;
             start.at = [end.at[0], end.at[2]];
             start.yaw_deg = end.yaw_deg;
             gate_floor = Some(end.at[1]);
@@ -4462,12 +3214,7 @@ fn gate_and_start(
             way_in = Some(way);
         }
     }
-    Ok(GateAndStart {
-        way_in,
-        spots,
-        gate,
-        gate_floor,
-    })
+    Ok(GateAndStart { way_in, spots, gate, gate_floor })
 }
 
 /// What `shot_starts` hands on to the rest of the setup.
@@ -4478,20 +3225,7 @@ struct ShotStarts {
 }
 
 /// Starts for shots: by a camp (SOLVANE_CAMP), at a spot (SOLVANE_AT), by a wild group (SOLVANE_WILD).
-fn shot_starts(
-    map_towns: &solvane_game::towns::MapTowns,
-    camp_sites: &Vec<(String, [f32; 2])>,
-    start: &mut solvane_areas::data::Start,
-    planned_clashes: &Vec<solvane_areas::life::Clash>,
-    host: &mut Host,
-    overland: &mut Option<solvane_game::host::overland::OverlandStreamer>,
-    pet_demo: bool,
-    spell_demo: bool,
-    inn_demo: bool,
-    way_in: &Option<solvane_game::towns::WayIn>,
-    wildlife: &Wildlife,
-    gate_floor: Option<f32>,
-) -> EngineResult<ShotStarts> {
+fn shot_starts(map_towns: &solvane_game::towns::MapTowns, camp_sites: &Vec<(String, [f32; 2])>, start: &mut solvane_areas::data::Start, planned_clashes: &Vec<solvane_areas::life::Clash>, host: &mut Host, overland: &mut Option<solvane_game::host::overland::OverlandStreamer>, pet_demo: bool, spell_demo: bool, inn_demo: bool, way_in: &Option<solvane_game::towns::WayIn>, wildlife: &Wildlife, gate_floor: Option<f32>) -> EngineResult<ShotStarts> {
     // SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>]: a shot of that
     // mob camp (encounters.json) from `metres` off on that compass bearing
     // (yaw degrees: 0 from the south, 90 from the east), `height` above the
@@ -4556,11 +3290,7 @@ fn shot_starts(
     // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
     // of something that stands there (a camp, a doorway). With
     // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
-    let mut start_floor = if camp_shot.is_none() {
-        gate_floor
-    } else {
-        None
-    };
+    let mut start_floor = if camp_shot.is_none() { gate_floor } else { None };
     if let Some(v) = setting("SOLVANE_AT") {
         start_floor = None;
         let n: Vec<f32> = v
@@ -4578,8 +3308,7 @@ fn shot_starts(
                 start.at = [x, z];
                 start.yaw_deg = yaw;
                 start_floor = Some(
-                    map_towns
-                        .camp_floor(x, z, Some(y))
+                    map_towns.camp_floor(x, z, Some(y))
                         .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?,
                 );
             }
@@ -4612,11 +3341,7 @@ fn shot_starts(
         start.at = [at.x, at.y];
         start.yaw_deg = flat::yaw_to(at, site);
     }
-    Ok(ShotStarts {
-        start_floor,
-        camp_shot,
-        camp_eye_away,
-    })
+    Ok(ShotStarts { start_floor, camp_shot, camp_eye_away })
 }
 
 /// What `place_start` hands on to the rest of the setup.
@@ -4632,19 +3357,7 @@ struct StartPlace {
 }
 
 /// Where the player starts: the shared market, the road, or where a saved character stood.
-fn place_start(
-    character: &Option<CharacterSave>,
-    map_id: &String,
-    joining: bool,
-    starts: &Starts,
-    spots: &Arc<solvane_game::gate::Land>,
-    start: &mut solvane_areas::data::Start,
-    area: &Arc<solvane_areas::Area>,
-    continent: &Arc<Continent>,
-    start_floor: &mut Option<f32>,
-    map_towns: &Arc<solvane_game::towns::MapTowns>,
-    rules: &'static Rules,
-) -> EngineResult<StartPlace> {
+fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool, starts: &Starts, spots: &Arc<solvane_game::gate::Land>, start: &mut solvane_areas::data::Start, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, start_floor: &mut Option<f32>, map_towns: &Arc<solvane_game::towns::MapTowns>, rules: &'static Rules) -> EngineResult<StartPlace> {
     // A new character begins in the shared market (starts.json); a saved
     // one stands where it was, and SOLVANE_START and SOLVANE_WILD put the
     // start elsewhere for development. (A guest arrives in the host's world.)
@@ -4668,11 +3381,7 @@ fn place_start(
         })?;
         start.at = [end.at[0], end.at[2]];
         start.yaw_deg = end.yaw_deg;
-        if home
-            .spot
-            .as_deref()
-            .is_some_and(solvane_areas::destinations::Spot::raised)
-        {
+        if home.spot.as_deref().is_some_and(solvane_areas::destinations::Spot::raised) {
             *start_floor = Some(end.at[1]);
         }
         if home.spot.as_deref() == Some("gate") {
@@ -4690,24 +3399,21 @@ fn place_start(
         }
     }
     let hollow_walk = (setting("SOLVANE_DEMO").as_deref() == Some("hollow"))
-        .then(|| hollow_check::Walk::new(&continent))
-        .transpose()?;
+        .then(|| hollow_check::Walk::new(&continent)).transpose()?;
     if let Some(walk) = &hollow_walk {
         start.at = [walk.from.x, walk.from.z];
         start.yaw_deg = walk.yaw;
         *start_floor = None;
     }
     let harbour_walk = (setting("SOLVANE_DEMO").as_deref() == Some("harbour"))
-        .then(|| harbour_check::Walk::new(&map_towns))
-        .transpose()?;
+        .then(|| harbour_check::Walk::new(&map_towns)).transpose()?;
     if let Some(walk) = &harbour_walk {
         (start.at, start.yaw_deg) = walk.start();
         *start_floor = None;
     }
     let veyn_walk = setting("SOLVANE_DEMO").as_deref() == Some("veyn");
     let keep_walk = (veyn_walk || setting("SOLVANE_DEMO").as_deref() == Some("keep"))
-        .then(|| keep_check::Walk::new(&continent))
-        .transpose()?;
+        .then(|| keep_check::Walk::new(&continent)).transpose()?;
     if let Some(walk) = &keep_walk {
         start.at = walk.start();
         start.yaw_deg = walk.yaw();
@@ -4739,16 +3445,7 @@ fn place_start(
         start.yaw_deg = p.yaw_deg;
     }
     let feet0 = Vec3::from_array(map_towns.safe_arrival(feet0.to_array()));
-    Ok(StartPlace {
-        feet0,
-        saves,
-        world_save,
-        hollow_walk,
-        keep_walk,
-        start_pitch,
-        harbour_walk,
-        veyn_walk,
-    })
+    Ok(StartPlace { feet0, saves, world_save, hollow_walk, keep_walk, start_pitch, harbour_walk, veyn_walk })
 }
 
 /// What `prepare_character` hands on to the rest of the setup.
@@ -4774,32 +3471,7 @@ struct CharacterPrep {
 
 /// The player's character as it enters: gravestones, the bank, the GM switch, its look and size, the world's hour, saving.
 #[allow(clippy::too_many_arguments)]
-fn prepare_character(
-    host: &mut Host,
-    character: Option<CharacterSave>,
-    joining: bool,
-    feet0: Vec3,
-    start: &solvane_areas::data::Start,
-    summon_demo: bool,
-    summoning: &Option<pets::SummonDemo>,
-    sweep_kit: Option<solvane_game::host::Kit>,
-    veil_demo: bool,
-    spell_demo: bool,
-    portal_demo: bool,
-    gate_demo: bool,
-    bars_demo: bool,
-    items_demo: bool,
-    rules: &'static Rules,
-    saves: &SaveDir,
-    world_save: &WorldSave,
-    camp_shot: &Option<(Vec2, Vec3, String)>,
-    hollow_walk: &Option<hollow_check::Walk>,
-    keep_walk: &Option<keep_check::Walk>,
-    map_towns: &Arc<solvane_game::towns::MapTowns>,
-    continent: &Arc<Continent>,
-    hour: f32,
-    overland: &mut Option<solvane_game::host::overland::OverlandStreamer>,
-) -> EngineResult<CharacterPrep> {
+fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining: bool, feet0: Vec3, start: &solvane_areas::data::Start, summon_demo: bool, summoning: &Option<pets::SummonDemo>, sweep_kit: Option<solvane_game::host::Kit>, veil_demo: bool, spell_demo: bool, portal_demo: bool, gate_demo: bool, bars_demo: bool, items_demo: bool, rules: &'static Rules, saves: &SaveDir, world_save: &WorldSave, camp_shot: &Option<(Vec2, Vec3, String)>, hollow_walk: &Option<hollow_check::Walk>, keep_walk: &Option<keep_check::Walk>, map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Continent>, hour: f32, overland: &mut Option<solvane_game::host::overland::OverlandStreamer>) -> EngineResult<CharacterPrep> {
     // Gravestones remember whose world they stand in (host_death.rs).
     host.set_world(format!(
         "{}@{}",
@@ -4812,42 +3484,15 @@ fn prepare_character(
         Some(c) => host
             .join_saved(c, feet0.to_array(), start.yaw_deg)
             .map_err(bad)?,
-        None if summon_demo => host
-            .join_as(
-                "Lorenzo",
-                summoning.as_ref().expect("summon demo").kit.clone(),
-                feet0.to_array(),
-                start.yaw_deg,
-            )
-            .map_err(bad)?,
-        None if sweep_kit.is_some() => host
-            .join_as(
-                "Tester",
-                sweep_kit.clone().expect("ability sweep"),
-                feet0.to_array(),
-                start.yaw_deg,
-            )
-            .map_err(bad)?,
-        None if veil_demo => host
-            .join_as(
-                "Lorenzo",
-                solvane_game::host::Kit::new(
-                    solvane_game::veil_check::CLASS,
-                    "human",
-                    solvane_game::veil_check::LEVEL,
-                ),
-                feet0.to_array(),
-                start.yaw_deg,
-            )
-            .map_err(bad)?,
-        None if spell_demo => host
-            .join_as(
-                "Lorenzo",
-                solvane_game::host::Kit::new("enchanter", "elf", 1),
-                feet0.to_array(),
-                start.yaw_deg,
-            )
-            .map_err(bad)?,
+        None if summon_demo => host.join_as("Lorenzo",
+            summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if sweep_kit.is_some() => host.join_as("Tester", sweep_kit.clone().expect("ability sweep"),
+            feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if veil_demo => host.join_as("Lorenzo",
+            solvane_game::host::Kit::new(solvane_game::veil_check::CLASS, "human", solvane_game::veil_check::LEVEL),
+            feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if spell_demo => host.join_as("Lorenzo",
+            solvane_game::host::Kit::new("enchanter", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if portal_demo && !gate_demo => {
             let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
             kit.attuned.insert(PORTAL_DEMO_TO.to_string());
@@ -4941,25 +3586,7 @@ fn prepare_character(
     let paused = false;
     let menu_skin = UiSkin::load(root().join("ui/skin.json"))?;
     let front_check = 0u32;
-    Ok(CharacterPrep {
-        who,
-        base,
-        played_s,
-        clock_s,
-        drawn_scale,
-        face_weights,
-        front_check,
-        height_m,
-        menu_skin,
-        paused,
-        saved_at,
-        scale,
-        since_save,
-        towns,
-        towns_arrive,
-        writer,
-        character,
-    })
+    Ok(CharacterPrep { who, base, played_s, clock_s, drawn_scale, face_weights, front_check, height_m, menu_skin, paused, saved_at, scale, since_save, towns, towns_arrive, writer, character })
 }
 
 /// What `prepare_player_ui` hands on to the rest of the setup.
@@ -5032,17 +3659,7 @@ fn rig_abilities(rules: &Rules, class: &str) -> EngineResult<Vec<solvane_rules::
 }
 
 /// The player's windows: spell pickers, the top bar, the Gate, the illusion body, items, trading.
-fn prepare_player_ui(
-    character: &Option<CharacterSave>,
-    joining: bool,
-    who: PlayerId,
-    host: &Host,
-    rules: &'static Rules,
-    base: &Option<Base>,
-    creature_models: &CreatureModels,
-    humanoid_spec: solvane_game::humanoids::HumanoidSpec,
-    quest_book: &Arc<QuestBook>,
-) -> EngineResult<PlayerUi> {
+fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: PlayerId, host: &Host, rules: &'static Rules, base: &Option<Base>, creature_models: &CreatureModels, humanoid_spec: solvane_game::humanoids::HumanoidSpec, quest_book: &Arc<QuestBook>) -> EngineResult<PlayerUi> {
     // SOLVANE_DEMO=menu: when this play's first frame ran (game time).
     let entered_at: Option<f32> = None;
     let (who, my_unit, kit, slot_ids) = match &character {
@@ -5089,11 +3706,10 @@ fn prepare_player_ui(
         .collect();
     let portal_menu: Option<String> = None;
     // Illusion spells ask which people to look like before they are cast.
-    let illusion_spells: BTreeSet<String> =
-        (rules.class(&kit.class).map_err(bad)?.abilities.iter())
-            .filter(|a| a.effects.illusion)
-            .map(|a| a.id.clone())
-            .collect();
+    let illusion_spells: BTreeSet<String> = (rules.class(&kit.class).map_err(bad)?.abilities.iter())
+        .filter(|a| a.effects.illusion)
+        .map(|a| a.id.clone())
+        .collect();
     let illusion_menu: Option<String> = None;
     // The top bar: a button per window (top_bar.rs); its icons are checked here.
     let top_bar = TopBar::new(&root().join("ui"))?;
@@ -5157,11 +3773,7 @@ fn prepare_player_ui(
         .map_err(bad)?;
     humanoid_spec.check(rules, &items).map_err(bad)?;
     let humanoids = solvane_game::humanoids::Humanoids::new(
-        &root(),
-        humanoid_spec,
-        book.clone(),
-        items.clone(),
-        rules,
+        &root(), humanoid_spec, book.clone(), items.clone(), rules,
     );
     let item_looks = Some(items.clone());
     combat_hud.index_icons(&items, rules);
@@ -5186,58 +3798,8 @@ fn prepare_player_ui(
     // Innkeepers' and grave-keepers' window (service_ui.rs): the talk key by them opens it.
     let service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
     let bank_book = quest_book.clone();
-    let is_banker: Box<dyn Fn(&str) -> bool + Send> = Box::new(move |id: &str| {
-        bank_book
-            .person(id)
-            .is_some_and(|p| p.serves.as_deref() == Some("banker"))
-    });
-    Ok(PlayerUi {
-        book,
-        style,
-        rig,
-        combat_hud,
-        kit,
-        slot_ids,
-        items,
-        belt_lantern,
-        came_out,
-        cheat_gate,
-        cheat_stats,
-        cheat_ui,
-        crossed,
-        crossed_at,
-        entered_at,
-        field_guide,
-        gate_spells,
-        grounded_after_crossing,
-        guest_aggro_off,
-        guest_god,
-        hinges,
-        humanoids,
-        illusion_body,
-        illusion_menu,
-        illusion_spells,
-        in_hand,
-        inv_ui,
-        is_banker,
-        library,
-        lights_ab,
-        my_hall,
-        my_unit,
-        on_from_door_m,
-        outfit_looks,
-        passage_duration,
-        portal_menu,
-        portal_spells,
-        portal_step,
-        service_ui,
-        settings_from_bar,
-        trade_ui,
-        wardrobe,
-        who,
-        top_bar,
-        memory_log,
-    })
+    let is_banker: Box<dyn Fn(&str) -> bool + Send> = Box::new(move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker")));
+    Ok(PlayerUi { book, style, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
 }
 
 /// What `prepare_map_and_bot` hands on to the rest of the setup.
@@ -5268,37 +3830,13 @@ struct MapAndBot {
 }
 
 /// The world map and minimap, damage numbers, the target sign, and the demo bot's walk.
-fn prepare_map_and_bot(
-    continent: &Arc<Continent>,
-    pockets_plan: &Arc<solvane_areas::pockets::PocketPlan>,
-    character: &Option<CharacterSave>,
-    peril: solvane_game::world_map::Peril,
-    gm_source: solvane_game::world_map::GmSource,
-    map_towns: &Arc<solvane_game::towns::MapTowns>,
-    feet0: Vec3,
-    book: &ClipBook,
-    style: solvane_rules::data::WeaponStyle,
-    rig: &PlayerRig,
-    combat_hud: &mut CombatHud,
-    kit: &solvane_game::host::Kit,
-    rules: &'static Rules,
-    demo_camp: &Option<[f32; 2]>,
-    start: &solvane_areas::data::Start,
-    area: &Arc<solvane_areas::Area>,
-    camp_plans: &Arc<Vec<solvane_game::camps::CampPlan>>,
-    host: &mut Host,
-    demo: bool,
-    joining: bool,
-    slot_ids: &Vec<String>,
-) -> EngineResult<MapAndBot> {
+fn prepare_map_and_bot(continent: &Arc<Continent>, pockets_plan: &Arc<solvane_areas::pockets::PocketPlan>, character: &Option<CharacterSave>, peril: solvane_game::world_map::Peril, gm_source: solvane_game::world_map::GmSource, map_towns: &Arc<solvane_game::towns::MapTowns>, feet0: Vec3, book: &ClipBook, style: solvane_rules::data::WeaponStyle, rig: &PlayerRig, combat_hud: &mut CombatHud, kit: &solvane_game::host::Kit, rules: &'static Rules, demo_camp: &Option<[f32; 2]>, start: &solvane_areas::data::Start, area: &Arc<solvane_areas::Area>, camp_plans: &Arc<Vec<solvane_game::camps::CampPlan>>, host: &mut Host, demo: bool, joining: bool, slot_ids: &Vec<String>) -> EngineResult<MapAndBot> {
     // The world map (M) and the minimap: the land as far as the character
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
     let mut charting = Charting::new(&continent.map, &root().join("../data")).map_err(bad)?;
     charting.add_places(solvane_game::pockets::pocket_map_places(&pockets_plan));
-    charting.add_places(solvane_game::attractions::hollow_map_places(
-        &continent.dungeons,
-    ));
+    charting.add_places(solvane_game::attractions::hollow_map_places(&continent.dungeons));
     if let Some(c) = &character {
         charting.load(&c.chart);
     }
@@ -5331,10 +3869,7 @@ fn prepare_map_and_bot(
     let map_shot = setting("SOLVANE_MAP");
     let loot_click = LootClick::default();
     // Keep the saved disposition across wardrobe changes and racial illusions.
-    let persona = character
-        .as_ref()
-        .map(|c| c.look.persona)
-        .unwrap_or_default();
+    let persona = character.as_ref().map(|c| c.look.persona).unwrap_or_default();
     let face = solvane_game::face::Face::new(character.as_ref().map_or(0, |c| c.look.face_seed));
     let lens_on = false;
     let style_holds = book.holds.get(style_key(style)).copied();
@@ -5414,31 +3949,7 @@ fn prepare_map_and_bot(
         .filter(|h| has(h))
         .map(|h| h.to_string())
         .collect();
-    Ok(MapAndBot {
-        bot,
-        charting,
-        click,
-        clicks_right,
-        clicks_tried,
-        face,
-        face_shot,
-        hide_hud,
-        items_check,
-        known,
-        landscape,
-        lens_on,
-        loot_click,
-        map_shot,
-        map_ui,
-        numbers,
-        numbers_seen,
-        persona,
-        pocket_inspect,
-        pocket_world,
-        style_holds,
-        target_marks,
-        target_marks_seen,
-    })
+    Ok(MapAndBot { bot, charting, click, clicks_right, clicks_tried, face, face_shot, hide_hud, items_check, known, landscape, lens_on, loot_click, map_shot, map_ui, numbers, numbers_seen, persona, pocket_inspect, pocket_world, style_holds, target_marks, target_marks_seen })
 }
 
 /// What `start_coop` hands on to the rest of the setup.
@@ -5448,53 +3959,41 @@ struct CoopStart {
 }
 
 /// Co-op (alpha M6): the relay, and how a host world is made for a guest.
-fn start_coop(
-    host: &Host,
-    books: &Books,
-    world_sites: &WorldSites,
-    map_towns: &Arc<solvane_game::towns::MapTowns>,
-    area: &Arc<solvane_areas::Area>,
-    continent: &Arc<Continent>,
-    world_map: &Arc<solvane_areas::world::WorldMap>,
-    sites: &Vec<solvane_areas::Site>,
-    rules: &'static Rules,
-) -> EngineResult<CoopStart> {
+fn start_coop(host: &Host, books: &Books, world_sites: &WorldSites, map_towns: &Arc<solvane_game::towns::MapTowns>, area: &Arc<solvane_areas::Area>, continent: &Arc<Continent>, world_map: &Arc<solvane_areas::world::WorldMap>, sites: &Vec<solvane_areas::Site>, rules: &'static Rules) -> EngineResult<CoopStart> {
     // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
     let relay = net::Relay::new();
-    let make: Box<dyn Fn(&solvane_game::host::WorldSnap, PlayerId) -> Result<Host, String> + Send> =
-        Box::new({
-            let map_nodes = host.travel_nodes().to_vec();
-            let books = books.clone();
-            let world_sites = world_sites.clone();
-            let map_towns = map_towns.clone();
-            let area = area.clone();
-            let continent = continent.clone();
-            let world_map = world_map.clone();
-            let sites = sites.clone();
-            move |snap: &solvane_game::host::WorldSnap, me: PlayerId| {
-                Host::from_snapshot(
-                    rules,
-                    LandSpace {
-                        area: area.clone(),
-                        continent: Some(continent.clone()),
-                    }
-                    .with_towns(map_towns.clone()),
-                    area.region_name(),
-                    sites.clone(),
-                    area.map.continent.clone(),
-                    snap,
-                    me,
-                )
-                .and_then(|mut h| {
-                    // A guest quotes the same desks from local data. Only the host accepts payment.
-                    h.set_travel_nodes(map_nodes.clone())?;
-                    h.set_books(&books);
-                    let mut h = h.with_world_map(world_map.clone());
-                    world_sites.install(&mut h)?;
-                    Ok(h)
-                })
-            }
-        });
+    let make: Box<dyn Fn(&solvane_game::host::WorldSnap, PlayerId) -> Result<Host, String> + Send> = Box::new({
+        let map_nodes = host.travel_nodes().to_vec();
+        let books = books.clone();
+        let world_sites = world_sites.clone();
+        let map_towns = map_towns.clone();
+        let area = area.clone();
+        let continent = continent.clone();
+        let world_map = world_map.clone();
+        let sites = sites.clone();
+        move |snap: &solvane_game::host::WorldSnap, me: PlayerId| {
+            Host::from_snapshot(
+                rules,
+                LandSpace {
+                    area: area.clone(),
+                    continent: Some(continent.clone()),
+                }.with_towns(map_towns.clone()),
+                area.region_name(),
+                sites.clone(),
+                area.map.continent.clone(),
+                snap,
+                me,
+            )
+            .and_then(|mut h| {
+                // A guest quotes the same desks from local data. Only the host accepts payment.
+                h.set_travel_nodes(map_nodes.clone())?;
+                h.set_books(&books);
+                let mut h = h.with_world_map(world_map.clone());
+                world_sites.install(&mut h)?;
+                Ok(h)
+            })
+        }
+    });
     Ok(CoopStart { relay, make })
 }
 
@@ -5543,75 +4042,30 @@ struct PartyAndHud {
 }
 
 /// The party (roster, companions, a local friend), the HUD's parts, other players' bodies, spell rifts, bards' songs and comparison cameras.
-fn prepare_party_and_hud(
-    character: &Option<CharacterSave>,
-    rules: &'static Rules,
-    in_process: bool,
-    demo: bool,
-    front_demo: bool,
-    saves: &SaveDir,
-    quest_book: &Arc<QuestBook>,
-    folk: &mut Folk,
-    world_dir: &std::path::PathBuf,
-    coop_demo: bool,
-    host: &mut Host,
-    who: PlayerId,
-    book: ClipBook,
-    items: solvane_game::items_look::ItemLooks,
-    spell_demo: bool,
-    continent: &Arc<Continent>,
-    start_pitch: f32,
-    start: &solvane_areas::data::Start,
-    played_s: f64,
-    stand_in: &Box<dyn Fn() -> Host + Send>,
-) -> EngineResult<PartyAndHud> {
+fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rules, in_process: bool, demo: bool, front_demo: bool, saves: &SaveDir, quest_book: &Arc<QuestBook>, folk: &mut Folk, world_dir: &std::path::PathBuf, coop_demo: bool, host: &mut Host, who: PlayerId, book: ClipBook, items: solvane_game::items_look::ItemLooks, spell_demo: bool, continent: &Arc<Continent>, start_pitch: f32, start: &solvane_areas::data::Start, played_s: f64, stand_in: &Box<dyn Fn() -> Host + Send>) -> EngineResult<PartyAndHud> {
     let my_name = character
         .as_ref()
         .map_or_else(|| "Lorenzo".to_string(), |c| c.name.clone());
-    let options: Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send> =
-        Box::new(|name: &str| net::host_options(rules, version(), front::WORLD, name));
+    let options: Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send> = Box::new(|name: &str| net::host_options(rules, version(), front::WORLD, name));
     // Prepare solo candidates on the loading worker. A temporary demo
     // guest must not also appear in the roster under the same name.
-    let mut companion = in_process
-        && !demo
-        && !front_demo
+    let mut companion = in_process && !demo && !front_demo
         && setting("SOLVANE_COMPANION").is_some_and(|v| v.eq_ignore_ascii_case("bram"));
-    let mut roster = match character
-        .as_ref()
-        .filter(|_| in_process && !demo && !front_demo)
-    {
+    let mut roster = match character.as_ref().filter(|_| in_process && !demo && !front_demo) {
         Some(hero) => companions::Roster::load(
-            rules,
-            &saves,
-            hero,
-            &quest_book,
-            &mut *folk,
-            &world_dir,
-            companion,
+            rules, &saves, hero, &quest_book, &mut *folk, &world_dir, companion,
         )?,
         None => companions::Roster::default(),
     };
     let local_friend = if in_process && (coop_demo || companion) {
-        let level = if coop_demo {
-            10
-        } else {
-            host.player(who).expect("host").kit.level
-        };
-        Some((
-            demo_character(rules, "Bram", "human", "warrior", level)?,
-            stand_in(),
-        ))
+        let level = if coop_demo { 10 } else { host.player(who).expect("host").kit.level };
+        Some((demo_character(rules, "Bram", "human", "warrior", level)?, stand_in()))
     } else {
         None
     };
     let continuing = if !companion && in_process && !demo && !front_demo {
-        character
-            .as_ref()
-            .map(|hero| roster.resume(hero, rules.session.party.max_players))
-            .unwrap_or_default()
-    } else {
-        vec![]
-    };
+        character.as_ref().map(|hero| roster.resume(hero, rules.session.party.max_players)).unwrap_or_default()
+    } else { vec![] };
     companion |= !continuing.is_empty();
     let party_ui = solvane_game::party_ui::PartyUi::default();
     let pet_ui = solvane_game::pet_ui::PetUi::default();
@@ -5683,19 +4137,10 @@ fn prepare_party_and_hud(
     let mut tour = Vec::new();
     if let Some(raw) = setting("SOLVANE_TOUR") {
         for shot in raw.split(';') {
-            let invalid = || {
-                bad(format!(
-                    "SOLVANE_TOUR={shot:?}: use eye x,y,z and focus x,y,z"
-                ))
-            };
-            let coords: Vec<f32> = shot
-                .split(',')
-                .map(|x| x.trim().parse::<f32>())
-                .collect::<Result<_, _>>()
-                .map_err(|_| invalid())?;
-            let [x, y, z, a, b, c] = coords[..] else {
-                return Err(invalid());
-            };
+            let invalid = || bad(format!("SOLVANE_TOUR={shot:?}: use eye x,y,z and focus x,y,z"));
+            let coords: Vec<f32> = shot.split(',').map(|x| x.trim().parse::<f32>())
+                .collect::<Result<_, _>>().map_err(|_| invalid())?;
+            let [x, y, z, a, b, c] = coords[..] else { return Err(invalid()); };
             if !coords.iter().all(|n| n.is_finite()) || (x - a).hypot(z - c) < 0.01 {
                 return Err(invalid());
             }
@@ -5713,47 +4158,7 @@ fn prepare_party_and_hud(
                 .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
         ),
     };
-    Ok(PartyAndHud {
-        ability_dialog: Default::default(),
-        dojo,
-        my_name,
-        local_friend,
-        continuing,
-        bard_music,
-        body,
-        cam,
-        code_file,
-        companion,
-        companion_ui,
-        controls,
-        coop_code,
-        friend_seen,
-        friends_joined,
-        headless,
-        hud_pick,
-        mob_bodies,
-        mob_gap_told,
-        mob_units,
-        most_looking,
-        other_drawn,
-        others,
-        over,
-        party_ui,
-        pet_ui,
-        rifts,
-        roster,
-        session_start_played_s,
-        shot_view,
-        sounds,
-        spell_fx,
-        spells,
-        stage,
-        tour,
-        ui_open,
-        options,
-        pets,
-        soundtrack,
-    })
+    Ok(PartyAndHud { ability_dialog: Default::default(), dojo, my_name, local_friend, continuing, bard_music, body, cam, code_file, companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless, hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over, party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx, spells, stage, tour, ui_open, options, pets, soundtrack })
 }
 
 /// What `start_run_state` hands on to the rest of the setup.
@@ -5806,10 +4211,7 @@ struct RunState {
 }
 
 /// The run's own state from its first frame: shots of herds, cats and wild groups, counters the checks read, loading steps.
-fn start_run_state(
-    start: &solvane_areas::data::Start,
-    character: &Option<CharacterSave>,
-) -> EngineResult<RunState> {
+fn start_run_state(start: &solvane_areas::data::Start, character: &Option<CharacterSave>) -> EngineResult<RunState> {
     // SOLVANE_HERD=<n> or <stock>[:<n>] (sheep, swine:1, ...): a shot of a planted herd.
     let shot_herd = match setting("SOLVANE_HERD") {
         None => None,
@@ -5875,11 +4277,7 @@ fn start_run_state(
     let clash_seen = false;
     let camp_fires: Vec<Vec3> = vec![];
     let arrived = 0u32;
-    let (swing_n, flinch_n, casting) = (
-        0usize,
-        0usize,
-        solvane_game::ability_pose::AbilityPose::default(),
-    );
+    let (swing_n, flinch_n, casting) = (0usize, 0usize, solvane_game::ability_pose::AbilityPose::default());
     let (hits_seen, kills, player_died) = (0u32, 0u32, false);
     let player_kills = 0u32;
     let levels_gained = 0u32;
@@ -5907,54 +4305,12 @@ fn start_run_state(
     // so this only keeps the window answering (events, the progress bar);
     // verify runs (fixed 1/60 s frames, slow software GPU) take bigger steps.
     let load_budget =
-        std::time::Duration::from_millis(if engine::env::verify_run() { 400 } else { 100 });
-    Ok(RunState {
-        arrival,
-        arrived,
-        art_ready,
-        camp_acts_seen,
-        camp_fires,
-        casting,
-        cave_cursor,
-        cave_lamps,
-        cave_props,
-        clash_seen,
-        done_at,
-        drawn_yaw,
-        entry,
-        fight_s,
-        fight_started,
-        first,
-        flinch_n,
-        ground_waits,
-        hits_seen,
-        hud_warm,
-        kills,
-        last_feet,
-        last_fight,
-        levels_gained,
-        load_budget,
-        mob_states_seen,
-        moved_m,
-        outdoor_shadows,
-        patrol_seen_at,
-        patrol_walk_frames,
-        patrol_walk_stalls,
-        pending_camps,
-        player_died,
-        player_kills,
-        prepared_caves,
-        shot_cat,
-        shot_herd,
-        shot_wild,
-        states_seen,
-        steps,
-        swing_n,
-        towns_left,
-        towns_near_start,
-        was_airborne,
-        enter_text,
-    })
+        std::time::Duration::from_millis(if engine::env::verify_run() {
+            400
+        } else {
+            100
+        });
+    Ok(RunState { arrival, arrived, art_ready, camp_acts_seen, camp_fires, casting, cave_cursor, cave_lamps, cave_props, clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started, first, flinch_n, ground_waits, hits_seen, hud_warm, kills, last_feet, last_fight, levels_gained, load_budget, mob_states_seen, moved_m, outdoor_shadows, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, pending_camps, player_died, player_kills, prepared_caves, shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left, towns_near_start, was_airborne, enter_text })
 }
 
 /// Where a portal goes: a glass panel with one button per place, and
@@ -5979,20 +4335,14 @@ fn people_menu(
         .closed;
     let b = |col: f32, row: f32| {
         Rect::from_min_size(
-            pos2(
-                panel.min.x + 30.0 + col * 255.0,
-                panel.min.y + 80.0 + row * 62.0,
-            ),
+            pos2(panel.min.x + 30.0 + col * 255.0, panel.min.y + 80.0 + row * 62.0),
             vec2(240.0, 48.0),
         )
     };
     let mut pick = None;
     for (i, name) in peoples.iter().enumerate() {
         let at = b((i % 2) as f32, (i / 2) as f32);
-        if ui
-            .button(("ppl", i), at, name, ButtonKind::Primary, true)
-            .clicked
-        {
+        if ui.button(("ppl", i), at, name, ButtonKind::Primary, true).clicked {
             pick = Some(Some(i));
         }
     }
@@ -6000,11 +4350,7 @@ fn people_menu(
         pos2(panel.center().x - 120.0, panel.min.y + 80.0 + rows * 62.0),
         vec2(240.0, 48.0),
     );
-    if ui
-        .button("ppl_cancel", cancel, "Cancel", ButtonKind::Normal, true)
-        .clicked
-        || closed
-    {
+    if ui.button("ppl_cancel", cancel, "Cancel", ButtonKind::Normal, true).clicked || closed {
         pick = Some(None);
     }
     pick
@@ -6071,11 +4417,7 @@ enum MenuPick {
     /// Host under this name (picked in Host a game).
     Hosted(String),
     /// Join the game with this code (picked in Join game).
-    Joined {
-        code: String,
-        name: String,
-        direct: Vec<String>,
-    },
+    Joined { code: String, name: String, direct: Vec<String> },
     Resume,
     Manual,
     Settings,
@@ -6124,27 +4466,12 @@ enum CoopLine {
 /// The game menu's co-op rows (`first`, `second`): Host a game and Join game
 /// when alone, otherwise a line about the session (and Leave game for a guest).
 /// `calm`: out of combat (joining and leaving a game wait for it, as saving does).
-fn coop_rows(
-    ui: &SkinUi,
-    coop: &CoopLine,
-    calm: bool,
-    first: engine::egui::Rect,
-    second: engine::egui::Rect,
-) -> Option<MenuPick> {
+fn coop_rows(ui: &SkinUi, coop: &CoopLine, calm: bool, first: engine::egui::Rect, second: engine::egui::Rect) -> Option<MenuPick> {
     use engine::egui::Align2;
     let (lines, button): (&[String], _) = match coop {
-        CoopLine::Free => (
-            &[],
-            vec![
-                ("gm_host", first, "Host a game", MenuPick::HostGame, true),
-                ("gm_join", second, "Join game", MenuPick::JoinGame, calm),
-            ],
-        ),
+        CoopLine::Free => (&[], vec![("gm_host", first, "Host a game", MenuPick::HostGame, true), ("gm_join", second, "Join game", MenuPick::JoinGame, calm)]),
         CoopLine::Busy(lines) => (lines, vec![]),
-        CoopLine::Guest(line) => (
-            std::slice::from_ref(line),
-            vec![("gm_leave", second, "Leave game", MenuPick::LeaveGame, calm)],
-        ),
+        CoopLine::Guest(line) => (std::slice::from_ref(line), vec![("gm_leave", second, "Leave game", MenuPick::LeaveGame, calm)]),
     };
     for (line, at) in lines.iter().zip([first, second]) {
         ui.label(at.center(), Align2::CENTER_CENTER, line, "body");
@@ -6159,18 +4486,11 @@ fn coop_rows(
 }
 
 /// What the game menu says about playing together this moment.
-fn coop_line(
-    session: &Session,
-    companion: bool,
-    host: &Host,
-    game_server: &solvane_game::game_server::GameServer,
-) -> CoopLine {
+fn coop_line(session: &Session, companion: bool, host: &Host, game_server: &solvane_game::game_server::GameServer) -> CoopLine {
     let n = host.players().count();
     match session {
         Session::Solo => CoopLine::Free,
-        Session::Hosting(_) if companion => {
-            CoopLine::Busy(vec![format!("Local party  ·  {n} travelling")])
-        }
+        Session::Hosting(_) if companion => CoopLine::Busy(vec![format!("Local party  ·  {n} travelling")]),
         Session::Hosting(hs) => {
             let (name, most) = hs.listed();
             let state = match hs.code() {
@@ -6179,18 +4499,13 @@ fn coop_line(
             };
             CoopLine::Busy(vec![state, name.to_string()])
         }
-        Session::Guest(_) | Session::Visiting(_) => {
-            CoopLine::Guest("You are in a friend's game".to_string())
-        }
+        Session::Guest(_) | Session::Visiting(_) => CoopLine::Guest("You are in a friend's game".to_string()),
         Session::Serving => {
             let state = match game_server.code() {
                 Some(_) => format!("Hosting  ·  {n} of {} players", rules_max(host)),
                 None => "Opening your game...".to_string(),
             };
-            CoopLine::Busy(vec![
-                state,
-                game_server.listed_name().unwrap_or_default().to_string(),
-            ])
+            CoopLine::Busy(vec![state, game_server.listed_name().unwrap_or_default().to_string()])
         }
     }
 }
@@ -6241,13 +4556,7 @@ fn game_menu(
         pick = Some(MenuPick::Settings);
     }
     if ui
-        .button(
-            "gm_manual",
-            b(2.0),
-            "Player manual",
-            ButtonKind::Normal,
-            true,
-        )
+        .button("gm_manual", b(2.0), "Player manual", ButtonKind::Normal, true)
         .clicked
     {
         pick = Some(MenuPick::Manual);
@@ -6294,15 +4603,9 @@ fn game_menu(
     };
     let current = host.fight().difficulty();
     let mode = front::difficulty_choice(
-        &ui,
-        rules,
-        pos2(panel.center().x, panel.max.y - 105.),
-        current,
-        lock,
+        &ui, rules, pos2(panel.center().x, panel.max.y - 105.), current, lock,
     );
-    if mode != current {
-        pick = Some(MenuPick::Difficulty(mode));
-    }
+    if mode != current { pick = Some(MenuPick::Difficulty(mode)); }
     let when = match saved_at {
         Some(t) if now - t < 60.0 => "Saved just now".to_string(),
         Some(t) => format!("Saved {} min ago", ((now - t) / 60.0).round() as i64),
@@ -6340,9 +4643,7 @@ use solvane_rules::test_rules;
 #[test]
 #[ignore = "slow: builds the world and the rocks of every perch"]
 fn every_perched_mob_stands_on_the_top_of_its_rock() {
-    let Land {
-        continent, camps, ..
-    } = prepare_land(test_rules()).unwrap();
+    let Land { continent, camps, .. } = prepare_land(test_rules()).unwrap();
     let mut checked = 0;
     for camp in camps.iter().filter(|c| !c.perches.is_empty()) {
         for (i, m) in camp.mobs.iter().enumerate() {
@@ -6430,10 +4731,7 @@ fn the_night_grade_holds_from_a_low_tunnel_into_a_tall_vault() -> EngineResult<(
         };
         cover = wx.grade_cover(cover, near, 1. / 60.);
         let shift = GradeShift::mix([
-            (
-                light.grade_shift.get("cinderwick_the_brass_quays"),
-                1. - cover,
-            ),
+            (light.grade_shift.get("cinderwick_the_brass_quays"), 1. - cover),
             (None, cover),
         ]);
         apply_grade(&mut world, region, cover, &shift)?;
@@ -6469,29 +4767,17 @@ fn underways_host_installs_six_distinct_arrivals() -> EngineResult<()> {
     let land = prepare_land(rules)?;
     let towns = Arc::new(solvane_game::towns::MapTowns::new(land.continent.clone()));
     let mut world = world_host(
-        &towns,
-        &land.continent,
-        land.built,
-        &land.area,
-        rules,
-        &land.veyn_rules,
-        &land.thornwall_rules,
+        &towns, &land.continent, land.built,
+        &land.area, rules, &land.veyn_rules, &land.thornwall_rules,
     )?;
-    world_books(
-        &mut world.host,
-        &land.continent,
-        rules,
-        &root().join("../data/world/veridia"),
-    )?;
+    world_books(&mut world.host, &land.continent, rules, &root().join("../data/world/veridia"))?;
     let book = world.host.quests().expect("installed quest book");
     assert!(book.quest("great_cheese_robbery").is_some());
     assert!(book.quest("escaped_apprentice").is_some());
     assert!(book.has_talk("tiz_flux"));
     assert!(book.has_talk("pax_bell") && book.has_talk("cora_cork"));
     let camps = land.encounters.sources("underways");
-    assert!(camps
-        .iter()
-        .any(|c| c.id == solvane_game::encounters::UNDERWAYS_GUARD));
+    assert!(camps.iter().any(|c| c.id == solvane_game::encounters::UNDERWAYS_GUARD));
     for camp in &camps {
         assert!(land.camps.iter().any(|c| c.id == camp.id));
         for i in 0..camp.mobs.len() {
@@ -6502,38 +4788,18 @@ fn underways_host_installs_six_distinct_arrivals() -> EngineResult<()> {
     }
     let entries = world.host.town_entries();
     assert_eq!(entries.len(), 6);
-    let travel = Arc::new(solvane_game::gate::Land::new(
-        land.continent.clone(),
-        towns.clone(),
-        &land.encounters,
-    ));
+    let travel = Arc::new(solvane_game::gate::Land::new(land.continent.clone(), towns.clone(), &land.encounters));
     let starts = opening_starts(&land.map_id)?;
     let hero = demo_character(rules, "Rill", "elf", "magician", 1)?;
-    assert_eq!(
-        start_town_hint(&land.map_id, &starts, Some(&hero), false).as_deref(),
-        Some("cinderwick")
-    );
+    assert_eq!(start_town_hint(&land.map_id, &starts, Some(&hero), false).as_deref(), Some("cinderwick"));
     let mut start = land.area.map.start.clone().unwrap();
     let placed = place_start(
-        &Some(hero),
-        &land.map_id,
-        false,
-        &starts,
-        &travel,
-        &mut start,
-        &land.area,
-        &land.continent,
-        &mut None,
-        &towns,
-        rules,
+        &Some(hero), &land.map_id, false, &starts, &travel, &mut start, &land.area,
+        &land.continent, &mut None, &towns, rules,
     )?;
     let homes = server_mode::homes(rules, &land.continent, &towns, &land.encounters, &starts)?;
     let market = Vec3::from_array(homes["goblin"].0);
-    assert!(
-        placed.feet0.distance(market) < 0.5,
-        "solo elf {:?}, server goblin {market:?}",
-        placed.feet0
-    );
+    assert!(placed.feet0.distance(market) < 0.5, "solo elf {:?}, server goblin {market:?}", placed.feet0);
     for (feet, _) in homes.values() {
         assert_eq!(*feet, market.to_array());
         assert!(!entries.iter().any(|e| e.contains(feet[0], feet[2])));
@@ -6543,19 +4809,9 @@ fn underways_host_installs_six_distinct_arrivals() -> EngineResult<()> {
         let end = travel.entrance(&e.pin, None).map_err(bad)?;
         assert!(!e.contains(end.at[0], end.at[2]));
         let ground = land.continent.height(end.at[0], end.at[2]);
-        assert_eq!(
-            end.at[1],
-            if e.building.is_some() {
-                e.at[1]
-            } else {
-                ground
-            }
-        );
+        assert_eq!(end.at[1], if e.building.is_some() { e.at[1] } else { ground });
         assert_eq!(pins.iter().filter(|p| p.id == e.pin).count(), 1);
-        assert_eq!(
-            land.continent.dungeon_at(e.at[0], e.at[2]).unwrap().id(),
-            "underways"
-        );
+        assert_eq!(land.continent.dungeon_at(e.at[0], e.at[2]).unwrap().id(), "underways");
     }
     Ok(())
 }

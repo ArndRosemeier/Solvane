@@ -411,6 +411,9 @@ fn summary(o: &Offer) -> String {
 mod tests {
     use super::*;
     use crate::intent::Intent;
+    
+    
+    
 
     use solvane_rules::test_rules as rules;
 
@@ -477,11 +480,7 @@ mod tests {
         x(&mut h, a, ExchangeOp::Ask { with: b });
         x(&mut h, b, ExchangeOp::Answer { accept: true });
         x(&mut h, a, ExchangeOp::Put { from: at, count: 1 });
-        h.players
-            .get_mut(&a)
-            .unwrap()
-            .inventory
-            .set_durability(at, 0.5);
+        h.players.get_mut(&a).unwrap().inventory.set_durability(at, 0.5);
         x(&mut h, a, ExchangeOp::Accept(true));
         x(&mut h, b, ExchangeOp::Accept(true));
         assert!(h.inventory(a).unwrap().get(at).is_some());

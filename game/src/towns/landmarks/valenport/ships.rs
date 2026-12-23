@@ -156,12 +156,7 @@ pub(super) fn moorings(id: &str, plan: &TownPlan, land: &Continent) -> (Vec<Plac
     (moorings, moored)
 }
 
-pub(super) fn build(
-    id: &str,
-    plan: &TownPlan,
-    land: &Continent,
-    art: &mut Art,
-) -> EngineResult<()> {
+pub(super) fn build(id: &str, plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let (moorings, moored) = moorings(id, plan, land);
     if let Some(h) = &plan.harbour {
         wharf(h, &plan.fixtures, land, art)?;

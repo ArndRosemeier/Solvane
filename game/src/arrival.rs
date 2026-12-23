@@ -259,13 +259,7 @@ impl Arrival {
     /// character sank 0.6 m into it and then fell through the world. Call it
     /// every frame the view is away; [`Self::release_view`] lets it stand
     /// again once its ground is loaded.
-    pub fn hold_for_view(
-        &mut self,
-        world: &mut World,
-        me: EntityId,
-        at: Vec3,
-        character: Character,
-    ) {
+    pub fn hold_for_view(&mut self, world: &mut World, me: EntityId, at: Vec3, character: Character) {
         if self.waiting.is_none() {
             self.hold(world, me, at, character);
         }
@@ -360,13 +354,7 @@ fn stand(world: &mut World, me: EntityId, place: Place, above: f32) -> EngineRes
             feet.z,
             feet.y - place.position.y
         );
-        world.set_place(
-            me,
-            Place {
-                position: feet,
-                ..place
-            },
-        )?;
+        world.set_place(me, Place { position: feet, ..place })?;
     }
     Ok(moved)
 }
@@ -386,9 +374,7 @@ pub const RESCUE_ABOVE_M: f32 = 0.5;
 /// from the knees to the chest: it went through the ground (no walker
 /// stands so, however steep the wall beside it).
 pub fn buried(world: &World, feet: Vec3) -> bool {
-    [0.5, 0.9, 1.3]
-        .iter()
-        .all(|h| rock(world, feet + Vec3::Y * *h))
+    [0.5, 0.9, 1.3].iter().all(|h| rock(world, feet + Vec3::Y * *h))
 }
 
 /// How far over the feet [`out_of_the_rock`] looks closely for room to
@@ -414,11 +400,7 @@ fn lift_out(feet: Vec3, solid: impl Fn(Vec3) -> bool, above: f32) -> Vec3 {
     }
     let mut y = feet.y;
     while !fits(y) {
-        y += if y - feet.y < OUT_OF_ROCK_M {
-            STEP
-        } else {
-            2.0
-        };
+        y += if y - feet.y < OUT_OF_ROCK_M { STEP } else { 2.0 };
         if y - feet.y > OUT_OF_ROCK_FAR_M {
             return feet;
         }
@@ -591,9 +573,7 @@ mod tests {
         let mut arrival = Arrival::default();
         arrival.hold(&mut world, me, home, Character::default());
         for _ in 0..120 {
-            arrival
-                .advance(&mut world, me, DT, |_, _| false, |_| true)
-                .unwrap();
+            arrival.advance(&mut world, me, DT, |_, _| false, |_| true).unwrap();
             assert!(arrival.waiting());
             world.tick_physics(DT);
         }
@@ -645,9 +625,7 @@ mod tests {
             assert!(arrival.waiting() && !world.is_character(me));
         }
         arrival.release_view();
-        arrival
-            .advance(&mut world, me, DT, |_, _| true, |_| true)
-            .unwrap();
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| true).unwrap();
         assert!(!arrival.waiting() && world.is_character(me));
     }
 
@@ -665,13 +643,9 @@ mod tests {
         assert_eq!(arrival.focus(), Some(at));
         // The ground is in, the land in view not yet: still round the feet.
         arrival.waiting.as_mut().unwrap().view = Some(0.0);
-        arrival
-            .advance(&mut world, me, DT, |_, _| true, |_| false)
-            .unwrap();
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| false).unwrap();
         assert_eq!(arrival.focus(), Some(at));
-        arrival
-            .advance(&mut world, me, DT, |_, _| true, |_| true)
-            .unwrap();
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| true).unwrap();
         assert_eq!(arrival.focus(), None);
         // A tour looks far off on purpose: the camera keeps the stream.
         arrival.hold_for_view(&mut world, me, at, Character::default());
@@ -714,9 +688,7 @@ mod tests {
         arrival
             .advance(&mut world, me, GROUND_WAIT_S - 1.0, |_, _| false, |_| true)
             .unwrap();
-        assert!(arrival
-            .advance(&mut world, me, 2.0, |_, _| false, |_| true)
-            .is_err());
+        assert!(arrival.advance(&mut world, me, 2.0, |_, _| false, |_| true).is_err());
     }
 
     /// A walker put `depth` into a hillside (16 degrees, like Beacon Hill
@@ -787,17 +759,10 @@ mod tests {
         // In the rock, shallow or deep: on its top.
         for y in [9.8, 9.0, 4.0, -30.0] {
             let up = lift_out(Vec3::new(3.0, y, -2.0), column(10.0, None), 0.05);
-            assert!(
-                (up.y - 10.05).abs() < 0.01 && up.x == 3.0 && up.z == -2.0,
-                "{y}: {up}"
-            );
+            assert!((up.y - 10.05).abs() < 0.01 && up.x == 3.0 && up.z == -2.0, "{y}: {up}");
         }
         // Under a roof too low to stand under: on top of the roof.
-        let up = lift_out(
-            Vec3::new(0.0, 10.0, 0.0),
-            column(10.0, Some((11.0, 13.0))),
-            0.05,
-        );
+        let up = lift_out(Vec3::new(0.0, 10.0, 0.0), column(10.0, Some((11.0, 13.0))), 0.05);
         assert!((up.y - 13.05).abs() < 0.01, "{up}");
         // Fallen far through it: still on its top.
         let up = lift_out(Vec3::new(0.0, -400.0, 0.0), column(10.0, None), 0.05);
@@ -811,11 +776,9 @@ mod tests {
     fn rock_world() -> World {
         let mut world = World::new();
         let mut terrain = VoxelTerrain::new(engine::advanced::Volume::new(1.0));
-        terrain.generate(
-            Vec3::new(-16.0, -16.0, -16.0),
-            Vec3::new(16.0, 16.0, 16.0),
-            |p| 10.0 - p.y,
-        );
+        terrain.generate(Vec3::new(-16.0, -16.0, -16.0), Vec3::new(16.0, 16.0, 16.0), |p| {
+            10.0 - p.y
+        });
         world.set_voxel_terrain(Some(terrain));
         world
     }
@@ -835,9 +798,7 @@ mod tests {
         let into = Place::new(2.0, 7.0, 1.0);
         world.set_place(me, into).unwrap();
         assert!(buried(&world, into.position));
-        arrival
-            .put(&mut world, me, into, Character::default())
-            .unwrap();
+        arrival.put(&mut world, me, into, Character::default()).unwrap();
         for _ in 0..30 {
             world.tick_physics(DT);
         }
@@ -850,22 +811,13 @@ mod tests {
         world.set_place(me, into).unwrap();
         world.tick_physics(DT);
         let into = Place::new(2.0, feet(&world, me).y, 1.0);
-        assert!(arrival
-            .rescue(&mut world, me, into, Character::default())
-            .unwrap());
+        assert!(arrival.rescue(&mut world, me, into, Character::default()).unwrap());
         for _ in 0..30 {
             world.tick_physics(DT);
         }
         let f = feet(&world, me);
         assert!((f.y - 10.0).abs() < 0.2, "rescued onto the rock: {f}");
-        assert!(!arrival
-            .rescue(
-                &mut world,
-                me,
-                Place::new(f.x, f.y, f.z),
-                Character::default()
-            )
-            .unwrap());
+        assert!(!arrival.rescue(&mut world, me, Place::new(f.x, f.y, f.z), Character::default()).unwrap());
     }
 
     /// Put down far off, the body waits for the land in view as well as its
@@ -875,36 +827,18 @@ mod tests {
         let mut world = World::new();
         let me = player(&mut world, Vec3::ZERO);
         let mut arrival = Arrival::default();
-        arrival.hold(
-            &mut world,
-            me,
-            Vec3::new(900.0, 0.0, 0.0),
-            Character::default(),
-        );
+        arrival.hold(&mut world, me, Vec3::new(900.0, 0.0, 0.0), Character::default());
         arrival.waiting.as_mut().unwrap().view = Some(0.0);
-        arrival
-            .advance(&mut world, me, DT, |_, _| true, |_| false)
-            .unwrap();
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| false).unwrap();
         assert!(arrival.waiting() && !world.is_character(me));
-        arrival
-            .advance(&mut world, me, VIEW_WAIT_S, |_, _| true, |_| false)
-            .unwrap();
+        arrival.advance(&mut world, me, VIEW_WAIT_S, |_, _| true, |_| false).unwrap();
         assert!(arrival.waiting());
-        arrival
-            .advance(&mut world, me, DT, |_, _| true, |_| false)
-            .unwrap();
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| false).unwrap();
         assert!(!arrival.waiting() && world.is_character(me));
         // Built at once: no wait past the ground.
-        arrival.hold(
-            &mut world,
-            me,
-            Vec3::new(900.0, 0.0, 0.0),
-            Character::default(),
-        );
+        arrival.hold(&mut world, me, Vec3::new(900.0, 0.0, 0.0), Character::default());
         arrival.waiting.as_mut().unwrap().view = Some(0.0);
-        arrival
-            .advance(&mut world, me, DT, |_, _| true, |_| true)
-            .unwrap();
+        arrival.advance(&mut world, me, DT, |_, _| true, |_| true).unwrap();
         assert!(!arrival.waiting());
     }
 }

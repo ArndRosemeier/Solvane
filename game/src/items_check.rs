@@ -195,13 +195,7 @@ impl ItemsCheck {
                 self.opened = looting.is_some();
                 if self.on_quests {
                     self.fetish_on_body = looting
-                        .and_then(|c| {
-                            crate::item_view::loot(
-                                host,
-                                who,
-                                &crate::loot_click::LootFrom::Corpse(c),
-                            )
-                        })
+                        .and_then(|c| crate::item_view::loot(host, who, &crate::loot_click::LootFrom::Corpse(c)))
                         .map(|l| (l.things.iter()).any(|c| c.name == "Bone Fetish" && c.quest));
                 }
                 if let Some(corpse) = looting.or(host.lootable_near(who)) {

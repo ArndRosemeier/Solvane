@@ -552,11 +552,7 @@ pub(super) fn bower(seed: u32, style: Option<Style>) -> EngineResult<Cottage> {
         lamp(&mut h.room, &mut glass, inside)?,
     ];
     h.mesh.set_growth(Growth {
-        moss: if style == Some(Style::Crystal) {
-            0.02
-        } else {
-            0.19
-        },
+        moss: if style == Some(Style::Crystal) { 0.02 } else { 0.19 },
         lichen: 0.047,
         stains: 0.19,
     })?;

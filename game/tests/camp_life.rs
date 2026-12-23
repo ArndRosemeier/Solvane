@@ -18,11 +18,8 @@ use std::collections::BTreeSet;
 use solvane_rules::test_rules as rules;
 
 fn looks() -> CreatureLooks {
-    let mut looks =
-        CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
-    HumanoidSpec::load(solvane_base::repo::data())
-        .unwrap()
-        .register(&mut looks);
+    let mut looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+    HumanoidSpec::load(solvane_base::repo::data()).unwrap().register(&mut looks);
     looks
 }
 
@@ -390,19 +387,9 @@ fn cistern_rounds_keep_both_walkers_on_the_dry_ledge() {
     use solvane_game::{dungeon, host::TICK_HZ, land::BODY_RADIUS_M};
     use std::sync::Arc;
 
-    let w = Arc::new(
-        Warren::load(
-            &solvane_base::repo::data().join("dungeons"),
-            "gnollcrag_warrens",
-        )
-        .unwrap(),
-    );
-    let map = Continent::new(
-        WorldMap::load(solvane_base::repo::data(), "veridia").unwrap(),
-        None,
-        32.,
-    )
-    .with_dungeons(vec![w.clone()]);
+    let w = Arc::new(Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap());
+    let map = Continent::new(WorldMap::load(solvane_base::repo::data(), "veridia").unwrap(), None, 32.)
+        .with_dungeons(vec![w.clone()]);
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
     let camp = book.maps[w.id()]
         .camps
@@ -488,18 +475,12 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
         // A hand-built patrol out in an open gorge walks the land, not the carve.
         let carved = |c: &Camp, p: &solvane_game::encounters::Patrol| {
             let floors = p.floors.as_ref().unwrap();
-            (p.route.iter().zip(floors)).all(|(q, f)| {
-                w.floor_below([c.at[0] + q[0], f + 2., c.at[1] + q[1]], 8.)
-                    .is_some()
-            })
+            (p.route.iter().zip(floors))
+                .all(|(q, f)| w.floor_below([c.at[0] + q[0], f + 2., c.at[1] + q[1]], 8.).is_some())
         };
         let walks = |c: &&Camp| {
             c.patrol.as_ref().is_some_and(|p| {
-                if generated {
-                    p.route[0] == [0., 0.]
-                } else {
-                    carved(c, p)
-                }
+                if generated { p.route[0] == [0., 0.] } else { carved(c, p) }
             })
         };
         for camp in camps.iter().filter(walks) {
@@ -516,8 +497,7 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
                 // As `dungeon::camp_floor` and `dungeon::ground_under` ask the carve.
                 |x, z, y| {
                     let y = y.unwrap();
-                    w.floor_below([x, y + 2., z], 8.)
-                        .ok_or_else(|| format!("no floor at {x} {z}"))
+                    w.floor_below([x, y + 2., z], 8.).ok_or_else(|| format!("no floor at {x} {z}"))
                 },
             )
             .unwrap();
@@ -529,18 +509,10 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
                 for _ in 0..3 {
                     frame_on(&mut host, 1. / (3. * TICK_HZ), |unit, [x, last_y, z]| {
                         let y = w.floor_below([x, last_y + 1.5, z], 5.).unwrap_or(last_y);
-                        assert!(
-                            (y - last_y).abs() < 0.6,
-                            "{}: {unit} stepped from {last_y} to {y} at ({x}, {z})",
-                            camp.id
-                        );
+                        assert!((y - last_y).abs() < 0.6, "{}: {unit} stepped from {last_y} to {y} at ({x}, {z})", camp.id);
                         // A lump of the floor beside the shins is stepped over;
                         // the body itself needs its whole width.
-                        for (up, need) in [
-                            (0.6, 0.25),
-                            (1., BODY_RADIUS_M - 0.1),
-                            (1.5, BODY_RADIUS_M - 0.1),
-                        ] {
+                        for (up, need) in [(0.6, 0.25), (1., BODY_RADIUS_M - 0.1), (1.5, BODY_RADIUS_M - 0.1)] {
                             assert!(
                                 w.open([x, y + up, z]) >= need,
                                 "{}: {unit} meets rock at ({x}, {y}, {z}) + {up}",
@@ -590,8 +562,7 @@ fn one_patrol() -> Host {
 fn the_games_patrols_walk_their_round_on_open_ground() {
     let (h, camps) = game_camps();
     let walk = WalkMap::from_area(
-        &solvane_areas::Area::load(&solvane_base::repo::data().join("areas"), "suncoast_patch")
-            .unwrap(),
+        &solvane_areas::Area::load(&solvane_base::repo::data().join("areas"), "suncoast_patch").unwrap(),
         [-500.0, -500.0, 500.0, 500.0],
         0.5,
     );

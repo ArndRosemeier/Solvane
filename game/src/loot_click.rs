@@ -231,9 +231,7 @@ impl LootClick {
             }
             Some(LootFrom::Cache(id)) => {
                 host.cache_pile(id).is_some()
-                    && host
-                        .cache_distance(who, id)
-                        .is_some_and(|d| d <= LOOT_RANGE_M + KEEP_OPEN_M)
+                    && host.cache_distance(who, id).is_some_and(|d| d <= LOOT_RANGE_M + KEEP_OPEN_M)
             }
         };
         if !keep {
@@ -250,10 +248,9 @@ impl LootClick {
                 corpse,
                 things,
                 ..
-            } if *w == who && !things.is_empty() => (
-                things.join(", "),
-                format!("from {}", host.unit_name(*corpse)),
-            ),
+            } if *w == who && !things.is_empty() => {
+                (things.join(", "), format!("from {}", host.unit_name(*corpse)))
+            }
             Event::CacheLooted {
                 who: w,
                 name,
@@ -273,8 +270,7 @@ impl LootClick {
     /// The toasts still showing at `now`, oldest first: title, line under
     /// it and age in seconds.
     pub fn toasts(&mut self, now: f32) -> Vec<(&str, &str, f32)> {
-        self.toasts
-            .retain(|(_, _, at)| at.is_none_or(|at| now - at < TOAST_S));
+        self.toasts.retain(|(_, _, at)| at.is_none_or(|at| now - at < TOAST_S));
         (self.toasts.iter_mut())
             .map(|(title, detail, at)| {
                 let at = *at.get_or_insert(now);
@@ -418,9 +414,7 @@ mod tests {
     #[test]
     fn a_loot_toast_shows_from_its_first_frame_for_its_time() {
         let mut click = LootClick::default();
-        click
-            .toasts
-            .push(("Rusted Mace".into(), "from the chest".into(), None));
+        click.toasts.push(("Rusted Mace".into(), "from the chest".into(), None));
         assert_eq!(click.toasts(10.), [("Rusted Mace", "from the chest", 0.)]);
         assert_eq!(click.toasts(12.)[0].2, 2.);
         assert!(click.toasts(10. + TOAST_S).is_empty());

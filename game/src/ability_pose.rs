@@ -83,13 +83,7 @@ impl AbilityPose {
     }
 
     /// Every frame: hold the drawn string, loose an instant shot.
-    pub fn tick(
-        &mut self,
-        world: &mut World,
-        body: EntityId,
-        rig: &PlayerRig,
-        now: f32,
-    ) -> EngineResult<()> {
+    pub fn tick(&mut self, world: &mut World, body: EntityId, rig: &PlayerRig, now: f32) -> EngineResult<()> {
         let Some(s) = &rig.shot else {
             return Ok(());
         };
@@ -105,13 +99,7 @@ impl AbilityPose {
         Ok(())
     }
 
-    fn trigger(
-        &self,
-        world: &mut World,
-        body: EntityId,
-        rig: &PlayerRig,
-        id: &str,
-    ) -> EngineResult<()> {
+    fn trigger(&self, world: &mut World, body: EntityId, rig: &PlayerRig, id: &str) -> EngineResult<()> {
         match rig.abilities.get(id) {
             Some(t) => world.anim_trigger(body, t),
             None => Ok(()),

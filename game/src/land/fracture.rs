@@ -116,11 +116,7 @@ pub(super) fn foot_stone(pick: usize, stone: Stone) -> &'static str {
 /// and flat-topped along the ways up, a row of bunkers: the round of views
 /// of 2026-12-19.)
 pub(super) fn largest(kind: &str) -> f32 {
-    if kind.starts_with("chalk_") {
-        CHALK_LARGEST
-    } else {
-        f32::MAX
-    }
+    if kind.starts_with("chalk_") { CHALK_LARGEST } else { f32::MAX }
 }
 
 /// A chalk block is at most about 4 m across and a man and a half high.
@@ -140,10 +136,7 @@ pub(super) fn rubble_stone(pick: usize, stone: Stone) -> &'static str {
 /// their set (`land::add_fallen`)? Its colour is the wall's, and a region's
 /// tint is for the grey shapes.
 pub(super) fn of_the_wall(kind: &str) -> bool {
-    ["chalk_", "sand_"]
-        .iter()
-        .any(|stone| kind.starts_with(stone))
-        && !kind.ends_with("boulder")
+    ["chalk_", "sand_"].iter().any(|stone| kind.starts_with(stone)) && !kind.ends_with("boulder")
 }
 
 #[test]
@@ -160,17 +153,11 @@ fn no_chalk_lies_about_the_size_of_a_house() {
 fn loose_stone_is_predominantly_broken() {
     for stone in [Stone::Granite, Stone::Sandstone, Stone::Chalk] {
         let rounded = (0..16).filter(|&i| loose_stone(i, stone).ends_with("boulder"));
-        assert_eq!(
-            rounded.count(),
-            usize::from(stone != Stone::Chalk),
-            "{stone:?}"
-        );
+        assert_eq!(rounded.count(), usize::from(stone != Stone::Chalk), "{stone:?}");
         assert!((0..2).all(|i| !foot_stone(i, stone).ends_with("boulder")));
         assert!((0..2).all(|i| !rubble_stone(i, stone).ends_with("boulder")));
         // Only the bedded rocks break from their own walls, never as a boulder.
-        let own = (0..16)
-            .filter(|&i| of_the_wall(loose_stone(i, stone)))
-            .count();
+        let own = (0..16).filter(|&i| of_the_wall(loose_stone(i, stone))).count();
         assert_eq!(own, [0, 15, 16][stone as usize], "{stone:?}");
     }
 }

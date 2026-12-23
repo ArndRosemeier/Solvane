@@ -14,8 +14,8 @@
 //! Draws from [`InventoryView`], made only while the screen is open; answers
 //! with intents, never edits anything.
 
-use crate::host::{rest_text, Host};
 use crate::intent::{Intent, PlayerId};
+use crate::host::{rest_text, Host};
 use crate::item_view::{
     rarity_rgb, slot_label, BagNews, Card, HomeStoneView, InventoryView, LootView, HOME_STONE_ICON,
 };
@@ -24,9 +24,9 @@ use crate::loot_click::LootFrom;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
+use solvane_rules::Rules;
 use solvane_rules::inventory::{ItemId, ItemOp, Loc, PAPERDOLL};
 use solvane_rules::items::Slot;
-use solvane_rules::Rules;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -82,28 +82,16 @@ fn home_stone_slot(ui: &SkinUi, stone: &HomeStoneView, rect: Rect) -> bool {
             accepts: false,
         },
     );
-    ui.picture(
-        rect.shrink(4.0),
-        HOME_STONE_ICON,
-        if resting { 0.35 } else { 1.0 },
-    );
+    ui.picture(rect.shrink(4.0), HOME_STONE_ICON, if resting { 0.35 } else { 1.0 });
     if resting {
-        ui.label(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            &rest_text(stone.rest_s),
-            "cooldown",
-        );
+        ui.label(rect.center(), Align2::CENTER_CENTER, &rest_text(stone.rest_s), "cooldown");
     }
     if hit.hovered {
         let open = format!(
             "Opens a doorway to your bind point for {} minutes; walk through it either way",
             (stone.open_s / 60.0).round()
         );
-        let rests = format!(
-            "Rests {} minutes after each use",
-            (stone.rest_total_s / 60.0).round()
-        );
+        let rests = format!("Rests {} minutes after each use", (stone.rest_total_s / 60.0).round());
         let state = if resting {
             format!("Resting: {} more", rest_text(stone.rest_s))
         } else {
@@ -119,10 +107,7 @@ fn home_stone_slot(ui: &SkinUi, stone: &HomeStoneView, rect: Rect) -> bool {
                     (open.as_str(), "quiet"),
                     (rests.as_str(), "quiet"),
                     (state.as_str(), if resting { "bad" } else { "good" }),
-                    (
-                        "Yours alone: it cannot be moved, sold or destroyed",
-                        "quiet",
-                    ),
+                    ("Yours alone: it cannot be moved, sold or destroyed", "quiet"),
                 ],
                 width: 300.0,
             },
@@ -166,11 +151,7 @@ pub struct InventoryUi {
 }
 
 impl InventoryUi {
-    pub fn new(
-        ui_dir: &Path,
-        looks: Option<ItemLooks>,
-        rules: &'static Rules,
-    ) -> EngineResult<Self> {
+    pub fn new(ui_dir: &Path, looks: Option<ItemLooks>, rules: &'static Rules) -> EngineResult<Self> {
         Ok(InventoryUi {
             skin: UiSkin::load(ui_dir.join("skin.json"))?,
             dir: ui_dir.to_path_buf(),
@@ -238,20 +219,10 @@ impl InventoryUi {
     /// Draws the open screen (or nothing) and the loot window of the corpse
     /// or cache `who` opened (`looting`, see [`crate::loot_click`]); returns
     /// the intents asked for.
-    pub fn draw(
-        &mut self,
-        frame: &Frame,
-        host: &Host,
-        who: PlayerId,
-        looting: Option<&LootFrom>,
-    ) -> Vec<Intent> {
+    pub fn draw(&mut self, frame: &Frame, host: &Host, who: PlayerId, looting: Option<&LootFrom>) -> Vec<Intent> {
         let mut out = vec![];
         self.loot_closed = false;
-        if let Some(v) = self
-            .open
-            .then(|| crate::item_view::inventory(host, who))
-            .flatten()
-        {
+        if let Some(v) = self.open.then(|| crate::item_view::inventory(host, who)).flatten() {
             self.screen(frame, &v, &mut out);
         }
         if !self.open {
@@ -412,16 +383,7 @@ impl InventoryUi {
                 vec2(cell, cell),
             );
             carry_cell(
-                &ui,
-                v,
-                *n,
-                rect,
-                &cell_icons,
-                dragged,
-                &mut clicked,
-                &mut drop,
-                &mut tip,
-                -300.0,
+                &ui, v, *n, rect, &cell_icons, dragged, &mut clicked, &mut drop, &mut tip, -300.0,
             );
         }
 
@@ -429,8 +391,10 @@ impl InventoryUi {
         ui.label(pos2(x0, bags_y - 26.0), Align2::LEFT_TOP, "Bags", "quiet");
         self.bags_open.resize(v.bags.len(), false);
         for (b, bag) in v.bags.iter().enumerate() {
-            let rect =
-                Rect::from_min_size(pos2(x0 + b as f32 * (cell + gap), bags_y), vec2(cell, cell));
+            let rect = Rect::from_min_size(
+                pos2(x0 + b as f32 * (cell + gap), bags_y),
+                vec2(cell, cell),
+            );
             let c = bag.card.as_ref();
             if c.is_none() {
                 self.bags_open[b] = false;
@@ -453,19 +417,10 @@ impl InventoryUi {
                     rect.right_bottom() + vec2(-6.0, -2.0),
                     Align2::RIGHT_BOTTOM,
                     &format!("{}/{}", bag.used, bag.cells.len()),
-                    if bag.used == bag.cells.len() {
-                        "bad"
-                    } else {
-                        "quiet"
-                    },
+                    if bag.used == bag.cells.len() { "bad" } else { "quiet" },
                 );
                 if self.bags_open[b] {
-                    ui.label(
-                        rect.left_top() + vec2(6.0, 2.0),
-                        Align2::LEFT_TOP,
-                        "●",
-                        "good",
-                    );
+                    ui.label(rect.left_top() + vec2(6.0, 2.0), Align2::LEFT_TOP, "●", "good");
                 }
             }
             if let Some(from) = hit.dropped_from {
@@ -484,14 +439,8 @@ impl InventoryUi {
         // The home stone: its own slot at the end of the bag row. It never
         // moves (no drag image, no drag key); a click uses it.
         if let Some(stone) = &v.home_stone {
-            let rect =
-                Rect::from_min_size(pos2(px + 620.0 - 26.0 - cell, bags_y), vec2(cell, cell));
-            ui.label(
-                pos2(rect.min.x, bags_y - 26.0),
-                Align2::LEFT_TOP,
-                "Home",
-                "quiet",
-            );
+            let rect = Rect::from_min_size(pos2(px + 620.0 - 26.0 - cell, bags_y), vec2(cell, cell));
+            ui.label(pos2(rect.min.x, bags_y - 26.0), Align2::LEFT_TOP, "Home", "quiet");
             if home_stone_slot(&ui, stone, rect) {
                 out.push(Intent::HomeStone);
             }
@@ -585,9 +534,8 @@ impl InventoryUi {
                 Align2::LEFT_TOP,
                 &c.name,
                 "body",
-                c.rarity.map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| {
-                    rgb32(rarity_rgb(r))
-                }),
+                c.rarity
+                    .map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rgb32(rarity_rgb(r))),
             );
             for (k, n) in bag.cells.clone().enumerate() {
                 let rect = Rect::from_min_size(
@@ -598,22 +546,9 @@ impl InventoryUi {
                         ),
                     vec2(bcell, bcell),
                 );
-                let side = if r.min.x > 320.0 {
-                    -300.0
-                } else {
-                    bcell + 10.0
-                };
+                let side = if r.min.x > 320.0 { -300.0 } else { bcell + 10.0 };
                 carry_cell(
-                    &ui,
-                    v,
-                    n,
-                    rect,
-                    &cell_icons,
-                    dragged,
-                    &mut clicked,
-                    &mut drop,
-                    &mut tip,
-                    side,
+                    &ui, v, n, rect, &cell_icons, dragged, &mut clicked, &mut drop, &mut tip, side,
                 );
             }
         }
@@ -666,11 +601,7 @@ impl InventoryUi {
         let top = ui.above();
         for (i, (title, detail, age)) in toasts.iter().enumerate() {
             // A long name keeps its pane on the screen.
-            let half = ui
-                .text_width(title, "tip_title")
-                .max(ui.text_width(detail, "small"))
-                * 0.5
-                + 24.0;
+            let half = ui.text_width(title, "tip_title").max(ui.text_width(detail, "small")) * 0.5 + 24.0;
             let x = (ui.size().x - 250.0).min(ui.size().x - half - 16.0);
             let at = pos2(x, LOOT_TOAST_TOP + i as f32 * LOOT_TOAST_STEP);
             top.notice(at, title, detail, *age, crate::loot_click::TOAST_S);
@@ -704,11 +635,7 @@ impl InventoryUi {
         // A click on the window is not a click on the world behind it;
         // Escape or its close button shut it.
         if ui
-            .window(Window::glass(
-                ("loot", l.from.key()),
-                panel,
-                [6.0, 30.0, 6.0, 6.0],
-            ))
+            .window(Window::glass(("loot", l.from.key()), panel, [6.0, 30.0, 6.0, 6.0]))
             .closed
         {
             self.loot_closed = true;
@@ -791,9 +718,7 @@ fn loot_note(c: &Card) -> Option<(&str, &'static str)> {
 /// A loot row's wrapped name height, note height and row height.
 fn loot_row(ui: &engine::ui_skin::SkinUi, c: &Card) -> (f32, f32, f32) {
     let name_h = ui.paragraph_height(LOOT_TEXT_W, &c.name, "body");
-    let note_h = loot_note(c).map_or(0.0, |(text, style)| {
-        ui.paragraph_height(LOOT_TEXT_W, text, style)
-    });
+    let note_h = loot_note(c).map_or(0.0, |(text, style)| ui.paragraph_height(LOOT_TEXT_W, text, style));
     (name_h, note_h, (name_h + note_h + 14.0).max(64.0))
 }
 
@@ -911,12 +836,7 @@ pub(crate) fn item_tip(ui: &SkinUi, id: impl std::hash::Hash, at: Pos2, c: &Card
 /// The same upgrade marker in a bag, a loot window and a vendor row.
 pub(crate) fn upgrade_mark(ui: &SkinUi, rect: Rect, card: &Card) {
     if card.upgrade {
-        ui.label(
-            rect.left_top() + vec2(6.0, 2.0),
-            Align2::LEFT_TOP,
-            "▲",
-            "good",
-        );
+        ui.label(rect.left_top() + vec2(6.0, 2.0), Align2::LEFT_TOP, "▲", "good");
     }
 }
 
@@ -1053,11 +973,7 @@ mod tests {
         item.wear.clear();
         item.set_rune = true;
         assert_eq!(clicks.release(Some((from, &item)), 1.0, 0.3, None), None);
-        assert_eq!(
-            clicks.rune.take(),
-            Some(from),
-            "a rune opens the augment book"
-        );
+        assert_eq!(clicks.rune.take(), Some(from), "a rune opens the augment book");
         item.set_rune = false;
         item.scribe = true;
         assert_eq!(

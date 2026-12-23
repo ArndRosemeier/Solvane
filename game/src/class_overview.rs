@@ -772,6 +772,7 @@ impl ClassOverview {
 #[cfg(test)]
 mod tests {
     use super::*;
+    
 
     use solvane_rules::test_rules as rules;
 

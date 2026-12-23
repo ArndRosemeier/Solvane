@@ -341,52 +341,18 @@ impl OptionsUi {
             _ => {
                 let i = &mut o.interface;
                 for (id, x, y, label, setting) in [
-                    (
-                        "opt_numbers",
-                        left,
-                        top,
-                        "Damage and healing numbers",
-                        &mut i.combat_numbers,
-                    ),
-                    (
-                        "opt_fps",
-                        left,
-                        top + 100.,
-                        "Frame rate in the corner",
-                        &mut i.show_fps,
-                    ),
-                    (
-                        "opt_onboarding",
-                        right,
-                        top,
-                        "Onboarding tips",
-                        &mut i.onboarding_tips,
-                    ),
-                    (
-                        "opt_quest_signs",
-                        left,
-                        top + 200.,
-                        "Overhead quest signs",
-                        &mut i.quest_signs,
-                    ),
-                    (
-                        "opt_locked_quests",
-                        right,
-                        top + 200.,
-                        "Show locked quests",
-                        &mut i.locked_quests,
-                    ),
+                    ("opt_numbers", left, top, "Damage and healing numbers", &mut i.combat_numbers),
+                    ("opt_fps", left, top + 100., "Frame rate in the corner", &mut i.show_fps),
+                    ("opt_onboarding", right, top, "Onboarding tips", &mut i.onboarding_tips),
+                    ("opt_quest_signs", left, top + 200., "Overhead quest signs", &mut i.quest_signs),
+                    ("opt_locked_quests", right, top + 200., "Show locked quests", &mut i.locked_quests),
                 ] {
                     let mut v = on_off(*setting);
                     if row(id, x, y, label, &["Off", "On"], &mut v) {
                         *setting = v == 1;
                     }
                 }
-                note(
-                    right,
-                    top + 64.,
-                    "Applies to all characters on this computer.",
-                );
+                note(right, top + 64., "Applies to all characters on this computer.");
                 note(right, top + 86., "Open ? to read lessons at any time.");
             }
         }

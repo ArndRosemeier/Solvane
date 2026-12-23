@@ -70,10 +70,7 @@ impl PatrolWalk {
 
     /// Formation offset of camp slot `variant` in this patrol's file.
     pub fn slot_offset(&self, variant: usize) -> Option<[f32; 2]> {
-        self.slots
-            .iter()
-            .find(|(v, _)| *v == variant)
-            .map(|(_, s)| *s)
+        self.slots.iter().find(|(v, _)| *v == variant).map(|(_, s)| *s)
     }
 
     /// Stopped at a point.
@@ -89,12 +86,7 @@ impl Host {
         patrol: &Patrol,
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
     ) -> Result<Vec<[f32; 3]>, String> {
-        if patrol.route.len() < 2
-            || patrol
-                .floors
-                .as_ref()
-                .is_some_and(|ys| ys.len() != patrol.route.len())
-        {
+        if patrol.route.len() < 2 || patrol.floors.as_ref().is_some_and(|ys| ys.len() != patrol.route.len()) {
             return Err("invalid patrol route or floor count".into());
         }
         patrol

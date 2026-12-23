@@ -217,6 +217,7 @@ fn brush(world: &mut World, pixel: impl Fn(f32, f32) -> [u8; 4]) -> EngineResult
 #[cfg(test)]
 mod tests {
     use super::*;
+    
 
     fn lane() -> Trail {
         Trail {
