@@ -107,22 +107,12 @@
   "landmarks": [],
   "dressing": {
     "props": {
-      "torch": {
-        "file": "gnoll/torch.glb",
-        "scale": 1.15
-      },
+      "torch": {"file": "lights/prop_light_serpent_torch.glb", "scale": 1.0, "fire": {"at": [0.01, 2.08, -0.02], "bowl_m": 0.2}, "solid": [0.35, 1.0, 0.35]},
       "crypt_lantern": {
         "scale": 1.85,
         "glow_m": 0.67
       },
-      "brazier": {
-        "file": "gnoll/brazier.glb",
-        "solid": [
-          0.4,
-          0.6,
-          0.4
-        ]
-      },
+      "brazier": {"file": "lights/prop_light_serpent_bowl.glb", "scale": 0.85, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.48}, "solid": [0.6, 0.57, 0.6]},
       "bone_pile": {
         "scale": 1.2
       }

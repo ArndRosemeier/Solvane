@@ -12,7 +12,7 @@
     {"chamber": "crown_rim", "form": "hoard", "yaw_deg": -90}
   ],
   "dressing": {
-    "props": {"torch": {"file": "gnoll/torch.glb", "scale": 1.15}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]}, "stone_cairn": {"scale": 1.15}},
+    "props": {"torch": {"file": "lights/prop_light_storm_crystal.glb", "scale": 0.95, "glow_m": 1.0, "solid": [0.5, 0.5, 0.5]}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]}, "stone_cairn": {"scale": 1.15}},
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 95,

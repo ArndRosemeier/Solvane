@@ -177,18 +177,8 @@
   ],
   "dressing": {
     "props": {
-      "torch": {
-        "file": "gnoll/torch.glb",
-        "scale": 1.15
-      },
-      "brazier": {
-        "file": "gnoll/brazier.glb",
-        "solid": [
-          0.4,
-          0.6,
-          0.4
-        ]
-      }
+      "torch": {"file": "lights/prop_light_glowcap_cluster.glb", "scale": 1.1, "glow_m": 1.2, "solid": [0.4, 0.6, 0.4]},
+      "brazier": {"file": "lights/prop_light_amber_root_lamp.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.45, 0.55, 0.45]}
     },
     "torch": "torch",
     "brazier": "brazier",

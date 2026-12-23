@@ -479,6 +479,9 @@ struct SiteSpec {
     name: String,
     town: String,
     theme: String,
+    /// The named wall and floor finish, or the land's own rock.
+    #[serde(default)]
+    lining: Option<String>,
     route: Route,
     level: u32,
     seed: u64,
@@ -691,7 +694,7 @@ impl SiteSpec {
     ) -> Result<Warren, WarrenError> {
         let [s, c] = axis;
         let mut w = Warren::new(WarrenFile {
-            lining: None,
+            lining: self.lining.clone(),
             terraces: None,
             crossings: vec![],
             lookouts: None,

@@ -29,8 +29,8 @@
   "eye_brighter_stops": 2.5,
   "dressing": {
     "props": {
-      "torch": {"file": "gnoll/torch.glb", "scale": 1.15},
-      "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+      "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
+      "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]},
       "shelf_fungi": {"scale": 1.65},
       "star_glass_cluster": {"scale": 0.62, "solid": [0.49, 0.75, 0.48]},
       "wheelbarrow": {"solid": [0.3, 0.38, 0.73]},
