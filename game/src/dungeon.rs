@@ -106,8 +106,9 @@ pub struct DungeonLooks {
 impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
-        use landmarks::EntranceStyle::{Quarry, Undercroft};
-        !self.landmarks.is_empty() || matches!(self.entrance_style, Quarry | Undercroft)
+        use landmarks::EntranceStyle::{AshWell, Barrow, Mill, Quarry, Undercroft};
+        let styles = matches!(self.entrance_style, AshWell | Barrow | Mill | Quarry | Undercroft);
+        styles || !self.landmarks.is_empty()
     }
 }
 
@@ -794,12 +795,12 @@ fn light_beds(
     }
 }
 
-/// The blue fires: no coals, no smoke, no sound.
-fn light_cold(beds: &[landmarks::Bed], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
-    let blue = FireLight { color: COLD_FIRE, strength: 1.7, reach_m: 7.5 };
-    for &(at, r) in beds {
-        blazes.push(Blaze::over_coals(at, r, &blue));
-        lamps.push(blue.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
+/// Fires of a colour of their own: no coals, no smoke, no sound.
+fn light_cold(beds: &[(landmarks::Bed, [u8; 3])], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
+    for &((at, r), color) in beds {
+        let light = FireLight { color, strength: 1.7, reach_m: 7.5 };
+        blazes.push(Blaze::over_coals(at, r, &light));
+        lamps.push(light.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
     }
 }
 
@@ -977,10 +978,12 @@ impl DressingBatch {
         stand_turned(dress, stands_turned, &mut stands, &mut solids);
         if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
             let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
-            light_cold(&cold, &mut blazes, &mut lamps);
+            let blue: Vec<_> = cold.iter().map(|&bed| (bed, COLD_FIRE)).collect();
+            light_cold(&blue, &mut blazes, &mut lamps);
         }
-        let landmarks::Art { mut rotors, live, beds } =
+        let landmarks::Art { mut rotors, live, beds, pale } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
+        light_cold(&pale, &mut blazes, &mut lamps);
         light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
         if let Some(mill) = &looks.tide_mill {
             rotors.extend(mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?);

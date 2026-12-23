@@ -12,6 +12,8 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
+mod ash_well;
+mod barrow_hill;
 mod blocks;
 mod clock;
 pub(super) mod conclave;
@@ -23,6 +25,7 @@ mod foundry;
 pub(crate) use finish::carved as pale_stone;
 mod reef;
 mod hewn;
+mod mill_race;
 mod quarry;
 mod relics;
 mod room;
@@ -33,6 +36,7 @@ mod spire;
 mod undercroft;
 pub(super) mod thane;
 mod water_clock;
+mod works;
 
 use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
 
@@ -213,6 +217,12 @@ pub enum EntranceStyle {
     Roost,
     /// The drowned academy builds its own water gate.
     Drowned,
+    /// The first well of Grom-Vash ([`ash_well`]).
+    AshWell,
+    /// The burned mill ([`mill_race`]).
+    Mill,
+    /// The houses of bog oak ([`barrow_hill`]).
+    Barrow,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -225,6 +235,8 @@ pub(super) struct Art {
     pub live: Vec<Live>,
     /// Its fires.
     pub beds: Vec<Bed>,
+    /// Its flames of a colour of their own: no coals, no smoke, no sound.
+    pub pale: Vec<(Bed, [u8; 3])>,
 }
 
 /// The rooms of the dungeons that lay out their stone whole, in modules of
@@ -253,6 +265,11 @@ pub(super) fn built(
         EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
+        EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
+        EntranceStyle::Mill => {
+            art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
+        }
+        EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
         EntranceStyle::Processional
         | EntranceStyle::Root
         | EntranceStyle::Sluice
@@ -311,6 +328,9 @@ pub(super) fn prepare(
             | EntranceStyle::Undercroft
             | EntranceStyle::Thane
             | EntranceStyle::Roost
+            | EntranceStyle::AshWell
+            | EntranceStyle::Mill
+            | EntranceStyle::Barrow
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,
