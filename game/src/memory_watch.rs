@@ -155,7 +155,9 @@ static HEAP: [Share; 64] = [const { Share(AtomicU64::new(0)) }; 64];
 fn share() -> &'static AtomicU64 {
     // Where a thread's own variables lie tells the threads apart. (While a
     // thread ends they may be gone: then the first share takes it.)
-    let own = TRACING.try_with(|t| std::ptr::from_ref(t) as usize).unwrap_or(0) as u64;
+    let own = TRACING
+        .try_with(|t| std::ptr::from_ref(t) as usize)
+        .unwrap_or(0) as u64;
     let mixed = (own >> 6).wrapping_mul(0xD6E8_FEB8_6659_FD93) >> 58;
     &HEAP[mixed as usize].0
 }
@@ -481,7 +483,10 @@ mod os {
     fn kb(text: &str, key: &str) -> u64 {
         let Some(at) = text.find(key) else { return 0 };
         let rest = text[at + key.len()..].trim_start_matches([':', ' ', '\t']);
-        let digits = rest.split(|c: char| !c.is_ascii_digit()).next().unwrap_or("");
+        let digits = rest
+            .split(|c: char| !c.is_ascii_digit())
+            .next()
+            .unwrap_or("");
         digits.parse::<u64>().unwrap_or(0) * 1024
     }
 
@@ -569,7 +574,8 @@ mod os {
             ) == libc::KERN_SUCCESS
             {
                 let page = libc::sysconf(libc::_SC_PAGESIZE).max(0) as u64;
-                let free = u64::from(vm.free_count) + u64::from(vm.inactive_count)
+                let free = u64::from(vm.free_count)
+                    + u64::from(vm.inactive_count)
                     + u64::from(vm.purgeable_count);
                 s.ram_free = free * page;
             }
@@ -660,7 +666,9 @@ mod tests {
             process: WARN_FROM + WARN_STEP + 5,
             ..Snapshot::default()
         };
-        assert!(step_line(&big).unwrap().starts_with("solvane: memory grew: process"));
+        assert!(step_line(&big)
+            .unwrap()
+            .starts_with("solvane: memory grew: process"));
         assert!(step_line(&big).is_none(), "the same step is told once");
         assert_eq!(NEXT_WARN.load(Ordering::Relaxed), WARN_FROM + 2 * WARN_STEP);
     }

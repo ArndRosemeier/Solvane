@@ -53,7 +53,13 @@ impl Bay {
                 let y = roof_at(b, s, a as f64, s.front + (z + d) as f64);
                 let foot = top - Y * (h - OUTLET - y as f32 + 0.02);
                 beam(&mut batch.frame, foot, top, 0.19, iron())?;
-                beam(&mut batch.frame, foot - Y * 0.02, foot + Y * 0.15, 0.29, brass())?;
+                beam(
+                    &mut batch.frame,
+                    foot - Y * 0.02,
+                    foot + Y * 0.15,
+                    0.29,
+                    brass(),
+                )?;
                 beam(
                     &mut batch.wood,
                     foot,

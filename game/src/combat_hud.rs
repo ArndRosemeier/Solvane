@@ -121,7 +121,8 @@ impl Portraits {
         let index = |folder: &str| {
             let path = format!("img/portraits/{folder}");
             let mut found = BTreeMap::new();
-            let files = std::fs::read_dir(ui_dir.join(&path)).and_then(|d| d.collect::<Result<Vec<_>, _>>());
+            let files = std::fs::read_dir(ui_dir.join(&path))
+                .and_then(|d| d.collect::<Result<Vec<_>, _>>());
             match files {
                 Err(e) => crate::glog!("solvane: no portraits from {path}: {e}"),
                 Ok(files) => {
@@ -650,7 +651,11 @@ impl CombatHud {
         Self::draw_bar_ends(spread, cx, input, &ui, &mut out, v, &bar);
         self.draw_breath_and_xp(v, cx, &ui);
 
-        let seats = if show_party { input.party.len() + input.away.len() } else { 0 };
+        let seats = if show_party {
+            input.party.len() + input.away.len()
+        } else {
+            0
+        };
         out.left_column = (!self.draw_log(&ui)).then(|| left_column(seats));
 
         // The bags, bottom right (I or B opens them too).
@@ -684,7 +689,10 @@ impl CombatHud {
                         lines: &[
                             ("Sit: health and reserves recover 50% faster.", "quiet"),
                             ("Moving, casting or fighting ends it.", "quiet"),
-                            (&format!("Click, press {} or type /sit", input.sit_key), "quiet"),
+                            (
+                                &format!("Click, press {} or type /sit", input.sit_key),
+                                "quiet",
+                            ),
                         ],
                         width: 280.0,
                     },
@@ -753,7 +761,14 @@ impl CombatHud {
     }
 
     /// The other seats of the party and the pet below the player.
-    fn draw_party(&self, show_party: bool, input: &HudInput<'_>, v: &CombatView, ui: &SkinUi<'_>, out: &mut HudOut) {
+    fn draw_party(
+        &self,
+        show_party: bool,
+        input: &HudInput<'_>,
+        v: &CombatView,
+        ui: &SkinUi<'_>,
+        out: &mut HudOut,
+    ) {
         // Three other seats below the player. Keep chat clear at y = 560.
         // A pet has its own controls and never consumes a player seat.
         if show_party {
@@ -777,11 +792,16 @@ impl CombatHud {
                         label: LabelSide::Hidden,
                     },
                 );
-                let panel = Rect::from_min_max(pos2(113., centre - 39.), pos2(row.max.x, centre + 39.));
+                let panel =
+                    Rect::from_min_max(pos2(113., centre - 39.), pos2(row.max.x, centre + 39.));
                 ui.glass_panel(panel, [8.; 4]);
                 let left = |dy| pos2(panel.min.x + 10., centre + dy);
                 let right = |dy| pos2(panel.max.x - 10., centre + dy);
-                let accent = ui.skin().color(if selected || hit.hovered || face.hovered { "frost" } else { "brass_hi" });
+                let accent = ui.skin().color(if selected || hit.hovered || face.hovered {
+                    "frost"
+                } else {
+                    "brass_hi"
+                });
                 // A companion's orders button takes the top right corner.
                 let room = panel.width() - if m.companion { 46. } else { 20. };
                 let name = if ui.text_width(&m.name, "name") <= room {
@@ -789,14 +809,18 @@ impl CombatHud {
                 } else {
                     let mut short: String = m.name.chars().take(32).collect();
                     while ui.text_width(&short, "name") > room - 16. {
-                        if short.pop().is_none() { break; }
+                        if short.pop().is_none() {
+                            break;
+                        }
                     }
                     short.push_str("...");
                     short
                 };
                 ui.label_colored(left(-26.), Align2::LEFT_CENTER, &name, "name", accent);
                 ui.label(left(-9.), Align2::LEFT_CENTER, &m.subtitle, "small");
-                let health = if m.dead { "Fallen".to_string() } else {
+                let health = if m.dead {
+                    "Fallen".to_string()
+                } else {
                     format!("{:.0} / {:.0}", hp.ceil(), max_hp.ceil())
                 };
                 let red = ui.skin().color("health_hi");
@@ -833,7 +857,10 @@ impl CombatHud {
                                 &Tooltip {
                                     title: &m.name,
                                     title_color: None,
-                                    lines: &[("Orders, details and parting ways.", "tip"), ("Right-click the frame works too.", "tip")],
+                                    lines: &[
+                                        ("Orders, details and parting ways.", "tip"),
+                                        ("Right-click the frame works too.", "tip"),
+                                    ],
                                     width: 250.,
                                 },
                             );
@@ -865,8 +892,20 @@ impl CombatHud {
                 );
                 let dim = ui.skin().color("text_dim");
                 let left = |dy| pos2(113. + 10., centre + dy);
-                ui.label_colored(left(-18.), Align2::LEFT_CENTER, &a.name, "name", fade(dim, 0.8));
-                ui.label_colored(left(0.), Align2::LEFT_CENTER, &a.subtitle, "small", fade(dim, 0.8));
+                ui.label_colored(
+                    left(-18.),
+                    Align2::LEFT_CENTER,
+                    &a.name,
+                    "name",
+                    fade(dim, 0.8),
+                );
+                ui.label_colored(
+                    left(0.),
+                    Align2::LEFT_CENTER,
+                    &a.subtitle,
+                    "small",
+                    fade(dim, 0.8),
+                );
                 let s = a.returns_in_s.max(0.).ceil() as u32;
                 let back = format!("Fell · back in {}m {:02}s", s / 60, s % 60);
                 ui.label_colored(left(18.), Align2::LEFT_CENTER, &back, "small", dim);
@@ -875,7 +914,15 @@ impl CombatHud {
     }
 
     /// The target's portrait, its cast and the target of the target.
-    fn draw_target(&self, v: &CombatView, ui: &SkinUi<'_>, cx: f32, target_image: Option<&str>, show_tot: bool, debuff_icons: &Vec<String>) {
+    fn draw_target(
+        &self,
+        v: &CombatView,
+        ui: &SkinUi<'_>,
+        cx: f32,
+        target_image: Option<&str>,
+        show_tot: bool,
+        debuff_icons: &Vec<String>,
+    ) {
         // The target.
         if let Some(t) = &v.target {
             let sub = target_subtitle(t);
@@ -1005,19 +1052,47 @@ impl CombatHud {
     fn draw_lesson(ui: &SkinUi<'_>, input: &HudInput<'_>, spread: f32, cx: f32) {
         let Some(cue) = &input.cue else { return };
         let i = cue.socket;
-        let Some(slot) = input.bar[i].and_then(|j| input.combat.slots.get(j)) else { return };
+        let Some(slot) = input.bar[i].and_then(|j| input.combat.slots.get(j)) else {
+            return;
+        };
         let key = input.keys.get(i).copied().unwrap_or("");
         let step = 2. * spread / (input.bar.len() - 1).max(1) as f32;
         let angle = (step * i as f32 - spread).to_radians();
         let at = pos2(cx, 2280.) + vec2(angle.sin(), -angle.cos()) * 1500.;
         let gold = fade(ui.skin().color("brass_hi"), cue.alpha);
         let text = format!("[{key}]  {}", slot.name);
-        ui.label_colored(at - vec2(0., 82.), Align2::CENTER_CENTER, cue.description, "body", gold);
-        ui.label_colored(at - vec2(0., 58.), Align2::CENTER_CENTER, &text, "name", gold);
-        ui.label_colored(at - vec2(0., 39.), Align2::CENTER_CENTER, "▼", "number", gold);
+        ui.label_colored(
+            at - vec2(0., 82.),
+            Align2::CENTER_CENTER,
+            cue.description,
+            "body",
+            gold,
+        );
+        ui.label_colored(
+            at - vec2(0., 58.),
+            Align2::CENTER_CENTER,
+            &text,
+            "name",
+            gold,
+        );
+        ui.label_colored(
+            at - vec2(0., 39.),
+            Align2::CENTER_CENTER,
+            "▼",
+            "number",
+            gold,
+        );
     }
 
-    fn draw_bar_ends(spread: f32, cx: f32, input: &HudInput<'_>, ui: &SkinUi<'_>, out: &mut HudOut, v: &CombatView, bar: &engine::ui_skin::HotbarHit) {
+    fn draw_bar_ends(
+        spread: f32,
+        cx: f32,
+        input: &HudInput<'_>,
+        ui: &SkinUi<'_>,
+        out: &mut HudOut,
+        v: &CombatView,
+        bar: &engine::ui_skin::HotbarHit,
+    ) {
         // Which bar is shown, at the arc's left end; clicking it shows the other.
         {
             let a = -(spread + 4.2_f32).to_radians();
@@ -1271,7 +1346,6 @@ impl CombatHud {
     }
 }
 
-
 /// The arrival banner's title line (design units): below the third quest note, so a quest
 /// line never lands on the place name (both show when a kill finishes a step on arrival).
 pub const BANNER_Y: f32 = 360.0;
@@ -1297,8 +1371,14 @@ mod tests {
         use crate::quest_ui::{NOTE_STEP, NOTE_TOP};
         // A toast is about 30 units tall, the banner title about 40.
         let notes_end = NOTE_TOP + 2.0 * NOTE_STEP + 15.0;
-        assert!(BANNER_Y - 20.0 > notes_end, "banner {BANNER_Y} vs notes to {notes_end}");
-        assert!(BANNER_Y + 34.0 + 12.0 < 900.0 * 0.62 - 15.0, "banner subtitle vs refusals");
+        assert!(
+            BANNER_Y - 20.0 > notes_end,
+            "banner {BANNER_Y} vs notes to {notes_end}"
+        );
+        assert!(
+            BANNER_Y + 34.0 + 12.0 < 900.0 * 0.62 - 15.0,
+            "banner subtitle vs refusals"
+        );
     }
 
     #[test]

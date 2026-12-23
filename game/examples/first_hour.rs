@@ -166,7 +166,11 @@ impl Route {
         let (x, z) = (dx / len, dz / len);
         let mut turn = 0.;
         let mut near = 46.;
-        for m in self.h.mobs().filter(|m| !m.gone() && m.dead_since.is_none()) {
+        for m in self
+            .h
+            .mobs()
+            .filter(|m| !m.gone() && m.dead_since.is_none())
+        {
             let (rx, rz) = (m.feet[0] - at[0], m.feet[2] - at[2]);
             let ahead = rx * x + rz * z;
             let side = rx * z - rz * x;

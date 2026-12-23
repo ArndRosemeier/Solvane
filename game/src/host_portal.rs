@@ -304,7 +304,9 @@ impl Host {
         np: &solvane_rules::quests::Person,
         network: TravelNetwork,
     ) -> Result<&TravelNode, String> {
-        let id = np.station().ok_or_else(|| format!("{} has no station", np.id))?;
+        let id = np
+            .station()
+            .ok_or_else(|| format!("{} has no station", np.id))?;
         self.node(network, id)
             .ok()
             .filter(|node| !node.broken)
@@ -329,7 +331,9 @@ impl Host {
                     return Err(format!("duplicate public keeper at {}", home.id));
                 }
                 let origin = if let Some(map) = &self.world_map {
-                    let from = map.places.iter()
+                    let from = map
+                        .places
+                        .iter()
                         .find(|p| p.id == np.town && p.kind == "settlement")
                         .and_then(|p| map.landmass(p.at))
                         .ok_or_else(|| format!("{} needs a town on land", np.id))?;
@@ -341,7 +345,10 @@ impl Host {
                     }) || map.landmass(home.at) != Some(from)
                         || map.landmass([x as f32, z as f32]) != Some(from)
                     {
-                        return Err(format!("{} needs a station on the land of {}", np.id, np.town));
+                        return Err(format!(
+                            "{} needs a station on the land of {}",
+                            np.id, np.town
+                        ));
                     }
                     Some((map, from))
                 } else {
@@ -352,7 +359,8 @@ impl Host {
                         format!("{} cannot serve {} on this map and network", np.id, fare.to)
                     })?;
                     if let Some((map, from)) = origin.filter(|_| !node.broken) {
-                        let to = map.landmass(node.at)
+                        let to = map
+                            .landmass(node.at)
                             .ok_or_else(|| format!("{} lands at sea", node.id))?;
                         crossings.push((from, to));
                     }
@@ -376,9 +384,15 @@ impl Host {
                     }
                 }
                 for place in map.places.iter().filter(|p| p.kind == "settlement") {
-                    if !map.landmass(place.at).is_some_and(|id| reached.contains(&id)) {
+                    if !map
+                        .landmass(place.at)
+                        .is_some_and(|id| reached.contains(&id))
+                    {
                         let direction = if reverse { "from" } else { "to" };
-                        return Err(format!("no public route {direction} the land of {}", place.id));
+                        return Err(format!(
+                            "no public route {direction} the land of {}",
+                            place.id
+                        ));
                     }
                 }
             }
@@ -750,9 +764,6 @@ mod tests {
     use super::*;
     use crate::intent::{Cheat, Intent};
     use solvane_rules::inventory::{ItemOp, Loc};
-    
-    
-    
 
     use solvane_rules::test_rules as rules;
 
@@ -876,8 +887,7 @@ mod tests {
         let size = crate::portals::PortalLooks::load(&data.join("looks/portals.json"))
             .unwrap()
             .doorway;
-        let folk =
-            crate::townsfolk::FolkSpec::load(solvane_base::repo::game()).unwrap();
+        let folk = crate::townsfolk::FolkSpec::load(solvane_base::repo::game()).unwrap();
         let mut h = Host::new(rules(), OpenGround, "Gatehouse", vec![])
             .with_world_map(std::sync::Arc::new(map));
         h.install_embassies(&stations, [size.width_m, size.height_m])
@@ -885,9 +895,7 @@ mod tests {
         assert_eq!(h.doorways().len(), 9);
         let me = h.join("Walker", [0.; 3], 0.);
         let before = h.inventory(me).unwrap().coin();
-        let offset = |end: DoorEnd, metres: f32| {
-            flat::ahead(end.at, end.yaw_deg, metres)
-        };
+        let offset = |end: DoorEnd, metres: f32| flat::ahead(end.at, end.yaw_deg, metres);
         for door in h.doorways().to_vec() {
             assert_eq!(door.look, DoorLook::Embassy);
             assert!(door.until.is_none() && door.by.is_none());

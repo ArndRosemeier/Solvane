@@ -261,7 +261,9 @@ impl Host {
     /// One controlled opponent on the private practice floor. The post
     /// stays put. Only the shield exercise equips it for a light swing.
     pub(crate) fn bench_face(&mut self, dummy: UnitId, who: PlayerId, swing: bool) {
-        let Some(unit) = self.players.get(&who).map(|p| p.unit) else { return };
+        let Some(unit) = self.players.get(&who).map(|p| p.unit) else {
+            return;
+        };
         if !self.is_training_dummy(dummy) {
             return;
         }
@@ -391,9 +393,6 @@ mod tests {
     use crate::host::{Host, Kit, OpenGround};
     use crate::intent::Intent;
     use solvane_rules::fight::Cause;
-    
-    
-    
 
     use solvane_rules::test_rules as rules;
 

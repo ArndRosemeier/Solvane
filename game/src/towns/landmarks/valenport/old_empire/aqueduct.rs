@@ -153,7 +153,15 @@ pub(super) fn survey(plan: &TownPlan, ground: &Ground) -> Option<Course> {
             let worth = worth(&slots, 220.) - turn.abs() * 0.05;
             if best.as_ref().is_none_or(|(w, _)| worth > *w) {
                 let wall = ground.wall_crossing(origin, dir, reach);
-                best = Some((worth, Course { origin, dir, slots, wall }));
+                best = Some((
+                    worth,
+                    Course {
+                        origin,
+                        dir,
+                        slots,
+                        wall,
+                    },
+                ));
             }
         }
     }
@@ -183,7 +191,11 @@ pub(super) fn erode(course: &Course, seed: u64) -> (Vec<f32>, Vec<Bay>) {
                 return Bay::Fallen;
             }
             let wear = smoothstep(0.3, 0.95, (w[0].t - from) / (to - from).max(1.));
-            let fall = if outside(w[0].t) { 0.7 } else { 0.04 + 0.45 * wear };
+            let fall = if outside(w[0].t) {
+                0.7
+            } else {
+                0.04 + 0.45 * wear
+            };
             if rng.chance(fall) {
                 Bay::Fallen
             } else if rng.chance(0.92 - 0.7 * wear) {
@@ -195,7 +207,10 @@ pub(super) fn erode(course: &Course, seed: u64) -> (Vec<f32>, Vec<Bay>) {
         .collect();
     let piers = (0..slots.len())
         .map(|i| {
-            let spans = |j: Option<usize>| j.and_then(|j| bays.get(j)).is_some_and(|b| *b != Bay::Fallen);
+            let spans = |j: Option<usize>| {
+                j.and_then(|j| bays.get(j))
+                    .is_some_and(|b| *b != Bay::Fallen)
+            };
             if !slots[i].stands {
                 0.
             } else if spans(i.checked_sub(1)) || spans(Some(i)) {
@@ -226,17 +241,31 @@ struct Works<'a> {
 const FOOTING: f32 = 2.;
 
 impl<'a> Works<'a> {
-    fn new(course: &'a Course, piers: &'a [f32], bays: &'a [Bay], ground: &Ground, base: f32) -> Self {
+    fn new(
+        course: &'a Course,
+        piers: &'a [f32],
+        bays: &'a [Bay],
+        ground: &Ground,
+        base: f32,
+    ) -> Self {
         let feet = course
             .slots
             .iter()
             .map(|s| (ground.foot(course.at(s.t), FOOT_R) - SUNK - base).min(DECK - FOOTING))
             .collect();
-        Self { course, piers, bays, feet, base }
+        Self {
+            course,
+            piers,
+            bays,
+            feet,
+            base,
+        }
     }
 
     fn bay(&self, i: Option<usize>) -> Bay {
-        i.and_then(|i| self.bays.get(i)).copied().unwrap_or(Bay::Fallen)
+        i.and_then(|i| self.bays.get(i))
+            .copied()
+            .unwrap_or(Bay::Fallen)
     }
 
     /// One pier with its cornice and the stumps of the arches it lost;
@@ -251,7 +280,11 @@ impl<'a> Works<'a> {
         let whole = share >= 1.;
         let top = foot + ((DECK - foot) * share).max(FOOTING);
         let size = Vec3::new(PIER.x, top - foot, PIER.y);
-        s.ashlar(Vec3::new(x, foot, 0.), size, &cut(if whole { 0. } else { 0.85 }))?;
+        s.ashlar(
+            Vec3::new(x, foot, 0.),
+            size,
+            &cut(if whole { 0. } else { 0.85 }),
+        )?;
         if size.y > FOOTING + SUNK {
             art.solid(
                 Place::new(p.x, self.base + (foot + top) * 0.5, p.y)
@@ -294,7 +327,11 @@ impl<'a> Works<'a> {
         }
         let bare = self.bay(i.checked_sub(1)) != Bay::Arcade && self.bay(Some(i)) != Bay::Arcade;
         if bare {
-            let y = if self.piers[i] >= 1. { DECK + CORNICE } else { top };
+            let y = if self.piers[i] >= 1. {
+                DECK + CORNICE
+            } else {
+                top
+            };
             for out in [Vec3::Z, Vec3::NEG_Z] {
                 let lip = Vec3::new(x, y, 0.) + out * (PIER.y * 0.5);
                 let half = Vec3::X * (PIER.x * 0.5);
@@ -305,7 +342,14 @@ impl<'a> Works<'a> {
 
     /// The arch from pier `i` to the next and what stands on it; `x0` and
     /// `x1` are the two piers in the group's frame.
-    fn span(&self, s: &mut Stonework, art: &mut Art, i: usize, x0: f32, x1: f32) -> EngineResult<()> {
+    fn span(
+        &self,
+        s: &mut Stonework,
+        art: &mut Art,
+        i: usize,
+        x0: f32,
+        x1: f32,
+    ) -> EngineResult<()> {
         let bay = self.bays[i];
         if bay == Bay::Fallen {
             return Ok(());
@@ -316,12 +360,18 @@ impl<'a> Works<'a> {
         let foot = self.feet[i].min(self.feet[i + 1]);
         let deep = PIER.y - 0.6;
         if DECK - rise > self.feet[i].max(self.feet[i + 1]) + SUNK + 1.5 {
-            s.arch(Vec3::new(mid, DECK - rise, 0.), Vec3::new(gap + 0.06, rise, deep), &cut(0.))?;
+            s.arch(
+                Vec3::new(mid, DECK - rise, 0.),
+                Vec3::new(gap + 0.06, rise, deep),
+                &cut(0.),
+            )?;
         } else {
             // Too low over the rising ground for an arch: a plain wall.
             let size = Vec3::new(gap + 0.06, DECK - foot, deep);
             s.ashlar(Vec3::new(mid, foot, 0.), size, &cut(0.))?;
-            let p = self.course.at((self.course.slots[i].t + self.course.slots[i + 1].t) * 0.5);
+            let p = self
+                .course
+                .at((self.course.slots[i].t + self.course.slots[i + 1].t) * 0.5);
             art.solid(
                 Place::new(p.x, self.base + (foot + DECK) * 0.5, p.y)
                     .with_yaw_deg(self.course.yaw_deg()),
@@ -330,7 +380,11 @@ impl<'a> Works<'a> {
         }
         let ruin = if bay == Bay::Arch { 0.55 } else { 0. };
         let wide = PIER.y + 0.9;
-        s.ashlar(Vec3::new(mid, DECK, 0.), Vec3::new(gap - 0.8, CORNICE, wide), &cut(ruin))?;
+        s.ashlar(
+            Vec3::new(mid, DECK, 0.),
+            Vec3::new(gap - 0.8, CORNICE, wide),
+            &cut(ruin),
+        )?;
         if bay == Bay::Arch {
             // A deck open to the sky for centuries: scrub on top, ivy over
             // the lip.
@@ -415,7 +469,11 @@ fn shoring(works: &Works, i: usize, ground: &Ground, art: &mut Art) -> EngineRes
     let world = |x: f32, z: f32| middle + course.dir * x + course.dir.perp() * z;
     let rows = [PIER.y * 0.5 - 1.1, -(PIER.y * 0.5 - 1.1)];
     let columns = [-0.62 * r, 0., 0.62 * r];
-    let feet = || columns.iter().flat_map(|x| rows.iter().map(move |z| (*x, *z)));
+    let feet = || {
+        columns
+            .iter()
+            .flat_map(|x| rows.iter().map(move |z| (*x, *z)))
+    };
     if !feet().all(|(x, z)| ground.free(world(x, z), 0.9)) {
         return Ok(false);
     }
@@ -427,7 +485,13 @@ fn shoring(works: &Works, i: usize, ground: &Ground, art: &mut Art) -> EngineRes
     for (x, z) in feet() {
         let foot = ground.height(world(x, z)) - works.base - 0.3;
         low = low.min(foot);
-        beam(&mut timber, Vec3::new(x, foot, z), Vec3::new(x, ring(x), z), 0.55, oak)?;
+        beam(
+            &mut timber,
+            Vec3::new(x, foot, z),
+            Vec3::new(x, ring(x), z),
+            0.55,
+            oak,
+        )?;
         let p = world(x, z);
         let half = Vec3::new(0.3, (ring(x) - foot) * 0.5, 0.3);
         art.solid(Place::new(p.x, works.base + foot + half.y, p.y), half);
@@ -435,14 +499,29 @@ fn shoring(works: &Works, i: usize, ground: &Ground, art: &mut Art) -> EngineRes
     for z in rows {
         // The ring's own line from post to post, and rails with braces below.
         for w in columns.windows(2) {
-            let (a, b) = (Vec3::new(w[0], ring(w[0]), z), Vec3::new(w[1], ring(w[1]), z));
+            let (a, b) = (
+                Vec3::new(w[0], ring(w[0]), z),
+                Vec3::new(w[1], ring(w[1]), z),
+            );
             beam(&mut timber, a, b, 0.42, oak)?;
             let mut y = low + 3.2;
             let mut up = true;
             while y + 5.6 < ring(w[0]).min(ring(w[1])) {
                 let (ya, yb) = if up { (y, y + 5.6) } else { (y + 5.6, y) };
-                beam(&mut timber, Vec3::new(w[0], y, z), Vec3::new(w[1], y, z), 0.34, oak)?;
-                beam(&mut timber, Vec3::new(w[0], ya, z), Vec3::new(w[1], yb, z), 0.28, oak)?;
+                beam(
+                    &mut timber,
+                    Vec3::new(w[0], y, z),
+                    Vec3::new(w[1], y, z),
+                    0.34,
+                    oak,
+                )?;
+                beam(
+                    &mut timber,
+                    Vec3::new(w[0], ya, z),
+                    Vec3::new(w[1], yb, z),
+                    0.28,
+                    oak,
+                )?;
                 (y, up) = (y + 5.6, !up);
             }
         }
@@ -450,7 +529,13 @@ fn shoring(works: &Works, i: usize, ground: &Ground, art: &mut Art) -> EngineRes
     for x in columns {
         let mut y = low + 3.2;
         while y < ring(x) {
-            beam(&mut timber, Vec3::new(x, y, rows[0]), Vec3::new(x, y, rows[1]), 0.3, oak)?;
+            beam(
+                &mut timber,
+                Vec3::new(x, y, rows[0]),
+                Vec3::new(x, y, rows[1]),
+                0.3,
+                oak,
+            )?;
             y += 5.6;
         }
     }
@@ -460,7 +545,13 @@ fn shoring(works: &Works, i: usize, ground: &Ground, art: &mut Art) -> EngineRes
 
 /// Blocks of a fallen bay where they came down and nobody carted them off:
 /// on free ground under the gap between slots `i` and `i + 1`.
-fn rubble(course: &Course, i: usize, ground: &Ground, art: &mut Art, rng: &mut SplitMix64) -> EngineResult<()> {
+fn rubble(
+    course: &Course,
+    i: usize,
+    ground: &Ground,
+    art: &mut Art,
+    rng: &mut SplitMix64,
+) -> EngineResult<()> {
     let (a, b) = (course.slots[i].t, course.slots[i + 1].t);
     for _ in 0..4 {
         let p = course.at(rng.range(a + 2., b - 2.)) + course.dir.perp() * rng.range(-7., 7.);
@@ -504,7 +595,10 @@ pub(super) fn build(plan: &TownPlan, ground: &Ground, art: &mut Art) -> EngineRe
     // tier, or the last one standing beside a gap. Two at most.
     let in_town = |i: &usize| course.wall.is_none_or(|w| slots[*i].t < w);
     let beside_gap = |i: usize| {
-        let gone = |j: Option<usize>| j.and_then(|j| bays.get(j)).is_none_or(|b| *b == Bay::Fallen);
+        let gone = |j: Option<usize>| {
+            j.and_then(|j| bays.get(j))
+                .is_none_or(|b| *b == Bay::Fallen)
+        };
         gone(i.checked_sub(1)) || gone(Some(i + 1))
     };
     let bare = (0..bays.len()).filter(|i| bays[*i] == Bay::Arch);
@@ -523,7 +617,12 @@ mod tests {
     use super::*;
 
     fn course(slots: Vec<Slot>, wall: Option<f32>) -> Course {
-        Course { origin: Vec2::ZERO, dir: Vec2::X, slots, wall }
+        Course {
+            origin: Vec2::ZERO,
+            dir: Vec2::X,
+            slots,
+            wall,
+        }
     }
 
     #[test]
@@ -545,7 +644,10 @@ mod tests {
         // by the market costs more than one far out.
         let row = |missing: &[usize]| {
             let slots: Vec<Slot> = (0..12)
-                .map(|i| Slot { t: i as f32 * PITCH, stands: !missing.contains(&i) })
+                .map(|i| Slot {
+                    t: i as f32 * PITCH,
+                    stands: !missing.contains(&i),
+                })
                 .collect();
             worth(&slots, 100.)
         };
@@ -559,7 +661,10 @@ mod tests {
     fn an_arch_needs_both_its_piers_and_wear_grows_outward() {
         let slots = |missing: &[usize]| -> Vec<Slot> {
             (0..40)
-                .map(|i| Slot { t: i as f32 * PITCH, stands: !missing.contains(&i) })
+                .map(|i| Slot {
+                    t: i as f32 * PITCH,
+                    stands: !missing.contains(&i),
+                })
                 .collect()
         };
         let line = course(slots(&[3, 20]), Some(30. * PITCH));
@@ -571,7 +676,11 @@ mod tests {
         assert_eq!((piers[3], piers[20]), (0., 0.));
         for (i, bay) in bays.iter().enumerate() {
             if *bay != Bay::Fallen {
-                assert_eq!((piers[i], piers[i + 1]), (1., 1.), "bay {i} stands on whole piers");
+                assert_eq!(
+                    (piers[i], piers[i + 1]),
+                    (1., 1.),
+                    "bay {i} stands on whole piers"
+                );
             }
         }
         // A pier that carries nothing is a stump, lower than the deck.
@@ -582,7 +691,10 @@ mod tests {
             (0..40u64)
                 .map(|seed| {
                     let (_, bays) = erode(&course(slots(&[]), Some(30. * PITCH)), seed);
-                    bays[range.clone()].iter().filter(|b| **b == Bay::Fallen).count()
+                    bays[range.clone()]
+                        .iter()
+                        .filter(|b| **b == Bay::Fallen)
+                        .count()
                 })
                 .sum()
         };

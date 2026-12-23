@@ -186,7 +186,6 @@ mod tests {
     use super::*;
     use solvane_areas::continent::Continent;
     use solvane_areas::world::WorldMap;
-    
 
     #[test]
     fn a_venue_is_a_destination_with_a_keeper_unless_it_is_hostile() {
@@ -264,8 +263,12 @@ mod tests {
             for u in &uses {
                 let d = (u.at[0] - px as f32).hypot(u.at[1] - pz as f32);
                 if u.kind == "smithy" {
-                    assert!(planned.plan.buildings.iter().any(|b| b.kind == BuildingKind::Smithy
-                        && [b.cx as f32, b.cz as f32] == u.at));
+                    assert!(planned
+                        .plan
+                        .buildings
+                        .iter()
+                        .any(|b| b.kind == BuildingKind::Smithy
+                            && [b.cx as f32, b.cz as f32] == u.at));
                 } else {
                     assert!(d < r, "{} of {} lies {d:.0} m out", u.name, place.id);
                 }

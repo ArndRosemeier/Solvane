@@ -93,7 +93,13 @@ fn wall(p: &Portal, seed: u32) -> EngineResult<Architecture> {
 /// The least rise of a portal's arch, in half spans.
 const STEEP: f32 = 1.06;
 
-fn build(land: &Continent, tile: &mut Tile, looks: &Looks, p: &Portal, seed: u32) -> EngineResult<()> {
+fn build(
+    land: &Continent,
+    tile: &mut Tile,
+    looks: &Looks,
+    p: &Portal,
+    seed: u32,
+) -> EngineResult<()> {
     let wall = wall(p, seed)?;
     let yaw = flat::yaw_of(p.out);
     // The foot a little into the ground, so no gap shows under a jamb.
@@ -107,7 +113,9 @@ fn build(land: &Continent, tile: &mut Tile, looks: &Looks, p: &Portal, seed: u32
         }
     }
     if !looks.has(LOOK) {
-        return Err(EngineError::InvalidValue(format!("tunnel portals: no stone look '{LOOK}'")));
+        return Err(EngineError::InvalidValue(format!(
+            "tunnel portals: no stone look '{LOOK}'"
+        )));
     }
     let mesh = looks.finish(wall.into_mesh(), LOOK)?;
     tile.spawn(mesh, Place::new(foot.x, foot.y, foot.z).with_yaw_deg(yaw));
@@ -131,7 +139,15 @@ mod tests {
             span: 8.4,
             height: 7.4,
         };
-        assert!(Architecture::pointed(Vec3::new(13.2, 9.6, DEPTH), 8.4, 7.4 * 0.55, 7.4 * 0.45, &Masonry::default(), 1).is_err());
+        assert!(Architecture::pointed(
+            Vec3::new(13.2, 9.6, DEPTH),
+            8.4,
+            7.4 * 0.55,
+            7.4 * 0.45,
+            &Masonry::default(),
+            1
+        )
+        .is_err());
         let wall = wall(&p, 1).expect("the arch springs lower");
         assert!(wall.solids().len() >= 3, "jambs and a head");
     }
@@ -154,12 +170,21 @@ mod tests {
                 // On the way through, open sky before it and the roof behind it.
                 assert!(c.on_passage(p.at.x, p.at.y, 0.));
                 let (front, back) = (p.at + p.out * 4., p.at - p.out * 4.);
-                assert!(c.rock_at(front.x, front.y).is_none(), "rock before the portal at {front}");
-                assert!(c.rock_at(back.x, back.y).is_some(), "no roof behind the portal at {back}");
+                assert!(
+                    c.rock_at(front.x, front.y).is_none(),
+                    "rock before the portal at {front}"
+                );
+                assert!(
+                    c.rock_at(back.x, back.y).is_some(),
+                    "no roof behind the portal at {back}"
+                );
                 assert!(p.span >= 7. && p.height >= 7.);
                 wall(p, 1).expect("the portal's arch can be built");
             }
-            assert!(stand[0].out.dot(stand[1].out) < -0.9, "the two portals face apart");
+            assert!(
+                stand[0].out.dot(stand[1].out) < -0.9,
+                "the two portals face apart"
+            );
         }
         assert!(made >= 1, "no made tunnel on the map");
         let routes: Vec<_> = c.districts.iter().flat_map(|d| d.old_roads()).collect();
@@ -175,7 +200,11 @@ mod tests {
                     let h = c.height(p.x, p.y);
                     assert!(c.water_level(p.x, p.y).is_none(), "flooded track at {p}");
                     assert!(c.old_track(p.x, p.y).is_some_and(|(off, _)| off < 0.01));
-                    assert!((h - last).abs() <= 0.35, "step of {} on track at {p}", h - last);
+                    assert!(
+                        (h - last).abs() <= 0.35,
+                        "step of {} on track at {p}",
+                        h - last
+                    );
                     last = h;
                 }
             }

@@ -273,10 +273,16 @@ mod tests {
                 .map(|[a, b, c]| (b - a).cross(c - a).length() / 2.)
                 .sum()
         };
-        for room in [cottage::cottage(1).unwrap().room, bower::bower(0, None).unwrap().room] {
+        for room in [
+            cottage::cottage(1).unwrap().room,
+            bower::bower(0, None).unwrap().room,
+        ] {
             let (near, far) = (glass(&room), glass(&room.simplified(0.35)));
             println!("{far:.2} of {near:.2} m² of glass is left");
-            assert!(near > 0.5 && far > near * 0.9, "{far:.2} of {near:.2} m² of glass is left");
+            assert!(
+                near > 0.5 && far > near * 0.9,
+                "{far:.2} of {near:.2} m² of glass is left"
+            );
         }
     }
 

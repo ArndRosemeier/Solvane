@@ -61,7 +61,10 @@ impl Near<'_> {
 pub fn hollow_map_places(dungeons: &[Arc<Warren>]) -> Vec<MapPlace> {
     dungeons
         .iter()
-        .flat_map(|w| w.discovery_pins().map(move |m| (m, !w.town_entries().is_empty())))
+        .flat_map(|w| {
+            w.discovery_pins()
+                .map(move |m| (m, !w.town_entries().is_empty()))
+        })
         .map(|(m, in_town)| {
             let [x, _, z] = m.at;
             MapPlace {

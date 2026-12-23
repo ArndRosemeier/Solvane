@@ -516,7 +516,10 @@ impl Options {
 
     /// Reads `path`; a missing file gives the defaults.
     pub fn load(path: &Path) -> Result<Options, String> {
-        if !path.try_exists().map_err(|e| format!("{}: {e}", path.display()))? {
+        if !path
+            .try_exists()
+            .map_err(|e| format!("{}: {e}", path.display()))?
+        {
             return Ok(Options::default());
         }
         let mut o: Options = solvane_base::files::read_json(path).map_err(|e| {
@@ -641,14 +644,27 @@ mod tests {
         use solvane_areas::overland_cells::Population;
         let mut o: Options = serde_json::from_str("{}").unwrap();
         assert_eq!(o.population, Population::Normal);
-        for (old, value) in [(1, Population::Low), (6, Population::Low), (7, Population::Normal), (10, Population::Normal)] {
+        for (old, value) in [
+            (1, Population::Low),
+            (6, Population::Low),
+            (7, Population::Normal),
+            (10, Population::Normal),
+        ] {
             let legacy = serde_json::json!({"population": old});
-            assert_eq!(serde_json::from_value::<Options>(legacy).unwrap().population, value);
+            assert_eq!(
+                serde_json::from_value::<Options>(legacy)
+                    .unwrap()
+                    .population,
+                value
+            );
         }
         for value in Population::ALL {
             o.population = value;
             let saved = serde_json::to_string(&o).unwrap();
-            assert_eq!(serde_json::from_str::<Options>(&saved).unwrap().population, value);
+            assert_eq!(
+                serde_json::from_str::<Options>(&saved).unwrap().population,
+                value
+            );
         }
     }
 

@@ -611,7 +611,12 @@ impl<'a> MapPerson<'a> {
         my_hall: Option<&str>,
     ) -> Option<Self> {
         let person = book.person(id)?;
-        Some(Self::at_post(person, at, my_hall, Role::of(rules, book, person)?))
+        Some(Self::at_post(
+            person,
+            at,
+            my_hall,
+            Role::of(rules, book, person)?,
+        ))
     }
 
     fn at_post(person: &'a Person, at: [f32; 2], hall: Option<&str>, role: Role) -> Self {
@@ -1354,8 +1359,13 @@ impl MapUi {
     }
 
     fn attraction_pointers(
-        ui: &SkinUi, near: &[crate::attractions::Near<'_>], rm: f32, c: Pos2, r: f32,
-        hover: Option<Pos2>, tip: &mut Option<(Pos2, String)>,
+        ui: &SkinUi,
+        near: &[crate::attractions::Near<'_>],
+        rm: f32,
+        c: Pos2,
+        r: f32,
+        hover: Option<Pos2>,
+        tip: &mut Option<(Pos2, String)>,
     ) {
         let mut pointed: Vec<f32> = Vec::new();
         for n in near.iter().filter(|n| n.distance_m >= rm) {
@@ -1514,7 +1524,9 @@ impl MapUi {
         ui.map_pin(c, MapPin::You(bearing(v.yaw_deg)), 1.0);
         ui.dial("minimap", c, r, 0.0);
         Self::attraction_pointers(&ui, &near, rm, c, r, hover, &mut tip);
-        if floor.is_none() { charting.gate_dial(&ui, c, v.me, rm, &mut tip); }
+        if floor.is_none() {
+            charting.gate_dial(&ui, c, v.me, rm, &mut tip);
+        }
         let zin = ui.round_button("mini+", c + vec2(78.0, 64.0), 11.0, Glyph::Text("+"), "");
         let zout = ui.round_button("mini-", c + vec2(96.0, 36.0), 11.0, Glyph::Text("-"), "");
         let zoom = if floor.is_some() {
@@ -1799,15 +1811,22 @@ impl MapUi {
         self.draw_land(&ctx, mpu, centre, hw, hh, b, charting, &ui, vp, &to_ui);
         // One translucent sheet under all live ink. Its coordinates are
         // independent of tile LOD, discovery and the pan/zoom cache.
-        if let Some((_, tex)) = (self.wash.as_ref())
-            .filter(|(level, _)| self.peril_enabled && *level == self.viewer)
+        if let Some((_, tex)) =
+            (self.wash.as_ref()).filter(|(level, _)| self.peril_enabled && *level == self.viewer)
         {
             let extent = Rect::from_min_max(to_ui([b[0], b[1]]), to_ui([b[2], b[3]]));
             let full = Rect::from_min_max(pos2(0., 0.), pos2(1., 1.));
             ui.texture(extent, tex.id(), full, Some(vp), 1.);
         }
-        let view = [centre[0] - hw, centre[1] - hh, centre[0] + hw, centre[1] + hh];
-        let gm_tip = v.gm.then(|| self.gm_layers(frame, &ui, &book, &pan, hover, vp, mpu, view, v, &to_ui)).flatten();
+        let view = [
+            centre[0] - hw,
+            centre[1] - hh,
+            centre[0] + hw,
+            centre[1] + hh,
+        ];
+        let gm_tip =
+            v.gm.then(|| self.gm_layers(frame, &ui, &book, &pan, hover, vp, mpu, view, v, &to_ui))
+                .flatten();
         ui.page_edges(page, 1.0);
         let age = frame.time - self.opened_at;
         let fade = |start: f32| ((age - start) / 0.5).clamp(0.0, 1.0);
@@ -1819,7 +1838,16 @@ impl MapUi {
         let compass_at = page.right_bottom() + vec2(-78.0, -82.0);
         let compass = Rect::from_center_size(compass_at, vec2(140.0, 140.0));
         if zoom < NEAR_ZOOM && !(v.gm && self.gm.shows(Overlay::Regions)) {
-            Self::draw_region_names(charting, self.reveal, &ui, &vp, &compass, &marks, &fade, &to_ui);
+            Self::draw_region_names(
+                charting,
+                self.reveal,
+                &ui,
+                &vp,
+                &compass,
+                &marks,
+                &fade,
+                &to_ui,
+            );
         }
         let mut hovered: Option<&MapPlace> = None;
         for m in &marks {
@@ -1849,10 +1877,17 @@ impl MapUi {
         self.draw_scale(mpu, &page, &ui, &book);
         if let (None, None, Some((p, title, lines))) = (hovered, &use_tip, &gm_tip) {
             let lines: Vec<(&str, &str)> = lines.iter().map(|l| (l.as_str(), "tip")).collect();
-            let tip = engine::ui_skin::Tooltip { title, title_color: None, lines: &lines, width: 300.0 };
+            let tip = engine::ui_skin::Tooltip {
+                title,
+                title_color: None,
+                lines: &lines,
+                width: 300.0,
+            };
             ui.tooltip("map-gm-camp", *p + vec2(16.0, 12.0), &tip);
         } else {
-            self.draw_tips(&hovered, &use_tip, &pan, &hover, &compass, vp, fit, charting, &ui, &to_ui);
+            self.draw_tips(
+                &hovered, &use_tip, &pan, &hover, &compass, vp, fit, charting, &ui, &to_ui,
+            );
         }
         let close = ui.round_button(
             "map-close",
@@ -1889,7 +1924,14 @@ impl MapUi {
 
     /// Dragging pans and the wheel zooms: on the page itself (not on a
     /// window over it).
-    fn pan_zoom(&mut self, frame: &Frame, pan: &engine::ui_skin::Hit, hover: Option<Pos2>, vp: Rect, fit: f32) {
+    fn pan_zoom(
+        &mut self,
+        frame: &Frame,
+        pan: &engine::ui_skin::Hit,
+        hover: Option<Pos2>,
+        vp: Rect,
+        fit: f32,
+    ) {
         let Some(p) = hover else { return };
         let ctx = frame.ui.ctx();
         let scroll = pan.wheel.y;
@@ -1937,7 +1979,8 @@ impl MapUi {
                 self.gm.teleport = Some([(p.x - o.x) * mpu, (p.y - o.y) * mpu]);
             }
         }
-        self.gm.draw_marks(ui, book, vp, mpu, hover, v.gm_mobs, to_ui)
+        self.gm
+            .draw_marks(ui, book, vp, mpu, hover, v.gm_mobs, to_ui)
     }
 
     /// The page's title and the hint under it.
@@ -2185,7 +2228,15 @@ impl MapUi {
     }
 
     /// Places, biggest first: where symbols and names go, so the region names can keep clear of them.
-    fn place_marks<'p>(charting: &'p Charting, reveal: bool, vp: &Rect, zoom: f32, ui: &SkinUi<'_>, fade: &dyn Fn(f32) -> f32, to_ui: &dyn Fn([f32; 2]) -> Pos2) -> Vec<Mark<'p>> {
+    fn place_marks<'p>(
+        charting: &'p Charting,
+        reveal: bool,
+        vp: &Rect,
+        zoom: f32,
+        ui: &SkinUi<'_>,
+        fade: &dyn Fn(f32) -> f32,
+        to_ui: &dyn Fn([f32; 2]) -> Pos2,
+    ) -> Vec<Mark<'p>> {
         let mut marks: Vec<Mark> = Vec::new();
         for rank in 0..4u8 {
             for place in charting
@@ -2427,12 +2478,12 @@ fn place_kind(p: &MapPlace) -> String {
 mod tests {
     use super::{person_tip, sorted_people, MapPerson, Role};
     use solvane_rules::quests::QuestBook;
-    
-    
 
     #[test]
     fn near_me_frames_the_smithy_and_street_zoom_separates_adjacent_posts() {
-        use super::{map_fit, scale_step, town_icon_size, vec2, AtlasMeta, MapUi, MAX_ZOOM, NEAR_ZOOM};
+        use super::{
+            map_fit, scale_step, town_icon_size, vec2, AtlasMeta, MapUi, MAX_ZOOM, NEAR_ZOOM,
+        };
         let dir = solvane_base::repo::assets().join("map/veridia");
         let bounds = AtlasMeta::load(&dir).unwrap().bounds;
         for gm in [false, true] {
@@ -2454,9 +2505,8 @@ mod tests {
 
     #[test]
     fn embassy_marks_collapse_only_the_hub() {
-        let map = solvane_areas::world::WorldMap::load(
-            solvane_base::repo::data(), "veridia"
-        ).unwrap();
+        let map =
+            solvane_areas::world::WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let marks = super::GateMark::chart(&map);
         assert_eq!(marks.iter().filter(|m| m.visible(true)).count(), 18);
         assert_eq!(marks.iter().filter(|m| m.visible(false)).count(), 10);
@@ -2523,7 +2573,9 @@ mod tests {
         // Tivik keeps his historian pin until he has a job for this reader.
         let mut reader = crate::host::Kit::new("monk", "human", 5);
         let tivik = |kit: &crate::host::Kit| {
-            MapPerson::live(rules, &book, "tivik", [0.; 2], None, kit, 0, None, false).unwrap().role
+            MapPerson::live(rules, &book, "tivik", [0.; 2], None, kit, 0, None, false)
+                .unwrap()
+                .role
         };
         assert_eq!(tivik(&reader), Role::Historian);
         reader.quests.done.insert("lower_copper".into());

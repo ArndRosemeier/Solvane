@@ -65,8 +65,11 @@ impl Host {
     pub(super) fn grip_report(&mut self, who: PlayerId, m: &Motion) {
         // A ladder has positive footholds. Do not accrue wall-slip distance
         // on its rungs, even when the character is in the guest's mirror.
-        let wall = m.climb.climbing && !self.town_entries().iter()
-            .any(|e| crate::dungeon::ladder::on_rungs(e, m.feet));
+        let wall = m.climb.climbing
+            && !self
+                .town_entries()
+                .iter()
+                .any(|e| crate::dungeon::ladder::on_rungs(e, m.feet));
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
@@ -133,7 +136,6 @@ pub fn yaw_into_wall(nx: f32, nz: f32) -> f32 {
 mod tests {
     use super::*;
     use crate::host::Kit;
-    
 
     use solvane_rules::test_rules as rules;
 

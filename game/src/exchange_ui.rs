@@ -536,7 +536,12 @@ impl TradeUi {
             (false, false) => (String::new(), "quiet"),
         };
         if !line.is_empty() {
-            ui.label(pos2(mid.center().x, y - 40.0), Align2::CENTER_BOTTOM, &line, style);
+            ui.label(
+                pos2(mid.center().x, y - 40.0),
+                Align2::CENTER_BOTTOM,
+                &line,
+                style,
+            );
         }
     }
 

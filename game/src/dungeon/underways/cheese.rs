@@ -510,15 +510,10 @@ fn bench() -> EngineResult<Mesh> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
 
     #[test]
     fn every_handle_stays_dry_and_clear_of_the_scene() {
-        let site = Warren::load(
-            &solvane_base::repo::data().join("dungeons"),
-            "underways",
-        )
-        .unwrap();
+        let site = Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap();
         let mut solids = vec![];
         let plan = Plan::prepare(&site, &mut solids).unwrap();
         assert_eq!(solids.len(), 4);

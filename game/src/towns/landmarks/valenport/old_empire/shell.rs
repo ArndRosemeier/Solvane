@@ -135,7 +135,11 @@ fn stones(rings: &[Vec<Span>], range: Span) -> Vec<Stone> {
                 let hi = ((cell + 1.) * STONE_DEG).min(b);
                 if hi - lo > 1e-3 {
                     let whole = hi - lo > STONE_DEG - 1e-3;
-                    out.push(Stone { ring, span: [lo, hi], whole });
+                    out.push(Stone {
+                        ring,
+                        span: [lo, hi],
+                        whole,
+                    });
                 }
                 cell += 1.;
             }
@@ -175,7 +179,15 @@ impl Frame {
 
     /// A face of the shell at radius `r` (or `r[1]` at its top), seen from
     /// `side` (1 outside, -1 inside).
-    fn face(&self, mesh: &mut Mesh, r: [f32; 2], round: Span, up: Span, side: f32, tint: f32) -> EngineResult<()> {
+    fn face(
+        &self,
+        mesh: &mut Mesh,
+        r: [f32; 2],
+        round: Span,
+        up: Span,
+        side: f32,
+        tint: f32,
+    ) -> EngineResult<()> {
         let p = [
             self.at(r[0], round[0], up[0]),
             self.at(r[0], round[1], up[0]),
@@ -183,7 +195,15 @@ impl Frame {
             self.at(r[1], round[0], up[1]),
         ];
         let mid = (up[0] + up[1]) * 0.5;
-        flat_stone(mesh, p, [self.out(round[0], mid) * side, self.out(round[1], mid) * side], tint)
+        flat_stone(
+            mesh,
+            p,
+            [
+                self.out(round[0], mid) * side,
+                self.out(round[1], mid) * side,
+            ],
+            tint,
+        )
     }
 
     /// A sheet of old copper over a stone's outer face, gone green.
@@ -198,8 +218,18 @@ impl Frame {
         let mid = (up[0] + up[1]) * 0.5;
         // Old verdigris: dull and grey-green, not fresh paint.
         let c = rgb(70, 124, 114);
-        let tint = Color { r: c.r * shade, g: c.g * shade, b: c.b * shade, a: 1. };
-        flat_face(mesh, p, [self.out(round[0], mid), self.out(round[1], mid)], tint)
+        let tint = Color {
+            r: c.r * shade,
+            g: c.g * shade,
+            b: c.b * shade,
+            a: 1.,
+        };
+        flat_face(
+            mesh,
+            p,
+            [self.out(round[0], mid), self.out(round[1], mid)],
+            tint,
+        )
     }
 
     /// A flat face through four points that looks towards `hint`.
@@ -211,7 +241,14 @@ impl Frame {
 
     /// The shell's thickness shown at `round`, looking towards `towards`
     /// degrees round: the end of a stone where its neighbour fell.
-    fn end(&self, mesh: &mut Mesh, round: f32, up: Span, towards: f32, tint: f32) -> EngineResult<()> {
+    fn end(
+        &self,
+        mesh: &mut Mesh,
+        round: f32,
+        up: Span,
+        towards: f32,
+        tint: f32,
+    ) -> EngineResult<()> {
         let d = self.dome;
         let p = [
             self.at(d.inner, round, up[0]),
@@ -224,7 +261,14 @@ impl Frame {
     }
 
     /// A stone's bed or top shown over `round`, at `up` degrees.
-    fn bed(&self, mesh: &mut Mesh, round: Span, up: f32, above: bool, tint: f32) -> EngineResult<()> {
+    fn bed(
+        &self,
+        mesh: &mut Mesh,
+        round: Span,
+        up: f32,
+        above: bool,
+        tint: f32,
+    ) -> EngineResult<()> {
         let d = self.dome;
         let p = [
             self.at(d.inner, round[0], up),
@@ -240,26 +284,63 @@ impl Frame {
 
     /// Half a coffer on a stone's inner face: the frame round it, the bevels
     /// and the sunk panel; `lower` is the half below the coffer's middle.
-    fn coffer(&self, mesh: &mut Mesh, round: Span, up: Span, lower: bool, tint: f32) -> EngineResult<()> {
+    fn coffer(
+        &self,
+        mesh: &mut Mesh,
+        round: Span,
+        up: Span,
+        lower: bool,
+        tint: f32,
+    ) -> EngineResult<()> {
         let (r, deep) = (self.dome.inner, self.dome.inner + COFFER_M);
         // The frame's width and the bevel's, degrees round and up.
         let (fr, fu, br, bu) = (2.3, 1.15, 1.1, 0.55);
         let [a, b] = round;
         // The band along the coffer's foot or head, then its open end.
-        let (band, rest) = if lower { ([up[0], up[0] + fu], [up[0] + fu, up[1]]) } else { ([up[1] - fu, up[1]], [up[0], up[1] - fu]) };
+        let (band, rest) = if lower {
+            ([up[0], up[0] + fu], [up[0] + fu, up[1]])
+        } else {
+            ([up[1] - fu, up[1]], [up[0], up[1] - fu])
+        };
         self.face(mesh, [r; 2], round, band, -1., tint)?;
         self.face(mesh, [r; 2], [a, a + fr], rest, -1., tint)?;
         self.face(mesh, [r; 2], [b - fr, b], rest, -1., tint)?;
-        let sunk = if lower { [rest[0] + bu, rest[1]] } else { [rest[0], rest[1] - bu] };
-        self.face(mesh, [deep; 2], [a + fr + br, b - fr - br], sunk, -1., tint * 0.78)?;
+        let sunk = if lower {
+            [rest[0] + bu, rest[1]]
+        } else {
+            [rest[0], rest[1] - bu]
+        };
+        self.face(
+            mesh,
+            [deep; 2],
+            [a + fr + br, b - fr - br],
+            sunk,
+            -1.,
+            tint * 0.78,
+        )?;
         let inward = -self.out((a + b) * 0.5, (up[0] + up[1]) * 0.5);
-        let corner = |round: f32, up: f32, back: bool| self.at(if back { deep } else { r }, round, up);
+        let corner =
+            |round: f32, up: f32, back: bool| self.at(if back { deep } else { r }, round, up);
         // The bevel under the band (or over it), then the two at the sides.
-        let (edge, set) = if lower { (rest[0], sunk[0]) } else { (rest[1], sunk[1]) };
-        let across = [corner(a + fr, edge, false), corner(b - fr, edge, false), corner(b - fr - br, set, true), corner(a + fr + br, set, true)];
+        let (edge, set) = if lower {
+            (rest[0], sunk[0])
+        } else {
+            (rest[1], sunk[1])
+        };
+        let across = [
+            corner(a + fr, edge, false),
+            corner(b - fr, edge, false),
+            corner(b - fr - br, set, true),
+            corner(a + fr + br, set, true),
+        ];
         self.facet(mesh, across, inward, tint * 0.7)?;
         for (front, back) in [(a + fr, a + fr + br), (b - fr, b - fr - br)] {
-            let side = [corner(front, rest[0], false), corner(back, sunk[0], true), corner(back, sunk[1], true), corner(front, rest[1], false)];
+            let side = [
+                corner(front, rest[0], false),
+                corner(back, sunk[0], true),
+                corner(back, sunk[1], true),
+                corner(front, rest[1], false),
+            ];
             self.facet(mesh, side, inward, tint * 0.86)?;
         }
         Ok(())
@@ -270,7 +351,9 @@ impl Frame {
 /// never on a stone at the break.
 fn sheeted(seed: u32, s: &Stone) -> bool {
     let cell = (s.span[0] / STONE_DEG).floor() as i32;
-    s.whole && noise(seed ^ 0xC0, cell.div_euclid(2), s.ring as i32 / 3) < 0.9 && noise(seed ^ 0x5E, cell, s.ring as i32) < 0.95
+    s.whole
+        && noise(seed ^ 0xC0, cell.div_euclid(2), s.ring as i32 / 3) < 0.9
+        && noise(seed ^ 0x5E, cell, s.ring as i32) < 0.95
 }
 
 /// The shell between `range` degrees round, in a frame whose +Z looks to
@@ -279,7 +362,11 @@ pub(super) fn build(dome: Dome, brk: &Break, faces: f32, range: Span) -> EngineR
     let rings = brk.rings();
     let frame = Frame { dome, faces };
     let mut skin = Skin::default();
-    let standing = |ring: usize, at: f32| rings.get(ring).is_some_and(|r| r.iter().any(|[a, b]| at > *a && at < *b));
+    let standing = |ring: usize, at: f32| {
+        rings
+            .get(ring)
+            .is_some_and(|r| r.iter().any(|[a, b]| at > *a && at < *b))
+    };
     for s in stones(&rings, range) {
         let cell = (s.span[0] / STONE_DEG).floor() as i32;
         let tint = 0.78 + noise(brk.seed, cell, s.ring as i32) * 0.34;
@@ -290,7 +377,14 @@ pub(super) fn build(dome: Dome, brk: &Break, faces: f32, range: Span) -> EngineR
         let joint = a + (b - a) * (0.36 + 0.28 * noise(brk.seed ^ 0x77, cell, s.ring as i32));
         if s.whole && wide > 3.4 {
             frame.face(&mut skin.cut, [dome.outer; 2], [a, joint], up, 1., tint)?;
-            frame.face(&mut skin.cut, [dome.outer; 2], [joint, b], up, 1., tint * 0.93 + 0.04)?;
+            frame.face(
+                &mut skin.cut,
+                [dome.outer; 2],
+                [joint, b],
+                up,
+                1.,
+                tint * 0.93 + 0.04,
+            )?;
         } else {
             frame.face(&mut skin.cut, [dome.outer; 2], s.span, up, 1., tint)?;
         }
@@ -334,7 +428,12 @@ mod tests {
     use super::*;
 
     fn brk() -> Break {
-        Break { foot: 45., lean: 1.6, hole: [150., 45., 9.], seed: 7 }
+        Break {
+            foot: 45.,
+            lean: 1.6,
+            hole: [150., 45., 9.],
+            seed: 7,
+        }
     }
 
     #[test]
@@ -347,27 +446,57 @@ mod tests {
                 // Every stretch of a ring lies over the ring below, but for
                 // an overhang at its ends and a gap it can bridge.
                 if b - a > 2. * OVERHANG_DEG + 0.1 {
-                    for [x, y] in gaps([*a + OVERHANG_DEG + 0.01, *b - OVERHANG_DEG - 0.01], &rings[i - 1]) {
-                        assert!(y - x <= 2. * OVERHANG_DEG + 0.1, "ring {i} hangs in the air at {x}..{y}");
+                    for [x, y] in gaps(
+                        [*a + OVERHANG_DEG + 0.01, *b - OVERHANG_DEG - 0.01],
+                        &rings[i - 1],
+                    ) {
+                        assert!(
+                            y - x <= 2. * OVERHANG_DEG + 0.1,
+                            "ring {i} hangs in the air at {x}..{y}"
+                        );
                     }
                 }
             }
         }
         let stands = |i: usize, at: f32| rings[i].iter().any(|[a, b]| at >= *a && at <= *b);
-        assert!((0..RINGS).all(|i| !stands(i, 0.)), "the break is open from the springing to the oculus");
-        assert!((0..RINGS).all(|i| stands(i, -170.)), "the back stands whole");
-        assert!(stands(0, 150.) && !stands(10, 150.) && stands(RINGS - 1, 150.), "a hole in the back");
+        assert!(
+            (0..RINGS).all(|i| !stands(i, 0.)),
+            "the break is open from the springing to the oculus"
+        );
+        assert!(
+            (0..RINGS).all(|i| stands(i, -170.)),
+            "the back stands whole"
+        );
+        assert!(
+            stands(0, 150.) && !stands(10, 150.) && stands(RINGS - 1, 150.),
+            "a hole in the back"
+        );
         // The break widens upwards.
-        let width = |i: usize| gaps([-180., 180.], &rings[i]).iter().map(|[a, b]| b - a).fold(0., f32::max);
+        let width = |i: usize| {
+            gaps([-180., 180.], &rings[i])
+                .iter()
+                .map(|[a, b]| b - a)
+                .fold(0., f32::max)
+        };
         assert!(width(0) > 80. && width(RINGS - 1) > width(0) + 60.);
     }
 
     #[test]
     fn a_sector_is_cut_with_coffers_and_closed_at_the_break() {
-        let dome = Dome { inner: 18., outer: 19.7, spring: 25. };
+        let dome = Dome {
+            inner: 18.,
+            outer: 19.7,
+            spring: 25.,
+        };
         let whole = build(dome, &brk(), -120., [-135., -105.]).unwrap();
         let mut one = Mesh::new();
-        flat_stone(&mut one, [Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y, Vec3::Y], [Vec3::Z; 2], 1.).unwrap();
+        flat_stone(
+            &mut one,
+            [Vec3::ZERO, Vec3::X, Vec3::X + Vec3::Y, Vec3::Y],
+            [Vec3::Z; 2],
+            1.,
+        )
+        .unwrap();
         let faces = |m: &Mesh| m.face_count() / one.face_count();
         // Two stones a ring, both faces, and the oculus' rim on top; a
         // coffer on twelve rings; copper on most.
@@ -375,7 +504,10 @@ mod tests {
         assert!(faces(&whole.cut) > faces(&whole.plain) + 12 * 2 * 6);
         assert!(faces(&whole.sheets) > 8 && faces(&whole.sheets) <= RINGS * 2);
         let edge = build(dome, &brk(), 60., [45., 75.]).unwrap();
-        assert!(edge.plain.face_count() > 0, "the break's edge keeps its lower rings");
+        assert!(
+            edge.plain.face_count() > 0,
+            "the break's edge keeps its lower rings"
+        );
         let open = build(dome, &brk(), 0., [-15., 15.]).unwrap();
         assert_eq!(open.cut.face_count(), 0);
     }

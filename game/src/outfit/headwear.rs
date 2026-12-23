@@ -4,8 +4,7 @@ use engine::anim::SkinMesh;
 
 pub(crate) fn covers_hair(meshes: &[SkinMesh]) -> bool {
     meshes.iter().any(|m| {
-        !m.indices.is_empty()
-            && matches!(m.material.as_str(), "hood" | "cap" | "coif" | "helm")
+        !m.indices.is_empty() && matches!(m.material.as_str(), "hood" | "cap" | "coif" | "helm")
     })
 }
 
@@ -27,8 +26,8 @@ pub(super) fn tuck(meshes: &mut [SkinMesh]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use engine::glam::Vec3;
     use crate::items_look::ItemLooks;
+    use engine::glam::Vec3;
 
     fn mesh(material: &str) -> SkinMesh {
         SkinMesh {

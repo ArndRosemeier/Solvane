@@ -108,7 +108,6 @@ mod tests {
         view,
     };
     use solvane_rules::{data::Resource, fight::Cause};
-    
 
     fn fight(class: &str, range: f32) -> (Host, PlayerId, UnitId, UnitId) {
         let rules = solvane_rules::test_rules();

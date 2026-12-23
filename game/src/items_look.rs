@@ -89,10 +89,19 @@ pub struct Armour {
     pub base_outfit: Vec<String>,
     /// cloth, leather, chain, plate.
     pub weights: BTreeMap<String, Weight>,
+    pub ornate: Ornate,
     /// Tier ("1", "2") -> material (metal, hide, cloth) -> colour.
     pub tier_colours: BTreeMap<String, BTreeMap<String, Srgb>>,
     #[serde(default)]
     pub tier_colours_note: String,
+}
+
+/// From where on armour shows its gilded borders and emblems: either will do.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Ornate {
+    pub tier: u32,
+    pub rarity: solvane_rules::data::Rarity,
 }
 
 impl Armour {
@@ -214,8 +223,6 @@ impl ItemLooks {
 mod tests {
     use super::*;
     use solvane_rules::items::Slot;
-    
-    
 
     fn looks() -> ItemLooks {
         ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap()
@@ -228,7 +235,10 @@ mod tests {
             let worn: std::collections::BTreeSet<_> = ["cloth", "leather", "chain", "plate"]
                 .map(|weight| looks.armour(weight, slot, 1).unwrap().0.to_vec())
                 .into();
-            assert!(worn.len() >= if slot == "feet" { 3 } else { 4 }, "{slot}: {worn:?}");
+            assert!(
+                worn.len() >= if slot == "feet" { 3 } else { 4 },
+                "{slot}: {worn:?}"
+            );
         }
     }
 
@@ -347,8 +357,10 @@ mod tests {
         let looks = looks();
         let rules = solvane_rules::test_rules();
         let read = |rel: String| {
-            String::from_utf8_lossy(&std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default())
-                .into_owned()
+            String::from_utf8_lossy(
+                &std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default(),
+            )
+            .into_owned()
         };
         for b in rules.items.bases.iter().filter(|b| b.kind == "instrument") {
             let text = read(
@@ -397,14 +409,17 @@ mod tests {
         for base in looks.held.bases.values().chain(looks.held.props.values()) {
             for tier in base.tiers(&looks.held) {
                 let rel = looks.model_file(base, tier).unwrap();
-                let bytes = std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default();
+                let bytes =
+                    std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default();
                 if !String::from_utf8_lossy(&bytes).contains("\"grip\"") {
                     bad.push(format!("{rel}: missing, or no grip node"));
                 } else if loaded < load {
                     loaded += 1;
-                    if let Err(e) =
-                        engine::prelude::Model::load_scene_with(&rel, solvane_base::repo::game(), &Default::default())
-                    {
+                    if let Err(e) = engine::prelude::Model::load_scene_with(
+                        &rel,
+                        solvane_base::repo::game(),
+                        &Default::default(),
+                    ) {
                         bad.push(format!("{rel}: {e}"));
                     }
                 }

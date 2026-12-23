@@ -13,8 +13,8 @@ use std::path::Path;
 
 pub mod delves;
 pub mod hoist;
-pub mod ladder;
 mod hollow;
+pub mod ladder;
 mod landmarks;
 pub(crate) use landmarks::fang::material as reverse_current;
 pub mod tide;
@@ -633,10 +633,28 @@ fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> 
         let mut skip = suppressed.clone();
         skip.insert(underways::ABYSS.into());
         skip.extend(underways::deep::DEEP_ROOMS.iter().map(|id| id.to_string()));
-        skip.extend(["keeper", "blackwater_lake", "surveyor", "upper_gauge", "wet_prints", "strongroom"].map(str::to_owned));
+        skip.extend(
+            [
+                "keeper",
+                "blackwater_lake",
+                "surveyor",
+                "upper_gauge",
+                "wet_prints",
+                "strongroom",
+            ]
+            .map(str::to_owned),
+        );
         // Lanterns on the ladders and the sea shelf keep each exit clear.
-        skip.extend(["aqueduct_ledge", "factory_landing", "well_landing",
-            "tide_landing", "tide_shelf"].map(str::to_owned));
+        skip.extend(
+            [
+                "aqueduct_ledge",
+                "factory_landing",
+                "well_landing",
+                "tide_landing",
+                "tide_shelf",
+            ]
+            .map(str::to_owned),
+        );
         // Wall lights keep the apprentice's lunge clear of fire bowls.
         skip.insert("salt_cellar".into());
         return warren.light_spots_without_braziers(&skip);
@@ -763,7 +781,12 @@ impl DressingBatch {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
         }
         let current = if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
-            Some(landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?)
+            Some(landmarks::fang::prepare(
+                warren,
+                &mut glows,
+                &mut lamps,
+                &mut solids,
+            )?)
         } else {
             None
         };
@@ -785,7 +808,9 @@ impl DressingBatch {
             .map(|i| pool_water(warren, i))
             .collect::<EngineResult<Vec<_>>>()?;
         self.pending.push_back(PreparedCave {
-            ladders: warren.town_entries().iter()
+            ladders: warren
+                .town_entries()
+                .iter()
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
                 .collect::<EngineResult<_>>()?,
             current,
@@ -1172,7 +1197,7 @@ mod tests {
     use crate::encounters::EncountersFile;
     use solvane_areas::world::WorldMap;
     use solvane_areas::Area;
-    
+
     use std::sync::Arc;
 
     /// A flooded sump is Engine's still water at the pool's level over the

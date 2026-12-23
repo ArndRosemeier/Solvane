@@ -16,11 +16,11 @@ mod gauntlet;
 pub(crate) mod headwear;
 pub(crate) mod tailored;
 
-use engine::srgb::{self, Srgb};
 use crate::items_look::ItemLooks;
 use engine::dress::{DressStyle, Dresser, Layered};
 use engine::glam::Vec4;
 use engine::prelude::*;
+use engine::srgb::{self, Srgb};
 use engine::AlbedoMap;
 use serde::Deserialize;
 use solvane_rules::inventory::Inventory;
@@ -69,6 +69,8 @@ pub struct Wear {
     pub id: String,
     pub colour: Option<Srgb>,
     pub trim: Option<Srgb>,
+    /// Shows its borders and emblems in the trim's colour.
+    pub ornate: bool,
 }
 
 impl Wear {
@@ -77,6 +79,7 @@ impl Wear {
             id,
             colour,
             trim: None,
+            ornate: false,
         }
     }
 }
@@ -166,7 +169,8 @@ fn dyes<'a>(
 /// they have no mask, so a whole boot would turn blue, sole and all.
 const OLDER_DYED: f32 = 0.3;
 
-/// The garments of one armour piece, inner first; they share its dyes.
+/// The garments of one armour piece, inner first; they share its dyes. A
+/// `fine` piece is gilded at any tier.
 fn add_armour(
     out: &mut Vec<Wear>,
     looks: &ItemLooks,
@@ -174,6 +178,7 @@ fn add_armour(
     slot: Slot,
     tier: u32,
     enchantment: Option<&[Srgb; 2]>,
+    fine: bool,
 ) -> Option<String> {
     let key = serde_json::to_value(slot).ok()?.as_str()?.to_owned();
     let (garments, material) = looks.armour(weight, &key, tier)?;
@@ -192,6 +197,7 @@ fn add_armour(
             id: id.clone(),
             colour,
             trim: pair.filter(|_| tailored).map(|d| d[1]),
+            ornate: tailored && (fine || tier >= looks.armour.ornate.tier),
         }
     }));
     Some(key)
@@ -229,6 +235,7 @@ pub fn outfit(rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> Vec<Wear> {
             base.slot,
             tier,
             dyes(rules, looks, item),
+            item.rarity >= looks.armour.ornate.rarity,
         ) {
             covered.insert(slot);
         }
@@ -263,7 +270,7 @@ pub fn kit(looks: &ItemLooks, weight: &str, tier: u32) -> EngineResult<Vec<Wear>
     for slot in set.slots.keys() {
         let slot = serde_json::from_value(serde_json::Value::String(slot.clone()))
             .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
-        add_armour(&mut wear, looks, weight, slot, tier, None).ok_or_else(unknown)?;
+        add_armour(&mut wear, looks, weight, slot, tier, None, false).ok_or_else(unknown)?;
     }
     wear.sort();
     wear.dedup();
@@ -649,9 +656,7 @@ impl Closet {
         masks: &[(usize, &[u32])],
         wear: &[Wear],
     ) {
-        let gloves = masks
-            .iter()
-            .position(|&(gi, _)| wear[gi].id == GLOVES);
+        let gloves = masks.iter().position(|&(gi, _)| wear[gi].id == GLOVES);
         let mut worn = Vec::with_capacity(masks.len());
         let body = &self.body.meshes[b];
         for &(gi, mask) in masks {
@@ -759,9 +764,18 @@ impl Closet {
             l.garment = l.garment.map(|part| owner[part]);
         }
         headwear::tuck(&mut model.meshes);
-        let over_ears = |w: &Wear| self.garments[&w.id].dyes.as_ref().is_some_and(|d| d.over_ears);
+        let over_ears = |w: &Wear| {
+            self.garments[&w.id]
+                .dyes
+                .as_ref()
+                .is_some_and(|d| d.over_ears)
+        };
         if let (Some(carrier), true) = (&self.carrier, wear.iter().any(over_ears)) {
-            model.meshes.iter_mut().filter(|m| m.material == "head").for_each(|m| carrier.tuck_ears(m));
+            model
+                .meshes
+                .iter_mut()
+                .filter(|m| m.material == "head")
+                .for_each(|m| carrier.tuck_ears(m));
         }
         if let Some(b) = body_index {
             self.cover_skin(&mut model, &layers, b, &masks, wear);
@@ -772,7 +786,7 @@ impl Closet {
             let g = &self.garments[&w.id];
             if let Some(dyes) = &g.dyes {
                 let (dye, trim) = tailored::house(w, &self.dir)?;
-                dyes.apply(&mut model.meshes[l.mesh], dye, trim);
+                dyes.apply(&mut model.meshes[l.mesh], dye, trim, w.ornate);
                 continue;
             }
             let t = Vec3::from(w.colour.unwrap_or(g.file.tint.colour).linear());
@@ -1105,7 +1119,9 @@ mod tests {
         let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let inv = starting_inventory(&rules, "enchanter", 1, PlayerId(0), 1).unwrap();
         let wear = outfit(&rules, &looks, &inv);
-        assert!(["tailored/tunic", "tailored/hose"].iter().all(|id| wear.iter().any(|w| w.id == *id)));
+        assert!(["tailored/tunic", "tailored/hose"]
+            .iter()
+            .all(|id| wear.iter().any(|w| w.id == *id)));
         let limits: BTreeMap<String, [usize; 2]> =
             serde_json::from_str(include_str!("../clipping-baseline.json")).unwrap();
         let mut bad = vec![];
@@ -1195,7 +1211,8 @@ mod tests {
             let from = inv.find(added).unwrap();
             inv.apply(&rules, ItemOp::Equip { from }).unwrap();
         }
-        let base = crate::character::Base::find(solvane_base::repo::game(), "human", Body::M).unwrap();
+        let base =
+            crate::character::Base::find(solvane_base::repo::game(), "human", Body::M).unwrap();
         let look = Look {
             body: Body::M,
             height_m: base.height_m(),
@@ -1447,23 +1464,24 @@ mod tests {
     fn every_tier_and_enchantment_has_dyes_of_its_own() {
         let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         for name in ["cloth", "leather", "chain", "plate"] {
-            let chest = |tier, dyes| {
+            let chest = |tier, dyes, fine| {
                 let mut wear = Vec::new();
-                add_armour(&mut wear, &looks, name, Slot::Chest, tier, dyes).unwrap();
+                add_armour(&mut wear, &looks, name, Slot::Chest, tier, dyes, fine).unwrap();
                 wear.pop().unwrap()
             };
-            let plain = chest(1, None);
-            assert!(plain.id.starts_with(tailored::PREFIX));
+            let plain = chest(1, None, false);
+            assert!(plain.id.starts_with(tailored::PREFIX) && !plain.ornate);
             assert_eq!((plain.colour, plain.trim), (None, None), "its own colours");
             let tiers: BTreeSet<_> = (2..=6)
-                .map(|t| chest(t, None))
+                .map(|t| chest(t, None, false))
                 .map(|w| (w.colour, w.trim))
                 .collect();
             assert_eq!(tiers.len(), 5, "{name}");
             for pair in &looks.enchantments.dyes {
-                let w = chest(1, Some(pair));
+                let w = chest(1, Some(pair), true);
+                assert!(w.ornate, "a fine find is gilded at any tier");
                 assert_eq!((w.colour, w.trim), (Some(pair[0]), Some(pair[1])));
-                assert_eq!(w, chest(6, Some(pair)));
+                assert_eq!(w, chest(6, Some(pair), false), "the last tiers are, always");
             }
         }
     }

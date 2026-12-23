@@ -50,7 +50,11 @@ impl Shelf {
     ) -> AnimatedModel {
         self.0
             .retain(|_, (m, asked)| used(m) || now.duration_since(*asked) < IDLE);
-        self.0.entry((path, map_max)).or_insert((model, now)).0.clone()
+        self.0
+            .entry((path, map_max))
+            .or_insert((model, now))
+            .0
+            .clone()
     }
 }
 
@@ -118,7 +122,10 @@ mod tests {
         drop(shelf.put("b".into(), 512, model(), start));
         let late = start + IDLE * 2;
         drop(shelf.put("c".into(), 512, model(), late));
-        assert!(shelf.take(Path::new("a"), 512, late).is_some(), "still worn");
+        assert!(
+            shelf.take(Path::new("a"), 512, late).is_some(),
+            "still worn"
+        );
         assert!(shelf.take(Path::new("b"), 512, late).is_none(), "nobody's");
     }
 }

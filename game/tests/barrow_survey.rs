@@ -165,7 +165,10 @@ fn barrow_on_live_land() {
     let dry = |a: f32, h: f32, b: f32| {
         let land = map.height(a, b);
         let level = map.water_level(a, b).filter(|_| land < h + 8.);
-        assert!(level.is_none(), "water at {a},{h},{b}: level {level:?}, land {land}");
+        assert!(
+            level.is_none(),
+            "water at {a},{h},{b}: level {level:?}, land {land}"
+        );
         for p in &keep {
             if p.id != field.id {
                 assert!(

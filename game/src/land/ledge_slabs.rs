@@ -150,7 +150,8 @@ fn plate(rng: &mut Rng, centre: Vec3, out: Vec3, bed_m: f32) -> Slab {
         let top = middle + flat + Vec3::Y * (lift + rise);
         // The underside is cut back: the bed broke along it.
         rings[0][k] = middle + flat * 0.82 + Vec3::Y * (lift + rise - thick);
-        rings[1][k] = middle + flat * 1.0 + Vec3::Y * (lift + rise - thick * rng.range([0.35, 0.6]));
+        rings[1][k] =
+            middle + flat * 1.0 + Vec3::Y * (lift + rise - thick * rng.range([0.35, 0.6]));
         rings[2][k] = top - flat * rng.range([0.03, 0.1]);
     }
     Slab {

@@ -348,9 +348,7 @@ impl Section<'_> {
                         )?;
                     }
                 }
-                for (y, width, rise) in
-                    [(0.8, 0.53, 0.1), (1.63, 0.40, 0.12), (1.75, 0.17, 0.17)]
-                {
+                for (y, width, rise) in [(0.8, 0.53, 0.1), (1.63, 0.40, 0.12), (1.75, 0.17, 0.17)] {
                     block(
                         &mut self.trim,
                         light + Vec3::Y * y,
@@ -378,7 +376,9 @@ impl Section<'_> {
         // A level pier cap must clear the *lower* edge of the sloped
         // deck, including the first level pier after either approach.
         let s = index as f32 * BAY;
-        let lip = bridge.height((s - 3.9).max(0.)).min(bridge.height((s + 3.9).min(LENGTH)));
+        let lip = bridge
+            .height((s - 3.9).max(0.))
+            .min(bridge.height((s + 3.9).min(LENGTH)));
         let drop = bridge.height(s) - lip;
         for (dy, w, h, z) in [
             (-SPRING - 0.8, 12.2, 0.8, 7.3),
@@ -409,7 +409,11 @@ impl Section<'_> {
         for sign in [-1., 1.] {
             let side = Vec3::X * 5.55 * sign;
             let top = p + side;
-            let end = if index == REFUGE && sign > 0. { -0.2 } else { 1.6 };
+            let end = if index == REFUGE && sign > 0. {
+                -0.2
+            } else {
+                1.6
+            };
             block(
                 &mut self.stone,
                 top - Vec3::Y * SPRING,
@@ -567,8 +571,14 @@ mod tests {
                     let at = Vec3::new(x, deck, z);
                     assert!(land.height(x, z) < deck + 0.25, "buried at {at:?}");
                     assert_eq!(towns.restore_floor([x, y, z]), deck);
-                    assert!(cover.sight.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05), "hole at {at:?}");
-                    assert!(!cover.sight.blocks(at + Vec3::Y * 0.35, at + Vec3::Y * 1.95), "blocked at {at:?}");
+                    assert!(
+                        cover.sight.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05),
+                        "hole at {at:?}"
+                    );
+                    assert!(
+                        !cover.sight.blocks(at + Vec3::Y * 0.35, at + Vec3::Y * 1.95),
+                        "blocked at {at:?}"
+                    );
                     y = deck;
                 }
             }
@@ -595,7 +605,9 @@ mod tests {
             }
             assert_eq!(y, end.y);
         }
-        assert!(span.road().all(|(_, _, width, open)| open && width == HALF * 2.));
+        assert!(span
+            .road()
+            .all(|(_, _, width, open)| open && width == HALF * 2.));
         assert!(span.deck(span.foot.x, span.landing.z + 0.1).is_none());
     }
 
@@ -611,7 +623,10 @@ mod tests {
         }
         let town = include_str!("../../towns.rs");
         assert!(town.contains("span.floor(feet)") && town.contains("span.deck(x, z)"));
-        assert_eq!(town.matches("self.towns.stream_distance(near, k)").count(), 2);
+        assert_eq!(
+            town.matches("self.towns.stream_distance(near, k)").count(),
+            2
+        );
         assert!(!town.contains("concord_abutment") && !town.contains("solkara_landing"));
         assert!(!town.contains("refuge::") && !town.contains("span.height("));
     }

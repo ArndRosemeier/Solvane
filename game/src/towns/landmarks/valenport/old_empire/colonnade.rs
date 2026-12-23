@@ -47,7 +47,11 @@ impl Way {
             .chunks_exact(2)
             .map(|p| Vec2::new(p[0] as f32, p[1] as f32))
             .collect();
-        Some(Self { pts, half: street.width as f32 * 0.5, index })
+        Some(Self {
+            pts,
+            half: street.width as f32 * 0.5,
+            index,
+        })
     }
 
     fn length(&self) -> f32 {
@@ -114,7 +118,13 @@ fn columns(way: &Way, ground: &Ground, gate: Option<f32>, rng: &mut SplitMix64) 
             let fate = fate(rng);
             let clear = gate.is_none_or(|g| (s - g).abs() > ARCH_PIER.z * 0.5 + FOOT_R + 2.);
             if clear && ground.free(at, FOOT_R) {
-                out.push(Column { at, slot, side, fate, inward: dir.perp() * -side });
+                out.push(Column {
+                    at,
+                    slot,
+                    side,
+                    fate,
+                    inward: dir.perp() * -side,
+                });
             }
             s += PITCH;
             slot += 1;
@@ -152,7 +162,12 @@ fn raise(
             PLINTH.y + SHAFT + CAPITAL.y
         }
         Fate::Snapped(low) | Fate::Stump(low) => {
-            let shear = Shear { low, high: low + 2.8, toward_deg: toward, ragged: 1.6 };
+            let shear = Shear {
+                low,
+                high: low + 2.8,
+                toward_deg: toward,
+                ragged: 1.6,
+            };
             s.shaft(base, SHAFT_R, SHAFT, Some(shear), &drum())?;
             PLINTH.y + low + 1.4
         }
@@ -163,7 +178,10 @@ fn raise(
         s.ashlar(Vec3::new(len * 0.5, top, 0.), beam, &cut(0.5))?;
     }
     art.solid(
-        Place { position: at.position + Vec3::Y * (top * 0.5), ..at },
+        Place {
+            position: at.position + Vec3::Y * (top * 0.5),
+            ..at
+        },
         Vec3::new(PLINTH.x * 0.5, top * 0.5, PLINTH.z * 0.5),
     );
     s.publish(art, at)
@@ -190,7 +208,10 @@ fn drums(c: &Column, ground: &Ground, art: &mut Art, rng: &mut SplitMix64) -> En
             ..frame(p, y, lie.perp())
         };
         art.solid(
-            Place { position: at.position, ..frame(p, y, lie) },
+            Place {
+                position: at.position,
+                ..frame(p, y, lie)
+            },
             Vec3::new(len * 0.5, r, r),
         );
         s.publish(art, at)?;
@@ -209,7 +230,10 @@ fn gate_place(way: &Way, ground: &Ground) -> Option<f32> {
         })
     };
     let reach = way.length().min(110.);
-    (5..).map(|k| k as f32 * 2.).take_while(|s| *s < reach).find(|s| fits(*s))
+    (5..)
+        .map(|k| k as f32 * 2.)
+        .take_while(|s| *s < reach)
+        .find(|s| fits(*s))
 }
 
 /// The triumphal arch across the road at `s`: two piers with columns before
@@ -228,14 +252,27 @@ fn gate(way: &Way, s: f32, ground: &Ground, art: &mut Art, seed: u32) -> EngineR
         for face in [-1f32, 1.] {
             let z = face * (ARCH_PIER.z * 0.5 + 1.25);
             let snapped = side * face > 0. && side > 0.;
-            let shear = snapped.then_some(Shear { low: 8.5, high: 11.5, toward_deg: 200., ragged: 1.4 });
+            let shear = snapped.then_some(Shear {
+                low: 8.5,
+                high: 11.5,
+                toward_deg: 200.,
+                ragged: 1.4,
+            });
             stone.shaft(Vec3::new(x, 0., z), [1.15, 1.02], col_h, shear, &drum())?;
             if !snapped {
                 stone.ashlar(Vec3::new(x, col_h, z), Vec3::new(2.9, 1.6, 2.9), &fine(0.))?;
             }
         }
-        let middle = at.to_matrix().transform_point3(Vec3::new(x, ARCH_PIER.y * 0.5, 0.));
-        art.solid(Place { position: middle, ..at }, ARCH_PIER * 0.5);
+        let middle = at
+            .to_matrix()
+            .transform_point3(Vec3::new(x, ARCH_PIER.y * 0.5, 0.));
+        art.solid(
+            Place {
+                position: middle,
+                ..at
+            },
+            ARCH_PIER * 0.5,
+        );
     }
     let rise = OPENING * 0.5 + 2.4;
     stone.arch(
@@ -256,10 +293,21 @@ fn gate(way: &Way, s: f32, ground: &Ground, art: &mut Art, seed: u32) -> EngineR
     )?;
     // Figures on the cornice over the columns; none where the column fell.
     let frame = at.to_matrix();
-    for (k, (side, face)) in [(-1f32, -1f32), (-1., 1.), (1., -1.)].into_iter().enumerate() {
-        let on = Vec3::new(off * side, ARCH_PIER.y + 1.35, face * (ARCH_PIER.z * 0.5 + 1.25));
+    for (k, (side, face)) in [(-1f32, -1f32), (-1., 1.), (1., -1.)]
+        .into_iter()
+        .enumerate()
+    {
+        let on = Vec3::new(
+            off * side,
+            ARCH_PIER.y + 1.35,
+            face * (ARCH_PIER.z * 0.5 + 1.25),
+        );
         let front = frame.transform_vector3(Vec3::Z * face);
-        Figure::pick(seed + k as u32).stand(art, frame.transform_point3(on), Vec2::new(front.x, front.z))?;
+        Figure::pick(seed + k as u32).stand(
+            art,
+            frame.transform_point3(on),
+            Vec2::new(front.x, front.z),
+        )?;
     }
     stone.publish(art, at)
 }
@@ -285,10 +333,19 @@ pub(super) fn build(plan: &TownPlan, ground: &Ground, art: &mut Art) -> EngineRe
     for (i, c) in row.iter().enumerate() {
         // A beam joins two whole columns that are neighbours in their row.
         let next = row.get(i + 1).filter(|n| {
-            c.fate == Fate::Whole && n.fate == Fate::Whole && n.side == c.side && n.slot == c.slot + 1
+            c.fate == Fate::Whole
+                && n.fate == Fate::Whole
+                && n.side == c.side
+                && n.slot == c.slot + 1
         });
         let alone = c.fate == Fate::Whole && next.is_none() && !joined(&row, i);
-        raise(c, (next.map(|n| n.at), alone), ground, art, plan.seed ^ (i as u32 * 104_729 + 3))?;
+        raise(
+            c,
+            (next.map(|n| n.at), alone),
+            ground,
+            art,
+            plan.seed ^ (i as u32 * 104_729 + 3),
+        )?;
         if c.fate != Fate::Whole {
             drums(c, ground, art, &mut rng)?;
         }

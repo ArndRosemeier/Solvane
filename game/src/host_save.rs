@@ -33,8 +33,9 @@ impl Host {
             if !at_top && !in_shaft {
                 continue;
             }
-            let upper = at_top || (feet[1] > e.at[1] - e.drop_m * 0.5
-                && (!e.barred || self.town_hatch_open(&e.pin)));
+            let upper = at_top
+                || (feet[1] > e.at[1] - e.drop_m * 0.5
+                    && (!e.barred || self.town_hatch_open(&e.pin)));
             let [x, y, z] = if upper { ladder::exit(e) } else { e.landing() };
             // The inn floor is above the terrain and may still be streaming.
             let floor = if upper && e.building.is_some() {
@@ -238,20 +239,25 @@ impl Host {
             .filter_map(|m| {
                 let died = m.dead_since?;
                 let camp = self.camps.get(m.camp)?;
-                let (slot, left) = if let Some(p_slot) = self.lazy_named_placeholder(m.camp, m.variant) {
-                    let wait = self.slot_respawn_wait(m.camp, p_slot);
-                    let left = if m.gone() { m.respawn_at - t } else { died + wait - t };
-                    (p_slot, left)
-                } else {
-                    let next = &self.mobs[&self.respawn_slot(m.unit)];
-                    let left = if m.gone() {
-                        m.respawn_at - t
+                let (slot, left) =
+                    if let Some(p_slot) = self.lazy_named_placeholder(m.camp, m.variant) {
+                        let wait = self.slot_respawn_wait(m.camp, p_slot);
+                        let left = if m.gone() {
+                            m.respawn_at - t
+                        } else {
+                            died + wait - t
+                        };
+                        (p_slot, left)
                     } else {
-                        let wait = next.respawn_wait(respawn, Some(camp));
-                        died + wait - t
+                        let next = &self.mobs[&self.respawn_slot(m.unit)];
+                        let left = if m.gone() {
+                            m.respawn_at - t
+                        } else {
+                            let wait = next.respawn_wait(respawn, Some(camp));
+                            died + wait - t
+                        };
+                        (next.variant, left)
                     };
-                    (next.variant, left)
-                };
                 if !seen.insert((camp.id.clone(), slot)) {
                     return None;
                 }
@@ -297,8 +303,10 @@ impl Host {
         for d in &w.dead {
             let Some(&c) = self.camp_ids.get(&d.camp) else {
                 // Both generated and fixed camps can be cold at restore time.
-                if (self.cold_ids.contains(&d.camp) || d.camp.starts_with("watch_")
-                    || d.camp.starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX))
+                if (self.cold_ids.contains(&d.camp)
+                    || d.camp.starts_with("watch_")
+                    || d.camp
+                        .starts_with(solvane_areas::overland_cells::OVERLAND_CAMP_PREFIX))
                     && d.respawn_in_s > 0.0
                 {
                     self.cold_dead
@@ -341,7 +349,9 @@ impl Host {
             return false;
         }
         let camp_id = self.camps[c].id.clone();
-        let slot = self.lazy_named_placeholder(c, saved_slot).unwrap_or(saved_slot);
+        let slot = self
+            .lazy_named_placeholder(c, saved_slot)
+            .unwrap_or(saved_slot);
         let named_twin = self.lazy_placeholder_named(c, slot);
         if let Some(spec) = self.camp_specs.get_mut(&c) {
             if let Some(pair) = spec
@@ -417,9 +427,6 @@ mod tests {
     use crate::host::{Host, Publisher, XpFrom};
     use solvane_rules::inventory::{ItemOp, Thing};
     use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter, Whereabouts, WorldSave};
-    
-    
-    
 
     use solvane_rules::test_rules as rules;
 
@@ -593,7 +600,10 @@ mod tests {
         let who = h.join_saved(&old, [0.0; 3], 0.0).unwrap();
         assert!(!on_sheet(&h, who));
         let bars = &h.player(who).unwrap().kit.bars;
-        assert!(bars.find("phantom_lantern").is_none(), "nor on a bar before it is learned");
+        assert!(
+            bars.find("phantom_lantern").is_none(),
+            "nor on a bar before it is learned"
+        );
         let mut again = magician(5);
         again.untrained.clear();
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
@@ -612,7 +622,8 @@ mod tests {
         let who = h.join_saved(&base, [0.0; 3], 0.0).unwrap();
         let mut publisher = Publisher::new();
         let snap = publisher.snapshot(&h, 0.0);
-        let mut guest = Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        let mut guest =
+            Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
         h.apply_intent(who, Intent::Ride);
         let delta = publisher.tick(&h, &[], 0.0);
         assert_eq!(delta.rides.len(), 1);
@@ -632,7 +643,10 @@ mod tests {
         h.tick();
         let delta = publisher.tick(&h, &[], 0.);
         guest.apply_tick(&delta, who).unwrap();
-        assert!(delta.rides.is_empty(), "a steady gallop needs no ride updates");
+        assert!(
+            delta.rides.is_empty(),
+            "a steady gallop needs no ride updates"
+        );
         assert_eq!(guest.player(who).unwrap().ride, h.player(who).unwrap().ride);
         let saved = h
             .character_save(who, &base, "Veridia", "veridia", 3.0, 7, "test")
@@ -948,7 +962,11 @@ mod tests {
         let pet = h.fight.pet_of(h.player(who).unwrap().unit).unwrap();
         let improved = h.fight.max_hp(pet);
         assert!(improved > plain);
-        assert_eq!(improved, pet_hp(&new), "the same as a save with the rune set");
+        assert_eq!(
+            improved,
+            pet_hp(&new),
+            "the same as a save with the rune set"
+        );
 
         let mut publisher = Publisher::new();
         let snap = publisher.snapshot(&h, 0.);
@@ -980,8 +998,11 @@ mod tests {
         let wrong = (pool.iter())
             .find(|a| r.needs_rune(a).unwrap() && !a.ends_with("_bond"))
             .unwrap();
-        let rune = r.graded_rune(wrong, 12, solvane_rules::data::Rarity::Rare).unwrap();
-        c.augments.insert("call_spirit_wolf".into(), vec![rune.id.clone()]);
+        let rune = r
+            .graded_rune(wrong, 12, solvane_rules::data::Rarity::Rare)
+            .unwrap();
+        c.augments
+            .insert("call_spirit_wolf".into(), vec![rune.id.clone()]);
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let me = h.join_saved(&c, [0.0; 3], 0.0).unwrap();
         let k = &h.player(me).unwrap().kit;

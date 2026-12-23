@@ -11,12 +11,12 @@ mod model_shelf;
 mod shared_hair;
 pub mod skins;
 
-use solvane_base::rng::Rng;
-use solvane_base::srgb::Srgb;
 use crate::bodies::{clip_pack, metahumans};
 use engine::glam::Vec4;
 use engine::prelude::*;
 use serde::Deserialize;
+use solvane_base::rng::Rng;
+use solvane_base::srgb::Srgb;
 use solvane_rules::save::{Body, Look};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -123,7 +123,9 @@ impl FaceTuning {
             ))
         };
         let own = format!("{people}-{}", body.id());
-        let offsets = [people, &own].into_iter().filter_map(|k| self.people.get(k));
+        let offsets = [people, &own]
+            .into_iter()
+            .filter_map(|k| self.people.get(k));
         for (name, &offset) in offsets.flatten() {
             let f = face
                 .iter_mut()
@@ -222,7 +224,8 @@ impl Base {
         if !path.is_file() {
             return Err(missing(&path, "the base's look"));
         }
-        let mut look: BaseLook = solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
+        let mut look: BaseLook =
+            solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
         FaceTuning::load(root)?.apply(people, body, &mut look.face)?;
         if look.height_m <= 0.1 {
             return Err(EngineError::InvalidValue(format!(
@@ -357,11 +360,7 @@ fn tint_materials(model: &mut AnimatedModel, names: &[String], k: Vec3) -> usize
     })
 }
 
-fn tint_matching(
-    model: &mut AnimatedModel,
-    k: Vec3,
-    mut pred: impl FnMut(&str) -> bool,
-) -> usize {
+fn tint_matching(model: &mut AnimatedModel, k: Vec3, mut pred: impl FnMut(&str) -> bool) -> usize {
     let mut n = 0;
     for m in &mut model.meshes {
         if pred(&m.material) {
@@ -390,14 +389,15 @@ fn names(base: &Base, part: &str, fallback: &[&str]) -> Vec<String> {
 /// weights on the spawned entity: [`face_weights`]. The face's shape is worked
 /// into the head here ([`features`]), with all that is on it by then. What
 /// is put on later is made for the head as it is (`outfit::tailored`).
-pub fn dress(
-    model: &mut AnimatedModel,
-    base: &Base,
-    look: &Look,
-) -> EngineResult<()> {
+pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResult<()> {
     let shift = features::shape(model, base, &look.face)?;
     skins::wear(model, base, &look.complexion)?;
-    if let Some(map) = model.meshes.iter_mut().find(|m| m.material == "head").and_then(|m| m.albedo.as_mut()) {
+    if let Some(map) = model
+        .meshes
+        .iter_mut()
+        .find(|m| m.material == "head")
+        .and_then(|m| m.albedo.as_mut())
+    {
         crate::portrait::settle_lips(map, if look.body == Body::M { 0.66 } else { 0.48 });
     }
     let mut hair_mats: Vec<String> = names(
@@ -502,13 +502,16 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
     };
     need(mh.join("actors-player.glb"));
     use crate::outfit::tailored;
-    let (tailored, garments): (Vec<&String>, Vec<&String>) =
-        garments.iter().partition(|g| g.starts_with(tailored::PREFIX));
+    let (tailored, garments): (Vec<&String>, Vec<&String>) = garments
+        .iter()
+        .partition(|g| g.starts_with(tailored::PREFIX));
     for g in &tailored {
         tailored::files(&mh, g).into_iter().for_each(&mut need);
     }
     if !tailored.is_empty() {
-        tailored::reference_files(&mh).into_iter().for_each(&mut need);
+        tailored::reference_files(&mh)
+            .into_iter()
+            .for_each(&mut need);
     }
     for style in shared_hair::catalogue() {
         need(mh.join("hair_fits").join(format!("{}.fit", style.id)));
@@ -534,7 +537,9 @@ pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<Path
             }
         }
     }
-    skins::needed(&mh.join("peoples"), own_skins.into_iter()).into_iter().for_each(&mut need);
+    skins::needed(&mh.join("peoples"), own_skins.into_iter())
+        .into_iter()
+        .for_each(&mut need);
     for g in &garments {
         need(mh.join("garments").join(format!("{g}.glb")));
         need(mh.join("garments").join(format!("{g}.json")));
@@ -594,9 +599,16 @@ fn face_tuning_starts_thinner_lips_and_reaches_a_visible_range() {
         max: 0.36,
     };
     // Lips first, then every other slider the file names.
-    let named = tuning.reach.keys().chain(tuning.people.values().flat_map(|p| p.keys()));
-    let others: std::collections::BTreeSet<&String> = named.filter(|n| *n != &lips.slider).collect();
-    let others = others.into_iter().map(|n| FaceSlider { slider: n.clone(), ..lips.clone() });
+    let named = tuning
+        .reach
+        .keys()
+        .chain(tuning.people.values().flat_map(|p| p.keys()));
+    let others: std::collections::BTreeSet<&String> =
+        named.filter(|n| *n != &lips.slider).collect();
+    let others = others.into_iter().map(|n| FaceSlider {
+        slider: n.clone(),
+        ..lips.clone()
+    });
     let all: Vec<FaceSlider> = std::iter::once(lips.clone()).chain(others).collect();
     let mut face = all.clone();
     tuning.apply("elf", Body::F, &mut face).unwrap();
@@ -682,8 +694,8 @@ fn glb_png_headers(path: &Path) -> Vec<(u32, u32, u8)> {
         None
     }
 
-    let mut f = std::fs::File::open(path)
-        .unwrap_or_else(|e| panic!("open {}: {e}", path.display()));
+    let mut f =
+        std::fs::File::open(path).unwrap_or_else(|e| panic!("open {}: {e}", path.display()));
     let mut hdr = [0u8; 20];
     f.read_exact(&mut hdr).expect("GLB header");
     assert_eq!(&hdr[0..4], b"glTF", "bad GLB: {}", path.display());
@@ -691,10 +703,9 @@ fn glb_png_headers(path: &Path) -> Vec<(u32, u32, u8)> {
     let mut jbuf = vec![0u8; json_len];
     f.read_exact(&mut jbuf).expect("GLB JSON chunk");
     let jstr = std::str::from_utf8(&jbuf).expect("GLB JSON utf8");
-    let bvs: Vec<Bv> = serde_json::from_str(
-        extract_array_slice(jstr, "\"bufferViews\"").expect("bufferViews"),
-    )
-    .expect("parse bufferViews");
+    let bvs: Vec<Bv> =
+        serde_json::from_str(extract_array_slice(jstr, "\"bufferViews\"").expect("bufferViews"))
+            .expect("parse bufferViews");
     let images: Vec<Img> = extract_array_slice(jstr, "\"images\"")
         .map(|s| serde_json::from_str(s).expect("parse images"))
         .unwrap_or_default();
@@ -743,7 +754,11 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
                 let glb = dir.join(&h.file);
                 assert!(glb.is_file(), "missing beard GLB: {}", glb.display());
                 let headers = glb_png_headers(&glb);
-                assert!(!headers.is_empty(), "{} has no embedded textures", glb.display());
+                assert!(
+                    !headers.is_empty(),
+                    "{} has no embedded textures",
+                    glb.display()
+                );
                 for (w, h_px, color_type) in headers {
                     assert!(
                         w <= 512 && h_px <= 512,
@@ -788,9 +803,19 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
             "legacy wild beard {legacy} must remain intact"
         );
     }
-    assert_eq!(legacy_checked_glbs, 15, "all 15 overhauled legacy beard GLBs must exist");
-    assert_eq!(new_seen.len(), 10, "all 10 new beard styles must be registered");
-    assert_eq!(checked_glbs, 46, "all 46 per-people new beard GLBs must exist");
+    assert_eq!(
+        legacy_checked_glbs, 15,
+        "all 15 overhauled legacy beard GLBs must exist"
+    );
+    assert_eq!(
+        new_seen.len(),
+        10,
+        "all 10 new beard styles must be registered"
+    );
+    assert_eq!(
+        checked_glbs, 46,
+        "all 46 per-people new beard GLBs must exist"
+    );
 }
 
 #[test]
@@ -832,14 +857,8 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
                 .into_iter()
                 .next()
                 .or(Some(Srgb([0x8b, 0x45, 0x13])));
-            let skin_colour = base
-                .palette("skin")
-                .into_iter()
-                .next();
-            let eye_colour = base
-                .palette("iris")
-                .into_iter()
-                .next();
+            let skin_colour = base.palette("skin").into_iter().next();
+            let eye_colour = base.palette("iris").into_iter().next();
             let default_hair = base.look.default.get("hair").cloned().unwrap_or_default();
 
             for h in new_beards {
@@ -891,7 +910,8 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
                             panic!("{p}-{} {}: missing 'beard_clasp' mesh", b.id(), h.id)
                         });
                     assert_eq!(
-                        clasp.maps.look.strands, 0.0,
+                        clasp.maps.look.strands,
+                        0.0,
                         "{p}-{} {}: beard_clasp must not receive hair shading",
                         b.id(),
                         h.id
@@ -923,10 +943,7 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
                             map.width,
                             map.height
                         );
-                        assert_eq!(
-                            map.rgba.len(),
-                            (map.width * map.height * 4) as usize
-                        );
+                        assert_eq!(map.rgba.len(), (map.width * map.height * 4) as usize);
                     }
                 }
                 dressed += 1;
@@ -979,14 +996,8 @@ fn all_15_legacy_beards_dress_cleanly_through_engine() {
                 .into_iter()
                 .next()
                 .or(Some(Srgb([0x8b, 0x45, 0x13])));
-            let skin_colour = base
-                .palette("skin")
-                .into_iter()
-                .next();
-            let eye_colour = base
-                .palette("iris")
-                .into_iter()
-                .next();
+            let skin_colour = base.palette("skin").into_iter().next();
+            let eye_colour = base.palette("iris").into_iter().next();
             let default_hair = base.look.default.get("hair").cloned().unwrap_or_default();
 
             for h in legacy_beards {
@@ -1055,5 +1066,8 @@ fn all_15_legacy_beards_dress_cleanly_through_engine() {
             }
         }
     }
-    assert_eq!(dressed, 15, "expected to dress all 15 overhauled legacy beard GLBs");
+    assert_eq!(
+        dressed, 15,
+        "expected to dress all 15 overhauled legacy beard GLBs"
+    );
 }

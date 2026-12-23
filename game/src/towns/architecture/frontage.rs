@@ -140,7 +140,15 @@ impl Front {
                 pier(body, h * 0.13 - 0.015, h * 0.26 + 0.03, 1., depth + 0.07)?;
                 pier(body, h - 0.235, 0.45, 1., depth + 0.06)?;
                 for y in [h * 0.26, h - 0.46] {
-                    self.wall_piece(&mut b.frame, x, y, w + WRAP, 0.072, depth + 0.085, self.trim)?;
+                    self.wall_piece(
+                        &mut b.frame,
+                        x,
+                        y,
+                        w + WRAP,
+                        0.072,
+                        depth + 0.085,
+                        self.trim,
+                    )?;
                 }
             }
             Eclipse => {
@@ -240,7 +248,15 @@ impl Front {
                     0.38,
                     self.body,
                 )?;
-                self.wall_piece(&mut b.frame, mid, bottom + ht, width + WRAP, 0.08, 0.4, self.trim)?;
+                self.wall_piece(
+                    &mut b.frame,
+                    mid,
+                    bottom + ht,
+                    width + WRAP,
+                    0.08,
+                    0.4,
+                    self.trim,
+                )?;
                 let k = if self.style == StoneHall { 0.64 } else { 0.86 };
                 self.wall_piece(
                     &mut b.masonry,
@@ -300,7 +316,15 @@ impl Front {
                     0.3,
                     self.body,
                 )?;
-                self.wall_piece(&mut b.frame, mid, bottom + ht + 0.036, width + WRAP, 0.07, 0.32, self.trim)?;
+                self.wall_piece(
+                    &mut b.frame,
+                    mid,
+                    bottom + ht + 0.036,
+                    width + WRAP,
+                    0.07,
+                    0.32,
+                    self.trim,
+                )?;
             }
         }
         Ok(())

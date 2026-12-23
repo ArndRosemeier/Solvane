@@ -2,13 +2,13 @@
 //! altars, chests, torches, props and mobs stand against the carved rock,
 //! and what the game says at each fixture from both sides. Writes a report
 //! and a floor map per storey to `SURVEY_OUT` for a person to read.
-use solvane_base::flat;
 use super::DungeonLooks;
 use crate::dungeon::delves::DelveRules;
 use crate::encounters::CreatureLooks;
 use crate::encounters::EncountersFile;
 use crate::host::Host;
 use solvane_areas::dungeon::{FixtureKind, PieceKind, Warren};
+use solvane_base::flat;
 use solvane_rules::fight::{Pos, Space};
 use solvane_rules::Rules;
 use std::fmt::Write as _;

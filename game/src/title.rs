@@ -290,7 +290,12 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 }
 "#;
 
-fn plate_material(world: &mut World, name: String, glow: f32, seed: f32) -> EngineResult<CustomMaterialId> {
+fn plate_material(
+    world: &mut World,
+    name: String,
+    glow: f32,
+    seed: f32,
+) -> EngineResult<CustomMaterialId> {
     world.add_material(
         CustomMaterial::new(name, lit(&format!("{CRACKS_WGSL}{PLATE_WGSL}")))
             .param(0, [glow, seed, 0.0, 0.0]),
@@ -1073,7 +1078,10 @@ impl Title {
     }
 
     /// The room: its stone, the brass inlay, charts, shelves in oak cases and a banner.
-    fn build_room(&mut self, world: &mut World) -> EngineResult<(CustomMaterialId, CustomMaterialId, CustomMaterialId)> {
+    fn build_room(
+        &mut self,
+        world: &mut World,
+    ) -> EngineResult<(CustomMaterialId, CustomMaterialId, CustomMaterialId)> {
         // ---- the room
         let stone = world.add_material(
             CustomMaterial::new("title_stone", STONE_WGSL)
@@ -1145,7 +1153,12 @@ impl Title {
     }
 
     /// The opening in the wall, and the plinth and string course round it.
-    fn build_opening(&mut self, world: &mut World, stone: CustomMaterialId, brass: CustomMaterialId) -> EngineResult<(Vec<(f32, f32)>, f32)> {
+    fn build_opening(
+        &mut self,
+        world: &mut World,
+        stone: CustomMaterialId,
+        brass: CustomMaterialId,
+    ) -> EngineResult<(Vec<(f32, f32)>, f32)> {
         // The opening: centred on the scene's -Z turned 16 degrees right,
         // wide enough for both moons, from 3.4 m up over the dome's crown.
         // Its edges fall on the shell's own segments (96 round: 3.75 deg),
@@ -1217,7 +1230,13 @@ impl Title {
     }
 
     /// The opening's depth: stone jambs down both sides and a sill at the foot.
-    fn build_opening_depth(&mut self, world: &mut World, profile: &Vec<(f32, f32)>, open_az: f32, stone: CustomMaterialId) -> EngineResult<()> {
+    fn build_opening_depth(
+        &mut self,
+        world: &mut World,
+        profile: &Vec<(f32, f32)>,
+        open_az: f32,
+        stone: CustomMaterialId,
+    ) -> EngineResult<()> {
         // The opening's depth: the shell is 0.9 m thick there, with stone
         // jambs down both sides and a sill at the foot, so the sky reads as
         // seen through a wall, not as a picture on it.
@@ -1347,7 +1366,15 @@ impl Title {
     }
 
     /// Brass ribs up the dome, the rim where wall meets dome, and the shutters.
-    fn build_dome(&mut self, world: &mut World, open_az: f32, brass_plain: CustomMaterialId, brass: CustomMaterialId, profile: &Vec<(f32, f32)>, stone: CustomMaterialId) -> EngineResult<()> {
+    fn build_dome(
+        &mut self,
+        world: &mut World,
+        open_az: f32,
+        brass_plain: CustomMaterialId,
+        brass: CustomMaterialId,
+        profile: &Vec<(f32, f32)>,
+        stone: CustomMaterialId,
+    ) -> EngineResult<()> {
         // Brass ribs up the dome, and a rim where the wall meets it.
         for k in 0..16 {
             let a = k as f32 * 22.5;
@@ -1433,7 +1460,12 @@ impl Title {
     }
 
     /// The orrery: pedestal, globe and meridian, and the gimbal rings.
-    fn build_orrery(&mut self, world: &mut World, brass: CustomMaterialId, brass_plain: CustomMaterialId) -> EngineResult<()> {
+    fn build_orrery(
+        &mut self,
+        world: &mut World,
+        brass: CustomMaterialId,
+        brass_plain: CustomMaterialId,
+    ) -> EngineResult<()> {
         // ---- the orrery
         // Pedestal and foot.
         let foot = self.spawn(
@@ -1553,7 +1585,12 @@ impl Title {
     }
 
     /// The menu band on eight legs, and the plates set into its outer face.
-    fn build_band(&mut self, world: &mut World, brass: CustomMaterialId, brass_plain: CustomMaterialId) -> EngineResult<EntityId> {
+    fn build_band(
+        &mut self,
+        world: &mut World,
+        brass: CustomMaterialId,
+        brass_plain: CustomMaterialId,
+    ) -> EngineResult<EntityId> {
         // The menu band on eight legs.
         let band_mesh = band(BAND_R, 0.3, BAND_H, brass_colour())?;
         let band_id = self.spawn(world, band_mesh, Vec3::new(HEART.x, BAND_Y, HEART.z), 0.0)?;
@@ -1869,7 +1906,11 @@ impl Title {
     }
 
     /// The astrolabe on its turned brass stand.
-    fn build_astrolabe(&mut self, world: &mut World, brass: CustomMaterialId) -> EngineResult<Color> {
+    fn build_astrolabe(
+        &mut self,
+        world: &mut World,
+        brass: CustomMaterialId,
+    ) -> EngineResult<Color> {
         // The astrolabe's stand: a turned brass foot and a short post.
         {
             let all = |_: f32, _: f32| true;
@@ -1918,7 +1959,12 @@ impl Title {
     }
 
     /// The candles on the table, with their flames and light.
-    fn build_candles(&mut self, world: &mut World, brass_plain: CustomMaterialId, wax: Color) -> EngineResult<()> {
+    fn build_candles(
+        &mut self,
+        world: &mut World,
+        brass_plain: CustomMaterialId,
+        wax: Color,
+    ) -> EngineResult<()> {
         let flame_mesh = {
             // A teardrop, 7 cm tall: round at the foot, drawn to a point.
             let prof: Vec<(f32, f32)> = (0..=12)
@@ -2016,7 +2062,12 @@ impl Title {
     }
 
     /// The telescope on its tripod, aimed out of the opening.
-    fn build_telescope(&mut self, world: &mut World, wood: Color, brass_plain: CustomMaterialId) -> EngineResult<()> {
+    fn build_telescope(
+        &mut self,
+        world: &mut World,
+        wood: Color,
+        brass_plain: CustomMaterialId,
+    ) -> EngineResult<()> {
         // The telescope on its tripod, aimed out of the opening.
         let tel_at = TEL_AT;
         for k in 0..3 {
@@ -2754,7 +2805,12 @@ impl Title {
         let mut chosen = None;
         let input = &frame.input;
         let n = self.plates.len();
-        if self.leaving.is_none() && self.listening && age >= INTRO_S && n > 0 && !self.slide.dragging {
+        if self.leaving.is_none()
+            && self.listening
+            && age >= INTRO_S
+            && n > 0
+            && !self.slide.dragging
+        {
             if input.pressed(Key::Right) || input.pressed(Key::Down) {
                 self.selected = (self.selected + 1) % n;
                 self.hovered = None;

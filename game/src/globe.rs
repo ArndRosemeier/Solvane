@@ -360,11 +360,7 @@ mod tests {
     use super::*;
 
     fn veridia() -> WorldMap {
-        WorldMap::load(
-            solvane_base::repo::data(),
-            "veridia",
-        )
-        .unwrap()
+        WorldMap::load(solvane_base::repo::data(), "veridia").unwrap()
     }
 
     #[test]

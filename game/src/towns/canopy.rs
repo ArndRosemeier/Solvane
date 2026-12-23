@@ -292,9 +292,7 @@ impl Build {
                 .push(world.place_prepared(glow, self.at)?);
             let material = match materials.ascension {
                 Some(id) => id,
-                None => *materials.ascension.insert(
-                    world.add_material(ascension())?,
-                ),
+                None => *materials.ascension.insert(world.add_material(ascension())?),
             };
             let id = world.place_prepared(skin, self.at)?;
             here.spawned.panes.push(id);

@@ -453,7 +453,6 @@ pub fn effects_text(e: &Effects) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
 
     use solvane_rules::test_rules as rules;
 
@@ -473,7 +472,10 @@ mod tests {
         assert!(!water[10].contains("cooldown"));
         let row = |id: &str| cells(id).join(" ");
         assert!(row("mend_elemental").contains("Requires a living pet"));
-        assert!(row("alacrity").contains("friend or self"), "an ally's haste, or the pet's");
+        assert!(
+            row("alacrity").contains("friend or self"),
+            "an ally's haste, or the pet's"
+        );
         assert!(row("elemental_bastion").contains("self + pet"));
         assert!(row("elemental_bolt").contains("matching the pet (Fire without one)"));
     }

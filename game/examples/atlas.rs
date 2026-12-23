@@ -1005,12 +1005,30 @@ impl Bake<'_> {
     fn known_roads(&self, ink: &mut [f32], scale: f32) {
         let (w, h, m) = (self.w, self.h, self.m);
         for line in self.towns.district_walks().expect("upper streets") {
-            polyline(ink, w, h, &line, |p| self.px(p), 1.15 * scale.sqrt(), 0.72, None);
+            polyline(
+                ink,
+                w,
+                h,
+                &line,
+                |p| self.px(p),
+                1.15 * scale.sqrt(),
+                0.72,
+                None,
+            );
         }
         // The bridge is a public causeway even over unseen sea tiles.
         for (a, b, _, open) in self.towns.concord_road() {
             if open {
-                polyline(ink, w, h, &[a, b], |p| self.px(p), 2.2 * scale.sqrt(), 0.88, None);
+                polyline(
+                    ink,
+                    w,
+                    h,
+                    &[a, b],
+                    |p| self.px(p),
+                    2.2 * scale.sqrt(),
+                    0.88,
+                    None,
+                );
             }
         }
         for r in &self.c.map.roads {

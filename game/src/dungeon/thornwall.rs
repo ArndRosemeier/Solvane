@@ -91,10 +91,12 @@ pub(crate) const ORANGERY_DOOR_YAW: f32 = 140.;
 /// buildings (with a little of their walls): no grass, flowers or scatter
 /// grow there.
 pub(crate) fn under_roof([u, v]: [f32; 2]) -> bool {
-    [LODGE, STABLES, COACH_HOUSE, CHAPEL, HOUSE].iter().any(|f| {
-        let ([u0, u1], [v0, v1]) = f.extent();
-        (u0 - 0.6..u1 + 0.6).contains(&u) && (v0 - 0.6..v1 + 0.6).contains(&v)
-    })
+    [LODGE, STABLES, COACH_HOUSE, CHAPEL, HOUSE]
+        .iter()
+        .any(|f| {
+            let ([u0, u1], [v0, v1]) = f.extent();
+            (u0 - 0.6..u1 + 0.6).contains(&u) && (v0 - 0.6..v1 + 0.6).contains(&v)
+        })
 }
 
 #[derive(Clone, Copy)]

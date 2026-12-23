@@ -52,7 +52,11 @@ fn to_segment(p: Vec2, a: Vec2, b: Vec2) -> f32 {
 impl Raster {
     fn new(centre: Vec2, half: f32) -> Self {
         let n = (half * 2. / CELL).ceil() as usize;
-        Self { origin: centre - Vec2::splat(half), n, clear: vec![f32::MAX; n * n] }
+        Self {
+            origin: centre - Vec2::splat(half),
+            n,
+            clear: vec![f32::MAX; n * n],
+        }
     }
 
     /// Takes every cell between `lo` and `hi` whose middle `taken` accepts.
@@ -114,14 +118,20 @@ impl Raster {
         };
         for i in 0..n {
             for j in 0..n {
-                for (di, dj, step) in [(0, -1, 1.), (-1, 0, 1.), (-1, -1, diagonal), (-1, 1, diagonal)] {
+                for (di, dj, step) in [
+                    (0, -1, 1.),
+                    (-1, 0, 1.),
+                    (-1, -1, diagonal),
+                    (-1, 1, diagonal),
+                ] {
                     relax(&mut self.clear, i, j, di, dj, step);
                 }
             }
         }
         for i in (0..n).rev() {
             for j in (0..n).rev() {
-                for (di, dj, step) in [(0, 1, 1.), (1, 0, 1.), (1, 1, diagonal), (1, -1, diagonal)] {
+                for (di, dj, step) in [(0, 1, 1.), (1, 0, 1.), (1, 1, diagonal), (1, -1, diagonal)]
+                {
                     relax(&mut self.clear, i, j, di, dj, step);
                 }
             }
@@ -222,7 +232,10 @@ fn taken(plan: &TownPlan, streets: &[(Vec<f64>, f32)], ring: &[f64], reach: f32)
     if let Some(w) = &plan.wall {
         raster.block_line(ring, w.thick as f32 * 0.5 + WALL_GAP);
         for t in &w.towers {
-            raster.block_disc(Vec2::new(t.x as f32, t.z as f32), w.tower_half as f32 + WALL_GAP);
+            raster.block_disc(
+                Vec2::new(t.x as f32, t.z as f32),
+                w.tower_half as f32 + WALL_GAP,
+            );
         }
     }
     raster.measure();
@@ -236,13 +249,28 @@ impl<'a> Ground<'a> {
             .streets
             .iter()
             .map(|s| {
-                let line = if s.closed { closed(&s.pts) } else { s.pts.clone() };
+                let line = if s.closed {
+                    closed(&s.pts)
+                } else {
+                    s.pts.clone()
+                };
                 (line, s.width as f32 * 0.5)
             })
             .collect();
-        let ring = plan.wall.as_ref().map(|w| closed(&w.ring)).unwrap_or_default();
+        let ring = plan
+            .wall
+            .as_ref()
+            .map(|w| closed(&w.ring))
+            .unwrap_or_default();
         let raster = taken(plan, &streets, &ring, reach);
-        Self { plan, land, streets, ring, raster, claims: vec![] }
+        Self {
+            plan,
+            land,
+            streets,
+            ring,
+            raster,
+            claims: vec![],
+        }
     }
 
     /// Takes the ground within `r` of `p` for one of the old works, so the
@@ -276,7 +304,10 @@ impl<'a> Ground<'a> {
                 d >= r + half + VERGE
             }
         });
-        let claims = self.claims.iter().all(|(q, taken)| (p - *q).length() >= r + taken);
+        let claims = self
+            .claims
+            .iter()
+            .all(|(q, taken)| (p - *q).length() >= r + taken);
         streets && claims && self.dry(p) && self.off_houses(p, r) && self.off_works(p, r)
     }
 
@@ -316,7 +347,12 @@ impl<'a> Ground<'a> {
             return false;
         }
         let at = |x: f64, z: f64| Vec2::new(x as f32, z as f32);
-        if self.plan.fixtures.iter().any(|f| (p - at(f.x, f.z)).length() < r + FIXTURE_GAP) {
+        if self
+            .plan
+            .fixtures
+            .iter()
+            .any(|f| (p - at(f.x, f.z)).length() < r + FIXTURE_GAP)
+        {
             return false;
         }
         let Some(w) = &self.plan.wall else {
@@ -324,7 +360,9 @@ impl<'a> Ground<'a> {
         };
         let reach = r + w.tower_half as f32 + WALL_GAP;
         (dist_to_line(&self.ring, x, z) as f32) >= r + w.thick as f32 * 0.5 + WALL_GAP
-            && w.towers.iter().all(|t| (p - at(t.x, t.z)).length() >= reach)
+            && w.towers
+                .iter()
+                .all(|t| (p - at(t.x, t.z)).length() >= reach)
     }
 
     /// How far `p` is from the middle of the town's wall, m (far off in a
@@ -371,7 +409,9 @@ mod tests {
         for i in 0..60 {
             for j in 0..60 {
                 let p = Vec2::new(70.5 + j as f32, -79.5 + i as f32);
-                let real = (to_segment(p, a, b) - 3.).min((p - post).length() - 2.).min(yard(p));
+                let real = (to_segment(p, a, b) - 3.)
+                    .min((p - post).length() - 2.)
+                    .min(yard(p));
                 let got = raster.at(p);
                 assert!(got <= real.max(0.) + 1e-3, "{p}: {got} over {real}");
                 // And not so cautious that free ground is lost: within a
@@ -381,7 +421,11 @@ mod tests {
             }
         }
         assert!(wide > 100, "open ground stays open");
-        assert_eq!(raster.at(Vec2::new(200., 0.)), 0., "nothing is free off the raster");
+        assert_eq!(
+            raster.at(Vec2::new(200., 0.)),
+            0.,
+            "nothing is free off the raster"
+        );
     }
 
     #[test]

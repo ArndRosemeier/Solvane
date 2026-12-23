@@ -166,7 +166,10 @@ fn host_window(
     }
     let field = ui.text_field(
         "coop_game_name",
-        Rect::from_min_size(pos2(rect.min.x + 40.0, rect.min.y + 110.0), vec2(440.0, 46.0)),
+        Rect::from_min_size(
+            pos2(rect.min.x + 40.0, rect.min.y + 110.0),
+            vec2(440.0, 46.0),
+        ),
         name,
         "Name of your game",
         NAME_CHARS,
@@ -198,7 +201,9 @@ fn host_window(
             true,
         )
         .clicked;
-    let pick = chosen.filter(|_| go.clicked || field.submitted).map(CoopPick::Host);
+    let pick = chosen
+        .filter(|_| go.clicked || field.submitted)
+        .map(CoopPick::Host);
     (pick, back || out.closed)
 }
 
@@ -231,12 +236,20 @@ fn join_window(
         }
     };
     if let Some(line) = status {
-        ui.label(rect.center() - vec2(0.0, 40.0), Align2::CENTER_CENTER, &line, "body");
+        ui.label(
+            rect.center() - vec2(0.0, 40.0),
+            Align2::CENTER_CENTER,
+            &line,
+            "body",
+        );
     }
     let back = ui
         .button(
             "coop_join_back",
-            Rect::from_min_size(pos2(rect.min.x + 40.0, rect.max.y - 66.0), vec2(140.0, 46.0)),
+            Rect::from_min_size(
+                pos2(rect.min.x + 40.0, rect.max.y - 66.0),
+                vec2(140.0, 46.0),
+            ),
             "Back",
             ButtonKind::Normal,
             true,
@@ -254,8 +267,18 @@ fn game_rows(ui: &SkinUi, rect: Rect, games: &[Listing], build: &str) -> Option<
             vec2(rect.width() - 64.0, 64.0),
         );
         ui.card(("coop_game", &g.code), row, false);
-        ui.label(row.min + vec2(18.0, 10.0), Align2::LEFT_TOP, &g.name, "heading");
-        ui.label(row.min + vec2(18.0, 38.0), Align2::LEFT_TOP, &game_line(g), "quiet");
+        ui.label(
+            row.min + vec2(18.0, 10.0),
+            Align2::LEFT_TOP,
+            &g.name,
+            "heading",
+        );
+        ui.label(
+            row.min + vec2(18.0, 38.0),
+            Align2::LEFT_TOP,
+            &game_line(g),
+            "quiet",
+        );
         let at = Rect::from_min_size(pos2(row.max.x - 130.0, row.min.y + 10.0), vec2(112.0, 44.0));
         match join_block(g, build) {
             Some(why) => {
@@ -263,7 +286,13 @@ fn game_rows(ui: &SkinUi, rect: Rect, games: &[Listing], build: &str) -> Option<
             }
             None => {
                 if ui
-                    .button(("coop_join_go", &g.code), at, "Join", ButtonKind::Primary, true)
+                    .button(
+                        ("coop_join_go", &g.code),
+                        at,
+                        "Join",
+                        ButtonKind::Primary,
+                        true,
+                    )
                     .clicked
                 {
                     pick = Some(CoopPick::Join {
@@ -277,7 +306,10 @@ fn game_rows(ui: &SkinUi, rect: Rect, games: &[Listing], build: &str) -> Option<
     }
     if games.len() > ROWS {
         ui.label(
-            pos2(rect.center().x, rect.min.y + 64.0 + ROWS as f32 * 74.0 + 6.0),
+            pos2(
+                rect.center().x,
+                rect.min.y + 64.0 + ROWS as f32 * 74.0 + 6.0,
+            ),
             Align2::CENTER_TOP,
             &format!("and {} more", games.len() - ROWS),
             "caption",
@@ -319,22 +351,34 @@ mod tests {
             game("old", "0.600", 1, 3),
             game("Alpha", "0.628", 1, 3),
         ];
-        let names: Vec<_> = ordered(games, "0.628").into_iter().map(|g| g.name).collect();
+        let names: Vec<_> = ordered(games, "0.628")
+            .into_iter()
+            .map(|g| g.name)
+            .collect();
         assert_eq!(names, ["Alpha", "zeta", "full", "old"]);
-        assert_eq!(join_block(&game("full", "0.628", 4, 0), "0.628").as_deref(), Some("Full"));
+        assert_eq!(
+            join_block(&game("full", "0.628", 4, 0), "0.628").as_deref(),
+            Some("Full")
+        );
         assert_eq!(
             join_block(&game("old", "0.600", 1, 3), "0.628").as_deref(),
             Some("Needs version 0.600")
         );
         assert_eq!(join_block(&game("zeta", "0.628", 2, 2), "0.628"), None);
-        assert_eq!(game_line(&game("zeta", "0.628", 2, 2)), "Hosted by Arn  ·  2 of 4 players");
+        assert_eq!(
+            game_line(&game("zeta", "0.628", 2, 2)),
+            "Hosted by Arn  ·  2 of 4 players"
+        );
     }
 
     #[test]
     fn a_game_needs_a_name_and_keeps_it_short() {
         assert_eq!(game_name("   "), None);
         assert_eq!(game_name("  Night ride ").as_deref(), Some("Night ride"));
-        assert_eq!(game_name(&"x".repeat(50)).unwrap().chars().count(), NAME_CHARS);
+        assert_eq!(
+            game_name(&"x".repeat(50)).unwrap().chars().count(),
+            NAME_CHARS
+        );
         assert_eq!(default_name("Arn"), "Arn's game");
     }
 }

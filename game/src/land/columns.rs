@@ -6,7 +6,10 @@ use solvane_areas::dungeon::PieceKind;
 fn veridia() -> Land {
     let area = game_area().unwrap();
     let data = areas_dir().parent().unwrap().to_owned();
-    bare(Arc::new(game_continent(&data, area.clone(), 8.).unwrap()), area)
+    bare(
+        Arc::new(game_continent(&data, area.clone(), 8.).unwrap()),
+        area,
+    )
 }
 
 /// The land's shape alone, over a continent, for checks of what stands in it.
@@ -182,7 +185,8 @@ fn distant_woods_follow_the_same_clearings_and_species_as_real_trees() {
             let green = land.ground_cover(x, z).unwrap().green;
             let sample = land.far_foliage(x, z, h, green);
             let wooded = sample.filter(|f| f.height > 0.);
-            if c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5)
+            if c.road_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5)
                 || c.field_at(x, z) > 0.05
             {
                 assert!(sample.is_none());
@@ -194,7 +198,11 @@ fn distant_woods_follow_the_same_clearings_and_species_as_real_trees() {
                         return false;
                     };
                     land.planting_site(c, rule, x, z, None).is_some()
-                        && land.models.crowns.get(name).is_some_and(|m| m.color == crown.color)
+                        && land
+                            .models
+                            .crowns
+                            .get(name)
+                            .is_some_and(|m| m.color == crown.color)
                 }));
                 woods += 1;
             } else if sample.is_some() {
@@ -202,7 +210,10 @@ fn distant_woods_follow_the_same_clearings_and_species_as_real_trees() {
             }
         }
     }
-    assert!(woods > 0 && clearings > 0 && pasture > 0, "{woods} {clearings} {pasture}");
+    assert!(
+        woods > 0 && clearings > 0 && pasture > 0,
+        "{woods} {clearings} {pasture}"
+    );
 }
 
 /// Where a cliff's blocks stand out of the wall, the Engine hands the
@@ -236,12 +247,16 @@ fn a_face_that_stands_out_lifts_no_rock_over_the_rim() {
                 let plain = land.density(p, ground) > 0.;
                 let faced = land.density_on_face(p, ground, ground + OUT) > 0.;
                 assert_eq!(faced, plain, "the face moved the rock at {p}");
-                lifted_if_measured_from_the_face += usize::from(land.density(p, ground + OUT) > 0. && !plain);
+                lifted_if_measured_from_the_face +=
+                    usize::from(land.density(p, ground + OUT) > 0. && !plain);
             }
         }
     }
     assert!(beds > 100, "only {beds} columns under rock by the wall");
-    assert!(lifted_if_measured_from_the_face > 100, "the test no longer bites");
+    assert!(
+        lifted_if_measured_from_the_face > 100,
+        "the test no longer bites"
+    );
 }
 
 /// A district is the landform where it stands: none of the region's small
@@ -262,7 +277,10 @@ fn no_small_butte_stands_on_a_districts_blocks() {
             while z < z1 {
                 let butte = c.mini_rise_at(x, z);
                 if d.sample(x, z).rise > 0.5 {
-                    assert!(butte < 0.05, "a butte {butte:.1} m high on the blocks at {x:.0}, {z:.0}");
+                    assert!(
+                        butte < 0.05,
+                        "a butte {butte:.1} m high on the blocks at {x:.0}, {z:.0}"
+                    );
                     on += 1;
                 } else if butte > 2.0 {
                     off += 1;
@@ -272,7 +290,10 @@ fn no_small_butte_stands_on_a_districts_blocks() {
             x += step;
         }
         assert!(on > 10_000, "only {on} points on the blocks");
-        assert!(off > 50, "only {off} points of butte left on the open land of the box");
+        assert!(
+            off > 50,
+            "only {off} points of butte left on the open land of the box"
+        );
     }
 }
 
@@ -324,9 +345,16 @@ fn every_tunnel_keeps_its_middle_clear_and_has_stone_by_its_walls() {
     let mut ways = 0;
     for way in c.districts.iter().flat_map(|d| d.ways()) {
         ways += 1;
-        let clear = if way.kind == PassageKind::Made { ROAD_M } else { LANE_M };
+        let clear = if way.kind == PassageKind::Made {
+            ROAD_M
+        } else {
+            LANE_M
+        };
         let line: Vec<Vec2> = way.line.iter().map(|p| Vec2::from(*p)).collect();
-        let necks = way.rooms.iter().map(|r| (Vec2::from(r.0), Vec2::from(r.1), r.2));
+        let necks = way
+            .rooms
+            .iter()
+            .map(|r| (Vec2::from(r.0), Vec2::from(r.1), r.2));
         let stretches = line
             .windows(2)
             .zip(way.wide_m.windows(2))
@@ -340,28 +368,50 @@ fn every_tunnel_keeps_its_middle_clear_and_has_stone_by_its_walls() {
                     let reach = Lies::of(rule.salt).unwrap().reach();
                     for j in -10..=10 {
                         let p = mid + across * ((clear + reach) * 0.98 * j as f32 / 10.0);
-                        assert!(!lies(rule, p), "{:?} in the way at {p} ({:?})", rule.salt, way.kind);
+                        assert!(
+                            !lies(rule, p),
+                            "{:?} in the way at {p} ({:?})",
+                            rule.salt,
+                            way.kind
+                        );
                     }
                 }
                 // The blocks of the walls leave the lane between them.
                 for side in [-1.0, 1.0] {
                     let p = mid + across * (side * (half + 1.0));
-                    if let (Some(face), Some((_, room))) = (land.cliff_face(p.x, p.y), c.passage_room(p.x, p.y, 4.0)) {
-                        assert!(room - face.depth_m >= clear.min(LANE_M), "blocks {} m out of the wall at {p}, {room} m to a side", face.depth_m);
+                    if let (Some(face), Some((_, room))) =
+                        (land.cliff_face(p.x, p.y), c.passage_room(p.x, p.y, 4.0))
+                    {
+                        assert!(
+                            room - face.depth_m >= clear.min(LANE_M),
+                            "blocks {} m out of the wall at {p}, {room} m to a side",
+                            face.depth_m
+                        );
                     }
                 }
                 // A talus block beside the way may not lie across it.
                 // (Of a rock that reaches 6 m, the middle lies at least that
                 // far from the floor: 4 m off is too near.)
-                let room = c.passage_floor(mid.x, mid.y).map_or(half, |f| f.half_m - f.off_m);
+                let room = c
+                    .passage_floor(mid.x, mid.y)
+                    .map_or(half, |f| f.half_m - f.off_m);
                 let beside = mid + across * (room + 4.0);
-                assert!(bars_a_way(c, &TALUS, beside.x, beside.y, 6.0), "a block across the way at {beside}");
+                assert!(
+                    bars_a_way(c, &TALUS, beside.x, beside.y, 6.0),
+                    "a block across the way at {beside}"
+                );
                 assert!(!bars_a_way(c, &FALLEN, beside.x, beside.y, 6.0));
                 let wide = (half * 4.0) as i32;
-                stone += (-wide..=wide).filter(|j| lies(&RUBBLE, mid + across * (*j as f32 * 0.25))).count();
+                stone += (-wide..=wide)
+                    .filter(|j| lies(&RUBBLE, mid + across * (*j as f32 * 0.25)))
+                    .count();
             }
         }
-        assert!(stone >= 20, "only {stone} places for fallen stone in the passage at {:?}", way.line[0]);
+        assert!(
+            stone >= 20,
+            "only {stone} places for fallen stone in the passage at {:?}",
+            way.line[0]
+        );
     }
     assert!(ways >= 3, "{ways} passages");
 }

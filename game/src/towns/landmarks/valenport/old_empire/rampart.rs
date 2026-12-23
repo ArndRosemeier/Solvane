@@ -49,7 +49,11 @@ impl Length {
 /// runs beside today's wall.
 fn fits(ground: &Ground, at: Vec2, out: Vec2) -> usize {
     let ok = |n: usize| {
-        let probe = Length { at, out, bays: vec![0.; n] };
+        let probe = Length {
+            at,
+            out,
+            bays: vec![0.; n],
+        };
         (0..n).all(|i| {
             let p = probe.bay(i);
             ground.free(p, FOOT_R) && (ground.to_wall(p) - OFF).abs() < 1.6
@@ -89,7 +93,11 @@ fn stand(w: &TownWall, ground: &Ground, a: Vec2, b: Vec2, rng: &mut SplitMix64) 
     let along = (b - a).normalize_or_zero();
     let mid = (a + b) * 0.5;
     let side = Vec2::new(-along.y, along.x);
-    let out = if inside_wall(w, (mid + side * OFF).x as f64, (mid + side * OFF).y as f64) { -side } else { side };
+    let out = if inside_wall(w, (mid + side * OFF).x as f64, (mid + side * OFF).y as f64) {
+        -side
+    } else {
+        side
+    };
     let at = mid + out * OFF;
     let gate = |g: &engine::settlement::town_wall::TownGate| Vec2::new(g.x as f32, g.z as f32);
     if w.gates.iter().any(|g| (gate(g) - at).length() < GATE_GAP) {
@@ -101,12 +109,23 @@ fn stand(w: &TownWall, ground: &Ground, a: Vec2, b: Vec2, rng: &mut SplitMix64) 
     }
     // Highest in the middle, broken down towards both ends.
     let bays = (0..n)
-        .map(|i| if n == 3 && i == 1 { rng.range(14.5, 18.) } else { rng.range(6.5, 12.) })
+        .map(|i| {
+            if n == 3 && i == 1 {
+                rng.range(14.5, 18.)
+            } else {
+                rng.range(6.5, 12.)
+            }
+        })
         .collect();
     Some(Length { at, out, bays })
 }
 
-fn raise(length: &Length, ground: &Ground, art: &mut Art, rng: &mut SplitMix64) -> EngineResult<()> {
+fn raise(
+    length: &Length,
+    ground: &Ground,
+    art: &mut Art,
+    rng: &mut SplitMix64,
+) -> EngineResult<()> {
     let n = length.bays.len();
     let reach = n as f32 * BAY * 0.5;
     let base = ground.foot(length.at, reach) - 0.7;
@@ -117,32 +136,67 @@ fn raise(length: &Length, ground: &Ground, art: &mut Art, rng: &mut SplitMix64) 
     for (i, high) in length.bays.iter().enumerate() {
         let x = (i as f32 + 0.5) * BAY - reach;
         let ragged = if *high > 14. { 0.55 } else { 0.9 };
-        s.ashlar(Vec3::new(x, 0., 0.), Vec3::new(BAY, *high, THICK), &cut(ragged))?;
+        s.ashlar(
+            Vec3::new(x, 0., 0.),
+            Vec3::new(BAY, *high, THICK),
+            &cut(ragged),
+        )?;
         let middle = turned.transform_point3(Vec3::new(x, high * 0.5, 0.));
-        art.solid(Place { position: middle, ..at }, Vec3::new(BAY, *high, THICK) * 0.5);
+        art.solid(
+            Place {
+                position: middle,
+                ..at
+            },
+            Vec3::new(BAY, *high, THICK) * 0.5,
+        );
         // A buttress at each joint, a little lower than the taller bay.
         let next = length.bays.get(i + 1).copied().unwrap_or(0.);
         if i + 1 < n {
             let up = high.max(next) - 2.2;
-            s.ashlar(Vec3::new(x + BAY * 0.5, 0., 0.9), Vec3::new(BUTTRESS.x, up, BUTTRESS.y), &cut(0.5))?;
+            s.ashlar(
+                Vec3::new(x + BAY * 0.5, 0., 0.9),
+                Vec3::new(BUTTRESS.x, up, BUTTRESS.y),
+                &cut(0.5),
+            )?;
         }
         if *high > 14. {
             // What is left of the cornice under the lost battlements.
-            s.ashlar(Vec3::new(x, high - 3.4, 0.25), Vec3::new(BAY - 0.6, 1.3, THICK + 0.9), &fine(0.5))?;
+            s.ashlar(
+                Vec3::new(x, high - 3.4, 0.25),
+                Vec3::new(BAY - 0.6, 1.3, THICK + 0.9),
+                &fine(0.5),
+            )?;
         }
         let top = high - 0.5;
-        s.sod(Vec3::new(x - BAY * 0.5, top, THICK * 0.5), Vec3::new(x + BAY * 0.5, top, THICK * 0.5), Vec3::Z, THICK);
+        s.sod(
+            Vec3::new(x - BAY * 0.5, top, THICK * 0.5),
+            Vec3::new(x + BAY * 0.5, top, THICK * 0.5),
+            Vec3::Z,
+            THICK,
+        );
         if rng.chance(0.6) {
-            s.climb(Vec3::new(x, 0.7, THICK * 0.5 + 0.03), Vec3::X, Vec3::Z, [BAY * 0.8, (high - 1.5).min(11.)]);
+            s.climb(
+                Vec3::new(x, 0.7, THICK * 0.5 + 0.03),
+                Vec3::X,
+                Vec3::Z,
+                [BAY * 0.8, (high - 1.5).min(11.)],
+            );
         }
         if rng.chance(0.5) {
-            s.climb(Vec3::new(x, 0.7, -THICK * 0.5 - 0.03), Vec3::NEG_X, Vec3::NEG_Z, [BAY * 0.7, (high - 1.5).min(9.)]);
+            s.climb(
+                Vec3::new(x, 0.7, -THICK * 0.5 - 0.03),
+                Vec3::NEG_X,
+                Vec3::NEG_Z,
+                [BAY * 0.7, (high - 1.5).min(9.)],
+            );
         }
     }
     s.publish(art, at)?;
     // What came off the top lies before it.
     for _ in 0..4 {
-        let p = length.at + length.out * rng.range(6., 15.) + Vec2::new(length.out.y, -length.out.x) * rng.range(-reach, reach);
+        let p = length.at
+            + length.out * rng.range(6., 15.)
+            + Vec2::new(length.out.y, -length.out.x) * rng.range(-reach, reach);
         if ground.free(p, 2.6) {
             tumbled(art, ground, p, rng)?;
         }

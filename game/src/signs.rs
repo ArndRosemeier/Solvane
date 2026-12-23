@@ -34,7 +34,8 @@ pub struct SignBook {
 impl SignBook {
     pub fn load(data: &Path) -> EngineResult<SignBook> {
         let path = data.join("signposts.json");
-        let book: SignBook = solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
+        let book: SignBook =
+            solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
         for (people, kind) in &book.peoples {
             SignStyle::preset(&kind.style)
                 .map_err(|e| EngineError::InvalidValue(format!("signposts.json {people}: {e}")))?;
@@ -91,7 +92,10 @@ pub fn prepare(signposts: &[Signpost], data: &Path) -> EngineResult<Vec<Prepared
         })
         .collect::<EngineResult<_>>()?;
     build_all(&jobs, |(sp, style, made)| {
-        let seed = sp.id.bytes().fold(17u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32));
+        let seed = sp
+            .id
+            .bytes()
+            .fold(17u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32));
         let sign = signpost(style, &arms_of(sp), seed)?;
         Ok(PreparedSign {
             id: sp.id.clone(),
@@ -109,7 +113,13 @@ const SIGN_SEEN_M: f32 = 240.0;
 /// Puts a prepared signpost into the world with its foot at `(x, y, z)`,
 /// without yaw (each board already points down its own road), and the box
 /// one cannot walk through. Its lights are the caller's.
-pub fn spawn_at(world: &mut World, sign: &PreparedSign, x: f32, y: f32, z: f32) -> EngineResult<()> {
+pub fn spawn_at(
+    world: &mut World,
+    sign: &PreparedSign,
+    x: f32,
+    y: f32,
+    z: f32,
+) -> EngineResult<()> {
     let place = Place::new(x, y, z);
     for mesh in &sign.meshes {
         let id = world.spawn_lod_prepared(vec![(mesh.clone(), SIGN_SEEN_M)])?;
@@ -126,7 +136,9 @@ pub fn light_always(world: &mut World, at: Vec3, l: &SignLight) -> EngineResult<
     let color = rgb(l.color[0], l.color[1], l.color[2]);
     match l.kind {
         SignLightKind::Fire => {
-            world.particles_mut().start(ParticleEmitter::flames(at, 0.3))?;
+            world
+                .particles_mut()
+                .start(ParticleEmitter::flames(at, 0.3))?;
             world.add_lamp(Lamp::fire(at))?;
         }
         SignLightKind::Lamp => {
@@ -142,29 +154,40 @@ pub fn light_always(world: &mut World, at: Vec3, l: &SignLight) -> EngineResult<
 #[cfg(test)]
 mod tests {
     use super::*;
-    
 
     /// Every people has a signpost style Engine knows, and every settlement
     /// on the map names a people that has one.
     #[test]
     fn every_settlement_names_a_people_with_a_signpost() {
         let book = SignBook::load(solvane_base::repo::data()).unwrap();
-        let races: Vec<serde_json::Value> =
-            serde_json::from_str(&std::fs::read_to_string(solvane_base::repo::data().join("races.json")).unwrap()).unwrap();
+        let races: Vec<serde_json::Value> = serde_json::from_str(
+            &std::fs::read_to_string(solvane_base::repo::data().join("races.json")).unwrap(),
+        )
+        .unwrap();
         for r in &races {
             let id = r["id"].as_str().unwrap();
-            assert!(book.peoples.contains_key(id), "signposts.json lacks the {id}");
+            assert!(
+                book.peoples.contains_key(id),
+                "signposts.json lacks the {id}"
+            );
         }
         let map: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/map.json")).unwrap(),
+            &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/map.json"))
+                .unwrap(),
         )
         .unwrap();
         for p in map["places"].as_array().unwrap() {
             if p["kind"] != "settlement" {
                 continue;
             }
-            let people = p["people"].as_str().unwrap_or_else(|| panic!("{} names no people", p["id"]));
-            assert!(book.peoples.contains_key(people), "{}: unknown people {people}", p["id"]);
+            let people = p["people"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{} names no people", p["id"]));
+            assert!(
+                book.peoples.contains_key(people),
+                "{}: unknown people {people}",
+                p["id"]
+            );
         }
     }
 }

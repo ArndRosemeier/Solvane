@@ -228,7 +228,9 @@ impl HostSide {
     ) -> Vec<Notice> {
         let mut out = vec![];
         let events = self.hub.poll();
-        self.publisher.parts.insert("snap", self.hub.snapshot_bytes());
+        self.publisher
+            .parts
+            .insert("snap", self.hub.snapshot_bytes());
         for e in events {
             match e {
                 HostEvent::Opened { code } => {
@@ -504,7 +506,9 @@ impl GuestSide {
         if now - self.sent_at < 1.0 / MOVED_HZ {
             return;
         }
-        let Some(moved) = moved_of(host, me) else { return };
+        let Some(moved) = moved_of(host, me) else {
+            return;
+        };
         if self.sent.as_ref() == Some(&moved) {
             return;
         }
@@ -653,7 +657,9 @@ impl BotGuest {
             return false;
         };
         let f = self.copy.fight();
-        let escort = self.transfer.follow(&self.copy, me, self.travel.following());
+        let escort = self
+            .transfer
+            .follow(&self.copy, me, self.travel.following());
         let ordinary_lift = f.unit(p.unit).alive()
             && f.unit(leader.unit).alive()
             && (f.passages().ceiling(leader.feet).is_some()
@@ -776,9 +782,9 @@ impl BotGuest {
         } else if stop {
             self.plan = tactics::Plan::Follow;
         }
-        let (goal, near) =
-            self.plan
-                .waypoint(&mut self.copy, me, &self.travel, self.underground);
+        let (goal, near) = self
+            .plan
+            .waypoint(&mut self.copy, me, &self.travel, self.underground);
         let p = self.copy.player(me).expect("checked above");
         let f = self.copy.fight();
         let own = f.unit(p.unit);
@@ -888,7 +894,9 @@ impl HeadlessHost {
             let [sin, cos] = flat::toward(p.yaw_deg);
             let x = p.feet[0] - cos * 2.5;
             let z = p.feet[2] + sin * 2.5;
-            let at = h.guest_landing(PlayerId(0), [x, z]).unwrap_or_else(|| [x, ground(x, z), z]);
+            let at = h
+                .guest_landing(PlayerId(0), [x, z])
+                .unwrap_or_else(|| [x, ground(x, z), z]);
             (at, p.yaw_deg)
         });
         for _ in 0..steps {

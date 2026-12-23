@@ -10,16 +10,16 @@ use solvane_base::flat;
 
 pub(super) mod athenaeum;
 mod bazaar;
-mod embassy;
-pub(super) mod circle;
 mod brambleford;
 mod cinderwick;
-pub(super) use cinderwick::{galley, quays};
+pub(super) mod circle;
+mod embassy;
 pub(crate) use cinderwick::wheel as flywheel;
+pub(super) use cinderwick::{galley, quays};
 mod concord;
 mod solkara;
-pub(super) use solkara::step_bounds;
 pub(super) use concord::Concord;
+pub(super) use solkara::step_bounds;
 mod grom_vash;
 mod holds;
 mod stonework;
@@ -84,7 +84,9 @@ impl TownMaterials {
     ) -> EngineResult<()> {
         let material = match &self.falls {
             Some(m) => m,
-            None => self.falls.insert(engine_waterfalls::WaterfallMaterial::register(world)?),
+            None => self
+                .falls
+                .insert(engine_waterfalls::WaterfallMaterial::register(world)?),
         };
         here.falls.push(material.install(world, fall)?);
         Ok(())
@@ -144,7 +146,12 @@ pub(crate) struct Art {
     // Install each GPU cascade after its pools. Active handles live in Here.
     falls: Vec<engine_waterfalls::PreparedFall>,
     // Still water and optional short trickles below the GPU drop minimum.
-    springs: Vec<(Option<PreparedMesh>, Place, Vec<ParticleEmitter>, Vec<StillWater>)>,
+    springs: Vec<(
+        Option<PreparedMesh>,
+        Place,
+        Vec<ParticleEmitter>,
+        Vec<StillWater>,
+    )>,
     leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
     solids: Vec<(Place, Vec3)>,
     // Mutate only via outpost. Each remote cluster gets its own walk raster.
@@ -251,7 +258,10 @@ impl Home {
 
 impl Art {
     pub(super) fn canopy(build: super::canopy::Build) -> Self {
-        Self { canopy: Some(Box::new(build)), ..Self::default() }
+        Self {
+            canopy: Some(Box::new(build)),
+            ..Self::default()
+        }
     }
 
     pub(super) fn prepare(
@@ -375,7 +385,12 @@ impl Art {
             } else {
                 levels.push((part.prepare(), if detail { 95. } else { 2400. }));
             }
-            parts.push(Part { at, levels, detail, indoors });
+            parts.push(Part {
+                at,
+                levels,
+                detail,
+                indoors,
+            });
         }
         if !parts.is_empty() {
             self.meshes
@@ -390,10 +405,19 @@ impl Art {
     fn levels(&mut self, levels: Vec<(Mesh, f32)>, at: Place) {
         #[cfg(test)]
         crate::flicker::placed(at);
-        let levels = levels.into_iter().map(|(m, reach)| (m.prepare(), reach)).collect();
-        let part = Part { at, levels, detail: false, indoors: false };
+        let levels = levels
+            .into_iter()
+            .map(|(m, reach)| (m.prepare(), reach))
+            .collect();
+        let part = Part {
+            at,
+            levels,
+            detail: false,
+            indoors: false,
+        };
         let batch = *self.sets.get_or_insert_with(|| {
-            self.meshes.push((Pieces::Fixed(Vec::new()), at, Motion::Still));
+            self.meshes
+                .push((Pieces::Fixed(Vec::new()), at, Motion::Still));
             self.meshes.len() - 1
         });
         if let (Pieces::Fixed(parts), _, _) = &mut self.meshes[batch] {
@@ -412,9 +436,10 @@ impl Art {
         };
         let there = self.meshes.iter().filter(move |(_, _, m)| !instead(m));
         let fixed = there.flat_map(|(pieces, at, _)| match pieces {
-            Pieces::Fixed(parts) => {
-                parts.iter().filter_map(|p| Some((p.at, &p.levels.first()?.0))).collect()
-            }
+            Pieces::Fixed(parts) => parts
+                .iter()
+                .filter_map(|p| Some((p.at, &p.levels.first()?.0)))
+                .collect(),
             Pieces::Moving(m) => vec![(*at, m)],
         });
         let homes = self.homes.iter().flat_map(|h| {
@@ -452,7 +477,10 @@ impl Art {
     // One trained canopy per town, prepared with the buildings and
     // evicted through the same list as the settlement's wild ivy.
     fn ivy(&mut self, model: IvyModel, at: Place) {
-        self.leaves = Some((vec![(model.near.prepare(), 50.), (model.far.prepare(), 260.)], at));
+        self.leaves = Some((
+            vec![(model.near.prepare(), 50.), (model.far.prepare(), 260.)],
+            at,
+        ));
     }
 
     pub(crate) fn solid(&mut self, place: Place, half: Vec3) {
@@ -580,7 +608,9 @@ impl Art {
         if !self.glass.is_empty() {
             let material = materials.glass(world)?;
             for _ in 0..4 {
-                let Some((mesh, at)) = self.glass.pop() else { break };
+                let Some((mesh, at)) = self.glass.pop() else {
+                    break;
+                };
                 let id = world.place_prepared(mesh, at)?;
                 here.spawned.panes.push(id);
                 world.set_custom_material(id, material)?;
@@ -597,7 +627,9 @@ impl Art {
         }
         if !self.fixtures.is_empty() {
             for _ in 0..limit.max(1) {
-                let Some((lamp, exposure)) = self.fixtures.pop() else { break };
+                let Some((lamp, exposure)) = self.fixtures.pop() else {
+                    break;
+                };
                 here.effects.fixture(world, lamp, exposure)?;
             }
             return Ok(false);
@@ -640,7 +672,11 @@ impl Art {
                     .iter()
                     .map(|(m, _)| m.vertex_count())
                     .sum::<usize>();
-                let location = if part.indoors { Location::Shared } else { Location::Outside };
+                let location = if part.indoors {
+                    Location::Shared
+                } else {
+                    Location::Outside
+                };
                 part.spawn(world, here, location)?;
                 if vertices >= 50000 || world.picture_budget_spent() {
                     break;
@@ -662,9 +698,15 @@ impl Art {
             let id = world.place_prepared(mesh, initial)?;
             here.spawned.panes.push(id);
             if let Motion::Quay(index, part) = motion {
-                here.rounds.as_mut().expect("quay without rounds").register(world, id, place, index, part)?;
+                here.rounds
+                    .as_mut()
+                    .expect("quay without rounds")
+                    .register(world, id, place, index, part)?;
             } else if let Motion::Galley(detail) = motion {
-                here.galley.as_mut().expect("galley without log").register(world, id, detail)?;
+                here.galley
+                    .as_mut()
+                    .expect("galley without log")
+                    .register(world, id, detail)?;
             } else if !matches!(motion, Motion::Still) {
                 here.wheels.push(Wheel {
                     id,
@@ -973,7 +1015,12 @@ mod tests {
         }
     }
 
-    pub(super) fn check_quay(towns: &crate::towns::MapTowns, plan: &TownPlan, land: &Continent, art: &Art) {
+    pub(super) fn check_quay(
+        towns: &crate::towns::MapTowns,
+        plan: &TownPlan,
+        land: &Continent,
+        art: &Art,
+    ) {
         use engine::settlement::solids::town_solids_on;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         let mut solids = town_solids_on(plan, true, &height);
@@ -986,7 +1033,10 @@ mod tests {
         }
         let lane = plan.harbour_way().unwrap();
         if let Some(wall) = &plan.wall {
-            assert!(wall.gates.iter().any(|g| std::ptr::eq(&plan.streets[g.road], lane)));
+            assert!(wall
+                .gates
+                .iter()
+                .any(|g| std::ptr::eq(&plan.streets[g.road], lane)));
         }
         for p in lane.pts.windows(4).step_by(2) {
             for j in 0..32 {
@@ -1014,7 +1064,9 @@ mod tests {
             assert!(
                 (actual - y).abs() < 0.03,
                 "height at {at:?}, body {actual}, terrain {}, quay {}, shore {}",
-                land.height(x, z), h.quay_y, land.coast_distance(x, z)
+                land.height(x, z),
+                h.quay_y,
+                land.coast_distance(x, z)
             );
             assert!(
                 cover.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05),
@@ -1075,14 +1127,22 @@ mod tests {
     #[ignore = "slow: builds the real Sylvaris inlet and harbour at walking resolution"]
     fn moon_tide_harbor_reaches_open_water_from_sylvaris_market() {
         let data = solvane_base::repo::data();
-        let land = crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let land =
+            crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let land = std::sync::Arc::new(land);
         let towns = crate::towns::MapTowns::new(land.clone());
         let town = towns.plan_of("sylvaris").unwrap();
         let plan = &town.plan;
         let h = plan.harbour.as_ref().expect("Moon-Tide Harbor");
-        let art = Art::prepare("sylvaris", plan, &land).unwrap().unwrap_or_default();
-        let pin = land.map.places.iter().find(|p| p.id == "moon_tide_harbor").unwrap();
+        let art = Art::prepare("sylvaris", plan, &land)
+            .unwrap()
+            .unwrap_or_default();
+        let pin = land
+            .map
+            .places
+            .iter()
+            .find(|p| p.id == "moon_tide_harbor")
+            .unwrap();
         let [a, b] = h.approach();
         println!("{} piers, approach {a:?} to {b:?}", h.piers.len());
         assert!((pin.at[0] - a[0] as f32).hypot(pin.at[1] - a[1] as f32) < 40.);
@@ -1105,7 +1165,11 @@ mod tests {
         eprintln!("Valenport shoreline {plants:?}");
         assert!(plants.contains_key("slab") && plants.contains_key("cypress"));
         assert_eq!(art.lanterns.len(), 4);
-        println!("valenport: {} pieces in {} batches", art.parts(), art.meshes.len());
+        println!(
+            "valenport: {} pieces in {} batches",
+            art.parts(),
+            art.meshes.len()
+        );
         assert!(art.meshes.len() <= 24, "harbour batch budget");
         // The old empire's stone comes as about 150 pieces with their own
         // levels in one batch, and about 130 solids (piers, columns, plinths,
@@ -1160,7 +1224,10 @@ mod tests {
                 "{name}"
             );
             assert_eq!(
-                art.meshes.iter().filter(|(_, _, s)| matches!(s, Motion::Spin(_))).count(),
+                art.meshes
+                    .iter()
+                    .filter(|(_, _, s)| matches!(s, Motion::Spin(_)))
+                    .count(),
                 usize::from(name == "brambleford")
             );
             if name == "valenport" {

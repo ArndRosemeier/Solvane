@@ -124,7 +124,15 @@ fn crown(w: &mut Workshop, p: Vec3, royal: bool) -> EngineResult<()> {
     let top = p + Vec3::Y * height;
     taper(&mut w.cut, p, top, 2.76, 2.41, d.stone, 12)?;
     for (q, r) in [(p, 2.79), (top, 2.47)] {
-        taper(&mut w.metal, q - Vec3::Y * 0.03, q + Vec3::Y * 0.22, r, r, d.bronze, 12)?;
+        taper(
+            &mut w.metal,
+            q - Vec3::Y * 0.03,
+            q + Vec3::Y * 0.22,
+            r,
+            r,
+            d.bronze,
+            12,
+        )?;
     }
     for i in 0..12 {
         let angle = i as f32 * TAU / 12.;

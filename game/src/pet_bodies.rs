@@ -167,7 +167,10 @@ impl Pets {
             };
             let pet = fight.unit(id);
             let Some(kind) = pet.pet_kind() else { continue };
-            let model = &models.looks.models_of(kind).map_err(|e| EngineError::InvalidValue(e.to_string()))?[0];
+            let model = &models
+                .looks
+                .models_of(kind)
+                .map_err(|e| EngineError::InvalidValue(e.to_string()))?[0];
             let cm = &models.models[model];
             let figure = models.looks.models[model].figure.clone();
             let reference_m = match &figure {

@@ -153,7 +153,10 @@ impl PlanesTable {
             Delivery::Summon(kind) => self.summons.get(kind).unwrap_or(&self.ward),
             Delivery::Heal(_) => &self.heal,
             Delivery::Ward => &self.ward,
-            other => other.element().and_then(|t| self.damage.get(&damage_key(t))).unwrap_or(&self.hex),
+            other => other
+                .element()
+                .and_then(|t| self.damage.get(&damage_key(t)))
+                .unwrap_or(&self.hex),
         };
         Some(p.as_str())
     }

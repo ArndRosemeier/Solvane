@@ -467,7 +467,11 @@ fn curb(plan: &TownPlan) -> Option<Place> {
     best
 }
 
-pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<Option<Place>> {
+pub(super) fn build(
+    plan: &TownPlan,
+    land: &Continent,
+    art: &mut Art,
+) -> EngineResult<Option<Place>> {
     let winch = curb(plan);
     if let Some(p) = winch {
         gantry(art, p)?;

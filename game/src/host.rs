@@ -18,10 +18,10 @@ use crate::intent::{Intent, Logged, PlayerId};
 use serde::{Deserialize, Serialize};
 use solvane_areas::{Site, SiteKind};
 use solvane_base::flat::{self, Frame};
-#[cfg(test)]
-use solvane_rules::data::TargetKind;
 use solvane_rules::data::Rank;
 use solvane_rules::data::Stat;
+#[cfg(test)]
+use solvane_rules::data::TargetKind;
 use solvane_rules::fight::{FightEvent, Pos, Space};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
 use solvane_rules::world_rules::{AggroInput, LifeAct};
@@ -36,18 +36,22 @@ mod cheat;
 #[path = "host_mechanisms.rs"]
 mod mechanisms;
 pub use mechanisms::{BuiltCover, Mechanism};
+#[path = "host_abilities.rs"]
+mod abilities;
+#[path = "host_books.rs"]
+mod books;
 #[path = "host_climb.rs"]
 mod climb;
+#[path = "host_death.rs"]
+mod death;
+#[path = "host_exchange.rs"]
+pub mod exchange;
 #[path = "host_factions.rs"]
 mod factions;
 #[path = "host_fall.rs"]
 mod fall;
-#[path = "host_abilities.rs"]
-mod abilities;
 #[path = "host_augments.rs"]
 pub mod host_augments;
-#[path = "host_books.rs"]
-mod books;
 #[path = "host_bars.rs"]
 mod host_bars;
 #[path = "host_items.rs"]
@@ -62,74 +66,70 @@ mod mobs;
 mod named;
 #[path = "host_net.rs"]
 mod net;
-#[path = "host_server.rs"]
-pub mod server;
-#[path = "host_view.rs"]
-pub mod view;
+#[path = "host_overland.rs"]
+pub mod overland;
 #[path = "host_patrol.rs"]
 mod patrol;
+#[path = "host_population.rs"]
+mod population;
 #[path = "host_portal.rs"]
 mod portal;
 #[path = "host_quests.rs"]
 mod quests;
+#[path = "host_riding.rs"]
+pub mod riding;
 #[path = "host_save.rs"]
 mod save;
-#[path = "host_overland.rs"]
-pub mod overland;
-#[path = "host_population.rs"]
-mod population;
+#[path = "host_server.rs"]
+pub mod server;
 #[path = "host_sleep.rs"]
 pub mod sleep;
 #[path = "host_spawner.rs"]
 pub(crate) mod spawner;
-#[path = "host_swim.rs"]
-mod swim;
-#[path = "host_training.rs"]
-mod training;
-#[path = "host_xp.rs"]
-mod xp;
-#[path = "host_veterans.rs"]
-mod veterans;
-#[path = "host_trade.rs"]
-pub mod trade;
-#[path = "host_riding.rs"]
-pub mod riding;
-#[path = "host_exchange.rs"]
-pub mod exchange;
-#[path = "host_death.rs"]
-mod death;
 #[path = "host_spells.rs"]
 mod spells;
+#[path = "host_swim.rs"]
+mod swim;
+#[path = "host_trade.rs"]
+pub mod trade;
+#[path = "host_training.rs"]
+mod training;
+#[path = "host_veterans.rs"]
+mod veterans;
+#[path = "host_view.rs"]
+pub mod view;
+#[path = "host_xp.rs"]
+mod xp;
 pub use spells::utility_works;
 #[path = "host_bank.rs"]
 pub mod bank;
 pub use bank::BankDoor;
 #[path = "host_services.rs"]
 pub mod services;
-pub use services::{Desk, DeskOffer, Lesson, Lore, ServiceOp};
-pub use exchange::{Exchange, ExchangeEnd, ExchangeOp, Offer, Offered};
-pub use trade::{Sold, Stall, TradeOp, BUYBACK_KEPT, TRADE_M};
+pub use books::Books;
 pub use climb::{yaw_into_wall, Climbing};
+pub use exchange::{Exchange, ExchangeEnd, ExchangeOp, Offer, Offered};
 pub use factions::Stance;
 pub use items::{
-    player_may, sheet_for, starting_inventory, upgrades, Corpse, ItemAction, CORPSE_LOOT_S, LOOT_RANGE_M,
+    player_may, sheet_for, starting_inventory, upgrades, Corpse, ItemAction, CORPSE_LOOT_S,
+    LOOT_RANGE_M,
 };
 pub use life::{Life, LifeLook, Spot};
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use patrol::PatrolWalk;
-pub use veterans::Roam;
 pub use portal::{
-    gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M,
-    GATE_HERE_M, HERE_M,
+    gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M,
+    DOOR_AHEAD_M, GATE_HERE_M, HERE_M,
 };
-pub use books::Books;
 pub use quests::{interaction_distance, QuestPlace, TALK_M};
+pub use services::{Desk, DeskOffer, Lesson, Lore, ServiceOp};
 pub use swim::{breath_left, breath_step, Swimming, WaterChange};
+pub use trade::{Sold, Stall, TradeOp, BUYBACK_KEPT, TRADE_M};
+pub use veterans::Roam;
 pub use xp::XpFrom;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
 pub const TICK_HZ: f32 = 20.0;
-
 
 /// Seconds a corpse without loot stays before it fades ([`CORPSE_LOOT_S`] with loot).
 pub const CORPSE_S: f32 = 30.0;
@@ -339,14 +339,14 @@ pub enum Refused {
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
-            Refused::EmbassyBusy => "Finish fighting or casting before crossing with your companions",
+            Refused::EmbassyBusy => {
+                "Finish fighting or casting before crossing with your companions"
+            }
             Refused::EmbassyUnsafe => "The far gate is under threat",
             Refused::NoHorse => "Buy a riding horse from a provisioner when you reach riding level",
             Refused::RideOutside => "Call your horse on dry ground outdoors",
             Refused::RidingBusy => "Stand up and finish fighting or casting before riding",
-            Refused::Meditation => {
-                "Meditate while still, out of combat and between actions"
-            }
+            Refused::Meditation => "Meditate while still, out of combat and between actions",
             Refused::NeedsKey => "You need the key",
             Refused::NeedsLever => "Its lever has not been pulled yet",
             Refused::NoAlly => "Target a party member to call",
@@ -571,9 +571,14 @@ pub enum Event {
         sold: Option<(u64, u32, u32)>,
     },
     /// `from` asks `to` to trade (host_exchange.rs).
-    ExchangeAsked { from: PlayerId, to: PlayerId },
+    ExchangeAsked {
+        from: PlayerId,
+        to: PlayerId,
+    },
     /// The one asked said yes: the table is open.
-    ExchangeOpened { players: [PlayerId; 2] },
+    ExchangeOpened {
+        players: [PlayerId; 2],
+    },
     /// Both accepted and everything changed hands; `gave` is what each side
     /// gave, in words.
     Exchanged {
@@ -1464,7 +1469,10 @@ impl Host {
                 let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
                 if camp.watch.is_some() {
                     let faction = self.mobs[&unit].faction.clone().ok_or_else(|| {
-                        format!("camp {}: the watch's {} has no faction", camp.id, m.creature)
+                        format!(
+                            "camp {}: the watch's {} has no faction",
+                            camp.id, m.creature
+                        )
                     })?;
                     let team = self.watch_team(&faction);
                     self.fight.set_team(unit, team);
@@ -1491,34 +1499,52 @@ impl Host {
         &self,
         creature: &str,
         level: u32,
-    ) -> Result<(solvane_rules::Sheet, String, Rank, Option<String>, bool, bool), String> {
+    ) -> Result<
+        (
+            solvane_rules::Sheet,
+            String,
+            Rank,
+            Option<String>,
+            bool,
+            bool,
+        ),
+        String,
+    > {
         if creature == solvane_rules::sheet::TRAINING_DUMMY {
             let sheet = self.rules.training_dummy_sheet(level);
             let name = sheet.name.clone();
             return Ok((sheet, name, Rank::Standard, None, false, false));
         }
-        let (mut sheet, name, rank, faction, boss, seabed) = if let Ok(b) = self.rules.boss(creature) {
-            let sheet = self
-                .rules
-                .boss_sheet(creature, self.fight.difficulty().key())
-                .map_err(|e| e.to_string())?;
-            (sheet, b.name.clone(), b.rank, b.faction.clone(), true, b.seabed)
-        } else {
-            let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
-            let mut sheet = self
-                .rules
-                .mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
-                .map_err(|e| e.to_string())?;
-            sheet.name = def.name.clone();
-            (
-                sheet,
-                def.name.clone(),
-                def.rank,
-                def.faction.clone(),
-                false,
-                def.seabed,
-            )
-        };
+        let (mut sheet, name, rank, faction, boss, seabed) =
+            if let Ok(b) = self.rules.boss(creature) {
+                let sheet = self
+                    .rules
+                    .boss_sheet(creature, self.fight.difficulty().key())
+                    .map_err(|e| e.to_string())?;
+                (
+                    sheet,
+                    b.name.clone(),
+                    b.rank,
+                    b.faction.clone(),
+                    true,
+                    b.seabed,
+                )
+            } else {
+                let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
+                let mut sheet = self
+                    .rules
+                    .mob_sheet(&def.family, def.rank, level, self.fight.difficulty().key())
+                    .map_err(|e| e.to_string())?;
+                sheet.name = def.name.clone();
+                (
+                    sheet,
+                    def.name.clone(),
+                    def.rank,
+                    def.faction.clone(),
+                    false,
+                    def.seabed,
+                )
+            };
         if let Some(f) = &faction {
             sheet.tags.push(format!("faction_{f}"));
         }
@@ -1773,7 +1799,8 @@ impl Host {
     /// preserve its attribution until this slot gets a new occupant.
     fn park_unit(&mut self, unit: UnitId) {
         let sheet = self.fight.unit(unit).sheet();
-        self.parked_slots.insert(unit, (sheet.name.clone(), sheet.level));
+        self.parked_slots
+            .insert(unit, (sheet.name.clone(), sheet.level));
         if self.mirror {
             self.fight.park_out_of_sight(unit);
         } else {
@@ -1827,7 +1854,8 @@ impl Host {
         };
         let unit = p.unit;
         // An interaction that is carried out shows a hidden player.
-        let watch = (!self.mirror && spells::interacts(&intent)).then_some(self.journal.fresh().len());
+        let watch =
+            (!self.mirror && spells::interacts(&intent)).then_some(self.journal.fresh().len());
         match intent {
             Intent::Interact(id) => self.interact(who, &id),
             Intent::LootCache { id, index } => self.loot_cache(who, &id, index.map(|i| i as usize)),
@@ -1945,12 +1973,22 @@ impl Host {
                 }
             }
             Intent::UseAbility(id) => self.use_player_ability(who, id, abilities::Aim::default()),
-            Intent::Portal { ability, to } => {
-                self.use_player_ability(who, ability, abilities::Aim { node: Some(to), ..Default::default() })
-            }
-            Intent::Illusion { ability, people } => {
-                self.use_player_ability(who, ability, abilities::Aim { people: Some(people), ..Default::default() })
-            }
+            Intent::Portal { ability, to } => self.use_player_ability(
+                who,
+                ability,
+                abilities::Aim {
+                    node: Some(to),
+                    ..Default::default()
+                },
+            ),
+            Intent::Illusion { ability, people } => self.use_player_ability(
+                who,
+                ability,
+                abilities::Aim {
+                    people: Some(people),
+                    ..Default::default()
+                },
+            ),
             Intent::AutoAttack(on) => self.auto_attack(who, unit, on),
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
             Intent::Scribe { from } => self.scribe(who, from),
@@ -1975,9 +2013,14 @@ impl Host {
                 }
             }
             Intent::Release => self.release(who),
-            Intent::Loot { corpse, index } => self.loot(who, corpse as UnitId, index.map(|i| i as usize)),
-            Intent::Converse { person, keyword, choices } =>
-                self.talk(who, &person, keyword.as_deref(), Some(&choices)),
+            Intent::Loot { corpse, index } => {
+                self.loot(who, corpse as UnitId, index.map(|i| i as usize))
+            }
+            Intent::Converse {
+                person,
+                keyword,
+                choices,
+            } => self.talk(who, &person, keyword.as_deref(), Some(&choices)),
             Intent::Hail { person } => self.talk(who, &person, None, None),
             Intent::Ask { person, keyword } => self.talk(who, &person, Some(&keyword), None),
             Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
@@ -2051,7 +2094,10 @@ impl Host {
         if self.fight.toggle_meditation(p.unit) {
             p.ride.interrupt();
         } else if !was {
-            self.emit(Event::Refused { who, why: Refused::Meditation });
+            self.emit(Event::Refused {
+                who,
+                why: Refused::Meditation,
+            });
         }
     }
 
@@ -2132,7 +2178,11 @@ impl Host {
         Ok(())
     }
 
-    fn order_pet(&mut self, who: PlayerId, command: solvane_rules::fight::PetCommand) -> Result<(), Refused> {
+    fn order_pet(
+        &mut self,
+        who: PlayerId,
+        command: solvane_rules::fight::PetCommand,
+    ) -> Result<(), Refused> {
         if command == solvane_rules::fight::PetCommand::Attack {
             self.pet_attack_check(who)?;
         }
@@ -2144,7 +2194,10 @@ impl Host {
         if self.fight.pet_of(owner).is_none() {
             return Err(Refused::NoPet);
         }
-        self.fight.command_pet(owner, command).then_some(()).ok_or(Refused::CantNow)
+        self.fight
+            .command_pet(owner, command)
+            .then_some(())
+            .ok_or(Refused::CantNow)
     }
 
     /// The fight steers a pet in pursuit. Otherwise it walks beside the
@@ -2313,7 +2366,8 @@ impl Host {
         }
         // Backing up is slower than running forward; slows and haste count.
         let boots = p.footwear_motion(self.rules);
-        let run = speeds.run_mps * riding::multiplier(self.rules, &self.fight, p) * boots.run_multiplier;
+        let run =
+            speeds.run_mps * riding::multiplier(self.rules, &self.fight, p) * boots.run_multiplier;
         let swimming = p.swim.swimming;
         let run = if swimming {
             run * swim::swim_share(self.rules, &p.kit.race)
@@ -2340,7 +2394,11 @@ impl Host {
             run
         };
         // Afloat: rise or dive as held, a little slower than swimming on.
-        let up = if swimming { p.kit.quests.swim_vertical(p.swim.up, p.sheltered) * run * 0.8 } else { 0.0 };
+        let up = if swimming {
+            p.kit.quests.swim_vertical(p.swim.up, p.sheltered) * run * 0.8
+        } else {
+            0.0
+        };
         let jump = std::mem::take(&mut p.jump) && !p.grip.slipping;
         // Slipped: no moving until down, so the hands find no new hold.
         let pace = if p.grip.slipping { 0.0 } else { pace };
@@ -2437,7 +2495,8 @@ impl Host {
         let forced = p.forced.is_some();
         if let Some(to) = p.forced {
             let xz = |[x, _, z]: [f32; 3]| [x, z];
-            if solvane_areas::world::seg_dist(xz(to), xz(p.feet), xz(m.feet)).0 <= FORCED_ARRIVAL_M {
+            if solvane_areas::world::seg_dist(xz(to), xz(p.feet), xz(m.feet)).0 <= FORCED_ARRIVAL_M
+            {
                 p.forced = None;
             }
         }
@@ -2871,7 +2930,11 @@ impl Host {
             }
             let distance = flat::dist(m.feet, m.home);
             let calm = now - m.hurt_at > l.no_damage_for;
-            let too_far = if m.seabed { distance > l.seabed } else { distance > l.outdoor && calm };
+            let too_far = if m.seabed {
+                distance > l.seabed
+            } else {
+                distance > l.outdoor && calm
+            };
             let trapped = u.target().is_some_and(|t| {
                 self.routes.stranded(m.unit, self.fight.unit(t).pos())
                     && !self.fight.sees(m.unit, t)
@@ -3062,7 +3125,8 @@ impl Host {
             Some((town.to_owned(), SiteKind::Town))
         } else {
             // The nearest site the player stands in, by share of its radius.
-            self.sites.iter()
+            self.sites
+                .iter()
                 .map(|s| (s, s.distance(x, z) / s.radius_m.max(1.0)))
                 .filter(|(_, r)| *r <= 1.0)
                 .min_by(|a, b| a.1.total_cmp(&b.1))
@@ -3152,7 +3216,6 @@ impl Space for OpenGround {
     }
 }
 
-
 impl Mob {
     /// The same clock applies before and after the corpse fades and across saves.
     /// For a named pair, ask the placeholder, the one whose turn comes next.
@@ -3173,8 +3236,6 @@ impl Mob {
 mod tests {
     use super::*;
     use crate::intent::Cheat;
-    
-    
 
     use solvane_rules::test_rules as rules;
 
@@ -3200,9 +3261,15 @@ mod tests {
             let order = h.move_order(who).unwrap();
             assert!(order.velocity[0] > 0.);
             let feet = [start[0] + order.velocity[0] / TICK_HZ, 0., 0.];
-            h.report_motion(who, Motion {
-                feet, velocity: order.velocity, grounded: true, ..Default::default()
-            });
+            h.report_motion(
+                who,
+                Motion {
+                    feet,
+                    velocity: order.velocity,
+                    grounded: true,
+                    ..Default::default()
+                },
+            );
         }
         assert_eq!(h.move_order(who).unwrap().velocity, [0.; 3]);
     }
@@ -3217,10 +3284,16 @@ mod tests {
         let bytes = serde_json::to_vec(&Intent::Meditate).unwrap();
         h.apply_intent(who, serde_json::from_slice(&bytes).unwrap());
         assert_eq!(crate::view::combat(&h, who).unwrap().meditation, Some(true));
-        assert_eq!(crate::view::combat(&h, other).unwrap().meditation, Some(false));
+        assert_eq!(
+            crate::view::combat(&h, other).unwrap().meditation,
+            Some(false)
+        );
         h.take_events();
         h.apply_intent(other, Intent::Meditate);
-        assert_eq!(crate::view::combat(&h, other).unwrap().meditation, Some(true));
+        assert_eq!(
+            crate::view::combat(&h, other).unwrap().meditation,
+            Some(true)
+        );
         h.apply_intent(who, Intent::Meditate);
         assert_eq!(
             crate::view::combat(&h, who).unwrap().meditation,
@@ -3237,9 +3310,15 @@ mod tests {
     #[test]
     fn a_friends_spell_and_song_reach_a_companion_whose_own_copy_runs_faster() {
         let mut h = host();
-        let me = h.join_as("Ava", Kit::new("druid", "elf", 20), [0.; 3], 0.).unwrap();
-        let bard = h.join_as("Cael", Kit::new("bard", "human", 20), [-4., 0., 0.], 0.).unwrap();
-        let mate = h.join_as("Bram", Kit::new("warrior", "human", 20), [6., 0., 0.], 0.).unwrap();
+        let me = h
+            .join_as("Ava", Kit::new("druid", "elf", 20), [0.; 3], 0.)
+            .unwrap();
+        let bard = h
+            .join_as("Cael", Kit::new("bard", "human", 20), [-4., 0., 0.], 0.)
+            .unwrap();
+        let mate = h
+            .join_as("Bram", Kit::new("warrior", "human", 20), [6., 0., 0.], 0.)
+            .unwrap();
         h.mark_companion(mate);
         let unit = h.players[&mate].unit;
         let speed = |h: &Host| riding::multiplier(h.rules, &h.fight, &h.players[&mate]);
@@ -3249,11 +3328,15 @@ mod tests {
         for _ in 0..(2.5 * TICK_HZ) as usize {
             h.tick();
         }
-        assert!(h.fight.status_remaining(unit, "spirit_of_the_wolf").is_some());
+        assert!(h
+            .fight
+            .status_remaining(unit, "spirit_of_the_wolf")
+            .is_some());
         assert!(speed(&h) > walk * 1.4, "the companion runs faster");
         // The companion steers itself by its own copy of the world.
         let snap = Publisher::new().snapshot(&h, 0.);
-        let copy = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, mate).unwrap();
+        let copy =
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, mate).unwrap();
         assert!(riding::multiplier(copy.rules, &copy.fight, &copy.players[&mate]) > walk * 1.4);
 
         // A song's gift reaches the companion on the next beat.
@@ -3261,7 +3344,10 @@ mod tests {
         for _ in 0..(3.5 * TICK_HZ) as usize {
             h.tick();
         }
-        assert!(h.fight.status_remaining(unit, "anthem_of_alacrity_song").is_some());
+        assert!(h
+            .fight
+            .status_remaining(unit, "anthem_of_alacrity_song")
+            .is_some());
     }
 
     #[test]
@@ -3270,15 +3356,24 @@ mod tests {
         let who = h.join("Ava", [0.; 3], 0.);
         let friend = h.join("Bram", [0.; 3], 0.);
         let unit = h.players[&who].unit;
-        let foe = h.spawn_mob("redjaw_scout", 1, [TARGET_DROP_M - 10., 0., 0.], 0., 0, 0).unwrap();
+        let foe = h
+            .spawn_mob("redjaw_scout", 1, [TARGET_DROP_M - 10., 0., 0.], 0., 0, 0)
+            .unwrap();
         h.apply_intent(who, Intent::Target(Some(foe as u32)));
         h.tick();
         assert_eq!(h.fight.unit(unit).target(), Some(foe), "still in reach");
         h.put_player(who, [-20., 0., 0.], 0.);
         let _ = h.take_events();
         h.tick();
-        assert_eq!(h.fight.unit(unit).target(), None, "dropped past {TARGET_DROP_M} m");
-        assert!(h.take_events().iter().any(|e| matches!(e.event, Event::Targeted { who: w, target: None } if w == who)));
+        assert_eq!(
+            h.fight.unit(unit).target(),
+            None,
+            "dropped past {TARGET_DROP_M} m"
+        );
+        assert!(h
+            .take_events()
+            .iter()
+            .any(|e| matches!(e.event, Event::Targeted { who: w, target: None } if w == who)));
         h.apply_intent(who, Intent::Target(Some(h.players[&friend].unit as u32)));
         h.put_player(who, [-500., 0., 0.], 0.);
         h.tick();
@@ -3290,13 +3385,16 @@ mod tests {
         use solvane_rules::fight::{PetCommand, PetStance};
         let mut h = host();
         let other = h.join("Observer", [0.; 3], 0.);
-        let who = h.join_as("Ava", Kit::new("magician", "elf", 1), [0.; 3], 0.).unwrap();
+        let who = h
+            .join_as("Ava", Kit::new("magician", "elf", 1), [0.; 3], 0.)
+            .unwrap();
         let owner = h.players[&who].unit;
         assert_eq!(h.pet_attack_check(who), Err(Refused::NoPet));
         let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
         let mut publisher = Publisher::new();
         let snap = publisher.snapshot(&h, 0.);
-        let mut guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        let mut guest =
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, who).unwrap();
 
         // No pet id on the wire. An observer cannot move Ava's elemental.
         h.apply_intent(other, Intent::Pet(PetCommand::Stay));
@@ -3304,7 +3402,9 @@ mod tests {
         assert_eq!(h.pet_attack_check(who), Err(Refused::NoTarget));
         h.apply_intent(who, Intent::Target(Some(h.players[&other].unit as u32)));
         assert_eq!(h.pet_attack_check(who), Err(Refused::NotAFoe));
-        let foe = h.spawn_mob("redjaw_scout", 1, [TAB_RANGE_M + 1., 0., 0.], 0., 0, 0).unwrap();
+        let foe = h
+            .spawn_mob("redjaw_scout", 1, [TAB_RANGE_M + 1., 0., 0.], 0., 0, 0)
+            .unwrap();
         h.apply_intent(who, Intent::Target(Some(foe as u32)));
         h.apply_intent(who, Intent::Pet(PetCommand::Attack));
         assert_eq!(h.pet_attack_check(who), Err(Refused::OutOfRange));
@@ -3321,7 +3421,9 @@ mod tests {
         h.tick();
         assert_eq!(h.fight.unit(pet).pos(), held);
         let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
-        guest.apply_tick(&serde_json::from_slice(&wire).unwrap(), who).unwrap();
+        guest
+            .apply_tick(&serde_json::from_slice(&wire).unwrap(), who)
+            .unwrap();
         assert!(guest.fight.pet_staying(owner));
         assert_eq!(guest.fight.pet_stance(owner), PetStance::Passive);
 
@@ -3344,12 +3446,15 @@ mod tests {
     fn a_pet_levels_with_its_caster_and_dismissal_reaches_the_guest() {
         use solvane_rules::fight::PetCommand;
         let mut h = host();
-        let who = h.join_as("Ava", Kit::new("magician", "elf", 5), [0.; 3], 0.).unwrap();
+        let who = h
+            .join_as("Ava", Kit::new("magician", "elf", 5), [0.; 3], 0.)
+            .unwrap();
         let owner = h.players[&who].unit;
         let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
         let mut publisher = Publisher::new();
         let snap = publisher.snapshot(&h, 0.);
-        let mut guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        let mut guest =
+            Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, who).unwrap();
         let hp = h.fight.max_hp(pet);
         assert_eq!(h.fight.unit(pet).sheet().level, 5);
         let need = rules().xp_to_next(5) * 1.01;
@@ -3359,25 +3464,36 @@ mod tests {
         assert_eq!(h.fight.unit(pet).sheet().level, 6);
         assert!(h.fight.max_hp(pet) > hp);
         let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
-        guest.apply_tick(&serde_json::from_slice(&wire).unwrap(), who).unwrap();
-        let mirrored = guest.fight.pet_of(owner).expect("the guest still sees the pet");
+        guest
+            .apply_tick(&serde_json::from_slice(&wire).unwrap(), who)
+            .unwrap();
+        let mirrored = guest
+            .fight
+            .pet_of(owner)
+            .expect("the guest still sees the pet");
         assert_eq!(guest.fight.unit(mirrored).sheet().level, 6);
 
         h.apply_intent(who, Intent::Pet(PetCommand::Dismiss));
         assert_eq!(h.fight.pet_of(owner), None);
         let wire = serde_json::to_vec(&publisher.tick(&h, &[], 0.)).unwrap();
-        guest.apply_tick(&serde_json::from_slice(&wire).unwrap(), who).unwrap();
+        guest
+            .apply_tick(&serde_json::from_slice(&wire).unwrap(), who)
+            .unwrap();
         assert_eq!(guest.fight.pet_of(owner), None);
     }
 
     #[test]
     fn a_fight_elsewhere_in_the_world_leaves_the_party_calm() {
         let mut h = host();
-        let who = h.join_as("Ava", Kit::new("magician", "elf", 5), [0.; 3], 0.).unwrap();
+        let who = h
+            .join_as("Ava", Kit::new("magician", "elf", 5), [0.; 3], 0.)
+            .unwrap();
         let owner = h.players[&who].unit;
         let pet = h.fight.restore_pet(owner, "earth_elemental").unwrap();
         assert!(h.calm() && h.party_calm());
-        let a = h.spawn_mob("redjaw_scout", 5, [300., 0., 0.], 0., 0, 0).unwrap();
+        let a = h
+            .spawn_mob("redjaw_scout", 5, [300., 0., 0.], 0., 0, 0)
+            .unwrap();
         // A mob still in combat after the party left the fight (on its way
         // home, or fighting someone else far away).
         h.fight.aggro(a, owner);
@@ -3386,7 +3502,9 @@ mod tests {
         assert!(h.fight.unit(a).engaged() && !h.fight.unit(owner).engaged());
         assert!(!h.calm(), "a fight far away still blocks world saves");
         assert!(h.party_calm());
-        let c = h.spawn_mob("redjaw_scout", 5, [4., 0., 0.], 0., 0, 0).unwrap();
+        let c = h
+            .spawn_mob("redjaw_scout", 5, [4., 0., 0.], 0., 0, 0)
+            .unwrap();
         h.fight.aggro(c, pet);
         assert!(!h.party_calm(), "a pet in a fight is the party in a fight");
         h.fight.lay_dead(c);
@@ -3416,7 +3534,9 @@ mod tests {
             0.,
         ));
         let p = h.join("Ash", outside, 0.);
-        let boss = h.spawn_mob("lady_isolde", 23, home, 0., usize::MAX, 0).unwrap();
+        let boss = h
+            .spawn_mob("lady_isolde", 23, home, 0., usize::MAX, 0)
+            .unwrap();
         h.fight.aggro(boss, h.players[&p].unit);
         h.drain_fight();
         for _ in 0..32 {
@@ -3449,13 +3569,16 @@ mod tests {
         let home = [0., 4.54, 60.];
         let first = h.join("Ash", [1., 4.54, 60.], 0.);
         let last = h.join("Rowan", [2., 4.54, 60.], 0.);
-        let boss = h.spawn_mob("lady_isolde", 23, home, 0., usize::MAX, 0).unwrap();
+        let boss = h
+            .spawn_mob("lady_isolde", 23, home, 0., usize::MAX, 0)
+            .unwrap();
         for p in [first, last] {
             h.fight.aggro(boss, h.players[&p].unit);
         }
         for p in [first, last] {
             let unit = h.players[&p].unit;
-            h.fight.harm(unit, f32::MAX, solvane_rules::fight::Cause::Swing);
+            h.fight
+                .harm(unit, f32::MAX, solvane_rules::fight::Cause::Swing);
             assert!(h.fight.unit(boss).threat_on(unit) > 0.);
             h.leash(0.);
             assert_eq!(h.mobs[&boss].returning, p == last);
@@ -3475,7 +3598,9 @@ mod tests {
         let feet = [4., 9., 0.];
         let me = h.join("Ash", feet, 0.);
         let unit = h.players[&me].unit;
-        let boss = h.spawn_mob("lady_isolde", 23, [0., 9., 0.], 0., usize::MAX, 0).unwrap();
+        let boss = h
+            .spawn_mob("lady_isolde", 23, [0., 9., 0.], 0., usize::MAX, 0)
+            .unwrap();
         let mut publisher = Publisher::new();
         let snap = publisher.snapshot(&h, 0.);
         let mut guest =
@@ -3662,7 +3787,10 @@ mod tests {
                 crafted: false,
                 class: None,
             };
-            let mut item = rules().loot(&solvane_rules::LootSource::Exact(&spec), 921).and_then(|d| d.one()).unwrap();
+            let mut item = rules()
+                .loot(&solvane_rules::LootSource::Exact(&spec), 921)
+                .and_then(|d| d.one())
+                .unwrap();
             item.aspect = Some(id.into());
             let inv = &mut h.player_mut_for_test(me).inventory;
             inv.apply(
@@ -4042,7 +4170,9 @@ mod tests {
         use solvane_rules::inventory::{ItemOp, Thing};
         let mut h = host();
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
-        let rune = rules().graded_rune("warding", 1, solvane_rules::data::Rarity::Rare).unwrap();
+        let rune = rules()
+            .graded_rune("warding", 1, solvane_rules::data::Rarity::Rare)
+            .unwrap();
         let other = (rules().class("paladin").unwrap().abilities.iter())
             .filter(|a| a.level <= 10 && a.id != "sun_lance_smite")
             .find(|a| rules().augment_fits("paladin", a, "warding").is_ok())
@@ -4050,30 +4180,54 @@ mod tests {
             .id
             .clone();
         let set = |h: &mut Host, ability: &str, picks: Vec<String>| {
-            h.apply_intent(me, Intent::Augment { ability: ability.into(), picks });
+            h.apply_intent(
+                me,
+                Intent::Augment {
+                    ability: ability.into(),
+                    picks,
+                },
+            );
             let done = h.player(me).unwrap().respec.as_ref().map(|r| r.done_at);
             h.augment_tick(done.expect("the change started"));
         };
         let count = |h: &Host| {
             (h.inventory(me).unwrap().cells().into_iter())
-                .filter(|(_, s)| s.is_some_and(|s| matches!(&s.thing, Thing::Goods(g) if *g == rune)))
+                .filter(|(_, s)| {
+                    s.is_some_and(|s| matches!(&s.thing, Thing::Goods(g) if *g == rune))
+                })
                 .count()
         };
-        let give = ItemOp::Take { thing: Thing::Goods(rune.clone()), count: 1 };
-        h.players.get_mut(&me).unwrap().inventory.apply(rules(), give).unwrap();
+        let give = ItemOp::Take {
+            thing: Thing::Goods(rune.clone()),
+            count: 1,
+        };
+        h.players
+            .get_mut(&me)
+            .unwrap()
+            .inventory
+            .apply(rules(), give)
+            .unwrap();
         set(&mut h, "sun_lance_smite", vec![rune.id.clone()]);
         assert_eq!(count(&h), 0);
         // Out again: back in the bags, whole.
         set(&mut h, "sun_lance_smite", vec![]);
         assert_eq!(count(&h), 1);
-        assert!(!h.player(me).unwrap().kit.augments.contains_key("sun_lance_smite"));
+        assert!(!h
+            .player(me)
+            .unwrap()
+            .kit
+            .augments
+            .contains_key("sun_lance_smite"));
         // And onto another ability.
         set(&mut h, &other, vec![rune.id.clone()]);
         assert_eq!(count(&h), 0);
         // Bags full when it comes out: it waits, then comes when there is room.
         h.apply_intent(
             me,
-            Intent::Augment { ability: other.clone(), picks: vec![] },
+            Intent::Augment {
+                ability: other.clone(),
+                picks: vec![],
+            },
         );
         let done = h.player(me).unwrap().respec.as_ref().unwrap().done_at;
         let p = h.players.get_mut(&me).unwrap();
@@ -4082,7 +4236,10 @@ mod tests {
             .inventory
             .apply(
                 rules(),
-                ItemOp::Take { thing: Thing::Goods(rules().trophy("gnoll", 1 + filler)), count: 1 },
+                ItemOp::Take {
+                    thing: Thing::Goods(rules().trophy("gnoll", 1 + filler)),
+                    count: 1,
+                },
             )
             .is_ok()
         {
@@ -4093,8 +4250,12 @@ mod tests {
             Event::RunesMoved { who, waiting, .. } if *who == me && waiting.len() == 1)));
         assert_eq!(h.player(me).unwrap().kit.owed_runes, vec![rune.clone()]);
         let p = h.players.get_mut(&me).unwrap();
-        let (at, _) = (p.inventory.cells().into_iter()).find(|(_, s)| s.is_some()).unwrap();
-        p.inventory.apply(rules(), ItemOp::Destroy { from: at }).unwrap();
+        let (at, _) = (p.inventory.cells().into_iter())
+            .find(|(_, s)| s.is_some())
+            .unwrap();
+        p.inventory
+            .apply(rules(), ItemOp::Destroy { from: at })
+            .unwrap();
         h.augment_tick(done + 1.0);
         assert_eq!(count(&h), 1);
         assert!(h.player(me).unwrap().kit.owed_runes.is_empty());
@@ -4369,8 +4530,12 @@ mod tests {
             .join_as("Ava", Kit::new("enchanter", "human", 30), [0., 0., 0.], 0.)
             .unwrap();
         let unit = h.player(me).unwrap().unit;
-        let scout = h.spawn_mob("redjaw_scout", 20, [0., 0., 22.], 180., 0, 0).unwrap();
-        let mate = h.spawn_mob("redjaw_scout", 20, [3., 0., 23.], 180., 0, 0).unwrap();
+        let scout = h
+            .spawn_mob("redjaw_scout", 20, [0., 0., 22.], 180., 0, 0)
+            .unwrap();
+        let mate = h
+            .spawn_mob("redjaw_scout", 20, [3., 0., 23.], 180., 0, 0)
+            .unwrap();
         let dt = 1.0 / TICK_HZ;
         h.apply_intent(me, Intent::Target(Some(scout as u32)));
         h.apply_intent(me, Intent::UseAbility("dire_charm".into()));
@@ -4378,10 +4543,20 @@ mod tests {
             h.tick();
             carry_out(&mut h, dt);
         }
-        let ev: Vec<_> = h.take_events().into_iter().map(|e| format!("{:?}", e.event)).collect();
-        assert!(h.fight().unit(scout).charmed(), "the charm takes hold: {ev:?}");
+        let ev: Vec<_> = h
+            .take_events()
+            .into_iter()
+            .map(|e| format!("{:?}", e.event))
+            .collect();
+        assert!(
+            h.fight().unit(scout).charmed(),
+            "the charm takes hold: {ev:?}"
+        );
         assert_eq!(h.fight().pet_of(unit), Some(scout));
-        assert!(!h.fight().unit(mate).engaged(), "a charm that lands pulls nobody: {ev:?}");
+        assert!(
+            !h.fight().unit(mate).engaged(),
+            "a charm that lands pulls nobody: {ev:?}"
+        );
         // It walks to its charmer's side, and no leash takes it home.
         for _ in 0..(8.0 * TICK_HZ) as usize {
             h.tick();
@@ -4438,15 +4613,24 @@ mod tests {
     #[test]
     fn seabed_hunters_leave_the_surface_and_the_return_lane_clear() {
         let mut h = host();
-        let swimmer = h.join_as("Ava", Kit::new("wizard", "human", 3), [0., -1., 0.], 0.).unwrap();
-        let crab = h.spawn_mob("reef_crab", 3, [5., -2., 0.], 0., 0, 0).unwrap();
-        let rare = h.spawn_mob("mister_exact", 7, [75., -5., 0.], 0., 1, 0).unwrap();
-        let dry = h.spawn_mob("shore_crab", 1, [80., 1., 0.], 0., 2, 0).unwrap();
+        let swimmer = h
+            .join_as("Ava", Kit::new("wizard", "human", 3), [0., -1., 0.], 0.)
+            .unwrap();
+        let crab = h
+            .spawn_mob("reef_crab", 3, [5., -2., 0.], 0., 0, 0)
+            .unwrap();
+        let rare = h
+            .spawn_mob("mister_exact", 7, [75., -5., 0.], 0., 1, 0)
+            .unwrap();
+        let dry = h
+            .spawn_mob("shore_crab", 1, [80., 1., 0.], 0., 2, 0)
+            .unwrap();
         h.water_report(swimmer, true, false);
         h.notice();
         assert!(!h.fight.unit(crab).engaged());
         let snap = Publisher::new().snapshot(&h, 0.);
-        let guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, swimmer).unwrap();
+        let guest = Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, swimmer)
+            .unwrap();
         for unit in [crab, rare, dry] {
             assert_eq!(h.mobs[&unit].seabed, unit != dry);
             assert_eq!(guest.mobs[&unit].seabed, unit != dry);
@@ -4591,7 +4775,14 @@ mod tests {
             n_before,
             "Lv 12 abilities wait at the hall master"
         );
-        let waiting: Vec<String> = h.player(me).unwrap().kit.untrained.iter().cloned().collect();
+        let waiting: Vec<String> = h
+            .player(me)
+            .unwrap()
+            .kit
+            .untrained
+            .iter()
+            .cloned()
+            .collect();
         assert!(!waiting.is_empty(), "and are known to be waiting");
         assert_eq!(
             h.fight().unit(unit).hp(),
@@ -4602,7 +4793,12 @@ mod tests {
             .take_events()
             .into_iter()
             .filter_map(|e| match e.event {
-                Event::LevelUp { level, to_train, hp_gain, .. } => Some((level, to_train, hp_gain)),
+                Event::LevelUp {
+                    level,
+                    to_train,
+                    hp_gain,
+                    ..
+                } => Some((level, to_train, hp_gain)),
                 _ => None,
             })
             .collect();
@@ -4610,7 +4806,11 @@ mod tests {
         assert_eq!(ups[0].2, 0.);
         assert_eq!(
             ups[1],
-            (12, rules().unlocked_at("paladin", 12), h.fight().max_hp(unit) - hp_before)
+            (
+                12,
+                rules().unlocked_at("paladin", 12),
+                h.fight().max_hp(unit) - hp_before
+            )
         );
 
         // A death adds debt; the first visit to a place pays once.
@@ -4658,12 +4858,23 @@ mod tests {
         assert!(!h.fight().unit(unit).ability(&melee).unwrap().spell);
         // Special choices are inputs, never a way around normal skill validation.
         for intent in [
-            Intent::Portal { ability: melee.clone(), to: "far".into() },
-            Intent::Illusion { ability: melee.clone(), people: "orc".into() },
+            Intent::Portal {
+                ability: melee.clone(),
+                to: "far".into(),
+            },
+            Intent::Illusion {
+                ability: melee.clone(),
+                people: "orc".into(),
+            },
         ] {
             h.apply_intent(me, intent);
-            assert!(h.take_events().iter().any(|e| matches!(e.event,
-                Event::Refused { why: Refused::UnknownAbility, .. })));
+            assert!(h.take_events().iter().any(|e| matches!(
+                e.event,
+                Event::Refused {
+                    why: Refused::UnknownAbility,
+                    ..
+                }
+            )));
         }
         h.apply_intent(me, Intent::UseAbility(melee.clone()));
         h.apply_intent(me, Intent::Target(Some(gnoll as u32)));

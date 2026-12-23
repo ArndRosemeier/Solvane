@@ -12,8 +12,8 @@ use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_base::flat;
 use solvane_rules::death::Recover;
-use solvane_rules::quests::below_market;
 use solvane_rules::inventory::{Goods, ItemOp, Loc, Thing};
+use solvane_rules::quests::below_market;
 use solvane_rules::services::{Offer, SCROLL_KIND};
 
 /// What a player asks of a service person (a quests.json person id).
@@ -191,9 +191,13 @@ impl Host {
             not_yours,
             class: p.kit.class.clone(),
             level: p.kit.level,
-            scroll_word: (self.rules.scroll_name(&p.kit.class).split_whitespace().next())
-                .unwrap_or("Scroll")
-                .to_string(),
+            scroll_word: (self
+                .rules
+                .scroll_name(&p.kit.class)
+                .split_whitespace()
+                .next())
+            .unwrap_or("Scroll")
+            .to_string(),
         })
     }
 
@@ -204,7 +208,11 @@ impl Host {
             return None;
         }
         let (hall, _) = self.rules.hall_of(&p.kit.class)?;
-        let (_, master, feet, modifier, standing) = self.quests()?.file.people.iter()
+        let (_, master, feet, modifier, standing) = self
+            .quests()?
+            .file
+            .people
+            .iter()
             .filter(|n| n.serves.as_deref() == Some("trainer") && n.hall.as_deref() == Some(hall))
             .filter_map(|n| {
                 let feet = self.quest_person(&n.id)?;
@@ -216,10 +224,15 @@ impl Host {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))?;
         let (lessons, _, _) = self.lessons(who, hall, modifier, standing).ok()?;
-        let lesson = lessons.into_iter().rev().find(|l|
-            l.level <= p.kit.level && p.kit.untrained.contains(&l.ability)
-        )?;
-        Some(TrainingLead { master: master.clone(), feet, lesson })
+        let lesson = lessons
+            .into_iter()
+            .rev()
+            .find(|l| l.level <= p.kit.level && p.kit.untrained.contains(&l.ability))?;
+        Some(TrainingLead {
+            master: master.clone(),
+            feet,
+            lesson,
+        })
     }
 
     /// What the master of `hall` can teach `who` at price modifier `m`.
@@ -469,8 +482,7 @@ mod tests {
     use crate::intent::Intent;
     use solvane_rules::death::Gravestone;
     use solvane_rules::quests::QuestBook;
-    
-    
+
     use std::sync::{Arc, OnceLock};
 
     use solvane_rules::test_rules as rules;
@@ -478,8 +490,7 @@ mod tests {
     fn book() -> Arc<QuestBook> {
         static B: OnceLock<Arc<QuestBook>> = OnceLock::new();
         B.get_or_init(|| {
-            let at =
-                solvane_base::repo::data().join("world/veridia/quests.json");
+            let at = solvane_base::repo::data().join("world/veridia/quests.json");
             Arc::new(QuestBook::load(at, rules()).unwrap())
         })
         .clone()
@@ -513,7 +524,10 @@ mod tests {
             h.set_quest_person(keeper, [-2., 0., 0.]);
             let desk = h.desk(me, inn).unwrap();
             assert_eq!(desk.talk, inn_talk, "{inn}");
-            assert!(desk.offers.iter().any(|o| o.offer == Offer::Bind && o.price == 0));
+            assert!(desk
+                .offers
+                .iter()
+                .any(|o| o.offer == Offer::Bind && o.price == 0));
             let grave = h.desk(me, keeper).unwrap();
             assert_eq!(grave.talk, keeper_talk, "{keeper}");
             assert!(grave.offers.iter().any(|o| o.offer == Offer::Recall));
@@ -522,8 +536,8 @@ mod tests {
 
     #[test]
     fn below_market_services_use_the_buried_floor_and_the_customers_own_claim() {
-        use below_market::{CARTOGRAPHER, ENGINEER, GROWERS, INN, WORKS};
         use crate::townsfolk::below_market::{BED, POSTS};
+        use below_market::{CARTOGRAPHER, ENGINEER, GROWERS, INN, WORKS};
         let (mut h, me) = host_at_inn();
         let data = solvane_base::repo::data().join("dungeons");
         let w = solvane_areas::dungeon::Warren::load(&data, "underways").unwrap();
@@ -539,16 +553,27 @@ mod tests {
         let surface = [x, 7., z];
         h.set_home(me, surface);
         h.put_player(me, BED, 0.);
-        let bind = ServiceOp { person: INN.into(), offer: Offer::Bind, ability: None };
+        let bind = ServiceOp {
+            person: INN.into(),
+            offer: Offer::Bind,
+            ability: None,
+        };
         let desk = h.desk(me, INN).unwrap();
         assert!(!desk.bound_here && desk.talk);
-        assert!(desk.offers.iter().any(|o| o.offer == Offer::Meal && o.not_now.is_none()));
+        assert!(desk
+            .offers
+            .iter()
+            .any(|o| o.offer == Offer::Meal && o.not_now.is_none()));
         h.apply_intent(me, Intent::Service(bind.clone()));
         assert_eq!(h.player(me).unwrap().home, surface);
         for (claim, friend) in [(GROWERS, CARTOGRAPHER), (WORKS, ENGINEER)] {
             h.set_home(me, surface);
             h.put_player(me, BED, 0.);
-            h.player_mut_for_test(me).kit.quests.done.insert(claim.into());
+            h.player_mut_for_test(me)
+                .kit
+                .quests
+                .done
+                .insert(claim.into());
             h.apply_intent(me, Intent::Service(bind.clone()));
             assert_eq!(h.player(me).unwrap().home, BED);
             assert!(h.desk(me, INN).unwrap().bound_here);
@@ -559,7 +584,11 @@ mod tests {
                 h.player_mut_for_test(me).kit.quests.done.remove(claim);
                 let regular = h.counter(me, vendor).unwrap().m;
                 assert_eq!(quote < regular, vendor == friend);
-                h.player_mut_for_test(me).kit.quests.done.insert(claim.into());
+                h.player_mut_for_test(me)
+                    .kit
+                    .quests
+                    .done
+                    .insert(claim.into());
             }
             h.player_mut_for_test(me).kit.quests.done.remove(claim);
         }
@@ -671,7 +700,9 @@ mod tests {
     fn training_lead_uses_the_placed_master_and_the_real_desk_quote() {
         use crate::host::{Kit, XpFrom};
         let (mut h, _) = host_at_inn();
-        let me = h.join_as("Brann", Kit::new("paladin", "human", 10), [0.; 3], 0.).unwrap();
+        let me = h
+            .join_as("Brann", Kit::new("paladin", "human", 10), [0.; 3], 0.)
+            .unwrap();
         let master = "sergeant_hale_brack";
         h.set_quest_person(master, [0., 4., 0.]);
         h.set_quest_person("magister_ilsa_crane", [0.; 3]);
@@ -688,10 +719,17 @@ mod tests {
         let lesson = h.training_lead(me).unwrap().lesson;
         assert!(lesson.price > 0 && lesson.not_now.is_none());
         assert!(h.desk(me, master).unwrap().lessons.contains(&lesson));
-        h.apply_intent(me, Intent::Service(ServiceOp {
-            person: master.into(), offer: Offer::Train, ability: Some(lesson.ability.clone()),
-        }));
-        assert!(h.training_lead(me).is_none_or(|next| next.lesson.ability != lesson.ability));
+        h.apply_intent(
+            me,
+            Intent::Service(ServiceOp {
+                person: master.into(),
+                offer: Offer::Train,
+                ability: Some(lesson.ability.clone()),
+            }),
+        );
+        assert!(h
+            .training_lead(me)
+            .is_none_or(|next| next.lesson.ability != lesson.ability));
     }
 
     #[test]
@@ -770,11 +808,13 @@ mod tests {
                     let (hall, _) = r.hall_of(class).unwrap();
                     for deity in r.deities_of(race, class).unwrap() {
                         let standing = |f: &str| {
-                            r.starting_standing(race, class, deity.as_deref(), f).unwrap()
+                            r.starting_standing(race, class, deity.as_deref(), f)
+                                .unwrap()
                         };
                         assert!(
                             book.people_of(town).any(|p| p.trade.is_some()
-                                && r.trade_mod(p.faction.as_deref().map(standing), race).is_some()),
+                                && r.trade_mod(p.faction.as_deref().map(standing), race)
+                                    .is_some()),
                             "{town} lacks a buyer for {race} {class} {deity:?}"
                         );
                         let available = book.people_of(town).any(|p| {
@@ -845,7 +885,12 @@ mod tests {
         use crate::host::{Kit, XpFrom};
         let (mut h, _) = host_at_inn();
         let me = h
-            .join_as("Ysolde", Kit::new("wizard", "human", 1), [0.0, 0.0, 0.0], 0.0)
+            .join_as(
+                "Ysolde",
+                Kit::new("wizard", "human", 1),
+                [0.0, 0.0, 0.0],
+                0.0,
+            )
             .unwrap();
         h.grant_coin(me, 10_000_000);
         h.set_quest_person("magister_ilsa_crane", [1.0, 0.0, 1.0]);
@@ -868,18 +913,22 @@ mod tests {
             .iter()
             .any(|e| matches!(e, Event::ScrollBought { .. })));
         assert_eq!(h.inventory(me).unwrap().coin(), purse - far.price);
-        let scroll_at = |h: &Host| {
-            h.inventory(me).unwrap().cells().into_iter().find_map(|(loc, s)| {
+        let scroll_at =
+            |h: &Host| {
+                h.inventory(me).unwrap().cells().into_iter().find_map(|(loc, s)| {
                 matches!(s.map(|s| &s.thing), Some(Thing::Goods(g)) if g.kind == SCROLL_KIND)
                     .then_some(loc)
             })
-        };
+            };
         let at = scroll_at(&h).expect("the scroll is in the bags");
         let lore = |h: &Host| {
-            (h.desk(me, "magister_ilsa_crane").unwrap().lessons.into_iter())
-                .find(|l| l.ability == far.ability)
+            (h.desk(me, "magister_ilsa_crane")
                 .unwrap()
-                .lore
+                .lessons
+                .into_iter())
+            .find(|l| l.ability == far.ability)
+            .unwrap()
+            .lore
         };
         assert_eq!(lore(&h), Lore::InBags, "not sold twice");
         // Too early to scribe: it stays in the bags.
@@ -1021,28 +1070,36 @@ mod tests {
         let land = Arc::new(crate::land::game_continent(&data, area.clone(), 8.).unwrap());
         let towns = Arc::new(crate::towns::MapTowns::new(land.clone()));
         let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
-        let nodes = crate::portals::travel_nodes(&land.map, rules(), &looks, |x, z| land.height(x, z));
+        let nodes =
+            crate::portals::travel_nodes(&land.map, rules(), &looks, |x, z| land.height(x, z));
         let spec = crate::townsfolk::FolkSpec::load(solvane_base::repo::game()).unwrap();
         let book = book();
         let mut routes = 0;
         for keeper in &book.file.people {
-            let Some(list) = &keeper.passages else { continue };
+            let Some(list) = &keeper.passages else {
+                continue;
+            };
             let plan = towns.plan_of(&keeper.town).unwrap();
-            let posts = crate::townsfolk::town_posts(&plan.plan, &book, &keeper.town, &land.map).unwrap();
+            let posts =
+                crate::townsfolk::town_posts(&plan.plan, &book, &keeper.town, &land.map).unwrap();
             let (_, post) = posts.iter().find(|(p, _)| p.id == keeper.id).unwrap();
-            let home = nodes.iter().find(|n| Some(n.id.as_str()) == keeper.station()).unwrap();
+            let home = nodes
+                .iter()
+                .find(|n| Some(n.id.as_str()) == keeper.station())
+                .unwrap();
             let [x, z, _] = post.spot;
             let (x, z) = (x as f32, z as f32);
             let [dx, dz] = flat::toward(list.yaw_deg);
             let (u, v) = (x + dx * 1.4, z + dz * 1.4);
             if let Some(watch) = spec.watch.get(&keeper.town) {
                 let taken: Vec<_> = posts.iter().map(|(_, p)| [p.spot[0], p.spot[1]]).collect();
-                let (guards, _, _) = crate::townsfolk::watch_places(
-                    &plan.plan, &keeper.town, watch, &taken,
-                ).unwrap();
+                let (guards, _, _) =
+                    crate::townsfolk::watch_places(&plan.plan, &keeper.town, watch, &taken)
+                        .unwrap();
                 let ai = &rules().ai;
                 let rank = rules().creature(&watch.creature).unwrap().rank;
-                let reach = ai.aggro.radius[&rank] * ai.aggro.max_mult
+                let reach = ai.aggro.radius[&rank]
+                    * ai.aggro.max_mult
                     * ai.camp_life.aggro_mult[&solvane_rules::world_rules::LifeAct::Watch];
                 // Include the arrival sill, walk to the keeper and departure
                 // apron. Even an enemy of the local watch can go home.
@@ -1052,24 +1109,41 @@ mod tests {
                         let px = home.door[0] + (x - home.door[0]) * t;
                         let pz = home.door[2] + (z - home.door[2]) * t;
                         let gap = (gx as f32 - px).hypot(gz as f32 - pz);
-                        assert!(gap > reach + crate::host::DOOR_AHEAD_M, "{}: guard {gap} m away", keeper.id);
+                        assert!(
+                            gap > reach + crate::host::DOOR_AHEAD_M,
+                            "{}: guard {gap} m away",
+                            keeper.id
+                        );
                     }
                 }
             }
             for fare in &list.fares {
                 let space = crate::space::LandSpace {
-                    area: area.clone(), continent: Some(land.clone()),
-                }.with_towns(towns.clone());
+                    area: area.clone(),
+                    continent: Some(land.clone()),
+                }
+                .with_towns(towns.clone());
                 let mut h = Host::new(rules(), space, "Port", vec![])
                     .with_world_map(Arc::new(land.map.clone()));
                 h.set_travel_nodes(nodes.clone()).unwrap();
                 h.set_quests(book.clone());
                 h.validate_passages().unwrap();
                 h.set_quest_person(&keeper.id, [x, land.height(x, z), z]);
-                let me = h.join_as("Brin", super::super::Kit::new("warrior", "goblin", 1),
-                    [u, land.height(u, v), v], list.yaw_deg).unwrap();
+                let me = h
+                    .join_as(
+                        "Brin",
+                        super::super::Kit::new("warrior", "goblin", 1),
+                        [u, land.height(u, v), v],
+                        list.yaw_deg,
+                    )
+                    .unwrap();
                 if let Some(watch) = spec.watch.get(&keeper.town) {
-                    let faction = rules().creature(&watch.creature).unwrap().faction.clone().unwrap();
+                    let faction = rules()
+                        .creature(&watch.creature)
+                        .unwrap()
+                        .faction
+                        .clone()
+                        .unwrap();
                     h.change_standing(me, &[(faction.clone(), -100_000.)]);
                     assert_eq!(
                         rules().tier_of(h.standing_of(me, &faction)).guards,
@@ -1079,21 +1153,35 @@ mod tests {
                 if fare.sponsored {
                     let purse = h.player(me).unwrap().inventory.coin();
                     if purse > 0 {
-                        h.player_mut_for_test(me).inventory.apply(rules(), ItemOp::Pay(purse)).unwrap();
+                        h.player_mut_for_test(me)
+                            .inventory
+                            .apply(rules(), ItemOp::Pay(purse))
+                            .unwrap();
                     }
                 } else {
                     h.grant_coin(me, 10);
                 }
-                let desk = h.desk(me, &keeper.id).unwrap_or_else(|e| panic!("{} at {x},{z}: {e}", keeper.id));
+                let desk = h
+                    .desk(me, &keeper.id)
+                    .unwrap_or_else(|e| panic!("{} at {x},{z}: {e}", keeper.id));
                 let pass = desk.passages.iter().find(|p| p.to == fare.to).unwrap();
                 assert_eq!(pass.price == 0, fare.sponsored);
                 assert_eq!(pass.not_now, None, "{}", keeper.id);
                 let before = h.player(me).unwrap().inventory.coin();
-                h.apply_intent(me, Intent::OpenPassage {
-                    person: keeper.id.clone(), to: fare.to.clone(), price: pass.price,
-                });
+                h.apply_intent(
+                    me,
+                    Intent::OpenPassage {
+                        person: keeper.id.clone(),
+                        to: fare.to.clone(),
+                        price: pass.price,
+                    },
+                );
                 assert_eq!(h.player(me).unwrap().inventory.coin(), before - pass.price);
-                let door = h.doorways().iter().find(|d| d.to.as_ref() == Some(&fare.to)).unwrap();
+                let door = h
+                    .doorways()
+                    .iter()
+                    .find(|d| d.to.as_ref() == Some(&fare.to))
+                    .unwrap();
                 println!("{} {:?} to {:?}", keeper.id, door.near.at, door.far.at);
                 routes += 1;
             }
@@ -1107,7 +1195,12 @@ mod tests {
         let map = Arc::new(solvane_areas::world::WorldMap::load(&data, "veridia").unwrap());
         let looks = crate::portals::PortalLooks::load(&data.join("looks/portals.json")).unwrap();
         let nodes = crate::portals::travel_nodes(&map, rules(), &looks, |_, _| 0.);
-        for broken in ["", "solkara_way_spire", "cinderwick_way_spire", "valenport_way_spire"] {
+        for broken in [
+            "",
+            "solkara_way_spire",
+            "cinderwick_way_spire",
+            "valenport_way_spire",
+        ] {
             let mut h = Host::new(rules(), crate::host::OpenGround, "Port", vec![])
                 .with_world_map(map.clone());
             let mut route = nodes.clone();

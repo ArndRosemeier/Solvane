@@ -37,7 +37,8 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
                     if !marker && unit(hash3(seed ^ 0x335, k / 6, side)) + 0.2 * roll > survival {
                         continue;
                     }
-                    let p = middle + dir.perp() * side as f32 * if marker { 3.1 } else { 2.25 + 0.15 * roll };
+                    let p = middle
+                        + dir.perp() * side as f32 * if marker { 3.1 } else { 2.25 + 0.15 * roll };
                     if !tile.contains(p.x, p.y)
                         || c.slope(p.x, p.y) > 0.33
                         || c.road_at(p.x, p.y)

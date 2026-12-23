@@ -33,7 +33,13 @@ fn gate(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
     // opening clears the road all the way to the first cross street.
     w.arch(v(0., 17.8, 94.8), 11., 20.)?;
     b.masonry(v(0., 37., 107.), v(33., 12., 16.), d.shadow)?;
-    block(&mut w.cut, v(0., 31.97, 98.), v(32.6, 2.06, 7.), 1., d.stone)?;
+    block(
+        &mut w.cut,
+        v(0., 31.97, 98.),
+        v(32.6, 2.06, 7.),
+        1.,
+        d.stone,
+    )?;
     w.arcade(v(0., 33., 96.), 9, 3.3, 1)?;
     for s in SIDES {
         b.masonry(v(39. * s, 17., 109.), v(56., 46., 13.), d.shadow)?;

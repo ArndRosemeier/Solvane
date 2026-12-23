@@ -17,8 +17,8 @@ use std::f32::consts::{PI, TAU};
 
 mod clock;
 mod dock;
-mod foundry;
 pub(super) mod fang;
+mod foundry;
 mod relics;
 mod roots;
 mod water_clock;

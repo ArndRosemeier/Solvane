@@ -80,10 +80,7 @@ impl ServicesCheck {
             return false;
         };
         let [sin, cos] = flat::toward(g.yaw_deg);
-        let (ahead, side) = (
-            Vec3::new(sin, 0.0, cos),
-            Vec3::new(cos, 0.0, -sin),
-        );
+        let (ahead, side) = (Vec3::new(sin, 0.0, cos), Vec3::new(cos, 0.0, -sin));
         let at = g.feet + ahead * TALK_FRONT_M as f32 + side * 0.9;
         let to = g.feet - at;
         host.put_player(who, at.to_array(), flat::yaw_of(to));
@@ -257,14 +254,11 @@ impl ServicesCheck {
             }
             9 if held => {
                 Self::shot(world, 9);
-                let first = host
-                    .desk(who, &person)
-                    .ok()
-                    .and_then(|d| {
-                        (d.lessons.iter())
-                            .find(|l| l.lore == crate::host::Lore::Learn)
-                            .map(|l| l.ability.clone())
-                    });
+                let first = host.desk(who, &person).ok().and_then(|d| {
+                    (d.lessons.iter())
+                        .find(|l| l.lore == crate::host::Lore::Learn)
+                        .map(|l| l.ability.clone())
+                });
                 match first {
                     Some(a) => out.push(self.ask(Offer::Train, Some(a))),
                     None => self

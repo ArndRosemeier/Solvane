@@ -31,10 +31,10 @@ const ROWS: usize = 7;
 /// Drag keys of the bag cells.
 const CELL_KEY: u64 = 20_000;
 
-#[path = "exchange_ui.rs"]
-mod exchange_ui;
 #[path = "bank_ui.rs"]
 mod bank_ui;
+#[path = "exchange_ui.rs"]
+mod exchange_ui;
 pub use exchange_ui::exchange_line;
 
 fn rgb32(c: [u8; 3]) -> Color32 {
@@ -147,7 +147,9 @@ impl TradeUi {
             return;
         }
         match ev {
-            Event::Traded { who, what, coin, .. } if *who == me => {
+            Event::Traded {
+                who, what, coin, ..
+            } if *who == me => {
                 let line = match (*coin).cmp(&0) {
                     std::cmp::Ordering::Less if what.is_empty() => {
                         format!("Mended for {}", coin_words(coin.unsigned_abs()))
@@ -244,7 +246,8 @@ impl TradeUi {
         let ui = frame.ui.skin(&skin, now).design_height(900.0);
         let size = ui.size();
         let pointer = ui.pointer();
-        let win = ui.window(Window::bare("trade", Rect::from_min_size(Pos2::ZERO, size)).no_close_button());
+        let win = ui
+            .window(Window::bare("trade", Rect::from_min_size(Pos2::ZERO, size)).no_close_button());
         if win.closed {
             self.close();
             return out;
@@ -266,9 +269,18 @@ impl TradeUi {
         self.vendor_pane(&ui, v, left, &portrait);
         // A vendor with work or topics too: talk to them instead.
         if v.talk {
-            let b = Rect::from_min_size(pos2(left.min.x + 24.0, left.max.y - 92.0), vec2(left.width() - 48.0, 40.0));
+            let b = Rect::from_min_size(
+                pos2(left.min.x + 24.0, left.max.y - 92.0),
+                vec2(left.width() - 48.0, 40.0),
+            );
             if ui
-                .button("trade-talk", b, &format!("Talk to {}", first_name(&v.name)), ButtonKind::Normal, true)
+                .button(
+                    "trade-talk",
+                    b,
+                    &format!("Talk to {}", first_name(&v.name)),
+                    ButtonKind::Normal,
+                    true,
+                )
                 .clicked
             {
                 out.push(Intent::converse(&v.vendor, None));
@@ -288,7 +300,12 @@ impl TradeUi {
             }
         }
         self.footer(&ui, v, mid, &mut out);
-        self.purse_line(&ui, v, Rect::from_min_max(pos2(x0, 800.0), pos2(x0 + total, 856.0)), &mut out);
+        self.purse_line(
+            &ui,
+            v,
+            Rect::from_min_max(pos2(x0, 800.0), pos2(x0 + total, 856.0)),
+            &mut out,
+        );
 
         if let Some((c, at, extra)) = tip {
             let mut lines: Vec<(&str, &str)> =
@@ -309,7 +326,11 @@ impl TradeUi {
         // What just happened, rising over the table.
         self.notes.retain(|(_, _, at)| now - at < 3.0);
         for (i, (text, _, at)) in self.notes.iter().rev().take(3).enumerate() {
-            ui.toast(pos2(mid.center().x, 70.0 - i as f32 * 0.0 + i as f32 * 34.0), text, now - at);
+            ui.toast(
+                pos2(mid.center().x, 70.0 - i as f32 * 0.0 + i as f32 * 34.0),
+                text,
+                now - at,
+            );
         }
         if ui
             .round_button(
@@ -452,7 +473,11 @@ impl TradeUi {
                 Tab::Wares => Pick::Ware(i),
                 Tab::BuyBack => Pick::Back(i),
             };
-            let hit = ui.card(("trade-row", self.tab as u8, i), rect, self.pick == Some(pick));
+            let hit = ui.card(
+                ("trade-row", self.tab as u8, i),
+                rect,
+                self.pick == Some(pick),
+            );
             let cell = Rect::from_min_size(rect.min + vec2(5.0, 5.0), vec2(50.0, 50.0));
             ui.item_cell(
                 ("trade-row-icon", self.tab as u8, i),
@@ -470,7 +495,9 @@ impl TradeUi {
             let colour = w
                 .card
                 .rarity
-                .map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rgb32(rarity_rgb(r)));
+                .map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| {
+                    rgb32(rarity_rgb(r))
+                });
             ui.label_colored(
                 pos2(cell.max.x + 14.0, rect.min.y + 9.0),
                 Align2::LEFT_TOP,
@@ -531,7 +558,13 @@ impl TradeUi {
                 self.page -= 1;
             }
             if ui
-                .button("trade-next", next, ">", ButtonKind::Normal, self.page + 1 < pages)
+                .button(
+                    "trade-next",
+                    next,
+                    ">",
+                    ButtonKind::Normal,
+                    self.page + 1 < pages,
+                )
                 .clicked
             {
                 self.page += 1;
@@ -590,14 +623,22 @@ impl TradeUi {
                     rarity: if picked {
                         Some(Color32::from_rgb(0xF2, 0xD9, 0x8A))
                     } else {
-                        c.card.as_ref().and_then(|c| c.rarity).map(|r| rgb32(rarity_rgb(r)))
+                        c.card
+                            .as_ref()
+                            .and_then(|c| c.rarity)
+                            .map(|r| rgb32(rarity_rgb(r)))
                     },
                     accepts: false,
                 },
             );
             let Some(card) = &c.card else { continue };
             if card.quest {
-                ui.label(rect.left_top() + vec2(5.0, 2.0), Align2::LEFT_TOP, "quest", "key");
+                ui.label(
+                    rect.left_top() + vec2(5.0, 2.0),
+                    Align2::LEFT_TOP,
+                    "quest",
+                    "key",
+                );
             }
             if hit.clicked {
                 self.pick = Some(Pick::Cell(n));
@@ -611,7 +652,10 @@ impl TradeUi {
                 let mut extra = vec![];
                 match c.pays {
                     Some(p) => {
-                        extra.push((format!("{} pays {}", first_name(&v.name), coin_words(p)), "gold"));
+                        extra.push((
+                            format!("{} pays {}", first_name(&v.name), coin_words(p)),
+                            "gold",
+                        ));
                         extra.push(("Double-click to sell".into(), "quiet"));
                     }
                     None => extra.push(("No vendor buys this".into(), "quiet")),
@@ -647,7 +691,11 @@ impl TradeUi {
                     self.pick = None;
                     return;
                 };
-                let verb = if matches!(pick, Pick::Ware(_)) { "Buy" } else { "Buy back" };
+                let verb = if matches!(pick, Pick::Ware(_)) {
+                    "Buy"
+                } else {
+                    "Buy back"
+                };
                 (
                     format!("{verb} {}", w.card.name),
                     w.price,
@@ -656,12 +704,18 @@ impl TradeUi {
                 )
             }
             Pick::Cell(n) => {
-                let Some((c, card)) = v.cells.get(n).and_then(|c| Some((c, c.card.as_ref()?))) else {
+                let Some((c, card)) = v.cells.get(n).and_then(|c| Some((c, c.card.as_ref()?)))
+                else {
                     self.pick = None;
                     return;
                 };
                 let Some(p) = c.pays else {
-                    ui.label(pos2(mid.center().x, y), Align2::CENTER_CENTER, "No vendor buys this", "quiet");
+                    ui.label(
+                        pos2(mid.center().x, y),
+                        Align2::CENTER_CENTER,
+                        "No vendor buys this",
+                        "quiet",
+                    );
                     return;
                 };
                 let n = if card.count > 1 {
@@ -674,21 +728,48 @@ impl TradeUi {
         };
         let w = (ui.text_width(&label, "button") + 150.0).clamp(260.0, mid.width() - 40.0);
         let b = Rect::from_center_size(pos2(mid.center().x, y), vec2(w, 46.0));
-        if ui.button(("trade-deal", label.as_str()), b, "", ButtonKind::Primary, ok).clicked {
+        if ui
+            .button(
+                ("trade-deal", label.as_str()),
+                b,
+                "",
+                ButtonKind::Primary,
+                ok,
+            )
+            .clicked
+        {
             out.push(intent);
             self.pick = None;
         }
-        ui.label(pos2(b.min.x + 22.0, y), Align2::LEFT_CENTER, &label, "button");
-        coins(ui, pos2(b.max.x - 20.0, y), price, if ok { "value" } else { "bad" });
+        ui.label(
+            pos2(b.min.x + 22.0, y),
+            Align2::LEFT_CENTER,
+            &label,
+            "button",
+        );
+        coins(
+            ui,
+            pos2(b.max.x - 20.0, y),
+            price,
+            if ok { "value" } else { "bad" },
+        );
     }
 
     fn purse_line(&self, ui: &SkinUi, v: &TradeView, r: Rect, out: &mut Vec<Intent>) {
         ui.glass_panel(r, [8.0; 4]);
         let y = r.center().y;
-        let t = ui.label(pos2(r.min.x + 24.0, y), Align2::LEFT_CENTER, "Purse", "heading");
+        let t = ui.label(
+            pos2(r.min.x + 24.0, y),
+            Align2::LEFT_CENTER,
+            "Purse",
+            "heading",
+        );
         coins_left(ui, pos2(t.max.x + 18.0, y), v.coin, "value");
         if let Some(cost) = v.repair_all {
-            let b = Rect::from_min_size(pos2(r.max.x - 330.0, r.min.y + 7.0), vec2(310.0, r.height() - 14.0));
+            let b = Rect::from_min_size(
+                pos2(r.max.x - 330.0, r.min.y + 7.0),
+                vec2(310.0, r.height() - 14.0),
+            );
             let ok = cost > 0 && cost <= v.coin;
             if ui
                 .button("trade-repair", b, "", ButtonKind::Normal, ok)
@@ -700,10 +781,25 @@ impl TradeUi {
                 }));
             }
             if cost == 0 {
-                ui.label(b.center(), Align2::CENTER_CENTER, "Nothing worn needs mending", "quiet");
+                ui.label(
+                    b.center(),
+                    Align2::CENTER_CENTER,
+                    "Nothing worn needs mending",
+                    "quiet",
+                );
             } else {
-                ui.label(pos2(b.min.x + 18.0, y), Align2::LEFT_CENTER, "Mend all worn", "button");
-                coins(ui, pos2(b.max.x - 16.0, y), cost, if ok { "value" } else { "bad" });
+                ui.label(
+                    pos2(b.min.x + 18.0, y),
+                    Align2::LEFT_CENTER,
+                    "Mend all worn",
+                    "button",
+                );
+                coins(
+                    ui,
+                    pos2(b.max.x - 16.0, y),
+                    cost,
+                    if ok { "value" } else { "bad" },
+                );
             }
         }
     }
@@ -717,7 +813,12 @@ fn first_name(name: &str) -> &str {
 
 /// The small line under a row's name: what it is, or why it will not do.
 fn row_note(w: &WareRow) -> (String, &'static str) {
-    if let Some(l) = w.card.lines.iter().find(|(l, s)| *s == "bad" && l.starts_with("Requires")) {
+    if let Some(l) = w
+        .card
+        .lines
+        .iter()
+        .find(|(l, s)| *s == "bad" && l.starts_with("Requires"))
+    {
         return (l.0.clone(), "bad");
     }
     if !w.usable {
@@ -735,7 +836,9 @@ fn row_note(w: &WareRow) -> (String, &'static str) {
 
 fn deal(v: &TradeView, pick: Pick, tab: Tab, w: &WareRow) -> Intent {
     if w.horse {
-        return Intent::Trade(TradeOp::Horse { vendor: v.vendor.clone() });
+        return Intent::Trade(TradeOp::Horse {
+            vendor: v.vendor.clone(),
+        });
     }
     let index = w.card.id.0 as u32;
     let _ = (pick, tab);

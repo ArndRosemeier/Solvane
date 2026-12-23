@@ -492,11 +492,23 @@ impl HoofSounds {
                 None => out.push(format!("steps.hooves.gaits: no line for `{g}`")),
             }
         }
-        for k in self.grounds.keys().filter(|k| !GROUNDS.contains(&k.as_str())) {
-            out.push(format!("steps.hooves.grounds.{k}: the game never asks for it"));
+        for k in self
+            .grounds
+            .keys()
+            .filter(|k| !GROUNDS.contains(&k.as_str()))
+        {
+            out.push(format!(
+                "steps.hooves.grounds.{k}: the game never asks for it"
+            ));
         }
-        for k in self.gaits.keys().filter(|k| !HOOF_GAITS.contains(&k.as_str())) {
-            out.push(format!("steps.hooves.gaits.{k}: the game never asks for it"));
+        for k in self
+            .gaits
+            .keys()
+            .filter(|k| !HOOF_GAITS.contains(&k.as_str()))
+        {
+            out.push(format!(
+                "steps.hooves.gaits.{k}: the game never asks for it"
+            ));
         }
         sets
     }
@@ -579,13 +591,33 @@ impl SoundBook {
     /// The sets an ability's effects can call for, with where each is named.
     fn effect_sounds(&self) -> Vec<(String, &str)> {
         let sp = &self.spells;
-        let mut v: Vec<(String, &str)> = [&sp.shot.cast, &sp.shot.impact, &sp.shout_wave, &sp.feign, &sp.leap]
-            .into_iter()
-            .map(|s| ("spells".to_string(), s.as_str()))
-            .collect();
-        v.extend(sp.shot.impact_on.iter().map(|(k, s)| (format!("spells.shot.impact_on.{k}"), s.as_str())));
-        v.extend(sp.caster_pulses.iter().map(|(t, s)| (format!("spells.caster_pulses.{}", dtype_key(*t)), s.as_str())));
-        v.extend(sp.mods.iter().map(|r| (format!("spells.mods.{}", r.stat), r.look.as_str())));
+        let mut v: Vec<(String, &str)> = [
+            &sp.shot.cast,
+            &sp.shot.impact,
+            &sp.shout_wave,
+            &sp.feign,
+            &sp.leap,
+        ]
+        .into_iter()
+        .map(|s| ("spells".to_string(), s.as_str()))
+        .collect();
+        v.extend(
+            sp.shot
+                .impact_on
+                .iter()
+                .map(|(k, s)| (format!("spells.shot.impact_on.{k}"), s.as_str())),
+        );
+        v.extend(sp.caster_pulses.iter().map(|(t, s)| {
+            (
+                format!("spells.caster_pulses.{}", dtype_key(*t)),
+                s.as_str(),
+            )
+        }));
+        v.extend(
+            sp.mods
+                .iter()
+                .map(|r| (format!("spells.mods.{}", r.stat), r.look.as_str())),
+        );
         v
     }
 
@@ -762,7 +794,12 @@ impl SoundBook {
         for (place, s) in self.effect_sounds() {
             w!(place, s);
         }
-        for k in sp.shot.impact_on.keys().filter(|k| !self.surfaces.contains_key(*k)) {
+        for k in sp
+            .shot
+            .impact_on
+            .keys()
+            .filter(|k| !self.surfaces.contains_key(*k))
+        {
             out.push(format!("spells.shot.impact_on: no surface `{k}`"));
         }
         for g in GROUNDS {
@@ -771,8 +808,13 @@ impl SoundBook {
                 None => out.push(format!("steps.grounds: no line for `{g}`")),
             }
         }
-        let gear = self.steps.gear.iter().map(|(k, s)| (format!("steps.gear.{k}"), s));
-        gear.chain(self.steps.hooves.check(&mut out)).for_each(|(k, s)| w!(k, s));
+        let gear = self
+            .steps
+            .gear
+            .iter()
+            .map(|(k, s)| (format!("steps.gear.{k}"), s));
+        gear.chain(self.steps.hooves.check(&mut out))
+            .for_each(|(k, s)| w!(k, s));
         for s in [
             &self.steps.jump,
             &self.steps.land_soft,
@@ -1059,12 +1101,14 @@ impl SoundBook {
                 out.push(ui("loot_open"));
                 out.push(ui("item_pick").after(0.12));
             }
-            Event::ProgressKeyFound { who, fixture_id, .. } if fixture_id.starts_with("coast/") => {
+            Event::ProgressKeyFound {
+                who, fixture_id, ..
+            } if fixture_id.starts_with("coast/") => {
                 if *who == own {
                     match fixture_id.as_str() {
                         "coast/bell" => out.push(Cue::ui("ambience/bell").tuned(0.74)),
                         "coast/echo" => {
-                            for (delay, pitch) in [(0.,0.74), (0.86,0.74), (2.12,1.08)] {
+                            for (delay, pitch) in [(0., 0.74), (0.86, 0.74), (2.12, 1.08)] {
                                 out.push(Cue::ui("ambience/bell").tuned(pitch).after(delay));
                             }
                         }
@@ -1455,7 +1499,12 @@ impl AbilityInfo {
                 && threat.is_some_and(|t| t.wipe)
                 && fx.statuses.is_empty(),
             leaps: skill && moves < 0.0,
-            mods: fx.statuses.iter().filter(heard).flat_map(|s| s.mods.clone()).collect(),
+            mods: fx
+                .statuses
+                .iter()
+                .filter(heard)
+                .flat_map(|s| s.mods.clone())
+                .collect(),
         }
     }
 }
@@ -1585,14 +1634,25 @@ impl Cast for HostCast<'_> {
         let fight = self.host.fight();
         let unit = fight.units().get(user)?;
         let a = unit.ability(id)?;
-        Some(AbilityInfo::of(fight, user, a, &self.book.spells.quiet_tags))
+        Some(AbilityInfo::of(
+            fight,
+            user,
+            a,
+            &self.book.spells.quiet_tags,
+        ))
     }
 
     fn status(&self, unit: UnitId, id: &str) -> Option<StatusInfo> {
         let fight = self.host.fight();
-        let (s, ..) = fight.units().get(unit)?.statuses(fight.time())
+        let (s, ..) = fight
+            .units()
+            .get(unit)?
+            .statuses(fight.time())
             .find(|(s, ..)| s.id == id)?;
-        Some(StatusInfo { tags: s.tags.clone(), absorbs: s.absorb.is_some() })
+        Some(StatusInfo {
+            tags: s.tags.clone(),
+            absorbs: s.absorb.is_some(),
+        })
     }
 
     fn max_hp(&self, unit: UnitId) -> f32 {
@@ -2052,7 +2112,13 @@ impl Sounds {
 
     /// One hoof of a ridden horse landing on `ground` ([`GROUNDS`]) at
     /// `at`, in `gait` ([`HOOF_GAITS`]).
-    pub fn hoof(&mut self, world: &mut World, at: Vec3, ground: &str, gait: &str) -> EngineResult<()> {
+    pub fn hoof(
+        &mut self,
+        world: &mut World,
+        at: Vec3,
+        ground: &str,
+        gait: &str,
+    ) -> EngineResult<()> {
         let hooves = &self.book.steps.hooves;
         let (Some(set), Some(&gain)) = (hooves.grounds.get(ground), hooves.gaits.get(gait)) else {
             return Err(EngineError::InvalidValue(format!(
@@ -2396,16 +2462,11 @@ impl Sounds {
     fn update_emitters(&mut self, world: &mut World, ear: Vec3, hour: f32) -> EngineResult<()> {
         for i in 0..self.emitters.len() {
             let (kind, at) = (&self.emitters[i].kind, self.emitters[i].at);
-            let def = self
-                .book
-                .ambience
-                .emitters
-                .get(kind)
-                .ok_or_else(|| {
-                    EngineError::InvalidValue(format!(
-                        "sounds: unknown emitter `{kind}` (data/sounds.json)"
-                    ))
-                })?;
+            let def = self.book.ambience.emitters.get(kind).ok_or_else(|| {
+                EngineError::InvalidValue(format!(
+                    "sounds: unknown emitter `{kind}` (data/sounds.json)"
+                ))
+            })?;
             let d = at.distance(ear);
             let on = d < def.hear_m && def.hours.is_none_or(|h| in_hours(hour, h));
             if !on {
@@ -2555,7 +2616,8 @@ pub fn callers(
     let fight = host.fight();
     for m in host.mobs() {
         let u = fight.unit(m.unit);
-        if m.gone() || m.wild.is_some() || !u.alive() || u.engaged() || !near(m.feet[0], m.feet[2]) {
+        if m.gone() || m.wild.is_some() || !u.alive() || u.engaged() || !near(m.feet[0], m.feet[2])
+        {
             continue;
         }
         let Some(family) = m.family(rules) else {
@@ -2686,7 +2748,6 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
 
     #[test]
     #[ignore = "slow: prepares a full town and opens the sound bank"]

@@ -171,8 +171,12 @@ fn three_recruits_follow_party_requests_and_the_magician_assists() {
                         let metrics = &server.host.fight().unit(p.unit).metrics;
                         eprintln!(
                             "{} at {:.2}s, damage {:.0}, healed {:.0}, taken {:.0}, abilities {:?}",
-                            p.name, server.host.time_s(), metrics.damage_done, metrics.healing_done,
-                            metrics.damage_taken, metrics.uses
+                            p.name,
+                            server.host.time_s(),
+                            metrics.damage_done,
+                            metrics.healing_done,
+                            metrics.damage_taken,
+                            metrics.uses
                         );
                     }
                     assert!(bots.iter().all(|b| b.world().players().count() == 4));

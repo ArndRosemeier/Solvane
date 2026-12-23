@@ -127,7 +127,6 @@ pub(super) fn page(
 mod tests {
     use super::*;
     use crate::{field_guide::BADGE_QUEST, host::Kit};
-    
 
     #[test]
     fn boro_has_priority_over_mili_and_points_back_to_rissa() {
@@ -146,7 +145,18 @@ mod tests {
         let target = contact(&kit);
         assert_eq!(target, Some("boro_rivet"));
         let people = [
-            MapPerson::live(&rules, &book, "boro_rivet", smithy, None, &kit, 1, target, false).unwrap(),
+            MapPerson::live(
+                &rules,
+                &book,
+                "boro_rivet",
+                smithy,
+                None,
+                &kit,
+                1,
+                target,
+                false,
+            )
+            .unwrap(),
             MapPerson::live(
                 &rules,
                 &book,
@@ -174,7 +184,18 @@ mod tests {
         assert!(close.x < -18. && rim.is_none());
         kit.quests.active.get_mut(BADGE_QUEST).unwrap().step = 1;
         assert_eq!(contact(&kit), Some("rissa_brass"));
-        let hand_in = MapPerson::live(rules, &book, "rissa_brass", market, None, &kit, 1, contact(&kit), false).unwrap();
+        let hand_in = MapPerson::live(
+            rules,
+            &book,
+            "rissa_brass",
+            market,
+            None,
+            &kit,
+            1,
+            contact(&kit),
+            false,
+        )
+        .unwrap();
         assert_eq!(hand_in.sign, Some(QuestMark::Return));
         kit.quests.active.clear();
         assert!(contact(&kit).is_none());

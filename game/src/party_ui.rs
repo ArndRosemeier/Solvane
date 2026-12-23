@@ -47,7 +47,13 @@ impl PartyUi {
         self.draft.is_some()
     }
 
-    pub fn draw(&mut self, frame: &Frame, skin: &UiSkin, in_party: bool, tracker: Option<Rect>) -> Option<Intent> {
+    pub fn draw(
+        &mut self,
+        frame: &Frame,
+        skin: &UiSkin,
+        in_party: bool,
+        tracker: Option<Rect>,
+    ) -> Option<Intent> {
         let editing = self.draft.is_some();
         if !editing && (self.lines.is_empty() || frame.time > self.until) {
             return None;
@@ -95,7 +101,13 @@ fn transcript(screen_width: f32, editing: bool, in_party: bool, tracker: Option<
     let width = (screen_width - 48.0).clamp(150.0, 460.0);
     let bottom = if editing { 664.0 } else { 718.0 };
     // Keep the entire group visible while typing, even at four seats.
-    let height = if editing && in_party { 104.0 } else if editing { 230.0 } else { 128.0 };
+    let height = if editing && in_party {
+        104.0
+    } else if editing {
+        230.0
+    } else {
+        128.0
+    };
     let mut rect = Rect::from_min_size(pos2(24.0, bottom - height), vec2(width, height));
     // Incoming messages sit beside the quest list. While typing, the
     // list is hidden and the conversation stays with the editor.

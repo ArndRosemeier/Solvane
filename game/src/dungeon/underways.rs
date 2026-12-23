@@ -445,14 +445,9 @@ fn silhouette() -> EngineResult<Mesh> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
 
     fn prototype() -> Warren {
-        Warren::load(
-            &solvane_base::repo::data().join("dungeons"),
-            "underways",
-        )
-        .unwrap()
+        Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap()
     }
 
     #[test]

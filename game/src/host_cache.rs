@@ -1,7 +1,9 @@
 //! Equipment and scripted finds share the existing world fixture latch.
 //! The host prepares contents once, before accepting any interaction.
 //! Players take from a cache like from a corpse: one thing or all that fits.
-use super::{interaction_distance, Action, Event, Host, Mechanism, Mechanisms, PlayerId, Pos, Refused};
+use super::{
+    interaction_distance, Action, Event, Host, Mechanism, Mechanisms, PlayerId, Pos, Refused,
+};
 use crate::host::{items::take_loot, named::camp_seed, spawner::camp_cell};
 use engine::glam::Vec3;
 use solvane_rules::inventory::Thing;
@@ -93,10 +95,12 @@ impl Host {
     pub fn emptied_cache_near(&self, who: PlayerId) -> Option<&str> {
         let feet = self.players.get(&who)?.feet;
         let reach = crate::host::LOOT_RANGE_M;
-        (self.mechanisms.near(feet, reach + Mechanism::HALF_DEPTH + 0.05))
-            .filter(|m| matches!(m.action, Action::Cache { .. }) && self.mechanism_open(&m.id))
-            .find(|m| interaction_distance(feet, m.handle(feet)) <= reach)
-            .map(|m| m.id.as_str())
+        (self
+            .mechanisms
+            .near(feet, reach + Mechanism::HALF_DEPTH + 0.05))
+        .filter(|m| matches!(m.action, Action::Cache { .. }) && self.mechanism_open(&m.id))
+        .find(|m| interaction_distance(feet, m.handle(feet)) <= reach)
+        .map(|m| m.id.as_str())
     }
 
     /// `who` takes from cache `id`: the thing at `index`, or everything that
@@ -206,7 +210,8 @@ impl Host {
                 if !*after_drain || self.sluice().revealed())
             })
             .filter(|m| {
-                (self.cache_pile(&m.id)).is_some_and(|left| left.iter().any(|(_, r)| r.gear().is_some()))
+                (self.cache_pile(&m.id))
+                    .is_some_and(|left| left.iter().any(|(_, r)| r.gear().is_some()))
             })
             .map(|m| Vec3::from(feet).distance_squared(Vec3::from(m.at)))
             .filter(|&d| d <= radius * radius)

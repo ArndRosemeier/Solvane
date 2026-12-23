@@ -630,9 +630,18 @@ impl Routes {
             let (streets, destination) = towns.street_route(feet, goal);
             if let Some(net) = streets {
                 self.detours.remove(&unit);
-                let next = streets::Journey::steer(&mut self.journeys, unit, net,
-                    Vec3::from_array(feet), Vec3::from_array(destination));
-                return if next.to_array() == goal { want } else { next.to_array() };
+                let next = streets::Journey::steer(
+                    &mut self.journeys,
+                    unit,
+                    net,
+                    Vec3::from_array(feet),
+                    Vec3::from_array(destination),
+                );
+                return if next.to_array() == goal {
+                    want
+                } else {
+                    next.to_array()
+                };
             }
             if destination != goal {
                 want = destination;
@@ -765,7 +774,9 @@ mod tests {
         assert!(!host.contains("map.path("));
         // The real host must receive town routes. The terrain grid can be
         // constructed inline or in a local binding.
-        let main: String = concat!(include_str!("main.rs"), include_str!("play_loop.rs")).split_whitespace().collect();
+        let main: String = concat!(include_str!("main.rs"), include_str!("play_loop.rs"))
+            .split_whitespace()
+            .collect();
         let (_, call) = main
             .split_once("host.set_walk_map(")
             .expect("install routes");
@@ -774,7 +785,10 @@ mod tests {
         // The central town and remote outposts prepare separate grids. The
         // intervening field must stay on the land map. See the coverage test
         // in towns/landmarks.rs for the actual grid boundaries.
-        let towns = include_str!("towns.rs").split("#[cfg(test)]\nmod tests").next().unwrap();
+        let towns = include_str!("towns.rs")
+            .split("#[cfg(test)]\nmod tests")
+            .next()
+            .unwrap();
         assert!(towns.contains(".prepare_cover(solids, floor)"));
         assert!(!towns.contains("WalkMap::town("));
         let landmarks = include_str!("towns/landmarks.rs");

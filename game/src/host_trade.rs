@@ -33,15 +33,31 @@ pub const TRADE_M: f32 = super::TALK_M + 1.5;
 /// What a player asks of a vendor (a quests.json person id).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum TradeOp {
-    Horse { vendor: String },
+    Horse {
+        vendor: String,
+    },
     /// Buy `count` of ware `ware` (its index on the table).
-    Buy { vendor: String, ware: u32, count: u32 },
+    Buy {
+        vendor: String,
+        ware: u32,
+        count: u32,
+    },
     /// Sell `count` of the stack at `from`.
-    Sell { vendor: String, from: Loc, count: u32 },
+    Sell {
+        vendor: String,
+        from: Loc,
+        count: u32,
+    },
     /// Buy back entry `index` of the player's buy-back list.
-    BuyBack { vendor: String, index: u32 },
+    BuyBack {
+        vendor: String,
+        index: u32,
+    },
     /// Mend one thing, or everything worn (`None`).
-    Repair { vendor: String, at: Option<Loc> },
+    Repair {
+        vendor: String,
+        at: Option<Loc>,
+    },
 }
 
 impl TradeOp {
@@ -186,19 +202,30 @@ impl Host {
         let standing = person.faction.as_deref().map(|f| self.standing_of(who, f));
         let m = self.rules.trade_mod(standing, &p.kit.race).ok_or_else(|| {
             let mut line = format!("{} will not trade with you", person.name);
-            if let Some(dealer) = book.people_of(&person.town).find(|p| p.independent_merchant()) {
+            if let Some(dealer) = book
+                .people_of(&person.town)
+                .find(|p| p.independent_merchant())
+            {
                 line.push_str(&format!(". Try {} at the market.", dealer.name));
             }
             line
         })?;
         let m = if p.kit.quests.market_friend(vendor) {
-            m.min(self.rules.price_mod("warmly", &p.kit.race).map_err(|e| e.0)?.unwrap_or(m))
+            m.min(
+                self.rules
+                    .price_mod("warmly", &p.kit.race)
+                    .map_err(|e| e.0)?
+                    .unwrap_or(m),
+            )
         } else {
             m
         };
         let standing = person.faction.as_deref().zip(standing).map(|(f, s)| {
             let tier = self.rules.tier_of(s);
-            let name = self.rules.faction(f).map_or(f.to_string(), |d| d.name.clone());
+            let name = self
+                .rules
+                .faction(f)
+                .map_or(f.to_string(), |d| d.name.clone());
             (tier.id.clone(), format!("{name} {}", tier.consider))
         });
         Ok(Counter {
@@ -212,12 +239,19 @@ impl Host {
     /// `vendor`'s table today (laid out the first time it is asked for each day).
     pub fn stall(&mut self, vendor: &str) -> Option<&Stall> {
         let day = self.trade_day();
-        let fresh = self.trading.stalls.get(vendor).is_some_and(|s| s.day == day);
+        let fresh = self
+            .trading
+            .stalls
+            .get(vendor)
+            .is_some_and(|s| s.day == day);
         if !fresh {
             let p = self.quests()?.person(vendor)?.clone();
             let trade = p.trade.as_deref()?;
             let market = if p.underways().is_some() {
-                Market { levels: [10, 14], capital: false }
+                Market {
+                    levels: [10, 14],
+                    capital: false,
+                }
             } else {
                 *self.trading.markets.get(&p.town)?
             };
@@ -286,11 +320,22 @@ impl Host {
                     return self.trade_refused(who, "No riding horse available".into());
                 };
                 if level < rules.world.mounts.from_level {
-                    return self.trade_refused(who, format!("Riding requires level {}", rules.world.mounts.from_level));
+                    return self.trade_refused(
+                        who,
+                        format!("Riding requires level {}", rules.world.mounts.from_level),
+                    );
                 }
-                (ItemOp::Pay(price), horse.name.clone(), After::Horse(horse.id.clone()))
+                (
+                    ItemOp::Pay(price),
+                    horse.name.clone(),
+                    After::Horse(horse.id.clone()),
+                )
             }
-            TradeOp::Buy { vendor, ware, count } => {
+            TradeOp::Buy {
+                vendor,
+                ware,
+                count,
+            } => {
                 let Some(stall) = self.stall(vendor) else {
                     return self.trade_refused(who, "There is nothing for sale".into());
                 };
@@ -397,7 +442,13 @@ impl Host {
         });
     }
 
-    fn finish_trade(&mut self, who: PlayerId, counter: &Counter, done: &solvane_rules::inventory::Done, after: After) -> (bool, Option<(u64, u32, u32)>) {
+    fn finish_trade(
+        &mut self,
+        who: PlayerId,
+        counter: &Counter,
+        done: &solvane_rules::inventory::Done,
+        after: After,
+    ) -> (bool, Option<(u64, u32, u32)>) {
         let rules = self.rules;
         let p = self.players.get_mut(&who).unwrap();
         let mut worn_changed = done.worn_changed;
@@ -453,8 +504,7 @@ mod tests {
     use super::*;
     use crate::intent::Intent;
     use solvane_rules::quests::QuestBook;
-    
-    
+
     use std::sync::Arc;
 
     use solvane_rules::test_rules as rules;
@@ -544,7 +594,10 @@ mod tests {
         );
         let paid = start - coin(&h, me);
         assert!(paid > 0, "buying costs coin");
-        let name = h.stall_now("odran_flint").unwrap().wares[0].thing.name().to_string();
+        let name = h.stall_now("odran_flint").unwrap().wares[0]
+            .thing
+            .name()
+            .to_string();
         assert_eq!(h.stall_now("odran_flint").unwrap().wares[0].left, Some(0));
         let at = (h.inventory(me).unwrap().cells().into_iter())
             .find(|(_, s)| s.is_some_and(|s| s.thing.name() == name))
@@ -570,7 +623,10 @@ mod tests {
             }),
         );
         let got = coin(&h, me) - before;
-        assert!(got > 0 && got < paid, "sold for less than it cost: {got} of {paid}");
+        assert!(
+            got > 0 && got < paid,
+            "sold for less than it cost: {got} of {paid}"
+        );
         assert_eq!(h.buyback(me).len(), 1);
         h.apply_intent(
             me,
@@ -584,7 +640,9 @@ mod tests {
         assert_eq!(h.stall_now("odran_flint").unwrap().wares.len(), wares);
         let ev: Vec<Event> = h.take_events().into_iter().map(|e| e.event).collect();
         assert_eq!(
-            ev.iter().filter(|e| matches!(e, Event::Traded { .. })).count(),
+            ev.iter()
+                .filter(|e| matches!(e, Event::Traded { .. }))
+                .count(),
             3
         );
         assert!(ev.iter().any(|e| matches!(e, Event::TradeRefused { .. })));
@@ -751,11 +809,26 @@ mod tests {
         let (mut h, me) = smithy();
         h.set_clock(3600.0);
         h.stall(vendor).unwrap();
-        h.apply_intent(me, Intent::Trade(TradeOp::Buy { vendor: vendor.into(), ware: 0, count: 1 }));
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::Buy {
+                vendor: vendor.into(),
+                ware: 0,
+                count: 1,
+            }),
+        );
         let snap = crate::host::Publisher::new().snapshot(&h, h.clock_s());
         let snap = serde_json::from_str(&serde_json::to_string(&snap).unwrap()).unwrap();
-        let mut copy =
-            Host::from_snapshot(rules(), crate::host::OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        let mut copy = Host::from_snapshot(
+            rules(),
+            crate::host::OpenGround,
+            "Downs",
+            vec![],
+            None,
+            &snap,
+            me,
+        )
+        .unwrap();
         copy.quest_book = h.quest_book.clone();
         copy.trading.markets = h.trading.markets.clone();
         assert_eq!(copy.stall(vendor).unwrap().wares[0].left, Some(0));

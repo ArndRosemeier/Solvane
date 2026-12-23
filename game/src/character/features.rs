@@ -63,7 +63,9 @@ pub fn chosen(face: &BTreeMap<String, f32>) -> Option<usize> {
 
 /// What of a face is worked into the head: a new mix needs a new dressing.
 pub fn stamp(face: &BTreeMap<String, f32>) -> String {
-    let mixed = face.range("feature.".to_string()..).take_while(|(k, _)| k.starts_with("feature."));
+    let mixed = face
+        .range("feature.".to_string()..)
+        .take_while(|(k, _)| k.starts_with("feature."));
     mixed.map(|(k, v)| format!("{}:{v:.2},", &k[8..])).collect()
 }
 
@@ -86,7 +88,10 @@ fn mix(data: &[u8], weights: &[f32; TRAITS]) -> Option<Vec<Vec3>> {
     for (t, &weight) in weights.iter().enumerate().filter(|(_, w)| **w != 0.0) {
         let part = &data[table + t * one..][..one];
         let k = weight * f32::from_le_bytes(part[..4].try_into().ok()?);
-        for (at, d) in data[16..table].chunks_exact(2).zip(part[4..].chunks_exact(6)) {
+        for (at, d) in data[16..table]
+            .chunks_exact(2)
+            .zip(part[4..].chunks_exact(6))
+        {
             let v = u16::from_le_bytes([at[0], at[1]]) as usize;
             // The body keeps its shape: the head's own rim is at rest there.
             if v < first {
@@ -136,14 +141,18 @@ impl Shift {
             near.entry(cell(p, CELL)).or_default().push((p, d));
             thin.entry(cell(p, 0.014)).or_insert((p, d));
         }
-        Shift { near, far: thin.into_values().collect() }
+        Shift {
+            near,
+            far: thin.into_values().collect(),
+        }
     }
 
     /// How a point on or about the head moves.
     pub fn at(&self, p: Vec3) -> Vec3 {
         let [x, y, z] = cell(p, CELL);
         let around = (0..27).filter_map(|i| {
-            self.near.get(&[x + i % 3 - 1, y + i / 3 % 3 - 1, z + i / 9 - 1])
+            self.near
+                .get(&[x + i % 3 - 1, y + i / 3 % 3 - 1, z + i / 9 - 1])
         });
         if let Some((d, _)) = blend(p, around.flatten()) {
             return d;
@@ -155,7 +164,12 @@ impl Shift {
 
     /// Takes a piece on the head along.
     pub fn carry(&self, mesh: &mut SkinMesh) {
-        let (lo, hi) = self.far.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), (p, _)| (a.min(*p), b.max(*p)));
+        let (lo, hi) = self
+            .far
+            .iter()
+            .fold((Vec3::MAX, Vec3::MIN), |(a, b), (p, _)| {
+                (a.min(*p), b.max(*p))
+            });
         let (lo, hi) = (lo - REACH, hi + REACH);
         let inside = |p: &Vec3| p.cmpge(lo).all() && p.cmple(hi).all();
         if mesh.positions.iter().any(inside) {
@@ -184,7 +198,11 @@ fn facing(positions: &[Vec3], weld: &[usize], indices: &[u32]) -> Vec<Vec3> {
 fn reshape(mesh: &mut SkinMesh, moves: &[Vec3]) {
     let mut first: HashMap<[i32; 3], usize> = HashMap::new();
     let weld: Vec<usize> = (mesh.positions.iter().enumerate())
-        .map(|(i, p)| *first.entry((*p * 1e5).round().as_ivec3().to_array()).or_insert(i))
+        .map(|(i, p)| {
+            *first
+                .entry((*p * 1e5).round().as_ivec3().to_array())
+                .or_insert(i)
+        })
         .collect();
     let before = facing(&mesh.positions, &weld, &mesh.indices);
     for (p, d) in mesh.positions.iter_mut().zip(moves) {
@@ -232,14 +250,25 @@ fn follow_lids(model: &mut AnimatedModel, before: &[Vec3], moves: &[Vec3]) {
     for (&v, d) in lid.vertices.iter().zip(&lid.positions) {
         rests[v as usize] = d.length_squared() < 1e-6;
     }
-    let still = Shift::new((0..before.len()).filter(|&i| rests[i]).map(|i| (before[i], moves[i])));
+    let still = Shift::new(
+        (0..before.len())
+            .filter(|&i| rests[i])
+            .map(|i| (before[i], moves[i])),
+    );
     let lashes = PARTS[4].1 - PARTS[0].1;
     for mesh in &mut model.meshes {
         let (from, own): (Vec<Vec3>, &[Vec3]) = match mesh.material.as_str() {
             "head" => (before.to_vec(), moves),
             "lashes" => {
                 let own = &moves[lashes..];
-                (mesh.positions.iter().zip(own).map(|(p, d)| *p - *d).collect(), own)
+                (
+                    mesh.positions
+                        .iter()
+                        .zip(own)
+                        .map(|(p, d)| *p - *d)
+                        .collect(),
+                    own,
+                )
             }
             _ => continue,
         };
@@ -262,20 +291,30 @@ pub(super) fn shape(
     base: &Base,
     face: &BTreeMap<String, f32>,
 ) -> EngineResult<Option<Shift>> {
-    let weights: [f32; TRAITS] =
-        std::array::from_fn(|i| face.get(&key(i)).copied().unwrap_or(0.0).clamp(-WHOLE, WHOLE));
+    let weights: [f32; TRAITS] = std::array::from_fn(|i| {
+        face.get(&key(i))
+            .copied()
+            .unwrap_or(0.0)
+            .clamp(-WHOLE, WHOLE)
+    });
     if weights.iter().all(|w| *w == 0.0) {
         return Ok(None);
     }
     let file = path(base);
     let data = std::fs::read(&file).map_err(|_| missing(&file, "a base's face shapes"))?;
-    let unfit = || EngineError::Model(format!(
-        "{} does not match character.glb: make it anew with Actors' mh-features.mjs",
-        file.display()
-    ));
+    let unfit = || {
+        EngineError::Model(format!(
+            "{} does not match character.glb: make it anew with Actors' mh-features.mjs",
+            file.display()
+        ))
+    };
     let moves = mix(&data, &weights).ok_or_else(unfit)?;
     let of = |start: usize, count: usize| &moves[start - PARTS[0].1..][..count];
-    let head = model.meshes.iter().find(|m| m.material == "head").ok_or_else(unfit)?;
+    let head = model
+        .meshes
+        .iter()
+        .find(|m| m.material == "head")
+        .ok_or_else(unfit)?;
     if head.positions.len() != PARTS[0].2 {
         return Err(unfit());
     }
@@ -338,7 +377,10 @@ mod tests {
         assert!((moves[5] + Vec3::Y * 2e-3).length() < 1e-7);
         assert_eq!(moves[3], Vec3::ZERO);
         let whole = file();
-        assert!(mix(&whole[..whole.len() - 1], &weights).is_none(), "cut short");
+        assert!(
+            mix(&whole[..whole.len() - 1], &weights).is_none(),
+            "cut short"
+        );
         assert!(mix(b"FEA2", &weights).is_none());
     }
 
@@ -353,18 +395,27 @@ mod tests {
         }
         roll(&mut face, &mut Rng::raw(3));
         assert_eq!(chosen(&face), None);
-        assert_eq!(face.keys().filter(|k| k.starts_with("feature.")).count(), TRAITS);
+        assert_eq!(
+            face.keys().filter(|k| k.starts_with("feature.")).count(),
+            TRAITS
+        );
         assert!(face.iter().all(|(_, w)| w.abs() <= MOST));
         choose(&mut face, None);
-        assert_eq!(face, BTreeMap::from([("jaw.width".to_string(), 0.4)]), "the sliders stay");
+        assert_eq!(
+            face,
+            BTreeMap::from([("jaw.width".to_string(), 0.4)]),
+            "the sliders stay"
+        );
     }
 
     #[test]
     fn what_sits_on_the_head_goes_along_and_what_hangs_far_off_stays() {
         // A plate of skin that moved 5 mm up on its right half.
-        let plate = (0..40).flat_map(|x| (0..40).map(move |z| Vec3::new(x as f32, 0.0, z as f32) * 0.004));
+        let plate =
+            (0..40).flat_map(|x| (0..40).map(move |z| Vec3::new(x as f32, 0.0, z as f32) * 0.004));
         let shift = Shift::new(plate.map(|p| (p, Vec3::Y * if p.x > 0.08 { 0.005 } else { 0.0 })));
-        let near = |p: Vec3, up: f32| assert!((shift.at(p).y - up).abs() < 4e-4, "{p}: {}", shift.at(p));
+        let near =
+            |p: Vec3, up: f32| assert!((shift.at(p).y - up).abs() < 4e-4, "{p}: {}", shift.at(p));
         near(Vec3::new(0.12, 0.002, 0.08), 0.005);
         near(Vec3::new(0.02, 0.002, 0.08), 0.0);
         near(Vec3::new(0.12, 0.015, 0.08), 0.005);
@@ -385,7 +436,11 @@ mod tests {
                     let shift = shape(&mut model, base, &face).unwrap().expect("a new face");
                     let head = model.meshes.iter().find(|m| m.material == "head").unwrap();
                     assert!(head.positions.iter().all(|p| p.is_finite()));
-                    assert!(shift.far.iter().all(|(_, d)| d.length() < 0.04), "{}", base.dir.display());
+                    assert!(
+                        shift.far.iter().all(|(_, d)| d.length() < 0.04),
+                        "{}",
+                        base.dir.display()
+                    );
                     head.positions.to_vec()
                 })
                 .collect();
@@ -395,9 +450,19 @@ mod tests {
                     let n = a.len() as f32;
                     // The place of the whole head does not make a face.
                     let away = a.iter().zip(b).map(|(a, b)| *a - *b).sum::<Vec3>() / n;
-                    let off = a.iter().zip(b).map(|(a, b)| (*a - *b - away).length_squared()).sum::<f32>() / n;
+                    let off = a
+                        .iter()
+                        .zip(b)
+                        .map(|(a, b)| (*a - *b - away).length_squared())
+                        .sum::<f32>()
+                        / n;
                     // Before the features it was 1.2 mm.
-                    assert!(off.sqrt() > 0.0025 * size, "{}: {} mm", base.dir.display(), off.sqrt() * 1e3);
+                    assert!(
+                        off.sqrt() > 0.0025 * size,
+                        "{}: {} mm",
+                        base.dir.display(),
+                        off.sqrt() * 1e3
+                    );
                 }
             }
         }

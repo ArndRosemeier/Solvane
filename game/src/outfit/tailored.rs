@@ -69,6 +69,9 @@ struct Mean {
     dye: f32,
     #[serde(default)]
     trim: f32,
+    /// The gilding of higher tiers (`Wear::ornate`).
+    #[serde(default)]
+    ornament: f32,
 }
 
 /// How the mesh of a long garment that hangs from the belt is named.
@@ -157,7 +160,11 @@ impl Carrier {
             let ear = |i: usize| material == "head" && on_ear(from[i]);
             // Headwear lies on the skull. Carried by an elf's ears it had wings.
             add_pairs(&mut pairs, &from, &out, mesh, |i| !ear(i));
-            ears.extend((0..from.len()).filter(|&i| ear(i)).map(|i| (i as u32, from[i], out[i])));
+            ears.extend(
+                (0..from.len())
+                    .filter(|&i| ear(i))
+                    .map(|i| (i as u32, from[i], out[i])),
+            );
         }
         let mut cells: HashMap<IVec3, Vec<u32>> = HashMap::new();
         for (i, p) in pairs.iter().enumerate() {
@@ -434,7 +441,12 @@ fn add_pairs(
 fn mirror(mesh: &mut SkinMesh) {
     let n = mesh.positions.len() as u32;
     let flip = |v: &Vec3| Vec3::new(-v.x, v.y, v.z);
-    let twin = |list: &[Vec3]| list.iter().copied().chain(list.iter().map(flip)).collect::<Vec<_>>();
+    let twin = |list: &[Vec3]| {
+        list.iter()
+            .copied()
+            .chain(list.iter().map(flip))
+            .collect::<Vec<_>>()
+    };
     mesh.positions = twin(&mesh.positions).into();
     mesh.normals = twin(&mesh.normals).into();
     let faces: Vec<u32> = mesh
@@ -442,15 +454,28 @@ fn mirror(mesh: &mut SkinMesh) {
         .chunks_exact(3)
         .flat_map(|t| [t[0] + n, t[2] + n, t[1] + n])
         .collect();
-    mesh.indices = mesh.indices.iter().copied().chain(faces).collect::<Vec<_>>().into();
+    mesh.indices = mesh
+        .indices
+        .iter()
+        .copied()
+        .chain(faces)
+        .collect::<Vec<_>>()
+        .into();
     mesh.uvs = mesh.uvs.repeat(2).into();
     mesh.colors = mesh.colors.repeat(2).into();
 }
 
 impl Dyes {
     /// Colours what of `mesh` takes a dye: its own light and dark in the new
-    /// colour. Buckles, lining and lacing stay as they are.
-    pub(super) fn apply(&self, mesh: &mut SkinMesh, dye: Option<Srgb>, trim: Option<Srgb>) {
+    /// colour. Buckles, lining and lacing stay as they are. An `ornate` piece
+    /// shows its borders and emblems in the trim's colour.
+    pub(super) fn apply(
+        &self,
+        mesh: &mut SkinMesh,
+        dye: Option<Srgb>,
+        trim: Option<Srgb>,
+        ornate: bool,
+    ) {
         let Some(map) = mesh.albedo.as_mut() else {
             return;
         };
@@ -458,20 +483,32 @@ impl Dyes {
             return;
         }
         let linear: [f32; 256] = std::array::from_fn(|i| srgb::to_linear(i as f32 / 255.0));
-        let wanted = [(dye, self.mean.dye), (trim.or(dye), self.mean.trim)]
-            .map(|(c, mean)| c.filter(|_| mean > 0.0).map(|c| Vec3::from(c.linear()) / mean));
+        let wanted = [
+            (dye, self.mean.dye, self.strength),
+            (trim.or(dye), self.mean.trim, self.strength),
+            (trim.filter(|_| ornate), self.mean.ornament, 1.0),
+        ]
+        .map(|(c, mean, strength)| {
+            c.filter(|_| mean > 0.0)
+                .map(|c| (Vec3::from(c.linear()) / mean, strength))
+        });
         let mut texels = map.rgba.texels().into_owned();
         let (mw, mh) = self.mask.dimensions();
         for (i, p) in texels.chunks_exact_mut(4).enumerate() {
             let (x, y) = (i as u32 % map.width, i as u32 / map.width);
             let m = self.mask.get_pixel(x * mw / map.width, y * mh / map.height);
-            let own = Vec3::new(linear[p[0] as usize], linear[p[1] as usize], linear[p[2] as usize]);
+            let own = Vec3::new(
+                linear[p[0] as usize],
+                linear[p[1] as usize],
+                linear[p[2] as usize],
+            );
             let light = super::luminance(own);
             let mut c = own;
             for (k, colour) in wanted.iter().enumerate() {
-                if let Some(colour) = colour {
-                    let share = m.0[k] as f32 / 255.0 * self.strength;
-                    c += (*colour * light - own) * share;
+                if let Some((colour, strength)) = colour {
+                    // From `c`, not `own`: the ornament lies over the dyes.
+                    let share = m.0[k] as f32 / 255.0 * strength;
+                    c = c.lerp(*colour * light, share);
                 }
             }
             for (p, c) in p.iter_mut().zip(c.to_array()) {
@@ -493,7 +530,10 @@ mod tests {
     fn dyes(mask: [u8; 3], strength: f32) -> Dyes {
         Dyes {
             mask: Arc::new(image::RgbImage::from_pixel(1, 1, image::Rgb(mask))),
-            mean: Mean { dye: 0.2, trim: 0.2 },
+            mean: Mean {
+                dye: 0.2,
+                trim: 0.2,
+            },
             strength,
             swing: false,
             strap: false,
@@ -504,7 +544,12 @@ mod tests {
     fn cloth(texel: u8) -> SkinMesh {
         SkinMesh {
             material: "tunic".into(),
-            positions: vec![Vec3::new(0.1, 1.0, 0.2), Vec3::new(0.2, 1.0, 0.2), Vec3::new(0.1, 1.2, 0.2)].into(),
+            positions: vec![
+                Vec3::new(0.1, 1.0, 0.2),
+                Vec3::new(0.2, 1.0, 0.2),
+                Vec3::new(0.1, 1.2, 0.2),
+            ]
+            .into(),
             normals: vec![Vec3::Z; 3].into(),
             indices: vec![0, 1, 2].into(),
             colors: vec![].into(),
@@ -540,9 +585,15 @@ mod tests {
         };
         // As bright as the mean of what takes the dye: the dye itself.
         let main = worn([255, 0, 0], red, blue);
-        assert!(main[0].abs_diff(200) < 4 && main[2].abs_diff(30) < 4, "{main:?}");
+        assert!(
+            main[0].abs_diff(200) < 4 && main[2].abs_diff(30) < 4,
+            "{main:?}"
+        );
         let edge = worn([0, 255, 0], red, blue);
-        assert!(edge[2].abs_diff(200) < 4 && edge[0].abs_diff(30) < 4, "{edge:?}");
+        assert!(
+            edge[2].abs_diff(200) < 4 && edge[0].abs_diff(30) < 4,
+            "{edge:?}"
+        );
         assert_eq!(worn([0, 0, 0], red, blue), [grey, grey, grey, 255]);
         assert_eq!(worn([255, 0, 0], None, None), [grey, grey, grey, 255]);
         // One colour alone dyes the trim as well.
@@ -565,7 +616,10 @@ mod tests {
         let dir = Path::new("peoples/orc-f/garments");
         let tunic = Wear::plain("tailored/tunic".into(), None);
         assert!(matches!(house(&tunic, dir), Ok((Some(_), Some(_)))));
-        assert_eq!(house(&tunic, Path::new("metahuman/garments")).unwrap(), (None, None));
+        assert_eq!(
+            house(&tunic, Path::new("metahuman/garments")).unwrap(),
+            (None, None)
+        );
         let hose = Wear::plain("tailored/hose".into(), None);
         assert_eq!(house(&hose, dir).unwrap(), (None, None));
         let dyed = Wear::plain("tailored/tunic".into(), Some(Srgb([1, 2, 3])));
@@ -579,16 +633,26 @@ mod tests {
     fn a_garment_carried_to_its_own_body_stays_where_it_was() {
         let bases = crate::character::Base::all(solvane_base::repo::game()).unwrap();
         let metahuman = crate::bodies::metahumans(solvane_base::repo::game());
-        let file = crate::character::load_model(files(&metahuman, "tailored/hauberk")[0].clone(), &metahuman).unwrap();
+        let file = crate::character::load_model(
+            files(&metahuman, "tailored/hauberk")[0].clone(),
+            &metahuman,
+        )
+        .unwrap();
         let made = &file.meshes[0].positions;
         let on = |base: &str| {
             let body = bases[base].model().unwrap();
             let carrier = Carrier::new(&metahuman, &body).unwrap();
-            let worn = carrier.garment(&metahuman, "tailored/hauberk", &body, false).unwrap();
+            let worn = carrier
+                .garment(&metahuman, "tailored/hauberk", &body, false)
+                .unwrap();
             worn.model.meshes[0].positions.clone()
         };
         let own = on("human-m");
-        let off = made.iter().zip(own.iter()).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+        let off = made
+            .iter()
+            .zip(own.iter())
+            .map(|(a, b)| a.distance(*b))
+            .fold(0.0, f32::max);
         assert!(off < 0.002, "{off} m off on the body it was made on");
         let high = |p: &[Vec3]| p.iter().map(|p| p.y).fold(0.0, f32::max);
         assert!(high(&on("goblin-m")) < 0.8 * high(&own));

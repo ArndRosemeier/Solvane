@@ -17,11 +17,11 @@
 
 use crate::dojo::Dojo;
 use crate::options::{self, Action, Keys};
-use engine::Input;
 use crate::spell_card::{details, PetInfo};
 use crate::spell_text::AbilityDetails;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::ui_skin::{ButtonKind, Glyph, SkinUi, Window};
+use engine::Input;
 use solvane_rules::Rules;
 use std::collections::{BTreeSet, VecDeque};
 
@@ -83,7 +83,9 @@ impl Comparison {
         let next = !self.proposed.unwrap_or(false);
         let label = if next { "Try proposed" } else { "Try current" };
         if self.proposed.is_none()
-            || ui.button("compare", button, label, ButtonKind::Normal, true).clicked
+            || ui
+                .button("compare", button, label, ButtonKind::Normal, true)
+                .clicked
         {
             match d.preview(
                 if next { &self.draft } else { &self.old },
@@ -122,7 +124,13 @@ impl Comparison {
 impl AbilityDialog {
     pub fn preview(&mut self, id: String, old: Vec<String>, draft: Vec<String>) {
         self.request(id.clone());
-        self.comparison = Some(Comparison { id, old, draft, proposed: None, error: None });
+        self.comparison = Some(Comparison {
+            id,
+            old,
+            draft,
+            proposed: None,
+            error: None,
+        });
     }
 
     /// Show `id` (after those already waiting); a second request for the
@@ -196,7 +204,11 @@ impl AbilityDialog {
 
     /// The ability shown closed: the next one comes (as "Next" does).
     pub fn close_current(&mut self) {
-        if self.comparison.as_ref().is_some_and(|c| Some(c.id.as_str()) == self.showing()) {
+        if self
+            .comparison
+            .as_ref()
+            .is_some_and(|c| Some(c.id.as_str()) == self.showing())
+        {
             self.comparison = None;
         }
         self.shown = None;
@@ -318,7 +330,11 @@ impl AbilityDialog {
         let practicing = dojo.practicing();
         let feedback = practice_feedback(dojo, keys);
         let waiting = !practicing && !self.queue.is_empty();
-        let width = if waiting { pane.width() - 390. } else { pane.width() };
+        let width = if waiting {
+            pane.width() - 390.
+        } else {
+            pane.width()
+        };
         ui.paragraph(
             pos2(pane.min.x, pane.max.y + 12.),
             width.max(80.),
@@ -381,14 +397,22 @@ fn practice_feedback(dojo: &mut Dojo, keys: &Keys) -> Option<String> {
     let host = d.host();
     let unit = host.player(d.tester())?.unit;
     let me = host.fight().unit(unit);
-    let mut pools: Vec<_> = me.sheet().pools.iter().map(|p| {
-        let name = crate::augment_ui::resource_name(p.resource);
-        let current = me.pool(p.resource);
-        let limit = host.fight().pool_limit(unit, p.resource);
-        format!("{name} {current:.0}/{limit:.0}")
-    }).collect();
+    let mut pools: Vec<_> = me
+        .sheet()
+        .pools
+        .iter()
+        .map(|p| {
+            let name = crate::augment_ui::resource_name(p.resource);
+            let current = me.pool(p.resource);
+            let limit = host.fight().pool_limit(unit, p.resource);
+            format!("{name} {current:.0}/{limit:.0}")
+        })
+        .collect();
     if d.cast().foes.len() > 1 {
-        pools.push(format!("[{}] Switch target", keys.get(Action::NextTarget).as_str()));
+        pools.push(format!(
+            "[{}] Switch target",
+            keys.get(Action::NextTarget).as_str()
+        ));
     }
     Some(format!("{note}\n{}", pools.join("   ")))
 }
@@ -407,7 +431,9 @@ fn practice_controls(
     bar: &[Option<String>],
     comparing: bool,
 ) {
-    let Some(drill) = dojo.drill().filter(|d| d.can_practice()) else { return };
+    let Some(drill) = dojo.drill().filter(|d| d.can_practice()) else {
+        return;
+    };
     let row = pane.shrink(10.);
     let button = |id, x, width, text: &str, kind| {
         let rect = Rect::from_min_size(pos2(x, row.bottom() - 40.), vec2(width, 40.));
@@ -416,10 +442,22 @@ fn practice_controls(
     if !drill.practicing() {
         if !comparing
             && drill.offered_trial().is_some()
-            && button("challenge", row.right() - 295., 155., "Challenge", ButtonKind::Normal)
+            && button(
+                "challenge",
+                row.right() - 295.,
+                155.,
+                "Challenge",
+                ButtonKind::Normal,
+            )
         {
             drill.challenge();
-        } else if button("take", row.right() - 132., 132., "Try it", ButtonKind::Primary) {
+        } else if button(
+            "take",
+            row.right() - 132.,
+            132.,
+            "Try it",
+            ButtonKind::Primary,
+        ) {
             drill.restart(true);
         }
         return;
@@ -470,11 +508,23 @@ fn practice_controls(
                 clicked = Some(Intent::UseAbility(ab.id.clone()));
             }
         }
-        if button("watch", row.right() - 106., 106., "Watch", ButtonKind::Normal) {
+        if button(
+            "watch",
+            row.right() - 106.,
+            106.,
+            "Watch",
+            ButtonKind::Normal,
+        ) {
             drill.restart(false);
             return;
         }
-        if button("reset", row.right() - 220., 106., "Reset", ButtonKind::Normal) {
+        if button(
+            "reset",
+            row.right() - 220.,
+            106.,
+            "Reset",
+            ButtonKind::Normal,
+        ) {
             drill.reset_attempt();
             return;
         }
@@ -493,7 +543,13 @@ fn practice_controls(
             return;
         }
         if trial.finish == TrialFinish::Separate
-            && button("switch", row.left(), width, "Switch target", ButtonKind::Normal)
+            && button(
+                "switch",
+                row.left(),
+                width,
+                "Switch target",
+                ButtonKind::Normal,
+            )
         {
             clicked = Some(Intent::TabTarget);
         } else if trial.finish == TrialFinish::PetLead
@@ -519,16 +575,35 @@ fn practice_controls(
         Some(k) => format!("[{k}]  {}", shown.details.name),
         None => shown.details.name.clone(),
     };
-    if button("watch", row.right() - 106., 106., "Watch", ButtonKind::Normal) {
+    if button(
+        "watch",
+        row.right() - 106.,
+        106.,
+        "Watch",
+        ButtonKind::Normal,
+    ) {
         drill.restart(false);
-    } else if button("reset", row.right() - 220., 106., "Reset", ButtonKind::Normal) {
+    } else if button(
+        "reset",
+        row.right() - 220.,
+        106.,
+        "Reset",
+        ButtonKind::Normal,
+    ) {
         drill.restart(true);
-    } else if button("use", row.left(), row.width() - 228., &label, ButtonKind::Primary) {
+    } else if button(
+        "use",
+        row.left(),
+        row.width() - 228.,
+        &label,
+        ButtonKind::Primary,
+    ) {
         drill.practice_input(crate::intent::Intent::UseAbility(shown.id.clone()));
     } else {
         let h = drill.host();
-        let auto =
-            h.player(drill.tester()).is_some_and(|p| h.fight().unit(p.unit).auto_attacking());
+        let auto = h
+            .player(drill.tester())
+            .is_some_and(|p| h.fight().unit(p.unit).auto_attacking());
         for intent in options::combat_intents(input, false, bar, auto, keys).0 {
             drill.practice_input(intent);
         }

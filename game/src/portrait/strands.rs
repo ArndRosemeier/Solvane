@@ -18,9 +18,15 @@ fn maps() -> &'static Strands {
     static MAPS: OnceLock<Strands> = OnceLock::new();
     MAPS.get_or_init(|| {
         let read = |png: &[u8]| {
-            let picture = image::load_from_memory(png).expect("a strand map").into_rgba8();
+            let picture = image::load_from_memory(png)
+                .expect("a strand map")
+                .into_rgba8();
             let (width, height) = picture.dimensions();
-            AlbedoMap { width, height, rgba: picture.into_raw().into() }
+            AlbedoMap {
+                width,
+                height,
+                rgba: picture.into_raw().into(),
+            }
         };
         Strands {
             lock: read(include_bytes!("../../../assets/hair/lock.png")),
@@ -74,7 +80,11 @@ fn rank_strands(map: &mut AlbedoMap) {
 fn thin_edges(mesh: &mut SkinMesh, rim: [f32; 3]) {
     let mut first: HashMap<[i32; 3], u32> = HashMap::new();
     let weld: Vec<u32> = (mesh.positions.iter().enumerate())
-        .map(|(i, p)| *first.entry((*p * 1e5).round().as_ivec3().to_array()).or_insert(i as u32))
+        .map(|(i, p)| {
+            *first
+                .entry((*p * 1e5).round().as_ivec3().to_array())
+                .or_insert(i as u32)
+        })
         .collect();
     let mut edges: BTreeMap<(u32, u32), u32> = BTreeMap::new();
     for t in mesh.indices.chunks_exact(3) {
@@ -138,7 +148,8 @@ mod tests {
             let (x, y) = ((q % 8) as f32, (q / 8) as f32);
             let n = mesh.positions.len() as u32;
             let corners = [(0., 0.), (1., 0.), (1., 1.), (0., 1.)];
-            mesh.positions.extend(corners.map(|(a, b)| Vec3::new(x + a, y + b, 0.0) * 0.01));
+            mesh.positions
+                .extend(corners.map(|(a, b)| Vec3::new(x + a, y + b, 0.0) * 0.01));
             mesh.colors.extend([engine::glam::Vec4::ONE; 4]);
             mesh.indices.extend([0, 1, 2, 0, 2, 3].map(|i| n + i));
         }
@@ -153,7 +164,11 @@ mod tests {
 
     #[test]
     fn only_the_shared_hair_takes_the_strand_maps() {
-        let plain = || AlbedoMap { width: 2, height: 1, rgba: vec![9, 9, 9, 255, 250, 250, 250, 255].into() };
+        let plain = || AlbedoMap {
+            width: 2,
+            height: 1,
+            rgba: vec![9, 9, 9, 255, 250, 250, 250, 255].into(),
+        };
         let piece = |material: &str| {
             let mut mesh = blank(material, Some(plain()));
             mesh.maps.orm = Some(plain());
@@ -163,6 +178,9 @@ mod tests {
         assert_eq!(piece("hair").width, maps().lock.width);
         assert_eq!(piece("leaves").rgba[..], plain().rgba[..]);
         let beard = piece("beard");
-        assert!(beard.rgba[3] < beard.rgba[7], "the dark between strands goes first");
+        assert!(
+            beard.rgba[3] < beard.rgba[7],
+            "the dark between strands goes first"
+        );
     }
 }

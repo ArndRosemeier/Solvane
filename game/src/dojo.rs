@@ -20,6 +20,7 @@ use crate::ability_dialog::Mark;
 use crate::ability_sweep::drill::Drill;
 use crate::bodies::CreatureModels;
 use crate::clips::ClipBook;
+use crate::dojo_room::{Piece, LANTERNS, LANTERN_Y};
 use crate::fx::{Blows, Bodies, Body, SpellFx, Stage};
 use crate::host::{Avatar, Event, Stamped};
 use crate::intent::PlayerId;
@@ -28,13 +29,12 @@ use crate::pet_bodies::Pets;
 use crate::remote::{BodyCopy, Others};
 use crate::rifts::Rifts;
 use engine::egui::{pos2, Color32};
+use engine::parallel::Job;
 use engine::prelude::*;
 use solvane_rules::fight::{Cause, FightEvent};
 use solvane_rules::{Rules, UnitId};
 use std::collections::BTreeMap;
 use std::path::Path;
-use crate::dojo_room::{Piece, LANTERNS, LANTERN_Y};
-use engine::parallel::Job;
 
 /// The bench's origin: the copy's first place, facing +Z. High above the
 /// world, so nothing of the land's comes near it (names over heads fade
@@ -186,7 +186,8 @@ impl Dojo {
     pub fn hide(&mut self, world: &mut World, rules: &'static Rules) -> EngineResult<()> {
         if let Some(run) = &self.run {
             let host = run.drill.host();
-            self.others.update_shown(world, rules, host, &|_| false, 0.0)?;
+            self.others
+                .update_shown(world, rules, host, &|_| false, 0.0)?;
         }
         self.end_run(world);
         world.set_screen_view(None)
@@ -241,7 +242,9 @@ impl Dojo {
             run.dummies.retain(|unit, dummy| {
                 let keep = cast.foes.contains(unit) || cast.friends.contains(unit);
                 if !keep {
-                    if let Some(sash) = dummy.sash { world.despawn(sash); }
+                    if let Some(sash) = dummy.sash {
+                        world.despawn(sash);
+                    }
                     world.despawn(dummy.entity);
                 }
                 keep
@@ -251,7 +254,18 @@ impl Dojo {
         run.now += dt;
         let was = world.spawning_in();
         world.in_space(space)?;
-        let drawn = draw_run(world, rules, models, run, &mut self.others, &mut self.pets, fx, &mut self.rifts, events, dt);
+        let drawn = draw_run(
+            world,
+            rules,
+            models,
+            run,
+            &mut self.others,
+            &mut self.pets,
+            fx,
+            &mut self.rifts,
+            events,
+            dt,
+        );
         world.in_space(was)?;
         drawn?;
         aim(run, dt);
@@ -290,10 +304,12 @@ impl Dojo {
             }
             for (x, z) in LANTERNS {
                 let p = at + Vec3::new(x, LANTERN_Y, z);
-                self.lamps.push(world.add_lamp(Lamp::point(p, rgb(255, 176, 104), 6.0, 10.0))?);
+                self.lamps
+                    .push(world.add_lamp(Lamp::point(p, rgb(255, 176, 104), 6.0, 10.0))?);
             }
             let door = at + Vec3::new(0.0, 2.2, 15.0);
-            self.lamps.push(world.add_lamp(Lamp::point(door, rgb(236, 244, 255), 9.0, 10.0))?);
+            self.lamps
+                .push(world.add_lamp(Lamp::point(door, rgb(236, 244, 255), 9.0, 10.0))?);
             Ok(())
         })();
         world.in_space(was)?;
@@ -337,21 +353,48 @@ fn draw_run(
     pets.add_to(&mut bodies, &mut swing, models);
     for (u, e, h) in others.units() {
         let alive = host.fight().unit(u).alive();
-        bodies.units.insert(u, Body { entity: e, alive, height_m: h });
+        bodies.units.insert(
+            u,
+            Body {
+                entity: e,
+                alive,
+                height_m: h,
+            },
+        );
     }
     let dummy_m = models.models[DUMMY_MODEL].height_m;
     for (u, d) in &run.dummies {
-        bodies.units.insert(*u, Body { entity: d.entity, alive: d.alive, height_m: dummy_m });
+        bodies.units.insert(
+            *u,
+            Body {
+                entity: d.entity,
+                alive: d.alive,
+                height_m: dummy_m,
+            },
+        );
         swing.insert(*u, models.models[DUMMY_MODEL].hit_s);
     }
     let stamped = events
         .into_iter()
         .map(|event| {
             run.tick += 1;
-            Stamped { tick: run.tick, event }
+            Stamped {
+                tick: run.tick,
+                event,
+            }
         })
         .collect();
-    run.stage.push(stamped, run.now, &Blows { host, fx, rifts, bodies: &bodies, swing });
+    run.stage.push(
+        stamped,
+        run.now,
+        &Blows {
+            host,
+            fx,
+            rifts,
+            bodies: &bodies,
+            swing,
+        },
+    );
     for e in run.stage.due(run.now) {
         let Event::Fight(fe) = &e else { continue };
         fx.on_event(world, fe, &bodies, host.fight(), rifts, run.now);
@@ -372,7 +415,12 @@ fn landed(
     fe: &FightEvent,
 ) -> EngineResult<()> {
     match fe {
-        FightEvent::Hit { target, amount, cause, .. } if *amount > 0.0 => {
+        FightEvent::Hit {
+            target,
+            amount,
+            cause,
+            ..
+        } if *amount > 0.0 => {
             if let Some(d) = dummies.get(target) {
                 world.anim_trigger(d.entity, "attack")?;
             }
@@ -380,7 +428,12 @@ fn landed(
                 Cause::Swing => Color32::from_rgb(255, 236, 210),
                 _ => Color32::from_rgb(255, 190, 90),
             };
-            numbers.push(Number { unit: *target, text: format!("{:.0}", amount), color, age: 0.0 });
+            numbers.push(Number {
+                unit: *target,
+                text: format!("{:.0}", amount),
+                color,
+                age: 0.0,
+            });
         }
         FightEvent::Healed { target, amount, .. } if *amount > 0.0 => {
             numbers.push(Number {
@@ -410,7 +463,9 @@ fn sync_dummies(world: &mut World, models: &CreatureModels, run: &mut Run) -> En
         let [x, _, z] = unit.pos();
         // Friends face the copy; foes stand as the drill turned them.
         let yaw = 180.0;
-        let place = Place::new(x, DOJO_AT[1], z).with_yaw_deg(yaw).with_scale(cm.scale);
+        let place = Place::new(x, DOJO_AT[1], z)
+            .with_yaw_deg(yaw)
+            .with_scale(cm.scale);
         let d = match run.dummies.entry(u) {
             std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
             std::collections::btree_map::Entry::Vacant(e) => {
@@ -418,12 +473,21 @@ fn sync_dummies(world: &mut World, models: &CreatureModels, run: &mut Run) -> En
                 world.set_anim_graph(entity, models.graph(DUMMY_MODEL))?;
                 let sash = if friend {
                     let s = world.spawn(sash_mesh()?);
-                    world.attach_to_bone(s, entity, "post", Place::new(0.0, 0.47, 0.0).with_roll_deg(12.0))?;
+                    world.attach_to_bone(
+                        s,
+                        entity,
+                        "post",
+                        Place::new(0.0, 0.47, 0.0).with_roll_deg(12.0),
+                    )?;
                     Some(s)
                 } else {
                     None
                 };
-                e.insert(Dummy { entity, sash, alive: true })
+                e.insert(Dummy {
+                    entity,
+                    sash,
+                    alive: true,
+                })
             }
         };
         world.set_place(d.entity, place)?;
@@ -441,7 +505,9 @@ fn sync_dummies(world: &mut World, models: &CreatureModels, run: &mut Run) -> En
 fn aim(run: &mut Run, dt: f32) {
     let host = run.drill.host();
     let fight = host.fight();
-    let Some(me) = host.player(run.drill.tester()) else { return };
+    let Some(me) = host.player(run.drill.tester()) else {
+        return;
+    };
     let feet = Vec3::from_array(me.feet);
     let cast = run.drill.cast();
     let others: Vec<Vec3> = (cast.foes.iter().chain(&cast.friends))
@@ -488,7 +554,11 @@ fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f
     let host = run.drill.host();
     let fight = host.fight();
     let head = |u: UnitId| -> Option<Vec3> {
-        let e = run.dummies.get(&u).map(|d| (d.entity, 2.05)).or_else(|| others.body_of(u))?;
+        let e = run
+            .dummies
+            .get(&u)
+            .map(|d| (d.entity, 2.05))
+            .or_else(|| others.body_of(u))?;
         let at = world.world_transform(e.0).ok()?.w_axis.truncate();
         Some(at + Vec3::Y * (e.1 + 0.15))
     };
@@ -496,14 +566,22 @@ fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f
     let cast = run.drill.cast();
     let me = host.player(run.drill.tester()).map(|p| p.unit);
     let pet = me.and_then(|m| fight.pet_of(m));
-    for u in cast.foes.iter().chain(&cast.friends).chain(me.iter()).chain(pet.iter()) {
+    for u in cast
+        .foes
+        .iter()
+        .chain(&cast.friends)
+        .chain(me.iter())
+        .chain(pet.iter())
+    {
         let at = if Some(*u) == pet {
             let p = Vec3::from_array(fight.unit(*u).pos());
             pets.model(*u).map(|_| p + Vec3::Y * 1.8)
         } else {
             head(*u)
         };
-        let Some(p) = at.and_then(|a| world.screen_view_point(a, w, h)) else { continue };
+        let Some(p) = at.and_then(|a| world.screen_view_point(a, w, h)) else {
+            continue;
+        };
         let max = fight.max_hp(*u).max(1.0);
         let unit = fight.unit(*u);
         let color = if cast.foes.contains(u) {
@@ -511,7 +589,8 @@ fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f
         } else {
             Color32::from_rgb(170, 215, 255)
         };
-        let asleep = unit.statuses(fight.time())
+        let asleep = unit
+            .statuses(fight.time())
             .find(|(s, _, _, _)| s.cc == Some(solvane_rules::data::Cc::Mez));
         out.push(Mark {
             at: pos2(p.x, p.y),
@@ -522,7 +601,9 @@ fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f
                 let selected = me.is_some_and(|m| fight.unit(m).target() == Some(*u));
                 let prefix = if selected { "Selected · " } else { "" };
                 format!("{prefix}Asleep · {left:.1}s")
-            } else if run.drill.practicing() && me.is_some_and(|m| fight.unit(m).target() == Some(*u)) {
+            } else if run.drill.practicing()
+                && me.is_some_and(|m| fight.unit(m).target() == Some(*u))
+            {
                 "Selected dummy".into()
             } else {
                 "Training dummy".into()
@@ -536,7 +617,9 @@ fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f
         let Some(top) = head(n.unit) else { continue };
         let t = n.age / NUMBER_S;
         let a = top + Vec3::Y * (0.35 + t * 0.8);
-        let Some(p) = world.screen_view_point(a, w, h) else { continue };
+        let Some(p) = world.screen_view_point(a, w, h) else {
+            continue;
+        };
         out.push(Mark {
             at: pos2(p.x, p.y),
             text: n.text.clone(),

@@ -6,7 +6,7 @@ pub const UNDERWAYS_GUARD: &str = "underways_guard";
 #[cfg(test)]
 mod tests {
     use super::UNDERWAYS_GUARD;
-    
+
     use crate::dungeon::underways::cheese::{BUNG_AT, KING_AT, RING_AT, WHEEL_AT};
     use crate::dungeon::underways::ID;
     use crate::encounters::{Camp, CreatureLooks, EncountersFile};
@@ -26,7 +26,9 @@ mod tests {
         let w = Arc::new(Warren::load(&data.join("dungeons"), ID).unwrap());
         let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
-        let camps = book.dungeon_camps(&w, solvane_rules::test_rules(), &looks).unwrap();
+        let camps = book
+            .dungeon_camps(&w, solvane_rules::test_rules(), &looks)
+            .unwrap();
         (w, camps)
     }
 
@@ -124,7 +126,9 @@ mod tests {
         let floors = std::cell::RefCell::new(std::collections::BTreeMap::new());
         move |x, z, y| {
             let at = [x, y.unwrap() + 2., z];
-            floors.borrow_mut().entry(at.map(f32::to_bits))
+            floors
+                .borrow_mut()
+                .entry(at.map(f32::to_bits))
                 .or_insert_with(|| w.dry_floor_below(at, 8.))
                 .ok_or_else(|| "wet or unsupported".into())
         }
@@ -136,7 +140,12 @@ mod tests {
         let (w, camps) = setup();
         let floor_at = camp_floor(&w);
         let check = |feet, target: Option<&Camp>| {
-            let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
+            let mut host = Host::new(
+                solvane_rules::test_rules(),
+                Cave(w.clone()),
+                "Cinderwick",
+                vec![],
+            );
             host.spawn_camps(camps.clone(), &floor_at).unwrap();
             let level = target.map_or(1, |camp| camp.mobs[0].level);
             host.join_as("Ava", Kit::new("warrior", "human", level), feet, 0.)
@@ -150,7 +159,9 @@ mod tests {
             let expected = target.map_or_else(Vec::new, |c| vec![c.id.as_str(); c.mobs.len()]);
             assert_eq!(pulled, expected, "from {feet:?}");
         };
-        let [x, z] = solvane_rules::quests::dives::find("coast/return").unwrap().at;
+        let [x, z] = solvane_rules::quests::dives::find("coast/return")
+            .unwrap()
+            .at;
         let y = w.dry_floor_below([x, -96., z], 5.).unwrap();
         check([x, y + 0.1, z], None);
         for entry in w.town_entries() {
@@ -193,7 +204,12 @@ mod tests {
             ([-1540., -22., 3558.], HUNT, 0),
             ([-1548., -22., 3564.], HUNT, 1),
         ] {
-            let mut host = Host::new(solvane_rules::test_rules(), Cave(w.clone()), "Cinderwick", vec![]);
+            let mut host = Host::new(
+                solvane_rules::test_rules(),
+                Cave(w.clone()),
+                "Cinderwick",
+                vec![],
+            );
             host.spawn_camps(camps.clone(), &floor_at).unwrap();
             let [x, y, z] = start;
             let floor = w.dry_floor_below([x, y + 1.5, z], 3.).unwrap();

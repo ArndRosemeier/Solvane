@@ -240,7 +240,9 @@ fn camps_scoped(
             .is_ok_and(|f| f.enemies.iter().any(|e| e == b))
     };
     let plan = if include_overland {
-        plan_camps(continent, &life, &field, land, &levels, &enemies, &keep, SEED)
+        plan_camps(
+            continent, &life, &field, land, &levels, &enemies, &keep, SEED,
+        )
     } else {
         solvane_areas::life::plan_fixed_camps(
             continent, &life, &field, land, &levels, &enemies, &keep, SEED,
@@ -651,7 +653,6 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
 
 #[cfg(test)]
 mod starter_ring_tests {
-    
 
     /// Every town a people starts in (starts.json) has a ring of low-level
     /// life (starter_rings.json), and every ring is a start town's.

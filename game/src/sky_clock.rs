@@ -132,7 +132,10 @@ pub fn moon_spec(m: &crate::look::MoonLook) -> engine::prelude::MoonSpec {
         .color(rgb(r, g, b))
         .cracked(m.cracks)
         .shine(m.shine)
-        .glowing(m.glow, rgb(m.glow_color[0], m.glow_color[1], m.glow_color[2]))
+        .glowing(
+            m.glow,
+            rgb(m.glow_color[0], m.glow_color[1], m.glow_color[2]),
+        )
         .shedding(m.shed);
     match m.debris {
         Some([density, width]) => spec.debris(density, width),

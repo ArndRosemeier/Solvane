@@ -52,9 +52,11 @@ impl Embassy<'_> {
             let rail = v(s * 1.37, 0.004, -2.91);
             self.w.cut.add_box(rail, v(0.22, 0.014, 5.76), d.cloth)?;
             for edge in SIDES {
-                self.w
-                    .metal
-                    .add_box(rail + V::X * edge * 0.12, v(0.035, 0.026, 5.775), d.bronze)?;
+                self.w.metal.add_box(
+                    rail + V::X * edge * 0.12,
+                    v(0.035, 0.026, 5.775),
+                    d.bronze,
+                )?;
             }
             for i in 0..8 {
                 let p = rail + v(0., 0.01, 2.53 - i as f32 * 0.72);

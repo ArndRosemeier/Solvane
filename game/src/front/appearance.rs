@@ -101,17 +101,42 @@ fn groom(ui: &SkinUi, base: &Base, right: Rect, kind: &str, current: &mut String
     if pieces.is_empty() {
         return false;
     }
-    let i = pieces.iter().position(|p| p.id == *current).map_or(0, |i| i + 1);
-    let shown = if i == 0 { "None".into() } else { groom_label(pieces[i - 1]) };
-    if let Some(next) = stepper(ui, right, &title_case(kind), &shown, (i, pieces.len() + 1), y) {
-        *current = if next == 0 { String::new() } else { pieces[next - 1].id.clone() };
+    let i = pieces
+        .iter()
+        .position(|p| p.id == *current)
+        .map_or(0, |i| i + 1);
+    let shown = if i == 0 {
+        "None".into()
+    } else {
+        groom_label(pieces[i - 1])
+    };
+    if let Some(next) = stepper(
+        ui,
+        right,
+        &title_case(kind),
+        &shown,
+        (i, pieces.len() + 1),
+        y,
+    ) {
+        *current = if next == 0 {
+            String::new()
+        } else {
+            pieces[next - 1].id.clone()
+        };
     }
     true
 }
 
 /// A row that steps through a ring of `at.1` choices from number `at.0`;
 /// answers the new number when the player steps.
-fn stepper(ui: &SkinUi, right: Rect, label: &str, shown: &str, at: (usize, usize), y: f32) -> Option<usize> {
+fn stepper(
+    ui: &SkinUi,
+    right: Rect,
+    label: &str,
+    shown: &str,
+    at: (usize, usize),
+    y: f32,
+) -> Option<usize> {
     let (i, count) = at;
     let pos = |x| pos2(right.min.x + x, y + 15.0);
     ui.label(pos(30.0), Align2::LEFT_CENTER, label, "caption");
@@ -119,7 +144,10 @@ fn stepper(ui: &SkinUi, right: Rect, label: &str, shown: &str, at: (usize, usize
     let mut next = None;
     for (step, x, sign) in [(count - 1, 110.0, "<"), (1, 310.0, ">")] {
         let rect = Rect::from_min_size(pos2(right.min.x + x, y), vec2(30.0, 30.0));
-        if ui.button((label, sign), rect, sign, ButtonKind::Normal, true).clicked {
+        if ui
+            .button((label, sign), rect, sign, ButtonKind::Normal, true)
+            .clicked
+        {
             next = Some((i + step) % count);
         }
     }
@@ -137,23 +165,47 @@ fn whole_face(ui: &SkinUi, base: &Base, right: Rect, look: &mut Look) {
         None => "A mix".into(),
     };
     let i = face.map_or(0, |i| i + 1);
-    if let Some(next) = stepper(ui, right, "Features", &shown, (i, features::TRAITS + 1), 379.0) {
+    if let Some(next) = stepper(
+        ui,
+        right,
+        "Features",
+        &shown,
+        (i, features::TRAITS + 1),
+        379.0,
+    ) {
         features::choose(&mut look.face, next.checked_sub(1));
     }
     let scans: Vec<&str> = Skins::get().offered(look.body).collect();
-    let i = scans.iter().position(|s| *s == look.complexion).map_or(0, |i| i + 1);
+    let i = scans
+        .iter()
+        .position(|s| *s == look.complexion)
+        .map_or(0, |i| i + 1);
     let shown = format!("Skin {}", i + 1);
     if let Some(next) = stepper(ui, right, "Texture", &shown, (i, scans.len() + 1), 413.0) {
-        look.complexion = next.checked_sub(1).map(|i| scans[i].to_string()).unwrap_or_default();
+        look.complexion = next
+            .checked_sub(1)
+            .map(|i| scans[i].to_string())
+            .unwrap_or_default();
     }
     let brows: Vec<_> = base.pieces("eyebrows").collect();
     if brows.is_empty() {
         return;
     }
     let first = base.look.default.get("eyebrows");
-    let worn = if look.brows.is_empty() { first } else { Some(&look.brows) };
+    let worn = if look.brows.is_empty() {
+        first
+    } else {
+        Some(&look.brows)
+    };
     let i = brows.iter().position(|b| Some(&b.id) == worn).unwrap_or(0);
-    if let Some(next) = stepper(ui, right, "Brows", &groom_label(brows[i]), (i, brows.len()), 447.0) {
+    if let Some(next) = stepper(
+        ui,
+        right,
+        "Brows",
+        &groom_label(brows[i]),
+        (i, brows.len()),
+        447.0,
+    ) {
         look.brows = brows[next].id.clone();
     }
 }
@@ -184,14 +236,19 @@ fn face_sliders(ui: &SkinUi, base: &Base, right: Rect, page: usize, look: &mut L
 
 /// The page of the face sliders called `name`, in any case.
 pub(super) fn page_named(name: &str) -> Option<usize> {
-    GROUPS.iter().position(|(g, _)| g.eq_ignore_ascii_case(name))
+    GROUPS
+        .iter()
+        .position(|(g, _)| g.eq_ignore_ascii_case(name))
 }
 
 impl State {
     pub(super) fn framing(&mut self, ui: &SkinUi) {
         let cx = ui.size().x * 0.5;
         let portrait = if self.section == 2 { PERSONA_ZOOM } else { 1.0 };
-        for (i, (label, zoom)) in [("Portrait", portrait), ("Figure", 0.0)].into_iter().enumerate() {
+        for (i, (label, zoom)) in [("Portrait", portrait), ("Figure", 0.0)]
+            .into_iter()
+            .enumerate()
+        {
             let rect =
                 Rect::from_min_size(pos2(cx - 127.0 + i as f32 * 131.0, 36.0), vec2(123.0, 40.0));
             let kind = if (self.zoom - zoom).abs() < 0.01 {

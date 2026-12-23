@@ -29,16 +29,30 @@ impl Books {
             .filter_map(|p| {
                 let r = map.regions.iter().find(|r| r.id == p.region)?;
                 let capital = p.size.as_deref() == Some("capital");
-                Some((p.id.clone(), Market { levels: r.levels, capital }))
+                Some((
+                    p.id.clone(),
+                    Market {
+                        levels: r.levels,
+                        capital,
+                    },
+                ))
             })
             .collect();
-        Ok(Books { places: quest_places(map, &quests)?, quests, markets })
+        Ok(Books {
+            places: quest_places(map, &quests)?,
+            quests,
+            markets,
+        })
     }
 
     /// The people alone, for a scene without a map: no vendor has a table there and no
     /// quest place can be reached.
     pub fn people_only(quests: Arc<QuestBook>) -> Books {
-        Books { quests, places: vec![], markets: BTreeMap::new() }
+        Books {
+            quests,
+            places: vec![],
+            markets: BTreeMap::new(),
+        }
     }
 
     /// The places quests send players to.

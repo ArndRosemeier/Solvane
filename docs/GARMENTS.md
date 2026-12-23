@@ -29,7 +29,7 @@ To make one:
    `recipes.json` says how: `triangles`, `layer`, `clear` (how far off the skin), `swing` (its skirt
    swings as cloth on players), `strap` (a belt: nothing under it is left out), `mirror` (drawn for
    the left side only), `joint` (rides on one bone: a helmet), `over_ears` (long ears lie flat under it: a
-   helm, a hood; a cap lets them out), `skirt` (below), `dye`, `trim` and `keep` (the
+   helm, a hood; a cap lets them out), `skirt` (below), `neckline` (its height in front, at the side and behind), `dye`, `trim` and `keep` (the
    colours in the sheet that take the first dye, the second dye, or none).
 4. **Look** at it with [`calibration/wardrobe`](../calibration/wardrobe/README.md): whole kits, any
    people, any clip.
@@ -42,6 +42,9 @@ are 512, and 1024 for the big pieces on players only.
 - A tier or an enchantment dyes a garment: `armour.weights.<weight>.tier_dyes` and
   `armour.enchantments.dyes` in `data/looks/items.json` hold pairs of sRGB colours (main, trim).
   Tier 1 keeps its own colours. The mask says where each goes; buckles, lining and lacing stay.
+- From `armour.ornate` on (a tier, or a rarity) plate, mail and leather also show gilded borders and
+  emblems in the trim's colour (`Wear::ornate`, the blue of the mask). They were painted on views of the
+  finished pieces: [`tools/garments/ornament/`](../tools/garments/ornament/README.md).
 - The undyed tunic takes the colours of the wearer's people (`tailored::house`).
 - Colours you pick by eye are sRGB (hex).
 

@@ -1,8 +1,8 @@
 //! Automatic, cosmetic responses to the same grounded contacts that sound
 //! the player's run. A remote player's equipped gear comes from the host.
-use solvane_base::flat;
 use engine::prelude::*;
 use serde::Deserialize;
+use solvane_base::flat;
 use solvane_game::{fx::Bodies, host::Host};
 use std::sync::OnceLock;
 

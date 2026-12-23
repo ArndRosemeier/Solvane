@@ -211,25 +211,48 @@ impl Land {
         };
         if id == solvane_areas::continent::veyn::SITE {
             // The route walk's start: already on the road, 20 m out.
-            let q = land.cloister().ok_or("Saint Veyn does not end Blight Road")?;
+            let q = land
+                .cloister()
+                .ok_or("Saint Veyn does not end Blight Road")?;
             let at = q.world(crate::dungeon::veyn::START);
             return self.before(at, None, back_m.unwrap_or(0.0), q.yaw());
         }
         if id == solvane_areas::continent::thornwall::SITE {
-            let e = land.estate().ok_or("Thornwall Estate does not end its lane")?;
+            let e = land
+                .estate()
+                .ok_or("Thornwall Estate does not end its lane")?;
             return built(e.world([0.0, 0.0]), e.yaw());
         }
-        if let Some(e) = land.dungeons.iter().flat_map(|w| w.town_entries()).find(|e| e.pin == id) {
+        if let Some(e) = land
+            .dungeons
+            .iter()
+            .flat_map(|w| w.town_entries())
+            .find(|e| e.pin == id)
+        {
             // Face the opening from the same clear spot used to step off the ladder.
             let [x, z] = e.world_xz(0., 0.5 * e.depth_m + crate::dungeon::ladder::STEP_OUT);
-            let floor = if e.building.is_some() { e.at[1] } else { land.height(x, z) };
+            let floor = if e.building.is_some() {
+                e.at[1]
+            } else {
+                land.height(x, z)
+            };
             return Ok(DoorEnd {
                 at: [x, floor, z],
                 yaw_deg: (e.yaw_deg + 180.).rem_euclid(360.),
             });
         }
-        if let Some(m) = land.dungeons.iter().flat_map(|w| w.mouths()).find(|m| m.id == id) {
-            return self.before([m.at[0], m.at[2]], None, back_m.unwrap_or(BEFORE_YARD_M), m.yaw());
+        if let Some(m) = land
+            .dungeons
+            .iter()
+            .flat_map(|w| w.mouths())
+            .find(|m| m.id == id)
+        {
+            return self.before(
+                [m.at[0], m.at[2]],
+                None,
+                back_m.unwrap_or(BEFORE_YARD_M),
+                m.yaw(),
+            );
         }
         let w = (land.dungeons.iter())
             .find(|w| w.id() == id)
@@ -297,12 +320,7 @@ impl Land {
         yaw_deg: f32,
     ) -> Result<DoorEnd, String> {
         let [sin, cos] = flat::toward(yaw_deg);
-        self.on_ground(
-            at[0] - sin * back_m,
-            at[1] - cos * back_m,
-            y,
-            yaw_deg,
-        )
+        self.on_ground(at[0] - sin * back_m, at[1] - cos * back_m, y, yaw_deg)
     }
 
     /// Before the herd found at `site`.
@@ -407,7 +425,9 @@ impl Land {
         };
         let end: Result<DoorEnd, String> = match spot.spot.as_deref().unwrap_or("market") {
             s if s.starts_with("venue:") => {
-                let v = place.venue(&s[6..]).ok_or_else(|| format!("unknown {s} in {}", place.id))?;
+                let v = place
+                    .venue(&s[6..])
+                    .ok_or_else(|| format!("unknown {s} in {}", place.id))?;
                 let [x, rise, z] = place.venue_position(v);
                 let a = place.venue_yaw(v).to_radians();
                 let d = crate::townsfolk::TALK_FRONT_M as f32;
@@ -417,7 +437,12 @@ impl Land {
                 if (at[1] - y).abs() > 0.3 {
                     return Err(format!("{} has no floor at {s}", place.id));
                 }
-                Ok(DoorEnd { at, yaw_deg: spot.yaw_deg.unwrap_or((-90. - place.venue_yaw(v)).rem_euclid(360.)) })
+                Ok(DoorEnd {
+                    at,
+                    yaw_deg: spot
+                        .yaw_deg
+                        .unwrap_or((-90. - place.venue_yaw(v)).rem_euclid(360.)),
+                })
             }
             "canopy" => self.towns.canopy_arrival(&place.id).map(|p| DoorEnd {
                 at: p.to_array(),
@@ -495,19 +520,22 @@ pub const FOUND_GROUPS: [(&str, &str); 2] = [
 ];
 
 /// The GM list and the maps use the same names as the service addresses.
-pub(crate) fn venue_stops(map: &solvane_areas::world::WorldMap)
-    -> impl Iterator<Item = solvane_areas::destinations::Destination> + '_ {
+pub(crate) fn venue_stops(
+    map: &solvane_areas::world::WorldMap,
+) -> impl Iterator<Item = solvane_areas::destinations::Destination> + '_ {
     map.places.iter().flat_map(|p| {
-        p.venues.iter().map(move |v| solvane_areas::destinations::Destination {
-            id: format!("{}_{}", p.id, v.id),
-            name: format!("{}, {}", p.district_name(), v.name),
-            group: "towns".into(),
-            spot: Spot {
-                place: Some(p.id.clone()),
-                spot: Some(format!("venue:{}", v.id)),
-                ..Spot::default()
-            },
-        })
+        p.venues
+            .iter()
+            .map(move |v| solvane_areas::destinations::Destination {
+                id: format!("{}_{}", p.id, v.id),
+                name: format!("{}, {}", p.district_name(), v.name),
+                group: "towns".into(),
+                spot: Spot {
+                    place: Some(p.id.clone()),
+                    spot: Some(format!("venue:{}", v.id)),
+                    ..Spot::default()
+                },
+            })
     })
 }
 
@@ -534,9 +562,8 @@ pub fn with_found(
         }
     }
     for (dungeon, d) in dungeon_lines(continent, encounters, bosses) {
-        let known = |l: &Destination| {
-            l.id == d.id || (d.spot.camp.is_some() && l.spot.camp == d.spot.camp)
-        };
+        let known =
+            |l: &Destination| l.id == d.id || (d.spot.camp.is_some() && l.spot.camp == d.spot.camp);
         if list.destinations.iter().any(known) {
             continue;
         }
@@ -598,14 +625,24 @@ fn dungeon_lines<'a>(
 ) -> Vec<(&'a str, solvane_areas::destinations::Destination)> {
     use solvane_areas::destinations::Destination;
     let mut out = Vec::new();
-    for w in continent.dungeons.iter().filter(|w| !w.file().entrances.is_empty() || !w.town_entries().is_empty()) {
+    for w in continent
+        .dungeons
+        .iter()
+        .filter(|w| !w.file().entrances.is_empty() || !w.town_entries().is_empty())
+    {
         for m in w.discovery_pins() {
-            out.push((w.id(), Destination {
-                id: m.id.to_string(),
-                name: m.name.to_string(),
-                group: "dungeons".into(),
-                spot: Spot { entrance: Some(m.id.to_string()), ..Spot::default() },
-            }));
+            out.push((
+                w.id(),
+                Destination {
+                    id: m.id.to_string(),
+                    name: m.name.to_string(),
+                    group: "dungeons".into(),
+                    spot: Spot {
+                        entrance: Some(m.id.to_string()),
+                        ..Spot::default()
+                    },
+                },
+            ));
         }
     }
     for (map, m) in &encounters.maps {
@@ -617,16 +654,19 @@ fn dungeon_lines<'a>(
             else {
                 continue;
             };
-            out.push((map.as_str(), Destination {
-                id: c.id.clone(),
-                name: format!("{name}: {}", short_name(&boss.name, ", ")),
-                group: "dungeons".into(),
-                spot: Spot {
-                    camp: Some(c.id.clone()),
-                    back_m: Some(BEFORE_BOSS_M),
-                    ..Spot::default()
+            out.push((
+                map.as_str(),
+                Destination {
+                    id: c.id.clone(),
+                    name: format!("{name}: {}", short_name(&boss.name, ", ")),
+                    group: "dungeons".into(),
+                    spot: Spot {
+                        camp: Some(c.id.clone()),
+                        back_m: Some(BEFORE_BOSS_M),
+                        ..Spot::default()
+                    },
                 },
-            }));
+            ));
         }
     }
     out
@@ -642,7 +682,9 @@ const BEFORE_BOSS_M: f32 = 6.0;
 fn short_name<'a>(name: &'a str, cut: &str) -> &'a str {
     let name = name.strip_prefix("The ").unwrap_or(name);
     if cut == " of " {
-        return name.split_once(" of ").map_or(name, |(_, b)| b.strip_prefix("the ").unwrap_or(b));
+        return name
+            .split_once(" of ")
+            .map_or(name, |(_, b)| b.strip_prefix("the ").unwrap_or(b));
     }
     [cut, " the ", " of the "]
         .iter()
@@ -663,7 +705,11 @@ fn dungeon_name<'a>(continent: &'a Continent, id: &'a str) -> &'a str {
 }
 
 /// The dungeon (warren or `encounters.json` map id) a spot leads into.
-fn dungeon_of<'a>(spot: &Spot, continent: &'a Continent, encounters: &'a EncountersFile) -> Option<&'a str> {
+fn dungeon_of<'a>(
+    spot: &Spot,
+    continent: &'a Continent,
+    encounters: &'a EncountersFile,
+) -> Option<&'a str> {
     if let Some(camp) = &spot.camp {
         return (encounters.maps.iter())
             .find(|(_, m)| m.camps.iter().any(|c| &c.id == camp))
@@ -673,10 +719,16 @@ fn dungeon_of<'a>(spot: &Spot, continent: &'a Continent, encounters: &'a Encount
         return (continent.dungeons.iter())
             .find(|w| w.id() == id || w.discovery_pins().any(|m| m.id == id))
             .map(|w| w.id())
-            .or_else(|| (encounters.maps.keys()).find(|k| *k == id).map(String::as_str));
+            .or_else(|| {
+                (encounters.maps.keys())
+                    .find(|k| *k == id)
+                    .map(String::as_str)
+            });
     }
     let id = spot.place.as_ref()?;
-    (encounters.maps.keys()).find(|k| *k == id).map(String::as_str)
+    (encounters.maps.keys())
+        .find(|k| *k == id)
+        .map(String::as_str)
 }
 
 /// A line for every place of `map` that no line of `list` names (by its
@@ -706,7 +758,10 @@ fn place_lines(
             id: p.id.clone(),
             name: p.name.clone(),
             group: group.into(),
-            spot: Spot { place: Some(p.id.clone()), ..Spot::default() },
+            spot: Spot {
+                place: Some(p.id.clone()),
+                ..Spot::default()
+            },
         });
     }
     out
@@ -954,29 +1009,37 @@ mod tests {
     use super::*;
     use solvane_areas::destinations::Starts;
     use solvane_areas::world::WorldMap;
-    
 
     /// The land as the game builds it: its dungeons (Gnollcrag, the
     /// hollows, the delves, the Keep's crypt) and its pockets.
     fn land() -> Land {
         let area = crate::land::game_area().expect("the patch loads");
-        let base = crate::land::game_continent(solvane_base::repo::data(), area, 16.0).expect("the land builds");
-        let pockets = solvane_areas::pockets::PocketPlan::load(solvane_base::repo::data(), "veridia", &base)
-            .expect("the pockets plan");
+        let base = crate::land::game_continent(solvane_base::repo::data(), area, 16.0)
+            .expect("the land builds");
+        let pockets =
+            solvane_areas::pockets::PocketPlan::load(solvane_base::repo::data(), "veridia", &base)
+                .expect("the pockets plan");
         let continent = Arc::new(base.with_pockets(Arc::new(pockets)));
         let towns = Arc::new(MapTowns::new(continent.clone()));
-        let encounters = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+        let encounters =
+            EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
         Land::new(continent, towns, &encounters)
     }
 
     /// Found lines are short enough for the Gate's buttons.
     #[test]
     fn found_names_are_short() {
-        assert_eq!(short_name("Blighted Abbey of Saint Veyn", " of "), "Saint Veyn");
+        assert_eq!(
+            short_name("Blighted Abbey of Saint Veyn", " of "),
+            "Saint Veyn"
+        );
         assert_eq!(short_name("The Hollow Sun", " of "), "Hollow Sun");
         assert_eq!(short_name("Hall of the Frost-Thane", " of "), "Frost-Thane");
         assert_eq!(short_name("Solenne the Unsetting", ", "), "Solenne");
-        assert_eq!(short_name("King Torvald, The Frost-Thane", ", "), "King Torvald");
+        assert_eq!(
+            short_name("King Torvald, The Frost-Thane", ", "),
+            "King Torvald"
+        );
         assert_eq!(short_name("Meret of the Last Watch", ", "), "Meret");
         assert_eq!(short_name("The Star-Ash Titan", ", "), "Star-Ash Titan");
     }
@@ -993,7 +1056,9 @@ mod tests {
             }
         }
         let found = place_lines(&map, &list);
-        assert!(found.iter().any(|d| d.id == "valenport_way_spire" && d.group == "travel"));
+        assert!(found
+            .iter()
+            .any(|d| d.id == "valenport_way_spire" && d.group == "travel"));
         list.destinations.extend(found);
         for p in map.places.iter().filter(|p| p.kind != "dungeon") {
             let named = (list.destinations.iter())
@@ -1009,11 +1074,13 @@ mod tests {
     /// start is a town the game builds (no plan needed: fast).
     #[test]
     fn destinations_name_real_camps_and_kinds_and_starts_are_built_towns() {
-        let encounters = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+        let encounters =
+            EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
         let camps: Vec<&String> = (encounters.maps.values())
             .flat_map(|m| m.camps.iter().map(|c| &c.id))
             .collect();
-        let text = std::fs::read_to_string(solvane_base::repo::data().join("wildlife.json")).unwrap();
+        let text =
+            std::fs::read_to_string(solvane_base::repo::data().join("wildlife.json")).unwrap();
         let wild: serde_json::Value = serde_json::from_str(&text).unwrap();
         let list = Destinations::load(solvane_base::repo::data(), "veridia").unwrap();
         // The built dungeons' ways in, and the pockets, by their files.
@@ -1027,8 +1094,12 @@ mod tests {
         let mut ways_in = ids("world/veridia/hollows.json", "sites");
         ways_in.extend(ids("world/veridia/delves.json", "sites"));
         ways_in.extend(
-            ["gnollcrag_warrens", "blighted_abbey_of_saint_veyn", "thornwall_estate"]
-                .map(String::from),
+            [
+                "gnollcrag_warrens",
+                "blighted_abbey_of_saint_veyn",
+                "thornwall_estate",
+            ]
+            .map(String::from),
         );
         let pockets = ids("world/veridia/pockets.json", "pockets");
         for d in &list.destinations {
@@ -1129,7 +1200,9 @@ mod tests {
     #[ignore = "slow: plan the Oakhaven watch approach on Veridia"]
     fn pineward_starts_on_foot_with_a_clear_route_under_the_crossing() {
         let land = land();
-        let starts = Starts::load(solvane_base::repo::data(), "veridia").unwrap().regional();
+        let starts = Starts::load(solvane_base::repo::data(), "veridia")
+            .unwrap()
+            .regional();
         let elf = land.start(starts.of("elf").unwrap()).unwrap();
         let sylvan = land.start(starts.of("sylvan").unwrap()).unwrap();
         assert_eq!(elf.at, sylvan.at);
@@ -1150,7 +1223,10 @@ mod tests {
             let inside = engine::settlement::geom2::point_in_poly(&wall.ring, point.0, point.1);
             assert!(above >= 3.5, "{centre:?} only {above:.1}m above soil");
             assert!(!inside && dist > 4., "{centre:?} overlaps the palisade");
-            assert_eq!(land.towns.restore_floor([at.x, at.y + centre.y, at.z]), at.y + centre.y);
+            assert_eq!(
+                land.towns.restore_floor([at.x, at.y + centre.y, at.z]),
+                at.y + centre.y
+            );
         }
         let p = grove.at(0., 12.05);
         let deck = land.towns.restore_floor([p.x, p.y + 4., p.z]);
@@ -1173,7 +1249,10 @@ mod tests {
                 let [x, y, z] = end.at;
                 let yard = flat::ahead(end.at, end.yaw_deg, BEFORE_YARD_M);
                 assert!(flat::dist(yard, m.at) < 0.01);
-                assert!(land.continent.water_level(x, z).is_none_or(|level| level <= y));
+                assert!(land
+                    .continent
+                    .water_level(x, z)
+                    .is_none_or(|level| level <= y));
                 println!("{}: {:?} yaw {}", m.name, end.at, end.yaw_deg);
                 gates.push(m.id);
             }
@@ -1188,13 +1267,23 @@ mod tests {
     #[ignore = "slow: builds the continent"]
     fn every_found_dungeon_room_and_place_stands_on_ground() {
         let land = land();
-        let encounters = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+        let encounters =
+            EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
         let rules = solvane_rules::test_rules();
         let file = Destinations::load(solvane_base::repo::data(), "veridia").unwrap();
-        let list = with_found(file.clone(), &land.continent, &encounters, &rules.bestiary.bosses);
+        let list = with_found(
+            file.clone(),
+            &land.continent,
+            &encounters,
+            &rules.bestiary.bosses,
+        );
         let rooms: Vec<_> = list.of_group("dungeons").map(|d| d.name.as_str()).collect();
         println!("Dungeons: {rooms:?}");
-        for want in ["The Hollow Sun · Pickers’ Gate", "Hollow Sun: Solenne", "Gnollcrag Warrens: Fang-Caller Grizzak"] {
+        for want in [
+            "The Hollow Sun · Pickers’ Gate",
+            "Hollow Sun: Solenne",
+            "Gnollcrag Warrens: Fang-Caller Grizzak",
+        ] {
             assert!(rooms.contains(&want), "no {want}");
         }
         let mut bad = vec![];
@@ -1203,7 +1292,9 @@ mod tests {
             .filter(|d| d.group == "dungeons" || d.group == "land" || d.group == "travel");
         for d in new {
             match land.stand(&d.spot) {
-                Ok(Stand::At(end)) => println!("{} ({}): {:?} yaw {:.0}", d.id, d.name, end.at, end.yaw_deg),
+                Ok(Stand::At(end)) => {
+                    println!("{} ({}): {:?} yaw {:.0}", d.id, d.name, end.at, end.yaw_deg)
+                }
                 Ok(Stand::Herd(_)) => bad.push(format!("{}: a herd", d.id)),
                 Err(why) => bad.push(format!("{}: {why}", d.id)),
             }
@@ -1218,7 +1309,8 @@ mod tests {
     #[ignore = "slow"]
     fn every_destination_and_start_is_open_ground() {
         let land = land();
-        let encounters = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+        let encounters =
+            EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
         let rules = solvane_rules::test_rules();
         let list = with_found(
             Destinations::load(solvane_base::repo::data(), "veridia").unwrap(),
@@ -1226,8 +1318,14 @@ mod tests {
             &encounters,
             &rules.bestiary.bosses,
         );
-        assert!(list.of_group("dungeons").any(|d| d.id == "sun_black_sun"), "the Hollow Sun's bosses");
-        assert!(list.of_group("delves").count() >= 12, "8 hollows and 4 delves");
+        assert!(
+            list.of_group("dungeons").any(|d| d.id == "sun_black_sun"),
+            "the Hollow Sun's bosses"
+        );
+        assert!(
+            list.of_group("delves").count() >= 12,
+            "8 hollows and 4 delves"
+        );
         assert!(list.of_group("pockets").count() >= 40);
         let mut bad = vec![];
         for d in &list.destinations {
@@ -1240,7 +1338,10 @@ mod tests {
         let starts = Starts::load(solvane_base::repo::data(), "veridia").unwrap();
         for (people, spot) in &starts.peoples {
             match land.start(spot) {
-                Ok(end) => println!("{people} regional arrival at {:?} yaw {:.0}", end.at, end.yaw_deg),
+                Ok(end) => println!(
+                    "{people} regional arrival at {:?} yaw {:.0}",
+                    end.at, end.yaw_deg
+                ),
                 Err(why) => bad.push(format!("start of {people}: {why}")),
             }
         }

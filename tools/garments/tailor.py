@@ -530,7 +530,8 @@ def lab(rgb):
 
 
 def dye_mask(albedo, recipe):
-    """How much of each texel takes the dye (red) and the trim's dye (green)."""
+    """How much of each texel takes the dye (red) and the trim's dye (green).
+    Blue is left for the ornament of higher tiers (`ornament.py`)."""
     groups = [(k, c) for k in ("dye", "trim", "keep") for c in recipe.get(k, [])]
     if not groups:
         return np.zeros(albedo.shape, np.uint8)
@@ -762,10 +763,15 @@ def tailor(name, recipe, work, body):
 
 def side(name, recipe, body, albedo, on):
     """What goes beside the model: where it takes dyes, and what it covers."""
+    import ornament  # it uses this file
+
     mask = dye_mask(albedo, recipe)
+    gilded = ornament.lay(name, len(mask))
+    if gilded is not None:
+        mask[..., 2] = np.round(gilded * 255)
     (OUT / f"{name}.dye.jpg").write_bytes(picture(mask if len(mask) <= 512 else mask[::2, ::2], quality=88, subsampling=0))
     mean = {}
-    for k, channel in (("dye", 0), ("trim", 1)):
+    for k, channel in (("dye", 0), ("trim", 1), ("ornament", 2)):
         w = mask[..., channel][on].astype(float) / 255
         if w.sum() > 200:
             c = np.asarray(albedo[on]) / 255
@@ -774,7 +780,8 @@ def side(name, recipe, body, albedo, on):
     text = {"layer": recipe["layer"], "mean": mean, "hides": body.beyond(recipe.get("hides"))}
     text |= {k: recipe[k] for k in ("mirror", "joint", "swing", "strength", "cloth", "strap", "over_ears") if k in recipe}
     (OUT / f"{name}.json").write_text(json.dumps(text) + "\n")
-    print(f"{name}: dyed {mask[..., 0][on].mean() / 255:.0%}, trim {mask[..., 1][on].mean() / 255:.0%}")
+    print(f"{name}: dyed {mask[..., 0][on].mean() / 255:.0%}, trim {mask[..., 1][on].mean() / 255:.0%}, "
+          f"ornament {mask[..., 2][on].mean() / 255:.0%}")
 
 
 def main():
