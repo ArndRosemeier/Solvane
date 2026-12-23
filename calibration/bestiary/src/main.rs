@@ -4,7 +4,7 @@
 //! dust devil's column).
 //!
 //! `BESTIARY=<id>,<id>,...` (default the creatures of the pockets spec),
-//! `BESTIARY_ACT=attack` strikes every 1.6 s, `death` falls at 0.5 s,
+//! `BESTIARY_ACT=attack` strikes every 1.6 s, `death` falls at 0.5 s, `cast`, `release` and `aloft` show those clips,
 //! `walk` walks in place; `BESTIARY_HOUR` (default 15.5; 21 for dusk),
 //! `BESTIARY_YAW`/`BESTIARY_PITCH`/`BESTIARY_DIST` move the camera.
 //! `BESTIARY_TOUR=<n>` visits them one by one instead, `n` frames each and
@@ -14,7 +14,7 @@
 //! models instead, farm and wild animals or one not in the game yet, always
 //! as a tour, playing `BESTIARY_CLIP` (default the file's idle).
 use engine::prelude::*;
-use solvane_game::bodies::{model_extent, CreatureModels};
+use solvane_game::bodies::{model_extent, moves::Doing, CreatureModels};
 use solvane_game::character::load_model;
 use solvane_game::encounters::CreatureLooks;
 use solvane_game::fx_bodies::{FxBody, Medium};
@@ -165,6 +165,13 @@ fn main() -> EngineResult<()> {
                 _ => world.set_anim_value(*e, "speed", 0.0)?,
             }
             world.set_anim_flag(*e, "dead", dead)?;
+            // `cast` draws breath (or holds the weapon high), `release` lets go every
+            // two seconds, `aloft` flies.
+            if act == "release" && (frame.time % 2.0) < frame.dt {
+                world.anim_trigger(*e, "release")?;
+            }
+            let doing = Doing { casting: act == "cast", aloft: act == "aloft" };
+            models.show_doing(world, *e, model, doing)?;
             let look = &models.looks.models[model.as_str()];
             fx.update(
                 world,
