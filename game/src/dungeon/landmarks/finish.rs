@@ -45,6 +45,24 @@ pub(super) fn old_bone() -> EngineResult<Arc<TextureLayer>> {
     kept(&KEPT, "old_bone", 2.2)
 }
 
+/// Veined sea marble, for the drowned academy.
+pub(super) fn marble() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "marble_face", 3.1)
+}
+
+/// Engraved silver, black in the grooves: the academy's ribs and frames.
+pub(super) fn silver() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "tarnished_silver", 1.3)
+}
+
+/// Shelves and desks that stood in salt water.
+pub(super) fn oak() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "library_oak", 1.6)
+}
+
 fn kept(place: &'static Kept, set: &str, tile_m: f32) -> EngineResult<Arc<TextureLayer>> {
     if let Some(layer) = place.get() {
         return Ok(layer.clone());

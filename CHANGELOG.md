@@ -12,6 +12,15 @@ The Hall of the Frost-Thane and the Sky-Roost of Vaelryx are full dungeons (#903
 - Dungeons can now have rooms and ways under the open sky (`open_air`), and props can hang and lean.
 - Trodden ground in snowy regions is trodden snow, no longer brown earth.
 
+## 0.822 (2026-12-23)
+
+The Vault of the Pale Conclave is a whole dungeon now (levels 42 to 52, #387).
+
+- The drowned academy has twelve rooms of its own: a seawall with a gate of standing water, the round index hall, the long nave of broken mirrors, the flooded stacks, the scriptorium, the conservatory with lightning between its pylons, the glass gallery along the meridian, and the astrolabe dome. Behind the panes lies the sea, with shoals and something very large.
+- 20 groups of creatures stand on the new floors. Six rare hunts, from level 44 to 51, each carry an item of their own.
+- Eight caches and three clues lie on the way. A winch near the bottom opens a barred way straight back up to the entrance hall.
+- The stones are marble, silver and old oak that no other dungeon uses. Floors are wet where the sea seeps in, and the library's pages lie where the water dropped them.
+
 ## 0.821 (2026-12-23)
 
 A new player's first minutes, played through and smoothed (#902).
