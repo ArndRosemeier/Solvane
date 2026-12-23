@@ -6,7 +6,7 @@
       "brazier": {"color": [89, 205, 231], "strength": 2.45, "reach_m": 10.1},
       "fire": {"color": [253, 161, 83], "strength": 2.7, "reach_m": 9.5}
     },
-    "gloom": {"fill": [165, 195, 210], "strength": 0.045, "mist": [90, 130, 150], "mist_strength": 0.024, "mist_per_m": 0.014},
+    "gloom": {"fill": [165, 195, 210], "strength": 0.07, "mist": [90, 130, 150], "mist_strength": 0.024, "mist_per_m": 0.014},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -191,11 +191,11 @@
   "basalt_sump": {
     "eye_brighter_stops": 0.95,
     "lights": {
-      "torch": {"color": [255, 162, 86], "strength": 2.25, "reach_m": 10.5},
+      "torch": {"color": [255, 192, 135], "strength": 2.25, "reach_m": 10.5},
       "brazier": {"color": [255, 134, 62], "strength": 3.25, "reach_m": 11.5},
       "fire": {"color": [255, 118, 48], "strength": 3.6, "reach_m": 11.0}
     },
-    "gloom": {"fill": [205, 170, 150], "strength": 0.04, "mist": [150, 90, 65], "mist_strength": 0.022, "mist_per_m": 0.014},
+    "gloom": {"fill": [185, 188, 200], "strength": 0.065, "mist": [125, 105, 100], "mist_strength": 0.022, "mist_per_m": 0.014},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -242,7 +242,7 @@
       "brazier": {"color": [255, 190, 112], "strength": 2.9, "reach_m": 11.0},
       "fire": {"color": [196, 224, 255], "strength": 3.1, "reach_m": 10.5}
     },
-    "gloom": {"fill": [185, 195, 215], "strength": 0.042, "mist": [110, 120, 150], "mist_strength": 0.022, "mist_per_m": 0.014},
+    "gloom": {"fill": [185, 195, 215], "strength": 0.065, "mist": [110, 120, 150], "mist_strength": 0.022, "mist_per_m": 0.014},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",

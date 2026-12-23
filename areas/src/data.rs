@@ -204,6 +204,26 @@ pub struct Paint {
 pub struct Lining {
     pub walls: PaintSet,
     pub floors: PaintSet,
+    /// What the sets' colours are multiplied by (linear light), so that one set
+    /// makes several stones: Engine's `ground_paint::UnderTint`.
+    #[serde(default)]
+    pub tint: LiningTint,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct LiningTint {
+    pub walls: [f32; 3],
+    pub floors: [f32; 3],
+}
+
+impl Default for LiningTint {
+    fn default() -> Self {
+        LiningTint {
+            walls: [1.0; 3],
+            floors: [1.0; 3],
+        }
+    }
 }
 
 /// Cave walls and floors under the land: Engine's `ground_paint::UnderLand`.

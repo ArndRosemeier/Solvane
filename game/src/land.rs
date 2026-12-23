@@ -599,10 +599,14 @@ pub fn ground_layers(
         }
     }
     for site in &palette.linings {
-        layers = layers.with_under_land_within(
+        layers = layers.with_tinted_under_land_within(
             UnderLand {
                 walls: site.walls,
                 floors: site.floors,
+            },
+            engine::ground_paint::UnderTint {
+                walls: Vec3::from_array(site.tint.walls),
+                floors: Vec3::from_array(site.tint.floors),
             },
             Vec3::from_array(site.min),
             Vec3::from_array(site.max),
@@ -5828,19 +5832,27 @@ mod tests {
         for site in &c.dungeons {
             let (lo, hi) = site.bounds();
             let at = (Vec3::from_array(lo) + Vec3::from_array(hi)) * 0.5;
-            let pair = gl.under_land_at(at).unwrap();
-            if site.file().lining.is_none() {
-                assert_eq!(pair, rock, "{}", site.id());
+            if site.linings().is_empty() {
+                assert_eq!(gl.under_land_at(at), Some(rock), "{}", site.id());
                 continue;
             }
             if site.file().lining.as_deref() != Some("cinderwick_drains") {
                 continue;
             }
+            // The Crooked Drains keep the city's paving, the brick cellars don't.
+            let stone = |room: &str| {
+                let ([x, y, z], _) = site.chamber_spot(room, [0., 0.]).unwrap();
+                gl.under_land_at(Vec3::new(x, y + 1., z)).unwrap()
+            };
+            if site.id() == "underways" {
+                let pair = stone("split");
+                assert_eq!(pal.sets[pair.walls].set, "ashlar");
+                assert_eq!(pal.sets[pair.floors].set, "limestone_setts");
+                assert_eq!(gl.tiling()[pair.walls], Tiling::Plain);
+                assert_eq!(gl.tiling()[pair.floors], Tiling::Plain);
+                assert_eq!(pal.sets[stone("cooperage").walls].set, "sewer_brick");
+            }
             lined += 1;
-            assert_eq!(pal.sets[pair.walls].set, "ashlar");
-            assert_eq!(pal.sets[pair.floors].set, "limestone_setts");
-            assert_eq!(gl.tiling()[pair.walls], Tiling::Plain);
-            assert_eq!(gl.tiling()[pair.floors], Tiling::Plain);
             assert_eq!(gl.under_land_at(Vec3::new(at.x, lo[1] - 1., at.z)), Some(rock));
         }
         assert!(lined >= 2);
