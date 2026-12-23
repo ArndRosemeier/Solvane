@@ -571,8 +571,9 @@ mod tests {
         let mut mesh = Mesh::new();
         add_box(&mut mesh, &Mat4::IDENTITY, Vec3::ONE, Color::WHITE).unwrap();
         mesh.set_surface_material(SurfaceMaterial::WOOD);
-        let oak = MedievalLayer::Oak.generate(16);
-        finish_oak(&mut mesh, &oak).unwrap();
+        // Any wood will do: oak itself is a picture, and unpacking it takes 150 ms.
+        let wood = engine::texgen::FacadeLayer::WoodSiding.generate(16);
+        finish_oak(&mut mesh, &wood).unwrap();
         let maps = mesh.material_maps().unwrap();
         assert_eq!(mesh.surface_material().profile, 0.);
         assert_eq!(mesh.surface_material().roughness, 1.);

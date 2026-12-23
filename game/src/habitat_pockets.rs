@@ -837,18 +837,7 @@ fn region_look<'a>(c: &'a Continent, pk: &ResolvedHabitatPocket) -> RegionLook<'
         .unwrap_or(look.tree.as_str());
     let shrub = recipe.and_then(|r| r.shrub.as_deref()).unwrap_or("shrub");
     let sprig = crate::land::sprig_kind(shrub);
-    let oak = tree.ends_with("oak") || tree == "olive";
-    let mossy = tree.starts_with("fen_");
-    let log = match (oak, mossy) {
-        (true, true) => "mossy_oak_log",
-        (true, false) => "oak_log",
-        (false, _) => "pine_log",
-    };
-    let stump = match (oak, mossy) {
-        (true, true) => "mossy_oak_stump",
-        (true, false) => "oak_stump",
-        (false, _) => "pine_stump",
-    };
+    let [stump, log] = [9, 10].map(|salt| crate::land::deadwood_kind(salt, tree));
     let rock_family = if recipe.map(|r| r.stone) == Some(solvane_areas::recipes::Stone::Sandstone)
         || matches!(
             region_id,

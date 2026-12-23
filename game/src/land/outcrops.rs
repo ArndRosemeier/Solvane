@@ -5,13 +5,15 @@ use super::fracture::split;
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::Continent,
-    noise::{hash3, Rng},
+    noise::{hash3, noise2, Rng},
     recipes::{CLIFF, ROLES},
 };
 use std::{collections::BTreeMap, sync::Arc};
 
 const SPACING: f32 = 14.;
 const REACH: f32 = 17.;
+/// How far apart the ribs of standing rock run along a mountainside, metres.
+const RIBS: f32 = 74.;
 
 /// The owner is the tile containing the foot. The same lattice works at
 /// negative map coordinates and survives a change of streaming tile size.
@@ -50,6 +52,12 @@ pub fn stream(
             else {
                 continue;
             };
+            // Ribs of rock stand out of a mountainside, with bare chutes of
+            // scree and snow between them: an even cover reads as a palisade.
+            let standing = rib(land.map.seed, x, z);
+            if standing < rng.range([0.08, 0.62]) {
+                continue;
+            }
             let Some(face) = survey(land, x, z, foot) else {
                 continue;
             };
@@ -58,7 +66,7 @@ pub fn stream(
             }
             let centre = Vec3::new(x - origin.x, face.y, z - origin.y);
             let mesh = groups.entry(indices[CLIFF]).or_insert_with(Mesh::new);
-            cluster(mesh, &mut rng, centre, face)?;
+            cluster(mesh, &mut rng, centre, face, standing)?;
         }
     }
     for (layer, mut mesh) in groups {
@@ -72,6 +80,15 @@ pub fn stream(
         tile.spawn_solid(mesh, Place::new(origin.x, 0., origin.y));
     }
     Ok(())
+}
+
+/// How boldly the rock stands out at a place, 0 (a chute) to 1 (a rib's
+/// spine). Two bands of noise, so ribs fork, thin out and end.
+fn rib(seed: u64, x: f32, z: f32) -> f32 {
+    let band = |scale: f32, salt: u64| {
+        (1. - noise2(seed ^ salt, x / scale, z / scale).abs() / 0.45).clamp(0., 1.)
+    };
+    (band(RIBS, 0x71b5) * 0.7 + band(RIBS * 0.37, 0x2e09) * 0.3).powi(2)
 }
 
 struct Face {
@@ -133,19 +150,52 @@ pub(super) fn clear(c: &Continent, x: f32, z: f32, reserved: &impl Fn(f32, f32) 
     true
 }
 
-fn cluster(mesh: &mut Mesh, rng: &mut Rng, centre: Vec3, face: Face) -> EngineResult<()> {
+/// A few broken slabs leaning back into the slope: one bold, the others its
+/// shoulders at their own heights. Each crown is drawn in to a crooked crest,
+/// so against the sky it is a tooth and no post.
+fn cluster(
+    mesh: &mut Mesh,
+    rng: &mut Rng,
+    centre: Vec3,
+    face: Face,
+    standing: f32,
+) -> EngineResult<()> {
     let right = Vec3::Y.cross(face.uphill);
     let local = |p: Vec3| right * p.x + Vec3::Y * p.y + face.uphill * p.z;
-    let rise = (face.grade * 7.5).clamp(6., 19.);
+    let rise = (face.grade * 7.5).clamp(6., 15.) * (0.55 + 0.6 * standing);
+    let bold = rng.range([-1., 1.]);
     for side in [0., -1., 1.] {
-        let foot = Vec3::new(side * 4.4, -rise - 4., rng.range([-1.8, 1.8]));
-        let height = rise + 4. + rise * rng.range([0.48, 1.18]);
-        let size = Vec3::new(if side == 0. { 6. } else { 4. }, height, 5.);
-        let mut slab = split(rng, foot, size, Vec3::new(-1.4, 0., 2.2));
+        if side != 0. && !rng.chance(0.75) {
+            continue;
+        }
+        let share = if side == 0. {
+            1.
+        } else {
+            rng.range([0.35, 0.85])
+        };
+        let foot = Vec3::new(
+            side * rng.range([3.6, 5.2]) + bold,
+            -rise - 5.,
+            rng.range([-2.4, 1.4]),
+        );
+        let height = rise + 5. + rise * share * rng.range([0.45, 1.]);
+        let size = Vec3::new(rng.range([3.4, 5.8]), height, rng.range([3.2, 5.]));
+        // Back into the slope, as far as the clearance allows.
+        let lean = Vec3::new(rng.range([-2., 2.]), 0., rng.range([2.6, 5.2]));
+        let mut slab = split(rng, foot, size, lean);
+        let crest = Vec2::new(rng.range([0.3, 0.8]), rng.range([0.25, 0.6]));
+        let crown = slab.rings[2].iter().sum::<Vec3>() / 6.;
+        let fall = rng.range([-0.55, 0.55]);
+        for pt in &mut slab.rings[2] {
+            let off = *pt - crown;
+            *pt = crown + Vec3::new(off.x * crest.x, off.y + off.x * fall, off.z * crest.y);
+        }
         for pt in slab.rings.iter_mut().flatten() {
             *pt = centre + local(*pt);
         }
         slab.grain = local(slab.grain);
+        // The set is the rock's own colour: a slab only varies in lightness.
+        slab.color = rgb(176, 176, 176).lerp(rgb(244, 244, 244), rng.range([0., 1.]));
         slab.draw(mesh)?;
     }
     Ok(())
@@ -162,7 +212,7 @@ fn clusters_stay_within_their_clearance_and_straddle_the_ground() -> EngineResul
             uphill,
             grade: 0.85 + k as f32 * 0.4,
         };
-        cluster(&mut mesh, &mut Rng::new(k), Vec3::ZERO, face)?;
+        cluster(&mut mesh, &mut Rng::new(k), Vec3::ZERO, face, k as f32 / 7.)?;
         let model = mesh.build();
         for p in &model.positions {
             assert!(p.is_finite() && p.with_y(0.).length() < REACH);

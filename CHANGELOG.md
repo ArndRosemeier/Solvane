@@ -2,6 +2,44 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.809 (2026-12-23)
+
+All dungeons polished (#881).
+
+- Every dungeon, delve, hollow, sewer and cave has walls and floors in its own stone, with real relief: basalt and paving in Bel-Khaz, rimed granite for the Frost-Thane, glacier ice at the Sky Roost, roots in the Root Maw, serpent carving, drowned library blocks, sun-observatory brick, chalk and barrow stone.
+- You can see the halls now. A faint light and mist in each place's own colour carries between the lamps, where there used to be plain black (Engine 0.493).
+- Fourteen new lamps, one or two for each people who built a place: gas lamps, forge baskets, sun bowls, serpent torches, rune lanterns, storm crystals, glowcaps and more. Fires burn over real coals.
+- The great set pieces are rebuilt: fluted pillars, round bronze rings, woollen banners with a sewn sun, cut crystals, broken fangs, and round, gnarled roots and toadstools in the Root Maw.
+- Loose stones are broken blocks of the place's own rock in place of round pebbles.
+- Groups of statues, crates, barrels, columns and cargo stand along the walls of the large halls. They keep clear of the ways through, the lamps and whoever lives there.
+- The barrel and the crate are weathered wood. The Thornwall fountain and orangery no longer show small tears.
+
+## 0.808 (2026-12-23)
+
+- The scale-kin spear-guard falls with a foot on the ground. Its tail propped it up in the air halfway down.
+- The cave cricket lunges when it bites. Before, it only nodded.
+
+## 0.807 (2026-12-23)
+
+All open land polished (#883).
+
+- The 17 newer regions each have their own ground, trees, air and water colour, after concept pictures (`calibration/regions/concepts`): fir and spruce woods in the north, a golden canopy over Vael-Root, palms and acacias in the south, black rock and emerald Veil-fire in the Veil-Scarred Basin, golden meadows on the coasts.
+- Snow lies on trees, rocks, roofs and camps in the cold regions, and stays off what people wear and carry.
+- Mountains are broken ribs of rock with bare chutes between them. From afar they looked like rows of blue pencils.
+- Loose stones are broken blocks in the colour of the ground they lie on. They looked like small paper tents.
+- Two regions meet in patches of both grounds instead of one smear hundreds of metres wide.
+- Bushes stand in thickets with open ground between them, and keep their leaves far away. Dry tussocks grow on the high heaths. Oaks and chestnuts have long ragged bark.
+- 46 models of camps, pockets and landmarks are whole again. They had thousands of tiny cracks through which the sky showed.
+
+## 0.806 (2026-12-23)
+
+Ghosts look like ghosts, and the dead lie on the ground.
+
+- Twelve kinds of spirits, wraiths and banshees are made of light and thin air. You see through them, their edges glow, their hems are torn and drift, mist hangs round them and their eyes burn in the hood. They stood there like plain statues before.
+- The murkwatcher is new: a barnacled, many-eyed head over a fanged mouth, with two clawed feelers and eight tentacles that all move. It has a new portrait, and so has the blood wraith.
+- Fallen creatures go limp and come to rest on the ground. In most kinds a stiff leg, a wing or a raised weapon held the body in the air. 58 models are built again.
+- The spear-guard no longer leaves a toe behind when it falls, nor the skeleton a rag of its cloth.
+
 ## 0.805 (2026-12-23)
 
 New weapons, shields and spell effects (#879).

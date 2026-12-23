@@ -26,7 +26,7 @@ use std::sync::Arc;
 
 use crate::bridges::{Bridge, DECK_CLEARANCE_M, SEAT_M};
 use crate::dungeon::Warren;
-use crate::noise::{fbm2, smoothstep};
+use crate::noise::{fbm2, noise2, smoothstep};
 use crate::places::HabitatPocketPlan;
 use crate::pockets::PocketPlan;
 use crate::recipes::{self, LandformSample, RegionRecipes, MAX_SETS};
@@ -42,9 +42,54 @@ pub fn max_grade(class: &str) -> f32 {
     }
 }
 
+/// Bushes stand in thickets with open ground between them (0 in a gap, up
+/// to 1.9 inside): the factor on a region's `brush`. One bush every few
+/// metres all over a hill reads as polka dots.
+fn thicket(seed: u64, x: f32, z: f32) -> f32 {
+    1.9 * smoothstep(-0.13, 0.27, fbm2(seed ^ 0x7C1C, x / 13.0, z / 13.0, 2))
+}
+
+/// The regions' weights ([`Continent::regions_at`]) as their grounds meet: in
+/// patches a stride to a house wide, each of one ground with a short seam.
+/// The even mix of two grounds over the whole width of a border is a third
+/// one that grows nowhere (snow showing through every tuft of heath).
+fn in_patches(regions: [(usize, f32); 3], seed: u64, x: f32, z: f32) -> [(usize, f32); 3] {
+    if regions[0].1 > 0.97 {
+        return regions;
+    }
+    let drawn = regions.map(|(r, w)| {
+        if w <= 0.0 {
+            return (r, 0.0);
+        }
+        let s = seed ^ (r as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407);
+        let n = noise2(s, x / 31.0, z / 31.0) + 0.45 * noise2(s ^ 0x51, x / 7.5, z / 7.5);
+        (r, w.powf(2.5) * (6.0 * n).exp())
+    });
+    let sum: f32 = drawn.iter().map(|d| d.1).sum();
+    drawn.map(|(r, w)| (r, w / sum.max(1e-9)))
+}
+
+#[test]
+fn two_grounds_meet_in_patches_and_a_regions_heart_is_its_own() {
+    let half = [(3, 0.5), (8, 0.5), (0, 0.0)];
+    let mut clear = 0;
+    for k in 0..400 {
+        let (x, z) = (k as f32 * 13.7, k as f32 * -7.1);
+        let d = in_patches(half, 5, x, z);
+        assert!((d.iter().map(|d| d.1).sum::<f32>() - 1.0).abs() < 1e-4);
+        assert_eq!(d[2], (0, 0.0));
+        clear += (d[0].1.max(d[1].1) > 0.8) as u32;
+    }
+    assert!(clear > 200, "only {clear} of 400 places are of one ground");
+    let heart = [(3, 0.99), (8, 0.01), (0, 0.0)];
+    assert_eq!(in_patches(heart, 5, 1.0, 2.0), heart);
+}
+
 /// How far the day reaches in under a tunnel's roof, in four steps of
 /// this many metres ([`Continent::roof_top`]).
 const MOUTH_STEP_M: f32 = 6.0;
+/// The texture set of snow: little grass stands on it.
+const SNOW: &str = "snow";
 /// How far from the patch's edge the land outside eases into the patch's own.
 const PATCH_EASE_M: f32 = 400.0;
 /// The lip round a lake: how far out it reaches and how high over the water.
@@ -2098,6 +2143,24 @@ impl Continent {
             .clamp(0.0, 1.0)
     }
 
+    /// How much of a region's open ground lies under its `snow` set here.
+    fn snowed(&self, region: usize, x: f32, z: f32) -> f32 {
+        let Some(rc) = self.recipes.recipes.get(region).and_then(|r| r.as_ref()) else {
+            return 0.0;
+        };
+        let g = &rc.ground;
+        let (floor, scrub) = (g.floor.set == SNOW, g.scrub.set == SNOW);
+        match (floor, scrub) {
+            (false, false) => 0.0,
+            (true, true) => 1.0,
+            _ => {
+                let seed = self.map.seed ^ (region as u64 * 0x9E37);
+                let patch = self.scrub_patch(g, seed, x, z);
+                if scrub { patch } else { 1.0 - patch }
+            }
+        }
+    }
+
     pub fn look_at(&self, x: f32, z: f32) -> (f32, f32, f32) {
         let mut out = (0.0, 0.0, 0.0);
         for (r, w) in self.regions_at(x, z) {
@@ -2106,11 +2169,13 @@ impl Continent {
                 Some(rc) if rc.ground.tufts > 0.0 => {
                     let g = &rc.ground;
                     let seed = self.map.seed ^ (r as u64 * 0x9E37);
-                    // Tussocks a few metres apart inside the scrub patches.
+                    // Tussocks a few metres apart inside the scrub patches
+                    // (round them, where the patches are snow).
                     let c = fbm2(seed ^ 0x7F1, x / 3.5, z / 3.5, 2) * 0.5 + 0.5;
                     let t = g.tufts.min(1.0);
+                    let patch = self.scrub_patch(g, seed, x, z);
                     (t * 1.3).min(1.0)
-                        * self.scrub_patch(g, seed, x, z)
+                        * if g.scrub.set == SNOW { 1.0 - patch } else { patch }
                         * smoothstep(0.62 - 0.22 * t, 0.74 - 0.22 * t, c)
                 }
                 _ => l.wild,
@@ -2132,6 +2197,8 @@ impl Continent {
             // No grass in the wet hollows; reeds stand there instead.
             let wet = self.wet_in(r, x, z);
             let green = green * (1.0 - 0.9 * wet);
+            // Snow lies over the grass: a few tips stand out of it.
+            let green = green * (1.0 - 0.92 * self.snowed(r, x, z));
             out.0 += green * w;
             out.1 += l.dry * w;
             out.2 += wild * w;
@@ -2195,7 +2262,7 @@ impl Continent {
             return 0.;
         }
         let plain = if slope <= 0.6 {
-            brush * self.scrub_patch(&rc.ground, seed, x, z)
+            brush * thicket(seed, x, z) * self.scrub_patch(&rc.ground, seed, x, z)
         } else {
             0.
         };
@@ -2216,7 +2283,7 @@ impl Continent {
             return 0.;
         }
         let seed = self.map.seed ^ (region as u64 * 0x9E37);
-        let plain = brush * self.scrub_patch(&rc.ground, seed, x, z);
+        let plain = brush * thicket(seed, x, z) * self.scrub_patch(&rc.ground, seed, x, z);
         let ledge = rc.ground.slope_cover.as_ref().map_or(0., |_| (brush * 2.).min(1.));
         plain.max(ledge)
     }
@@ -3108,7 +3175,7 @@ impl Continent {
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
         let mut cliffs = Vec::with_capacity(3);
-        for (r, w) in self.regions_at(x, z) {
+        for (r, w) in in_patches(self.regions_at(x, z), self.map.seed, x, z) {
             if w <= 0.0 {
                 continue;
             }
@@ -4542,6 +4609,17 @@ mod tests {
             }
         }
         assert_eq!(roads[1].profile[2], 7.);
+    }
+
+    #[test]
+    fn bushes_stand_in_thickets_with_gaps_between() {
+        let at: Vec<f32> =
+            (0..4096).map(|i| thicket(7, (i % 64) as f32 * 5., (i / 64) as f32 * 5.)).collect();
+        let share = |f: &dyn Fn(f32) -> bool| at.iter().filter(|v| f(**v)).count() as f32 / 4096.;
+        assert!((0.15..0.6).contains(&share(&|v| v < 0.1)), "gaps");
+        assert!((0.1..0.5).contains(&share(&|v| v > 1.4)), "thickets");
+        let mean = at.iter().sum::<f32>() / 4096.;
+        assert!((0.6..1.05).contains(&mean), "about as many bushes as before: {mean}");
     }
 
     #[test]

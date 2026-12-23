@@ -176,3 +176,14 @@ Each tile has the usual three-pixel inset and a 256 px WebP export. Its filename
   shoulders, three-quarter view, warm low light from the side, soft dark painterly background,
   in the same painterly style as the second picture. Square, centred. No text, no frame." A
   vendor without one shows their people's portrait.
+
+#### Murkwatcher and blood wraith (2026-12-23)
+
+Painted by Meta Muse (`meta/muse-image` through OpenRouter) from the murkwatcher's concept and a
+shot of the blood wraith in the bestiary, with the spectral wraith's portrait for the style, cropped
+to the face and saved as 256 px WebP. Prompt: "A painted fantasy game bestiary portrait of THIS
+creature from the first picture (keep its species, face, eyes, markings and colours exactly).
+Dramatic close-up of head and shoulders in three-quarter view, face centred, richly detailed oil
+painting, warm amber rim light from the upper left, cool blue fill light, glints on the eyes, deep
+moody charcoal midnight-blue background, the painting style of the second picture. Square. No text,
+no frame."

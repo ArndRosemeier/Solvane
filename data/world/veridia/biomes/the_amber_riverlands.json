@@ -113,6 +113,7 @@
   },
   "scatter": {
     "tree": "oak",
+    "tree_mix": ["oak", "oak", "linden", "gold_maple"],
     "shrub": "shrub",
     "rock_tint": "#B8B4A8",
     "talus_rocks": 0.0,
@@ -176,6 +177,7 @@
         "#C6BEB0",
         "#999183"
       ],
+      "like_ground": 0.75,
       "roughness": 0.86,
       "wind": 0.0,
       "seed": 401

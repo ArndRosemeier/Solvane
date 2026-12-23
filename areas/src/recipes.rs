@@ -491,6 +491,11 @@ pub struct ScatterRecipe {
     /// makes: oak, pine, cypress, juniper, acacia), instead of `look.tree`.
     #[serde(default)]
     pub tree: Option<String>,
+    /// The kinds its woods are mixed of, where it has more than one: stands
+    /// of one kind with others strewn in; a kind named twice gets twice the
+    /// stands. `tree` stays the one its deadwood and small copses are of.
+    #[serde(default)]
+    pub tree_mix: Vec<String>,
     /// How wooded it is (groves, forest, lone trees), instead of the map's
     /// `look.trees` (0.3 a few groves, 1 woods, 3 forest).
     #[serde(default)]

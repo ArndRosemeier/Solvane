@@ -2,20 +2,15 @@
   "id": "kraghold_the_south_rim_fjord",
   "note": "Pine darkens the snow along Frostbite Sound. Keep the port approach low and the western basalt rib visible.",
   "ground": {
-    "floor": {
-      "set": "pine_litter",
-      "tile_m": 2.5
-    },
-    "scrub": {
-      "set": "snow",
-      "tile_m": 4.0
-    },
-    "scrub_share": 0.6,
-    "scrub_m": 28.0,
-    "scrub_edge": 0.15,
-    "tufts": 0.3,
-    "green": 0.45,
-    "soil": 0.69,
+    "slope_cover": {"mat": {"set": "pine_moss", "tile_m": 2.5}, "spread_m": 41, "share": 0.45},
+    "floor": {"set": "fell_heath", "tile_m": 2.5},
+    "scrub": {"set": "snow", "tile_m": 4.0},
+    "scrub_share": 0.34,
+    "scrub_m": 17.0,
+    "scrub_edge": 0.13,
+    "tufts": 0.55,
+    "green": 0.34,
+    "soil": 0.9,
     "top": {
       "set": "snow",
       "tile_m": 4.0
@@ -37,10 +32,7 @@
       "set": "forest_ruts",
       "tile_m": 3.0
     },
-    "verge": {
-      "set": "pine_litter",
-      "tile_m": 2.5
-    },
+    "verge": {"set": "heather", "tile_m": 2.5},
     "town_earth": {
       "set": "red_earth",
       "tile_m": 3.0
@@ -71,17 +63,38 @@
     "knoll_scale_m": 63.0,
     "knoll_cover": 0.49
   },
+  "gpu_scatter": [
+    {
+      "note": "Straw-dry hill grass standing in the heath, on every high moor painted with this set.",
+      "kind": "tussock",
+      "roles": ["floor"],
+      "min_layer_weight": 0.4,
+      "density": 0.5,
+      "spacing_m": 0.95,
+      "scale": [0.5, 1.15],
+      "reach_m": 38.0,
+      "max_slope": 0.6,
+      "clump_m": 6.0,
+      "clump_strength": 0.72,
+      "colors": ["#3B3626", "#80774D"],
+      "roughness": 0.88,
+      "wind": 0.6,
+      "seed": 408
+    }
+  ],
   "scatter": {
-    "tree": "pine",
-    "trees": 0.9,
-    "shrub": "shrub",
+    "tree": "spruce",
+    "tree_mix": ["spruce", "spruce", "pine", "fir"],
+    "trees": 1.5,
+    "shrub": "heath_shrub",
     "rock_tint": "#73818c",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.42,
     "sprigs": 0.34,
     "ferns": 0.0,
-    "ruins": 0.07
+    "ruins": 0.07,
+    "deadwood": 0.35
   },
   "cliffs": {
     "amount": 1.0,

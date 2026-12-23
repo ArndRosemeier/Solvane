@@ -2053,7 +2053,7 @@ fn prepare_play(
     let LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune,
         aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog,
         hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs,
-        region_grades, region_mist, region_mists, region_waters, services_check, services_demo,
+        region_grades, region_mist, region_mists, region_snow, region_waters, services_check, services_demo,
         solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo,
         veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
@@ -2198,7 +2198,7 @@ fn prepare_play(
         planned_pocket_count, played_s, player_died, player_kills, pocket_inspect, pocket_world,
         pockets_plan, portal_demo, portal_from_behind, portal_menu, portal_spells, portal_step,
         portal_stone, prefs, prepared_caves, quest_book, quest_check, quest_demo, quest_ui,
-        recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists,
+        recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_snow,
         region_waters, relay, rifts, rig, roster, rules, saved_at, saves, scale, service_ui,
         services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
         shot_herd, shot_view, shot_wild, since_save, sky_speed, slot_ids, solids_check, solids_demo,
@@ -2916,6 +2916,7 @@ struct LateDemos {
     region_airs: BTreeMap<String, solvane_game::look::Air>,
     region_grades: BTreeMap<String, solvane_game::look::GradeShift>,
     region_mist: solvane_game::look::MistFollow,
+    region_snow: solvane_game::look::SnowFollow,
     region_mists: BTreeMap<String, solvane_game::look::Mist>,
     region_waters: BTreeMap<String, solvane_game::look::WaterTint>,
     services_check: solvane_game::services_check::ServicesCheck,
@@ -3001,9 +3002,10 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
     let region_grades = light.grade_shift.clone();
     let region_mists = light.mist.clone();
     let region_mist = solvane_game::look::MistFollow::default();
+    let region_snow = solvane_game::look::SnowFollow::new(light.snow.clone());
     let glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
-    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep, dialog_demo })
+    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_snow, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep, dialog_demo })
 }
 
 /// What `prepare_world_books` hands on to the rest of the setup.

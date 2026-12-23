@@ -172,7 +172,7 @@ fn main() -> EngineResult<()> {
                 fx.update(
                     world,
                     *e,
-                    models.looks.volumes_of("earth_elemental", id),
+                    models.looks.medium_of("earth_elemental", id),
                     feet,
                     yaw_deg,
                     models.looks.models[id].scale * scale,
