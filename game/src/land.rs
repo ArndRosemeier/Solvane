@@ -5875,6 +5875,7 @@ mod tests {
             roughness: None,
             wind: None,
             seed: None,
+            like_ground: None,
             note: None,
         }];
         let err = compile_gpu_scatter(&pal, &empty, &area)
@@ -5904,6 +5905,7 @@ mod tests {
                 roughness: None,
                 wind: None,
                 seed: Some(1000 + i),
+                like_ground: None,
                 note: None,
             })
             .collect();
