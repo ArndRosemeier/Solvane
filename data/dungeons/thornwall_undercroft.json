@@ -1,0 +1,877 @@
+{
+ "id": "thornwall_undercroft",
+ "lining": "thornwall_cellars",
+ "name": "Under Thornwall",
+ "place": "thornwall_estate",
+ "seed": 4810,
+ "note": "The Lady kept everything that was hers. The river trade went out by the boat cellar. The servants stayed.",
+ "lookouts": [],
+ "site": {
+  "yard": {
+   "at": [
+    1302.11,
+    19.44,
+    -377.68
+   ],
+   "radius_m": 2,
+   "wall_steep": 2
+  },
+  "gorge": {
+   "from": [
+    1300.06,
+    19.44,
+    -381.11
+   ],
+   "to": [
+    1302.11,
+    19.44,
+    -377.68
+   ],
+   "width_m": [
+    3,
+    3
+   ],
+   "wall_steep": 2
+  }
+ },
+ "town_entries": [
+  {
+   "pin": "thornwall_kitchen_grate",
+   "name": "Thornwall · Kitchen grate",
+   "at": [
+    1302.11,
+    19.43706,
+    -377.68
+   ],
+   "width_m": 3,
+   "depth_m": 3,
+   "yaw_deg": -149.036,
+   "drop_m": 17,
+   "clearing_m": 3.2
+  },
+  {
+   "pin": "thornwall_dry_well",
+   "name": "Thornwall · The dry well",
+   "at": [
+    1248.78,
+    21.23706,
+    -388.83
+   ],
+   "width_m": 3,
+   "depth_m": 3,
+   "yaw_deg": -149.036,
+   "drop_m": 18.8,
+   "clearing_m": 3.2,
+   "barred": true
+  }
+ ],
+ "build": {
+  "room": {
+   "plan": "box",
+   "roof": "barrel",
+   "spring": 0.45
+  },
+  "way": {
+   "section": "barrel"
+  },
+  "rock": {
+   "kind": "dressed",
+   "bed_m": 0.8,
+   "joint_m": 1.6,
+   "wear": 0.1
+  }
+ },
+ "wings": [
+  {
+   "name": "The Wine Cellars",
+   "levels": [
+    15,
+    17
+   ],
+   "pieces": [
+    "wine_cellar",
+    "bottle_store",
+    "bottle_way"
+   ]
+  },
+  {
+   "name": "The Boat Cellar and the Cells",
+   "levels": [
+    16,
+    18
+   ],
+   "pieces": [
+    "boat_cellar",
+    "boat_basin",
+    "cells",
+    "smugglers_ramp",
+    "drive_passage",
+    "cell_stair"
+   ]
+  },
+  {
+   "name": "The Root Cellar",
+   "levels": [
+    17,
+    19
+   ],
+   "pieces": [
+    "root_cellar",
+    "well_house",
+    "cellar_to_roots",
+    "cells_to_roots",
+    "well_steps"
+   ]
+  },
+  {
+   "name": "The Crypt Below the Chapel",
+   "levels": [
+    18,
+    20
+   ],
+   "pieces": [
+    "crypt",
+    "ossuary",
+    "heart",
+    "burial_way",
+    "ossuary_way",
+    "mourners_stair",
+    "gardeners_tunnel"
+   ]
+  }
+ ],
+ "fittings": [
+  {
+   "kind": "mark",
+   "id": "thornwall/tally",
+   "at": [
+    1259.65,
+    -7.56,
+    -343.11
+   ],
+   "label": "Read the scratched plaster",
+   "name": "Scratched in the plaster · Ann. Wil. Old Peter. Joss. Tam, who is nine. She said a week"
+  },
+  {
+   "kind": "mark",
+   "id": "tw_butlers_book",
+   "at": [
+    1326.54,
+    2.44,
+    -387.9
+   ],
+   "label": "Read the cellar book",
+   "name": "Cellar book · For the last dinner: the 579, all of it. Pour for everyone. Pour for yourself"
+  },
+  {
+   "kind": "mark",
+   "id": "tw_cargo_list",
+   "at": [
+    1344.08,
+    -3.56,
+    -359.24
+   ],
+   "label": "Read the cargo list",
+   "name": "Cargo list · Out: six crates of glass. In: one chest of earth, warm to the touch"
+  },
+  {
+   "kind": "mark",
+   "id": "tw_open_tomb",
+   "at": [
+    1297.14,
+    -4.56,
+    -424.84
+   ],
+   "label": "Read the open tomb",
+   "name": "Maribel Thornwall · Beloved of her house and garden. Nobody ever cut the year"
+  },
+  {
+   "kind": "cache",
+   "id": "tw_butlers_cache",
+   "at": [
+    1330.31,
+    2.44,
+    -384.33
+   ],
+   "name": "The Butler's Strongbox",
+   "yaw": -239.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_landing_cache",
+   "at": [
+    1343.98,
+    -3.56,
+    -366.99
+   ],
+   "name": "Cargo Nobody Fetched",
+   "yaw": 31.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_cells_cache",
+   "at": [
+    1264.97,
+    -1.56,
+    -340.46
+   ],
+   "name": "Turnkey's Chest",
+   "yaw": -89.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_larder_cache",
+   "at": [
+    1271.55,
+    -2.56,
+    -400.63
+   ],
+   "name": "Preserving Pan With a Lid",
+   "yaw": -9.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_crypt_cache",
+   "at": [
+    1297.28,
+    -4.56,
+    -419.56
+   ],
+   "name": "Jewels for the Burial",
+   "yaw": -149.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_ossuary_cache",
+   "at": [
+    1258.11,
+    -4.56,
+    -438.97
+   ],
+   "name": "Sexton's Ossuary Box",
+   "yaw": 31.0
+  },
+  {
+   "kind": "cache",
+   "id": "tw_heart_cache",
+   "at": [
+    1284.45,
+    -14.56,
+    -467.37
+   ],
+   "name": "Seed Coffer",
+   "yaw": -104.0
+  }
+ ],
+ "pools": [
+  {
+   "id": "dock_water",
+   "at": [
+    1346.62,
+    -350.15
+   ],
+   "level": -4.26,
+   "radius_m": 16
+  }
+ ],
+ "pieces": [
+  {
+   "id": "wine_cellar",
+   "kind": "chamber",
+   "at": [
+    1308.8,
+    2.44,
+    -366.53
+   ],
+   "size": [
+    10,
+    7.5,
+    19
+   ],
+   "yaw_deg": -149.036,
+   "pillars": [],
+   "form": {
+    "plan": "box",
+    "roof": "barrel",
+    "spring": 0.42,
+    "aisles": {
+     "width_m": 4,
+     "height_m": 4.5,
+     "every_m": 6,
+     "pier_m": 2
+    }
+   }
+  },
+  {
+   "id": "bottle_store",
+   "kind": "chamber",
+   "at": [
+    1325.78,
+    2.44,
+    -384.88
+   ],
+   "size": [
+    5,
+    5.5,
+    6
+   ],
+   "yaw_deg": -149.036,
+   "pillars": [],
+   "form": {
+    "plan": "box",
+    "roof": "flat"
+   }
+  },
+  {
+   "id": "boat_cellar",
+   "kind": "chamber",
+   "at": [
+    1343.79,
+    -3.56,
+    -354.87
+   ],
+   "size": [
+    13,
+    13,
+    16
+   ],
+   "yaw_deg": -59.036,
+   "pillars": [],
+   "form": {
+    "plan": "box",
+    "roof": "barrel",
+    "spring": 0.3
+   }
+  },
+  {
+   "id": "boat_basin",
+   "kind": "chamber",
+   "at": [
+    1346.62,
+    -6.56,
+    -350.15
+   ],
+   "size": [
+    6.5,
+    7,
+    15
+   ],
+   "yaw_deg": -59.036,
+   "pillars": [],
+   "form": {
+    "plan": "box",
+    "roof": "flat"
+   }
+  },
+  {
+   "id": "cells",
+   "kind": "chamber",
+   "at": [
+    1252.55,
+    -7.56,
+    -339.78
+   ],
+   "size": [
+    15,
+    16,
+    15
+   ],
+   "yaw_deg": -149.036,
+   "pillars": [],
+   "form": {
+    "plan": "octagon",
+    "roof": "dome",
+    "spring": 0.62,
+    "ledges": [
+     {
+      "y_m": 6,
+      "width_m": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "root_cellar",
+   "kind": "chamber",
+   "at": [
+    1269.01,
+    -2.56,
+    -393.97
+   ],
+   "size": [
+    11,
+    8,
+    9
+   ],
+   "yaw_deg": -124.036,
+   "pillars": [],
+   "form": {
+    "plan": "cave",
+    "roof": "cleft",
+    "spring": 0.5
+   },
+   "rock": {
+    "kind": "earth",
+    "bed_m": 1.5,
+    "joint_m": 2.5,
+    "jut": 0.7
+   }
+  },
+  {
+   "id": "well_house",
+   "kind": "chamber",
+   "at": [
+    1248.78,
+    2.44,
+    -388.83
+   ],
+   "size": [
+    6,
+    9.2,
+    6
+   ],
+   "yaw_deg": -149.036,
+   "pillars": [],
+   "form": {
+    "plan": "octagon",
+    "roof": "bell",
+    "spring": 0.6
+   }
+  },
+  {
+   "id": "crypt",
+   "kind": "chamber",
+   "at": [
+    1293.02,
+    -4.56,
+    -431.7
+   ],
+   "size": [
+    15,
+    12,
+    15
+   ],
+   "yaw_deg": -149.036,
+   "pillars": [],
+   "form": {
+    "plan": "cross",
+    "roof": "lancet",
+    "spring": 0.4
+   },
+   "lining": "briar_crypt"
+  },
+  {
+   "id": "ossuary",
+   "kind": "chamber",
+   "at": [
+    1263.18,
+    -4.56,
+    -434.79
+   ],
+   "size": [
+    5,
+    6,
+    8
+   ],
+   "yaw_deg": -149.036,
+   "pillars": [],
+   "form": {
+    "plan": "apse",
+    "roof": "barrel",
+    "spring": 0.5
+   },
+   "lining": "briar_crypt"
+  },
+  {
+   "id": "heart",
+   "kind": "chamber",
+   "at": [
+    1270.39,
+    -14.56,
+    -469.43
+   ],
+   "size": [
+    19,
+    23,
+    19
+   ],
+   "yaw_deg": -149.036,
+   "pillars": [],
+   "form": {
+    "plan": "oval",
+    "roof": "dome",
+    "spring": 0.35,
+    "ribs": 8
+   },
+   "lining": "briar_crypt"
+  },
+  {
+   "id": "bottle_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     1305.2,
+     2.44,
+     -372.53
+    ],
+    [
+     1325.78,
+     2.44,
+     -384.88
+    ]
+   ],
+   "width_m": 5,
+   "height_m": 5
+  },
+  {
+   "id": "smugglers_ramp",
+   "kind": "tunnel",
+   "points": [
+    [
+     1325.78,
+     2.44,
+     -384.88
+    ],
+    [
+     1337.61,
+     2.44,
+     -388.48
+    ],
+    [
+     1345.33,
+     -0.56,
+     -381.45
+    ],
+    [
+     1347.13,
+     -3.56,
+     -372.62
+    ],
+    [
+     1347.56,
+     -3.56,
+     -364.13
+    ],
+    [
+     1342.24,
+     -3.56,
+     -357.44
+    ]
+   ],
+   "width_m": 6,
+   "height_m": 6
+  },
+  {
+   "id": "drive_passage",
+   "kind": "tunnel",
+   "points": [
+    [
+     1312.92,
+     2.44,
+     -359.67
+    ],
+    [
+     1298.51,
+     2.44,
+     -348.7
+    ],
+    [
+     1281.02,
+     -0.56,
+     -342.86
+    ],
+    [
+     1267.64,
+     -1.56,
+     -341.84
+    ],
+    [
+     1265.07,
+     -1.56,
+     -341.46
+    ]
+   ],
+   "width_m": 5,
+   "height_m": 5
+  },
+  {
+   "id": "cell_stair",
+   "kind": "tunnel",
+   "points": [
+    [
+     1240.55,
+     -1.56,
+     -338.41
+    ],
+    [
+     1230.26,
+     -2.56,
+     -338.06
+    ],
+    [
+     1233.69,
+     -5.06,
+     -328.46
+    ],
+    [
+     1240.89,
+     -7.56,
+     -322.29
+    ],
+    [
+     1247.58,
+     -7.56,
+     -328.63
+    ],
+    [
+     1252.55,
+     -7.56,
+     -339.78
+    ]
+   ],
+   "width_m": 5,
+   "height_m": 5
+  },
+  {
+   "id": "cellar_to_roots",
+   "kind": "tunnel",
+   "points": [
+    [
+     1301.6,
+     2.44,
+     -378.54
+    ],
+    [
+     1295.77,
+     2.44,
+     -384.37
+    ],
+    [
+     1285.99,
+     -0.56,
+     -389.0
+    ],
+    [
+     1278.45,
+     -2.56,
+     -390.88
+    ],
+    [
+     1269.01,
+     -2.56,
+     -393.97
+    ]
+   ],
+   "width_m": 5,
+   "height_m": 5.5
+  },
+  {
+   "id": "cells_to_roots",
+   "kind": "tunnel",
+   "points": [
+    [
+     1252.55,
+     -7.56,
+     -339.78
+    ],
+    [
+     1245.0,
+     -7.56,
+     -356.24
+    ],
+    [
+     1250.15,
+     -5.56,
+     -370.99
+    ],
+    [
+     1258.55,
+     -2.56,
+     -384.2
+    ],
+    [
+     1269.01,
+     -2.56,
+     -393.97
+    ]
+   ],
+   "width_m": 5,
+   "height_m": 5.5
+  },
+  {
+   "id": "well_steps",
+   "kind": "tunnel",
+   "points": [
+    [
+     1269.01,
+     -2.56,
+     -393.97
+    ],
+    [
+     1258.04,
+     -2.56,
+     -396.72
+    ],
+    [
+     1248.78,
+     -0.56,
+     -400.49
+    ],
+    [
+     1242.0,
+     1.74,
+     -398.17
+    ],
+    [
+     1244.49,
+     2.44,
+     -392.09
+    ],
+    [
+     1248.78,
+     2.44,
+     -388.83
+    ]
+   ],
+   "width_m": 5,
+   "height_m": 5
+  },
+  {
+   "id": "burial_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     1269.01,
+     -2.56,
+     -393.97
+    ],
+    [
+     1275.87,
+     -2.56,
+     -409.75
+    ],
+    [
+     1281.53,
+     -4.56,
+     -423.64
+    ],
+    [
+     1293.02,
+     -4.56,
+     -431.7
+    ]
+   ],
+   "width_m": 6,
+   "height_m": 6
+  },
+  {
+   "id": "ossuary_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     1282.73,
+     -4.56,
+     -425.53
+    ],
+    [
+     1271.07,
+     -4.56,
+     -425.53
+    ],
+    [
+     1263.18,
+     -4.56,
+     -434.79
+    ]
+   ],
+   "width_m": 5,
+   "height_m": 5
+  },
+  {
+   "id": "mourners_stair",
+   "kind": "tunnel",
+   "points": [
+    [
+     1293.02,
+     -4.56,
+     -431.7
+    ],
+    [
+     1301.94,
+     -4.56,
+     -444.05
+    ],
+    [
+     1302.63,
+     -8.56,
+     -458.45
+    ],
+    [
+     1296.28,
+     -13.16,
+     -470.97
+    ],
+    [
+     1290.97,
+     -14.56,
+     -473.03
+    ],
+    [
+     1270.39,
+     -14.56,
+     -469.43
+    ]
+   ],
+   "width_m": 7,
+   "height_m": 7
+  },
+  {
+   "id": "gardeners_tunnel",
+   "kind": "tunnel",
+   "points": [
+    [
+     1270.39,
+     -14.56,
+     -469.43
+    ],
+    [
+     1253.24,
+     -14.56,
+     -459.14
+    ],
+    [
+     1243.63,
+     -11.56,
+     -444.05
+    ],
+    [
+     1237.8,
+     -7.56,
+     -426.56
+    ],
+    [
+     1233.0,
+     -3.06,
+     -407.35
+    ],
+    [
+     1232.31,
+     0.44,
+     -392.94
+    ],
+    [
+     1238.14,
+     2.44,
+     -387.11
+    ],
+    [
+     1248.78,
+     2.44,
+     -388.83
+    ]
+   ],
+   "width_m": 5,
+   "height_m": 5
+  }
+ ]
+}

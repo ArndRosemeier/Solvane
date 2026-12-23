@@ -365,7 +365,7 @@
       {"id": "vault_lens", "name": "Lens Vault", "at": [-2004.5, 1778.5], "y": -50, "named": [[1, 0]], "mobs": [{"creature": "conclave_archmage", "level": 50, "at": [0, 0], "yaw_deg": 180}, {"creature": "apprentice_of_the_twelfth", "level": 51, "at": [0, 0], "yaw_deg": 180}]},
       {"id": "vault_astrolabe", "name": "Astrolabe", "at": [-2114, 1752], "y": -56, "mobs": [{"creature": "magister_malveron", "level": 52, "at": [0, 0], "yaw_deg": 90}]},
       {"id": "vault_index_to_conservatory", "name": "Ritualist Procession", "at": [-1914, 1633.5], "y": -18, "patrol": {"route": [[0, 0], [18, 26.5], [21, 53.5]], "pause_s": [3, 8], "floors": [-18.3, -22, -24]}, "mobs": [{"creature": "conclave_ritualist", "level": 45, "at": [0, 0]}, {"creature": "conclave_ritualist", "level": 46, "at": [0, -3]}]},
-      {"id": "vault_fractured_mirrors_to_meridian", "name": "Wandering Reflections", "at": [-2023, 1712], "y": -34.5, "patrol": {"route": [[0, 0], [-19, 4], [-31, 12], [-22, 19.5], [-10, 22]], "pause_s": [3, 8], "floors": [-34.5, -39.5, -43.5, -47, -50]}, "mobs": [{"creature": "mirror_wraith", "level": 47, "at": [0, 0]}, {"creature": "mirror_wraith", "level": 48, "at": [0, -3]}]}
+      {"id": "vault_fractured_mirrors_to_meridian", "name": "Wandering Reflections", "at": [-2021.5, 1712], "y": -34.5, "patrol": {"route": [[0, 0], [-20.5, 4], [-31, 12], [-23.5, 19.5], [-14.5, 21.6]], "pause_s": [3, 8], "floors": [-34.5, -39.5, -43.5, -47, -50]}, "mobs": [{"creature": "mirror_wraith", "level": 47, "at": [0, 0]}, {"creature": "mirror_wraith", "level": 48, "at": [0, -3]}]}
     ]
     },
     "sunken_forge_of_bel_khaz": {"camps": [
@@ -415,7 +415,7 @@
         {"id": "hall_runesteel_vault", "name": "The Runesteel Lock", "at": [4849.0, -6441.0], "y": 84, "mobs": [{"creature": "glacier_golem", "level": 54, "at": [0.0, 0.0], "yaw_deg": -90}]},
         {"id": "hall_lower_benches", "name": "The Lower Benches", "at": [4796.0, -6338.0], "y": 102, "mobs": [{"creature": "frost_giant", "level": 53, "at": [0.0, 4.0], "yaw_deg": -90}, {"creature": "frost_giant", "level": 54, "at": [1.0, -5.0], "yaw_deg": -90}]},
         {"id": "hall_kitchen_hearth", "name": "The Cook\u2019s End", "at": [4830.5, -6338.0], "y": 102, "mobs": [{"creature": "frost_giant", "level": 53, "at": [0.0, -2.0], "yaw_deg": -90}, {"creature": "hearth_tender_ulf", "level": 53, "at": [0.0, -2.0], "yaw_deg": -90}], "named": [[1, 0]]},
-        {"id": "hall_mead_hall", "name": "Mead Hall", "at": [4842.0, -6338.0], "y": 102, "mobs": [{"creature": "jarlkona_skadi", "level": 56, "at": [0.0, 0.0], "yaw_deg": -90}]},
+        {"id": "hall_mead_hall", "name": "Mead Hall", "at": [4835.0, -6338.0], "y": 102, "mobs": [{"creature": "jarlkona_skadi", "level": 56, "at": [0.0, 0.0], "yaw_deg": -90}]},
         {"id": "hall_mead_hall_to_oath_table", "name": "Cup-Bearers", "at": [4857, -6342.4], "y": 102, "patrol": {"route": [[0, 0.0], [13, -1.6], [25, -15.6], [27.1, -23.8]], "floors": [102, 100, 97.3, 96], "pause_s": [3, 8]}, "mobs": [{"creature": "obsidian_berserker", "level": 54, "at": [0, 0.0]}]},
         {"id": "hall_rune_anvil_to_oath_table", "name": "Forge Round", "at": [4820.3, -6423.8], "y": 84, "patrol": {"route": [[0.0, 0.0], [8.5, 4.5], [29.7, 15.8], [51.0, 30.4]], "floors": [84, 84, 89.4, 95.1], "pause_s": [3, 8]}, "mobs": [{"creature": "glacier_golem", "level": 54, "at": [0, 0.0]}]},
         {"id": "hall_oath_table", "name": "Oath Table", "at": [4888.0, -6382.0], "y": 96, "mobs": [{"creature": "frost_giant", "level": 55, "at": [-6.0, 3.0], "yaw_deg": -90}, {"creature": "frost_giant", "level": 55, "at": [1.0, -7.0], "yaw_deg": -90}]},
@@ -933,7 +933,7 @@
         { "id": "thornwall_fountain_walk", "name": "The lady's walk", "at": [6, 76],
           "patrol": { "route": [[0, 0], [0, 12], [-12, 12], [-12, 0]], "pause_s": [5, 9] },
           "mobs": [{ "creature": "mist_wraith", "level": 16 }] },
-        { "id": "thornwall_servants_hall", "name": "The servants' hall", "at": [-52, 75],
+        { "id": "thornwall_servants_hall", "name": "The servants' hall", "at": [-60, 73.6],
           "mobs": [{ "creature": "ivory_skeleton", "level": 16, "yaw_deg": 90 },
                    { "creature": "ivory_skeleton", "level": 16, "at": [3, 0.5], "yaw_deg": 120 }] },
         { "id": "thornwall_graves", "name": "The family plot", "at": [-38, 97],
@@ -948,6 +948,8 @@
         { "id": "thornwall_orangery_walk", "name": "The orangery walk", "at": [-38, 128],
           "patrol": { "route": [[0, 0], [10, 0]], "pause_s": [4, 8] },
           "mobs": [{ "creature": "mist_wraith", "level": 19 }] },
+        { "id": "thornwall_orangery", "name": "The Orangery", "at": [-50, 134],
+          "mobs": [{ "creature": "the_gardener", "level": 18, "yaw_deg": 90 }] },
         { "id": "thornwall_great_hall", "name": "The great hall", "at": [6, 114], "y": 2.0,
           "mobs": [{ "creature": "ivory_skeleton", "level": 16, "yaw_deg": 200 },
                    { "creature": "ivory_skeleton", "level": 17, "at": [-2.5, 1], "yaw_deg": 170 }] },
@@ -959,6 +961,24 @@
           "mobs": [{ "creature": "weeping_banshee", "level": 19, "yaw_deg": 150 }] }
       ]
     },
+    "thornwall_undercroft": {"camps": [
+      {"id": "tw_tuns", "name": "The Great Tuns", "at": [1312.92, -359.67], "y": 2.44, "mobs": [{"creature": "tun_rat", "level": 15, "at": [1.03, -0.62], "yaw_deg": -149}, {"creature": "tun_rat", "level": 16, "at": [-1.55, -0.24], "yaw_deg": -149}]},
+      {"id": "tw_last_vintage", "name": "The Tun That Was Never Drawn", "at": [1317.29, -352.38], "y": 2.44, "named": [[1, 0]], "mobs": [{"creature": "tun_rat", "level": 16, "at": [0.0, 0.0], "yaw_deg": -149}, {"creature": "the_last_vintage", "level": 17, "at": [0.0, 0.0], "yaw_deg": -149}]},
+      {"id": "tw_bottle_store", "name": "The Butler's Tally", "at": [1326.29, -385.19], "y": 2.44, "named": [[1, 0]], "mobs": [{"creature": "thornwall_servant", "level": 17, "at": [0.0, 0.0], "yaw_deg": 121}, {"creature": "pell_who_pours", "level": 18, "at": [0.0, 0.0], "yaw_deg": 121}]},
+      {"id": "tw_quay", "name": "The Night Tide", "at": [1337.53, -357.53], "y": -3.56, "mobs": [{"creature": "drowned_villager", "level": 16, "at": [0.0, 0.0], "yaw_deg": 121}, {"creature": "drowned_villager", "level": 17, "at": [-2.88, 1.03], "yaw_deg": 121}]},
+      {"id": "tw_drive", "name": "The Last Course", "at": [1281.02, -342.86], "y": -0.56, "mobs": [{"creature": "thornwall_servant", "level": 16, "at": [0.0, 0.0], "yaw_deg": 121}]},
+      {"id": "tw_cells", "name": "The Cells", "at": [1249.46, -344.92], "y": -7.56, "mobs": [{"creature": "the_turnkey", "level": 18, "at": [0.0, 0.0], "yaw_deg": -149}, {"creature": "chained_servant", "level": 17, "at": [4.46, -0.35], "yaw_deg": -129}]},
+      {"id": "tw_cells_far", "name": "The Week Below", "at": [1259.72, -336.38], "y": -7.56, "mobs": [{"creature": "chained_servant", "level": 17, "at": [0.0, 0.0], "yaw_deg": -149}]},
+      {"id": "tw_gallery", "name": "The Upper Tier", "at": [1241.75, -333.3], "y": -1.56, "mobs": [{"creature": "chained_servant", "level": 16, "at": [0.0, 0.0], "yaw_deg": 121}]},
+      {"id": "tw_root_door", "name": "Where the Wall Gave", "at": [1247.92, -364.99], "y": -6.56, "mobs": [{"creature": "heart_briar", "level": 17, "at": [0.0, 0.0], "yaw_deg": 1}]},
+      {"id": "tw_root_cellar", "name": "The Larder in Flower", "at": [1270.04, -392.26], "y": -2.56, "mobs": [{"creature": "heart_briar", "level": 18, "at": [1.38, -0.82], "yaw_deg": 31}, {"creature": "heart_briar", "level": 18, "at": [-2.05, 0.07], "yaw_deg": 31}]},
+      {"id": "tw_mourners", "name": "The Empty Coffin", "at": [1289.63, -437.36], "y": -4.56, "mobs": [{"creature": "thornwall_pallbearer", "level": 18, "at": [1.38, -0.82], "yaw_deg": 31}, {"creature": "thornwall_pallbearer", "level": 19, "at": [-1.37, 0.82], "yaw_deg": 31}]},
+      {"id": "tw_own_tomb", "name": "The Tomb She Never Used", "at": [1296.88, -425.27], "y": -4.56, "mobs": [{"creature": "thornwall_pallbearer", "level": 19, "at": [0.0, 0.0], "yaw_deg": -149}]},
+      {"id": "tw_ossuary", "name": "The Bone Courses", "at": [1262.15, -436.5], "y": -4.56, "named": [[1, 0]], "mobs": [{"creature": "thornwall_pallbearer", "level": 19, "at": [0.0, 0.0], "yaw_deg": 31}, {"creature": "the_sexton", "level": 19, "at": [0.0, 0.0], "yaw_deg": 31}]},
+      {"id": "tw_stair", "name": "The Mourners' Stair", "at": [1299.03, -464.46], "y": -10.56, "mobs": [{"creature": "heart_briar", "level": 19, "at": [0.0, 0.0], "yaw_deg": 31}]},
+      {"id": "tw_tunnel", "name": "The Gardener's Way", "at": [1243.63, -444.05], "y": -11.56, "mobs": [{"creature": "heart_briar", "level": 19, "at": [0.0, 0.0], "yaw_deg": 31}]},
+      {"id": "tw_heart", "name": "The Heart of the Briar", "at": [1270.39, -469.43], "y": -14.56, "mobs": [{"creature": "lady_maribel", "level": 20, "at": [0.0, 0.0], "yaw_deg": 31}]}
+    ]},
     "gnollcrag_warrens": {
       "camps": [
         {
@@ -1049,7 +1069,7 @@
         {
           "id": "gnollcrag_shaft_bottom",
           "name": "Shaft bottom",
-          "at": [648.3, -3097.2],
+          "at": [651.3, -3096.0],
           "y": 356.0,
           "mobs": [
             { "creature": "redjaw_guard", "level": 12, "at": [0.0, 0.0], "yaw_deg": 131.0 },
