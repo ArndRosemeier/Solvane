@@ -14,10 +14,10 @@
   "mica_low": {"eye": [4430, 107.1, -1812], "look": [4446, 109.5, -1824]},
   "barb_hall": {"eye": [4478, 103.3, -1839], "look": [4494, 103.5, -1851]}
  },
- "lights": {"torch": {"color": [255, 196, 124], "strength": 1.7, "reach_m": 8.5}, "brazier": {"color": [255, 170, 92], "strength": 2.2, "reach_m": 9.0}, "fire": {"color": [255, 160, 84], "strength": 3.0, "reach_m": 10.0}},
+ "lights": {"torch": {"color": [255, 214, 164], "strength": 1.7, "reach_m": 8.5}, "brazier": {"color": [255, 200, 142], "strength": 2.2, "reach_m": 9.0}, "fire": {"color": [255, 192, 130], "strength": 3.0, "reach_m": 10.0}},
  "eye_brighter_stops": 2.0,
  "eye_compensation_stops": 0.0,
- "gloom": {"fill": [232, 150, 116], "strength": 0.075, "mist": [196, 128, 92], "mist_strength": 0.02, "mist_per_m": 0.012},
+ "gloom": {"fill": [214, 204, 196], "strength": 0.05, "mist": [206, 178, 154], "mist_strength": 0.02, "mist_per_m": 0.012},
  "landmarks": [
   {"chamber": "sand_porch", "form": "burrow"},
   {"chamber": "shed_skins", "form": "burrow"},
@@ -28,7 +28,7 @@
   {"chamber": "nursery", "form": "brood"},
   {"chamber": "barb_hall", "form": "brood"},
   {"chamber": "mica_well", "form": "burrow"},
-  {"chamber": "mica_well", "form": "sand_well"}
+  {"chamber": "mica_well", "form": "sand_well", "at": [-0.1, -0.45]}
  ],
  "dressing": {
   "props": {

@@ -31,7 +31,7 @@
   {"id": "waterskin_store", "kind": "chamber", "at": [3956, 100, 12], "size": [8, 8.5, 11], "pillars": [], "yaw_deg": -40},
   {"id": "raiders_camp", "kind": "chamber", "at": [4022, 100, 12], "size": [12, 10, 14], "pillars": [], "yaw_deg": 30},
   {"id": "blue_spring", "kind": "chamber", "at": [3990, 96, 68], "size": [25, 25, 22], "pillars": [], "form": {"plan": "oval", "roof": "bell"}},
-  {"id": "painted_shrine", "kind": "chamber", "at": [3940, 96, 66], "size": [8, 10, 11], "pillars": [], "yaw_deg": 90},
+  {"id": "painted_shrine", "kind": "chamber", "at": [3940, 96, 66], "size": [8, 10, 11], "pillars": [], "yaw_deg": -90, "form": {"plan": "box", "roof": "dome"}},
   {"id": "pride_den", "kind": "chamber", "at": [4048, 93.5, 108], "size": [15, 12, 16], "pillars": [], "yaw_deg": 50},
   {"id": "spring_shallow", "kind": "chamber", "at": [3990, 95, 77], "size": [15, 6, 10], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
   {"id": "spring_deep", "kind": "chamber", "at": [3990, 92.8, 78], "size": [10, 6, 6.5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},

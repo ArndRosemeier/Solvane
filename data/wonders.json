@@ -186,15 +186,15 @@
       {"part": "motes", "color": [214, 190, 255], "rate": 10.0, "spread": [0.7, 0.3, 0.7], "height_m": 1.2, "velocity": [0.1, 0.7, 0], "size_m": 0.026, "streak": true, "lifetime_s": 3.0, "glow": 3.6},
       {"part": "sound", "emitter": "wonder_seam", "height_m": 1.5}
     ]},
-    "mica_fall": {"name": "Mica well", "about": "Where the roof of a burrow has worn through, the desert runs down into it, a thread at a time. The sand is half mica, and in the daylight the falling thread burns like a fuse.", "xp": 170, "found_m": 15, "suppress_braziers": true, "parts": [
-      {"part": "daylight_shaft", "color": [255, 232, 196], "angle_deg": 30.0, "tilt_deg": 7.0, "intensity": 11.0, "crack_radius_m": 1.7, "haze_density": 0.05, "at": [-0.1, -0.45]},
-      {"part": "motes", "color": [255, 226, 168], "rate": 16.0, "spread": [0.3, 0.5, 0.3], "height_m": 5.0, "velocity": [0, -0.5, 0], "size_m": 0.022, "lifetime_s": 6.0, "glow": 3.4},
-      {"part": "sound", "emitter": "wonder_seam", "height_m": 3.0}
-    ]},
     "blue_spring": {"name": "Blue spring", "about": "Water that fell as rain on the steppe before there were caravans. It comes up from under the rock so clear that the bottom looks near enough to touch, and small bright fish stand in it all facing the same way.", "xp": 230, "found_m": 20, "suppress_braziers": true, "parts": [
       {"part": "daylight_shaft", "color": [222, 248, 240], "angle_deg": 40.0, "tilt_deg": 9.0, "intensity": 13.0, "crack_radius_m": 3.2, "haze_density": 0.045, "at": [0.0, 0.36]},
       {"part": "motes", "color": [214, 255, 240], "rate": 8.0, "spread": [0.5, 0.4, 0.5], "height_m": 4.0, "velocity": [0, -0.08, 0], "size_m": 0.022, "lifetime_s": 8.0, "glow": 1.6},
       {"part": "sound", "emitter": "wonder_bell", "height_m": 2.0}
+    ]},
+    "mica_fall": {"name": "Mica well", "about": "Where the roof of a burrow has worn through, the desert runs down into it, a thread at a time. The sand is half mica, and in the daylight the falling thread burns like a fuse.", "xp": 170, "found_m": 15, "suppress_braziers": true, "parts": [
+      {"part": "daylight_shaft", "color": [255, 232, 196], "angle_deg": 30.0, "tilt_deg": 7.0, "intensity": 11.0, "crack_radius_m": 1.7, "haze_density": 0.05, "at": [-0.1, -0.45]},
+      {"part": "motes", "color": [255, 226, 168], "rate": 16.0, "spread": [0.3, 0.5, 0.3], "height_m": 5.0, "velocity": [0, -0.5, 0], "size_m": 0.022, "lifetime_s": 6.0, "glow": 3.4},
+      {"part": "sound", "emitter": "wonder_seam", "height_m": 3.0}
     ]},
     "unsetting_sun": {"name": "The Unsetting Sun", "about": "The black disc moves against the light. The gold hands count the same instant, over and over.", "xp": 380, "found_m": 22, "parts": [{"part": "wall_murals", "color": [225, 174, 90], "count": 6, "size_m": 4.5, "height_m": 4.5, "emission": 2.2, "lamp_color": [249, 164, 92]}, {"part": "wisps", "color": [255, 168, 67], "count": 6, "lamps": 2, "size_m": 0.28, "reach": [0.35, 0.12, 0.28], "height_m": 6.5, "lead_to": [-0.44, 0.34]}, {"part": "motes", "color": [255, 178, 78], "rate": 11.0, "spread": [0.62, 0.39, 0.62], "height_m": 4.2, "velocity": [0.0, 0.26, 0.0], "size_m": 0.026, "lifetime_s": 7.0, "glow": 2.6}, {"part": "sound", "emitter": "wonder_bell", "height_m": 3.5}]},
     "astrolabe_nave": {
@@ -382,8 +382,8 @@
     {"id": "sovereign_second_sky", "name": "The Second Sky", "kind": "second_sky", "dungeon": "wreck_of_the_silver_sovereign", "chamber": "second_sky", "seed": 313, "about": "The boy was right. There are stars in the water below the keel, and they are not ours. A group of them stands low in the south in the shape of a lantern, where our sky has nothing at all. The captain is still steering by it."},
     {"id": "spire_way_light", "name": "The Way-Light", "kind": "way_light", "dungeon": "the_sheared_spire", "chamber": "ley_shaft", "seed": 317, "about": "It goes up through five bronze rings and out at the top, and it makes no sound at all. My hat went with it. I am told this happens."},
     {"id": "spire_the_cut", "name": "The Cut", "kind": "glass_cut", "dungeon": "the_sheared_spire", "chamber": "the_cut", "seed": 331, "about": "You come out on top of half a tower, and the floor is glass, and it slopes the way a page slopes when someone is about to tear it off. From here the light points straight out to sea. I followed the line with my finger as far as the drowned vault, and then put my hand back in my pocket."},
-    {"id": "redstinger_mica_well", "name": "The Mica Well", "kind": "mica_fall", "dungeon": "redstingers_hollows", "chamber": "mica_well", "seed": 419, "about": "The desert is draining into this room, and has been for eleven years, and the heap is only as high as a horse. I put my hand under the thread. It was warm, and it left my glove glittering for a week."},
     {"id": "grotto_blue_spring", "name": "The Blue Spring", "kind": "blue_spring", "dungeon": "caravan_pool_grotto", "chamber": "blue_spring", "seed": 421, "about": "So this is where it comes from. The palms at the rim have put their roots through the roof to reach it. I drank from my hands, after the lions, which seemed to be the custom, and it was the best water I have tasted in eleven countries."},
+    {"id": "redstinger_mica_well", "name": "The Mica Well", "kind": "mica_fall", "dungeon": "redstingers_hollows", "chamber": "mica_well", "seed": 419, "about": "The desert is draining into this room, and has been for eleven years, and the heap is only as high as a horse. I put my hand under the thread. It was warm, and it left my glove glittering for a week."},
     {
       "id": "ash_censer_pale_astrolabe_nave",
       "name": "The Pale Astrolabe Nave",

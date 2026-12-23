@@ -305,6 +305,22 @@ fn sheared_spire_interior() {
 }
 
 #[test]
+#[ignore = "slow: walks every metre of the dressed burrows"]
+fn redstingers_hollows_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "redstingers_hollows").unwrap();
+    connected(&w, 7, 1);
+    check_routes(&w, None);
+}
+
+#[test]
+#[ignore = "slow: walks every metre of the dressed grotto"]
+fn caravan_pool_grotto_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "caravan_pool_grotto").unwrap();
+    connected(&w, 6, 1);
+    check_routes(&w, None);
+}
+
+#[test]
 #[ignore = "slow: walks the dressed Underways and all six entrances"]
 fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
     let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap();

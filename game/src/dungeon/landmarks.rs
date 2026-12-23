@@ -126,6 +126,7 @@ enum Form {
     SandWell,
     Flowstone,
     SpringRim,
+    RimPools,
     SevenRiders,
     Awnings,
 }
@@ -432,6 +433,7 @@ impl Casting {
             | Form::SandWell
             | Form::Flowstone
             | Form::SpringRim
+            | Form::RimPools
             | Form::SevenRiders
             | Form::Awnings => return Err(bad(format!("{form:?} needs a room to fit"))),
         }
