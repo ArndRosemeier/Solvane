@@ -207,14 +207,21 @@ fn export(c: &Continent, site: Site, path: &std::path::Path) -> EngineResult<()>
         }
     };
     let mut m = Mesh::new();
-    site.draw(&mut m, &mut vec![], origin)?;
+    let mut blocks = vec![];
+    site.draw(&mut m, &mut blocks, origin)?;
     write(&m, Place::default());
     let mut models = vec![];
     prepare(&mut models)?;
-    site.plant(c, |name, seed, mut at| {
+    let mut put = |name: &str, seed: u64, at: Place| {
         let (_, _, choices) = models.iter().find(|(k, _, _)| k == name).unwrap();
-        at.position -= origin;
         write(&choices[seed as usize % choices.len()].0[0].mesh, at);
+    };
+    for (k, at) in blocks.into_iter().enumerate() {
+        put(LEDGE, k as u64, at);
+    }
+    site.plant(c, |name, seed, mut at| {
+        at.position -= origin;
+        put(name, seed, at);
     });
     let mut ground = Mesh::new();
     let mut rows = Vec::new();
