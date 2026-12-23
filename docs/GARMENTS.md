@@ -42,13 +42,25 @@ To make one:
    (open edges turned in, so that they show a thickness), `stiff` (a piece with two walls gives way as
    a whole, so its lining never comes through the outer wall), `lies` (a shoulder's end by the neck
    drawn down onto what is worn there), `belt` (drawn in at the waist, so that a belt lies over it),
-   `shorter` (a belt's end drawn up).
+   `shorter` (a belt's end drawn up), `stands` (horns, crystals, rays on a shoulder: what reaches above
+   this height in metres on the reference body stays in shape and moves as one with its foot, and the
+   piece never swings as cloth. Put the height where the stiff part begins; without it dressing lays
+   each of its points over the skin beside it, the neck's too, and a crystal shears).
    After changing a piece's shape, paint its ornament again (below).
 4. **Look** at it with [`calibration/wardrobe`](../calibration/wardrobe/README.md): whole kits, any
    people, any clip.
 
 The three full garments under everything have 9,000 triangles, small pieces 2,000 to 6,000. Maps
 are 512, and 1024 for the big pieces on players only.
+
+## A higher tier's own shapes
+
+`armour.weights.<weight>.tier_slots` in `data/looks/items.json` puts other garments on a slot from a
+tier on. Each weight has a helmet and shoulders of its own from tier 5 (item level 49): plate the sun
+(`helm_sun`, `sh_plate_sun`), mail the shell, leather the briar, cloth the star. Head and shoulders
+change the outline most, so start there. Name a head piece `hood_…`, `cap_…`, `coif_…` or `helm_…`:
+the part before `_` is what tucks the hair under it (`headwear.rs`). The clipping gate measures every
+tier with garments of its own against the same limit of its weight (`GATE_KITS=plate-t5`).
 
 ## Colours
 

@@ -1,10 +1,12 @@
 //! Closed headwear on the Actors bases. Material names are the tailored garment
-//! ids without their folder. The player and crowd share the same rule in either dressing order.
+//! ids without their folder: `helm`, and `helm_sun` for a higher tier's own shape of it.
+//! The player and crowd share the same rule in either dressing order.
 use engine::anim::SkinMesh;
 
 pub(crate) fn covers_hair(meshes: &[SkinMesh]) -> bool {
     meshes.iter().any(|m| {
-        !m.indices.is_empty() && matches!(m.material.as_str(), "hood" | "cap" | "coif" | "helm")
+        let kind = m.material.split('_').next().unwrap_or_default();
+        !m.indices.is_empty() && matches!(kind, "hood" | "cap" | "coif" | "helm")
     })
 }
 
@@ -71,9 +73,14 @@ mod tests {
         .map(mesh);
         let looks: ItemLooks =
             serde_json::from_str(include_str!("../../../data/looks/items.json")).unwrap();
-        for weight in looks.armour.weights.values() {
+        let heads = looks.armour.weights.values().flat_map(|weight| {
+            let tiers = weight.tier_slots.values();
+            std::iter::once(&weight.slots["head"])
+                .chain(tiers.filter_map(|slots| slots.get("head")))
+        });
+        for worn in heads {
             let mut dressed = original.to_vec();
-            for id in &weight.slots["head"] {
+            for id in worn {
                 dressed.push(mesh(id.trim_start_matches("tailored/")));
             }
             assert!(covers_hair(&dressed));

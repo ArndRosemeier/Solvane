@@ -998,7 +998,7 @@ def side(name, recipe, body, albedo, on):
             c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
             mean[k] = round(float((c @ [0.2126, 0.7152, 0.0722] * w).sum() / w.sum()), 4)
     text = {"layer": recipe["layer"], "mean": mean, "hides": body.beyond(recipe.get("hides"))}
-    text |= {k: recipe[k] for k in ("mirror", "joint", "swing", "strength", "cloth", "strap", "over_ears") if k in recipe}
+    text |= {k: recipe[k] for k in ("mirror", "joint", "swing", "strength", "cloth", "strap", "over_ears", "stands") if k in recipe}
     (OUT / f"{name}.json").write_text(json.dumps(text) + "\n")
     print(f"{name}: dyed {mask[..., 0][on].mean() / 255:.0%}, trim {mask[..., 1][on].mean() / 255:.0%}, "
           f"ornament {mask[..., 2][on].mean() / 255:.0%}")

@@ -745,7 +745,8 @@ impl Closet {
             if g.dyes.as_ref().is_some_and(|d| d.strap) {
                 item = item.strap();
             }
-            if g.skirt.is_some() {
+            // Horns and crystals are no cloth, however far off the skin they stand.
+            if g.skirt.is_some() || g.dyes.as_ref().is_some_and(|d| d.stands.is_some()) {
                 item = item.rigid();
             }
             parts.push(item);
@@ -762,6 +763,14 @@ impl Closet {
         let (mut model, mut layers) = dresser.dress_garments(&parts)?;
         for l in &mut layers {
             l.garment = l.garment.map(|part| owner[part]);
+        }
+        for l in &layers {
+            let Some(g) = l.garment.map(|gi| &self.garments[&wear[gi].id]) else {
+                continue;
+            };
+            if let Some(standing) = g.dyes.as_ref().and_then(|d| d.stands.as_ref()) {
+                standing.put_back(&mut model.meshes[l.mesh], &g.model.meshes[0])?;
+            }
         }
         headwear::tuck(&mut model.meshes);
         let over_ears = |w: &Wear| {

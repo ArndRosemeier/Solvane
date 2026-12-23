@@ -201,6 +201,12 @@
           "waist": ["tailored/sash"],
           "legs": ["tailored/hose"],
           "feet": ["tailored/shoe"]
+        },
+        "tier_slots": {
+          "5": {
+            "head": ["tailored/hood_star"],
+            "shoulders": ["tailored/mantle", "tailored/sh_cloth_star"]
+          }
         }
       },
       "leather": {
@@ -221,6 +227,12 @@
           "waist": ["tailored/belt_leather"],
           "legs": ["tailored/hose"],
           "feet": ["tailored/boots"]
+        },
+        "tier_slots": {
+          "5": {
+            "head": ["tailored/cap_briar"],
+            "shoulders": ["tailored/sh_leather_briar"]
+          }
         }
       },
       "chain": {
@@ -241,6 +253,12 @@
           "waist": ["tailored/belt"],
           "legs": ["tailored/hose"],
           "feet": ["tailored/boots"]
+        },
+        "tier_slots": {
+          "5": {
+            "head": ["tailored/coif_shell"],
+            "shoulders": ["tailored/sh_mail_shell"]
+          }
         }
       },
       "plate": {
@@ -261,6 +279,12 @@
           "waist": ["tailored/belt_plate"],
           "legs": ["tailored/hose", "tailored/cuisse"],
           "feet": ["tailored/sabaton"]
+        },
+        "tier_slots": {
+          "5": {
+            "head": ["tailored/helm_sun"],
+            "shoulders": ["tailored/sh_plate_sun"]
+          }
         }
       }
     },
