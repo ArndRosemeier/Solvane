@@ -347,7 +347,7 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
         .unwrap()
         .into_iter()
         .map(|(p, at)| {
-            let mut giver = at.giver(p, &plan.plan, &|x, z| land.height(x, z)).unwrap();
+            let mut giver = at.giver(p, Some(&plan.plan), &|x, z| land.height(x, z)).unwrap();
             giver.entity = Some(EntityId::from_raw(1));
             giver
         })
