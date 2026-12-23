@@ -42,6 +42,13 @@ pub(super) fn crypt(room: &mut Room) -> EngineResult<()> {
             }
         }
     }
+    // The blind rose of the Thornwalls at the end of each arm.
+    for out in [Z, -Z, X, -X] {
+        let d = room.reach(Y * 6.4, out, 26.);
+        if d < 25. {
+            blind_rose(room, out * (d - 0.05) + Y * 6.4, -out)?;
+        }
+    }
     // Her parents, her husband, her sons; and at the head of the nave her own,
     // which is open and was never used.
     let mut n = 0;
@@ -142,13 +149,24 @@ fn garland(room: &mut Room, p: Vec3, out: Vec3, count: usize) -> EngineResult<()
 /// Walls laid of thigh bones, with skulls in courses.
 pub(super) fn ossuary(room: &mut Room) -> EngineResult<()> {
     for k in BOTH {
+        let (mut stacked, mut last) = (false, Vec3::ZERO);
         for i in 0..11 {
             let z = -5.4 + 1.02 * i as f32;
             let d = room.reach(v(0., 1.3, z), X * k, 8.);
             let p = v(k * (d - 0.1), 0., z);
-            if d < 7. && room.free(p, 0.9) {
+            let here = d < 7. && room.free(p, 0.9);
+            if here {
                 bones(room, p, -X * k, 1.02)?;
             }
+            // A stone jamb holds the pile wherever it begins or ends.
+            if here != stacked {
+                let q = v(if here { p.x } else { last.x }, 1.24, z - 0.51);
+                block(&mut room.m.stone, q - X * (k * 0.2), [X, Y, Z], v(0.46, 1.3, 0.17), 0.05, &mut room.rng, dimmed(limestone(), 0.85))?;
+            }
+            (stacked, last) = (here, p);
+        }
+        if stacked {
+            block(&mut room.m.stone, last + v(-0.2 * k, 1.24, 0.51), [X, Y, Z], v(0.46, 1.3, 0.17), 0.05, &mut room.rng, dimmed(limestone(), 0.85))?;
         }
     }
     room.arch(v(0., 3., -2.), X, 8., [0.45, 0.6], false)?;
@@ -164,6 +182,25 @@ pub(super) fn ossuary(room: &mut Room) -> EngineResult<()> {
     skull(room, p + Y * 1.12, -Z)?;
     room.lantern(v(0., 3.6, 0.5), 3.4, 11.)?;
     room.strewn(Vec3::ZERO, 40, 6., [0.12, 0.05], rgb(88, 70, 50))
+}
+
+/// A round window of stone with no glass in it: rings, eight petals, and a
+/// thorn between each two.
+fn blind_rose(room: &mut Room, c: Vec3, out: Vec3) -> EngineResult<()> {
+    let side = Y.cross(out);
+    let tone = |k: f32| dimmed(limestone(), k);
+    for (r, thick, stands, k) in [(1.95, 0.2, 0.05, 0.9), (1.55, 0.1, 0.12, 0.75), (0.42, 0.11, 0.14, 0.95)] {
+        hoop(&mut room.m.stone, c + out * stands, side, Y, r, thick, tone(k))?;
+    }
+    for i in 0..8 {
+        let a = TAU * i as f32 / 8.;
+        let way = side * a.cos() + Y * a.sin();
+        hoop(&mut room.m.stone, c + out * 0.1 + way * 0.98, side, Y, 0.38, 0.07, tone(0.85))?;
+        let b = a + PI / 8.;
+        let thorn = side * b.cos() + Y * b.sin();
+        lathe(&mut room.m.stone, c + out * 0.08 + thorn * 1.9, [thorn, out], &[(0., 0.16, 0.), (0.2, 0.1, 0.), (0.62, 0.012, 0.)], 8, |_| tone(0.9))?;
+    }
+    Ok(())
 }
 
 /// One stretch of the bone wall, `wide` metres.

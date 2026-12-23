@@ -84,6 +84,8 @@ struct Room<'a> {
     at: Place,
     rng: Rng,
     ways: Ways,
+    /// The recesses made so far, and how many fingers each stands proud.
+    recesses: Vec<(Vec3, usize)>,
     /// Limestone, iron, oak and cloth.
     m: Casting,
     brick: Mesh,
@@ -109,6 +111,7 @@ impl<'a> Room<'a> {
             at,
             rng,
             ways: Ways::default(),
+            recesses: vec![],
             m: Casting::default(),
             brick: Mesh::new(),
             bark: Mesh::new(),

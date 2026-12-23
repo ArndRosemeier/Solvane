@@ -134,6 +134,15 @@ impl Room<'_> {
         brick: bool,
     ) -> EngineResult<()> {
         let side = Y.cross(out);
+        // Neighbours share their jambs: no two of their faces in one plane.
+        let near: Vec<_> = (self.recesses.iter())
+            .filter(|(q, _)| q.distance(p) < wide + 3.)
+            .map(|r| r.1)
+            .collect();
+        let step = (0..).find(|k| !near.contains(k)).unwrap_or(0);
+        self.recesses.push((p, step));
+        let proud = 0.012 * step as f32;
+        let p = p + Y * proud + out * proud;
         let spring = high - wide * if point > 0.5 { 0.72 } else { 0.5 };
         let (mid, half) = (p + out * (deep * 0.5 - 0.35), deep * 0.5 + 0.35);
         for k in BOTH {

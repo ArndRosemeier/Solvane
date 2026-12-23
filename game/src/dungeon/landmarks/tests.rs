@@ -361,7 +361,9 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
     // A table or a pillar may stand on the line through a room if one can
     // walk round it: then every free point of the line is still reached.
     if !blocked.is_empty() {
-        let reach = Reach::from(w, &obstacles, w.mouths().next().unwrap().at);
+        // A place under a town or a house is entered by its ladders alone.
+        let ladder = || w.town_entries().iter().next().unwrap().landing();
+        let reach = Reach::from(w, &obstacles, w.mouths().next().map_or_else(ladder, |m| m.at));
         let ways = w.file().pieces.iter().filter_map(|p| match &p.kind {
             PieceKind::Tunnel { points, .. } => Some((p.id.as_str(), points)),
             _ => None,

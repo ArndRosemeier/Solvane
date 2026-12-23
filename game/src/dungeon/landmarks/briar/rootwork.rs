@@ -94,7 +94,7 @@ pub(super) fn well_house(room: &mut Room) -> EngineResult<()> {
     for i in 0..2 {
         room.arch(Y * 5., round(PI * 0.5 * i as f32 + PI * 0.25), 9., [0.5, 0.6], false)?;
     }
-    room.beam_of_light(v(0., 10.4, 0.), v(0.5, 0.1, -0.6), [2.6, 3.4], daylight(), 0.9)?;
+    room.beam_of_light(v(0., 9.1, 0.), v(0.5, 0.1, -0.6), [2.6, 3.4], daylight(), 0.9)?;
     room.m.lamps.push((v(0., 6.4, 0.), daylight(), 6., 11.));
     room.strewn(Vec3::ZERO, 120, 4.2, [0.12, 0.06], rgb(104, 80, 46))?;
     room.rubble(v(-2.6, 0., -2.4), 16, 1.6, false)?;

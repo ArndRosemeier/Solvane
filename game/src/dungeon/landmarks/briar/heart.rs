@@ -30,6 +30,7 @@ pub(super) fn heart(room: &mut Room) -> EngineResult<()> {
             }
         }
     }
+    graves(room)?;
     taproot(room)?;
     runners(room)?;
     // What the roots hold: a bier, and over it what beats.
@@ -41,6 +42,12 @@ pub(super) fn heart(room: &mut Room) -> EngineResult<()> {
     }
     room.strewn(TAP - Z * 1.5, 900, 11.5, [0.17, 0.13], rgb(170, 30, 50))?;
     room.strewn(v(0., 0., -4.), 420, 17., [0.17, 0.13], rgb(150, 28, 46))?;
+    // A warm wash along the wall, so its graves can be read.
+    for i in 0..4 {
+        let out = round(TAU * (i as f32 + 0.5) / 4.);
+        let d = room.reach(Y * 3., out, 24.).min(22.);
+        room.lantern(out * (d - 3.2) + Y * 5.2, 6., 16.)?;
+    }
     let pale = rgb(120, 190, 190);
     room.m.lamps.push((v(0., 15., -4.), pale, 24., 25.));
     room.beam_of_light(v(1., 21., 5.), v(-1., 0.4, -2.), [4., 9.], pale, 0.38)?;
@@ -73,6 +80,40 @@ fn flesh(room: &mut Room, c: Vec3) -> EngineResult<()> {
     Ok(())
 }
 
+/// The wall between the recesses and the piers: sealed graves one above the
+/// other, each behind its slab, some of them pushed open from inside.
+fn graves(room: &mut Room) -> EngineResult<()> {
+    for i in 0..16 {
+        let out = round(TAU * (i as f32 + 0.5) / 16.);
+        let side = Y.cross(out);
+        for row in 0..5 {
+            let y = 1.1 + 1.55 * row as f32;
+            let d = room.reach(Y * y, out, 24.);
+            if d > 23. || (row == 0 && !room.free(out * d, 1.4)) {
+                break;
+            }
+            let c = out * (d - 0.02) + Y * y;
+            let old = room.rng.range([0.62, 0.95]);
+            let frame = dimmed(limestone(), old * 0.8);
+            block(&mut room.m.stone, c - Y * 0.7, [side, Y, out], v(1.2, 0.09, 0.3), 0.03, &mut room.rng, frame)?;
+            if room.rng.f32() < 0.2 {
+                // Only the dark behind the slab, and the briar in it.
+                add_turned_box(&mut room.m.cloth, c - out * 0.04, [side, Y, out], v(1., 0.56, 0.16), rgb(14, 10, 10))?;
+                let tip = c - out * 0.9 - Y * 0.5;
+                room.briar(&[(c + out * 0.3, 0.14), (c - out * 0.35 + side * 0.3, 0.12), (tip, 0.09), (tip - Y * 0.9 + side * 0.4, 0.03)], false)?;
+                room.rose(tip - out * 0.1, -out, 0.2, rgb(160, 26, 44))?;
+                continue;
+            }
+            block(&mut room.m.stone, c, [side, Y, out], v(1.04, 0.58, 0.2), 0.05, &mut room.rng, dimmed(limestone(), old))?;
+            for line in 0..3 {
+                let wide = room.rng.range([0.3, 0.7]);
+                add_turned_box(&mut room.m.cloth, c - out * 0.2 + Y * (0.26 - 0.2 * line as f32), [side, Y, out], v(wide, 0.028, 0.012), rgb(52, 42, 38))?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// A stem that grew up out of a grave recess and over its arch.
 fn climbing(room: &mut Room, p: Vec3, out: Vec3) -> EngineResult<()> {
     let side = Y.cross(out);
@@ -84,8 +125,8 @@ fn climbing(room: &mut Room, p: Vec3, out: Vec3) -> EngineResult<()> {
             (p + side * (k * 2.25 * wild) + out * 1.8 + Y * 2.4, 0.18),
             (p + side * (k * 2.5) + out * 1.75 + Y * 4.8, 0.15),
             (p + side * (k * 1.5) + out * 1.8 + Y * 7.2, 0.12),
-            (p + side * (k * -0.9 * wild) + out * 1.7 + Y * 8.1, 0.09),
-            (p + side * (k * -2.2) + out * 1.2 + Y * 8.6, 0.02),
+            (p + side * (k * 0.5 * wild) + out * 1.5 + Y * 8.3, 0.1),
+            (p + side * (k * 0.9) - out * 0.8 + Y * 9.4, 0.07),
         ];
         room.briar(&line, k > 0.)?;
         let line = parts::bent(&line);
@@ -127,6 +168,10 @@ fn runners(room: &mut Room) -> EngineResult<()> {
                 break;
             }
             path.push((from + out * (r - 0.1), 0.2 - 0.012 * y));
+        }
+        // It ends in the joint it came to break.
+        if let Some(&(p, r)) = path.last() {
+            path.push((p + Y * 0.9 + out * 0.9, r * 0.7));
         }
         room.briar(&path, true)?;
         let line = parts::bent(&path);

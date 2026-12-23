@@ -33,8 +33,9 @@ pub(super) fn boat_cellar(room: &mut Room) -> EngineResult<()> {
         room.stop(p + Y * 0.3, Z, v(0.2, 0.3, 0.2));
     }
     // Mooring ropes, one of them long and slack.
-    for (a, b, sag) in [(v(-2.05, 0.4, -8.), v(1.7, 0.5, -9.2), 0.5), (v(-2.05, 0.4, -2.4), v(1.7, 0.5, -1.6), 0.45), (v(-2.05, 0.4, 6.), v(7.4, 0.2, 7.9), 0.95)] {
+    for (a, b, sag) in [(v(-2.05, 0.4, -8.), v(1.7, 0.5, -9.2), 0.5), (v(-2.05, 0.4, -2.4), v(1.7, 0.5, -1.6), 0.45), (v(-2.05, 0.4, 6.), v(7.8, 0.25, 8.), 0.95)] {
         let at = |t: f32| a.lerp(b, t) - Y * sag * 4. * t * (1. - t);
+        hoop(&mut room.m.cloth, a, X, Z, 0.155, 0.05, rgb(118, 96, 66))?;
         rib(&mut room.m.cloth, [(at(0.), 0.03), (at(0.2), 0.03), (at(0.4), 0.03), (at(0.6), 0.03), (at(0.8), 0.03), (at(1.), 0.03)], rgb(128, 106, 74))?;
     }
     for z in [-12., -3., 8.] {

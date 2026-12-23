@@ -41,6 +41,9 @@ pub(super) fn wine_cellar(room: &mut Room) -> EngineResult<()> {
         // Roots that found the joints of the vault.
         let z = -16. + 5. * k as f32 + room.rng.range([-1.4, 1.4]);
         let x = room.rng.range([-2.6, 2.6]);
+        if (z - 13.).abs() < 2.6 {
+            continue; // the shaft of the grate
+        }
         hanging(room, v(x, 5., z), 5)?;
     }
     Ok(())

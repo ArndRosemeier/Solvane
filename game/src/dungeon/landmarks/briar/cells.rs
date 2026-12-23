@@ -60,12 +60,13 @@ fn cell(room: &mut Room, p: Vec3, out: Vec3, size: [f32; 3], n: usize) -> Engine
     }
     let mid = p + out * (deep * 0.42);
     for _ in 0..22 {
-        let q = mid + side * room.rng.range([-0.8, 0.8]) + out * room.rng.range([-0.3, 0.35]) + Y * room.rng.range([0.05, 0.16]);
+        let q = mid + side * room.rng.range([-0.8, 0.8]) + out * room.rng.range([-0.3, 0.35]) + Y * room.rng.range([0.03, 0.08]);
         let way = (round(room.rng.range([0., TAU])) + Y * room.rng.range([-0.1, 0.3])).normalize();
         parts::leaf(&mut room.m.cloth, q, way, [0.42, 0.02], dimmed(rgb(150, 126, 74), room.rng.range([0.5, 1.])))?;
     }
     let ring = p + out * 0.16 + side * (wide * 0.3) + Y * 1.5;
     hoop(&mut room.m.bronze, ring, side, Y, 0.09, 0.03, old_iron())?;
+    beam(&mut room.m.bronze, ring + Y * 0.09, ring + Y * 0.09 - out * 0.7, 0.04, old_iron())?;
     room.m.chain(ring - Y * 0.08, ring - Y * 0.95 + out * 0.1, 0.1, old_iron())?;
     if kept {
         room.candles(mid - side * 0.4 + Y * 0.06, 5, true)?;
