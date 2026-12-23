@@ -26,7 +26,7 @@ use std::sync::Arc;
 
 use crate::bridges::{Bridge, DECK_CLEARANCE_M, SEAT_M};
 use crate::dungeon::Warren;
-use crate::noise::{fbm2, smoothstep};
+use crate::noise::{fbm2, noise2, smoothstep};
 use crate::places::HabitatPocketPlan;
 use crate::pockets::PocketPlan;
 use crate::recipes::{self, LandformSample, RegionRecipes, MAX_SETS};
@@ -40,6 +40,42 @@ pub fn max_grade(class: &str) -> f32 {
         "road" => 0.12,
         _ => 0.18,
     }
+}
+
+/// The regions' weights ([`Continent::regions_at`]) as their grounds meet: in
+/// patches a stride to a house wide, each of one ground with a short seam.
+/// The even mix of two grounds over the whole width of a border is a third
+/// one that grows nowhere (snow showing through every tuft of heath).
+fn in_patches(regions: [(usize, f32); 3], seed: u64, x: f32, z: f32) -> [(usize, f32); 3] {
+    if regions[0].1 > 0.97 {
+        return regions;
+    }
+    let drawn = regions.map(|(r, w)| {
+        if w <= 0.0 {
+            return (r, 0.0);
+        }
+        let s = seed ^ (r as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407);
+        let n = noise2(s, x / 31.0, z / 31.0) + 0.45 * noise2(s ^ 0x51, x / 7.5, z / 7.5);
+        (r, w.powf(2.5) * (6.0 * n).exp())
+    });
+    let sum: f32 = drawn.iter().map(|d| d.1).sum();
+    drawn.map(|(r, w)| (r, w / sum.max(1e-9)))
+}
+
+#[test]
+fn two_grounds_meet_in_patches_and_a_regions_heart_is_its_own() {
+    let half = [(3, 0.5), (8, 0.5), (0, 0.0)];
+    let mut clear = 0;
+    for k in 0..400 {
+        let (x, z) = (k as f32 * 13.7, k as f32 * -7.1);
+        let d = in_patches(half, 5, x, z);
+        assert!((d.iter().map(|d| d.1).sum::<f32>() - 1.0).abs() < 1e-4);
+        assert_eq!(d[2], (0, 0.0));
+        clear += (d[0].1.max(d[1].1) > 0.8) as u32;
+    }
+    assert!(clear > 200, "only {clear} of 400 places are of one ground");
+    let heart = [(3, 0.99), (8, 0.01), (0, 0.0)];
+    assert_eq!(in_patches(heart, 5, 1.0, 2.0), heart);
 }
 
 /// How far the day reaches in under a tunnel's roof, in four steps of
@@ -3132,7 +3168,7 @@ impl Continent {
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
         let mut cliffs = Vec::with_capacity(3);
-        for (r, w) in self.regions_at(x, z) {
+        for (r, w) in in_patches(self.regions_at(x, z), self.map.seed, x, z) {
             if w <= 0.0 {
                 continue;
             }

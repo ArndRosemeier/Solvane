@@ -7,8 +7,8 @@
       "tile_m": 4.0
     },
     "scrub": {
-      "set": "granite_scree",
-      "tile_m": 3.0
+      "set": "fell_heath",
+      "tile_m": 2.5
     },
     "scrub_share": 0.2,
     "scrub_m": 19.0,
@@ -71,7 +71,7 @@
   "scatter": {
     "tree": "fir",
     "trees": 0.045,
-    "shrub": "rust_shrub",
+    "shrub": "dry_shrub",
     "rock_tint": "#8193a6",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,

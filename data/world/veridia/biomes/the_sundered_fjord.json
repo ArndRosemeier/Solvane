@@ -66,7 +66,7 @@
     "tree": "spruce",
     "tree_mix": ["spruce", "fir"],
     "trees": 0.32,
-    "shrub": "rust_shrub",
+    "shrub": "dry_shrub",
     "rock_tint": "#625f73",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,

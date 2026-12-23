@@ -163,21 +163,22 @@
       "seed": 104
     },
     {
-      "note": "Damp highland granite cobbles and pebbles along river and lake banks.",
+      "note": "Granite cobbles and pebbles along river and lake banks (the Vale's rule, shared: they take the bank's colour).",
       "kind": "pebble",
       "roles": ["bank"],
-      "min_layer_weight": 0.3,
-      "density": 0.5,
-      "spacing_m": 0.45,
-      "scale": [0.7, 1.45],
+      "min_layer_weight": 0.28,
+      "density": 0.44,
+      "spacing_m": 0.48,
+      "scale": [0.6, 1.35],
       "reach_m": 22.0,
-      "max_slope": 0.65,
-      "clump_m": 3.5,
-      "clump_strength": 0.45,
-      "colors": ["#84817B", "#5A5A56"],
-      "roughness": 0.72,
+      "max_slope": 0.85,
+      "clump_m": 4.0,
+      "clump_strength": 0.48,
+      "colors": ["#C6BEB0", "#999183"],
+      "like_ground": 0.75,
+      "roughness": 0.86,
       "wind": 0.0,
-      "seed": 105
+      "seed": 401
     },
     {
       "note": "Freshwater riverside and lakeshore reeds (above sea level).",
