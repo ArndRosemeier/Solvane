@@ -3,7 +3,7 @@ use crate::{
     dungeon::DungeonLooks,
     encounters::{CreatureLooks, EncountersFile},
 };
-use solvane_base::flat;
+use solvane_base::flat::{self, Turn};
 use std::{collections::BTreeSet, sync::Arc};
 
 fn sun() -> Warren {
@@ -30,13 +30,49 @@ fn the_two_gates_lead_into_one_connected_network() {
 fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
     let mut rooms = Vec::new();
     let mut ends = Vec::new();
+    let mut halls = Vec::new();
     for p in &w.file().pieces {
         match &p.kind {
-            PieceKind::Chamber { at, .. } => rooms.push(*at),
+            PieceKind::Chamber { at, size, yaw_deg, .. } => {
+                rooms.push(*at);
+                halls.push((*at, *size, Turn::deg(*yaw_deg)));
+            }
             PieceKind::Tunnel {
                 points, daylight, ..
             } => ends.push((points[0], *points.last().unwrap(), *daylight)),
             _ => panic!("add a connectivity check for {}", p.id),
+        }
+    }
+    // A way that ends on a hall's gallery or beside its middle ends in that
+    // hall. One that ends in another way joins it there: `walk_authored_wings`
+    // walks both, so the end is a place of its own.
+    let hall_of = |p: [f32; 3]| {
+        let inside = halls.iter().find(|(at, size, turn)| {
+            let [x, z] = turn.to_own([p[0] - at[0], p[2] - at[2]]);
+            x.abs() < size[0] && z.abs() < size[2] && (-0.5..size[1]).contains(&(p[1] - at[1]))
+        });
+        inside.map(|(at, ..)| *at)
+    };
+    for (a, b, daylight) in &mut ends {
+        for (end, outside) in [(a, false), (b, *daylight)] {
+            if !outside && !rooms.contains(end) {
+                *end = hall_of(*end).unwrap_or(*end);
+            }
+        }
+    }
+    let joints: Vec<_> = ends.iter().filter(|e| !e.2).flat_map(|e| [e.0, e.1]).collect();
+    for p in joints.iter().filter(|p| joints.iter().filter(|q| q == p).count() > 1) {
+        if !rooms.contains(p) {
+            rooms.push(*p);
+        }
+    }
+    // A bay with no way of its own opens onto the hall beside it.
+    let eye = |p: [f32; 3]| [p[0], p[1] + 2., p[2]];
+    for (i, bay) in rooms.iter().enumerate() {
+        if !joints.contains(bay) {
+            let beside = |hall: &&[f32; 3]| *hall != bay && w.clear_line(eye(*bay), eye(**hall));
+            let hall = rooms.iter().find(beside);
+            ends.push((*bay, *hall.unwrap_or_else(|| panic!("room {i} at {bay:?} is shut in")), false));
         }
     }
     assert!(rooms.len() >= min_rooms);
@@ -211,11 +247,13 @@ fn relic_fights_have_one_live_home_each() {
 #[test]
 #[ignore = "slow: full terrain, carving, camp clearance and all approaches"]
 fn walk_authored_wings() {
+    let only = engine::env::text("DUNGEON");
     let c = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
     for w in c
         .dungeons
         .iter()
         .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
+        .filter(|w| only.as_ref().is_none_or(|o| o == w.id()))
     {
         println!("surveying {}", w.id());
         walk(&c, w);
