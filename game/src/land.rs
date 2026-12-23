@@ -607,6 +607,7 @@ pub fn ground_layers(
             engine::ground_paint::UnderTint {
                 walls: Vec3::from_array(site.tint.walls),
                 floors: Vec3::from_array(site.tint.floors),
+                damp: site.damp,
             },
             Vec3::from_array(site.min),
             Vec3::from_array(site.max),
@@ -4298,9 +4299,11 @@ impl WorldGenerator for Land {
             for v in w.iter_mut() {
                 *v *= 1.0 - site;
             }
-            // Where snow lies, the feet have trodden snow, down to the rock.
+            // The region's own earth where it has one, not grey soil in a red
+            // desert. Where snow lies, the feet have trodden snow, down to the rock.
             let snow = self.continent.as_ref().and_then(|c| c.snow_role(c.region_index(x, z))).zip(region_roles);
-            let (dry, wet) = snow.map_or((recipes::EARTH, recipes::MUD), |(role, roles)| (roles[role], roles[recipes::TALUS]));
+            let own = TownSets::of(region_roles);
+            let (dry, wet) = snow.map_or((own.earth, own.mud), |(role, roles)| (roles[role], roles[recipes::TALUS]));
             let mud = if snow.is_some() { mud * 0.3 } else { mud };
             w[dry] += site - mud;
             w[wet] += mud;

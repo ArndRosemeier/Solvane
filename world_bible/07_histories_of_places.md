@@ -433,6 +433,19 @@ Today the route from the mesa to the cisterns is a road the city guards jealousl
 
 > One of the Concord masons left a little relief of a horse in a cistern vault, under the waterline, where only the cleaners see it. The orcs have kept it scrubbed for eighteen hundred years. I find this one of the most moving facts I know.
 
+### Redstinger's Hollows {#redstingers_hollows places=redstingers_hollows}
+*Burrows under Red-Scrub Flats, south-east of Grom-Vash · found the hard way in 623 AS*
+
+The flats look like good ground for a caravan, being level and dry. They are level because the sand has filled them, and what it has filled is a scorpion warren that may be older than Grom-Vash. The Iron-Tusk riders have a rule about it which they teach to children first: if the scrub grows in a ring, ride round the ring.
+
+In the spring of 623 AS a drover out of Cinderwick, with nine carts and thirty-one people, did not know the rule. The lead carts went through the roof of the largest chamber. The rest were lowered after them on ropes, on purpose, because there was a sandstorm coming and it was out of the wind down there. That decision was sound for about a day. Two people came back up, and the tally they had kept is still where they left it.
+
+The hole never closed. The desert has been running down through it for eleven years, a thread at a time, and because the sand of the flats is half mica the thread shines when the sun stands over it. The riders call it the Mica Well and will tell you it is the most beautiful thing in the Crags. They will also tell you how many people have seen it, which is not many.
+
+Everything down there comes from one mother. Redstinger, the big male that hunts the flats, is only the one that left home. Old Mother Barb never has. She lies in the lowest hall, on the husks of everything she has outgrown, and she is said to know the step of each of her children, and to be able to tell when a step belongs to somebody else.
+
+> I asked the riders why they do not smoke the warren out. "And have them where?" said the eldest. I had no answer to that, and I have been turning it over since.
+
 ### The Eastern Bloodsteppe {#bloodsteppe}
 *Red steppe between the Valen and the Crags · Age I monoliths · contested since the Sundering*
 
@@ -446,7 +459,7 @@ The steppe is also simply dangerous. Basilisks hunt the mesas, manticores the ar
 
 > The spire treaty of 468 AS is signed in blood by the war-chief and in ink by the magistrate. The magistrate's ink has faded. The blood has not. The Keepers point this out to new Valenport envoys.
 
-### Nomad Caravan Oasis {#nomad_caravan_oasis}
+### Nomad Caravan Oasis {#nomad_caravan_oasis places=caravan_pool_grotto}
 *Waterhole camp on the Bloodsteppe · a halt of the caravan roads since the Concord*
 
 The oasis is a spring in a hollow of the steppe, ringed by palms that somebody planted on purpose a very long time ago. It has been a halt for caravans since the Concord at least, and probably for steppe herds long before. Whoever holds the oasis holds the caravan road from the Valen to Grom-Vash, and for most of history that has meant a tent camp, a market and a great deal of shouting.
@@ -454,6 +467,10 @@ The oasis is a spring in a hollow of the steppe, ringed by palms that somebody p
 The present camp belongs to the Iron-Tusk caravans, who keep watch from the tents and set the price of water. Cinderwick traders come every season with goods from the isles; Valenport merchants come when the treaty allows; and a goblin with a cart and a good story can usually find a place by the fire. The rules of the camp are old and strict. Nobody fights at the water. Nobody drinks before the beasts. And the seventh cup at any meal is set aside for whoever is still on the road.
 
 The spring has failed twice. In 290 AS it simply stopped, and the camp moved away for a generation. In 594 AS it began to run thin again, and the camp's water-finders traced the trouble to a buried river under the steppe, choked by a collapse in an old Concord culvert that nobody knew was there. Digging it out took two summers. The orcs did the digging. The Cinderwick traders, by long custom, did the arguing about who would pay.
+
+What the diggers found under the mesa they mostly kept to themselves. The spring rises in a cave of honey-coloured stone, in a blue pool deep enough to drown a cart, with the roots of the oasis palms hanging down through a hole in its roof. On a wall beside it somebody painted seven riders and seven cups, long before there were caravans here. The camp put a rope across the cleft on the north side of the mesa and called it a holy place.
+
+In 633 AS the Blood-Fang cut the rope. Their water-seller, Urgha Seventh-Cup, sits at the pool with her lionesses and a price board, and takes a silver for what the oasis has given away for as long as anyone remembers. The camp has not decided yet whether going in to stop her would count as fighting at the water. The outriders say that if somebody from outside did it, nobody would have to decide.
 
 Lions come down to the waterhole at dusk. The outriders keep watch from further back then. Travellers who have not been told this learn it in one evening.
 

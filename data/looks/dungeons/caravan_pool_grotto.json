@@ -4,18 +4,18 @@
  "views": {
   "approach": {"eye": [3984, 112, -120], "look": [3988, 108, -62]},
   "yard": {"eye": [3987, 104.8, -78], "look": [3988, 108, -55]},
-  "camel_gate": {"eye": [3988, 103.8, -34], "look": [3988, 104.5, -10]},
+  "camel_gate": {"eye": [3986, 104.6, -25], "look": [3988, 102.4, -9]},
   "waterskin_store": {"eye": [3963, 101.8, 3], "look": [3950, 102, 19]},
   "raiders_camp": {"eye": [4014, 101.8, 3], "look": [4027, 102, 20]},
   "cleft": {"eye": [4014, 101.8, 28], "look": [4003, 98, 47]},
-  "blue_spring": {"eye": [3990, 98, 51], "look": [3990, 101, 84]},
-  "spring_side": {"eye": [4010, 98.2, 62], "look": [3980, 97, 80]},
+  "blue_spring": {"eye": [3990, 98.6, 55], "look": [3990, 98, 80]},
+  "spring_side": {"eye": [4012, 98.6, 66], "look": [3978, 96.6, 80]},
   "painted_shrine": {"eye": [3949, 97.8, 66], "look": [3932, 98.5, 66]},
   "pride_den": {"eye": [4036, 95.3, 97], "look": [4055, 96.5, 116]}
  },
  "lights": {"torch": {"color": [255, 186, 112], "strength": 2.0, "reach_m": 10.0}, "brazier": {"color": [255, 180, 104], "strength": 2.6, "reach_m": 10.0}, "fire": {"color": [255, 160, 84], "strength": 3.6, "reach_m": 11.0}},
- "eye_brighter_stops": 1.8,
- "eye_compensation_stops": 0.0,
+ "eye_brighter_stops": 2.0,
+ "eye_compensation_stops": 0.35,
  "gloom": {"fill": [190, 206, 206], "strength": 0.075, "mist": [150, 186, 186], "mist_strength": 0.02, "mist_per_m": 0.009},
  "landmarks": [
   {"chamber": "camel_gate", "form": "flowstone"},
@@ -98,6 +98,7 @@
   ],
   "clusters": [[{"prop": "barrel", "at": [0, 0.2], "yaw_deg": 10}, {"prop": "sacks", "at": [1.0, 0.3], "yaw_deg": 40}], [{"prop": "bones", "at": [0, 0.3], "yaw_deg": 0}]],
   "bare": [
+   "camel_gate_pool",
    "blue_spring",
    "spring_shallow",
    "spring_deep",

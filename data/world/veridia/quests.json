@@ -2221,7 +2221,7 @@
           "history": "ashen_isles"
         },
         "grom-vash": {
-          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. The city drinks from the [Ash-Well Cisterns]. [Fire and Ice], [The Bloodsteppe]",
+          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. The city drinks from the [Ash-Well Cisterns]. Keep off [Redstinger's Hollows]. [Fire and Ice], [The Bloodsteppe]",
           "history": "grom_vash"
         },
         "kraghold": {
@@ -2353,12 +2353,16 @@
           "say": "Vash Iron-Tusk's first well, cut out into vaults by Concord masons. Swear by the Ash-Well and you'd better mean it. [Grom-Vash]",
           "history": "ash_well_cisterns"
         },
+        "redstinger's hollows": {
+          "say": "A scorpion warren under Red-Scrub Flats. A caravan fell in, eleven years ago, and the sand is still running down after it. Go at 7 or stronger, 10 for the mother of them all, and ride round any ring of scrub on the way. [Grom-Vash]",
+          "history": "redstingers_hollows"
+        },
         "the bloodsteppe": {
           "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Ur-Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
           "history": "bloodsteppe"
         },
         "nomad caravan oasis": {
-          "say": "The caravans' spring. Nobody fights at the water, nobody drinks before the beasts, and the seventh cup is for whoever is still riding. Lions at dusk. [The Bloodsteppe]",
+          "say": "The caravans' spring. Nobody fights at the water, nobody drinks before the beasts, and the seventh cup is for whoever is still riding. Lions at dusk. The spring itself is in a cave under the mesa, and Blood-Fang are selling it by the cup: go at 17 or stronger. [The Bloodsteppe]",
           "history": "nomad_caravan_oasis"
         },
         "pillar of korrath": {

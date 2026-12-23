@@ -34,6 +34,10 @@ The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_li
 
 The proposed level 5–40 city dungeon uses glowing Ascension Wells to connect districts. Ground guards signal the danger above. The ride and landings are combat-free.
 
+## The red steppe · two small places
+
+[Redstinger's Hollows and the Caravan Pool Grotto](red-steppe-delves.md), a scorpion warren (7–10) and the spring under an oasis (17–21).
+
 ## The Sundered Coast · two wrecks
 
 [The *Silver Sovereign*](silver-sovereign.md), a galleon inside a reef, levels 34–40. [The Sheared Spire](sheared-spire.md), a tower and the half of it that fell, levels 38–44.

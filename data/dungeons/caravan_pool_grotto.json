@@ -10,12 +10,13 @@
   {"tunnel": "oasis_cleft", "pin": "caravan_pool_cleft", "name": "Caravan Pool Grotto"}
  ],
  "wings": [
-  {"name": "The Water Sellers", "levels": [17, 19], "pieces": ["oasis_cleft", "camel_gate", "store_cleft", "waterskin_store", "camp_cleft", "raiders_camp"]},
+  {"name": "The Water Sellers", "levels": [17, 19], "pieces": ["oasis_cleft", "camel_gate", "camel_gate_pool", "store_cleft", "waterskin_store", "camp_cleft", "raiders_camp"]},
   {"name": "The Blue Spring", "levels": [18, 20], "pieces": ["west_seep", "east_seep", "blue_spring", "spring_shallow", "spring_deep", "shrine_cleft", "painted_shrine"]},
   {"name": "The Pride’s Den", "levels": [19, 21], "pieces": ["lion_cleft", "pride_den", "dry_spring"]}
  ],
  "pools": [
-  {"id": "the_blue_spring", "at": [3990, 77], "level": 95.62, "radius_m": 17}
+  {"id": "the_blue_spring", "at": [3990, 75.5], "level": 95.62, "radius_m": 21},
+  {"id": "gate_pool", "at": [3988, -10.5], "level": 101.78, "radius_m": 5}
  ],
  "fittings": [
   {"kind": "mark", "id": "grotto_sluice", "at": [4057, 94.3, 114], "name": "Sluice rope", "label": "Haul the sluice rope", "lever": -150},
@@ -33,8 +34,9 @@
   {"id": "blue_spring", "kind": "chamber", "at": [3990, 96, 68], "size": [25, 25, 22], "pillars": [], "form": {"plan": "oval", "roof": "bell"}},
   {"id": "painted_shrine", "kind": "chamber", "at": [3940, 96, 66], "size": [8, 10, 11], "pillars": [], "yaw_deg": -90, "form": {"plan": "box", "roof": "dome"}},
   {"id": "pride_den", "kind": "chamber", "at": [4048, 93.5, 108], "size": [15, 12, 16], "pillars": [], "yaw_deg": 50},
-  {"id": "spring_shallow", "kind": "chamber", "at": [3990, 95, 77], "size": [15, 6, 10], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
-  {"id": "spring_deep", "kind": "chamber", "at": [3990, 92.8, 78], "size": [10, 6, 6.5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "camel_gate_pool", "kind": "chamber", "at": [3988, 101, -10.5], "size": [3.4, 4, 3.4], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "spring_shallow", "kind": "chamber", "at": [3990, 95, 75.5], "size": [18, 6, 11.5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "spring_deep", "kind": "chamber", "at": [3990, 92.4, 76.5], "size": [13, 6, 8], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
   {"id": "oasis_cleft", "kind": "tunnel", "points": [[3988, 103, -62], [3988, 103, -54], [3988, 102, -34], [3988, 102, -20]], "width_m": 9, "height_m": 10, "daylight": true, "way": {"section": "cleft"}},
   {"id": "store_cleft", "kind": "tunnel", "points": [[3988, 102, -20], [3976.9, 102, -8.9], [3965.1, 100, 2.9], [3956, 100, 12]], "width_m": 6, "height_m": 7, "way": {"section": "cleft"}},
   {"id": "camp_cleft", "kind": "tunnel", "points": [[3988, 102, -20], [3999.1, 102, -9.6], [4008.9, 100, -0.3], [4022, 100, 12]], "width_m": 7, "height_m": 8, "way": {"section": "cleft"}},
