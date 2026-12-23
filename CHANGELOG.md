@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.810 (2026-12-23)
+
+Towns, houses and rooms polished (#880, engine 0.496).
+
+- Walls, roofs and wood have new surfaces: 17 lifelike sets for plaster, cut stone, rubble, brick, oak, thatch, tiles, slate, iron and more, in every town.
+- Windows have leaded panes in real frames, shutters and doors are made of planks with iron on them, and the grain of the wood follows each beam.
+- Bare plaster walls have patches where the stone shows through. Arcades have real shop fronts with goods on display.
+- Rooms have plank floors, panelled counters, made beds and iron-bound chests, and their shelves hold pots, cloth, books, bottles and sacks.
+- Market stalls carry crates, sacks, herbs and shields, and taverns have tables outside.
+- Climbing roses, window boxes and flower pots have real leaves and blossoms that move in the wind.
+- Moss and lichen grow in patches on stone instead of polka dots.
+- The shapes of a town take 25 to 35 % less video memory than before, its textures as much as before.
+
 ## 0.809 (2026-12-23)
 
 Marsh trees, and the sweep of visual faults goes on (engine 0.495).
