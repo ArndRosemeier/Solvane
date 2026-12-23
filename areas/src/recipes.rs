@@ -1350,7 +1350,7 @@ mod tests {
     }
 
     #[test]
-    fn cave_sets_can_cross_the_old_limit_and_fill_the_palette() {
+    fn cave_sets_can_go_past_the_painted_ones_and_fill_the_palette() {
         let caves = crate::data::UnderLandSpec {
             walls: set("cave_walls", 2.0),
             floors: set("cave_floors", 2.0),
@@ -1363,12 +1363,12 @@ mod tests {
                 .extend((pal.sets.len()..count).map(|i| set(&format!("surface_{i}"), 3.0)));
             pal
         };
-        for n in [63, 126] {
+        for n in [63, 126, 127, MAX_SETS_WITH_CAVES - 2] {
             let pal = surface(n).with_under_land(&caves).unwrap();
             assert_eq!(pal.under_land, Some([n, n + 1]));
             assert_eq!(pal.with_under_land(&caves).unwrap().sets.len(), n + 2);
         }
-        assert!(surface(127).with_under_land(&caves).is_err());
+        assert!(surface(MAX_SETS_WITH_CAVES - 1).with_under_land(&caves).is_err());
     }
 
     #[test]
