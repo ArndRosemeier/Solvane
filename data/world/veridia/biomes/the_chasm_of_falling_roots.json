@@ -41,11 +41,11 @@
     },
     "verge": {"set": "moss_hollow", "tile_m": 3.2},
     "town_earth": {
-      "set": "red_earth",
+      "set": "earth_lane",
       "tile_m": 3.0
     },
     "town_street": {
-      "set": "road_flags",
+      "set": "mossy_flags",
       "tile_m": 4.0
     },
     "bank": {

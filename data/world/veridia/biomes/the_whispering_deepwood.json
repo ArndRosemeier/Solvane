@@ -47,11 +47,11 @@
     },
     "verge": {"set": "pine_moss", "tile_m": 2.5},
     "town_earth": {
-      "set": "red_earth",
+      "set": "earth_lane",
       "tile_m": 3.0
     },
     "town_street": {
-      "set": "road_flags",
+      "set": "mossy_flags",
       "tile_m": 4.0
     },
     "bank": {
