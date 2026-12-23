@@ -9,6 +9,8 @@
 //! [`PocketAssets::prepare`] (invoked by [`crate::land::LandLoader`]), keeping
 //! the main gameplay thread hitch-free.
 
+#[cfg(test)]
+mod faults;
 mod placement;
 
 use solvane_base::flat;
@@ -166,6 +168,50 @@ pub fn missing_files(game_root: &Path) -> Vec<PathBuf> {
         .map(|(_, rel)| dir.join(rel))
         .filter(|p| !p.is_file())
         .collect()
+}
+
+/// The compass directions in which a glass tree's branches are looked for.
+const GRIP_WAYS: usize = 8;
+
+/// Places on the bark of a dead tree, at two heights and all round it.
+fn glass_grips(t: &TreeModel) -> [[Vec3; GRIP_WAYS]; 2] {
+    [(0.55, 1.65), (1.0, 2.5)].map(|(out, up)| {
+        std::array::from_fn(|k| {
+            let (z, x) = (k as f32 * TAU / GRIP_WAYS as f32).sin_cos();
+            let want = Vec3::new(x * out, up, z * out);
+            t.bark_near(want).unwrap_or(Vec3::Y * up)
+        })
+    })
+}
+
+/// The dead trees of the Star-Glass Thicket, and where crystals hold on to each.
+fn glass_trees() -> EngineResult<(Vec<PreparedLod>, Vec<[[Vec3; GRIP_WAYS]; 2]>)> {
+    let mut trees = build_all(
+        &[
+            (TreeSpecies::Olive, 50u32),
+            (TreeSpecies::Oak, 52),
+            (TreeSpecies::Acacia, 53),
+            (TreeSpecies::Olive, 55),
+            (TreeSpecies::Oak, 57),
+        ],
+        |&(sp, v)| {
+            let decay = Decay {
+                moss: 0.0,
+                lichen: 0.12,
+                ..Decay::dead()
+            };
+            tree_model_decayed(sp, v, &decay)
+        },
+    )?;
+    for t in &mut trees {
+        apply_sun_bleached_glass_bark(t)?;
+    }
+    let grips = trees.iter().map(glass_grips).collect();
+    let snags = trees
+        .into_iter()
+        .map(|t| prepare_tree_lod(t, 60.0, 150.0, 460.0))
+        .collect();
+    Ok((snags, grips))
 }
 
 /// Prepared LOD chain ready for `World::spawn_lod_prepared` without main-thread work.
@@ -362,6 +408,8 @@ pub struct PocketAssets {
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
     star_glass_snag: Vec<PreparedLod>,
+    /// Where crystals hold on to each of them.
+    glass_grips: Vec<[[Vec3; GRIP_WAYS]; 2]>,
     fern: Vec<PreparedLod>,
     reed: Vec<PreparedLod>,
     sheared_ring_terrace_ashlar: PreparedMesh,
@@ -649,30 +697,7 @@ impl PocketAssets {
 
         // Star-Glass Thicket: thicker gnarled dead `Olive`, `Oak`, and `Acacia`
         // snags (`Decay::dead()`, sun-bleached smoky-silver bark — ZERO puffballs!).
-        let mut star_glass_raw = build_all(
-            &[
-                (TreeSpecies::Olive, 50u32),
-                (TreeSpecies::Oak, 52),
-                (TreeSpecies::Acacia, 53),
-                (TreeSpecies::Olive, 55),
-                (TreeSpecies::Oak, 57),
-            ],
-            |&(sp, v)| {
-                let decay = Decay {
-                    moss: 0.0,
-                    lichen: 0.12,
-                    ..Decay::dead()
-                };
-                tree_model_decayed(sp, v, &decay)
-            },
-        )?;
-        for t in &mut star_glass_raw {
-            apply_sun_bleached_glass_bark(t)?;
-        }
-        let star_glass_snag = star_glass_raw
-            .into_iter()
-            .map(|t| prepare_tree_lod(t, 60.0, 150.0, 460.0))
-            .collect();
+        let (star_glass_snag, glass_grips) = glass_trees()?;
 
         let fern = build_all(&[20u32, 21], |&k| fern_model(k))?
             .into_iter()
@@ -716,6 +741,7 @@ impl PocketAssets {
             mossy_log,
             mossy_stump,
             star_glass_snag,
+            glass_grips,
             fern,
             reed,
             sheared_ring_terrace_ashlar,
@@ -967,6 +993,9 @@ impl PocketWorld {
         }
 
         batch.flush(world, assets)?;
+        for f in &floaters {
+            world.set_airborne(f.entity, true)?;
+        }
 
         Ok(PocketWorld {
             plan,
@@ -1892,6 +1921,19 @@ fn spawn_composed(
     Ok(())
 }
 
+/// Where the Crown-Scar's crystal (`prop_crown_shard.glb`, 5.56 m tall) stands:
+/// driven into the bed of its pond, for the water is clear enough to show a gap.
+fn crown_shard(bed: Vec3, water_y: f32, yaw: f32) -> Place {
+    const TALL: f32 = 5.56;
+    let foot = bed - Vec3::Y * 0.35;
+    let tall = (water_y - 0.92 + 1.12 * TALL - foot.y) / TALL;
+    Place::new(foot.x, foot.y, foot.z)
+        .with_yaw_deg(yaw)
+        .with_pitch_deg(5.0)
+        .with_stretch(Vec3::new(1.12, tall, 1.12))
+        .with_tint(rgb(168, 184, 206))
+}
+
 /// 1. The Crown-Scar: real Engine crater lake (`Land::water_level`), razor-sharp
 /// faceted lunar-silver `prop_crown_shard.glb` monolith + orbiting angular
 /// jointed granite rock fragments, raw broken crater walls ringed with jagged
@@ -1913,16 +1955,9 @@ fn spawn_crown_scar(
     let floor_y = height(cx, cz);
     let water_y = p.crown_water_y();
 
-    // 1. Central Pale Crown faceted lunar-silver crystal monolith (`prop_crown_shard.glb`,
-    //    5.56 m tall, razor-sharp flat facets, subtle lunar glint, zero bloom clipping).
-    batch.prop(
-        "crown_shard_prop",
-        Place::new(cx, water_y - 0.92, cz)
-            .with_yaw_deg(p.spec.yaw_deg + 24.0)
-            .with_pitch_deg(5.0)
-            .with_scale(1.12)
-            .with_tint(rgb(168, 184, 206)),
-    );
+    // 1. Central Pale Crown faceted lunar-silver crystal monolith.
+    let shard = crown_shard(Vec3::new(cx, floor_y, cz), water_y, p.spec.yaw_deg + 24.0);
+    batch.prop("crown_shard_prop", shard);
     world.add_collider_box(Place::new(cx, water_y + 1.8, cz), Vec3::new(1.8, 2.8, 1.8))?;
 
     // Subtle moonlight-blue lamp above shard (05 §2.3 cool silver-blue, low-lux, no facet clipping).
@@ -2974,7 +3009,7 @@ fn spawn_updraft_monoliths(
 fn spawn_glass_orchard(
     world: &mut World,
     p: &PlannedPocket,
-    _assets: &PocketAssets,
+    assets: &PocketAssets,
     height: &dyn Fn(f32, f32) -> f32,
     batch: &mut InstanceBatch,
 ) -> EngineResult<()> {
@@ -3002,26 +3037,22 @@ fn spawn_glass_orchard(
     for (ti, &(lx, lz, scale, yaw, variant)) in trees.iter().enumerate() {
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
-        batch.lod(
-            "star_glass_snag",
-            variant,
-            Place::new(pt[0], y - 0.16, pt[1])
-                .with_yaw_deg(p.spec.yaw_deg + yaw)
-                .with_scale(scale),
-        );
+        let snag = Place::new(pt[0], y - 0.16, pt[1])
+            .with_yaw_deg(p.spec.yaw_deg + yaw)
+            .with_scale(scale);
+        batch.lod("star_glass_snag", variant, snag);
         world.add_collider_box(
             Place::new(pt[0], y + 1.5, pt[1]),
             Vec3::new(0.72 * scale, 1.5, 0.72 * scale),
         )?;
         // Glinting star-glass crystal clusters growing out of main trunk/branch forks.
         for b in 0..2 {
-            let ba = (yaw + b as f32 * 145.0 + ti as f32 * 37.0).to_radians();
-            let rad_off = 0.55 + b as f32 * 0.45;
-            let bp = [pt[0] + ba.cos() * rad_off, pt[1] + ba.sin() * rad_off];
-            let by = y + (1.65 + b as f32 * 0.85) * scale;
+            let way = (ti * 3 + b * 5) % GRIP_WAYS;
+            let grips = &assets.glass_grips[variant % assets.glass_grips.len()];
+            let at = snag.to_matrix().transform_point3(grips[b][way]);
             batch.prop(
                 "star_glass_cluster",
-                Place::new(bp[0], by, bp[1])
+                Place::new(at.x, at.y - 0.04, at.z)
                     .with_yaw_deg(p.spec.yaw_deg + yaw + b as f32 * 120.0)
                     .with_pitch_deg(rng.range([18.0, 42.0]))
                     .with_roll_deg(rng.range([-28.0, 28.0]))

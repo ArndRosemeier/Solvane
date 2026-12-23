@@ -1,0 +1,173 @@
+//! One set of animated fish meshes for the entire world, including the
+//! original Salvage Beach school. Keep flight state across tile crossings.
+use super::*;
+use crate::land::seabed::{nearby, nursery};
+use std::collections::{BTreeMap, VecDeque};
+
+type Schools = BTreeMap<Option<[i64; 2]>, Vec<shoal::Fish>>;
+
+struct Survey {
+    centre: [i64; 2],
+    schools: Schools,
+    poses: VecDeque<PreparedMesh>,
+}
+
+impl Survey {
+    fn prepare(c: &Continent, beach: Option<Site>, focus: Vec3, make: bool) -> EngineResult<Self> {
+        let centre = nearby(focus);
+        let [a, b] = centre;
+        let mut schools = Schools::new();
+        if let Some(site) = beach.filter(|s| solvane_base::flat::dist(focus, s.bed) < 95.) {
+            schools.insert(None, shoal::stock(site));
+        }
+        for i in a - 2..=a + 2 {
+            for j in b - 2..=b + 2 {
+                if let Some((seed, water)) = nursery(c, i, j) {
+                    schools.insert(Some([i, j]), shoal::wild(seed, water));
+                }
+            }
+        }
+        let mut poses = VecDeque::new();
+        if make && !schools.is_empty() {
+            for species in 0..3 {
+                for phase in 0..fish::PHASES {
+                    poses.push_back(fish::mesh(species, phase)?.prepare());
+                }
+            }
+        }
+        Ok(Self {
+            centre,
+            schools,
+            poses,
+        })
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Waters {
+    loading: Option<Job<EngineResult<Survey>>>,
+    centre: Option<[i64; 2]>,
+    schools: Schools,
+    ready: VecDeque<PreparedMesh>,
+    poses: Vec<(LodId, Vec<Place>)>,
+    visible: bool,
+    elapsed: f32,
+    time: f32,
+}
+
+impl Waters {
+    pub(super) fn update(
+        &mut self,
+        world: &mut World,
+        c: &Arc<Continent>,
+        beach: Option<Site>,
+        focus: Vec3,
+        dt: f32,
+    ) -> EngineResult<()> {
+        if let Some(result) = self.loading.as_ref().and_then(Job::poll) {
+            self.loading = None;
+            let mut plan = result.map_err(EngineError::InvalidValue)??;
+            if !plan.poses.is_empty() {
+                self.ready = plan.poses;
+            }
+            if nearby(focus) == plan.centre {
+                self.centre = Some(plan.centre);
+                for (id, fish) in &mut plan.schools {
+                    if let Some(old) = self.schools.remove(id) {
+                        *fish = old;
+                    }
+                }
+                self.schools = plan.schools;
+            }
+        }
+        if self.loading.is_none() && self.centre != Some(nearby(focus)) {
+            let land = c.clone();
+            let make = self.ready.is_empty() && self.poses.is_empty();
+            self.loading = Some(
+                Job::start("nearby shoals", move || {
+                    Survey::prepare(&land, beach, focus, make)
+                })
+                .map_err(|e| EngineError::InvalidValue(e.to_string()))?,
+            );
+        }
+        for mesh in self.ready.drain(..self.ready.len().min(3)) {
+            self.poses.push((instance(world, mesh, &[], 40.)?, vec![]));
+        }
+        self.elapsed += dt;
+        if self.elapsed < 1. / 25. || self.poses.len() != 3 * fish::PHASES {
+            return Ok(());
+        }
+        let step = std::mem::take(&mut self.elapsed).min(0.15);
+        self.time += step;
+        let mut visible = false;
+        for school in self.schools.values_mut() {
+            for f in school {
+                let (index, place) = f.swim(self.time, step, focus);
+                if focus.distance_squared(place.position) < 48. * 48. {
+                    visible = true;
+                    self.poses[index].1.push(place);
+                }
+            }
+        }
+        if !visible && !self.visible {
+            return Ok(());
+        }
+        self.visible = visible;
+        for (id, batch) in &mut self.poses {
+            world.set_lod_places(*id, batch)?;
+            batch.clear();
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+pub(super) fn check_schools(c: &Arc<Continent>) -> EngineResult<()> {
+    let mut world = World::new();
+    let mut waters = Waters::default();
+    let beach = Site::locate(c).unwrap();
+    // Arrive directly underwater, return to the beach and teleport inland.
+    // The same mesh library survives, but no stale instances may follow.
+    for focus in [
+        Vec3::new(-3300., -12., -6990.),
+        beach.bed,
+        Vec3::new(0., 512., 0.),
+    ] {
+        for _ in 0..1000 {
+            waters.update(&mut world, c, Some(beach), focus, 0.05)?;
+            if waters.centre == Some(nearby(focus)) && waters.ready.is_empty() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        assert_eq!(waters.centre, Some(nearby(focus)));
+        assert_eq!(waters.poses.len(), 3 * fish::PHASES);
+        assert_eq!(waters.visible, focus.y < 0.);
+        assert_eq!(waters.schools.contains_key(&None), focus == beach.bed);
+    }
+    for focus in [
+        Vec3::new(-884., 294., -2956.),
+        Vec3::new(-3300., -12., -6990.),
+    ] {
+        let mut plan = Survey::prepare(c, None, focus, true)?;
+        assert!(!plan.schools.is_empty(), "{focus:?}");
+        assert_eq!(plan.poses.len(), 3 * fish::PHASES);
+        for school in plan.schools.values_mut() {
+            for f in school {
+                let mut player = focus;
+                for i in 0..90 {
+                    let (index, place) = f.swim(i as f32 * 0.13, 0.13, player);
+                    assert!(index < plan.poses.len());
+                    let p = place.position;
+                    let level = c.water_level(p.x, p.z).unwrap();
+                    assert!(
+                        p.y + 0.12 < level && p.y - 0.12 > c.height(p.x, p.z),
+                        "{p:?}"
+                    );
+                    player = if i < 43 { p } else { Vec3::ZERO };
+                }
+            }
+        }
+    }
+    Ok(())
+}

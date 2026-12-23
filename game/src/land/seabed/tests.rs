@@ -1,0 +1,238 @@
+use super::*;
+
+fn tunnel(seed: u64) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    Site {
+        water: Water {
+            bed: Vec3::ZERO,
+            level: 10.,
+            sea: true,
+        },
+        seed,
+        form: Some(Form::Channel),
+        yaw: 0.,
+    }
+    .draw(&mut m, Vec3::ZERO)?;
+    Ok(m)
+}
+
+#[test]
+fn the_swim_lane_has_a_floor_ceiling_and_second_floor() -> EngineResult<()> {
+    let mut world = World::new();
+    let reef = world.spawn(tunnel(868)?);
+    world.add_body(reef, Body::fixed())?;
+    world.tick_physics(1. / 60.);
+    let at = Vec3::Y * 2.5;
+    let floor = world.cast_ray(at, -Vec3::Y, 10.).unwrap().point.y;
+    let ceiling = world.cast_ray(at, Vec3::Y, 10.).unwrap().point.y;
+    let top = world
+        .cast_ray(Vec3::Y * 10., -Vec3::Y, 10.)
+        .unwrap()
+        .point
+        .y;
+    assert!(floor > 0. && ceiling - floor > 3.4 && top - ceiling > 1.);
+    assert!(world
+        .cast_sphere(at - Vec3::Z * 10., Vec3::Z, 0.94, 20.)
+        .is_none());
+    assert!(world.cast_ray(at, Vec3::X, 5.).is_some());
+    Ok(())
+}
+
+#[test]
+#[ignore = "slow: runs the swimming controller through multiple physical reefs in both directions"]
+fn swim_through_then_cross_the_roof() -> EngineResult<()> {
+    for seed in [2, 3, 7, 9, 38, 421] {
+        let mut world = World::new();
+        world.set_water_level(Some(WaterLevel::new(|_, _| Some(10.))));
+        let id = world.spawn(tunnel(seed)?);
+        world.add_body(id, Body::fixed())?;
+        let me = world.spawn(Mesh::new());
+        world.set_place(me, Place::new(0., 1.61, -9.))?;
+        world.add_character(me, Character::default().swims())?;
+        for (height, goal) in [(1.61, 9.), (1.61, -9.), (7., -9.), (7., 9.)] {
+            for _ in 0..440 {
+                let p = world.character(me).unwrap().feet;
+                let dy = height - p.y;
+                let dz: f32 = goal - p.z;
+                let vertical = if dy.abs() < 0.01 {
+                    0.011
+                } else {
+                    (dy * 4.).clamp(-3., 3.)
+                };
+                world.walk(me, Vec3::new(0., vertical, (dz * 4.).clamp(-4., 4.)))?;
+                world.tick_physics(1. / 60.);
+                if dz.abs() < 0.1 && dy.abs() < 0.06 {
+                    break;
+                }
+            }
+            let state = world.character(me).unwrap();
+            assert!(
+                state.swimming && state.feet.distance(Vec3::new(0., height, goal)) < 0.24,
+                "seed {seed}, target {height} {goal}, stopped at {:?}",
+                state.feet
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn corals_and_rock_are_closed_and_clear_of_flicker() -> EngineResult<()> {
+    let mut mesa = Mesh::new();
+    rock::shelf(&mut mesa, Place::default(), &mut Rng::new(71), 2.3)?;
+    for model in [mesa, tunnel(2)?, reef::plates(1)?, reef::plates(2)?] {
+        let built = model.build();
+        assert!(built.positions.iter().all(|p| p.is_finite()));
+        let mut edges = std::collections::HashMap::with_capacity(built.indices.len());
+        for tri in built.indices.chunks_exact(3) {
+            for i in 0..3 {
+                let a = built.positions[tri[i] as usize]
+                    .to_array()
+                    .map(f32::to_bits);
+                let b = built.positions[tri[(i + 1) % 3] as usize]
+                    .to_array()
+                    .map(f32::to_bits);
+                *edges.entry((a, b)).or_insert(0) += 1;
+            }
+        }
+        for (&(a, b), &n) in &edges {
+            assert_eq!(n, 1);
+            assert_eq!(edges.get(&(b, a)), Some(&1));
+        }
+        engine::zfight::ZFightCheck::new()
+            .with("reef", &model)
+            .run()
+            .assert_clean();
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "slow: samples the real coastline, freshwater and dive sites across Veridia"]
+fn reef_survey() -> EngineResult<()> {
+    let data = solvane_base::repo::data();
+    let c = crate::land::game_continent(data, crate::land::game_area()?, 8.)?;
+    let pockets = solvane_areas::pockets::PocketPlan::load(data, "veridia", &c).unwrap();
+    let c = c.with_pockets(std::sync::Arc::new(pockets));
+    let [x0, z0, x1, z1] = c.map.bounds;
+    let mut sea = [0; 4];
+    let mut fresh = [0; 4];
+    let mut quarters = [false; 4];
+    let mut examples = vec![];
+    let mut near: Option<Site> = None;
+    let mut schools = [0; 2];
+    let start = crate::shallows::book(&c).unwrap();
+    let distance = |s: Site| flat::dist(s.water.bed, start);
+    for i in ((x0 / CELL) as i64..(x1 / CELL) as i64).step_by(4) {
+        for j in ((z0 / CELL) as i64..(z1 / CELL) as i64).step_by(4) {
+            if let Some((_, w)) = nursery(&c, i, j) {
+                schools[usize::from(w.sea)] += 1;
+            }
+            let (seed, p) = anchor(c.map.seed, i, j);
+            let Some(site) = survey(&c, seed, p, &|_, _| false) else {
+                continue;
+            };
+            let ocean = site.water.sea;
+            let totals = if ocean { &mut sea } else { &mut fresh };
+            totals[0] += 1;
+            assert_eq!(site.form, survey(&c, seed, p, &|_, _| false).unwrap().form);
+            assert!(survey(&c, seed, p, &|_, _| true).is_none());
+            match site.form {
+                Some(Form::Channel) => {
+                    if ocean
+                        && site.water.depth() < 18.
+                        && near.is_none_or(|s| distance(s) > distance(site))
+                    {
+                        near = Some(site);
+                    }
+                    totals[1] += 1;
+                    quarters[usize::from(p.x > (x0 + x1) * 0.5)
+                        + 2 * usize::from(p.y > (z0 + z1) * 0.5)] = true;
+                    if examples.len() < 4 || !ocean && totals[1] <= 2 {
+                        examples.push((site.water.bed, site.yaw));
+                    }
+                }
+                Some(Form::Table(_)) => totals[2] += 1,
+                None => {}
+            }
+            site.plant(&c, |kind, _, place| {
+                totals[3] += 1;
+                let at = place.position;
+                let w = water(&c, at.x, at.z).unwrap();
+                assert!(at.y < w.level);
+                assert!(w.sea || kind == GRASS);
+            });
+        }
+    }
+    println!("sites / channels / tables / plant groups: sea {sea:?} freshwater {fresh:?} quarters {quarters:?} samples {examples:?}");
+    println!("schools {schools:?}, channel near Cinderwick {near:?}");
+    assert!(schools.iter().all(|n| *n > 0));
+    assert!(quarters.iter().all(|q| *q));
+    let site = near.unwrap();
+    if let Some(path) = engine::env::path("SOLVANE_REEF_STUDIO") {
+        export(&c, site, &path)?;
+    }
+    assert!(sea[1] > 20 && sea[2] > 20 && fresh[2] > 0 && fresh[3] > 0);
+    for f in solvane_rules::quests::dives::finds()
+        .iter()
+        .filter(|f| f.wet)
+    {
+        assert!(
+            survey(&c, 73, Vec2::from_array(f.at), &|_, _| false).is_none(),
+            "{}",
+            f.id
+        );
+    }
+    Ok(())
+}
+
+/// Export one surveyed site in cave-local coordinates for a close view
+/// and a reverse view in the calibration studio.
+fn export(c: &Continent, site: Site, path: &std::path::Path) -> EngineResult<()> {
+    use std::io::Write;
+    let mut out = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+    let origin = site.water.bed;
+    let reverse = Place::default().with_yaw_deg(-site.yaw).to_matrix();
+    let mut write = |mesh: &Mesh, at: Place| {
+        let transform = reverse * at.to_matrix();
+        let m = mesh.build();
+        writeln!(out, "{} {}", m.positions.len(), m.indices.len() / 3).unwrap();
+        for (i, p) in m.positions.iter().enumerate() {
+            let p = transform.transform_point3(*p);
+            let col = m.colors[i];
+            writeln!(out, "{} {} {} {} {} {}", p.x, p.z, p.y, col.x, col.y, col.z).unwrap();
+        }
+        for f in m.indices.chunks_exact(3) {
+            writeln!(out, "{} {} {}", f[0], f[2], f[1]).unwrap();
+        }
+    };
+    let mut m = Mesh::new();
+    site.draw(&mut m, origin)?;
+    write(&m, Place::default());
+    let mut models = vec![];
+    prepare(&mut models)?;
+    site.plant(c, |name, seed, mut at| {
+        let (_, _, choices) = models.iter().find(|(k, _, _)| k == name).unwrap();
+        at.position -= origin;
+        write(&choices[seed as usize % choices.len()].0[0].mesh, at);
+    });
+    let mut ground = Mesh::new();
+    let mut rows = Vec::new();
+    for x in -31..=31 {
+        let mut row = Vec::new();
+        for z in -31..=31 {
+            let y = c.height(origin.x + x as f32, origin.z + z as f32) - origin.y;
+            let p = ground.add_point(Vec3::new(x as f32, y, z as f32))?;
+            ground.set_point_color(p, rgb(166, 154, 119))?;
+            row.push(p);
+        }
+        rows.push(row);
+    }
+    for pair in rows.windows(2) {
+        for j in 0..62 {
+            ground.add_quad(pair[0][j], pair[0][j + 1], pair[1][j + 1], pair[1][j])?;
+        }
+    }
+    write(&ground, Place::default());
+    Ok(())
+}

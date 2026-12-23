@@ -2,30 +2,12 @@
 //! hangs in the air, no two faces share a plane. `CAMP=<part of an id>`
 //! checks those alone.
 use super::*;
-use engine::world::{FloatScan, WorldScan};
-use solvane_areas::{dungeon::Warren, pockets::PocketPlan, world::WorldMap, Area};
 
 #[test]
 #[ignore = "slow: plans the world's camps and dresses each of them"]
 fn no_camp_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     let data = solvane_base::repo::data();
-    let rules = Box::leak(Box::new(solvane_rules::test_rules().clone()));
-    let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
-    crate::humanoids::HumanoidSpec::load(&data)
-        .unwrap()
-        .register(&mut looks);
-    let map = WorldMap::load(&data, "veridia").unwrap();
-    let area = Arc::new(Area::load(&data.join("areas"), &map.maps[0].id).unwrap());
-    let warrens = Warren::load_all(&data.join("dungeons")).unwrap();
-    let base = crate::land::continent(&data, "veridia", Some(area.clone()), 8.0)?
-        .with_dungeons(warrens.into_iter().map(Arc::new).collect());
-    let pockets = Arc::new(PocketPlan::load(&data, "veridia", &base).unwrap());
-    let continent = Arc::new(base.with_pockets(pockets));
-    let land = crate::ambient::CritterLand {
-        area: area.clone(),
-        continent: continent.clone(),
-    };
-    let (life, _) = crate::life_camps::fixed_camps(&data, &land, rules, &looks).unwrap();
+    let (area, continent, life) = crate::faults::living_land()?;
     let authored = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
     let mut camps = authored.sources(&area.map.id);
     camps.extend(life.camps);
@@ -57,26 +39,7 @@ fn no_camp_hangs_in_the_air_or_flickers() -> EngineResult<()> {
         }
         let mut world = World::new();
         prepared.spawn(&mut world, Some(props.clone()))?;
-        let hanging = world.find_floating_with(&FloatScan {
-            ground: Some(&ground),
-            ..Default::default()
-        });
-        for i in hanging.hanging().filter(|i| i.size() > 0.1) {
-            faults += usize::from(i.nearest.is_none_or(|n| n > 0.05));
-            println!(
-                "{name}: {:.2} hangs at {:.1}, {} triangles, next {:?}, ground {:?} below",
-                i.hi - i.lo,
-                i.centre(),
-                i.triangles,
-                i.nearest,
-                i.drop
-            );
-        }
-        let flicker = world.find_z_fighting_with(&WorldScan::default());
-        for s in flicker.spots(2.).iter().filter(|s| s.area > 0.02) {
-            faults += 1;
-            println!("{name}: {:.2} m² flickers at {:.2}", s.area, s.at);
-        }
+        faults += crate::faults::count(name, &world, &ground);
     }
     assert_eq!(faults, 0, "faults printed above");
     Ok(())

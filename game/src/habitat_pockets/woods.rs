@@ -77,7 +77,7 @@ pub(super) fn copse(d: &mut Dress) {
         }
         let pa = [cx - dir.cos() * half, cz - dir.sin() * half];
         let pb = [cx + dir.cos() * half, cz + dir.sin() * half];
-        place_log_between(
+        let flank = place_log_between(
             tile,
             c,
             models,
@@ -88,10 +88,8 @@ pub(super) fn copse(d: &mut Dress) {
             thick,
             false,
         );
-        if has_fungi {
-            let fp = Place::new(cx, c.height(cx, cz) + 0.12, cz)
-                .with_yaw_deg(dir.to_degrees() + 90.0)
-                .with_scale(fsc);
+        if let Some(flank) = flank.filter(|_| has_fungi) {
+            let fp = flank.with_scale(fsc);
             place_prop_in_tile(tile, &hab.shelf_fungi, fp, None, false);
         }
     }
@@ -396,21 +394,32 @@ pub(super) fn fallen_giant(d: &mut Dress) {
     }
 
     // Realistically scaled shelf fungi brackets clinging along the lower bark flank.
+    let trunk = trunk_place.to_matrix();
     for i in 0..rng.count([4, 6]) as usize {
-        let lz = rng.range([-half * 0.68, half * 0.58]);
+        let x = rng.range([-3.0, 3.0]);
         let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let fp = pk.to_world(side * (1.12 * syz), lz);
-        let place = Place::new(
-            fp[0],
-            c.height(fp[0], fp[1]) + rng.range([0.55, 1.05]),
-            fp[1],
-        )
-        .with_yaw_deg(pk.yaw_deg + if side > 0.0 { 90.0 } else { 270.0 })
-        .with_scale(rng.range([0.55, 0.85]));
+        let on_bark = Vec3::new(x, rng.range([0.42, 0.95]), side * trunk_flank(x, side));
+        let at = trunk.transform_point3(on_bark);
+        let place = Place::new(at.x, at.y, at.z)
+            .with_yaw_deg(trunk_yaw + if side > 0.0 { 0.0 } else { 180.0 })
+            .with_scale(rng.range([0.55, 0.85]));
         place_prop_in_tile(tile, &hab.shelf_fungi, place, None, false);
     }
 
     trunk_ferns(pk, c, models, tile, rng, half);
+}
+
+/// How far the bark of `prop_fallen_giant_trunk.glb` lies from its middle
+/// line on that `side` (+1 or -1, its own Z), `x` metres along it from the
+/// middle and between knee and waist height: a crooked trunk, measured on
+/// the model.
+fn trunk_flank(x: f32, side: f32) -> f32 {
+    const FRONT: [f32; 7] = [1.0, 0.8, 0.82, 0.93, 1.0, 1.05, 1.07];
+    const BACK: [f32; 7] = [1.12, 1.14, 1.11, 1.02, 0.92, 0.8, 0.78];
+    let bark = if side > 0.0 { FRONT } else { BACK };
+    let at = (x + 3.0).clamp(0.0, 5.99);
+    let k = at as usize;
+    bark[k] + (bark[k + 1] - bark[k]) * at.fract()
 }
 
 /// Sparse low ferns tucked along the fallen giant's trunk base and root pit rim.
@@ -477,7 +486,7 @@ pub(super) fn glade(d: &mut Dress) {
         ];
         let tang = la + PI * 0.5 + rng.range([-0.25, 0.25]);
         let half_l = rng.range([2.8, 3.8]);
-        place_log_between(
+        let flank = place_log_between(
             tile,
             c,
             models,
@@ -488,10 +497,10 @@ pub(super) fn glade(d: &mut Dress) {
             rng.range([1.25, 1.60]),
             false,
         );
-        let fp = Place::new(lc[0], c.height(lc[0], lc[1]) + 0.16, lc[1])
-            .with_yaw_deg(tang.to_degrees() + 90.0)
-            .with_scale(rng.range([0.80, 1.15]));
-        place_prop_in_tile(tile, &hab.shelf_fungi, fp, None, false);
+        let size = rng.range([0.80, 1.15]);
+        if let Some(flank) = flank {
+            place_prop_in_tile(tile, &hab.shelf_fungi, flank.with_scale(size), None, false);
+        }
         for f in 0..3 {
             let off = (f as f32 - 1.0) * 1.45;
             let fx = lc[0] + tang.cos() * off + (-tang.sin()) * rng.range([0.65, 1.25]);

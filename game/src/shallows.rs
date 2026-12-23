@@ -4,13 +4,14 @@ mod contract;
 mod curios;
 mod divers;
 mod expedition;
-mod kelp;
+pub(crate) mod kelp;
 mod quarter;
 mod trail;
 pub use expedition::Expedition;
 mod fish;
-mod reef;
+pub(crate) mod reef;
 mod shoal;
+mod waters;
 pub(crate) const SHED: [f32; 2] = [-1804., 3768.];
 
 use engine::{parallel::Job, prelude::*};
@@ -52,6 +53,7 @@ pub(crate) fn forktail() -> EngineResult<Mesh> {
 }
 
 pub(crate) struct Shallows {
+    waters: waters::Waters,
     site: Option<Site>,
     loading: Option<Job<EngineResult<Plan>>>,
     scene: Option<Scene>,
@@ -60,6 +62,7 @@ pub(crate) struct Shallows {
 impl Shallows {
     pub fn new(c: &Continent) -> Self {
         Self {
+            waters: Default::default(),
             site: Site::locate(c),
             loading: None,
             scene: None,
@@ -73,6 +76,7 @@ impl Shallows {
         focus: Vec3,
         dt: f32,
     ) -> EngineResult<()> {
+        self.waters.update(world, land, self.site, focus, dt)?;
         let Some(site) = self.site else { return Ok(()) };
         let distance = site.surface().distance(focus);
         if self.scene.is_none()
@@ -92,7 +96,7 @@ impl Shallows {
         if let Some(scene) = &mut self.scene {
             scene.trail.update(world, focus, dt)?;
             if distance < 65. {
-                scene.update(world, focus, dt)?;
+                scene.update(world, dt)?;
             }
         }
         Ok(())
@@ -125,7 +129,6 @@ struct Plan {
     buoy: PreparedMesh,
     rocks: Vec<Batch>,
     grass: Vec<Batch>,
-    poses: Vec<PreparedMesh>,
 }
 
 impl Plan {
@@ -167,18 +170,11 @@ impl Plan {
                 }
             }
         }
-        let mut poses = Vec::new();
-        for species in 0..3 {
-            for phase in 0..fish::PHASES {
-                poses.push(fish::mesh(species, phase)?.prepare());
-            }
-        }
         Ok(Self {
             site,
             trail: trail::Trail::prepare(c)?,
             rocks,
             grass,
-            poses,
             shell: contract::model()?.prepare(),
             buoy: reef::buoy()?.prepare(),
         })
@@ -208,15 +204,9 @@ impl Plan {
                 patch.places,
             ));
         }
-        let mut poses = Vec::new();
-        for mesh in self.poses {
-            poses.push((instance(world, mesh, &[], 40.)?, Vec::new()));
-        }
         Ok(Scene {
             trail: self.trail.spawn(world)?,
             grass,
-            poses,
-            fish: shoal::stock(self.site),
             elapsed: 0.,
             time: 0.,
         })
@@ -226,14 +216,12 @@ impl Plan {
 struct Scene {
     trail: trail::Motion,
     grass: Vec<(LodId, Vec<Place>)>,
-    poses: Vec<(LodId, Vec<Place>)>,
-    fish: Vec<shoal::Fish>,
     time: f32,
     elapsed: f32,
 }
 
 impl Scene {
-    fn update(&mut self, world: &mut World, focus: Vec3, dt: f32) -> EngineResult<()> {
+    fn update(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
         self.elapsed += dt;
         if self.elapsed < 1. / 25. {
             return Ok(());
@@ -246,16 +234,6 @@ impl Scene {
                     9. * (self.time * 1.35 + tuft.position.x * 0.68 + tuft.position.z * 0.2).sin();
             }
             world.set_lod_places(*id, patch)?;
-        }
-        for (_, batch) in &mut self.poses {
-            batch.clear();
-        }
-        for f in &mut self.fish {
-            let (index, place) = f.swim(self.time, step, focus);
-            self.poses[index].1.push(place);
-        }
-        for (id, batch) in &self.poses {
-            world.set_lod_places(*id, batch)?;
         }
         Ok(())
     }
