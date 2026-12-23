@@ -305,7 +305,9 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         for i in -3..=25 {
             let x = m.at[0] - m.axis[0] * i as f32;
             let z = m.at[2] - m.axis[1] * i as f32;
-            let h = height(x, z);
+            // A mouth in a pit's sheer face lies under the bench from its sill on.
+            let under = w.file().pit.is_some() && i <= 0 && height(x, z) - y > 2.;
+            let h = if under { w.floor_below([x, y + 1.5, z], 3.).unwrap() } else { height(x, z) };
             assert!((h - y).abs() < 0.7, "{}: {i} {h} {y}", m.name);
             solid_free(&m.name, Vec3::new(x, h + 1., z));
             y = h;
