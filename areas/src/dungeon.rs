@@ -38,7 +38,7 @@ mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
 use solvane_base::ease::s_curve;
 use solvane_base::flat::{self, Turn};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
 pub use delves::{
@@ -457,6 +457,22 @@ const SITE_REACH_M: f32 = 260.0;
 /// How far round a piece the box reaches for its noise.
 const PAD_M: f32 = 3.5;
 
+/// What the voxels round `p` say of it, with straight lines between them.
+fn between_voxels(p: [f32; 3], voxel: impl Fn([f32; 3]) -> f32) -> f32 {
+    let q = p.map(|c| c / VOXEL_M);
+    let low = q.map(f32::floor);
+    let [u, h, v] = [q[0] - low[0], q[1] - low[1], q[2] - low[2]];
+    let line = |dy: f32, dz: f32| {
+        let at = |dx: f32| voxel([low[0] + dx, low[1] + dy, low[2] + dz].map(|c| c * VOXEL_M));
+        at(0.0) * (1.0 - u) + at(1.0) * u
+    };
+    let face = |dy: f32| line(dy, 0.0) * (1.0 - v) + line(dy, 1.0) * v;
+    if h == 0.0 {
+        return face(0.0);
+    }
+    face(0.0) * (1.0 - h) + face(1.0) * h
+}
+
 impl Warren {
     pub fn load(dir: &Path, id: &str) -> Result<Self, WarrenError> {
         let path = dir.join(format!("{id}.json"));
@@ -612,18 +628,24 @@ impl Warren {
     /// [`Self::open`] as the land draws it and walkers feel it: voxels
     /// [`VOXEL_M`] apart with straight lines between them.
     pub fn drawn_open(&self, p: [f32; 3]) -> f32 {
-        let q = p.map(|c| c / VOXEL_M);
-        let low = q.map(f32::floor);
-        let [u, h, v] = [q[0] - low[0], q[1] - low[1], q[2] - low[2]];
-        let line = |dy: f32, dz: f32| {
-            let at = |dx: f32| self.open([low[0] + dx, low[1] + dy, low[2] + dz].map(|c| c * VOXEL_M));
-            at(0.0) * (1.0 - u) + at(1.0) * u
-        };
-        let face = |dy: f32| line(dy, 0.0) * (1.0 - v) + line(dy, 1.0) * v;
-        if h == 0.0 {
-            return face(0.0);
+        between_voxels(p, |corner| self.open(corner))
+    }
+
+    /// [`Self::drawn_open`] for many places close together: each voxel is
+    /// worked out once and remembered as long as the reader lives.
+    pub fn drawn_reader(&self) -> impl Fn([f32; 3]) -> f32 + '_ {
+        let known: RefCell<Vec<([f32; 3], f32)>> = RefCell::default();
+        move |p| {
+            between_voxels(p, |corner| {
+                let mut known = known.borrow_mut();
+                if let Some((_, open)) = known.iter().find(|(at, _)| *at == corner) {
+                    return *open;
+                }
+                let open = self.open(corner);
+                known.push((corner, open));
+                open
+            })
         }
-        face(0.0) * (1.0 - h) + face(1.0) * h
     }
 
     /// Where the rock's surface near the carve's floor `y` really is. In a

@@ -314,6 +314,7 @@ mod tests {
     fn a_floor_is_where_the_voxels_draw_it() {
         let w = shaft(3.0);
         let mut off = 0.0f32;
+        let drawn = w.drawn_reader();
         for i in 0..40 {
             let (s, c) = (i as f32 * 0.157).sin_cos();
             for r in [2.3, 6.4, 9.7, 11.3] {
@@ -321,6 +322,7 @@ mod tests {
                 let Some(f) = w.floor_below([x, -26.0, z], 6.0) else { continue };
                 assert!(w.drawn_open([x, f - 0.02, z]) < 0.0, "in the air at {x} {f} {z}");
                 assert!(w.drawn_open([x, f + 0.02, z]) > 0.0, "in the rock at {x} {f} {z}");
+                assert_eq!(drawn([x, f, z]), w.drawn_open([x, f, z]), "the reader remembers wrongly");
                 off = off.max(w.open([x, f, z]).abs());
             }
         }
