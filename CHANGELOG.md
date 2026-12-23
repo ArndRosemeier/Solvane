@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.817 (2026-12-23)
+
+Dungeons can be built in many ways (#901).
+
+- A dungeon, delve or hollow now says how it is built: square halls, octagons, crosses, apses,
+  clefts, rooms open to the sky, with flat, vaulted, pointed, gabled, stepped or domed roofs, low
+  aisles behind piers and walkable ledges round a wall.
+- Passages have eight sections, and the walls break as beds, basalt columns, ice, earth or
+  dressed blocks. One room can have a stone of its own.
+- No place uses this yet: today's dungeons stay exactly as they were. The new ones and the
+  makeover of the old ones follow. How to: docs/dungeons/forms.md.
+
 ## 0.816 (2026-12-23)
 
 High-tier armour has shapes of its own (#895).
