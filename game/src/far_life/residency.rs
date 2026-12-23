@@ -46,7 +46,7 @@ impl Demand {
                 }
                 if let Ok(id) = looks.model_for(&m.creature, slot) {
                     note(&mut d.nearby, id);
-                    if camp.y.is_none() {
+                    if camp.y.is_none() && looks.medium_of(&m.creature, id).ghost.is_none() {
                         note(&mut d.surface, id);
                     }
                 }
