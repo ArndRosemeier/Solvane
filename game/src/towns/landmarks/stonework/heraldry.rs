@@ -32,7 +32,13 @@ impl Workshop {
         for s in SIDES {
             let front = rod + V::X * s * width * 0.38;
             let wall = front + V::Z * reach;
-            beam(&mut self.metal, front, wall + V::Z * 0.1, width * 0.05, gold)?;
+            beam(
+                &mut self.metal,
+                front,
+                wall + V::Z * 0.1,
+                width * 0.05,
+                gold,
+            )?;
             block(
                 &mut self.metal,
                 wall,

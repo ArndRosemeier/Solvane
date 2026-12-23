@@ -65,7 +65,11 @@ fn no_camp_hangs_in_the_air_or_flickers() -> EngineResult<()> {
             faults += usize::from(i.nearest.is_none_or(|n| n > 0.05));
             println!(
                 "{name}: {:.2} hangs at {:.1}, {} triangles, next {:?}, ground {:?} below",
-                i.hi - i.lo, i.centre(), i.triangles, i.nearest, i.drop
+                i.hi - i.lo,
+                i.centre(),
+                i.triangles,
+                i.nearest,
+                i.drop
             );
         }
         let flicker = world.find_z_fighting_with(&WorldScan::default());

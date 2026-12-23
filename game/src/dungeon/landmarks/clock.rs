@@ -9,7 +9,13 @@ impl Casting {
         if back != 0. {
             for k in BOTH {
                 let post = top - Z * back;
-                beam(&mut self.bronze, top + x * (k * s * 0.45), post, 0.09, iron())?;
+                beam(
+                    &mut self.bronze,
+                    top + x * (k * s * 0.45),
+                    post,
+                    0.09,
+                    iron(),
+                )?;
             }
         }
         let point = |i: usize, j: usize| {

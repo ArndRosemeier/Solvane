@@ -924,7 +924,9 @@ fn nothing_of_a_town_hangs_in_the_air() -> EngineResult<()> {
             let by = crate::flicker::makers(&notes, i.lo + middle, i.hi + middle);
             // Joints between great stones, a leaf before a wall: they are
             // printed, but only a gap one sees is a fault. Ships are afloat.
-            let gap = i.nearest.is_none_or(|n| n > 0.15);
+            // A flower head stands a hand above the turf it grows from.
+            let near = if i.size() < 0.15 { 0.2 } else { 0.15 };
+            let gap = i.nearest.is_none_or(|n| n > near);
             // The founders of Khaz Durn wear their belt under their mail.
             let belt = id == "khaz_durn" && by.is_empty() && i.size() < 1.3;
             hanging += usize::from(gap && !belt && !by.contains("ships.rs"));

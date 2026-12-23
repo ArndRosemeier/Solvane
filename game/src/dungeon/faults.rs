@@ -11,13 +11,25 @@ type Pieces = Vec<(String, engine::mesh::BuiltMesh, Mat4)>;
 /// Hands `check` each dungeon's id, its middle, its pieces about that middle
 /// and whether a point there lies in rock or earth.
 fn each_dungeon(
-    mut check: impl FnMut(&str, Vec3, Pieces, Arc<dyn Fn(Vec3) -> bool + Send + Sync>) -> EngineResult<()>,
+    mut check: impl FnMut(
+        &str,
+        Vec3,
+        Pieces,
+        Arc<dyn Fn(Vec3) -> bool + Send + Sync>,
+    ) -> EngineResult<()>,
 ) -> EngineResult<()> {
     let only = engine::env::text("DUNGEON");
     let data = solvane_base::repo::data();
     let models = solvane_base::repo::game().join("assets/props");
-    let land = Arc::new(crate::land::game_continent(&data, crate::land::game_area()?, 8.)?);
-    let earth = Arc::new(crate::land::columns::bare(land.clone(), crate::land::game_area()?));
+    let land = Arc::new(crate::land::game_continent(
+        &data,
+        crate::land::game_area()?,
+        8.,
+    )?);
+    let earth = Arc::new(crate::land::columns::bare(
+        land.clone(),
+        crate::land::game_area()?,
+    ));
     for w in &land.dungeons {
         if only.as_ref().is_some_and(|o| o != w.id()) {
             continue;
@@ -39,8 +51,14 @@ fn each_dungeon(
         for (k, (mesh, at)) in cave.surfaces.iter().enumerate() {
             all.push((format!("surface {k}"), mesh, *at));
         }
-        all.extend(cave.rings.iter().map(|(mesh, at)| ("ring".to_owned(), mesh, *at)));
-        let Some((_, _, first)) = all.first() else { continue };
+        all.extend(
+            cave.rings
+                .iter()
+                .map(|(mesh, at)| ("ring".to_owned(), mesh, *at)),
+        );
+        let Some((_, _, first)) = all.first() else {
+            continue;
+        };
         let middle = first.position.round();
         let pieces = (all.into_iter())
             .map(|(name, mesh, mut at)| {

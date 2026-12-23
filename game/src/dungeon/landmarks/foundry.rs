@@ -80,15 +80,7 @@ impl Casting {
         let normal = Y.cross(dir);
         for i in 0..(from.distance(to) / 3.).ceil() as usize {
             let at = from + dir * (i as f32 * 3.);
-            hoop(
-                &mut self.bronze,
-                at,
-                Y,
-                normal,
-                radius + 0.05,
-                0.12,
-                gold(),
-            )?;
+            hoop(&mut self.bronze, at, Y, normal, radius + 0.05, 0.12, gold())?;
             hoop(
                 &mut self.bronze,
                 at + dir * 0.25,

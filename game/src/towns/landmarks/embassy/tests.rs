@@ -120,7 +120,10 @@ fn nothing_of_an_embassy_hangs_in_the_air() {
             .filter(|i| i.size() > 0.1 && i.nearest.is_none_or(|n| n > 0.05))
             .count();
     }
-    assert_eq!(hanging, 0, "pieces of the halls hang in the air (printed above)");
+    assert_eq!(
+        hanging, 0,
+        "pieces of the halls hang in the air (printed above)"
+    );
 }
 
 #[test]

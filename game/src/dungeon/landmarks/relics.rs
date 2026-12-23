@@ -163,7 +163,13 @@ impl Casting {
             let p = lintel + X * (i as f32 * 1.28);
             let tip = p + Y * (8. - (i as f32).abs() * 1.36);
             beam(&mut self.bronze, p, tip, 1.3, iron())?;
-            beam(&mut self.light, p - Z * 0.68 + Y * 0.03, tip - Z * 0.68, 0.11, blue)?;
+            beam(
+                &mut self.light,
+                p - Z * 0.68 + Y * 0.03,
+                tip - Z * 0.68,
+                0.11,
+                blue,
+            )?;
             jewel(&mut self.bronze, tip, 0.82, gold())?;
         }
         let seal = back + Y * 8.6;

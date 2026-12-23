@@ -218,7 +218,8 @@ fn callers(trace: &Rc<Backtrace>) -> String {
             continue;
         };
         // "  12: path::to::name::<T>"; an inlined one may come without its path.
-        let function = function.trim_start_matches(|c: char| c.is_ascii_digit() || " :".contains(c));
+        let function =
+            function.trim_start_matches(|c: char| c.is_ascii_digit() || " :".contains(c));
         let function = function.split("::<").next().unwrap_or(function);
         let name = function.rsplit("::").next().unwrap_or(function);
         let Some(file) = at.split("game/src/").nth(1).or(at.strip_prefix("./src/")) else {
