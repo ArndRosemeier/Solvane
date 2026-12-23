@@ -134,6 +134,7 @@ impl Styles {
     pub(super) fn shape(&self, buildings: &mut [TownBuilding]) {
         for b in buildings {
             if self.style(b) != Street::Local {
+                b.style.clad = true;
                 Profile::new(self.crafts[b.style.people], b, &[]).shape(b);
             }
         }
