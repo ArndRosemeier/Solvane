@@ -129,6 +129,10 @@ pub struct Graphics {
     pub min_render_scale: f32,
     /// Temporal anti-aliasing (and the upscaling from the render scale).
     pub taa: bool,
+    /// Keep the painted ground round the camera in video memory (about
+    /// 225 MB, given back by itself while memory is short), instead of
+    /// working it out for every frame.
+    pub stored_ground: bool,
 }
 
 /// Volumes, 0..1 each, on top of the game's own mix (`data/sounds.json`
@@ -193,6 +197,7 @@ impl Default for Graphics {
             target_fps: 60,
             min_render_scale: 0.8,
             taa: true,
+            stored_ground: true,
         }
     }
 }
@@ -550,7 +555,8 @@ impl Options {
             .quality(self.quality())
             .taa(g.taa)
             .render_scale(g.render_scale)
-            .min_render_scale(g.min_render_scale);
+            .min_render_scale(g.min_render_scale)
+            .ground_store(g.stored_ground);
         if g.target_fps > 0 {
             s.target_fps(g.target_fps as f32)
         } else {
@@ -575,6 +581,9 @@ impl Options {
         }
         if world.taa() != g.taa {
             world.set_taa(g.taa);
+        }
+        if world.ground_store() != g.stored_ground {
+            world.set_ground_store(g.stored_ground);
         }
         let tuning = before.is_none_or(|b| {
             b.graphics.render_scale != g.render_scale
