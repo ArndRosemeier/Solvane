@@ -1,5 +1,5 @@
 {
-  "about": "Which animation clip a character plays for what (alpha plan: combat animations per weapon style). Clips are Mixamo mocap in the private clip library (PrivateAssets, `library`); names starting `pack:` are clips of the Actors human pack. Slots: a style's own entry wins, else `shared`. Several clips in a slot are variants: swings take turns, deaths and hits pick one. Abilities get a slot from `rules`, by what they do (first match); never by an ability's id (Arnd, 2026-12-20). Read by game/src/clips.rs. Ranged shots: the shot slot draws the arrow, the game holds `shot.hold` for the rest of the aim time and ends with `shot.release`. Blocks: `block.start`, `block.hold` (loop), `block.hit`. Casts: the cast slot plays once, `cast.hold` (loop) fills the rest of a cast bar longer than the clip, `cast.channel` (loop) runs for channelled spells.",
+  "about": "Which animation clip a character plays for what (alpha plan: combat animations per weapon style). Clips are Mixamo mocap in the private clip library (PrivateAssets, `library`); names starting `pack:` are clips of the Actors human pack. Slots: a style's own entry wins, else `shared`. Several clips in a slot are variants: swings take turns, deaths and hits pick one. Abilities get a slot from `rules`, by what they do (first match); never by an ability's id (Arnd, 2026-12-20). Read by game/src/clips.rs. Ranged shots: the shot slot draws the arrow, the game holds `shot.hold` for the rest of the aim time and ends with `shot.release`. `calm.idle` and `calm.walk` are how a player stands and walks out of a fight (without them the body's own `idle` and `walk`). `in_hand`: a weapon kind (items.json) on a long shaft has moves of its own, whoever holds it: the styles listed are asked for a slot in turn (greatsword moves would drive its foot through the body). `made` clips are put together while baking: `body`'s moves with the right arm of `arm`. `fist`: the clips of these styles were recorded with an open hand; their right hand closes as in `from`. Blocks: `block.start`, `block.hold` (loop), `block.hit`. Casts: the cast slot plays once, `cast.hold` (loop) fills the rest of a cast bar longer than the clip, `cast.channel` (loop) runs for channelled spells.",
   "library": "mixamo/clips/index.json",
   "required": ["idle", "idle.fidget", "walk.forward", "walk.back", "walk.left", "walk.right", "run.travel", "run.forward", "run.back", "run.left", "run.right", "turn.left", "turn.right", "jump", "draw", "sheathe", "combat.idle", "attack", "strike", "heavy", "sweep", "kick", "charge", "shout", "power_up", "block.start", "block.hold", "block.hit", "parry", "dodge", "hit.light", "hit.heavy", "death", "cast.quick", "cast.bolt", "cast.long", "cast.area", "cast.buff", "cast.heal", "cast.curse", "cast.summon", "cast.portal", "react.knockdown", "react.get_up", "react.stun", "react.feign_death", "hurt.idle", "hurt.walk", "hurt.run", "sneak.forward", "sneak.idle", "sit.down", "sit", "sit.up", "drink", "kneel.inspect", "kneel.pray", "loot", "throw", "swim.tread", "swim.forward", "swim.under", "climb.hang", "climb.up", "climb.down", "climb.left", "climb.right", "climb.over", "climb.onto"],
   "styles": {
@@ -150,6 +150,30 @@
       "hit.heavy": ["magic react large from front", "magic react large from left", "magic react large from right"],
       "death": ["magic react death backward", "magic react death forward", "magic react death left", "magic react death right"]
     },
+    "long_staff": {
+      "calm.idle": "stand with a shaft",
+      "calm.walk": "walk with a shaft",
+      "run.travel": "run with a shaft",
+      "heavy": "2h slash (2)"
+    },
+    "polearm": {
+      "calm.idle": "stand with a shaft",
+      "calm.walk": "walk with a shaft",
+      "run.travel": "run with a shaft",
+      "combat.idle": "1h idle",
+      "walk.forward": "sns walk",
+      "walk.back": "sns walk (2)",
+      "run.forward": "1h run forward",
+      "run.back": "back away with a shaft",
+      "walk.left": "step left with a shaft",
+      "walk.right": "step right with a shaft",
+      "run.left": "dodge left with a shaft",
+      "run.right": "dodge right with a shaft",
+      "attack": ["2h slash", "2h attack"],
+      "strike": "2h slash (3)",
+      "heavy": "2h slash (2)",
+      "sweep": "2h high spin attack"
+    },
     "ranged": {
       "idle": "bow idle 01",
       "idle.fidget": ["bow idle 02 looking", "bow idle 03 examine"],
@@ -246,7 +270,8 @@
   "footfall_phases": {
     "adventure running": [0.4, 0.9],
     "mixamo running": [0.35, 0.85],
-    "mixamo running 2": [0.4, 0.9]
+    "mixamo running 2": [0.4, 0.9],
+    "run with a shaft": [0.4, 0.9]
   },
   "shared": {
     "run.travel": "mixamo running 2",
@@ -360,7 +385,26 @@
     {"when": {"has": ["damage"]}, "play": "strike"},
     {"play": "strike"}
   ],
+  "in_hand": {
+    "spear": ["polearm", "two_hand"],
+    "polearm": ["polearm", "two_hand"],
+    "scythe": ["polearm", "two_hand"],
+    "staff": ["long_staff", "staff"]
+  },
+  "made": {
+    "stand with a shaft": { "body": "idle", "arm": "1h block idle" },
+    "walk with a shaft": { "body": "walk", "arm": "1h block idle" },
+    "run with a shaft": { "body": "mixamo running 2", "arm": "1h block idle" },
+    "back away with a shaft": { "body": "sns run (2)", "arm": "1h block idle" },
+    "step left with a shaft": { "body": "2h strafe", "arm": "1h block idle" },
+    "step right with a shaft": { "body": "2h strafe (2)", "arm": "1h block idle" },
+    "dodge left with a shaft": { "body": "2h strafe (3)", "arm": "1h block idle" },
+    "dodge right with a shaft": { "body": "2h strafe (4)", "arm": "1h block idle" }
+  },
+  "fist": { "styles": ["staff", "long_staff"], "from": "1h block idle" },
   "holds": {
+    "long_staff": { "main": { "tilt": 0 } },
+    "polearm": { "main": { "tilt": 0 } },
     "one_hand_shield": { "main": { "tilt": 20 }, "off": { "strap": true } },
     "one_hand": { "main": { "tilt": 25 } },
     "two_hand": { "main": { "tilt": 20, "second": true } },

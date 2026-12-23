@@ -107,6 +107,34 @@ pub struct ClipBook {
     /// How each style holds its weapons (Actors grip: `HoldOptions` / `actors_core::grip`).
     #[serde(default)]
     pub holds: BTreeMap<String, StyleHolds>,
+    /// Weapon kinds (`items.json`) with moves of their own, whoever holds
+    /// them: the styles to ask for a slot, in turn. A long shaft needs it:
+    /// sword moves would drive its foot through the body.
+    #[serde(default)]
+    pub in_hand: BTreeMap<String, Vec<String>>,
+    /// Clips put together from two while baking, by name.
+    #[serde(default)]
+    pub made: BTreeMap<String, Made>,
+    #[serde(default)]
+    pub fist: Fist,
+}
+
+/// A clip put together while baking: the moves of `body` with the right arm
+/// of `arm`, held as that clip begins.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Made {
+    pub body: String,
+    pub arm: String,
+}
+
+/// The styles whose clips were recorded with an open right hand, and the
+/// clip whose fist closes it round what it holds.
+#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Fist {
+    pub styles: Vec<String>,
+    pub from: String,
 }
 
 /// How one hand holds its weapon in a style's clips.
@@ -250,6 +278,51 @@ impl ClipBook {
         Ok(book)
     }
 
+    /// The styles a body asks for its clips, in turn, with a weapon of
+    /// `kind` in hand and `own` as its class's style.
+    pub fn way(&self, own: WeaponStyle, kind: Option<&str>) -> Vec<String> {
+        kind.and_then(|k| self.in_hand.get(k))
+            .cloned()
+            .unwrap_or_else(|| vec![style_key(own).to_string()])
+    }
+
+    /// [`ClipBook::slot`] for the styles of a [`ClipBook::way`].
+    pub fn slot_in(&self, way: &[String], slot: &str) -> Option<&Clips> {
+        way.iter()
+            .find_map(|s| self.styles.get(s)?.get(slot))
+            .or_else(|| self.shared.get(slot))
+    }
+
+    /// How a [`ClipBook::way`] holds its weapons.
+    pub fn holds_in(&self, way: &[String]) -> Option<StyleHolds> {
+        way.iter().find_map(|s| self.holds.get(s)).copied()
+    }
+
+    /// The library clips to bake for `wanted`: what the made ones are put
+    /// together from, and the fist.
+    pub fn parts_of(&self, wanted: &[String]) -> Vec<String> {
+        let mut out: Vec<String> = (wanted.iter())
+            .flat_map(|c| match self.made.get(c) {
+                Some(m) => vec![m.body.clone(), m.arm.clone()],
+                None => vec![c.clone()],
+            })
+            .collect();
+        if wanted.iter().any(|c| self.needs_fist(c)) {
+            out.push(self.fist.from.clone());
+        }
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// Whether `clip` belongs to a style recorded with an open hand.
+    pub fn needs_fist(&self, clip: &str) -> bool {
+        (self.fist.styles.iter())
+            .filter_map(|s| self.styles.get(s))
+            .flat_map(|s| s.values())
+            .any(|c| c.all().iter().any(|n| n == clip))
+    }
+
     /// The clips of a slot for a weapon style: the style's own, else the shared ones.
     pub fn slot(&self, style: WeaponStyle, slot: &str) -> Option<&Clips> {
         self.styles
@@ -290,6 +363,9 @@ impl ClipBook {
             .flat_map(|s| s.values())
             .chain(self.shared.values())
             .flat_map(|c| c.all().iter().map(String::as_str))
+            .filter(|c| !self.made.contains_key(*c))
+            .chain(self.made.values().flat_map(|m| [m.body.as_str(), m.arm.as_str()]))
+            .chain(Some(self.fist.from.as_str()).filter(|c| !c.is_empty()))
             .collect();
         v.sort_unstable();
         v.dedup();
@@ -381,6 +457,28 @@ mod tests {
         assert!(book.holds["one_hand_shield"].off.is_some_and(|h| h.strap));
     }
 
+    /// A halberd has moves and a hold of its own in anyone's hands, a sword
+    /// those of the class.
+    #[test]
+    fn a_long_shaft_has_moves_of_its_own_in_anyones_hands() {
+        let book = book();
+        let rules = solvane_rules::test_rules();
+        for (kind, way) in &book.in_hand {
+            let bases: Vec<_> = rules.items.bases.iter().filter(|b| &b.kind == kind).collect();
+            assert!(!bases.is_empty(), "no weapon is a {kind}");
+            assert!(bases.iter().all(|b| b.slot == solvane_rules::items::Slot::TwoHand), "{kind}");
+            assert!(way.iter().all(|s| book.styles.contains_key(s)), "{kind}: {way:?}");
+            assert_eq!(&book.way(WeaponStyle::OneHandShield, Some(kind)), way);
+            for slot in &book.required {
+                assert!(book.slot_in(way, slot).is_some(), "{kind}: slot {slot}");
+            }
+        }
+        assert!(book.in_hand.contains_key("polearm"));
+        assert_eq!(book.way(WeaponStyle::TwoHand, Some("sword")), ["two_hand"]);
+        let parts = book.parts_of(&["stand with a shaft".into(), "magic idle".into()]);
+        assert_eq!(parts, ["1h block idle", "idle", "magic idle"]);
+    }
+
     /// Every Mixamo clip the book names is in the library.
     #[test]
     fn clips_exist_in_the_library() {
@@ -408,7 +506,8 @@ mod tests {
         let unknown: Vec<&str> = book
             .clip_names()
             .into_iter()
-            .filter(|n| !n.starts_with("pack:") && !names.contains(n))
+            // (`idle` and `walk` are the bodies' own.)
+            .filter(|n| !n.starts_with("pack:") && !["idle", "walk"].contains(n) && !names.contains(n))
             .collect();
         assert!(unknown.is_empty(), "not in the library: {unknown:?}");
     }
