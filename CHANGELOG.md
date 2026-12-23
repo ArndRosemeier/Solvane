@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.819 (2026-12-23)
+
+Halberds, spears, scythes and staves are carried like what they are (#879).
+
+- Town guards, yeomen and players hold a long shaft upright beside them, standing, walking and running. Before, its lower end went through the body.
+- Strikes and sweeps with a long shaft swing clear of the body, but for a moment at most in the widest ones.
+- Hands close round the shaft of a staff.
+
 ## 0.816 (2026-12-23)
 
 High-tier armour has shapes of its own (#895).

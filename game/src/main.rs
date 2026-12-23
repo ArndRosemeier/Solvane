@@ -46,7 +46,6 @@ use solvane_game::bodies::{self, Con, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
 use solvane_game::character::Base;
 use solvane_game::cheat_ui::{CheatPick, CheatUi, CheatView};
-use solvane_game::clips::style_key;
 use solvane_game::clips::ClipBook;
 use solvane_game::combat_hud::{CombatHud, HudInput};
 use solvane_game::coop::{self as net, GuestSide, HostSide, HubConfig, Notice};
@@ -2072,7 +2071,7 @@ fn prepare_play(
         height_m, menu_skin, paused, saved_at, scale, since_save, towns, towns_arrive, writer,
         character, } =
         prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()).or_else(|| dialog_demo.as_ref().map(|d| solvane_game::host::Kit::new(d.class.as_str(), "human", d.level))), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland)?;
-    let PlayerUi { book, style, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
+    let PlayerUi { book, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
         cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
         gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids,
         illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library,
@@ -2082,8 +2081,8 @@ fn prepare_play(
         prepare_player_ui(&character, joining, who, &host, rules, &base, &creature_models, humanoid_spec, &quest_book)?;
     let MapAndBot { bot, charting, click, clicks_right, clicks_tried, face, face_shot, hide_hud,
         items_check, known, landscape, lens_on, loot_click, map_shot, map_ui, numbers, numbers_seen,
-        persona, pocket_inspect, pocket_world, style_holds, target_marks, target_marks_seen, } =
-        prepare_map_and_bot(&continent, &pockets_plan, &character, peril, gm_source, &map_towns, feet0, &book, style, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
+        persona, pocket_inspect, pocket_world, target_marks, target_marks_seen, } =
+        prepare_map_and_bot(&continent, &pockets_plan, &character, peril, gm_source, &map_towns, feet0, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
 
     let CoopStart { relay, make, } =
         start_coop(&host, &books, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
@@ -2203,7 +2202,7 @@ fn prepare_play(
         services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
         shot_herd, shot_view, shot_wild, since_save, sky_speed, slot_ids, solids_check, solids_demo,
         sounds, soundtrack, spell_demo, spell_fx, spells, stage, start, states_seen, stepped_out,
-        steps, style_holds, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_click: Default::default(), talk_near,
+        steps, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_click: Default::default(), talk_near,
         target_marks, target_marks_seen, thornwall_plan, to_menu, top_bar, tour, towns,
         towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
@@ -3594,7 +3593,6 @@ fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining:
 /// What `prepare_player_ui` hands on to the rest of the setup.
 struct PlayerUi {
     book: ClipBook,
-    style: solvane_rules::data::WeaponStyle,
     rig: PlayerRig,
     combat_hud: CombatHud,
     kit: solvane_game::host::Kit,
@@ -3685,8 +3683,6 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
             (who, p.unit, p.kit.clone(), slots)
         }
     };
-    let weapon = rules.class(&kit.class).map_err(bad)?.weapon.clone();
-    let style = weapon.style;
     let my_hall = rules.hall_of(&kit.class).map(|(id, _)| id);
     // Portal spells ask where to go before they are cast.
     // (The GM gate is one: its places are the destinations ready to test.)
@@ -3740,11 +3736,11 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     let (came_out, on_from_door_m) = (None::<Vec3>, 0.0f32);
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
     let abilities = rig_abilities(rules, &kit.class)?;
+    let arms = bodies::Arms::of(rules, &book, &kit.class)?;
     let rig: PlayerRig = bodies::player_rig_as(
         &root(),
         &book,
-        style,
-        weapon.close.as_ref().map(|c| c.style),
+        &arms,
         &abilities,
         base.as_ref().zip(character.as_ref().map(|c| &c.look)),
     )?;
@@ -3759,7 +3755,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
         solvane_game::illusion_body::IllusionBody::new(
             root(),
             book.clone(),
-            &weapon,
+            arms,
             abilities.clone(),
             c.people.clone(),
             c.look.clone(),
@@ -3801,7 +3797,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     let service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
     let bank_book = quest_book.clone();
     let is_banker: Box<dyn Fn(&str) -> bool + Send> = Box::new(move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker")));
-    Ok(PlayerUi { book, style, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
+    Ok(PlayerUi { book, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
 }
 
 /// What `prepare_map_and_bot` hands on to the rest of the setup.
@@ -3826,13 +3822,12 @@ struct MapAndBot {
     persona: solvane_rules::save::Persona,
     pocket_inspect: solvane_game::pockets::PocketInspectUi,
     pocket_world: Option<solvane_game::pockets::PocketWorld>,
-    style_holds: Option<solvane_game::clips::StyleHolds>,
     target_marks: Option<solvane_game::target_mark::TargetMarks>,
     target_marks_seen: usize,
 }
 
 /// The world map and minimap, damage numbers, the target sign, and the demo bot's walk.
-fn prepare_map_and_bot(continent: &Arc<Continent>, pockets_plan: &Arc<solvane_areas::pockets::PocketPlan>, character: &Option<CharacterSave>, peril: solvane_game::world_map::Peril, gm_source: solvane_game::world_map::GmSource, map_towns: &Arc<solvane_game::towns::MapTowns>, feet0: Vec3, book: &ClipBook, style: solvane_rules::data::WeaponStyle, rig: &PlayerRig, combat_hud: &mut CombatHud, kit: &solvane_game::host::Kit, rules: &'static Rules, demo_camp: &Option<[f32; 2]>, start: &solvane_areas::data::Start, area: &Arc<solvane_areas::Area>, camp_plans: &Arc<Vec<solvane_game::camps::CampPlan>>, host: &mut Host, demo: bool, joining: bool, slot_ids: &Vec<String>) -> EngineResult<MapAndBot> {
+fn prepare_map_and_bot(continent: &Arc<Continent>, pockets_plan: &Arc<solvane_areas::pockets::PocketPlan>, character: &Option<CharacterSave>, peril: solvane_game::world_map::Peril, gm_source: solvane_game::world_map::GmSource, map_towns: &Arc<solvane_game::towns::MapTowns>, feet0: Vec3, rig: &PlayerRig, combat_hud: &mut CombatHud, kit: &solvane_game::host::Kit, rules: &'static Rules, demo_camp: &Option<[f32; 2]>, start: &solvane_areas::data::Start, area: &Arc<solvane_areas::Area>, camp_plans: &Arc<Vec<solvane_game::camps::CampPlan>>, host: &mut Host, demo: bool, joining: bool, slot_ids: &Vec<String>) -> EngineResult<MapAndBot> {
     // The world map (M) and the minimap: the land as far as the character
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
@@ -3874,7 +3869,6 @@ fn prepare_map_and_bot(continent: &Arc<Continent>, pockets_plan: &Arc<solvane_ar
     let persona = character.as_ref().map(|c| c.look.persona).unwrap_or_default();
     let face = solvane_game::face::Face::new(character.as_ref().map_or(0, |c| c.look.face_seed));
     let lens_on = false;
-    let style_holds = book.holds.get(style_key(style)).copied();
     let items_check = ItemsCheck::default();
     let player_model = rig
         .file
@@ -3951,7 +3945,7 @@ fn prepare_map_and_bot(continent: &Arc<Continent>, pockets_plan: &Arc<solvane_ar
         .filter(|h| has(h))
         .map(|h| h.to_string())
         .collect();
-    Ok(MapAndBot { bot, charting, click, clicks_right, clicks_tried, face, face_shot, hide_hud, items_check, known, landscape, lens_on, loot_click, map_shot, map_ui, numbers, numbers_seen, persona, pocket_inspect, pocket_world, style_holds, target_marks, target_marks_seen })
+    Ok(MapAndBot { bot, charting, click, clicks_right, clicks_tried, face, face_shot, hide_hud, items_check, known, landscape, lens_on, loot_click, map_shot, map_ui, numbers, numbers_seen, persona, pocket_inspect, pocket_world, target_marks, target_marks_seen })
 }
 
 /// What `start_coop` hands on to the rest of the setup.

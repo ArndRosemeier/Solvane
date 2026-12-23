@@ -8,6 +8,7 @@
 //! `actors-engine` once Solvane and Actors pin the same Engine (agreed with
 //! the animation thread; the weapon grips will sit next to it).
 
+use crate::clips::ClipBook;
 use actors_core::math::{quat_from_to, quat_mul};
 use actors_core::{ClipLibraryClips, FittedSkeleton, InPlace, RetargetOptions, Retargeter};
 use engine::anim::{AnimatedModel, AnimationClip, JointChannels, QuatTrack, Vec3Track};
@@ -461,6 +462,58 @@ fn take_out_travel(how: Travel, root: &mut [Vec3], stand: f32) -> Option<f32> {
             None
         }
     }
+}
+
+/// Gives the joints from `root` down in `clip` the pose `from` begins with
+/// (`root` itself only with `whole`).
+fn pose_from(model: &AnimatedModel, clip: &mut AnimationClip, from: &AnimationClip, root: &str, whole: bool) -> Result<(), String> {
+    let sk = &model.skeleton;
+    let root = sk.joint_index(root).ok_or_else(|| format!("the body has no {root}"))?;
+    let mut channels = clip.channels.to_vec();
+    for j in 0..sk.parents.len() {
+        let below = std::iter::successors(sk.parents[j], |p| sk.parents[*p]).any(|p| p == root);
+        if !below && !(whole && j == root) {
+            continue;
+        }
+        let q = (from.channels.get(j))
+            .and_then(|c| c.rotation.as_ref()?.values.first().copied())
+            .unwrap_or(model.bind_local[j].1);
+        if let Some(c) = channels.get_mut(j) {
+            c.rotation = Some(QuatTrack { times: vec![0.0].into(), values: vec![q].into() });
+        }
+    }
+    clip.channels = channels.into();
+    Ok(())
+}
+
+/// The last step of baking `wanted` (the parts of [`ClipBook::parts_of`]
+/// are on `model`): puts the made clips together and closes the hands
+/// that were recorded open.
+pub fn finish(model: &mut AnimatedModel, book: &ClipBook, wanted: &[String]) -> Result<(), String> {
+    let find = |m: &AnimatedModel, name: &str| {
+        m.find_clip(name).cloned().ok_or_else(|| format!("no clip {name} to put together from"))
+    };
+    for name in wanted {
+        let Some(made) = book.made.get(name).filter(|_| model.find_clip(name).is_none()) else {
+            continue;
+        };
+        let (mut clip, arm) = (find(model, &made.body)?, find(model, &made.arm)?);
+        clip.name = name.clone();
+        pose_from(model, &mut clip, &arm, "clavicle_r", true)?;
+        model.clips.push(clip);
+    }
+    if !wanted.iter().any(|c| book.needs_fist(c)) {
+        return Ok(());
+    }
+    let fist = find(model, &book.fist.from)?;
+    for i in 0..model.clips.len() {
+        if book.needs_fist(&model.clips[i].name) {
+            let mut clip = model.clips[i].clone();
+            pose_from(model, &mut clip, &fist, "hand_r", false)?;
+            model.clips[i] = clip;
+        }
+    }
+    Ok(())
 }
 
 /// `clip` played backwards, as its own clip `name` (sitting down from a
