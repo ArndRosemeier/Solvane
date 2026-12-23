@@ -891,29 +891,30 @@ fn build(
 /// and every garment a person wears, on each people's bases (both bodies).
 /// The game does not start without them.
 pub fn missing_files(root: &Path, spec: &FolkSpec) -> Vec<PathBuf> {
+    use crate::outfit::tailored;
     let mut out = vec![];
     let pack = crate::bodies::assets(root).join(WORK_CLIPS);
     if !pack.is_file() {
         out.push(pack);
     }
+    let mh = crate::bodies::metahumans(root);
     let wear: BTreeSet<&String> = spec.givers.values().flat_map(|g| g.wear.iter()).collect();
+    // Tailored garments lie once for every body, the others with each.
+    let (tailored, own): (Vec<&String>, Vec<&String>) =
+        (wear.into_iter()).partition(|g| g.starts_with(tailored::PREFIX));
+    let mut need: Vec<PathBuf> = (tailored.into_iter())
+        .flat_map(|g| tailored::files(&mh, g))
+        .collect();
     let peoples: BTreeSet<&String> = spec.peoples.values().collect();
     for p in peoples {
         for b in ["f", "m"] {
-            let dir = crate::bodies::metahumans(root)
-                .join("peoples")
-                .join(format!("{p}-{b}"))
-                .join("garments");
-            for g in &wear {
-                for ext in ["glb", "json"] {
-                    let f = dir.join(format!("{g}.{ext}"));
-                    if !f.is_file() {
-                        out.push(f);
-                    }
-                }
+            let dir = mh.join("peoples").join(format!("{p}-{b}")).join("garments");
+            for g in &own {
+                need.extend(["glb", "json"].map(|ext| dir.join(format!("{g}.{ext}"))));
             }
         }
     }
+    out.extend(need.into_iter().filter(|f| !f.is_file()));
     out
 }
 

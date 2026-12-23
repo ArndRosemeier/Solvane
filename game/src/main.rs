@@ -4638,6 +4638,13 @@ fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerI
 #[cfg(test)]
 use solvane_rules::test_rules;
 
+/// The start check of 0.797 looked for the new clothes in the wrong folder,
+/// and the game stopped before its window opened.
+#[test]
+fn everything_the_start_check_asks_for_is_in_the_checkout() {
+    check_assets().unwrap();
+}
+
 /// Arnd (2026-12-21): two harpies of Harpy Ledges stood inside the tor.
 /// Every perched mob of the world's camps stands on the top of the stone.
 #[test]

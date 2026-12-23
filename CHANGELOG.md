@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.799 (2026-12-23)
+
+- The game starts again. Since 0.797 its start check looked for the townspeople's new clothes in the folder of each people, did not find them and stopped before the window opened. A fast test now runs the same check before every merge.
+
 ## 0.798 (2026-12-23)
 
 Fifth round of the visual sweep: Duskhollow Keep, Saint Veyn and Thornwall, and real wells.
