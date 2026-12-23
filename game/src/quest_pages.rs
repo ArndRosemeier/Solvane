@@ -2,7 +2,8 @@
 use super::*;
 use engine::egui::Pos2;
 use engine::ui_skin::Book;
-use solvane_rules::{inventory::Inventory, quests::QuestDef};
+use solvane_rules::inventory::{Inventory, ItemOp, Loc};
+use solvane_rules::quests::QuestDef;
 
 #[derive(Default)]
 pub(super) struct Pages {
@@ -36,7 +37,47 @@ fn reward_cards(rules: &Rules, inv: &Inventory, quest: &QuestDef) -> Option<Vec<
     }).collect())
 }
 
+/// The one line that says what a piece does: its damage or its armour.
+fn gist(card: &crate::item_view::Card) -> Option<&str> {
+    card.lines.iter().find(|(_, style)| *style == "tip").map(|(text, _)| text.as_str())
+}
+
+/// Where a piece just earned lies in the bags, while it beats what is worn.
+fn to_wear(rules: &Rules, inv: &Inventory, names: &[String]) -> Option<Loc> {
+    inv.cells().into_iter().find_map(|(at, stack)| {
+        let item = stack?.thing.gear()?;
+        (names.contains(&item.name) && inv.is_upgrade(rules, item)).then_some(at)
+    })
+}
+
 impl QuestUi {
+    /// The newcomer's run hands `quest` in for its first piece, as the clicks do.
+    pub(crate) fn claim_first(&mut self, host: &Host, who: PlayerId, person: &str, quest: &str) -> Intent {
+        let cards = (host.quests().and_then(|b| b.quest(quest)))
+            .zip(host.inventory(who))
+            .and_then(|(q, inv)| reward_cards(self.rules, inv, q));
+        self.earned = (person.into(), cards.iter().flatten().take(1).map(|c| c.name.clone()).collect());
+        self.talk = None;
+        Intent::Converse { person: person.into(), keyword: None, choices: vec![(quest.into(), 0)] }
+    }
+
+    /// "Wear it now" for the gear this person just paid, until it is worn; returns where it ends.
+    pub(super) fn wear_earned(
+        &mut self, ui: &SkinUi, t: &Talk, inv: &Inventory, at: Pos2, w: f32, out: &mut Vec<Intent>,
+    ) -> f32 {
+        if self.earned.0 != t.person || !t.reply.review.is_empty() || t.reply.offer.is_some() {
+            return at.y;
+        }
+        let Some(from) = to_wear(self.rules, inv, &self.earned.1) else {
+            return at.y;
+        };
+        let rect = Rect::from_min_size(at, vec2(w, 44.));
+        if ui.button("wear-earned", rect, "Wear it now", ButtonKind::Primary, true).clicked {
+            out.push(Intent::Item(ItemOp::Equip { from }));
+        }
+        at.y + 58.
+    }
+
     pub(super) fn dialogue_controls(
         &mut self,
         ui: &SkinUi,
@@ -122,17 +163,27 @@ impl QuestUi {
         let last = self.choices.len() + 1 == t.reply.review.len();
         let mut hovered = None;
         for (index, card) in cards.iter().enumerate() {
-            let height = ui.paragraph_height(w - 48., &card.name, "small");
-            let rect = Rect::from_min_size(at, vec2(w, (height + 12.).max(42.)));
+            let gist = gist(card);
+            let text_w = w - 78.;
+            let name_h = ui.paragraph_height(text_w, &card.name, "body");
+            let gist_h = gist.map_or(0., |g| ui.paragraph_height(text_w, g, "small"));
+            let rect = Rect::from_min_size(at, vec2(w, (name_h + gist_h + 12.).max(58.)));
             let kind = if self.pages.reward == Some(index) {
                 ButtonKind::Primary
             } else {
                 ButtonKind::Normal
             };
             let hit = ui.button(("reward", id, index), rect, "", kind, page.age > 0.35);
+            if let Some(icon) = self.icons.of(&card.icon) {
+                let place = Rect::from_min_size(rect.min + vec2(8., (rect.height() - 46.) / 2.), vec2(46., 46.));
+                ui.picture(place, &icon, 1.);
+            }
             crate::inventory_ui::upgrade_mark(ui, rect, card);
-            let offset = vec2(32., (rect.height() - height) * 0.5);
-            ui.paragraph(at + offset, w - 48., &card.name, "small");
+            let text = rect.min + vec2(66., (rect.height() - name_h - gist_h) / 2.);
+            ui.paragraph_colored(text, text_w, &card.name, "body", crate::inventory_ui::card_colour(card));
+            if let Some(g) = gist {
+                ui.paragraph(text + vec2(0., name_h), text_w, g, "small");
+            }
             if hit.hovered {
                 hovered = Some(index);
             }
@@ -166,6 +217,10 @@ impl QuestUi {
         if let Some(index) = choice.filter(|_| confirm.clicked) {
             self.pages.reward = None;
             self.choices.push((id.clone(), index as u32));
+            if self.earned.0 != t.person || self.choices.len() == 1 {
+                self.earned = (t.person.clone(), vec![]);
+            }
+            self.earned.1.extend(cards.get(index).map(|c| c.name.clone()));
             if last {
                 out.push(Intent::Converse {
                     person: t.person.clone(),

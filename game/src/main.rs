@@ -1448,7 +1448,8 @@ fn front_end_setup(rules: &'static Rules) -> EngineResult<FrontEndSetup> {
     // SOLVANE_DEMO=menu: the front end demo, then Save and quit to menu
     // after the save, Continue from the title room and the same character
     // in the world again (all in this process; see MENU_TRIPS).
-    let front_demo = matches!(demo.as_deref(), Some("front" | "menu"));
+    // SOLVANE_DEMO=newcomer: the same way in, then play as a person's (newcomer_check.rs).
+    let front_demo = matches!(demo.as_deref(), Some("front" | "menu" | "newcomer"));
     // SOLVANE_DEMO=title: the title screen, a plate picked by key at 8 s and
     // New Character chosen at 12 s (verify shots of the opening and the way
     // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead,
@@ -1921,6 +1922,8 @@ impl WorldEntry {
         };
         startup_mark("title and front end");
         let job = engine::parallel::Job::start("play load", move || {
+            // The newcomer comes in as the front demo does and then plays for real.
+            let front_demo = front_demo && !solvane_game::newcomer_check::wanted();
             prepare_play(rules, Some(character), front_demo, how, population, ahead)
         })?;
         Ok(Self {
@@ -2168,7 +2171,7 @@ fn prepare_play(
         coop_session(&coop, &character, &my_name, &mut host, &*options)?
     };
     let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
-    let mut play = play_loop::PlayLoop {
+    let mut play = play_loop::PlayLoop { quest_ui: quest_ui.with_looks(&root().join("ui"), outfit_looks.clone()),
         add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
         aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
         bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,
@@ -2196,7 +2199,7 @@ fn prepare_play(
         pending_camps, persona, pet_demo, pet_ui, pets, planned_camp_count, planned_clash_count,
         planned_pocket_count, played_s, player_died, player_kills, pocket_inspect, pocket_world,
         pockets_plan, portal_demo, portal_from_behind, portal_menu, portal_spells, portal_step,
-        portal_stone, prefs, prepared_caves, quest_book, quest_check, quest_demo, quest_ui,
+        portal_stone, prefs, prepared_caves, quest_book, quest_check, quest_demo,
         recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_snow,
         region_waters, relay, rifts, rig, roster, rules, saved_at, saves, scale, service_ui,
         services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
@@ -2207,7 +2210,7 @@ fn prepare_play(
         towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
         was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, wonders,
-        wonders_job, wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo, look_sweep: look_sweep()?,
+        wonders_job, wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo, look_sweep: look_sweep()?, newcomer: solvane_game::newcomer_check::NewcomerCheck::from_setting(),
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
@@ -2804,7 +2807,9 @@ struct Demos {
 /// Which demo runs: the front end, items, HUD, portal, Gate, inn, quests, watch.
 fn demo_flags(front_demo: bool, rules: &'static Rules, passage_demo: bool, forest_start: bool, map_towns: &Arc<solvane_game::towns::MapTowns>) -> EngineResult<Demos> {
     // The front-end demo plays no bot: it only enters, saves and loads back.
+    // A newcomer's play is a person's: no bot, and the guide and the tour run.
     let demo = !front_demo
+        && !solvane_game::newcomer_check::wanted()
         && setting("SOLVANE_DEMO")
             .map_or_else(engine::env::verify_run, |v| v != "0");
     let pet_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "pet");
