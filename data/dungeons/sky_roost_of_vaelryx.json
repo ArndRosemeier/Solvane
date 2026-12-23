@@ -1,34 +1,79 @@
 {
   "id": "sky_roost_of_vaelryx",
-  "lining": "rimed_granite",
+  "lining": "roost_ice",
+  "build": {"way": {"section": "cleft"}, "rock": {"kind": "ice", "bed_m": 3.4, "joint_m": 5.0, "jut": 1.2}},
   "name": "Sky-Roost of Vaelryx",
   "place": "last_table_circle",
   "seed": 330004,
-  "note": "A split under the crown. The hot draft climbs west to the hoard. Follow the cold one east to the broken titans.",
+  "note": "Nothing here was made for walking. One way climbs through the shed skin and the honour guard's hall to the aerie, then over two bridges of rock between crags under the open sky. At Two Drafts it parts: warm air rises from the hoard, cold air falls from the titans' gallery, and a stair goes on to the Winter Eye and the crater. The three dragons can be fought in any order.",
   "site": {"yard": {"at": [2360, 184, -7152], "radius_m": 5, "wall_steep": 2.5}, "gorge": {"from": [2360, 188, -7132], "to": [2360, 184, -7152], "width_m": [8, 10], "wall_steep": 2.5}},
-  "entrances": [
-    {"tunnel": "wind_cut", "name": "Sky-Roost of Vaelryx"}
-  ],
+  "entrances": [{"tunnel": "wind_cut", "name": "Sky-Roost of Vaelryx"}],
+  "open_air": {
+    "ledges": [
+      {"piece": "aerie", "margin_m": 2, "wall": 3.2, "fall": 4.0},
+      {"piece": "first_crag", "margin_m": 3, "wall": 3.0, "fall": 4.0},
+      {"piece": "second_crag", "margin_m": 1.5, "wall": 3.0, "fall": 4.0},
+      {"piece": "aerie_to_first_crag", "margin_m": 0.6, "wall": 3.0, "fall": 5.0, "gulf_m": 40, "gulf_width_m": 11},
+      {"piece": "first_crag_to_second_crag", "margin_m": 0.6, "wall": 3.0, "fall": 5.0, "gulf_m": 44, "gulf_width_m": 11},
+      {"piece": "crown_rim", "margin_m": 3, "wall": 2.6, "fall": 3.5, "rim_m": 6}
+    ],
+    "exits": ["honor_hall_to_aerie", "first_crag_to_egg_cave", "second_crag_to_two_drafts", "winter_eye_to_crown_rim"]
+  },
   "wings": [
-    {"name": "The Wind-Bridge Ascent & Wyvern Aerie", "levels": [52, 56], "pieces": ["aerie", "wind_cut"]},
-    {"name": "The Gallery of Fallen Titans", "levels": [54, 58], "pieces": ["broken_wing", "fallen_titans", "aerie_to_broken_wing", "broken_wing_to_fallen_titans"]},
-    {"name": "The Hoard-Caverns of Frozen Gold", "levels": [56, 59], "pieces": ["frozen_gold", "aerie_to_frozen_gold"]},
-    {"name": "The Crown-Rim Perch of Vaelryx", "levels": [58, 60], "pieces": ["winter_eye", "crown_rim", "frozen_gold_to_winter_eye", "fallen_titans_to_winter_eye", "winter_eye_to_crown_rim"]}
+    {"name": "The Wind-Bridge Ascent & Wyvern Aerie", "levels": [52, 56], "pieces": ["wind_cut", "moult_hall", "moult_hall_to_honor_hall", "honor_hall", "guest_cell", "honor_hall_to_guest_cell", "honor_hall_to_aerie", "aerie", "aerie_to_first_crag", "first_crag", "egg_cave", "first_crag_to_egg_cave", "first_crag_to_second_crag", "second_crag", "second_crag_to_two_drafts"]},
+    {"name": "The Gallery of Fallen Titans", "levels": [54, 58], "pieces": ["two_drafts", "two_drafts_to_fallen_titans", "fallen_titans", "fallen_titans_to_winter_eye"]},
+    {"name": "The Hoard-Caverns of Frozen Gold", "levels": [56, 59], "pieces": ["frozen_gold", "two_drafts_to_frozen_gold", "frozen_gold_to_fallen_titans", "frozen_gold_to_honor_hall"]},
+    {"name": "The Crown-Rim Perch of Vaelryx", "levels": [58, 60], "pieces": ["winter_eye", "two_drafts_to_winter_eye", "winter_eye_to_crown_rim", "crown_rim"]}
   ],
   "pools": [],
-  "pieces": [
-    {"id": "aerie", "kind": "chamber", "at": [2360, 197, -7228], "size": [22, 18, 22], "pillars": []},
-    {"id": "wind_cut", "kind": "tunnel", "points": [[2360, 184, -7155], [2360, 184, -7162], [2360, 197, -7204], [2360, 197, -7228]], "width_m": 10, "height_m": 6, "daylight": true},
-    {"id": "broken_wing", "kind": "chamber", "at": [2422, 207, -7299], "size": [21, 18, 21], "pillars": []},
-    {"id": "frozen_gold", "kind": "chamber", "at": [2300, 209, -7315], "size": [30, 25, 30], "pillars": []},
-    {"id": "fallen_titans", "kind": "chamber", "at": [2427, 216, -7382], "size": [30, 26, 30], "pillars": []},
-    {"id": "winter_eye", "kind": "chamber", "at": [2327, 219, -7396], "size": [19, 17, 19], "pillars": []},
-    {"id": "crown_rim", "kind": "chamber", "at": [2360, 229, -7487], "size": [37, 32, 37], "pillars": []},
-    {"id": "aerie_to_broken_wing", "kind": "tunnel", "points": [[2360, 197, -7228], [2375.13, 197, -7245.32], [2407.53, 207, -7282.43], [2422, 207, -7299]], "width_m": 13, "height_m": 10},
-    {"id": "aerie_to_frozen_gold", "kind": "tunnel", "points": [[2360, 197, -7228], [2346.94, 197, -7246.93], [2317.6, 209, -7289.48], [2300, 209, -7315]], "width_m": 13, "height_m": 10},
-    {"id": "broken_wing_to_fallen_titans", "kind": "tunnel", "points": [[2422, 207, -7299], [2423.32, 207, -7320.96], [2425.14, 216, -7351.06], [2427, 216, -7382]], "width_m": 13, "height_m": 10},
-    {"id": "frozen_gold_to_winter_eye", "kind": "tunnel", "points": [[2300, 209, -7315], [2309.8, 209, -7344.41], [2320.68, 219, -7377.03], [2327, 219, -7396]], "width_m": 13, "height_m": 10},
-    {"id": "fallen_titans_to_winter_eye", "kind": "tunnel", "points": [[2427, 216, -7382], [2396.3, 216, -7386.3], [2346.81, 219, -7393.23], [2327, 219, -7396]], "width_m": 13, "height_m": 10},
-    {"id": "winter_eye_to_crown_rim", "kind": "tunnel", "points": [[2327, 219, -7396], [2333.82, 219, -7414.8], [2347.05, 229, -7451.28], [2360, 229, -7487]], "width_m": 13, "height_m": 10}
+  "pieces": {
+    "rooms": [
+      {"id": "moult_hall", "at": [2352, 187, -7205], "size": [12, 26, 23], "form": {"plan": "lens", "roof": "cleft"}},
+      {"id": "honor_hall", "at": [2325, 192, -7258], "size": [18, 19, 18], "form": {"plan": "octagon", "roof": "dome", "ribs": 8}, "rock": {"kind": "dressed", "bed_m": 1.4, "joint_m": 3.0, "wear": 0.12}},
+      {"id": "guest_cell", "at": [2292, 192, -7236], "size": [7, 7, 6], "form": {"plan": "box", "roof": "barrel"}, "rock": {"kind": "dressed", "bed_m": 1.4, "joint_m": 3.0, "wear": 0.05}},
+      {"id": "aerie", "at": [2222, 205, -7388], "size": [17, 14, 17], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "first_crag", "at": [2259, 209, -7424], "size": [8, 12, 8], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "egg_cave", "at": [2297, 208, -7436], "size": [11, 9, 11], "form": {"plan": "cave", "roof": "dome"}},
+      {"id": "second_crag", "at": [2268, 213, -7470], "size": [8, 12, 8], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "two_drafts", "at": [2350, 217, -7405], "size": [15, 30, 15], "form": {"plan": "cave", "roof": "bell"}},
+      {"id": "frozen_gold", "lining": "roost_hoard", "at": [2298, 211, -7340], "size": [29, 16, 22], "form": {"plan": "oval", "roof": "dome"}, "rock": {"kind": "ice", "bed_m": 5.0, "joint_m": 8.0, "jut": 0.6}},
+      {"id": "fallen_titans", "at": [2442, 222, -7400], "size": [17, 36, 36], "form": {"plan": "lens", "roof": "cleft"}},
+      {"id": "winter_eye", "at": [2372, 226, -7462], "size": [14, 20, 14], "form": {"plan": "oval", "roof": "bell", "spring": 0.4}},
+      {"id": "crown_rim", "at": [2314, 230, -7500], "size": [33, 20, 33], "form": {"plan": "oval", "roof": "sky"}}
+    ],
+    "links": [
+      {"from": "moult_hall", "to": "honor_hall", "bore": [7, 9]},
+      {"from": "honor_hall", "to": "guest_cell", "bore": [4.5, 5.5], "way": {"section": "barrel"}},
+      {"from": "honor_hall", "to": "aerie", "bore": [8, 11], "via": [[2262, -7292], [2238, -7340]]},
+      {"from": "aerie", "to": "first_crag", "bore": [6, 10]},
+      {"from": "first_crag", "to": "egg_cave", "bore": [5, 6], "way": {"section": "round"}},
+      {"from": "first_crag", "to": "second_crag", "bore": [6, 10]},
+      {"from": "second_crag", "to": "two_drafts", "bore": [7, 12], "via": [[2310, -7462], [2326, -7430]]},
+      {"from": "two_drafts", "to": "frozen_gold", "bore": [9, 9], "way": {"section": "round"}},
+      {"from": "two_drafts", "to": "fallen_titans", "bore": [9, 15]},
+      {"from": "two_drafts", "to": "winter_eye", "bore": [6, 9]},
+      {"from": "frozen_gold", "to": "fallen_titans", "bore": [5, 6], "via": [[2372, -7334], [2420, -7346]], "way": {"section": "round"}},
+      {"from": "frozen_gold", "to": "honor_hall", "bore": [5, 6], "via": [[2346, -7312], [2352, -7286]], "way": {"section": "round"}},
+      {"from": "fallen_titans", "to": "winter_eye", "bore": [6, 10]},
+      {"from": "winter_eye", "to": "crown_rim", "bore": [9, 13]}
+    ],
+    "fixed": [
+      {"id": "wind_cut", "kind": "tunnel", "points": [[2360, 184, -7155], [2360, 184, -7162], [2356, 187, -7184], [2352, 187, -7205]], "width_m": 9, "height_m": 13, "daylight": true}
+    ]
+  },
+  "fittings": [
+    {"kind": "door", "id": "sky_warm_stair", "at": [2340.3, 192.72, -7273.8], "name": "The hoard-stair chain", "key": "sky_warm_chain", "yaw": 136},
+    {"kind": "mark", "id": "sky_warm_chain", "at": [2315.0, 211, -7326.0], "name": "The hoard-stair chain", "label": "Let the hoard-stair chain run", "lever": -129},
+    {"kind": "mark", "id": "sky_guest_rule", "at": [2332.2, 192, -7267.6], "name": "Guest-law of the Roost · Eat what is offered. Praise the wind. Do not count the gold.", "label": "Read the guest-law"},
+    {"kind": "mark", "id": "sky_banner", "at": [2448.0, 222, -7386.0], "name": "Orc war-banner · Not Stoneborn cloth. Someone carried a clan’s name up here and was turned to rock beside it.", "label": "Lift the frozen banner"},
+    {"kind": "mark", "id": "sky_glass", "at": [2373.5, 226, -7460.4], "name": "The Winter Eye · Through the ice, the Pale Crown hangs one shard short of the sky you know.", "label": "Look through the lens"},
+    {"kind": "cache", "id": "sky_skin", "at": [2346.8, 187, -7220.0], "name": "Pocket in a Shed Skin", "yaw": 19},
+    {"kind": "cache", "id": "sky_guest", "at": [2287.4, 192, -7233.4], "name": "The Last Guest’s Trunk", "yaw": 119},
+    {"kind": "cache", "id": "sky_ledge", "at": [2233.0, 205, -7397.5], "name": "Wyvern-Dropped Satchel", "yaw": -49},
+    {"kind": "cache", "id": "sky_eggs", "at": [2303.4, 208, -7431.4], "name": "Warm Down", "yaw": -126},
+    {"kind": "cache", "id": "sky_crag", "at": [2266.8, 213, -7476.0], "name": "Bridge-Warden’s Coffer", "yaw": 11},
+    {"kind": "cache", "id": "sky_drift", "at": [2313.5, 211, -7329.5], "name": "Coin That Would Not Melt", "yaw": -124},
+    {"kind": "cache", "id": "sky_plinth", "at": [2445.4, 222, -7427.0], "name": "Thane’s Broken Oath-Ring", "yaw": -7},
+    {"kind": "cache", "id": "sky_rim", "at": [2295.0, 230, -7484.0], "name": "What Fell from Orelis", "yaw": 130}
   ]
 }
