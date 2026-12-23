@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.796 (2026-12-23)
+
+New clothes and armour, made in full detail.
+
+- Every piece a character wears is new: tunic, hose, shoes, robe, hood and shoulder cape, leather jerkin, cap, pauldrons, bracers, gloves and boots, mail shirt, coif and steel shoulders, breastplate, helmet, thigh plates, greaves and padded coat. They have real stitching, buckles, straps, mail rings, dents and wear, where the old ones were smooth shells.
+- They are tailored to all ten peoples and both bodies. Long ears lie flat under a helmet or a hood, and a leather cap lets them out.
+- Robes and jerkins have a wide skirt that swings by itself and lets the legs run.
+- From tier 4 on, and on rare finds of any tier, plate, mail and leather wear gilded borders and emblems: suns on plate, shells and waves on mail, leaves and briars on leather. They replace the horns, crests and crystals that were stuck on the old armour. The tiers below differ by their dyes.
+- An undyed tunic has the colours of its wearer's people.
+- Townsfolk, guards, bandits and the noble houses wear the new clothes too.
+- The clipping baseline is measured anew. The new pieces have more points and more layers, so more of them cross out of sight, and the counts can't be compared with the old ones. Pictures of the bodies with the highest counts, at a run, show nothing coming through.
+- How they are made: `docs/GARMENTS.md` and `tools/garments/`. New calibration scene `wardrobe`: whole outfits on any people (Engine 0.482).
+
 ## 0.795 (2026-12-23)
 
 - After walking through a cave's doorway the ground around you is painted in full detail once its map is ready. Before, the stored ground kept the coarse paint of the far view until you walked on (Engine 0.481).

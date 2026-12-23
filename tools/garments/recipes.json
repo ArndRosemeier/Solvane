@@ -72,7 +72,12 @@
    ],
    "sleeves": true,
    "swing": true,
-   "strength": 0.5
+   "strength": 0.5,
+   "skirt": {
+    "from": 1.0,
+    "to": 0.625,
+    "flare": 0.0
+   }
   },
   "robe": {
    "region": "full",
@@ -277,7 +282,8 @@
     ]
    },
    "strength": 0.6,
-   "texture": 512
+   "texture": 512,
+   "stiff": true
   },
   "sh_plate": {
    "region": "shoulder",
@@ -316,7 +322,7 @@
    "region": "arm_near",
    "triangles": 3500,
    "layer": 4.4,
-   "clear": 0.012,
+   "clear": 0.013,
    "mirror": true,
    "dye": [
     "#5b3925",
@@ -350,13 +356,21 @@
     ]
    },
    "strength": 0.3,
-   "texture": 512
+   "texture": 512,
+   "form": {
+    "from": -0.172,
+    "to": -0.004,
+    "peak": 0.05,
+    "flare": 0.006,
+    "rim": 0.006
+   },
+   "reach": 0.16
   },
   "gl_leather": {
    "region": "hand",
    "triangles": 4500,
    "layer": 4.2,
-   "clear": 0.002,
+   "clear": 0.003,
    "mirror": true,
    "dye": [
     "#5b4031",
@@ -390,7 +404,11 @@
    "hug": 0.003,
    "hides": "hand",
    "strength": 0.3,
-   "texture": 512
+   "texture": 512,
+   "form": {
+    "from": -0.17,
+    "flare": 0.003
+   }
   },
   "belt": {
    "region": "hips",
@@ -425,13 +443,14 @@
    "strap": true,
    "strength": 0.3,
    "texture": 512,
-   "cut": [
-    [
-     "y",
-     0.885,
-     9
-    ]
-   ]
+   "shorter": {
+    "x": [
+     -0.075,
+     0.03
+    ],
+    "from": 0.985,
+    "by": 0.62
+   }
   },
   "hose": {
    "triangles": 6000,

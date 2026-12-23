@@ -345,6 +345,26 @@ def open_out(points, tris, body, clear, layers=8):
     return points + lift
 
 
+def made_room(points, body, clear, near=0.045):
+    """Makes room for the body in a stiff piece whose walls are double: what
+    lies in the skin moves out to `clear` and all of the piece round it moves as
+    far, so that the lining never comes through the outer wall."""
+    p = points.copy()
+    for _ in range(3):
+        h, n = body.height(p)
+        need = np.clip(clear - h, 0, 0.05)
+        tight = np.where(need > 1e-4)[0]
+        if not len(tight):
+            break
+        d, i = cKDTree(p[tight]).query(p, k=range(1, 49), distance_upper_bound=near, workers=-1)
+        there = np.isfinite(d)
+        i = tight[np.where(there, i, 0)]
+        by = np.where(there, need[i] * (1 - np.minimum(d / near, 1) ** 2), 0)
+        # One way for all of a spot: between arm and flank the skin faces both ways.
+        p += by.max(1)[:, None] * unit((by[..., None] * n[i]).sum(1))
+    return p
+
+
 def hug(points, tris, body, clear, rounds=36):
     """Draws a tight piece (a glove) onto the skin: broad moves first, then finer.
 
@@ -422,7 +442,7 @@ def shaded(normal, along, up):
     return t, b * np.sign((b * up).sum(1, keepdims=True) + 1e-20)
 
 
-def bake(low, uv, tris, high, size):
+def bake(low, uv, tris, high, size, reach=0.05):
     """The full model's colour, relief, roughness and crevices on `low`."""
     face, share = texel_map(uv, tris, size)
     on = face >= 0
@@ -443,7 +463,7 @@ def bake(low, uv, tris, high, size):
         start, gone = p - n * way * 2e-4 * span, np.zeros(len(p))
         open_ = np.arange(len(p))
         for _ in range(4):  # past walls that face away
-            hit, hu, hv, far = rays.hit(start[open_], n[open_] * way, 0.05 * span)
+            hit, hu, hv, far = rays.hit(start[open_], n[open_] * way, reach * span)
             gone[open_] += far
             there = hit >= 0
             good = there & ((facing[hit] * n[open_]).sum(1) > 0.15)
@@ -680,6 +700,74 @@ def new_skirt(points, tris, full, at, how):
     return np.concatenate([points, sheet]), np.concatenate([tris, more + len(points)]), len(points)
 
 
+def shorter(p, how):
+    """What hangs between two x below `from` (a belt's end), drawn up by `by`."""
+    hangs = (p[:, 0] > how["x"][0]) & (p[:, 0] < how["x"][1]) & (p[:, 1] < how["from"])
+    q = p.copy()
+    q[hangs, 1] = how["from"] - (how["from"] - p[hangs, 1]) * how["by"]
+    return q
+
+
+def smoothed(points, tris, moves, rounds=40):
+    """Without nails, knuckles and sinews, but nowhere into the body."""
+    e = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
+    degree = np.maximum(np.bincount(e.reshape(-1), minlength=len(points)), 1)[:, None]
+    n, p = vertex_normals(points, tris), points
+    for step in range(rounds):
+        total = np.zeros_like(p)
+        for a, b in ((0, 1), (1, 0)):
+            for k in range(3):
+                total[:, k] += np.bincount(e[:, a], p[e[:, b], k], len(p))
+        p = p + moves[:, None] * (0.55 if step % 2 == 0 else -0.57) * (total / degree - p)
+    return p + np.clip(((points - p) * n).sum(1), 0, None)[:, None] * n
+
+
+def skin_form(recipe, body):
+    """A glove's or a bracer's form: the left arm's own skin, a little out of it,
+    so that it has no holes and bends as the arm does.
+
+    `form` says from where to where along the hand's `JOINTS` line (metres, up
+    the arm below 0; no `to`: the whole hand), how much farther up it reaches on
+    the outer side (`peak`), how far it stands off at the upper end (`flare`)
+    and how thick its edges look (`rim`)."""
+    how = recipe["form"]
+    joint, way = np.array(JOINTS["hand"][0]), unit(np.array(JOINTS["hand"][1]))
+    own = (body.tris < body.body_points).all(1)
+    near = np.linalg.norm(body.points - joint, axis=1) < 0.36
+    points, tris = weld_normals(body.points, body.tris[own & near[body.tris].all(1)])
+    d = (points - joint) @ way
+    side = unit(points - joint - d[:, None] * way) @ unit(np.array([1.0, 0, 0]) - way[0] * way)
+    start = how["from"] - how.get("peak", 0) * np.clip(side, 0, 1) ** 2
+    points, tris, _ = cut_off(points, tris, points, np.maximum(start - d, d - how.get("to", 1)))
+    keep, back = np.unique(tris, return_inverse=True)
+    points, tris = points[keep], back.reshape(-1, 3)
+    # The arm, not the hip beside it.
+    label = pieces(tris, len(points))
+    tris = tris[label == label[np.abs(((points - joint) @ way)[tris].mean(1) - how["from"] / 2).argmin()]]
+    keep, back = np.unique(tris, return_inverse=True)
+    points, tris = points[keep], back.reshape(-1, 3)
+    d = (points - joint) @ way
+    moves = np.clip((d - how["from"]) / 0.01, 0, 1) * np.clip((how.get("to", 1) - d) / 0.01, 0, 1)
+    points = smoothed(points, tris, moves)
+    up = np.clip(d / how["from"], 0, 1)[:, None]
+    points = points + vertex_normals(points, tris) * (recipe["clear"] + how["flare"] * up**4)
+    points, tris = reduce_to(points, tris, recipe["triangles"])
+    if "rim" not in how:
+        return points, tris
+    # Its open edges turned in, so that they show a thickness.
+    n = vertex_normals(points, tris)
+    e = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
+    _, index, count = np.unique(np.sort(e, 1), axis=0, return_inverse=True, return_counts=True)
+    e = e[count[index.reshape(-1)] == 1]
+    a, b = e[:, 0], e[:, 1]
+    turned_in = points - n * how["rim"]
+    c, d = len(points) + a, len(points) + b
+    tris = np.concatenate([tris, np.stack([b, a, c], 1), np.stack([b, c, d], 1)])
+    points = np.concatenate([points, turned_in])
+    keep, back = np.unique(tris, return_inverse=True)
+    return points[keep], back.reshape(-1, 3)
+
+
 def tailor(name, recipe, work, body):
     rng = np.random.default_rng(1)
     raw = load_raw(work / f"{name}.glb")
@@ -689,7 +777,8 @@ def tailor(name, recipe, work, body):
     # A first cut, small enough to work on; crumbs and what `cut` names go.
     want = recipe["triangles"]
     points, tris = reduce_to(points, tris, max(want * 6, 40000))
-    lay = place(raw["points"], sheet, recipe)
+    lie = place(raw["points"], sheet, recipe)
+    lay = (lambda p: shorter(lie(p), recipe["shorter"])) if "shorter" in recipe else lie
     at = lay(points)
     label = pieces(tris, len(points))
     big = np.bincount(label)
@@ -705,7 +794,7 @@ def tailor(name, recipe, work, body):
         move, moved = settle(at, body, recipe, rng)
     at = move(at)
     # The walls nobody sees with a body in it go, then the rest to size.
-    clear = open_out(at, tris, body, 0.003)
+    clear = made_room(at, body, 0.003) if recipe.get("stiff") else open_out(at, tris, body, 0.003)
     free = seen(clear, tris, body)
     shown = free > recipe.get("seen", 0.05)
     shown &= ~linings(clear, tris, body) | (free > 0.25)
@@ -720,6 +809,19 @@ def tailor(name, recipe, work, body):
     first = None
     if "skirt" in recipe:
         points, tris, first = new_skirt(points, tris, raw["points"], lambda p: move(lay(p)), recipe["skirt"])
+    if "form" in recipe:
+        # The full model drawn onto the body as its light twin is, and baked
+        # onto the body's own form there.
+        start = move(lay(points))
+        fitted = hug(start, tris, body, recipe["hug"]) if "hug" in recipe else made_room(start, body, recipe["clear"])
+        shift = open_out(fitted, tris, body, recipe["clear"]) - start
+        whole = move(lay(raw["points"]))
+        far, i = cKDTree(start).query(whole, k=6, workers=-1)
+        w = 1 / np.maximum(far, 1e-4) ** 2
+        raw["points"] = whole + (shift[i] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)
+        raw["normals"] = vertex_normals(*weld_normals(raw["points"], raw["tris"]))[weld_back(raw["points"])]
+        points, tris = skin_form(recipe, body)
+        lay = move = lambda p: p
     # Unwrap in the model's own space, where the full model lies on it.
     atlas = xatlas.Atlas()
     atlas.add_mesh(points.astype(np.float32), tris.astype(np.uint32), vertex_normals(points, tris).astype(np.float32))
@@ -734,7 +836,7 @@ def tailor(name, recipe, work, body):
     points, tris = points[again], index.astype(np.int64)
     hung = None if first is None else (again[tris] >= first).all(1)
     # Twice as fine as it is kept, so that rings and seams do not crawl.
-    maps, on = bake(points, uv, tris, raw, size * 2)
+    maps, on = bake(points, uv, tris, raw, size * 2, recipe.get("reach", 0.05))
     maps, on = {k: halved(m, k == "normal") for k, m in maps.items()}, on[::2, ::2]
     at = move(lay(points))
     if first is not None:
@@ -746,8 +848,10 @@ def tailor(name, recipe, work, body):
         at[low] += unit(out) * fall * how["flare"]
     back = weld_back(at)
     joined, corners = weld_normals(at, tris)
-    if recipe.get("hug"):
+    if recipe.get("hug") and "form" not in recipe:
         joined = hug(joined, corners, body, recipe["hug"])
+    if recipe.get("stiff"):
+        joined = made_room(joined, body, recipe["clear"])
     joined = open_out(joined, corners, body, recipe.get("clear", 0.006))
     at, normals = joined[back], vertex_normals(joined, corners)[back]
     images = [

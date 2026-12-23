@@ -533,6 +533,7 @@ mod tests {
             mean: Mean {
                 dye: 0.2,
                 trim: 0.2,
+                ornament: 0.2,
             },
             strength,
             swing: false,
@@ -578,11 +579,12 @@ mod tests {
         let red = Some(Srgb([200, 30, 30]));
         let blue = Some(Srgb([30, 30, 200]));
         let grey = (srgb::from_linear(0.2) * 255.0).round() as u8;
-        let worn = |mask, dye, trim| {
+        let made = |mask, dye, trim, ornate| {
             let mut m = cloth(grey);
-            dyes(mask, 1.0).apply(&mut m, dye, trim);
+            dyes(mask, 1.0).apply(&mut m, dye, trim, ornate);
             texel(&m)
         };
+        let worn = |mask, dye, trim| made(mask, dye, trim, false);
         // As bright as the mean of what takes the dye: the dye itself.
         let main = worn([255, 0, 0], red, blue);
         assert!(
@@ -598,6 +600,9 @@ mod tests {
         assert_eq!(worn([255, 0, 0], None, None), [grey, grey, grey, 255]);
         // One colour alone dyes the trim as well.
         assert_eq!(worn([0, 255, 0], red, None), main);
+        // The ornament lies over the dye, and only on what is ornate.
+        assert_eq!(made([255, 0, 255], red, blue, true), edge);
+        assert_eq!(made([255, 0, 255], red, blue, false), main);
     }
 
     #[test]
