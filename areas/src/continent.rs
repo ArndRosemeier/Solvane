@@ -1261,25 +1261,72 @@ impl Continent {
         best.filter(|(v, _)| *v > 0.0)
     }
 
+    /// 0 on a settlement's ground, 1 well away from it. A town is planned on
+    /// the height of its land (which house stands where, its quays, the way
+    /// down to its cellars): nothing that only dresses a shore may move it.
+    fn off_towns(&self, x: f32, z: f32) -> f32 {
+        self.map
+            .places
+            .iter()
+            .filter(|p| p.kind == "settlement")
+            .map(|p| {
+                let edge = p.footprint_m.unwrap_or(0.0) + 40.0;
+                smoothstep(edge, edge + 100.0, (p.at[0] - x).hypot(p.at[1] - z))
+            })
+            .fold(1.0, f32::min)
+    }
+
+    /// What the waves make of a beach, metres up or down: horns and hollows
+    /// along the waterline, and a broken bar of sand some way out that the
+    /// first line of surf stands on. No beach is a ruled plane.
+    fn strand_relief(&self, x: f32, z: f32, dc: f32) -> f32 {
+        let near = smoothstep(-70.0, -45.0, dc) * (1.0 - smoothstep(6.0, 26.0, dc));
+        let near = if near > 0.0 { near * self.off_towns(x, z) } else { 0.0 };
+        if near <= 0.0 {
+            return 0.0;
+        }
+        let s = self.map.seed ^ 0x57A2D;
+        let bays = fbm2(s, x / 37.0, z / 37.0, 2);
+        let horns = fbm2(s ^ 0x3, x / 11.0, z / 11.0, 2) * smoothstep(-16.0, -6.0, dc);
+        let off = (dc + 30.0 + 9.0 * bays) / 6.0;
+        let broken = smoothstep(-0.25, 0.25, fbm2(s ^ 0x5, x / 53.0, z / 53.0, 2));
+        near * (0.32 * bays + 0.14 * horns + 0.45 * broken * (-off * off).exp())
+    }
+
+    /// How high a rock of a ragged coast stands over the sea's bed, metres:
+    /// flat ledges with short steps between them, 0 off the rocks.
+    fn reef(&self, x: f32, z: f32, dc: f32) -> f32 {
+        const LEDGE_M: f32 = 0.55;
+        if !(-30.0..0.0).contains(&dc) {
+            return 0.0;
+        }
+        let ragged = reef_weight(self.grid.sample(&self.ragged, x, z));
+        if ragged <= 0.0 {
+            return 0.0;
+        }
+        let n = fbm2(self.map.seed ^ 0x5EEF, x / 9.0, z / 9.0, 2);
+        let rise = (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc) * ragged / LEDGE_M;
+        if rise <= 0.0 {
+            return 0.0;
+        }
+        let ledges = rise.floor() + smoothstep(0.6, 1.0, rise.fract());
+        LEDGE_M * (rise + (ledges - rise) * self.off_towns(x, z))
+    }
+
     /// Layer 2: the coast.
     fn shored(&self, x: f32, z: f32) -> f32 {
-        let g = &self.grid;
         let dc = self.coast_distance(x, z);
+        self.coast_profile(x, z, dc) + self.strand_relief(x, z, dc)
+    }
+
+    fn coast_profile(&self, x: f32, z: f32, dc: f32) -> f32 {
+        let g = &self.grid;
         let beach = 0.6;
         if dc < 0.0 {
             let mut floor = (beach + dc * 0.08).max(-35.0);
             // Ragged coasts: a broken rock shelf at the cliff foot, reefs that
             // break the surface, so the surf foams round them.
-            let reef = if dc > -30.0 {
-                reef_weight(self.grid.sample(&self.ragged, x, z))
-            } else {
-                0.
-            };
-            if reef > 0.0 {
-                let s = self.map.seed ^ 0x5EEF;
-                let n = fbm2(s, x / 9.0, z / 9.0, 2);
-                floor += (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc) * reef;
-            }
+            floor += self.reef(x, z, dc);
             return floor;
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
@@ -2214,12 +2261,14 @@ impl Continent {
             let beach = self.beach(x, z, self.height(x, z), 0.0);
             // Marram: tall dry tussocks hold the sand's upper edge.
             let edge = smoothstep(0.0, 0.3, beach) * (1.0 - smoothstep(0.6, 1.0, beach));
-            let tussock = fbm2(self.map.seed ^ 0xD0E, x / 2.9, z / 2.9, 2);
+            let tussock = fbm2(self.map.seed ^ 0xD0E, x / 5.5, z / 5.5, 2);
             let stand = fbm2(self.map.seed ^ 0xD0F, x / 19.0, z / 19.0, 2);
-            let marram = edge * smoothstep(0.15, 0.45, tussock) * smoothstep(-0.15, 0.2, stand);
-            out.0 = (out.0 * (1.0 - beach)).max(0.6 * marram);
-            out.1 = out.1.max(0.38 * marram);
-            out.2 = (out.2 * (1.0 - beach)).max(marram);
+            let marram = edge * smoothstep(0.15, 0.4, tussock) * smoothstep(-0.05, 0.25, stand);
+            // Nor does a meadow root on the rocks the sea washes over.
+            let bare = beach.max(smoothstep(0.05, 0.3, self.reef(x, z, self.coast_distance(x, z))));
+            out.0 = (out.0 * (1.0 - bare)).max(0.6 * marram);
+            out.1 = out.1.max(0.2 * marram);
+            out.2 = (out.2 * (1.0 - bare)).max(marram);
         }
         out
     }
@@ -3147,6 +3196,7 @@ impl Continent {
         (1.0 - smoothstep(edge - 0.16, edge + 0.16, h - self.map.frame.sea_level_m))
             * (1.0 - smoothstep(BEACH_REACH_M, 1.4 * BEACH_REACH_M, inland))
             * (1.0 - smoothstep(0.4, 0.8, slope))
+            * (1.0 - smoothstep(0.05, 0.3, self.reef(x, z, inland)))
     }
 
     fn road_paint(&self, x: f32, z: f32) -> (f32, f32, f32) {
@@ -3199,6 +3249,8 @@ impl Continent {
         } else {
             0.0
         };
+        // So are the rocks that stand off it.
+        let sea_face = sea_face.max(smoothstep(0.05, 0.3, self.reef(x, z, self.coast_distance(x, z))));
         // Under a sea-cliff the shore is scree, not the beach's stones.
         let foot = self.sea_cliff_foot(x, z);
         let beach = self.beach(x, z, h, slope);
