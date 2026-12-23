@@ -1246,9 +1246,9 @@ impl Palette {
         };
         let walls = place(walls);
         let floors = place(floors);
-        if self.sets.len() > MAX_SETS {
+        if self.sets.len() > MAX_SETS_WITH_CAVES {
             return Err(AreaError(format!(
-                "the ground and caves need {} texture sets, but Engine supports at most {MAX_SETS}",
+                "the ground and caves need {} texture sets, but Engine supports at most {MAX_SETS_WITH_CAVES}",
                 self.sets.len()
             )));
         }
@@ -1263,7 +1263,9 @@ impl Palette {
 }
 
 /// Use the same capacity as Engine's renderer, including for offline maps.
-pub use engine_procgen::MAX_GROUND_LAYERS as MAX_SETS;
+/// So many sets the land can be painted with, and so many there can be with
+/// the stone of the caves and dungeons, which is never painted.
+pub use engine_procgen::{MAX_GROUND_LAYERS as MAX_SETS, MAX_GROUND_SETS as MAX_SETS_WITH_CAVES};
 
 #[cfg(test)]
 mod tests {
@@ -1296,12 +1298,20 @@ mod tests {
         let biome: crate::data::Biome =
             crate::read(&data.join("areas/biomes/suncoast_downs.json")).unwrap();
         let paint = biome.ground.paint.unwrap();
-        let pal = Palette::from_paint(&paint, &recipes).unwrap();
+        let mut pal = Palette::from_paint(&paint, &recipes).unwrap();
         let [walls, floors] = pal.under_land.unwrap();
-        let caves = paint.under_land.unwrap();
+        let caves = paint.under_land.as_ref().unwrap();
         assert_eq!(pal.sets[walls].set, caves.walls.set);
         assert_eq!(pal.sets[floors].set, caves.floors.set);
         assert!(pal.sets.len() <= MAX_SETS);
+        // The stone of every dungeon with them, as the game lays them all at
+        // once: with one set too many it does not start (0.829).
+        for (name, finish) in &paint.linings {
+            if let Err(e) = pal.cave_layers(&finish.walls, &finish.floors) {
+                panic!("lining {name}: {e:?}");
+            }
+        }
+        println!("{} of {MAX_SETS_WITH_CAVES} texture sets", pal.sets.len());
     }
 
     #[test]
