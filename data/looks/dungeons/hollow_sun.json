@@ -32,6 +32,13 @@
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 95,
+    "clusters": [
+      [{"prop": "crate_prop", "at": [-0.5, 0], "yaw_deg": 8, "scale": 1.3}, {"prop": "barrel", "at": [0.55, 0.1], "scale": 1.15}],
+      [{"prop": "stone_cairn", "at": [0, 0.2], "scale": 1.25}, {"prop": "bone_pile", "at": [1.2, 0.3], "yaw_deg": 40, "scale": 1.1}],
+      [{"prop": "concord_column_base", "at": [-0.6, 0.2], "yaw_deg": 15, "scale": 1.0}, {"prop": "crypt_lantern", "at": [0.6, 0.3], "yaw_deg": -20, "scale": 1.85}],
+      [{"prop": "wheelbarrow", "at": [0, 0.4], "yaw_deg": 70, "scale": 1.1}, {"prop": "crate_prop", "at": [1.2, 0], "yaw_deg": -14, "scale": 1.2}],
+      [{"prop": "barrel", "at": [-0.45, 0], "scale": 1.2}, {"prop": "barrel", "at": [0.35, 0], "yaw_deg": 75, "scale": 1.1}, {"prop": "crate_prop", "at": [1.15, 0.1], "yaw_deg": 20, "scale": 1.25}]
+    ],
     "places": [
       {"prop": "wheelbarrow", "in": "coin_steps", "at": [-0.29, 0.68], "yaw_deg": 116, "scale": 1},
       {"prop": "crate_prop", "in": "coin_steps", "at": [-0.16, 0.78], "yaw_deg": 146, "scale": 1},
