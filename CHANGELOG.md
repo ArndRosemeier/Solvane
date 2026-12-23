@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.821 (2026-12-23)
+## 0.823 (2026-12-23)
 
 The Hall of the Frost-Thane and the Sky-Roost of Vaelryx are full dungeons (#903). Before, each was six bare rooms.
 
@@ -11,6 +11,8 @@ The Hall of the Frost-Thane and the Sky-Roost of Vaelryx are full dungeons (#903
 - Each has walls and floors of its own, twelve rooms of twelve kinds, its own creatures, six rare named ones with an item each, eight caches, marks to read, and a shorter way back that opens from inside.
 - Dungeons can now have rooms and ways under the open sky (`open_air`), and props can hang and lean.
 - Trodden ground in snowy regions is trodden snow, no longer brown earth.
+
+## 0.821 (2026-12-23)
 
 A new player's first minutes, played through and smoothed (#902).
 
