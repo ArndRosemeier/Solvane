@@ -14,6 +14,7 @@
 
 mod gauntlet;
 pub(crate) mod headwear;
+pub(crate) mod long_hair;
 pub(crate) mod tailored;
 
 use crate::items_look::ItemLooks;
@@ -319,6 +320,8 @@ struct Closet {
     /// A player's own: skirts swing as cloth and the big pieces' maps are whole.
     /// (Crowds do without, whatever players wear.)
     player: bool,
+    /// The clips the clothes are checked in (none: [`CHECK_CLIPS`]).
+    plays: BTreeSet<String>,
     fit: Option<crate::physique::Fit>,
     dir: PathBuf,
     body: Arc<AnimatedModel>,
@@ -348,6 +351,21 @@ impl Wardrobe {
         Self::make(dir, body, None, false)
     }
 
+    /// From now on checks clothes in these clips of the body, those the next
+    /// one to dress really plays (a mob's fighting stance), and not in the
+    /// usual idle, walk and jog. Garments stay loaded, but what was worked out
+    /// for other clips goes: dress those who move alike one after the other.
+    pub(crate) fn check_in(&mut self, clips: BTreeSet<String>) {
+        let mut closet = self
+            .closet
+            .lock()
+            .expect("the wardrobe's closet is not poisoned");
+        if closet.plays != clips {
+            closet.plays = clips;
+            closet.dresser = None;
+        }
+    }
+
     fn make(
         dir: &Path,
         body: Arc<AnimatedModel>,
@@ -357,6 +375,7 @@ impl Wardrobe {
         Wardrobe {
             closet: Arc::new(Mutex::new(Closet {
                 player,
+                plays: BTreeSet::new(),
                 fit,
                 dir: dir.to_path_buf(),
                 body,
@@ -487,6 +506,9 @@ impl Wardrobe {
 
 /// The body's clips the dressing checks for cloth coming through (those it has).
 const CHECK_CLIPS: &[&str] = &["idle", "walk", "jog", "run"];
+/// At how many moments of each clip a mob's clothes are checked: fewer than a
+/// player's, for a faction has up to 20 looks to dress when one comes near.
+const CROWD_STEPS: usize = 6;
 
 /// How near (metres, at rest) a drawn point of a garment must be to a skin
 /// point for the garment's mask to still cover it.
@@ -583,10 +605,14 @@ fn metahuman_folder(garments: &Path) -> EngineResult<&Path> {
 }
 
 impl Closet {
-    /// Which of [`CHECK_CLIPS`] the body has; none is an error (a body with no
+    /// The clips to check the clothes in: the ones it was told it plays, or
+    /// those of [`CHECK_CLIPS`] the body has; none is an error (a body with no
     /// idle cannot be checked, and is not one the game can use).
-    fn check_clips(&self) -> EngineResult<Vec<&'static str>> {
-        let have: Vec<&'static str> = CHECK_CLIPS
+    fn check_clips(&self) -> EngineResult<Vec<&str>> {
+        if !self.plays.is_empty() {
+            return Ok(self.plays.iter().map(String::as_str).collect());
+        }
+        let have: Vec<&str> = CHECK_CLIPS
             .iter()
             .copied()
             .filter(|c| self.body.find_clip(c).is_some())
@@ -701,7 +727,12 @@ impl Closet {
             self.garment(&w.id)?;
         }
         if self.dresser.is_none() {
-            let style = DressStyle::skin(SKIN_MATERIALS).checked_in(&self.check_clips()?, 24);
+            let steps = if self.player { 24 } else { CROWD_STEPS };
+            let mut style = DressStyle::skin(SKIN_MATERIALS).checked_in(&self.check_clips()?, steps);
+            if !self.player {
+                // Its skirts do not swing out of the way of the legs.
+                style = style.tucked();
+            }
             self.dresser = Some(Dresser::new(self.body.clone(), style)?);
         }
         let body_index = self
@@ -773,6 +804,7 @@ impl Closet {
             }
         }
         headwear::tuck(&mut model.meshes);
+        long_hair::lay(&mut model.meshes);
         let over_ears = |w: &Wear| {
             self.garments[&w.id]
                 .dyes
@@ -1438,6 +1470,7 @@ mod tests {
     ) -> (AnimatedModel, Vec<Layered>) {
         let mut closet = Closet {
             player: false,
+            plays: BTreeSet::new(),
             fit: None,
             dir: base.garments(),
             body: Arc::new(body.clone()),

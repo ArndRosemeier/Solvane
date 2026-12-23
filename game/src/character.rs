@@ -420,6 +420,7 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
         }
         model.attach_meshes(&piece)?;
     }
+    crate::outfit::long_hair::lay(&mut model.meshes);
     for m in &mut model.meshes {
         if matches_hair(&m.material, &hair_mats) {
             m.maps.look = SurfaceLook::hair();
