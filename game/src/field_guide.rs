@@ -93,14 +93,16 @@ pub struct FieldGuide {
 
 impl Context {
     /// Under the quest list, so the card leaves the middle of the view (and the person it
-    /// speaks of) free. Beside the column when quests or a party fill it.
+    /// speaks of) free: at the top of the column before the first quest, beside it when quests
+    /// or a party fill it.
     fn card_origin(&self) -> engine::egui::Pos2 {
         match self.tracker {
             Some(column) if self.tracker_end + CARD.y <= column.bottom() => {
                 pos2(column.left(), column.top().max(self.tracker_end))
             }
             Some(column) => pos2(column.right() + 12., 337.),
-            None => pos2(if self.party { 336. } else { 176. }, 337.),
+            None if self.party => pos2(336., 337.),
+            None => crate::combat_hud::left_column(0).min,
         }
     }
 }

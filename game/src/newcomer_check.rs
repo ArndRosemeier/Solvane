@@ -32,7 +32,7 @@ const BORO: &str = "boro_rivet";
 const CRAB_QUEST: &str = "teeth_of_the_comb";
 const PREY: &str = "shore_crab";
 /// A stage that has not finished by then is given up, so a run always ends.
-const GIVE_UP_S: f32 = 90.0;
+const GIVE_UP_S: f32 = 240.0;
 
 /// True for `SOLVANE_DEMO=newcomer`.
 pub fn wanted() -> bool {
@@ -45,6 +45,7 @@ enum Stage {
     Tour,
     /// A picture under this name once this many seconds have passed.
     Look(&'static str, f32),
+    Wait(f32),
     /// Run ahead for this long.
     Run(f32),
     /// Before a person, once they stand there.
@@ -103,6 +104,8 @@ const SCRIPT: &[Stage] = {
         Look("after-reward", 2.0),
         Fall,
         Look("fallen", 3.0),
+        // The last picture is written a few frames after it is asked for.
+        Wait(10.0),
         Done,
     ]
 };
@@ -187,6 +190,11 @@ impl NewcomerCheck {
             Stage::Look(name, after) => {
                 if since >= after {
                     self.shoot(name);
+                    self.next();
+                }
+            }
+            Stage::Wait(seconds) => {
+                if since >= seconds {
                     self.next();
                 }
             }
