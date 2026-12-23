@@ -11,6 +11,7 @@ mod trail;
 pub use expedition::Expedition;
 mod fish;
 pub(crate) mod reef;
+pub(crate) mod skin;
 mod shoal;
 mod tide;
 mod waters;
@@ -58,7 +59,7 @@ pub(crate) struct Shallows {
     waters: waters::Waters,
     site: Option<Site>,
     loading: Option<Job<EngineResult<Plan>>>,
-    scene: Option<Scene>,
+    scene: Option<trail::Motion>,
 }
 
 impl Shallows {
@@ -96,10 +97,7 @@ impl Shallows {
             self.scene = Some(result.map_err(EngineError::InvalidValue)??.spawn(world)?);
         }
         if let Some(scene) = &mut self.scene {
-            scene.trail.update(world, focus, dt)?;
-            if distance < 65. {
-                scene.update(world, dt)?;
-            }
+            scene.update(world, focus, dt)?;
         }
         Ok(())
     }
@@ -146,7 +144,7 @@ impl Plan {
         })
     }
 
-    fn spawn(self, world: &mut World) -> EngineResult<Scene> {
+    fn spawn(self, world: &mut World) -> EngineResult<trail::Motion> {
         let p = self.site.bed;
         instance(
             world,
@@ -163,45 +161,10 @@ impl Plan {
         for rock in self.rocks {
             instance(world, rock.mesh, &rock.places, 55.)?;
         }
-        let mut grass = Vec::new();
         for patch in self.grass {
-            grass.push((
-                instance(world, patch.mesh, &patch.places, 40.)?,
-                patch.places,
-            ));
+            instance(world, patch.mesh, &patch.places, 40.)?;
         }
-        Ok(Scene {
-            trail: self.trail.spawn(world)?,
-            grass,
-            elapsed: 0.,
-            time: 0.,
-        })
-    }
-}
-
-struct Scene {
-    trail: trail::Motion,
-    grass: Vec<(LodId, Vec<Place>)>,
-    time: f32,
-    elapsed: f32,
-}
-
-impl Scene {
-    fn update(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
-        self.elapsed += dt;
-        if self.elapsed < 1. / 25. {
-            return Ok(());
-        }
-        let step = std::mem::take(&mut self.elapsed).min(0.15);
-        self.time += step;
-        for (id, patch) in &mut self.grass {
-            for tuft in patch.iter_mut() {
-                tuft.roll_degrees =
-                    9. * (self.time * 1.35 + tuft.position.x * 0.68 + tuft.position.z * 0.2).sin();
-            }
-            world.set_lod_places(*id, patch)?;
-        }
-        Ok(())
+        self.trail.spawn(world)
     }
 }
 

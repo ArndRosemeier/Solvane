@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.828 (2026-12-23)
+## 0.829 (2026-12-23)
 
 Every dungeon, delve and hollow has its own stone, rooms and light (#901).
 
@@ -11,6 +11,16 @@ Every dungeon, delve and hollow has its own stone, rooms and light (#901).
 - Twelve new wall and floor stones, and a tint for each place on top (Engine 0.501). Loose stones take the colour of the room they lie in.
 - A wing in a dungeon's file can say how it is built and lined (`build`, `lining`); rooms of one stone share their boxes, so all places together use well under the 256 there are.
 - Ramps, a pool, patrols and roofs were fitted to the new rooms. Patrols in Gnollcrag and Bel-Khaz no longer brush the rock.
+
+## 0.828 (2026-12-23)
+
+The beaches have real waves, and the sea is livelier under water (#907).
+
+- **Waves:** rows of waves roll in on every open coast, break into whitewater and run up the sand, which stays dark where it was wet. Harbours, creeks and lakes stay calm. A swimmer rides the waves.
+- **Beaches:** pale sand in the warm south, and shingle, ash or silt on the cold, burnt and fen coasts. The shoreline bends in bays and bars, with beach grass at its top. Grass, forest litter and Valenport's wheat no longer reach the water. Rocks off the coast are bare, stepped rock.
+- **Under water:** sunbeams, drifting specks and a moving surface overhead. Corals, kelp and reef rock have textures of their own, reefs have broken ledges, and kelp and sea grass swing with the waves.
+- The shallows at Salvage Beach no longer glow orange, and no white line runs along the horizon.
+- Engine 0.508.
 
 ## 0.827 (2026-12-23)
 

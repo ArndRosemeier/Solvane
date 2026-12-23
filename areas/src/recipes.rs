@@ -623,8 +623,12 @@ pub struct GroundRecipe {
     pub talus: PaintSet,
     pub road: PaintSet,
     pub verge: PaintSet,
-    /// River, lake and sea banks.
+    /// River and lake banks.
     pub bank: PaintSet,
+    /// The sea's beach and its bed (none: pale sand, `beach_sand`). Cold and
+    /// burnt coasts name shingle or cinders.
+    #[serde(default)]
+    pub beach: Option<PaintSet>,
     /// The ground of its fields (`farmland`; none: the floor's set).
     #[serde(default)]
     pub field: Option<PaintSet>,
@@ -880,7 +884,7 @@ impl RegionRecipes {
 
 /// The roles of a region's ground, in the order [`GroundRecipe::sets`]
 /// lists them.
-pub const ROLES: usize = 13;
+pub const ROLES: usize = 14;
 pub const FLOOR: usize = 0;
 pub const SCRUB: usize = 1;
 pub const TOP: usize = 2;
@@ -908,6 +912,7 @@ pub enum Stone {
 /// A town's paved streets: always a set without loose stones.
 pub const TOWN_STREET: usize = 11;
 pub const SLOPE_COVER: usize = 12;
+pub const BEACH: usize = 13;
 
 /// Shared by the palette allocator and GPU scatter mask compiler.
 pub fn region_role_slot(role: &str) -> Option<usize> {
@@ -920,6 +925,7 @@ pub fn region_role_slot(role: &str) -> Option<usize> {
         "road" => Some(ROAD),
         "verge" => Some(VERGE),
         "bank" => Some(BANK),
+        "beach" => Some(BEACH),
         "ruts" => Some(RUTS),
         "field" => Some(FIELD),
         "town_earth" => Some(TOWN_EARTH),
@@ -932,7 +938,8 @@ impl GroundRecipe {
     /// bank, ruts (the road's own set where it has none), field (the
     /// floor's where it has none), town earth (the towns' `trodden_earth`,
     /// [`EARTH`], where it has none), town street (the road's where it has
-    /// none; the palette drops its stones), then slope cover.
+    /// none; the palette drops its stones), then slope cover, then the sea's
+    /// beach ([`BEACH_SAND`] where it has none).
     pub fn sets(&self) -> [&PaintSet; ROLES] {
         [
             &self.floor,
@@ -948,6 +955,7 @@ impl GroundRecipe {
             self.town_earth.as_ref().unwrap_or(&TRODDEN),
             self.town_street.as_ref().unwrap_or(&self.road),
             self.slope_cover.as_ref().map_or(&self.scrub, |c| &c.mat),
+            self.beach.as_ref().unwrap_or(&BEACH_SAND),
         ]
     }
 }
@@ -983,6 +991,17 @@ pub struct DungeonLining {
 static TRODDEN: std::sync::LazyLock<PaintSet> = std::sync::LazyLock::new(|| PaintSet {
     set: "trodden_earth".into(),
     tile_m: 3.0,
+    crop: None,
+    joints: 0.0,
+    strata: None,
+    stones: None,
+    glow: None,
+});
+
+/// The sand of every sea beach whose region names no other.
+static BEACH_SAND: std::sync::LazyLock<PaintSet> = std::sync::LazyLock::new(|| PaintSet {
+    set: "beach_sand".into(),
+    tile_m: 2.6,
     crop: None,
     joints: 0.0,
     strata: None,
@@ -1115,6 +1134,7 @@ impl Palette {
             ("moss_hollow", 3.2),
             ("alkali_crust", 3.5),
             ("gravel", 3.0),
+            ("reef_rock", 3.4),
         ] {
             if !sets.iter().any(|s| s.set == set) {
                 let key = (set.to_string(), tile_m.to_bits(), String::new());
