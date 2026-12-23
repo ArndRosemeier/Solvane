@@ -4642,6 +4642,7 @@ impl PlayLoop {
             solvane_game::ability_sweep::show::frame(world, s, host, who, now, &ground)?;
         }
         if let Some(s) = self.look_sweep.as_mut() {
+            self.towns.hurried = true;
             let land = arrival.waiting().then(|| {
                 let of = world.stream().and_then(|s| s.waiting_for());
                 format!("the land ({})", of.unwrap_or("the body"))

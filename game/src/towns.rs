@@ -1159,6 +1159,9 @@ pub struct NearTowns {
     /// Towns taken out of the world since [`NearTowns::take_gone`] (place ids).
     gone: Vec<String>,
     materials: landmarks::TownMaterials,
+    /// Hands towns over as fast as behind a loading screen, whatever a frame
+    /// then takes: for a picture sweep, which waits for them anyway.
+    pub hurried: bool,
 }
 
 impl NearTowns {
@@ -1175,6 +1178,7 @@ impl NearTowns {
             fires: Default::default(),
             gone: Vec::new(),
             materials: Default::default(),
+            hurried: false,
         }
     }
 
@@ -1536,7 +1540,7 @@ impl NearTowns {
     /// then handed over a few pieces a frame. Call it once a frame.
     /// Returns a town's place id on the frame its last piece is in.
     pub fn update(&mut self, world: &mut World, near: &[Vec3]) -> EngineResult<Option<String>> {
-        let slice = if world.loading_shown() {
+        let slice = if world.loading_shown() || self.hurried {
             Self::loading_slice(std::time::Duration::from_millis(24))
         } else {
             HandOver::default()
