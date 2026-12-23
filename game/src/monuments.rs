@@ -4,6 +4,8 @@
 //! loading thread, and spawned whole, with their solids, by the streamed
 //! tile that holds their middle (like the bridges).
 
+mod shell;
+
 use crate::land::Looks;
 use engine::prelude::*;
 use engine::solids::Solid;
@@ -95,9 +97,9 @@ pub fn piece_mesh(p: &PlacedPiece) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
             run,
             steps,
         } => Architecture::stair(*width, *rise, *run, *steps, &m, seed)?,
-        Shape::Prop { .. } => {
+        Shape::Prop { .. } | Shape::Shell(_) => {
             return Err(EngineError::InvalidValue(
-                "a prop is a model, not masonry (monuments::build loads it)".into(),
+                "a prop or a shell is not cut from blocks (monuments::build makes it)".into(),
             ))
         }
     };
@@ -199,6 +201,15 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
                         m.place
                     )));
                 }
+            }
+            if let Shape::Shell(spec) = &p.spec.shape {
+                // Its heights are the map's own.
+                let place = Place::new(p.foot[0], 0., p.foot[2]).with_yaw_deg(p.yaw_deg);
+                let skin = shell::build(spec, p.seed)?;
+                meshes.push((looks.finish(skin.stone, &p.spec.look)?, place));
+                meshes.push((skin.glow, place));
+                solids.extend(shell::solids(spec, &place));
+                continue;
             }
             let (mesh, local_solids) = piece_mesh(p)?;
             let mut mesh = looks.finish(mesh, &p.spec.look)?;

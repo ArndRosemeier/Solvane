@@ -32,6 +32,9 @@ pub enum RaiseForm {
     Crag,
     /// Built round, with an even wall and an even crest.
     Round,
+    /// A round tower lying on its side along its own z: `at` is the middle of
+    /// its upper edge, and its ends are cut off square.
+    Fallen,
 }
 
 /// Sides of a crag's outline.
@@ -49,7 +52,10 @@ impl Raise {
             .chain([&self.yaw_deg, &self.batter])
             .all(|v| v.is_finite());
         if !finite || self.half_m.iter().any(|h| *h < 3.) || !(0.02..=4.).contains(&self.batter) {
-            return Err(WarrenError(format!("{}: invalid raised rock {self:?}", file.id)));
+            return Err(WarrenError(format!(
+                "{}: invalid raised rock {self:?}",
+                file.id
+            )));
         }
         Ok(())
     }
@@ -65,6 +71,7 @@ impl Raise {
         let crest = top + self.lean[0] * u + self.lean[1] * v;
         let raised = match self.form {
             RaiseForm::Round => crest - self.outside_round(u, v).max(0.) / self.batter,
+            RaiseForm::Fallen => self.fallen(u, v, crest),
             RaiseForm::Crag => self.crag(seed ^ cx.to_bits() as u64, u, v, crest),
         };
         ground.max(raised)
@@ -74,6 +81,15 @@ impl Raise {
     fn outside_round(&self, u: f32, v: f32) -> f32 {
         let [a, b] = self.half_m;
         ((u / a).hypot(v / b) - 1.) * a.min(b)
+    }
+
+    /// The upper side of a drum on its side; past its ends the wall drops.
+    fn fallen(&self, u: f32, v: f32, crest: f32) -> f32 {
+        let [a, b] = self.half_m;
+        let across = (u.abs() / a).min(1.);
+        let round = a * (1. - (1. - across * across).sqrt());
+        let past = (u.abs() - a).max(v.abs() - b).max(0.);
+        crest - round - past / self.batter
     }
 
     /// How far (u, v) lies outside a crag's straight sides, m.
@@ -97,7 +113,11 @@ impl Raise {
         let out = self.outside_crag(seed, u, v) + (block - 0.5) * JOINTS_M[1] * 0.7;
         // The crest breaks down towards its edge, a bed at a time.
         let shoulder = (out + JOINTS_M[0]).max(0.) * 0.18;
-        let drop = if out > 0. { shoulder + out / self.batter } else { shoulder };
+        let drop = if out > 0. {
+            shoulder + out / self.batter
+        } else {
+            shoulder
+        };
         let beds = (drop / BED_M + block * 1.4).floor() * BED_M;
         crest - beds - (block - 0.5) * 0.8
     }
@@ -120,7 +140,7 @@ mod tests {
 
     #[test]
     fn raised_rock_stands_on_the_sea_floor_and_never_lowers_the_land() {
-        for form in [RaiseForm::Crag, RaiseForm::Round] {
+        for form in [RaiseForm::Crag, RaiseForm::Round, RaiseForm::Fallen] {
             let r = raise(form);
             assert!(r.height(7, 100., -50., -30.) > 30.);
             for k in 0..400 {
@@ -130,6 +150,21 @@ mod tests {
             }
             assert_eq!(r.height(7, 100. + 112., -50., -30.), -30.);
         }
+    }
+
+    #[test]
+    fn a_fallen_tower_is_round_across_and_level_along() {
+        let r = Raise {
+            lean: [0.; 2],
+            ..raise(RaiseForm::Fallen)
+        };
+        let at = |own: [f32; 2]| {
+            let [x, z] = Frame::new([100., -50.], 30.).to_world(own);
+            r.height(7, x, z, -90.)
+        };
+        assert!((at([0., 18.]) - 40.).abs() < 0.01 && (at([0., -18.]) - 40.).abs() < 0.01);
+        assert!((at([18., 0.]) - 34.).abs() < 0.01 && (at([-29.99, 5.]) - 10.).abs() < 1.);
+        assert!(at([0., 24.]) < 33.);
     }
 
     #[test]

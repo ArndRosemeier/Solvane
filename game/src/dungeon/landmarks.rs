@@ -14,14 +14,16 @@ use std::f32::consts::{PI, TAU};
 
 mod clock;
 mod dock;
-mod forms;
-mod foundry;
 pub(super) mod fang;
 mod finish;
+mod forms;
+mod foundry;
 pub(crate) use finish::carved as pale_stone;
 mod relics;
+mod room;
 mod roots;
 mod ship;
+mod spire;
 mod water_clock;
 
 use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
@@ -81,6 +83,13 @@ enum Form {
     ShipWindows,
     StarPool,
     BathRing,
+    // The same, in the Sheared Spire (`spire`).
+    SpireHall,
+    SpireStorey,
+    SpireHanging,
+    SpireShaft,
+    SpireRound,
+    SpireCut,
 }
 
 #[derive(Default)]
@@ -127,7 +136,9 @@ impl Form {
 
 impl Setting {
     pub(super) fn stands(&self, w: &Warren) -> EngineResult<[f32; 3]> {
-        w.chamber_spot(&self.chamber, self.at).map(|(p, _)| p).map_err(bad)
+        w.chamber_spot(&self.chamber, self.at)
+            .map(|(p, _)| p)
+            .map_err(bad)
     }
     fn pose(&self, w: &Warren) -> EngineResult<Place> {
         let (p, yaw) = w.chamber_spot(&self.chamber, self.at).map_err(bad)?;
@@ -173,6 +184,10 @@ pub(super) fn prepare(
         }
     }
     for s in &looks.landmarks {
+        if s.form >= Form::SpireHall {
+            spire::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
         if s.form.fits_its_room() {
             ship::build(w, s, batches, lamps, solids)?;
             continue;
@@ -270,7 +285,13 @@ impl Casting {
             | Form::ShipKeel
             | Form::ShipWindows
             | Form::StarPool
-            | Form::BathRing => return Err(bad(format!("{form:?} needs a room to fit"))),
+            | Form::BathRing
+            | Form::SpireHall
+            | Form::SpireStorey
+            | Form::SpireHanging
+            | Form::SpireShaft
+            | Form::SpireRound
+            | Form::SpireCut => return Err(bad(format!("{form:?} needs a room to fit"))),
         }
         Ok(m)
     }
@@ -347,8 +368,11 @@ impl Casting {
         let grey = rgb(119, 118, 116);
         // The plinth's foot goes into the floor, which is never quite level.
         let (sunk, head) = (h * -0.15, h * 0.09);
-        self.stone
-            .add_box(p + Y * (sunk + head) * 0.5, Vec3::new(r * 1.6, head - sunk, r * 1.6), grey)?;
+        self.stone.add_box(
+            p + Y * (sunk + head) * 0.5,
+            Vec3::new(r * 1.6, head - sunk, r * 1.6),
+            grey,
+        )?;
         let flute = r * 0.055;
         turned(
             &mut self.stone,
@@ -374,15 +398,31 @@ impl Casting {
             24,
             grey,
         )?;
-        self.stone
-            .add_box(p + Y * h * 0.97, Vec3::new(r * 1.62, h * 0.06, r * 1.62), grey)?;
+        self.stone.add_box(
+            p + Y * h * 0.97,
+            Vec3::new(r * 1.62, h * 0.06, r * 1.62),
+            grey,
+        )?;
         for (t, out) in [(0.25, 0.655), (0.81, 0.568)] {
-            hoop(&mut self.bronze, p + Y * (t * h), X, Z, r * out, r * 0.13, gold())?;
+            hoop(
+                &mut self.bronze,
+                p + Y * (t * h),
+                X,
+                Z,
+                r * out,
+                r * 0.13,
+                gold(),
+            )?;
         }
         // Bosses on the lower collar, the way straps are pinned.
         for i in 0..8 {
             let d = Vec2::from_angle(TAU * (i as f32 + 0.5) / 8.) * r * 0.72;
-            boss(&mut self.bronze, p + Vec3::new(d.x, h * 0.25, d.y), r * 0.07, gold())?;
+            boss(
+                &mut self.bronze,
+                p + Vec3::new(d.x, h * 0.25, d.y),
+                r * 0.07,
+                gold(),
+            )?;
         }
         Ok(())
     }
