@@ -60,6 +60,27 @@
       "lightning_day_interval_s": [20.0, 45.0],
       "lightning_night_interval_s": [8.0, 20.0],
       "lightning_intensity": [1.1, 1.8]
+    },
+    {
+      "id": "sheared_spire",
+      "note": "The Sheared Spire on the Sundered Coast: a storm that never quite leaves the cut, lightning by day too; thins out before the Scholars' camp and the coast road.",
+      "place": "sheared_spire",
+      "at": [-1150.0, 1900.0],
+      "radius_m": 190.0,
+      "fade_m": 170.0,
+      "rain_bias": 1.2,
+      "night_rain_bias": 1.7,
+      "night_rain_floor": 0.42,
+      "day_rain_floor": 0.2,
+      "cover_floor": 0.94,
+      "density_floor": 0.86,
+      "dark_boost": 0.3,
+      "wind_bias": 1.6,
+      "fog_boost": 0.06,
+      "lightning_min_rain": 0.15,
+      "lightning_day_interval_s": [14.0, 32.0],
+      "lightning_night_interval_s": [7.0, 18.0],
+      "lightning_intensity": [1.1, 1.8]
     }
   ],
   "climates": {

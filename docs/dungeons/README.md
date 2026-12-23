@@ -34,6 +34,10 @@ The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_li
 
 The proposed level 5–40 city dungeon uses glowing Ascension Wells to connect districts. Ground guards signal the danger above. The ride and landings are combat-free.
 
+## The Sundered Coast · two wrecks
+
+[The *Silver Sovereign*](silver-sovereign.md), a galleon inside a reef, levels 34–40. [The Sheared Spire](sheared-spire.md), a tower and the half of it that fell, levels 38–44.
+
 ## The Hollow Sun
 
 An observatory cut into the downs west of Brambleford. Ask Ludo Tongs at the smithy about **brass** for a short first trip. The first gear should be obtainable at level 5, with a way out before meeting a veteran. His later errands are optional. A group can go straight to the Watch Gate or the depths.

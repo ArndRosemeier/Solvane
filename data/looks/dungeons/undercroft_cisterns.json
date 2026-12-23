@@ -1,0 +1,839 @@
+{
+ "entrance_style": "undercroft",
+ "views": {
+  "landing": {
+   "eye": [
+    -2625,
+    -9.3,
+    -551
+   ],
+   "look": [
+    -2631,
+    -9.5,
+    -557
+   ]
+  },
+  "cistern": {
+   "eye": [
+    -2502,
+    -22.2,
+    -432
+   ],
+   "look": [
+    -2470,
+    -21,
+    -418
+   ]
+  },
+  "boardwalk": {
+   "eye": [
+    -2499,
+    -22.3,
+    -425
+   ],
+   "look": [
+    -2440,
+    -21.5,
+    -425
+   ]
+  },
+  "silt": {
+   "eye": [
+    -2411,
+    -22.3,
+    -436
+   ],
+   "look": [
+    -2396,
+    -22.5,
+    -424
+   ]
+  },
+  "baths": {
+   "eye": [
+    -2508,
+    -32.3,
+    -368
+   ],
+   "look": [
+    -2494,
+    -31,
+    -354
+   ]
+  },
+  "street": {
+   "eye": [
+    -2542,
+    -34.3,
+    -358
+   ],
+   "look": [
+    -2546,
+    -32,
+    -420
+   ]
+  },
+  "market": {
+   "eye": [
+    -2533,
+    -35.3,
+    -308
+   ],
+   "look": [
+    -2550,
+    -33,
+    -326
+   ]
+  },
+  "wharf": {
+   "eye": [
+    -2604,
+    -36.5,
+    -394
+   ],
+   "look": [
+    -2618,
+    -36,
+    -352
+   ]
+  },
+  "nave": {
+   "eye": [
+    -2490,
+    -48.2,
+    -452
+   ],
+   "look": [
+    -2490,
+    -46,
+    -505
+   ]
+  },
+  "throne": {
+   "eye": [
+    -2487,
+    -51.2,
+    -532
+   ],
+   "look": [
+    -2490,
+    -49.5,
+    -562
+   ]
+  },
+  "warden": {
+   "eye": [
+    -2454,
+    -48.3,
+    -472
+   ],
+   "look": [
+    -2442,
+    -47.5,
+    -486
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    184,
+    112
+   ],
+   "strength": 1.5,
+   "reach_m": 7.0
+  },
+  "brazier": {
+   "color": [
+    255,
+    176,
+    104
+   ],
+   "strength": 2.4,
+   "reach_m": 8.0
+  },
+  "fire": {
+   "color": [
+    255,
+    168,
+    96
+   ],
+   "strength": 3.2,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 1.6,
+ "eye_compensation_stops": -0.3,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   168,
+   184,
+   186
+  ],
+  "strength": 0.042,
+  "mist": [
+   74,
+   96,
+   98
+  ],
+  "mist_strength": 0.017,
+  "mist_per_m": 0.013
+ },
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "lights/prop_light_dwarf_gas_lamp.glb",
+    "scale": 1.0,
+    "glow_m": 1.7,
+    "solid": [
+     0.3,
+     1.2,
+     0.3
+    ]
+   },
+   "brazier": {
+    "file": "lights/prop_light_barrow_candles.glb",
+    "scale": 1.2,
+    "glow_m": 0.6,
+    "solid": [
+     0.4,
+     0.4,
+     0.4
+    ]
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "scale": 1.0,
+    "solid": [
+     0.36,
+     0.45,
+     0.36
+    ]
+   },
+   "crate": {
+    "file": "pockets/prop_crate.glb",
+    "scale": 1.0,
+    "solid": [
+     0.45,
+     0.4,
+     0.45
+    ]
+   },
+   "sacks": {
+    "file": "pockets/prop_flour_sacks.glb",
+    "scale": 1.0,
+    "solid": [
+     0.5,
+     0.3,
+     0.4
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "bench": {
+    "file": "pockets/prop_half_log_bench.glb",
+    "scale": 1.0,
+    "solid": [
+     0.8,
+     0.25,
+     0.3
+    ]
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb",
+    "scale": 1.0
+   },
+   "punt": {
+    "file": "pockets/prop_broken_ferry_punt.glb",
+    "scale": 1.0,
+    "solid": [
+     1.0,
+     0.35,
+     2.2
+    ]
+   },
+   "capital": {
+    "file": "pockets/prop_broken_capital.glb",
+    "scale": 1.0,
+    "solid": [
+     0.42,
+     0.38,
+     0.36
+    ]
+   },
+   "drum": {
+    "file": "pockets/prop_fallen_column_drum.glb",
+    "scale": 1.0,
+    "solid": [
+     0.55,
+     0.55,
+     0.85
+    ]
+   },
+   "base": {
+    "file": "pockets/prop_concord_column_base.glb",
+    "scale": 1.0,
+    "solid": [
+     0.45,
+     1.35,
+     0.45
+    ]
+   },
+   "barrow": {
+    "file": "pockets/prop_wheelbarrow.glb",
+    "scale": 1.0,
+    "solid": [
+     0.5,
+     0.4,
+     0.9
+    ]
+   },
+   "trough": {
+    "file": "pockets/prop_water_trough.glb",
+    "scale": 1.0,
+    "solid": [
+     0.9,
+     0.4,
+     0.45
+    ]
+   },
+   "cobweb": {
+    "file": "pockets/prop_rag_stake.glb",
+    "scale": 1.0
+   },
+   "boat": {
+    "file": "dungeon/prop_boat_jolly.glb",
+    "scale": 1.15,
+    "solid": [
+     0.75,
+     0.45,
+     2.1
+    ],
+    "tint": [
+     132,
+     112,
+     94
+    ]
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": [
+   {
+    "prop": "crate",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.72,
+     -0.62
+    ],
+    "yaw_deg": 8,
+    "scale": 1.2
+   },
+   {
+    "prop": "crate",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.72,
+     -0.56
+    ],
+    "yaw_deg": -14,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.62,
+     -0.6
+    ],
+    "yaw_deg": 0,
+    "scale": 1.1
+   },
+   {
+    "prop": "barrel",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.55,
+     -0.64
+    ],
+    "yaw_deg": 50,
+    "scale": 1.1
+   },
+   {
+    "prop": "sacks",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.7,
+     -0.46
+    ],
+    "yaw_deg": 20,
+    "scale": 1.1
+   },
+   {
+    "prop": "canvas",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.74,
+     0.5
+    ],
+    "yaw_deg": 80,
+    "scale": 1.1
+   },
+   {
+    "prop": "crate",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.7,
+     0.58
+    ],
+    "yaw_deg": 30,
+    "scale": 1.2
+   },
+   {
+    "prop": "barrel",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.6,
+     0.62
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrow",
+    "in": "quay_street",
+    "at": [
+     0.62,
+     0.42
+    ],
+    "yaw_deg": 150,
+    "scale": 1.1
+   },
+   {
+    "prop": "barrel",
+    "in": "quay_street",
+    "at": [
+     -0.66,
+     -0.12
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "quay_street",
+    "at": [
+     -0.6,
+     -0.1
+    ],
+    "yaw_deg": 60,
+    "scale": 0.95
+   },
+   {
+    "prop": "drum",
+    "in": "quay_street",
+    "at": [
+     0.5,
+     -0.3
+    ],
+    "yaw_deg": 40,
+    "scale": 1.2
+   },
+   {
+    "prop": "capital",
+    "in": "quay_street",
+    "at": [
+     0.62,
+     -0.24
+    ],
+    "yaw_deg": 10,
+    "scale": 1.2
+   },
+   {
+    "prop": "crate",
+    "in": "quay_street",
+    "at": [
+     -0.62,
+     0.56
+    ],
+    "yaw_deg": 14,
+    "scale": 1.0
+   },
+   {
+    "prop": "capital",
+    "in": "old_baths",
+    "at": [
+     0.5,
+     -0.6
+    ],
+    "yaw_deg": 20,
+    "scale": 1.2
+   },
+   {
+    "prop": "drum",
+    "in": "old_baths",
+    "at": [
+     -0.55,
+     0.6
+    ],
+    "yaw_deg": 60,
+    "scale": 1.2
+   },
+   {
+    "prop": "boat",
+    "in": "low_tide_wharf",
+    "at": [
+     0.4,
+     -0.36
+    ],
+    "yaw_deg": 6,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "boat",
+    "in": "low_tide_wharf",
+    "at": [
+     0.42,
+     0.1
+    ],
+    "yaw_deg": -9,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "boat",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.34,
+     0.66
+    ],
+    "yaw_deg": 171,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "boat",
+    "in": "great_cistern",
+    "at": [
+     0.52,
+     -0.44
+    ],
+    "yaw_deg": 28,
+    "scale": 1.0,
+    "draught_m": 0.2
+   },
+   {
+    "prop": "crate",
+    "in": "low_tide_wharf",
+    "at": [
+     0.78,
+     -0.2
+    ],
+    "yaw_deg": 8,
+    "scale": 1.1
+   },
+   {
+    "prop": "barrel",
+    "in": "low_tide_wharf",
+    "at": [
+     0.86,
+     -0.14
+    ],
+    "yaw_deg": 0,
+    "scale": 1.05
+   },
+   {
+    "prop": "barrel",
+    "in": "low_tide_wharf",
+    "at": [
+     0.8,
+     0.36
+    ],
+    "yaw_deg": 0,
+    "scale": 1.1
+   },
+   {
+    "prop": "sacks",
+    "in": "low_tide_wharf",
+    "at": [
+     0.84,
+     0.42
+    ],
+    "yaw_deg": 70,
+    "scale": 1.1
+   },
+   {
+    "prop": "crate",
+    "in": "low_tide_wharf",
+    "at": [
+     0.8,
+     -0.82
+    ],
+    "yaw_deg": 30,
+    "scale": 1.25
+   },
+   {
+    "prop": "crate",
+    "in": "low_tide_wharf",
+    "at": [
+     0.84,
+     -0.76
+    ],
+    "yaw_deg": -5,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.9,
+     -0.7
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "low_tide_wharf",
+    "at": [
+     -0.9,
+     -0.05
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "low_tide_wharf",
+    "at": [
+     0.9,
+     -0.45
+    ],
+    "yaw_deg": -90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "low_tide_wharf",
+    "at": [
+     0.9,
+     0.6
+    ],
+    "yaw_deg": -90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "quay_street",
+    "at": [
+     -0.5,
+     -0.55
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "quay_street",
+    "at": [
+     0.5,
+     -0.05
+    ],
+    "yaw_deg": -90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "quay_street",
+    "at": [
+     -0.5,
+     0.4
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "torch",
+    "in": "quay_street",
+    "at": [
+     0.5,
+     0.93
+    ],
+    "yaw_deg": -90,
+    "scale": 1.0
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "barrel",
+     "at": [
+      -0.7,
+      0.1
+     ],
+     "yaw_deg": 10,
+     "scale": 1.05
+    },
+    {
+     "prop": "barrel",
+     "at": [
+      0.2,
+      0.0
+     ],
+     "yaw_deg": 70,
+     "scale": 1.0
+    },
+    {
+     "prop": "crate",
+     "at": [
+      1.15,
+      0.05
+     ],
+     "yaw_deg": 12,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "drum",
+     "at": [
+      -0.3,
+      0.4
+     ],
+     "yaw_deg": 64,
+     "scale": 1.1
+    },
+    {
+     "prop": "capital",
+     "at": [
+      1.1,
+      0.6
+     ],
+     "yaw_deg": 25,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "crate",
+     "at": [
+      -0.6,
+      0.1
+     ],
+     "yaw_deg": -8,
+     "scale": 1.1
+    },
+    {
+     "prop": "sacks",
+     "at": [
+      0.7,
+      0.2
+     ],
+     "yaw_deg": 15,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "base",
+     "at": [
+      0.0,
+      0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.1
+    },
+    {
+     "prop": "capital",
+     "at": [
+      1.2,
+      0.8
+     ],
+     "yaw_deg": -35,
+     "scale": 0.9
+    }
+   ],
+   [
+    {
+     "prop": "punt",
+     "at": [
+      0.0,
+      0.9
+     ],
+     "yaw_deg": 82,
+     "scale": 0.9
+    }
+   ],
+   [
+    {
+     "prop": "canvas",
+     "at": [
+      -0.8,
+      0.2
+     ],
+     "yaw_deg": 20,
+     "scale": 1.0
+    },
+    {
+     "prop": "barrel",
+     "at": [
+      0.4,
+      0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.0
+    },
+    {
+     "prop": "barrel",
+     "at": [
+      1.2,
+      0.4
+     ],
+     "yaw_deg": 40,
+     "scale": 0.9
+    }
+   ],
+   [
+    {
+     "prop": "trough",
+     "at": [
+      0.0,
+      0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.0
+    },
+    {
+     "prop": "sacks",
+     "at": [
+      1.5,
+      0.3
+     ],
+     "yaw_deg": -30,
+     "scale": 0.9
+    }
+   ]
+  ],
+  "bare": [
+   "great_cistern",
+   "quay_street",
+   "old_baths",
+   "low_tide_wharf",
+   "first_ossuary",
+   "wardens_rest",
+   "plague_shelf",
+   "kings_ward",
+   "drowned_vestry"
+  ]
+ }
+}

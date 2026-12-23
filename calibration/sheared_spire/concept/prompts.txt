@@ -1,0 +1,18 @@
+Style, before every prompt:
+In-game screenshot of a high-end dark fantasy role-playing game, third-person player camera at eye height about 1.8 m, realistic PBR materials, rich surface detail, wear, cracks and clutter everywhere, deep shadows with pools of light, clear walkable floor through the middle, no people, no HUD, no text.
+
+approach:
+A storm-dark sea headland. A colossal round tower of pale marble ashlar, eighty metres wide at its foot, sliced clean through by one enormous diagonal cut, the slanting cut face showing the open rooms and floors inside like a dollhouse, the cut edge glassy violet and sparking. The tower's upper half lies toppled on its side below it, half buried in the cliff, a round broken end like a tunnel mouth facing the path. Rain, lightning.
+
+fallen_half:
+Inside a giant marble tower that has fallen on its side: the player walks along what used to be the curved inner wall. The tower's stone floors now stand upright as walls across the way, each with a broken doorway or a round hole to climb through, a spiral staircase runs sideways like a corkscrew along the ceiling, bookcases and brass lamps hang from what is now a wall, windows underfoot show wet rock, rubble and books drifted along the bottom, cold violet light ahead.
+
+keepers_ring:
+A curved ring-shaped gallery inside a pale marble mage tower, tall narrow lancet windows with storm light on the outer side, on the inner side bronze-framed round openings looking into a central shaft of violet-white light, blue enamel star charts inlaid in the floor, bronze instruments, cracked marble with fine glowing violet cracks, scattered papers, robes on skeletons.
+
+unmoored:
+A high octagonal marble hall in a broken mage tower where the ley-current has slipped: huge blocks of masonry, half a staircase, a doorway frame, lamps and books hang motionless in mid air around a roaring column of violet-white light rising through a round hole in the floor to a hole in the ceiling, bronze clamps and taut chains holding the edges, a clear stone walkway round the light.
+
+the_cut:
+The open top of a giant sheared marble tower in a lightning storm at night: a wide slanting broken platform ending in open air, the stumps of walls and doorways of rooms around it cut off along one clean diagonal, the cut stone glassy and violet, a great cracked crystal core in broken bronze rings floating above the middle with lightning striking it, the sea far below, rain blown sideways.
+

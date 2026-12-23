@@ -2518,7 +2518,7 @@ mod tests {
         }
         let quest = pin("urda_redclay", "warrior");
         let merchant = pin("ghorza_ironhide", "warrior");
-        let master = pin("warmaster_drogg", "warrior");
+        let master = pin("captain_dorran_vell", "warrior");
         assert_eq!(pin("tivik", "monk").role, Role::Quest);
         // Tivik keeps his historian pin until he has a job for this reader.
         let mut reader = crate::host::Kit::new("monk", "human", 5);
@@ -2528,6 +2528,10 @@ mod tests {
         assert_eq!(tivik(&reader), Role::Historian);
         reader.quests.done.insert("lower_copper".into());
         assert_eq!(tivik(&reader), Role::Quest);
+        // A guild master with a job for later is a guild master until then.
+        let recruit = crate::host::Kit::new("warrior", "orc", 5);
+        let drogg = MapPerson::live(rules, &book, "warmaster_drogg", [0.; 2], None, &recruit, 0, None, false);
+        assert_eq!(drogg.unwrap().role, Role::Trainer);
         assert_eq!(quest.role, Role::Quest);
         assert_eq!(merchant.role, Role::Merchant);
         let dealer = pin("cassia_rook", "necromancer");

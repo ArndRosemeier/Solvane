@@ -6,7 +6,9 @@
 //! `HUMANOIDS_ACT=attack` swings every second; `death` falls; a camp-life
 //! act (`sit`, `talk`, `watch`, ...) plays that act; default stands idle.
 //! `HUMANOIDS_SPEED=<m/s>` has them walk or run on the spot.
-//! `HUMANOIDS_VIEW=close` goes near the first three.
+//! `HUMANOIDS_VIEW=close` goes near the first three; `walk` goes along the
+//! row, three to a picture, first before them and then behind (a new
+//! picture every 10 frames: `ENGINE_VERIFY_SHOTS=10,20,30,...`).
 use engine::prelude::*;
 use solvane_game::bodies::CreatureModels;
 use solvane_game::encounters::CreatureLooks;
@@ -26,7 +28,9 @@ fn main() -> EngineResult<()> {
     let root = PathBuf::from(GAME);
     let faction = std::env::var("HUMANOIDS_FACTION").unwrap_or_else(|_| "cliff_bandits".into());
     let act = std::env::var("HUMANOIDS_ACT").unwrap_or_default();
-    let close = std::env::var("HUMANOIDS_VIEW").is_ok_and(|v| v == "close");
+    let view = std::env::var("HUMANOIDS_VIEW").unwrap_or_default();
+    let (close, walk) = (view == "close", view == "walk");
+    let mut frames = 0;
     let num = |k: &str, d: f32| {
         std::env::var(k)
             .ok()
@@ -109,7 +113,13 @@ fn main() -> EngineResult<()> {
             }
         }
         let width = n as f32 * 1.3;
-        if close {
+        if walk {
+            let (at, trios) = (frames / 10, n.div_ceil(3));
+            let x0 = -(n as f32 - 1.0) * 0.65 + 1.3 * (1 + 3 * (at % trios)) as f32;
+            let turn = if at < trios { yaw } else { yaw + 180.0 };
+            world.look_orbit(Vec3::new(x0, 1.0, 0.0), 3.4, turn, pitch);
+            frames += 1;
+        } else if close {
             let x0 = -(n as f32 - 1.0) * 0.65 + 1.3;
             world.look_orbit(Vec3::new(x0, 1.1, 0.0), 4.2, yaw + 15.0, pitch);
         } else {

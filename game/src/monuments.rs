@@ -4,6 +4,8 @@
 //! loading thread, and spawned whole, with their solids, by the streamed
 //! tile that holds their middle (like the bridges).
 
+mod shell;
+
 use crate::land::Looks;
 use engine::prelude::*;
 use engine::solids::Solid;
@@ -95,9 +97,9 @@ pub fn piece_mesh(p: &PlacedPiece) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
             run,
             steps,
         } => Architecture::stair(*width, *rise, *run, *steps, &m, seed)?,
-        Shape::Prop { .. } => {
+        Shape::Prop { .. } | Shape::Shell(_) => {
             return Err(EngineError::InvalidValue(
-                "a prop is a model, not masonry (monuments::build loads it)".into(),
+                "a prop or a shell is not cut from blocks (monuments::build makes it)".into(),
             ))
         }
     };
@@ -165,8 +167,13 @@ fn piece_place(p: &PlacedPiece) -> Place {
 }
 
 /// Build every planned monument (on the loading thread: masonry is a few
-/// thousand blocks a monument).
-pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonument>> {
+/// thousand blocks a monument). `carved`: how deep in a dungeon's air a point
+/// is, so that a shell leaves its halls and ways free.
+pub fn build(
+    plan: &MonumentPlan,
+    looks: &Looks,
+    carved: &dyn Fn(Vec3) -> f32,
+) -> EngineResult<Vec<BuiltMonument>> {
     let mut out = vec![];
     for m in &plan.monuments {
         let mut meshes = vec![];
@@ -199,6 +206,17 @@ pub fn build(plan: &MonumentPlan, looks: &Looks) -> EngineResult<Vec<BuiltMonume
                         m.place
                     )));
                 }
+            }
+            if let Shape::Shell(spec) = &p.spec.shape {
+                // Its heights are the map's own.
+                let place = Place::new(p.foot[0], 0., p.foot[2]).with_yaw_deg(p.yaw_deg);
+                let to_map = place.to_matrix();
+                let carved = |p| carved(to_map.transform_point3(p));
+                let skin = shell::build(spec, p.seed, &carved)?;
+                meshes.push((looks.finish(skin.stone, &p.spec.look)?, place));
+                meshes.push((skin.glow, place));
+                solids.extend(shell::solids(spec, &place, &carved));
+                continue;
             }
             let (mesh, local_solids) = piece_mesh(p)?;
             let mut mesh = looks.finish(mesh, &p.spec.look)?;
