@@ -12,7 +12,8 @@ Town statues use a separate [actor bake](../../../tools/statues/README.md)
 and the source actors’ asset terms. The two founders in `statues/` face local
 -Z to match the town stonework workshop. The five `imperial_*` figures (a legate,
 a consul and a matron, two of them with a broken arm; `tools/statues/valenport.json`) stand on
-Valenport's triumphal arch and its lone columns.
+Valenport's triumphal arch and its lone columns. (`braids.glb` lost two loose buckles that hung
+beside its shoulders: take them out again after a new bake.)
 
 | Folder | Files | From |
 | --- | --- | --- |

@@ -317,8 +317,10 @@ impl Casting {
         // A square plinth, a moulded base, a fluted shaft that swells a little
         // and a moulded head, held by bronze collars.
         let grey = rgb(119, 118, 116);
+        // The plinth's foot goes into the floor, which is never quite level.
+        let (sunk, head) = (h * -0.15, h * 0.09);
         self.stone
-            .add_box(p + Y * h * 0.045, Vec3::new(r * 1.6, h * 0.09, r * 1.6), grey)?;
+            .add_box(p + Y * (sunk + head) * 0.5, Vec3::new(r * 1.6, head - sunk, r * 1.6), grey)?;
         let flute = r * 0.055;
         turned(
             &mut self.stone,

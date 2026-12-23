@@ -2,6 +2,7 @@
 //! arrangement turns with the entry. Wall groups follow the actual cut rock
 //! and stay clear of crossings, creatures, lights and one another.
 use super::{bad, webs, Dress, Dressing, DungeonLooks, Lights, PropLook};
+use crate::encounters::Camp;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::{
@@ -57,7 +58,12 @@ impl DungeonLooks {
             return Recipe::delve(dir, &d.theme)?.arrange(w, d.yaw_deg);
         }
         let mut looks = Self::load(dir, w.id())?;
-        along_walls(w, &mut looks)?;
+        if !looks.dressing.clusters.is_empty() {
+            let file = dir.join("../../encounters.json");
+            let camps =
+                crate::encounters::EncountersFile::load(&file).map_err(|e| bad(e.to_string()))?;
+            along_walls(w, &mut looks, &camps.sources(w.id()))?;
+        }
         if w.id() == super::underways::ID {
             super::underways::deep::dress(w, &mut looks.dressing);
         }
@@ -167,6 +173,8 @@ impl Recipe {
 
 /// How far a group keeps from lights, fixtures and other groups, m.
 pub(super) const BERTH_M: f32 = 1.85;
+/// How far a prop keeps from where a creature stands or walks its round.
+const STAND_M: f32 = 2.2;
 /// And from the middle of a set piece.
 const SET_PIECE_M: f32 = 6.5;
 /// One group to about so much wall, and never more of them in one hall.
@@ -174,19 +182,52 @@ const WALL_EACH_M: f32 = 17.;
 const MOST_GROUPS: usize = 6;
 
 pub(super) fn lit(w: &Warren) -> Vec<([f32; 3], f32)> {
-    w.light_spots().into_iter().map(|s| (s.at, BERTH_M)).collect()
+    w.light_spots()
+        .into_iter()
+        .map(|s| (s.at, BERTH_M))
+        .collect()
+}
+
+/// Where the creatures of a camp stand, and the round its patrol walks.
+fn lived_in(camp: &Camp, occupied: &mut Vec<([f32; 3], f32)>) {
+    let at = |p: [f32; 2], y: f32| [camp.at[0] + p[0], y, camp.at[1] + p[1]];
+    if let Some(y) = camp.y {
+        occupied.extend(camp.mobs.iter().map(|m| (at(m.at, y), STAND_M)));
+    }
+    let Some((walk, floors)) = camp
+        .patrol
+        .as_ref()
+        .and_then(|p| Some((p, p.floors.as_ref()?)))
+    else {
+        return;
+    };
+    let points: Vec<_> = walk
+        .route
+        .iter()
+        .zip(floors)
+        .map(|(q, y)| Vec3::from_array(at(*q, *y)))
+        .collect();
+    for leg in points.windows(2) {
+        let steps = (leg[0].distance(leg[1]) / STAND_M).ceil().max(1.) as usize;
+        occupied.extend((0..=steps).map(|i| {
+            (
+                leg[0].lerp(leg[1], i as f32 / steps as f32).to_array(),
+                STAND_M,
+            )
+        }));
+    }
 }
 
 /// An authored dungeon's groups along the walls of its chambers: what its
 /// people stored, broke or left there. The hand-placed pieces, the set
-/// pieces, the gates and the ways through stay clear.
-fn along_walls(w: &Warren, looks: &mut DungeonLooks) -> EngineResult<()> {
+/// pieces, the gates, the ways through and whoever lives here stay clear.
+fn along_walls(w: &Warren, looks: &mut DungeonLooks, camps: &[Camp]) -> EngineResult<()> {
     let clusters = std::mem::take(&mut looks.dressing.clusters);
-    if clusters.is_empty() {
-        return Ok(());
-    }
     let file = w.file();
     let mut occupied = lit(w);
+    for camp in camps {
+        lived_in(camp, &mut occupied);
+    }
     for s in &looks.landmarks {
         occupied.push((s.stands(w)?, SET_PIECE_M));
     }
@@ -195,7 +236,11 @@ fn along_walls(w: &Warren, looks: &mut DungeonLooks) -> EngineResult<()> {
             occupied.push((w.chamber_spot(c, d.at).map_err(bad)?.0, BERTH_M));
         }
     }
-    occupied.extend(file.gates.iter().flat_map(|g| [(g.outside.at, 5.), (g.inside.at, 5.)]));
+    occupied.extend(
+        file.gates
+            .iter()
+            .flat_map(|g| [(g.outside.at, 5.), (g.inside.at, 5.)]),
+    );
     let mut rng = Rng::new(file.seed ^ 0xa10e_3a11);
     let mut index = rng.next_u64() as usize % clusters.len();
     for p in &file.pieces {
@@ -381,7 +426,8 @@ mod tests {
         })).unwrap()).unwrap();
         let game = solvane_base::repo::game();
         let themes: BTreeMap<String, Recipe> =
-            solvane_base::files::read_json(&game.join("../data/looks/dungeons/hollows.json")).unwrap();
+            solvane_base::files::read_json(&game.join("../data/looks/dungeons/hollows.json"))
+                .unwrap();
         for key in ["mine", "web", "barrow", "den"] {
             assert!(themes.contains_key(key));
         }
@@ -424,9 +470,7 @@ mod tests {
 
     #[test]
     fn groups_line_a_hall_and_leave_bare_rooms_bare() {
-        let room = |id: &str, x: f32| {
-            serde_json::json!({"id":id,"kind":"chamber","at":[x,0,0],"size":[16,9,16],"pillars":[]})
-        };
+        let room = |id: &str, x: f32| serde_json::json!({"id":id,"kind":"chamber","at":[x,0,0],"size":[16,9,16],"pillars":[]});
         let w = Warren::new(serde_json::from_value(serde_json::json!({
             "id":"a", "name":"Test", "place":"a", "seed":5,
             "site":{
@@ -444,13 +488,21 @@ mod tests {
         looks.landmarks.clear();
         looks.dressing.places.clear();
         looks.dressing.bare = vec!["fight".into()];
-        along_walls(&w, &mut looks).unwrap();
+        let camp: Camp = serde_json::from_value(serde_json::json!({
+            "id": "camp", "name": "", "at": [30., 0.], "y": 0., "mobs": [{"creature": "x", "level": 1, "at": [6., 8.]}]
+        }))
+        .unwrap();
+        along_walls(&w, &mut looks, &[camp]).unwrap();
         let d = &looks.dressing;
         assert!(d.places.len() >= 4, "{}", d.places.len());
         for p in &d.places {
             assert_eq!(p.chamber.as_deref(), Some("hall"));
             let (at, _) = w.chamber_spot("hall", p.at).unwrap();
             assert!(!in_route(&w, at), "{p:?}");
+            assert!(
+                flat::dist(at, [36., 0., 8.]) >= STAND_M,
+                "{p:?} on a creature"
+            );
         }
     }
 }

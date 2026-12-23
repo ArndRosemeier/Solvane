@@ -52,10 +52,18 @@ impl Casting {
         for i in 0..24 {
             let t = TAU * i as f32 / 24.;
             let a = X * t.sin() + Y * t.cos();
+            // The two level ones reach into the fangs that hold the rings.
+            let far = match i {
+                6 | 18 => 7.,
+                i if i % 3 == 0 => 6.,
+                _ => 5.,
+            };
+            // Four of them run on inward and hold the inner rings.
+            let near = if i % 6 == 0 { 3.25 } else { 4.4 };
             beam(
                 &mut self.bronze,
-                o + a * 4.4 * scale,
-                o + a * scale * if i % 3 == 0 { 6. } else { 5. },
+                o + a * scale * near,
+                o + a * scale * far,
                 0.24 * scale,
                 gold(),
             )?;
