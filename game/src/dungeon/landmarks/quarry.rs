@@ -370,8 +370,8 @@ fn stacks(w: &Warren, pit: &Pit, rng: &mut Rng, out: &mut Out) -> EngineResult<(
             continue;
         }
         // The way up to a gate stays open as far as one sees it.
-        let before_a_gate = |m: &Mouth| {
-            let out = Vec3::from_array(m.at) + Vec3::new(m.axis[0], 0., m.axis[1]) * 14.;
+        let before_a_gate = |m: Mouth| {
+            let out = Vec3::from_array(m.at) - Vec3::new(m.axis[0], 0., m.axis[1]) * 14.;
             flat::dist(m.at, [p[0], y, p[1]]) < 17. || flat::dist(out, [p[0], y, p[1]]) < 17.
         };
         if w.mouths().any(before_a_gate) {
@@ -437,7 +437,8 @@ fn engines(w: &Warren, pit: &Pit, rng: &mut Rng, out: &mut Out) -> EngineResult<
     let r = pit.half_m;
     let tread = pit.benches.first().map_or(0., |b| b.tread_m);
     let derricks = [
-        ([r[0] * 0.62, -r[1] * 0.55], 215.),
+        // Beside the gallery mouth, never before it.
+        ([r[0] * 0.34, -r[1] * 0.58], 215.),
         ([-r[0] * 0.55, r[1] * 0.62], 20.),
         ([-r[0] - tread * 0.55, -r[1] * 0.3], 90.),
         ([r[0] * 0.3, r[1] + tread * 1.55], 180.),

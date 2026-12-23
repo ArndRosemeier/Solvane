@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.821 (2026-12-23)
+## 0.823 (2026-12-23)
 
 Two new full dungeons: the Undercroft Cisterns and the Quarry of Ur-Korrath (#904, engine 0.502).
 
@@ -10,6 +10,40 @@ Two new full dungeons: the Undercroft Cisterns and the Quarry of Ur-Korrath (#90
 - The Quarry of Ur-Korrath is an open pit in the south, for levels 18 to 24: four benches of red stone with haul roads and cranes, pillared galleries lit by shafts from the steppe, and at the bottom the Grey Court, where the last work gang stands turned to stone.
 - Both have their own stone, their own rooms, their own bosses with loot of their own, nine quests, and histories Tivik can tell.
 - New for every dungeon: open pits, daylight that shows in the dust under a hole in the roof, cold blue flames, boats that float, and water with a look of its own.
+
+## 0.822 (2026-12-23)
+
+The Vault of the Pale Conclave is a whole dungeon now (levels 42 to 52, #387).
+
+- The drowned academy has twelve rooms of its own: a seawall with a gate of standing water, the round index hall, the long nave of broken mirrors, the flooded stacks, the scriptorium, the conservatory with lightning between its pylons, the glass gallery along the meridian, and the astrolabe dome. Behind the panes lies the sea, with shoals and something very large.
+- 20 groups of creatures stand on the new floors. Six rare hunts, from level 44 to 51, each carry an item of their own.
+- Eight caches and three clues lie on the way. A winch near the bottom opens a barred way straight back up to the entrance hall.
+- The stones are marble, silver and old oak that no other dungeon uses. Floors are wet where the sea seeps in, and the library's pages lie where the water dropped them.
+
+## 0.821 (2026-12-23)
+
+A new player's first minutes, played through and smoothed (#902).
+
+- **Creation:** a die beside the name field rolls a name that fits the people. "Surprise me" rolls
+  one too when the field is empty, and names start with a capital by themselves.
+- **Ability tour:** every page has "Start playing" beside "Next", and the world behind the page is
+  darker.
+- **First talk:** people list the jobs you can take now or within three levels and count the rest.
+  After "Take it" the page says where to go, and "On my way" closes it. Rissa names each of her
+  services once.
+- **First fight:** Boro offers Teeth of the Comb from level 1, so the first crab is about one minute
+  away instead of two and a half.
+- **First reward:** the pieces on offer show their picture, their rarity and what they do. After
+  the hand-in "Wear it now" puts the new piece on.
+- **Hint cards** stand under the quest list and no longer cover the person they speak of. The key
+  in "F Talk to ..." is drawn as a key.
+- **Town guards** at peace with you wear the townsfolk's name colour. Their names turn red when they
+  turn on you.
+- **First defeat:** below the level where graves begin, the window says that you keep your coin and
+  experience.
+- Long lines in the message log no longer run over the next one, and the limit that stopped 0.816
+  on the way into the world is eight times higher (Engine 0.503).
+- `SOLVANE_DEMO=newcomer` plays these minutes and takes a picture of each moment.
 
 ## 0.820 (2026-12-23)
 

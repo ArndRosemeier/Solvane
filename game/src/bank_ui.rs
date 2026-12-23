@@ -63,13 +63,7 @@ impl TradeUi {
     /// The hint over a banker in reach while the window is shut.
     pub fn bank_hint(&self, frame: &Frame, name: &str) {
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
-        let size = ui.size();
-        ui.label(
-            pos2(size.x * 0.5, size.y - 190.0),
-            Align2::CENTER_CENTER,
-            &format!("{}  Open your vault with {name}", self.key),
-            "tip",
-        );
+        crate::key_caps::prompt(&ui, &self.key, &format!("Open your vault with {name}"));
     }
 
     /// Draws the open bank window from `v`; returns the moves asked for.
@@ -88,10 +82,10 @@ impl TradeUi {
         };
         // Icons first: the skin borrows the UI for the rest of the frame.
         let chest_icons: Vec<Option<String>> = (chest.iter())
-            .map(|c| c.card.as_ref().and_then(|c| self.icon(&c.icon)))
+            .map(|c| c.card.as_ref().and_then(|c| self.icons.of(&c.icon)))
             .collect();
         let bag_icons: Vec<Option<String>> = (v.cells.iter())
-            .map(|c| c.card.as_ref().and_then(|c| self.icon(&c.icon)))
+            .map(|c| c.card.as_ref().and_then(|c| self.icons.of(&c.icon)))
             .collect();
         let own = format!("img/portraits/services/{}.webp", v.banker);
         let portrait = if self.dir.join(&own).is_file() {

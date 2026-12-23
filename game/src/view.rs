@@ -466,7 +466,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             unit: t,
             name: u.sheet().name.clone(),
             level: u.sheet().level,
-            con: crate::bodies::Con::between(host.rules(), p.kit.level, u.sheet().level),
+            con: crate::bodies::Con::seen(host, who, p.kit.level, t),
             look: host.mob(t).map_or(engine::prelude::NameLook::PLAIN, |m| {
                 crate::bodies::rank_look(host.rules(), m.rank)
             }),

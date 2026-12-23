@@ -678,29 +678,6 @@
     ]
    },
    {
-    "from": "great_cistern",
-    "to": "silt_trap",
-    "via": [],
-    "bore": [
-     6,
-     6
-    ]
-   },
-   {
-    "from": "keepers_cell",
-    "to": "old_baths",
-    "via": [
-     [
-      -2462,
-      -366
-     ]
-    ],
-    "bore": [
-     5,
-     5.5
-    ]
-   },
-   {
     "from": "first_ossuary",
     "to": "wardens_rest",
     "via": [],
@@ -829,7 +806,7 @@
     "kind": "tunnel",
     "points": [
      [
-      -2499,
+      -2507,
       -34,
       -361
      ],
@@ -851,6 +828,62 @@
     ],
     "width_m": 6,
     "height_m": 6
+   },
+   {
+    "id": "silt_door",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2439,
+      -24,
+      -425
+     ],
+     [
+      -2432,
+      -24,
+      -425
+     ],
+     [
+      -2400,
+      -24,
+      -428
+     ]
+    ],
+    "width_m": 6,
+    "height_m": 6
+   },
+   {
+    "id": "bath_steps",
+    "kind": "tunnel",
+    "points": [
+     [
+      -2452,
+      -24,
+      -384
+     ],
+     [
+      -2455.7,
+      -24,
+      -377.4
+     ],
+     [
+      -2462,
+      -27.6,
+      -366
+     ],
+     [
+      -2485.2,
+      -34,
+      -362.9
+     ],
+     [
+      -2491,
+      -34,
+      -362.1
+     ]
+    ],
+    "width_m": 5,
+    "height_m": 5.5
    },
    {
     "id": "bakehouse_door",
@@ -1240,10 +1273,10 @@
     "great_cistern",
     "keepers_cell",
     "silt_trap",
-    "great_cistern_to_silt_trap",
+    "silt_door",
     "silt_walk",
     "keepers_door",
-    "keepers_cell_to_old_baths"
+    "bath_steps"
    ]
   },
   {

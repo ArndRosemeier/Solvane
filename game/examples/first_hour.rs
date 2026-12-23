@@ -339,6 +339,15 @@ impl Route {
             }
         }
     }
+    /// The class rotation holds a caster's spells back while it could run from a slowed foe. A
+    /// newcomer with a crab at their feet presses what is lit.
+    fn any_strike(&self, me: UnitId, foe_m: f32) -> Option<String> {
+        (foe_m < 5.).then(|| {
+            self.h.fight().ability_states(me)
+                .find(|(a, s)| s.usable && a.target == solvane_rules::data::TargetKind::Enemy && a.effects.damage.is_some())
+                .map(|(a, _)| a.id.clone())
+        })?
+    }
     fn fight(&mut self, u: UnitId) -> Result<(), String> {
         let me = self.h.player(ME).unwrap().unit;
         self.act(Intent::Target(Some(u as u32)));
@@ -373,7 +382,8 @@ impl Route {
             let pos = mob.feet;
             let unit = self.h.fight().unit(me);
             if !unit.casting() {
-                let skill = self.h.fight().suggested_ability(me).map(str::to_owned);
+                let skill = (self.h.fight().suggested_ability(me).map(str::to_owned))
+                    .or_else(|| self.any_strike(me, dist(self.feet(), pos)));
                 if unit.sheet().ranged_weapon {
                     let here = self.feet();
                     let home = mob.home;
@@ -628,6 +638,10 @@ impl Route {
                 StepKind::Talk => {
                     self.talk(s.to.as_ref().unwrap(), s.keyword.as_deref())?;
                     talks += 1;
+                    // Boro offers the crabs below his smithy there and then.
+                    if id == "one_badge_two_owners" {
+                        self.quest("teeth_of_the_comb")?;
+                    }
                 }
                 StepKind::Discover => {
                     let fixture = s
@@ -666,7 +680,7 @@ impl Route {
             let result = self
                 .pilot_break(self.log.quests.len() >= line.len())
                 .and_then(|_| {
-                    if let Some(id) = line.get(self.log.quests.len()) {
+                    if let Some(id) = line.iter().find(|id| !self.log.quests.iter().any(|q| q == *id)) {
                         self.quest(id)
                     } else {
                         self.hunt(&[])

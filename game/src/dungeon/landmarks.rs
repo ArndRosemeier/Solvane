@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
 mod clock;
+pub(super) mod conclave;
 mod dock;
 mod forms;
 mod foundry;
@@ -128,6 +129,15 @@ impl Setting {
 type Batch = Vec<(PreparedMesh, Vec<Place>)>;
 type Stops = Vec<(Place, Vec3)>;
 
+/// A surface drawn by a moving material of its own.
+pub(super) struct Live {
+    pub mesh: PreparedMesh,
+    pub at: Place,
+    /// Surfaces of one name share the first one's material.
+    pub name: &'static str,
+    pub material: CustomMaterial,
+}
+
 /// Portals belong to a place, independently of the bridges inside it.
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -141,6 +151,8 @@ pub enum EntranceStyle {
     Quarry,
     /// Under a living town, by ladders ([`undercroft`]).
     Undercroft,
+    /// The drowned academy builds its own water gate.
+    Drowned,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -177,7 +189,10 @@ pub(super) fn prepare(
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
         let form = match looks.entrance_style {
-            EntranceStyle::Serpent | EntranceStyle::Quarry | EntranceStyle::Undercroft => continue,
+            EntranceStyle::Serpent
+            | EntranceStyle::Drowned
+            | EntranceStyle::Quarry
+            | EntranceStyle::Undercroft => continue,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
             EntranceStyle::Processional if i == 0 => Form::Sunrise,

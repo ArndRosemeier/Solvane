@@ -126,11 +126,11 @@ impl TradeUi {
             return out;
         }
         let mine_icons: Vec<Option<String>> =
-            v.mine.things.iter().map(|c| self.icon(&c.icon)).collect();
+            v.mine.things.iter().map(|c| self.icons.of(&c.icon)).collect();
         let theirs_icons: Vec<Option<String>> =
-            v.theirs.things.iter().map(|c| self.icon(&c.icon)).collect();
+            v.theirs.things.iter().map(|c| self.icons.of(&c.icon)).collect();
         let cell_icons: Vec<Option<String>> = (v.cells.iter())
-            .map(|c| c.card.as_ref().and_then(|c| self.icon(&c.icon)))
+            .map(|c| c.card.as_ref().and_then(|c| self.icons.of(&c.icon)))
             .collect();
         let portrait = match &v.people {
             Some(p) => format!("img/portraits/people/{p}.webp"),
