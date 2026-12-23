@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.832 (2026-12-23)
+
+The game starts again (it stopped while loading since 0.829).
+
+- The new dungeon stones and the new town paving together needed 136 ground textures, and Engine allowed 128.
+  Engine 0.509 holds 224, so the dungeons still to come have room for stone of their own.
+- A fast test lays the stone of every dungeon at once, as the game does, and fails when there is too much.
+
 ## 0.831 (2026-12-23)
 
 Three rough edges of a new player's first minutes (#902).
