@@ -1186,15 +1186,14 @@ impl Palette {
         paint: &crate::data::Paint,
         dungeons: &[Arc<crate::dungeon::Warren>],
     ) -> Result<Self, AreaError> {
-        for w in dungeons {
-            let Some(name) = &w.file().lining else {
-                continue;
-            };
+        let places = dungeons
+            .iter()
+            .flat_map(|w| w.linings().into_iter().map(move |l| (w.id(), l)));
+        for (id, (name, min, max)) in places {
             let finish = paint.linings.get(name).ok_or_else(|| {
-                AreaError(format!("{}: unknown dungeon lining '{name}'", w.id()))
+                AreaError(format!("{id}: unknown dungeon lining '{name}'"))
             })?;
             let [walls, floors] = self.cave_layers(&finish.walls, &finish.floors)?;
-            let (min, max) = w.bounds();
             self.linings.push(DungeonLining {
                 min,
                 max,
