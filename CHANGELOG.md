@@ -2,6 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.827 (2026-12-23)
+
+Visual sweep: clothes on moving bodies (Engine 0.506).
+
+- A belt lies over the clothes under it. It had sunk into thick tunics.
+- Trousers hardly come through the tunics of bandits, guards and orcs in their fighting stance any more, and one no longer sees through the arm at the arm holes of bare-armed orcs.
+- Long hair falls down the back over a shoulder cape instead of through it.
+- Mobs with a shoulder cape wear no big shoulder plates and mobs in robes no bracers, the new ones of the Quarry of Ur-Korrath included. These pieces went through each other.
+- No small square shadow lies beside each boot any more.
+- Every humanoid mob has a limit of its own for how much its clothes may come through each other, counted in the clips it really moves in (`game/mob-clipping-baseline.json`, a slow check on request). The players' limits are lower, but for two that went up by a single point.
+
+What Engine 0.497 brought, told late:
+
+- The willows of the marsh have rounded crowns that part into tresses, with shade between them. They had stood there as flat green curtains.
+- The swamp cypresses of the sunken village hang full of moss. It had come apart into tufts that floated round the crowns.
+- Flower pots before a house stand on the ground on a slope. In Sylvaris some hung on the wall.
+- The look sweep no longer takes a waterfall's own see-through layers for flicker.
+
 ## 0.826 (2026-12-23)
 
 Two new dungeons on the Sundered Coast (#905).
