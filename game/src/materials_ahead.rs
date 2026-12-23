@@ -20,6 +20,7 @@ pub fn check() -> EngineResult<()> {
         crate::dungeon::reverse_current(),
         crate::dungeon::burning(),
         crate::dungeon::drowned_conclave(),
+        crate::dungeon::beating_briar(),
     ] {
         material.check()?;
     }
