@@ -35,6 +35,7 @@ pub(super) fn cells(room: &mut Room) -> EngineResult<()> {
     post(room)?;
     room.rubble(v(5.5, 0., -5.), 20, 2.4, true)?;
     room.strewn(v(0., 0., 0.), 160, 10., [0.34, 0.02], rgb(146, 124, 76))?;
+    room.strewn(Vec3::ZERO, 260, 10.5, [0.11, 0.06], dead_leaf())?;
     for a in [0.4, 2.2, 3.7, 5.3] {
         cellars::hanging(room, round(a) * 7. + Y * 9., 6)?;
     }

@@ -42,6 +42,7 @@ pub(super) fn boat_cellar(room: &mut Room) -> EngineResult<()> {
         cellars::hanging(room, v(-6., 6., z), 6)?;
         cellars::hanging(room, v(5., 6., z + 2.), 5)?;
     }
+    room.strewn(v(-6., 0., 0.), 300, 13., [0.11, 0.06], dead_leaf())?;
     room.rubble(v(-9., 0., -12.), 18, 2.2, true)?;
     for z in [-9.6, 0., 9.6] {
         room.lantern(v(-4.6, 3.9, z), 4.6, 14.)?;
@@ -163,10 +164,10 @@ fn barge(room: &mut Room, p: Vec3, along: Vec3, long: f32, list: f32) -> EngineR
             add_turned_box(&mut room.m.enamel, (a + b) * 0.5 - up * 0.02, [side, up, along], v(a.distance(b) * 0.5, 0.03, half * 0.045), c)?;
         }
     }
-    let hump = |x: f32, z: f32| 0.68 + 0.5 * (1. - x.powi(4)) * (1. - (z * 1.05).powi(6)) + 0.06 * (x * 5. + z * 9.).sin();
+    let hump = |x: f32, z: f32| 0.75 + 0.45 * (1. - x.powi(4)) * (1. - (z * 1.05).powi(6)) + 0.06 * (x * 5. + z * 9.).sin();
     let spot = |i: usize, j: usize| {
         let (x, z) = (i as f32 / 5. - 1., j as f32 / 5. - 1.);
-        p + along * (z * half * 0.42 + half * 0.05) + side * (x * 1.12) + up * hump(x, z)
+        p + along * (z * half * 0.42 + half * 0.05) + side * (x * 1.36) + up * hump(x, z)
     };
     for i in 0..10 {
         for j in 0..10 {

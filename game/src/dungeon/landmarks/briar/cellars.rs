@@ -33,7 +33,8 @@ pub(super) fn wine_cellar(room: &mut Room) -> EngineResult<()> {
     let z = 13.;
     room.beam_of_light(v(0., 9., z), v(-0.7, 0.05, z - 0.9), [2.5, 3.6], daylight(), 1.)?;
     room.m.lamps.push((v(0., 5.6, z), daylight(), 16., 11.));
-    room.strewn(v(-0.6, 0., z - 0.8), 90, 3.2, [0.1, 0.05], rgb(98, 74, 44))?;
+    room.strewn(v(-0.6, 0., z - 0.8), 260, 4.4, [0.11, 0.06], dead_leaf())?;
+    room.strewn(v(0., 0., -4.), 260, 13., [0.1, 0.05], dimmed(dead_leaf(), 0.8))?;
     room.rubble(v(0.8, 0., z + 0.6), 26, 3., true)?;
     room.rubble(v(3.6, 0., -14.), 22, 2., true)?;
     room.rubble(v(-3.4, 0., -1.5), 16, 1.6, true)?;
@@ -143,6 +144,8 @@ pub(super) fn bottle_store(room: &mut Room) -> EngineResult<()> {
             }
         }
     }
+    room.lantern(v(1.2, 3.6, -0.4), 3.4, 11.)?;
+    room.strewn(Vec3::ZERO, 70, 4.5, [0.1, 0.05], dimmed(dead_leaf(), 0.8))?;
     // The butler's desk: the tally of what went out by water.
     let p = v(-3.2, 0., 3.3);
     let top = 0.86;

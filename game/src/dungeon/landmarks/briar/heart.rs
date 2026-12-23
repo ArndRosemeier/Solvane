@@ -40,7 +40,7 @@ pub(super) fn heart(room: &mut Room) -> EngineResult<()> {
     for (p, power, reach) in [(TAP + v(0., HEART_Y, -3.2), 26., 20.), (TAP + v(3.4, 1.6, 0.6), 7., 11.), (TAP + v(-3.4, 1.6, 0.6), 7., 11.)] {
         room.m.lamps.push((p, heart_red(), power, reach));
     }
-    room.strewn(TAP - Z * 1.5, 900, 11.5, [0.17, 0.13], rgb(170, 30, 50))?;
+    room.strewn(TAP - Z * 1.5, 1300, 11.5, [0.2, 0.15], rgb(190, 34, 56))?;
     room.strewn(v(0., 0., -4.), 420, 17., [0.17, 0.13], rgb(150, 28, 46))?;
     // A warm wash along the wall, so its graves can be read.
     for i in 0..4 {

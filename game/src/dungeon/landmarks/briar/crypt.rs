@@ -69,8 +69,8 @@ pub(super) fn crypt(room: &mut Room) -> EngineResult<()> {
     room.candles(own + v(-1.3, 0.05, 1.2), 7, true)?;
     room.m.lamps.push((v(0., 7.5, -9.), daylight(), 9., 14.));
     room.beam_of_light(v(0.4, 11.4, -11.), v(0., 0.5, -10.), [1.2, 3.], daylight(), 0.65)?;
-    room.strewn(v(0., 0., -9.), 120, 5., [0.09, 0.07], white())?;
-    room.strewn(Vec3::ZERO, 160, 14., [0.12, 0.05], rgb(88, 70, 50))?;
+    room.strewn(v(0., 0., -9.), 260, 6., [0.1, 0.08], white())?;
+    room.strewn(Vec3::ZERO, 420, 14., [0.12, 0.06], dimmed(dead_leaf(), 0.85))?;
     room.rubble(v(5., 0., -5.), 16, 2.2, false)?;
     room.ledgers(-Z * 7.4, Z, 8, 1)?;
     for k in BOTH {

@@ -37,7 +37,7 @@ pub(super) fn root_cellar(room: &mut Room) -> EngineResult<()> {
     for p in [v(4.4, 3.2, 1.4), v(-5., 3., 2.6)] {
         room.lantern(p, 3.6, 11.)?;
     }
-    room.strewn(Vec3::ZERO, 140, 8., [0.12, 0.05], rgb(94, 66, 44))?;
+    room.strewn(Vec3::ZERO, 340, 8.5, [0.12, 0.06], dead_leaf())?;
     room.rubble(v(3., 0., 3.4), 34, 5., true)
 }
 
@@ -96,7 +96,7 @@ pub(super) fn well_house(room: &mut Room) -> EngineResult<()> {
     }
     room.beam_of_light(v(0., 9.1, 0.), v(0.5, 0.1, -0.6), [2.6, 3.4], daylight(), 0.9)?;
     room.m.lamps.push((v(0., 6.4, 0.), daylight(), 6., 11.));
-    room.strewn(Vec3::ZERO, 120, 4.2, [0.12, 0.06], rgb(104, 80, 46))?;
+    room.strewn(Vec3::ZERO, 240, 4.6, [0.12, 0.06], dead_leaf())?;
     room.rubble(v(-2.6, 0., -2.4), 16, 1.6, false)?;
     // The bucket and its rope, cut when the well was closed.
     let p = v(-2.7, 0., 1.5);

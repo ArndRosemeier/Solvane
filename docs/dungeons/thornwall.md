@@ -44,11 +44,9 @@ The underground is a warren of its own, `data/dungeons/thornwall_undercroft.json
 - **Art** is in `game/src/dungeon/landmarks/briar/`, one file per room. `Room::arch` lays single stones along the rock as it was carved, `Room::recess` builds the cells, tomb niches and bays, `Room::briar` grows a stem with thorns and, where it lives, a thread of red light that beats after the heart (`briar.wgsl`).
 - **Camps** are in `data/encounters.json` under `maps.thornwall_undercroft`, one or two creatures each. Lady Maribel waits before the heart, the Gardener stands in the orangery (`thornwall_orangery`, in the estate's camps).
 - **Quests** come from Hester Fenn at Wayfarer's Rest: *Tam, Who Is Nine*, *Out of Season* and *Nobody Cut the Year*.
+- **The servants' range** on the upper terrace is burnt out but furnished (`game/src/dungeon/thornwall/stone/range.rs`): the hall with the table laid for the last dinner, its hearth and the house bells, and the room where the servants slept.
+- **Stairs must end on their room's own floor.** A passage that is still climbing where it meets a room leaves a ledge there. `DUNGEON=thornwall_undercroft` with the slow `walk_authored_wings` finds it.
 - Concepts and paint-overs: [calibration/thornwall/undercroft](../../calibration/thornwall/undercroft/README.md).
-
-## Still to build
-
-- The interior of the roofless servants' range.
 
 ## How to shoot it
 

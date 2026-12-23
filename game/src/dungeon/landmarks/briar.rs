@@ -41,8 +41,13 @@ fn candle() -> Color {
     rgb(255, 176, 92)
 }
 /// Daylight that has come a long way down.
+/// What the wind and the briar brought in.
+fn dead_leaf() -> Color {
+    rgb(112, 74, 40)
+}
+
 fn daylight() -> Color {
-    rgb(176, 206, 232)
+    rgb(158, 198, 236)
 }
 
 /// The looks of the one moving shader, as `params[0].x` of the material.
