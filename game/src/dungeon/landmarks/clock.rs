@@ -18,110 +18,116 @@ impl Casting {
                 )?;
             }
         }
-        let point = |i: usize, j: usize| {
-            let u = i as f32 / 8. - 0.5;
-            let v = j as f32 / 6.;
+        // Wool in soft folds. `u` runs across (-0.5 to 0.5), `v` down (0 to 1).
+        let point = |u: f32, v: f32| {
             top + s
                 * (x * u * 1.52 - Y * v * (2.5 + 0.9 * u.abs())
                     + z * (0.14 * (u * 16. + v * 1.6).cos() + 0.18 * v))
         };
-        for j in 0..6 {
-            for i in 0..8 {
-                let col = if i == 0 || i == 7 { gold() } else { c };
-                sheet(
-                    &mut self.enamel,
-                    [
-                        point(i, j),
-                        point(i + 1, j),
-                        point(i + 1, j + 1),
-                        point(i, j + 1),
-                    ],
-                    col,
-                )?;
-            }
-        }
-        // Stitch both folds and the forked hem onto the same cloth grid.
-        let needle = |i, j| point(i, j) + z * (s * 0.012);
-        for i in [1, 7] {
+        self.wool(&point, z, c)?;
+        // Cords on both folds and along the forked hem, and the tassels.
+        let cord = |u: f32, v: f32| point(u, v) + z * (s * 0.018);
+        for u in [-0.375, 0.375] {
             for j in 0..6 {
-                beam(
-                    &mut self.bronze,
-                    needle(i, j),
-                    needle(i, j + 1),
-                    0.023 * s,
-                    gold(),
-                )?;
+                let [a, b] = [j, j + 1].map(|j| cord(u, j as f32 / 6.));
+                beam(&mut self.bronze, a, b, 0.026 * s, gold())?;
                 if j > 0 {
-                    jewel(&mut self.bronze, needle(i, j), 0.058 * s, gold())?;
+                    boss(&mut self.bronze, a, 0.045 * s, gold())?;
                 }
             }
         }
-        for i in 0..8 {
-            beam(
-                &mut self.bronze,
-                needle(i, 6),
-                needle(i + 1, 6),
-                s * 0.045,
-                gold(),
-            )?;
-            let a = needle(i, 6).lerp(needle(i + 1, 6), 0.5);
-            beam(&mut self.bronze, a, a - Y * s * 0.13, s * 0.027, gold())?;
-        }
-        // The sun is sewn on: every stitch of it follows the folds.
-        let sewn = |turn: f32, r: f32| {
-            let (across, up) = (turn.sin() * r, turn.cos() * r - 1.14);
-            let u = across / 1.52;
-            let v = -up / (2.5 + 0.9 * u.abs());
-            let (i, j) = ((u + 0.5) * 8., v * 6.);
-            let (a, b) = (i as usize, j as usize);
-            let row = |j| needle(a, j).lerp(needle(a + 1, j), i.fract());
-            row(b).lerp(row(b + 1), j.fract())
-        };
         for i in 0..24 {
-            let [t, next] = [i, i + 1].map(|i| TAU * i as f32 / 24.);
-            beam(
-                &mut self.bronze,
-                sewn(t, 0.32),
-                sewn(next, 0.32),
-                s * 0.045,
-                gold(),
-            )?;
+            let [a, b] = [i, i + 1].map(|i| cord(i as f32 / 24. - 0.5, 1.));
+            beam(&mut self.bronze, a, b, s * 0.04, gold())?;
             if i % 2 == 0 {
-                beam(
-                    &mut self.bronze,
-                    sewn(t, 0.32),
-                    sewn(t, 0.49),
-                    s * 0.04,
-                    gold(),
-                )?;
+                let a = a.lerp(b, 0.5);
+                beam(&mut self.bronze, a, a - Y * s * 0.15, s * 0.035, gold())?;
+            }
+        }
+        // A sun sewn on each face: every stitch of it follows the folds, a
+        // little proud of the wool so that no fold swallows it.
+        for face in BOTH {
+            let sewn = |turn: f32, r: f32| {
+                let (across, up) = (turn.sin() * r, turn.cos() * r - 1.14);
+                let u = across / 1.52;
+                point(u, -up / (2.5 + 0.9 * u.abs())) + z * (face * s * 0.034)
+            };
+            for i in 0..32 {
+                let [t, next] = [i, i + 1].map(|i| TAU * i as f32 / 32.);
+                beam(&mut self.bronze, sewn(t, 0.32), sewn(next, 0.32), s * 0.04, gold())?;
+                if i % 4 == 0 {
+                    let far = if i % 8 == 0 { 0.56 } else { 0.47 };
+                    for j in 0..3 {
+                        let [a, b] = [j, j + 1].map(|j| 0.32 + (far - 0.32) * j as f32 / 3.);
+                        beam(&mut self.bronze, sewn(t, a), sewn(t, b), s * 0.036, gold())?;
+                    }
+                }
             }
         }
         Ok(())
     }
 
+    /// The cloth of a banner over `point`, seen from both sides, its borders
+    /// in a second colour and darker towards the hem, where the smoke of the
+    /// hall and many hands have been.
+    fn wool(&mut self, point: &dyn Fn(f32, f32) -> Vec3, face: Vec3, c: Color) -> EngineResult<()> {
+        const ACROSS: usize = 32;
+        const DOWN: usize = 10;
+        let lay = |i: usize, j: usize| (i as f32 / ACROSS as f32 - 0.5, j as f32 / DOWN as f32);
+        #[cfg(test)]
+        crate::flicker::note(&[point(-0.5, 0.), point(0.5, 0.), point(-0.5, 1.), point(0.5, 1.)], 0.2);
+        for side in BOTH {
+            let mut ids = Vec::with_capacity((ACROSS + 1) * (DOWN + 1));
+            for j in 0..=DOWN {
+                for i in 0..=ACROSS {
+                    let (u, v) = lay(i, j);
+                    let e = 0.01;
+                    let across = point(u + e, v) - point(u - e, v);
+                    let down = point(u, v + e) - point(u, v - e);
+                    let n = across.cross(down).normalize();
+                    let n = if n.dot(face) * side < 0. { -n } else { n };
+                    let base = if (4..=ACROSS - 4).contains(&i) { c } else { gold() };
+                    let worn = 1. - 0.45 * v * v;
+                    let id = self.cloth.add_point(point(u, v))?;
+                    self.cloth.set_point_color(id, forms::dimmed(base, worn))?;
+                    self.cloth.set_point_normal(id, n)?;
+                    ids.push(id);
+                }
+            }
+            // Which way round faces `face`.
+            let flip = {
+                let (a, b, d) = (point(0., 0.4), point(0.03, 0.4), point(0., 0.5));
+                (b - a).cross(d - a).dot(face) * side < 0.
+            };
+            for j in 0..DOWN {
+                for i in 0..ACROSS {
+                    let a = j * (ACROSS + 1) + i;
+                    let [a, b, c, d] = [a, a + 1, a + ACROSS + 2, a + ACROSS + 1].map(|k| ids[k]);
+                    if flip {
+                        self.cloth.add_quad(a, d, c, b)?;
+                    } else {
+                        self.cloth.add_quad(a, b, c, d)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Five cut shards out of one foot, the middle one the tallest.
     pub(super) fn crystal(&mut self, foot: Vec3, s: f32, col: Color) -> EngineResult<()> {
-        for i in -1..=1 {
-            let k = i as f32;
-            let a = foot + X * s * k * 0.31;
-            let b = a + (X * k * 0.34 + Y * (1.9 - 0.8 * k.abs())) * s;
-            rib(
-                &mut self.enamel,
-                [
-                    (a - Y * 0.1, 0.32 * s),
-                    (b, 0.14 * s),
-                    (b + Y * s * 0.35, 0.012),
-                ],
-                teal(),
-            )?;
-            rib(
-                &mut self.light,
-                [
-                    (a + Z * 0.25 * s, 0.095 * s),
-                    (b + Z * 0.14 * s, 0.046 * s),
-                    (b + Y * 0.31 * s, 0.01),
-                ],
-                col,
-            )?;
+        for (lean, out, tall, thick) in [
+            (0.04, 0.05, 2.25, 0.3),
+            (-0.5, 0.33, 1.3, 0.2),
+            (0.55, 0.36, 1.45, 0.22),
+            (0.2, -0.3, 0.95, 0.17),
+            (-0.3, -0.34, 0.75, 0.15),
+        ] {
+            // The small ones lean away before and behind as well.
+            let z = if tall < 1. { out * 1.1 } else { -0.12 * lean };
+            let a = foot + (X * lean * 0.62 + Z * z) * s;
+            let b = a + (X * lean * 0.8 + Y * tall + Z * z * 0.9) * s;
+            shard(&mut self.light, a - Y * 0.1 * s, b, thick * s, col)?;
         }
         Ok(())
     }
@@ -226,7 +232,7 @@ impl Casting {
         let p = Y * 6.4 - Z * 4.;
         hoop(&mut self.light, p, X, Y, 1.16, 0.075, warm())?;
         beam(&mut self.bronze, p - Y * 1.16, p + Y * 1.16, 0.09, iron())?;
-        jewel(&mut self.bronze, p, 0.73, iron())
+        boss(&mut self.bronze, p, 0.73, iron())
     }
 
     fn corona(&mut self, o: Vec3, s: f32) -> EngineResult<()> {
@@ -342,7 +348,7 @@ impl Casting {
             let t = 1.2 + 2.3 * i as f32;
             let p = hub + (X * t.cos() + v * t.sin()) * r;
             beam(&mut self.bronze, hub, p, 0.12 * s, gold())?;
-            jewel(&mut self.bronze, p, 0.78 * s, gold())?;
+            boss(&mut self.bronze, p, 0.78 * s, gold())?;
             hoop(&mut self.light, p, X, v, 1.01 * s, 0.05 * s, warm())?;
         }
         rib(

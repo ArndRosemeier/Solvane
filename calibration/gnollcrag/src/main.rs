@@ -48,7 +48,8 @@ fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let id = setting("WARREN_ID").unwrap_or_else(|| ID.into());
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
-    let warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons"))
+    let land = solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?;
+    let warrens: Vec<Arc<Warren>> = Warren::for_continent(&data, &land)
         .map_err(bad)?
         .into_iter()
         .map(Arc::new)
@@ -58,11 +59,8 @@ fn main() -> EngineResult<()> {
         .find(|w| w.id() == id)
         .cloned()
         .ok_or_else(|| bad(format!("unknown warren {id}")))?;
-    let c = Arc::new(
-        solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?
-            .with_dungeons(warrens),
-    );
-    let looks = DungeonLooks::load(&data.join("looks/dungeons"), &id)?;
+    let c = Arc::new(land.with_dungeons(warrens));
+    let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), &warren)?;
     let props = DungeonProps::load(&looks, &root().join("../../game/assets/props"))?;
     let all: Vec<(String, (Vec3, Vec3))> = looks
         .views
@@ -74,8 +72,20 @@ fn main() -> EngineResult<()> {
             )
         })
         .collect();
-    // GNOLL_EYE and GNOLL_LOOK ("x,y,z" each) add a view of their own, "here".
     let mut all = all;
+    // A made dungeon (a hollow, a delve) has no cameras of its own: one
+    // stands in each room, off to a side and looking across it.
+    if all.is_empty() {
+        for p in &warren.file().pieces {
+            let eye = warren.chamber_spot(&p.id, [0.55, 0.45]);
+            let across = warren.chamber_spot(&p.id, [-0.5, -0.4]);
+            if let (Ok((eye, _)), Ok((look, _))) = (eye, across) {
+                let up = |[x, y, z]: [f32; 3], h: f32| Vec3::new(x, y + h, z);
+                all.push((p.id.clone(), (up(eye, 1.7), up(look, 1.1))));
+            }
+        }
+    }
+    // GNOLL_EYE and GNOLL_LOOK ("x,y,z" each) add a view of their own, "here".
     if let (Some(eye), Some(look)) = (setting("GNOLL_EYE"), setting("GNOLL_LOOK")) {
         let v = |s: &str| -> EngineResult<Vec3> {
             let n: Vec<f32> = s
@@ -217,6 +227,7 @@ fn main() -> EngineResult<()> {
                 // time (a software renderer is slow), and say how long it took.
                 let eye_adaptation = EyeAdaptation::default();
                 let underground = c.height(eye.x, eye.z) - eye.y > 6.;
+                world.set_under_land_light(underground.then(|| looks.gloom.light()))?;
                 world.set_eye_adaptation(Some(if underground {
                     let eye = eye_adaptation.range(1.0, looks.eye_brighter_stops)?;
                     eye.compensation(eye.compensation_stops() + looks.eye_compensation_stops)?

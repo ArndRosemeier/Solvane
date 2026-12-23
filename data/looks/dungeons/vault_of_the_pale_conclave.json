@@ -11,11 +11,20 @@
     {"chamber": "meridian", "form": "mirrors", "yaw_deg": 0},
     {"chamber": "astrolabe", "form": "eclipse", "yaw_deg": 0}
   ],
+  "gloom": {"fill": [175, 202, 208], "strength": 0.047, "mist": [122, 155, 162], "mist_strength": 0.026, "mist_per_m": 0.014},
   "dressing": {
-    "props": {"torch": {"file": "gnoll/torch.glb", "scale": 1.15}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]}, "concord_column_base": {"solid": [0.45, 1.35, 0.45]}},
+    "props": {"torch": {"file": "lights/prop_light_drowned_orb_lamp.glb", "scale": 1.05, "glow_m": 2.1, "solid": [0.3, 1.2, 0.3]}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "lights/prop_light_astrolabe_bowl.glb", "scale": 0.95, "fire": {"at": [0, 1.12, -0.04], "bowl_m": 0.33}, "solid": [0.45, 0.6, 0.45]}, "concord_column_base": {"solid": [0.45, 1.35, 0.45]}, "consul": {"file": "statues/imperial_consul.glb", "solid": [0.75, 2.8, 0.75], "finish": ["marble_face", 2.4]}, "fallen_column_drum": {"solid": [0.55, 0.55, 0.85]}, "broken_capital": {"solid": [0.42, 0.38, 0.36]}, "matron": {"file": "statues/imperial_matron.glb", "solid": [0.7, 2.8, 0.65], "finish": ["marble_face", 2.4]}, "broken_legate": {"file": "statues/imperial_legate_broken.glb", "solid": [0.85, 2.8, 0.7], "finish": ["marble_face", 2.4]}, "legate": {"file": "statues/imperial_legate.glb", "solid": [0.85, 2.8, 0.85], "finish": ["marble_face", 2.4]}},
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 95,
+    "clusters": [
+      [{"prop": "consul", "at": [0, 0.5], "scale": 0.66}],
+      [{"prop": "fallen_column_drum", "at": [-0.4, 0.3], "yaw_deg": 70, "scale": 1.1}, {"prop": "broken_capital", "at": [1.1, 0.5], "yaw_deg": 30, "scale": 1.1}],
+      [{"prop": "matron", "at": [0, 0.5], "scale": 0.66}],
+      [{"prop": "broken_legate", "at": [0, 0.5], "yaw_deg": 8, "scale": 0.66}, {"prop": "broken_capital", "at": [1.5, 0.6], "yaw_deg": -20, "scale": 0.9}],
+      [{"prop": "concord_column_base", "at": [-0.7, 0.1], "scale": 1.1}, {"prop": "concord_column_base", "at": [0.9, 0.1], "yaw_deg": 25, "scale": 0.95}],
+      [{"prop": "legate", "at": [0, 0.5], "scale": 0.66}]
+    ],
     "places": [
       {"prop": "crypt_lantern", "in": "vestibule", "at": [-0.28, -0.68], "scale": 1.32},
       {"prop": "concord_column_base", "in": "vestibule", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},

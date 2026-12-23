@@ -164,24 +164,21 @@
       "yaw_deg": 0
     }
   ],
+  "gloom": {"fill": [178, 195, 198], "strength": 0.05, "mist": [110, 132, 138], "mist_strength": 0.026, "mist_per_m": 0.014},
   "dressing": {
     "props": {
-      "torch": {
-        "file": "gnoll/torch.glb",
-        "scale": 1.15
-      },
-      "brazier": {
-        "file": "gnoll/brazier.glb",
-        "solid": [
-          0.4,
-          0.6,
-          0.4
-        ]
-      }
-    },
+      "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
+      "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]}, "crate_prop": {"solid": [0.3, 0.27, 0.28]}, "barrel": {"solid": [0.31, 0.45, 0.31]}, "flour_sacks": {"solid": [0.62, 0.28, 0.5]}, "broken_ferry_punt": {"solid": [0.8, 0.35, 2.3]}, "canvas_bundle": {"solid": [0.45, 0.32, 0.28]}, "wheelbarrow": {}},
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 155,
+    "clusters": [
+      [{"prop": "crate_prop", "at": [-0.5, 0], "yaw_deg": 5, "scale": 1.3}, {"prop": "crate_prop", "at": [0.45, 0.05], "yaw_deg": -12, "scale": 1.15}, {"prop": "barrel", "at": [0, 0.8], "scale": 1.1}],
+      [{"prop": "flour_sacks", "at": [0, 0.2], "scale": 1.05}, {"prop": "crate_prop", "at": [1.2, 0.1], "yaw_deg": 25, "scale": 1.2}],
+      [{"prop": "barrel", "at": [-0.45, 0], "scale": 1.15}, {"prop": "barrel", "at": [0.35, 0], "yaw_deg": 75, "scale": 1.1}, {"prop": "barrel", "at": [1.05, 0.2], "yaw_deg": 20, "scale": 1.0}],
+      [{"prop": "broken_ferry_punt", "at": [0, 0.5], "yaw_deg": 90, "scale": 0.85}],
+      [{"prop": "canvas_bundle", "at": [-0.4, 0.1], "yaw_deg": 10, "scale": 1.1}, {"prop": "wheelbarrow", "at": [1.0, 0.5], "yaw_deg": 150, "scale": 1.1}]
+    ],
     "places": [],
     "frame": null
   },

@@ -15,6 +15,21 @@ pub(super) struct Fish {
     flight: f32,
 }
 
+/// Hover over a patch of open sand at the edge of cover. Opposite
+/// escape directions separate the pair when a swimmer disturbs them.
+pub(super) fn pair(center: Vec3, variant: usize) -> [Fish; 2] {
+    [-1., 1.].map(|side| Fish {
+        species: 1,
+        variant: variant % 3,
+        center: center + Vec3::Y * side * 0.1,
+        radii: [0.83, 0.51],
+        phase: variant as f32 * 1.72 + side * 0.38,
+        side,
+        length: 0.34,
+        flight: 0.,
+    })
+}
+
 pub(super) fn stock(site: Site) -> Vec<Fish> {
     let mut school = Vec::new();
     for i in 0..24 {
@@ -38,19 +53,11 @@ pub(super) fn stock(site: Site) -> Vec<Fish> {
     }
     for i in 0..4 {
         let side = if i % 2 == 0 { -1. } else { 1. };
-        let bank = site.surface() + Vec3::new(-2. + (i / 2) as f32 * 7., -1.32, side * 3.65);
-        for j in 0..2 {
-            school.push(Fish {
-                species: 1,
-                variant: i % 3,
-                center: bank + Vec3::new(0., j as f32 * 0.18, 0.),
-                radii: [1.38, 0.62],
-                phase: i as f32 * 1.72 + j as f32 * 0.63,
-                side,
-                length: 0.34,
-                flight: 0.,
-            });
-        }
+        let bank = site.surface() + Vec3::new(-2. + (i / 2) as f32 * 7., -1.12, side * 2.65);
+        school.extend(pair(bank, i));
+    }
+    if let Some([x, z]) = super::gardens::wreck() {
+        school.extend(pair(Vec3::new(x, site.sea - 1.45, z - 2.), 1));
     }
     for i in 0..3 {
         school.push(Fish {

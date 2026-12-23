@@ -1,0 +1,61 @@
+//! The surfaces of the castings, loaded once and shared by every dungeon.
+//! Each is made pale, for the parts bring their own colours.
+use super::*;
+use std::sync::{Arc, OnceLock};
+
+type Kept = OnceLock<Arc<TextureLayer>>;
+
+pub(super) fn bronze() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "relic_bronze", 1.1)
+}
+
+pub(super) fn cloth() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "relic_cloth", 0.9)
+}
+
+/// Carved and glazed stone: horns, fangs, tiles.
+pub(crate) fn carved() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "granite", 2.2)
+}
+
+fn kept(place: &'static Kept, set: &str, tile_m: f32) -> EngineResult<Arc<TextureLayer>> {
+    if let Some(layer) = place.get() {
+        return Ok(layer.clone());
+    }
+    let dir = crate::land::textures_dir().join(set);
+    let mut layer = crate::material_assets::layer(dir, tile_m)?;
+    pale(&mut layer.albedo);
+    Ok(place.get_or_init(|| Arc::new(layer)).clone())
+}
+
+/// Mean brightness of the pale maps, of 255.
+const PALE: f32 = 212.;
+
+/// Take the colour out of a picture and lift it to [`PALE`], its light and
+/// dark kept.
+fn pale(rgba: &mut [u8]) {
+    let grey = |c: &[u8]| c[0] as f32 * 0.3 + c[1] as f32 * 0.59 + c[2] as f32 * 0.11;
+    let texels = (rgba.len() / 4).max(1) as f32;
+    let mean = rgba.chunks_exact(4).map(grey).sum::<f32>() / texels;
+    let lift = PALE / mean.max(1.);
+    for c in rgba.chunks_exact_mut(4) {
+        let g = grey(c);
+        for v in &mut c[..3] {
+            *v = ((g + (*v as f32 - g) * 0.45) * lift).min(255.) as u8;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn pale_maps_keep_their_light_and_dark() {
+        let mut maps = [60, 50, 30, 255, 120, 100, 60, 255];
+        super::pale(&mut maps);
+        assert!(maps[0] > 100 && maps[4] > maps[0], "{maps:?}");
+        assert_eq!((maps[3], maps[7]), (255, 255));
+    }
+}

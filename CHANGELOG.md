@@ -2,6 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.812 (2026-12-23)
+
+- Swim between gardens of branching fans, sponges, ruffled plate corals and waving grass at Salvage Beach. Look for more growth around the wreck of the Free Rent.
+- Coastal water keeps the colours of nearby fish and corals. Sunlight picks out streaks of sand and gravel across the sea floor.
+- Reef caves have layered colonies on their shoulders and broken limestone at their feet. Pairs of buttonfish feed near both entrances in sunlit water.
+
+## 0.811 (2026-12-23)
+
+All dungeons polished (#881).
+
+- Every dungeon, delve, hollow, sewer and cave has walls and floors in its own stone, with real relief: basalt and paving in Bel-Khaz, glacier ice for the Frost-Thane, rimed granite at the Sky Roost, roots in the Root Maw, serpent carving, drowned library blocks, sun-observatory brick, chalk and barrow stone.
+- You can see the halls now. A faint light and mist in each place's own colour carries between the lamps, where there used to be plain black (Engine 0.493).
+- Fourteen new lamps, one or two for each people who built a place: gas lamps, forge baskets, sun bowls, serpent torches, rune lanterns, storm crystals, glowcaps and more. Fires burn over real coals.
+- The great set pieces are rebuilt: fluted pillars, round bronze rings, woollen banners with a sewn sun, cut crystals, broken fangs, and round, gnarled roots and toadstools in the Root Maw.
+- Loose stones are broken blocks of the place's own rock in place of round pebbles.
+- Groups of statues, crates, barrels, columns and cargo stand along the walls of the large halls. They keep clear of the ways through, the lamps and whoever lives there.
+- The barrel and the crate are weathered wood. The Thornwall fountain and orangery no longer show small tears.
+
 ## 0.810 (2026-12-23)
 
 Towns, houses and rooms polished (#880, engine 0.496).

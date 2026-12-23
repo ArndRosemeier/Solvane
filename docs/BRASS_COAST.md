@@ -190,6 +190,12 @@ The coast kit now streams across Veridia. The [terrain survey](../game/src/land/
 
 Reef outcrops, scroll corals, kelp, fans and grass use shared models. Deep banks grow sparser, pale fans. Freshwater has grass and rock without marine colonies. [Nearby schools](../game/src/shallows/waters.rs) use a shared library of swim poses. The corners between candidate reefs leave room for fish to flee. Each client handles these decorative fish locally. Existing dive objectives, dungeon pools and the original beach school keep their own placement.
 
+### Diving the gardens
+
+From the striped shed on Salvage Beach, look for the orange buoy. The two banks below it leave four metres of open water between them. The book sits on that centre line. Swim south past the anchor to see the gardens around the broken hull of the *Free Rent*. Both ends of the hull and the approach to the tenant’s dome stay open.
+
+Offshore, a pair of buttonfish patrols each end of a shallow reef tunnel. Watch them part as you swim through. Look back from the other side for the small fans, violet sponges and orange scrolls on the stepped rock. The tallest ribbons grow behind the low colonies. The clear coasts admit warm light for the first few metres, with a bluer distance. The fjords stay colder and the fens stay murky.
+
 ## Four adventures that meet underwater
 
 **A Thoroughly Waterproof Contract.** A merchant drops a book into the harbour. He guarantees the binding. Follow silver tails over a sandy lane to a book held open by a clam. The pages are pulp, but pressure marks on the brass cover record shipments of machinery. Bring an impression to Rissa. If you have joined the night crew, she makes a rubbing for them. Either way, Boro recognises a valve order for a street below present sea level.

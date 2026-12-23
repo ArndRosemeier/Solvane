@@ -12,7 +12,7 @@ fn cinderwick_sewers_do_not_flicker() {
     for id in ["underways", "cinderwick_under_vaults"] {
         let mut world = World::new();
         let w = Warren::load(&data.join("dungeons"), id).unwrap();
-        let looks = DungeonLooks::load(&data.join("looks/dungeons"), id).unwrap();
+        let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), &w).unwrap();
         let props = DungeonProps::load(&looks, &root.join("assets/props")).unwrap();
         // These sites place all their props relative to chamber floors.
         let land = |_, _| panic!("A surface prop in {id} needs the actual terrain height");

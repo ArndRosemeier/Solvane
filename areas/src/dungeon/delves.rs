@@ -62,6 +62,9 @@ pub struct DelveSpec {
     pub region: String,
     pub town: String,
     pub theme: String,
+    /// The named wall and floor finish its rooms wear ([`crate::data::Paint::linings`]).
+    #[serde(default)]
+    pub lining: Option<String>,
     pub archetype: DelveArchetype,
     pub levels: [u32; 2],
     pub seed: u64,
@@ -1000,7 +1003,7 @@ fn carved_warren(
 ) -> Result<Warren, WarrenError> {
     let yard = world(0.0, 0.0, 0.0);
     Warren::new(WarrenFile {
-        lining: None,
+        lining: spec.lining.clone(),
         terraces: None,
         crossings: vec![],
         lookouts: None,

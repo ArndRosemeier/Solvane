@@ -3,6 +3,7 @@
 //! streamed voxel ground takes the warren out of its density (land.rs).
 
 use crate::host::DoorEnd;
+use fires::Blaze;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
@@ -12,18 +13,22 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub mod delves;
+mod fires;
 #[cfg(test)]
 mod faults;
 pub mod hoist;
 pub mod ladder;
 mod hollow;
 mod landmarks;
+pub(crate) use landmarks::pale_stone;
+pub(crate) use fires::material as burning;
 pub(crate) use landmarks::fang::material as reverse_current;
 pub mod tide;
 pub mod underways;
 mod weather;
 pub(crate) use hollow::in_route;
 pub(crate) mod fittings;
+pub mod gloom;
 pub mod keep;
 mod linen;
 pub(crate) mod sluice;
@@ -81,8 +86,13 @@ pub struct DungeonLooks {
     /// between two fires falls dark instead of being opened up to the fires' level.
     #[serde(default)]
     pub eye_compensation_stops: f32,
+    /// Its light and air away from the fires.
+    pub gloom: gloom::Gloom,
     /// What its dwellers built and left in it.
     pub dressing: Dressing,
+    /// The colour of its loose stones, from its lining (`for_warren`).
+    #[serde(skip)]
+    pub stone: Option<Color>,
 }
 
 /// A dungeon's dressing: the prop models, which of them the rules use
@@ -100,6 +110,13 @@ pub struct Dressing {
     /// Props are drawn up to this far away, m.
     pub seen_m: f32,
     pub places: Vec<Dress>,
+    /// Small groups set along the walls of every chamber, in metres, +z into
+    /// the room (`hollow::along_walls`).
+    #[serde(default)]
+    pub clusters: Vec<Vec<Dress>>,
+    /// Chambers that get no groups: a set piece or a fight fills them.
+    #[serde(default)]
+    pub bare: Vec<String>,
 }
 
 /// One prop model: a glb under `game/assets/props/`, feet at its origin,
@@ -113,12 +130,52 @@ pub struct PropLook {
     /// Cool light instead of fire at this height above the model's base.
     #[serde(default)]
     pub glow_m: Option<f32>,
+    /// Where it burns, for a torch or a bowl of coals.
+    #[serde(default)]
+    pub fire: Option<FireSeat>,
     #[serde(default = "one")]
     pub scale: f32,
     /// Half extents (x, y, z; before `scale`) of the box that stops
     /// walkers, standing on the prop's foot. None: one walks through.
     #[serde(default)]
     pub solid: Option<[f32; 3]>,
+    /// A texture set laid over a model that comes without maps of its own
+    /// (a carved statue), and how many metres one tile of it covers.
+    #[serde(default)]
+    pub finish: Option<(String, f32)>,
+}
+
+impl PropLook {
+    /// What tells its model from every other: the file and the finish on it.
+    fn model(&self) -> String {
+        match &self.finish {
+            Some((set, tile_m)) => format!("{} in {set} at {tile_m}", self.file),
+            None => self.file.clone(),
+        }
+    }
+
+    fn load(&self, dir: &Path) -> EngineResult<Vec<PreparedMesh>> {
+        let mut parts = crate::pockets::scene_prop_meshes(&dir.join(&self.file), dir, &self.file)?;
+        if let Some((set, tile_m)) = &self.finish {
+            let layer =
+                crate::material_assets::layer(crate::land::textures_dir().join(set), *tile_m)?;
+            for mesh in &mut parts {
+                layer.apply_triplanar(mesh)?;
+            }
+        }
+        Ok(parts.into_iter().map(|m| m.prepare()).collect())
+    }
+}
+
+/// Where a prop's fire burns, in the model's own metres (before `scale`).
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct FireSeat {
+    /// The torch's head, or the middle of the coals.
+    pub at: [f32; 3],
+    /// Half across the coals. None: a torch's own flame, without coals.
+    #[serde(default)]
+    pub bowl_m: Option<f32>,
 }
 
 fn one() -> f32 {
@@ -180,10 +237,16 @@ impl Dressing {
         for name in [&self.torch, &self.brazier]
             .into_iter()
             .chain(&self.frame)
-            .chain(self.places.iter().map(|p| &p.prop))
+            .chain(self.places.iter().chain(self.clusters.iter().flatten()).map(|p| &p.prop))
         {
             if !self.props.contains_key(name) {
                 return Err(bad(format!("dressing: no prop {name:?}")));
+            }
+        }
+        for name in [&self.torch, &self.brazier] {
+            let look = &self.props[name];
+            if look.glow_m.is_some() == look.fire.is_some() {
+                return Err(bad(format!("dressing: {name:?} needs glow_m or fire")));
             }
         }
         Ok(())
@@ -199,18 +262,15 @@ impl DungeonProps {
     /// The game decodes each unique dungeon model once. Surface models
     /// already on the land worker are linked when that worker returns.
     pub fn load_all(looks: &[DungeonLooks], dir: &Path) -> EngineResult<Vec<Self>> {
-        let wanted: BTreeSet<&String> = looks
+        let wanted: BTreeMap<String, &PropLook> = looks
             .iter()
             .flat_map(|l| l.dressing.props.values())
-            .map(|look| &look.file)
-            .filter(|file| !file.is_empty())
+            .filter(|look| !look.file.is_empty())
+            .map(|look| (look.model(), look))
             .collect();
         let wanted: Vec<_> = wanted.into_iter().collect();
         let mut files: BTreeMap<_, _> = engine::parallel::on_background_threads(|| {
-            build_all(&wanted, |file| {
-                let mesh = crate::material_assets::mesh(dir.join(file), dir)?;
-                Ok(((*file).clone(), mesh.prepare()))
-            })
+            build_all(&wanted, |(model, look)| Ok((model.clone(), look.load(dir)?)))
         })?
         .into_iter()
         .collect();
@@ -224,7 +284,7 @@ impl DungeonProps {
     fn prepare(
         looks: &DungeonLooks,
         dir: &Path,
-        files: &mut BTreeMap<String, PreparedMesh>,
+        files: &mut BTreeMap<String, Vec<PreparedMesh>>,
         rocks: &mut Option<webs::Rocks>,
         defer: bool,
     ) -> EngineResult<Self> {
@@ -244,11 +304,11 @@ impl DungeonProps {
                     );
                 }
             } else {
-                if !files.contains_key(&look.file) {
-                    let mesh = crate::material_assets::mesh(dir.join(&look.file), dir)?;
-                    files.insert(look.file.clone(), mesh.prepare());
+                let model = look.model();
+                if !files.contains_key(&model) {
+                    files.insert(model.clone(), look.load(dir)?);
                 }
-                meshes.insert(name.clone(), vec![files[&look.file].clone()]);
+                meshes.insert(name.clone(), files[&model].clone());
             }
         }
         Ok(Self {
@@ -398,34 +458,11 @@ pub struct DungeonShown {
 const FRAME_WIDE_M: f32 = 5.32;
 const FRAME_HIGH_M: f32 = 4.87;
 
-/// A torch prop's flame (where the glowing shape goes) and its lamp: the
-/// prop's foot, yaw and drawn scale; `size` scales the light.
-fn torch_fire(
-    lights: &Lights,
-    foot: Vec3,
-    yaw_deg: f32,
-    scale: f32,
-    size: f32,
-    flicker: f32,
-) -> (Place, Lamp) {
-    let [sin, cos] = flat::toward(yaw_deg);
-    let flame = foot + Vec3::new(sin * 0.18, 2.3, cos * 0.18) * scale;
-    (
-        Place::new(flame.x, flame.y, flame.z)
-            .with_stretch(Vec3::new(1.0, 1.9, 1.0))
-            .with_scale(scale),
-        lights.torch.lamp(flame + Vec3::Y * 0.1, flicker, size),
-    )
-}
-
-/// A brazier prop's coals and its lamp.
-fn brazier_fire(lights: &Lights, foot: Vec3, scale: f32, size: f32, flicker: f32) -> (Place, Lamp) {
-    (
-        Place::new(foot.x, foot.y + 1.2 * scale, foot.z).with_scale(scale),
-        lights
-            .brazier
-            .lamp(foot + Vec3::Y * (1.2 * scale + 0.3), flicker, size),
-    )
+/// Where a prop's fire burns in the world: the prop's foot, yaw and drawn scale.
+fn seat_of(seat: &FireSeat, foot: Vec3, yaw_deg: f32, scale: f32) -> Vec3 {
+    let [x, y, z] = seat.at.map(|v| v * scale);
+    let [wx, wz] = flat::Frame::new([foot.x, foot.z], yaw_deg).to_world([x, z]);
+    Vec3::new(wx, foot.y + y, wz)
 }
 
 fn glow(e: f32) -> SurfaceMaterial {
@@ -478,6 +515,8 @@ struct PreparedCave {
     stands: Vec<(String, Vec<Place>)>,
     solids: Vec<(Place, Vec3)>,
     rings: Vec<(PreparedMesh, Place)>,
+    /// The hulls its flames burn in.
+    flames: Vec<(PreparedMesh, Place)>,
     glows: Vec<(PreparedMesh, Vec<Place>)>,
     surfaces: Vec<(PreparedMesh, Place)>,
     waters: Vec<StillWater>,
@@ -488,9 +527,7 @@ type Fixture<'a> = (&'a String, Vec3, f32, f32, f32, bool);
 fn cave_lights<'a>(
     spots: &[LightSpot],
     looks: &'a DungeonLooks,
-    rings: &mut Vec<(PreparedMesh, Place)>,
-    lamps: &mut Vec<Lamp>,
-    fires: &mut Vec<(&'static str, Vec3)>,
+    hearths: &mut Hearths,
 ) -> EngineResult<Vec<Fixture<'a>>> {
     let (lights, dress) = (&looks.lights, &looks.dressing);
     let mut fixtures = vec![];
@@ -519,19 +556,18 @@ fn cave_lights<'a>(
                 ));
             }
             LightKind::Fire => {
-                let mut ring =
-                    Shape::cylinder((0.0, 0.08, 0.0), Vec3::Y, 0.7, 0.16, 12, rgb(90, 86, 80))?;
-                let mut embers =
-                    Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.5, 0.05, 10, rgb(255, 120, 40))?;
-                embers.set_surface_material(glow(3.0));
-                ring.append_translated(&embers, Vec3::new(0.0, 0.17, 0.0))?;
-                rings.push((ring.prepare(), Place::new(p.x, p.y, p.z)));
-                fires.push(("campfire", p + Vec3::Y * 0.5));
+                let ring = fires::hearth_ring(0.62, k as u64)?;
+                hearths.rings.push((ring.prepare(), Place::new(p.x, p.y, p.z)));
+                let bed = fires::coals(0.5, &lights.fire, k as u64)?;
+                let coals = p + Vec3::Y * 0.05;
+                hearths.rings.push((bed.prepare(), Place::new(coals.x, coals.y, coals.z)));
+                hearths.blazes.push(Blaze::over_coals(coals, 0.42, &lights.fire));
+                hearths.fires.push(("campfire", p + Vec3::Y * 0.5));
                 let lamp = lights
                     .fire
                     .lamp(p + Vec3::Y * 0.9, flicker, size)
                     .shadows(true);
-                lamps.push(lamp);
+                hearths.lamps.push(lamp);
             }
         }
     }
@@ -609,24 +645,51 @@ fn litter_clearance(
     keep_clear
 }
 
+/// What the open hearths of a cave add: their stones and coals, their light,
+/// where they sound and the flames to draw.
+#[derive(Default)]
+struct Hearths {
+    rings: Vec<(PreparedMesh, Place)>,
+    lamps: Vec<Lamp>,
+    fires: Vec<(&'static str, Vec3)>,
+    blazes: Vec<Blaze>,
+}
+
+/// The one heap of coals is made for a bowl of this half width, m, and drawn
+/// at the size of each.
+const BOWL_M: f32 = 0.3;
+
+/// The hulls the flames burn in, one a fire, and the coals in the bowls.
 fn fire_meshes(
+    lights: &Lights,
     glows: &mut Vec<(PreparedMesh, Vec<Place>)>,
-    flames: Vec<Place>,
-    coals: Vec<Place>,
-) -> EngineResult<()> {
-    // (Small and not too hot: close by, a brighter one burns out to white.)
-    if !flames.is_empty() {
-        let mut flame = Shape::ball((0.0, 0.0, 0.0), 0.06, rgb(255, 150, 60))?;
-        flame.set_surface_material(glow(2.2));
-        glows.push((flame.prepare(), flames));
+    blazes: &[Blaze],
+    coals: [Vec<Place>; 2],
+) -> EngineResult<Vec<(PreparedMesh, Place)>> {
+    for (places, light) in coals.into_iter().zip([&lights.brazier, &lights.torch]) {
+        if !places.is_empty() {
+            glows.push((fires::coals(BOWL_M, light, 0)?.prepare(), places));
+        }
     }
-    if !coals.is_empty() {
-        let mut ember =
-            Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.3, 0.04, 10, rgb(255, 120, 40))?;
-        ember.set_surface_material(glow(3.0));
-        glows.push((ember.prepare(), coals));
+    blazes
+        .iter()
+        .map(|b| b.hull().map(|(hull, at)| (hull.prepare(), at)))
+        .collect()
+}
+
+/// Coals, flames and their sound in the bowls that belong to a set piece.
+fn light_beds(
+    beds: &[landmarks::Bed],
+    light: &FireLight,
+    blazes: &mut Vec<Blaze>,
+    coals: &mut Vec<Place>,
+    fires: &mut Vec<(&'static str, Vec3)>,
+) {
+    for &(at, r) in beds {
+        blazes.push(Blaze::over_coals(at, r, light));
+        coals.push(Place::new(at.x, at.y, at.z).with_scale(r / BOWL_M));
+        fires.push(("campfire", at));
     }
-    Ok(())
 }
 
 fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> {
@@ -661,6 +724,21 @@ fn prepare_bridges(
     Ok(())
 }
 
+/// Timber frames across the tunnels (place, heading, size of the model), as
+/// wide as the tunnel and no higher; the posts' feet a little in the floor.
+fn tunnel_frames(warren: &Warren) -> impl Iterator<Item = (Vec3, f32, f32)> {
+    warren.frame_spots().into_iter().map(|f| {
+        let FrameSpot {
+            at,
+            yaw_deg,
+            width_m,
+            height_m,
+        } = f;
+        let fit = ((width_m + 0.5) / FRAME_WIDE_M).min((height_m - 0.1) / FRAME_HIGH_M);
+        (Vec3::from_array(at) - Vec3::Y * 0.15, yaw_deg, fit)
+    })
+}
+
 impl DressingBatch {
     pub fn prepare(
         &mut self,
@@ -669,8 +747,8 @@ impl DressingBatch {
         land: &dyn Fn(f32, f32) -> f32,
         suppressed_braziers: &BTreeSet<String>,
     ) -> EngineResult<()> {
-        let (mut rings, mut glows, mut surfaces) = (Vec::new(), Vec::new(), Vec::new());
-        let (mut lamps, mut fires) = (Vec::new(), Vec::new());
+        let (mut glows, mut surfaces) = (Vec::new(), Vec::new());
+        let mut hearths = Hearths::default();
         let (lights, dress) = (&looks.lights, &looks.dressing);
         // Where each prop stands, and the boxes that stop walkers.
         let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
@@ -695,30 +773,16 @@ impl DressingBatch {
             }
             s
         };
-        // The flames' and coals' glow: one small shape, many places.
-        let mut flames: Vec<Place> = vec![];
-        let mut coals: Vec<Place> = vec![];
+        // The bowls' coals: one heap to a colour of fire (braziers', torches').
+        let mut coals: [Vec<Place>; 2] = [vec![], vec![]];
         let mut spots = cave_spots(warren, suppressed_braziers);
         // Keep the generated fire bowls and their colliders off the walkable centreline.
         spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
-        let mut fixtures = cave_lights(&spots, looks, &mut rings, &mut lamps, &mut fires)?;
-        // Timber frames across the tunnels, as wide as the tunnel and no
-        // higher than it; the posts' feet a little in the floor.
+        let mut fixtures = cave_lights(&spots, looks, &mut hearths)?;
+        let Hearths { rings, mut lamps, mut fires, mut blazes } = hearths;
         if let Some(frame) = &dress.frame {
-            for f in warren.frame_spots() {
-                let FrameSpot {
-                    at,
-                    yaw_deg,
-                    width_m,
-                    height_m,
-                } = f;
-                let fit = ((width_m + 0.5) / FRAME_WIDE_M).min((height_m - 0.1) / FRAME_HIGH_M);
-                stand(
-                    frame,
-                    Vec3::from_array(at) - Vec3::Y * 0.15,
-                    yaw_deg,
-                    fit / dress.props[frame].scale,
-                );
+            for (at, yaw_deg, fit) in tunnel_frames(warren) {
+                stand(frame, at, yaw_deg, fit / dress.props[frame].scale);
             }
         }
         // The pieces placed by hand or by a hollow recipe.
@@ -741,23 +805,29 @@ impl DressingBatch {
         for (name, at, yaw, size, flicker, shadow) in fixtures {
             let s = stand(name, at, yaw, size);
             let torch = name == &dress.torch;
-            let lamp = if let Some(height) = dress.props[name].glow_m {
-                let light = if torch {
-                    &lights.torch
-                } else {
-                    &lights.brazier
-                };
+            let light = if torch { &lights.torch } else { &lights.brazier };
+            let look = &dress.props[name];
+            let lamp = if let Some(height) = look.glow_m {
                 light.lamp(at + Vec3::Y * (height * s), 0.0, size)
-            } else if torch {
-                let (flame, lamp) = torch_fire(lights, at, yaw, s, size, flicker);
-                fires.push(("torch", flame.position));
-                flames.push(flame);
-                lamp
             } else {
-                let (coal, lamp) = brazier_fire(lights, at, s, size, flicker);
-                fires.push(("campfire", coal.position));
-                coals.push(coal);
-                lamp.shadows(shadow)
+                let seat = look.fire.as_ref().expect("checked by DungeonProps::load");
+                let head = seat_of(seat, at, yaw, s);
+                fires.push((if torch { "torch" } else { "campfire" }, head));
+                match seat.bowl_m {
+                    None => {
+                        blazes.push(Blaze::torch(head, s, light));
+                        light.lamp(head + Vec3::Y * 0.1, flicker, size)
+                    }
+                    Some(bowl) => {
+                        blazes.push(Blaze::over_coals(head, bowl * s, light));
+                        let heap = Place::new(head.x, head.y, head.z)
+                            .with_yaw_deg(yaw)
+                            .with_scale(bowl * s / BOWL_M);
+                        coals[usize::from(torch)].push(heap);
+                        // (From the middle of the flames, over the rim of the bowl.)
+                        light.lamp(head + Vec3::Y * (0.2 + bowl * s), flicker, size).shadows(shadow)
+                    }
+                }
             };
             lamps.push(lamp);
         }
@@ -765,21 +835,26 @@ impl DressingBatch {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
         }
         let current = if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
-            Some(landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?)
+            let (flow, at, beds) =
+                landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?;
+            light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
+            Some((flow, at))
         } else {
             None
         };
-        let mut rotors = Vec::new();
-        if let Some(mill) = &looks.tide_mill {
-            rotors = mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?;
-        }
+        let rotors = match &looks.tide_mill {
+            Some(mill) => mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?,
+            None => vec![],
+        };
         let reveal = underways::Prepared::prepare(warren, &mut solids)?;
         if let Some(view) = &reveal {
             lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
-        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, &mut self.models)?;
-        fire_meshes(&mut glows, flames, coals)?;
+        let rock = looks.stone.ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
+        let models = &mut self.models;
+        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
+        let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
         // Still water in the pools (the land's water window would pour it down
         // the tunnels): Engine's still water, drawn like the lakes and swum in.
@@ -806,6 +881,7 @@ impl DressingBatch {
                 .collect(),
             solids,
             rings,
+            flames,
             glows,
             surfaces,
             waters,
@@ -856,6 +932,7 @@ impl DressingBatch {
             stands,
             solids,
             rings,
+            flames,
             glows,
             surfaces,
             waters,
@@ -886,6 +963,15 @@ impl DressingBatch {
         shown.fires = fires;
         for (mesh, at) in rings {
             shown.entities.push(world.place_prepared(mesh, at)?);
+        }
+        if !flames.is_empty() {
+            let burning = world.add_material(fires::material())?;
+            for (hull, at) in flames {
+                let id = world.place_prepared(hull, at)?;
+                world.set_custom_material(id, burning)?;
+                world.set_casts_shadow(id, false)?;
+                shown.entities.push(id);
+            }
         }
         for lamp in lamps {
             shown.lamps.push(world.add_lamp(lamp)?);

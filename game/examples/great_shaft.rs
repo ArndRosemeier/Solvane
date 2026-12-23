@@ -10,7 +10,7 @@ fn main() -> EngineResult<()> {
     let id = "sunken_forge_of_bel_khaz";
     let w = Warren::load(&dir.join("dungeons"), id)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
-    let look = DungeonLooks::load(&dir.join("looks/dungeons"), id)?;
+    let look = DungeonLooks::for_warren(&dir.join("looks/dungeons"), &w)?;
     let mut shaft = Shaft::new(&w, &look)?;
     if engine::env::is_set("SOLVANE_SHAFT_PROBE") {
         return lifecycle::measure(shaft);

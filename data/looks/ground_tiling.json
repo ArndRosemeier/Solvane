@@ -6,7 +6,10 @@
     "bedded_limestone",
     "basalt_marble",
     "red_sandstone",
-    "peat_bank"
+    "peat_bank",
+    "glacier_wall",
+    "root_wall",
+    "earth_wall"
   ],
   "plain": [
     "road_flags",
@@ -16,7 +19,16 @@
     "ashlar",
     "concord_ashlar",
     "rubble",
-    "chalk_cliff"
+    "chalk_cliff",
+    "forge_basalt",
+    "forge_flags",
+    "serpent_wall",
+    "serpent_floor",
+    "conclave_wall",
+    "conclave_floor",
+    "sun_wall",
+    "sun_floor",
+    "barrow_wall"
   ],
   "strata": {
     "granite": {
