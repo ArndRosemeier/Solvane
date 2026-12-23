@@ -109,22 +109,7 @@ pub(super) fn bowl(m: &mut Casting, p: Vec3, h: f32) -> EngineResult<()> {
         gold(),
     )?;
     hoop(&mut m.bronze, a + Y * 0.24, X, Z, 1.08, 0.12, iron())?;
-    for i in 0..7 {
-        let f = i as f32;
-        let d = X * f.cos() + Z * f.sin();
-        rib(
-            &mut m.light,
-            [
-                (a + d * 0.48, 0.34),
-                (a + d * 0.55 + Y * 0.48, 0.27),
-                (
-                    a + d * 0.32 + X * 0.1 + Y * (0.72 + 0.42 * (f * 7.8).sin()),
-                    0.01,
-                ),
-            ],
-            warm(),
-        )?;
-    }
+    m.beds.push((a + Y * 0.12, 0.98));
     m.lamps.push((a + Y * 1.35, warm(), 7.5, 11.));
     Ok(())
 }

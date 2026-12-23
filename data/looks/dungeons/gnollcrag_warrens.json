@@ -224,14 +224,15 @@
   }
  },
  "eye_brighter_stops": 0.6,
- "dressing": {
+ "gloom": {"fill": [215, 190, 160], "strength": 0.035, "mist": [140, 110, 80], "mist_strength": 0.018, "mist_per_m": 0.014},
+  "dressing": {
   "props": {
    "torch": {
-    "file": "gnoll/torch.glb",
+    "file": "gnoll/torch.glb", "fire": {"at": [0, 2.3, 0.18]},
     "scale": 1.15
    },
    "brazier": {
-    "file": "gnoll/brazier.glb",
+    "file": "gnoll/brazier.glb", "fire": {"at": [0, 1.2, 0], "bowl_m": 0.3},
     "solid": [
      0.4,
      0.6,

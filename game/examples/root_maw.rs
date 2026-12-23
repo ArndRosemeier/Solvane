@@ -8,7 +8,7 @@ fn main() -> EngineResult<()> {
     let id = "root_maw_abyss";
     let w = Warren::load(&dir.join("dungeons"), id)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
-    let look = DungeonLooks::load(&dir.join("looks/dungeons"), id)?;
+    let look = DungeonLooks::for_warren(&dir.join("looks/dungeons"), &w)?;
     let props = DungeonProps::load(&look, &solvane_game::game_root().join("assets/props"))?;
     let mut terrain = VoxelTerrain::new(engine::advanced::Volume::new(1.0));
     terrain.generate(

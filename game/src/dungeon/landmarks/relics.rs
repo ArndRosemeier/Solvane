@@ -12,14 +12,15 @@ impl Casting {
                 let t = j as f32;
                 let tip = o + (X * k * (3.3 + t.abs()) + Z * t * 2.7 - Y * (6. - t.abs())) * scale;
                 let bend = tip + (X * k * 2.8 + Y * 5.) * scale;
-                rib(
+                spike(
                     &mut self.enamel,
-                    [
+                    &[
                         (bend + (X * k * 5. + Y * 15.) * scale, 2.3 * scale),
                         (bend, 1.14 * scale),
                         (tip + (X * k * 1.6 + Y * 1.8) * scale, 0.65 * scale),
-                        (tip, 0.015),
+                        (tip, 0.03),
                     ],
+                    (j + 9) as u64,
                     rgb(68, 131, 84),
                 )?;
                 jewel(&mut self.light, bend - X * k * scale, 0.34 * scale, jade)?;
@@ -51,10 +52,18 @@ impl Casting {
         for i in 0..24 {
             let t = TAU * i as f32 / 24.;
             let a = X * t.sin() + Y * t.cos();
+            // The two level ones reach into the fangs that hold the rings.
+            let far = match i {
+                6 | 18 => 7.,
+                i if i % 3 == 0 => 6.,
+                _ => 5.,
+            };
+            // Four of them run on inward and hold the inner rings.
+            let near = if i % 6 == 0 { 3.25 } else { 4.4 };
             beam(
                 &mut self.bronze,
-                o + a * 4.4 * scale,
-                o + a * scale * if i % 3 == 0 { 6. } else { 5. },
+                o + a * scale * near,
+                o + a * scale * far,
                 0.24 * scale,
                 gold(),
             )?;
@@ -170,7 +179,7 @@ impl Casting {
                 0.11,
                 blue,
             )?;
-            jewel(&mut self.bronze, tip, 0.82, gold())?;
+            boss(&mut self.bronze, tip, 0.82, gold())?;
         }
         let seal = back + Y * 8.6;
         for r in [4.1, 4.65] {
@@ -200,17 +209,18 @@ impl Casting {
                 let o = Z * z + X * k * (15. - z.abs() * 0.32);
                 let tip = (o - X * k * 6. + Y * (7. + z.abs() * 0.45)) * scale;
                 let mid = (o + Y * 15.) * scale;
-                rib(
-                    &mut self.lens,
-                    [
-                        (tip, 0.045),
+                spike(
+                    &mut self.enamel,
+                    &[
+                        (tip, 0.05),
                         (mid, 2.25 * scale),
                         ((o + X * k * 8. + Y * 33.) * scale, 4. * scale),
                     ],
-                    rgb(76, 68, 103),
+                    (i + 9) as u64,
+                    rgb(92, 88, 112),
                 )?;
                 beam(&mut self.light, tip, mid - X * k * 2.23 * scale, 0.11, glow)?;
-                jewel(&mut self.bronze, tip, 0.52, gold())?;
+                boss(&mut self.bronze, tip, 0.17, gold())?;
                 if hoard {
                     hoop(&mut self.bronze, mid, X, Z, 2.31, 0.3, gold())?;
                     for j in 0..4 {

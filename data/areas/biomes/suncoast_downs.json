@@ -112,6 +112,46 @@
         "cinderwick_drains": {
           "walls": { "set": "ashlar", "tile_m": 3.0 },
           "floors": { "set": "limestone_setts", "tile_m": 2.4 }
+        },
+        "glacier": {
+          "walls": { "set": "glacier_wall", "tile_m": 5.0 },
+          "floors": { "set": "frost_floor", "tile_m": 4.0 }
+        },
+        "rimed_granite": {
+          "walls": { "set": "rimed_granite", "tile_m": 5.0 },
+          "floors": { "set": "frost_floor", "tile_m": 4.0 }
+        },
+        "dwarf_forge": {
+          "walls": { "set": "forge_basalt", "tile_m": 4.0 },
+          "floors": { "set": "forge_flags", "tile_m": 4.0 }
+        },
+        "great_roots": {
+          "walls": { "set": "root_wall", "tile_m": 4.0 },
+          "floors": { "set": "root_floor", "tile_m": 3.0 }
+        },
+        "serpent_temple": {
+          "walls": { "set": "serpent_wall", "tile_m": 5.0 },
+          "floors": { "set": "serpent_floor", "tile_m": 4.0 }
+        },
+        "drowned_library": {
+          "walls": { "set": "conclave_wall", "tile_m": 5.0 },
+          "floors": { "set": "conclave_floor", "tile_m": 3.5 }
+        },
+        "sun_observatory": {
+          "walls": { "set": "sun_wall", "tile_m": 4.0 },
+          "floors": { "set": "sun_floor", "tile_m": 4.0 }
+        },
+        "chalk_barrow": {
+          "walls": { "set": "chalk_cliff", "tile_m": 4.0 },
+          "floors": { "set": "barrow_floor", "tile_m": 3.5 }
+        },
+        "barrow": {
+          "walls": { "set": "barrow_wall", "tile_m": 3.5 },
+          "floors": { "set": "barrow_floor", "tile_m": 3.5 }
+        },
+        "burrow": {
+          "walls": { "set": "earth_wall", "tile_m": 3.0 },
+          "floors": { "set": "root_floor", "tile_m": 3.0 }
         }
       },
       "under_land": {

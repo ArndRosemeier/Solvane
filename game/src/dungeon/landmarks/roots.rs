@@ -1,7 +1,6 @@
 //! Two crossings in a single trunk. The upper walk sits between the
 //! shoulders. The hollow below has open bays between its buttresses.
 use super::*;
-use crate::towns::architecture::panel;
 use solvane_areas::dungeon::Crossing;
 
 fn honey() -> Color {
@@ -150,12 +149,12 @@ impl Casting {
                     + Z * (width * (f / 8. - 0.5) + 0.64 * (x * 0.26 + f).sin());
                 (p, 0.66 + 0.19 * a.sin())
             });
-            rib(&mut self.enamel, path, wood())?;
+            root(&mut self.enamel, path, 1., wood())?;
         }
         Ok(())
     }
 
-    fn sprout(&mut self, root: Vec3, seed: f32, side: f32) -> EngineResult<()> {
+    fn sprout(&mut self, from: Vec3, seed: f32, side: f32) -> EngineResult<()> {
         let lean = X * seed.cos() + Z * side * 0.6;
         for i in 0..4 {
             let f = i as f32;
@@ -164,9 +163,9 @@ impl Casting {
                 let a = seed + f + t * 5.;
                 let h = 2.85 + f * 0.68 + 1.6 * seed.sin();
                 let offset = lean * (t * 3.) + X * (0.67 * a.sin()) + Z * (0.48 * a.cos());
-                (root + offset + Y * (h * t - 0.4), 0.045 + 0.54 * (1. - t))
+                (from + offset + Y * (h * t - 0.4), 0.045 + 0.54 * (1. - t))
             });
-            rib(&mut self.enamel, path, wood())?;
+            root(&mut self.enamel, path, 1., wood())?;
             if i % 2 == 0 {
                 self.shelf(path[5].0, path[6].0 - Z * side * 0.32, 0.52, honey())?;
             }
@@ -191,7 +190,7 @@ impl Casting {
                     + Y * if i == 0 { 0.9 } else { 0. };
                 (p, 0.012 + (0.09 + 0.06 * phase.cos()) * (1. - t))
             });
-            rib(&mut self.enamel, path, rgb(104, 127, 82))?;
+            root(&mut self.enamel, path, 0., rgb(104, 127, 82))?;
             if j % 3 == 0 {
                 let p = path[6].0;
                 rib(
@@ -226,9 +225,9 @@ impl Casting {
                 )
             });
             if j == 2 {
-                rib(&mut self.light, path, honey())?;
+                root(&mut self.light, path, 0., honey())?;
             } else {
-                rib(&mut self.enamel, path, wood())?;
+                root(&mut self.enamel, path, 1., wood())?;
             }
         }
         Ok(())
@@ -250,10 +249,11 @@ impl Casting {
             })
         };
         for s in BOTH {
-            rib(&mut self.enamel, path(s, 0.), wood())?;
-            rib(
+            root(&mut self.enamel, path(s, 0.), 1., wood())?;
+            root(
                 &mut self.light,
                 path(s, -0.82).map(|(p, _)| (p, 0.057)),
+                0.,
                 if bound { violet() } else { honey() },
             )?;
             let host = path(s, 0.12);
@@ -266,12 +266,12 @@ impl Casting {
                         0.65 - 0.47 * t,
                     )
                 });
-                rib(&mut self.enamel, fork, wood())?;
+                root(&mut self.enamel, fork, 1., wood())?;
             }
             if bound {
                 for j in [-1.0_f32, 0., 1.] {
                     let p = path(s, 1.).map(|(p, _)| (p + X * j * 0.3, 0.22));
-                    rib(&mut self.bronze, p, rgb(119, 52, 163))?;
+                    root(&mut self.bronze, p, 0., rgb(119, 52, 163))?;
                 }
             }
         }
@@ -287,13 +287,14 @@ impl Casting {
                 )
             });
             if j == 0. {
-                rib(
+                root(
                     &mut self.light,
                     path.map(|(p, r)| (p - Y * 0.45, r)),
+                    0.,
                     honey(),
                 )?;
             } else {
-                rib(&mut self.enamel, path, wood())?;
+                root(&mut self.enamel, path, 1., wood())?;
             }
         }
         Ok(())
@@ -310,7 +311,7 @@ impl Casting {
                     0.02 + 0.17 * (1. - t),
                 )
             });
-            rib(&mut self.enamel, path, wood())?;
+            root(&mut self.enamel, path, 1., wood())?;
         }
         Ok(())
     }
@@ -319,28 +320,33 @@ impl Casting {
     // and down, while those on standing roots turn up toward the light.
     fn shelf(&mut self, stem: Vec3, p: Vec3, r: f32, tint: Color) -> EngineResult<()> {
         let neck = stem.lerp(p, 0.68) - Y * r * 0.21;
-        rib(
-            &mut self.bronze,
-            [(stem, 0.13 * r), (neck, 0.23 * r), (p, 0.38 * r)],
-            rgb(79, 106, 108),
+        root(
+            &mut self.enamel,
+            [
+                (stem, 0.13 * r),
+                (neck, 0.17 * r),
+                (p - Y * r * 0.1, 0.24 * r),
+            ],
+            0.,
+            rgb(168, 186, 172),
         )?;
-        let edge = |i: usize| {
-            let a = i as f32 * TAU / 20.;
-            p + (X * a.cos() + Z * a.sin() + Y * (0.07 * (3. * a).cos()))
-                * r
-                * (1. + 0.08 * (5. * a).sin())
-        };
-        for i in 0..20 {
-            let (a, b) = (edge(i), edge(i + 1));
-            let (c, d) = (a + Y * r * 0.1, b + Y * r * 0.1);
-            let cap = p + Y * r * 0.51;
-            sheet(&mut self.light, [a, b, d, c], tint)?;
-            panel(&mut self.bronze, [c, d, cap], rgb(45, 133, 130))?;
-            let gill = p - Y * r * 0.41;
-            panel(&mut self.bronze, [a, b, gill], rgb(28, 72, 75))?;
-            rib(
+        let heart = rgb(38, 96, 104);
+        toadstool(
+            &mut self.enamel,
+            p,
+            r,
+            [heart, rgb(150, 214, 205), rgb(52, 84, 88)],
+        )?;
+        // Light seeps out along the rim, in drops and not as a hoop of wire.
+        for i in 0..14 {
+            let a = (i as f32 + 0.4 * (i as f32 * 2.3).sin()) * TAU / 14.;
+            let d = X * a.cos() + Z * a.sin();
+            let rim =
+                p + (d * (1. + 0.08 * (5. * a).sin()) + Y * (0.07 * (3. * a).cos() - 0.03)) * r;
+            boss(
                 &mut self.light,
-                [(a, 0.024 * r), (a.lerp(p, 0.7) - Y * r * 0.31, 0.018 * r)],
+                rim,
+                r * (0.026 + 0.016 * (i as f32 * 1.7).sin()),
                 tint,
             )?;
         }
@@ -360,13 +366,14 @@ impl Casting {
                 )
             });
             if j == 1 {
-                rib(
+                root(
                     &mut self.light,
                     path,
+                    0.,
                     if bound { violet() } else { honey() },
                 )?;
             } else {
-                rib(&mut self.enamel, path, wood())?;
+                root(&mut self.enamel, path, 1., wood())?;
             }
         }
         Ok(())
@@ -384,7 +391,7 @@ impl Casting {
                 let f = i as f32;
                 let d = X * (f * 2.4).sin() + Z * (f * 2.4).cos();
                 let base = d * (1.9 + f.sin());
-                rib(
+                root(
                     &mut self.enamel,
                     [
                         (base - Y, 0.56),
@@ -392,6 +399,7 @@ impl Casting {
                         (Y * 5. - d * 0.4, 0.42),
                         (Y * 9. + d * 3., 0.08),
                     ],
+                    1.,
                     wood(),
                 )?;
                 if !bound || i % 2 == 1 {

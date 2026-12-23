@@ -7,14 +7,15 @@
       "brazier": {"color": [255, 184, 128], "strength": 1.8, "reach_m": 6.5},
       "fire": {"color": [255, 192, 138], "strength": 1.9, "reach_m": 6.5}
     },
+    "gloom": {"fill": [205, 190, 165], "strength": 0.036, "mist": [120, 105, 85], "mist_strength": 0.018, "mist_per_m": 0.014},
     "dressing": {
       "torch": "torch",
       "brazier": "brazier",
       "frame": "frame",
       "seen_m": 145,
       "props": {
-        "torch": {"file": "gnoll/torch.glb", "scale": 1.14},
-        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "torch": {"file": "gnoll/torch.glb", "fire": {"at": [0, 2.3, 0.18]}, "scale": 1.14},
+        "brazier": {"file": "gnoll/brazier.glb", "fire": {"at": [0, 1.2, 0], "bowl_m": 0.3}, "solid": [0.4, 0.6, 0.4]},
         "frame": {"file": "gnoll/tunnel_frame.glb"},
         "barrel": {"scale": 1.2, "solid": [0.31, 0.45, 0.31]},
         "crate_prop": {"scale": 1.32, "solid": [0.3, 0.27, 0.28]},
@@ -58,6 +59,7 @@
       "brazier": {"color": [255, 177, 116], "strength": 2.85, "reach_m": 10},
       "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
     },
+    "gloom": {"fill": [170, 190, 205], "strength": 0.04, "mist": [95, 115, 135], "mist_strength": 0.022, "mist_per_m": 0.016},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -65,7 +67,7 @@
       "seen_m": 145,
       "props": {
         "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
-        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "brazier": {"file": "lights/prop_light_barrow_candles.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.4, 0.3, 0.4]},
         "concord_column_base": {"solid": [0.45, 1.35, 0.45]},
         "stone_cairn": {"scale": 1.22},
         "bone_pile": {"scale": 1.35},
@@ -112,13 +114,14 @@
       "brazier": {"color": [166, 226, 240], "strength": 3.4, "reach_m": 11},
       "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
     },
+    "gloom": {"fill": [165, 175, 205], "strength": 0.042, "mist": [95, 105, 150], "mist_strength": 0.026, "mist_per_m": 0.02},
     "dressing": {
       "torch": "star_glass_cluster",
       "brazier": "shelf_fungi",
       "frame": null,
       "seen_m": 145,
       "props": {
-        "star_glass_cluster": {"scale": 0.66, "glow_m": 2.28},
+        "star_glass_cluster": {"file": "lights/prop_light_storm_crystal.glb", "scale": 0.95, "glow_m": 1.0, "solid": [0.5, 0.5, 0.5]},
         "shelf_fungi": {"scale": 2.1, "glow_m": 0.78},
         "spider_cocoon": {"scale": 1.38},
         "spider_web_span": {},
@@ -164,6 +167,7 @@
       "brazier": {"color": [148, 213, 168], "strength": 3.16, "reach_m": 11},
       "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
     },
+    "gloom": {"fill": [180, 200, 160], "strength": 0.04, "mist": [95, 120, 80], "mist_strength": 0.022, "mist_per_m": 0.018},
     "dressing": {
       "torch": "shelf_fungi",
       "brazier": "star_glass_cluster",
@@ -171,7 +175,7 @@
       "seen_m": 145,
       "props": {
         "shelf_fungi": {"scale": 1.76, "glow_m": 0.77},
-        "star_glass_cluster": {"scale": 0.75, "glow_m": 2.24},
+        "star_glass_cluster": {"file": "lights/prop_light_glowcap_cluster.glb", "scale": 1.1, "glow_m": 1.2, "solid": [0.4, 0.6, 0.4]},
         "bone_pile": {"scale": 1.35},
         "root_plate": {},
         "timber_warning_post": {},

@@ -6,14 +6,15 @@
       "brazier": {"color": [89, 205, 231], "strength": 2.45, "reach_m": 10.1},
       "fire": {"color": [253, 161, 83], "strength": 2.7, "reach_m": 9.5}
     },
+    "gloom": {"fill": [165, 195, 210], "strength": 0.045, "mist": [90, 130, 150], "mist_strength": 0.024, "mist_per_m": 0.014},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
       "frame": null,
       "seen_m": 155,
       "props": {
-        "crypt_lantern": {"scale": 1.75, "glow_m": 0.67},
-        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "crypt_lantern": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7, "solid": [0.3, 1.2, 0.3]},
+        "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]},
         "floor_grate": {"file": "dungeon/prop_dungeon_floor_grate.glb", "scale": 1.15},
         "wheelbarrow": {"file": "pockets/prop_wheelbarrow.glb"},
         "concord_column_base": {"solid": [0.45, 1.35, 0.45]},
@@ -43,9 +44,10 @@
     "eye_brighter_stops": 0.75,
     "lights": {
       "torch": {"color": [130, 196, 209], "strength": 1.8, "reach_m": 9.5},
-      "brazier": {"color": [148, 193, 205], "strength": 1.65, "reach_m": 9.0},
+      "brazier": {"color": [255, 190, 112], "strength": 1.65, "reach_m": 9.0},
       "fire": {"color": [165, 201, 206], "strength": 1.9, "reach_m": 9}
     },
+    "gloom": {"fill": [190, 195, 190], "strength": 0.042, "mist": [120, 125, 120], "mist_strength": 0.022, "mist_per_m": 0.016},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -53,7 +55,7 @@
       "seen_m": 155,
       "props": {
         "crypt_lantern": {"scale": 1.7, "glow_m": 0.67},
-        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "brazier": {"file": "lights/prop_light_barrow_candles.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.4, 0.3, 0.4]},
         "barrel": {"scale": 1.08, "solid": [0.31, 0.45, 0.31]},
         "crate_prop": {"scale": 1.1, "solid": [0.3, 0.27, 0.28]},
         "stone_cairn": {"scale": 1.0},
@@ -92,6 +94,7 @@
       "brazier": {"color": [255, 186, 118], "strength": 3.0, "reach_m": 10.5},
       "fire": {"color": [255, 178, 114], "strength": 3.4, "reach_m": 10}
     },
+    "gloom": {"fill": [165, 205, 210], "strength": 0.045, "mist": [95, 145, 150], "mist_strength": 0.026, "mist_per_m": 0.016},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -99,7 +102,7 @@
       "seen_m": 150,
       "props": {
         "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
-        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]},
         "floor_grate": {"file": "dungeon/prop_dungeon_floor_grate.glb", "scale": 1.35},
         "wall_grille": {"file": "dungeon/prop_dungeon_wall_grille.glb", "scale": 1.15},
         "concord_column_base": {"solid": [0.45, 1.35, 0.45]},
@@ -145,14 +148,15 @@
       "brazier": {"color": [255, 185, 71], "strength": 3.25, "reach_m": 11.5},
       "fire": {"color": [255, 118, 48], "strength": 3.6, "reach_m": 11.0}
     },
+    "gloom": {"fill": [140, 205, 205], "strength": 0.045, "mist": [70, 145, 150], "mist_strength": 0.026, "mist_per_m": 0.016},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
       "frame": null,
       "seen_m": 150,
       "props": {
-        "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
-        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "crypt_lantern": {"file": "lights/prop_light_drowned_orb_lamp.glb", "scale": 1.05, "glow_m": 2.1, "solid": [0.3, 1.2, 0.3]},
+        "brazier": {"file": "lights/prop_light_astrolabe_bowl.glb", "scale": 0.95, "fire": {"at": [0, 1.12, -0.04], "bowl_m": 0.33}, "solid": [0.45, 0.6, 0.45]},
         "floor_grate": {"file": "dungeon/prop_dungeon_floor_grate.glb", "scale": 1.35},
         "wall_grille": {"file": "dungeon/prop_dungeon_wall_grille.glb", "scale": 1.15},
         "stone_cairn": {"scale": 1.25},
@@ -191,6 +195,7 @@
       "brazier": {"color": [255, 134, 62], "strength": 3.25, "reach_m": 11.5},
       "fire": {"color": [255, 118, 48], "strength": 3.6, "reach_m": 11.0}
     },
+    "gloom": {"fill": [205, 170, 150], "strength": 0.04, "mist": [150, 90, 65], "mist_strength": 0.022, "mist_per_m": 0.014},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -198,7 +203,7 @@
       "seen_m": 150,
       "props": {
         "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
-        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.85, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]},
         "floor_grate": {"file": "dungeon/prop_dungeon_floor_grate.glb", "scale": 1.35},
         "wall_grille": {"file": "dungeon/prop_dungeon_wall_grille.glb", "scale": 1.15},
         "stone_cairn": {"scale": 1.25},
@@ -234,9 +239,10 @@
     "eye_brighter_stops": 1.0,
     "lights": {
       "torch": {"color": [146, 206, 255], "strength": 2.0, "reach_m": 10.0},
-      "brazier": {"color": [174, 212, 248], "strength": 2.9, "reach_m": 11.0},
+      "brazier": {"color": [255, 190, 112], "strength": 2.9, "reach_m": 11.0},
       "fire": {"color": [196, 224, 255], "strength": 3.1, "reach_m": 10.5}
     },
+    "gloom": {"fill": [185, 195, 215], "strength": 0.042, "mist": [110, 120, 150], "mist_strength": 0.022, "mist_per_m": 0.014},
     "dressing": {
       "torch": "crypt_lantern",
       "brazier": "brazier",
@@ -244,7 +250,7 @@
       "seen_m": 155,
       "props": {
         "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
-        "brazier": {"file": "gnoll/brazier.glb", "solid": [0.4, 0.6, 0.4]},
+        "brazier": {"file": "lights/prop_light_barrow_candles.glb", "scale": 1.0, "glow_m": 0.95, "solid": [0.4, 0.3, 0.4]},
         "concord_column_base": {"solid": [0.45, 1.35, 0.45]},
         "floor_grate": {"file": "dungeon/prop_dungeon_floor_grate.glb", "scale": 1.35},
         "wall_grille": {"file": "dungeon/prop_dungeon_wall_grille.glb", "scale": 1.15},

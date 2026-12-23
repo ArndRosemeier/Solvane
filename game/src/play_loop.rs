@@ -2129,6 +2129,15 @@ impl PlayLoop {
         } else if let Some(budget) = self.outdoor_shadows.take() {
             world.set_lamp_shadow_budget(budget);
         }
+        // Its light and air away from the fires. Seen from outside, a mouth
+        // keeps what it had; a cave that is no dungeon has none.
+        let gloom = match carved_at {
+            Some(i) => Some(Some(self.dungeon_looks[i].gloom.light())),
+            None => (self.continent.height(feet.x, feet.z) - feet.y > 6.0).then_some(None),
+        };
+        if let Some(gloom) = gloom.filter(|g| *g != world.under_land_light()) {
+            world.set_under_land_light(gloom)?;
+        }
         if let (Some((_, (cap, settle))), Some(eye)) = (inside, world.eye_adaptation()) {
             let (darker, brighter) = eye.range_stops();
             let eye = eye.range(-darker, brighter.min(cap))?;
