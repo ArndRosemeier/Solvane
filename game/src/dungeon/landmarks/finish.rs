@@ -39,6 +39,30 @@ pub(super) fn oak() -> EngineResult<Arc<TextureLayer>> {
     kept(&KEPT, "library_oak", 1.6)
 }
 
+/// Hand-made brick, for the arches of old cellars.
+pub(super) fn brick() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "thornwall_brick", 2.4)
+}
+
+/// Weathered limestone: footings, copings, tombs.
+pub(super) fn limestone() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "limestone", 1.7)
+}
+
+/// Iron that has rusted and been painted over and rusted again.
+pub(super) fn pitted_iron() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "fieldstone_face", 0.8)
+}
+
+/// Split bark, for roots as thick as a man.
+pub(super) fn bark() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "bark", 1.5)
+}
+
 fn kept(place: &'static Kept, set: &str, tile_m: f32) -> EngineResult<Arc<TextureLayer>> {
     if let Some(layer) = place.get() {
         return Ok(layer.clone());

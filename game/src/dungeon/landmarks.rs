@@ -12,6 +12,9 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
+#[allow(dead_code)]
+mod blocks;
+pub(super) mod briar;
 mod clock;
 pub(super) mod conclave;
 mod dock;
@@ -22,6 +25,7 @@ mod finish;
 pub(crate) use finish::carved as pale_stone;
 mod relics;
 mod roots;
+mod stand;
 mod water_clock;
 
 use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
@@ -146,6 +150,8 @@ pub enum EntranceStyle {
     Serpent,
     /// The drowned academy builds its own water gate.
     Drowned,
+    /// The estate's cellars are entered by its ladders.
+    Briar,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -174,7 +180,7 @@ pub(super) fn prepare(
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
         let form = match looks.entrance_style {
-            EntranceStyle::Serpent | EntranceStyle::Drowned => continue,
+            EntranceStyle::Serpent | EntranceStyle::Drowned | EntranceStyle::Briar => continue,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
             EntranceStyle::Processional if i == 0 => Form::Sunrise,

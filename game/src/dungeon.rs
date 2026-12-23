@@ -22,6 +22,7 @@ mod hollow;
 mod landmarks;
 pub(crate) use landmarks::pale_stone;
 pub(crate) use fires::material as burning;
+pub(crate) use landmarks::briar::moving as beating_briar;
 pub(crate) use landmarks::conclave::moving as drowned_conclave;
 pub(crate) use landmarks::fang::material as reverse_current;
 pub mod tide;
@@ -871,6 +872,9 @@ impl DressingBatch {
                 let art = landmarks::conclave::prepare(warren, land, &mut glows, &mut lamps, &mut solids)?;
                 live.extend(art.live);
                 rotors.extend(art.wheels);
+            }
+            landmarks::EntranceStyle::Briar => {
+                live.extend(landmarks::briar::prepare(warren, &mut glows, &mut lamps, &mut solids)?);
             }
             _ => {}
         }

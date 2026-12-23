@@ -28,7 +28,9 @@
     "conclave_floor",
     "sun_wall",
     "sun_floor",
-    "barrow_wall"
+    "barrow_wall",
+    "thornwall_brick",
+    "briar_crypt"
   ],
   "strata": {
     "granite": {

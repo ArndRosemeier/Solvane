@@ -133,6 +133,14 @@
           "walls": { "set": "serpent_wall", "tile_m": 5.0 },
           "floors": { "set": "serpent_floor", "tile_m": 4.0 }
         },
+        "thornwall_cellars": {
+          "walls": { "set": "thornwall_brick", "tile_m": 3.6 },
+          "floors": { "set": "cellar_flags", "tile_m": 3.5 }
+        },
+        "briar_crypt": {
+          "walls": { "set": "briar_crypt", "tile_m": 4.0 },
+          "floors": { "set": "cellar_flags", "tile_m": 3.5 }
+        },
         "drowned_library": {
           "walls": { "set": "conclave_wall", "tile_m": 5.0 },
           "floors": { "set": "conclave_floor", "tile_m": 3.5 }
