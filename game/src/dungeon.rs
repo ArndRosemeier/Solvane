@@ -850,11 +850,7 @@ impl DressingBatch {
         } else {
             None
         };
-        let built = match looks.entrance_style {
-            landmarks::EntranceStyle::Thane => landmarks::thane::prepare(warren, &mut glows, &mut lamps, &mut solids)?,
-            landmarks::EntranceStyle::Roost => landmarks::roost::prepare(warren, &mut glows, &mut lamps, &mut solids)?,
-            _ => vec![],
-        };
+        let built = landmarks::built(looks.entrance_style, warren, &mut glows, &mut lamps, &mut solids)?;
         light_beds(&built, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
         let rotors = match &looks.tide_mill {
             Some(mill) => mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?,
@@ -872,9 +868,8 @@ impl DressingBatch {
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
         // Still water in the pools (the land's water window would pour it down
         // the tunnels): Engine's still water, drawn like the lakes and swum in.
-        let waters = (0..warren.file().pools.len())
-            .map(|i| pool_water(warren, i))
-            .collect::<EngineResult<Vec<_>>>()?;
+        let pools = 0..warren.file().pools.len();
+        let waters = pools.map(|i| pool_water(warren, i)).collect::<EngineResult<Vec<_>>>()?;
         self.pending.push_back(PreparedCave {
             ladders: warren.town_entries().iter()
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))

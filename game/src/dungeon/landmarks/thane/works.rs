@@ -258,6 +258,9 @@ pub(super) fn foundry(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
     )?;
     turned(&mut m.light, pot + Y * 2.7, [(0., 2.1, 0.), (0.18, 2.12, 0.), (0.2, 0.4, 0.)], 28, rgb(255, 150, 52))?;
     m.lamps.push((pot + Y * 5., fire(), 16., 20.));
+    // What the pot spills over the anvil, and the anvil's own cold runes.
+    m.lamps.push((v(0., 8.2, 5.2), fire(), 26., 17.));
+    m.lamps.push((v(0., 3.4, 3.6), rgb(140, 200, 255), 7., 8.));
     for k in 0..4 {
         let d = Vec2::from_angle(TAU * k as f32 / 4. + 0.3) * 2.55;
         let grip = pot + v(d.x, 3.1, d.y);

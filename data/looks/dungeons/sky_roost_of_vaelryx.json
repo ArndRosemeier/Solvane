@@ -28,7 +28,6 @@
       "torch": {"file": "lights/prop_light_storm_crystal.glb", "scale": 0.95, "glow_m": 1.0, "solid": [0.5, 0.5, 0.5]},
       "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
       "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]},
-      "stone_cairn": {"scale": 1.15},
       "roost_nest": {},
       "bone_pile": {},
       "titan": {"file": "crown/prop_petrified_titan_kneeling.glb", "solid": [3.4, 4.8, 3.2]},
@@ -42,7 +41,6 @@
     "seen_m": 95,
     "clusters": [
       [{"prop": "bone_pile", "at": [-0.6, 0.5], "scale": 1.9}, {"prop": "bone_pile", "at": [1.2, 0.7], "yaw_deg": 70, "scale": 1.4}],
-      [{"prop": "stone_cairn", "at": [-0.6, 0], "scale": 1.5}, {"prop": "stone_cairn", "at": [0.6, 0.4], "yaw_deg": 60, "scale": 1.05}],
       [{"prop": "roost_nest", "at": [0, 0.8], "scale": 1.35}, {"prop": "bone_pile", "at": [1.9, 0.7], "yaw_deg": 40, "scale": 1.5}]
     ],
     "places": [

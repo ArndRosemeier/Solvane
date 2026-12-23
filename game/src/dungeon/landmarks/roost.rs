@@ -19,9 +19,6 @@ fn bone() -> Color {
 fn violet() -> Color {
     rgb(176, 128, 255)
 }
-fn rose() -> Color {
-    rgb(255, 158, 196)
-}
 fn treasure() -> Color {
     rgb(255, 186, 88)
 }

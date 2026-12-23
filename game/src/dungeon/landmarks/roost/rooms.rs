@@ -224,8 +224,9 @@ pub(super) fn egg_cave(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
     for (x, z, h) in [(-3., 2.5, 1.9), (1.5, -4., 2.4), (4., 3.4, 1.6), (-1., 5.4, 1.4)] {
         r.icicle(v(x, 7.6, z), h, 0.34)?;
     }
-    r.m.lamps.push((v(1.4, 3.1, 0.), rose(), 11., 14.));
-    r.m.lamps.push((v(5., 1.6, -4.5), violet(), 4., 8.));
+    // Kept warm: the light sits in the nests, and the ice behind stays blue.
+    r.m.lamps.push((v(-3.2, 2.9, -1.2), treasure(), 8., 8.));
+    r.m.lamps.push((v(4.4, 2.2, -3.4), treasure(), 5., 6.));
     Ok(())
 }
 

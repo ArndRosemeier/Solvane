@@ -146,6 +146,22 @@ pub enum EntranceStyle {
 /// A burning bowl in the world: the middle of its coals and half across them.
 pub(super) type Bed = (Vec3, f32);
 
+/// The rooms of the Frozen Crown's two dungeons, laid out whole by their own
+/// modules: what they stand on goes into `batches`, their fires come back.
+pub(super) fn built(
+    style: EntranceStyle,
+    w: &Warren,
+    batches: &mut Batch,
+    lamps: &mut Vec<Lamp>,
+    solids: &mut Stops,
+) -> EngineResult<Vec<Bed>> {
+    match style {
+        EntranceStyle::Thane => thane::prepare(w, batches, lamps, solids),
+        EntranceStyle::Roost => roost::prepare(w, batches, lamps, solids),
+        _ => Ok(vec![]),
+    }
+}
+
 pub(super) fn prepare(
     w: &Warren,
     looks: &super::DungeonLooks,

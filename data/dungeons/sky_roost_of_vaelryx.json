@@ -5,7 +5,7 @@
   "name": "Sky-Roost of Vaelryx",
   "place": "last_table_circle",
   "seed": 330004,
-  "note": "",
+  "note": "Nothing here was made for walking. One way climbs through the shed skin and the honour guard's hall to the aerie, then over two bridges of rock between crags under the open sky. At Two Drafts it parts: warm air rises from the hoard, cold air falls from the titans' gallery, and a stair goes on to the Winter Eye and the crater. The three dragons can be fought in any order.",
   "site": {"yard": {"at": [2360, 184, -7152], "radius_m": 5, "wall_steep": 2.5}, "gorge": {"from": [2360, 188, -7132], "to": [2360, 184, -7152], "width_m": [8, 10], "wall_steep": 2.5}},
   "entrances": [{"tunnel": "wind_cut", "name": "Sky-Roost of Vaelryx"}],
   "open_air": {
