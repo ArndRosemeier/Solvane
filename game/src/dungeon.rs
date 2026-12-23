@@ -502,7 +502,8 @@ pub struct DressingBatch {
 
 struct PreparedCave {
     ladders: Vec<ladder::Prepared>,
-    current: Option<(PreparedMesh, Place)>,
+    /// Surfaces with a moving material of their own.
+    live: Vec<landmarks::Live>,
     rotors: Vec<tide::Wheel>,
     reveal: Option<underways::Prepared>,
     grille: Option<underways::sluice::Prepared>,
@@ -834,18 +835,22 @@ impl DressingBatch {
         if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
         }
-        let current = if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
+        let mut live = vec![];
+        if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
             let (flow, at, beds) =
                 landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?;
             light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
-            Some((flow, at))
-        } else {
-            None
-        };
-        let rotors = match &looks.tide_mill {
+            live.push(landmarks::Live { mesh: flow, at, material: landmarks::fang::material() });
+        }
+        let mut rotors = match &looks.tide_mill {
             Some(mill) => mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?,
             None => vec![],
         };
+        if matches!(looks.entrance_style, landmarks::EntranceStyle::Drowned) {
+            let art = landmarks::conclave::prepare(warren, &mut glows, &mut lamps, &mut solids)?;
+            live.extend(art.live);
+            rotors.extend(art.wheels);
+        }
         let reveal = underways::Prepared::prepare(warren, &mut solids)?;
         if let Some(view) = &reveal {
             lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
@@ -865,7 +870,7 @@ impl DressingBatch {
             ladders: warren.town_entries().iter()
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
                 .collect::<EngineResult<_>>()?,
-            current,
+            live,
             rotors,
             reveal,
             grille: underways::sluice::Prepared::prepare(warren)?,
@@ -919,7 +924,7 @@ impl DressingBatch {
         };
         let PreparedCave {
             ladders,
-            current,
+            live,
             rotors,
             reveal,
             grille,
@@ -937,9 +942,9 @@ impl DressingBatch {
             surfaces,
             waters,
         } = self.pending.pop_front().expect("checked above");
-        if let Some((mesh, at)) = current {
+        for landmarks::Live { mesh, at, material } in live {
             let id = world.place_prepared(mesh, at)?;
-            let mat = world.add_material(landmarks::fang::material())?;
+            let mat = world.add_material(material)?;
             world.set_custom_material(id, mat)?;
             world.set_casts_shadow(id, false)?;
             shown.entities.push(id);

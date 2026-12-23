@@ -1,55 +1,10 @@
 {
-  "views": {"fractured_mirrors": {"eye": [-1942, -12, 1554], "look": [-1920, -9, 1552]}, "conservatory": {"eye": [-1946, -12, 1709], "look": [-1923, -9, 1707]}, "astrolabe": {"eye": [-1786, -17, 1632], "look": [-1762, -14, 1630]}},
+  "views": {"seawall": {"eye": [-2101, 5, 1638], "look": [-2066, 4, 1630]}, "vestibule": {"eye": [-2010.5, -9.6, 1624], "look": [-1980, -7.5, 1634]}, "vestibule_back": {"eye": [-1980, -9.6, 1632], "look": [-2010, -8, 1632]}, "index": {"eye": [-1948, -15.6, 1629], "look": [-1925, -12, 1635]}, "stacks": {"eye": [-1936, -24.4, 1580], "look": [-1938.5, -24, 1545]}, "mirrors": {"eye": [-1955, -31.6, 1691.5], "look": [-2030, -27, 1690]}, "mirrors_back": {"eye": [-2022, -31.6, 1688], "look": [-1960, -29, 1692]}, "scriptorium": {"eye": [-1995, -31.6, 1662], "look": [-2005, -32.5, 1650]}, "conservatory_high": {"eye": [-1889, -21.3, 1691.5], "look": [-1895, -38, 1720]}, "conservatory": {"eye": [-1905.5, -47.6, 1723], "look": [-1886, -38, 1709]}, "siphon_works": {"eye": [-1851.5, -34.6, 1697], "look": [-1840, -35, 1707]}, "meridian": {"eye": [-1971, -47.6, 1753.6], "look": [-2050, -43, 1751.5]}, "meridian_back": {"eye": [-2045, -47.6, 1750], "look": [-1970, -44, 1753]}, "lens_vault": {"eye": [-2007, -47.6, 1777.5], "look": [-2004, -47.5, 1786]}, "astrolabe": {"eye": [-2085, -53.2, 1757], "look": [-2114, -41, 1750]}, "astrolabe_walk": {"eye": [-2132, -52, 1778], "look": [-2110, -42, 1748]}, "proctors_stair": {"eye": [-1963, -43.4, 1666], "look": [-1957, -40, 1655]}},
   "lights": {"torch": {"color": [123, 215, 243], "strength": 1.5, "reach_m": 7.0}, "brazier": {"color": [250, 195, 112], "strength": 2.6, "reach_m": 8.0}, "fire": {"color": [123, 215, 243], "strength": 3.4, "reach_m": 10.0}},
   "eye_brighter_stops": 1.3,
   "eye_compensation_stops": -0.4,
-  "landmarks": [
-    {"chamber": "vestibule", "form": "prism", "yaw_deg": 0},
-    {"chamber": "index", "form": "dial", "yaw_deg": 0},
-    {"chamber": "fractured_mirrors", "form": "mirrors", "yaw_deg": 0},
-    {"chamber": "conservatory", "form": "prism", "yaw_deg": -110},
-    {"chamber": "meridian", "form": "mirrors", "yaw_deg": 0},
-    {"chamber": "astrolabe", "form": "eclipse", "yaw_deg": 0}
-  ],
   "gloom": {"fill": [175, 202, 208], "strength": 0.047, "mist": [122, 155, 162], "mist_strength": 0.026, "mist_per_m": 0.014},
-  "dressing": {
-    "props": {"torch": {"file": "lights/prop_light_drowned_orb_lamp.glb", "scale": 1.05, "glow_m": 2.1, "solid": [0.3, 1.2, 0.3]}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "lights/prop_light_astrolabe_bowl.glb", "scale": 0.95, "fire": {"at": [0, 1.12, -0.04], "bowl_m": 0.33}, "solid": [0.45, 0.6, 0.45]}, "concord_column_base": {"solid": [0.45, 1.35, 0.45]}, "consul": {"file": "statues/imperial_consul.glb", "solid": [0.75, 2.8, 0.75], "finish": ["marble_face", 2.4]}, "fallen_column_drum": {"solid": [0.55, 0.55, 0.85]}, "broken_capital": {"solid": [0.42, 0.38, 0.36]}, "matron": {"file": "statues/imperial_matron.glb", "solid": [0.7, 2.8, 0.65], "finish": ["marble_face", 2.4]}, "broken_legate": {"file": "statues/imperial_legate_broken.glb", "solid": [0.85, 2.8, 0.7], "finish": ["marble_face", 2.4]}, "legate": {"file": "statues/imperial_legate.glb", "solid": [0.85, 2.8, 0.85], "finish": ["marble_face", 2.4]}},
-    "torch": "torch",
-    "brazier": "brazier",
-    "seen_m": 95,
-    "clusters": [
-      [{"prop": "consul", "at": [0, 0.5], "scale": 0.66}],
-      [{"prop": "fallen_column_drum", "at": [-0.4, 0.3], "yaw_deg": 70, "scale": 1.1}, {"prop": "broken_capital", "at": [1.1, 0.5], "yaw_deg": 30, "scale": 1.1}],
-      [{"prop": "matron", "at": [0, 0.5], "scale": 0.66}],
-      [{"prop": "broken_legate", "at": [0, 0.5], "yaw_deg": 8, "scale": 0.66}, {"prop": "broken_capital", "at": [1.5, 0.6], "yaw_deg": -20, "scale": 0.9}],
-      [{"prop": "concord_column_base", "at": [-0.7, 0.1], "scale": 1.1}, {"prop": "concord_column_base", "at": [0.9, 0.1], "yaw_deg": 25, "scale": 0.95}],
-      [{"prop": "legate", "at": [0, 0.5], "scale": 0.66}]
-    ],
-    "places": [
-      {"prop": "crypt_lantern", "in": "vestibule", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "vestibule", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "crypt_lantern", "in": "vestibule", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "vestibule", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "crypt_lantern", "in": "index", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "index", "at": [0.34, -0.72], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "crypt_lantern", "in": "index", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "index", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "crypt_lantern", "in": "fractured_mirrors", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "fractured_mirrors", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "crypt_lantern", "in": "fractured_mirrors", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "fractured_mirrors", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "crypt_lantern", "in": "conservatory", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "conservatory", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "crypt_lantern", "in": "conservatory", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "conservatory", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "crypt_lantern", "in": "meridian", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "meridian", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "crypt_lantern", "in": "meridian", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "meridian", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "crypt_lantern", "in": "astrolabe", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "astrolabe", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "crypt_lantern", "in": "astrolabe", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "concord_column_base", "in": "astrolabe", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37}
-    ]
-  }
+  "dressing": {"props": {"torch": {"file": "lights/prop_light_drowned_orb_lamp.glb", "scale": 1.05, "glow_m": 2.1, "solid": [0.3, 1.2, 0.3]}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "lights/prop_light_astrolabe_bowl.glb", "scale": 0.95, "fire": {"at": [0, 1.12, -0.04], "bowl_m": 0.33}, "solid": [0.45, 0.6, 0.45]}, "concord_column_base": {"solid": [0.45, 1.35, 0.45]}, "consul": {"file": "statues/imperial_consul.glb", "solid": [0.75, 2.8, 0.75], "finish": ["marble_face", 2.4]}, "fallen_column_drum": {"solid": [0.55, 0.55, 0.85]}, "broken_capital": {"solid": [0.42, 0.38, 0.36]}, "matron": {"file": "statues/imperial_matron.glb", "solid": [0.7, 2.8, 0.65], "finish": ["marble_face", 2.4]}, "broken_legate": {"file": "statues/imperial_legate_broken.glb", "solid": [0.85, 2.8, 0.7], "finish": ["marble_face", 2.4]}, "legate": {"file": "statues/imperial_legate.glb", "solid": [0.85, 2.8, 0.85], "finish": ["marble_face", 2.4]}}, "torch": "torch", "brazier": "brazier", "seen_m": 95, "clusters": [[{"prop": "consul", "at": [0, 0.5], "scale": 0.66}], [{"prop": "fallen_column_drum", "at": [-0.4, 0.3], "yaw_deg": 70, "scale": 1.1}, {"prop": "broken_capital", "at": [1.1, 0.5], "yaw_deg": 30, "scale": 1.1}], [{"prop": "matron", "at": [0, 0.5], "scale": 0.66}], [{"prop": "broken_legate", "at": [0, 0.5], "yaw_deg": 8, "scale": 0.66}, {"prop": "broken_capital", "at": [1.5, 0.6], "yaw_deg": -20, "scale": 0.9}], [{"prop": "concord_column_base", "at": [-0.7, 0.1], "scale": 1.1}, {"prop": "concord_column_base", "at": [0.9, 0.1], "yaw_deg": 25, "scale": 0.95}], [{"prop": "legate", "at": [0, 0.5], "scale": 0.66}]], "places": [], "bare": ["vestibule_basin"]},
+  "landmarks": [],
+  "entrance_style": "drowned"
 }

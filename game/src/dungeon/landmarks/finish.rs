@@ -21,6 +21,12 @@ pub(crate) fn carved() -> EngineResult<Arc<TextureLayer>> {
     kept(&KEPT, "granite", 2.2)
 }
 
+/// Veined sea marble, for the drowned academy.
+pub(super) fn marble() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "marble_face", 3.1)
+}
+
 fn kept(place: &'static Kept, set: &str, tile_m: f32) -> EngineResult<Arc<TextureLayer>> {
     if let Some(layer) = place.get() {
         return Ok(layer.clone());

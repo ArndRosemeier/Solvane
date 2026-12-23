@@ -10,27 +10,44 @@
     {"tunnel": "air_lock", "pin": "conclave_air_lock", "name": "Pale Conclave · Air-Lock"}
   ],
   "wings": [
-    {"name": "The Drowned Seawall & Air-Lock Vestibule", "levels": [42, 45], "pieces": ["vestibule", "air_lock"]},
-    {"name": "The Hall of Fractured Mirrors", "levels": [44, 48], "pieces": ["index", "fractured_mirrors", "vestibule_to_index", "index_to_fractured_mirrors"]},
-    {"name": "The Ley-Siphon Conservatory", "levels": [46, 50], "pieces": ["conservatory", "index_to_conservatory"]},
-    {"name": "The Astrolabe Chamber of the Sundering", "levels": [49, 52], "pieces": ["meridian", "astrolabe", "fractured_mirrors_to_meridian", "conservatory_to_meridian", "meridian_to_astrolabe"]}
+    {"name": "The Drowned Seawall & Air-Lock Vestibule", "levels": [42, 45], "pieces": ["vestibule", "vestibule_basin", "air_lock", "proctors_stair_1", "proctors_stair_2", "proctors_stair_3", "tide_way"]},
+    {"name": "The Hall of Fractured Mirrors", "levels": [44, 48], "pieces": ["index", "stacks", "mirrors", "scriptorium", "vestibule_to_index", "index_to_stacks", "drowned_stair", "mirrors_to_scriptorium"]},
+    {"name": "The Ley-Siphon Conservatory", "levels": [46, 50], "pieces": ["conservatory", "siphon_works", "siphon_walk", "upper_turn", "lower_turn", "mid_ring_to_siphon_works"]},
+    {"name": "The Astrolabe Chamber of the Sundering", "levels": [49, 52], "pieces": ["meridian", "lens_vault", "astrolabe", "conduit", "mirror_way", "lens_way", "moon_gate"]}
   ],
   "pools": [
-    {"id": "vestibule_water", "at": [-1995, 1630], "level": -11.62, "radius_m": 15}
+    {"id": "vestibule_water", "at": [-2000, 1637], "level": -12.35, "radius_m": 12},
+    {"id": "stacks_water", "at": [-1938, 1562], "level": -26.15, "radius_m": 21}
   ],
+  "build": {"room": {"plan": "box", "roof": "barrel", "spring": 0.45}, "way": {"section": "lancet"}, "rock": {"kind": "dressed", "bed_m": 1.5, "joint_m": 3.1, "wear": 0.06}},
   "pieces": [
-    {"id": "vestibule", "kind": "chamber", "at": [-1995, -12, 1630], "size": [17, 14, 17], "pillars": []},
-    {"id": "air_lock", "kind": "tunnel", "points": [[-2067, 1, 1630], [-2060, 1, 1630], [-2014, -12, 1630], [-1995, -12, 1630]], "width_m": 10, "height_m": 6, "daylight": true},
-    {"id": "index", "kind": "chamber", "at": [-1929, -7, 1630], "size": [19, 16, 19], "pillars": []},
-    {"id": "fractured_mirrors", "kind": "chamber", "at": [-1920, -14, 1552], "size": [25, 22, 25], "pillars": []},
-    {"id": "conservatory", "kind": "chamber", "at": [-1923, -14, 1707], "size": [26, 22, 26], "pillars": []},
-    {"id": "meridian", "kind": "chamber", "at": [-1846, -15, 1630], "size": [21, 17, 21], "pillars": []},
-    {"id": "astrolabe", "kind": "chamber", "at": [-1762, -19, 1630], "size": [34, 30, 34], "pillars": []},
-    {"id": "vestibule_to_index", "kind": "tunnel", "points": [[-1995, -12, 1630], [-1977.0, -12, 1630.0], [-1949.0, -7, 1630.0], [-1929, -7, 1630]], "width_m": 10, "height_m": 8},
-    {"id": "index_to_fractured_mirrors", "kind": "tunnel", "points": [[-1929, -7, 1630], [-1926.71, -7, 1610.13], [-1922.98, -14, 1577.83], [-1920, -14, 1552]], "width_m": 10, "height_m": 8},
-    {"id": "index_to_conservatory", "kind": "tunnel", "points": [[-1929, -7, 1630], [-1927.45, -7, 1649.94], [-1925.1, -14, 1680.08], [-1923, -14, 1707]], "width_m": 10, "height_m": 8},
-    {"id": "fractured_mirrors_to_meridian", "kind": "tunnel", "points": [[-1920, -14, 1552], [-1902.11, -14, 1570.86], [-1861.14, -15, 1614.04], [-1846, -15, 1630]], "width_m": 10, "height_m": 8},
-    {"id": "conservatory_to_meridian", "kind": "tunnel", "points": [[-1923, -14, 1707], [-1903.91, -14, 1687.91], [-1861.56, -15, 1645.56], [-1846, -15, 1630]], "width_m": 10, "height_m": 8},
-    {"id": "meridian_to_astrolabe", "kind": "tunnel", "points": [[-1846, -15, 1630], [-1824.0, -15, 1630.0], [-1797.0, -19, 1630.0], [-1762, -19, 1630]], "width_m": 10, "height_m": 8}
+    {"id": "air_lock", "kind": "tunnel", "points": [[-2067, 1, 1630], [-2060, 1, 1630], [-2020, -12, 1630], [-1995, -12, 1630]], "width_m": 10, "height_m": 7, "daylight": true},
+    {"id": "vestibule", "kind": "chamber", "at": [-1995, -12, 1630], "size": [13, 15, 18], "yaw_deg": 90, "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.42}},
+    {"id": "vestibule_basin", "kind": "chamber", "at": [-2000, -14.6, 1637], "size": [4, 7, 10], "yaw_deg": 90, "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+    {"id": "index", "kind": "chamber", "at": [-1935, -18, 1630], "size": [16, 17, 16], "pillars": [], "form": {"plan": "octagon", "roof": "dome", "spring": 0.5}},
+    {"id": "stacks", "kind": "chamber", "at": [-1938, -27, 1562], "size": [11, 14, 20], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+    {"id": "mirrors", "kind": "chamber", "at": [-1990, -34, 1690], "size": [14, 20, 40], "yaw_deg": 90, "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.52, "aisles": {"width_m": 4.5, "height_m": 8, "every_m": 7, "pier_m": 2}}},
+    {"id": "scriptorium", "kind": "chamber", "at": [-2000.5, -34, 1656], "size": [8, 8, 8], "pillars": [], "form": {"plan": "box", "roof": "gable", "spring": 0.5}},
+    {"id": "conservatory", "kind": "chamber", "at": [-1893, -50, 1716], "size": [28, 44, 28], "pillars": [], "form": {"plan": "oval", "roof": "dome", "spring": 0.82, "ledges": [{"y_m": 13, "width_m": 6}, {"y_m": 26, "width_m": 6}]}},
+    {"id": "siphon_works", "kind": "chamber", "at": [-1845, -37, 1703], "size": [9, 9, 10], "pillars": [], "form": {"plan": "box", "roof": "steps", "steps": 3, "spring": 0.5}},
+    {"id": "meridian", "kind": "chamber", "at": [-2008, -50, 1752], "size": [13, 15, 42], "yaw_deg": 90, "pillars": [], "form": {"plan": "box", "roof": "barrel", "spring": 0.38, "aisles": {"width_m": 4, "height_m": 5, "every_m": 7, "pier_m": 2}}},
+    {"id": "lens_vault", "kind": "chamber", "at": [-2004.5, -50, 1784], "size": [9, 10, 9], "pillars": [], "form": {"plan": "lens", "roof": "lancet", "spring": 0.4}},
+    {"id": "astrolabe", "kind": "chamber", "at": [-2114, -56, 1752], "size": [34, 37, 34], "pillars": [], "form": {"plan": "oval", "roof": "dome", "spring": 0.22, "ledges": [{"y_m": 1.5, "width_m": 5}]}},
+    {"id": "vestibule_to_index", "kind": "tunnel", "points": [[-1995, -12, 1630], [-1975, -12, 1630], [-1953, -18, 1630], [-1935, -18, 1630]], "width_m": 9, "height_m": 8},
+    {"id": "index_to_stacks", "kind": "tunnel", "points": [[-1935, -18, 1630], [-1936, -18, 1612], [-1938, -27, 1583], [-1938, -27, 1562]], "width_m": 7, "height_m": 6},
+    {"id": "drowned_stair", "kind": "tunnel", "points": [[-1935, -18, 1630], [-1935, -18, 1647], [-1930, -24.5, 1668], [-1932, -30.5, 1687], [-1946, -34, 1690.5], [-1990, -34, 1690]], "width_m": 9, "height_m": 8},
+    {"id": "siphon_walk", "kind": "tunnel", "points": [[-1935, -18, 1630], [-1917, -18, 1632], [-1896, -22, 1660], [-1893, -24, 1687], [-1893, -24, 1692]], "width_m": 8, "height_m": 8},
+    {"id": "mirrors_to_scriptorium", "kind": "tunnel", "points": [[-2000.5, -34, 1690], [-2000.5, -34, 1656]], "width_m": 5, "height_m": 5.5},
+    {"id": "upper_turn", "kind": "tunnel", "points": [[-1870, -24, 1718], [-1857, -26, 1727], [-1864, -31, 1742], [-1878, -35.5, 1751], [-1891, -37, 1745], [-1893, -37, 1735]], "width_m": 6, "height_m": 6},
+    {"id": "lower_turn", "kind": "tunnel", "points": [[-1912, -37, 1708], [-1923, -38.5, 1700], [-1916, -43, 1688], [-1900, -48, 1684], [-1891, -50, 1692], [-1892, -50, 1704]], "width_m": 6, "height_m": 6},
+    {"id": "mid_ring_to_siphon_works", "kind": "tunnel", "points": [[-1874, -37, 1711], [-1845, -37, 1703]], "width_m": 6, "height_m": 6},
+    {"id": "conduit", "kind": "tunnel", "points": [[-1905, -50, 1717], [-1933, -50, 1726], [-1955, -50, 1748], [-1975, -50, 1752]], "width_m": 8, "height_m": 8},
+    {"id": "mirror_way", "kind": "tunnel", "points": [[-2021.5, -34, 1690], [-2023, -34.5, 1712], [-2042, -39.5, 1716], [-2052, -44, 1727], [-2042, -48, 1736.5], [-2033, -50, 1741], [-2032.5, -50, 1752]], "width_m": 6, "height_m": 6},
+    {"id": "lens_way", "kind": "tunnel", "points": [[-2004.5, -50, 1752], [-2004.5, -50, 1784]], "width_m": 6, "height_m": 6},
+    {"id": "moon_gate", "kind": "tunnel", "points": [[-2030, -50, 1752], [-2056, -50, 1752], [-2078, -56, 1752], [-2114, -56, 1752]], "width_m": 10, "height_m": 9},
+    {"id": "tide_way", "kind": "tunnel", "points": [[-1976.5, -50, 1752], [-1976.5, -50, 1737], [-1970, -46.5, 1716], [-1968, -46, 1690], [-1968, -46, 1666]], "width_m": 6, "height_m": 6},
+    {"id": "proctors_stair_1", "kind": "tunnel", "points": [[-1968.0, -46.0, 1666.5], [-1960.58, -43.38, 1663.42], [-1957.5, -40.77, 1656.0], [-1960.58, -38.15, 1648.58], [-1968.0, -35.54, 1645.5], [-1975.42, -32.92, 1648.58]], "width_m": 6, "height_m": 6},
+    {"id": "proctors_stair_2", "kind": "tunnel", "points": [[-1975.42, -32.92, 1648.58], [-1978.5, -30.31, 1656.0], [-1975.42, -27.69, 1663.42], [-1968.0, -25.08, 1666.5], [-1960.58, -22.46, 1663.42], [-1957.5, -19.85, 1656.0]], "width_m": 6, "height_m": 6},
+    {"id": "proctors_stair_3", "kind": "tunnel", "points": [[-1957.5, -19.85, 1656.0], [-1960.58, -17.23, 1648.58], [-1968.0, -14.62, 1645.5], [-1975.42, -12.0, 1648.58], [-1983, -12, 1642], [-1986, -12, 1634]], "width_m": 6, "height_m": 6}
   ]
 }
