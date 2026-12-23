@@ -675,10 +675,17 @@ pub mod fixtures {
     pub const OLD_SLUICE: &str = "undercroft_cisterns/old_sluice";
     pub const MAGS_LEDGER: &str = "undercroft_cisterns/undercroft_ledger";
     pub const GRUULS_TALLY: &str = "quarry_of_ur_korrath/quarry_tally";
+    pub const HORSE_SLUICE: &str = "ash_well_cisterns/horse_sluice";
+    pub const WELL_OATH: &str = "ash_well_cisterns/ash_well_oath";
+    pub const MILL_TALLY: &str = "the_mill_race/mill_tally";
+    pub const FLOUR_HOIST: &str = "the_mill_race/flour_hoist";
+    pub const BARROW_ROBBER: &str = "barrow_hill/barrow_robber";
+    pub const BOG_WITHIES: &str = "barrow_hill/bog_withies";
     pub const GIANTS_SONG: &str = "quarry_of_ur_korrath/quarry_song";
     pub(super) const ALL: &[&str] = &[
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
+        HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, BOG_WITHIES,
     ];
 }
 

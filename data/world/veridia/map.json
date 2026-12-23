@@ -2763,6 +2763,26 @@
    "ground": "keep"
   },
   {
+   "id": "the_mill_race",
+   "name": "The Mill-Race",
+   "kind": "dungeon",
+   "region": "brambleford_vale",
+   "at": [264, -1435],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The old mill’s leat, cut by data/dungeons/the_mill_race.json."
+  },
+  {
+   "id": "barrow_hill",
+   "name": "Barrow-Hill",
+   "kind": "dungeon",
+   "region": "brambleford_vale",
+   "at": [-248, -1051],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The log road into the barrow, cut by data/dungeons/barrow_hill.json."
+  },
+  {
    "id": "quarry_of_ur_korrath",
    "name": "The Quarry of Ur-Korrath",
    "kind": "dungeon",

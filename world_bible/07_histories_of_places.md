@@ -258,6 +258,30 @@ The Shire-Wardens kept a watch at the clock until the night watch ended at sunri
 
 > The Moot's record of the clock's last day is one line long: "The sun did not come up in the Hollow today. Market postponed." Halflings have a gift for proportion. I envy it.
 
+### The Mill-Race {#the_mill_race}
+*The old mill under the hill west of Brambleford · built about 1,300 BS · burned 588 AS*
+
+Before the Great Mill there was the old mill, and the old mill was mostly underground. The halflings of the vale wanted more fall than their river had to offer, so they dug for it. A leat led the water off the river and down into the hill, a pit was sunk for a wheel nine metres across, and the spent water ran away through a tail race as wide as a street and came out in a pool under a waterfall. Only the roof ever showed. Halflings regard this as a natural way to build a mill.
+
+It ground the vale's corn for the best part of two thousand years. It was too far from the taverns to be loved, and once the Great Mill stood on the river bend it was kept on mainly for the look of the thing. In 588 AS a flour store caught a spark. The roof went up and the hill came down through it. The miller, who was at his second breakfast, was unhurt. The leat was shut and the river put back, but nobody had told the springs in the hill, which had been running into the wheel pit for centuries without anybody noticing. They kept coming. The wheel still turns, the stones still turn with it, and there has been nothing between them for ten years.
+
+There were fourteen sacks of flour in the loft. Goblin scrap-pickers from the gully by Briar-Hollow found them, and have been stealing them ever since, chiefly from one another. The eel-catcher's cellar on the tail race has gone to the snapping turtles. The pool at the bottom belongs to Old Grindstone, whose shell is the size of a millstone and has been mistaken for one at least once, by the miller's grandfather, who tried to have it hauled out.
+
+> I stood in the wheel house for an hour. It is the only ruin I have ever visited that was still at work.
+
+### Barrow-Hill {#barrow_hill}
+*A chief's grave in the west of the vale · bog oak and wattle · raised about 2,500 BS*
+
+About 2,500 BS a people came up the river into the west of the vale, asked the halflings very politely for a hill, and were given one. They stayed for some generations and moved on, nobody knows where. Barrow-Hill is the only thing they left. It is a grave built as a village. Under the hill stands a street of houses, split logs below and woven hazel above, with ridge-poles and thresholds and a hearth in each, and in the houses lie the dead in log boats, with their bowls beside them. There was a bog here when it was made. The bog is gone, but it had already done its work: the oak has turned as black and as hard as iron, and the people are extremely well preserved.
+
+They were buried with everything they would need, and with somebody to keep the list. The great pot in the first house is pressed all over with little marks, a knife, a cloak, a wagon, four oxen, and Archivist Ved of the Hollow Sun once worked out that it is an inventory. He proposed to check it. The Moot of the Vale proposed that he should not. Halflings from the nearest farms have always left a bowl of porridge at the kerb, on the principle that one does not have to know one's neighbours to be civil to them.
+
+In 594 AS a man with a spade dug in from the side and took one thing. Nobody has established what. The lamps in the houses lit themselves that night, and burn green, and have not needed filling. The sleepers got up. In the wagon house the Seated Wife has turned her chair to face the door, and in the last house Ulwen Bog-Crowned, whose hill it is, has begun to count.
+
+An oak has come down through the roof since, in the round hall in the middle, and stands with its roots among the houses. The dead have hung lamps on it.
+
+> The robber left a warning scratched beside the way in. It says: "Dont take the pot. The pot is a list." In fifty years of reading inscriptions I have not met a better one.
+
 ### Cider-Press Commons {#cider_press_commons}
 *Orchard village of Brambleford Vale · a common press since 1,400 BS*
 
@@ -429,7 +453,9 @@ Those engineers did something remarkable. In return for a reduction in the dutie
 
 The cisterns earned their name in the Centuries of Ash, when star-ash drifted down the open shafts and turned the water grey. The clans strained it through cloth and drank it anyway. Since then the shafts have been roofed, and the ash in the name has become a matter of pride: the cisterns that kept Grom-Vash alive through the dark.
 
-Today the route from the mesa to the cisterns is a road the city guards jealously, and the cisterns themselves are a place of oaths. An orc who swears by the Ash-Well swears by the water that kept their grandparents alive. It is not an oath to break lightly, and the arena law has a special clause for those who do.
+The city drinks from newer shafts now, cut higher up the mesa in the 300s AS. The first well failed slowly. Its seam ran thin, the ash that had blown down it for two centuries settled on the floor in a drift as deep as a man's knee, and the strainers' cloths dried on their lines. One cistern still has water in it, cold and very clear, and a dozen of the stone cleaners the Concord engineers left behind still scrub it. The deepest cistern never held water at all: the masons built it over a crack, and wrote home that it was a feature. Old Dry-Tail has it, a scorpion that has been in the dark so long that it has gone as pale as the ash.
+
+The well is still a place of oaths, though. The words are cut in the wall at the bottom, under a round of sky. An orc who swears by the Ash-Well swears by the water that kept their grandparents alive. It is not an oath to break lightly, and the arena law has a special clause for those who do. Those who run from the clause have lately taken to hiding in the vaults, among the only people in Grom-Vash who are guaranteed to know what they did.
 
 > One of the Concord masons left a little relief of a horse in a cistern vault, under the waterline, where only the cleaners see it. The orcs have kept it scrubbed for eighteen hundred years. I find this one of the most moving facts I know.
 

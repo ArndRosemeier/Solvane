@@ -318,7 +318,13 @@ mod tests {
         let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
         let mut stuck = vec![];
         for w in Warren::load_all(&data.join("dungeons")).unwrap() {
-            if !["quarry_of_ur_korrath", "undercroft_cisterns"].contains(&w.id()) {
+            if ![
+                "ash_well_cisterns",
+                "barrow_hill",
+                "quarry_of_ur_korrath",
+                "the_mill_race",
+                "undercroft_cisterns",
+            ].contains(&w.id()) {
                 continue;
             }
             let looks = crate::dungeon::DungeonLooks::load(&data.join("looks/dungeons"), w.id())?;
