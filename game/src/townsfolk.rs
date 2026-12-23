@@ -788,7 +788,7 @@ fn beard_chance(people: &str, body: Body) -> f32 {
         ("dwarf", Body::F) => 0.35,
         ("giantkin", Body::M) => 0.75,
         ("human" | "halfling" | "sylvan" | "orc", Body::M) => 0.50,
-        ("elf" | "umbral" | "goblin", Body::M) => 0.25,
+        ("umbral" | "goblin", Body::M) => 0.25,
         _ => 0.0,
     }
 }
@@ -799,6 +799,8 @@ pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<Srgb>
     let pieces = |kind: &str| -> Vec<String> { base.pieces(kind).map(|p| p.id.clone()).collect() };
     let hairs = pieces("hair");
     let beards = pieces("beard");
+    // Elves grow no beards. An elf man still draws, so his colours stay as they were.
+    let draws = !beards.is_empty() || (base.look.people == "elf" && body == Body::M);
     let hair_colours = base.palette("hair");
     let skin = base.palette("skin");
     let mut look = Look {
@@ -809,7 +811,7 @@ pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<Srgb>
         face: Default::default(),
         skin_tone: d.normal().clamp(-2.0, 2.0) * 0.15,
         hair: d.pick(&hairs).cloned().unwrap_or_default(),
-        beard: if !beards.is_empty() && d.f32() < beard_chance(&base.look.people, body) {
+        beard: if draws && d.f32() < beard_chance(&base.look.people, body) {
             d.pick(&beards).cloned().unwrap_or_default()
         } else {
             String::new()

@@ -153,8 +153,9 @@ pub(super) fn wear(model: &mut AnimatedModel, base: &Base, id: &str) -> EngineRe
         return Err(EngineError::InvalidValue(format!("data/looks/skins.json has no skin {id:?}")));
     }
     let peoples = base.dir.parent().unwrap_or(&base.dir);
-    let (new, mut old) = (scan(peoples, id)?, scan(peoples, own)?);
+    let (mut new, mut old) = (scan(peoples, id)?, scan(peoples, own)?);
     base.portrait.soften_scan(&mut old.colour, SIDE, TONE);
+    base.portrait.shave_scan(&mut new.colour, SIDE, TONE);
     let fits = |m: &AlbedoMap| (m.width as usize, m.height as usize) == (SIDE, SIDE);
     let head = model.meshes.iter_mut().find(|m| m.material == "head");
     let maps = head.and_then(|h| h.albedo.as_mut().zip(h.maps.normal.as_mut()));

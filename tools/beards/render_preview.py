@@ -325,12 +325,12 @@ def main() -> None:
         # Cross-people dwarven checks (dwarf-f & giantkin-m)
         ("05_dwarf_f_TwinBraids", "dwarf-f", args.stage / "dwarf-f/hair/Beard_Dwarf_TwinBraids.glb", "#a34e21", True, 0.0),
         ("06_giantkin_m_TwinBraids", "giantkin-m", args.stage / "giantkin-m/hair/Beard_Dwarf_TwinBraids.glb", "#8c8a85", True, 0.0),
-        # All 4 Aristocratic styles on human-m & elf-m
+        # All 4 Aristocratic styles on human-m & umbral-m
         ("07_human_m_VanDyke", "human-m", args.stage / "human-m/hair/Beard_Noble_VanDyke.glb", "#452d1d", False, 0.0),
         ("08_human_m_RoyalPointed", "human-m", args.stage / "human-m/hair/Beard_Noble_RoyalPointed.glb", "#4d321f", False, 0.0),
         ("09_human_m_Imperial", "human-m", args.stage / "human-m/hair/Beard_Noble_Imperial.glb", "#54351e", False, 0.0),
         ("10_human_m_Tailored", "human-m", args.stage / "human-m/hair/Beard_Noble_Tailored.glb", "#4a301e", False, 0.0),
-        ("11_elf_m_VanDyke_silver", "elf-m", args.stage / "elf-m/hair/Beard_Noble_VanDyke.glb", "#d1d6e0", False, 0.0),
+        ("11_umbral_m_VanDyke_silver", "umbral-m", args.stage / "umbral-m/hair/Beard_Noble_VanDyke.glb", "#d1d6e0", False, 0.0),
         # Classic styles on halfling-m, human-m, orc-m
         ("12_halfling_m_MuttonChops", "halfling-m", args.stage / "halfling-m/hair/Beard_Classic_MuttonChops.glb", "#856640", False, 0.0),
         ("13_human_m_Chinstrap", "human-m", args.stage / "human-m/hair/Beard_Classic_Chinstrap.glb", "#452d1d", False, 0.0),
