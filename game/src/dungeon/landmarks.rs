@@ -12,6 +12,7 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
+mod blocks;
 mod clock;
 pub(super) mod conclave;
 mod dock;
@@ -23,8 +24,10 @@ pub(crate) use finish::carved as pale_stone;
 mod hewn;
 mod quarry;
 mod relics;
+pub(super) mod roost;
 mod roots;
 mod undercroft;
+pub(super) mod thane;
 mod water_clock;
 
 use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
@@ -151,12 +154,56 @@ pub enum EntranceStyle {
     Quarry,
     /// Under a living town, by ladders ([`undercroft`]).
     Undercroft,
+    /// The dragon's skull of the Frost-Thane.
+    Thane,
+    /// The ribs and ice fangs of the Sky-Roost.
+    Roost,
     /// The drowned academy builds its own water gate.
     Drowned,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
 pub(super) type Bed = (Vec3, f32);
+
+/// What a dungeon's own module built beyond what stands still.
+#[derive(Default)]
+pub(super) struct Art {
+    pub rotors: Vec<super::tide::Wheel>,
+    pub live: Vec<Live>,
+    /// Its fires.
+    pub beds: Vec<Bed>,
+}
+
+/// The rooms of the dungeons that lay out their stone whole, in modules of
+/// their own: what stands still goes into `batches`.
+pub(super) fn built(
+    style: EntranceStyle,
+    w: &Warren,
+    land: &dyn Fn(f32, f32) -> f32,
+    batches: &mut Batch,
+    lamps: &mut Vec<Lamp>,
+    solids: &mut Stops,
+) -> EngineResult<Art> {
+    let mut art = Art::default();
+    match style {
+        EntranceStyle::Serpent => {
+            let (flow, beds) = fang::prepare(w, batches, lamps, solids)?;
+            art.live.push(flow);
+            art.beds = beds;
+        }
+        EntranceStyle::Drowned => {
+            let made = conclave::prepare(w, land, batches, lamps, solids)?;
+            art.live = made.live;
+            art.rotors = made.wheels;
+        }
+        EntranceStyle::Thane => art.beds = thane::prepare(w, batches, lamps, solids)?,
+        EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
+        // (The quarry and the undercroft are laid out in [`prepare`].)
+        EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
+        EntranceStyle::Processional | EntranceStyle::Root | EntranceStyle::Sluice => {}
+    }
+    Ok(art)
+}
 
 /// Build the place's castings. Returns the bowls of cold blue fire among them.
 pub(super) fn prepare(
@@ -192,7 +239,9 @@ pub(super) fn prepare(
             EntranceStyle::Serpent
             | EntranceStyle::Drowned
             | EntranceStyle::Quarry
-            | EntranceStyle::Undercroft => continue,
+            | EntranceStyle::Undercroft
+            | EntranceStyle::Thane
+            | EntranceStyle::Roost => continue,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
             EntranceStyle::Processional if i == 0 => Form::Sunrise,

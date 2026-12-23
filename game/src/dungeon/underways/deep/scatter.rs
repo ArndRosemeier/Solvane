@@ -47,6 +47,8 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
                     yaw_deg: rng.range([-32., 32.]),
                     scale: rng.range([0.85, 1.08]),
                     draught_m: None,
+                    up_m: 0.,
+                    pitch_deg: 0.,
                 })
                 .collect();
             for adjust in [0., 33., -33., 65., -65.] {

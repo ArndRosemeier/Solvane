@@ -221,6 +221,12 @@ pub struct Dress {
     /// A boat: how deep it lies in the water over this spot, m.
     #[serde(default)]
     pub draught_m: Option<f32>,
+    /// How far over the floor its foot hangs (a trophy on chains), m.
+    #[serde(default)]
+    pub up_m: f32,
+    /// Tipped forward, as something that fell or looks down.
+    #[serde(default)]
+    pub pitch_deg: f32,
 }
 
 impl Dress {
@@ -247,8 +253,9 @@ impl Dress {
             }
             None => at.y,
         };
-        Ok(Place::new(at.x, y, at.z)
+        Ok(Place::new(at.x, y + self.up_m, at.z)
             .with_yaw_deg(yaw)
+            .with_pitch_deg(self.pitch_deg)
             .with_scale(scale * self.scale))
     }
 }
@@ -840,7 +847,7 @@ impl DressingBatch {
         // Where each prop stands, and the boxes that stop walkers.
         let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
         let mut solids: Vec<(Place, Vec3)> = vec![];
-        let mut stand = |name: &'_ str, at: Vec3, yaw_deg: f32, scale: f32| {
+        let mut stand = |name: &'_ str, at: Vec3, (yaw_deg, pitch_deg): (f32, f32), scale: f32| {
             let (name, look) = dress
                 .props
                 .get_key_value(name)
@@ -850,6 +857,7 @@ impl DressingBatch {
             stands.entry(name.as_str()).or_default().push(
                 Place::new(at.x, at.y, at.z)
                     .with_yaw_deg(yaw_deg)
+                    .with_pitch_deg(pitch_deg)
                     .with_scale(s)
                     .with_tint(rgb(r, g, b)),
             );
@@ -869,7 +877,7 @@ impl DressingBatch {
         let Hearths { rings, mut lamps, mut fires, mut blazes } = hearths;
         if let Some(frame) = &dress.frame {
             for (at, yaw_deg, fit) in tunnel_frames(warren) {
-                stand(frame, at, yaw_deg, fit / dress.props[frame].scale);
+                stand(frame, at, (yaw_deg, 0.), fit / dress.props[frame].scale);
             }
         }
         // The pieces placed by hand or by a hollow recipe.
@@ -884,13 +892,13 @@ impl DressingBatch {
                 let flicker = if d.prop == dress.torch { 0.4 } else { 0.45 };
                 fixtures.push((&d.prop, at, yaw, d.scale, flicker, false));
             } else {
-                stand(&d.prop, at, yaw, d.scale);
+                stand(&d.prop, at, (yaw, d.pitch_deg), d.scale);
             }
         }
         // Natural crystal and fungus give steady light without fire audio,
         // sparks or a shadow map. Hand-placed and procedural lights agree.
         for (name, at, yaw, size, flicker, shadow) in fixtures {
-            let s = stand(name, at, yaw, size);
+            let s = stand(name, at, (yaw, 0.), size);
             let torch = name == &dress.torch;
             let light = if torch { &lights.torch } else { &lights.brazier };
             let look = &dress.props[name];
@@ -922,20 +930,9 @@ impl DressingBatch {
             let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
             light_cold(&cold, &mut blazes, &mut lamps);
         }
-        let (mut live, mut rotors) = (vec![], vec![]);
-        match looks.entrance_style {
-            landmarks::EntranceStyle::Serpent => {
-                let (flow, beds) = landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?;
-                light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
-                live.push(flow);
-            }
-            landmarks::EntranceStyle::Drowned => {
-                let art = landmarks::conclave::prepare(warren, land, &mut glows, &mut lamps, &mut solids)?;
-                live.extend(art.live);
-                rotors.extend(art.wheels);
-            }
-            _ => {}
-        }
+        let landmarks::Art { mut rotors, live, beds } =
+            landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
+        light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
         if let Some(mill) = &looks.tide_mill {
             rotors.extend(mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?);
         }
@@ -1431,16 +1428,14 @@ mod tests {
             for camp in camps {
                 if camp.y.is_none() {
                     let (temple, pit) = (&w.file().terraces, &w.file().pit);
-                    let lowest = (temple.as_ref().map(|t| t.lowest()))
-                        .or(pit.as_ref().map(|p| p.at[1]))
-                        .expect("an outdoor temple or an open pit");
+                    let lowest = temple.as_ref().map(|t| t.lowest()).or(pit.as_ref().map(|p| p.at[1]));
                     assert!(camp.patrol.is_none());
                     for i in 0..camp.mobs.len() {
                         let ([x, z], _) = camp.home(i);
                         let g = c.height(x, z);
                         assert!(g.is_finite() && g > 0.);
                         if w.covers(x, z) {
-                            assert!(g >= lowest - 0.1);
+                            assert!(lowest.is_none_or(|low| g >= low - 0.1));
                             // (A pit is the land itself, a temple is carved over it.)
                             let floor = w.floor_below([x, g + 1., z], 2.);
                             assert!(pit.is_some() || (g - floor.unwrap()).abs() < 0.5, "{}", camp.id);

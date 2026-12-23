@@ -128,6 +128,7 @@ impl Site {
             build: Default::default(),
             terraces: None,
             pit: None,
+            open_air: None,
             crossings: vec![],
             lookouts: None,
             fittings: vec![],
