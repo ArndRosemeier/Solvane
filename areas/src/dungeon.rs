@@ -473,6 +473,12 @@ fn between_voxels(p: [f32; 3], voxel: impl Fn([f32; 3]) -> f32) -> f32 {
     face(0.0) * (1.0 - h) + face(1.0) * h
 }
 
+/// Where the drawn land goes from rock to air between two voxel levels
+/// (height, openness), if it does.
+fn surface_between(under: (f32, f32), over: (f32, f32)) -> Option<f32> {
+    (under.1 <= 0.0 && over.1 > 0.0).then(|| under.0 + VOXEL_M * under.1 / (under.1 - over.1))
+}
+
 impl Warren {
     pub fn load(dir: &Path, id: &str) -> Result<Self, WarrenError> {
         let path = dir.join(format!("{id}.json"));
@@ -655,13 +661,21 @@ impl Warren {
     /// hold no surface near it (a shelf thinner than they can show).
     pub fn drawn_floor(&self, x: f32, y: f32, z: f32) -> Option<f32> {
         let base = (y / VOXEL_M).floor();
-        let levels = [-1.0, 0.0, 1.0, 2.0]
-            .map(|d| (base + d) * VOXEL_M)
-            .map(|level| (level, self.drawn_open([x, level, z])));
-        (levels.windows(2))
-            .filter(|w| w[0].1 <= 0.0 && w[1].1 > 0.0)
-            .map(|w| w[0].0 + VOXEL_M * w[0].1 / (w[0].1 - w[1].1))
-            .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
+        let level = |d: f32| self.drawn_level(x, base + d, z);
+        let (under, over) = (level(0.0), level(1.0));
+        // Rock under air in this gap leaves none in the gaps beside it.
+        surface_between(under, over).or_else(|| {
+            [surface_between(level(-1.0), under), surface_between(over, level(2.0))]
+                .into_iter()
+                .flatten()
+                .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
+        })
+    }
+
+    /// The height of a voxel level and how open the drawn land is there.
+    fn drawn_level(&self, x: f32, level: f32, z: f32) -> (f32, f32) {
+        let y = level * VOXEL_M;
+        (y, self.drawn_open([x, y, z]))
     }
 
     /// The floor under `q` (as [`Self::floor_below`]) where no pool's water
@@ -849,6 +863,16 @@ impl Warren {
         while y > end {
             let next = (y - 0.25).max(deck.unwrap_or(f32::NEG_INFINITY));
             if self.open([p[0], next, p[2]]) <= 0.0 {
+                // The land draws one surface between two voxel levels. If it
+                // has one here, where the carve's own lies does not matter.
+                let level = (next / VOXEL_M).floor();
+                if level == (y / VOXEL_M).floor() {
+                    let [under, over] =
+                        [level, level + 1.0].map(|l| self.drawn_level(p[0], l, p[2]));
+                    if let Some(floor) = surface_between(under, over) {
+                        return Some(floor);
+                    }
+                }
                 // Refine between next and y.
                 let (mut lo, mut hi) = (next, y);
                 for _ in 0..8 {
