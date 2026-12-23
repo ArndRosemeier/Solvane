@@ -9,7 +9,7 @@ const CROWN: f32 = 44.;
 pub(super) fn well(w: &Warren, wheels: &mut Vec<tide::Wheel>) -> EngineResult<Room> {
     let mut room = Room::new(w, "conservatory")?;
     let colors = [rgb(118, 130, 140), rgb(58, 76, 92), rgb(62, 128, 160)];
-    room.pave([16., 16.], 1.55, colors, |x, z| Vec2::new(x, z).length() < 15.2)?;
+    room.pave(w, [16., 16.], 1.55, colors, |x, z| Vec2::new(x, z).length() < 15.2)?;
     for (r, w) in [(3.2, 0.16), (6.4, 0.1), (9.8, 0.16), (13.4, 0.12)] {
         hoop(&mut room.m.bronze, Y * 0.03, X, Z, r, w, silver())?;
     }
@@ -23,6 +23,7 @@ pub(super) fn well(w: &Warren, wheels: &mut Vec<tide::Wheel>) -> EngineResult<Ro
     for i in 0..4 {
         pylon(&mut room, i)?;
     }
+    alcoves(&mut room)?;
     gardens(&mut room)?;
     drifting(&room, wheels)?;
     Ok(room)
@@ -65,22 +66,24 @@ fn siphon(room: &mut Room) -> EngineResult<()> {
         rib(&mut room.m.bronze, [(top + d * 1.2 + Y * 0.5, 0.18), (top + d * 4.6 + Y * 2.4, 0.22), (top + d * 9. + Y * 6.5, 0.22), (top + d * 16. + Y * 12.4, 0.26)], tarnish())?;
     }
     let core = Y * 14.;
-    shard(&mut room.m.light, core, core + Y * 3.6, 1.25, sapphire())?;
-    shard(&mut room.m.light, core, core - Y * 3.2, 1.25, sapphire())?;
+    shard(&mut room.m.light, core, core + Y * 3.6, 1.1, dimmed(sapphire(), 0.3))?;
+    shard(&mut room.m.light, core, core - Y * 3.2, 1.1, dimmed(sapphire(), 0.3))?;
     for i in 0..9 {
         let d = round(TAU * i as f32 / 9. + 0.3);
         let lift = Y * room.rng.range([-1.3, 1.3]);
         let p = core + d * 2.1 + lift;
-        shard(&mut room.m.light, p - Y * 0.5, p + Y * room.rng.range([0.7, 1.7]) + d * 0.5, room.rng.range([0.16, 0.36]), sapphire())?;
+        shard(&mut room.m.light, p - Y * 0.5, p + Y * room.rng.range([0.7, 1.7]) + d * 0.5, room.rng.range([0.16, 0.36]), dimmed(sapphire(), 0.4))?;
     }
     for (r, a, b) in [(3.4, X, Z), (4., (X + Y * 0.5).normalize(), Z), (4.5, X, (Z + Y * 0.6).normalize())] {
         hoop(&mut room.m.bronze, core, a, b, r, 0.2, silver())?;
     }
     shaft(&mut room.arcs, core + Y * 3., top, 3.4, sapphire())?;
     shaft(&mut room.arcs, core - Y * 3., Y * 0.1, 2.2, dimmed(sapphire(), 0.7))?;
-    room.m.lamps.push((core + Y * 0.1 + X * 2.6, sapphire(), 90., 34.));
-    room.m.lamps.push((Y * 25., sapphire(), 34., 26.));
-    room.m.lamps.push((Y * 3., sea_light(), 16., 18.));
+    for k in BOTH {
+        room.m.lamps.push((core + X * (k * 4.8), sapphire(), 15., 28.));
+    }
+    room.m.lamps.push((Y * 25., sapphire(), 24., 26.));
+    room.m.lamps.push((Y * 3., candle(), 6., 14.));
     Ok(())
 }
 
@@ -97,14 +100,45 @@ fn pylon(room: &mut Room, i: usize) -> EngineResult<()> {
         hoop(&mut room.m.bronze, p + Y * (3. + 1.05 * j as f32), X, Z, 0.72 - 0.08 * j as f32, 0.13, brass())?;
     }
     let head = p + Y * 8.9;
-    boss(&mut room.m.light, head, 0.42, sapphire())?;
+    boss(&mut room.m.light, head, 0.42, dimmed(sapphire(), 0.6))?;
     for k in BOTH {
         rib(&mut room.m.bronze, [(p + Y * 8., 0.1), (head + d.cross(Y) * (k * 0.75), 0.1), (head + Y * 0.9 + d.cross(Y) * (k * 0.3), 0.03)], silver())?;
     }
     spark(&mut room.arcs, head, Y * 14. + d * 1.6, 2.2, 1.5, sapphire())?;
     let next = round(TAU * (i as f32 + 1.5) / 4.) * 11.6 + Y * 8.9;
     spark(&mut room.arcs, head, next, 3.4, 1.3, sapphire())?;
-    room.m.lamps.push((head - d * 0.9, sapphire(), 12., 14.));
+    room.m.lamps.push((head - d * 0.9, sapphire(), 7., 12.));
+    Ok(())
+}
+
+/// Between the columns of the two walks: tall windows of dark glass, leaded,
+/// some still lit from behind.
+fn alcoves(room: &mut Room) -> EngineResult<()> {
+    for (n, r, y, wide, high) in [(20, 22., 13., 1.5, 7.), (26, 28., 26., 1.6, 5.4)] {
+        for i in 0..n {
+            let a = TAU * (i as f32 + 0.5) / n as f32;
+            let (out, side) = (round(a), Y.cross(round(a)));
+            let p = out * (r - 0.75) + Y * (y + 1.4);
+            if !room.free(p, 1.7) {
+                continue;
+            }
+            for k in BOTH {
+                beam(&mut room.m.stone, p + side * (k * wide), p + side * (k * wide) + Y * (high - 2.), 0.42, marble())?;
+            }
+            beam(&mut room.m.stone, p - side * (wide + 0.3), p + side * (wide + 0.3), 0.5, worn_marble())?;
+            arch(&mut room.m.stone, p + Y * (high - 2.), side, [wide, 2.1, 1.], 0.42, 12, marble())?;
+            let glass = p + out * 0.12;
+            let rows = 6;
+            for j in 0..rows {
+                let [y0, y1] = [j, j + 1].map(|j| (high - 0.5) * j as f32 / rows as f32);
+                let w = |y: f32| wide * (1. - ((y - high + 2.) / 2.2).max(0.).powf(1.6));
+                let q = [-side * w(y0) + Y * y0, side * w(y0) + Y * y0, side * w(y1) + Y * y1, -side * w(y1) + Y * y1];
+                pane(&mut room.sea, q.map(|q| glass + q), -out, sea_light())?;
+                beam(&mut room.m.bronze, glass + q[0], glass + q[1], 0.09, tarnish())?;
+            }
+            beam(&mut room.m.bronze, glass, glass + Y * high, 0.1, silver())?;
+        }
+    }
     Ok(())
 }
 
@@ -146,15 +180,19 @@ fn planter(m: &mut Casting, p: Vec3, a: f32, rng: &mut Rng) -> EngineResult<()> 
         match i % 3 {
             0 => {
                 let tint = [rgb(90, 200, 210), rgb(140, 110, 230)][usize::from(rng.f32() < 0.4)];
-                shard(&mut m.light, q, q + Y * h * 0.6 + lean * 0.4, 0.1, dimmed(tint, 0.6))?;
+                for j in 0..4 {
+                    let d = round(1.7 * j as f32 + i as f32);
+                    let tip = q + d * (0.16 + 0.1 * j as f32) + Y * h * (0.42 - 0.08 * j as f32);
+                    shard(&mut m.light, q + d * 0.08 - Y * 0.05, tip, 0.075, dimmed(tint, 0.34))?;
+                }
             }
             1 => {
                 // Branching coral.
                 let c = [rgb(176, 96, 104), rgb(186, 150, 122), rgb(112, 122, 150)][(rng.f32() * 3.) as usize % 3];
-                root(&mut m.enamel, [(q, 0.1), (q + Y * h * 0.4 + lean * 0.2, 0.08), (q + Y * h * 0.8 + lean, 0.03)], 0., c)?;
+                root(&mut m.stone, [(q, 0.1), (q + Y * h * 0.4 + lean * 0.2, 0.08), (q + Y * h * 0.8 + lean, 0.03)], 0., c)?;
                 for k in BOTH {
                     let b = q + Y * h * 0.35 + lean * 0.15;
-                    root(&mut m.enamel, [(b, 0.06), (b + axes[0] * (k * 0.24) + Y * h * 0.2, 0.05), (b + axes[0] * (k * 0.34) + Y * h * 0.5, 0.02)], 0., c)?;
+                    root(&mut m.stone, [(b, 0.06), (b + axes[0] * (k * 0.24) + Y * h * 0.2, 0.05), (b + axes[0] * (k * 0.34) + Y * h * 0.5, 0.02)], 0., c)?;
                 }
             }
             _ => {
@@ -200,7 +238,7 @@ fn drifting(room: &Room, wheels: &mut Vec<tide::Wheel>) -> EngineResult<()> {
 pub(super) fn works(w: &Warren) -> EngineResult<Room> {
     let mut room = Room::new(w, "siphon_works")?;
     let colors = [rgb(96, 104, 114), rgb(66, 74, 88), rgb(150, 120, 80)];
-    room.pave([9., 10.], 1.2, colors, |x, z| x.abs() < 8.2 && z.abs() < 9.2)?;
+    room.pave(w, [9., 10.], 1.2, colors, |x, z| x.abs() < 8.2 && z.abs() < 9.2)?;
     for (x, z, s) in [(4.8, -5.6, 1.2), (4.8, 0., 1.4), (4.8, 5.6, 1.1)] {
         let p = v(x, 0., z);
         room.m.stops.push((p + Y * 1.6, v(1.15 * s, 1.6, 1.15 * s)));

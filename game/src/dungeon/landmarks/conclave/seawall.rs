@@ -7,10 +7,11 @@ pub(super) fn build(w: &Warren) -> EngineResult<Room> {
     let at = Vec3::from_array(mouth.at);
     let mut room = Room::at(Place::new(at.x, at.y, at.z).with_yaw_deg(90.), 0x5ea);
     portal(&mut room)?;
-    landing(&mut room)?;
-    for i in 0..5 {
+    landing(w, &mut room)?;
+    for i in 0..8 {
         pair(&mut room, i)?;
     }
+    breakwater(&mut room)?;
     Ok(room)
 }
 
@@ -41,9 +42,8 @@ fn portal(room: &mut Room) -> EngineResult<()> {
     beam(&mut room.m.stone, v(-8.2, 10., 1.), v(-1.4, 10., 1.), 0.5, worn_marble())?;
     beam(&mut room.m.stone, v(3.2, 10., 1.), v(8.2, 10., 1.), 0.5, worn_marble())?;
     // The sheet, finely divided so that it can lean and shine.
-    let (n, top) = (14, arc_line(14, half + 0.3, 3.8, 0.35));
+    let top = arc_line(14, half + 0.3, 3.8, 0.35);
     for pair in top.windows(2) {
-        let _ = n;
         let [(x0, y0), (x1, y1)] = [pair[0], pair[1]];
         let z = 2.3;
         let p = [v(x0, -0.3, z), v(x1, -0.3, z), v(x1, spring + y1, z), v(x0, spring + y0, z)];
@@ -66,9 +66,10 @@ fn portal(room: &mut Room) -> EngineResult<()> {
     Ok(())
 }
 
-fn landing(room: &mut Room) -> EngineResult<()> {
+fn landing(w: &Warren, room: &mut Room) -> EngineResult<()> {
     let colors = [worn_marble(), dark_marble(), rgb(70, 92, 122)];
-    room.pave([5., 6.], 1.45, colors, |x, z| x.abs() < 4.6 && z > -6.5 && z < 2.)?;
+    room.pave(w, [5., 6.], 1.45, colors, |x, z| x.abs() < 4.6 && z > -6.5 && z < 2.)?;
+    room.pave(w, [4.4, 42.], 1.6, colors, |x, z| x.abs() < 4.2 && (-41. ..-6.6).contains(&z))?;
     for k in BOTH {
         for z in [-1.2, -4.6] {
             // Mooring rings on low bollards.
@@ -82,24 +83,72 @@ fn landing(room: &mut Room) -> EngineResult<()> {
     rubble(&mut room.m, v(-3.6, 0., -7.), &mut rng, 7, 1.1)
 }
 
+/// The beach under the colonnade and the sea floor past it, from the landing
+/// outwards: how far out, how high.
+const SHORE: [(f32, f32); 6] = [(-44., 0.), (-52., -0.9), (-60., -1.7), (-72., -2.4), (-84., -3.3), (-110., -4.4)];
+
+fn shore(z: f32) -> f32 {
+    let pair = SHORE.windows(2).find(|p| z <= p[0].0 && z >= p[1].0);
+    pair.map_or(if z > SHORE[0].0 { 0. } else { SHORE[5].1 }, |p| {
+        let t = (z - p[0].0) / (p[1].0 - p[0].0);
+        p[0].1 + (p[1].1 - p[0].1) * t
+    })
+}
+
 /// A pair of the old colonnade, further out and further gone each time.
 fn pair(room: &mut Room, i: usize) -> EngineResult<()> {
-    let z = -15. - 9. * i as f32;
-    let sunk = -7. - 0.5 * i as f32;
-    let whole = matches!(i, 1 | 3);
+    let z = -14. - 9. * i as f32;
+    let foot = shore(z) - 0.35;
+    let whole = matches!(i, 1 | 3 | 6);
     let mut rng = Rng::new(17 + i as u64);
     for k in BOTH {
-        let x = k * 8.6;
-        let h = if whole { 15.5 } else { rng.range([8.5, 13.]) };
-        column(&mut room.m, v(x, sunk, z), h, 0.92, (!whole).then_some(rng.next_u64()))?;
+        let h = if whole { 9.4 } else { rng.range([2.6, 7.6]) };
+        column(&mut room.m, v(k * 6.3, foot, z), h, 0.7, (!whole).then_some(rng.next_u64()))?;
     }
     if whole {
-        for (y, size, c) in [(15.6, 1., marble()), (16.5, 0.7, worn_marble())] {
-            let reach = if i == 3 { 3.5 } else { 9.9 };
-            beam(&mut room.m.stone, v(-9.9, sunk + y, z), v(reach, sunk + y, z), size, c)?;
+        for (y, size, c) in [(9.6, 0.9, marble()), (10.3, 0.6, worn_marble())] {
+            let reach = if i == 3 { 2.6 } else { 7.4 };
+            beam(&mut room.m.stone, v(-7.4, foot + y, z), v(reach, foot + y, z), size, c)?;
         }
         for _ in 0..6 {
-            weed(&mut room.m.cloth, v(rng.range([-9., 3.]), sunk + 15.2, z), rng.range([0.7, 2.6]), &mut rng)?;
+            weed(&mut room.m.cloth, v(rng.range([-6.5, 2.5]), foot + 9.2, z), rng.range([0.5, 1.6]), &mut rng)?;
+        }
+    } else {
+        // The drums that came down, half in the sand.
+        for _ in 0..2 {
+            let p = v(rng.range([-9., 9.]), foot + 0.6, z + rng.range([-3., 3.]));
+            if p.x.abs() < 4.6 {
+                continue;
+            }
+            let along = round(rng.range([0., TAU])) * 0.8;
+            rib(&mut room.m.stone, [(p - along, 0.66), (p + along, 0.62)], worn_marble())?;
+            room.m.stops.push((p, v(0.7, 0.6, 0.7)));
+        }
+    }
+    Ok(())
+}
+
+/// What the storms left of the seawall: great blocks in two courses along the
+/// tide line, with a gap where the academy's boats came in.
+fn breakwater(room: &mut Room) -> EngineResult<()> {
+    let mut rng = Rng::new(620);
+    for k in BOTH {
+        for i in 0..11 {
+            let x = k * (10.5 + 3.1 * i as f32);
+            let z = -51. - 0.09 * (i * i) as f32 * 0.4;
+            for course in 0..2 {
+                if rng.f32() < 0.12 + 0.38 * course as f32 {
+                    continue;
+                }
+                let lean = round(rng.range([0., TAU])) * rng.range([0., 0.12]);
+                let up = (Y + lean).normalize();
+                let side = up.cross(Z).normalize();
+                let half = v(rng.range([1.25, 1.52]), 0.85, rng.range([1.2, 1.6]));
+                let p = v(x + 0.7 * course as f32, shore(z) + 0.35 + 1.72 * course as f32, z + rng.range([-0.5, 0.5]));
+                let c = dimmed(marble(), rng.range([0.55, 0.9]));
+                add_turned_box(&mut room.m.stone, p, [side, up, side.cross(up)], half, c)?;
+                room.m.stops.push((p, half));
+            }
         }
     }
     Ok(())

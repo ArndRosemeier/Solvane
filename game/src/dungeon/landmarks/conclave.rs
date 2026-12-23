@@ -132,7 +132,7 @@ impl Room {
 
     /// A floor of square slabs `size` across wherever `inside` says so: worn,
     /// a few gone, none quite level with the next.
-    fn pave(&mut self, half: [f32; 2], size: f32, colors: [Color; 3], inside: impl Fn(f32, f32) -> bool) -> EngineResult<()> {
+    fn pave(&mut self, w: &Warren, half: [f32; 2], size: f32, colors: [Color; 3], inside: impl Fn(f32, f32) -> bool) -> EngineResult<()> {
         let [nx, nz] = half.map(|h| (h / size).ceil() as i32);
         for i in -nx..=nx {
             for j in -nz..=nz {
@@ -144,7 +144,20 @@ impl Room {
                 let inlaid = i.rem_euclid(4) == 0 && j.rem_euclid(4) == 0;
                 let c = if inlaid { colors[2] } else { colors[(i + j).rem_euclid(2) as usize] };
                 let c = dimmed(c, self.rng.range([0.8, 1.05]).min(1.));
-                let lift = self.rng.range([0.012, 0.04]);
+                // The slabs cover the rock's own floor, which the voxels
+                // draw a hand higher here and there.
+                let world = self.at.to_matrix();
+                let floor = [[0., 0.], [-1., -1.], [1., -1.], [-1., 1.], [1., 1.]]
+                    .into_iter()
+                    .filter_map(|[a, b]| {
+                        let q = world.transform_point3(v(x + a * size * 0.45, 0., z + b * size * 0.45));
+                        w.drawn_floor(q.x, q.y, q.z).map(|y| y - q.y)
+                    })
+                    .fold(0f32, f32::max);
+                if floor > 0.16 {
+                    continue; // a heap of rubble or the foot of a wall
+                }
+                let lift = floor + self.rng.range([0.02, 0.04]);
                 let tip = (Y + X * self.rng.range([-0.012, 0.012]) + Z * self.rng.range([-0.012, 0.012])).normalize();
                 let side = tip.cross(Z).normalize();
                 let h = size * 0.5 - 0.012;
@@ -192,12 +205,15 @@ impl Room {
             finish::marble()?.apply_triplanar(&mut self.m.stone)?;
         }
         if self.m.bronze.face_count() > 0 {
-            finish::bronze()?.apply_triplanar(&mut self.m.bronze)?;
+            finish::silver()?.apply_triplanar(&mut self.m.bronze)?;
             self.m.bronze.set_surface_material(SurfaceMaterial {
                 metallic: 0.72,
                 roughness: 0.42,
                 ..Default::default()
             });
+        }
+        if self.m.enamel.face_count() > 0 {
+            finish::oak()?.apply_triplanar(&mut self.m.enamel)?;
         }
         self.m.publish(vec![self.at], batches, lamps, solids)
     }
@@ -397,15 +413,27 @@ fn spilt_books(m: &mut Casting, p: Vec3, rng: &mut Rng, count: usize, spread: f3
     Ok(())
 }
 
+/// A standing volume: only the faces one can see between its neighbours.
+fn book(m: &mut Mesh, c: Vec3, [side, up, out]: [Vec3; 3], h: Vec3, tint: Color) -> EngineResult<()> {
+    let at = |a: f32, b: f32, k: f32| c + side * (a * h.x) + up * (b * h.y) + out * (k * h.z);
+    pane(m, [at(-1., -1., 1.), at(1., -1., 1.), at(1., 1., 1.), at(-1., 1., 1.)], out, tint)?;
+    pane(m, [at(-1., 1., 1.), at(1., 1., 1.), at(1., 1., -1.), at(-1., 1., -1.)], up, dimmed(rgb(196, 184, 156), 0.7))?;
+    for k in BOTH {
+        pane(m, [at(k, -1., 1.), at(k, 1., 1.), at(k, 1., -1.), at(k, -1., -1.)], side * k, tint)?;
+    }
+    Ok(())
+}
+
 fn spine(rng: &mut Rng) -> Color {
     let colors = [
-        rgb(74, 60, 92),
-        rgb(52, 70, 92),
-        rgb(96, 70, 52),
-        rgb(120, 104, 82),
-        rgb(60, 82, 80),
-        rgb(98, 50, 58),
-        rgb(146, 134, 112),
+        rgb(92, 82, 100),
+        rgb(74, 88, 102),
+        rgb(112, 90, 72),
+        rgb(138, 122, 98),
+        rgb(82, 98, 94),
+        rgb(112, 74, 74),
+        rgb(158, 148, 126),
+        rgb(96, 78, 64),
     ];
     colors[(rng.f32() * colors.len() as f32) as usize % colors.len()]
 }
@@ -437,12 +465,22 @@ fn bookcase(m: &mut Casting, foot: Vec3, out: Vec3, wide: f32, h: f32, rng: &mut
                 x += rng.range([0.15, 0.7]);
                 continue;
             }
-            // A run of volumes of one set, close together.
+            // A run of volumes of one set, each a little out of line.
             let run = rng.range([0.1, 0.42]).min(wide * 0.5 - 0.2 - x);
             let tall = rng.range([0.3, step - 0.1]);
             let back = rng.range([0.18, 0.25]);
-            place(&mut m.cloth, v(x + run * 0.5, y + 0.035 + tall * 0.5, back + 0.1), v(run * 0.49, tall * 0.5, back), spine(rng))?;
-            x += run + 0.012;
+            let tint = spine(rng);
+            let end = x + run;
+            while x < end {
+                let thick = rng.range([0.055, 0.12]);
+                let up = tall * rng.range([0.9, 1.]);
+                let c = v(x + thick * 0.5, y + 0.035 + up * 0.5, back + 0.1 + rng.range([-0.03, 0.02]));
+                let half = v(thick * 0.46, up * 0.5, back);
+                let shade = dimmed(tint, rng.range([0.65, 1.]));
+                book(&mut m.cloth, foot + side * c.x + Y * c.y + out * c.z, [side, Y, out], half, shade)?;
+                x += thick;
+            }
+            x += 0.012;
         }
     }
     place(&mut m.enamel, v(0., h + 0.09, deep * 0.5 + 0.03), v(wide * 0.5 + 0.09, 0.1, deep * 0.5 + 0.07), oak)?;

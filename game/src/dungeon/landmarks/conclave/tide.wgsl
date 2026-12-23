@@ -57,37 +57,43 @@ fn t_sea(m: MaterialIn, d: vec3<f32>) -> vec3<f32> {
     let t = m.time;
     let p = m.world_pos - m.params[1].xyz;
     let up = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
-    var c = mix(vec3<f32>(0.002, 0.012, 0.022), vec3<f32>(0.012, 0.105, 0.128), pow(up, 1.7));
+    var c = mix(vec3<f32>(0.002, 0.012, 0.022), vec3<f32>(0.007, 0.056, 0.080), pow(up, 2.4));
     c += vec3<f32>(0.02, 0.17, 0.18) * pow(up, 7.0);
     // Silt that hangs in the water, and shafts of light that lean with the swell.
     let turn = atan2(d.x, d.z);
     let shaft = pow(t_fbm(vec2<f32>(turn * 7.0 + d.y * 1.3 + t * 0.012, t * 0.045)), 3.0);
-    c += vec3<f32>(0.03, 0.17, 0.19) * shaft * smoothstep(-0.15, 0.75, d.y);
+    c += vec3<f32>(0.05, 0.25, 0.27) * shaft * smoothstep(0.0, 0.8, d.y);
     if d.y > 0.12 {
+        // The underside of the waves: broad slow glints, brightest overhead.
         let q = p.xz + d.xz * (48.0 / d.y);
-        c += vec3<f32>(0.06, 0.32, 0.32) * t_web(q * 0.09, t) * smoothstep(0.12, 0.7, d.y);
+        let swell = t_fbm(q * 0.021 + vec2<f32>(t * 0.02, 0.0));
+        c += vec3<f32>(0.03, 0.17, 0.18) * t_web(q * 0.05 + swell * 1.6, t) * swell * smoothstep(0.25, 0.95, d.y);
     }
     // Moon light through it all: a violet shimmer straight above.
     c += vec3<f32>(0.10, 0.07, 0.19) * pow(max(d.y, 0.0), 10.0);
     // Shoals: small bright flecks that turn together.
     let near = t_ring(p, d, 46.0);
     let na = atan2(near.x, near.z);
-    let cell = vec2<f32>(na * 34.0 - t * 0.23, near.y * 0.62 + sin(na * 5.0 + t * 0.2) * 1.4);
-    let id = floor(cell);
-    let f = fract(cell) - 0.5 - 0.3 * (vec2<f32>(t_hash(id), t_hash(id + 5.0)) - 0.5);
+    let cell = vec2<f32>(na * 26.0 - t * 0.23, near.y * 0.8 + sin(na * 5.0 + t * 0.2) * 1.4);
+    let row = floor(cell.y);
+    let id = vec2<f32>(floor(cell.x + 0.5 * row + t_hash(vec2<f32>(row, 1.0)) * 3.0), row);
+    let spot = vec2<f32>(fract(cell.x + 0.5 * row + t_hash(vec2<f32>(row, 1.0)) * 3.0), fract(cell.y)) - 0.5;
+    let f = spot - 0.62 * (vec2<f32>(t_hash(id), t_hash(id + 5.0)) - 0.5);
     let shoal = smoothstep(0.56, 0.74, t_noise(vec2<f32>(na * 2.3 - t * 0.016, near.y * 0.07 + 3.0)));
-    let fish = 1.0 - smoothstep(0.03, 0.07, length(f * vec2<f32>(0.42, 1.0)));
-    c += vec3<f32>(0.10, 0.28, 0.30) * fish * shoal * (0.4 + 0.6 * sin(t * 1.7 + t_hash(id) * 9.0));
+    // A body that tapers to a forked tail, and one in three missing.
+    let slim = abs(f.y) - 0.052 * (1.0 - pow(abs(f.x * 5.2), 2.0)) - 0.03 * smoothstep(0.1, 0.24, f.x) * step(f.x, 0.24);
+    let fish = (1.0 - smoothstep(0.0, 0.03, slim)) * step(abs(f.x), 0.24) * step(0.34, t_hash(id + 11.0));
+    c += vec3<f32>(0.07, 0.22, 0.24) * fish * shoal * (0.35 + 0.65 * max(sin(t * 1.7 + t_hash(id) * 9.0), 0.0));
     // The beasts: one far off and vast, one nearer and faster.
     let far = t_ring(p, d, 84.0);
     let fa = atan2(far.x, far.z);
-    let a1 = t_wrap(fa - 0.021 * t - 0.6) * 84.0;
-    let b1 = t_beast(a1, far.y - 25.0 - 3.0 * sin(t * 0.05), t, 34.0);
-    c = mix(c, vec3<f32>(0.002, 0.013, 0.02) + c * 0.14, b1 * 0.93);
+    let a1 = t_wrap(fa - 0.021 * t + 1.35) * 84.0;
+    let b1 = t_beast(a1, far.y - 47.0 - 3.0 * sin(t * 0.05), t, 34.0);
+    c = mix(c, vec3<f32>(0.001, 0.006, 0.011) + c * 0.06, b1 * 0.96);
     let spots = smoothstep(0.93, 0.97, t_hash(floor(vec2<f32>(a1 * 0.8, far.y * 1.6))));
     c += vec3<f32>(0.05, 0.30, 0.34) * spots * b1 * (0.5 + 0.5 * sin(t * 0.8 + a1 * 0.3));
     let a2 = -t_wrap(near.y * 0.0 + na + 0.037 * t - 2.2) * 46.0;
-    let b2 = t_beast(a2, near.y - 13.0 - 2.0 * sin(t * 0.11), t * 1.9, 11.0);
+    let b2 = t_beast(a2, near.y - 27.0 - 2.0 * sin(t * 0.11), t * 1.9, 11.0);
     c = mix(c, c * 0.2, b2 * 0.9);
     return c;
 }
@@ -106,7 +112,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
         c = mix(c, vec3<f32>(0.006, 0.02, 0.016), weed * 0.86);
         let salt = smoothstep(0.62, 0.8, grit) * (1.0 - smoothstep(0.1, 0.42, e));
         o.color = vec4<f32>(mix(vec3<f32>(0.004, 0.012, 0.014), vec3<f32>(0.36, 0.42, 0.42), salt * 0.5), 1.0);
-        o.emission = c * m.params[0].y + c * 1.9;
+        o.emission = c * 1.25;
         o.roughness = mix(0.13, 0.8, max(weed, salt));
         o.metallic = 0.0;
         return o;
@@ -168,9 +174,8 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     let cloud = t_fbm(m.uv * vec2<f32>(3.0, 6.0) + 1.7);
     let e2 = min(min(m.uv.x, 1.0 - m.uv.x), min(m.uv.y, 1.0 - m.uv.y));
     let blind = smoothstep(0.16, 0.0, e2 + (cloud - 0.5) * 0.2);
-    let crackle = 1.0 - smoothstep(0.0, 0.02, abs(t_fbm(m.uv * vec2<f32>(2.2, 4.6) + 4.0) - 0.5));
     let sheen = pow(1.0 - facing, 3.0);
-    c = c * (1.0 - blind * 0.9) + vec3<f32>(0.05, 0.06, 0.09) * crackle * 0.55 + vec3<f32>(0.03, 0.035, 0.06) * sheen;
+    c = c * (1.0 - blind * 0.9) + vec3<f32>(0.03, 0.035, 0.06) * sheen;
     o.color = vec4<f32>(mix(vec3<f32>(0.03, 0.034, 0.045), vec3<f32>(0.12, 0.115, 0.11), blind), 1.0);
     o.emission = c * 1.5 * base.color.rgb;
     o.metallic = 0.75 * (1.0 - blind);

@@ -14,7 +14,7 @@ pub(super) fn vestibule(w: &Warren) -> EngineResult<Room> {
         x > BASIN[0] - by && x < BASIN[2] + by && z > BASIN[1] - by && z < BASIN[3] + by
     };
     let colors = [worn_marble(), rgb(118, 124, 138), rgb(82, 74, 118)];
-    room.pave([a, b], 1.6, colors, |x, z| x.abs() < a - 0.9 && z.abs() < b - 0.9 && !in_basin(x, z, 1.))?;
+    room.pave(w, [a, b], 1.6, colors, |x, z| x.abs() < a - 0.9 && z.abs() < b - 0.9 && !in_basin(x, z, 1.))?;
     kerb(&mut room)?;
     let bronze = rgb(150, 104, 66);
     for i in 0..7 {
@@ -129,7 +129,7 @@ pub(super) fn index(w: &Warren) -> EngineResult<Room> {
     let r = 16.;
     let eight = |x: f32, z: f32, r: f32| x.abs().max(z.abs()).max((x.abs() + z.abs()) * 0.7071) < r;
     let colors = [rgb(130, 134, 146), rgb(56, 62, 78), rgb(150, 128, 92)];
-    room.pave([r, r], 1.3, colors, |x, z| eight(x, z, r - 0.9))?;
+    room.pave(w, [r, r], 1.3, colors, |x, z| eight(x, z, r - 0.9))?;
     for i in 0..8 {
         // A pier in each corner of the octagon, a rib from it to the crown.
         let d = round(TAU * (i as f32 + 0.5) / 8.);
@@ -235,9 +235,9 @@ fn desk(room: &mut Room) -> EngineResult<()> {
 pub(super) fn stacks(w: &Warren) -> EngineResult<Room> {
     let mut room = Room::new(w, "stacks")?;
     let mut rng = Rng::new(303);
-    for j in 0..5 {
+    for j in 0..4 {
         for k in BOTH {
-            let z = 12. - 6. * j as f32;
+            let z = 10. - 6. * j as f32;
             let foot = v(k * 7., 0., z);
             if !room.free(foot + Y, 2.) {
                 continue;
@@ -253,22 +253,28 @@ pub(super) fn stacks(w: &Warren) -> EngineResult<Room> {
         }
     }
     // Dry stepping stones: capitals of the porch, one stride apart.
-    for i in 0..14 {
-        let p = v((i as f32 * 1.7).sin() * 1.1, 0., 15. - 2.1 * i as f32);
+    for i in 0..11 {
+        let p = v((i as f32 * 1.7).sin() * 1.1, 0., 14.2 - 2.1 * i as f32);
         let c = dimmed(marble(), rng.range([0.7, 1.]));
         turned(&mut room.m.stone, p, [(-0.1, 0.7, 0.), (0.55, 0.78, 0.), (0.82, 0.98, 0.), (1., 0.96, 0.)], 14, c)?;
         room.m.stops.push((p + Y * 0.45, v(0.72, 0.55, 0.72)));
     }
-    let mut dais = Mesh::new();
-    dais.add_box(v(0., 0.5, -17.3), v(9., 1.05, 4.4), worn_marble())?;
-    room.m.solid(&dais);
-    dais.add_box(v(0., 0.98, -17.4), v(8.4, 0.16, 3.8), marble())?;
-    room.m.stone.append_translated(&dais, Vec3::ZERO)?;
-    for x in [-3.4, 3.4] {
-        candles(&mut room.m, v(x, 1.06, -16.6), &mut rng, 7)?;
-    }
+    // Steps out of the water to the reading dais in its apse.
     for i in 0..4 {
-        let z = -12. + 8. * i as f32;
+        let mut step = Mesh::new();
+        let h = 0.375 * (i + 1) as f32;
+        let wide = 8.6 - 0.8 * i as f32;
+        step.add_box(v(0., h * 0.5 - 0.1, -13.5 - 0.55 * i as f32), v(wide, h + 0.2, 1.1), dimmed(marble(), 0.75 + 0.08 * i as f32))?;
+        room.m.solid(&step);
+        room.m.stone.append_translated(&step, Vec3::ZERO)?;
+    }
+    for x in [-3.4, 3.4] {
+        candles(&mut room.m, v(x, 1.53, -18.4), &mut rng, 7)?;
+        column(&mut room.m, v(x * 1.6, 1.5, -16.3), 5.2, 0.42, None)?;
+    }
+    arch(&mut room.m.stone, v(0., 6.6, -16.3), X, [5.4, 2.4, 0.3], 0.5, 16, marble())?;
+    for i in 0..4 {
+        let z = -11. + 7. * i as f32;
         for k in BOTH {
             arch(&mut room.m.stone, v(k * 5.4, 9.4, z), X, [5.2, 3.7, 0.4], 0.5, 12, worn_marble())?;
         }

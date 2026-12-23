@@ -15,7 +15,7 @@ fn shell(a: f32, t: f32) -> Vec3 {
 pub(super) fn dome(w: &Warren, wheels: &mut Vec<tide::Wheel>) -> EngineResult<Room> {
     let mut room = Room::new(w, "astrolabe")?;
     let colors = [rgb(62, 66, 86), rgb(44, 48, 68), rgb(128, 112, 178)];
-    room.pave([29., 29.], 2.1, colors, |x, z| Vec2::new(x, z).length() < WALK.0 - 1.6)?;
+    room.pave(w, [29., 29.], 2.1, colors, |x, z| Vec2::new(x, z).length() < WALK.0 - 1.6)?;
     floor(&mut room)?;
     ring_walk(&mut room)?;
     storey(&mut room, WALL, 1.5, 7.2, 24, 0.62)?;

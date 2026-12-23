@@ -7197,12 +7197,12 @@
             "magister_malveron"
           ],
           "count": 1,
-          "text": "From the Vault shallows on the Sundered Coast swim 120 m north and 30 m east. Walk into the cliff facing east. Past the index, either branch leads to the meridian and east to Malveron."
+          "text": "From the Vault shallows on the Sundered Coast swim 120 m north and 30 m east. Follow the broken colonnade up the beach and walk through the door of water in the cliff. Past the index, either branch goes down to the glass gallery on the sea floor. Follow the brass line west to Malveron under the dome."
         }
       ],
       "objectives": {
         "arch_librarian_seraphine": {
-          "text": "Turn north at the index to find Arch-Librarian Seraphine in the Hall of Fractured Mirrors.",
+          "text": "At the index take the south stair down to find Arch-Librarian Seraphine at the far end of the Hall of Fractured Mirrors.",
           "goal": {
             "kind": "kill",
             "target": "arch_librarian_seraphine",
@@ -7210,7 +7210,7 @@
           }
         },
         "star_ash_titan": {
-          "text": "Turn south at the index to destroy the Star-Ash Titan in the conservatory. Watch for its gravity well.",
+          "text": "At the index take the east door to the conservatory. Go down its rings to destroy the Star-Ash Titan. Watch for its gravity well.",
           "goal": {
             "kind": "kill",
             "target": "star_ash_titan",

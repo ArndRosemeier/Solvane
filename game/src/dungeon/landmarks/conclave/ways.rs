@@ -1,5 +1,6 @@
 //! Pointed marble arches where passages open into rooms, and along them.
 use super::*;
+use solvane_areas::dungeon::Plan;
 
 /// One casting for each passage: a frame every few metres on its line, a cold
 /// light on every second one.
@@ -42,7 +43,17 @@ fn in_a_room(w: &Warren, p: Vec3) -> bool {
         let PieceKind::Chamber { at, size, yaw_deg, .. } = &d.kind else { return false };
         let c = Vec3::from_array(*at);
         let l = Place::new(c.x, c.y, c.z).with_yaw_deg(*yaw_deg).to_matrix().inverse().transform_point3(p);
-        l.x.abs() < size[0] + 0.4 && l.z.abs() < size[2] + 0.4 && l.y > -2. && l.y < size[1]
+        if l.y < -2. || l.y > size[1] {
+            return false;
+        }
+        let form = d.form.clone().unwrap_or_default();
+        // A room with ring walks is narrower under each of them.
+        let over: f32 = form.ledges.iter().filter(|r| r.y_m > l.y + 1.).map(|r| r.width_m).sum();
+        let [a, b] = [size[0] - over + 0.4, size[2] - over + 0.4];
+        match form.plan {
+            Plan::Oval | Plan::Octagon => Vec2::new(l.x / a, l.z / b).length() < 1.03,
+            _ => l.x.abs() < a && l.z.abs() < b,
+        }
     })
 }
 

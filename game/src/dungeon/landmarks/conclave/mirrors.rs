@@ -8,7 +8,7 @@ pub(super) fn nave(w: &Warren) -> EngineResult<Room> {
     let mut room = Room::new(w, "mirrors")?;
     let [half, spring, crown, b, bay] = NAVE;
     let colors = [rgb(44, 48, 60), rgb(30, 34, 46), rgb(108, 96, 160)];
-    room.pave([14., b], 1.75, colors, |x, z| x.abs() < 13.2 && z.abs() < b - 0.9 && (x.abs() < half || (x.abs() > half + 2.2)))?;
+    room.pave(w, [14., b], 1.75, colors, |x, z| x.abs() < 13.2 && z.abs() < b - 0.9 && (x.abs() < half || (x.abs() > half + 2.2)))?;
     for z in [-22., 0., 22.] {
         // Star rings set into the black floor.
         for r in [2.2, 3.4, 5.2] {
@@ -103,11 +103,15 @@ fn looking_glass(room: &mut Room, p: Vec3, k: f32, broken: bool) -> EngineResult
     let tint = rgb(255, 255, 255);
     let glass = |a: f32, b: f32| [v(0., a, -half), v(0., a, half), v(0., b, half), v(0., b, -half)].map(|q| foot + front + q);
     if !broken {
-        pane(&mut room.mirror, glass(0.02, spring), X * k, tint)?;
+        glazed(&mut room.mirror, glass(0.02, spring), X * k, |q| {
+            [((q - foot).z / half + 1.) * 0.5, (q - foot).y / (spring + rise)]
+        })?;
         for q in arc_line(14, half, rise, 1.).windows(2) {
             let [(z0, y0), (z1, y1)] = [q[0], q[1]];
             let p = [v(0., spring, z0), v(0., spring, z1), v(0., spring + y1, z1), v(0., spring + y0, z0)];
-            pane(&mut room.mirror, p.map(|q| foot + front + q), X * k, tint)?;
+            glazed(&mut room.mirror, p.map(|q| foot + front + q), X * k, |q| {
+                [((q - foot).z / half + 1.) * 0.5, (q - foot).y / (spring + rise)]
+            })?;
         }
         return Ok(());
     }
@@ -117,6 +121,22 @@ fn looking_glass(room: &mut Room, p: Vec3, k: f32, broken: bool) -> EngineResult
         splinter(room, c, k)?;
     }
     Ok(())
+}
+
+/// A face of a larger glass, with the uv of the whole of it.
+fn glazed(m: &mut Mesh, p: [Vec3; 4], towards: Vec3, uv: impl Fn(Vec3) -> [f32; 2]) -> EngineResult<()> {
+    let facing = (p[1] - p[0]).cross(p[2] - p[0]).dot(towards) >= 0.;
+    let mut ids = vec![];
+    for q in p {
+        let id = m.add_point(q)?;
+        m.set_point_uv(id, uv(q))?;
+        m.set_point_color(id, rgb(255, 255, 255))?;
+        ids.push(id);
+    }
+    if !facing {
+        ids.reverse();
+    }
+    m.add_quad(ids[0], ids[1], ids[2], ids[3])
 }
 
 /// A piece of mirror that never fell.
@@ -195,7 +215,7 @@ pub(super) fn scriptorium(w: &Warren) -> EngineResult<Room> {
     let mut room = Room::new(w, "scriptorium")?;
     let mut rng = Rng::new(304);
     let colors = [rgb(112, 100, 92), rgb(80, 72, 70), rgb(84, 74, 120)];
-    room.pave([8., 8.], 1.2, colors, |x, z| x.abs() < 7.3 && z.abs() < 7.3)?;
+    room.pave(w, [8., 8.], 1.2, colors, |x, z| x.abs() < 7.3 && z.abs() < 7.3)?;
     for k in BOTH {
         bookcase(&mut room.m, v(k * 7.6, 0., 0.), X * -k, 13., 3.8, &mut rng)?;
         for z in [-4.4, 0., 4.4] {

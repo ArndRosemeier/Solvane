@@ -9,7 +9,7 @@ pub(super) fn gallery(w: &Warren) -> EngineResult<Room> {
     let mut room = Room::new(w, "meridian")?;
     let [half, spring, crown, b, bay] = HALL;
     let colors = [rgb(150, 156, 160), rgb(104, 114, 124), rgb(56, 100, 118)];
-    room.pave([13., b], 1.7, colors, |x, z| (1.2..12.2).contains(&x.abs()) && z.abs() < b - 0.9 && !(half - 0.4..half + 2.2).contains(&x.abs()))?;
+    room.pave(w, [13., b], 1.7, colors, |x, z| (1.2..12.2).contains(&x.abs()) && z.abs() < b - 0.9 && !(half - 0.4..half + 2.2).contains(&x.abs()))?;
     line(&mut room)?;
     let bays = (b / bay) as i32;
     for i in -bays..=bays {
@@ -170,7 +170,7 @@ fn moon_gate(room: &mut Room, z: f32) -> EngineResult<()> {
 pub(super) fn lens_vault(w: &Warren) -> EngineResult<Room> {
     let mut room = Room::new(w, "lens_vault")?;
     let colors = [rgb(80, 86, 100), rgb(52, 56, 72), rgb(120, 100, 170)];
-    room.pave([9., 9.], 1.1, colors, |x, z| (x.abs() / 8.) + (z.abs() / 8.6).powi(2) < 0.95)?;
+    room.pave(w, [9., 9.], 1.1, colors, |x, z| (x.abs() / 8.) + (z.abs() / 8.6).powi(2) < 0.95)?;
     // The great lens on its cradle, and four small ones that feed it.
     let mid = Y * 2.9;
     room.m.stone.add_box(Y * 0.3, v(3.4, 0.7, 1.6), worn_marble())?;
@@ -178,7 +178,7 @@ pub(super) fn lens_vault(w: &Warren) -> EngineResult<Room> {
     for (r, w, c) in [(1.95, 0.3, brass()), (2.25, 0.16, silver())] {
         hoop(&mut room.m.bronze, mid, X, Y, r, w, c)?;
     }
-    turned_disc(&mut room.m.light, mid, 1.8, dimmed(violet(), 0.5))?;
+    turned_disc(&mut room.m.light, mid, 1.8, dimmed(violet(), 0.13))?;
     for k in BOTH {
         beam(&mut room.m.bronze, v(k * 2.5, 0.6, 0.), v(k * 2.5, 3., 0.), 0.3, tarnish())?;
         for z in [-5., 4.] {
