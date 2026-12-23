@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.804 (2026-12-23)
+
+All creatures polished (#882).
+
+- 44 creatures and their colour and size variants are whole again. Most had hundreds of small tears through which the sky showed. Their fur, scales, folds and wrinkles now come from the first, fully detailed models.
+- New models, skeletons and motions: earth elemental (and every golem and automaton made from it), vat slime, scale-kin spear-guard, High Hierophant Ssketh, naga priestess, feral dog and cave cricket.
+- The bear has a real coat, horses and donkeys have full manes and tails, and cows, calves, goats and donkeys have round outlines.
+- The basilisk's hind leg reaches its hip, and nothing floats beside the Redjaw shaman any more.
+- Memory stays the same, and the creature files are half as large (170 MB less to download).
+
 ## 0.803 (2026-12-23)
 
 Sixth round of the visual sweep: the wild places.
