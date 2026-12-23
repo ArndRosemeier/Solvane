@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.824 (2026-12-23)
+
+Small repairs around the two new dungeons.
+
+- No loose stones hang in the air where a dungeon cuts the land away. The land's own pebbles were laid at the height it had before the cut, at every cave mouth in the world.
+- Stones on a dungeon's floor are broken from the room they lie in: the Sky-Roost's hoard no longer has ice-white stones in the gold.
+- The dragon nests lie in beds of branches and no longer seem to hover.
+
 ## 0.823 (2026-12-23)
 
 The Hall of the Frost-Thane and the Sky-Roost of Vaelryx are full dungeons (#903). Before, each was six bare rooms.
