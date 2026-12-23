@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.820 (2026-12-23)
+## 0.821 (2026-12-23)
 
 A new player's first minutes, played through and smoothed (#902).
 
@@ -26,6 +26,8 @@ A new player's first minutes, played through and smoothed (#902).
 - Long lines in the message log no longer run over the next one, and the limit that stopped 0.816
   on the way into the world is eight times higher (Engine 0.503).
 - `SOLVANE_DEMO=newcomer` plays these minutes and takes a picture of each moment.
+
+## 0.820 (2026-12-23)
 
 The side walls of the towns are no longer blank (#880, engine 0.502).
 
