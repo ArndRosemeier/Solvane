@@ -28,6 +28,10 @@ const EVERY: usize = 3;
 /// A second shell this far (metres) out of the skin tells which way is out.
 const SHELL: f32 = 0.03;
 const CELL: f32 = 0.05;
+/// Where the reference head's ears leave the skull (metres from the middle).
+const EAR_ROOT: f32 = 0.077;
+/// Over this many metres a piece goes over from lying on the skin to standing up from it.
+const RISE: f32 = 0.03;
 
 /// The sidecar of a tailored garment.
 #[derive(Deserialize, Debug, Clone)]
@@ -57,6 +61,10 @@ struct Side {
     /// Closes over the ears, whatever their length (a cap lets them out).
     #[serde(default)]
     over_ears: bool,
+    /// What reaches above this height on the reference body (metres: horns and
+    /// crystals on a shoulder) goes along as one, by the skin at its foot.
+    #[serde(default)]
+    stands: Option<f32>,
 }
 
 fn whole() -> f32 {
@@ -86,6 +94,103 @@ pub(super) struct Dyes {
     pub(super) swing: bool,
     pub(super) strap: bool,
     pub(super) over_ears: bool,
+    pub(super) stands: Option<Standing>,
+}
+
+/// The horns or crystals of a shoulder piece: dressing lays every point over
+/// the skin and the layers beside it, which would pull them out of shape.
+#[derive(Clone)]
+pub(super) struct Standing {
+    /// How far each point belongs to them (0 to 1, between the two at their foot).
+    share: Arc<Vec<f32>>,
+}
+
+impl Standing {
+    fn of(points: &[Vec3], height: f32) -> Self {
+        let share = |p: &Vec3| engine::ease::smoothstep(height, height + RISE, p.y);
+        Self {
+            share: Arc::new(points.iter().map(share).collect()),
+        }
+    }
+
+    /// Puts them back on the dressed piece as they are on the undressed one,
+    /// moving with their foot as one on each side.
+    pub(super) fn put_back(
+        &self,
+        dressed: &mut SkinMesh,
+        undressed: &SkinMesh,
+    ) -> EngineResult<()> {
+        let n = self.share.len();
+        if dressed.positions.len() != n || undressed.positions.len() != n {
+            return Err(invalid(format!(
+                "{}: dressed with {} points, made with {n}",
+                undressed.material,
+                dressed.positions.len()
+            )));
+        }
+        for left in [false, true] {
+            let on_side = |v: &usize| (undressed.positions[*v].x > 0.0) == left;
+            let foot: Vec<usize> = (0..n)
+                .filter(on_side)
+                .filter(|&v| self.share[v] > 0.0 && self.share[v] < 1.0)
+                .collect();
+            if foot.is_empty() {
+                continue;
+            }
+            let each = 1.0 / foot.len() as f32;
+            let mut moved = Vec3::ZERO;
+            let mut held = Vec::new();
+            for &v in &foot {
+                moved += (dressed.positions[v] - undressed.positions[v]) * each;
+                hold(&mut held, &dressed.joints[v], &dressed.weights[v], each);
+            }
+            let (joints, weights) = strongest(held);
+            for v in (0..n).filter(on_side) {
+                let share = self.share[v];
+                if share <= 0.0 {
+                    continue;
+                }
+                let at = undressed.positions[v] + moved;
+                dressed.positions[v] = dressed.positions[v].lerp(at, share);
+                dressed.normals[v] = dressed.normals[v]
+                    .lerp(undressed.normals[v], share)
+                    .normalize_or(undressed.normals[v]);
+                let mut held = Vec::new();
+                hold(
+                    &mut held,
+                    &dressed.joints[v],
+                    &dressed.weights[v],
+                    1.0 - share,
+                );
+                hold(&mut held, &joints, &weights, share);
+                (dressed.joints[v], dressed.weights[v]) = strongest(held);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Adds four joints' weights, times `share`, to those of a point.
+fn hold(held: &mut Vec<(u16, f32)>, joints: &[u16; 4], weights: &[f32; 4], share: f32) {
+    for (&j, &w) in joints.iter().zip(weights) {
+        match held.iter_mut().find(|h| h.0 == j) {
+            Some(h) => h.1 += w * share,
+            None => held.push((j, w * share)),
+        }
+    }
+}
+
+/// The four joints that hold a point most, their weights adding up to 1.
+fn strongest(mut held: Vec<(u16, f32)>) -> ([u16; 4], [f32; 4]) {
+    held.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    held.truncate(4);
+    let total: f32 = held.iter().map(|h| h.1).sum::<f32>().max(1e-6);
+    let mut out = ([0; 4], [0.0; 4]);
+    for (k, (j, w)) in held.into_iter().enumerate() {
+        out.0[k] = j;
+        out.1[k] = w / total;
+    }
+    out
 }
 
 /// `<id>.glb`, `<id>.json` and `<id>.dye.jpg` under the MetaHuman folder.
@@ -178,6 +283,10 @@ impl Carrier {
     pub(super) fn tuck_ears(&self, head: &mut SkinMesh) {
         let mut found = Vec::new();
         for &(i, p, n) in &self.ears {
+            // Pressed flat, as under a real helmet: standing off as they do
+            // bare, their rims come through its side.
+            let flat = EAR_ROOT + (p.x.abs() - EAR_ROOT).max(0.0) * 0.35;
+            let p = Vec3::new(p.x.abs().min(flat).copysign(p.x), p.y, p.z);
             let c = self.carry(p, n, &mut found);
             head.positions[i as usize] = c.at;
             head.normals[i as usize] = c.normal;
@@ -219,7 +328,12 @@ impl Carrier {
     /// Where `p` with normal `n` beside the reference body lies beside this
     /// one, and the joints it follows.
     fn carry(&self, p: Vec3, n: Vec3, found: &mut Vec<(f32, u32)>) -> Carried {
-        self.near(p, found);
+        self.carry_by(p, p, n, found)
+    }
+
+    /// Like [`Self::carry`], but moved as the skin round `by` is.
+    fn carry_by(&self, by: Vec3, p: Vec3, n: Vec3, found: &mut Vec<(f32, u32)>) -> Carried {
+        self.near(by, found);
         let reach = found.last().map_or(1.0, |f| f.0).max(1e-8) * 1.05;
         let weight = |d: f32| (1.0 - d / reach).powi(2);
         let (mut total, mut from, mut to) = (0.0, Vec3::ZERO, Vec3::ZERO);
@@ -263,14 +377,42 @@ impl Carrier {
         }
     }
 
-    /// `mesh` as it lies on this body, on this body's joints.
-    fn carry_mesh(&self, mesh: &mut SkinMesh) {
+    /// Which skin moves each point: that beside it, but for what stands higher
+    /// than `stands` metres the skin at the foot of all that does on its side.
+    /// By the skin beside each of its points, the neck's too, a crystal shears.
+    fn moved_by(&self, points: &[Vec3], stands: f32) -> Vec<Vec3> {
         let mut found = Vec::new();
-        let carried: Vec<Carried> = mesh
-            .positions
+        let foot = [false, true].map(|left| {
+            let (mut sum, mut count) = (Vec3::ZERO, 0.0);
+            for &p in points {
+                if (p.x > 0.0) == left && (stands..stands + RISE).contains(&p.y) {
+                    self.near(p, &mut found);
+                    sum += self.pairs[found[0].1 as usize].from;
+                    count += 1.0;
+                }
+            }
+            (count > 0.0).then(|| sum / count)
+        });
+        points
             .iter()
-            .zip(mesh.normals.iter())
-            .map(|(&p, &n)| self.carry(p, n, &mut found))
+            .map(|&p| match foot[usize::from(p.x > 0.0)] {
+                Some(foot) => p.lerp(foot, engine::ease::smoothstep(stands, stands + RISE, p.y)),
+                None => p,
+            })
+            .collect()
+    }
+
+    /// `mesh` as it lies on this body, on this body's joints.
+    fn carry_mesh(&self, mesh: &mut SkinMesh, stands: Option<f32>) {
+        let mut found = Vec::new();
+        let by = match stands {
+            Some(height) => self.moved_by(&mesh.positions, height),
+            None => mesh.positions.to_vec(),
+        };
+        let carried: Vec<Carried> = by
+            .iter()
+            .zip(mesh.positions.iter().zip(mesh.normals.iter()))
+            .map(|(&by, (&p, &n))| self.carry_by(by, p, n, &mut found))
             .collect();
         mesh.positions = carried.iter().map(|c| c.at).collect::<Vec<_>>().into();
         mesh.normals = carried.iter().map(|c| c.normal).collect::<Vec<_>>().into();
@@ -302,14 +444,23 @@ impl Carrier {
         } else {
             crate::character::load_model(&glb, metahuman)?
         };
+        let mut stands = None;
         for mesh in &mut model.meshes {
             if side.mirror {
                 mirror(mesh);
             }
-            self.carry_mesh(mesh);
+            if let Some(height) = side.stands {
+                stands = Some(Standing::of(&mesh.positions, height));
+            }
+            self.carry_mesh(mesh, side.stands);
             if side.cloth {
                 mesh.maps.look = SurfaceLook::cloth([0.053, 0.043, 0.037]);
             }
+        }
+        if stands.is_some() && model.meshes.len() != 1 {
+            return Err(invalid(format!(
+                "{id}: `stands` is for a piece of one mesh"
+            )));
         }
         model.skeleton = body.skeleton.clone();
         model.bind_local = body.bind_local.clone();
@@ -358,6 +509,7 @@ impl Carrier {
                 swing: side.swing,
                 strap: side.strap,
                 over_ears: side.over_ears,
+                stands,
             }),
         })
     }
@@ -396,7 +548,7 @@ fn cell(p: Vec3) -> IVec3 {
 
 /// Whether a point of the reference head lies on an ear, off the skull.
 fn on_ear(p: Vec3) -> bool {
-    p.x.abs() > 0.077 && (1.64..1.72).contains(&p.y) && (-0.036..0.008).contains(&p.z)
+    p.x.abs() > EAR_ROOT && (1.64..1.72).contains(&p.y) && (-0.036..0.008).contains(&p.z)
 }
 
 /// The way out of the reference skin at each of its points (none where no
@@ -539,6 +691,7 @@ mod tests {
             swing: false,
             strap: false,
             over_ears: false,
+            stands: None,
         }
     }
 
@@ -614,6 +767,49 @@ mod tests {
             let [a, b, c] = [t[0], t[1], t[2]].map(|i| m.positions[i as usize]);
             assert!((b - a).cross(c - a).z > 0.0);
         }
+    }
+
+    #[test]
+    fn a_horn_that_stands_off_the_skin_goes_along_unbent() {
+        // Level skin that this body has as a steep round shoulder.
+        let mut carrier = Carrier {
+            pairs: vec![],
+            cells: HashMap::new(),
+            ears: vec![],
+        };
+        for x in -12..=12 {
+            for z in -12..=12 {
+                let from = Vec3::new(0.3 + x as f32 * 0.012, 1.0, z as f32 * 0.012);
+                let away = from - Vec3::new(0.3, 1.0, 0.0);
+                let to = from - Vec3::Y * away.length_squared() * 6.0;
+                let at = carrier.pairs.len() as u32;
+                carrier.cells.entry(cell(from)).or_default().push(at);
+                carrier.pairs.push(Pair {
+                    from,
+                    out_from: Vec3::Y,
+                    to,
+                    out_to: (Vec3::new(away.x, 0.0, away.z) * 12.0 + Vec3::Y).normalize(),
+                    joints: [u16::from(x > 0); 4],
+                    weights: [1.0, 0.0, 0.0, 0.0],
+                });
+            }
+        }
+        // A horn that leans over the skin as it rises.
+        let horn = |k: f32| Vec3::new(0.24 + 0.1 * k, 1.1 + 0.1 * k, 0.01);
+        let carried = |stands| {
+            let mut m = cloth(100);
+            m.positions = vec![horn(0.0), horn(0.5), horn(1.0), horn(-0.1)].into();
+            carrier.carry_mesh(&mut m, stands);
+            let bend = m.positions[1].distance((m.positions[0] + m.positions[2]) * 0.5);
+            (bend, m.joints[0] == m.joints[2])
+        };
+        let (bend, one) = carried(Some(1.07));
+        assert!(bend < 1e-4 && one, "bent {bend} m, on one joint: {one}");
+        let (bend, one) = carried(None);
+        assert!(
+            bend > 0.01 && !one,
+            "the skin beside it bends it by {bend} m"
+        );
     }
 
     #[test]

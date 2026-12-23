@@ -94,5 +94,37 @@
  "sash": {
   "region": "hips",
   "what": "a wide woven mage's sash wrapped twice round the waist (at the height of the navel) in ochre and brown patterned weave, with a twisted cord round it tied in a knot and two hanging tassels."
+ },
+ "helm_sun": {
+  "region": "head",
+  "what": "the great helmet of a legendary champion in forged runesteel: a deep open-faced helmet (the whole face from brow to chin is open, no visor, no nose guard) with long cheek plates, a high keeled crest plate standing up along the middle of the skull from brow to nape like a rising sun's rays, a pair of swept-back feathered steel wing plates fixed flat above the ears and rising behind the skull, an engraved brow band with a small sun, and an articulated neck guard of three steel lames at the back. Solid thick steel, chipped edges, rivets, hammer marks."
+ },
+ "sh_plate_sun": {
+  "region": "shoulder",
+  "what": "one massive legendary plate pauldron for this one shoulder: three big layered steel plates like the rays of a rising sun, each with a pointed upswept outer tip, stacked from the shoulder top outward, the lowest and largest embossed with a sun disc, a low rolled rim toward the neck that leaves the neck and head free, and four overlapping pointed lames down the upper arm to just above the elbow, thick rolled edges, rivets, worn grey runesteel. Nothing stands near the neck. Strong wide outline."
+ },
+ "coif_shell": {
+  "region": "head",
+  "what": "the war helmet of a legendary sea warden, worn over mail: a tall conical fluted steel helmet whose skull is embossed as a scallop shell with ribs that run up to a short blunt spike, a riveted brow band shaped as breaking waves, two small fan-shaped scallop fins at the temples, no nose guard, and below the band a curtain of fine dense riveted mail (rings so small and close that nothing shows through) that covers ears, chin sides and neck down to a short collar on the shoulders. The face is open."
+ },
+ "sh_mail_shell": {
+  "region": "shoulder",
+  "what": "one legendary steel shoulder guard for this one shoulder: a large deeply ribbed scallop shell of hammered steel that caps the shoulder with its fluted fan edge standing out over the arm, a smaller second shell plate under it, and below them three rows of overlapping pointed steel fish scales on dark leather down to the middle of the upper arm, a leather strap with buckle on the chest side. Strong outline, chipped scalloped edges."
+ },
+ "cap_briar": {
+  "region": "head",
+  "what": "the hood-helmet of a legendary ranger, made from the hide of an old wyrm: a close leather helmet covered in overlapping dark reptile scales, a row of short curved bone thorns along the middle of the skull from brow to nape, a brow piece of tooled leather shaped as two leaves meeting above the nose, small layered leather leaves lying back over the temples, cheek flaps, and a scaled neck flap. The face is open."
+ },
+ "sh_leather_briar": {
+  "region": "shoulder",
+  "what": "one legendary leather shoulder guard worn on the shoulder where the grey arm hangs down in the first picture (in the front view the arm goes down to the RIGHT, in the back view down to the LEFT, in the side view straight down): a separate compact piece that ends before the neck, no collar, no neck piece, no chest piece, no strap: four big overlapping plates of dark wyrm hide cut as pointed leaves with raised veins and tooled edges, following the arm from the top of the shoulder to the middle of the upper arm with their pointed tips toward the hand and a little out, and three curved bone thorns along the top ridge. Strong spiky outline. The whole piece is inside the picture with space round it."
+ },
+ "hood_star": {
+  "region": "head",
+  "what": "the cowl of an archmage: a deep hood of heavy velvet with a stiff pointed peak that stands up a little and leans back, a wide stiff embroidered border round the face opening, a thin silver circlet with one oval pale blue crystal lying on the hood's front edge above the brow, soft heavy folds, ending in a short gathered neck edge just below the chin line; it does NOT cover the shoulders and has no collar. The face is open. Grey-blue velvet with tarnished gold trim. The whole piece is inside the picture with space round it."
+ },
+ "sh_cloth_star": {
+  "region": "shoulder",
+  "what": "one shoulder ornament of an archmage's regalia for this one shoulder: a stiff layered epaulette of grey-blue velvet, three overlapping pointed petals with broad tarnished gold embroidered borders that stand out over the shoulder and upper arm, and a silver crescent plate on top that holds a cluster of three upright thick pale blue crystals. Nothing hangs from it: no tassels, no pendants, no chains. Strong elegant outline."
  }
 }
