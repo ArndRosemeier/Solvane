@@ -740,16 +740,18 @@ impl Closet {
             if g.dyes.as_ref().is_some_and(|d| d.strap) {
                 item = item.strap();
             }
+            if g.skirt.is_some() {
+                item = item.rigid();
+            }
+            parts.push(item);
+            owner.push(gi);
             // A robe's skirt swings by itself. As one cloth with its top, the
             // wide sleeves would swing too and catch in the skirt.
             if let Some(skirt) = &g.skirt {
-                item = item.rigid();
                 let hung = engine::dress::Garment::new(&skirts[gi], skirt, g.file.layer);
                 parts.push(hung.cloth(true));
                 owner.push(gi);
             }
-            parts.push(item);
-            owner.push(gi);
         }
         let dresser = self.dresser.as_mut().expect("made above");
         let (mut model, mut layers) = dresser.dress_garments(&parts)?;
