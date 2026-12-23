@@ -41,6 +41,31 @@ pub struct OptionsUi {
     listening: Option<Action>,
 }
 
+/// The graphics page's switch for Engine's stored ground.
+fn stored_ground(
+    ui: &engine::ui_skin::SkinUi,
+    graphics: &mut crate::options::Graphics,
+    at: engine::egui::Pos2,
+    width: f32,
+) {
+    ui.label(at, Align2::LEFT_TOP, "Stored ground", "caption");
+    let mut on = usize::from(graphics.stored_ground);
+    let bar = Rect::from_min_size(at + vec2(0.0, 22.0), vec2(width, 34.0));
+    if ui.choice("opt_ground", bar, &["Off", "On"], &mut on) {
+        graphics.stored_ground = on == 1;
+    }
+    for (i, line) in [
+        "Faster: keeps the ground's look in video memory (225 MB).",
+        "Switches itself off while that memory is short.",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let y = 62.0 + 18.0 * i as f32;
+        ui.label(at + vec2(0.0, y), Align2::LEFT_TOP, line, "quiet");
+    }
+}
+
 impl OptionsUi {
     pub fn show(&mut self) {
         self.open = true;
@@ -268,6 +293,7 @@ impl OptionsUi {
                     &now_line,
                     "body",
                 );
+                stored_ground(&ui, g, pos2(right, top + 226.0), col_w);
             }
             2 => {
                 let s = &mut o.sound;
