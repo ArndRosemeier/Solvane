@@ -37,6 +37,7 @@ fn starter_hollows_are_accessible_on_the_live_land() {
     let book =
         solvane_game::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
     let mut themes = std::collections::BTreeSet::new();
+    let mut bad = vec![];
     for w in &map.dungeons {
         let Some(h) = w.hollow() else { continue };
         themes.insert(&h.theme);
@@ -63,7 +64,9 @@ fn starter_hollows_are_accessible_on_the_live_land() {
             opts.dressing.places.len()
         );
         let faults = w.problems(|x, z| map.height(x, z));
-        assert!(faults.is_empty(), "{} {faults:?}", w.id());
+        if !faults.is_empty() {
+            bad.push(format!("{} {faults:?}", w.id()));
+        }
         let mut last = None;
         for i in -28..=4 {
             let (a, b) = (x + i as f32 * s, z + i as f32 * c);
@@ -126,5 +129,6 @@ fn starter_hollows_are_accessible_on_the_live_land() {
             }
         }
     }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
     assert_eq!(themes.len(), 4);
 }

@@ -23,3 +23,7 @@ The first pass exposed a flat rim. The second pass added a broken limestone cap,
 ### Prompt
 
 Original Solvane fantasy RPG asset design reference. One sheet of richly colored miniature shore life in a stylized, faceted hand-painted low poly 3D game. Three-quarter overhead, subtle realistic light underwater, on pale warm textured rippled sand with small pebbles, reddish plate coral ledge at right framing background. In center one charming expressive burnt orange octopus with 8 independently curled arms, large golden eyes with dark horizontal pupils, speckled mantle, copper and pale suckers, shyly looking up from beside a broken terracotta pot. Nearby ONE tiny teal copper-shelled crab, two orange and violet five armed knobbly starfish, a pink striped scallop and a pearly spiraled seashell. All inviting and clear silhouettes like high-end stylized game assets, no faces on shells or starfish. No humans, no UI, no lettering.
+
+## The open reef
+
+[Meta Muse concept](open_reef.webp) (2026-12-23), drawn from the description alone before the second light pass. Slanting shafts fall from a bright window of sky. The surface is a moving, wavy ceiling. Specks drift near the eye, corals and kelp have a texture of their own, and the distance closes in blue with only silhouettes left.

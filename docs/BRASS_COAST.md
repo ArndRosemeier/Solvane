@@ -190,6 +190,12 @@ The coast kit now streams across Veridia. The [terrain survey](../game/src/land/
 
 Reef outcrops, scroll corals, kelp, fans and grass use shared models. Deep banks grow sparser, pale fans. Freshwater has grass and rock without marine colonies. [Nearby schools](../game/src/shallows/waters.rs) use a shared library of swim poses. The corners between candidate reefs leave room for fish to flee. Each client handles these decorative fish locally. Existing dive objectives, dungeon pools and the original beach school keep their own placement.
 
+### Beaches and surf
+
+Every open coast has a strand of its region's own ground (role `beach` in the biome: pale sand in the warm south, shingle, ash or silt elsewhere). `strand_relief` in [continent.rs](../areas/src/continent.rs) bends it into bays and horns and lays a broken bar offshore, so no foam line runs straight. It fades out round every settlement. The waves are Engine's surf (`Sea::with_surf`): they need no placing, break where the bed shelves and leave harbours calm. Marram grows at the top of the strand, and nothing on the sand itself. Offshore rocks are stepped bare rock. See [the concepts](../calibration/surf/concept/README.md).
+
+Underwater rock, corals and kelp wear texture sets of their own ([skin.rs](../game/src/shallows/skin.rs)). The broken beds of a reef are a few shared blocks that the stream places, not part of each reef's mesh.
+
 ### Diving the gardens
 
 From the striped shed on Salvage Beach, look for the orange buoy. The two banks below it leave four metres of open water between them. The book sits on that centre line. Swim south past the anchor to see the gardens around the broken hull of the *Free Rent*. Both ends of the hull and the approach to the tenant’s dome stay open.

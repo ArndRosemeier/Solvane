@@ -11,7 +11,13 @@ fn fluted(x: f32, power: f32) -> f32 {
     x.signum() * x.abs().powf(power)
 }
 
-pub(super) fn channel(mesh: &mut Mesh, bed: Place, rng: &mut Rng, salt: bool) -> EngineResult<()> {
+pub(super) fn channel(
+    mesh: &mut Mesh,
+    blocks: &mut Vec<Place>,
+    bed: Place,
+    rng: &mut Rng,
+    salt: bool,
+) -> EngineResult<()> {
     let pose = bed.to_matrix();
     let phase = rng.range([0., TAU]);
     let length = rng.range([4.3, 6.4]);
@@ -81,6 +87,19 @@ pub(super) fn channel(mesh: &mut Mesh, bed: Place, rng: &mut Rng, salt: bool) ->
             mesh.add_quad(a[i], a[k], b[k], b[i])?;
         }
     }
+    if salt {
+        ledges(blocks, bed, rng, 46, [0.55, 1.35], |rng, i| {
+            let side = if i % 2 == 0 { -1. } else { 1. };
+            let (s, c) = rng.range([-0.32, 1.02]).sin_cos();
+            let z = rng.range([-0.92, 0.92]) * length;
+            let x = fluted(c, 0.59) * (width - 0.25);
+            // The roof stays an open crossing, the mouths an open door.
+            (x > 3.9).then(|| {
+                let out = Vec3::new(side, 0., rng.range([-0.3, 0.3])).normalize();
+                (Vec3::new(side * x, 1.7 + 4.35 * fluted(s, 0.68), z), out)
+            })
+        });
+    }
     // Horizontal seams break through the rounded arch at both mouths.
     // The broken lower lip is high enough for a full-height swimmer.
     for side in [-1., 1.] {
@@ -116,17 +135,78 @@ pub(super) fn channel(mesh: &mut Mesh, bed: Place, rng: &mut Rng, salt: bool) ->
     Ok(())
 }
 
+/// Beds of broken limestone stand out of a formation's outer face, each a
+/// flat-topped block with sharp joints: `at` says where a block's back lies
+/// and which way the face looks there, in the formation's own metres. The
+/// blocks are the stream's shared [`ledge`] models, not part of the skin.
+fn ledges(
+    out: &mut Vec<Place>,
+    bed: Place,
+    rng: &mut Rng,
+    count: usize,
+    half: [f32; 2],
+    at: impl Fn(&mut Rng, usize) -> Option<(Vec3, Vec3)>,
+) {
+    let pose = bed.to_matrix();
+    for i in 0..count {
+        let Some((back, face)) = at(rng, i) else {
+            continue;
+        };
+        let wide = rng.range(half);
+        let size = Vec3::new(wide, wide * rng.range([0.34, 0.62]), wide * rng.range([0.55, 0.85]));
+        out.push(Place {
+            position: pose.transform_point3(back),
+            yaw_degrees: bed.yaw_degrees + flat::yaw_of(face) + rng.range([-9., 9.]),
+            stretch: size / LEDGE_SIZE * bed.stretch,
+            tint: rgb(150, 158, 148).lerp(rgb(250, 238, 208), rng.f32()),
+            ..Place::default()
+        });
+    }
+}
+
+/// Half-width, rise and half-depth of a [`ledge`] at scale 1, metres.
+const LEDGE_SIZE: Vec3 = Vec3::new(1., 0.48, 0.7);
+
+/// One block of a formation's broken beds.
+pub(super) fn ledge(seed: u64) -> EngineResult<Mesh> {
+    let mut mesh = Mesh::new();
+    let mut slab = crate::land::fracture::split(&mut Rng::new(seed), Vec3::ZERO, LEDGE_SIZE, Vec3::ZERO);
+    slab.color = rgb(255, 255, 255);
+    slab.draw(&mut mesh)?;
+    mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(seed as f32));
+    Ok(mesh)
+}
+
+/// What of a placed [`ledge`] stops a swimmer.
+pub(super) fn ledge_solid(place: &Place) -> Solid {
+    let half = LEDGE_SIZE * place.stretch * Vec3::new(0.8, 0.45, 0.8);
+    Solid::cuboid(place.position + Vec3::Y * half.y, half, place.yaw_degrees)
+}
+
 pub(super) const CAP_SHIFT: f32 = 0.44;
 
 /// Low tables have a broken double lip and an undercut on one side.
 /// An asymmetric stack keeps a readable top even in shallow water.
-pub(super) fn shelf(mesh: &mut Mesh, bed: Place, rng: &mut Rng, height: f32) -> EngineResult<()> {
+pub(super) fn shelf(
+    mesh: &mut Mesh,
+    blocks: &mut Vec<Place>,
+    bed: Place,
+    rng: &mut Rng,
+    height: f32,
+) -> EngineResult<()> {
     let pose = bed.to_matrix();
     let phase = rng.range([0., TAU]);
     let spread = rng.range([1.7, 3.25]);
     let dark = rgb(88, 110, 117);
     let mid = rgb(169, 178, 155);
     let pale = rgb(242, 217, 168);
+    ledges(blocks, bed, rng, 11, [0.45, 0.95], |rng, i| {
+        let a = phase + i as f32 * 2.4;
+        let out = Vec3::new(a.cos(), 0., a.sin());
+        let up = rng.range([0.02, 0.62]);
+        let at = out * spread * rng.range([0.6, 0.78]) * Vec3::new(1., 0., 0.73);
+        Some((at + Vec3::new(CAP_SHIFT * up, height * up, 0.), out))
+    });
     reef::turned(
         mesh,
         15,

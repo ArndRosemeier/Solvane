@@ -113,7 +113,9 @@ Make the place worth remembering even without a completion counter. Use the exis
 
 ## Wall and floor finishes
 
-The Underways and the Under-Vaults share `"lining": "cinderwick_drains"`.
+The drains of the Underways and the Under-Vaults share `"lining": "cinderwick_drains"`.
+Every other district has a stone and rooms of its own (`lining` and `build` on its wing, see
+[how a place is built](forms.md)).
 The wall courses use weathered ashlar at 3 metres per tile. The paving
 uses smaller limestone setts at 2.4 metres per tile. Both keep their
 joints aligned with `plain` tiling and use the existing cave dampness.
@@ -125,7 +127,7 @@ table. Each takes a texture set and `tile_m`. See
 [`ground_tiling.json`](../../data/looks/ground_tiling.json).
 The finish applies to carved terrain inside the dungeon’s bounds. It
 does not change the shape of the passage, collision or placed props.
-Omit `lining` for natural cave rock. Engine supports 16 boxes, with
+Omit `lining` for natural cave rock. Engine supports 256 boxes, with
 later boxes taking precedence where they overlap.
 
 ## Authoring and technical boundaries
