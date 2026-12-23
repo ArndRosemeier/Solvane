@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.832 (2026-12-23)
+## 0.833 (2026-12-23)
 
 The underground of the Thornwall Estate is open (levels 15 to 20, #481).
 
@@ -12,6 +12,8 @@ The underground of the Thornwall Estate is open (levels 15 to 20, #481).
 - **Three quests** from Hester Fenn at Wayfarer's Rest, seven caches and four things to read. Tivik knows the story.
 - The burnt-out servants' range is furnished: a table laid for the last dinner, the bells of the house, iron beds.
 - Gnollcrag: the watch at the shaft's bottom no longer starts inside the rock. The Vault's wandering reflections start on level floor.
+
+## 0.832 (2026-12-23)
 
 The game starts again (it stopped while loading since 0.829).
 
