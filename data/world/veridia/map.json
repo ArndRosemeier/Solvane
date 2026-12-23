@@ -1164,7 +1164,7 @@
    "cliffs": true,
    "colour": "#718577",
    "alpha": true,
-   "look": {"green": 0.7, "dry": 0.52, "wild": 0.8, "trees": 0.12, "tree": "pine", "rocks": 1.25}
+   "look": {"green": 0.7, "dry": 0.3, "wild": 0.8, "trees": 0.12, "tree": "pine", "rocks": 1.25}
   },
   {
    "id": "solkara_the_ember_terraces",
@@ -1179,7 +1179,7 @@
    "cliffs": true,
    "colour": "#618765",
    "alpha": true,
-   "look": {"green": 0.88, "dry": 0.42, "wild": 0.85, "trees": 0.58, "tree": "acacia", "rocks": 1.12}
+   "look": {"green": 0.88, "dry": 0.28, "wild": 0.85, "trees": 0.58, "tree": "acacia", "rocks": 1.12}
   },
   {"id": "kraghold_the_south_rim_fjord", "name": "Kraghold & The South Rim Fjord", "continent": "frozen_crown", "levels": [1, 12], "biome": "kraghold_the_south_rim_fjord", "label_at": [1630, -5060], "outline": [[[220, -4170], [220, -5810], [1850, -5610], [2530, -5820], [2820, -5010], [2820, -4170]]], "base_m": 26, "relief_m": 14, "cliffs": false, "colour": "#93a7a5", "alpha": true, "look": {"green": 0.45, "dry": 0.44, "wild": 0.62, "trees": 0.9, "tree": "pine", "rocks": 1.1}},
   {"id": "the_steam_vent_valleys", "name": "The Steam-Vent Valleys", "continent": "frozen_crown", "levels": [12, 28], "biome": "the_steam_vent_valleys", "label_at": [3160, -5420], "outline": [[[220, -5810], [1850, -5610], [2530, -5820], [2820, -5010], [2820, -4170], [5700, -4170], [5700, -5800], [3850, -5720], [2600, -6380], [1300, -6260], [220, -6330]]], "base_m": 56, "relief_m": 23, "cliffs": true, "colour": "#9fafa1", "alpha": false, "look": {"green": 0.58, "dry": 0.34, "wild": 0.62, "trees": 1.22, "tree": "ponderosa", "rocks": 1.1}},
@@ -1194,7 +1194,7 @@
   {"id": "the_chasm_of_falling_roots", "name": "The Chasm of Falling Roots", "continent": "emerald_reach", "levels": [22, 36], "biome": "the_chasm_of_falling_roots", "label_at": [8480, 1330], "outline": [[[7630, 740], [8440, 670], [9310, 900], [10736, 1120], [10736, 2860], [7510, 2860]]], "base_m": 59, "relief_m": 24, "cliffs": true, "colour": "#889668", "alpha": false, "look": {"green": 0.69, "dry": 0.25, "wild": 0.62, "trees": 1.63, "tree": "fen_oak", "rocks": 1.1}},
   {"id": "the_verdant_rim_jungles", "name": "The Verdant Rim Jungles", "continent": "ashen_archipelago", "levels": [10, 24], "biome": "the_verdant_rim_jungles", "label_at": [1170, 6480], "outline": [[[-80, 5730], [2060, 5650], [1990, 6780], [1180, 7220], [-80, 7050]]], "base_m": 28, "relief_m": 15, "cliffs": false, "colour": "#75ac60", "alpha": true, "look": {"green": 0.92, "dry": 0.06, "wild": 0.62, "trees": 2.09, "tree": "acacia", "rocks": 1.1}},
   {"id": "the_soot_glass_caldera", "name": "The Soot-Glass Caldera", "continent": "ashen_archipelago", "levels": [20, 34], "biome": "the_soot_glass_caldera", "label_at": [1660, 7410], "outline": [[[-80, 7050], [1180, 7220], [1990, 6780], [2680, 6900], [2690, 8288], [-80, 8288]]], "base_m": 75, "relief_m": 32, "cliffs": true, "colour": "#b06b4d", "alpha": false, "look": {"green": 0.24, "dry": 0.61, "wild": 0.62, "trees": 0.32, "tree": "ash_birch", "rocks": 1.1}},
-  {"id": "the_emerald_reef_sea_cliffs", "name": "The Emerald Reef & Sea-Cliffs", "continent": "ashen_archipelago", "levels": [26, 38], "biome": "the_emerald_reef_sea_cliffs", "label_at": [3260, 5630], "outline": [[[2060, 4010], [4960, 4010], [4960, 6020], [3270, 6340], [2680, 6900], [1990, 6780], [2060, 5650]]], "base_m": 38, "relief_m": 19, "cliffs": true, "colour": "#8eae72", "alpha": false, "look": {"green": 0.81, "dry": 0.42, "wild": 0.62, "trees": 1.31, "tree": "stone_pine", "rocks": 1.1}},
+  {"id": "the_emerald_reef_sea_cliffs", "name": "The Emerald Reef & Sea-Cliffs", "continent": "ashen_archipelago", "levels": [26, 38], "biome": "the_emerald_reef_sea_cliffs", "label_at": [3260, 5630], "outline": [[[2060, 4010], [4960, 4010], [4960, 6020], [3270, 6340], [2680, 6900], [1990, 6780], [2060, 5650]]], "base_m": 38, "relief_m": 19, "cliffs": true, "colour": "#8eae72", "alpha": false, "look": {"green": 0.81, "dry": 0.3, "wild": 0.62, "trees": 1.31, "tree": "stone_pine", "rocks": 1.1}},
   {"id": "the_veil_scarred_basin", "name": "The Veil-Scarred Basin", "continent": "ashen_archipelago", "levels": [34, 48], "biome": "the_veil_scarred_basin", "label_at": [3610, 7110], "outline": [[[2680, 6900], [3270, 6340], [4960, 6020], [4960, 8288], [2690, 8288]]], "base_m": 67, "relief_m": 26, "cliffs": true, "colour": "#a37670", "alpha": false, "look": {"green": 0.27, "dry": 0.58, "wild": 0.62, "trees": 0.44, "tree": "ash_birch", "rocks": 1.1}}
  ],
  "ridges": [

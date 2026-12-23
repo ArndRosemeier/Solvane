@@ -46,7 +46,7 @@ pub fn max_grade(class: &str) -> f32 {
 /// to 1.9 inside): the factor on a region's `brush`. One bush every few
 /// metres all over a hill reads as polka dots.
 fn thicket(seed: u64, x: f32, z: f32) -> f32 {
-    1.9 * smoothstep(-0.06, 0.34, fbm2(seed ^ 0x7C1C, x / 13.0, z / 13.0, 2))
+    1.9 * smoothstep(-0.13, 0.27, fbm2(seed ^ 0x7C1C, x / 13.0, z / 13.0, 2))
 }
 
 /// The regions' weights ([`Continent::regions_at`]) as their grounds meet: in

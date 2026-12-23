@@ -1571,7 +1571,7 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
     })?;
     // Rust-red steppe brush (the Bloodsteppe).
     let rust_shrub = build_all(&[0u32, 1, 2], |&k| {
-        shrub_model_in_bloom(k + 6, Bloom::new(rgb(138, 56, 34), 0.9))
+        shrub_model_in_bloom(k + 6, Bloom::new(rgb(126, 74, 42), 0.9))
     })?;
     // The Ashen Marches' blighted birches: white trunks under thin, sickly
     // yellowing crowns, lichen-flecked; dead birch snags; birch deadwood.
@@ -2518,7 +2518,11 @@ impl Land {
                     "oak"
                 },
             ),
-            4 => (0.25 + 0.35 * trees.min(1.0) * (1.0 - look.dry), shrub),
+            4 => (
+                (0.25 + 0.35 * trees.min(1.0) * (1.0 - look.dry))
+                    * (0.15 + 1.35 * clump(28.0, 0.5)),
+                shrub,
+            ),
             6 => {
                 let talus = c
                     .landform_at(region, x, z)
@@ -2542,7 +2546,9 @@ impl Land {
                 (c.brush_at(region, x, z, h, slope), shrub)
             }
             11 => (
-                recipe.map_or(0.0, |r| r.sprigs) * (0.4 + 0.6 * clump(35.0, 0.6)),
+                // In thickets with open ground between: evenly spread they
+                // are polka dots on every far hill.
+                recipe.map_or(0.0, |r| r.sprigs) * (0.06 + 0.94 * clump(17.0, 0.42)),
                 sprig_kind(shrub),
             ),
             18 => (
