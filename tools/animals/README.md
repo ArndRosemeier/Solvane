@@ -10,6 +10,11 @@ three and some have up to 676 joints. `convert.mjs` makes them plain:
 - takes the colour texture (and normal map) from another model with the same UV layout
   and material names (`textureFrom`: the red-deer hind wears the stag's red coat, not the
   spotted fallow one its model comes with); any mismatch is an error;
+- gives parts a picture of their own (`partTextures`, from `textures/`): the brown bear's
+  library file wraps the body's coat round its head and teeth;
+- rounds the coarse ones (`smooth`: cow, calf, goat, donkey): every triangle cut in
+  four along the curve its normals describe (`smooth.mjs`), and the texture's empty background
+  (the bear's too) filled from the nearest paint (`pad.mjs`), so seams do not show black lines;
 - merges a second skin into the first;
 - binds rigid parts that hang on a joint node (the warthog's tusks) to that joint at full
   weight, in the body's mesh, since Engine moves a model's meshes only through its skin;

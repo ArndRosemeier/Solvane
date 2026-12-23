@@ -567,7 +567,7 @@ fn trim_overlaps(indices: &mut Vec<u32>, original: &[u32], vertices: usize, mask
 }
 
 /// The gloves that enclose the hand, fingers and all.
-const GLOVES: &str = "tailored/gl_leather";
+const GLOVES: [&str; 2] = ["tailored/gl_leather", "tailored/gl_plate"];
 
 /// The folder of all MetaHuman files, from a base's garments folder in it.
 fn metahuman_folder(garments: &Path) -> EngineResult<&Path> {
@@ -656,7 +656,7 @@ impl Closet {
         masks: &[(usize, &[u32])],
         wear: &[Wear],
     ) {
-        let gloves = masks.iter().position(|&(gi, _)| wear[gi].id == GLOVES);
+        let gloves = masks.iter().position(|&(gi, _)| GLOVES.contains(&wear[gi].id.as_str()));
         let mut worn = Vec::with_capacity(masks.len());
         let body = &self.body.meshes[b];
         for &(gi, mask) in masks {

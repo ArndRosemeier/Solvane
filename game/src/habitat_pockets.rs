@@ -1026,7 +1026,8 @@ fn place_rock_in_tile(
 }
 
 /// Place a real Engine `log_model` (which spans local `+X`, ~4.4 m long)
-/// hugging the ground slope flush between world endpoints `a` and `b`.
+/// hugging the ground slope flush between world endpoints `a` and `b`. Gives the
+/// place on its flank where shelf fungi grow, when the log lies on this tile.
 fn place_log_between(
     tile: &mut Tile,
     c: &Continent,
@@ -1037,11 +1038,11 @@ fn place_log_between(
     b: [f32; 2],
     thickness: f32,
     want_solid: bool,
-) {
+) -> Option<Place> {
     let mx = (a[0] + b[0]) * 0.5;
     let mz = (a[1] + b[1]) * 0.5;
     if !tile_contains(tile, mx, mz) {
-        return;
+        return None;
     }
     let ya = c.height(a[0], a[1]) - 0.05 * thickness;
     let yb = c.height(b[0], b[1]) - 0.05 * thickness;
@@ -1067,6 +1068,13 @@ fn place_log_between(
             yaw,
         ));
     }
+    // A bracket of shelf fungi holds on to the bark there, not to the ground:
+    // a log on a hump lies with its middle under it. (Bedded in by a hand's
+    // breadth: the bark is uneven, and a log is seldom as thick all along.)
+    let radius = models.log_radius(models.by_kind(log_kind, k)?)?;
+    let bark = Vec3::new(0.3, radius, radius * 0.65);
+    let at = place.to_matrix().transform_point3(bark);
+    Some(Place::new(at.x, at.y - 0.2, at.z).with_yaw_deg(yaw))
 }
 
 fn place_baked_structure(tile: &mut Tile, s: BakedStructure, place: Place, want_solid: bool) {

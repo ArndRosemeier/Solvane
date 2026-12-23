@@ -70,5 +70,29 @@
  "gambeson": {
   "region": "full",
   "what": "a padded gambeson: a quilted linen arming coat with long sleeves, close vertical quilting seams all over with thick padding between, laced down the front, a short standing collar, hem at mid thigh split at the front, worn natural undyed linen with darker brown edging bands at collar, cuffs and hem."
+ },
+ "br_mail": {
+  "region": "arm",
+  "what": "one steel forearm guard for this one forearm: a splinted vambrace of steel strips riveted on dark leather, from wrist to below the elbow, closed with two leather straps and buckles."
+ },
+ "br_plate": {
+  "region": "arm",
+  "what": "one full steel vambrace for this one forearm with a hinged seam, rolled cuff, two leather straps, and an elbow cop with a heart-shaped side wing over the elbow."
+ },
+ "gl_plate": {
+  "region": "hand",
+  "what": "one steel gauntlet for this one hand in exactly this hand's pose and finger positions: a hammered steel back plate, small overlapping scales along each finger, a flared cuff, over a dark leather glove."
+ },
+ "belt_leather": {
+  "region": "hips",
+  "what": "a broad brown leather belt round the waist (at the height of the navel), double stitched and tooled, with a large iron buckle, a hanging strap end, and two buttoned leather pouches on the hips."
+ },
+ "belt_plate": {
+  "region": "hips",
+  "what": "a broad dark leather sword belt round the waist (at the height of the navel) with square steel plaques riveted all round, a heavy steel buckle and a short hanging strap end."
+ },
+ "sash": {
+  "region": "hips",
+  "what": "a wide woven mage's sash wrapped twice round the waist (at the height of the navel) in ochre and brown patterned weave, with a twisted cord round it tied in a knot and two hanging tassels."
  }
 }

@@ -157,10 +157,17 @@ fn clad(
     let right = Vec3::Y.cross(uphill);
     // The beds dip the same way through the whole run.
     let dip = Vec2::new(rng.range([-0.05, 0.05]), rng.range([-0.03, 0.03]));
+    // Two runs that meet at a corner under one flat rim each keep a rim of
+    // their own, or their top beds would lie in one plane.
+    let own = engine::rng::hash2i(77, run.mid.x as i32, run.mid.y as i32);
+    let rim = RIM + 0.15 * (own as f32 / u32::MAX as f32);
     let mut y = run.foot - 0.5;
     while y < run.top - 1.5 {
         let rise = rng.range([2.2, 5.]).min(run.top - y + 0.4);
         let mut along = -CELL * 0.5 - rng.range([0., 3.]);
+        // Neighbours run into each other at a skewed joint: where their feet
+        // or tops would lie in one plane, the later one's is a finger lower.
+        let mut last = (f32::MIN, f32::MIN);
         while along < CELL * 0.5 {
             let width = rng.range([3., 7.5]);
             let centre = along + width * 0.5;
@@ -185,18 +192,23 @@ fn clad(
                 let p = q + Vec2::new(right.x, right.z) * (side * width * 0.5) + run.uphill * BEDDED;
                 height(p.x, p.y)
             });
-            let rise = rise.min(behind.into_iter().fold(f32::MAX, f32::min) - RIM - y);
+            let rise = rise.min(behind.into_iter().fold(f32::MAX, f32::min) - rim - y);
             if rise < LEAST_RISE {
                 continue;
             }
+            // (All beds of a run are parallel: where one passes the run's middle tells it.)
+            let dipped = dip.x * centre + dip.y * t;
+            let apart = |level: f32, last: f32| if (level - dipped - last).abs() < 0.015 { level - 0.03 } else { level };
+            let (foot, top) = (apart(y, last.0), apart(y + rise, last.1));
+            last = (foot - dipped, top - dipped);
             let out = rng.range([0.35, 1.]) + rng.range([0., 0.6]);
             let block = Block {
-                at: Vec3::new(q.x - origin.x, y, q.y - origin.y),
+                at: Vec3::new(q.x - origin.x, foot, q.y - origin.y),
                 right,
                 up: Vec3::Y,
                 uphill,
                 half: width * 0.5,
-                rise,
+                rise: top - foot,
                 out,
                 deep: out + BEDDED,
                 back: false,
@@ -217,7 +229,7 @@ fn clad(
 
 /// How far a block is bedded into the wall behind its face, metres.
 const BEDDED: f32 = 1.2;
-/// A block's top stays this far under the land behind it, metres.
+/// A block's top stays at least this far under the land behind it, metres.
 const RIM: f32 = 0.3;
 /// A block lower than this is left out, metres.
 const LEAST_RISE: f32 = 1.6;

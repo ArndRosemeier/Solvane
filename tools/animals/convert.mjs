@@ -7,6 +7,8 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize, prune, dedup } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
+import { pad } from './pad.mjs';
+import { smooth } from './smooth.mjs';
 
 const MAX_JOINTS = 128;
 import fs from 'node:fs';
@@ -62,6 +64,21 @@ if (cfg.textureFrom) {
     if (d.getNormalTexture()) m.setNormalTexture(copy(d.getNormalTexture()));
     else if (m.getNormalTexture()) throw new Error(`textureFrom ${cfg.textureFrom}: ${m.getName()} has a normal map, the donor none`);
     log(`textures of ${m.getName()} from ${cfg.textureFrom}`);
+  }
+}
+
+// 1c. Parts whose material came without its own texture (cfg.partTextures: the part's
+// number in the file -> a picture in textures/): the brown bear's library file wraps
+// the body's coat round its head and teeth.
+if (cfg.partTextures) {
+  const parts = root.listMeshes().flatMap((m) => m.listPrimitives());
+  for (const [n, file] of Object.entries(cfg.partTextures)) {
+    const part = parts[n];
+    if (!part) throw new Error(`partTextures: no part ${n} (there are ${parts.length})`);
+    const name = path.basename(file, path.extname(file));
+    const picture = doc.createTexture(name).setImage(fs.readFileSync(path.join(here, 'textures', file))).setMimeType('image/jpeg');
+    part.setMaterial(part.getMaterial().clone().setName(name).setBaseColorTexture(picture));
+    log(`part ${n} wears ${file}`);
   }
 }
 
@@ -265,6 +282,8 @@ for (const j of dropped) {
 
 // 5. Float geometry, textures as PNG (alpha) or JPEG, no compression extensions.
 await doc.transform(dequantize({ pattern: /^((?!JOINTS_).)*$/ }));
+// 5b. A coarse model rounded (cfg.smooth: see smooth.mjs).
+if (cfg.smooth) for (const mesh of root.listMeshes()) log('smoothed, triangles', smooth(doc, mesh).join(' -> '));
 const maxPx = cfg.texture || 1024;
 for (const tex of root.listTextures()) {
   const img = sharp(Buffer.from(tex.getImage()));
@@ -274,7 +293,13 @@ for (const tex of root.listTextures()) {
   let alpha = false;
   if (meta.hasAlpha && cutout) { const st = await sharp(Buffer.from(tex.getImage())).stats(); alpha = st.channels[3].min < 250; }
   const size = Math.min(maxPx, meta.width);
-  const out = sharp(Buffer.from(tex.getImage())).resize(size, size, { fit: 'inside' });
+  let out = sharp(Buffer.from(tex.getImage())).resize(size, size, { fit: 'inside' });
+  if (cfg.smooth || cfg.partTextures) {
+    const { data, info } = await out.raw().toBuffer({ resolveWithObject: true });
+    const worn = root.listMeshes().flatMap((m) => m.listPrimitives()).filter((p) => users.includes(p.getMaterial()));
+    pad(data, info.width, info.height, info.channels, worn);
+    out = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
+  }
   const bytes = alpha ? await out.png({ compressionLevel: 9 }).toBuffer() : await out.removeAlpha().jpeg({ quality: 88 }).toBuffer();
   tex.setImage(new Uint8Array(bytes)).setMimeType(alpha ? 'image/png' : 'image/jpeg');
   log(`texture ${tex.getName() || ''} ${meta.width}px -> ${size}px ${alpha ? 'png' : 'jpeg'} ${(bytes.length / 1024) | 0} KB`);

@@ -1,0 +1,17 @@
+# The channel
+
+Swim past the amber plates, under the pale ledge and out through the patch of blue.
+
+[OpenAI ImageGen concept](channel.png), drawn before the rock pass. The pale upper beds run over a dark undercut. Both mouths frame daylight. Colonies belong on the ledge and shoulders, leaving an uninterrupted swim lane. Look back through the tunnel after coming out.
+
+## Prompt
+
+Original fantasy RPG art direction, two wide landscape underwater concept paintings stacked vertically on a single sheet, no labels, no border. Top: from a diver's eye at the bottom of a clear turquoise sea looking forward through a short wide naturally eroded SWIM THROUGH CAVE under a great stratified limestone reef. Very organic fluted pillars and very irregular overhung rock slabs, both entrances daylight blue, sand on submerged floor, clusters of warm terracotta stacked plate corals, red sea fans, kelp and a few bright small fish, bright caustics through a skylight and strong silhouette. Bottom: reverse camera just outside the cave showing the entire naturally lumpy structure from the side above the sand, daylight and little fish visible through two openings, showing how stepped flattish layered reef shelves connect to the seabed, light sandy path snaking between them. Solvane game, detailed faceted rocks with soft painted colors, outdoors fantasy game quality. No divers or people, no text.
+
+## Surveyed channel
+
+[Approach](../shots/approach.png) · [Reverse view](../shots/return.png)
+
+The Veridia sample centred on x −1265.46, z 3950.61, bed −9.52 m, yaw 235.65° comes from `reef_survey`. Its two openings face northwest and southeast. The export includes one channel, its terrain and its rooted growth. These are Blender studio views with camera haze and side lighting. The game applies regional rock material, animates fish and streams adjacent cells. Check the moving camera and performance on a GPU.
+
+The first pass exposed a flat rim. The second pass added a broken limestone cap, two stepped shoulders per opening and colonies along the edges. They leave the central swim lane open in both directions.
