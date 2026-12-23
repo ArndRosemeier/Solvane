@@ -1,6 +1,6 @@
 // The four moving faces of the drowned academy. params[0].x picks the look:
 // 0 the sea behind panes, 1 a standing sheet of water, 2 arcs and beams,
-// 3 mirrors. params[1].xyz is the middle of the room.
+// 3 mirrors. params[1..3].xyz are the middles of the rooms under the sea.
 fn t_hash(q: vec2<f32>) -> f32 {
     return fract(sin(dot(q, vec2<f32>(127.1, 311.7))) * 43758.547);
 }
@@ -53,9 +53,18 @@ fn t_ring(p: vec3<f32>, d: vec3<f32>, r: f32) -> vec3<f32> {
     let k = (-b + sqrt(max(b * b - a * c, 0.0))) / a;
     return p + d * k;
 }
+// From the middle of the nearest of those rooms to the point being drawn.
+fn t_from_heart(m: MaterialIn) -> vec3<f32> {
+    var best = m.world_pos - m.params[1].xyz;
+    for (var i = 2; i < 4; i = i + 1) {
+        let p = m.world_pos - m.params[i].xyz;
+        best = select(best, p, dot(p, p) < dot(best, best));
+    }
+    return best;
+}
 fn t_sea(m: MaterialIn, d: vec3<f32>) -> vec3<f32> {
     let t = m.time;
-    let p = m.world_pos - m.params[1].xyz;
+    let p = t_from_heart(m);
     let up = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
     var c = mix(vec3<f32>(0.002, 0.012, 0.022), vec3<f32>(0.007, 0.056, 0.080), pow(up, 2.4));
     c += vec3<f32>(0.02, 0.17, 0.18) * pow(up, 7.0);
@@ -144,7 +153,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
         }
         let beat = floor(t * 11.0);
         let key = floor(m.world_pos.y * 0.05) + beat;
-        let live = step(0.42, t_hash(vec2<f32>(beat * 0.37, floor(m.params[1].x))));
+        let live = step(0.42, t_hash(vec2<f32>(beat * 0.37, 3.0)));
         let jag = (t_noise(vec2<f32>(m.uv.y * 1.7, key * 3.1)) - 0.5) * 1.1 + (t_noise(vec2<f32>(m.uv.y * 6.0, key * 5.3)) - 0.5) * 0.42;
         let line = exp(-abs(m.uv.x - jag) * 17.0);
         let haze = exp(-abs(m.uv.x - jag) * 3.6);
@@ -159,7 +168,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     let r = reflect(-m.view_dir, n);
     let depth = max(dot(r, n), 0.08);
     let side = normalize(cross(vec3<f32>(0.0, 1.0, 0.0), n));
-    let start = vec2<f32>(dot(m.world_pos, side), m.world_pos.y - m.params[1].y);
+    let start = vec2<f32>(dot(m.world_pos, side), m.object_pos.y);
     var c = vec3<f32>(0.004, 0.006, 0.012);
     for (var i = 0; i < 5; i = i + 1) {
         let z = 4.0 + f32(i) * 6.5;

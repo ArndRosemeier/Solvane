@@ -22,6 +22,7 @@ mod hollow;
 mod landmarks;
 pub(crate) use landmarks::pale_stone;
 pub(crate) use fires::material as burning;
+pub(crate) use landmarks::conclave::moving as drowned_conclave;
 pub(crate) use landmarks::fang::material as reverse_current;
 pub mod tide;
 pub mod underways;
@@ -498,6 +499,24 @@ pub struct DressingBatch {
     models: crate::cave_litter::Models,
     owners: crate::cave_litter::Owners,
     pending: std::collections::VecDeque<PreparedCave>,
+    /// Registered once for all caves: Engine holds a few dozen materials,
+    /// not one for every dungeon of the world.
+    materials: BTreeMap<&'static str, CustomMaterialId>,
+}
+
+/// The material kept under `name`, registered the first time a cave needs it.
+fn shared_material(
+    world: &mut World,
+    kept: &mut BTreeMap<&'static str, CustomMaterialId>,
+    name: &'static str,
+    make: impl FnOnce() -> CustomMaterial,
+) -> EngineResult<CustomMaterialId> {
+    if let Some(id) = kept.get(name) {
+        return Ok(*id);
+    }
+    let id = world.add_material(make())?;
+    kept.insert(name, id);
+    Ok(id)
 }
 
 struct PreparedCave {
@@ -710,6 +729,12 @@ fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> 
     warren.light_spots_without_braziers(suppressed)
 }
 
+/// Still water in the pools (the land's water window would pour it down
+/// the tunnels): Engine's still water, drawn like the lakes and swum in.
+fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
+    (0..warren.file().pools.len()).map(|i| pool_water(warren, i)).collect()
+}
+
 fn prepare_bridges(
     warren: &Warren,
     surfaces: &mut Vec<(PreparedMesh, Place)>,
@@ -835,21 +860,22 @@ impl DressingBatch {
         if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
         }
-        let mut live = vec![];
-        if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
-            let (flow, at, beds) =
-                landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?;
-            light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
-            live.push(landmarks::Live { mesh: flow, at, material: landmarks::fang::material() });
+        let (mut live, mut rotors) = (vec![], vec![]);
+        match looks.entrance_style {
+            landmarks::EntranceStyle::Serpent => {
+                let (flow, beds) = landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?;
+                light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
+                live.push(flow);
+            }
+            landmarks::EntranceStyle::Drowned => {
+                let art = landmarks::conclave::prepare(warren, land, &mut glows, &mut lamps, &mut solids)?;
+                live.extend(art.live);
+                rotors.extend(art.wheels);
+            }
+            _ => {}
         }
-        let mut rotors = match &looks.tide_mill {
-            Some(mill) => mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?,
-            None => vec![],
-        };
-        if matches!(looks.entrance_style, landmarks::EntranceStyle::Drowned) {
-            let art = landmarks::conclave::prepare(warren, land, &mut glows, &mut lamps, &mut solids)?;
-            live.extend(art.live);
-            rotors.extend(art.wheels);
+        if let Some(mill) = &looks.tide_mill {
+            rotors.extend(mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?);
         }
         let reveal = underways::Prepared::prepare(warren, &mut solids)?;
         if let Some(view) = &reveal {
@@ -861,11 +887,7 @@ impl DressingBatch {
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
-        // Still water in the pools (the land's water window would pour it down
-        // the tunnels): Engine's still water, drawn like the lakes and swum in.
-        let waters = (0..warren.file().pools.len())
-            .map(|i| pool_water(warren, i))
-            .collect::<EngineResult<Vec<_>>>()?;
+        let waters = pool_waters(warren)?;
         self.pending.push_back(PreparedCave {
             ladders: warren.town_entries().iter()
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
@@ -942,9 +964,9 @@ impl DressingBatch {
             surfaces,
             waters,
         } = self.pending.pop_front().expect("checked above");
-        for landmarks::Live { mesh, at, material } in live {
+        for landmarks::Live { mesh, at, name, material } in live {
             let id = world.place_prepared(mesh, at)?;
-            let mat = world.add_material(material)?;
+            let mat = shared_material(world, &mut self.materials, name, || material)?;
             world.set_custom_material(id, mat)?;
             world.set_casts_shadow(id, false)?;
             shown.entities.push(id);
@@ -970,7 +992,7 @@ impl DressingBatch {
             shown.entities.push(world.place_prepared(mesh, at)?);
         }
         if !flames.is_empty() {
-            let burning = world.add_material(fires::material())?;
+            let burning = shared_material(world, &mut self.materials, "fire", fires::material)?;
             for (hull, at) in flames {
                 let id = world.place_prepared(hull, at)?;
                 world.set_custom_material(id, burning)?;
@@ -1448,6 +1470,21 @@ mod tests {
                 }
             }
         });
+    }
+
+    /// Every cave of the world is dressed on arrival. One material each once
+    /// used up Engine's 64, and the game stopped on the way in (seen in 0.816).
+    #[test]
+    fn caves_share_their_fire_and_register_it_once() {
+        let mut world = World::new();
+        let mut batch = DressingBatch::default();
+        for _ in 0..100 {
+            shared_material(&mut world, &mut batch.materials, "fire", fires::material).unwrap();
+            shared_material(&mut world, &mut batch.materials, "reverse current", landmarks::fang::material).unwrap();
+        }
+        assert_eq!(world.custom_material_count(), 2);
+        let (code, _) = include_str!("dungeon.rs").split_once("mod tests {").unwrap();
+        assert_eq!(code.matches(".add_material(").count(), 1, "only through shared_material");
     }
 
     /// Check the timber rules even in dungeons whose current look omits frames.

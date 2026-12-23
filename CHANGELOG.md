@@ -2,6 +2,40 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.821 (2026-12-23)
+
+The Vault of the Pale Conclave is a whole dungeon now (levels 42 to 52, #387).
+
+- The drowned academy has twelve rooms of its own: a seawall with a gate of standing water, the round index hall, the long nave of broken mirrors, the flooded stacks, the scriptorium, the conservatory with lightning between its pylons, the glass gallery along the meridian, and the astrolabe dome. Behind the panes lies the sea, with shoals and something very large.
+- 20 groups of creatures stand on the new floors. Six rare hunts, from level 44 to 51, each carry an item of their own.
+- Eight caches and three clues lie on the way. A winch near the bottom opens a barred way straight back up to the entrance hall.
+- The stones are marble, silver and old oak that no other dungeon uses. Floors are wet where the sea seeps in, and the library's pages lie where the water dropped them.
+
+## 0.820 (2026-12-23)
+
+The side walls of the towns are no longer blank (#880, engine 0.502).
+
+- Where a row of houses ends, the wall that shows has windows with shutters and flower boxes, some walled up again, corner stones and iron wall anchors. In Sylvaris it has pointed arches and slim half columns.
+- Temples have buttresses and a stone course under their high windows.
+- Ivy between two windows grows as a bush, not as a straight green ribbon up to the roof.
+
+## 0.819 (2026-12-23)
+
+Halberds, spears, scythes and staves are carried like what they are (#879).
+
+- Town guards, yeomen and players hold a long shaft upright beside them, standing, walking and running. Before, its lower end went through the body.
+- Strikes and sweeps with a long shaft swing clear of the body, but for a moment at most in the widest ones.
+- Hands close round the shaft of a staff.
+
+## 0.818 (2026-12-23)
+
+The game no longer stops on the way into the world (#902).
+
+- After creating a character the game could end with "at most 64 custom materials". Since 0.811
+  every dungeon with a fire in it registered its own copy of the one flame material when the world
+  was entered, and together with the title room that used up Engine's limit.
+- All caves now share one flame material, so new dungeons no longer bring that limit closer.
+
 ## 0.817 (2026-12-23)
 
 Dungeons can be built in many ways (#901).

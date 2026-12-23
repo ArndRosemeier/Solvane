@@ -130,6 +130,8 @@ type Stops = Vec<(Place, Vec3)>;
 pub(super) struct Live {
     pub mesh: PreparedMesh,
     pub at: Place,
+    /// Surfaces of one name share the first one's material.
+    pub name: &'static str,
     pub material: CustomMaterial,
 }
 
