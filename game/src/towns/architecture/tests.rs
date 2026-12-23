@@ -252,7 +252,7 @@ fn curved_walls_turn(style: Style) -> EngineResult<()> {
         .shape(std::slice::from_mut(&mut b));
         let shell = house_shape(&b);
         let mut batch = Batch::default();
-        batch.facade(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z)?;
+        batch.facade(style, &b, &shell, Vec3::ZERO, Vec3::X, Vec3::Z, &[])?;
         let body = if style == Style::Arbor {
             batch.wood
         } else {
