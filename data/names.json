@@ -1,0 +1,45 @@
+{
+  "note": "Given names the character creator rolls (front/names.rs), by people and body. Each must pass the name check in rules/src/save.rs.",
+  "peoples": {
+    "human": {
+      "f": ["Adela", "Brenna", "Corisande", "Edda", "Fiora", "Giselle", "Hanne", "Isaura", "Lucia", "Marisol", "Rosalind", "Tamsin", "Viola", "Ysolde"],
+      "m": ["Alaric", "Bertran", "Corvin", "Dario", "Emeric", "Falco", "Gareth", "Hadrian", "Jorin", "Lucan", "Matteo", "Osric", "Rodrigo", "Tristan"]
+    },
+    "elf": {
+      "f": ["Aelwen", "Caelia", "Elowen", "Faelis", "Ilyana", "Liriel", "Miriel", "Naelle", "Saelis", "Sylwen", "Thalia", "Vaelora"],
+      "m": ["Aerion", "Caelan", "Elandor", "Faelar", "Ithil", "Laeron", "Maelis", "Orophin", "Saeron", "Taeral", "Thalion", "Vaeril"]
+    },
+    "dwarf": {
+      "f": ["Astra", "Brynna", "Dagny", "Gudrun", "Helga", "Hilda", "Ingra", "Korra", "Marda", "Runa", "Sigrun", "Tova"],
+      "m": ["Balin", "Borin", "Dagnar", "Durgan", "Gromli", "Harek", "Kargun", "Orsik", "Rurik", "Storn", "Thorgar", "Ulfgar"]
+    },
+    "halfling": {
+      "f": ["Bramble", "Clover", "Daisy", "Hazel", "Lily", "Merry", "Nettle", "Pansy", "Poppy", "Primrose", "Rosie", "Tansy"],
+      "m": ["Barley", "Bilby", "Corky", "Dobbin", "Fennel", "Hobson", "Milo", "Perrin", "Pippin", "Robin", "Tolly", "Wilkin"]
+    },
+    "sylvan": {
+      "f": ["Acacia", "Briar", "Fernella", "Ivy", "Junia", "Laurel", "Linden", "Maple", "Myrtle", "Oriel", "Senna", "Willa"],
+      "m": ["Alder", "Ashen", "Birch", "Bracken", "Cedric", "Elder", "Hawthorn", "Hollis", "Oakes", "Rowan", "Sorrel", "Thorn"]
+    },
+    "giantkin": {
+      "f": ["Asgerd", "Bergljot", "Eydis", "Gerda", "Hrefna", "Jorunn", "Ragna", "Skadi", "Solveig", "Thora", "Unna", "Ylva"],
+      "m": ["Arnulf", "Bjarki", "Eirik", "Fenrir", "Gunnar", "Hakon", "Ivar", "Jorund", "Magnar", "Sigurd", "Torvald", "Ymir"]
+    },
+    "orc": {
+      "f": ["Azga", "Borgha", "Drukha", "Ghorza", "Grakka", "Irgha", "Murza", "Rogga", "Shulka", "Uzgra", "Varka", "Zugha"],
+      "m": ["Azgor", "Borzag", "Drogath", "Garruk", "Grom", "Karguk", "Morgash", "Rukh", "Shagrat", "Thrak", "Urzog", "Zogar"]
+    },
+    "goblin": {
+      "f": ["Bixa", "Dizzi", "Fizz", "Jinka", "Kikka", "Mizzi", "Nixa", "Pikka", "Rizza", "Tikka", "Vexa", "Zinna"],
+      "m": ["Bink", "Dregg", "Fizzik", "Grik", "Jub", "Knob", "Mogg", "Nackle", "Razz", "Snikk", "Tink", "Zogg"]
+    },
+    "drakeborn": {
+      "f": ["Akrisha", "Cindra", "Embera", "Ilzara", "Kaelith", "Nyrixa", "Pyrena", "Rhaza", "Sethra", "Solarix", "Vashti", "Zhara"],
+      "m": ["Ardax", "Balasar", "Drakon", "Ignar", "Kaldrax", "Medrash", "Pyrros", "Razaan", "Solkar", "Torrin", "Varrax", "Zorvan"]
+    },
+    "umbral": {
+      "f": ["Duska", "Isolde", "Lethe", "Morwen", "Nerys", "Nyxara", "Ravenna", "Selene", "Sirelle", "Tenebra", "Vesper", "Zillah"],
+      "m": ["Azrael", "Corvus", "Dusk", "Erebos", "Kael", "Malachi", "Morrow", "Nocturn", "Orpheus", "Sable", "Silas", "Vesperin"]
+    }
+  }
+}

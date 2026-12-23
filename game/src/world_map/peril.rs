@@ -68,7 +68,7 @@ fn colour(score: f32) -> Color32 {
 
 fn score(rules: &Rules, delta: f32) -> f32 {
     rules.delta_lerp(delta, |row| match Con::from_row(row) {
-        Con::Grey => 0.,
+        Con::Grey | Con::Watch => 0.,
         Con::Green => 1.,
         Con::LightBlue => 1.8,
         Con::DarkBlue => 2.,

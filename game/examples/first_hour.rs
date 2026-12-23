@@ -628,6 +628,10 @@ impl Route {
                 StepKind::Talk => {
                     self.talk(s.to.as_ref().unwrap(), s.keyword.as_deref())?;
                     talks += 1;
+                    // Boro offers the crabs below his smithy there and then.
+                    if id == "one_badge_two_owners" {
+                        self.quest("teeth_of_the_comb")?;
+                    }
                 }
                 StepKind::Discover => {
                     let fixture = s
@@ -666,7 +670,7 @@ impl Route {
             let result = self
                 .pilot_break(self.log.quests.len() >= line.len())
                 .and_then(|_| {
-                    if let Some(id) = line.get(self.log.quests.len()) {
+                    if let Some(id) = line.iter().find(|id| !self.log.quests.iter().any(|q| q == *id)) {
                         self.quest(id)
                     } else {
                         self.hunt(&[])

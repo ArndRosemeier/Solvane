@@ -3,7 +3,7 @@
 use crate::host::{interaction_distance, Host, TALK_M};
 use crate::intent::PlayerId;
 use crate::options::{Action, Keys};
-use crate::top_bar::key_name;
+use crate::key_caps::cap;
 use solvane_base::flat;
 use solvane_rules::quests::QuestBook;
 
@@ -27,6 +27,8 @@ enum Approach {
 pub struct BadgeLead {
     visit: Visit,
     approach: Approach,
+    /// Which way to turn, in whole degrees (0 ahead, clockwise), while there is a way to go.
+    bearing: Option<i16>,
 }
 
 impl BadgeLead {
@@ -62,7 +64,16 @@ impl BadgeLead {
         };
         let to = host.quest_person(person)?;
         let approach = approach(p.feet, yaw, to, near == Some(person))?;
-        Some(Self { visit, approach })
+        let bearing = matches!(approach, Approach::Walk(..))
+            .then(|| crate::view::toward_deg(p.feet, yaw, to))
+            .flatten()
+            .map(|deg| deg.round() as i16);
+        Some(Self { visit, approach, bearing })
+    }
+
+    /// Which way the card's arrow points (degrees clockwise from ahead).
+    pub(super) fn bearing(self) -> Option<f32> {
+        self.bearing.map(f32::from)
     }
 
     pub fn copy(self, keys: &Keys) -> (&'static str, [String; 2]) {
@@ -91,22 +102,22 @@ impl BadgeLead {
                 format!("{place} · {m} m behind you"),
                 format!(
                     "Hold {} or {} to turn around first.",
-                    key_name(keys.get(Action::TurnLeft)),
-                    key_name(keys.get(Action::TurnRight))
+                    cap(keys.get(Action::TurnLeft)),
+                    cap(keys.get(Action::TurnRight))
                 ),
             ],
             Approach::Walk(m, direction) => [
                 format!("{place} · {m} m {direction}"),
                 format!(
                     "Hold {} to move. Right-drag to steer.",
-                    key_name(keys.get(Action::Forward))
+                    cap(keys.get(Action::Forward))
                 ),
             ],
             Approach::Click => [format!("Click {name} to talk."), action.into()],
             Approach::Talk => [
                 format!(
                     "Press {} to talk to {name}.",
-                    key_name(keys.get(Action::Talk))
+                    cap(keys.get(Action::Talk))
                 ),
                 action.into(),
             ],
@@ -161,6 +172,7 @@ mod tests {
             badge: Some(BadgeLead {
                 visit: Visit::Offer,
                 approach: Approach::Walk(22, "slightly left"),
+                bearing: Some(-16),
             }),
             level: 1,
             blocked: true,
@@ -261,16 +273,16 @@ mod tests {
                 Approach::Click,
                 Approach::Talk,
             ] {
-                let (title, lines) = BadgeLead { visit, approach }.copy(&keys);
+                let (title, lines) = BadgeLead { visit, approach, bearing: None }.copy(&keys);
                 assert!(title.chars().count() <= 24);
                 assert!(lines.iter().all(|l| l.chars().count() <= 44));
                 match approach {
                     Approach::Walk(_, "behind you") => {
                         assert!(lines[1].contains("turn around first"))
                     }
-                    Approach::Walk(..) => assert!(lines[1].contains("Hold F")),
+                    Approach::Walk(..) => assert!(lines[1].contains("Hold [F]")),
                     Approach::Click => assert!(lines[0].starts_with("Click ")),
-                    Approach::Talk => assert!(lines[0].starts_with("Press W")),
+                    Approach::Talk => assert!(lines[0].starts_with("Press [W]")),
                 }
             }
         }

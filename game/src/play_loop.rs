@@ -258,6 +258,8 @@ pub(super) struct PlayLoop {
     pub(super) quest_book: Arc<QuestBook>,
     pub(super) quest_check: solvane_game::quest_check::QuestCheck,
     pub(super) quest_demo: bool,
+    /// `SOLVANE_DEMO=newcomer`: a new player's first minutes, with pictures.
+    pub(super) newcomer: Option<solvane_game::newcomer_check::NewcomerCheck>,
     pub(super) quest_ui: QuestUi,
     pub(super) recovery_check: Option<solvane_game::recovery_check::RecoveryCheck>,
     pub(super) recovery_demo: bool,
@@ -725,6 +727,7 @@ impl PlayLoop {
         )?;
         self.top_bar(world, frame, t, levels_out, move_player_out)?;
         self.dialog_demo(world, t)?;
+        self.newcomer(world, t);
         let dojo_frame = if self.paused || intents_out.chatting || frame.ui.ctx().wants_keyboard_input() || self.doorways.travelling() {
             frame
         } else {
@@ -2745,7 +2748,7 @@ impl PlayLoop {
             Self::spawn_mob_body(world, mob_bodies, u, creature_models, m, map_towns, host, humanoids)?;
             // A visible mob can outlive a level change or a co-op rejoin.
             let body = mob_bodies.get_mut(&u).expect("spawned above");
-            let (con, grow) = (Con::between(rules, viewer_level, m.level), m.body_scale(rules));
+            let (con, grow) = (Con::seen(host, who, viewer_level, u), m.body_scale(rules));
             if body.con != Some(con) {
                 let height_m = creature_models.models[&body.model].height_m * grow;
                 let label = crate::bodies::mob_label(rules, m, con, height_m);
@@ -5383,6 +5386,7 @@ impl PlayLoop {
             guide.loot_open = loot_click.open().is_some();
             guide.map = map_ui.open;
             guide.journal = quest_ui.journal;
+            guide.tracker_end = quest_ui.tracker_end;
             guide.factions = quest_ui.showing_factions();
             guide.talking = quest_ui.talking_to().is_some();
             guide.trading = trade_ui.open().is_some();
@@ -5504,6 +5508,22 @@ impl PlayLoop {
         world.report("ability_dialog", id);
         world.report("ability_dialog_rounds", dojo.rounds().0);
         Ok(())
+    }
+
+    /// `SOLVANE_DEMO=newcomer`: the script's intents, and its pictures.
+    fn newcomer(&mut self, world: &mut World, t: &mut Tick) {
+        let Some(c) = self.newcomer.as_mut() else { return };
+        let (host, who) = (&mut self.host, self.who);
+        for i in c.step(host, who, &self.folk, &mut self.quest_ui, &mut self.ability_dialog, t.now) {
+            self.session.act(host, who, i);
+        }
+        if let Some(path) = c.picture() {
+            world.take_screenshot(Screenshot::new(path).in_background());
+        }
+        c.check(world);
+        if c.done() {
+            world.request_exit();
+        }
     }
 
     /// `SOLVANE_DEMO=dialog`: each ability in turn, a picture of each, the

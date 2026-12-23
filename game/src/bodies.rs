@@ -1420,9 +1420,25 @@ pub enum Con {
     Yellow,
     Orange,
     Red,
+    /// A town guard at peace with the observer: a name like the townsfolk's,
+    /// not the red of a foe far above a newcomer.
+    Watch,
 }
 
 impl Con {
+    /// How `unit` reads to player `who` of level `observer`.
+    pub fn seen(
+        host: &crate::host::Host,
+        who: crate::intent::PlayerId,
+        observer: u32,
+        unit: solvane_rules::UnitId,
+    ) -> Self {
+        if host.keeps_watch_for(unit, who) {
+            return Self::Watch;
+        }
+        Self::between(host.rules(), observer, host.fight().unit(unit).sheet().level)
+    }
+
     pub fn between(rules: &solvane_rules::Rules, observer: u32, target: u32) -> Self {
         Self::from_row(rules.delta_row(target as i32 - observer as i32))
     }
@@ -1450,6 +1466,7 @@ impl Con {
             Self::Yellow => [255, 230, 57],
             Self::Orange => [255, 144, 45],
             Self::Red => [255, 68, 61],
+            Self::Watch => [240, 222, 180],
         }
     }
 

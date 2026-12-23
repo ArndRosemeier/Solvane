@@ -16,6 +16,11 @@ use engine::ui_skin::{ButtonKind, Window};
 use lessons::{Lesson, Lesson::*, ALL};
 use solvane_rules::{fight::FightEvent, save::GuideProgress, UnitId};
 
+/// An automatic hint. The controls for all tips are in the reader ("?").
+const CARD: engine::egui::Vec2 = vec2(430., 102.);
+/// How far round the card's emblem the way-finding arrow sits.
+const ARROW_OUT: f32 = 25.;
+
 /// Facts sampled from existing UI views. Never scan the world for a hint.
 #[derive(Default)]
 pub struct Context {
@@ -60,6 +65,8 @@ pub struct Context {
     pub grave: bool,
     pub quests: bool,
     pub tracker: Option<Rect>,
+    /// How far down that column the quest list reached.
+    pub tracker_end: f32,
     pub train: bool,
     pub upgrade: bool,
     pub rune: bool,
@@ -85,9 +92,16 @@ pub struct FieldGuide {
 }
 
 impl Context {
+    /// Under the quest list, so the card leaves the middle of the view (and the person it
+    /// speaks of) free. Beside the column when quests or a party fill it.
     fn card_origin(&self) -> engine::egui::Pos2 {
-        let left = self.tracker.map_or(if self.party { 336. } else { 176. }, |r| r.right() + 12.);
-        pos2(left, 337.)
+        match self.tracker {
+            Some(column) if self.tracker_end + CARD.y <= column.bottom() => {
+                pos2(column.left(), column.top().max(self.tracker_end))
+            }
+            Some(column) => pos2(column.right() + 12., 337.),
+            None => pos2(if self.party { 336. } else { 176. }, 337.),
+        }
     }
 }
 
@@ -340,25 +354,52 @@ impl FieldGuide {
         }
     }
 
+    /// The card's round picture: a click opens the reader, and an arrow on
+    /// its rim shows the way when the lesson leads somewhere.
+    fn emblem(&mut self, ui: &SkinUi, at: engine::egui::Pos2, lesson: Lesson, c: &Context, reading: bool) {
+        let icon = match lesson {
+            Move | Camera | Map | Swim | Climb | Lantern => Menu::Map,
+            Gear | Loot | Learn | Vendor | Bank | Inn | Exchange => Menu::Inventory,
+            Rune | Augment => Menu::Augments,
+            Attack | Target | Bars | Reserve | Meditate | Train | Pet => Menu::ActionBars,
+            Mechanism | Wonders | Portal => Menu::Wonders,
+            Settings => Menu::Settings,
+            _ => Menu::Journal,
+        }
+        .icon();
+        let badge = ui.medallion(
+            "guide-badge",
+            at + vec2(29., 26.),
+            20.,
+            Glyph::Image(&icon),
+            "",
+            true,
+            true,
+        );
+        if badge.clicked && !reading {
+            self.review = ALL.iter().position(|l| *l == lesson);
+        }
+        // The way to go, turning with the view, on the emblem's rim.
+        if let Some(deg) = c.badge.filter(|_| lesson == Badge).and_then(BadgeLead::bearing) {
+            let (sin, cos) = deg.to_radians().sin_cos();
+            ui.map_pin(at + vec2(29., 26.) + vec2(sin, -cos) * ARROW_OUT, MapPin::Pointer(deg), 1.);
+        }
+    }
+
     fn draw_lesson(ui: &SkinUi, at: engine::egui::Pos2, lesson: Lesson, c: &Context, keys: &Keys) {
         let (title, lines) = match (lesson, c.badge) {
             (Badge, Some(lead)) => lead.copy(keys),
             _ => (lesson.title(), lesson.lines(keys)),
         };
         ui.label_colored(
-            at + vec2(58., 25.),
+            at + vec2(66., 25.),
             Align2::LEFT_CENTER,
             title,
             "name",
             ui.skin().color("brass_hi"),
         );
         for (i, line) in lines.iter().enumerate() {
-            ui.label(
-                at + vec2(18., 58. + i as f32 * 22.),
-                Align2::LEFT_CENTER,
-                line,
-                "small",
-            );
+            crate::key_caps::draw(ui, at + vec2(18., 58. + i as f32 * 24.), line, "small");
         }
     }
 
@@ -379,7 +420,7 @@ impl FieldGuide {
         }
         let ui = frame.ui.skin(skin, frame.time).design_height(900.);
         let at = c.card_origin();
-        let card = Rect::from_min_size(at, vec2(430., 144.));
+        let card = Rect::from_min_size(at, CARD);
         self.advance(
             b,
             c,
@@ -436,39 +477,22 @@ impl FieldGuide {
             ui.glass_panel(rect, [12.; 4]);
         }
         ui.wheel_rect("guide-panel", rect);
-        let icon = match lesson {
-            Move | Camera | Map | Swim | Climb | Lantern => Menu::Map,
-            Gear | Loot | Learn | Vendor | Bank | Inn | Exchange => Menu::Inventory,
-            Rune | Augment => Menu::Augments,
-            Attack | Target | Bars | Reserve | Meditate | Train | Pet => Menu::ActionBars,
-            Mechanism | Wonders | Portal => Menu::Wonders,
-            Settings => Menu::Settings,
-            _ => Menu::Journal,
-        }
-        .icon();
-        let badge = ui.medallion(
-            "guide-badge",
-            at + vec2(29., 26.),
-            20.,
-            Glyph::Image(&icon),
-            "",
-            true,
-            true,
-        );
-        if badge.clicked && review.is_none() {
-            self.review = ALL.iter().position(|l| *l == lesson);
-        }
+        self.emblem(&ui, at, lesson, c, review.is_some());
         Self::draw_lesson(&ui, at, lesson, c, keys);
-        if ui
-            .round_button(
-                "guide-close",
-                at + vec2(405., 24.),
-                12.,
-                Glyph::Text("x"),
-                "",
-            )
-            .clicked
-        {
+        let close = ui.round_button("guide-close", at + vec2(405., 24.), 12., Glyph::Text("x"), "");
+        if close.hovered && review.is_none() {
+            ui.tooltip(
+                "guide-close-tip",
+                at + vec2(CARD.x + 8., 0.),
+                &Tooltip {
+                    title: "Hide this tip",
+                    title_color: None,
+                    lines: &[("The ? button beside the portrait turns all tips off.", "quiet")],
+                    width: 260.,
+                },
+            );
+        }
+        if close.clicked {
             if self.review.take().is_none() {
                 self.retire(b, true);
             }
@@ -484,19 +508,19 @@ impl FieldGuide {
             )
             .clicked
         };
+        let Some(page) = review else { return };
         let caption = if c.tips_off {
             "Enable tips for all characters"
         } else {
             "Turn off tips for all characters"
         };
-        if button("profile-tips", 13., if review.is_some() { 230. } else { 101. }, 401., caption) {
+        if button("profile-tips", 13., 230., 401., caption) {
             prefs.set_onboarding_tips(c.tips_off);
             self.showing = None;
             self.visible = 0.;
             self.delay = 0.;
             return;
         }
-        let Some(page) = review else { return };
         // Chapters jump directly to their first topic, even after a reset.
         for (i, (name, first)) in [
             ("Travel", Move),
@@ -559,11 +583,21 @@ impl FieldGuide {
 mod tests {
     use super::*;
     #[test]
-    fn lessons_clear_the_left_quest_column() {
+    fn a_lesson_stands_under_the_quest_list_or_beside_a_full_column() {
         for seats in 0..=3 {
             let column = crate::combat_hud::left_column(seats);
-            let c = Context { tracker: Some(column), party: seats > 0, ..Default::default() };
-            assert!(c.card_origin().x > column.right());
+            for end in [column.top(), column.top() + 120., column.bottom()] {
+                let c = Context {
+                    tracker: Some(column),
+                    tracker_end: end,
+                    party: seats > 0,
+                    ..Default::default()
+                };
+                let card = Rect::from_min_size(c.card_origin(), CARD);
+                let list = Rect::from_min_max(column.min, pos2(column.right(), end));
+                assert!(card.top() >= end || card.left() > list.right());
+                assert!(card.bottom() <= column.bottom());
+            }
         }
     }
 
