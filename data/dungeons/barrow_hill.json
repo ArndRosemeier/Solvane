@@ -1,0 +1,57 @@
+{
+  "id": "barrow_hill",
+  "lining": "bog_timber",
+  "name": "Barrow-Hill",
+  "place": "barrow_hill",
+  "note": "A barrow built of bog oak, not of stone: houses for the dead, split logs and wattle under a ridge of oak. The hill was a bog when they made it. An oak has grown down through the roof since.",
+  "seed": 2941020,
+  "lookouts": [],
+  "build": {"room": {"plan": "oval", "roof": "gable", "spring": 0.4}, "way": {"section": "trapeze"}, "rock": {"kind": "earth", "jut": 0.5}},
+  "site": {"yard": {"at": [-254, 55, -1052], "radius_m": 5, "wall_steep": 2.0}, "gorge": {"from": [-240, 55.6, -1050], "to": [-254, 55, -1052], "width_m": [7, 8], "wall_steep": 2.0}},
+  "raises": [
+    {"form": "round", "at": [-336, 72, -1062], "half_m": [36, 64], "yaw_deg": 90, "batter": 2.2}
+  ],
+  "entrances": [
+    {"tunnel": "kerb_way", "pin": "barrow_hill_way", "name": "Barrow-Hill · The Log Road"}
+  ],
+  "pieces": {
+    "rooms": [
+      {"id": "offering_house", "at": [-289, 53, -1052], "size": [7, 8, 9], "yaw_deg": 90},
+      {"id": "long_house", "at": [-327, 53, -1056], "size": [9, 10, 19], "yaw_deg": 90},
+      {"id": "cart_house", "at": [-318, 51, -1092], "size": [8, 7.5, 10], "yaw_deg": 20},
+      {"id": "root_hall", "at": [-376, 49, -1056], "size": [12, 13, 12]},
+      {"id": "bog_eye", "at": [-366, 47, -1094], "size": [8, 8, 9], "yaw_deg": -15},
+      {"id": "bog_water_hole", "at": [-362.5, 44.6, -1098], "size": [3.6, 7, 3.6], "form": {"plan": "oval", "roof": "flat"}},
+      {"id": "chiefs_house", "at": [-422, 45, -1064], "size": [12, 14, 18], "yaw_deg": 90, "form": {"plan": "lens", "roof": "gable", "spring": 0.35}}
+    ],
+    "links": [
+      {"from": "offering_house", "to": "long_house", "via": [], "bore": [5, 5.5]},
+      {"from": "long_house", "to": "cart_house", "via": [], "bore": [4.5, 5]},
+      {"from": "long_house", "to": "root_hall", "via": [], "bore": [5, 6]},
+      {"from": "root_hall", "to": "bog_eye", "via": [], "bore": [4.5, 5]},
+      {"from": "root_hall", "to": "chiefs_house", "via": [], "bore": [5.5, 6]}
+    ],
+    "fixed": [
+      {"id": "kerb_way", "kind": "tunnel", "points": [[-257, 55, -1052], [-263, 55, -1052], [-278, 53, -1052], [-289, 53, -1052]], "width_m": 6, "height_m": 5.5, "daylight": true},
+      {"id": "robbers_dig", "kind": "tunnel", "points": [[-422, 45, -1064], [-416, 45, -1044], [-396, 46, -1030], [-366, 48.5, -1024], [-330, 52, -1026], [-304, 53, -1035], [-289, 53, -1052]], "width_m": 4, "height_m": 4.6, "way": {"section": "round"}}
+    ]
+  },
+  "pools": [
+    {"id": "bog_water", "at": [-362.5, -1098], "radius_m": 5, "level": 46.7}
+  ],
+  "wings": [
+    {"name": "The Houses", "levels": [6, 7], "pieces": ["kerb_way", "offering_house", "long_house", "cart_house", "offering_house_to_long_house", "long_house_to_cart_house"]},
+    {"name": "Under the Oak", "levels": [7, 8], "pieces": ["root_hall", "bog_eye", "bog_water_hole", "long_house_to_root_hall", "root_hall_to_bog_eye", "robbers_dig"]},
+    {"name": "The Chief’s House", "levels": [8, 9], "pieces": ["chiefs_house", "root_hall_to_chiefs_house"]}
+  ],
+  "fittings": [
+    {"kind": "mark", "id": "bog_withies", "at": [-372.5, 47, -1090], "name": "The chief’s door", "label": "Untie the withies", "lever": 165},
+    {"kind": "door", "id": "chiefs_door", "at": [-396, 47.2, -1060], "yaw": 80, "key": "bog_withies", "name": "The chief’s door"},
+    {"kind": "mark", "id": "robbers_prop", "at": [-424, 45, -1055], "name": "Robbers’ dig", "label": "Knock out the prop", "lever": 0},
+    {"kind": "door", "id": "robbers_boards", "at": [-309, 52.8, -1033.2], "yaw": 60, "key": "robbers_prop", "name": "Robbers’ dig"},
+    {"kind": "mark", "id": "barrow_robber", "at": [-284.5, 53, -1055.5], "name": "Scratched with a spade · Dont take the pot. The pot is a list.", "label": "Read the scratches"},
+    {"kind": "cache", "id": "barrow_cart", "at": [-322, 51, -1099], "name": "Under the Wagon Seat", "yaw": 20},
+    {"kind": "cache", "id": "barrow_bog", "at": [-371, 47, -1098], "name": "Bog Butter Box", "yaw": -60},
+    {"kind": "cache", "id": "barrow_chief", "at": [-428, 45, -1070], "name": "Grave Goods", "yaw": 60}
+  ]
+}

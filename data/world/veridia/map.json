@@ -2768,7 +2768,7 @@
    "kind": "dungeon",
    "region": "the_eastern_bloodsteppe",
    "at": [3955, -1560],
-   "footprint_m": 110,
+   "footprint_m": 95,
    "ground": "cut",
    "note": "The open pit is cut by data/dungeons/quarry_of_ur_korrath.json."
   },

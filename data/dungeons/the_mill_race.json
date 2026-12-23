@@ -1,0 +1,60 @@
+{
+  "id": "the_mill_race",
+  "lining": "mill_race",
+  "name": "The Mill-Race",
+  "place": "the_mill_race",
+  "note": "What is left of Brambleford’s old mill: its wheel pit, its grinding floor and the race that carried the water away, all sunk in the hill below the pond. The mill burned; the wheel still turns.",
+  "seed": 2501450,
+  "lookouts": [],
+  "build": {"room": {"plan": "box", "roof": "barrel", "spring": 0.55}, "way": {"section": "barrel"}, "rock": {"kind": "dressed", "bed_m": 0.8, "joint_m": 1.3, "wear": 0.08}},
+  "site": {"yard": {"at": [268, 55.6, -1438], "radius_m": 5, "wall_steep": 2.2}, "gorge": {"from": [258, 58.2, -1430], "to": [268, 55.6, -1438], "width_m": [7, 8], "wall_steep": 2.2}},
+  "raises": [
+    {"form": "round", "at": [364, 66.5, -1462], "half_m": [40, 46], "batter": 2.5}
+  ],
+  "entrances": [
+    {"tunnel": "leat", "pin": "mill_race_leat", "name": "The Mill-Race · Old Leat"}
+  ],
+  "pieces": {
+    "rooms": [
+      {"id": "trash_rack", "at": [318, 47, -1438], "size": [6, 6.5, 8]},
+      {"id": "wheel_house", "at": [352, 43, -1434], "size": [13, 13, 12], "yaw_deg": 90},
+      {"id": "wheel_pit", "at": [358.5, 38.5, -1434], "size": [3.8, 8, 9.5], "form": {"plan": "box", "roof": "flat"}},
+      {"id": "burnt_gap", "at": [358.5, 50, -1434], "size": [4.5, 6, 4], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "grinding_floor", "at": [350, 46, -1478], "size": [11, 8, 11], "form": {"plan": "octagon", "roof": "flat"}},
+      {"id": "flour_loft", "at": [388, 48.5, -1490], "size": [7, 6.5, 8], "form": {"plan": "box", "roof": "flat"}},
+      {"id": "eel_house", "at": [328, 37, -1378], "size": [6, 6, 8]},
+      {"id": "pool_deep", "at": [393.5, 30.2, -1349], "size": [5.5, 7, 6], "form": {"plan": "oval", "roof": "flat"}},
+      {"id": "mill_pool", "at": [386, 33, -1356], "size": [14, 10.3, 16], "form": {"plan": "apse", "roof": "dome", "spring": 0.35}}
+    ],
+    "links": [
+      {"from": "trash_rack", "to": "wheel_house", "via": [], "bore": [5, 5.5]},
+      {"from": "wheel_house", "to": "grinding_floor", "via": [], "bore": [5, 5.5]},
+      {"from": "grinding_floor", "to": "flour_loft", "via": [], "bore": [4.5, 5]}
+    ],
+    "fixed": [
+      {"id": "leat", "kind": "tunnel", "points": [[271, 55.6, -1438], [277, 55.6, -1438], [308, 47, -1438], [318, 47, -1438]], "width_m": 6, "height_m": 5.5, "daylight": true},
+      {"id": "tail_race", "kind": "tunnel", "points": [[346, 43, -1434], [344, 43, -1418], [346, 39, -1398], [356, 35, -1378], [370, 33, -1364], [386, 33, -1356]], "width_m": 7, "height_m": 6},
+      {"id": "eel_door", "kind": "tunnel", "points": [[346, 39, -1398], [328, 37, -1378]], "width_m": 4.5, "height_m": 4.5},
+      {"id": "sluice_crawl", "kind": "tunnel", "points": [[328, 37, -1378], [312, 38, -1390], [304, 42, -1408], [309, 45.5, -1424], [318, 47, -1438]], "width_m": 4, "height_m": 4.5}
+    ]
+  },
+  "pools": [
+    {"id": "wheel_water", "at": [358.5, -1434], "radius_m": 10, "level": 42.2},
+    {"id": "race_water", "at": [393.5, -1349], "radius_m": 8, "level": 32.7}
+  ],
+  "wings": [
+    {"name": "The Wheel House", "levels": [5, 6], "pieces": ["leat", "trash_rack", "wheel_house", "wheel_pit", "burnt_gap", "trash_rack_to_wheel_house"]},
+    {"name": "The Grinding Floor", "levels": [6, 7], "pieces": ["grinding_floor", "flour_loft", "wheel_house_to_grinding_floor", "grinding_floor_to_flour_loft"]},
+    {"name": "The Tail Race", "levels": [7, 8], "pieces": ["tail_race", "eel_house", "eel_door", "sluice_crawl", "mill_pool", "pool_deep"]}
+  ],
+  "fittings": [
+    {"kind": "mark", "id": "flour_hoist", "at": [394.4, 48.5, -1490], "name": "Tail-race gate", "label": "Haul the gate chain", "lever": 90},
+    {"kind": "door", "id": "tail_gate", "at": [344.3, 42.4, -1415], "yaw": 0, "key": "flour_hoist", "name": "Tail-race gate"},
+    {"kind": "mark", "id": "eel_winch", "at": [324, 37, -1371], "name": "Eel-catcher’s door", "label": "Lift the latch", "lever": 180},
+    {"kind": "door", "id": "eel_hatch", "at": [306.5, 43.7, -1416.5], "yaw": 18, "key": "eel_winch", "name": "Eel-catcher’s door"},
+    {"kind": "mark", "id": "mill_tally", "at": [341, 46, -1481], "name": "Chalked on the wall · 14 sacks. 13 sacks. 9 sacks. WHO", "label": "Read the tally"},
+    {"kind": "cache", "id": "mill_loft", "at": [383, 48.5, -1496], "name": "Miller’s Strongbox", "yaw": 40},
+    {"kind": "cache", "id": "mill_eels", "at": [332, 37, -1373], "name": "Eel-catcher’s Tin", "yaw": 220},
+    {"kind": "cache", "id": "mill_pool", "at": [379, 33, -1365], "name": "What the Pool Kept", "yaw": 240}
+  ]
+}
