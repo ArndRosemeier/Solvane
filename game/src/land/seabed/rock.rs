@@ -81,6 +81,19 @@ pub(super) fn channel(mesh: &mut Mesh, bed: Place, rng: &mut Rng, salt: bool) ->
             mesh.add_quad(a[i], a[k], b[k], b[i])?;
         }
     }
+    if salt {
+        ledges(mesh, pose, rng, 46, [0.55, 1.35], |rng, i| {
+            let side = if i % 2 == 0 { -1. } else { 1. };
+            let (s, c) = rng.range([-0.32, 1.02]).sin_cos();
+            let z = rng.range([-0.92, 0.92]) * length;
+            let x = fluted(c, 0.59) * (width - 0.25);
+            // The roof stays an open crossing, the mouths an open door.
+            (x > 3.9).then(|| {
+                let out = Vec3::new(side, 0., rng.range([-0.3, 0.3])).normalize();
+                (Vec3::new(side * x, 1.7 + 4.35 * fluted(s, 0.68), z), out)
+            })
+        })?;
+    }
     // Horizontal seams break through the rounded arch at both mouths.
     // The broken lower lip is high enough for a full-height swimmer.
     for side in [-1., 1.] {
@@ -116,6 +129,38 @@ pub(super) fn channel(mesh: &mut Mesh, bed: Place, rng: &mut Rng, salt: bool) ->
     Ok(())
 }
 
+/// Beds of broken limestone stand out of a formation's outer face, each a
+/// flat-topped block with sharp joints: `at` says where a block's back lies
+/// and which way the face looks there, in the formation's own metres.
+fn ledges(
+    mesh: &mut Mesh,
+    pose: Mat4,
+    rng: &mut Rng,
+    count: usize,
+    half: [f32; 2],
+    at: impl Fn(&mut Rng, usize) -> Option<(Vec3, Vec3)>,
+) -> EngineResult<()> {
+    for i in 0..count {
+        let Some((back, out)) = at(rng, i) else {
+            continue;
+        };
+        let wide = rng.range(half);
+        let size = Vec3::new(wide, wide * rng.range([0.34, 0.62]), wide * rng.range([0.55, 0.85]));
+        // `split` lays a block along X: turn it to stand along the face.
+        let mut slab = crate::land::fracture::split(rng, Vec3::ZERO, size, Vec3::ZERO);
+        let along = Vec3::Y.cross(out).normalize_or(Vec3::X);
+        let turn = Mat4::from_cols(along.extend(0.), Vec3::Y.extend(0.), out.extend(0.), back.extend(1.));
+        for ring in &mut slab.rings {
+            for p in ring {
+                *p = (pose * turn).transform_point3(*p);
+            }
+        }
+        slab.color = rgb(150, 158, 148).lerp(rgb(250, 238, 208), rng.f32());
+        slab.draw(mesh)?;
+    }
+    Ok(())
+}
+
 pub(super) const CAP_SHIFT: f32 = 0.44;
 
 /// Low tables have a broken double lip and an undercut on one side.
@@ -127,6 +172,13 @@ pub(super) fn shelf(mesh: &mut Mesh, bed: Place, rng: &mut Rng, height: f32) -> 
     let dark = rgb(88, 110, 117);
     let mid = rgb(169, 178, 155);
     let pale = rgb(242, 217, 168);
+    ledges(mesh, pose, rng, 11, [0.45, 0.95], |rng, i| {
+        let a = phase + i as f32 * 2.4;
+        let out = Vec3::new(a.cos(), 0., a.sin());
+        let up = rng.range([0.02, 0.62]);
+        let at = out * spread * rng.range([0.6, 0.78]) * Vec3::new(1., 0., 0.73);
+        Some((at + Vec3::new(CAP_SHIFT * up, height * up, 0.), out))
+    })?;
     reef::turned(
         mesh,
         15,

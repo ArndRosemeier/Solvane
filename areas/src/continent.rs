@@ -97,6 +97,9 @@ const LAKE_LIP_M: f32 = 30.0;
 const LAKE_LIP_RISE: f32 = 1.2;
 /// A river's bank top over its surface, and how wide the bank is.
 const BANK_RISE: f32 = 0.8;
+/// Dry sand above the sea's level, about, and how far inland a beach reaches.
+const BEACH_TOP_M: f32 = 1.35;
+const BEACH_REACH_M: f32 = 55.0;
 const BANK_M: f32 = 6.0;
 /// How far past a river's bank its top stays at least `BANK_RISE` over the
 /// water, whatever the land does after the valleys (a town's pad, a road, a
@@ -2207,6 +2210,17 @@ impl Continent {
             out.0 *= 1. - wear;
             out.2 *= 1. - wear;
         }
+        if self.grid.sample(&self.coast, x, z) < 2.0 * BEACH_REACH_M {
+            let beach = self.beach(x, z, self.height(x, z), 0.0);
+            // Marram: tall dry tussocks hold the sand's upper edge.
+            let edge = smoothstep(0.0, 0.3, beach) * (1.0 - smoothstep(0.6, 1.0, beach));
+            let tussock = fbm2(self.map.seed ^ 0xD0E, x / 2.9, z / 2.9, 2);
+            let stand = fbm2(self.map.seed ^ 0xD0F, x / 19.0, z / 19.0, 2);
+            let marram = edge * smoothstep(0.15, 0.45, tussock) * smoothstep(-0.15, 0.2, stand);
+            out.0 = (out.0 * (1.0 - beach)).max(0.6 * marram);
+            out.1 = out.1.max(0.38 * marram);
+            out.2 = (out.2 * (1.0 - beach)).max(marram);
+        }
         out
     }
 
@@ -3119,6 +3133,22 @@ impl Continent {
         bank * (1.0 - smoothstep(0.35, 0.8, slope))
     }
 
+    /// How much of the ground is the sea's beach, 0..1: its bed, the strand
+    /// the waves run up and the dry sand behind it, up to a ragged edge where
+    /// the land's own growth begins. Rivers and lakes keep their banks, and a
+    /// steep face its rock.
+    pub fn beach(&self, x: f32, z: f32, h: f32, slope: f32) -> f32 {
+        if h > BEACH_TOP_M + 1.2 || self.grid.sample(&self.coast, x, z) > 2.0 * BEACH_REACH_M {
+            return 0.0;
+        }
+        let inland = self.coast_distance(x, z);
+        let seed = self.map.seed ^ 0xBEAC;
+        let edge = BEACH_TOP_M + 0.35 * fbm2(seed, x / 31.0, z / 31.0, 2) + 0.4 * fbm2(seed ^ 0x3, x / 4.7, z / 4.7, 2);
+        (1.0 - smoothstep(edge - 0.16, edge + 0.16, h - self.map.frame.sea_level_m))
+            * (1.0 - smoothstep(BEACH_REACH_M, 1.4 * BEACH_REACH_M, inland))
+            * (1.0 - smoothstep(0.4, 0.8, slope))
+    }
+
     fn road_paint(&self, x: f32, z: f32) -> (f32, f32, f32) {
         // Roads, with a verge either side.
         let mut road = 0.0;
@@ -3171,7 +3201,9 @@ impl Continent {
         };
         // Under a sea-cliff the shore is scree, not the beach's stones.
         let foot = self.sea_cliff_foot(x, z);
-        let bank = bank.min(1.0 - road).min(1.0 - sea_face).min(1.0 - foot);
+        let beach = self.beach(x, z, h, slope);
+        let bank = bank.max(beach).min(1.0 - road).min(1.0 - sea_face).min(1.0 - foot);
+        let beach = beach.min(bank);
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
         let mut cliffs = Vec::with_capacity(3);
@@ -3256,7 +3288,8 @@ impl Continent {
                     let rut = if g.ruts.is_some() { road * ruts } else { 0.0 };
                     role[recipes::ROAD] = road - rut;
                     role[recipes::RUTS] = rut;
-                    role[recipes::BANK] += bank;
+                    role[recipes::BANK] += bank - beach;
+                    role[recipes::BEACH] = beach;
                     cliffs.push((idx[recipes::CLIFF], std::mem::take(&mut role[recipes::CLIFF]) * w));
                     for (k, v) in role.iter().enumerate() {
                         out[idx[k]] += v * w;

@@ -58,6 +58,9 @@ impl Site {
             }
             let side = if main == KELP { PLATES } else { FANS };
             place(side, crown(-0.74, 0.22), 0.76);
+            place(FANS, crown(0.18, 0.74), 0.71);
+            place(PLATES, crown(0.98, -0.12), 0.58);
+            place(FANS, crown(-1.02, -0.2), 0.66);
             place(GRASS, crown(0.52, -0.43), 1.23);
             if s.stretch.x > 0.8 {
                 place(FANS, crown(0.72, 0.28), 0.92);
