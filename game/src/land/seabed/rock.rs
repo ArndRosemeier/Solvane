@@ -19,11 +19,11 @@ pub(super) fn channel(mesh: &mut Mesh, bed: Place, rng: &mut Rng, salt: bool) ->
     let bend = rng.range([-0.65, 0.65]);
     let throat = rng.range([2.35, 3.1]);
     let lip = if salt {
-        rgb(188, 169, 122)
+        rgb(249, 224, 172)
     } else {
         rgb(113, 136, 120)
     };
-    let wall = rgb(72, 91, 94);
+    let wall = rgb(106, 129, 137);
     let mut rings = Vec::new();
     for inside in [false, true] {
         for j in 0..LENGTHS {
@@ -41,7 +41,14 @@ pub(super) fn channel(mesh: &mut Mesh, bed: Place, rng: &mut Rng, salt: bool) ->
                     let y = 2.52 + fluted(s, 0.72) * h + 0.09 * fold
                         - 0.18 * flare
                         - 0.76 * flare * (-s).max(0.).powi(3);
-                    let light = if s < -0.65 { 0.64 } else { 0.13 + flare * 0.38 };
+                    // A bleached sandy heel and thin bands of harder stone
+                    // pick up the daylight reaching in from either end.
+                    let light = if s < -0.65 {
+                        0.85
+                    } else {
+                        let seam = (y * 5.3 + phase + 2.7 * t).cos().max(0.);
+                        0.16 + flare * 0.41 + 0.34 * seam
+                    };
                     (x + bend * (1. - t * t), y, wall.lerp(lip, light))
                 } else {
                     // A broad shelf, scalloped shoulders and a buried foot.
@@ -109,15 +116,17 @@ pub(super) fn channel(mesh: &mut Mesh, bed: Place, rng: &mut Rng, salt: bool) ->
     Ok(())
 }
 
+pub(super) const CAP_SHIFT: f32 = 0.44;
+
 /// Low tables have a broken double lip and an undercut on one side.
 /// An asymmetric stack keeps a readable top even in shallow water.
 pub(super) fn shelf(mesh: &mut Mesh, bed: Place, rng: &mut Rng, height: f32) -> EngineResult<()> {
     let pose = bed.to_matrix();
     let phase = rng.range([0., TAU]);
     let spread = rng.range([1.7, 3.25]);
-    let dark = rgb(55, 74, 81);
-    let mid = rgb(116, 121, 106);
-    let pale = rgb(171, 162, 124);
+    let dark = rgb(88, 110, 117);
+    let mid = rgb(169, 178, 155);
+    let pale = rgb(242, 217, 168);
     reef::turned(
         mesh,
         15,
@@ -140,7 +149,32 @@ pub(super) fn shelf(mesh: &mut Mesh, bed: Place, rng: &mut Rng, height: f32) -> 
             } else {
                 height * (p.y + 0.034 * wave)
             };
-            pose.transform_point3(Vec3::new(r * p.x + 0.44 * p.y, y, r * p.z * 0.73))
+            pose.transform_point3(Vec3::new(r * p.x + CAP_SHIFT * p.y, y, r * p.z * 0.73))
         },
     )
+}
+
+/// A seaward run of fallen limestone. Large flakes shelter the plants,
+/// with a tail of small broken pieces fading into the sand. Instanced,
+/// like the plants, so no additional collision blocks a swimmer.
+pub(super) fn talus(seed: u64) -> EngineResult<Mesh> {
+    let mut mesh = Mesh::new();
+    let mut rng = Rng::new(seed);
+    for i in 0..10 {
+        let t = i as f32 / 9.;
+        let r = 0.41 * (1. - 0.83 * t) * rng.range([0.71, 1.15]);
+        let x = t * 1.54 - 0.48 + rng.range([-0.15, 0.15]);
+        let z = rng.range([-0.42, 0.42]);
+        let size = Vec3::new(r, r * rng.range([0.68, 1.12]) + 0.18, r * 0.73);
+        let mut slab = crate::land::fracture::split(
+            &mut rng,
+            Vec3::new(x, -0.22, z),
+            size,
+            Vec3::X * r * 0.21,
+        );
+        slab.color = rgb(110, 108, 89).lerp(rgb(233, 203, 148), rng.f32());
+        slab.draw(&mut mesh)?;
+    }
+    mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(seed as f32));
+    Ok(mesh)
 }

@@ -1,5 +1,6 @@
 //! Submerged habitat on the same streaming tiles as dry land. Locations
 //! depend on the world grid, never on a camera, tile size or load order.
+mod garden;
 mod rock;
 #[cfg(test)]
 mod tests;
@@ -11,6 +12,7 @@ use solvane_areas::{continent::Continent, noise::hash3, recipes::CLIFF};
 use solvane_base::{flat, rng::Rng};
 use std::collections::BTreeMap;
 
+const TALUS: &str = "reef_talus";
 const GRASS: &str = "bed_grass";
 const FANS: &str = "reef_fans";
 const PLATES: &str = "reef_plates";
@@ -18,13 +20,16 @@ const KELP: &str = "reef_kelp";
 const IVORY: &str = "reef_ivory";
 const CELL: f32 = 32.;
 const REACH: f32 = 11.;
+const CHANNEL_DEPTH: f32 = 9.;
+const SUNLIT_DEPTH: f32 = 18.;
 
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     for (kind, count, range, make) in [
         (GRASS, 3, 35., reef::grass as fn(u64) -> EngineResult<Mesh>),
-        (FANS, 3, 51., reef::outcrop),
-        (PLATES, 2, 55., reef::plates),
-        (KELP, 2, 56., kelp::model),
+        (TALUS, 3, 35., rock::talus),
+        (FANS, 4, 51., reef::outcrop),
+        (PLATES, 3, 55., reef::plates),
+        (KELP, 3, 56., kelp::model),
         (IVORY, 1, 50., |_| kelp::fan()),
     ] {
         let mut variants = vec![];
@@ -126,7 +131,7 @@ fn formation(
     occupied: &impl Fn(f32, f32) -> bool,
 ) -> Option<Form> {
     // Group the offshore rocks in banks with quieter stretches between.
-    let rate = if w.sea && w.depth() > 18. {
+    let rate = if w.sea && w.depth() > SUNLIT_DEPTH {
         let n = solvane_areas::noise::fbm2(c.map.seed ^ 0x5EAF, w.bed.x / 144., w.bed.z / 144., 2);
         (0.25 + 0.62 * n).clamp(0.08, 0.70)
     } else {
@@ -135,7 +140,7 @@ fn formation(
     if w.depth() < 3. || !rng.chance(rate) {
         return None;
     }
-    let channel = w.depth() >= 9. && rng.chance(0.38);
+    let channel = w.depth() >= CHANNEL_DEPTH && rng.chance(0.38);
     let reach = if channel { REACH } else { 5. };
     if protected(c, w.bed.x, w.bed.z, reach) {
         return None;
@@ -167,8 +172,17 @@ fn formation(
 }
 
 fn survey(c: &Continent, seed: u64, p: Vec2, occupied: &impl Fn(f32, f32) -> bool) -> Option<Site> {
-    let w = water(c, p.x, p.y)?;
-    if protected(c, p.x, p.y, 2.) || occupied(p.x, p.y) {
+    survey_water(c, seed, water(c, p.x, p.y)?, occupied)
+}
+
+fn survey_water(
+    c: &Continent,
+    seed: u64,
+    w: Water,
+    occupied: &impl Fn(f32, f32) -> bool,
+) -> Option<Site> {
+    let p = w.bed;
+    if protected(c, p.x, p.z, 2.) || occupied(p.x, p.z) {
         return None;
     }
     let mut rng = Rng::new(seed);
@@ -229,105 +243,6 @@ impl Site {
             None => Ok(()),
         }
     }
-
-    fn plant(self, c: &Continent, mut put: impl FnMut(&'static str, u64, Place)) {
-        let mut rng = Rng::new(self.seed ^ 0xDA77);
-        let bed = self.water.bed;
-        let deep = self.water.depth() > 18.;
-        // The reef crest provides a second bed. Keep growth away from the
-        // holes and the upward escape paths at both ends.
-        if self.water.sea {
-            if self.form == Some(Form::Channel) {
-                for (i, (s, h)) in self.shoulders().enumerate() {
-                    let p = s.position + Vec3::Y * (h - 0.09);
-                    put(
-                        if deep {
-                            IVORY
-                        } else if i % 3 == 0 {
-                            KELP
-                        } else if i % 2 == 0 {
-                            FANS
-                        } else {
-                            PLATES
-                        },
-                        rng.next_u64(),
-                        Place::new(p.x, p.y, p.z)
-                            .with_scale(1.25)
-                            .with_yaw_deg(s.yaw_degrees),
-                    );
-                }
-            }
-            let top = match self.form {
-                Some(Form::Channel) => Some(6.21),
-                Some(Form::Table(h)) => Some(h - 0.05),
-                None => None,
-            };
-            if let Some(h) = top {
-                let kind = if deep { IVORY } else { PLATES };
-                put(
-                    kind,
-                    self.seed,
-                    Place::new(bed.x, bed.y + h, bed.z)
-                        .with_yaw_deg(self.yaw)
-                        .with_scale(((self.water.depth() - h - 0.38) / 1.6).min(1.24)),
-                );
-            }
-        }
-        // Separate patches of growth and open sand. Prefer ghost fans
-        // below the kelp zone. Rivers and lakes carry only rooted weed.
-        let min = match self.form {
-            Some(Form::Channel) => 10.4,
-            Some(Form::Table(_)) => 5.3,
-            None => 0.,
-        };
-        let clusters = if deep { 3 } else { 6 };
-        for _ in 0..clusters {
-            let (s, k) = rng.range([0., std::f32::consts::TAU]).sin_cos();
-            let radius = rng.range([min, 13.]);
-            let (x, z) = (bed.x + s * radius, bed.z + k * radius);
-            let kind = if !self.water.sea || rng.chance(if deep { 0.1 } else { 0.48 }) {
-                GRASS
-            } else if deep {
-                IVORY
-            } else if rng.chance(0.35) {
-                KELP
-            } else if rng.chance(0.6) {
-                FANS
-            } else {
-                PLATES
-            };
-            let (count, height) = match kind {
-                GRASS => (8, 0.62),
-                KELP => (3, 3.),
-                IVORY => (1, 1.52),
-                PLATES => (2, 1.3),
-                _ => (2, 0.9),
-            };
-            for _ in 0..count {
-                let (x, z) = (x + rng.range([-1., 1.]), z + rng.range([-1., 1.]));
-                let Some(w) = water(c, x, z) else { continue };
-                if w.sea != self.water.sea || flat::dist(bed, w.bed) < min || c.under_deck(x, z) {
-                    continue;
-                }
-                let scale = rng.range([0.64, 1.35]).min((w.depth() - 0.35) / height);
-                if scale < 0.44 {
-                    continue;
-                }
-                let yaw = if kind == GRASS || kind == KELP {
-                    rng.range([-30., 30.])
-                } else {
-                    rng.range([0., 360.])
-                };
-                put(
-                    kind,
-                    rng.next_u64(),
-                    Place::new(x, w.bed.y, z)
-                        .with_yaw_deg(yaw)
-                        .with_scale(scale),
-                );
-            }
-        }
-    }
 }
 
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
@@ -375,6 +290,28 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
         tile.spawn_solid(mesh, Place::new(origin.x, 0., origin.z));
     }
     Ok(())
+}
+
+/// A pair of buttonfish can forage in each entrance. Use the same
+/// surveyed shelf as the terrain, even when the swimmer approaches from
+/// outside the loaded tiles. This runs on the nearby shoals worker.
+pub(crate) fn feeding_spots(c: &Continent, i: i64, j: i64) -> Option<[Vec3; 2]> {
+    let (seed, p) = anchor(c.map.seed, i, j);
+    // Avoid a full footing survey for shoals in lakes, surf and deep sea.
+    let w = water(c, p.x, p.y)?;
+    if !w.sea || !(CHANNEL_DEPTH..=SUNLIT_DEPTH).contains(&w.depth()) {
+        return None;
+    }
+    let site = survey_water(c, seed, w, &|_, _| false)?;
+    if site.form != Some(Form::Channel) {
+        return None;
+    }
+    let bed = site.water.bed;
+    let frame = flat::Frame::new(bed, site.yaw);
+    Some([-1., 1.].map(|sign| {
+        let [x, z] = frame.to_world([0., sign * 8.15]);
+        Vec3::new(x, bed.y + 2.37, z)
+    }))
 }
 
 /// Schools occupy the corners between the four possible reef footprints.

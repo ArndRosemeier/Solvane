@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.812 (2026-12-23)
+## 0.813 (2026-12-23)
 
 Kitchen gardens, woodpiles and old walls in the towns (#880, engine 0.498).
 
@@ -12,6 +12,12 @@ Kitchen gardens, woodpiles and old walls in the towns (#880, engine 0.498).
 - Plaster comes off old walls in one or two large stretches near the ground. The elves of Sylvaris keep their walls whole; the small patches there looked like black holes.
 - Ivy stays green in the shade.
 - Flower pots before a house on a slope stand on the ground, willows are round from every side, and moss beards are whole.
+
+## 0.812 (2026-12-23)
+
+- Swim between gardens of branching fans, sponges, ruffled plate corals and waving grass at Salvage Beach. Look for more growth around the wreck of the Free Rent.
+- Coastal water keeps the colours of nearby fish and corals. Sunlight picks out streaks of sand and gravel across the sea floor.
+- Reef caves have layered colonies on their shoulders and broken limestone at their feet. Pairs of buttonfish feed near both entrances in sunlit water.
 
 ## 0.811 (2026-12-23)
 
