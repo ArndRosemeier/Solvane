@@ -95,11 +95,11 @@ fn tooth(art: &mut Art, land: &Continent, x: f32, z: f32, seed: u64) -> EngineRe
                 // Each joint is open, and no face lies in the plane of the one above.
                 let odd = (u + v).rem_euclid(2) as f32;
                 let half = Vec3::new(
-                    JOINT[0] * 0.5 * (rng.range([0.985, 0.997]) - 0.035 * odd),
+                    JOINT[0] * 0.5 * (rng.range([0.985, 0.997]) - 0.022 * odd),
                     JOINT[1] * 0.5 * rng.range([1., 1.06]),
                     s.half * 1.03,
                 );
-                let out = (odd - 0.5) * 0.22 + rng.range([-0.07, 0.07]);
+                let out = (odd - 0.5) * 0.18 + rng.range([-0.05, 0.05]);
                 let c = p + axes[1] * rng.range([-0.7, 0.7]) + axes[2] * out;
                 // Black where the sea keeps it wet, pale where birds sit.
                 let wet = ((c.y - 0.6) / 2.4).clamp(0., 1.);
