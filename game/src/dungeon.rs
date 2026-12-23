@@ -505,6 +505,22 @@ pub struct DressingBatch {
     models: crate::cave_litter::Models,
     owners: crate::cave_litter::Owners,
     pending: std::collections::VecDeque<PreparedCave>,
+    /// Registered once for all caves: Engine holds a few dozen materials,
+    /// not one for every dungeon of the world.
+    burning: Option<CustomMaterialId>,
+    fang: Option<CustomMaterialId>,
+}
+
+/// The material kept in `slot`, registered the first time a cave needs it.
+fn shared_material(
+    world: &mut World,
+    slot: &mut Option<CustomMaterialId>,
+    make: fn() -> CustomMaterial,
+) -> EngineResult<CustomMaterialId> {
+    match slot {
+        Some(id) => Ok(*id),
+        None => Ok(*slot.insert(world.add_material(make())?)),
+    }
 }
 
 struct PreparedCave {
@@ -948,7 +964,7 @@ impl DressingBatch {
         } = self.pending.pop_front().expect("checked above");
         if let Some((mesh, at)) = current {
             let id = world.place_prepared(mesh, at)?;
-            let mat = world.add_material(landmarks::fang::material())?;
+            let mat = shared_material(world, &mut self.fang, landmarks::fang::material)?;
             world.set_custom_material(id, mat)?;
             world.set_casts_shadow(id, false)?;
             shown.entities.push(id);
@@ -974,7 +990,7 @@ impl DressingBatch {
             shown.entities.push(world.place_prepared(mesh, at)?);
         }
         if !flames.is_empty() {
-            let burning = world.add_material(fires::material())?;
+            let burning = shared_material(world, &mut self.burning, fires::material)?;
             for (hull, at) in flames {
                 let id = world.place_prepared(hull, at)?;
                 world.set_custom_material(id, burning)?;
@@ -1452,6 +1468,21 @@ mod tests {
                 }
             }
         });
+    }
+
+    /// Every cave of the world is dressed on arrival. One material each once
+    /// used up Engine's 64, and the game stopped on the way in (seen in 0.816).
+    #[test]
+    fn caves_share_their_fire_and_register_it_once() {
+        let mut world = World::new();
+        let mut batch = DressingBatch::default();
+        for _ in 0..100 {
+            shared_material(&mut world, &mut batch.burning, fires::material).unwrap();
+            shared_material(&mut world, &mut batch.fang, landmarks::fang::material).unwrap();
+        }
+        assert_eq!(world.custom_material_count(), 2);
+        let (code, _) = include_str!("dungeon.rs").split_once("mod tests {").unwrap();
+        assert_eq!(code.matches(".add_material(").count(), 1, "only through shared_material");
     }
 
     /// Check the timber rules even in dungeons whose current look omits frames.
