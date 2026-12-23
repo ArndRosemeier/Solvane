@@ -9,11 +9,11 @@
 //! lowest ground under its footprint, less `sink_m`, so nothing floats
 //! ([`MonumentPlan::plan`]).
 
-use solvane_base::flat;
 use crate::continent::Continent;
 use crate::world::P2;
 use crate::AreaError;
 use serde::Deserialize;
+use solvane_base::flat;
 use solvane_base::flat::Frame;
 use std::path::Path;
 
@@ -176,10 +176,38 @@ pub enum Shape {
         #[serde(default = "unit")]
         scale: f32,
     },
+    /// Masonry over a dungeon's raised rock.
+    Shell(ShellSpec),
 }
 
 fn unit() -> f32 {
     1.0
+}
+
+/// The skin of a tower too wide to be cut from blocks, laid on rock that a
+/// dungeon raises there (its `raises`: the numbers are the same). Heights are
+/// the map's own.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShellSpec {
+    pub radius: f32,
+    /// The height of its top over its middle.
+    pub crest: f32,
+    /// How much the top climbs per metre along x and z.
+    #[serde(default)]
+    pub lean: [f32; 2],
+    #[serde(default)]
+    pub batter: f32,
+    /// Where the wall starts, under the lowest ground.
+    pub foot: f32,
+    /// Set when it lies on its side along its own z: half its length.
+    #[serde(default)]
+    pub half_length: Option<f32>,
+    /// The way in through a lying shell's torn end: across, up, radius.
+    #[serde(default)]
+    pub mouth: Option<[f32; 3]>,
+    /// How brightly its glass and windows glow.
+    pub glow: f32,
 }
 
 /// A tower's top cut: `low` to `high` m, the high side toward `toward_deg`
@@ -238,6 +266,7 @@ impl Shape {
             }
             Shape::Stair { width, run, .. } => [width * 0.5, run * 0.5],
             Shape::Prop { size, scale, .. } => [size[0] * scale * 0.5, size[2] * scale * 0.5],
+            Shape::Shell(s) => [s.radius, s.half_length.unwrap_or(s.radius)],
         }
     }
 
@@ -430,6 +459,26 @@ fn check_piece(place: &str, i: usize, p: &PieceSpec) -> Result<(), AreaError> {
                 return bad("stair width 0.8 m and more, rise, run and steps");
             }
         }
+        Shape::Shell(s) => {
+            let numbers = [
+                s.radius,
+                s.crest,
+                s.lean[0],
+                s.lean[1],
+                s.batter,
+                s.foot,
+                s.glow,
+                s.half_length.unwrap_or(1.),
+            ];
+            if !finite(&numbers)
+                || !(8.0..=80.0).contains(&s.radius)
+                || s.crest <= s.foot
+                || s.half_length.is_some_and(|b| b < 4.)
+                || s.mouth.is_some_and(|m| !finite(&m) || s.half_length.is_none())
+            {
+                return bad("a shell of 8 to 80 m radius with its crest over its foot (a mouth only when it lies)");
+            }
+        }
         Shape::Prop { file, size, scale } => {
             if !(file.ends_with(".glb")
                 && !file.starts_with('/')
@@ -502,6 +551,35 @@ mod tests {
         )
         .expect("every monument names a map place and its pieces are sound");
         assert_eq!(plan.monuments.len(), n);
+    }
+
+    /// The Sheared Spire's masonry is laid on the rock its dungeon raises.
+    #[test]
+    fn a_shell_fits_the_rock_a_dungeon_raises() {
+        let data = solvane_base::repo::data();
+        let f: MonumentsFile = crate::read(&data.join("world/veridia/monuments.json")).unwrap();
+        let warren: serde_json::Value =
+            crate::read(&data.join("dungeons/the_sheared_spire.json")).unwrap();
+        let spire = f
+            .monuments
+            .iter()
+            .find(|m| m.place == "sheared_spire")
+            .unwrap();
+        let raises = warren["raises"].as_array().unwrap();
+        assert_eq!(spire.pieces.len(), raises.len());
+        let near =
+            |a: f32, b: &serde_json::Value| (a - b.as_f64().unwrap_or(0.) as f32).abs() < 0.02;
+        for (p, r) in spire.pieces.iter().zip(raises) {
+            let Shape::Shell(s) = &p.shape else {
+                panic!("a shell")
+            };
+            let at = spire.at.unwrap();
+            assert!(near(at[0] + p.at[0], &r["at"][0]) && near(at[1] + p.at[1], &r["at"][2]));
+            assert!(near(s.crest, &r["at"][1]) && near(s.radius, &r["half_m"][0]));
+            assert!(near(s.batter, &r["batter"]) && near(p.yaw_deg, &r["yaw_deg"]));
+            assert!(near(s.lean[0], &r["lean"][0]) && near(s.lean[1], &r["lean"][1]));
+            assert!(near(s.half_length.unwrap_or(s.radius), &r["half_m"][1]));
+        }
     }
 
     #[test]

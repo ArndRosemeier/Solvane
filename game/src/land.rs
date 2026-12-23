@@ -172,7 +172,11 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
                 c,
             )
             .map_err(|e| EngineError::InvalidValue(e.0))?;
-            crate::monuments::build(&plan, &looks)?
+            let carved = |p: Vec3| {
+                let open = c.dungeons.iter().map(|w| w.open(p.to_array()));
+                open.fold(f32::NEG_INFINITY, f32::max)
+            };
+            crate::monuments::build(&plan, &looks, &carved)?
         }
         None => vec![],
     };

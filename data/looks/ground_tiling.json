@@ -13,7 +13,8 @@
     "root_wall",
     "earth_wall",
     "salt_wall",
-    "copper_wall"
+    "copper_wall",
+    "reef_wall"
   ],
   "plain": [
     "road_flags",
@@ -40,7 +41,13 @@
     "ember_sandstone",
     "quay_timber",
     "ash_crypt",
-    "basalt_columns"
+    "basalt_columns",
+    "ship_hull",
+    "ship_deck",
+    "bath_wall",
+    "bath_floor",
+    "spire_wall", "toppled_wall", "toppled_floor",
+    "spire_floor"
   ],
   "strata": {
     "granite": {

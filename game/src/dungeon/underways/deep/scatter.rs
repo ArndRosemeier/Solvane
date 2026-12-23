@@ -49,6 +49,8 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
                     draught_m: None,
                     up_m: 0.,
                     pitch_deg: 0.,
+                    hung: false,
+                    roll_deg: 0.,
                 })
                 .collect();
             for adjust in [0., 33., -33., 65., -65.] {

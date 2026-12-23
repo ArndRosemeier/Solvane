@@ -1027,8 +1027,14 @@ mod tests {
         let mut ways_in = ids("world/veridia/hollows.json", "sites");
         ways_in.extend(ids("world/veridia/delves.json", "sites"));
         ways_in.extend(
-            ["gnollcrag_warrens", "blighted_abbey_of_saint_veyn", "thornwall_estate"]
-                .map(String::from),
+            [
+                "gnollcrag_warrens",
+                "blighted_abbey_of_saint_veyn",
+                "thornwall_estate",
+                "wreck_of_the_silver_sovereign",
+                "the_sheared_spire",
+            ]
+            .map(String::from),
         );
         let pockets = ids("world/veridia/pockets.json", "pockets");
         for d in &list.destinations {

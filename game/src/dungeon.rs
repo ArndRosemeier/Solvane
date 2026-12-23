@@ -228,12 +228,20 @@ pub struct Dress {
     /// A boat: how deep it lies in the water over this spot, m.
     #[serde(default)]
     pub draught_m: Option<f32>,
-    /// How far over the floor its foot hangs (a trophy on chains), m.
+    /// How far over the floor its foot hangs (a trophy on chains), m;
+    /// of a `hung` prop, how far under the roof.
     #[serde(default)]
     pub up_m: f32,
     /// Tipped forward, as something that fell or looks down.
     #[serde(default)]
     pub pitch_deg: f32,
+    /// Upside down from the roof over `at`, for a room that lies on its head.
+    #[serde(default)]
+    pub hung: bool,
+    /// Tipped over sideways round its foot (90: a shelf on a wall that has
+    /// become a floor, lying along its own height).
+    #[serde(default)]
+    pub roll_deg: f32,
 }
 
 impl Dress {
@@ -260,11 +268,27 @@ impl Dress {
             }
             None => at.y,
         };
-        Ok(Place::new(at.x, y + self.up_m, at.z)
+        let place = Place::new(at.x, y + self.up_m, at.z)
             .with_yaw_deg(yaw)
             .with_pitch_deg(self.pitch_deg)
-            .with_scale(scale * self.scale))
+            .with_roll_deg(self.roll_deg)
+            .with_scale(scale * self.scale);
+        if !self.hung {
+            return Ok(place);
+        }
+        let roof = roof_over(warren, at).ok_or_else(|| {
+            bad(format!("{:?} hangs at {:?}, where there is no roof", self.prop, self.at))
+        })?;
+        Ok(Place { position: at.with_y(roof - self.up_m), roll_degrees: 180., ..place })
     }
+}
+
+/// The height of the rock over a floor at `at`, as the voxels draw it.
+fn roof_over(warren: &Warren, at: Vec3) -> Option<f32> {
+    let read = warren.drawn_reader();
+    (4..160)
+        .map(|k| at.y + k as f32 * 0.25)
+        .find(|&y| read([at.x, y, at.z]) <= 0.)
 }
 
 /// The dressing's models, read and made ready for the GPU (call it while
@@ -804,12 +828,6 @@ fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> 
     warren.light_spots_without_braziers(suppressed)
 }
 
-/// Still water in the pools (the land's water window would pour it down
-/// the tunnels): Engine's still water, drawn like the lakes and swum in.
-fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
-    (0..warren.file().pools.len()).map(|i| pool_water(warren, i)).collect()
-}
-
 fn prepare_bridges(
     warren: &Warren,
     surfaces: &mut Vec<(PreparedMesh, Place)>,
@@ -840,6 +858,28 @@ fn tunnel_frames(warren: &Warren) -> impl Iterator<Item = (Vec3, f32, f32)> {
     })
 }
 
+/// The pieces that hang upside down or lie on their side, and what of them
+/// stops walkers.
+fn stand_turned<'a>(
+    dress: &'a Dressing,
+    turned: Vec<(&'a Dress, Place)>,
+    stands: &mut BTreeMap<&'a str, Vec<Place>>,
+    solids: &mut Vec<(Place, Vec3)>,
+) {
+    for (d, place) in turned {
+        if let (Some(h), false) = (dress.props[&d.prop].solid, d.hung) {
+            let mid = place.to_matrix().transform_point3(Vec3::Y * h[1]);
+            let half = Vec3::from_array(h) * place.scale;
+            solids.push((Place { position: mid, scale: 1., ..place }, half));
+        }
+        stands.entry(d.prop.as_str()).or_default().push(place);
+    }
+}
+
+fn owned(stands: BTreeMap<&str, Vec<Place>>) -> Vec<(String, Vec<Place>)> {
+    (stands.into_iter()).map(|(name, places)| (name.to_owned(), places)).collect()
+}
+
 impl DressingBatch {
     pub fn prepare(
         &mut self,
@@ -855,10 +895,8 @@ impl DressingBatch {
         let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
         let mut solids: Vec<(Place, Vec3)> = vec![];
         let mut stand = |name: &'_ str, at: Vec3, (yaw_deg, pitch_deg): (f32, f32), scale: f32| {
-            let (name, look) = dress
-                .props
-                .get_key_value(name)
-                .expect("checked by DungeonProps::load");
+            let (name, look) =
+                (dress.props.get_key_value(name)).expect("checked by DungeonProps::load");
             let s = look.scale * scale;
             let [r, g, b] = look.tint;
             stands.entry(name.as_str()).or_default().push(
@@ -889,13 +927,16 @@ impl DressingBatch {
         }
         // The pieces placed by hand or by a hollow recipe.
         let mut anchors = webs::Anchors::default();
+        let mut stands_turned = vec![];
         for d in &dress.places {
             let pose = d.pose(warren, land, dress.props[&d.prop].scale)?;
             if !anchors.accept(warren, d, pose, land) {
                 continue;
             }
             let (at, yaw) = (pose.position, pose.yaw_degrees);
-            if d.prop == dress.torch || d.prop == dress.brazier {
+            if d.hung || d.roll_deg != 0. {
+                stands_turned.push((d, pose));
+            } else if d.prop == dress.torch || d.prop == dress.brazier {
                 let flicker = if d.prop == dress.torch { 0.4 } else { 0.45 };
                 fixtures.push((&d.prop, at, yaw, d.scale, flicker, false));
             } else {
@@ -933,6 +974,7 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
+        stand_turned(dress, stands_turned, &mut stands, &mut solids);
         if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
             let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
             light_cold(&cold, &mut blazes, &mut lamps);
@@ -968,10 +1010,7 @@ impl DressingBatch {
             fires,
             anchors,
             litter,
-            stands: stands
-                .into_iter()
-                .map(|(name, places)| (name.to_owned(), places))
-                .collect(),
+            stands: owned(stands),
             solids,
             rings,
             flames,
@@ -1314,6 +1353,12 @@ pub(crate) fn rope_bridge_parts(
         }
     }
     Ok((m, boxes))
+}
+
+/// Still water in the pools (the land's water window would pour it down the
+/// tunnels): Engine's still water, drawn like the lakes and swum in.
+fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
+    (0..warren.file().pools.len()).map(|i| pool_water(warren, i)).collect()
 }
 
 /// A pool's water: the warren's flood of it (the carved hollow under its

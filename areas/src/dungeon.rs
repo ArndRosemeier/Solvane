@@ -24,6 +24,8 @@ mod pit;
 mod terraces;
 pub use pit::Pit;
 pub use terraces::Terraces;
+mod raise;
+pub use raise::{Raise, RaiseForm};
 mod open_air;
 pub use open_air::OpenAir;
 mod crossing;
@@ -135,6 +137,9 @@ pub struct WarrenFile {
     pub crossings: Vec<Crossing>,
     #[serde(default)]
     pub terraces: Option<Terraces>,
+    /// Rock raised before anything is carved (a reef, a skerry, a tower).
+    #[serde(default)]
+    pub raises: Vec<Raise>,
     /// An open quarry with benches, sunk into the ground.
     #[serde(default)]
     pub pit: Option<Pit>,
@@ -575,6 +580,9 @@ impl Warren {
         if let Some(t) = &file.terraces {
             t.check(&file)?;
         }
+        for rock in &file.raises {
+            rock.check(&file)?;
+        }
         if let Some(p) = &file.pit {
             p.check(&file)?;
         }
@@ -840,6 +848,8 @@ impl Warren {
     /// The site's shaping of the ground height (gorge and yard), applied
     /// after the roads.
     pub fn shape_height(&self, x: f32, z: f32, h: f32) -> f32 {
+        let h = (self.file.raises.iter())
+            .fold(h, |ground, rock| rock.height(self.file.seed, x, z, ground));
         if let Some(t) = &self.file.terraces {
             return t.height(x, z, h);
         }
