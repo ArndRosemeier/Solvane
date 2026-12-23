@@ -237,7 +237,7 @@ def trunk_form(how, body):
         p, tris, flat = split(p, tris, flat)
     under, corners, uv = cut_off(under, corners, uv, under[:, 1] - waist + 0.001)
     joined, sides = tailor.weld_normals(under, corners)
-    under = (joined + tailor.vertex_normals(joined, sides) * 0.014)[tailor.weld_back(under)]
+    under = (joined + tailor.vertex_normals(joined, sides) * how.get("skirt_wall", 0.014))[tailor.weld_back(under)]
     under = tailor.cinched(under, body, *how["belt"])
     points = np.concatenate([p, under])
     uv = np.concatenate([flat * [0.6, 1], uv * [0.4, 1] + [0.6, 0]])
