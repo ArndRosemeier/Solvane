@@ -1,17 +1,21 @@
 //! The Drowned Teeth in the channel west of the bridge. The land there gives
-//! smooth cones; the rock that shows is laid over them bed by bed: jointed
-//! blocks on one strike and one dip a tooth, stepped where blocks fell out.
+//! smooth cones; the rock that shows is laid over them: sheets standing on
+//! edge along one strike, jointed into blocks, the hard ones left proud and
+//! every top a rough break.
 use super::*;
 use crate::dungeon::landmarks::hewn::{self, Dress};
+use solvane_areas::noise::Rng;
 
 /// The ridge of the map that raises them, a tooth at each of its points.
 const RIDGE: &str = "drowned_teeth";
-/// A joint block along and across the strike, m, and how far round a tooth is laid.
-const JOINT: [f32; 2] = [5.2, 3.4];
-const REACH: [i32; 2] = [7, 11];
+/// A joint block along the strike and up the sheet, m, and how far round a tooth is laid.
+const JOINT: [f32; 2] = [5.6, 6.8];
+const REACH: f32 = 38.;
 /// Rock is laid from below the lowest wave up, and never over deep water.
 const FOOT: f32 = -4.5;
-const SEA_WORN: Dress = Dress { chip_m: 0.24, worn: 0.6 };
+const SEA_WORN: Dress = Dress { chip_m: 0.3, worn: 0.6 };
+/// Where the block above has gone, the top is one rough break.
+const SNAPPED: Dress = Dress { chip_m: 1.3, worn: 0.85 };
 
 pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
     let Some(ridge) = land.map.ridges.iter().find(|r| r.id == RIDGE) else {
@@ -23,48 +27,87 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
     Ok(())
 }
 
+/// One sheet of rock, standing on edge: where it lies across the strike, how
+/// its joints are shifted, and how far each length of it stands over the land.
+struct Sheet {
+    mid: f32,
+    half: f32,
+    shift: [f32; 2],
+    stands: Vec<f32>,
+}
+
+fn sheets(rng: &mut Rng) -> Vec<Sheet> {
+    let mut all = vec![];
+    let mut from = -REACH;
+    while from < REACH {
+        let half = rng.range([0.9, 2.3]);
+        // A hard sheet is left standing where its neighbours broke away.
+        let proud = if rng.f32() < 0.35 { rng.range([5., 11.]) } else { rng.range([0., 2.5]) };
+        let lengths = (2. * REACH / JOINT[0]) as usize + 3;
+        all.push(Sheet {
+            mid: from + half,
+            half,
+            shift: [rng.range([0., JOINT[0]]), rng.range([0., JOINT[1]])],
+            stands: (0..lengths).map(|_| proud * rng.range([0.4, 1.]) + rng.range([1.4, 4.])).collect(),
+        });
+        from += half * 2.;
+    }
+    all
+}
+
 fn tooth(art: &mut Art, land: &Continent, x: f32, z: f32, seed: u64) -> EngineResult<()> {
     let mut rng = Rng::new(seed * 1013 + 77);
     let sea = land.map.frame.sea_level_m;
     let at = Place::new(x, sea, z);
-    let lie = Place::default().with_yaw_deg(rng.range([0., 90.])).with_pitch_deg(rng.range([9., 15.]));
+    // One strike for the whole reef, a little out from tooth to tooth.
+    let lie = Place::default().with_yaw_deg(rng.range([28., 44.])).with_pitch_deg(rng.range([17., 25.]));
     let frame = lie.to_matrix();
     let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|d| frame.transform_vector3(d));
-    let mut beds = vec![-14.];
-    while *beds.last().unwrap() < 58. {
-        beds.push(beds.last().unwrap() + rng.range([1.7, 3.6]));
-    }
-    // A column of blocks either still stands over the land or has fallen.
-    let side = REACH.map(|r| (r * 2 + 3) as usize);
-    let lift: Vec<f32> = (0..side[0] * side[1]).map(|_| rng.range([1.2, 6.4])).collect();
-    let spot = |u: i32, k: usize, w: i32| {
-        let y = (beds[k] + beds[k + 1]) * 0.5;
-        frame.transform_point3(Vec3::new(u as f32 * JOINT[0], y, w as f32 * JOINT[1]))
+    let sheets = sheets(&mut rng);
+    let spot = |s: &Sheet, u: i32, v: i32| {
+        let along = u as f32 * JOINT[0] + s.shift[0] - REACH;
+        axes[0] * along + axes[1] * (v as f32 * JOINT[1] + s.shift[1]) + axes[2] * s.mid
     };
-    let rock = |u: i32, k: usize, w: i32| {
-        let p = spot(u, k, w);
+    let rock = |k: usize, u: i32, v: i32| {
+        let Some(s) = sheets.get(k) else { return false };
+        let Some(stands) = usize::try_from(u).ok().and_then(|u| s.stands.get(u)) else {
+            return false;
+        };
+        let p = spot(s, u, v);
         let ground = land.height(x + p.x, z + p.z) - sea;
-        let up = lift[(u + REACH[0] + 1) as usize * side[1] + (w + REACH[1] + 1) as usize];
-        ground > FOOT && p.y < ground + up
+        // The foot is worn low, the crown stands ragged.
+        let ragged = (ground / 14.).clamp(0.25, 1.2);
+        ground > FOOT && p.y < ground + stands * ragged - 1.
     };
     let mut stone = Mesh::new();
-    for k in 1..beds.len() - 2 {
-        for u in -REACH[0]..=REACH[0] {
-            for w in -REACH[1]..=REACH[1] {
-                let p = spot(u, k, w);
-                let round = [(u + 1, k, w), (u - 1, k, w), (u, k + 1, w), (u, k, w + 1), (u, k, w - 1)];
-                if p.y < FOOT || !rock(u, k, w) || round.iter().all(|&(u, k, w)| rock(u, k, w)) {
+    for (k, s) in sheets.iter().enumerate() {
+        for u in 0..s.stands.len() as i32 {
+            for v in -7..=10 {
+                let p = spot(s, u, v);
+                if p.y < FOOT || !rock(k, u, v) {
                     continue;
                 }
-                let grow = Vec3::new(rng.range([0.97, 1.05]), rng.range([0.99, 1.03]), rng.range([0.97, 1.05]));
-                let half = Vec3::new(JOINT[0], beds[k + 1] - beds[k], JOINT[1]) * 0.5 * grow;
-                let c = p + axes[0] * rng.range([-0.22, 0.22]) + axes[2] * rng.range([-0.22, 0.22]);
+                let top = !rock(k, u, v + 1);
+                let beside = [(k.wrapping_sub(1), u), (k + 1, u), (k, u - 1), (k, u + 1)];
+                if !top && beside.iter().all(|&(k, u)| rock(k, u, v)) {
+                    continue;
+                }
+                // Each joint is open, and no face lies in the plane of the one above.
+                let odd = (u + v).rem_euclid(2) as f32;
+                let half = Vec3::new(
+                    JOINT[0] * 0.5 * (rng.range([0.985, 0.997]) - 0.022 * odd),
+                    JOINT[1] * 0.5 * rng.range([1., 1.06]),
+                    s.half * 1.03,
+                );
+                let out = (odd - 0.5) * 0.18 + rng.range([-0.05, 0.05]);
+                let c = p + axes[1] * rng.range([-0.7, 0.7]) + axes[2] * out;
                 // Black where the sea keeps it wet, pale where birds sit.
                 let wet = ((c.y - 0.6) / 2.4).clamp(0., 1.);
                 let tone = rng.range([0.84, 1.12]) * (0.55 + 0.45 * wet);
                 let dye = rgb((206. * tone) as u8, (194. * tone) as u8, (200. * tone) as u8);
-                hewn::block(&mut stone, c, axes, half, dye, SEA_WORN, &mut rng)?;
-                if c.y > -2. {
+                let dress = if top { SNAPPED } else { SEA_WORN };
+                hewn::block(&mut stone, c, axes, half, dye, dress, &mut rng)?;
+                if c.y + half.y > -2. {
                     art.solid(Place { position: at.position + c, ..lie }, half);
                 }
             }

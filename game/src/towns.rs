@@ -881,14 +881,14 @@ impl MapTowns {
         Some(paint)
     }
 
-    /// True where a town keeps the land clear of wild trees and rocks:
-    /// inside its farm edge (fields, yards, streets).
     /// Within `margin` of the great Concord bridge's walls. What grew there
     /// would stand in the road at either foot.
     pub fn on_span(&self, x: f32, z: f32, margin: f32) -> bool {
         self.concord.is_some_and(|span| span.covers(x, z, margin))
     }
 
+    /// True where a town keeps the land clear of wild trees and rocks:
+    /// inside its farm edge (fields, yards, streets).
     pub fn farmed(&self, x: f32, z: f32) -> bool {
         self.town_at(x, z)
             .is_some_and(|t| point_in_poly(&t.plan.farmland.edge, x as f64, z as f64))

@@ -169,7 +169,7 @@ impl Iron<'_, '_> {
                 }
                 let k = self.rng.range([0.6, 1.05]);
                 let dye = rgb((184. * k) as u8, (168. * k) as u8, (150. * k) as u8);
-                let p = v(at[0] + self.rng.range([-0.3, 0.3]), y + 0.2 + row as f32 * 0.14, at[1] + (i as f32 - 2.) * 0.44);
+                let p = v(at[0] + self.rng.range([-0.3, 0.3]), y + 0.2 + row as f32 * 0.14 + (i % 2) as f32 * 0.012, at[1] + (i as f32 - 2.) * 0.44);
                 let axes = hewn::axes(self.rng.range([-2.5, 2.5]));
                 crate::dungeon::add_turned_box(&mut self.wood, p, axes, v(2.5, 0.055, 0.2), dye)?;
             }

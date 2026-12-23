@@ -260,7 +260,11 @@ impl Section<'_> {
     }
 
     fn bay(&mut self, a: Vec3, b: Vec3, index: usize) -> EngineResult<()> {
-        self.rail(a, b, -0.65, HALF * 2., 1.1, coping(), true)?;
+        self.rail(a, b, -0.65, HALF * 2., 1.1, coping(), false)?;
+        // Feet stand on the flags laid over it.
+        let pose = span(a, b, -0.6);
+        let bed = Vec3::new(HALF * 2., 1.2, a.distance(b) + 0.014) * 0.5;
+        self.art.solid(Place { position: pose.position + self.at, ..pose }, bed);
         self.pave(a, b, index)?;
         // The level arch springs from the lower end on either shore.
         let spring = a.y.min(b.y) - SPRING;
@@ -696,7 +700,9 @@ mod tests {
                 let deck = span.floor([start.x, y, z]).unwrap();
                 assert!((y - deck).abs() < 0.25);
                 assert_eq!(span.floor([start.x, 0., z]), None);
-                assert_eq!(span.floor([start.x + 19., deck, z]), None);
+                // The fitters' gallery hangs beside the iron span.
+                let gallery = mended::FROM as f32 * BAY..=(mended::FROM + 4) as f32 * BAY;
+                assert!(gallery.contains(&(z - span.foot.z)) || span.floor([start.x + 19., deck, z]).is_none());
                 if (APRON..=LENGTH - APRON).contains(&(z - span.foot.z)) {
                     assert_eq!(deck, CLEARANCE);
                 }
