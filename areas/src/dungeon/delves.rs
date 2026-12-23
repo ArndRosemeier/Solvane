@@ -997,6 +997,7 @@ fn carved_warren(
         lining: spec.lining.clone(),
         build: spec.build.clone(),
         terraces: None,
+        open_air: None,
         crossings: vec![],
         lookouts: None,
         fittings: vec![],

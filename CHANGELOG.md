@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.823 (2026-12-23)
+
+The Hall of the Frost-Thane and the Sky-Roost of Vaelryx are full dungeons (#903). Before, each was six bare rooms.
+
+- **The Hall of the Frost-Thane (48-58)** is built for giants, in rimed black basalt: a gate under a dragon's skull, a wall walk under the open sky with three bastions, a mead hall with tables you can walk under, barracks, a foundry with a giant's rune anvil and a vault, the Oath Table and the throne. Three ways lead through it: over the wall, through the works, or by the thralls' low passages. The forge floor heats up in turns: stand off the glowing iron.
+- **The Sky-Roost of Vaelryx (52-60)** climbs through blue glacier ice: a shed dragon skin you walk through, an aerie over the sea, two bridges of rock between crags under the open sky, a cave of eggs, and a hall where a warm and a cold wind meet. From there one way goes down to a hoard with a treasure ship in it, one to a gallery of giants turned to stone, one up to the crater. The three dragons can be fought in any order.
+- Each has walls and floors of its own, twelve rooms of twelve kinds, its own creatures, six rare named ones with an item each, eight caches, marks to read, and a shorter way back that opens from inside.
+- Dungeons can now have rooms and ways under the open sky (`open_air`), and props can hang and lean.
+- Trodden ground in snowy regions is trodden snow, no longer brown earth.
+
 ## 0.822 (2026-12-23)
 
 The Vault of the Pale Conclave is a whole dungeon now (levels 42 to 52, #387).
