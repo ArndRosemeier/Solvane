@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.835 (2026-12-23)
+## 0.836 (2026-12-23)
 
 The Vault of the Pale Conclave has bosses of its own, and the scholars' camp above it has people (#929).
 
@@ -18,6 +18,13 @@ The Vault of the Pale Conclave has bosses of its own, and the scholars' camp abo
 - Six entries for the Vault at the GM's Gate. The entries for the Silver Sovereign and the Sheared Spire work:
   they answered that the place has no mouth or lies out at sea.
 - The creatures in the Silver Sovereign's stokehole no longer stand against its pillars.
+
+## 0.835 (2026-12-23)
+
+- Vael Root: where a row of houses ends, the side wall wears the same carved timber, leaves and
+  window frames as the fronts. It was a plain yellow wall.
+- Kraghold and other towns of rough stone: the walled-up arches are grey dressed stone. They were
+  bright orange plaster (Engine 0.511).
 
 ## 0.834 (2026-12-23)
 
