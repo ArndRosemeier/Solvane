@@ -198,6 +198,12 @@ pub struct Dress {
     pub yaw_deg: f32,
     #[serde(default = "one")]
     pub scale: f32,
+    /// Metres over the floor (a figurehead on its stem).
+    #[serde(default)]
+    pub lift_m: f32,
+    /// Upside down from the roof over `at`, for a room that lies on its head.
+    #[serde(default)]
+    pub hung: bool,
 }
 
 impl Dress {
@@ -217,10 +223,25 @@ impl Dress {
                 self.yaw_deg,
             ),
         };
-        Ok(Place::new(at.x, at.y, at.z)
+        let place = Place::new(at.x, at.y + self.lift_m, at.z)
             .with_yaw_deg(yaw)
-            .with_scale(scale * self.scale))
+            .with_scale(scale * self.scale);
+        if !self.hung {
+            return Ok(place);
+        }
+        let roof = roof_over(warren, at).ok_or_else(|| {
+            bad(format!("{:?} hangs at {:?}, where there is no roof", self.prop, self.at))
+        })?;
+        Ok(Place { position: at.with_y(roof - self.lift_m), roll_degrees: 180., ..place })
     }
+}
+
+/// The height of the rock over a floor at `at`, as the voxels draw it.
+fn roof_over(warren: &Warren, at: Vec3) -> Option<f32> {
+    let read = warren.drawn_reader();
+    (4..160)
+        .map(|k| at.y + k as f32 * 0.25)
+        .find(|&y| read([at.x, y, at.z]) <= 0.)
 }
 
 /// The dressing's models, read and made ready for the GPU (call it while
@@ -787,13 +808,16 @@ impl DressingBatch {
         }
         // The pieces placed by hand or by a hollow recipe.
         let mut anchors = webs::Anchors::default();
+        let mut stands_hung = vec![];
         for d in &dress.places {
             let pose = d.pose(warren, land, dress.props[&d.prop].scale)?;
             if !anchors.accept(warren, d, pose, land) {
                 continue;
             }
             let (at, yaw) = (pose.position, pose.yaw_degrees);
-            if d.prop == dress.torch || d.prop == dress.brazier {
+            if d.hung {
+                stands_hung.push((d.prop.as_str(), pose));
+            } else if d.prop == dress.torch || d.prop == dress.brazier {
                 let flicker = if d.prop == dress.torch { 0.4 } else { 0.45 };
                 fixtures.push((&d.prop, at, yaw, d.scale, flicker, false));
             } else {
@@ -830,6 +854,9 @@ impl DressingBatch {
                 }
             };
             lamps.push(lamp);
+        }
+        for (name, place) in stands_hung {
+            stands.entry(name).or_default().push(place);
         }
         if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;

@@ -21,6 +21,7 @@ mod finish;
 pub(crate) use finish::carved as pale_stone;
 mod relics;
 mod roots;
+mod ship;
 mod water_clock;
 
 use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
@@ -71,6 +72,15 @@ enum Form {
     HighSeat,
     Spines,
     Hoard,
+    // Laid against the walls of the room they stand in (`ship`).
+    ShipFrames,
+    ShipGuns,
+    ShipBow,
+    ShipMast,
+    ShipKeel,
+    ShipWindows,
+    StarPool,
+    BathRing,
 }
 
 #[derive(Default)]
@@ -107,6 +117,12 @@ fn warm() -> Color {
 }
 fn cold() -> Color {
     rgb(63, 226, 217)
+}
+
+impl Form {
+    fn fits_its_room(self) -> bool {
+        self >= Form::ShipFrames
+    }
 }
 
 impl Setting {
@@ -157,6 +173,10 @@ pub(super) fn prepare(
         }
     }
     for s in &looks.landmarks {
+        if s.form.fits_its_room() {
+            ship::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
         groups.entry(s.form).or_default().push(s.pose(w)?);
     }
     for (i, m) in w.mouths().enumerate() {
@@ -243,6 +263,14 @@ impl Casting {
             Form::Mirrors => m.mirrors()?,
             Form::Standards | Form::HighSeat => m.standard(form == Form::HighSeat)?,
             Form::Spines | Form::Hoard => m.spines(form == Form::Hoard)?,
+            Form::ShipFrames
+            | Form::ShipGuns
+            | Form::ShipBow
+            | Form::ShipMast
+            | Form::ShipKeel
+            | Form::ShipWindows
+            | Form::StarPool
+            | Form::BathRing => return Err(bad(format!("{form:?} needs a room to fit"))),
         }
         Ok(m)
     }
