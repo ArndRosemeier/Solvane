@@ -88,11 +88,16 @@ pub struct Look {
     pub face: BTreeMap<String, f32>,
     /// Lighter (+) or darker (-) than the people's skin, -1..1.
     pub skin_tone: f32,
-    /// Hair, beard and brows: groom ids of the base ("" = none).
+    /// Hair, beard and brows: groom ids of the base ("" = none, for brows the base's own).
     #[serde(default)]
     pub hair: String,
     #[serde(default)]
     pub beard: String,
+    #[serde(default)]
+    pub brows: String,
+    /// The scanned skin the face wears (`data/looks/skins.json`; "" = the base's own).
+    #[serde(default)]
+    pub complexion: String,
     /// A colour of the body's own palettes (none: as the body comes).
     #[serde(with = "dye")]
     pub hair_colour: Option<Srgb>,

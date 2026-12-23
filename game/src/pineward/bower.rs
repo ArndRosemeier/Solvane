@@ -454,7 +454,7 @@ pub(super) fn bower(seed: u32, style: Option<Style>) -> EngineResult<Cottage> {
         mesh: Mesh::new(),
         room: Mesh::new(),
         furniture: Mesh::new(),
-        half: Vec3::new(HALF, WALL * 0.5, DEPTH),
+        space: Room::new(Vec3::Y * WALL * 0.5, Vec3::new(HALF, WALL * 0.5, DEPTH)).walled(),
         lining: Mesh::new(),
         solids: Vec::with_capacity(9),
         lamps: [Vec3::ZERO; 2],
@@ -570,7 +570,7 @@ mod tests {
         for style in [Style::Arbor, Style::Crystal] {
             let covered = bower(0, Some(style)).unwrap();
             assert_eq!(covered.door.at, house.door.at);
-            assert_eq!(covered.half, house.half);
+            assert_eq!(covered.space, house.space);
             assert_eq!(covered.solids.len(), house.solids.len());
             for ((p, h), (q, k)) in covered.solids.iter().zip(&house.solids) {
                 assert_eq!((p.to_matrix(), h), (q.to_matrix(), k));

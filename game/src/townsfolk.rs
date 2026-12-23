@@ -801,12 +801,12 @@ pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<Srgb>
     let beards = pieces("beard");
     let hair_colours = base.palette("hair");
     let skin = base.palette("skin");
-    Look {
+    let mut look = Look {
         body,
         height_m: base.height_m(),
         face_seed: seed,
         persona: Default::default(),
-        face: character::random_face(base, &mut Rng::raw(seed ^ 0xface)),
+        face: Default::default(),
         skin_tone: d.normal().clamp(-2.0, 2.0) * 0.15,
         hair: d.pick(&hairs).cloned().unwrap_or_default(),
         beard: if !beards.is_empty() && d.f32() < beard_chance(&base.look.people, body) {
@@ -818,8 +818,12 @@ pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<Srgb>
             .or_else(|| d.pick(&hair_colours).copied())
             .or(Some(Srgb([0x3b, 0x26, 0x18]))),
         skin_colour: d.pick(&skin).copied(),
+        brows: String::new(),
+        complexion: String::new(),
         eye_colour: None,
-    }
+    };
+    character::roll_face(base, &mut look, true, &mut Rng::raw(seed ^ 0xface));
+    look
 }
 
 /// Only residents of the same people and body can share a rig, its

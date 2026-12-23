@@ -40,13 +40,21 @@ impl Base {
         &self,
         model: &AnimatedModel,
         id: &str,
+        shift: Option<&super::features::Shift>,
     ) -> EngineResult<AnimatedModel> {
         if let Some(piece) = self.look.hair.iter().find(|h| h.id == id) {
             let path = self.dir.join(&piece.file);
             if !path.is_file() {
                 return Err(missing(&path, "a hair piece of a people's base"));
             }
-            return load_model(&path, &self.dir);
+            let mut piece = load_model(&path, &self.dir)?;
+            // Made for the base's own head. A shared cut is laid on the head as it now is.
+            for mesh in &mut piece.meshes {
+                if let Some(shift) = shift {
+                    shift.carry(mesh);
+                }
+            }
+            return Ok(piece);
         }
         // Only a catalogue entry can supply a path. Never join a saved id to a directory.
         let piece = catalogue().iter().find(|h| h.id == id).ok_or_else(|| {

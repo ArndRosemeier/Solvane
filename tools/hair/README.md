@@ -41,6 +41,12 @@ Each comma-separated style omits the `Hair_` prefix. Each takes 20 frames,
 with a front, three-quarter, crown and side view at five-frame intervals.
 The default uses TAA. Set `HAIR_MSAA=1` for 4× MSAA.
 
+## Strands
+
+`python3 -B tools/hair/strands.py` draws `assets/hair/*.png`: single strands in the layout of the
+hair files' shared atlas. While dressing, `game/src/portrait/strands.rs` puts them in place of the
+smooth maps and lets the closed layers end in single strands instead of a cut edge.
+
 ## Sharing a cut across peoples
 
 Run `python3 -B tools/hair/share.py` after baking the GLBs. It selects one

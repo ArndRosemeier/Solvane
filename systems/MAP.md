@@ -79,6 +79,16 @@ posts. The dial names the person, gives a distance and compass direction, and ad
 past the rim. It uses live posts, so it only reaches nearby people. For objectives without a
 speaker the list still shows the journal directions.
 
+### Quest signs
+
+Both maps and the overhead signs use `QuestBook::quest_mark` for the local character.
+A gold question mark means a reward is ready. It takes precedence over a blue question
+mark for a conversation, including a class-specific way of completing a step. Both
+take precedence over a gold exclamation mark for new work. With **Show locked quests**
+enabled, a grey exclamation mark means the list has only locked offers. Service pins
+still win over grey on the maps. **Overhead quest signs** switches off just the 3D signs.
+The tracked contact keeps its priority on the dial regardless of these settings.
+
 ## GM layers
 
 With the GM switch on (cheat menu, Ctrl+Shift+F12) the map screen gets a **GM layers** panel left

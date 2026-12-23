@@ -11,10 +11,9 @@
 //! ([`QuestBook::takes`]). Loot a quest takes is marked for the player
 //! ([`QuestBook::wanted`]) before they sell it.
 //!
-//! Classic EverQuest talk (`quests.json` → `dialogue`): a hail gets an answer
-//! whose `[keywords]` lead on; saying a keyword gets that topic. A topic may
-//! offer a quest; taking it is one choice. There are no floating markers: the
-//! journal holds the giver's words and directions in the text.
+//! The job list uses topics for offers and conversation steps. Lore links
+//! still open individual topics. The journal keeps written directions and
+//! [`QuestBook::quest_mark`] identifies the people who can help right now.
 //!
 //! The content is data per continent (`data/world/<continent>/quests.json`):
 //! people and quests, checked when loaded (every keyword a text shows is a
@@ -323,6 +322,10 @@ fn one() -> u32 {
 pub const QUEST_KIND: &str = "quest";
 
 impl Step {
+    pub fn witness(&self, person: &str, class: &str) -> Option<&Witness> {
+        self.witnesses.iter().find(|w| w.to == person && w.class == class)
+    }
+
     /// The quest thing this step drops: a collect step without `trophy`.
     pub fn quest_thing(&self) -> Option<Goods> {
         let name = self.item.as_ref()?;
@@ -609,6 +612,15 @@ fn fill(text: &str, who: &Speaker) -> String {
     text.replace("{name}", &who.name)
         .replace("{class}", &who.class)
         .replace("{people}", &who.people)
+}
+
+/// One personal sign for a speaker, shared by both maps and the world.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum QuestMark {
+    Offer,
+    Talk,
+    Return,
+    Locked,
 }
 
 /// A continent's people and quests, checked against the rules.
@@ -1009,13 +1021,42 @@ impl QuestBook {
     /// Current speakers and ready hand-ins take priority over service pins,
     /// even if the person has no new work to offer.
     pub fn quest_pin<'a>(&self, log: &QuestLog, level: impl Into<Access<'a>>, person: &str) -> bool {
-        if log.active.keys().any(|id| self.current_contact(log, id) == Some(person)) {
-            return true;
+        self.quest_mark(log, level.into(), person, false).is_some()
+    }
+
+    /// Hand-ins outrank conversations (including this calling's witnesses),
+    /// then open offers. Grey follows the locked rows in the speaker’s list.
+    pub fn quest_mark(
+        &self, log: &QuestLog, access: Access<'_>, person: &str, show_locked: bool,
+    ) -> Option<QuestMark> {
+        let mut talk = false;
+        for (id, active) in &log.active {
+            let Some(q) = self.quest(id) else { continue };
+            if active.ready(q) {
+                if self.turn_in_of(q) == person {
+                    return Some(QuestMark::Return);
+                }
+            } else if let Some(step) = q.steps.get(active.step) {
+                talk |= step.to.as_deref() == Some(person) || step.witness(person, access.class).is_some();
+            }
         }
-        let level = level.into();
-        self.gives_quests(person) && self.person(person).is_some_and(|p|
-            p.topics.values().filter_map(|t| t.offer.as_deref())
-                .any(|id| self.can_take(log, id, level).is_ok()))
+        if talk {
+            return Some(QuestMark::Talk);
+        }
+        if !self.gives_quests(person) {
+            return None;
+        }
+        let mut locked = None;
+        for id in self.person(person)?.topics.values().filter_map(|t| t.offer.as_deref()) {
+            match self.can_take(log, id, access) {
+                Ok(()) => return Some(QuestMark::Offer),
+                Err(QuestRefusal::TooLow(_) | QuestRefusal::NotYet) if show_locked => {
+                    locked = Some(QuestMark::Locked);
+                }
+                _ => {}
+            }
+        }
+        locked
     }
 
     pub fn quest(&self, id: &str) -> Option<&QuestDef> {
