@@ -3714,6 +3714,29 @@ impl HabitatLayers {
     }
 }
 
+/// Currents sort the submerged part of the bank into long ribbons of
+/// ochre sand and shingle. On the Brass Coast the dry bank is ash, which
+/// also carries forest litter. Trade only that bank share, never the cliff.
+fn sea_sediment(
+    paint: &mut [f32; recipes::MAX_SETS],
+    bank: usize,
+    sand: usize,
+    gravel: usize,
+    depth: f32,
+    x: f32,
+    z: f32,
+) {
+    let bed = paint[bank] * smoothstep(0., 0.65, depth);
+    if bed > 0. {
+        let drift = noise::noise2(0x5EAB, x * 0.054, z * 0.054);
+        let ripples = noise::fbm2(0xCA1C, x * 0.098, z * 0.32 + drift * 1.65, 2);
+        let coarse = smoothstep(-0.45, 0.62, ripples + 0.65 * drift);
+        paint[bank] -= bed;
+        paint[sand] += bed * (1. - coarse);
+        paint[gravel] += bed * coarse;
+    }
+}
+
 /// Lays a habitat pocket's ragged ground patina over the paint palette using
 /// region roles (`BANK`, `TALUS`, `FLOOR`, `TOWN_EARTH`) or named Palette sets.
 fn lay_habitat(
@@ -4154,6 +4177,22 @@ impl WorldGenerator for Land {
             .as_ref()
             .filter(|_| !self.in_patch(x, z))
             .and_then(|c| self.roles.get(c.region_index(x, z)).copied().flatten());
+        if let (
+            Some(c),
+            Some(roles),
+            Some(HabitatLayers {
+                red_sand: Some(sand),
+                gravel: Some(gravel),
+                ..
+            }),
+        ) = (&self.continent, region_roles, self.habitat_layers)
+        {
+            let bank = roles[recipes::BANK];
+            if w[bank] > 0. && c.coast_distance(x, z) < 0. {
+                let depth = c.map.frame.sea_level_m - c.height(x, z);
+                sea_sediment(&mut w, bank, sand, gravel, depth, x, z);
+            }
+        }
         if let Some(t) = self.town_paint(x, z) {
             // A town's streets in its region's own road set where it has one.
             lay_town(&mut w, &t, TownSets::of(region_roles));
@@ -5243,6 +5282,30 @@ pub const TREE_BLEND_FLOOR: f32 = 0.2;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marine_banks_lose_land_litter_but_keep_their_rock_and_dry_beach() {
+        let mut original = [0.; recipes::MAX_SETS];
+        original[0] = 0.8;
+        original[1] = 0.2;
+        for gravel in [0, 3] {
+            let mut range = [1.0f32, 0.0f32];
+            for i in 0..96 {
+                let mut paint = original;
+                let x = i as f32 * 0.75;
+                sea_sediment(&mut paint, 0, 2, gravel, -0.1, x, 12.);
+                assert_eq!(paint, original);
+                sea_sediment(&mut paint, 0, 2, gravel, 2., x, 12.);
+                assert_eq!(paint[1], 0.2);
+                if gravel != 0 {
+                    assert_eq!(paint[0], 0.);
+                }
+                assert!((paint.iter().sum::<f32>() - 1.).abs() < 1e-5);
+                range = [range[0].min(paint[2]), range[1].max(paint[2])];
+            }
+            assert!(range[1] - range[0] > 0.5);
+        }
+    }
 
     #[test]
     fn a_mixed_wood_grows_in_stands_of_one_kind() {

@@ -16,6 +16,17 @@ code and this page differ, the code wins: fix this page.
 
 Run `cargo test --locked -p solvane_game --lib -- land::seabed shallows:: --include-ignored --nocapture`. The survey samples every fourth cell in each direction and prints a coastal channel, its heading and totals by habitat. Set `SOLVANE_REEF_STUDIO` to an output file to export the sampled reef, plants and ground for the [camera study](../calibration/seabed/concept/README.md).
 
+To compare the beach, school, wreck and both ends of a real channel, use the continent camera with the game's fish, reef and expedition scenery. `CONT_VIEW=dive` follows the `shot_list` format. Heights are relative to the higher of the ground and zero, so a negative height puts the camera under the sea. Hold each shot long enough for the nearby shoals and shore scenery to load.
+
+```sh
+CONT_VIEW=dive CONT_HOUR=13.4 CONT_HERO_FRAMES=40 \
+CONT_SHOTS='-1792,3775,1.62,-1745,3775,-6.8;-1750.5,3774,-0.78,-1749,3777,-1.03;-1738,3812,-1.57,-1735,3821,-2;-1275.56,3944.49,-7.12,-1262.75,3951.97,-7.12;-1265.19,3952,-7.22,-1274.54,3944.4,-7.52' \
+ENGINE_VERIFY=target/dive ENGINE_VERIFY_FRAMES=200 ENGINE_VERIFY_SHOTS=40,80,120,160,200 \
+cargo run --locked --release -p continent
+```
+
+Check the anchor through the school, warm rims on near corals, sand between the banks and daylight through the far mouth. See [the reference](../calibration/seabed/reference/README.md).
+
 For a GPU pass approach from both mouths with water breathing, swim through at mid-height and come back over the crest. Check the follow camera against the roof, collision at the sides and an unobstructed ascent at either end. Swim out of streaming range and return with a guest. Compare the rock and the clearance above it, check `hitch.log`, then revisit Salvage Beach and the siphon route. In a lake look for weed beds and silver or olive fish. Cross from deep water to shore and check for stranded fish and floating plants.
 
 ## Salvage Beach

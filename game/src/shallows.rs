@@ -4,6 +4,7 @@ mod contract;
 mod curios;
 mod divers;
 mod expedition;
+mod gardens;
 pub(crate) mod kelp;
 mod quarter;
 mod trail;
@@ -133,48 +134,12 @@ struct Plan {
 
 impl Plan {
     fn prepare(c: &Continent, site: Site) -> EngineResult<Self> {
-        let mut rng = Rng::new(1931);
-        let mut rocks = Vec::new();
-        let mut grass = Vec::new();
-        for seed in 1..=4 {
-            rocks.push(Batch {
-                mesh: reef::outcrop(seed)?.prepare(),
-                places: Vec::new(),
-            });
-            grass.push(Batch {
-                mesh: reef::grass(seed)?.prepare(),
-                places: Vec::new(),
-            });
-        }
-        // The channel opens west, all the way to the Good Aunt. Keep
-        // everything rooted outside the swimming and ascent lanes.
-        for side in [-1., 1.] {
-            for i in 0..15 {
-                let x = site.bed.x - 13. + 1.48 * i as f32 + rng.range([-0.25, 0.25]);
-                let z = site.bed.z + side * rng.range([3.35, 5.25]);
-                let place = Place::new(x, c.height(x, z), z)
-                    .with_yaw_deg(rng.range([0., 360.]))
-                    .with_scale(rng.range([0.72, 1.18]));
-                rocks[rng.count([0, 3]) as usize].places.push(place);
-            }
-            for _ in 0..19 {
-                let x = site.bed.x + rng.range([-20., 8.]);
-                let z = site.bed.z + side * rng.range([2.6, 6.6]);
-                for _ in 0..6 {
-                    let x = x + rng.range([-0.76, 0.76]);
-                    let z = z + rng.range([-0.48, 0.48]);
-                    let place = Place::new(x, c.height(x, z), z)
-                        .with_yaw_deg(rng.range([-30., 30.]))
-                        .with_scale(rng.range([0.66, 1.16]));
-                    grass[rng.count([0, 3]) as usize].places.push(place);
-                }
-            }
-        }
+        let gardens = gardens::Gardens::plant(c, site)?;
         Ok(Self {
             site,
             trail: trail::Trail::prepare(c)?,
-            rocks,
-            grass,
+            rocks: gardens.rock,
+            grass: gardens.grass,
             shell: contract::model()?.prepare(),
             buoy: reef::buoy()?.prepare(),
         })
