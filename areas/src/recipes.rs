@@ -1301,7 +1301,7 @@ mod tests {
         let boxes: Vec<_> = sites.iter().flat_map(|s| s.linings()).collect();
         assert_eq!(pal.linings.len(), boxes.len());
         for (lining, (name, min, max)) in pal.linings.iter().zip(&boxes) {
-            let pair = &paint.linings[name];
+            let pair = &paint.linings[*name];
             assert_eq!((lining.min, lining.max), (*min, *max));
             assert_eq!(pal.sets[lining.walls].set, pair.walls.set, "{name}");
             assert_eq!(pal.sets[lining.floors].set, pair.floors.set, "{name}");
