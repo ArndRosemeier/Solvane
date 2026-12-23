@@ -672,9 +672,13 @@ pub mod fixtures {
     pub const SHUTTER: &str = "underways/shutter";
     pub const SIGNAL: &str = "underways/signal";
     pub const HEART: &str = "underways/heart";
+    pub const OLD_SLUICE: &str = "undercroft_cisterns/old_sluice";
+    pub const MAGS_LEDGER: &str = "undercroft_cisterns/undercroft_ledger";
+    pub const GRUULS_TALLY: &str = "quarry_of_ur_korrath/quarry_tally";
+    pub const GIANTS_SONG: &str = "quarry_of_ur_korrath/quarry_song";
     pub(super) const ALL: &[&str] = &[
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
-        SHUTTER, SIGNAL, HEART,
+        SHUTTER, SIGNAL, HEART, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
     ];
 }
 

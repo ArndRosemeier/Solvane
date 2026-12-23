@@ -22,12 +22,15 @@ mod forms;
 mod foundry;
 pub(crate) use finish::carved as pale_stone;
 mod reef;
+mod hewn;
+mod quarry;
 mod relics;
 mod room;
 pub(super) mod roost;
 mod roots;
 mod ship;
 mod spire;
+mod undercroft;
 pub(super) mod thane;
 mod water_clock;
 
@@ -200,6 +203,10 @@ pub enum EntranceStyle {
     Hull,
     /// Nothing of its own: the monument round the mouth is the entrance.
     Bare,
+    /// An open pit: its stone, engines and stair ([`quarry`]).
+    Quarry,
+    /// Under a living town, by ladders ([`undercroft`]).
+    Undercroft,
     /// The dragon's skull of the Frost-Thane.
     Thane,
     /// The ribs and ice fangs of the Sky-Roost.
@@ -244,6 +251,8 @@ pub(super) fn built(
         }
         EntranceStyle::Thane => art.beds = thane::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
+        // (The quarry and the undercroft are laid out in [`prepare`].)
+        EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::Processional
         | EntranceStyle::Root
         | EntranceStyle::Sluice
@@ -253,14 +262,17 @@ pub(super) fn built(
     Ok(art)
 }
 
+/// Build the place's castings. Returns the bowls of cold blue fire among them.
 pub(super) fn prepare(
     w: &Warren,
     looks: &super::DungeonLooks,
+    land: &dyn Fn(f32, f32) -> f32,
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
-) -> EngineResult<()> {
+) -> EngineResult<Vec<Bed>> {
     let mut groups = BTreeMap::<Form, Vec<Place>>::new();
+    let mut cold = vec![];
     use solvane_areas::dungeon::SpanKind;
     for span in &w.file().crossings {
         match span.kind {
@@ -285,11 +297,18 @@ pub(super) fn prepare(
         }
         groups.entry(s.form).or_default().push(s.pose(w)?);
     }
+    match looks.entrance_style {
+        EntranceStyle::Quarry => quarry::prepare(w, land, batches, lamps, solids)?,
+        EntranceStyle::Undercroft => undercroft::prepare(w, batches, lamps, solids, &mut cold)?,
+        _ => {}
+    }
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
         let form = match looks.entrance_style {
             EntranceStyle::Serpent
             | EntranceStyle::Drowned
+            | EntranceStyle::Quarry
+            | EntranceStyle::Undercroft
             | EntranceStyle::Thane
             | EntranceStyle::Roost
             | EntranceStyle::Bare => continue,
@@ -339,7 +358,7 @@ pub(super) fn prepare(
     for (form, places) in groups {
         Casting::make(form)?.publish(places, batches, lamps, solids)?;
     }
-    Ok(())
+    Ok(cold)
 }
 
 impl Casting {

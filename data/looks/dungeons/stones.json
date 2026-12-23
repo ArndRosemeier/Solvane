@@ -19,5 +19,9 @@
   "siren_bath": [146, 150, 142],
   "keepers_spire": [156, 152, 150],
   "fallen_spire": [150, 146, 140],
+  "undercroft": [138, 136, 122],
+  "undercroft_ossuary": [160, 155, 145],
+  "ur_korrath": [150, 88, 66],
+  "grey_court": [138, 134, 130],
   "natural": [112, 109, 102]
 }
