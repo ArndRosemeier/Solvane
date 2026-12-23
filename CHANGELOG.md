@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.801 (2026-12-23)
+
+- Dive along the coast to find coral shelves and short flooded caves with daylight at both ends. Swim through a tunnel, then cross back over its roof. Deep lakes can have these passages too.
+- Shoals scatter from swimmers across Veridia. Offshore reefs carry branching fans, sponges, broad scroll corals and kelp. In freshwater look for weed beds, silver forktails and olive longfins.
+
 ## 0.800 (2026-12-23)
 
 - Elves grow no beards. The creator offers them none, random elves and elf townsmen never get one, and an elf saved with a beard comes back clean-shaven (save format 10). The four elf beard models are gone, and elf men lose the beard shadow some skins had (#876).
