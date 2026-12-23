@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.824 (2026-12-23)
+## 0.825 (2026-12-23)
 
 Two new full dungeons: the Undercroft Cisterns and the Quarry of Ur-Korrath (#904, engine 0.502).
 
@@ -10,6 +10,14 @@ Two new full dungeons: the Undercroft Cisterns and the Quarry of Ur-Korrath (#90
 - The Quarry of Ur-Korrath is an open pit in the south, for levels 18 to 24: four benches of red stone with haul roads and cranes, pillared galleries lit by shafts from the steppe, and at the bottom the Grey Court, where the last work gang stands turned to stone.
 - Both have their own stone, their own rooms, their own bosses with loot of their own, nine quests, and histories Tivik can tell.
 - New for every dungeon: open pits, daylight that shows in the dust under a hole in the roof, cold blue flames, boats that float, and water with a look of its own.
+
+## 0.824 (2026-12-23)
+
+Small repairs around the two new dungeons.
+
+- No loose stones hang in the air where a dungeon cuts the land away. The land's own pebbles were laid at the height it had before the cut, at every cave mouth in the world.
+- Stones on a dungeon's floor are broken from the room they lie in: the Sky-Roost's hoard no longer has ice-white stones in the gold.
+- The dragon nests lie in beds of branches and no longer seem to hover.
 
 ## 0.823 (2026-12-23)
 
