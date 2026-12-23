@@ -198,6 +198,12 @@ pub struct Dress {
     pub yaw_deg: f32,
     #[serde(default = "one")]
     pub scale: f32,
+    /// How far over the floor its foot hangs (a trophy on chains), m.
+    #[serde(default)]
+    pub up_m: f32,
+    /// Tipped forward, as something that fell or looks down.
+    #[serde(default)]
+    pub pitch_deg: f32,
 }
 
 impl Dress {
@@ -217,8 +223,9 @@ impl Dress {
                 self.yaw_deg,
             ),
         };
-        Ok(Place::new(at.x, at.y, at.z)
+        Ok(Place::new(at.x, at.y + self.up_m, at.z)
             .with_yaw_deg(yaw)
+            .with_pitch_deg(self.pitch_deg)
             .with_scale(scale * self.scale))
     }
 }
@@ -753,7 +760,7 @@ impl DressingBatch {
         // Where each prop stands, and the boxes that stop walkers.
         let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
         let mut solids: Vec<(Place, Vec3)> = vec![];
-        let mut stand = |name: &'_ str, at: Vec3, yaw_deg: f32, scale: f32| {
+        let mut stand = |name: &'_ str, at: Vec3, (yaw_deg, pitch_deg): (f32, f32), scale: f32| {
             let (name, look) = dress
                 .props
                 .get_key_value(name)
@@ -762,6 +769,7 @@ impl DressingBatch {
             stands.entry(name.as_str()).or_default().push(
                 Place::new(at.x, at.y, at.z)
                     .with_yaw_deg(yaw_deg)
+                    .with_pitch_deg(pitch_deg)
                     .with_scale(s),
             );
             if let Some(h) = look.solid {
@@ -782,7 +790,7 @@ impl DressingBatch {
         let Hearths { rings, mut lamps, mut fires, mut blazes } = hearths;
         if let Some(frame) = &dress.frame {
             for (at, yaw_deg, fit) in tunnel_frames(warren) {
-                stand(frame, at, yaw_deg, fit / dress.props[frame].scale);
+                stand(frame, at, (yaw_deg, 0.), fit / dress.props[frame].scale);
             }
         }
         // The pieces placed by hand or by a hollow recipe.
@@ -797,13 +805,13 @@ impl DressingBatch {
                 let flicker = if d.prop == dress.torch { 0.4 } else { 0.45 };
                 fixtures.push((&d.prop, at, yaw, d.scale, flicker, false));
             } else {
-                stand(&d.prop, at, yaw, d.scale);
+                stand(&d.prop, at, (yaw, d.pitch_deg), d.scale);
             }
         }
         // Natural crystal and fungus give steady light without fire audio,
         // sparks or a shadow map. Hand-placed and procedural lights agree.
         for (name, at, yaw, size, flicker, shadow) in fixtures {
-            let s = stand(name, at, yaw, size);
+            let s = stand(name, at, (yaw, 0.), size);
             let torch = name == &dress.torch;
             let light = if torch { &lights.torch } else { &lights.brazier };
             let look = &dress.props[name];
@@ -842,6 +850,12 @@ impl DressingBatch {
         } else {
             None
         };
+        let built = match looks.entrance_style {
+            landmarks::EntranceStyle::Thane => landmarks::thane::prepare(warren, &mut glows, &mut lamps, &mut solids)?,
+            landmarks::EntranceStyle::Roost => landmarks::roost::prepare(warren, &mut glows, &mut lamps, &mut solids)?,
+            _ => vec![],
+        };
+        light_beds(&built, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
         let rotors = match &looks.tide_mill {
             Some(mill) => mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?,
             None => vec![],

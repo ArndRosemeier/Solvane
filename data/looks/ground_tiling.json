@@ -8,6 +8,7 @@
     "red_sandstone",
     "peat_bank",
     "glacier_wall",
+    "roost_wall",
     "root_wall",
     "earth_wall"
   ],
@@ -20,6 +21,8 @@
     "concord_ashlar",
     "rubble",
     "chalk_cliff",
+    "thane_wall",
+    "thane_floor",
     "forge_basalt",
     "forge_flags",
     "serpent_wall",

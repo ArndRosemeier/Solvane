@@ -21,6 +21,18 @@ pub(crate) fn carved() -> EngineResult<Arc<TextureLayer>> {
     kept(&KEPT, "granite", 2.2)
 }
 
+/// The Frost-Thane's hewn basalt, rime and rune cuts and all.
+pub(super) fn rimed_basalt() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "thane_wall", 3.6)
+}
+
+/// Old ice, for what the wind has carved in the Sky-Roost.
+pub(super) fn old_ice() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "roost_wall", 3.4)
+}
+
 fn kept(place: &'static Kept, set: &str, tile_m: f32) -> EngineResult<Arc<TextureLayer>> {
     if let Some(layer) = place.get() {
         return Ok(layer.clone());

@@ -12,6 +12,7 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
+mod blocks;
 mod clock;
 mod dock;
 mod forms;
@@ -20,7 +21,9 @@ pub(super) mod fang;
 mod finish;
 pub(crate) use finish::carved as pale_stone;
 mod relics;
+pub(super) mod roost;
 mod roots;
+pub(super) mod thane;
 mod water_clock;
 
 use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
@@ -134,6 +137,10 @@ pub enum EntranceStyle {
     Root,
     Sluice,
     Serpent,
+    /// The dragon's skull of the Frost-Thane.
+    Thane,
+    /// The ribs and ice fangs of the Sky-Roost.
+    Roost,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -162,7 +169,7 @@ pub(super) fn prepare(
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
         let form = match looks.entrance_style {
-            EntranceStyle::Serpent => continue,
+            EntranceStyle::Serpent | EntranceStyle::Thane | EntranceStyle::Roost => continue,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
             EntranceStyle::Processional if i == 0 => Form::Sunrise,
