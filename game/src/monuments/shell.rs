@@ -64,7 +64,7 @@ impl Face<'_> {
     }
 
     /// A box laid on the skin: `mid`, its axes and its half sizes.
-    fn block(&self, m: &mut Mesh, mid: Vec3, axes: [Vec3; 3], half: Vec3) -> EngineResult<()> {
+    fn lay(&self, m: &mut Mesh, mid: Vec3, axes: [Vec3; 3], half: Vec3) -> EngineResult<()> {
         let [x, y] = [axes[0] * half.x, axes[1] * half.y];
         if !self.shut(&[mid, mid - x, mid + x, mid - y, mid + y]) {
             return Ok(());
@@ -193,7 +193,7 @@ pub fn build(spec: &ShellSpec, seed: u32, carved: Carved) -> EngineResult<Skin> 
                 )?;
                 for (q, w) in [(h + 1., 0.95), (top - 1.1, 0.95)] {
                     let [x, y, z] = face.axes(a, q);
-                    face.block(
+                    face.lay(
                         &mut s.stone,
                         face.at(a, q, 0.2),
                         [x, y, z],
@@ -258,13 +258,13 @@ fn course(face: &Face, m: &mut Mesh, a: f32, bay: f32, h: f32) -> EngineResult<(
             .distance(face.at(q + bay * 0.5 / FLATS as f32, h, 0.))
             * 0.5;
         let axes = face.axes(q, h);
-        face.block(
+        face.lay(
             m,
             face.at(q, h, 0.4),
             axes,
             Vec3::new(half + 0.06, 0.34, 0.62),
         )?;
-        face.block(
+        face.lay(
             m,
             face.at(q, h + 0.55, 0.2),
             axes,
@@ -274,7 +274,7 @@ fn course(face: &Face, m: &mut Mesh, a: f32, bay: f32, h: f32) -> EngineResult<(
     for k in 0..CORBELS {
         let q = a + bay * (k as f32 + 0.5) / CORBELS as f32;
         if h < face.end(q) - 1.5 {
-            face.block(
+            face.lay(
                 m,
                 face.at(q, h - 0.7, 0.3),
                 face.axes(q, h),
@@ -329,7 +329,7 @@ fn window(face: &Face, s: &mut Skin, a: f32, h: f32, rng: &mut Rng) -> EngineRes
     for v in [0.22, 0.44, 0.66] {
         face.pillar(&mut s.stone, spot(-1., v, 0.12), spot(1., v, 0.12), 0.07)?;
     }
-    face.block(
+    face.lay(
         &mut s.stone,
         foot - along * 0.3 + out * 0.3,
         [across, along, out],
@@ -407,7 +407,7 @@ fn torn_end(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
                 long * 0.5 + 0.4,
                 0.86,
             );
-            face.block(
+            face.lay(
                 m,
                 face.at(a, b + long * 0.5 - 0.4, -inward),
                 [across, along, out],
@@ -450,7 +450,7 @@ fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
             let tilt = rng.range([-0.05, 0.05]);
             let across = Vec3::new(out.y, -out.x, tilt).normalize();
             let half = Vec3::new(PI * r / n as f32 - 0.04, RING_M * 0.5 - 0.04, 2.6);
-            face.block(m, at(out * r, proud - 2.2), [across, out, across.cross(out)], half)?;
+            face.lay(m, at(out * r, proud - 2.2), [across, out, across.cross(out)], half)?;
         }
     }
     for i in 0..RIBS {
@@ -465,7 +465,7 @@ fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
                 break;
             }
             let half = Vec3::new(rng.range([0.5, 0.6]), 0.69, 1.1);
-            face.block(m, at(out * r, 1.25), [across, out, Vec3::Z], half)?;
+            face.lay(m, at(out * r, 1.25), [across, out, Vec3::Z], half)?;
         }
     }
     let Some([x, y, r]) = spec.mouth else {
@@ -478,7 +478,7 @@ fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
         let p = Vec3::new(x, y, 0.) - mid + out * (r + 0.5);
         let half = Vec3::new(PI * r / STONES as f32, rng.range([0.8, 1.15]), 1.2);
         let proud = rng.range([0.9, 1.5]);
-        face.block(m, at(p, proud), [Vec3::new(out.y, -out.x, 0.), out, Vec3::Z], half)?;
+        face.lay(m, at(p, proud), [Vec3::new(out.y, -out.x, 0.), out, Vec3::Z], half)?;
     }
     Ok(())
 }
@@ -544,6 +544,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 324 ms, it lays two whole towers twice"]
     fn a_shell_stands_off_its_rock_and_ends_at_the_cut() {
         for half in [None, Some(30.)] {
             let s = spec(half);

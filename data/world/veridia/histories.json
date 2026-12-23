@@ -658,7 +658,9 @@
    "id": "sheared_spire",
    "title": "The Sheared Spire",
    "group": "Veridia: the Sundered Coast",
-   "places": [],
+   "places": [
+    "the_sheared_spire"
+   ],
    "era": "A Concord Way-Spire on the Sundered Coast · cut through on the night of Year 0 AS, lit again since 611",
    "paragraphs": [
     "The spire on the headland was one of the master spires of the Concord, the ones the Shattered Conclave seized on the night it broke the Moon. Its weave ran straight out to sea, to the Conclave's sanctum, and it carried more of the siphon's force than almost any other spire in the world. When the Thrones shut the conduits, the backlash came back down that weave and cut the spire through in a single stroke, on a clean diagonal, as if a god had swung a sword.",

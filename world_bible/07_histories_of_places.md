@@ -638,7 +638,7 @@ Treasure-hunters come anyway. The Silver Shore was rich, and the sea gives some 
 
 > A Concord guidebook to the Silver Shore survives, the only copy, in Sylvaris. Its advice on bathing is still sound. Its advice on where to dine is now about two hundred feet under water.
 
-### The Sheared Spire {#sheared_spire}
+### The Sheared Spire {#sheared_spire places=the_sheared_spire}
 *A Concord Way-Spire on the Sundered Coast · cut through on the night of Year 0 AS, lit again since 611*
 
 The spire on the headland was one of the master spires of the Concord, the ones the Shattered Conclave seized on the night it broke the Moon. Its weave ran straight out to sea, to the Conclave's sanctum, and it carried more of the siphon's force than almost any other spire in the world. When the Thrones shut the conduits, the backlash came back down that weave and cut the spire through in a single stroke, on a clean diagonal, as if a god had swung a sword.
