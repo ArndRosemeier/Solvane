@@ -237,9 +237,8 @@ fn click_a_quest_in_rissas_book_without_using_a_word() {
     };
     click(&mut panel, &mut host, Some(pos2(490., 378.))); // Locked claim.
     assert_eq!(panel.offer(), None);
+    // What a newcomer can take soon fits one page.
     click(&mut panel, &mut host, Some(pos2(700., 768.)));
-    assert_eq!(panel.offer_page, 1);
-    click(&mut panel, &mut host, Some(pos2(285., 768.)));
     assert_eq!(panel.offer_page, 0);
     click(&mut panel, &mut host, Some(pos2(490., 300.))); // Second offer.
     click(&mut panel, &mut host, None);
@@ -254,4 +253,25 @@ fn click_a_quest_in_rissas_book_without_using_a_word() {
     let active = &host.player(me).unwrap().kit.quests.active;
     assert!(active.contains_key("one_badge_two_owners"));
     assert_eq!(active.len(), 1);
+    // The page now says where to go, and one button sets off.
+    let way_y = 65. + panel.talk_h - 116.;
+    click(&mut panel, &mut host, Some(pos2(1100., way_y)));
+    assert!(!panel.open());
+    // Handing in: pick the first piece, take it, and wear it from the same page.
+    host.player_mut_for_test(me).kit.quests.active.get_mut("one_badge_two_owners").unwrap().step = 1;
+    host.apply_intent(me, Intent::converse(person, None));
+    click(&mut panel, &mut host, None);
+    let row_y = |panel: &QuestUi, from_end: f32| 80. + panel.talk_h - from_end;
+    let claim_y = row_y(&panel, 121.);
+    click(&mut panel, &mut host, Some(pos2(1230., claim_y - 180.)));
+    assert_eq!(panel.pages.reward, Some(0));
+    click(&mut panel, &mut host, Some(pos2(1230., claim_y)));
+    click(&mut panel, &mut host, None);
+    assert!(host.player(me).unwrap().kit.quests.done.contains("one_badge_two_owners"));
+    let piece = panel.earned.1[0].clone();
+    let wears = |host: &Host| host.inventory(me).unwrap().worn_iter().any(|w| w.item.name == piece);
+    assert!(!wears(&host));
+    click(&mut panel, &mut host, Some(pos2(1100., 412.)));
+    click(&mut panel, &mut host, None);
+    assert!(wears(&host));
 }

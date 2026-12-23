@@ -456,7 +456,7 @@ pub enum Event {
     MobGone {
         unit: UnitId,
     },
-    /// A mob gave up the chase and walks home.
+    /// A mob gave up the chase of a player (or a player's pet) and walks home.
     MobLeashed {
         unit: UnitId,
     },
@@ -2872,6 +2872,8 @@ impl Host {
             let distance = flat::dist(m.feet, m.home);
             let calm = now - m.hurt_at > l.no_damage_for;
             let too_far = if m.seabed { distance > l.seabed } else { distance > l.outdoor && calm };
+            // (A guard done with a rat chased nobody the players know.)
+            let chased = u.target().is_some_and(|t| self.fight.unit(t).side() == Side::Players);
             let trapped = u.target().is_some_and(|t| {
                 self.routes.stranded(m.unit, self.fight.unit(t).pos())
                     && !self.fight.sees(m.unit, t)
@@ -2880,16 +2882,18 @@ impl Host {
                 self.routes.clear(m.unit);
             }
             if apprentice::past_cellar(m) || too_far || !self.fight.has_opponent(m.unit) {
-                give_up.push(m.unit);
+                give_up.push((m.unit, chased));
             }
         });
-        for unit in give_up {
+        for (unit, chased) in give_up {
             self.routes.clear(unit);
             self.fight.reset(unit);
             if let Some(m) = self.mobs.get_mut(&unit) {
                 m.returning = true;
             }
-            self.emit(Event::MobLeashed { unit });
+            if chased {
+                self.emit(Event::MobLeashed { unit });
+            }
         }
     }
 

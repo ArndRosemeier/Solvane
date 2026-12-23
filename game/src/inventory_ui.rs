@@ -19,6 +19,7 @@ use crate::host::{rest_text, Host};
 use crate::item_view::{
     rarity_rgb, slot_label, BagNews, Card, HomeStoneView, InventoryView, LootView, HOME_STONE_ICON,
 };
+use crate::item_icons::ItemIcons;
 use crate::items_look::ItemLooks;
 use crate::loot_click::LootFrom;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
@@ -27,8 +28,7 @@ use engine::ui_skin::{ButtonKind, Window};
 use solvane_rules::Rules;
 use solvane_rules::inventory::{ItemId, ItemOp, Loc, PAPERDOLL};
 use solvane_rules::items::Slot;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Where the loot toasts start and how far apart they stand (design units):
 /// under the tracked quest's note on the right.
@@ -129,9 +129,7 @@ fn rgb32(c: [u8; 3]) -> Color32 {
 /// What the screen keeps between frames.
 pub struct InventoryUi {
     skin: UiSkin,
-    dir: PathBuf,
-    looks: Option<ItemLooks>,
-    icons: BTreeMap<String, Option<String>>,
+    icons: ItemIcons,
     pub open: bool,
     /// The key that opens it, as its title names it (follows Settings).
     pub key: String,
@@ -154,9 +152,7 @@ impl InventoryUi {
     pub fn new(ui_dir: &Path, looks: Option<ItemLooks>, rules: &'static Rules) -> EngineResult<Self> {
         Ok(InventoryUi {
             skin: UiSkin::load(ui_dir.join("skin.json"))?,
-            dir: ui_dir.to_path_buf(),
-            looks,
-            icons: BTreeMap::new(),
+            icons: ItemIcons::new(ui_dir, looks),
             open: false,
             loot_closed: false,
             rune_clicked: None,
@@ -167,28 +163,6 @@ impl InventoryUi {
             overview: crate::class_overview::ClassOverview::new(ui_dir),
             key: crate::top_bar::key_name(crate::options::Action::Inventory.default_key()),
         })
-    }
-
-    /// The icon of an item base or goods id, relative to the skin folder.
-    fn icon(&mut self, base: &str) -> Option<String> {
-        let dir = self.dir.clone();
-        let of_base = crate::item_view::base_of_icon(base);
-        let made = [base, of_base].map(|b| self.looks.as_ref().map(|l| l.item_icon(b)));
-        self.icons
-            .entry(base.to_string())
-            .or_insert_with(|| {
-                let trophy = crate::item_view::trophy_icon(base);
-                crate::item_view::rune_icon(base)
-                    .into_iter()
-                    .chain(
-                        made.iter()
-                            .flatten()
-                            .filter_map(|m| m.strip_prefix("ui/").map(str::to_string)),
-                    )
-                    .chain(trophy)
-                    .find(|p| dir.join(p).exists())
-            })
-            .clone()
     }
 
     /// Opens the window of the bag worn in bag slot `b` (the items demo).
@@ -245,17 +219,17 @@ impl InventoryUi {
         let worn_icons: Vec<Option<String>> = v
             .worn
             .iter()
-            .map(|c| c.as_ref().and_then(|c| self.icon(&c.icon)))
+            .map(|c| c.as_ref().and_then(|c| self.icons.of(&c.icon)))
             .collect();
         let cell_icons: Vec<Option<String>> = v
             .cells
             .iter()
-            .map(|(_, c)| c.as_ref().and_then(|c| self.icon(&c.icon)))
+            .map(|(_, c)| c.as_ref().and_then(|c| self.icons.of(&c.icon)))
             .collect();
         let bag_icons: Vec<Option<String>> = v
             .bags
             .iter()
-            .map(|b| b.card.as_ref().and_then(|c| self.icon(&c.icon)))
+            .map(|b| b.card.as_ref().and_then(|c| self.icons.of(&c.icon)))
             .collect();
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let size = ui.size();
@@ -620,7 +594,7 @@ impl InventoryUi {
         beside_inventory: bool,
         out: &mut Vec<Intent>,
     ) {
-        let icons: Vec<Option<String>> = l.things.iter().map(|c| self.icon(&c.icon)).collect();
+        let icons: Vec<Option<String>> = l.things.iter().map(|c| self.icons.of(&c.icon)).collect();
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let size = ui.size();
         // Long names wrap, and their rows grow to fit (Arnd, 2026-12-21).
@@ -673,9 +647,7 @@ impl InventoryUi {
                     accepts: false,
                 },
             );
-            let colour = c.rarity.map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| {
-                rgb32(rarity_rgb(r))
-            });
+            let colour = card_colour(c);
             upgrade_mark(&ui, rect, c);
             // The name and its note, centred beside the icon when they fit it.
             let text_y = top + ((54.0 - name_h - note_h) * 0.5).max(0.0);
@@ -839,6 +811,11 @@ pub(crate) fn item_tip(ui: &SkinUi, id: impl std::hash::Hash, at: Pos2, c: &Card
 }
 
 /// The same upgrade marker in a bag, a loot window and a vendor row.
+/// The colour an item's name is written in: its rarity's.
+pub(crate) fn card_colour(c: &Card) -> Color32 {
+    c.rarity.map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rgb32(rarity_rgb(r)))
+}
+
 pub(crate) fn upgrade_mark(ui: &SkinUi, rect: Rect, card: &Card) {
     if card.upgrade {
         ui.label(rect.left_top() + vec2(6.0, 2.0), Align2::LEFT_TOP, "▲", "good");

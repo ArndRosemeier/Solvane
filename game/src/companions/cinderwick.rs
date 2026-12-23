@@ -64,7 +64,7 @@ impl Visits {
     fn claim(&self, h: &mut Host, word: &str, quest: &str, faction: &str) {
         let badge = "one_badge_two_owners";
         let (_, lines) = lead(h, 0., Some(RISSA)).unwrap();
-        assert!(lines[0].contains("Press F") && lines[1].contains("badge"));
+        assert!(lines[0].contains("Press [F]") && lines[1].contains("One Badge, Two Owners"), "{lines:?}");
         assert!(lead(h, 0., Some(BORO)).unwrap().1[0].contains("Click Rissa Brass"));
         let hello = self.talk(h, RISSA, None, None);
         let race = &h.player(ME).unwrap().kit.race;
@@ -416,7 +416,7 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
                     let (title, lines) = lead(&h, yaw, None).unwrap();
                     assert!(title.contains("Rissa Brass"));
                     assert!(lines[0].contains("Market scales") && lines[0].contains("left"));
-                    assert!(lines[1].contains("Hold W"));
+                    assert!(lines[1].contains("Hold [W]"));
                     visits.visit(&mut h, RISSA);
                     let saved = h
                         .character_save(ME, &hero, "Veridia", &map.id, 0., 0, "test")
