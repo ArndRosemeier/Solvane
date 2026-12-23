@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.832 (2026-12-23)
+## 0.833 (2026-12-23)
 
 The underground of the Thornwall Estate is open (levels 15 to 20, #481).
 
@@ -12,6 +12,23 @@ The underground of the Thornwall Estate is open (levels 15 to 20, #481).
 - **Three quests** from Hester Fenn at Wayfarer's Rest, seven caches and four things to read. Tivik knows the story.
 - The burnt-out servants' range is furnished: a table laid for the last dinner, the bells of the house, iron beds.
 - Gnollcrag: the watch at the shaft's bottom no longer starts inside the rock. The Vault's wandering reflections start on level floor.
+
+## 0.832 (2026-12-23)
+
+The game starts again (it stopped while loading since 0.829).
+
+- The new dungeon stones and the new town paving together needed 136 ground textures, and Engine allowed 128.
+  Engine 0.509 holds 224, so the dungeons still to come have room for stone of their own.
+- A fast test lays the stone of every dungeon at once, as the game does, and fails when there is too much.
+
+## 0.831 (2026-12-23)
+
+Three rough edges of a new player's first minutes (#902).
+
+- The view opens only when your own body and the people near you are drawn. Before, a slow PC could show
+  a staff in nobody's hand for a moment (Engine 0.507).
+- The defeat window stands before a darkened world, so names and the town's title no longer run through its words.
+- While you lie defeated, nothing around you offers to talk, open or be inspected.
 
 ## 0.830 (2026-12-23)
 
