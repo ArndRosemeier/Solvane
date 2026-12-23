@@ -803,6 +803,10 @@ fn stand_turned<'a>(
     }
 }
 
+fn owned(stands: BTreeMap<&str, Vec<Place>>) -> Vec<(String, Vec<Place>)> {
+    (stands.into_iter()).map(|(name, places)| (name.to_owned(), places)).collect()
+}
+
 impl DressingBatch {
     pub fn prepare(
         &mut self,
@@ -818,10 +822,8 @@ impl DressingBatch {
         let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
         let mut solids: Vec<(Place, Vec3)> = vec![];
         let mut stand = |name: &'_ str, at: Vec3, yaw_deg: f32, scale: f32| {
-            let (name, look) = dress
-                .props
-                .get_key_value(name)
-                .expect("checked by DungeonProps::load");
+            let (name, look) =
+                (dress.props.get_key_value(name)).expect("checked by DungeonProps::load");
             let s = look.scale * scale;
             stands.entry(name.as_str()).or_default().push(
                 Place::new(at.x, at.y, at.z)
@@ -944,10 +946,7 @@ impl DressingBatch {
             fires,
             anchors,
             litter,
-            stands: stands
-                .into_iter()
-                .map(|(name, places)| (name.to_owned(), places))
-                .collect(),
+            stands: owned(stands),
             solids,
             rings,
             flames,
