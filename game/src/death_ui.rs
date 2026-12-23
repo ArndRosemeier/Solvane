@@ -237,6 +237,8 @@ impl DeathUi {
         ));
         let height = 130. + lines.iter().map(|line| ui.paragraph_height(600., line, "body")).sum::<f32>();
         let rect = Rect::from_center_size(pos2(ui.size().x * 0.5, 405.), vec2(640., height));
+        // Its words must read over names, banners and a sunlit street.
+        ui.dim(0.72);
         ui.window(
             Window::titled("death", rect, "You have fallen")
                 .no_close_button()
