@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.809 (2026-12-23)
+
+Marsh trees, and the sweep of visual faults goes on (engine 0.495).
+
+- The sickly oaks of the marsh have real, ragged crowns. They carried a few clusters that looked like giant maple leaves against the sky.
+- Weeping willows hang in tassels, some in front and some behind in the shade, with slits and ragged ends. From a distance they stood there like green rock pillars.
+- Moss beards no longer hang in the air beside distant trees.
+- Surfaces in curved streets no longer flicker.
+- The picture sweep lets a town come in at loading speed before it takes its pictures.
+
 ## 0.808 (2026-12-23)
 
 - The scale-kin spear-guard falls with a foot on the ground. Its tail propped it up in the air halfway down.
