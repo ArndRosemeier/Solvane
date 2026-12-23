@@ -9,7 +9,8 @@
     "peat_bank",
     "glacier_wall",
     "root_wall",
-    "earth_wall"
+    "earth_wall",
+    "reef_wall"
   ],
   "plain": [
     "road_flags",
@@ -28,7 +29,13 @@
     "conclave_floor",
     "sun_wall",
     "sun_floor",
-    "barrow_wall"
+    "barrow_wall",
+    "ship_hull",
+    "ship_deck",
+    "bath_wall",
+    "bath_floor",
+    "spire_wall",
+    "spire_floor"
   ],
   "strata": {
     "granite": {

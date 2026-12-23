@@ -1,0 +1,21 @@
+Style, before every prompt:
+In-game screenshot of a high-end dark fantasy role-playing game, third-person player camera at eye height about 1.8 m, realistic PBR materials, rich surface detail, wear, cracks and clutter everywhere, deep shadows with pools of light, clear walkable floor through the middle, no people, no HUD, no text.
+
+approach:
+Grey-green storm light on a black tidal reef. The broken bow of a huge four-masted galleon is driven into the mouth of a sea cave, its silver figurehead of a crowned queen green with weed, planks torn open into a dark doorway-sized gash with one lantern inside. Wet sand, tide pools glowing faint violet, broken spars and rope on the path leading in.
+
+gun_deck:
+Inside the long gun deck of a wrecked galleon lying in a sea cave: heavy curved oak ribs like a whale's skeleton down both sides, planked walls with torn holes where black reef rock and coral push in, bronze cannon broken loose from their ports, hanging hammocks rotting, sand and shells drifted across the plank floor, green water light through the gun ports.
+
+silver_hold:
+The cargo hold of a wrecked galleon, a tall ship-shaped room whose walls curve in to the keel, great oak ribs, stacks of iron-bound silver chests burst open and spilling tarnished silver bars and coins into knee-deep black water, a leaning broken mast coming down through the hatch above, cold light falling through the hatch, barnacles and kelp on everything.
+
+siren_bath:
+A drowned marble bathing temple in a sea cave: pale worn columns crusted with coral, a round pool of turquoise glowing water with broken steps down into it, nests of driftwood, silver combs, sailors' bones and torn sails on the ledges, daylight falling from a crack in the high roof, water ripple light on the vault.
+
+upturned_cabin:
+The upside-down great stern cabin of a wrecked galleon: the ceiling overhead is the old plank floor with the captain's table, chairs, rug and chandelier-less desk still bolted to it hanging upside down, candles still burning upside down with wax dripping upward, tall leaded stern windows upside down at the end glowing green with sea water outside, the floor underfoot is the old painted beamed ceiling scattered with charts, silver plates and broken glass.
+
+second_sky:
+A vast black sea cavern under the keel of a wrecked galleon whose curved hull and keel hang overhead like a roof, held in the rock. Below, a perfectly still black pool full of bright stars and constellations that do not exist above, violet and white, a causeway of ship's timbers and reef rock runs across it toward a raised poop deck wreck with a glowing ship's wheel and a stern lantern.
+

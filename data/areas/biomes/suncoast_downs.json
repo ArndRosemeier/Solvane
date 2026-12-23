@@ -152,6 +152,26 @@
         "burrow": {
           "walls": { "set": "earth_wall", "tile_m": 3.0 },
           "floors": { "set": "root_floor", "tile_m": 3.0 }
+        },
+        "galleon": {
+          "walls": { "set": "ship_hull", "tile_m": 4.0 },
+          "floors": { "set": "ship_deck", "tile_m": 3.5 }
+        },
+        "tidal_reef": {
+          "walls": { "set": "reef_wall", "tile_m": 4.5 },
+          "floors": { "set": "reef_floor", "tile_m": 4.0 }
+        },
+        "siren_bath": {
+          "walls": { "set": "bath_wall", "tile_m": 4.0 },
+          "floors": { "set": "bath_floor", "tile_m": 3.0 }
+        },
+        "keepers_spire": {
+          "walls": { "set": "spire_wall", "tile_m": 4.5 },
+          "floors": { "set": "spire_floor", "tile_m": 4.0 }
+        },
+        "fallen_spire": {
+          "walls": { "set": "toppled_wall", "tile_m": 5.0 },
+          "floors": { "set": "toppled_floor", "tile_m": 4.0 }
         }
       },
       "under_land": {

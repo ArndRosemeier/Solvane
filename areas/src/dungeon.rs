@@ -22,6 +22,8 @@ mod catalog;
 mod lookup;
 mod terraces;
 pub use terraces::Terraces;
+mod raise;
+pub use raise::{Raise, RaiseForm};
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
 mod town;
@@ -123,6 +125,9 @@ pub struct WarrenFile {
     pub crossings: Vec<Crossing>,
     #[serde(default)]
     pub terraces: Option<Terraces>,
+    /// Rock raised before anything is carved (a reef, a skerry, a tower).
+    #[serde(default)]
+    pub raises: Vec<Raise>,
 }
 
 /// A rope bridge of planks over a drop (the ravine in front of a mouth):
@@ -504,6 +509,9 @@ impl Warren {
         if let Some(t) = &file.terraces {
             t.check(&file)?;
         }
+        for rock in &file.raises {
+            rock.check(&file)?;
+        }
         for span in &file.crossings {
             span.validate()?;
         }
@@ -744,6 +752,8 @@ impl Warren {
     /// The site's shaping of the ground height (gorge and yard), applied
     /// after the roads.
     pub fn shape_height(&self, x: f32, z: f32, h: f32) -> f32 {
+        let h = (self.file.raises.iter())
+            .fold(h, |ground, rock| rock.height(self.file.seed, x, z, ground));
         if let Some(t) = &self.file.terraces {
             return t.height(x, z, h);
         }
