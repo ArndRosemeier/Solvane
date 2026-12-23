@@ -5,6 +5,7 @@ use crate::character::Base;
 use actors_core::portrait::{floor_skin_roughness, Complexion, Iris};
 use engine::{anim::SkinMesh, prelude::*, AlbedoMap};
 use serde::Deserialize;
+use solvane_rules::save::Body;
 use std::collections::BTreeMap;
 
 mod drake;
@@ -24,6 +25,9 @@ pub struct Portrait {
     roughness: f32,
     detail: f32,
     stubble: Option<Stubble>,
+    /// The body of a people without beards: the scans it wears lose their beard shadow.
+    #[serde(default)]
+    shaved: Option<Body>,
     #[serde(default)]
     drake_parts: bool,
     #[serde(default)]
@@ -94,6 +98,15 @@ impl Portrait {
         }
     }
 
+    /// Takes the beard shadow off a scan (as in [`Self::soften_scan`]) that a
+    /// people without beards wears.
+    pub(crate) fn shave_scan(&self, rgb: &mut [u8], w: usize, tone: [u8; 3]) {
+        if self.shaved.is_some() {
+            let whiskers = Stubble { body: String::new(), texture: String::new(), skin: tone, jaw: true };
+            whiskers.soften::<3>(rgb, w, tone);
+        }
+    }
+
     pub fn for_people(people: &str) -> EngineResult<Self> {
         Self::for_export(people, "", "")
     }
@@ -106,6 +119,7 @@ impl Portrait {
             EngineError::InvalidValue(format!("portraits.json: missing {people}"))
         })?;
         p.stubble = p.stubble.filter(|s| s.body == body && s.texture == texture);
+        p.shaved = p.shaved.filter(|b| b.id() == body);
         Ok(p)
     }
 }
@@ -560,6 +574,20 @@ pub fn personalise(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_elf_men_have_the_beard_shadow_taken_off_the_skins_they_wear() {
+        let tone = [157, 104, 79];
+        for (people, body, shaved) in [("elf", "m", true), ("elf", "f", false), ("human", "m", false)] {
+            let mut scan = [70, 60, 50].repeat(10_000);
+            Portrait::for_export(people, body, "082").unwrap().shave_scan(&mut scan, 100, tone);
+            let at = |u: usize, v: usize| scan[(v * 100 + u) * 3];
+            for (u, v) in [(50, 53), (50, 68), (28, 65)] {
+                assert_eq!(at(u, v) > 110, shaved, "{people}-{body} lip, chin and jaw");
+            }
+            assert_eq!([at(50, 58), at(34, 40)], [70, 70], "lips and eyes stay");
+        }
+    }
+
     #[test]
     fn only_the_affected_export_gets_its_local_stubble_repair() {
         for (people, texture) in [("human", "134"), ("giantkin", "031")] {

@@ -1,6 +1,6 @@
 {
   "human":     {"stubble":{"body":"f","texture":"134","skin":[99,57,38],"jaw":true},"scatter":[0.39,0.19,0.13],"through":0.24,"freckles":0.27,"warmth":0.85,"variation":0.65,"roughness":1.03,"detail":0.88,"tunic":"#235563","trim":"#d6ac61"},
-  "elf":       {"hair":{"f":"Hair_L_StraightBangs","m":"Hair_M_Layered"},"scatter":[0.42,0.24,0.19],"through":0.32,"warmth":0.72,"variation":0.32,"roughness":1.00,"detail":0.72,"tunic":"#25476e","trim":"#d2dbe4"},
+  "elf":       {"shaved":"m","hair":{"f":"Hair_L_StraightBangs","m":"Hair_M_Layered"},"scatter":[0.42,0.24,0.19],"through":0.32,"warmth":0.72,"variation":0.32,"roughness":1.00,"detail":0.72,"tunic":"#25476e","trim":"#d2dbe4"},
   "dwarf":     {"hair":{"m":"Hair_M_TwistedBraids"},"scatter":[0.37,0.17,0.10],"through":0.17,"freckles":0.55,"warmth":1.00,"variation":0.94,"roughness":1.12,"detail":1.10,"tunic":"#7b3230","trim":"#e6bb6e"},
   "halfling":  {"hair":{"f":"Hair_M_BobStraight"},"scatter":[0.42,0.18,0.12],"through":0.26,"freckles":0.84,"warmth":1.00,"variation":0.76,"roughness":1.05,"detail":0.87,"tunic":"#53633b","trim":"#e5bf74"},
   "sylvan":    {"scatter":[0.29,0.28,0.12],"through":0.25,"warmth":0.32,"variation":0.92,"roughness":1.20,"detail":1.08,"tunic":"#315347","trim":"#d1ac6d"},

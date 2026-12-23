@@ -8,7 +8,7 @@ the exact head mesh, skins to the exact skeleton, transfers all facial morph tar
 and writes compact GLBs (<= 512x512 PBR textures).
 
 Usage:
-  python3 tools/beards/generate_beards.py                  # generate all 46 GLBs into assets/
+  python3 tools/beards/generate_beards.py                  # generate all 42 GLBs into assets/
   python3 tools/beards/generate_beards.py --people dwarf-m # generate only for dwarf-m
   python3 tools/beards/generate_beards.py --out /tmp/test  # write to alternate staging dir
 """
@@ -28,7 +28,7 @@ from gltf_io import BaseHead, PrimitiveData, load_base_head, write_beard_glb
 from textures import get_embedded_pngs
 
 
-# Authoritative 10-style catalog & target people eligibility matrix (all 5 legacy wild beards remain untouched!)
+# Authoritative 10-style catalog & target people eligibility matrix (elves grow no beards: Arnd, 2026-12-23; all 5 legacy wild beards remain untouched!)
 STYLE_CATALOG: list[dict] = [
     {
         "id": "Beard_Dwarf_TwinBraids",
@@ -53,22 +53,22 @@ STYLE_CATALOG: list[dict] = [
     {
         "id": "Beard_Noble_VanDyke",
         "label": "Van Dyke",
-        "peoples": ["human-m", "elf-m", "umbral-m", "halfling-m", "sylvan-m"],
+        "peoples": ["human-m", "umbral-m", "halfling-m", "sylvan-m"],
     },
     {
         "id": "Beard_Noble_RoyalPointed",
         "label": "Royal pointed",
-        "peoples": ["human-m", "elf-m", "umbral-m", "dwarf-m", "sylvan-m"],
+        "peoples": ["human-m", "umbral-m", "dwarf-m", "sylvan-m"],
     },
     {
         "id": "Beard_Noble_Imperial",
         "label": "Imperial",
-        "peoples": ["human-m", "dwarf-m", "halfling-m", "elf-m"],
+        "peoples": ["human-m", "dwarf-m", "halfling-m"],
     },
     {
         "id": "Beard_Noble_Tailored",
         "label": "Tailored short",
-        "peoples": ["human-m", "elf-m", "dwarf-m", "halfling-m", "umbral-m", "sylvan-m"],
+        "peoples": ["human-m", "dwarf-m", "halfling-m", "umbral-m", "sylvan-m"],
     },
     {
         "id": "Beard_Classic_MuttonChops",
