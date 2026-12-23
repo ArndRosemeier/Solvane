@@ -12,7 +12,7 @@ fn tunnel(seed: u64) -> EngineResult<Mesh> {
         form: Some(Form::Channel),
         yaw: 0.,
     }
-    .draw(&mut m, Vec3::ZERO)?;
+    .draw(&mut m, &mut vec![], Vec3::ZERO)?;
     Ok(m)
 }
 
@@ -79,8 +79,8 @@ fn swim_through_then_cross_the_roof() -> EngineResult<()> {
 #[test]
 fn corals_and_rock_are_closed_and_clear_of_flicker() -> EngineResult<()> {
     let mut mesa = Mesh::new();
-    rock::shelf(&mut mesa, Place::default(), &mut Rng::new(71), 2.3)?;
-    for model in [mesa, tunnel(2)?, reef::plates(1)?, reef::plates(2)?] {
+    rock::shelf(&mut mesa, &mut vec![], Place::default(), &mut Rng::new(71), 2.3)?;
+    for model in [mesa, rock::ledge(1)?, tunnel(2)?, reef::plates(1)?, reef::plates(2)?] {
         let built = model.build();
         assert!(built.positions.iter().all(|p| p.is_finite()));
         let mut edges = std::collections::HashMap::with_capacity(built.indices.len());
@@ -207,7 +207,7 @@ fn export(c: &Continent, site: Site, path: &std::path::Path) -> EngineResult<()>
         }
     };
     let mut m = Mesh::new();
-    site.draw(&mut m, origin)?;
+    site.draw(&mut m, &mut vec![], origin)?;
     write(&m, Place::default());
     let mut models = vec![];
     prepare(&mut models)?;
