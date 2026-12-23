@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.795 (2026-12-23)
+
+- After walking through a cave's doorway the ground around you is painted in full detail once its map is ready. Before, the stored ground kept the coarse paint of the far view until you walked on (Engine 0.481).
+
 ## 0.794 (2026-12-23)
 
 - The ground's look is kept in video memory instead of being worked out again for every frame. It looks the same and costs the graphics card less. It takes about 225 MB, which the game gives back by itself when that memory is short. **Settings → Graphics → Stored ground** turns it off.
