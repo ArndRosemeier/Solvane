@@ -9,10 +9,10 @@
     "scrub_m": 22.0,
     "scrub_edge": 0.16,
     "tufts": 0.86,
-    "green": 0.61,
+    "green": 0.72,
     "soil": 0.45,
     "top": {"set": "wildfire_ash", "tile_m": 6.8},
-    "outcrops": 0.13,
+    "outcrops": 0.22,
     "cliff": {
       "set": "basalt_face",
       "tile_m": 1.65,
@@ -41,8 +41,9 @@
   },
   "scatter": {
     "tree": "pine",
+    "tree_mix": ["pine", "pine", "stone_pine"],
     "trees": 1.25,
-    "shrub": "shrub",
+    "shrub": "heath_shrub",
     "rock_tint": "#55525B",
     "talus_rocks": 0.94,
     "outcrop_rocks": 0.46,

@@ -2,18 +2,13 @@
   "id": "the_steam_vent_valleys",
   "note": "Warm uplands between the two coasts, with open green basins among the snowfields.",
   "ground": {
-    "floor": {
-      "set": "pine_litter",
-      "tile_m": 2.5
-    },
-    "scrub": {
-      "set": "snow",
-      "tile_m": 4.0
-    },
-    "scrub_share": 0.32,
-    "scrub_m": 28.0,
-    "scrub_edge": 0.15,
-    "tufts": 0.39,
+    "slope_cover": {"mat": {"set": "pine_moss", "tile_m": 2.5}, "spread_m": 41, "share": 0.6},
+    "floor": {"set": "fell_heath", "tile_m": 2.5},
+    "scrub": {"set": "snow", "tile_m": 4.0},
+    "scrub_share": 0.24,
+    "scrub_m": 15.0,
+    "scrub_edge": 0.08,
+    "tufts": 0.45,
     "green": 0.58,
     "soil": 0.59,
     "top": {
@@ -37,10 +32,7 @@
       "set": "forest_ruts",
       "tile_m": 3.0
     },
-    "verge": {
-      "set": "pine_litter",
-      "tile_m": 2.5
-    },
+    "verge": {"set": "fell_heath", "tile_m": 2.5},
     "town_earth": {
       "set": "red_earth",
       "tile_m": 3.0
@@ -72,16 +64,18 @@
     "knoll_cover": 0.49
   },
   "scatter": {
-    "tree": "ponderosa",
+    "tree": "spruce",
+    "tree_mix": ["spruce", "ponderosa", "silver_birch", "fir"],
     "trees": 1.22,
-    "shrub": "shrub",
+    "shrub": "dry_shrub",
     "rock_tint": "#78777d",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.55,
     "sprigs": 0.43,
     "ferns": 0.0,
-    "ruins": 0.07
+    "ruins": 0.07,
+    "deadwood": 0.3
   },
   "cliffs": {
     "amount": 1.0,

@@ -2,14 +2,8 @@
   "id": "vael_root_the_golden_canopy",
   "note": "High golden groves and moss around the spiral, with limestone bluffs beyond the treeline.",
   "ground": {
-    "floor": {
-      "set": "clover_meadow",
-      "tile_m": 2.5
-    },
-    "scrub": {
-      "set": "pine_moss",
-      "tile_m": 2.5
-    },
+    "floor": {"set": "gold_litter", "tile_m": 2.5},
+    "scrub": {"set": "pine_moss", "tile_m": 2.5},
     "slope_cover": {
       "mat": {
         "set": "pine_moss",
@@ -18,12 +12,12 @@
       "spread_m": 39,
       "share": 0.79
     },
-    "scrub_share": 0.45,
-    "scrub_m": 28.0,
+    "scrub_share": 0.36,
+    "scrub_m": 19.0,
     "scrub_edge": 0.15,
-    "tufts": 0.56,
-    "green": 0.83,
-    "soil": 0.42,
+    "tufts": 0.25,
+    "green": 0.3,
+    "soil": 0.92,
     "top": {
       "set": "granite",
       "tile_m": 5.0
@@ -45,10 +39,7 @@
       "set": "forest_ruts",
       "tile_m": 3.0
     },
-    "verge": {
-      "set": "pine_litter",
-      "tile_m": 2.5
-    },
+    "verge": {"set": "gold_litter", "tile_m": 2.5},
     "town_earth": {
       "set": "red_earth",
       "tile_m": 3.0
@@ -80,7 +71,8 @@
     "knoll_cover": 0.49
   },
   "scatter": {
-    "tree": "oak",
+    "tree": "gold_maple",
+    "tree_mix": ["gold_maple", "gold_maple", "gold_maple", "silver_birch", "oak"],
     "trees": 2.45,
     "shrub": "shrub",
     "rock_tint": "#8b8064",
@@ -88,8 +80,9 @@
     "outcrop_rocks": 0.49,
     "brush": 0.78,
     "sprigs": 0.62,
-    "ferns": 0.32,
-    "ruins": 0.07
+    "ferns": 0.8,
+    "ruins": 0.07,
+    "deadwood": 0.4
   },
   "cliffs": {
     "amount": 1.0,

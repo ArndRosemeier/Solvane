@@ -384,6 +384,10 @@ pub struct GpuScatterSpec {
     pub wind: Option<f32>,
     #[serde(default)]
     pub seed: Option<u32>,
+    /// How far it takes the colour of the ground it lies on (0 to 1), for
+    /// loose stone on a texture set several regions share.
+    #[serde(default)]
+    pub like_ground: Option<f32>,
     /// Only inside this biome's own region. A rule goes by the ground's
     /// texture set, and regions share sets: without this the fen's sedge
     /// stands on every mossy town green of the continent.

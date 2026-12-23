@@ -35,6 +35,74 @@ pub struct LightFile {
     /// banks over the pools): drawn as Engine local fogs round the camera.
     #[serde(default)]
     pub mist: BTreeMap<String, Mist>,
+    /// Snow lying on what stands in a region (trees, rocks, roofs, camps),
+    /// by biome id. The ground's own snow is the recipe's `snow` set.
+    #[serde(default)]
+    pub snow: BTreeMap<String, Snow>,
+}
+
+/// Snow on a region's trees, rocks and roofs ([`LightFile::snow`]).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Snow {
+    /// How much lies on it, 0 bare to 1 deep.
+    pub amount: f32,
+    /// Only on high land: where it starts and where it lies in full, metres
+    /// of ground height (left out: from the sea up).
+    #[serde(default)]
+    pub above_m: Option<[f32; 2]>,
+}
+
+/// Lays the regions' snow round the camera (Engine's `SnowCover`): a map of
+/// how much lies where, made again when the camera leaves its middle.
+#[derive(Debug, Default)]
+pub struct SnowFollow {
+    regions: BTreeMap<String, Snow>,
+    map: Option<engine::prelude::SnowCover>,
+}
+
+/// The points of the snow's map lie this far apart, metres.
+const SNOW_CELL_M: f32 = 224.0;
+/// The camera this far below the land is in a cave: no snow falls there.
+const SNOW_DEEP_M: f32 = 8.0;
+
+impl SnowFollow {
+    pub fn new(regions: BTreeMap<String, Snow>) -> Self {
+        Self { regions, map: None }
+    }
+
+    /// How much snow lies on what stands at a point.
+    fn at(&self, c: &solvane_areas::continent::Continent, x: f32, z: f32) -> f32 {
+        let lies = |(r, w): (usize, f32)| {
+            let snow = self.regions.get(&c.map.regions[r].biome)?;
+            let high = snow.above_m.map_or(1.0, |[from, full]| {
+                ((c.height(x, z) - from) / (full - from).max(1.0)).clamp(0.0, 1.0)
+            });
+            Some(snow.amount * w * high)
+        };
+        let sum: f32 = c.regions_at(x, z).into_iter().filter_map(lies).sum();
+        sum.clamp(0.0, 1.0)
+    }
+
+    pub fn follow(
+        &mut self,
+        world: &mut engine::prelude::World,
+        c: &solvane_areas::continent::Continent,
+        eye: engine::prelude::Vec3,
+    ) -> engine::prelude::EngineResult<()> {
+        if self.regions.is_empty() {
+            return Ok(());
+        }
+        let map = match self.map {
+            Some(map) if map.reaches(eye) => map,
+            _ => engine::prelude::SnowCover::around(eye, SNOW_CELL_M, |x, z| self.at(c, x, z))?,
+        };
+        self.map = Some(map);
+        // None over bare land, so it costs nothing there.
+        let shown = !map.is_bare() && eye.y >= c.height(eye.x, eye.z) - SNOW_DEEP_M;
+        world.set_snow_cover(Some(map).filter(|_| shown));
+        Ok(())
+    }
 }
 
 /// Mist banks round the camera ([`LightFile::mist`]): a 3 x 3 of Engine
@@ -751,10 +819,11 @@ mod tests {
             .keys()
             .chain(f.grade_shift.keys())
             .chain(f.mist.keys())
+            .chain(f.snow.keys())
         {
             assert!(
                 map.regions.iter().any(|g| &g.biome == id),
-                "light.json air, grade_shift, or mist names no region: {id}"
+                "light.json air, grade_shift, mist or snow names no region: {id}"
             );
         }
         for id in f.water.keys() {

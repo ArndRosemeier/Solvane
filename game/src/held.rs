@@ -407,6 +407,7 @@ impl Held {
             let mut parts = vec![];
             for (mesh, metal) in m.parts.iter().zip(&m.metal) {
                 let mut part = mesh.clone();
+                part.set_sheds_snow(true);
                 if active && *metal {
                     self.glimmer
                         .finish(rules, &self.looks.enchantments, item, &mut part);

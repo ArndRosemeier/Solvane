@@ -2,18 +2,12 @@
   "id": "the_glacial_spine_rune_road",
   "note": "A band of spruce and broken slate below the rune road. Snow settles on the shelf above the fjord.",
   "ground": {
-    "floor": {
-      "set": "snow",
-      "tile_m": 4.0
-    },
-    "scrub": {
-      "set": "granite_scree",
-      "tile_m": 3.0
-    },
-    "scrub_share": 0.07,
-    "scrub_m": 28.0,
-    "scrub_edge": 0.15,
-    "tufts": 0.09,
+    "floor": {"set": "snow", "tile_m": 4.0},
+    "scrub": {"set": "fell_heath", "tile_m": 2.5},
+    "scrub_share": 0.27,
+    "scrub_m": 19.0,
+    "scrub_edge": 0.13,
+    "tufts": 0.3,
     "green": 0.14,
     "soil": 0.9,
     "top": {
@@ -37,10 +31,7 @@
       "set": "forest_ruts",
       "tile_m": 3.0
     },
-    "verge": {
-      "set": "pine_litter",
-      "tile_m": 2.5
-    },
+    "verge": {"set": "granite_scree", "tile_m": 3.0},
     "town_earth": {
       "set": "red_earth",
       "tile_m": 3.0
@@ -72,16 +63,18 @@
     "knoll_cover": 0.49
   },
   "scatter": {
-    "tree": "pine",
-    "trees": 0.45,
-    "shrub": "shrub",
+    "tree": "spruce",
+    "tree_mix": ["spruce", "spruce", "fir"],
+    "trees": 0.7,
+    "shrub": "dry_shrub",
     "rock_tint": "#687288",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
-    "brush": 0.13,
-    "sprigs": 0.11,
+    "brush": 0.2,
+    "sprigs": 0.16,
     "ferns": 0.0,
-    "ruins": 0.07
+    "ruins": 0.07,
+    "deadwood": 0.25
   },
   "cliffs": {
     "amount": 1.0,
