@@ -1,0 +1,2306 @@
+{
+ "metals": {
+  "1": {
+   "metal_light": 0.2,
+   "rough": [
+    0.52,
+    0.82
+   ]
+  },
+  "2": {
+   "metal_light": 0.45,
+   "rough": [
+    0.34,
+    0.7
+   ],
+   "relief": [
+    5,
+    6
+   ]
+  },
+  "3": {
+   "metal_light": 0.17,
+   "rough": [
+    0.44,
+    0.75
+   ]
+  },
+  "4": {
+   "rough": [
+    0.32,
+    0.65
+   ]
+  },
+  "5": {
+   "metal_light": 0.5,
+   "rough": [
+    0.42,
+    0.75
+   ],
+   "relief": [
+    4,
+    6
+   ]
+  },
+  "6": {
+   "metal_light": 0.4,
+   "rough": [
+    0.3,
+    0.65
+   ],
+   "relief": [
+    2,
+    5
+   ]
+  }
+ },
+ "bases": {
+  "longsword": {
+   "kind": "sword",
+   "span": [
+    -0.113,
+    0.854
+   ],
+   "hold": 0,
+   "grip": 0.031
+  },
+  "short_sword": {
+   "kind": "sword",
+   "span": [
+    -0.102,
+    0.55
+   ],
+   "hold": 0,
+   "grip": 0.031
+  },
+  "greatsword": {
+   "kind": "sword",
+   "span": [
+    -0.262,
+    1.109
+   ],
+   "hold": -0.075,
+   "spine": 8,
+   "guard_thick": 28,
+   "grip": 0.033
+  },
+  "dirk": {
+   "kind": "sword",
+   "span": [
+    -0.086,
+    0.287
+   ],
+   "hold": 0,
+   "spine": 5.5,
+   "guard_thick": 18,
+   "grip": 0.027
+  },
+  "rapier": {
+   "kind": "sword",
+   "span": [
+    -0.1,
+    0.945
+   ],
+   "hold": 0,
+   "spine": 5.5,
+   "guard_thick": 14,
+   "grip": 0.028
+  },
+  "scimitar": {
+   "kind": "sword",
+   "span": [
+    -0.096,
+    0.724
+   ],
+   "hold": 0,
+   "spine": 5.5,
+   "guard_thick": 20,
+   "grip": 0.029,
+   "guard_in": [
+    0.06,
+    0.3
+   ]
+  },
+  "throwing_knife": {
+   "kind": "sword",
+   "span": [
+    -0.07,
+    0.18
+   ],
+   "no_guard": 0.36,
+   "spine": 4.5,
+   "thick": 14,
+   "grip": 0.02,
+   "triangles": 1400
+  },
+  "hand_axe": {
+   "kind": "axe",
+   "span": [
+    -0.12,
+    0.472
+   ],
+   "grip": 0.0292
+  },
+  "throwing_axe": {
+   "kind": "axe",
+   "span": [
+    -0.07,
+    0.29
+   ],
+   "eye": 22,
+   "grip": 0.026
+  },
+  "greataxe": {
+   "kind": "axe",
+   "span": [
+    -0.5,
+    0.756
+   ],
+   "eye": 36,
+   "head_from": 0.68,
+   "grip": 0.032
+  },
+  "halberd": {
+   "kind": "axe",
+   "span": [
+    -0.97,
+    1.599
+   ],
+   "eye": 34,
+   "head_from": 0.68,
+   "grip": 0.032
+  },
+  "scythe": {
+   "kind": "axe",
+   "span": [
+    -0.95,
+    0.902
+   ],
+   "eye": 30,
+   "head_from": 0.84,
+   "grip": 0.0296,
+   "drop": 2.0
+  },
+  "warhammer": {
+   "kind": "hammer",
+   "span": [
+    -0.12,
+    0.534
+   ],
+   "block": 46,
+   "grip": 0.0302,
+   "chamfer": 1.7,
+   "wall_paint": 0.5
+  },
+  "maul": {
+   "kind": "hammer",
+   "span": [
+    -0.42,
+    0.615
+   ],
+   "block": 125,
+   "head_from": 0.68,
+   "grip": 0.038,
+   "wall_paint": 0.8
+  },
+  "mace": {
+   "kind": "rod",
+   "span": [
+    -0.12,
+    0.575
+   ],
+   "head_from": 0.68,
+   "grip": 0.0316
+  },
+  "scepter": {
+   "kind": "rod",
+   "span": [
+    -0.138,
+    0.482
+   ],
+   "head_from": 0.65,
+   "grip": 0.03
+  },
+  "club": {
+   "kind": "rod",
+   "span": [
+    -0.11,
+    0.59
+   ],
+   "head_from": 0.45,
+   "grip": 0.036
+  },
+  "hand_torch": {
+   "kind": "rod",
+   "span": [
+    -0.1,
+    0.415
+   ],
+   "head_from": 0.6,
+   "grip": 0.034
+  },
+  "wand": {
+   "kind": "rod",
+   "span": [
+    -0.1,
+    0.252
+   ],
+   "head_from": 0.7,
+   "grip": 0.021
+  },
+  "quarterstaff": {
+   "kind": "rod",
+   "span": [
+    -1.17,
+    0.67
+   ],
+   "head_from": 0.88,
+   "foot": 0.12,
+   "grip": 0.036
+  },
+  "staff": {
+   "kind": "rod",
+   "span": [
+    -0.62,
+    1.264
+   ],
+   "head_from": 0.72,
+   "foot": 0.05,
+   "grip": 0.04
+  },
+  "spear": {
+   "kind": "spear",
+   "span": [
+    -0.92,
+    1.339
+   ],
+   "head_from": 0.76,
+   "foot": 0.06,
+   "grip": 0.034,
+   "socket": 30
+  },
+  "longbow": {
+   "made": "bow",
+   "kind": "rod",
+   "span": [
+    -0.9,
+    0.9
+   ],
+   "head_from": 2,
+   "grip": 0.036,
+   "scale": 1.2,
+   "thick": 34
+  },
+  "recurve": {
+   "made": "bow",
+   "kind": "rod",
+   "span": [
+    -0.6,
+    0.6
+   ],
+   "head_from": 2,
+   "grip": 0.036,
+   "scale": 1.2,
+   "thick": 34
+  },
+  "tonfa": {
+   "made": "tonfa",
+   "kind": "rod",
+   "span": [
+    -0.375,
+    0.12
+   ],
+   "thick": 60,
+   "rise": 1.9
+  },
+  "shuriken": {
+   "kind": "plate",
+   "span": [
+    -0.04,
+    0.04
+   ],
+   "thick": 5,
+   "bevel_slope": 0.3,
+   "triangles": 500
+  },
+  "crossbow": {
+   "made": "crossbow",
+   "stock": {
+    "kind": "rod",
+    "span": [
+     -0.38,
+     0.54
+    ],
+    "thick": 52,
+    "triangles": 2600,
+    "marks": []
+   },
+   "prod": {
+    "kind": "rod",
+    "span": [
+     -0.36,
+     0.36
+    ],
+    "thick": 34,
+    "triangles": 700,
+    "marks": []
+   },
+   "prod_at": 0.47,
+   "nut": 0.01
+  },
+  "light_crossbow": {
+   "made": "crossbow",
+   "stock": {
+    "kind": "rod",
+    "span": [
+     -0.1,
+     0.39
+    ],
+    "thick": 40,
+    "triangles": 2600,
+    "marks": []
+   },
+   "prod": {
+    "kind": "rod",
+    "span": [
+     -0.26,
+     0.26
+    ],
+    "thick": 26,
+    "triangles": 700,
+    "marks": []
+   },
+   "prod_at": 0.33,
+   "nut": 0.0
+  },
+  "buckler": {
+   "made": "shield",
+   "span": [
+    -0.181,
+    0.181
+   ],
+   "top": 0.05,
+   "bow": 0.012,
+   "round": 1,
+   "boss": [
+    0,
+    0.5,
+    0.46,
+    0.05
+   ],
+   "hollow": 0.85,
+   "back": 0.52,
+   "rim": 0.022
+  },
+  "kite_shield": {
+   "made": "shield",
+   "span": [
+    -0.625,
+    0.39
+   ],
+   "top": 0.066,
+   "bow": 0.085,
+   "boss": [
+    0,
+    0.29,
+    0.3,
+    0.035
+   ],
+   "hollow": 0,
+   "back": 0.72,
+   "rim": 0.024,
+   "strap": 0.17
+  },
+  "tower_shield": {
+   "made": "shield",
+   "span": [
+    -0.763,
+    0.563
+   ],
+   "top": 0.074,
+   "bow": 0.11,
+   "boss": [
+    0,
+    0.5,
+    0.42,
+    0.05
+   ],
+   "hollow": 0,
+   "back": 0.86,
+   "rim": 0.03,
+   "strap": 0.2
+  },
+  "fist_wrap": {
+   "made": "wrap",
+   "span": [
+    -0.049,
+    0.035
+   ],
+   "wide": [
+    0.031,
+    0.045
+   ]
+  }
+ },
+ "items": {
+  "buckler_t1": {
+   "boss": [
+    0,
+    0.5,
+    0.5,
+    0.05
+   ]
+  },
+  "buckler_t2": {
+   "boss": [
+    0,
+    0.5,
+    0.37,
+    0.05
+   ]
+  },
+  "buckler_t3": {
+   "boss": [
+    0,
+    0.5,
+    0.36,
+    0.05
+   ]
+  },
+  "buckler_t4": {
+   "boss": [
+    0,
+    0.5,
+    0.38,
+    0.05
+   ]
+  },
+  "buckler_t5": {
+   "boss": [
+    0,
+    0.5,
+    0.45,
+    0.05
+   ]
+  },
+  "buckler_t6": {
+   "boss": [
+    0,
+    0.5,
+    0.44,
+    0.05
+   ]
+  },
+  "kite_shield_t1": {
+   "boss": [
+    0,
+    0.285,
+    0.27,
+    0.032
+   ]
+  },
+  "kite_shield_t2": {
+   "boss": [
+    0,
+    0.285,
+    0.31,
+    0.032
+   ]
+  },
+  "kite_shield_t3": {
+   "boss": [
+    0,
+    0.285,
+    0.3,
+    0.032
+   ]
+  },
+  "kite_shield_t4": {
+   "boss": [
+    0,
+    0.36,
+    0.24,
+    0.032
+   ]
+  },
+  "kite_shield_t5": {
+   "boss": [
+    0,
+    0.335,
+    0.3,
+    0.032
+   ]
+  },
+  "kite_shield_t6": {
+   "boss": [
+    0,
+    0.32,
+    0.29,
+    0.032
+   ]
+  },
+  "tower_shield_t1": {
+   "boss": [
+    0,
+    0.5,
+    0.44,
+    0.045
+   ]
+  },
+  "tower_shield_t2": {
+   "boss": [
+    0,
+    0.5,
+    0.4,
+    0.045
+   ]
+  },
+  "tower_shield_t3": {
+   "boss": [
+    0,
+    0.5,
+    0.38,
+    0.045
+   ]
+  },
+  "tower_shield_t4": {
+   "boss": [
+    0,
+    0.5,
+    0.36,
+    0.045
+   ]
+  },
+  "tower_shield_t5": {
+   "boss": [
+    0,
+    0.5,
+    0.4,
+    0.045
+   ]
+  },
+  "tower_shield_t6": {
+   "boss": [
+    0,
+    0.5,
+    0.38,
+    0.045
+   ]
+  }
+ },
+ "marks": {
+  "longsword": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.031
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.855,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.088,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "club": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.036
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.59,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.3,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "scimitar": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.029
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.724,
+     -0.11
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.06,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "quarterstaff": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.036
+    }
+   },
+   {
+    "name": "grip2",
+    "translation": [
+     0.0,
+     -0.5,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.036
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.67,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     -0.25,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "scepter": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.03
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.482,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.35,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "dirk": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.027
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.288,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.054,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "longbow": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.03
+    }
+   },
+   {
+    "name": "nock",
+    "translation": [
+     0.0,
+     0.0,
+     -0.15
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.888,
+     -0.15
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "tip2",
+    "translation": [
+     0.0,
+     -0.888,
+     -0.15
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "throwing_axe": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.026
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.24,
+     0.08
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.21,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "maul": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.038
+    }
+   },
+   {
+    "name": "grip2",
+    "translation": [
+     0.0,
+     -0.34,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.038
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.56,
+     0.09
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.2,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "light_crossbow": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.028
+    }
+   },
+   {
+    "name": "nock",
+    "translation": [
+     0.0,
+     0.07,
+     -0.04
+    ],
+    "rotation": [
+     0.0,
+     0.7071068,
+     0.7071068,
+     0.0
+    ]
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.06,
+     0.32
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.06,
+     0.1
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "tonfa": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.03
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.082,
+     -0.37
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.082,
+     -0.12
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "hand_axe": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.0292
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.41,
+     0.118
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.37,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "fist_wrap": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.012
+    }
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "mace": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.0316
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.575,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.42,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "recurve": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.032
+    }
+   },
+   {
+    "name": "nock",
+    "translation": [
+     0.0,
+     0.0,
+     -0.06
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.588,
+     -0.06
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "tip2",
+    "translation": [
+     0.0,
+     -0.588,
+     -0.06
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "throwing_knife": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.02
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.18,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.04,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.034
+    }
+   },
+   {
+    "name": "grip2",
+    "translation": [
+     0.0,
+     -0.5,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.034
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     1.34,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.1,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "warhammer": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.0302
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.46,
+     0.05
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.41,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "short_sword": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.031
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.525,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.062,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "kite_shield": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.03
+    }
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.0,
+     0.045
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "strap",
+    "translation": [
+     0.2,
+     0.0,
+     0.037
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "staff": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.04
+    }
+   },
+   {
+    "name": "grip2",
+    "translation": [
+     0.0,
+     -0.35,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.0335
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     1.14,
+     0.064
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.3,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "rapier": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.028
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.946,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.064,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "halberd": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.032
+    }
+   },
+   {
+    "name": "grip2",
+    "translation": [
+     0.0,
+     -0.55,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.032
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     1.6,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.1,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "greataxe": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.032
+    }
+   },
+   {
+    "name": "grip2",
+    "translation": [
+     0.0,
+     -0.42,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.032
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.59,
+     0.202
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.2,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "shuriken": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     -0.04,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.005
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.039,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "hand_torch": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.034
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.415,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.1,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "greatsword": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.033
+    }
+   },
+   {
+    "name": "grip2",
+    "translation": [
+     0.0,
+     -0.13,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.033
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     1.11,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.074,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "crossbow": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.05
+    ],
+    "rotation": [
+     0.0,
+     0.7071068,
+     0.7071068,
+     0.0
+    ],
+    "extras": {
+     "thickness": 0.036
+    }
+   },
+   {
+    "name": "grip2",
+    "translation": [
+     0.0,
+     0.012,
+     0.22
+    ],
+    "rotation": [
+     0.0,
+     0.7071068,
+     0.7071068,
+     0.0
+    ],
+    "extras": {
+     "thickness": 0.0405
+    }
+   },
+   {
+    "name": "nock",
+    "translation": [
+     0.0,
+     0.04,
+     -0.0
+    ],
+    "rotation": [
+     0.0,
+     0.7071068,
+     0.7071068,
+     0.0
+    ]
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.03,
+     0.47
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.03,
+     0.1
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "tower_shield": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.03
+    }
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.0,
+     0.05
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "strap",
+    "translation": [
+     0.2,
+     0.0,
+     0.042
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "scythe": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     0.06
+    ],
+    "rotation": [
+     0.0,
+     0.7071068,
+     0.7071068,
+     0.0
+    ],
+    "extras": {
+     "thickness": 0.0296
+    }
+   },
+   {
+    "name": "grip2",
+    "translation": [
+     0.0,
+     -0.55,
+     -0.005
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.036
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.66,
+     0.74
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.1,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "buckler": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.03
+    }
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.0,
+     0.03
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ],
+  "wand": [
+   {
+    "name": "grip",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "extras": {
+     "thickness": 0.021
+    }
+   },
+   {
+    "name": "tip",
+    "translation": [
+     0.0,
+     0.252,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "sheath",
+    "translation": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "rotation": [
+     -0.0,
+     0.0,
+     -0.0,
+     1.0
+    ]
+   }
+  ]
+ }
+}

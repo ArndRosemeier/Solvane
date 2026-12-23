@@ -295,7 +295,7 @@ mod tests {
         );
         assert_eq!(
             looks.held_model("sword_1h", 5).unwrap(),
-            "assets/items/weapon_short_sword_t3.glb"
+            "assets/items/weapon_short_sword_t5.glb"
         );
         assert_eq!(
             looks.held_model("lute", 3).unwrap(),

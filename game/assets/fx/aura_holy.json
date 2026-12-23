@@ -1,12 +1,8 @@
 {
   "name": "aura holy",
   "layers": [
-    {"phase": "status", "at": "target", "fade_in": 0.44, "fade_out": 0.36, "kind": "body", "look": "holy",
-     "color": "#f9d99d", "amount": [0.46, 0.46], "glow": 1.35},
-    {"phase": "status", "at": "target_feet", "offset": [0, 0.12, 0], "kind": "particles", "burst": 2, "rate": 3.5,
-     "silhouette": "feather", "additive": true, "color": "#ffd174", "end_color": "#fff1c6", "alpha": [0.86, 0.24],
-     "ring": true, "spread": [0.42, 0.045, 0.42], "velocity": [0, 1.14, 0], "jitter": [0.065, 0.22, 0.065],
-     "turbulence": 0.22, "size": 0.116, "lifetime": 1.23, "glow": 1.83, "size_over_life": "fade_in_out",
-     "spin": 0.27}
+    {"phase": "status", "at": "target", "fade_in": 0.44, "fade_out": 0.36, "kind": "body", "look": "holy", "color": "#f9d99d", "amount": [0.46, 0.46], "glow": 1.35},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.12, 0], "kind": "particles", "burst": 2, "rate": 3.5, "silhouette": "feather", "additive": true, "color": "#ffd174", "end_color": "#fff1c6", "alpha": [0.86, 0.24], "ring": true, "spread": [0.42, 0.045, 0.42], "velocity": [0, 1.14, 0], "jitter": [0.065, 0.22, 0.065], "turbulence": 0.22, "size": 0.116, "lifetime": 1.23, "glow": 1.83, "size_over_life": "fade_in_out", "spin": 0.27},
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.04, 0], "duration": 1.1, "fade_in": 0.3, "fade_out": 0.5, "kind": "sigil", "shape": "seal", "art": "bloom", "radius": [0.4, 1.0], "color": "#ffe6a6", "glow": [2.4, 0.5], "spin": 0.04, "drape": 0.45}
   ]
 }

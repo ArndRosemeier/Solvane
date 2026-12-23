@@ -10,6 +10,8 @@ by side on worn paving. Judge garments here, from near and far, before they go i
 | --- | --- |
 | `WARDROBE_KITS=<weight>:<tier>,...` | `base`, `cloth`, `leather`, `chain`, `plate`; default one of each |
 | `WARDROBE_BASES=<people>-<f\|m>,...` | default `human-m`; every base wears every kit |
+| `WARDROBE_HOLD=<main>[+<off>],...` | held items by base and metal, one entry per figure: `longsword_1h:3+kite_shield:3` |
+| `WARDROBE_STYLE=<style>` | how the hands hold them (the fighting style of `data/`) |
 | `WARDROBE_CLIP=<clip>` | `idle` (default), `walk`, `jog`, ... |
 | `WARDROBE_YAW`, `WARDROBE_NEAR`, `WARDROBE_EYE`, `WARDROBE_HOUR` | turn, camera distance, height looked at, time of day |
 

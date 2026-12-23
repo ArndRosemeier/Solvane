@@ -9,11 +9,16 @@
 //! `WARDROBE_NEAR=<metres>` is the camera's distance to the row's middle and
 //! `WARDROBE_EYE=<metres>` the height it looks at. `WARDROBE_HOUR` is the
 //! time of day.
+//! `WARDROBE_HOLD=<main>[+<off>],...` (`longsword_1h:3+shield_kite:3`; item base
+//! and metal) puts weapons in their hands, in turn, as `WARDROBE_STYLE`
+//! (`one_hand_shield`, ..., data/looks/clips.json) holds them.
 use engine::env;
 use engine::prelude::*;
 
 use solvane_base::rng::Rng;
 use solvane_game::character::{self, roll_face, Base};
+use solvane_game::clips::{ClipBook, StyleHolds};
+use solvane_game::held::{hand_local, place_of, read_model};
 use solvane_game::items_look::ItemLooks;
 use solvane_game::outfit::{kit, Wardrobe};
 use solvane_rules::save::{Body, Look};
@@ -51,6 +56,41 @@ fn plain_look(base: &Base) -> Look {
     // A face of its own, so headgear is seen on heads that differ.
     roll_face(base, &mut look, false, &mut Rng::raw(7));
     look
+}
+
+/// What is in a pair of hands: the bone, where on it, and the item's meshes.
+type InHand = (&'static str, Place, Vec<Mesh>);
+
+/// `<item base>:<metal>` for the main hand, and after a `+` for the other.
+fn hold(text: &str, model: &AnimatedModel, holds: &StyleHolds) -> EngineResult<Vec<InHand>> {
+    let root = PathBuf::from(GAME);
+    let looks = ItemLooks::load(root.join("../data/looks/items.json")).map_err(bad)?;
+    let mut out = vec![];
+    let hands = [("r", "hand_r", holds.main), ("l", "hand_l", holds.off)];
+    for (item, (side, bone, hold)) in text.split('+').zip(hands) {
+        let (base, tier) = item.split_once(':').unwrap_or((item, "1"));
+        let file = looks
+            .held_model(base, tier.parse().map_err(bad)?)
+            .ok_or_else(|| bad(format!("no held item {base}")))?;
+        let held = read_model(&root, &file).map_err(bad)?;
+        let grip = held.marks.get("grip").ok_or_else(|| bad("no grip mark"))?;
+        let mut hold = hold.unwrap_or_default();
+        hold.strap &= held.marks.contains_key("strap");
+        let local = hand_local(model, side, grip, &hold, held.marks.get("strap"))
+            .ok_or_else(|| bad(format!("no fingers on {bone}")))?;
+        out.push((bone, place_of(local), held.parts));
+    }
+    Ok(out)
+}
+
+/// The holds of `WARDROBE_STYLE`.
+fn style_holds() -> EngineResult<StyleHolds> {
+    let style = env::text("WARDROBE_STYLE").unwrap_or_else(|| "one_hand_shield".into());
+    let book = ClipBook::load(PathBuf::from(GAME).join("../data/looks/clips.json")).map_err(bad)?;
+    book.holds
+        .get(&style)
+        .copied()
+        .ok_or_else(|| bad(format!("no style {style}")))
 }
 
 /// A flagstone yard before a rubble wall.
@@ -102,6 +142,16 @@ fn main() -> EngineResult<()> {
     let clip = env::text("WARDROBE_CLIP").unwrap_or_else(|| "idle".into());
     let cast = cast()?;
     let width = cast.len() as f32 * SPACING_M;
+    let holds = style_holds()?;
+    let items = env::text("WARDROBE_HOLD").unwrap_or_default();
+    let items: Vec<&str> = items.split(',').filter(|t| !t.is_empty()).collect();
+    let mut held = vec![];
+    for (i, (_, body)) in cast.iter().enumerate() {
+        held.push(match items.len() {
+            0 => vec![],
+            n => hold(items[i % n], body, &holds)?,
+        });
+    }
     let near = num("WARDROBE_NEAR", (width * 1.62 + 0.4).max(6.4));
     let settings = Settings::default().vsync(false);
     Engine::run_with_settings("wardrobe", settings, move |world, frame| {
@@ -117,6 +167,12 @@ fn main() -> EngineResult<()> {
                     return Err(bad(format!("{label} has no clip {clip}")));
                 }
                 world.play_animation(who, &clip)?;
+                for (bone, local, parts) in &held[i] {
+                    for part in parts {
+                        let e = world.spawn(part.clone());
+                        world.attach_to_bone(e, who, bone, *local)?;
+                    }
+                }
             }
             world.report("dressed", cast.len());
         }
