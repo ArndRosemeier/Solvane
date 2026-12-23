@@ -211,6 +211,7 @@ fn realize(
     floor: f32,
     roof_limit: f32,
     rng: &mut Rng,
+    form: &super::RoomForm,
 ) -> Result<Vec<PieceDef>, String> {
     let count = cells.len();
     let kinds_w: Vec<(RoomKind, f32)> = r.room_kinds.iter().map(|(k, w)| (*k, *w)).collect();
@@ -224,7 +225,7 @@ fn realize(
             layout::pick(rng, &kinds_w)
         };
     }
-    let (shapes, sink) = room_shapes(&kind, order, rng);
+    let (shapes, sink) = room_shapes(&kind, order, rng, form);
     let reach: Vec<f32> = shapes.iter().map(|s| s.reach_m()).collect();
     let link_kind: Vec<PassageKind> = edges
         .iter()
@@ -348,7 +349,12 @@ fn realize(
 
 /// Each cell's room shape for its kind, and how far its floor sinks below
 /// the entrance's. A room may sink to stand taller; none rises.
-fn room_shapes(kind: &[RoomKind], order: &[usize], rng: &mut Rng) -> (Vec<RoomShape>, Vec<f32>) {
+fn room_shapes(
+    kind: &[RoomKind],
+    order: &[usize],
+    rng: &mut Rng,
+    form: &super::RoomForm,
+) -> (Vec<RoomShape>, Vec<f32>) {
     let count = kind.len();
     let mut sink = vec![0.0f32; count];
     let shapes: Vec<RoomShape> = (0..count)
@@ -365,7 +371,7 @@ fn room_shapes(kind: &[RoomKind], order: &[usize], rng: &mut Rng) -> (Vec<RoomSh
                 shape = RoomKind::Chamber.shape(rng, yaw, ROOF_OVER_FLOOR_M);
                 sink[cell] = 0.0;
             }
-            shape
+            shape.built_as(form)
         })
         .collect();
     (shapes, sink)
@@ -422,20 +428,15 @@ fn emit(
     let mut pieces = vec![];
     for (i, &cell) in order.iter().enumerate() {
         let shape = &shapes[cell];
-        pieces.push(PieceDef {
-            id: format!("room_{i}"),
-            kind: PieceKind::Chamber {
+        pieces.push(PieceDef::new(format!("room_{i}"), PieceKind::Chamber {
                 at: mid[cell],
                 size: shape.size,
                 yaw_deg: shape.yaw_deg,
                 pillars: Some(shape.pillars.clone()),
                 lobes: shape.lobes.clone(),
-            },
-        });
+            }));
     }
-    pieces.push(PieceDef {
-        id: "mouth".into(),
-        kind: PieceKind::Tunnel {
+    pieces.push(PieceDef::new("mouth", PieceKind::Tunnel {
             points: vec![
                 world(0., 0., 3.),
                 world(0., 0., foot - MOUTH_RUN_M),
@@ -447,8 +448,7 @@ fn emit(
             daylight: true,
             widths: vec![],
             heights: vec![],
-        },
-    });
+        }));
     for (i, (_, _, route)) in routes.into_iter().enumerate() {
         pieces.push(tunnel_piece(format!("link_{i}"), route));
     }
@@ -460,17 +460,14 @@ fn emit(
 
 /// A routed passage as a carved tunnel.
 fn tunnel_piece(id: String, route: layout::Route) -> PieceDef {
-    PieceDef {
-        id,
-        kind: PieceKind::Tunnel {
+    PieceDef::new(id, PieceKind::Tunnel {
             width_m: route.width_m(),
             height_m: route.height_m(),
             points: route.points,
             widths: route.widths,
             heights: route.heights,
             daylight: false,
-        },
-    }
+        })
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -482,6 +479,9 @@ struct SiteSpec {
     /// The named wall and floor finish, or the land's own rock.
     #[serde(default)]
     lining: Option<String>,
+    /// How its rooms and passages are built.
+    #[serde(default)]
+    build: super::Build,
     route: Route,
     level: u32,
     seed: u64,
@@ -664,7 +664,7 @@ impl SiteSpec {
         for attempt in 0..LAYOUT_ATTEMPTS {
             let mut rng = Rng::new(self.seed ^ 0x1a40 ^ (attempt as u64).wrapping_mul(0x9e37));
             match realize(
-                r, &cells, &edges, &order, &bypasses, &world, floor, roof_limit, &mut rng,
+                r, &cells, &edges, &order, &bypasses, &world, floor, roof_limit, &mut rng, &self.build.room,
             ) {
                 Ok(pieces) => {
                     return self.finish(
@@ -695,6 +695,7 @@ impl SiteSpec {
         let [s, c] = axis;
         let mut w = Warren::new(WarrenFile {
             lining: self.lining.clone(),
+            build: self.build.clone(),
             terraces: None,
             raises: vec![],
             crossings: vec![],

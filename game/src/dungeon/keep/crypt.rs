@@ -80,34 +80,25 @@ impl Site {
         // Only excavate below the flight. Its solid backing must fit in the
         // cut, while the first few treads at the foot meet the tunnel floor.
         let mut pieces = vec![
-            PieceDef {
-                id: "east_flight".into(),
-                kind: PieceKind::Cut {
+            PieceDef::new("east_flight", PieceKind::Cut {
                     points: vec![at(base.z, base.y), at(12., 0.)],
                     width_m: EAST.width + 1.25,
-                },
-            },
-            PieceDef {
-                id: "descent".into(),
-                kind: PieceKind::Tunnel {
+                }),
+            PieceDef::new("descent", PieceKind::Tunnel {
                     points: vec![at(base.z, base.y), at(-39., DEPTH), at(CELL, DEPTH)],
                     width_m: 6.,
                     height_m: 4.7,
                     daylight: true,
                     widths: vec![],
                     heights: vec![],
-                },
-            },
-            PieceDef {
-                id: "vigil".into(),
-                kind: PieceKind::Chamber {
+                }),
+            PieceDef::new("vigil", PieceKind::Chamber {
                     at: at(CELL, DEPTH),
                     size: [8.2, 7.2, 11.],
                     yaw_deg: 0.,
                     pillars: Some(vec![]),
                     lobes: vec![],
-                },
-            },
+                }),
         ];
         // Broad excavations behind the masonry. Keep the low service cut
         // inside the chapel so the entrance still meets the dry rock floor.
@@ -121,9 +112,7 @@ impl Site {
                 11.5,
             ),
         ] {
-            pieces.push(PieceDef {
-                id: id.into(),
-                kind: PieceKind::Tunnel {
+            pieces.push(PieceDef::new(id, PieceKind::Tunnel {
                     points: [a, b]
                         .map(|p| (self.0 + vault::AT + Vec3::from_array(p)).to_array())
                         .to_vec(),
@@ -132,11 +121,11 @@ impl Site {
                     daylight: false,
                     widths: vec![],
                     heights: vec![],
-                },
-            });
+                }));
         }
         Warren::new(WarrenFile {
             lining: None,
+            build: Default::default(),
             terraces: None,
             raises: vec![],
             crossings: vec![],

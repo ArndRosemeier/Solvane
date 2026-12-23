@@ -7,7 +7,7 @@
 //!
 //! Everything is seeded: the same seed gives the same cave.
 
-use super::Lobe;
+use super::{Lobe, Plan, RoomForm};
 use crate::noise::Rng;
 use serde::Deserialize;
 use solvane_base::flat::{self, Frame};
@@ -58,6 +58,8 @@ pub struct RoomShape {
     /// Main dome: half width x, height, half depth z.
     pub size: [f32; 3],
     pub yaw_deg: f32,
+    /// Its outline: the same for its lobes.
+    pub plan: Plan,
     pub lobes: Vec<Lobe>,
     /// Pillars as a chamber takes them: x and z as fractions of the half
     /// sizes, and a radius in metres.
@@ -65,6 +67,51 @@ pub struct RoomShape {
 }
 
 impl RoomShape {
+    /// The same room built to `form`: about as much floor inside straight
+    /// walls, a hall as one long room, and pillars in rows. Bays that a cave
+    /// has all round stay as one alcove.
+    pub fn built_as(mut self, form: &RoomForm) -> Self {
+        if form.plan == Plan::Cave {
+            return self;
+        }
+        self.plan = form.plan;
+        let share = match form.plan {
+            Plan::Box | Plan::Apse => 0.88,
+            Plan::Octagon => 0.96,
+            Plan::Cross => 1.15,
+            Plan::Lens => 1.2,
+            Plan::Cave | Plan::Oval => 1.0,
+        };
+        if self.kind == RoomKind::Hall {
+            // seam-ok: the furthest bay of the hall's own row
+            let long = self.lobes.iter().map(|l| l.at[1].abs()).fold(0.0, f32::max);
+            self.size[2] = self.size[2].max(long);
+            self.lobes.clear();
+        }
+        self.lobes.truncate(1);
+        for s in std::iter::once(&mut self.size).chain(self.lobes.iter_mut().map(|l| &mut l.size)) {
+            s[0] *= share;
+            s[2] *= share;
+        }
+        if form.aisles.is_some() {
+            self.pillars.clear();
+        }
+        for p in &mut self.pillars {
+            p[0] = (p[0] / 0.42).round() * 0.46;
+            p[1] = (p[1] / 0.36).round() * 0.42;
+        }
+        // Where three stood at random, two may now stand in one place, or in
+        // the middle of the room.
+        let mut kept: Vec<[f32; 3]> = vec![];
+        for p in std::mem::take(&mut self.pillars) {
+            if p[0] != 0.0 && p[1] != 0.0 && !kept.iter().any(|k| k[..2] == p[..2]) {
+                kept.push(p);
+            }
+        }
+        self.pillars = kept;
+        self
+    }
+
     /// The highest roof over the floor.
     pub fn top_m(&self) -> f32 {
         self.lobes
@@ -77,8 +124,8 @@ impl RoomShape {
     pub fn reach_m(&self) -> f32 {
         self.lobes
             .iter()
-            .map(|l| l.at[0].hypot(l.at[1]) + l.size[0].max(l.size[2]))
-            .fold(self.size[0].max(self.size[2]), f32::max)
+            .map(|l| l.at[0].hypot(l.at[1]) + self.plan.reach(l.size[0], l.size[2]))
+            .fold(self.plan.reach(self.size[0], self.size[2]), f32::max)
     }
 
     /// Keep a level landing across the entire room, including side bays.
@@ -91,7 +138,7 @@ impl RoomShape {
     /// planned outline (without the rock noise).
     pub fn inside_local(&self, x: f32, z: f32) -> bool {
         let e = |cx: f32, cz: f32, s: &[f32; 3]| {
-            ((x - cx) / s[0]).powi(2) + ((z - cz) / s[2]).powi(2) < 1.0
+            self.plan.inside([x - cx, z - cz], s[0], s[2]) > 0.0
         };
         e(0.0, 0.0, &self.size) || self.lobes.iter().any(|l| e(l.at[0], l.at[1], &l.size))
     }
@@ -207,6 +254,7 @@ impl RoomKind {
             kind: self,
             size,
             yaw_deg,
+            plan: Plan::Cave,
             lobes,
             pillars,
         }
