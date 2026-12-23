@@ -22,6 +22,7 @@ mod hollow;
 mod landmarks;
 pub(crate) use landmarks::pale_stone;
 pub(crate) use fires::material as burning;
+pub(crate) use landmarks::briar::moving as beating_briar;
 pub(crate) use landmarks::conclave::moving as drowned_conclave;
 pub(crate) use landmarks::fang::material as reverse_current;
 pub mod tide;
@@ -1149,6 +1150,7 @@ pub(crate) fn add_turned_box(
     h: Vec3,
     color: Color,
 ) -> EngineResult<()> {
+    debug_assert!(axes[0].cross(axes[1]).dot(axes[2]) > 0., "a box turned inside out: {axes:?}");
     turned_box_faces(m, c, axes, h, color, 6)
 }
 

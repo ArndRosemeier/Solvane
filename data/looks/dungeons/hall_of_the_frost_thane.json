@@ -57,9 +57,9 @@
       ]
     ],
     "places": [
-      {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, -0.647], "yaw_deg": 180, "scale": 1.25, "up_m": 5.2, "pitch_deg": 10},
-      {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, 0.0], "yaw_deg": 180, "scale": 1.25, "up_m": 4.4, "pitch_deg": 10},
-      {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, 0.647], "yaw_deg": 180, "scale": 1.25, "up_m": 5.2, "pitch_deg": 10},
+      {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, -0.647], "yaw_deg": 180, "scale": 1.25, "up_m": 7.5, "pitch_deg": 10},
+      {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, 0.0], "yaw_deg": 180, "scale": 1.25, "up_m": 7.0, "pitch_deg": 10},
+      {"prop": "hung_skull", "in": "mead_hall", "at": [0.0, 0.647], "yaw_deg": 180, "scale": 1.25, "up_m": 7.5, "pitch_deg": 10},
       {"prop": "hung_skull", "in": "gate_of_skulls", "at": [-0.347, 0.867], "yaw_deg": 186, "scale": 0.62, "up_m": 1.86},
       {"prop": "hung_skull", "in": "gate_of_skulls", "at": [0.08, 0.867], "yaw_deg": 176, "scale": 0.7, "up_m": 1.86},
       {"prop": "hung_skull", "in": "gate_of_skulls", "at": [0.507, 0.867], "yaw_deg": 171, "scale": 0.58, "up_m": 1.86},

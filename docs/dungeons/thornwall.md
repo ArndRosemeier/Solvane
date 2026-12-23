@@ -31,14 +31,22 @@ A walled garden estate gone to ruin on the terrace between the King's Causeway a
   - The manor is haunted on every floor: ivory skeletons in the great hall and under the fallen roof, a tome-bound spectre by the gallery's shelves, a weeping banshee in the chambers. A camp in a building gives `y`, the height of its floor over the gate (hall 2.0, gallery 6.2, chambers 10.4); `every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor` checks them.
 - **Wonders** are `thornwall_singing_fountain` and `thornwall_orangery_at_dusk` in `data/wonders.json`, under `built_sites`. Both are placed through `wonders::BuiltFrame`.
 
-## Still to build
+## Under the house
 
-- The interior of the roofless servants' range.
-- The cellars and the prison under the coach house, with the kitchen grate that leads down.
-- The fountain shortcut back to the lower terrace.
-- The crypt below the chapel with Lady Maribel.
-- The Gardener in the orangery.
-- Ghost recolours (`ag.py variant --recolour`).
+The underground is a warren of its own, `data/dungeons/thornwall_undercroft.json`, whose `place` is the estate. Its rooms are given in the estate frame (floor at 19.437 m).
+
+- **Ways in.** The grate in the kitchen garden (`[-26, 47]`) is open from the start. The dry well by the fountain (`[14, 84]`) opens from its rungs below and is the way back.
+- **The Wine Cellars** (15–17): the great tuns under the grate's one shaft of daylight, and the butler's bottle store.
+- **The Boat Cellar and the Cells** (16–18): the smugglers' quay on black water with its river gate, and two tiers of cells round a chained post. One cell has a candle and the names of those who were kept there (`thornwall/tally`).
+- **The Root Cellar** (17–19): where the briar broke through the larder wall, and the foot of the well.
+- **The Crypt Below the Chapel** (18–20): the family crypt with Maribel's own open tomb, the ossuary, the mourners' stair, and the heart of the briar under the orangery.
+- **Stone.** `thornwall_cellars` (old brick over flags) and `briar_crypt` (pale ashlar) are used nowhere else.
+- **Art** is in `game/src/dungeon/landmarks/briar/`, one file per room. `Room::arch` lays single stones along the rock as it was carved, `Room::recess` builds the cells, tomb niches and bays, `Room::briar` grows a stem with thorns and, where it lives, a thread of red light that beats after the heart (`briar.wgsl`).
+- **Camps** are in `data/encounters.json` under `maps.thornwall_undercroft`, one or two creatures each. Lady Maribel waits before the heart, the Gardener stands in the orangery (`thornwall_orangery`, in the estate's camps).
+- **Quests** come from Hester Fenn at Wayfarer's Rest: *Tam, Who Is Nine*, *Out of Season* and *Nobody Cut the Year*.
+- **The servants' range** on the upper terrace is burnt out but furnished (`game/src/dungeon/thornwall/stone/range.rs`): the hall with the table laid for the last dinner, its hearth and the house bells, and the room where the servants slept.
+- **Stairs must end on their room's own floor.** A passage that is still climbing where it meets a room leaves a ledge there. `DUNGEON=thornwall_undercroft` with the slow `walk_authored_wings` finds it.
+- Concepts and paint-overs: [calibration/thornwall/undercroft](../../calibration/thornwall/undercroft/README.md).
 
 ## How to shoot it
 

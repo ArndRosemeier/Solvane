@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
 mod blocks;
+pub(super) mod briar;
 mod clock;
 pub(super) mod conclave;
 mod dock;
@@ -30,6 +31,7 @@ pub(super) mod roost;
 mod roots;
 mod ship;
 mod spire;
+mod stand;
 mod undercroft;
 pub(super) mod thane;
 mod water_clock;
@@ -213,6 +215,8 @@ pub enum EntranceStyle {
     Roost,
     /// The drowned academy builds its own water gate.
     Drowned,
+    /// The estate's cellars are entered by its ladders.
+    Briar,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -249,6 +253,7 @@ pub(super) fn built(
             art.live = made.live;
             art.rotors = made.wheels;
         }
+        EntranceStyle::Briar => art.live = briar::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Thane => art.beds = thane::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
         // (The quarry and the undercroft are laid out in [`prepare`].)
@@ -307,6 +312,7 @@ pub(super) fn prepare(
         let form = match looks.entrance_style {
             EntranceStyle::Serpent
             | EntranceStyle::Drowned
+            | EntranceStyle::Briar
             | EntranceStyle::Quarry
             | EntranceStyle::Undercroft
             | EntranceStyle::Thane

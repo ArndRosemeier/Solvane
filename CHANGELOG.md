@@ -2,6 +2,38 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.835 (2026-12-23)
+
+- Vael Root: where a row of houses ends, the side wall wears the same carved timber, leaves and
+  window frames as the fronts. It was a plain yellow wall.
+- Kraghold and other towns of rough stone: the walled-up arches are grey dressed stone. They were
+  bright orange plaster (Engine 0.511).
+
+## 0.834 (2026-12-23)
+
+The Sky-Roost and the Hall of the Frost-Thane have a dragon and giants of their own (#917).
+
+- **An elder dragon** for Vaelryx (pale silver), Kaelithra (storm blue), Aurelion Cinder-Wing (molten gold)
+  and the green echo in the Shattered Fang, with a crown of horns, torn wings and scaled hide.
+- **King Torvald**, **Jarlkona Skadi** and **the frost giants** have models of their own; Hrungnir and the
+  obsidian giants are the dark ones. They wore recoloured hill giants before. Eight new portraits.
+- **Casts show.** These creatures draw breath or hold the weapon high for as long as a cast lasts, and let go
+  as it lands. Vaelryx beats its wings in the air while the wind carries it. Any model can do this: name the
+  clips under `casting` and `aloft` in `data/looks/creatures.json`.
+- Skadi waits in front of the high table, no longer with her head in a hanging dragon skull, and the skulls
+  hang above the giants' heads.
+- For builders: the dungeon viewer puts creatures in their rooms (`GNOLL_MOBS`), the bestiary shows casts and flight.
+## 0.833 (2026-12-23)
+
+The underground of the Thornwall Estate is open (levels 15 to 20, #481).
+
+- **Two ways lead down:** the grate in the kitchen garden, and the dry well by the fountain, which opens from its rungs below and is the way back.
+- **Ten rooms on three levels:** the wine cellar with tuns taller than a man, the butler's bottle store, the smugglers' landing on black water, a prison of two tiers round a chained post, the larder the briar broke into, the foot of the well, the family crypt, the ossuary, and the heart of the briar under the orangery.
+- **Lady Maribel Thornwall** waits before the heart, and the Gardener in the orangery above it. Four rare named servants, each with an item of their own, and 15 camps of one or two creatures, spaced for a player alone.
+- **Three quests** from Hester Fenn at Wayfarer's Rest, seven caches and four things to read. Tivik knows the story.
+- The burnt-out servants' range is furnished: a table laid for the last dinner, the bells of the house, iron beds.
+- Gnollcrag: the watch at the shaft's bottom no longer starts inside the rock. The Vault's wandering reflections start on level floor.
+
 ## 0.832 (2026-12-23)
 
 The game starts again (it stopped while loading since 0.829).
