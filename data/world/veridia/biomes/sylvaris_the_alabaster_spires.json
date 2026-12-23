@@ -44,12 +44,12 @@
     },
     "verge": {"set": "clover_meadow", "tile_m": 2.5},
     "town_earth": {
-      "set": "red_earth",
+      "set": "trodden_earth",
       "tile_m": 3.0
     },
     "town_street": {
-      "set": "road_flags",
-      "tile_m": 4.0
+      "set": "alabaster_flags",
+      "tile_m": 4.2
     },
     "bank": {
       "set": "granite_scree",

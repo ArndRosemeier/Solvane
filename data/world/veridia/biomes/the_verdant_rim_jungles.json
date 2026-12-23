@@ -32,11 +32,11 @@
     "ruts": {"set": "forest_ruts", "tile_m": 3.0},
     "verge": {"set": "jungle_floor", "tile_m": 3.0},
     "town_earth": {
-      "set": "red_earth",
+      "set": "trodden_earth",
       "tile_m": 3.0
     },
     "town_street": {
-      "set": "road_flags",
+      "set": "mossy_flags",
       "tile_m": 4.0
     },
     "bank": {"set": "mud", "tile_m": 2.5},

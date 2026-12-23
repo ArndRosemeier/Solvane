@@ -33,12 +33,12 @@
     },
     "verge": {"set": "granite_scree", "tile_m": 3.0},
     "town_earth": {
-      "set": "red_earth",
+      "set": "trodden_earth",
       "tile_m": 3.0
     },
     "town_street": {
-      "set": "road_flags",
-      "tile_m": 4.0
+      "set": "granite_setts",
+      "tile_m": 2.6
     },
     "bank": {
       "set": "granite_scree",

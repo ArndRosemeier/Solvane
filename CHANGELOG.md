@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.822 (2026-12-23)
+
+Streets, markets and washing lines of the towns (#880, engine 0.505).
+
+- Towns are paved in the stone of their land: grey granite in the mountains and fjords, dark basalt in the volcanic lands, mossy slabs in the forests and jungles, pale polygonal slabs in Sylvaris. Before, one cream paving served 18 regions, with stones cut in half.
+- The cream paving that stays, and Valenport's, is made of whole stones.
+- Awnings, sacks, bedding and temple banners are woven canvas, baskets are wicker, and carrots, cabbages, pears and other goods have shapes of their own.
+- Washing hangs in folds from pegs, shirts among it.
+- The earth along house walls is red only where the land is.
+- Snow no longer turns roses, window boxes and weeds at the houses into white blobs.
+
 ## 0.821 (2026-12-23)
 
 A new player's first minutes, played through and smoothed (#902).
