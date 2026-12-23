@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.800 (2026-12-23)
+
+- Elves grow no beards. The creator offers them none, random elves and elf townsmen never get one, and an elf saved with a beard comes back clean-shaven (save format 10). The four elf beard models are gone, and elf men lose the beard shadow some skins had (#876).
+
 ## 0.799 (2026-12-23)
 
 - The game starts again. Since 0.797 its start check looked for the townspeople's new clothes in the folder of each people, did not find them and stopped before the window opened. A fast test now runs the same check before every merge.

@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 9;
+pub const FORMAT: u32 = 10;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -608,8 +608,30 @@ pub fn migrate_character(
             look.insert("persona".into(), serde_json::json!(Persona::default()));
         }
     }
+    if f < 10 && v["people"] == "elf" {
+        // Elves grow no beards any more, and the pieces are gone.
+        if let Some(look) = v.get_mut("look").and_then(|l| l.as_object_mut()) {
+            look.insert("beard".into(), "".into());
+        }
+    }
     v["format"] = FORMAT.into();
     Ok(v)
+}
+
+#[test]
+fn format_nine_elves_lose_their_beards_and_nobody_else_does() {
+    for (people, beard) in [("elf", ""), ("human", "Beard_Noble_VanDyke")] {
+        let mut prior = migrate_character(
+            serde_json::from_str(include_str!("../tests/fixtures/character_format2.json")).unwrap(),
+            "test",
+        )
+        .unwrap();
+        prior["format"] = 9.into();
+        prior["people"] = people.into();
+        prior["look"]["beard"] = "Beard_Noble_VanDyke".into();
+        let hero = CharacterSave::from_json(&prior.to_string(), "test").unwrap();
+        assert_eq!(hero.look.beard, beard, "{people}");
+    }
 }
 
 #[test]

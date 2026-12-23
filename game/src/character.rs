@@ -647,7 +647,7 @@ fn hair_material_classification_excludes_beard_clasp_and_keeps_beard_layers() {
     }
 }
 
-/// Fast seek-only PNG header check inside a GLB's BIN chunk (parses only `bufferViews` and `images`, < 15 ms for all 46 GLBs at opt-level 0).
+/// Fast seek-only PNG header check inside a GLB's BIN chunk (parses only `bufferViews` and `images`, < 15 ms for all 42 GLBs at opt-level 0).
 /// Returns `(width, height, color_type)` from each embedded PNG's IHDR chunk (byte 25 is `color_type`).
 #[cfg(test)]
 fn glb_png_headers(path: &Path) -> Vec<(u32, u32, u8)> {
@@ -741,6 +741,7 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
             let look: BaseLook = serde_json::from_str(&text)
                 .unwrap_or_else(|e| panic!("parse {}: {e}", look_path.display()));
             for h in look.hair.iter().filter(|h| h.kind == "beard") {
+                assert_ne!(p, "elf", "elves grow no beards: {}", h.id);
                 let glb = dir.join(&h.file);
                 assert!(glb.is_file(), "missing beard GLB: {}", glb.display());
                 let headers = glb_png_headers(&glb);
@@ -791,12 +792,12 @@ fn beard_catalog_preserves_legacy_beards_and_caps_new_textures_at_512() {
     }
     assert_eq!(legacy_checked_glbs, 15, "all 15 overhauled legacy beard GLBs must exist");
     assert_eq!(new_seen.len(), 10, "all 10 new beard styles must be registered");
-    assert_eq!(checked_glbs, 46, "all 46 per-people new beard GLBs must exist");
+    assert_eq!(checked_glbs, 42, "all 42 per-people new beard GLBs must exist");
 }
 
 #[test]
-#[ignore = "slow: dresses all 46 new beard GLBs through real Engine loader"]
-fn all_46_new_beards_dress_cleanly_through_engine() {
+#[ignore = "slow: dresses all 42 new beard GLBs through real Engine loader"]
+fn all_42_new_beards_dress_cleanly_through_engine() {
     let root = solvane_base::repo::game();
     let mut dressed = 0usize;
 
@@ -934,7 +935,7 @@ fn all_46_new_beards_dress_cleanly_through_engine() {
             }
         }
     }
-    assert_eq!(dressed, 46, "expected to dress all 46 new beard GLBs");
+    assert_eq!(dressed, 42, "expected to dress all 42 new beard GLBs");
 }
 
 #[test]
