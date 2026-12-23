@@ -158,20 +158,42 @@ pub enum EntranceStyle {
 /// A burning bowl in the world: the middle of its coals and half across them.
 pub(super) type Bed = (Vec3, f32);
 
-/// The rooms of the Frozen Crown's two dungeons, laid out whole by their own
-/// modules: what they stand on goes into `batches`, their fires come back.
+/// What a dungeon's own module built beyond what stands still.
+#[derive(Default)]
+pub(super) struct Art {
+    pub rotors: Vec<super::tide::Wheel>,
+    pub live: Vec<Live>,
+    /// Its fires.
+    pub beds: Vec<Bed>,
+}
+
+/// The rooms of the dungeons that lay out their stone whole, in modules of
+/// their own: what stands still goes into `batches`.
 pub(super) fn built(
     style: EntranceStyle,
     w: &Warren,
+    land: &dyn Fn(f32, f32) -> f32,
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
-) -> EngineResult<Vec<Bed>> {
+) -> EngineResult<Art> {
+    let mut art = Art::default();
     match style {
-        EntranceStyle::Thane => thane::prepare(w, batches, lamps, solids),
-        EntranceStyle::Roost => roost::prepare(w, batches, lamps, solids),
-        _ => Ok(vec![]),
+        EntranceStyle::Serpent => {
+            let (flow, beds) = fang::prepare(w, batches, lamps, solids)?;
+            art.live.push(flow);
+            art.beds = beds;
+        }
+        EntranceStyle::Drowned => {
+            let made = conclave::prepare(w, land, batches, lamps, solids)?;
+            art.live = made.live;
+            art.rotors = made.wheels;
+        }
+        EntranceStyle::Thane => art.beds = thane::prepare(w, batches, lamps, solids)?,
+        EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
+        EntranceStyle::Processional | EntranceStyle::Root | EntranceStyle::Sluice => {}
     }
+    Ok(art)
 }
 
 pub(super) fn prepare(

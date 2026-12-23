@@ -868,23 +868,9 @@ impl DressingBatch {
         if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
         }
-        let (mut live, mut rotors) = (vec![], vec![]);
-        match looks.entrance_style {
-            landmarks::EntranceStyle::Serpent => {
-                let (flow, beds) = landmarks::fang::prepare(warren, &mut glows, &mut lamps, &mut solids)?;
-                light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
-                live.push(flow);
-            }
-            landmarks::EntranceStyle::Drowned => {
-                let art = landmarks::conclave::prepare(warren, land, &mut glows, &mut lamps, &mut solids)?;
-                live.extend(art.live);
-                rotors.extend(art.wheels);
-            }
-            style => {
-                let beds = landmarks::built(style, warren, &mut glows, &mut lamps, &mut solids)?;
-                light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
-            }
-        }
+        let landmarks::Art { mut rotors, live, beds } =
+            landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
+        light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
         if let Some(mill) = &looks.tide_mill {
             rotors.extend(mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?);
         }
