@@ -2,7 +2,7 @@
 //! dressing, navigation and floor queries. No second runtime geometry.
 use super::{
     layout::{RoomKind, RoomShape},
-    Lobe, PieceDef, PieceKind, MAX_FLOOR_GRADE, MIN_HEADROOM_M,
+    Lobe, PieceDef, PieceKind, RockForm, RoomForm, WayForm, MAX_FLOOR_GRADE, MIN_HEADROOM_M,
 };
 use serde::{
     de::{
@@ -86,6 +86,9 @@ pub(super) fn pieces<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<PieceDef>, D
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Plan {
+    /// The form of every room that names none. (The place's own `build` comes
+    /// after this: a ramp is measured from the walls here.)
+    form: Option<RoomForm>,
     rooms: Vec<Room>,
     links: Vec<Link>,
     #[serde(default)]
@@ -104,6 +107,10 @@ struct Room {
     spurs: Vec<Spur>,
     #[serde(default)]
     pillars: Vec<[f32; 3]>,
+    // Where it differs from the others: see `PieceDef`.
+    form: Option<RoomForm>,
+    rock: Option<RockForm>,
+    lining: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -116,6 +123,9 @@ struct Link {
     // [width, height] in the open passage and at its two thresholds.
     bore: [f32; 2],
     threshold: Option<[f32; 2]>,
+    way: Option<WayForm>,
+    rock: Option<RockForm>,
+    lining: Option<String>,
 }
 
 /// A steer point can also prescribe a pinch or a vaulted stretch.
@@ -136,13 +146,19 @@ impl Bend {
     }
 }
 
+/// What a piece says of itself beside its shape.
+type Own = (Option<RoomForm>, Option<RockForm>, Option<String>);
+
 type Rooms = BTreeMap<String, ([f32; 3], RoomShape)>;
 
 impl Plan {
     fn compile(self) -> Result<Vec<PieceDef>, String> {
         let mut rooms = Rooms::new();
+        let mut own: BTreeMap<String, Own> = BTreeMap::new();
         let mut out = self.fixed;
         for r in self.rooms {
+            let form = r.form.or_else(|| self.form.clone());
+            let plan = form.as_ref().map_or(super::Plan::Cave, |f| f.plan);
             if r.size[1] < MIN_HEADROOM_M || r.size[0].min(r.size[2]) < 2. {
                 return Err(format!("{}: chamber too small", r.id));
             }
@@ -157,10 +173,12 @@ impl Plan {
                 kind: RoomKind::Chamber,
                 size: r.size,
                 yaw_deg: r.yaw_deg,
+                plan,
                 lobes,
                 pillars: r.pillars,
             };
             let id = r.id;
+            own.insert(id.clone(), (form, r.rock, r.lining));
             if rooms.insert(id.clone(), (r.at, shape)).is_some() {
                 return Err(format!("duplicate room {id}"));
             }
@@ -168,18 +186,27 @@ impl Plan {
         for link in self.links {
             let id = format!("{}_to_{}", link.from, link.to);
             let kind = link.cut(&rooms).map_err(|why| format!("{id}: {why}"))?;
-            out.push(PieceDef { id, kind });
+            out.push(PieceDef {
+                way: link.way,
+                rock: link.rock,
+                lining: link.lining,
+                ..PieceDef::new(id, kind)
+            });
         }
         for (id, (at, s)) in rooms {
+            let (form, rock, lining) = own.remove(&id).unwrap_or_default();
+            let kind = PieceKind::Chamber {
+                at,
+                size: s.size,
+                yaw_deg: s.yaw_deg,
+                lobes: s.lobes,
+                pillars: Some(s.pillars),
+            };
             out.push(PieceDef {
-                id,
-                kind: PieceKind::Chamber {
-                    at,
-                    size: s.size,
-                    yaw_deg: s.yaw_deg,
-                    lobes: s.lobes,
-                    pillars: Some(s.pillars),
-                },
+                form,
+                rock,
+                lining,
+                ..PieceDef::new(id, kind)
             });
         }
         let mut ids = std::collections::BTreeSet::new();

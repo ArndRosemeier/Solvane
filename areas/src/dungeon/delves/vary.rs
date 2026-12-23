@@ -7,7 +7,7 @@
 use super::{DelveFixture, DelvePassage, DelveRoom};
 use crate::dungeon::cyclic::{Beat, LinkKind, RoomSize};
 use crate::dungeon::layout::{self, PassageKind, RoomShape, Route};
-use crate::dungeon::{excavation::Spur, Lobe};
+use crate::dungeon::{excavation::Spur, Lobe, Plan};
 use crate::noise::Rng;
 use solvane_base::flat::{self, Frame};
 use std::f32::consts::TAU;
@@ -39,6 +39,7 @@ pub(super) fn vary(
     extra_ways: &[(usize, [f32; 3])],
     roof_limit: f32,
     seed: u64,
+    plan: Plan,
 ) -> Variety {
     let mut rng = Rng::new(seed ^ 0x7a21_d3e5);
     // Everything a lobe must keep clear of: other rooms, all passage lines
@@ -48,9 +49,25 @@ pub(super) fn vary(
         .map(|p| (p.a, p.b, sample(&p.points, 2.0), p.width_m))
         .collect();
     let ways = ways_out(rooms, passages, extra_ways);
-    let lobes = grow_lobes(rooms, &lines, fixtures, keep, &ways, roof_limit, &mut rng);
+    // Rooms built to a plan have no bays bulging out of their walls.
+    let lobes = match plan {
+        Plan::Cave => grow_lobes(rooms, &lines, fixtures, keep, &ways, roof_limit, &mut rng),
+        _ => vec![vec![]; rooms.len()],
+    };
+    let shapes: Vec<RoomShape> = rooms
+        .iter()
+        .zip(&lobes)
+        .map(|(r, l)| RoomShape {
+            kind: layout::RoomKind::Chamber,
+            size: r.half,
+            yaw_deg: r.yaw_deg,
+            lobes: l.clone(),
+            pillars: vec![],
+            plan,
+        })
+        .collect();
     let routes = vary_passages(
-        rooms, passages, fixtures, keep, &lobes, lines, roof_limit, &mut rng,
+        rooms, passages, fixtures, keep, &shapes, lines, roof_limit, &mut rng,
     );
     Variety { lobes, routes }
 }
@@ -186,23 +203,12 @@ fn vary_passages(
     passages: &[DelvePassage],
     fixtures: &[DelveFixture],
     keep: &[usize],
-    lobes: &[Vec<Lobe>],
+    shapes: &[RoomShape],
     mut lines: Vec<Line>,
     roof_limit: f32,
     rng: &mut Rng,
 ) -> Vec<Option<Route>> {
     // Open passages with no fixture, on one floor, become kinds of their own.
-    let shapes: Vec<RoomShape> = rooms
-        .iter()
-        .zip(lobes)
-        .map(|(r, l)| RoomShape {
-            kind: layout::RoomKind::Chamber,
-            size: r.half,
-            yaw_deg: r.yaw_deg,
-            lobes: l.clone(),
-            pillars: vec![],
-        })
-        .collect();
     let mut routes: Vec<Option<Route>> = vec![None; passages.len()];
     for (k, p) in passages.iter().enumerate() {
         let (a, b) = (&rooms[p.a], &rooms[p.b]);
@@ -338,7 +344,8 @@ fn lobe(room: &DelveRoom, at: [f32; 2], r: f32, h: f32, rng: &mut Rng) -> Lobe {
 /// Whether the map point `q` is at least `margin` outside room `room`'s core
 /// and every one of its lobes.
 fn clear_of(room: &DelveRoom, shape: &RoomShape, q: &[f32; 3], margin: f32) -> bool {
-    let core = flat::dist(q, room.center) > room.half[0].max(room.half[2]) + margin;
+    let reach = shape.plan.reach(room.half[0], room.half[2]);
+    let core = flat::dist(q, room.center) > reach + margin;
     core && shape.lobes.iter().all(|l| {
         let c = map_of(room, l);
         flat::dist(q, c) > l.size[0].max(l.size[2]) + margin
