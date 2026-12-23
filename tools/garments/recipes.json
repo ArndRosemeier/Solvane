@@ -98,7 +98,12 @@
    "keep": [],
    "sleeves": true,
    "swing": true,
-   "cloth": true
+   "cloth": true,
+   "skirt": {
+    "from": 1.068,
+    "to": 0.062,
+    "flare": 0.12
+   }
   },
   "helm": {
    "region": "head",
@@ -121,7 +126,8 @@
     "#3b3632"
    ],
    "strength": 0.6,
-   "texture": 512
+   "texture": 512,
+   "over_ears": true
   },
   "hood": {
    "region": "head",
@@ -144,7 +150,8 @@
    ],
    "keep": [],
    "cloth": true,
-   "texture": 512
+   "texture": 512,
+   "over_ears": true
   },
   "coif": {
    "region": "head",
@@ -167,7 +174,8 @@
     "#2d2721"
    ],
    "strength": 0.5,
-   "texture": 512
+   "texture": 512,
+   "over_ears": true
   },
   "cap": {
    "region": "head",
@@ -542,18 +550,51 @@
   },
   "mantle": {
    "triangles": 4000,
-   "layer": 4.4,
-   "clear": 0.03,
+   "layer": 6.2,
+   "clear": 0.012,
    "texture": 512,
    "cloth": true,
    "drawn": {
-    "form": "med-mantle",
-    "span": [
-     1.311,
-     1.534
+    "drape": {
+     "tailored/robe": 2.0,
+     "tailored/hood": 1.56
+    },
+    "wall": 0.012,
+    "neck": 0.125,
+    "hem": [
+     1.295,
+     1.335
     ],
+    "opening": 48,
+    "clasp": 1.425,
+    "folds": 0.004,
     "rough": 0.9,
-    "wall": 0.026
+    "relief": 6.0,
+    "plain": [
+     0.795,
+     0.2531,
+     0.9,
+     0.3937
+    ],
+    "border": [
+     0.75,
+     0.4308,
+     0.845,
+     0.4949
+    ],
+    "button": [
+     0.1565,
+     0.3915,
+     0.1785,
+     0.4432
+    ],
+    "pixels": 900,
+    "band": [
+     0.05,
+     0.026
+    ],
+    "front_r": 0.15,
+    "clasp_r": 0.02
    },
    "dye": [
     "#3f4a56",
@@ -598,6 +639,77 @@
    "keep": [
     "#4a3a2a"
    ]
+  },
+  "jerkin": {
+   "triangles": 7000,
+   "layer": 3.1,
+   "clear": 0.01,
+   "swing": true,
+   "strength": 0.4,
+   "texture": 1024,
+   "drawn": {
+    "form": "tailored/tunic",
+    "finer": 2,
+    "sleeveless": 0.004,
+    "longer": [
+     0.98,
+     0.68
+    ],
+    "wall": 0.012,
+    "span": [
+     0.68,
+     1.53
+    ],
+    "rough": 0.62,
+    "mean": "#6b4530",
+    "neck": 1.4,
+    "dark": 38
+   },
+   "dye": [
+    "#6e3324",
+    "#7d4030",
+    "#552519"
+   ],
+   "trim": [],
+   "keep": [
+    "#2a1a14"
+   ]
+  },
+  "gambeson": {
+   "triangles": 8000,
+   "layer": 2.8,
+   "clear": 0.016,
+   "swing": true,
+   "cloth": true,
+   "strength": 0.85,
+   "texture": 1024,
+   "drawn": {
+    "form": "tailored/tunic",
+    "finer": 2,
+    "longer": [
+     0.98,
+     0.64
+    ],
+    "wall": 0.003,
+    "span": [
+     0.64,
+     1.54
+    ],
+    "rough": 0.9,
+    "neck": 1.42,
+    "dark": 45,
+    "sleeves": true
+   },
+   "dye": [
+    "#9c8b6e",
+    "#b3a284",
+    "#857557"
+   ],
+   "trim": [
+    "#4a3626",
+    "#5b4431"
+   ],
+   "keep": []
   }
  }
 }

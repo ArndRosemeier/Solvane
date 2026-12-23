@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """A full-detail garment from its drawn sheet alone, for pieces that are tubes
-round a leg (boots, greaves) or lie close on a form there is (trousers, a cape).
+round a leg (boots, greaves), lie close on a form there is (trousers) or are
+draped over one (a cape, `drape.py`).
 
     python3 tools/garments/drawn.py <id> [<id> ...] --work <folder>
 
-Reads the three-view sheet `<id>.png` in the folder and `drawn` in
+Reads the three-view sheet (`<id>.png` in the folder, else `sheets/<id>.jpg`) and `drawn` in
 `recipes.json`, and writes `<id>.glb` there, which `tailor.py` then takes like
 a generated model. Slice by slice up the leg, the body's own outline is
 stretched to the width the front view shows and the depth the side view shows;
@@ -18,11 +19,12 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, median_filter
+from scipy.ndimage import binary_erosion, distance_transform_edt, gaussian_filter, gaussian_filter1d, median_filter
 from scipy.spatial import ConvexHull
 
+import drape
 import tailor
-from tailor import HERE, REPO, unit
+from tailor import HERE, REPO, on_arm, unit
 
 MAP = 2048
 
@@ -36,6 +38,9 @@ class Sheet:
         self.low, self.high = low, high
         ground = np.median(self.px[:40, :40].reshape(-1, 3), 0)
         ink = np.abs(self.px - ground).max(2) > 16
+        # Past the piece's edge its own colour goes on, never the paper's.
+        near = distance_transform_edt(~binary_erosion(ink, iterations=3), return_distances=False, return_indices=True)
+        self.px = self.px[near[0], near[1]]
         self.views = [ink[:, k * self.wide : (k + 1) * self.wide] for k in range(3)]
         rows = np.where(self.views[0].sum(1) > 3)[0]
         self.top, self.bottom = rows[0], rows[-1]
@@ -48,7 +53,8 @@ class Sheet:
 
     def extent(self, view, part, heights):
         """Left and right edge (pixels in the view) of a part at each height:
-        "all" of it, or the leg on the "left" or "right" half of the picture."""
+        "all" of it, the leg on the "left" or "right" half of the picture, or
+        below the armpits the "trunk" and the sleeve "left arm" or "right arm"."""
         out = []
         for r in np.clip(np.round(self.row(heights)).astype(int), self.top + 2, self.bottom - 7):
             line = self.views[view][r].copy()
@@ -57,6 +63,8 @@ class Sheet:
                 line[middle:] = False
             elif part == "right":
                 line[:middle] = False
+            elif part != "all":
+                line = self.run(line, part, middle)
             xs = np.where(line)[0]
             out.append((xs[0], xs[-1] + 1) if len(xs) > 2 else (np.nan, np.nan))
         out = np.array(out, float)
@@ -65,6 +73,23 @@ class Sheet:
             out[bad, k] = np.interp(np.where(bad)[0], np.where(~bad)[0], out[~bad, k])
             out[:, k] = gaussian_filter1d(median_filter(out[:, k], 9), self.smooth)
         return out
+
+    @staticmethod
+    def run(line, part, middle):
+        """Of a row through trunk and sleeves, the one wanted (no sleeve where they touch)."""
+        at = np.flatnonzero(np.diff(np.concatenate([[0], line.astype(int), [0]])))
+        found = [(a, b) for a, b in at.reshape(-1, 2) if b - a > 6]
+        kept = np.zeros_like(line)
+        for a, b in found:
+            if part == ("trunk" if a <= middle < b else "left arm" if b <= middle else "right arm"):
+                kept[a:b] = True
+        return kept
+
+    def armpit(self):
+        """The height below which the sleeves hang apart from the trunk."""
+        front, middle = self.views[0], self.middle(0)
+        rows = [r for r in range(self.top + 2, self.bottom - 7) if self.run(front[r], "left arm", middle).any()]
+        return self.high - (rows[0] + 2 - self.top) * self.metre
 
     def middle(self, view):
         xs = np.where(self.views[view].any(0))[0]
@@ -142,18 +167,29 @@ def leg_tube(sheet, body, how, rows=420, columns=360):
 
 
 def worn_form(how):
-    """A garment already fitted to the reference body, as the form to draw on."""
-    doc, blob = tailor.load_glb(REPO / "assets/metahuman/peoples/human-m/garments" / f"{how['form']}.glb")
+    """A garment there is already, on the reference body, as the form to draw on:
+    `tailored/<id>`, or one of the older ones Actors fitted to it."""
+    home = REPO / "assets/metahuman"
+    if not how["form"].startswith("tailored/"):
+        home = home / "peoples/human-m/garments"
+    doc, blob = tailor.load_glb(home / f"{how['form']}.glb")
     q = doc["meshes"][0]["primitives"][0]
     read = lambda k: np.array(tailor.read_accessor(doc, blob, q["attributes"][k]), float)  # noqa: E731
     p, uv = read("POSITION"), read("TEXCOORD_0")
     tris = np.array(tailor.read_accessor(doc, blob, q["indices"]), np.int64).reshape(-1, 3)
     # Finer, for the relief and the colours between its points.
-    for _ in range(3):
+    for _ in range(how.get("finer", 3)):
         p, tris, uv = split(p, tris, uv)
-    welded = tailor.weld_normals(p, tris)
-    n = tailor.vertex_normals(*welded)[tailor.weld_back(p)]
-    return p + n * how.get("wall", 0.004), tris, uv
+    if "sleeveless" in how:
+        tris = tris[~on_arm(p, how["sleeveless"])[tris].any(1)]
+    if "longer" in how:
+        # What hangs below `from` reaches down to `to`.
+        top, hem = how["longer"]
+        below = p[:, 1] < top
+        p[below, 1] = top - (top - p[below, 1]) * (top - hem) / (top - p[:, 1].min())
+    points, corners = tailor.weld_normals(p, tris)
+    n = tailor.vertex_normals(points, corners)
+    return (points + n * how.get("wall", 0.004))[tailor.weld_back(p)], tris, uv
 
 
 def split(p, tris, uv):
@@ -194,7 +230,7 @@ def laid_on(sheet, p, n, parts):
         row = np.clip(sheet.row(y), sheet.top + 2, sheet.bottom - 2)
         total = np.zeros(len(q), np.float32)
         colour = np.zeros((len(q), 3), np.float32)
-        other = {"left": "right", "right": "left"}.get(part, part)
+        other = {"left": "right", "right": "left", "left arm": "right arm", "right arm": "left arm"}.get(part, part)
         # The front shows the wearer's left on the right; the back the other way.
         for view, name, u, w in (
             (0, part, across, np.clip(m[:, 2], 0, 1)),
@@ -230,8 +266,15 @@ def relief(rgb, on, strength):
 
 def build(name, recipe, work, body):
     how = recipe["drawn"]
+    if "drape" in how:
+        # What it lies on, each up to a height (a hood ends in a collar under it).
+        under = [worn_form({"form": form, "wall": 0.0, "finer": 2})[0] for form in how["drape"]]
+        under = np.concatenate([p[p[:, 1] < top] for p, top in zip(under, how["drape"].values())])
+        p, tris, uv, length = drape.cape(under, how)
+        albedo = np.clip(drape.colours(tailor.sheet_file(work, name), how, length, MAP), 0, 255)
+        return finish(name, how, work, p, tris, uv, albedo, np.ones((MAP, MAP), bool))
     low, high = how["span"]
-    sheet = Sheet(work / f"{name}.png", low, high, how.get("smooth", 2.0))
+    sheet = Sheet(tailor.sheet_file(work, name), low, high, how.get("smooth", 2.0))
     if "form" in how:
         p, tris, uv = worn_form(how)
     else:
@@ -242,7 +285,16 @@ def build(name, recipe, work, body):
     on = face >= 0
     t, w = tris[face[on]], share[on][..., None]
     at, up = (p[t] * w).sum(1), unit((n[t] * w).sum(1))
-    if "form" in how:
+    if how.get("sleeves"):
+        arm = on_arm(at, 0.0) & (at[:, 1] < sheet.armpit())
+        trunk = ~arm & (at[:, 1] < sheet.armpit())
+        parts = [
+            (arm & (at[:, 0] >= 0), "right arm"),
+            (arm & (at[:, 0] < 0), "left arm"),
+            (trunk, "trunk"),
+            (~arm & ~trunk, "all"),
+        ]
+    elif "form" in how:
         crotch = how.get("crotch", -1.0)  # below it, two legs
         legs = at[:, 1] < crotch
         parts = [(legs & (at[:, 0] >= 0), "right"), (legs & (at[:, 0] < 0), "left"), (~legs, "all")]
@@ -252,6 +304,22 @@ def build(name, recipe, work, body):
     albedo[on] = laid_on(sheet, at, up, parts)
     near = tailor.distance_transform_edt(~on, return_distances=False, return_indices=True)
     albedo = np.clip(even_light(albedo, on, how)[near[0], near[1]], 0, 255)
+    if "mean" in how:
+        # The sheet's leather in the shade of the pieces it is worn with.
+        want = np.array([int(how["mean"][k : k + 2], 16) for k in (1, 3, 5)])
+        albedo = np.clip(albedo * want / albedo[on].mean(0), 0, 255)
+    if "neck" in how:
+        # Where the sheet shows the dark inside above the front's edge there is no cloth.
+        middle = uv[tris].mean(1)
+        x, y = (np.clip(middle[:, k] * MAP, 0, MAP - 1).astype(int) for k in (0, 1))
+        inside = gaussian_filter(albedo.mean(2), 3)[y, x] < how["dark"]
+        tris = tris[~(inside & (p[tris].mean(1)[:, 1] > how["neck"]))]
+    finish(name, how, work, p, tris, uv, albedo, on)
+
+
+def finish(name, how, work, p, tris, uv, albedo, on):
+    """Relief and gloss from the colours, and the model written."""
+    n = tailor.vertex_normals(*tailor.weld_normals(p, tris))[tailor.weld_back(p)]
     normal = relief(albedo, np.ones_like(on), how.get("relief", 9.0))
     orm = np.zeros_like(albedo)
     grey = albedo.mean(2)

@@ -189,7 +189,7 @@
         "slots": {
           "head": ["tailored/cap"],
           "shoulders": ["tailored/sh_leather"],
-          "chest": ["tailored/tunic"],
+          "chest": ["tailored/tunic", "tailored/jerkin"],
           "wrists": ["tailored/br_leather"],
           "hands": ["tailored/gl_leather"],
           "waist": ["tailored/belt"],

@@ -11,7 +11,9 @@
 //! time of day.
 use engine::env;
 use engine::prelude::*;
-use solvane_game::character::{self, Base};
+
+use solvane_base::rng::Rng;
+use solvane_game::character::{self, roll_face, Base};
 use solvane_game::items_look::ItemLooks;
 use solvane_game::outfit::{kit, Wardrobe};
 use solvane_rules::save::{Body, Look};
@@ -31,7 +33,7 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
 /// The base as it comes, with the hair and beard it was made with.
 fn plain_look(base: &Base) -> Look {
     let piece = |kind: &str| base.look.default.get(kind).cloned().unwrap_or_default();
-    Look {
+    let mut look = Look {
         body: if base.look.body == "f" { Body::F } else { Body::M },
         height_m: base.height_m(),
         face_seed: 1,
@@ -43,7 +45,12 @@ fn plain_look(base: &Base) -> Look {
         hair_colour: None,
         skin_colour: None,
         eye_colour: None,
-    }
+        brows: String::new(),
+        complexion: String::new(),
+    };
+    // A face of its own, so headgear is seen on heads that differ.
+    roll_face(base, &mut look, false, &mut Rng::raw(7));
+    look
 }
 
 /// A flagstone yard before a rubble wall.

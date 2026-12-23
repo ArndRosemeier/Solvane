@@ -3,3 +3,4 @@ node_modules/
 song/web/site/song.wasm
 hitch.log
 tools/loot_page/loot-rules.json
+__pycache__/

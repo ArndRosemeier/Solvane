@@ -5,10 +5,10 @@
 
 `recipes.json` beside this file says for each garment where its three-view
 sheet was drawn (`region`), how it is cut and what of it takes a dye. The
-folder holds, per garment, the sheet `<id>.png` and the generator's model
-`<id>.glb` (too large for the repository). The result is
+folder holds, per garment, the generator's model `<id>.glb` (too large for the
+repository) and a new sheet `<id>.png` if there is one (else `sheets/<id>.jpg`). The result is
 `assets/metahuman/tailored/<id>.glb`, on the body of `human-m` in its rest
-pose; the game carries it over to every other body (`game/src/outfit/tailor.rs`).
+pose; the game carries it over to every other body (`game/src/outfit/tailored.rs`).
 
 Steps: place the model where its sheet shows it, fit it round the body, cut it
 down to game size without the walls nobody sees, unwrap it, and bake the
@@ -37,6 +37,7 @@ from scipy.spatial import cKDTree
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools" / "beards"))
+import drape  # noqa: E402
 from gltf_io import load_glb, read_accessor  # noqa: E402
 
 OUT = REPO / "assets" / "metahuman" / "tailored"
@@ -134,6 +135,12 @@ class Body:
         return ((p - s) * n).sum(1), n
 
 
+def sheet_file(work, name):
+    """The garment's three-view sheet: a new one in the work folder, else the one it was made from."""
+    fresh = work / f"{name}.png"
+    return fresh if fresh.is_file() else HERE / "sheets" / f"{name}.jpg"
+
+
 def sheet_box(sheet, view):
     """The drawn piece in one view of a sheet: x0, y0, x1, y1 in pixels."""
     px = np.asarray(sheet).astype(int)
@@ -210,6 +217,16 @@ def sleeves_moved(p, down, forward, longer):
     along = unit(ELBOW - SHOULDER)
     q = q + share * np.clip((q - SHOULDER) @ along, 0, None)[:, None] * along * (np.exp(longer) - 1)
     return q * np.concatenate([side, np.ones((len(p), 2))], 1)
+
+
+def on_arm(p, past):
+    """Whether points of a garment lie on a sleeve, `past` metres beyond the shoulder:
+    the arm hangs away from the body, so they are outside the flank."""
+    way = unit(ELBOW - SHOULDER)
+    out = np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - SHOULDER
+    # The forearm hangs steeper, so from there on the limit moves out no more.
+    flank = out[:, 0] > np.minimum(out[:, 1] * way[0] / way[1] - 0.085, 0.10)
+    return (out @ way > past) & flank & (np.abs(p[:, 0]) > 0.13)
 
 
 def settle(points, body, recipe, rng):
@@ -531,7 +548,9 @@ def picture(array, kind="JPEG", **how):
     return out.getvalue()
 
 
-def write_glb(path, points, normals, uv, tris, images, name):
+def write_glb(path, points, normals, uv, tris, images, name, hung=None):
+    """`hung`: which triangles are a mesh of their own, `<name> skirt`."""
+    parts = [tris] if hung is None else [tris[~hung], tris[hung]]
     views, accessors, blob = [], [], bytearray()
 
     def view(data, target=None):
@@ -548,7 +567,7 @@ def write_glb(path, points, normals, uv, tris, images, name):
         accessors.append(a)
         return len(accessors) - 1
 
-    index = tris.reshape(-1).astype(np.uint16 if len(points) < 65536 else np.uint32)
+    parts = [part.reshape(-1).astype(np.uint16 if len(points) < 65536 else np.uint32) for part in parts]
     # Engine reads worn things as skinned models: one joint, which the game
     # replaces by the wearer's own.
     joints = np.zeros((len(points), 4), np.uint8)
@@ -560,15 +579,16 @@ def write_glb(path, points, normals, uv, tris, images, name):
         "NORMAL": accessor(normals.astype(np.float32), "VEC3", 5126, 34962),
         "TEXCOORD_0": accessor(uv.astype(np.float32), "VEC2", 5126, 34962),
     }
-    indices = accessor(index, "SCALAR", 5123 if index.dtype == np.uint16 else 5125, 34963)
+    indices = [accessor(part, "SCALAR", 5123 if part.dtype == np.uint16 else 5125, 34963) for part in parts]
     doc = {
         "asset": {"version": "2.0", "generator": "solvane tools/garments/tailor.py"},
         "scene": 0, "scenes": [{"nodes": [0, 1]}],
         "nodes": [{"mesh": 0, "skin": 0, "name": name}, {"name": "pelvis"}],
         "skins": [{"joints": [1], "inverseBindMatrices": accessor(np.eye(4, dtype=np.float32).reshape(1, 16), "MAT4", 5126, None)}],
-        "meshes": [{"primitives": [{"attributes": attributes, "indices": indices, "material": 0}]}],
-        "materials": [{"name": name, "doubleSided": True, "normalTexture": {"index": 1}, "occlusionTexture": {"index": 2},
-                       "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}],
+        "meshes": [{"primitives": [{"attributes": attributes, "indices": part, "material": k} for k, part in enumerate(indices)]}],
+        "materials": [{"name": part, "doubleSided": True, "normalTexture": {"index": 1}, "occlusionTexture": {"index": 2},
+                       "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}
+                      for part in (name, f"{name} skirt")[: len(parts)]],
         "textures": [{"source": k} for k in range(len(images))],
         "images": [{"bufferView": view(data), "mimeType": mime} for data, mime in images],
         "accessors": accessors, "bufferViews": views,
@@ -606,10 +626,27 @@ def load_raw(path):
     }
 
 
+def new_skirt(points, tris, full, at, how):
+    """The skirt below the belt made anew as one even sheet round the outside of
+    the model's: a generated skirt is flaps and folds inside each other, which
+    neither hang nor swing as one cloth. The folds come back as its relief.
+    Returns the points, the triangles and the first point of the new skirt."""
+    worn = at(points)[tris].mean(1)
+    tris = tris[(worn[:, 1] > how["from"]) | on_arm(worn, 0.0)]
+    keep, back = np.unique(tris, return_inverse=True)
+    points, tris = points[keep], back.reshape(-1, 3)
+    worn = at(full)
+    below = (worn[:, 1] < how["from"] + 0.03) & ~on_arm(worn, 0.0)
+    # In the model's own space, upright as the body is.
+    slope, base = np.polyfit(worn[below][:, 1], full[below][:, 1], 1)
+    sheet, more = drape.skirt(full[below], slope * how["from"] + base, slope * how["to"] + base, slope, how)
+    return np.concatenate([points, sheet]), np.concatenate([tris, more + len(points)]), len(points)
+
+
 def tailor(name, recipe, work, body):
     rng = np.random.default_rng(1)
     raw = load_raw(work / f"{name}.glb")
-    sheet = Image.open(work / f"{name}.png").convert("RGB")
+    sheet = Image.open(sheet_file(work, name)).convert("RGB")
     points, tris = weld(raw["points"], raw["tris"])
     raw["normals"] = vertex_normals(*weld_normals(raw["points"], raw["tris"]))[weld_back(raw["points"])]
     # A first cut, small enough to work on; crumbs and what `cut` names go.
@@ -643,6 +680,9 @@ def tailor(name, recipe, work, body):
     label = pieces(tris, len(points))
     tris = tris[np.bincount(label)[label] >= recipe.get("crumb", 60) // 3]
     points, tris = reduce_to(points, tris, want)
+    first = None
+    if "skirt" in recipe:
+        points, tris, first = new_skirt(points, tris, raw["points"], lambda p: move(lay(p)), recipe["skirt"])
     # Unwrap in the model's own space, where the full model lies on it.
     atlas = xatlas.Atlas()
     atlas.add_mesh(points.astype(np.float32), tris.astype(np.uint32), vertex_normals(points, tris).astype(np.float32))
@@ -655,10 +695,18 @@ def tailor(name, recipe, work, body):
     again, index, uv = atlas[0]
     uv = uv * [atlas.width / max(atlas.width, atlas.height), atlas.height / max(atlas.width, atlas.height)]
     points, tris = points[again], index.astype(np.int64)
+    hung = None if first is None else (again[tris] >= first).all(1)
     # Twice as fine as it is kept, so that rings and seams do not crawl.
     maps, on = bake(points, uv, tris, raw, size * 2)
     maps, on = {k: halved(m, k == "normal") for k, m in maps.items()}, on[::2, ::2]
     at = move(lay(points))
+    if first is not None:
+        # Room for a full stride: wider toward the hem, once the maps are made.
+        low = again >= first
+        how, axis = recipe["skirt"], np.median(at[low], 0)
+        out = (at[low] - axis) * [1, 0, 1]
+        fall = np.clip((how["from"] - at[low][:, 1:2]) / (how["from"] - how["to"]), 0, 1)
+        at[low] += unit(out) * fall * how["flare"]
     back = weld_back(at)
     joined, corners = weld_normals(at, tris)
     if recipe.get("hug"):
@@ -670,7 +718,7 @@ def tailor(name, recipe, work, body):
         (picture(maps["normal"], quality=92, subsampling=0), "image/jpeg"),
         (picture(maps["orm"], quality=88, subsampling=0), "image/jpeg"),
     ]
-    write_glb(OUT / f"{name}.glb", at, normals, uv, tris, images, name)
+    write_glb(OUT / f"{name}.glb", at, normals, uv, tris, images, name, hung)
     print(f"{name}: {len(tris)} triangles, {len(at)} points, moved {np.round(moved, 3).tolist()}, "
           f"sheet used {on.mean():.0%}, deepest {body.height(at)[0].min() * 1000:.1f} mm")
     side(name, recipe, body, maps["albedo"], on)
@@ -688,7 +736,7 @@ def side(name, recipe, body, albedo, on):
             c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
             mean[k] = round(float((c @ [0.2126, 0.7152, 0.0722] * w).sum() / w.sum()), 4)
     text = {"layer": recipe["layer"], "mean": mean, "hides": body.beyond(recipe.get("hides"))}
-    text |= {k: recipe[k] for k in ("mirror", "joint", "swing", "strength", "cloth", "strap") if k in recipe}
+    text |= {k: recipe[k] for k in ("mirror", "joint", "swing", "strength", "cloth", "strap", "over_ears") if k in recipe}
     (OUT / f"{name}.json").write_text(json.dumps(text) + "\n")
     print(f"{name}: dyed {mask[..., 0][on].mean() / 255:.0%}, trim {mask[..., 1][on].mean() / 255:.0%}")
 

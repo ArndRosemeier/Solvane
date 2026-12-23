@@ -262,21 +262,3 @@ progress. After a death the host removes the seat before the normal player
 release step. The roster saves the starting character and a return deadline
 against the hero's active play time. Save errors cancel a requested exit.
 See [the test guide](TESTING.md#party-chat-and-bram).
-
-## Player tunics
-
-The player, creator and equipment changes use one wardrobe. A rigid hem can
-cross a knee for a single animation sample and permanently remove faces
-from the leggings. Prepare the free hem once, before the dresser computes
-those cuts. The crowd keeps its simulation budget and a tunic under a jerkin
-keeps its original shape and dresser cache entry.
-
-For a new export, calibrate `data/looks/tunic.json` offline. Start with a
-lift of 0.30 and a taper band of 0.85, both fractions of hip-to-knee
-height. For each trial run the ignored `starter_leggings_stay_covered`
-test with `GATE_BASES` set to the export id. Adjust lift first, then the
-band and front-to-back slope if the stride still catches. Keep zero
-crossings, stay within the stretched-edge ratchet and check the worst
-exposed area over idle, walk and jog. If the hose alone has a knee gap,
-the full outfit must do at least as well and the upper thigh must still
-pass the 4 cm2 limit. Run all exports before publishing.

@@ -12,10 +12,8 @@
 //! Reading the garments and dressing take 100 to 300 ms: a thread does it beside the frames
 //! (the main thread stays clear of heavy work), and the player wears the old outfit meanwhile.
 
-mod finish;
 mod gauntlet;
 pub(crate) mod headwear;
-mod hem;
 pub(crate) mod tailored;
 
 use engine::srgb::{self, Srgb};
@@ -59,6 +57,8 @@ struct GarmentFile {
 struct Garment {
     model: AnimatedModel,
     file: GarmentFile,
+    /// What hangs from its belt as cloth of its own, on players (a robe).
+    skirt: Option<AnimatedModel>,
     /// Where a tailored garment takes its dyes (None: an Actors export).
     dyes: Option<tailored::Dyes>,
 }
@@ -309,13 +309,10 @@ type Dressed = Result<AnimatedModel, String>;
 
 /// The body and the garments read so far (shared with the dressing thread).
 struct Closet {
-    free_hem: Option<hem::Fit>,
-    // Keep the fitted version for a jerkin and a separate Engine cache key
-    // for the exposed tunic. Mutate only via Closet::dress_layered.
-    tunic: Option<AnimatedModel>,
+    /// A player's own: skirts swing as cloth and the big pieces' maps are whole.
+    /// (Crowds do without, whatever players wear.)
+    player: bool,
     fit: Option<crate::physique::Fit>,
-    /// How this wearer's face differs from the base's, for what sits on the head.
-    shift: Option<Arc<crate::character::features::Shift>>,
     dir: PathBuf,
     body: Arc<AnimatedModel>,
     garments: BTreeMap<String, Garment>,
@@ -329,35 +326,31 @@ struct Closet {
 impl Wardrobe {
     /// `dir`: the garments folder; `body`: the player's model with its clips.
     pub fn new(dir: &Path, body: Arc<AnimatedModel>) -> Self {
-        Self::fitted(dir, body, None, None)
+        Self::fitted(dir, body, None)
     }
     pub(crate) fn fitted(
         dir: &Path,
         body: Arc<AnimatedModel>,
         fit: Option<crate::physique::Fit>,
-        shift: Option<Arc<crate::character::features::Shift>>,
     ) -> Self {
-        Self::make(dir, body, fit, shift, Some(hem::Fit::for_export(dir)))
+        Self::make(dir, body, fit, true)
     }
 
     /// Keep crowd simulation costs independent of player wardrobe choices.
     pub(crate) fn crowd(dir: &Path, body: Arc<AnimatedModel>) -> Self {
-        Self::make(dir, body, None, None, None)
+        Self::make(dir, body, None, false)
     }
 
     fn make(
         dir: &Path,
         body: Arc<AnimatedModel>,
         fit: Option<crate::physique::Fit>,
-        shift: Option<Arc<crate::character::features::Shift>>,
-        free_hem: Option<hem::Fit>,
+        player: bool,
     ) -> Self {
         Wardrobe {
             closet: Arc::new(Mutex::new(Closet {
-                free_hem,
-                tunic: None,
+                player,
                 fit,
-                shift,
                 dir: dir.to_path_buf(),
                 body,
                 garments: BTreeMap::new(),
@@ -566,39 +559,8 @@ fn trim_overlaps(indices: &mut Vec<u32>, original: &[u32], vertices: usize, mask
     });
 }
 
-/// Garments whose cut edges show, each with what hides them when worn over it.
-/// They were cut along the body's triangles, so the edges end in a zigzag:
-/// where they show they are laid even. What always lies under others (briefs,
-/// hose, gloves) or tight on them (vambraces) stays as it was: evened, more
-/// of it came through (`every_base_wears_every_kit_without_clipping`).
-const SHOWN_EDGES: [(&str, &[&str]); 6] = [
-    ("med-mantle", &[]),
-    ("med-cuirass", &[]),
-    ("med-greaves", &[]),
-    ("med-coif", &["pauldrons"]),
-    ("med-gambeson", &["hauberk", "jerkin", "cuirass"]),
-    ("med-tunic", &["hauberk", "jerkin", "cuirass"]),
-];
-
-/// Worn over everything else, so its edges are laid even on the dressed body:
-/// evened before, it holds the skirts under it a little differently and more
-/// of a coat swings through the mail.
-const BELT: &str = "med-belt";
-
-/// The end of a garment's key in the closet when its edges are laid even.
-const EVEN: &str = "/even";
-
-/// The closet's key of the garment `id` in the outfit `wear`: with its edges
-/// laid even where they show.
-fn cut_for(id: &str, wear: &[Wear]) -> String {
-    let shown = SHOWN_EDGES.iter().any(|(edge, hiders)| {
-        *edge == id && !wear.iter().any(|w| hiders.iter().any(|h| w.id.ends_with(h)))
-    });
-    format!("{id}{}", if shown { EVEN } else { "" })
-}
-
 /// The gloves that enclose the hand, fingers and all.
-const GLOVES: [&str; 2] = ["gauntlet-gloves", "tailored/gl_leather"];
+const GLOVES: &str = "tailored/gl_leather";
 
 /// The folder of all MetaHuman files, from a base's garments folder in it.
 fn metahuman_folder(garments: &Path) -> EngineResult<&Path> {
@@ -632,51 +594,51 @@ impl Closet {
 
     /// A garment of this body, loaded once. Missing or broken is an error
     /// that names the file: the game never leaves a garment off quietly.
-    /// `key` is its id or what [`cut_for`] makes of it.
-    fn garment(&mut self, key: &str) -> EngineResult<&Garment> {
-        if !self.garments.contains_key(key) && key.starts_with(tailored::PREFIX) {
-            let metahuman = metahuman_folder(&self.dir)?;
-            if self.carrier.is_none() {
-                self.carrier = Some(tailored::Carrier::new(metahuman, &self.body)?);
-            }
-            let carrier = self.carrier.as_ref().expect("made above");
-            let garment = carrier.garment(metahuman, key, &self.body, self.free_hem.is_some())?;
-            self.garments.insert(key.to_string(), garment);
+    fn garment(&mut self, id: &str) -> EngineResult<&Garment> {
+        if !self.garments.contains_key(id) {
+            let garment = if id.starts_with(tailored::PREFIX) {
+                self.tailored(id)?
+            } else {
+                self.exported(id)?
+            };
+            self.garments.insert(id.to_string(), garment);
         }
-        if !self.garments.contains_key(key) {
-            let id = key.trim_end_matches(EVEN);
-            let glb = self.dir.join(format!("{id}.glb"));
-            let json = self.dir.join(format!("{id}.json"));
-            for p in [&glb, &json] {
-                if !p.is_file() {
-                    return Err(EngineError::InvalidValue(format!(
-                        "missing private asset: {} (a garment; see systems/ASSETS.md)",
-                        p.display()
-                    )));
-                }
-            }
-            let mut model = crate::character::load_model(&glb, &self.dir)?;
-            if let Some(fit) = self.fit {
-                fit.apply(&mut model, true);
-            }
-            if matches!(id, "med-hauberk" | "med-gambeson") {
-                hem::fit_mail(&mut model)?;
-            }
-            // Once per garment on the dressing worker, before Engine measures cover.
-            for mesh in &mut model.meshes {
-                if key.ends_with(EVEN) {
-                    engine::dress::even_rims(mesh);
-                }
-                headwear::fit(mesh);
-                if let Some(shift) = &self.shift {
-                    shift.carry(mesh);
-                }
-            }
-            let file = solvane_base::files::read_json(&json).map_err(EngineError::InvalidValue)?;
-            self.garments
-                .insert(key.to_string(), Garment { model, file, dyes: None });
+        Ok(&self.garments[id])
+    }
+
+    /// A garment made once and carried to this body.
+    fn tailored(&mut self, id: &str) -> EngineResult<Garment> {
+        let metahuman = metahuman_folder(&self.dir)?;
+        if self.carrier.is_none() {
+            self.carrier = Some(tailored::Carrier::new(metahuman, &self.body)?);
         }
-        Ok(&self.garments[key])
+        let carrier = self.carrier.as_ref().expect("made above");
+        carrier.garment(metahuman, id, &self.body, self.player)
+    }
+
+    /// A garment Actors fitted to this very base (the briefs).
+    fn exported(&self, id: &str) -> EngineResult<Garment> {
+        let glb = self.dir.join(format!("{id}.glb"));
+        let json = self.dir.join(format!("{id}.json"));
+        for p in [&glb, &json] {
+            if !p.is_file() {
+                return Err(EngineError::InvalidValue(format!(
+                    "missing private asset: {} (a garment; see systems/ASSETS.md)",
+                    p.display()
+                )));
+            }
+        }
+        let mut model = crate::character::load_model(&glb, &self.dir)?;
+        if let Some(fit) = self.fit {
+            fit.apply(&mut model, true);
+        }
+        let file = solvane_base::files::read_json(&json).map_err(EngineError::InvalidValue)?;
+        Ok(Garment {
+            model,
+            skirt: None,
+            file,
+            dyes: None,
+        })
     }
 
     fn cover_skin(
@@ -689,7 +651,7 @@ impl Closet {
     ) {
         let gloves = masks
             .iter()
-            .position(|&(gi, _)| GLOVES.contains(&wear[gi].id.as_str()));
+            .position(|&(gi, _)| wear[gi].id == GLOVES);
         let mut worn = Vec::with_capacity(masks.len());
         let body = &self.body.meshes[b];
         for &(gi, mask) in masks {
@@ -730,9 +692,8 @@ impl Closet {
     /// hose inside a tunic in every pose (a garment skinned with its own weights
     /// only fits in the rest pose).
     pub fn dress_layered(&mut self, wear: &[Wear]) -> EngineResult<(AnimatedModel, Vec<Layered>)> {
-        let keys: Vec<String> = wear.iter().map(|w| cut_for(&w.id, wear)).collect();
-        for key in &keys {
-            self.garment(key)?;
+        for w in wear {
+            self.garment(&w.id)?;
         }
         if self.dresser.is_none() {
             let style = DressStyle::skin(SKIN_MATERIALS).checked_in(&self.check_clips()?, 24);
@@ -745,14 +706,12 @@ impl Closet {
             .position(|m| m.material.starts_with(BODY_MATERIAL));
         // Keep the masks separate. A union can bridge an opening between garments.
         let mut masks: Vec<(usize, &[u32])> = Vec::new();
-        let loose = self.free_hem.filter(|_| hem::exposed(wear));
-        if let (Some(fit), None) = (loose, &self.tunic) {
-            let plain = self.garment(&format!("med-tunic{EVEN}"))?.model.clone();
-            self.tunic = Some(fit.prepare(&self.body, &plain)?);
-        }
+        let skirts: Vec<String> = wear.iter().map(|w| format!("{} skirt", w.id)).collect();
+        // Which worn thing each part belongs to: a robe comes in two.
+        let mut owner = Vec::with_capacity(wear.len());
         let mut parts = Vec::with_capacity(wear.len());
-        for (w, key) in wear.iter().zip(&keys) {
-            let g = &self.garments[key];
+        for (gi, w) in wear.iter().enumerate() {
+            let g = &self.garments[&w.id];
             if let Some(b) = body_index {
                 let have = self.body.meshes[b].positions.len();
                 if g.file.body_vertices != have {
@@ -769,43 +728,48 @@ impl Closet {
                 }
                 if !g.file.hides.is_empty() && !masks.iter().any(|m| m.1 == g.file.hides.as_slice())
                 {
-                    masks.push((parts.len(), g.file.hides.as_slice()));
+                    masks.push((gi, g.file.hides.as_slice()));
                 }
             }
-            let item = if loose.is_some() && w.id == "med-tunic" {
-                engine::dress::Garment::new(
-                    "med-tunic/free",
-                    self.tunic.as_ref().expect("prepared above"),
-                    g.file.layer,
-                )
-                .cloth(true)
-            } else if self.free_hem.is_some()
-                && (hem::swings(&w.id) || g.dyes.as_ref().is_some_and(|d| d.swing))
-            {
-                // A skirt fitted to the thigh stands stiff and the leg comes
-                // through it in a stride: on players it swings as cloth.
-                engine::dress::Garment::new(key, &g.model, g.file.layer).cloth(true)
-            } else {
-                engine::dress::Garment::new(key, &g.model, g.file.layer)
-            };
-            let strap = g.dyes.as_ref().is_some_and(|d| d.strap);
-            parts.push(if strap { item.strap() } else { item });
+            let mut item = engine::dress::Garment::new(&w.id, &g.model, g.file.layer);
+            // A skirt fitted to the thigh stands stiff and the leg comes
+            // through it in a stride: on players it swings as cloth.
+            if self.player && g.dyes.as_ref().is_some_and(|d| d.swing) {
+                item = item.cloth(true);
+            }
+            if g.dyes.as_ref().is_some_and(|d| d.strap) {
+                item = item.strap();
+            }
+            // A robe's skirt swings by itself. As one cloth with its top, the
+            // wide sleeves would swing too and catch in the skirt.
+            if let Some(skirt) = &g.skirt {
+                item = item.rigid();
+                let hung = engine::dress::Garment::new(&skirts[gi], skirt, g.file.layer);
+                parts.push(hung.cloth(true));
+                owner.push(gi);
+            }
+            parts.push(item);
+            owner.push(gi);
         }
         let dresser = self.dresser.as_mut().expect("made above");
-        let (mut model, layers) = dresser.dress_garments(&parts)?;
+        let (mut model, mut layers) = dresser.dress_garments(&parts)?;
+        for l in &mut layers {
+            l.garment = l.garment.map(|part| owner[part]);
+        }
         headwear::tuck(&mut model.meshes);
+        let over_ears = |w: &Wear| self.garments[&w.id].dyes.as_ref().is_some_and(|d| d.over_ears);
+        if let (Some(carrier), true) = (&self.carrier, wear.iter().any(over_ears)) {
+            model.meshes.iter_mut().filter(|m| m.material == "head").for_each(|m| carrier.tuck_ears(m));
+        }
         if let Some(b) = body_index {
             self.cover_skin(&mut model, &layers, b, &masks, wear);
         }
         for l in &layers {
             let Some(gi) = l.garment else { continue };
             let w = &wear[gi];
-            if w.id == BELT {
-                engine::dress::even_rims(&mut model.meshes[l.mesh]);
-            }
-            let g = &self.garments[&keys[gi]];
+            let g = &self.garments[&w.id];
             if let Some(dyes) = &g.dyes {
-                let (dye, trim) = finish::house(w, &self.dir)?;
+                let (dye, trim) = tailored::house(w, &self.dir)?;
                 dyes.apply(&mut model.meshes[l.mesh], dye, trim);
                 continue;
             }
@@ -825,7 +789,6 @@ impl Closet {
                     *c = Vec4::new(rgb.x, rgb.y, rgb.z, c.w);
                 }
             }
-            finish::apply(&mut model.meshes[l.mesh], w, &self.dir)?;
         }
         // The shared maps' hashes, here and not on the main thread.
         model.pack();
@@ -883,7 +846,7 @@ mod tests {
             let body = Arc::new(base.model().unwrap());
             let wardrobe = Wardrobe::new(&base.garments(), body.clone());
             let mut closet = wardrobe.closet.lock().unwrap();
-            let glove = closet.garment("gauntlet-gloves").unwrap();
+            let glove = closet.garment("tailored/gl_leather").unwrap();
             let shell = &glove.model.meshes[0];
             // Weld UV seams. Edges shared by touching fingertips can
             // have four incident triangles, an opening has an odd count.
@@ -912,7 +875,7 @@ mod tests {
             gauntlet::cover(&mut skin, &body.skeleton, &glove.file.hides);
             assert!(skin.indices.len() < before, "{id} hand untrimmed");
             let frame = crate::physique::frame(&body).unwrap();
-            for name in ["med-gambeson", "med-hauberk"] {
+            for name in ["tailored/gambeson", "tailored/hauberk"] {
                 let mail = &closet.garment(name).unwrap().model;
                 let mesh = &mail.meshes[0];
                 for side in ["thigh_l", "thigh_r"] {
@@ -1038,16 +1001,17 @@ mod tests {
             .collect();
         for g in [
             "briefs",
-            "med-cuirass",
-            "med-hauberk",
-            "med-hose",
-            "med-greaves",
-            "knight-helmet",
+            "tailored/cuirass",
+            "tailored/hauberk",
+            "tailored/hose",
+            "tailored/cuisse",
+            "tailored/sabaton",
+            "tailored/helm",
         ] {
             assert!(ids.iter().any(|i| i == g), "{g} missing from {ids:?}");
         }
         assert!(
-            !ids.iter().any(|i| i == "med-tunic"),
+            !ids.iter().any(|i| i == "tailored/tunic"),
             "the cuirass covers the chest: {ids:?}"
         );
         let dir = crate::bodies::metahumans(solvane_base::repo::game());
@@ -1139,7 +1103,7 @@ mod tests {
         let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let inv = starting_inventory(&rules, "enchanter", 1, PlayerId(0), 1).unwrap();
         let wear = outfit(&rules, &looks, &inv);
-        assert!(hem::exposed(&wear) && wear.iter().any(|w| w.id == "med-hose"));
+        assert!(["tailored/tunic", "tailored/hose"].iter().all(|id| wear.iter().any(|w| w.id == *id)));
         let limits: BTreeMap<String, [usize; 2]> =
             serde_json::from_str(include_str!("../clipping-baseline.json")).unwrap();
         let mut bad = vec![];
@@ -1165,7 +1129,7 @@ mod tests {
             let covered = gap < 4. || {
                 let inner: Vec<_> = wear
                     .iter()
-                    .filter(|w| w.id != "med-tunic")
+                    .filter(|w| w.id != "tailored/tunic")
                     .cloned()
                     .collect();
                 let (hose, inner_layers) = wardrobe.dress_layered(&inner).unwrap();
@@ -1252,10 +1216,10 @@ mod tests {
         let wear = outfit(&rules, &looks, &inv);
         assert!(wear
             .iter()
-            .any(|w| w.id == "med-hose" && w.colour.is_some()));
+            .any(|w| w.id == "tailored/hose" && w.colour.is_some()));
         assert!(wear
             .iter()
-            .any(|w| w.id == "med-tunic" && w.colour.is_none()));
+            .any(|w| w.id == "tailored/tunic" && w.colour.is_none()));
         let (hooded, layers) = wardrobe.dress_layered(&wear).unwrap();
         assert!(hooded.cloth.is_some(), "the exposed tunic must move freely");
         assert!(thigh_gap(&original, &hooded, &layers, false) < 4.);
@@ -1286,13 +1250,13 @@ mod tests {
         // Some hairstyles ship without a separate scalp. All original
         // indices are compared in linen_wizard, even for empty meshes.
         assert!(visible(&restored, "hair"));
-        for name in ["head", "eyebrows", "med-hose", "med-tunic"] {
+        for name in ["head", "eyebrows", "hose", "tunic"] {
             assert!(visible(&hooded, name) && visible(&restored, name), "{name}");
         }
-        assert!(visible(&hooded, "monk-hood"));
-        assert!(!visible(&restored, "monk-hood"));
+        assert!(visible(&hooded, "hood"));
+        assert!(!visible(&restored, "hood"));
 
-        eyes_clear(&hooded, "monk-hood");
+        eyes_clear(&hooded, "hood");
     }
 
     fn eyes_clear(model: &AnimatedModel, brim: &str) {
@@ -1422,14 +1386,13 @@ mod tests {
         wear: &[Wear],
     ) -> (AnimatedModel, Vec<Layered>) {
         let mut closet = Closet {
-            free_hem: None,
-            tunic: None,
+            player: false,
             fit: None,
-            shift: None,
             dir: base.garments(),
             body: Arc::new(body.clone()),
             garments: BTreeMap::new(),
             dresser: None,
+            carrier: None,
         };
         let mut parts = vec![];
         for (index, w) in wear.iter().enumerate() {

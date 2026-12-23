@@ -6,7 +6,9 @@
 //! over a patch of the one body has its place over the same patch of any
 //! other: each garment point moves, turns and grows with the skin round it.
 //! Everything here runs on the dressing worker.
-use super::{Garment, GarmentFile, Path, PathBuf, Tint};
+use super::{Garment, GarmentFile, Path, PathBuf, Tint, Wear};
+use crate::character::PEOPLES;
+use crate::portrait::Portrait;
 use engine::anim::SkinMesh;
 use engine::glam::{IVec3, Mat3, Vec3};
 use engine::prelude::*;
@@ -52,6 +54,9 @@ struct Side {
     /// Slung over the others (a belt): nothing under it is left out.
     #[serde(default)]
     strap: bool,
+    /// Closes over the ears, whatever their length (a cap lets them out).
+    #[serde(default)]
+    over_ears: bool,
 }
 
 fn whole() -> f32 {
@@ -66,6 +71,9 @@ struct Mean {
     trim: f32,
 }
 
+/// How the mesh of a long garment that hangs from the belt is named.
+const SKIRT: &str = " skirt";
+
 /// Where and how a tailored garment takes its dyes.
 #[derive(Clone)]
 pub(super) struct Dyes {
@@ -74,6 +82,7 @@ pub(super) struct Dyes {
     strength: f32,
     pub(super) swing: bool,
     pub(super) strap: bool,
+    pub(super) over_ears: bool,
 }
 
 /// `<id>.glb`, `<id>.json` and `<id>.dye.jpg` under the MetaHuman folder.
@@ -114,13 +123,16 @@ struct Pair {
 pub(super) struct Carrier {
     pairs: Vec<Pair>,
     cells: HashMap<IVec3, Vec<u32>>,
+    /// The head's points on the ears, and where they and their normals are on
+    /// the reference body.
+    ears: Vec<(u32, Vec3, Vec3)>,
 }
 
 impl Carrier {
     /// `metahuman`: the folder that holds `tailored/`.
     pub(super) fn new(metahuman: &Path, body: &AnimatedModel) -> EngineResult<Self> {
         let [skin, head] = reference_files(metahuman);
-        let mut pairs = vec![];
+        let (mut pairs, mut ears) = (vec![], vec![]);
         for (path, material) in [(skin, "skin_body"), (head, "head")] {
             let from = read_points(&path)?;
             let mesh = body
@@ -141,13 +153,28 @@ impl Carrier {
                     mesh.positions.len()
                 )));
             }
-            add_pairs(&mut pairs, &from, mesh);
+            let out = outward(&from, mesh);
+            let ear = |i: usize| material == "head" && on_ear(from[i]);
+            // Headwear lies on the skull. Carried by an elf's ears it had wings.
+            add_pairs(&mut pairs, &from, &out, mesh, |i| !ear(i));
+            ears.extend((0..from.len()).filter(|&i| ear(i)).map(|i| (i as u32, from[i], out[i])));
         }
         let mut cells: HashMap<IVec3, Vec<u32>> = HashMap::new();
         for (i, p) in pairs.iter().enumerate() {
             cells.entry(cell(p.from)).or_default().push(i as u32);
         }
-        Ok(Self { pairs, cells })
+        Ok(Self { pairs, cells, ears })
+    }
+
+    /// Lays long ears under what closes over them: `head` gets ears of the
+    /// reference body's shape, which every such garment was made round.
+    pub(super) fn tuck_ears(&self, head: &mut SkinMesh) {
+        let mut found = Vec::new();
+        for &(i, p, n) in &self.ears {
+            let c = self.carry(p, n, &mut found);
+            head.positions[i as usize] = c.at;
+            head.normals[i as usize] = c.normal;
+        }
     }
 
     /// The [`NEAR`] nearest skin points of the reference body, nearest first.
@@ -293,6 +320,13 @@ impl Carrier {
         let mask = image::open(&dye)
             .map_err(|e| invalid(format!("{}: {e}", dye.display())))?
             .into_rgb8();
+        let hangs = |m: &SkinMesh| m.material.ends_with(SKIRT);
+        let skirt = (near && model.meshes.iter().any(hangs)).then(|| {
+            let mut skirt = model.clone();
+            skirt.meshes.retain(hangs);
+            model.meshes.retain(|m| !hangs(m));
+            skirt
+        });
         let body_vertices = body
             .meshes
             .iter()
@@ -300,6 +334,7 @@ impl Carrier {
             .map_or(0, |m| m.positions.len());
         Ok(Garment {
             model,
+            skirt,
             file: GarmentFile {
                 layer: side.layer,
                 tint: Tint {
@@ -315,9 +350,30 @@ impl Carrier {
                 strength: side.strength,
                 swing: side.swing,
                 strap: side.strap,
+                over_ears: side.over_ears,
             }),
         })
     }
+}
+
+/// The people whose base this garments folder belongs to.
+fn people(dir: &Path) -> Option<&'static str> {
+    let (people, body) = dir.parent()?.file_name()?.to_str()?.rsplit_once('-')?;
+    let known = PEOPLES.iter().copied().find(|&p| p == people);
+    known.filter(|_| matches!(body, "f" | "m"))
+}
+
+/// The dyes of a tailored garment: what the wearer chose, and for the undyed
+/// tunic under everything the colours of the wearer's people.
+pub(super) fn house(w: &Wear, dir: &Path) -> EngineResult<(Option<Srgb>, Option<Srgb>)> {
+    if w.id != "tailored/tunic" || w.colour.is_some() {
+        return Ok((w.colour, w.trim));
+    }
+    let Some(people) = people(dir) else {
+        return Ok((None, None));
+    };
+    let p = Portrait::for_people(people)?;
+    Ok((Some(p.tunic), Some(p.trim)))
 }
 
 struct Carried {
@@ -331,7 +387,14 @@ fn cell(p: Vec3) -> IVec3 {
     (p / CELL).floor().as_ivec3()
 }
 
-fn add_pairs(pairs: &mut Vec<Pair>, from: &[Vec3], mesh: &SkinMesh) {
+/// Whether a point of the reference head lies on an ear, off the skull.
+fn on_ear(p: Vec3) -> bool {
+    p.x.abs() > 0.077 && (1.64..1.72).contains(&p.y) && (-0.036..0.008).contains(&p.z)
+}
+
+/// The way out of the reference skin at each of its points (none where no
+/// face uses it), by the faces of `mesh`.
+fn outward(from: &[Vec3], mesh: &SkinMesh) -> Vec<Vec3> {
     let mut out = vec![Vec3::ZERO; from.len()];
     for t in mesh.indices.chunks_exact(3) {
         let [a, b, c] = [t[0], t[1], t[2]].map(|i| from[i as usize]);
@@ -340,15 +403,25 @@ fn add_pairs(pairs: &mut Vec<Pair>, from: &[Vec3], mesh: &SkinMesh) {
             out[i as usize] += n;
         }
     }
+    out.iter().map(|n| n.normalize_or_zero()).collect()
+}
+
+fn add_pairs(
+    pairs: &mut Vec<Pair>,
+    from: &[Vec3],
+    out: &[Vec3],
+    mesh: &SkinMesh,
+    counts: impl Fn(usize) -> bool,
+) {
     let normals = mesh.sound_normals();
     for i in (0..from.len()).step_by(EVERY) {
         // A point no face uses has no way out of the skin.
-        let Some(out_from) = out[i].try_normalize() else {
+        if out[i] == Vec3::ZERO || !counts(i) {
             continue;
-        };
+        }
         pairs.push(Pair {
             from: from[i],
-            out_from,
+            out_from: out[i],
             to: mesh.positions[i],
             out_to: normals[i],
             joints: mesh.joints[i],
@@ -410,5 +483,114 @@ impl Dyes {
             height: map.height,
             rgba: texels.into(),
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dyes(mask: [u8; 3], strength: f32) -> Dyes {
+        Dyes {
+            mask: Arc::new(image::RgbImage::from_pixel(1, 1, image::Rgb(mask))),
+            mean: Mean { dye: 0.2, trim: 0.2 },
+            strength,
+            swing: false,
+            strap: false,
+            over_ears: false,
+        }
+    }
+
+    fn cloth(texel: u8) -> SkinMesh {
+        SkinMesh {
+            material: "tunic".into(),
+            positions: vec![Vec3::new(0.1, 1.0, 0.2), Vec3::new(0.2, 1.0, 0.2), Vec3::new(0.1, 1.2, 0.2)].into(),
+            normals: vec![Vec3::Z; 3].into(),
+            indices: vec![0, 1, 2].into(),
+            colors: vec![].into(),
+            uvs: vec![].into(),
+            joints: vec![].into(),
+            weights: vec![].into(),
+            double_sided: false,
+            albedo: Some(AlbedoMap {
+                width: 1,
+                height: 1,
+                rgba: vec![texel, texel, texel, 255].into(),
+            }),
+            maps: Default::default(),
+            morphs: vec![],
+            push: vec![].into(),
+        }
+    }
+
+    fn texel(mesh: &SkinMesh) -> [u8; 4] {
+        let texels = mesh.albedo.as_ref().unwrap().rgba.texels();
+        [texels[0], texels[1], texels[2], texels[3]]
+    }
+
+    #[test]
+    fn a_dye_colours_only_what_the_mask_gives_it() {
+        let red = Some(Srgb([200, 30, 30]));
+        let blue = Some(Srgb([30, 30, 200]));
+        let grey = (srgb::from_linear(0.2) * 255.0).round() as u8;
+        let worn = |mask, dye, trim| {
+            let mut m = cloth(grey);
+            dyes(mask, 1.0).apply(&mut m, dye, trim);
+            texel(&m)
+        };
+        // As bright as the mean of what takes the dye: the dye itself.
+        let main = worn([255, 0, 0], red, blue);
+        assert!(main[0].abs_diff(200) < 4 && main[2].abs_diff(30) < 4, "{main:?}");
+        let edge = worn([0, 255, 0], red, blue);
+        assert!(edge[2].abs_diff(200) < 4 && edge[0].abs_diff(30) < 4, "{edge:?}");
+        assert_eq!(worn([0, 0, 0], red, blue), [grey, grey, grey, 255]);
+        assert_eq!(worn([255, 0, 0], None, None), [grey, grey, grey, 255]);
+        // One colour alone dyes the trim as well.
+        assert_eq!(worn([0, 255, 0], red, None), main);
+    }
+
+    #[test]
+    fn the_right_hand_twin_faces_out_too() {
+        let mut m = cloth(100);
+        mirror(&mut m);
+        assert_eq!((m.positions.len(), m.indices.len()), (6, 6));
+        for t in m.indices.chunks_exact(3) {
+            let [a, b, c] = [t[0], t[1], t[2]].map(|i| m.positions[i as usize]);
+            assert!((b - a).cross(c - a).z > 0.0);
+        }
+    }
+
+    #[test]
+    fn only_the_bare_tunic_wears_the_colours_of_its_people() {
+        let dir = Path::new("peoples/orc-f/garments");
+        let tunic = Wear::plain("tailored/tunic".into(), None);
+        assert!(matches!(house(&tunic, dir), Ok((Some(_), Some(_)))));
+        assert_eq!(house(&tunic, Path::new("metahuman/garments")).unwrap(), (None, None));
+        let hose = Wear::plain("tailored/hose".into(), None);
+        assert_eq!(house(&hose, dir).unwrap(), (None, None));
+        let dyed = Wear::plain("tailored/tunic".into(), Some(Srgb([1, 2, 3])));
+        assert_eq!(house(&dyed, dir).unwrap(), (Some(Srgb([1, 2, 3])), None));
+    }
+
+    /// Also says so when `body.bin` no longer names the bases' skin points in
+    /// their order (a new export of the bases).
+    #[test]
+    #[ignore = "slow: loads two bases and carries a garment to them"]
+    fn a_garment_carried_to_its_own_body_stays_where_it_was() {
+        let bases = crate::character::Base::all(solvane_base::repo::game()).unwrap();
+        let metahuman = crate::bodies::metahumans(solvane_base::repo::game());
+        let file = crate::character::load_model(files(&metahuman, "tailored/hauberk")[0].clone(), &metahuman).unwrap();
+        let made = &file.meshes[0].positions;
+        let on = |base: &str| {
+            let body = bases[base].model().unwrap();
+            let carrier = Carrier::new(&metahuman, &body).unwrap();
+            let worn = carrier.garment(&metahuman, "tailored/hauberk", &body, false).unwrap();
+            worn.model.meshes[0].positions.clone()
+        };
+        let own = on("human-m");
+        let off = made.iter().zip(own.iter()).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+        assert!(off < 0.002, "{off} m off on the body it was made on");
+        let high = |p: &[Vec3]| p.iter().map(|p| p.y).fold(0.0, f32::max);
+        assert!(high(&on("goblin-m")) < 0.8 * high(&own));
     }
 }

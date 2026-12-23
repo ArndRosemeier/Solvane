@@ -14,24 +14,24 @@
   },
   "life_note": "No lying-down loop exists in either clip library: sleepers doze sitting.",
   "factions": {
-    "red_sail_corsairs": {"peoples": {"goblin": 1.0}, "women": 0.42, "colours": {"leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"], "med-tunic": ["#a24038", "#832c27"], "med-mantle": ["#411d22", "#da953a"], "med-hose": ["#312634"], "med-belt": ["#90572a"]}},
-    "house_drath": {"peoples": {"umbral": 1.0}, "women": 0.6, "colours": {"leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"], "med-tunic": ["#4d315f", "#312139"], "med-mantle": ["#855496", "#50305e"], "med-hose": ["#302638"], "wizard-robe": ["#432757", "#392b50"]}},
+    "red_sail_corsairs": {"peoples": {"goblin": 1.0}, "women": 0.42, "colours": {"tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"], "tailored/tunic": ["#a24038", "#832c27"], "tailored/mantle": ["#411d22", "#da953a"], "tailored/hose": ["#312634"], "tailored/belt": ["#90572a"]}},
+    "house_drath": {"peoples": {"umbral": 1.0}, "women": 0.6, "colours": {"tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"], "tailored/tunic": ["#4d315f", "#312139"], "tailored/mantle": ["#855496", "#50305e"], "tailored/hose": ["#302638"], "tailored/robe": ["#432757", "#392b50"]}},
     "ember_blood_houses": {
       "peoples": {
         "drakeborn": 1.0
       },
       "women": 0.5,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-tunic": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/tunic": [
           "#832c29",
           "#542526"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#deb244",
           "#c9842d"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#39342c"
         ]
       }
@@ -44,22 +44,22 @@
       },
       "women": 0.3,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-tunic": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/tunic": [
           "#5a2a22",
           "#3f4a2c",
           "#34404c",
           "#2f2c28"
         ],
-        "med-jerkin": [
+        "tailored/jerkin": [
           "#3e2e20",
           "#4a3322"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#3b3530",
           "#4a3a2a"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#4b4a3a",
           "#3f3a30"
         ]
@@ -72,19 +72,19 @@
       },
       "women": 0.3,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-gambeson": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/gambeson": [
           "#3f5a78",
           "#35506e"
         ],
-        "med-tunic": [
+        "tailored/tunic": [
           "#3f5a78"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#d8ccb0",
           "#cdbb98"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#2f4a6a"
         ]
       }
@@ -96,19 +96,19 @@
       },
       "women": 0.4,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-tunic": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/tunic": [
           "#5f6b3a",
           "#4b5a3a"
         ],
-        "med-jerkin": [
+        "tailored/jerkin": [
           "#5b3f26"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#5a4632",
           "#3e4a33"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#3e4a33"
         ]
       }
@@ -121,19 +121,19 @@
       },
       "women": 0.4,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-tunic": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/tunic": [
           "#3e4a33",
           "#4b5a3a"
         ],
-        "med-jerkin": [
+        "tailored/jerkin": [
           "#4a3322"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#3e4a33",
           "#3b3530"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#3e4a33",
           "#2f3a2a"
         ]
@@ -147,15 +147,15 @@
       },
       "women": 0.25,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-gambeson": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/gambeson": [
           "#8c7a58",
           "#6e5f45"
         ],
-        "med-tunic": [
+        "tailored/tunic": [
           "#6b2f24"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#4a3a2a"
         ]
       }
@@ -169,22 +169,22 @@
       },
       "women": 0.3,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-tunic": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/tunic": [
           "#5a4632",
           "#4a3a2a"
         ],
-        "med-jerkin": [
+        "tailored/jerkin": [
           "#3e2e20"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#3b3530"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#7a2620",
           "#6b2f24"
         ],
-        "wizard-robe": [
+        "tailored/robe": [
           "#5a2a24"
         ]
       }
@@ -195,22 +195,22 @@
       },
       "women": 0.3,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-tunic": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/tunic": [
           "#5a4632",
           "#4a3a2a"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#3b3530",
           "#4a3a2a"
         ],
-        "med-jerkin": [
+        "tailored/jerkin": [
           "#3e2e20"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#6a5a3a"
         ],
-        "wizard-robe": [
+        "tailored/robe": [
           "#6a5a3a"
         ]
       }
@@ -222,23 +222,23 @@
       },
       "women": 0.25,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-tunic": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/tunic": [
           "#3a2420",
           "#2e2a26"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#2e2a26",
           "#3b3530"
         ],
-        "med-jerkin": [
+        "tailored/jerkin": [
           "#2a1e18"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#6a1a16",
           "#4a1410"
         ],
-        "wizard-robe": [
+        "tailored/robe": [
           "#3a1a16"
         ]
       }
@@ -249,16 +249,16 @@
       },
       "women": 0.5,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-tunic": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/tunic": [
           "#195356",
           "#22434a"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#a04d22",
           "#d68935"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#39342c"
         ]
       }
@@ -271,19 +271,19 @@
       },
       "women": 0.3,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-gambeson": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/gambeson": [
           "#24395a",
           "#2a4266"
         ],
-        "med-tunic": [
+        "tailored/tunic": [
           "#24395a"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#3b3530",
           "#4a3a2a"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#1d2f4c"
         ]
       }
@@ -294,25 +294,25 @@
       },
       "women": 0.35,
       "colours": {
-        "leather-helmet": ["#5a3f2a", "#46321f", "#6a4b30"],
-        "med-tunic": [
+        "tailored/cap": ["#5a3f2a", "#46321f", "#6a4b30"],
+        "tailored/tunic": [
           "#d8cfb8",
           "#c9bfa4"
         ],
-        "med-mantle": [
+        "tailored/mantle": [
           "#7a2a1e",
           "#8a3a22",
           "#5e2418"
         ],
-        "med-gambeson": [
+        "tailored/gambeson": [
           "#cfc4a8",
           "#b8ab8c"
         ],
-        "med-hose": [
+        "tailored/hose": [
           "#3a3530",
           "#2e2b28"
         ],
-        "wizard-robe": [
+        "tailored/robe": [
           "#e2d8bf",
           "#d4c39a"
         ]
@@ -320,87 +320,35 @@
     }
   },
   "creatures": {
-    "red_sail_cutthroat": {"style": "one_hand", "main": "sword_1h", "wear": [["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "leather-helmet"], ["briefs", "med-tunic", "med-jerkin", "med-hose", "ankle-boots"], ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"]]},
-    "bilge_baron_skrixx": {"style": "one_hand_shield", "main": "scimitar", "off": "buckler", "variants": 1, "wear": [["briefs", "med-tunic", "med-jerkin", "med-hose", "med-belt", "medieval-boots", "med-mantle", "leather-helmet"]]},
-    "drath_assassin": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "med-tunic", "med-hose", "med-belt", "med-mantle", "ankle-boots"]]},
-    "drath_shadow_binder": {"style": "staff", "main": "staff", "wear": [["briefs", "wizard-robe", "ankle-boots", "med-mantle"]]},
-    "arch_weaver_vexis": {"style": "staff", "main": "staff", "wear": [["briefs", "wizard-robe", "ankle-boots", "med-mantle", "med-belt"]]},
-    "glade_poacher": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "med-tunic", "med-hose", "med-belt", "med-mantle", "ankle-boots"]]},
+    "red_sail_cutthroat": {"style": "one_hand", "main": "sword_1h", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
+    "bilge_baron_skrixx": {"style": "one_hand_shield", "main": "scimitar", "off": "buckler", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]]},
+    "drath_assassin": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/mantle", "tailored/shoe"]]},
+    "drath_shadow_binder": {"style": "staff", "main": "staff", "wear": [["briefs", "tailored/robe", "tailored/shoe", "tailored/mantle"]]},
+    "arch_weaver_vexis": {"style": "staff", "main": "staff", "wear": [["briefs", "tailored/robe", "tailored/shoe", "tailored/mantle", "tailored/belt"]]},
+    "glade_poacher": {"style": "one_hand", "main": "dagger", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/mantle", "tailored/shoe"]]},
     "solkara_sun_guard": {
       "style": "one_hand",
       "main": "club",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "ankle-boots",
-          "med-mantle",
-          "leather-helmet"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "ankle-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
       ]
     },
     "cliff_bandit_cutthroat": {
       "style": "one_hand",
       "main": "sword_1h",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "leather-helmet"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-hose",
-          "ankle-boots"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe"],
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
       ]
     },
     "cliff_bandit_bowman": {
       "style": "ranged",
       "off": "recurve",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "leather-helmet"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-hose",
-          "ankle-boots"
-        ]
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe"]
       ]
     },
     "cliff_bandit_chief": {
@@ -409,111 +357,45 @@
       "off": "buckler",
       "variants": 1,
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-mantle",
-          "leather-helmet"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"]
       ]
     },
     "valenport_yeoman": {
       "style": "two_hand",
       "main": "spear",
       "wear": [
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-coif"
-        ],
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "leather-helmet"
-        ]
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]
       ]
     },
     "yeoman_bowman": {
       "style": "ranged",
       "off": "longbow",
       "wear": [
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-coif"
-        ]
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"]
       ]
     },
     "shire_warden": {
       "style": "one_hand",
       "main": "club",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-hose",
-          "med-belt",
-          "ankle-boots"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "ankle-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/shoe"],
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
       ]
     },
     "shire_warden_bowman": {
       "style": "ranged",
       "off": "recurve",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "ankle-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
       ]
     },
     "pineward_ranger": {
       "style": "ranged",
       "off": "longbow",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "leather-helmet"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
       ]
     },
     "oakhaven_militiaman": {
@@ -521,71 +403,30 @@
       "main": "mace_1h",
       "off": "kite_shield",
       "wear": [
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-coif"
-        ],
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "leather-helmet"
-        ]
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]
       ]
     },
     "red_briar_highwayman": {
       "style": "one_hand",
       "main": "rapier",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "med-mantle"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "leather-helmet"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]
       ]
     },
     "red_briar_bowman": {
       "style": "ranged",
       "off": "recurve",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-hose",
-          "leather-boots",
-          "leather-helmet"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/boots", "tailored/cap"]
       ]
     },
     "red_briar_hedge_witch": {
       "style": "staff",
       "main": "staff",
       "wear": [
-        [
-          "briefs",
-          "wizard-robe",
-          "ankle-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/robe", "tailored/shoe", "tailored/mantle"]
       ]
     },
     "red_briar_captain": {
@@ -593,16 +434,7 @@
       "main": "longsword_1h",
       "variants": 1,
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-hauberk",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-mantle",
-          "gauntlet-gloves"
-        ]
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather"]
       ]
     },
     "captain_rook_thornwall": {
@@ -610,16 +442,7 @@
       "main": "longsword_1h",
       "variants": 1,
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-hauberk",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-mantle",
-          "gauntlet-gloves"
-        ]
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather"]
       ]
     },
     "iron_tusk_outrider": {
@@ -627,109 +450,45 @@
       "main": "axe_1h",
       "off": "buckler",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-cuirass",
-          "med-pauldrons",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "leather-helmet"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "medieval-boots"
-        ]
+        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap", "tailored/hauberk"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"]
       ]
     },
     "iron_tusk_bowman": {
       "style": "ranged",
       "off": "longbow",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "leather-boots"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"]
       ]
     },
     "iron_tusk_war_shaman": {
       "style": "staff",
       "main": "staff",
       "wear": [
-        [
-          "briefs",
-          "wizard-robe",
-          "med-vambraces",
-          "leather-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/robe", "tailored/br_leather", "tailored/boots", "tailored/mantle"]
       ]
     },
     "blood_fang_raider": {
       "style": "two_hand",
       "main": "greataxe",
       "wear": [
-        [
-          "briefs",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "leather-boots"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-hose",
-          "leather-boots",
-          "med-mantle"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-vambraces",
-          "med-greaves",
-          "med-hose",
-          "med-belt",
-          "leather-boots"
-        ]
+        ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/boots", "tailored/mantle"],
+        ["briefs", "tailored/tunic", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/cuisse", "tailored/sabaton"]
       ]
     },
     "blood_fang_bowman": {
       "style": "ranged",
       "off": "recurve",
       "wear": [
-        [
-          "briefs",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "leather-boots"
-        ]
+        ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/boots"]
       ]
     },
     "blood_fang_bonecaller": {
       "style": "staff",
       "main": "quarterstaff",
       "wear": [
-        [
-          "briefs",
-          "wizard-robe",
-          "med-vambraces",
-          "leather-boots"
-        ]
+        ["briefs", "tailored/robe", "tailored/br_leather", "tailored/boots"]
       ]
     },
     "blood_fang_warlord": {
@@ -737,19 +496,7 @@
       "main": "maul",
       "variants": 1,
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-cuirass",
-          "med-pauldrons",
-          "med-vambraces",
-          "med-greaves",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "knight-helmet",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/helm", "tailored/mantle", "tailored/cuisse", "tailored/sabaton", "tailored/hauberk"]
       ]
     },
     "blood_tusk_marauder": {
@@ -757,101 +504,32 @@
       "main": "axe_1h",
       "off": "axe_1h",
       "wear": [
-        [
-          "briefs",
-          "med-jerkin",
-          "med-vambraces",
-          "med-greaves",
-          "med-hose",
-          "med-belt",
-          "leather-boots"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-pauldrons",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/cuisse", "tailored/sabaton"],
+        ["briefs", "tailored/tunic", "tailored/sh_plate", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]
       ]
     },
     "cinderwick_town_guard": {
       "style": "one_hand",
       "main": "club",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "ankle-boots",
-          "med-mantle",
-          "leather-helmet"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "ankle-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
       ]
     },
     "valenport_town_guard": {
       "style": "two_hand",
       "main": "spear",
       "wear": [
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hauberk",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-mantle",
-          "knight-helmet"
-        ],
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hauberk",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-mantle",
-          "med-coif"
-        ]
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm"],
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
       ]
     },
     "yeomanry_watchman": {
       "style": "two_hand",
       "main": "spear",
       "wear": [
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hauberk",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-coif"
-        ],
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hauberk",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "leather-helmet"
-        ]
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"],
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]
       ]
     },
     "oakhaven_town_guard": {
@@ -859,52 +537,16 @@
       "main": "mace_1h",
       "off": "kite_shield",
       "wear": [
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hauberk",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-mantle",
-          "knight-helmet"
-        ],
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hauberk",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-coif"
-        ]
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm"],
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"]
       ]
     },
     "shire_watch_warden": {
       "style": "one_hand",
       "main": "club",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "ankle-boots",
-          "med-mantle",
-          "leather-helmet"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "ankle-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
       ]
     },
     "iron_tusk_gate_guard": {
@@ -912,106 +554,40 @@
       "main": "axe_1h",
       "off": "buckler",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-cuirass",
-          "med-pauldrons",
-          "med-vambraces",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-mantle",
-          "knight-helmet"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-cuirass",
-          "med-pauldrons",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "leather-helmet"
-        ]
+        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm", "tailored/hauberk"],
+        ["briefs", "tailored/cuirass", "tailored/sh_plate", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap", "tailored/hauberk"]
       ]
     },
     "cliff_bandit_footpad": {
       "style": "one_hand",
       "main": "dagger",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "ankle-boots"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "ankle-boots"
-        ]
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/shoe"],
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe"]
       ]
     },
     "terrace_robber": {
       "style": "one_hand",
       "main": "dagger",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "ankle-boots"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "med-mantle",
-          "ankle-boots"
-        ]
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/shoe"],
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/mantle", "tailored/shoe"]
       ]
     },
     "red_briar_cutpurse": {
       "style": "one_hand",
       "main": "dagger",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "ankle-boots"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "ankle-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/shoe"],
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/shoe", "tailored/mantle"]
       ]
     },
     "blood_fang_whelp": {
       "style": "one_hand",
       "main": "axe_1h",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "ankle-boots"
-        ],
-        [
-          "briefs",
-          "med-tunic",
-          "med-hose",
-          "med-belt",
-          "leather-boots"
-        ]
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/shoe"],
+        ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots"]
       ]
     },
     "dawnwarden_inquisitor": {
@@ -1019,66 +595,23 @@
       "main": "mace_1h",
       "off": "kite_shield",
       "wear": [
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hauberk",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-mantle",
-          "knight-helmet",
-          "gauntlet-gloves"
-        ],
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hauberk",
-          "med-cuirass",
-          "med-hose",
-          "med-belt",
-          "medieval-boots",
-          "med-coif",
-          "gauntlet-gloves"
-        ]
+        ["briefs", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/helm", "tailored/gl_leather"],
+        ["briefs", "tailored/hauberk", "tailored/cuirass", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif", "tailored/gl_leather"]
       ]
     },
     "dawnwarden_witch_hunter": {
       "style": "ranged",
       "off": "recurve",
       "wear": [
-        [
-          "briefs",
-          "med-tunic",
-          "med-jerkin",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "med-mantle",
-          "leather-helmet"
-        ],
-        [
-          "briefs",
-          "med-gambeson",
-          "med-hose",
-          "med-belt",
-          "leather-boots",
-          "med-mantle",
-          "med-coif"
-        ]
+        ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/cap"],
+        ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
       ]
     },
     "dawnwarden_sun_priest": {
       "style": "staff",
       "main": "quarterstaff",
       "wear": [
-        [
-          "briefs",
-          "wizard-robe",
-          "med-belt",
-          "leather-boots",
-          "med-mantle"
-        ]
+        ["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"]
       ]
     }
   }

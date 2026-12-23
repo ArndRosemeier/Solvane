@@ -1,0 +1,74 @@
+{
+ "helm": {
+  "region": "head",
+  "what": "a 13th century steel nasal helmet: a conical skull of four plates joined by riveted bands, a broad riveted brow band, a nose guard, and a short curtain of fine dense mail (rings so small and close that nothing shows through) hanging from the rim round the sides and back of the neck. The face is open."
+ },
+ "hood": {
+  "region": "head",
+  "what": "a deep wool mage's hood with a drooping point at the back, embroidered border round the face opening, soft heavy folds, and a short collar of cloth lying on the neck and upper shoulders. The face is open. In the same grey-blue wool and trim as the robe."
+ },
+ "coif": {
+  "region": "head",
+  "what": "a mail coif: a close hood of fine dense riveted steel rings (rings so small and close that nothing shows through) covering skull, ears, chin sides and neck down to a short mail collar on the shoulders, with a leather lace at the temple and a padded leather edge round the open face."
+ },
+ "cap": {
+  "region": "head",
+  "what": "a brown leather arming cap: panels stitched with thick thread, a riveted brow band, cheek flaps with a chin strap hanging open, a small neck flap. The face is open."
+ },
+ "sh_leather": {
+  "region": "shoulder",
+  "what": "one layered leather shoulder guard for this one shoulder: four overlapping boiled leather lames with tooled borders and rivets from the top of the shoulder to the middle of the upper arm, with a leather strap and buckle on the chest side."
+ },
+ "sh_mail": {
+  "region": "shoulder",
+  "what": "one steel shoulder cap for this one shoulder: a domed hammered steel plate with rolled edge and two lames below it down to the middle of the upper arm, riveted, on a leather strap with buckle."
+ },
+ "sh_plate": {
+  "region": "shoulder",
+  "what": "one large full-plate pauldron for this one shoulder: a big domed steel plate with embossed rim that spreads over the chest and shoulder blade, a raised neck guard flange, and five overlapping lames down the upper arm to just above the elbow, brass rivets, worn steel."
+ },
+ "br_leather": {
+  "region": "arm",
+  "what": "one long tooled leather bracer for this one forearm, from wrist to below the elbow, laced and strapped with two small buckles, stitched edges and an embossed border."
+ },
+ "gl_leather": {
+  "region": "hand",
+  "what": "one leather glove for this one hand in exactly this hand's pose and finger positions: supple brown leather, stitched finger seams, reinforced knuckle patch, a short flared cuff with a strap."
+ },
+ "belt": {
+  "region": "hips",
+  "what": "a plain brown leather belt round the waist (at the height of the navel) with an iron ring buckle, a long hanging strap end, and one small stitched leather pouch on the left hip."
+ },
+ "hose": {
+  "region": "full",
+  "what": "one pair of close-fitting medieval trousers of thick greyish-brown wool, from the waist to the ankles: a drawstring waistband, visible side seams with coarse stitching, two darker leather reinforcement patches on the insides of the thighs and over the knees, small creases behind the knees and at the crotch, slightly worn and dusty at the shins. The cloth lies close to both legs and ends in a narrow stitched hem at each ankle."
+ },
+ "boots": {
+  "region": "foot",
+  "what": "one tall brown leather medieval boot reaching below the knee: turned-down top, two straps with small buckles, wrinkled ankle, stitched side seam, flat hand-sewn leather sole without a heel, rounded toe."
+ },
+ "shoe": {
+  "region": "foot",
+  "what": "one ankle-high medieval brown leather turnshoe: stitched seams, two wrap-round straps with small iron buckles, soft creased leather, flat sewn sole without a heel, rounded toe."
+ },
+ "sabaton": {
+  "region": "foot",
+  "what": "one steel greave and sabaton for this one lower leg and foot: a two-part steel shin and calf plate that ends a hand's breadth BELOW the knee with a rolled edge and a leather strap (no knee armour at all), and an articulated foot of eight overlapping steel lames with a rounded toe cap."
+ },
+ "mantle": {
+  "region": "full",
+  "what": "a short closed shoulder mantle: one piece of heavy grey-blue wool that lies all round the shoulders and upper chest like a wide collar, down to the middle of the upper arm, joined at the front centre by one round metal clasp, with a broad embroidered border along the whole lower edge and round the neck, soft folds."
+ },
+ "cuisse": {
+  "region": "leg",
+  "what": "the steel upper leg armour for this one leg only: a thigh plate (cuisse) covering the front and outside of the thigh with rolled edges and leather straps behind, and a knee cop with a fan-shaped side wing and one lame above and below. Nothing below the knee, no foot."
+ },
+ "jerkin": {
+  "region": "full",
+  "what": "a man's sleeveless boiled-leather armour coat (jerkin) in worn chestnut brown: a flat, broad, boxy breast of two large plain moulded leather panels laced down the front, two overlapping horizontal waist bands, riveted edges, stitched seams, wide shoulder straps, and below the waist a skirt of thick overlapping leather strips to just above the knee, closed all round front, sides and back."
+ },
+ "gambeson": {
+  "region": "full",
+  "what": "a padded gambeson: a quilted linen arming coat with long sleeves, close vertical quilting seams all over with thick padding between, laced down the front, a short standing collar, hem at mid thigh split at the front, worn natural undyed linen with darker brown edging bands at collar, cuffs and hem."
+ }
+}

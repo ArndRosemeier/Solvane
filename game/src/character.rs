@@ -388,13 +388,13 @@ fn names(base: &Base, part: &str, fallback: &[&str]) -> Vec<String> {
 /// The base dressed in a look: the hair pieces attached and every tint
 /// applied. Players dress before their garments, crowds after. Face sliders are morph
 /// weights on the spawned entity: [`face_weights`]. The face's shape is worked
-/// into the head here ([`features`]): the answer takes along what is put on
-/// the head later.
+/// into the head here ([`features`]), with all that is on it by then. What
+/// is put on later is made for the head as it is (`outfit::tailored`).
 pub fn dress(
     model: &mut AnimatedModel,
     base: &Base,
     look: &Look,
-) -> EngineResult<Option<features::Shift>> {
+) -> EngineResult<()> {
     let shift = features::shape(model, base, &look.face)?;
     skins::wear(model, base, &look.complexion)?;
     if let Some(map) = model.meshes.iter_mut().find(|m| m.material == "head").and_then(|m| m.albedo.as_mut()) {
@@ -445,7 +445,7 @@ pub fn dress(
     // thread), so the first drawing does not read megabytes on the main thread.
     model.pack();
     model.prepare();
-    Ok(shift)
+    Ok(())
 }
 
 /// Morph weights for the face sliders the look sets (the base's sliders only).
