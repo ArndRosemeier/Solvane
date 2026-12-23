@@ -2894,6 +2894,7 @@ impl PlayLoop {
         )?;
         // What it is doing in its camp (sitting, sleeping, on watch).
         creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
+        creature_models.show_doing(world, mb.entity, &mb.model, bodies::moves::Doing::of(host.fight(), u))?;
         if let Some(a) = &look.awakening {
             a.show(world, mb.entity, m, unit)?;
         }
@@ -3249,7 +3250,7 @@ impl PlayLoop {
                 }
                 FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. } => {
                     if let Some(b) = mob_bodies.get(unit) {
-                        world.anim_trigger(b.entity, "attack")?;
+                        self.creature_models.blow(world, b.entity, &b.model, host.fight(), *unit, fe)?;
                     } else {
                         pets.attack(world, *unit)?;
                     }

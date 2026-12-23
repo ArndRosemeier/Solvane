@@ -553,11 +553,26 @@ pub struct Awakening {
     pub wings: [String; 2],
 }
 
+/// The clips of a cast: `hold` loops while the cast bar runs (a dragon drawing
+/// breath), `release` plays once as it goes off.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CastClips {
+    pub hold: String,
+    pub release: String,
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModelLook {
     #[serde(default)]
     pub awakening: Option<Awakening>,
+    /// How it shows a cast; without it a cast has no pose and ends in the attack clip.
+    #[serde(default)]
+    pub casting: Option<CastClips>,
+    /// The clip it flies with while a status tagged `airborne` is on it.
+    #[serde(default)]
+    pub aloft: Option<String>,
     pub walk_mps: f32,
     pub run_mps: f32,
     /// Fraction of this model’s attack clip at which contact occurs.
@@ -825,7 +840,8 @@ mod tests {
         let clips = look.clips.as_ref().unwrap_or(&looks.clips);
         let animations = doc["animations"].as_array().unwrap();
         let core = [&clips.idle, &clips.walk, &clips.run, &clips.attack, &clips.death];
-        for name in core.into_iter().chain(look.life.values()) {
+        let cast = look.casting.iter().flat_map(|c| [&c.hold, &c.release]);
+        for name in core.into_iter().chain(look.life.values()).chain(cast).chain(&look.aloft) {
             assert!(
                 animations.iter().any(|a| a["name"] == name.as_str()),
                 "{id} missing {name}"
