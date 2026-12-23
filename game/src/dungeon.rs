@@ -154,6 +154,14 @@ pub struct PropLook {
     /// (a carved statue), and how many metres one tile of it covers.
     #[serde(default)]
     pub finish: Option<(String, f32)>,
+    /// What darkens or stains a model made paler than this place wants it
+    /// (sRGB, white leaves it alone).
+    #[serde(default = "untinted")]
+    pub tint: [u8; 3],
+}
+
+fn untinted() -> [u8; 3] {
+    [255; 3]
 }
 
 impl PropLook {
@@ -471,7 +479,7 @@ fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
     let tall = lamp.range * 0.62;
     let wide = (angle_deg * 0.5).to_radians().tan() * tall * 1.5;
     let middle = lamp.position + direction.normalize_or(Vec3::NEG_Y) * tall * 0.5;
-    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).ellipsoid().density(0.05).patchiness(0.4))
+    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).ellipsoid().density(0.03).patchiness(0.4))
 }
 
 /// What a dungeon put into Engine.
@@ -795,10 +803,12 @@ impl DressingBatch {
                 .get_key_value(name)
                 .expect("checked by DungeonProps::load");
             let s = look.scale * scale;
+            let [r, g, b] = look.tint;
             stands.entry(name.as_str()).or_default().push(
                 Place::new(at.x, at.y, at.z)
                     .with_yaw_deg(yaw_deg)
-                    .with_scale(s),
+                    .with_scale(s)
+                    .with_tint(rgb(r, g, b)),
             );
             if let Some(h) = look.solid {
                 let half = Vec3::from_array(h) * s;

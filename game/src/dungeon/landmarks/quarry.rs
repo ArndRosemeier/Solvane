@@ -36,13 +36,13 @@ fn tone(rng: &mut Rng) -> Color {
 /// cream lie on one another down the whole pit.
 fn bed(y: f32, rng: &mut Rng) -> Color {
     let beds = [
-        rgb(236, 176, 150),
-        rgb(255, 214, 192),
-        rgb(214, 132, 108),
-        rgb(255, 236, 212),
-        rgb(228, 152, 124),
-        rgb(250, 200, 170),
-        rgb(196, 116, 96),
+        rgb(236, 196, 176),
+        rgb(255, 222, 204),
+        rgb(214, 166, 146),
+        rgb(255, 236, 214),
+        rgb(228, 180, 158),
+        rgb(250, 208, 184),
+        rgb(204, 156, 138),
     ];
     let at = (y + rng.range([-0.35, 0.35])) / 2.6;
     beds[at.floor().rem_euclid(beds.len() as f32) as usize]
@@ -128,8 +128,13 @@ fn faces(
                     a += long;
                     let gone = row > 0 && rng.f32() < 0.12;
                     let over = if last {
-                        let p = frame.to_world([0, 2].map(|i| (side * (half + foot + 2.) + along * mid)[i]));
-                        land(p[0], p[1]) - pit.at[1] - base - h * row as f32
+                        // Under the drawn edge, which sags where the voxels round it.
+                        let low = [0.8, 2.2, 3.8].map(|back| {
+                            let q = side * (half + foot + back) + along * mid;
+                            let p = frame.to_world([q.x, q.z]);
+                            land(p[0], p[1])
+                        });
+                        low.into_iter().fold(f32::MAX, f32::min) - 0.3 - pit.at[1] - base - h * row as f32
                     } else {
                         h
                     };

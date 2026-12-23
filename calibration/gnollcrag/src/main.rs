@@ -224,9 +224,6 @@ fn main() -> EngineResult<()> {
                 }
             }
             if name != shown_view {
-                if let Some((id, _)) = waters.get_key_value(warren.id()) {
-                    solvane_game::look::WaterTint::follow_with_override(world, &waters, [], Some((id, 1.)));
-                }
                 // Deep caves are many voxel chunks a column: give the stream
                 // time (a software renderer is slow), and say how long it took.
                 let eye_adaptation = EyeAdaptation::default();
@@ -245,6 +242,9 @@ fn main() -> EngineResult<()> {
                     format!("ready {ready} after {:.1} s", t0.elapsed().as_secs_f32()),
                 );
                 shown_view = name.clone();
+            }
+            if let Some((id, _)) = waters.get_key_value(warren.id()) {
+                solvane_game::look::WaterTint::follow_with_override(world, &waters, [], Some((id, 1.)));
             }
             doorways.update(world, frame.time)?;
             world.report("view", &name);

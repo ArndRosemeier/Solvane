@@ -884,13 +884,13 @@ fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let back = -room.half.z * 0.56;
     finish(m, TOMB, vec![room.place(Vec3::new(0., 0., back), 0.)], out)?;
     // An old well of the upper town ends in the dome before his feet.
-    let shaft = Vec3::new(0., 0., back + 1.6);
+    let shaft = Vec3::new(0., 0., back + 2.6);
     let roof = roof_over(w, &room, shaft.x, shaft.z);
     let mut m = Casting::default();
     oculus(&mut m, roof - 0.35, roof + 0.2, rgb(150, 206, 232), rng)?;
     finish(m, TOMB, vec![room.place(shaft, 0.)], out)?;
     let lit = room.world(shaft + Y * (roof - 0.5));
-    out.1.push(Lamp::spot(lit, -Y, 26., rgb(168, 216, 240), 900., 30.));
+    out.1.push(Lamp::spot(lit, -Y, 30., rgb(168, 216, 240), 380., 30.));
     chains(w, &room, out)?;
     gold_drift(w, &room, back, rng, out)?;
     tombs(w, &room, rng, out)
