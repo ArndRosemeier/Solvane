@@ -38,6 +38,16 @@ fn drum(m: &mut Mesh, p: Vec3, axis: Vec3, r: f32, h: f32, dye: Color) -> Engine
     m.append_translated(&Mesh::cylinder(p, axis, r, h, 12, dye)?, Vec3::ZERO)
 }
 
+/// A crane's two pulleys, with the drum between them that the cables run off.
+fn sheaves(m: &mut Mesh, head: Vec3) -> EngineResult<()> {
+    for sign in [-1., 1.] {
+        let sheave = head + Vec3::Z * sign * 0.63;
+        drum(m, sheave, Vec3::Z, 1.08, 0.42, iron())?;
+        drum(m, sheave, Vec3::Z, 0.71, 0.47, brass())?;
+    }
+    drum(m, head, Vec3::Z, 0.9, 1.3, brass())
+}
+
 fn metal(m: &mut Mesh) {
     m.set_surface_material(SurfaceMaterial {
         roughness: 0.56,
@@ -208,12 +218,8 @@ fn crane(art: &mut Art, b: &TownBuilding, front: bool) -> EngineResult<()> {
         )?;
         beam(&mut w.frame, peak, chord(0, 0.), 0.32, brass())?;
         beam(&mut w.frame, peak, chord(10, 1.), 0.1, iron())?;
-        let sheave = head + Vec3::Z * sign * 0.63;
-        drum(&mut w.frame, sheave, Vec3::Z, 1.08, 0.42, iron())?;
-        drum(&mut w.frame, sheave, Vec3::Z, 0.71, 0.47, brass())?;
     }
-    // The drum between the sheaves: the cables run down off its sides.
-    drum(&mut w.frame, head, Vec3::Z, 0.9, 1.3, brass())?;
+    sheaves(&mut w.frame, head)?;
     let hook = head - Vec3::Y * if front { 14. } else { 18. };
     drum(&mut w.frame, hook, Vec3::Z, 0.49, 0.63, brass())?;
     let crate_at = hook - Vec3::Y * 5.45;

@@ -185,20 +185,7 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
                     }
                 }
                 if outer && row == 3 && width > 3. {
-                    // The ribs come down to the foot of the wall.
-                    let a = face + out * 0.38;
-                    let mut post = Mesh::new();
-                    rib(
-                        &mut post,
-                        [
-                            (a - Y * 13., 1.54),
-                            (a + Y * 10., 0.91),
-                            (a + Y * 12., 1.23),
-                        ],
-                        c,
-                    )?;
-                    m.solid(&post);
-                    m.stone.append_translated(&post, Vec3::ZERO)?;
+                    outer_rib(m, face + out * 0.38, c)?;
                 }
                 a = b;
             }
@@ -211,6 +198,22 @@ fn course(m: &mut Casting, t: &Terraces, tier: u8, rng: &mut Rng) -> EngineResul
         }
     }
     Ok(())
+}
+
+/// A rib of the outermost wall: it comes down to the wall's foot.
+fn outer_rib(m: &mut Casting, a: Vec3, c: Color) -> EngineResult<()> {
+    let mut post = Mesh::new();
+    rib(
+        &mut post,
+        [
+            (a - Y * 13., 1.54),
+            (a + Y * 10., 0.91),
+            (a + Y * 12., 1.23),
+        ],
+        c,
+    )?;
+    m.solid(&post);
+    m.stone.append_translated(&post, Vec3::ZERO)
 }
 
 fn ivy(m: &mut Casting, edge: Vec3, rng: &mut Rng, side: Vec3) -> EngineResult<()> {

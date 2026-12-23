@@ -613,7 +613,6 @@ impl Street {
                 oak.lerp(dark, sun),
             )?;
         }
-        // The upper band runs up into the shelf.
         for y in [0.09, 0.845] {
             add_box(
                 &mut self.canvas,
