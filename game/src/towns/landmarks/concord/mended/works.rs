@@ -13,12 +13,6 @@ fn warm() -> Color {
     rgb(WARM.0, WARM.1, WARM.2)
 }
 
-/// A finished model from the game's props, its foot at the origin.
-fn prop(file: &str) -> EngineResult<Mesh> {
-    let root = crate::pockets::props_dir();
-    crate::material_assets::mesh(root.join(file), &root)
-}
-
 impl Iron<'_, '_> {
     pub(super) fn works(&mut self) -> EngineResult<()> {
         self.signatures()?;
@@ -30,7 +24,7 @@ impl Iron<'_, '_> {
         self.furnish()
     }
 
-    fn place(&self, p: Vec3, yaw: f32) -> Place {
+    pub(super) fn place(&self, p: Vec3, yaw: f32) -> Place {
         let p = self.s.at + p;
         Place::new(p.x, p.y, p.z).with_yaw_deg(yaw)
     }
@@ -277,9 +271,8 @@ impl Iron<'_, '_> {
             ("camps/prop_supply_crates.glb", v(18.4, LOW, 93.), 80.),
         ];
         for (file, p, yaw) in things {
-            let mesh = prop(file)?;
             let at = self.place(p, yaw);
-            self.s.art.fixed(mesh, at, false);
+            self.s.art.prop(file, at)?;
         }
         Ok(())
     }

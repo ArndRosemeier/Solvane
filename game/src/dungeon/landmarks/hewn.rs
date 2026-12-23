@@ -147,7 +147,7 @@ pub(crate) fn block(
 
 /// The stone of a lining (`<name>_wall` or `<name>_floor`), so that what is
 /// built of it matches the walls it stands against.
-pub(super) fn stone_of(set: &str, tile_m: f32, part: &mut Mesh) -> EngineResult<()> {
+pub(crate) fn stone_of(set: &str, tile_m: f32, part: &mut Mesh) -> EngineResult<()> {
     if part.face_count() == 0 {
         return Ok(());
     }

@@ -13,6 +13,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 mod mended;
 mod refuge;
 mod storm;
+mod teeth;
 
 const BAY: f32 = 40.;
 const BAYS: usize = 17;
@@ -127,8 +128,10 @@ impl Concord {
         self.deck(x, z).filter(|h| y >= *h - 0.65)
     }
 
-    pub(in crate::towns) fn build(self, art: &mut Art) -> EngineResult<()> {
-        art.outpost(|post| self.crossing(post))
+    pub(in crate::towns) fn build(self, art: &mut Art, land: &Continent) -> EngineResult<()> {
+        art.outpost(|post| self.crossing(post))?;
+        art.outpost(|post| mended::yard::build(post, land, self.foot))?;
+        teeth::build(land, art)
     }
 
     fn crossing(self, art: &mut Art) -> EngineResult<()> {

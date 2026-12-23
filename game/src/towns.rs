@@ -256,7 +256,7 @@ pub fn spawn_concord(world: &mut World, land: &Continent) -> EngineResult<Vec3> 
     let span = landmarks::Concord::find(land)
         .ok_or_else(|| EngineError::InvalidValue("this map has no Concord Span".into()))?;
     let mut art = landmarks::Art::default();
-    span.build(&mut art)?;
+    span.build(&mut art, land)?;
     let mut here = Here::default();
     let mut materials = landmarks::TownMaterials::default();
     for p in std::mem::take(&mut art.lanterns) {

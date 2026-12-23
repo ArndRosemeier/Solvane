@@ -11,6 +11,7 @@ use crate::dungeon::landmarks::hewn::{self, Dress, SPLIT};
 mod gallery;
 mod ruin;
 mod works;
+pub(super) mod yard;
 
 pub(super) use gallery::{floor, STRONGBOX};
 #[cfg(test)]
