@@ -195,7 +195,7 @@ impl Dress {
             };
             add_turned_box(
                 &mut self.wood,
-                p + Vec3::Y * (0.018 + 0.004 * (i % 4) as f32),
+                p + Vec3::Y * (0.003 + 0.004 * (i % 4) as f32),
                 [Vec3::new(c, 0., s), Vec3::Y, Vec3::new(-s, 0., c)],
                 Vec3::new(0.12, 0.004, 0.17),
                 rgb(167, 142, 99),

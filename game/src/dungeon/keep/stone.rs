@@ -137,7 +137,7 @@ impl Builder {
                     .add_box([sign * 1.98, 1.5, z], [0.09, 3., 0.15], iron())?;
             }
             self.brazier(Vec3::new(sign * 4.8, 0., -13.))?;
-            self.wall([sign * 19., -1.6, 4.], [1.25, 6.8, 29.])?;
+            self.wall([sign * 19., -1.6, 4.05], [1.25, 6.8, 28.9])?;
             for z in [-9., 1., 11., 18.] {
                 self.wall([sign * 19., -1.5, z], [2., 7.8, 2.])?;
             }
@@ -184,7 +184,8 @@ impl Builder {
             left = end + p.width;
         }
         self.wall([(left + 19.) * 0.5, -1.8, 18.], [19. - left, 10.6, 1.3])?;
-        self.wall([0., -2., 29.825], [24., 2.04, 22.35])?;
+        // The hall's walls hide the ends of its floor.
+        self.wall([0., -2., 29.825], [23.9, 2.04, 22.35])?;
         self.detail.add_box(
             access::HANDLE + Vec3::new(0., 1.25, -0.13),
             [0.52, 0.76, 0.23],

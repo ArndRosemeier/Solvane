@@ -140,7 +140,7 @@ pub(super) fn prepare(s: Site, out: &mut stone::Stone) -> EngineResult<()> {
             )?;
         }
         stonework.add_box(p(0.74, 88.44), [1.11, 0.12, 0.54], gray)?;
-        stonework.add_box(p(2.88, 88.59), [1.22, 0.18, 0.55], shade)?;
+        stonework.add_box(p(2.88, 88.59), [1.23, 0.18, 0.55], shade)?;
         out.solids
             .push((s.place(x, h + 1.47, 88.59, 0.), Vec3::new(0.6, 1.47, 0.41)));
         plate(&mut bronze, p(1.37, 88.49), numeral)?;

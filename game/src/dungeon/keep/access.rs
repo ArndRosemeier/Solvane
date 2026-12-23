@@ -318,7 +318,7 @@ impl Joinery {
             id: SEAL,
             mesh: medallion.prepare(),
             motion: Motion::Slide([
-                pose(seal + Vec3::Y * 0.86).with_yaw_deg(-55.),
+                pose(seal + Vec3::Y * 0.82).with_yaw_deg(-55.),
                 pose(seal + Vec3::Y * 0.21).with_scale(0.01),
             ]),
             half: None,

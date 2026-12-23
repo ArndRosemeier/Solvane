@@ -218,6 +218,9 @@ impl Flight {
                 }
                 let ready = local_ready
                     && !world.loading_uploads_pending()
+                    // The land is in the world before its meshes are on the
+                    // card: without them the exit opens on ground with holes.
+                    && (slow || !world.land_pending())
                     && world
                         .stream()
                         .is_none_or(|s| s.ground_ready_at(feet) && (slow || s.is_ready()));

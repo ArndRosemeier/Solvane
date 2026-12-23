@@ -330,7 +330,7 @@ impl Builder {
                     pt(end, rows(end, j + 1)),
                     pt(x, rows(x, j + 1)),
                 ];
-                beam(&mut self.bronze, p[0], p[1], 0.057, green)?;
+                beam(&mut self.bronze, p[0], p[1], 0.049, green)?;
                 let k = (i + 6) * 5 + j * 7;
                 if j >= 5 && k % 9 == 3 {
                     continue;
@@ -351,8 +351,8 @@ impl Builder {
             let bud = heart + ray * 0.91;
             let tip = heart + ray * 1.52;
             for elbow in [bud + offset, bud - offset] {
-                beam(&mut self.bronze, foot, elbow, 0.058, green)?;
-                beam(&mut self.bronze, elbow, tip, 0.058, green)?;
+                beam(&mut self.bronze, foot, elbow, 0.05, green)?;
+                beam(&mut self.bronze, elbow, tip, 0.05, green)?;
             }
         }
         for r in [0.32, 1.52, 1.6] {

@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.798 (2026-12-23)
+
+Fifth round of the visual sweep: Duskhollow Keep, Saint Veyn and Thornwall, and real wells.
+
+- The well of a town is an open stone shaft with water, a windlass and a pail, and water troughs and the smith's quench tub hold water. They were solid blocks (Engine 0.484).
+- In Duskhollow Keep loose pages lie on the floor and the table seal stands on its chest instead of hanging above it, and the high seat and the banners no longer flicker.
+- In Saint Veyn the wheels on the glass doors sit on a spindle, and copper and iron in the glasshouse no longer flicker.
+- In Thornwall the open gate leaf hangs on pintles, and doorways and lanterns in the manor no longer flicker. Mortar lies deep enough behind its stones never to flicker, wherever there is dressed stone.
+- A gate opens the view only once the land beyond it is drawn, without holes in the ground.
+- Moss grows in ragged cushions, and dark dashes on the horizon (pools on higher ground, seen from below) are gone.
+- A new slow check, on request only, finds what hangs or flickers in the three built sites (docs/TESTING.md).
+
 ## 0.797 (2026-12-23)
 
 New clothes and armour, made in full detail.
