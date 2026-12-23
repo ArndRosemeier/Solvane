@@ -519,7 +519,7 @@ mod tests {
             ]
         })).unwrap()).unwrap();
         let dir = solvane_base::repo::game().join("../data/looks/dungeons");
-        let mut looks = DungeonLooks::load(&dir, "vault_of_the_pale_conclave").unwrap();
+        let mut looks = DungeonLooks::load(&dir, "root_maw_abyss").unwrap();
         looks.landmarks.clear();
         looks.dressing.places.clear();
         looks.dressing.bare = vec!["fight".into()];

@@ -32,6 +32,7 @@ pub(crate) fn bare(continent: Arc<Continent>, area: Arc<Area>) -> Land {
             layers: Default::default(),
         }),
         wall_rock: None,
+        cut_rock: Default::default(),
         roles: vec![],
         field_walls: None,
     }

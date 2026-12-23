@@ -19,9 +19,14 @@ Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few pa
 - **Starter hollows.** A hollow's roaming pack walks out of its room along the tunnel it came in by, and back. A hollow whose plan has no roaming pack sends its first ward walking instead. 11 of the 12 hollows now have a walker. The odd one is Silkroot Grotto, whose tunnels give no room for one.
 - **Delves.** Up to two packs per delve (`DELVE_WALKS`) walk an open passage to the doorway of the next room and back. The entrance, the overlook, rest rooms and the exit stay clear, and a walk turns short of a hazard or a sump.
 - **The walk** (`encounters/hollows/corridor.rs`). The walkers go in single file, 2.2 m apart. A walk is made only where the carve gives floor, head room and room for the body at every step (tried every 0.8 m), both ways and for each walker. It turns before its pull could reach another group (`link_radius` + 3.2 m), so every pull is still one the player chooses. A shorter walk (under 8 m) stays a post.
-- **The four boss dungeons** (Ziggurat, Vault, the Frost-Thane's hall and the Sky Roost). Each has two patrols in `data/encounters.json`. Each pair walks the middle of a passage between two boss rooms and turns before either chamber.
+- **The Ziggurat and the Vault.** Each has two patrols in `data/encounters.json`. Each pair walks the middle of a passage between two boss rooms and turns before either chamber.
+- **The Frost-Thane's hall and the Sky-Roost.** Three patrols and two, written with their floors in the same file: on the wall walk, on the ways from the mead hall and from the forge to the Oath Table, on the way from the honour guard's hall to the Aerie, and between the Gallery and the Winter Eye.
 
 The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_life.rs`) sends every one of them out and back on the carved floor.
+
+## The Frozen Crown
+
+[The Hall of the Frost-Thane and the Sky-Roost of Vaelryx](frozen-crown.md): twelve rooms each, two wings of the same old war, and how to build rooms under the open sky.
 
 ## Sylvaris · The Eclipsed Spires
 
@@ -82,7 +87,18 @@ The haunted garden estate west of the Wayfarer's Rest (levels 12-20) has its gro
 
 [Saint Veyn's route study](saint-veyn.md) follows Blight Road to the gate. It covers the four wings, a measured first circuit through the quarantine cloister, the concept views and the missing gameplay support. The next step is a walkable blockout.
 
-For [the Pale Conclave](https://github.com/ArndRosemeier/Solvane/issues/387) prototype the view from the drowned seawall toward the astrolabe and a dry retreat before committing to a whole underwater wing. Both need their own references and route tests.
+## Vault of the Pale Conclave
+
+The drowned academy off the Sundered Coast (levels 42-52) is built: a seawall and moon-lit air-lock, 17 passages between 12 rooms, and four wings that keep the sea behind glass.
+
+| Wing | Levels | Rooms | Principal |
+| --- | --- | --- | --- |
+| The Drowned Seawall and Air-Lock Vestibule | 42-45 | seawall, vestibule, index | |
+| The Hall of Fractured Mirrors | 44-48 | mirrors, scriptorium, stacks with the reading dais | Arch-Librarian Seraphine, 47 |
+| The Ley-Siphon Conservatory | 46-50 | conservatory with two ledges, siphon works | the Titan, 50 |
+| The Astrolabe Chamber of the Sundering | 49-52 | meridian, lens vault, astrolabe | Malveron, 52 |
+
+Six rare hunts (44 to 51) carry seeded items. A winch below opens the barred way straight back up. The room art is `game/src/dungeon/landmarks/conclave/`, its painted targets are in [calibration](../../calibration/pale_conclave/reference/README.md). Still to come: the scholars' camp on the cliff, and models of their own for the principals.
 
 ## The four expeditions
 
@@ -109,6 +125,6 @@ Dedicated architecture, encounter, loot, and phased build plans for the three un
 | The Root-Maw Abyss | 25–38 (+40) | Chasm of Falling Roots (Emerald Reach) | Unbuilt | [root-maw-abyss-plan-neon.md](root-maw-abyss-plan-neon.md) |
 | Cinderwick Under-Vaults | 28–40 | Cinderwick / Emerald Reef (Ashen Archipelago) | Unbuilt | [cinderwick-under-vaults-plan-neon.md](cinderwick-under-vaults-plan-neon.md) |
 | Ziggurat of the Shattered Fang | 35–48 | Veil-Scarred Basin (Ashen Archipelago) | 13-piece stub (`seal_of_the_fang`) | [ziggurat-of-the-shattered-fang-plan-neon.md](ziggurat-of-the-shattered-fang-plan-neon.md) |
-| Vault of the Pale Conclave | 42–52 | Sundered Coast (Veridia) | 13-piece stub (`seal_of_the_conclave`) | [vault-of-the-pale-conclave-plan-neon.md](vault-of-the-pale-conclave-plan-neon.md) |
+| Vault of the Pale Conclave | 42–52 | Sundered Coast (Veridia) | Built (`seal_of_the_conclave`) | [vault-of-the-pale-conclave-plan-neon.md](vault-of-the-pale-conclave-plan-neon.md) |
 | Hall of the Frost-Thane | 48–58 | Sundered Fjord (Frozen Crown) | 13-piece stub (`seal_of_the_crown`) | [hall-of-the-frost-thane-plan-neon.md](hall-of-the-frost-thane-plan-neon.md) |
 | Sky-Roost of Vaelryx | 52–60 | Aurora Peaks & Crown-Rim (Frozen Crown) | 13-piece stub (Lv 60 Sovereign) | [sky-roost-of-vaelryx-plan-neon.md](sky-roost-of-vaelryx-plan-neon.md) |

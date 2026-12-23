@@ -5,6 +5,8 @@ use engine::ui_skin::Book;
 use solvane_rules::quests::{Access, Person, QuestDef, StepKind};
 
 const ROWS: usize = 7;
+/// Locked jobs are listed up to this many levels above the player.
+const AHEAD: u32 = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum State<'a> {
@@ -141,6 +143,15 @@ pub(super) fn rows<'a>(
     list
 }
 
+/// The jobs worth reading at `level`, and how many wait further on: a
+/// newcomer's first list shows what they can take and what comes next.
+pub(super) fn near_level(mut list: Vec<Row<'_>>, level: u32) -> (Vec<Row<'_>>, usize) {
+    let all = list.len();
+    list.retain(|r| !matches!(r.state, State::Locked(_)) || r.quest.level <= level + AHEAD);
+    let later = all - list.len();
+    (list, later)
+}
+
 /// A conversation may still link to lore, directions and Tivik's books.
 /// Keep the speaker's words, but don't offer a second, unlabelled way to
 /// start a job or commit to a quest step.
@@ -193,6 +204,7 @@ impl QuestUi {
         page: &Book,
         t: &Talk,
         list: &[Row<'_>],
+        later: usize,
         out: &mut Vec<Intent>,
     ) {
         let at = page.left.min + vec2(48., 38.);
@@ -295,6 +307,12 @@ impl QuestUi {
             if enabled && hit.clicked && page.age >= 0.25 {
                 out.extend(row.action(&t.person));
             }
+        }
+        let last = list.len() - ROWS * (n - 1);
+        if later > 0 && self.offer_page == n - 1 && last < ROWS {
+            let text = format!("{later} more as you gain levels");
+            let pos = at + vec2(76., 79. + last as f32 * 78. + 23.);
+            ui.ink_label(page, pos, Align2::LEFT_TOP, &text, "ink_sub", 0., 0.);
         }
         if n > 1 {
             let foot = pos2(at.x, page.left.max.y - 85.);

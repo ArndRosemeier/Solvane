@@ -22,6 +22,8 @@ mod catalog;
 mod lookup;
 mod terraces;
 pub use terraces::Terraces;
+mod open_air;
+pub use open_air::OpenAir;
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
 mod town;
@@ -131,6 +133,9 @@ pub struct WarrenFile {
     pub crossings: Vec<Crossing>,
     #[serde(default)]
     pub terraces: Option<Terraces>,
+    /// Pieces under the sky that follow the mountain ([`OpenAir`]).
+    #[serde(default)]
+    pub open_air: Option<OpenAir>,
 }
 
 /// A rope bridge of planks over a drop (the ravine in front of a mouth):
@@ -565,6 +570,9 @@ impl Warren {
         if let Some(t) = &file.terraces {
             t.check(&file)?;
         }
+        if let Some(o) = &file.open_air {
+            o.check(&file)?;
+        }
         for span in &file.crossings {
             span.validate()?;
         }
@@ -821,7 +829,8 @@ impl Warren {
             return t.height(x, z, h);
         }
         if self.is_walk_in() {
-            return self.mouths().fold(h, |ground, m| self.brow(m, x, z, ground));
+            let h = self.mouths().fold(h, |ground, m| self.brow(m, x, z, ground));
+            return self.open_air_height(x, z, h);
         }
         let s = &self.file.site;
         let (y0, g0) = (s.yard.at, s.gorge.from);
@@ -860,12 +869,7 @@ impl Warren {
     /// Keep loose rock out of a generated entrance even if no gate is fitted.
     /// The flat core of the apron follows the actual cut for both walk-in types.
     pub fn entrance_lane(&self, x: f32, z: f32) -> bool {
-        if self
-            .file
-            .terraces
-            .as_ref()
-            .is_some_and(|t| t.distance(x, z) <= 1.)
-        {
+        if self.bare_court(x, z) {
             return true;
         }
         if self.is_walk_in() {
@@ -881,12 +885,7 @@ impl Warren {
     /// at (x, z): 1 on it, easing to 0 a few metres up its walls. Keep trees
     /// and grass off it, lay trodden earth on it.
     pub fn site_floor(&self, x: f32, z: f32) -> f32 {
-        if self
-            .file
-            .terraces
-            .as_ref()
-            .is_some_and(|t| t.distance(x, z) <= 1.)
-        {
+        if self.bare_court(x, z) {
             return 1.;
         }
         if self.is_walk_in() {
@@ -1095,11 +1094,7 @@ impl Warren {
 
     fn interior_pieces(&self) -> impl Iterator<Item = &PieceDef> {
         self.file.pieces.iter().filter(|piece| {
-            !self
-                .file
-                .terraces
-                .as_ref()
-                .is_some_and(|t| t.open.contains(&piece.id) || t.exits.contains(&piece.id))
+            !self.outdoors(&piece.id) && !self.breaks_out(&piece.id)
         })
     }
 
@@ -1347,16 +1342,7 @@ impl Warren {
         let mut out = vec![];
         let ids: Vec<&str> = self.file.pieces.iter().map(|p| p.id.as_str()).collect();
         for (d, pc) in self.file.pieces.iter().zip(&self.pieces) {
-            let open = self
-                .file
-                .terraces
-                .as_ref()
-                .is_some_and(|t| t.open.contains(&d.id));
-            let exit = self
-                .file
-                .terraces
-                .as_ref()
-                .is_some_and(|t| t.exits.contains(&d.id));
+            let (open, exit) = (self.outdoors(&d.id), self.breaks_out(&d.id));
             match &d.kind {
                 PieceKind::Tunnel { .. } => tunnel_problems(d, open, exit, &height, &mut out),
                 PieceKind::Chamber {

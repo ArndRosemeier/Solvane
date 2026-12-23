@@ -12,7 +12,8 @@
 //! `GNOLL_LOOK` ("x,y,z") add a view named `here` (`GNOLL_VIEW=here`);
 //! `GNOLL_ROOMS=1` adds a view in every room, named by the room's id;
 //! `GNOLL_LANTERN=1` carries the player's lantern at the camera (`=<metres>`: a
-//! bright work light reaching that far).
+//! bright work light reaching that far). `GNOLL_LAND=0` leaves the rock away: a
+//! quick look at the stonework and the lamps alone.
 //!
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
 use engine::flat;
@@ -156,7 +157,9 @@ fn main() -> EngineResult<()> {
                 if let Some(flags) = setting("GNOLL_DEBUG") {
                     world.set_debug_shading(flags.parse().map_err(bad)?);
                 }
-                spawn_land(world, &area, Some(&c), None, false)?;
+                if setting("GNOLL_LAND").as_deref() != Some("0") {
+                    spawn_land(world, &area, Some(&c), None, false)?;
+                }
                 let shown = spawn_dungeon(
                     world,
                     &warren,

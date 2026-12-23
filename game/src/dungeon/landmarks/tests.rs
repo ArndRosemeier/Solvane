@@ -3,7 +3,8 @@ use crate::{
     dungeon::DungeonLooks,
     encounters::{CreatureLooks, EncountersFile},
 };
-use solvane_base::flat;
+use solvane_areas::{continent::Continent, world::WorldMap};
+use solvane_base::flat::{self, Turn};
 use std::{collections::BTreeSet, sync::Arc};
 
 fn sun() -> Warren {
@@ -30,13 +31,49 @@ fn the_two_gates_lead_into_one_connected_network() {
 fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
     let mut rooms = Vec::new();
     let mut ends = Vec::new();
+    let mut halls = Vec::new();
     for p in &w.file().pieces {
         match &p.kind {
-            PieceKind::Chamber { at, .. } => rooms.push(*at),
+            PieceKind::Chamber { at, size, yaw_deg, .. } => {
+                rooms.push(*at);
+                halls.push((*at, *size, Turn::deg(*yaw_deg)));
+            }
             PieceKind::Tunnel {
                 points, daylight, ..
             } => ends.push((points[0], *points.last().unwrap(), *daylight)),
             _ => panic!("add a connectivity check for {}", p.id),
+        }
+    }
+    // A way that ends on a hall's gallery or beside its middle ends in that
+    // hall. One that ends in another way joins it there: `walk_authored_wings`
+    // walks both, so the end is a place of its own.
+    let hall_of = |p: [f32; 3]| {
+        let inside = halls.iter().find(|(at, size, turn)| {
+            let [x, z] = turn.to_own([p[0] - at[0], p[2] - at[2]]);
+            x.abs() < size[0] && z.abs() < size[2] && (-0.5..size[1]).contains(&(p[1] - at[1]))
+        });
+        inside.map(|(at, ..)| *at)
+    };
+    for (a, b, daylight) in &mut ends {
+        for (end, outside) in [(a, false), (b, *daylight)] {
+            if !outside && !rooms.contains(end) {
+                *end = hall_of(*end).unwrap_or(*end);
+            }
+        }
+    }
+    let joints: Vec<_> = ends.iter().filter(|e| !e.2).flat_map(|e| [e.0, e.1]).collect();
+    for p in joints.iter().filter(|p| joints.iter().filter(|q| q == p).count() > 1) {
+        if !rooms.contains(p) {
+            rooms.push(*p);
+        }
+    }
+    // A bay with no way of its own opens onto the hall beside it.
+    let eye = |p: [f32; 3]| [p[0], p[1] + 2., p[2]];
+    for (i, bay) in rooms.iter().enumerate() {
+        if !joints.contains(bay) {
+            let beside = |hall: &&[f32; 3]| *hall != bay && w.clear_line(eye(*bay), eye(**hall));
+            let hall = rooms.iter().find(beside);
+            ends.push((*bay, *hall.unwrap_or_else(|| panic!("room {i} at {bay:?} is shut in")), false));
         }
     }
     assert!(rooms.len() >= min_rooms);
@@ -179,9 +216,11 @@ fn relic_fights_have_one_live_home_each() {
                 check_drops(&b.id, m.level);
                 let p = [
                     camp.at[0] + m.at[0],
-                    camp.y.unwrap_or_else(|| {
-                        let t = w.file().terraces.as_ref().expect("outdoor temple");
-                        t.height(camp.at[0], camp.at[1], t.foot_y)
+                    // Out of doors a camp gives no height: on a terrace, or
+                    // on the land by the mouth.
+                    camp.y.unwrap_or_else(|| match w.file().terraces.as_ref() {
+                        Some(t) => t.height(camp.at[0], camp.at[1], t.foot_y),
+                        None => w.file().site.yard.at[1],
                     }) + 1.,
                     camp.at[1] + m.at[1],
                 ];
@@ -211,11 +250,13 @@ fn relic_fights_have_one_live_home_each() {
 #[test]
 #[ignore = "slow: full terrain, carving, camp clearance and all approaches"]
 fn walk_authored_wings() {
+    let only = engine::env::text("DUNGEON");
     let c = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
     for w in c
         .dungeons
         .iter()
         .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
+        .filter(|w| only.as_ref().is_none_or(|o| o == w.id()))
     {
         println!("surveying {}", w.id());
         walk(&c, w);
@@ -317,7 +358,112 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         };
         walk_line(w, &piece.id, points, &fixed, &mut solid_free);
     }
+    // A table or a pillar may stand on the line through a room if one can
+    // walk round it: then every free point of the line is still reached.
+    if !blocked.is_empty() {
+        let reach = Reach::from(w, &obstacles, w.mouths().next().unwrap().at);
+        let ways = w.file().pieces.iter().filter_map(|p| match &p.kind {
+            PieceKind::Tunnel { points, .. } => Some((p.id.as_str(), points)),
+            _ => None,
+        });
+        for (id, points) in ways {
+            if reach.whole(points) {
+                blocked.retain(|b| b.split(' ').next() != Some(id));
+            }
+        }
+        let shut_off = w.fittings.fixtures.iter().filter(|f| !reach.at(Vec3::from_array(f.at)));
+        blocked.extend(shut_off.map(|f| format!("nobody gets to {}", f.id)));
+    }
     assert!(blocked.is_empty(), "{blocked:#?}");
+}
+
+type Obstacle = (Vec3, engine::glam::Mat4, Vec3);
+
+/// Everywhere a walker gets to from a mouth, on a grid of half metres: over
+/// the carved floor and low steps, round whatever is solid.
+struct Reach<'a> {
+    w: &'a Warren,
+    obstacles: &'a [Obstacle],
+    floors: std::collections::HashMap<(i32, i32), Vec<f32>>,
+}
+
+impl<'a> Reach<'a> {
+    const CELL_M: f32 = 0.5;
+    /// What a walker steps onto without a jump.
+    const STEP_M: f32 = 0.45;
+
+    fn from(w: &'a Warren, obstacles: &'a [Obstacle], at: [f32; 3]) -> Self {
+        let mut me = Self { w, obstacles, floors: Default::default() };
+        let cell = |v: f32| (v / Self::CELL_M).round() as i32;
+        let mut queue = std::collections::VecDeque::from([(cell(at[0]), cell(at[2]), at[1])]);
+        while let Some((i, j, y)) = queue.pop_front() {
+            let near = me.floors.entry((i, j)).or_default();
+            if near.iter().any(|f| (f - y).abs() < 0.8) {
+                continue;
+            }
+            near.push(y);
+            for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (i, j) = (i + di, j + dj);
+                let known = me.floors.get(&(i, j));
+                if known.is_some_and(|k| k.iter().any(|f| (f - y).abs() < 0.8)) {
+                    continue;
+                }
+                let (x, z) = (i as f32 * Self::CELL_M, j as f32 * Self::CELL_M);
+                if let Some(floor) = me.step(x, y, z) {
+                    queue.push_back((i, j, floor));
+                }
+            }
+        }
+        me
+    }
+
+    /// The floor one stands on at `x`, `z` coming from the height `y`.
+    fn step(&self, x: f32, y: f32, z: f32) -> Option<f32> {
+        let mut floor = self.w.floor_below([x, y + 0.9, z], 1.7)?;
+        let near = |half: Vec3, d: Vec3, margin: f32| d.x.abs() <= half.x + margin && d.z.abs() <= half.z + margin;
+        for (at, inverse, half) in self.obstacles {
+            let top = at.y + half.y;
+            let on = near(*half, inverse.transform_point3(Vec3::new(x, at.y, z)), 0.);
+            if on && top > floor && top <= y + Self::STEP_M {
+                floor = top;
+            }
+        }
+        if (floor - y).abs() >= 0.72 || [1., 1.8].iter().any(|h| self.w.open([x, floor + h, z]) <= 0.3) {
+            return None;
+        }
+        self.free(x, floor, z).then_some(floor)
+    }
+
+    /// Nothing solid between a walker's knees and head there.
+    fn free(&self, x: f32, floor: f32, z: f32) -> bool {
+        !self.obstacles.iter().any(|(at, inverse, half)| {
+            let d = inverse.transform_point3(Vec3::new(x, at.y, z)).abs() - *half;
+            let (low, high) = (at.y - half.y, at.y + half.y);
+            d.x <= 0.38 && d.z <= 0.38 && high > floor + Self::STEP_M && low < floor + 1.8
+        })
+    }
+
+    fn at(&self, p: Vec3) -> bool {
+        let cell = |v: f32| (v / Self::CELL_M).round() as i32;
+        (-2..=2).any(|i| {
+            (-2..=2).any(|j| {
+                let floors = self.floors.get(&(cell(p.x) + i, cell(p.z) + j));
+                floors.is_some_and(|f| f.iter().any(|f| (f - p.y).abs() < 1.2))
+            })
+        })
+    }
+
+    /// Every point of the line that nothing stands on is reached.
+    fn whole(&self, points: &[[f32; 3]]) -> bool {
+        points.windows(2).all(|s| {
+            let [a, b] = [s[0], s[1]].map(Vec3::from_array);
+            let steps = a.distance(b).ceil().max(1.) as usize;
+            (0..=steps).all(|k| {
+                let p = a.lerp(b, k as f32 / steps as f32);
+                !self.free(p.x, p.y, p.z) || self.at(p)
+            })
+        })
+    }
 }
 
 fn walk_line(
@@ -525,4 +671,28 @@ fn fang_walks() {
     assert!(issues.is_empty(), "{issues:?}");
     connected(&w, 10, 1);
     check_routes(&w, None);
+}
+
+/// The two dungeons of the Frozen Crown, on the land they stand in: their
+/// plans hold, everything in them joins, and a walker passes every way.
+fn crown_walk(id: &str) {
+    let data = solvane_base::repo::data();
+    let w = Warren::load(&data.join("dungeons"), id).unwrap();
+    let c = Continent::new(WorldMap::load(&data, "veridia").unwrap(), None, 8.);
+    let issues = w.problems(|x, z| w.shape_height(x, z, c.height(x, z)));
+    assert!(issues.is_empty(), "{issues:?}");
+    connected(&w, 12, 1);
+    check_routes(&w, None);
+}
+
+#[test]
+#[ignore = "slow: builds the continent and walks every way of the giants' hall"]
+fn frost_thane_walks() {
+    crown_walk("hall_of_the_frost_thane");
+}
+
+#[test]
+#[ignore = "slow: builds the continent and walks every way of the dragons' roost"]
+fn sky_roost_walks() {
+    crown_walk("sky_roost_of_vaelryx");
 }

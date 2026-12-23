@@ -107,13 +107,7 @@ impl ServiceUi {
     /// The line under the crosshair by a service person.
     pub fn hint(&self, frame: &Frame, name: &str, kind: &str) {
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
-        let size = ui.size();
-        ui.label(
-            pos2(size.x * 0.5, size.y - 190.0),
-            Align2::CENTER_CENTER,
-            &format!("{}  {kind}: {name}", self.key),
-            "tip",
-        );
+        crate::key_caps::prompt(&ui, &self.key, &format!("{kind}: {name}"));
     }
 
     fn portrait(&self, d: &Desk) -> String {

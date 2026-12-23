@@ -1407,12 +1407,7 @@ impl PocketInspectUi {
         let size = ui.size();
         if self.open.is_none() && !npc_near {
             if let Some(item) = near {
-                ui.label(
-                    pos2(size.x * 0.5, size.y - 190.0),
-                    Align2::CENTER_CENTER,
-                    &format!("{key}  Inspect {}", item.prompt_label),
-                    "tip",
-                );
+                crate::key_caps::prompt(&ui, key, &format!("Inspect {}", item.prompt_label));
             }
         }
         let mut closed = false;

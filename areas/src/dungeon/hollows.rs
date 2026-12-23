@@ -730,6 +730,7 @@ impl SiteSpec {
             lining: self.lining.clone(),
             build: self.build.clone(),
             terraces: None,
+            open_air: None,
             crossings: vec![],
             lookouts: None,
             fittings: vec![],

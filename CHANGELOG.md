@@ -2,6 +2,58 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.824 (2026-12-23)
+
+Small repairs around the two new dungeons.
+
+- No loose stones hang in the air where a dungeon cuts the land away. The land's own pebbles were laid at the height it had before the cut, at every cave mouth in the world.
+- Stones on a dungeon's floor are broken from the room they lie in: the Sky-Roost's hoard no longer has ice-white stones in the gold.
+- The dragon nests lie in beds of branches and no longer seem to hover.
+
+## 0.823 (2026-12-23)
+
+The Hall of the Frost-Thane and the Sky-Roost of Vaelryx are full dungeons (#903). Before, each was six bare rooms.
+
+- **The Hall of the Frost-Thane (48-58)** is built for giants, in rimed black basalt: a gate under a dragon's skull, a wall walk under the open sky with three bastions, a mead hall with tables you can walk under, barracks, a foundry with a giant's rune anvil and a vault, the Oath Table and the throne. Three ways lead through it: over the wall, through the works, or by the thralls' low passages. The forge floor heats up in turns: stand off the glowing iron.
+- **The Sky-Roost of Vaelryx (52-60)** climbs through blue glacier ice: a shed dragon skin you walk through, an aerie over the sea, two bridges of rock between crags under the open sky, a cave of eggs, and a hall where a warm and a cold wind meet. From there one way goes down to a hoard with a treasure ship in it, one to a gallery of giants turned to stone, one up to the crater. The three dragons can be fought in any order.
+- Each has walls and floors of its own, twelve rooms of twelve kinds, its own creatures, six rare named ones with an item each, eight caches, marks to read, and a shorter way back that opens from inside.
+- Dungeons can now have rooms and ways under the open sky (`open_air`), and props can hang and lean.
+- Trodden ground in snowy regions is trodden snow, no longer brown earth.
+
+## 0.822 (2026-12-23)
+
+The Vault of the Pale Conclave is a whole dungeon now (levels 42 to 52, #387).
+
+- The drowned academy has twelve rooms of its own: a seawall with a gate of standing water, the round index hall, the long nave of broken mirrors, the flooded stacks, the scriptorium, the conservatory with lightning between its pylons, the glass gallery along the meridian, and the astrolabe dome. Behind the panes lies the sea, with shoals and something very large.
+- 20 groups of creatures stand on the new floors. Six rare hunts, from level 44 to 51, each carry an item of their own.
+- Eight caches and three clues lie on the way. A winch near the bottom opens a barred way straight back up to the entrance hall.
+- The stones are marble, silver and old oak that no other dungeon uses. Floors are wet where the sea seeps in, and the library's pages lie where the water dropped them.
+
+## 0.821 (2026-12-23)
+
+A new player's first minutes, played through and smoothed (#902).
+
+- **Creation:** a die beside the name field rolls a name that fits the people. "Surprise me" rolls
+  one too when the field is empty, and names start with a capital by themselves.
+- **Ability tour:** every page has "Start playing" beside "Next", and the world behind the page is
+  darker.
+- **First talk:** people list the jobs you can take now or within three levels and count the rest.
+  After "Take it" the page says where to go, and "On my way" closes it. Rissa names each of her
+  services once.
+- **First fight:** Boro offers Teeth of the Comb from level 1, so the first crab is about one minute
+  away instead of two and a half.
+- **First reward:** the pieces on offer show their picture, their rarity and what they do. After
+  the hand-in "Wear it now" puts the new piece on.
+- **Hint cards** stand under the quest list and no longer cover the person they speak of. The key
+  in "F Talk to ..." is drawn as a key.
+- **Town guards** at peace with you wear the townsfolk's name colour. Their names turn red when they
+  turn on you.
+- **First defeat:** below the level where graves begin, the window says that you keep your coin and
+  experience.
+- Long lines in the message log no longer run over the next one, and the limit that stopped 0.816
+  on the way into the world is eight times higher (Engine 0.503).
+- `SOLVANE_DEMO=newcomer` plays these minutes and takes a picture of each moment.
+
 ## 0.820 (2026-12-23)
 
 The side walls of the towns are no longer blank (#880, engine 0.502).

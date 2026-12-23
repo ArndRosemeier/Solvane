@@ -721,11 +721,10 @@ fn both_sides_of_every_market_choice_pay_once_and_rejoin_after_a_save() {
             ));
             b.abandon(&mut log, &other).unwrap();
             b.accept(&mut log, &id, 1).unwrap();
-            assert!(b
-                .say(r, &mut log, contact, hunt, &me(2))
-                .unwrap()
-                .offer
-                .is_none());
+            // Every hunt waits for the choice, but for the one in the city everyone starts in:
+            // there the first fight is on offer from the first visit.
+            let early = b.say(r, &mut log, contact, hunt, &me(2)).unwrap().offer;
+            assert_eq!(early.is_some(), first == "one_badge_two_owners");
             assert!(b
                 .hail(r, &mut log, contact, &me(1))
                 .unwrap()

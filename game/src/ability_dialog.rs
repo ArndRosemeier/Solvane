@@ -63,6 +63,8 @@ pub struct AbilityDialog {
     pet: PetInfo,
     /// The abilities the player had last frame (none before the first).
     known: Option<BTreeSet<String>>,
+    /// A new character's first look at its abilities, until the last one closes.
+    tour: bool,
 }
 
 struct Comparison {
@@ -147,7 +149,10 @@ impl AbilityDialog {
                 .filter(|a| !was.contains(*a))
                 .cloned()
                 .collect(),
-            None if new_character => abilities.to_vec(),
+            None if new_character => {
+                self.tour = true;
+                abilities.to_vec()
+            }
             None => vec![],
         };
         let learned = fresh.len();
@@ -183,6 +188,7 @@ impl AbilityDialog {
     pub fn next(&mut self, find: impl Fn(&str) -> Option<Shown>) {
         while self.shown.is_none() {
             let Some(id) = self.queue.pop_front() else {
+                self.tour = false;
                 return;
             };
             self.shown = find(&id);
@@ -246,6 +252,8 @@ impl AbilityDialog {
         let size = ui.size();
         let (win, pane) = Self::layout(size);
         let title = s.details.name.clone();
+        // Its words must read over a sunlit street too (a modal window alone dims by half).
+        ui.dim_around(pane, 0.6);
         let w = ui.window(
             Window::titled(("ability-dialog", s.id.as_str()), win, &title)
                 .modal()
@@ -317,45 +325,24 @@ impl AbilityDialog {
         }
         let practicing = dojo.practicing();
         let feedback = practice_feedback(dojo, keys);
-        let waiting = !practicing && !self.queue.is_empty();
-        let width = if waiting { pane.width() - 390. } else { pane.width() };
+        // A way on at the foot of every dialog: the next one, and out.
+        let width = if practicing { pane.width() } else { pane.width() - 390. };
         ui.paragraph(
             pos2(pane.min.x, pane.max.y + 12.),
             width.max(80.),
             feedback.as_deref().unwrap_or(status),
             "small",
         );
-        // Resume the tour after switching back to the demonstration.
         let mut closed = w.closed;
-        if waiting {
-            let next =
-                Rect::from_min_size(pos2(win.max.x - 226.0, win.max.y - 56.0), vec2(200.0, 38.0));
-            let label = format!("Next ({} more)", self.queue.len());
-            if ui
-                .button(
-                    "ability-dialog-next",
-                    next,
-                    &label,
-                    ButtonKind::Primary,
-                    true,
-                )
-                .clicked
-            {
-                closed = true;
-            }
-            let skip = Rect::from_min_size(pos2(next.min.x - 176.0, next.min.y), vec2(160.0, 38.0));
-            if ui
-                .button(
-                    "ability-dialog-skip",
-                    skip,
-                    "Skip the rest",
-                    ButtonKind::Normal,
-                    true,
-                )
-                .clicked
-            {
-                self.queue.clear();
-                closed = true;
+        if !practicing {
+            let foot = pos2(win.max.x - 26., win.max.y - 56.);
+            match way_on(ui, foot, self.queue.len(), self.tour) {
+                Some(WayOn::Next) => closed = true,
+                Some(WayOn::Out) => {
+                    self.queue.clear();
+                    closed = true;
+                }
+                None => {}
             }
         }
         let shares = [
@@ -372,6 +359,30 @@ impl AbilityDialog {
             pane: (!closed).then_some(shares),
         }
     }
+}
+
+enum WayOn {
+    Next,
+    Out,
+}
+
+/// The buttons at the foot, ending at `right`: on to the next ability while
+/// some wait, and out of the dialog at any time (a new character's tour says
+/// what comes after it).
+fn way_on(ui: &SkinUi, right: Pos2, waiting: usize, tour: bool) -> Option<WayOn> {
+    let button = |id: &str, x: f32, w: f32, text: &str, kind| {
+        let rect = Rect::from_min_size(pos2(right.x - x, right.y), vec2(w, 38.));
+        ui.button(("ability-dialog", id), rect, text, kind, true).clicked
+    };
+    let out = if tour { "Start playing" } else { "Close" };
+    if waiting == 0 {
+        return button("out", 200., 200., out, ButtonKind::Primary).then_some(WayOn::Out);
+    }
+    if button("next", 200., 200., &format!("Next ({waiting} more)"), ButtonKind::Primary) {
+        return Some(WayOn::Next);
+    }
+    button("out", 376., 160., if tour { out } else { "Skip the rest" }, ButtonKind::Normal)
+        .then_some(WayOn::Out)
 }
 
 /// Current values on the private sheet, including a builder's second pool.

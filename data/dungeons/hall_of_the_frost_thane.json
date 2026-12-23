@@ -1,34 +1,83 @@
 {
   "id": "hall_of_the_frost_thane",
-  "lining": "glacier",
+  "lining": "thane_basalt",
+  "build": {"way": {"section": "square"}, "rock": {"kind": "columns", "joint_m": 1.7, "jut": 0.8}},
   "name": "Hall of the Frost-Thane",
   "place": "the_last_fire",
   "seed": 330003,
-  "note": "Two feasting companies face each other across the ramparts. The smith keeps the north furnace lit while the jarlkona drinks to the south.",
+  "note": "Built for giants, with a second set of ways for those who serve them. The giants' road climbs the bear stair to the open ramparts and comes into the mead hall by its great door. The servants' crawl goes from the kennels under the hall's floor. The smiths go by the barracks and the slag road. All three meet at the oath table before the throne.",
   "site": {"yard": {"at": [4630, 92, -6410], "radius_m": 5, "wall_steep": 2.5}, "gorge": {"from": [4610, 96, -6410], "to": [4630, 92, -6410], "width_m": [8, 10], "wall_steep": 2.5}},
   "entrances": [
     {"tunnel": "skull_gate", "name": "Hall of the Frost-Thane"}
   ],
+  "open_air": {
+    "ledges": [
+      {"piece": "west_bastion", "margin_m": 2, "wall": 3.4, "fall": 3.0},
+      {"piece": "middle_bastion", "margin_m": 2, "wall": 3.4, "fall": 3.0},
+      {"piece": "east_bastion", "margin_m": 2, "wall": 3.4, "fall": 3.0},
+      {"piece": "west_bastion_to_middle_bastion", "margin_m": 1.5, "wall": 3.4, "fall": 3.0},
+      {"piece": "middle_bastion_to_east_bastion", "margin_m": 1.5, "wall": 3.4, "fall": 3.0}
+    ],
+    "exits": ["gate_of_skulls_to_west_bastion", "east_bastion_to_mead_hall"]
+  },
   "wings": [
-    {"name": "The Brazier Ramparts & Gate of Skulls", "levels": [48, 52], "pieces": ["ramparts", "skull_gate"]},
-    {"name": "The Great Mead-Hall of the Jotun", "levels": [50, 56], "pieces": ["mead_hall", "ramparts_to_mead_hall"]},
-    {"name": "The Rune-Anvil Barracks & Foundry", "levels": [52, 56], "pieces": ["barracks", "rune_anvil", "ramparts_to_barracks", "barracks_to_rune_anvil"]},
+    {"name": "The Brazier Ramparts & Gate of Skulls", "levels": [48, 52], "pieces": ["skull_gate", "gate_of_skulls", "gate_of_skulls_to_west_bastion", "west_bastion", "west_bastion_to_middle_bastion", "middle_bastion", "middle_bastion_to_east_bastion", "east_bastion", "kennels", "gate_of_skulls_to_kennels"]},
+    {"name": "The Great Mead-Hall of the Jotun", "levels": [50, 56], "pieces": ["mead_hall", "east_bastion_to_mead_hall", "undercroft", "kennels_to_undercroft", "undercroft_to_mead_hall", "oath_table_to_undercroft"]},
+    {"name": "The Rune-Anvil Barracks & Foundry", "levels": [52, 56], "pieces": ["barracks", "rune_anvil", "runesteel_vault", "gate_of_skulls_to_barracks", "barracks_to_rune_anvil", "rune_anvil_to_runesteel_vault"]},
     {"name": "The Throne of the Frost-Thane", "levels": [55, 58], "pieces": ["oath_table", "throne", "mead_hall_to_oath_table", "rune_anvil_to_oath_table", "oath_table_to_throne"]}
   ],
   "pools": [],
-  "pieces": [
-    {"id": "ramparts", "kind": "chamber", "at": [4699, 82, -6410], "size": [17, 15, 17], "pillars": []},
-    {"id": "skull_gate", "kind": "tunnel", "points": [[4633, 92, -6410], [4640, 92, -6410], [4680, 82, -6410], [4699, 82, -6410]], "width_m": 10, "height_m": 6, "daylight": true},
-    {"id": "barracks", "kind": "chamber", "at": [4740, 82, -6475], "size": [20, 18, 20], "pillars": []},
-    {"id": "rune_anvil", "kind": "chamber", "at": [4806, 81, -6447], "size": [26, 22, 26], "pillars": []},
-    {"id": "mead_hall", "kind": "chamber", "at": [4778, 81, -6354], "size": [27, 22, 27], "pillars": []},
-    {"id": "oath_table", "kind": "chamber", "at": [4855, 82, -6396], "size": [20, 17, 20], "pillars": []},
-    {"id": "throne", "kind": "chamber", "at": [4888, 84, -6315], "size": [32, 26, 32], "pillars": []},
-    {"id": "ramparts_to_barracks", "kind": "tunnel", "points": [[4699, 82, -6410], [4708.6, 82, -6425.22], [4728.8, 82, -6457.24], [4740, 82, -6475]], "width_m": 13, "height_m": 10},
-    {"id": "barracks_to_rune_anvil", "kind": "tunnel", "points": [[4740, 82, -6475], [4759.33, 82, -6466.8], [4781.14, 81, -6457.54], [4806, 81, -6447]], "width_m": 13, "height_m": 10},
-    {"id": "ramparts_to_mead_hall", "kind": "tunnel", "points": [[4699, 82, -6410], [4713.68, 82, -6399.59], [4755.16, 81, -6370.19], [4778, 81, -6354]], "width_m": 13, "height_m": 10},
-    {"id": "mead_hall_to_oath_table", "kind": "tunnel", "points": [[4778, 81, -6354], [4802.58, 81, -6367.41], [4836.56, 82, -6385.94], [4855, 82, -6396]], "width_m": 13, "height_m": 10},
-    {"id": "rune_anvil_to_oath_table", "kind": "tunnel", "points": [[4806, 81, -6447], [4824.71, 81, -6427.53], [4840.45, 82, -6411.14], [4855, 82, -6396]], "width_m": 13, "height_m": 10},
-    {"id": "oath_table_to_throne", "kind": "tunnel", "points": [[4855, 82, -6396], [4862.92, 82, -6376.55], [4875.55, 84, -6345.56], [4888, 84, -6315]], "width_m": 13, "height_m": 10}
+  "pieces": {
+    "rooms": [
+      {"id": "gate_of_skulls", "at": [4693, 90, -6412], "size": [15, 17, 12], "form": {"plan": "box", "roof": "steps", "spring": 0.55, "steps": 3}},
+      {"id": "west_bastion", "at": [4688, 106, -6382], "size": [10, 12, 10], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "middle_bastion", "at": [4733, 106, -6367], "size": [9, 12, 9], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "east_bastion", "at": [4757, 106, -6334], "size": [10, 12, 10], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "kennels", "at": [4740, 86, -6429], "size": [12, 8, 10], "form": {"plan": "cave", "roof": "dome"}, "rock": {"kind": "ice", "bed_m": 2.6, "joint_m": 3.5, "jut": 1.0}},
+      {"id": "barracks", "at": [4752, 88, -6474], "size": [15, 15, 21], "yaw_deg": 90, "form": {"plan": "box", "roof": "flat", "aisles": {"width_m": 4.5, "height_m": 6, "every_m": 7, "pier_m": 2.4}}},
+      {"id": "rune_anvil", "lining": "thane_foundry", "at": [4805, 84, -6432], "size": [25, 25, 25], "form": {"plan": "octagon", "roof": "bell", "spring": 0.5, "ledges": [{"y_m": 7, "width_m": 5}]}},
+      {"id": "runesteel_vault", "at": [4848, 84, -6441], "size": [7, 7, 7], "form": {"plan": "box", "roof": "flat"}, "rock": {"kind": "dressed", "bed_m": 1.6, "joint_m": 2.6, "wear": 0.0}},
+      {"id": "undercroft", "at": [4790, 96, -6381], "size": [12, 6, 8], "form": {"plan": "box", "roof": "flat"}, "pillars": [[-0.5, -0.4, 1.0], [0, -0.4, 1.0], [0.5, -0.4, 1.0], [-0.5, 0.45, 1.0], [0, 0.45, 1.0], [0.5, 0.45, 1.0]]},
+      {"id": "mead_hall", "at": [4822, 102, -6338], "size": [18, 25, 34], "yaw_deg": 90, "form": {"plan": "box", "roof": "gable", "spring": 0.5, "aisles": {"width_m": 5, "height_m": 9, "every_m": 11, "pier_m": 3}}},
+      {"id": "oath_table", "at": [4888, 96, -6382], "size": [15, 14, 15], "form": {"plan": "octagon", "roof": "dome", "ribs": 8}},
+      {"id": "throne", "at": [4898, 104, -6305], "size": [28, 28, 28], "form": {"plan": "cross", "roof": "lancet", "spring": 0.4}}
+    ],
+    "links": [
+      {"from": "gate_of_skulls", "to": "west_bastion", "bore": [8, 10], "via": [[4722, -6406], [4731, -6396], [4722, -6386]], "way": {"section": "trapeze"}},
+      {"from": "west_bastion", "to": "middle_bastion", "bore": [9, 10], "via": [[4712, -6378]]},
+      {"from": "middle_bastion", "to": "east_bastion", "bore": [9, 10], "via": [[4746, -6354]]},
+      {"from": "east_bastion", "to": "mead_hall", "bore": [10, 14], "way": {"section": "trapeze"}},
+      {"from": "gate_of_skulls", "to": "kennels", "bore": [4.6, 5]},
+      {"from": "kennels", "to": "undercroft", "bore": [4.6, 5], "via": [[4766, -6408]]},
+      {"from": "undercroft", "to": "mead_hall", "bore": [4.6, 5], "via": [[4795, -6367], [4812, -6360]]},
+      {"from": "gate_of_skulls", "to": "barracks", "bore": [9, 11], "via": [[4700, -6448], [4724, -6474]]},
+      {"from": "barracks", "to": "rune_anvil", "bore": [9, 11], "via": [[4780, -6470]], "way": {"section": "trapeze"}},
+      {"from": "rune_anvil", "to": "runesteel_vault", "bore": [5, 6]},
+      {"from": "rune_anvil", "to": "oath_table", "bore": [9, 10], "via": [[4850, -6408]], "way": {"section": "trapeze"}},
+      {"from": "mead_hall", "to": "oath_table", "bore": [10, 13], "via": [[4870, -6344], [4882, -6358]], "way": {"section": "trapeze"}},
+      {"from": "oath_table", "to": "throne", "bore": [11, 15], "way": {"section": "lancet"}},
+      {"from": "oath_table", "to": "undercroft", "bore": [5, 6], "via": [[4850, -6386]]}
+    ],
+    "fixed": [
+      {"id": "skull_gate", "kind": "tunnel", "points": [[4633, 92, -6410], [4640, 92, -6410], [4668, 90, -6411], [4693, 90, -6412]], "width_m": 10, "height_m": 11, "daylight": true, "way": {"section": "trapeze"}}
+    ]
+  },
+  "fittings": [
+    {"kind": "door", "id": "hall_thrall_gate", "at": [4812, 96, -6382.8], "name": "Oath-Table bar", "key": "hall_thrall_bar", "yaw": 95},
+    {"kind": "mark", "id": "hall_thrall_bar", "at": [4876.4, 96, -6389.0], "name": "Oath-Table bar", "label": "Lift the bar of the thralls’ stair", "lever": 59},
+    {"kind": "door", "id": "hall_vault_door", "at": [4835.5, 84, -6438.4], "name": "Hrungnir’s vault key", "key": "hall_vault_key", "boss": "war_smith_hrungnir", "yaw": 106},
+    {"kind": "mark", "id": "hall_toll", "at": [4699.0, 90, -6403.6], "name": "Porter’s tally · Nineteen skulls on the shelves. Room left for one more, and Torvald has measured the hook.", "label": "Read the porter’s tally"},
+    {"kind": "mark", "id": "hall_collar", "at": [4820.0, 84, -6419.0], "name": "Pattern plate · A mammoth’s collar, drawn to scale. The breaking rune is struck on the inside, where no herdsman would see it.", "label": "Study the pattern plate"},
+    {"kind": "mark", "id": "hall_oath", "at": [4894.2, 96, -6385.4], "name": "The Oath Table · One rune in the ring has been cut away. The stone round it is still warm.", "label": "Trace the missing rune"},
+    {"kind": "cache", "id": "hall_shelf", "at": [4704.0, 90, -6419.5], "name": "Porter’s Tooth-Box", "yaw": -56},
+    {"kind": "cache", "id": "hall_bastion", "at": [4737.5, 106, -6372.0], "name": "Ballista Pin", "yaw": -42},
+    {"kind": "cache", "id": "hall_den", "at": [4732.5, 86, -6423.0], "name": "Gnawed Saddlebag", "yaw": 129},
+    {"kind": "cache", "id": "hall_thralls", "at": [4799.6, 96, -6386.8], "name": "Thralls’ Hidden Purse", "yaw": -59},
+    {"kind": "cache", "id": "hall_bunk", "at": [4770.4, 88, -6467.5], "name": "Oath-Breaker’s Pack", "yaw": -109},
+    {"kind": "cache", "id": "hall_vault", "at": [4852.6, 84, -6437.4], "name": "Runesteel Billet", "yaw": -128},
+    {"kind": "cache", "id": "hall_bench", "at": [4793.0, 102, -6325.4], "name": "Horn of the Lower Benches", "yaw": 113},
+    {"kind": "cache", "id": "hall_tribute", "at": [4919.0, 104, -6301.5], "name": "Tribute Never Collected", "yaw": -99},
+    {"kind": "vent", "id": "hall_floor_west", "at": [4796.0, 84, -6441.0], "radius": 5.5, "period": 9, "damage": 210, "refuge": [4789.5, 84, -6445.0]},
+    {"kind": "vent", "id": "hall_floor_east", "at": [4815.0, 84, -6430.0], "radius": 5.5, "period": 11, "damage": 210, "refuge": [4822.0, 84, -6426.0]}
   ]
 }
