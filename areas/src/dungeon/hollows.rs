@@ -481,7 +481,7 @@ fn tunnel_piece(id: String, route: layout::Route) -> PieceDef {
             daylight: false,
         })
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct SiteSpec {
     id: String,
@@ -1017,9 +1017,10 @@ mod tests {
             assert_ne!(sites[0].theme, sites[1].theme);
             assert!(sites.iter().any(|s| s.level <= 3) && sites.iter().any(|s| s.level >= 5));
         }
-        let mut distinct = BTreeSet::new();
-        for mut site in book.sites {
+        let distinct: BTreeSet<_> = crate::spread::map(&book.sites, |site| {
+            let mut site = site.clone();
             let recipe = &book.recipes[&site.theme];
+            let mut first = None;
             for i in 0..8 {
                 site.seed += i;
                 let w = site.build(recipe, 55.).unwrap();
@@ -1056,10 +1057,13 @@ mod tests {
                         .any(|&(a, b)| a.min(b) < next && a.max(b) == next));
                 }
                 if i == 0 {
-                    distinct.insert(links);
+                    first = Some(links);
                 }
             }
-        }
+            first.unwrap()
+        })
+        .into_iter()
+        .collect();
         assert!(distinct.len() >= 4, "{distinct:?}");
     }
 }
