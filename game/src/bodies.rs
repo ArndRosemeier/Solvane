@@ -8,6 +8,7 @@
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
 mod awakening;
+pub mod casting;
 pub mod riding;
 
 use crate::clipbake;
@@ -1376,6 +1377,7 @@ impl CreatureModels {
         ]
         .into_iter()
         .chain(ml.awakening.iter().flat_map(|a| [&a.perch, &a.wake]))
+        .chain(ml.cast.iter().flat_map(|c| [&c.hold, &c.release]))
         {
             if model.find_clip(name).is_none() {
                 return Err(bad(format!("creature model {id} has no clip {name}")));
@@ -1432,6 +1434,10 @@ impl CreatureModels {
             .blend(0.1)
             .transition_any("attack", When::trigger("attack"))
             .blend(0.1);
+        let cast = self.looks.models[model].cast.as_ref();
+        if let Some(cast) = cast {
+            g = cast.install(g);
+        }
         // Into an act from anywhere (also from another act: sitting to
         // talking without standing up), out of it to idle when it ends.
         for (act, clip) in &m.life {
@@ -1456,6 +1462,7 @@ impl CreatureModels {
             .into_iter()
             .chain(life)
             .chain(awakening.map(|_| "wake"))
+            .chain(cast.map(|_| "release"))
         {
             let moving = if from == "attack" {
                 CANCEL_MPS * 1.5

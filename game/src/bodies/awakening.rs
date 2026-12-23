@@ -91,9 +91,49 @@ impl Awakening {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use engine::anim::{AnimationClip, Skeleton};
+
+    /// A rig without a mesh: the first joint is the root of the others, every clip 1.4 s long.
+    pub fn stub(joints: &[&str], clips: &[&str]) -> Arc<AnimatedModel> {
+        let n = joints.len();
+        Arc::new(AnimatedModel {
+            meshes: vec![],
+            skeleton: Skeleton {
+                joint_names: joints.iter().map(|j| j.to_string()).collect(),
+                parents: (0..n).map(|i| (i > 0).then_some(0)).collect(),
+                inverse_bind: vec![Mat4::IDENTITY; n],
+                joint_node_indices: (0..n).collect(),
+                root_transforms: vec![Mat4::IDENTITY; n],
+            },
+            bind_local: vec![(Vec3::ZERO, Quat::IDENTITY, Vec3::ONE); n],
+            clips: clips
+                .iter()
+                .map(|name| AnimationClip {
+                    name: name.to_string(),
+                    duration: 1.4,
+                    channels: vec![Default::default(); n].into(),
+                })
+                .collect(),
+            morph_targets: vec![],
+            colliders: vec![],
+            cloth: None,
+        })
+    }
+
+    pub fn stub_body(model: Arc<AnimatedModel>, looks: &CreatureLooks) -> CreatureModel {
+        CreatureModel {
+            model,
+            walk_mps: 1.0,
+            run_mps: 4.0,
+            scale: 1.0,
+            hit_s: 0.4,
+            height_m: 2.0,
+            life: vec![],
+            clips: looks.clips.clone(),
+        }
+    }
 
     // Exercise the real graph with a three-joint rig, without loading assets or a map.
     #[test]
@@ -107,40 +147,9 @@ mod tests {
         for model in looks.models_of("stone_gargoyle").unwrap() {
             assert_eq!(looks.models[model].awakening.as_ref(), Some(a));
         }
-        let model = Arc::new(AnimatedModel {
-            meshes: vec![],
-            skeleton: Skeleton {
-                joint_names: vec!["root".into(), "wing1.L".into(), "wing1.R".into()],
-                parents: vec![None, Some(0), Some(0)],
-                inverse_bind: vec![Mat4::IDENTITY; 3],
-                joint_node_indices: vec![0, 1, 2],
-                root_transforms: vec![Mat4::IDENTITY; 3],
-            },
-            bind_local: vec![(Vec3::ZERO, Quat::IDENTITY, Vec3::ONE); 3],
-            clips: ["Idle", "Walk", "Run", "Attack", "Death", "Perch", "Wake"]
-                .into_iter()
-                .map(|name| AnimationClip {
-                    name: name.into(),
-                    duration: 1.4,
-                    channels: vec![Default::default(); 3].into(),
-                })
-                .collect(),
-            morph_targets: vec![],
-            colliders: vec![],
-            cloth: None,
-        });
-        let cm = CreatureModel {
-            model: model.clone(),
-            walk_mps: 1.0,
-            run_mps: 4.0,
-            scale: 1.0,
-            hit_s: 0.4,
-            height_m: 2.0,
-            life: vec![],
-            clips: looks.clips.clone(),
-        };
+        let model = stub(&["root", "wing1.L", "wing1.R"], &["Idle", "Walk", "Run", "Attack", "Death", "Perch", "Wake"]);
         let models = CreatureModels {
-            models: BTreeMap::from([(id.clone(), cm)]),
+            models: BTreeMap::from([(id.clone(), stub_body(model.clone(), &looks))]),
             looks,
         };
         assert_eq!(models.watch_graph(&id, Watch::Fighting).start, "idle");

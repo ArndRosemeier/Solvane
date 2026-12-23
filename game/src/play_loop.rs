@@ -2890,6 +2890,9 @@ impl PlayLoop {
         if let Some(a) = &look.awakening {
             a.show(world, mb.entity, m, unit)?;
         }
+        if let Some(c) = &look.cast {
+            c.show(world, mb.entity, alive && unit.casting())?;
+        }
         if world.is_verifying() || demo || camp_shot.is_some() || keep_walk.is_some() {
             if !o.act.is_idle() {
                 camp_acts_seen.insert(o.act.id());
@@ -3242,7 +3245,10 @@ impl PlayLoop {
                 }
                 FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. } => {
                     if let Some(b) = mob_bodies.get(unit) {
-                        world.anim_trigger(b.entity, "attack")?;
+                        match fe {
+                            FightEvent::Used { .. } => solvane_game::bodies::casting::show_use(world, b.entity)?,
+                            _ => world.anim_trigger(b.entity, "attack")?,
+                        }
                     } else {
                         pets.attack(world, *unit)?;
                     }

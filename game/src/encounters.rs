@@ -553,6 +553,16 @@ pub struct Awakening {
     pub wings: [String; 2],
 }
 
+/// How a creature shows a spell with a cast time (`crate::bodies::casting`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CastClips {
+    /// Looped while it casts.
+    pub hold: String,
+    /// Played once when the spell leaves it.
+    pub release: String,
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModelLook {
@@ -578,6 +588,9 @@ pub struct ModelLook {
     /// (an ooze that has no run uses its walk faster).
     #[serde(default)]
     pub clips: Option<CreatureClips>,
+    /// The clips it casts with; without them a cast shows only the attack clip at its end.
+    #[serde(default)]
+    pub cast: Option<CastClips>,
     /// Its file under the repository's `assets/` when it is a licensed
     /// model kept there (`wildmesh3d/hyena.glb`); otherwise it is
     /// `game/assets/creatures/<id>.glb`.
@@ -825,7 +838,8 @@ mod tests {
         let clips = look.clips.as_ref().unwrap_or(&looks.clips);
         let animations = doc["animations"].as_array().unwrap();
         let core = [&clips.idle, &clips.walk, &clips.run, &clips.attack, &clips.death];
-        for name in core.into_iter().chain(look.life.values()) {
+        let cast = look.cast.iter().flat_map(|c| [&c.hold, &c.release]);
+        for name in core.into_iter().chain(look.life.values()).chain(cast) {
             assert!(
                 animations.iter().any(|a| a["name"] == name.as_str()),
                 "{id} missing {name}"
