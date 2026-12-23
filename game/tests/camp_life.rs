@@ -466,8 +466,10 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
     caves.extend(Warren::delves_flat(&veridia.join("delves.json"), 55.).unwrap());
     // And every patrol of the hand-built dungeons.
     caves.extend(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap());
+    // DUNGEON=<id> walks one place alone.
+    let only = std::env::var("DUNGEON").ok();
     let mut walkers = 0;
-    for w in &caves {
+    for w in caves.iter().filter(|w| only.as_ref().is_none_or(|o| o == w.id())) {
         let generated = w.hollow().is_some() || w.delve().is_some();
         let camps = book.dungeon_camps(w, rules(), &looks()).unwrap();
         // A generated room's pacing (across the room, not from its middle)
@@ -538,7 +540,7 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
             assert!(done, "{} never came back", camp.id);
         }
     }
-    assert!(walkers >= 30, "only {walkers} walkers");
+    assert!(only.is_some() || walkers >= 30, "only {walkers} walkers");
 }
 
 /// A patrol of two scouts on a three-point round over rolling ground.

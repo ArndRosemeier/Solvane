@@ -19,6 +19,7 @@ pub fn check() -> EngineResult<()> {
         crate::pockets::star_glass(),
         crate::dungeon::reverse_current(),
         crate::dungeon::burning(),
+        crate::dungeon::drowned_conclave(),
     ] {
         material.check()?;
     }
@@ -28,7 +29,7 @@ pub fn check() -> EngineResult<()> {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "slow: compiles seven shaders"]
+    #[ignore = "slow: compiles eight shaders"]
     fn every_material_of_play_is_right() {
         super::check().unwrap();
     }

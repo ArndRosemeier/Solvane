@@ -127,6 +127,12 @@ fn bronze(mesh: &mut Mesh) -> EngineResult<()> {
 }
 
 impl Wheel {
+    /// A thing that turns about the upright through `at`, once in `period`
+    /// seconds (the other way round when negative), and that no latch stops.
+    pub(super) fn turning(mesh: PreparedMesh, at: Place, period: f32) -> Self {
+        Self { mesh, at, clutch: String::new(), period, loose: false }
+    }
+
     pub(super) fn spawn(self, world: &mut World) -> EngineResult<Rotor> {
         Ok(Rotor {
             entity: world.place_prepared(self.mesh, self.at)?,

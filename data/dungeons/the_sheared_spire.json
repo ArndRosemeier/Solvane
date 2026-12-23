@@ -59,7 +59,7 @@
   {"id": "ringers_balcony", "kind": "tunnel", "points": [[-1174.2, 32, 1886.0], [-1164.7, 32, 1891.5], [-1159.1, 32, 1894.8]], "width_m": 5, "height_m": 5.5, "way": {"section": "lancet"}},
   {"id": "refectory_balcony", "kind": "tunnel", "points": [[-1129.5, 48, 1917.2], [-1137.0, 48, 1910.9], [-1142.0, 48, 1906.7]], "width_m": 5, "height_m": 5.5, "way": {"section": "square"}},
   {"id": "workshop_balcony", "kind": "tunnel", "points": [[-1150.0, 48, 1872.0], [-1150.0, 48, 1883.0], [-1150.0, 48, 1889.5]], "width_m": 5, "height_m": 5.5, "way": {"section": "square"}},
-  {"id": "overflow", "kind": "tunnel", "points": [[-1150, 12, 1900], [-1162.5, 12, 1899.5], [-1170, 14.4, 1896.4], [-1177.2, 17, 1898.6], [-1177.2, 17.2, 1905], [-1175.4, 16.4, 1911.8]], "width_m": 5, "height_m": 6, "way": {"section": "barrel"}},
+  {"id": "overflow", "kind": "tunnel", "points": [[-1150, 12, 1900], [-1162.5, 12, 1899.5], [-1170, 14.6, 1896.4], [-1177.2, 17.15, 1898.6], [-1177.2, 17.2, 1905], [-1175.4, 16.4, 1911.8]], "width_m": 5, "height_m": 6, "way": {"section": "barrel"}},
   {"id": "drain_stair", "kind": "tunnel", "points": [[-1175.4, 16.4, 1911.8], [-1172.1, 17.2, 1918.6], [-1175.5, 19.9, 1926.0], [-1168.0, 23.0, 1931.5], [-1163.0, 24.9, 1929.0], [-1151.9, 26, 1926.9]], "width_m": 5, "height_m": 5, "way": {"section": "barrel"}}
  ],
  "fittings": [

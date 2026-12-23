@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.822 (2026-12-23)
+## 0.823 (2026-12-23)
 
 Two new dungeons on the Sundered Coast (#905).
 
@@ -17,6 +17,15 @@ Two new dungeons on the Sundered Coast (#905).
   Bosses: Keeper-Prime Ostra, the Third Man (off the main way) and the Unmoored Core.
 - Each has walls, floors, props and room shapes of its own, a way in that no other dungeon has,
   its own monsters and named items, two wonders and a history in Tivik's books.
+
+## 0.822 (2026-12-23)
+
+The Vault of the Pale Conclave is a whole dungeon now (levels 42 to 52, #387).
+
+- The drowned academy has twelve rooms of its own: a seawall with a gate of standing water, the round index hall, the long nave of broken mirrors, the flooded stacks, the scriptorium, the conservatory with lightning between its pylons, the glass gallery along the meridian, and the astrolabe dome. Behind the panes lies the sea, with shoals and something very large.
+- 20 groups of creatures stand on the new floors. Six rare hunts, from level 44 to 51, each carry an item of their own.
+- Eight caches and three clues lie on the way. A winch near the bottom opens a barred way straight back up to the entrance hall.
+- The stones are marble, silver and old oak that no other dungeon uses. Floors are wet where the sea seeps in, and the library's pages lie where the water dropped them.
 
 ## 0.821 (2026-12-23)
 

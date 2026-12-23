@@ -26,7 +26,7 @@ pub(in crate::dungeon) fn prepare(
     batches: &mut Batch,
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
-) -> EngineResult<(PreparedMesh, Place, Vec<super::Bed>)> {
+) -> EngineResult<(Live, Vec<super::Bed>)> {
     let t = w
         .file()
         .terraces
@@ -50,7 +50,8 @@ pub(in crate::dungeon) fn prepare(
     weather::canvas().apply_scaled(&mut m.enamel, 1.8)?;
     let beds = m.beds.iter().map(|&(at, r)| (site.position + at, r)).collect();
     m.publish(vec![site], batches, lamps, solids)?;
-    Ok((flow.prepare(), site, beds))
+    let flow = Live { mesh: flow.prepare(), at: site, name: "reverse current", material: material() };
+    Ok((flow, beds))
 }
 
 // Recess every other course and break the joints. Leave the two climbs,

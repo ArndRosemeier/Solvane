@@ -86,7 +86,18 @@ The haunted garden estate west of the Wayfarer's Rest (levels 12-20) has its gro
 
 [Saint Veyn's route study](saint-veyn.md) follows Blight Road to the gate. It covers the four wings, a measured first circuit through the quarantine cloister, the concept views and the missing gameplay support. The next step is a walkable blockout.
 
-For [the Pale Conclave](https://github.com/ArndRosemeier/Solvane/issues/387) prototype the view from the drowned seawall toward the astrolabe and a dry retreat before committing to a whole underwater wing. Both need their own references and route tests.
+## Vault of the Pale Conclave
+
+The drowned academy off the Sundered Coast (levels 42-52) is built: a seawall and moon-lit air-lock, 17 passages between 12 rooms, and four wings that keep the sea behind glass.
+
+| Wing | Levels | Rooms | Principal |
+| --- | --- | --- | --- |
+| The Drowned Seawall and Air-Lock Vestibule | 42-45 | seawall, vestibule, index | |
+| The Hall of Fractured Mirrors | 44-48 | mirrors, scriptorium, stacks with the reading dais | Arch-Librarian Seraphine, 47 |
+| The Ley-Siphon Conservatory | 46-50 | conservatory with two ledges, siphon works | the Titan, 50 |
+| The Astrolabe Chamber of the Sundering | 49-52 | meridian, lens vault, astrolabe | Malveron, 52 |
+
+Six rare hunts (44 to 51) carry seeded items. A winch below opens the barred way straight back up. The room art is `game/src/dungeon/landmarks/conclave/`, its painted targets are in [calibration](../../calibration/pale_conclave/reference/README.md). Still to come: the scholars' camp on the cliff, and models of their own for the principals.
 
 ## The four expeditions
 
@@ -113,6 +124,6 @@ Dedicated architecture, encounter, loot, and phased build plans for the three un
 | The Root-Maw Abyss | 25–38 (+40) | Chasm of Falling Roots (Emerald Reach) | Unbuilt | [root-maw-abyss-plan-neon.md](root-maw-abyss-plan-neon.md) |
 | Cinderwick Under-Vaults | 28–40 | Cinderwick / Emerald Reef (Ashen Archipelago) | Unbuilt | [cinderwick-under-vaults-plan-neon.md](cinderwick-under-vaults-plan-neon.md) |
 | Ziggurat of the Shattered Fang | 35–48 | Veil-Scarred Basin (Ashen Archipelago) | 13-piece stub (`seal_of_the_fang`) | [ziggurat-of-the-shattered-fang-plan-neon.md](ziggurat-of-the-shattered-fang-plan-neon.md) |
-| Vault of the Pale Conclave | 42–52 | Sundered Coast (Veridia) | 13-piece stub (`seal_of_the_conclave`) | [vault-of-the-pale-conclave-plan-neon.md](vault-of-the-pale-conclave-plan-neon.md) |
+| Vault of the Pale Conclave | 42–52 | Sundered Coast (Veridia) | Built (`seal_of_the_conclave`) | [vault-of-the-pale-conclave-plan-neon.md](vault-of-the-pale-conclave-plan-neon.md) |
 | Hall of the Frost-Thane | 48–58 | Sundered Fjord (Frozen Crown) | 13-piece stub (`seal_of_the_crown`) | [hall-of-the-frost-thane-plan-neon.md](hall-of-the-frost-thane-plan-neon.md) |
 | Sky-Roost of Vaelryx | 52–60 | Aurora Peaks & Crown-Rim (Frozen Crown) | 13-piece stub (Lv 60 Sovereign) | [sky-roost-of-vaelryx-plan-neon.md](sky-roost-of-vaelryx-plan-neon.md) |

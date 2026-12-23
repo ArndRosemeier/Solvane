@@ -67,14 +67,24 @@ fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
             links.extend(to.into_iter().map(|j| (i, j)));
         }
     }
-    // A shaft opens straight into the room it rises from, with no way between.
-    for (i, p) in pieces.iter().enumerate() {
-        if let PieceKind::Chamber { at, .. } = &p.kind {
-            links.extend((0..pieces.len()).filter_map(|j| {
-                let room = matches!(pieces[j].kind, PieceKind::Chamber { .. });
-                (j != i && room && holds(&pieces[j].kind, *at)).then_some((i, j))
-            }));
-        }
+    // A bay or a shaft with no way of its own opens onto the hall beside it.
+    let room = |i: usize| match &pieces[i].kind {
+        PieceKind::Chamber { at, .. } => Some(*at),
+        _ => None,
+    };
+    let eye = |p: [f32; 3]| [p[0], p[1] + 2., p[2]];
+    for i in 0..pieces.len() {
+        let Some(at) = room(i).filter(|_| !links.iter().any(|l| l.1 == i)) else {
+            continue;
+        };
+        let beside = |j: &usize| {
+            *j != i
+                && room(*j).is_some_and(|hall| {
+                    holds(&pieces[*j].kind, at) || w.clear_line(eye(at), eye(hall))
+                })
+        };
+        let hall = (0..pieces.len()).find(beside);
+        links.push((i, hall.unwrap_or_else(|| panic!("{} is shut in", pieces[i].id))));
     }
     let gateways: Vec<_> = ways.iter().filter(|w| w.3).collect();
     assert_eq!(gateways.len(), mouths);
@@ -248,11 +258,13 @@ fn relic_fights_have_one_live_home_each() {
 #[test]
 #[ignore = "slow: full terrain, carving, camp clearance and all approaches"]
 fn walk_authored_wings() {
+    let only = engine::env::text("DUNGEON");
     let c = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
     for w in c
         .dungeons
         .iter()
         .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
+        .filter(|w| only.as_ref().is_none_or(|o| o == w.id()))
     {
         println!("surveying {}", w.id());
         walk(&c, w);
