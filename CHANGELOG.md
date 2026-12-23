@@ -17,6 +17,7 @@ The Vault of the Pale Conclave has bosses of its own, and the scholars' camp abo
   you where they camp.
 - Six entries for the Vault at the GM's Gate. The entries for the Silver Sovereign and the Sheared Spire work:
   they answered that the place has no mouth or lies out at sea.
+- The creatures in the Silver Sovereign's stokehole no longer stand against its pillars.
 
 ## 0.834 (2026-12-23)
 
