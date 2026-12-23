@@ -91,9 +91,9 @@ pub struct DungeonLooks {
     pub gloom: gloom::Gloom,
     /// What its dwellers built and left in it.
     pub dressing: Dressing,
-    /// The colour of its loose stones, from its lining (`for_warren`).
+    /// The colours of its loose stones, from its linings (`for_warren`).
     #[serde(skip)]
-    pub stone: Option<Color>,
+    pub stone: Option<crate::cave_litter::Stones>,
 }
 
 /// A dungeon's dressing: the prop models, which of them the rules use
@@ -879,7 +879,7 @@ impl DressingBatch {
             lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
-        let rock = looks.stone.ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
+        let rock = looks.stone.as_ref().ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
         let models = &mut self.models;
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;

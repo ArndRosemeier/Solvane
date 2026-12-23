@@ -65,23 +65,35 @@ fn stone(pieces: &[[f32; 2]], seed: u64) -> EngineResult<Mesh> {
     Ok(mesh)
 }
 
-/// What the loose stones of a dungeon are broken from: its own walls
-/// (`data/looks/dungeons/stones.json`, by the warren's lining).
-pub(super) fn stone_color(dir: &std::path::Path, w: &Warren) -> EngineResult<Color> {
-    let stones: std::collections::BTreeMap<String, [u8; 3]> =
-        solvane_base::files::read_json(&dir.join("stones.json")).map_err(EngineError::InvalidValue)?;
-    let lining = w.file().lining.as_deref().unwrap_or("natural");
-    let [r, g, b] = stones.get(lining).ok_or_else(|| {
-        EngineError::InvalidValue(format!("stones.json: no stone for the lining {lining:?}"))
-    })?;
-    // (Their pale map and its hollows take light away: given back here.)
-    let c = rgb(*r, *g, *b);
-    Ok(Color {
-        r: c.r * 2.2,
-        g: c.g * 2.2,
-        b: c.b * 2.2,
-        a: 1.0,
-    })
+/// What the loose stones of a dungeon are broken from: the walls they lie by
+/// (`data/looks/dungeons/stones.json`, by the lining of the room or the warren).
+#[derive(Clone, Debug)]
+pub struct Stones {
+    natural: Color,
+    /// The linings' bounds. The last one that holds a stone wins, as in the paint.
+    linings: Vec<([f32; 3], [f32; 3], Color)>,
+}
+
+impl Stones {
+    pub(super) fn load(dir: &std::path::Path, w: &Warren) -> EngineResult<Self> {
+        let stones: std::collections::BTreeMap<String, [u8; 3]> =
+            solvane_base::files::read_json(&dir.join("stones.json")).map_err(EngineError::InvalidValue)?;
+        let of = |lining: &str| -> EngineResult<Color> {
+            let [r, g, b] = stones.get(lining).ok_or_else(|| {
+                EngineError::InvalidValue(format!("stones.json: no stone for the lining {lining:?}"))
+            })?;
+            // (Their pale map and its hollows take light away: given back here.)
+            let c = rgb(*r, *g, *b);
+            Ok(Color { r: c.r * 2.2, g: c.g * 2.2, b: c.b * 2.2, a: 1.0 })
+        };
+        let linings = w.linings().into_iter().map(|(name, min, max)| Ok((min, max, of(name)?)));
+        Ok(Self { natural: of("natural")?, linings: linings.collect::<EngineResult<_>>()? })
+    }
+
+    fn at(&self, p: [f32; 3]) -> Color {
+        let holds = |(min, max, _): &&([f32; 3], [f32; 3], Color)| (0..3).all(|a| (min[a]..=max[a]).contains(&p[a]));
+        self.linings.iter().rev().find(holds).map_or(self.natural, |l| l.2)
+    }
 }
 
 /// How a kind's model lies: its size at scale 1, how far it sinks into the
@@ -192,7 +204,7 @@ pub(super) struct Plan {
 pub(super) fn prepare_litter(
     warren: &Warren,
     keep_clear: &[(Vec3, f32)],
-    rock: Color,
+    rock: &Stones,
     bank: &mut Models,
 ) -> EngineResult<Plan> {
     let all: Vec<Litter> = engine::parallel::on_background_threads(|| litter(warren))
@@ -253,7 +265,7 @@ pub(super) fn prepare_litter(
                     // Each piece a little lighter or darker than the next. Bones
                     // bring their own colour.
                     let grey = 0.8 + 0.35 * ((l.variant % 97) as f32 / 97.0);
-                    let c = if bones(kind).is_empty() { rock } else { Color::WHITE };
+                    let c = if bones(kind).is_empty() { rock.at(l.at) } else { Color::WHITE };
                     Place::new(l.at[0], l.at[1] - lie.sink * l.size_m + lift * s, l.at[2])
                         .with_yaw_deg(l.yaw_deg)
                         .with_pitch_deg(pitch + up)
@@ -360,6 +372,21 @@ mod tests {
             assert!(stones.contains_key(name), "{name}");
         }
         assert!(stones.contains_key("natural"));
+    }
+
+    #[test]
+    fn a_room_of_its_own_stone_strews_its_own() {
+        use solvane_areas::dungeon::PieceKind;
+        let data = solvane_base::repo::data();
+        let w = Warren::load(&data.join("dungeons"), "sky_roost_of_vaelryx").unwrap();
+        let stones = Stones::load(&data.join("looks/dungeons"), &w).unwrap();
+        let in_room = |id: &str| match w.file().pieces.iter().find(|p| p.id == id).unwrap().kind {
+            PieceKind::Chamber { at, .. } => stones.at(at),
+            _ => panic!("{id} is no room"),
+        };
+        let (gold, ice) = (in_room("frozen_gold"), in_room("egg_cave"));
+        assert!(gold.b < gold.r, "ice among the gold: {gold:?}");
+        assert!(ice.b > ice.r, "gold among the ice: {ice:?}");
     }
 
     #[test]
