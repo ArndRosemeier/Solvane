@@ -411,6 +411,27 @@
           ]
         },
         {
+          "name": "The Wine Cellars",
+          "levels": [
+            15,
+            17
+          ]
+        },
+        {
+          "name": "The Boat Cellar and the Cells",
+          "levels": [
+            16,
+            18
+          ]
+        },
+        {
+          "name": "The Root Cellar",
+          "levels": [
+            17,
+            19
+          ]
+        },
+        {
           "name": "The Crypt Below the Chapel",
           "levels": [
             18,
@@ -3090,7 +3111,12 @@
       "note": "Peat-dark slime that lies in the fen's pools like a patch of mud."
     },
     {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [14, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
-    {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
+    {"id": "tun_rat", "name": "Cellar tun-rat", "family": "beast", "levels": [15, 17], "rank": "standard", "where": ["thornwall_estate"], "note": "Fat on forty years of spilled wine and what lay beside it."},
+    {"id": "thornwall_servant", "name": "Thornwall servant", "family": "spectral", "levels": [15, 18], "rank": "standard", "where": ["thornwall_estate"], "faction": "ossuary_court", "note": "Still carries up the wine for the last dinner."},
+    {"id": "chained_servant", "name": "Chained servant", "family": "skeleton", "levels": [16, 18], "rank": "standard", "where": ["thornwall_estate"], "faction": "ossuary_court", "note": "Put in the cells the week before the household died."},
+    {"id": "heart_briar", "name": "Heart-fed spriggan", "family": "treant", "levels": [17, 20], "rank": "standard", "where": ["thornwall_estate"], "note": "Grew where the Lady's briar broke into the cellars. It flowers when she grieves."},
+    {"id": "thornwall_pallbearer", "name": "Thornwall pallbearer", "family": "spectral", "levels": [18, 20], "rank": "standard", "where": ["thornwall_estate"], "faction": "ossuary_court", "note": "Four of them carried an empty coffin to an open tomb, and are carrying it still."},
+    {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen", "thornwall_estate"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
     {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
     {"id": "dawnwarden_witch_hunter", "name": "Dawnwarden witch-hunter", "family": "humanoid_archer", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors"},
     {"id": "dawnwarden_sun_priest", "name": "Dawnwarden sun-priest", "family": "humanoid_healer", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors"},
@@ -4930,6 +4956,12 @@
       "region": "ashen_archipelago",
       "damage": 0.65
     },
+    {"id": "the_last_vintage", "name": "The Last Vintage", "dungeon": "thornwall_estate", "place": "The Wine Cellar", "level": 17, "rank": "veteran", "family": "ooze", "region": "veridia", "lineage": "hollowed_dead", "relic_templates": ["Bung of the Last Vintage"], "abilities": [{"id": "thornwall_corked", "name": "Corked", "level": 1, "cast": 2.0, "cooldown": 13, "range": 18, "dodgeable": true, "spell": true, "effects": {"damage": {"amount": {"spell": 1.4}, "type": "poison"}}}], "rotation": [{"ability": "thornwall_corked"}], "note": "The great tun at the back was laid down in 579 and nobody drew it off. It drew itself off.", "hp": 1.1, "damage": 1.0, "guarantee_gear": true},
+    {"id": "pell_who_pours", "name": "Pell, Who Pours", "dungeon": "thornwall_estate", "place": "The Bottle Store", "level": 18, "rank": "veteran", "family": "spectral", "region": "veridia", "lineage": "hollowed_dead", "relic_templates": ["Pell's Corkscrew"], "abilities": [{"id": "thornwall_last_round", "name": "Last Round", "level": 1, "cast": 2.2, "cooldown": 13, "range": 20, "dodgeable": true, "spell": true, "effects": {"damage": {"amount": {"spell": 1.5}, "type": "spirit"}}}], "rotation": [{"ability": "thornwall_last_round"}], "note": "The butler. He poured the wine at the last dinner, and he knew.", "faction": "ossuary_court", "hp": 1.1, "damage": 1.0, "guarantee_gear": true},
+    {"id": "the_turnkey", "name": "The Turnkey of Thornwall", "dungeon": "thornwall_estate", "place": "The Cells", "level": 18, "rank": "veteran", "family": "skeleton", "region": "veridia", "lineage": "hollowed_dead", "relic_templates": ["The Turnkey's Ring"], "abilities": [{"id": "thornwall_lock_in", "name": "Lock-In", "level": 1, "cast": 2.2, "cooldown": 15, "range": 5, "dodgeable": true, "spell": false, "effects": {"damage": {"amount": {"weapon": 1.45}, "type": "blunt"}}, "aoe": {"radius": 4}}], "rotation": [{"ability": "thornwall_lock_in"}], "note": "He was told to keep them a week. Nobody came to tell him to stop.", "faction": "ossuary_court", "hp": 1.15, "damage": 1.0, "guarantee_gear": true},
+    {"id": "the_sexton", "name": "The Sexton", "dungeon": "thornwall_estate", "place": "The Ossuary", "level": 19, "rank": "veteran", "family": "skeleton", "region": "veridia", "lineage": "hollowed_dead", "relic_templates": ["Bone-Stitched Mitts"], "abilities": [{"id": "thornwall_turn_the_earth", "name": "Turn the Earth", "level": 1, "cast": 2.4, "cooldown": 14, "range": 5, "dodgeable": true, "spell": false, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "blunt"}}, "aoe": {"radius": 4}}], "rotation": [{"ability": "thornwall_turn_the_earth"}], "note": "He cleared the old Oleander graves to make room for Thornwalls, and laid the bones in courses like a good mason.", "faction": "ossuary_court", "hp": 1.1, "damage": 1.0, "guarantee_gear": true},
+    {"id": "the_gardener", "name": "The Gardener", "dungeon": "thornwall_estate", "place": "The Orangery", "level": 18, "rank": "boss", "family": "treant", "region": "veridia", "lineage": "hollowed_dead", "relic_templates": ["Thornwall Pruning-Hook"], "abilities": [{"id": "gardener_hard_prune", "name": "Hard Prune", "level": 1, "cast": 2.4, "cooldown": 14, "range": 6, "dodgeable": true, "spell": false, "effects": {"damage": {"amount": {"weapon": 1.35}, "type": "nature"}}, "aoe": {"radius": 5}}], "rotation": [{"ability": "gardener_hard_prune"}, {"ability": "entangling_roots"}], "note": "A giant briar spriggan grown into the orange trees. He raises both arms before he cuts: step out from under them."},
+    {"id": "lady_maribel", "name": "Lady Maribel Thornwall", "dungeon": "thornwall_estate", "place": "The Heart of the Briar", "level": 20, "rank": "boss", "family": "spectral", "region": "veridia", "lineage": "hollowed_dead", "relic_templates": ["Maribel's Rose Signet", "Stays of the Evergreen Lady"], "abilities": [{"id": "where_petals_fall", "name": "Where the Petals Fall", "level": 1, "cast": 2.5, "cooldown": 13, "range": 26, "dodgeable": true, "spell": true, "effects": {"damage": {"amount": {"spell": 1.25}, "type": "nature"}}, "aoe": {"radius": 4}}, {"id": "for_ever_and_ever", "name": "For Ever and Ever", "level": 1, "cast": 3.0, "cooldown": 28, "target": "self", "spell": true, "effects": {"heal": {"amount": {"spell": 2.0}}}}, {"id": "briar_hold", "name": "Briar Hold", "level": 1, "cooldown": 17, "range": 25, "spell": true, "effects": {"statuses": [{"id": "maribel_briar", "duration": 5, "tags": ["root"], "cc": "root", "break_chance_on_hit": 0.15, "resist": "poison"}], "damage": {"amount": {"spell": 0.6}, "type": "nature"}}}], "rotation": [{"ability": "for_ever_and_ever", "when": [{"if": "self_hp_below", "pct": 0.55}]}, {"ability": "where_petals_fall"}, {"ability": "briar_hold"}], "note": "Hedge-witch ghost bound to the briar. Rose petals fall where her roots will come up: leave the spot. Below half her health she draws on the heart to heal, and the long cast can be interrupted.", "damage": 0.8},
     {"id": "drowned_proctor", "name": "The Drowned Proctor", "dungeon": "vault_of_the_pale_conclave", "place": "Air-Lock Vestibule", "level": 44, "rank": "veteran", "family": "skeleton", "hp": 1.1, "damage": 1.0, "region": "veridia", "guarantee_gear": true, "relic_templates": ["Proctor's Lantern-Hook"], "abilities": [{"id": "conclave_drowned_proctor", "name": "Last Bell", "level": 1, "cast": 2.2, "cooldown": 13, "range": 5, "dodgeable": true, "spell": false, "effects": {"damage": {"amount": {"weapon": 1.5}, "type": "arcane"}}, "aoe": {"radius": 4}}], "rotation": [{"ability": "conclave_drowned_proctor"}], "note": "He still rings the hour the sea came in.", "faction": "shattered_conclave"},
     {"id": "glass_tongue", "name": "Glass-Tongue", "dungeon": "vault_of_the_pale_conclave", "place": "Index", "level": 46, "rank": "veteran", "family": "spectral", "hp": 1.1, "damage": 1.0, "region": "veridia", "guarantee_gear": true, "relic_templates": ["Tongue of Quicksilver"], "abilities": [{"id": "conclave_glass_tongue", "name": "Borrowed Voice", "level": 1, "cast": 2.2, "cooldown": 13, "range": 20, "dodgeable": true, "spell": true, "effects": {"damage": {"amount": {"spell": 1.5}, "type": "arcane"}}}], "rotation": [{"ability": "conclave_glass_tongue"}], "note": "It answers in the voice of whoever spoke last."},
     {"id": "second_index_scribe", "name": "The Second-Index Scribe", "dungeon": "vault_of_the_pale_conclave", "place": "Scriptorium", "level": 47, "rank": "veteran", "family": "lich", "hp": 1.1, "damage": 1.0, "region": "veridia", "guarantee_gear": true, "relic_templates": ["The Erasing Knife"], "abilities": [{"id": "conclave_second_index_scribe", "name": "Strike From the Record", "level": 1, "cast": 2.2, "cooldown": 13, "range": 22, "dodgeable": true, "spell": true, "effects": {"damage": {"amount": {"spell": 1.6}, "type": "shadow"}}}], "rotation": [{"ability": "conclave_second_index_scribe"}], "note": "He copied the forbidden index twice, once for the Conclave and once for himself.", "faction": "shattered_conclave"},

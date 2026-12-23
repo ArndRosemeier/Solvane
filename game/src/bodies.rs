@@ -8,6 +8,7 @@
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
 mod awakening;
+pub mod moves;
 pub mod riding;
 
 use crate::clipbake;
@@ -1376,6 +1377,8 @@ impl CreatureModels {
         ]
         .into_iter()
         .chain(ml.awakening.iter().flat_map(|a| [&a.perch, &a.wake]))
+        .chain(ml.casting.iter().flat_map(|c| [&c.hold, &c.release]))
+        .chain(&ml.aloft)
         {
             if model.find_clip(name).is_none() {
                 return Err(bad(format!("creature model {id} has no clip {name}")));
@@ -1485,7 +1488,7 @@ impl CreatureModels {
         if let Some(a) = awakening {
             g = a.install(g);
         }
-        g
+        moves::install(&self.looks.models[model], g)
     }
 
     /// Shows what a mob is doing in its camp: sets the flag of its act

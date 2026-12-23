@@ -4,7 +4,7 @@
 //! What moves (the sea behind the glass, the door of water, the arcs of the
 //! siphons, the glass of the mirrors) is one shader with four looks.
 use super::super::tide;
-use super::forms::dimmed;
+use super::forms::{arc_line, dimmed};
 use super::*;
 use solvane_areas::noise::Rng;
 
@@ -115,54 +115,21 @@ struct Room {
     arcs: Mesh,
     mirror: Mesh,
     rng: Rng,
-    /// The passages in the room's own frame: points, half width, height.
-    ways: Vec<(Vec<Vec3>, f32, f32)>,
+    ways: stand::Ways,
 }
 
 impl Room {
     fn new(w: &Warren, id: &str) -> EngineResult<Self> {
-        let (p, yaw) = w.chamber_spot(id, [0., 0.]).map_err(bad)?;
-        // The planned floor, not the drawn one: the casting is laid level.
-        let y = (w.file().pieces.iter())
-            .find_map(|d| match &d.kind {
-                PieceKind::Chamber { at, .. } if d.id == id => Some(at[1]),
-                _ => None,
-            })
-            .unwrap_or(p[1]);
-        let key = id.bytes().fold(w.file().seed, |h, b| {
-            h.wrapping_mul(31).wrapping_add(b as u64)
-        });
-        let mut room = Self::at(Place::new(p[0], y, p[2]).with_yaw_deg(yaw), key);
-        let local = room.at.to_matrix().inverse();
-        for d in &w.file().pieces {
-            if let PieceKind::Tunnel {
-                points,
-                width_m,
-                height_m,
-                ..
-            } = &d.kind
-            {
-                let points = points
-                    .iter()
-                    .map(|q| local.transform_point3(Vec3::from_array(*q)));
-                room.ways.push((points.collect(), width_m * 0.5, *height_m));
-            }
-        }
-        Ok(room)
+        let stand::Stand { at, rng, ways } = stand::Stand::new(w, id)?;
+        Ok(Self {
+            rng,
+            ways,
+            ..Self::at(at, 0)
+        })
     }
 
-    /// Whether `p` keeps `margin` metres off every passage: what stands by a
-    /// wall asks, so that no doorway is ever walled up.
     fn free(&self, p: Vec3, margin: f32) -> bool {
-        !self.ways.iter().any(|(points, half, h)| {
-            points.windows(2).any(|s| {
-                let (a, d) = (s[0], s[1] - s[0]);
-                let run = (d.x * d.x + d.z * d.z).max(1e-4);
-                let t = (((p.x - a.x) * d.x + (p.z - a.z) * d.z) / run).clamp(0., 1.);
-                let q = a + d * t;
-                flat::dist(p, q) < half + margin && p.y > q.y - 1.5 && p.y < q.y + h
-            })
-        })
+        self.ways.free(p, margin)
     }
 
     /// A floor of square slabs `size` across wherever `inside` says so: worn,
@@ -257,7 +224,7 @@ impl Room {
             arcs: Mesh::new(),
             mirror: Mesh::new(),
             rng: Rng::new(seed),
-            ways: vec![],
+            ways: stand::Ways::default(),
         }
     }
 
@@ -340,22 +307,6 @@ pub(in crate::dungeon) fn prepare(
         done(room, batches)?;
     }
     Ok(Academy { live, wheels })
-}
-
-/// Points along a half round or pointed arch from one spring to the other:
-/// `half` across, `rise` up, `point` 0 for round and 1 for lancet.
-fn arc_line(n: usize, half: f32, rise: f32, point: f32) -> Vec<(f32, f32)> {
-    (0..=n)
-        .map(|i| {
-            let t = i as f32 / n as f32;
-            let a = PI * (1. - t);
-            let (x, y) = (a.cos(), a.sin());
-            // A lancet: each side is a quarter of a wider circle.
-            let u = 1. - x.abs();
-            let sharp = 1. - (1. - u).powf(1.55);
-            (x * half, rise * (y + (sharp - y) * point))
-        })
-        .collect()
 }
 
 /// A rib that follows [`arc_line`], standing on `foot` (the middle between

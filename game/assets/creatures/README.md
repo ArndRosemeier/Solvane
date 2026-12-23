@@ -63,6 +63,10 @@ with their mist and glowing eyes as `volumes` beside it.
 | `creature_manticore.glb` | manticore | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 | `creature_cyclops_brute.glb` | cyclops_brute | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 | `creature_hill_giant.glb` | hill_giant | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_elder_dragon.glb` | vaelryx, kaelithra, aurelion_cinder_wing, azzaroth (tints and sizes in `creatures.json`) | AssetGenerator main 84aeb97 (PR 304, 305), built 2026-12-23. 40 bones; clips Breath and Breathe for its casts, Fly while it is airborne. |
+| `creature_frost_giant.glb` | the giants of the Hall of the Frost-Thane, war_smith_hrungnir | AssetGenerator main 84aeb97 (PR 304), built 2026-12-23. Clips Raise and Slam for casts. |
+| `creature_king_torvald.glb` | king_torvald | AssetGenerator main 84aeb97 (PR 304), built 2026-12-23 |
+| `creature_jarlkona_skadi.glb` | jarlkona_skadi | AssetGenerator main 84aeb97 (PR 304), built 2026-12-23 |
 | `creature_risen_skeleton.glb` | ivory_skeleton, roadside_skeleton | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 | `creature_risen_skeleton_bog.glb` | drain_skeleton, bog_stained_skeleton, roadside_skeleton | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 | `creature_risen_skeleton_bleached.glb` | sun_bleached_skeleton | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
