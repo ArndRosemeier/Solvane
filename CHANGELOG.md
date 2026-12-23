@@ -6,7 +6,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 All dungeons polished (#881).
 
-- Every dungeon, delve, hollow, sewer and cave has walls and floors in its own stone, with real relief: basalt and paving in Bel-Khaz, rimed granite for the Frost-Thane, glacier ice at the Sky Roost, roots in the Root Maw, serpent carving, drowned library blocks, sun-observatory brick, chalk and barrow stone.
+- Every dungeon, delve, hollow, sewer and cave has walls and floors in its own stone, with real relief: basalt and paving in Bel-Khaz, glacier ice for the Frost-Thane, rimed granite at the Sky Roost, roots in the Root Maw, serpent carving, drowned library blocks, sun-observatory brick, chalk and barrow stone.
 - You can see the halls now. A faint light and mist in each place's own colour carries between the lamps, where there used to be plain black (Engine 0.493).
 - Fourteen new lamps, one or two for each people who built a place: gas lamps, forge baskets, sun bowls, serpent torches, rune lanterns, storm crystals, glowcaps and more. Fires burn over real coals.
 - The great set pieces are rebuilt: fluted pillars, round bronze rings, woollen banners with a sewn sun, cut crystals, broken fangs, and round, gnarled roots and toadstools in the Root Maw.
