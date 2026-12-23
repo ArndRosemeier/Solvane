@@ -6,7 +6,7 @@ use halls::barrel;
 /// Seen from the yard, +x into the mountain: the road runs up between the
 /// ribs of the dragon whose skull is the gate's lintel.
 pub(super) fn skull_gate(r: &mut Room) -> EngineResult<()> {
-    let Room { m, rng, .. } = r;
+    let Room { m, rng, bones, .. } = r;
     for k in BOTH {
         for (x, z, wide, h) in [(3.4, 9.4, 3.2, 14.), (0.2, 12.2, 2.4, 8.5), (6.8, 12.6, 3.4, 17.)] {
             m.columns(v(x, -0.5, k * z), wide, h, v(0., 0., k * 0.8), rng, basalt())?;
@@ -16,7 +16,7 @@ pub(super) fn skull_gate(r: &mut Room) -> EngineResult<()> {
             let h = 8.8 - i as f32 * 1.1;
             let foot = v(x, -1.2, k * (6.2 + 0.25 * i as f32));
             root(
-                &mut m.cloth,
+                bones,
                 [
                     (foot, 0.62),
                     (foot + v(-0.3, h * 0.42, k * 1.7), 0.6),
@@ -238,7 +238,7 @@ pub(super) fn foundry(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
         let d = Vec2::from_angle(a.to_radians());
         furnace(r, v(d.x, 0., d.y))?;
     }
-    let Room { m, loose, rng } = r;
+    let Room { m, loose, rng, .. } = r;
     for k in 0..4 {
         let d = Vec2::from_angle(PI * 0.25 + TAU * k as f32 / 4.) * 10.4;
         let c = v(d.x, 0., d.y);

@@ -33,6 +33,18 @@ pub(super) fn old_ice() -> EngineResult<Arc<TextureLayer>> {
     kept(&KEPT, "roost_wall", 3.4)
 }
 
+/// The dry, scaled skin a dragon leaves behind.
+pub(super) fn shed_skin() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "dragon_husk", 2.6)
+}
+
+/// Bone that has lain in the frost for an age.
+pub(super) fn old_bone() -> EngineResult<Arc<TextureLayer>> {
+    static KEPT: Kept = Kept::new();
+    kept(&KEPT, "old_bone", 2.2)
+}
+
 fn kept(place: &'static Kept, set: &str, tile_m: f32) -> EngineResult<Arc<TextureLayer>> {
     if let Some(layer) = place.get() {
         return Ok(layer.clone());

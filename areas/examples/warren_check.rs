@@ -29,6 +29,15 @@ fn main() {
     for p in w.problems(|x, z| w.shape_height(x, z, c.height(x, z))) {
         println!("problem: {p}");
     }
+    // A door stands where the file says; every other fitting finds its floor.
+    for fx in &w.fittings.fixtures {
+        let [x, y, z] = fx.at;
+        match w.floor_below([x, y + 4., z], 9.) {
+            Some(f) if (f - y).abs() < 0.12 => {}
+            Some(f) => println!("problem: {} stands at {y}, its floor is at {f:.2}", fx.id),
+            None => println!("problem: {} has no floor", fx.id),
+        }
+    }
     // Each piece alone, to ask what it cuts.
     let alone: Vec<Warren> = (w.file().pieces.iter())
         .map(|p| {

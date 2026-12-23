@@ -61,5 +61,23 @@
     "fixed": [
       {"id": "skull_gate", "kind": "tunnel", "points": [[4633, 92, -6410], [4640, 92, -6410], [4668, 90, -6411], [4693, 90, -6412]], "width_m": 10, "height_m": 11, "daylight": true, "way": {"section": "trapeze"}}
     ]
-  }
+  },
+  "fittings": [
+    {"kind": "door", "id": "hall_thrall_gate", "at": [4812, 96, -6382.8], "name": "Oath-Table bar", "key": "hall_thrall_bar", "yaw": 95},
+    {"kind": "mark", "id": "hall_thrall_bar", "at": [4876.4, 96, -6389.0], "name": "Oath-Table bar", "label": "Lift the bar of the thralls’ stair", "lever": 59},
+    {"kind": "door", "id": "hall_vault_door", "at": [4835.5, 84, -6438.4], "name": "Hrungnir’s vault key", "key": "hall_vault_key", "boss": "war_smith_hrungnir", "yaw": 106},
+    {"kind": "mark", "id": "hall_toll", "at": [4699.0, 90, -6403.6], "name": "Porter’s tally · Nineteen skulls on the shelves. Room left for one more, and Torvald has measured the hook.", "label": "Read the porter’s tally"},
+    {"kind": "mark", "id": "hall_collar", "at": [4820.0, 84, -6419.0], "name": "Pattern plate · A mammoth’s collar, drawn to scale. The breaking rune is struck on the inside, where no herdsman would see it.", "label": "Study the pattern plate"},
+    {"kind": "mark", "id": "hall_oath", "at": [4894.2, 96, -6385.4], "name": "The Oath Table · One rune in the ring has been cut away. The stone round it is still warm.", "label": "Trace the missing rune"},
+    {"kind": "cache", "id": "hall_shelf", "at": [4704.0, 90, -6419.5], "name": "Porter’s Tooth-Box", "yaw": -56},
+    {"kind": "cache", "id": "hall_bastion", "at": [4727.8, 106, -6363.4], "name": "Ballista Pin", "yaw": 125},
+    {"kind": "cache", "id": "hall_den", "at": [4732.5, 86, -6423.0], "name": "Gnawed Saddlebag", "yaw": 129},
+    {"kind": "cache", "id": "hall_thralls", "at": [4799.6, 96, -6386.8], "name": "Thralls’ Hidden Purse", "yaw": -59},
+    {"kind": "cache", "id": "hall_bunk", "at": [4770.4, 88, -6467.5], "name": "Oath-Breaker’s Pack", "yaw": -109},
+    {"kind": "cache", "id": "hall_vault", "at": [4852.6, 84, -6437.4], "name": "Runesteel Billet", "yaw": -128},
+    {"kind": "cache", "id": "hall_bench", "at": [4793.0, 102, -6325.4], "name": "Horn of the Lower Benches", "yaw": 113},
+    {"kind": "cache", "id": "hall_tribute", "at": [4919.0, 104, -6301.5], "name": "Tribute Never Collected", "yaw": -99},
+    {"kind": "vent", "id": "hall_floor_west", "at": [4796.0, 84, -6441.0], "radius": 5.5, "period": 9, "damage": 210, "refuge": [4789.5, 84, -6445.0]},
+    {"kind": "vent", "id": "hall_floor_east", "at": [4815.0, 84, -6430.0], "radius": 5.5, "period": 11, "damage": 210, "refuge": [4822.0, 84, -6426.0]}
+  ]
 }

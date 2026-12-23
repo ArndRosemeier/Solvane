@@ -50,6 +50,15 @@ pub(super) fn mead_hall(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> 
     for k in BOTH {
         r.fire_basket(v(8.4 * k, 0., 21.), 3.6, 1.25)?;
     }
+    // Firelight caught in the smoke under the roof, and cold light through a
+    // slot of ice in each gable.
+    for z in [-22., 0., 22.] {
+        r.m.lamps.push((v(0., 15.5, z), rgb(255, 176, 112), 11., 22.));
+    }
+    for k in BOTH {
+        shard(&mut r.m.light, v(0., 13.8, k * 33.2), v(0., 21.5, k * 33.2), 0.9, rgb(74, 138, 196))?;
+        r.m.lamps.push((v(0., 16., k * 29.), rgb(140, 200, 255), 14., 22.));
+    }
     Ok(())
 }
 
@@ -231,7 +240,21 @@ pub(super) fn throne(r: &mut Room) -> EngineResult<()> {
         r.fire_basket(v(5.6 * k, 0., -24.), 3.4, 1.1)?;
         r.m.banner(v(5.4 * k, 20., 25.2), 0., 3.2, rgb(42, 62, 104))?;
     }
-    r.m.lamps.push((seat + v(0., 9., -5.), rgb(150, 205, 255), 16., 22.));
+    r.m.lamps.push((seat + v(0., 9., -5.), rgb(150, 205, 255), 24., 26.));
+    // Clear ice in tall slots behind the seat and down the arms of the cross:
+    // the only windows in the hall.
+    for (x, z, low, high, wide) in [(0f32, 27.2f32, 9., 25., 1.5), (-5.2, 27., 7., 20., 1.1), (5.2, 27., 7., 20., 1.1), (-27., 4., 6., 18., 1.2), (-27., -4., 6., 18., 1.2), (27., 4., 6., 18., 1.2), (27., -4., 6., 18., 1.2)] {
+        let across: Vec3 = if x.abs() > 20. { Z } else { X };
+        for (off, cut) in [(0., 0.), (-0.62, 0.22), (0.62, 0.16)] {
+            let foot = v(x, low + (high - low) * cut * 0.5, z) + across * (off * wide);
+            shard(&mut r.m.light, foot, foot + Y * ((high - low) * (1. - cut)), wide * 0.42, rgb(74, 138, 196))?;
+        }
+        let inward = v(-x.signum() * f32::from(x.abs() > 20.), 0., -f32::from(z > 20.));
+        r.m.lamps.push((v(x, (low + high) * 0.45, z) + inward * 3., rgb(140, 200, 255), 13., 20.));
+    }
+    for z in [-14., 4.] {
+        r.m.lamps.push((v(0., 17., z), rgb(150, 196, 240), 15., 26.));
+    }
     Ok(())
 }
 

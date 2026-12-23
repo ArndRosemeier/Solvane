@@ -3,6 +3,7 @@ use crate::{
     dungeon::DungeonLooks,
     encounters::{CreatureLooks, EncountersFile},
 };
+use solvane_areas::{continent::Continent, world::WorldMap};
 use solvane_base::flat;
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -179,9 +180,11 @@ fn relic_fights_have_one_live_home_each() {
                 check_drops(&b.id, m.level);
                 let p = [
                     camp.at[0] + m.at[0],
-                    camp.y.unwrap_or_else(|| {
-                        let t = w.file().terraces.as_ref().expect("outdoor temple");
-                        t.height(camp.at[0], camp.at[1], t.foot_y)
+                    // Out of doors a camp gives no height: on a terrace, or
+                    // on the land by the mouth.
+                    camp.y.unwrap_or_else(|| match w.file().terraces.as_ref() {
+                        Some(t) => t.height(camp.at[0], camp.at[1], t.foot_y),
+                        None => w.file().site.yard.at[1],
                     }) + 1.,
                     camp.at[1] + m.at[1],
                 ];
@@ -525,4 +528,28 @@ fn fang_walks() {
     assert!(issues.is_empty(), "{issues:?}");
     connected(&w, 10, 1);
     check_routes(&w, None);
+}
+
+/// The two dungeons of the Frozen Crown, on the land they stand in: their
+/// plans hold, everything in them joins, and a walker passes every way.
+fn crown_walk(id: &str) {
+    let data = solvane_base::repo::data();
+    let w = Warren::load(&data.join("dungeons"), id).unwrap();
+    let c = Continent::new(WorldMap::load(&data, "veridia").unwrap(), None, 8.);
+    let issues = w.problems(|x, z| w.shape_height(x, z, c.height(x, z)));
+    assert!(issues.is_empty(), "{issues:?}");
+    connected(&w, 12, 1);
+    check_routes(&w, None);
+}
+
+#[test]
+#[ignore = "slow: builds the continent and walks every way of the giants' hall"]
+fn frost_thane_walks() {
+    crown_walk("hall_of_the_frost_thane");
+}
+
+#[test]
+#[ignore = "slow: builds the continent and walks every way of the dragons' roost"]
+fn sky_roost_walks() {
+    crown_walk("sky_roost_of_vaelryx");
 }

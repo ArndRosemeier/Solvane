@@ -240,13 +240,13 @@ pub(super) fn two_drafts(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> 
     )?;
     r.m.stops.push((Y * 3., v(1.9, 4., 1.9)));
     for (i, (h, wide)) in [(11.5, 6.4), (15.5, 5.2)].into_iter().enumerate() {
-        hoop(&mut r.husk, Y * h, X, Z, wide, 0.3, bone())?;
+        hoop(&mut r.bones, Y * h, X, Z, wide, 0.3, bone())?;
         for k in 0..12 {
             let d = round(30. * k as f32 + 9. * i as f32, 1.);
             let p = d * wide + Y * h;
             let long = r.rng.range([1.6, 3.6]);
-            beam(&mut r.husk, p, p - Y * long, 0.05, bone())?;
-            root(&mut r.husk, [(p - Y * long + d * 0.4, 0.05), (p - Y * (long + 0.7), 0.18), (p - Y * (long + 1.6) + d * 0.2, 0.14), (p - Y * (long + 2.3) - d * 0.3, 0.03)], 0.2, bone())?;
+            beam(&mut r.bones, p, p - Y * long, 0.05, bone())?;
+            root(&mut r.bones, [(p - Y * long + d * 0.4, 0.05), (p - Y * (long + 0.7), 0.18), (p - Y * (long + 1.6) + d * 0.2, 0.14), (p - Y * (long + 2.3) - d * 0.3, 0.03)], 0.2, bone())?;
         }
         for k in 0..3 {
             let d = round(120. * k as f32 + 40., wide);

@@ -1352,14 +1352,14 @@ mod tests {
             let camps = &file.maps.get(w.id()).expect("the dungeon has camps").camps;
             for camp in camps {
                 if camp.y.is_none() {
-                    let t = w.file().terraces.as_ref().expect("outdoor temple");
+                    let lowest = w.file().terraces.as_ref().map(|t| t.lowest());
                     assert!(camp.patrol.is_none());
                     for i in 0..camp.mobs.len() {
                         let ([x, z], _) = camp.home(i);
                         let g = c.height(x, z);
                         assert!(g.is_finite() && g > 0.);
                         if w.covers(x, z) {
-                            assert!(g >= t.lowest() - 0.1);
+                            assert!(lowest.is_none_or(|low| g >= low - 0.1));
                             let floor = w.floor_below([x, g + 1., z], 2.).unwrap();
                             assert!((g - floor).abs() < 0.5, "{}", camp.id);
                         }

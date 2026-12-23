@@ -1,22 +1,27 @@
 //! The dragons' own rooms: the hoard, the gallery of what they beat, the
 //! winter eye, and the crater where Vaelryx lies.
 use super::*;
+use solvane_base::ease;
 
 /// The heat of a sleeping dragon has run half the gold together.
 pub(super) fn hoard(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
-    for (x, z, wide, h) in [
-        (-19.5, 7., 6.4, 3.4),
-        (-18., -8., 7., 4.4),
-        (-8.5, -14., 5.2, 2.6),
-        (-6., 14.2, 6., 3.),
-        (7.5, 15.6, 4., 1.5),
-        (-24., -0.5, 5., 3.2),
-        (3., -16.6, 3.8, 1.4),
-        (19., -7.5, 3.6, 1.3),
-        (21., 7.6, 3., 1.),
-    ] {
-        r.drift(v(x, -0.15, z), wide, h)?;
-    }
+    let drifts = [
+        [-20., 8., 11., 5.6],
+        [-19., -9., 12., 6.4],
+        [-26., 0., 9., 5.],
+        [-8., -16., 9., 4.2],
+        [-5., 16.5, 10., 4.6],
+        [9., 18., 8., 2.6],
+        [5., -18., 7., 2.4],
+        [21., -8.5, 5.5, 1.5],
+        [22., 8.5, 5., 1.3],
+        [6., 1., 7., 0.8],
+    ];
+    // It lies against the west wall as high as the wind of a wing threw it.
+    r.dunes(Vec2::new(30., 23.), &drifts, &|p| {
+        let out = Vec2::new(p.x / 29., p.y / 22.).length();
+        2.6 * ease::smoothstep(0.72, 1., out) * ease::smoothstep(6., -10., p.x)
+    })?;
     // Slag that ran and set: low ridges out of the big drifts.
     for path in [
         [v(-13.6, 0.1, -7.), v(-9.4, 0.12, -8.2), v(-5.6, 0.04, -7.2), v(-2.6, -0.12, -8.4)],
@@ -83,7 +88,7 @@ pub(super) fn fallen_titans(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<(
 pub(super) fn winter_eye(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
     let eye = v(1.5, 8.4, -2.);
     for (wide, thick) in [(4.6, 0.62), (3.5, 0.28)] {
-        hoop(&mut r.husk, eye, X, Y, wide, thick, bone())?;
+        hoop(&mut r.bones, eye, X, Y, wide, thick, bone())?;
     }
     for i in 0..16 {
         let a = TAU * i as f32 / 16.;
@@ -108,7 +113,17 @@ pub(super) fn crown_rim(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
     for (a, wide, h) in [(78f32, 4.2, 13.), (112., 3.4, 9.), (152., 4., 12.), (190., 4.6, 15.), (228., 3.8, 11.), (264., 4.4, 14.), (300., 3.6, 9.5), (340., 4., 12.)] {
         let d = round(a, 1.);
         let Room { m, rng, .. } = r;
-        m.columns(d * 31.4, wide, h, d * 3.4, rng, slate())?;
+        // Each a sheaf of broken slabs that the frost has pushed outward.
+        let side = v(-d.z, 0., d.x);
+        for (across, back, share, lean) in [(0., 0., 1., 0.42), (0.8, 1.6, 0.72, 0.5), (-0.85, 1., 0.55, 0.34), (0.3, -1.7, 0.34, 0.2)] {
+            let foot = d * (31. + back) + side * (across * wide);
+            let half = v(wide * 0.62 * rng.range([0.8, 1.1]), h * share * 0.5, wide * rng.range([0.26, 0.4]));
+            let up = (Y + d * lean + side * rng.range([-0.12, 0.12])).normalize();
+            let out = up.cross(side).normalize();
+            let shade = forms::dimmed(slate(), rng.range([0.8, 1.05]));
+            block(&mut m.stone, foot + up * (half.y - 1.4), [out.cross(up).normalize(), up, out], half, 0.35, rng, shade)?;
+        }
+        m.stops.push((d * 31.4 + Y * h * 0.3, v(wide * 0.8, h * 0.32, wide * 0.8)));
         let p = d * 26.8;
         r.m.crystal(p, 1.2, violet())?;
         if a as i32 % 4 == 0 {
@@ -117,9 +132,8 @@ pub(super) fn crown_rim(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
     }
     // The bed: gold trodden flat, ringed with ribs, a perch behind it.
     let bed = v(-13., 0., -6.);
-    r.drift(bed - Y * 0.3, 8.2, 1.7)?;
-    r.drift(bed + v(3.4, -0.2, 7.2), 4.4, 1.2)?;
-    r.drift(bed + v(2.4, -0.2, -7.8), 4.8, 1.4)?;
+    let drifts = [[bed.x, bed.z, 10.5, 2.9], [bed.x + 4., bed.z + 8.5, 6.5, 2.], [bed.x + 3., bed.z - 9., 7., 2.3], [bed.x - 8., bed.z + 5., 6., 2.]];
+    r.dunes(Vec2::new(28., 24.), &drifts, &|_| 0.)?;
     for a in [120f32, 150., 180., 210., 240., 270.] {
         let d = round(a, 1.);
         r.rib_bone(bed + d * 8.8, 7.6, -d * 3.6, 0.46)?;

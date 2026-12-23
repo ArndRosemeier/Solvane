@@ -5197,6 +5197,554 @@
       "damage": 0.95
     },
     {
+      "id": "ice_maw_alpha",
+      "name": "Ice-Maw Alpha",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "The Bear Pits",
+      "level": 51,
+      "rank": "veteran",
+      "family": "ursine",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Collar of the Bear Pits"
+      ],
+      "abilities": [
+        {
+          "id": "ice_maw_alpha_strike",
+          "name": "Pin Down",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "ice_maw_alpha_grip",
+                "duration": 6,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "ice_maw_alpha_strike"
+        }
+      ]
+    },
+    {
+      "id": "hearth_tender_ulf",
+      "name": "Hearth-Tender Ulf",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Great Mead-Hall",
+      "level": 53,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Ladle of the Long Hearth"
+      ],
+      "abilities": [
+        {
+          "id": "hearth_tender_ulf_strike",
+          "name": "Hot Broth",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "hearth_tender_ulf_strike"
+        }
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "cinder_tongs",
+      "name": "Cinder-Tongs",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Rune-Anvil",
+      "level": 54,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Quenching Gauntlets"
+      ],
+      "abilities": [
+        {
+          "id": "cinder_tongs_strike",
+          "name": "Flying Slag",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "cinder_tongs_strike"
+        }
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "oath_breaker_grim",
+      "name": "Oath-Breaker Grim",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Barracks",
+      "level": 55,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "The Struck-Out Name"
+      ],
+      "abilities": [
+        {
+          "id": "oath_breaker_grim_strike",
+          "name": "Broken Oath",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.7
+              },
+              "type": "blunt"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "oath_breaker_grim_strike"
+        }
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "rime_sentinel",
+      "name": "Rime-Sentinel",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Oath Table",
+      "level": 56,
+      "rank": "veteran",
+      "family": "construct",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Witness-Stone"
+      ],
+      "abilities": [
+        {
+          "id": "rime_sentinel_strike",
+          "name": "Falling Rime",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.7
+              },
+              "type": "cold"
+            },
+            "statuses": [
+              {
+                "id": "rime_sentinel_grip",
+                "duration": 6,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "rime_sentinel_strike"
+        }
+      ]
+    },
+    {
+      "id": "spear_bender_halvor",
+      "name": "Spear-Bender Halvor",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "The Petitioners’ Ring",
+      "level": 57,
+      "rank": "veteran",
+      "family": "giant",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "The Unbent Spearhead"
+      ],
+      "abilities": [
+        {
+          "id": "spear_bender_halvor_strike",
+          "name": "Bend the Spear",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.8
+              },
+              "type": "pierce"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "spear_bender_halvor_strike"
+        }
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "wind_shear_wyvern",
+      "name": "Wind-Shear Wyvern",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Aerie",
+      "level": 54,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Wind-Shear Hood"
+      ],
+      "abilities": [
+        {
+          "id": "wind_shear_wyvern_strike",
+          "name": "Shearing Gust",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.6
+              },
+              "type": "cold"
+            },
+            "statuses": [
+              {
+                "id": "wind_shear_wyvern_grip",
+                "duration": 6,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "wind_shear_wyvern_strike"
+        }
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "honor_captain_vael",
+      "name": "Honor-Captain Vael",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Second Crag",
+      "level": 55,
+      "rank": "veteran",
+      "family": "humanoid",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Guest-Right Pennant"
+      ],
+      "abilities": [
+        {
+          "id": "honor_captain_vael_strike",
+          "name": "Measured Thrust",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.7
+              },
+              "type": "pierce"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "honor_captain_vael_strike"
+        }
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "gilded_maw",
+      "name": "Gilded-Maw",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Frozen Gold",
+      "level": 57,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Coin-Tooth Necklace"
+      ],
+      "abilities": [
+        {
+          "id": "gilded_maw_strike",
+          "name": "Molten Spit",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.7
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "gilded_maw_strike"
+        }
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "cinder_plume",
+      "name": "Cinder-Plume",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Frozen Gold",
+      "level": 58,
+      "rank": "veteran",
+      "family": "elemental_fire",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Quill of the Second Flight"
+      ],
+      "abilities": [
+        {
+          "id": "cinder_plume_strike",
+          "name": "Falling Embers",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.8
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "cinder_plume_strike"
+        }
+      ]
+    },
+    {
+      "id": "frost_bane",
+      "name": "The Frost-Bane",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Fallen Titans",
+      "level": 58,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Titan-Killer’s Spur"
+      ],
+      "abilities": [
+        {
+          "id": "frost_bane_strike",
+          "name": "Shattering Bite",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.8
+              },
+              "type": "cold"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "frost_bane_strike"
+        }
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "rift_speaker",
+      "name": "Rift-Speaker",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Winter Eye",
+      "level": 59,
+      "rank": "veteran",
+      "family": "elemental_storm",
+      "hp": 1.1,
+      "damage": 1.04,
+      "region": "frozen_crown",
+      "guarantee_gear": true,
+      "relic_templates": [
+        "Voice Behind the Lens"
+      ],
+      "abilities": [
+        {
+          "id": "rift_speaker_strike",
+          "name": "Word of the Rift",
+          "level": 1,
+          "cast": 2.2,
+          "cooldown": 13,
+          "range": 13,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.8
+              },
+              "type": "arcane"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "rift_speaker_strike"
+        }
+      ]
+    },
+    {
       "id": "jarlkona_skadi",
       "name": "Jarlkona Skadi the Glacier-Breaker",
       "dungeon": "hall_of_the_frost_thane",

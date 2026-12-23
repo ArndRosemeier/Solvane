@@ -34,12 +34,19 @@ fn round(deg: f32, r: f32) -> Vec3 {
     v(d.x, 0., d.y)
 }
 
+/// A step to one side, up to `m` metres.
+fn round_off(rng: &mut Rng, m: f32) -> Vec3 {
+    v(rng.range([-m, m]), 0., rng.range([-m, m]))
+}
+
 /// A room under construction: `m` holds rock in its stone and old ice in its
-/// enamel, `gold` the hoard, `husk` skin and bone.
+/// enamel, `gold` the hoard.
 struct Room {
     m: Casting,
     gold: Mesh,
     husk: Mesh,
+    bones: Mesh,
+    snow: Mesh,
     rng: Rng,
 }
 
@@ -49,8 +56,9 @@ pub(in crate::dungeon) fn prepare(
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
 ) -> EngineResult<Vec<super::Bed>> {
-    let (rock, frozen, skin) = (finish::carved()?, finish::old_ice()?, finish::cloth()?);
+    let (rock, frozen, skin, bone) = (finish::carved()?, finish::old_ice()?, finish::shed_skin()?, finish::old_bone()?);
     let coins = crate::material_assets::layer(crate::land::textures_dir().join("hoard_floor"), 2.6)?;
+    let drifted = crate::material_assets::layer(crate::land::textures_dir().join("roost_floor"), 4.)?;
     let mut beds = vec![];
     let yard = Vec3::from_array(w.file().site.yard.at);
     type Build = fn(&mut Room, &Warren, Vec3) -> EngineResult<()>;
@@ -75,9 +83,12 @@ pub(in crate::dungeon) fn prepare(
             "" | "bridges" => yard,
             _ => Vec3::from_array(w.chamber_spot(id, [0., 0.]).map_err(bad)?.0),
         };
-        let mut r = Room { m: Casting::default(), gold: Mesh::new(), husk: Mesh::new(), rng: Rng::new(w.file().seed ^ i as u64) };
+        let mut r = Room { m: Casting::default(), gold: Mesh::new(), husk: Mesh::new(), bones: Mesh::new(), snow: Mesh::new(), rng: Rng::new(w.file().seed ^ i as u64) };
         make(&mut r, w, p)?;
-        let Room { m: mut casting, mut gold, mut husk, .. } = r;
+        if let Some(size) = room_size(w, id).filter(|_| id != "crown_rim") {
+            r.skirt(w, p, size)?;
+        }
+        let Room { m: mut casting, mut gold, mut husk, mut bones, mut snow, .. } = r;
         let at = Place::new(p.x, p.y, p.z);
         beds.extend(casting.beds.iter().map(|&(q, r)| (p + q, r)));
         if casting.stone.face_count() > 0 {
@@ -95,12 +106,110 @@ pub(in crate::dungeon) fn prepare(
             skin.apply_triplanar(&mut husk)?;
             batches.push((husk.prepare(), vec![at]));
         }
+        if snow.face_count() > 0 {
+            drifted.apply_triplanar(&mut snow)?;
+            batches.push((snow.prepare(), vec![at]));
+        }
+        if bones.face_count() > 0 {
+            bone.apply_triplanar(&mut bones)?;
+            batches.push((bones.prepare(), vec![at]));
+        }
         casting.publish(vec![at], batches, lamps, solids)?;
     }
     Ok(beds)
 }
 
+/// A chamber's half extents over the floor.
+fn room_size(w: &Warren, id: &str) -> Option<Vec2> {
+    w.file().pieces.iter().find(|p| p.id == id).and_then(|p| match &p.kind {
+        PieceKind::Chamber { size, .. } => Some(Vec2::new(size[0], size[2])),
+        _ => None,
+    })
+}
+
 impl Room {
+    /// What gathers at the foot of an ice wall: slabs that have come off it,
+    /// and snow blown in behind them. Doorways and chests stay clear.
+    fn skirt(&mut self, w: &Warren, at: Vec3, size: Vec2) -> EngineResult<()> {
+        let round = TAU * (size.x + size.y) * 0.5;
+        let n = (round / 2.6) as usize;
+        for k in 0..n {
+            let a = TAU * (k as f32 + self.rng.range([-0.35, 0.35])) / n as f32;
+            let d = Vec2::from_angle(a);
+            // Out to where the wall really is, two paces over the floor.
+            let open = |s: f32| w.open([at.x + d.x * size.x * s, at.y + 1.8, at.z + d.y * size.y * s]) > 0.;
+            let Some(wall) = (0..32).map(|i| 0.5 + 0.02 * i as f32).find(|&s| !open(s)) else { continue };
+            let foot = v(d.x * size.x * wall, 0., d.y * size.y * wall);
+            if w.fittings.fixtures.iter().any(|f| flat::dist(f.at, at + foot) < 3.4) {
+                continue;
+            }
+            let seed = self.rng.range([0., 1e6]) as u64;
+            if self.rng.f32() < 0.6 {
+                let r = self.rng.range([1.5, 3.2]);
+                heap(&mut self.snow, foot * 0.98 - Y * 0.1, r, r * self.rng.range([0.24, 0.42]), seed, rgb(238, 242, 250))?;
+            }
+            for _ in 0..(self.rng.f32() * 3.4) as usize {
+                let half = v(self.rng.range([0.25, 1.1]), self.rng.range([0.12, 0.4]), self.rng.range([0.2, 0.75]));
+                let c = foot * self.rng.range([0.86, 0.97]) + round_off(&mut self.rng, 0.8) + Y * half.y * 0.6;
+                let turn = Vec2::from_angle(self.rng.range([0., TAU]));
+                let along = v(turn.x, self.rng.range([-0.45, 0.45]), turn.y).normalize();
+                let out = along.cross(Y).normalize();
+                block(&mut self.m.enamel, c, [along, out.cross(along), out], half, 0.16, &mut self.rng, ice())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Gold lying in dunes over a floor of half extents `size`: `drifts` are
+    /// (x, z, how far out, how high). It banks up against the wall wherever
+    /// `banked` says; where it lies deep nobody walks through it.
+    fn dunes(&mut self, size: Vec2, drifts: &[[f32; 4]], banked: &dyn Fn(Vec2) -> f32) -> EngineResult<()> {
+        let seed = self.rng.range([0., 1e6]) as u64;
+        let deep = |x: f32, z: f32| {
+            let own: f32 = drifts
+                .iter()
+                .map(|&[cx, cz, r, h]| {
+                    let t = 1. - flat::dist([x, z], [cx, cz]) / r;
+                    // Angle of rest, its foot run out flat.
+                    if t > 0. { h * t * t * (1.7 - 0.7 * t) } else { 0. }
+                })
+                .sum();
+            let ripple = fbm2(seed, x * 0.21, z * 0.21, 3) * 0.55 + fbm2(seed ^ 9, x * 0.9, z * 0.9, 2) * 0.12;
+            own * (1. + ripple * 0.5) + banked(Vec2::new(x, z)) + ripple * 0.3 - 0.22
+        };
+        const CELL: f32 = 0.7;
+        let (nx, nz) = ((size.x / CELL) as i32, (size.y / CELL) as i32);
+        let mut ids = std::collections::BTreeMap::new();
+        for i in -nx..=nx {
+            for j in -nz..=nz {
+                let (x, z) = (i as f32 * CELL, j as f32 * CELL);
+                let y = deep(x, z);
+                let id = self.gold.add_point(v(x, y, z))?;
+                self.gold.set_point_color(id, forms::dimmed(rgb(255, 236, 200), 0.82 + 0.1 * y.clamp(0., 2.)))?;
+                ids.insert((i, j), (id, y));
+            }
+        }
+        for i in -nx..nx {
+            for j in -nz..nz {
+                let q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)].map(|k| ids[&k]);
+                if q.iter().any(|(_, y)| *y > -0.12) {
+                    self.gold.add_quad(q[0].0, q[1].0, q[2].0, q[3].0)?;
+                }
+            }
+        }
+        // Deep gold stops a walker, in steps of two metres.
+        for i in 0..(size.x as i32) {
+            for j in 0..(size.y as i32) {
+                let (x, z) = (2. * i as f32 + 1. - size.x, 2. * j as f32 + 1. - size.y);
+                let y = deep(x, z);
+                if y > 1. {
+                    self.m.stops.push((v(x, y * 0.42, z), v(1., y * 0.42, 1.)));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Ice hanging from `top`, `h` long.
     fn icicle(&mut self, top: Vec3, h: f32, r: f32) -> EngineResult<()> {
         let sway = v(self.rng.range([-0.06, 0.06]), 0., self.rng.range([-0.06, 0.06])) * h;
@@ -131,7 +240,7 @@ impl Room {
     fn rib_bone(&mut self, foot: Vec3, h: f32, over: Vec3, r: f32) -> EngineResult<()> {
         let out = -over * 0.22;
         root(
-            &mut self.husk,
+            &mut self.bones,
             [
                 (foot - Y * 1.2, r),
                 (foot + Y * h * 0.36 + out, r * 0.96),
@@ -143,15 +252,6 @@ impl Room {
             bone(),
         )?;
         self.m.stops.push((foot + Y * h * 0.22 + out * 0.6, v(r * 1.1, h * 0.24, r * 1.1)));
-        Ok(())
-    }
-
-    /// A drift of the hoard, with enough of it solid that nobody walks
-    /// through its middle.
-    fn drift(&mut self, foot: Vec3, r: f32, h: f32) -> EngineResult<()> {
-        let seed = self.rng.range([0., 1e6]) as u64;
-        heap(&mut self.gold, foot, r, h, seed, rgb(255, 238, 206))?;
-        self.m.stops.push((foot + Y * h * 0.3, v(r * 0.42, h * 0.32, r * 0.42)));
         Ok(())
     }
 }

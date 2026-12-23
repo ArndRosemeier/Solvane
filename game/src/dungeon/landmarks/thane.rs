@@ -38,6 +38,7 @@ const fn v(x: f32, y: f32, z: f32) -> Vec3 {
 struct Stuff {
     stone: std::sync::Arc<TextureLayer>,
     timber: std::sync::Arc<TextureLayer>,
+    bone: std::sync::Arc<TextureLayer>,
     chips: TextureLayer,
 }
 
@@ -46,6 +47,7 @@ struct Room {
     m: Casting,
     /// Loose stuff in the floor's own look.
     loose: Mesh,
+    bones: Mesh,
     rng: Rng,
 }
 
@@ -57,6 +59,7 @@ pub(in crate::dungeon) fn prepare(
 ) -> EngineResult<Vec<super::Bed>> {
     let stuff = Stuff {
         stone: finish::rimed_basalt()?,
+        bone: finish::old_bone()?,
         timber: texgen::layer(MedievalLayer::Oak),
         chips: crate::material_assets::layer(crate::land::textures_dir().join("forge_chips"), 3.0)?,
     };
@@ -75,9 +78,9 @@ pub(in crate::dungeon) fn prepare(
         ("oath_table", halls::oath_table),
     ];
     let mut build = |at: Place, seed: u64, build: &dyn Fn(&mut Room) -> EngineResult<()>| -> EngineResult<()> {
-        let mut room = Room { m: Casting::default(), loose: Mesh::new(), rng: Rng::new(w.file().seed ^ seed) };
+        let mut room = Room { m: Casting::default(), loose: Mesh::new(), bones: Mesh::new(), rng: Rng::new(w.file().seed ^ seed) };
         build(&mut room)?;
-        let Room { m: mut casting, mut loose, .. } = room;
+        let Room { m: mut casting, mut loose, mut bones, .. } = room;
         beds.extend(casting.beds.iter().map(|&(p, r)| (at.to_matrix().transform_point3(p), r)));
         if casting.stone.face_count() > 0 {
             stuff.stone.apply_triplanar(&mut casting.stone)?;
@@ -88,6 +91,10 @@ pub(in crate::dungeon) fn prepare(
         if loose.face_count() > 0 {
             stuff.chips.apply_triplanar(&mut loose)?;
             batches.push((loose.prepare(), vec![at]));
+        }
+        if bones.face_count() > 0 {
+            stuff.bone.apply_triplanar(&mut bones)?;
+            batches.push((bones.prepare(), vec![at]));
         }
         casting.publish(vec![at], batches, lamps, solids)
     };

@@ -130,11 +130,11 @@
           "floors": { "set": "forge_chips", "tile_m": 4.0 }
         },
         "roost_ice": {
-          "walls": { "set": "roost_wall", "tile_m": 7.0 },
+          "walls": { "set": "roost_wall", "tile_m": 9.0 },
           "floors": { "set": "roost_floor", "tile_m": 5.0 }
         },
         "roost_hoard": {
-          "walls": { "set": "roost_wall", "tile_m": 7.0 },
+          "walls": { "set": "hoard_wall", "tile_m": 5.5 },
           "floors": { "set": "hoard_floor", "tile_m": 3.0 }
         },
         "dwarf_forge": {

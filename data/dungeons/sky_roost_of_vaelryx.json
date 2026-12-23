@@ -60,5 +60,20 @@
     "fixed": [
       {"id": "wind_cut", "kind": "tunnel", "points": [[2360, 184, -7155], [2360, 184, -7162], [2356, 187, -7184], [2352, 187, -7205]], "width_m": 9, "height_m": 13, "daylight": true}
     ]
-  }
+  },
+  "fittings": [
+    {"kind": "door", "id": "sky_warm_stair", "at": [2340.3, 192.72, -7273.8], "name": "The hoard-stair chain", "key": "sky_warm_chain", "yaw": 136},
+    {"kind": "mark", "id": "sky_warm_chain", "at": [2315.0, 211, -7326.0], "name": "The hoard-stair chain", "label": "Let the hoard-stair chain run", "lever": -129},
+    {"kind": "mark", "id": "sky_guest_rule", "at": [2332.2, 192, -7267.6], "name": "Guest-law of the Roost · Eat what is offered. Praise the wind. Do not count the gold.", "label": "Read the guest-law"},
+    {"kind": "mark", "id": "sky_banner", "at": [2448.0, 222, -7386.0], "name": "Orc war-banner · Not Stoneborn cloth. Someone carried a clan’s name up here and was turned to rock beside it.", "label": "Lift the frozen banner"},
+    {"kind": "mark", "id": "sky_glass", "at": [2373.5, 226, -7460.4], "name": "The Winter Eye · Through the ice, the Pale Crown hangs one shard short of the sky you know.", "label": "Look through the lens"},
+    {"kind": "cache", "id": "sky_skin", "at": [2346.8, 187, -7220.0], "name": "Pocket in a Shed Skin", "yaw": 19},
+    {"kind": "cache", "id": "sky_guest", "at": [2287.4, 192, -7233.4], "name": "The Last Guest’s Trunk", "yaw": 119},
+    {"kind": "cache", "id": "sky_ledge", "at": [2233.0, 205, -7397.5], "name": "Wyvern-Dropped Satchel", "yaw": -49},
+    {"kind": "cache", "id": "sky_eggs", "at": [2303.4, 208, -7431.4], "name": "Warm Down", "yaw": -126},
+    {"kind": "cache", "id": "sky_crag", "at": [2266.8, 213, -7476.0], "name": "Bridge-Warden’s Coffer", "yaw": 11},
+    {"kind": "cache", "id": "sky_drift", "at": [2277.0, 211, -7327.0], "name": "Coin That Would Not Melt", "yaw": 122},
+    {"kind": "cache", "id": "sky_plinth", "at": [2445.4, 222, -7427.0], "name": "Thane’s Broken Oath-Ring", "yaw": -7},
+    {"kind": "cache", "id": "sky_rim", "at": [2295.0, 230, -7484.0], "name": "What Fell from Orelis", "yaw": 130}
+  ]
 }

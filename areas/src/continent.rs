@@ -2143,6 +2143,13 @@ impl Continent {
             .clamp(0.0, 1.0)
     }
 
+    /// The role a region paints its snow with, if snow lies on its open ground:
+    /// what feet tread there is snow over rock, not earth and mud.
+    pub fn snow_role(&self, region: usize) -> Option<usize> {
+        let g = &self.recipes.recipes.get(region)?.as_ref()?.ground;
+        [(recipes::FLOOR, &g.floor), (recipes::SCRUB, &g.scrub)].into_iter().find(|(_, l)| l.set == SNOW).map(|(role, _)| role)
+    }
+
     /// How much of a region's open ground lies under its `snow` set here.
     fn snowed(&self, region: usize, x: f32, z: f32) -> f32 {
         let Some(rc) = self.recipes.recipes.get(region).and_then(|r| r.as_ref()) else {
