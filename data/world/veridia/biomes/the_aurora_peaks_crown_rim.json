@@ -10,9 +10,9 @@
       "set": "granite_scree",
       "tile_m": 3.0
     },
-    "scrub_share": 0.07,
-    "scrub_m": 28.0,
-    "scrub_edge": 0.15,
+    "scrub_share": 0.2,
+    "scrub_m": 19.0,
+    "scrub_edge": 0.13,
     "tufts": 0.03,
     "green": 0.04,
     "soil": 0.97,
@@ -37,10 +37,7 @@
       "set": "forest_ruts",
       "tile_m": 3.0
     },
-    "verge": {
-      "set": "pine_litter",
-      "tile_m": 2.5
-    },
+    "verge": {"set": "granite_scree", "tile_m": 3.0},
     "town_earth": {
       "set": "red_earth",
       "tile_m": 3.0
@@ -72,9 +69,9 @@
     "knoll_cover": 0.49
   },
   "scatter": {
-    "tree": "pine",
+    "tree": "fir",
     "trees": 0.045,
-    "shrub": "shrub",
+    "shrub": "rust_shrub",
     "rock_tint": "#8193a6",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,

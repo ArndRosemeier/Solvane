@@ -384,6 +384,7 @@ impl Held {
             let mut parts = vec![];
             for mesh in &m.parts {
                 let mut part = mesh.clone();
+                part.set_sheds_snow(true);
                 if active {
                     self.glimmer
                         .finish(rules, &self.looks.enchantments, item, &mut part);

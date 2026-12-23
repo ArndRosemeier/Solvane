@@ -146,6 +146,7 @@
         "#C6BEB0",
         "#999183"
       ],
+      "like_ground": 0.75,
       "roughness": 0.86,
       "wind": 0.0,
       "seed": 401

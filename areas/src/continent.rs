@@ -45,6 +45,8 @@ pub fn max_grade(class: &str) -> f32 {
 /// How far the day reaches in under a tunnel's roof, in four steps of
 /// this many metres ([`Continent::roof_top`]).
 const MOUTH_STEP_M: f32 = 6.0;
+/// The texture set of snow: little grass stands on it.
+const SNOW: &str = "snow";
 /// How far from the patch's edge the land outside eases into the patch's own.
 const PATCH_EASE_M: f32 = 400.0;
 /// The lip round a lake: how far out it reaches and how high over the water.
@@ -2098,6 +2100,24 @@ impl Continent {
             .clamp(0.0, 1.0)
     }
 
+    /// How much of a region's open ground lies under its `snow` set here.
+    fn snowed(&self, region: usize, x: f32, z: f32) -> f32 {
+        let Some(rc) = self.recipes.recipes.get(region).and_then(|r| r.as_ref()) else {
+            return 0.0;
+        };
+        let g = &rc.ground;
+        let (floor, scrub) = (g.floor.set == SNOW, g.scrub.set == SNOW);
+        match (floor, scrub) {
+            (false, false) => 0.0,
+            (true, true) => 1.0,
+            _ => {
+                let seed = self.map.seed ^ (region as u64 * 0x9E37);
+                let patch = self.scrub_patch(g, seed, x, z);
+                if scrub { patch } else { 1.0 - patch }
+            }
+        }
+    }
+
     pub fn look_at(&self, x: f32, z: f32) -> (f32, f32, f32) {
         let mut out = (0.0, 0.0, 0.0);
         for (r, w) in self.regions_at(x, z) {
@@ -2106,11 +2126,13 @@ impl Continent {
                 Some(rc) if rc.ground.tufts > 0.0 => {
                     let g = &rc.ground;
                     let seed = self.map.seed ^ (r as u64 * 0x9E37);
-                    // Tussocks a few metres apart inside the scrub patches.
+                    // Tussocks a few metres apart inside the scrub patches
+                    // (round them, where the patches are snow).
                     let c = fbm2(seed ^ 0x7F1, x / 3.5, z / 3.5, 2) * 0.5 + 0.5;
                     let t = g.tufts.min(1.0);
+                    let patch = self.scrub_patch(g, seed, x, z);
                     (t * 1.3).min(1.0)
-                        * self.scrub_patch(g, seed, x, z)
+                        * if g.scrub.set == SNOW { 1.0 - patch } else { patch }
                         * smoothstep(0.62 - 0.22 * t, 0.74 - 0.22 * t, c)
                 }
                 _ => l.wild,
@@ -2132,6 +2154,8 @@ impl Continent {
             // No grass in the wet hollows; reeds stand there instead.
             let wet = self.wet_in(r, x, z);
             let green = green * (1.0 - 0.9 * wet);
+            // Snow lies over the grass: a few tips stand out of it.
+            let green = green * (1.0 - 0.92 * self.snowed(r, x, z));
             out.0 += green * w;
             out.1 += l.dry * w;
             out.2 += wild * w;

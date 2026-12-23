@@ -571,7 +571,9 @@ pub fn ground_layers(
             layers = layers.with_strata(i, strata)?;
         }
         if let Some(st) = &s.stones {
-            layers = layers.with_stones(i, Stones::new(st.amount, st.size, st.color.into()))?;
+            // One set lies in several regions: its stones take the ground's colour.
+            let stones = Stones::new(st.amount, st.size, st.color.into()).like_ground(0.8);
+            layers = layers.with_stones(i, stones)?;
         }
         if let Some(g) = &s.glow {
             layers = layers.with_glow(i, glow_of(g)?)?;
@@ -825,6 +827,9 @@ fn build_gpu_scatter_rule(
     }
     if let Some(v) = spec.wind {
         rule = rule.wind(v);
+    }
+    if let Some(v) = spec.like_ground {
+        rule = rule.like_ground(v);
     }
     if let Some(v) = spec.seed {
         rule = rule.seed(v);
@@ -1467,6 +1472,8 @@ pub(crate) const PEBBLE_SCALE: f32 = 0.31;
 /// The model kind of the low sprigs where the region's shrub is `shrub`.
 pub fn sprig_kind(shrub: &str) -> &'static str {
     match shrub {
+        "heath_shrub" => "sprig_heath_shrub",
+        "char_shrub" => "sprig_char_shrub",
         "dry_shrub" => "sprig_dry_shrub",
         "rust_shrub" => "sprig_rust_shrub",
         _ => "sprig_shrub",
@@ -1504,7 +1511,7 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
     let fen_willow = build_all(&[0u32, 1, 2], |&k| {
         let decay = Decay {
             sparse: 0.25,
-            bloom: Some(Bloom::new(rgb(118, 128, 96), 0.75)),
+            bloom: Some(Bloom::new(rgb(46, 55, 30), 0.75)),
             ..Decay::fen()
         };
         tree_model_decayed(TreeSpecies::Willow, k + 7, &decay)
@@ -1532,7 +1539,7 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
         tree_model_in_bloom(
             TreeSpecies::Cypress,
             k + 5,
-            Bloom::new(rgb(150, 178, 82), 1.0),
+            Bloom::new(rgb(78, 114, 22), 1.0),
         )
     })?;
     // Olive trees (Valenport's groves and orchards): short, thick, twisted
@@ -1545,11 +1552,11 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
     })?;
     // Saltbush and sage: dusty grey-green and straw (dry regions' recipes).
     let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
-        shrub_model_in_bloom(k + 3, Bloom::new(rgb(222, 224, 196), 1.0))
+        shrub_model_in_bloom(k + 3, Bloom::new(rgb(186, 190, 141), 1.0))
     })?;
     // Rust-red steppe brush (the Bloodsteppe).
     let rust_shrub = build_all(&[0u32, 1, 2], |&k| {
-        shrub_model_in_bloom(k + 6, Bloom::new(rgb(168, 74, 46), 0.9))
+        shrub_model_in_bloom(k + 6, Bloom::new(rgb(138, 56, 34), 0.9))
     })?;
     // The Ashen Marches' blighted birches: white trunks under thin, sickly
     // yellowing crowns, lichen-flecked; dead birch snags; birch deadwood.
@@ -1560,7 +1567,7 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
             sparse: 0.6,
             // Olive-yellow, not rust: `sickly` reddens, so little of it.
             sickly: 0.1,
-            bloom: Some(Bloom::new(rgb(160, 156, 74), 0.55)),
+            bloom: Some(Bloom::new(rgb(90, 85, 17), 0.55)),
             // A fire swept through: charred black at the foot, unevenly.
             char_m: [1.3, 2.0, 0.7][k as usize],
         };
@@ -1587,6 +1594,7 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
             0.2,
         )
     })?;
+    let more = more_trees()?;
     // Deadwood: stumps and fallen logs in the bark of the trees round them.
     let pine_stump = build_all(&[0u32, 1, 2], |&k| stump_model(TreeSpecies::Pine, k))?;
     let pine_log = build_all(&[0u32, 1, 2], |&k| log_model(TreeSpecies::Pine, k))?;
@@ -1625,13 +1633,83 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
         ("oak_log", oak_log),
         ("fern", fern),
         ("reed", reed),
+    ]
+    .into_iter()
+    .chain(more)
+    .collect())
+}
+
+/// The trees of the lands beyond Veridia's home regions, named by their
+/// recipes' `tree_mix`.
+fn more_trees() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
+    // The north and the high passes: dark spires and tiered firs.
+    let spruce = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Spruce, k))?;
+    let fir = build_all(&[1u32, 4], |&k| tree_model(TreeSpecies::Fir, k))?;
+    // White stems under light green, in the elves' groves.
+    let silver_birch = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Birch, k + 7))?;
+    let linden = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Linden, k))?;
+    // Vael-Root's canopy, golden all year.
+    let gold_maple = build_all(&[0u32, 1, 2], |&k| {
+        let gold = [rgb(226, 164, 48), rgb(212, 140, 40), rgb(232, 186, 74)][k as usize];
+        tree_model_in_bloom(TreeSpecies::Maple, k + 2, Bloom::new(gold, 0.92))
+    })?;
+    // Broad old crowns hung with moss: jungle, chasm and deep wood.
+    let moss_chestnut = build_all(&[0u32, 1, 2], |&k| {
+        let decay = Decay {
+            moss: 0.7,
+            lichen: 0.9,
+            sparse: 0.08,
+            sickly: 0.0,
+            bloom: None,
+            char_m: 0.0,
+        };
+        tree_model_decayed(TreeSpecies::Chestnut, k + 5, &decay)
+    })?;
+    // Heather in bloom over the high moors.
+    let heath_shrub = build_all(&[0u32, 1, 2], |&k| {
+        shrub_model_in_bloom(k + 9, Bloom::new(rgb(122, 78, 116), 0.55))
+    })?;
+    // Scorched brush that keeps a few brown leaves.
+    let char_shrub = build_all(&[0u32, 1, 2], |&k| {
+        let decay = Decay {
+            moss: 0.0,
+            lichen: 0.2,
+            sparse: 0.62,
+            sickly: 0.4,
+            bloom: Some(Bloom::new(rgb(84, 58, 42), 0.9)),
+            char_m: 0.8,
+        };
+        shrub_model_decayed(k + 3, &decay)
+    })?;
+    let palm = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Palm, k))?;
+    // Dead pines burnt black to the top (the caldera's ash fields).
+    let burnt_pine = build_all(&[0u32, 1, 2], |&k| {
+        let decay = Decay {
+            moss: 0.0,
+            lichen: 0.0,
+            char_m: [7.0, 11.0, 9.0][k as usize],
+            ..Decay::dead()
+        };
+        tree_model_decayed(TreeSpecies::Pine, k + 8, &decay)
+    })?;
+    Ok(vec![
+        ("spruce", spruce),
+        ("fir", fir),
+        ("silver_birch", silver_birch),
+        ("linden", linden),
+        ("gold_maple", gold_maple),
+        ("moss_chestnut", moss_chestnut),
+        ("heath_shrub", heath_shrub),
+        ("char_shrub", char_shrub),
+        ("palm", palm),
+        ("burnt_pine", burnt_pine),
     ])
 }
 
 fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
     let footing = |t: &TreeModel| match name {
         // One steps over a log (and the trunk solid is upright).
-        "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
+        "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
         | "birch_log" | "fern" | "reed" => Footing::None,
         "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
             radius: t.trunk_radius,
@@ -1657,7 +1735,7 @@ fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
     ));
     // The low sprigs over the open ground (recipe `sprigs`) are the
     // region's shrubs, shrunk: ground cover, drawn only near.
-    if matches!(name, "shrub" | "dry_shrub" | "rust_shrub") {
+    if matches!(name, "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub") {
         let sprig = format!("sprig_{name}");
         out.push((
             sprig.clone(),
@@ -1671,7 +1749,7 @@ fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
 
 fn add_hedges(out: &mut ModelSets) -> EngineResult<()> {
     // Hedgerow sections for field edges (recipe farmland `bounds.hedge`).
-    let blossom = Bloom::new(rgb(246, 242, 228), 0.3);
+    let blossom = Bloom::new(rgb(235, 226, 198), 0.3);
     for (name, hedge) in [
         ("hedge_trimmed", Hedge::trimmed()),
         ("hedge_wild", Hedge::wild()),
@@ -2385,9 +2463,14 @@ impl Land {
             .and_then(|r| r.scatter.as_ref());
         let look = &c.map.regions[region].look;
         let trees = c.wooded_look(region).trees;
-        let tree = recipe
+        let main_tree = recipe
             .and_then(|r| r.tree.as_deref())
             .unwrap_or(look.tree.as_str());
+        let mix = recipe.map_or(&[][..], |r| &r.tree_mix);
+        let tree = match rule.salt {
+            1..=3 => mixed_tree(seed, mix, x, z).unwrap_or(main_tree),
+            _ => main_tree,
+        };
         let shrub = recipe.and_then(|r| r.shrub.as_deref()).unwrap_or("shrub");
         let clump = |scale, cover| foliage::clump(seed, rule, x, z, scale, cover);
         let stone = recipe.map(|r| r.stone).unwrap_or_default();
@@ -2748,11 +2831,15 @@ fn on_bare_rock(c: &Continent, x: f32, z: f32) -> bool {
 }
 
 /// The stump or log for an open-land deadwood rule (`salt` 9 stumps, 10 logs) under `tree`.
-fn deadwood_kind(salt: u32, tree: &str) -> &'static str {
-    let oak = tree.ends_with("oak");
-    // The fen's deadwood is mossed over.
-    let mossy = tree.starts_with("fen_");
-    let birch = tree.contains("birch");
+pub fn deadwood_kind(salt: u32, tree: &str) -> &'static str {
+    let mossy_wood = ["silver_birch", "moss_chestnut"].contains(&tree);
+    let oak = mossy_wood
+        || tree.ends_with("oak")
+        || ["olive", "linden", "gold_maple"].contains(&tree);
+    // The fen's deadwood is mossed over, and what lies in damp shade.
+    let mossy = tree.starts_with("fen_") || mossy_wood;
+    // Charred: the fire that killed the Ashen Marches' birches.
+    let birch = ["ash_birch", "birch_snag", "burnt_pine"].contains(&tree);
     match (salt, oak, mossy) {
         (9, _, _) if birch => "birch_stump",
         (_, _, _) if birch => "birch_log",
@@ -5062,18 +5149,37 @@ fn hanger<'c>(
     }
     let lee = recipe.hanger * c.shelter_at(x, z) * (0.45 + 0.55 * clump(42.0, 0.8));
     // Stands of one kind each, their edges wandering.
-    let kinds = &recipe.hanger_trees;
+    let kind = stand_tree(c.map.seed ^ 0x4a9e, &recipe.hanger_trees, x, z);
+    Some((lee, kind.unwrap_or(tree)))
+}
+
+/// The kind of the stand at a point, of the `kinds` a wood is made of
+/// (none named: `None`).
+fn stand_tree(seed: u64, kinds: &[String], x: f32, z: f32) -> Option<&str> {
     if kinds.is_empty() {
-        return Some((lee, tree));
+        return None;
     }
-    let seed = c.map.seed ^ 0x4a9e;
     let wander = noise::fbm2(seed, x / 40.0, z / 40.0, 2) * 20.0;
     let stand = noise::hash3(
         seed,
         ((x + wander) / STAND_M).floor() as i64,
         ((z - wander) / STAND_M).floor() as i64,
     );
-    Some((lee, kinds[(stand % kinds.len() as u64) as usize].as_str()))
+    Some(kinds[(stand % kinds.len() as u64) as usize].as_str())
+}
+
+/// Of a mixed wood's trees, the share that is not its stand's kind.
+const STRAYS: f32 = 0.3;
+
+/// The kind of the tree at a point of a mixed wood (recipe `tree_mix`): its
+/// stand's, or now and then any of the others.
+fn mixed_tree(seed: u64, kinds: &[String], x: f32, z: f32) -> Option<&str> {
+    let own = stand_tree(seed ^ 0x71E5, kinds, x, z)?;
+    let lot = noise::hash3(seed ^ 0x57AA, (x * 2.0) as i64, (z * 2.0) as i64);
+    if noise::unit(lot) >= STRAYS {
+        return Some(own);
+    }
+    Some(kinds[((lot >> 17) % kinds.len() as u64) as usize].as_str())
 }
 
 /// The region whose trees stand at a point (the forest, grove and lone-tree
@@ -5111,6 +5217,21 @@ pub const TREE_BLEND_FLOOR: f32 = 0.2;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mixed_wood_grows_in_stands_of_one_kind() {
+        let kinds = ["spruce", "spruce", "pine"].map(String::from);
+        let at = |x: f32, z: f32| super::mixed_tree(7, &kinds, x, z).unwrap();
+        let spots = (0..2000).map(|i| (i as f32 * 37.3, i as f32 * -21.9));
+        let (mut spruce, mut same) = (0, 0);
+        for (x, z) in spots {
+            spruce += usize::from(at(x, z) == "spruce");
+            same += usize::from(at(x, z) == at(x + 3.0, z + 2.0));
+        }
+        assert!((1150..1500).contains(&spruce), "{spruce} of 2000 are spruce");
+        assert!(same > 1300, "{same} of 2000 neighbours are alike");
+        assert!(super::mixed_tree(7, &[], 0.0, 0.0).is_none());
+    }
 
     #[test]
     fn ground_tiling_names_real_sets_once() {
@@ -5416,7 +5537,7 @@ mod tests {
         }
         for s in &shrubs {
             assert!(
-                matches!(s.as_str(), "shrub" | "dry_shrub" | "rust_shrub"),
+                matches!(s.as_str(), "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub"),
                 "a region's shrub {s} has no sprig model (generate_models makes sprig_<shrub>)"
             );
         }

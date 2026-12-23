@@ -376,7 +376,9 @@ impl Humanoids {
         let mut out = vec![];
         for h in held {
             for mesh in &h.meshes {
-                let e = world.spawn(mesh.clone());
+                let mut mesh = mesh.clone();
+                mesh.set_sheds_snow(true);
+                let e = world.spawn(mesh);
                 world.attach_to_bone(e, body, &h.bone, h.local)?;
                 out.push(e);
             }

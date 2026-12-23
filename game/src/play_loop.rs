@@ -264,6 +264,7 @@ pub(super) struct PlayLoop {
     pub(super) region_airs: BTreeMap<String, solvane_game::look::Air>,
     pub(super) region_grades: BTreeMap<String, solvane_game::look::GradeShift>,
     pub(super) region_mist: solvane_game::look::MistFollow,
+    pub(super) region_snow: solvane_game::look::SnowFollow,
     pub(super) region_mists: BTreeMap<String, solvane_game::look::Mist>,
     pub(super) region_waters: BTreeMap<String, solvane_game::look::WaterTint>,
     pub(super) relay: net::Relay,
@@ -1613,7 +1614,7 @@ impl PlayLoop {
     ) -> EngineResult<()> {
         let PlayLoop { ref mut air_follow, ref mut cam, clock_s, ref mut combat_hud,
             ref mut continent, ref mut glade_fog, ref mut light, ref mut pocket_world,
-            ref mut region_airs, ref mut region_grades, ref mut region_mist, ref mut region_mists,
+            ref mut region_airs, ref mut region_grades, ref mut region_mist, ref mut region_mists, ref mut region_snow,
             ref mut region_waters, rules, ref mut weather_sys, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         // The sky and regional weather follow the world clock.
@@ -1700,6 +1701,7 @@ impl PlayLoop {
                     pocket_water,
                 );
                 region_mist.follow(world, &continent, &region_mists, eye)?;
+                region_snow.follow(world, &continent, eye)?;
                 glade_fog.follow(world, &continent, eye)?;
             }
             if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {

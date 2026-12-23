@@ -41,8 +41,9 @@
   },
   "scatter": {
     "tree": "pine",
+    "tree_mix": ["pine", "pine", "stone_pine"],
     "trees": 1.25,
-    "shrub": "shrub",
+    "shrub": "heath_shrub",
     "rock_tint": "#55525B",
     "talus_rocks": 0.94,
     "outcrop_rocks": 0.46,

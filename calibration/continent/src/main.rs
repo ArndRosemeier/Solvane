@@ -287,6 +287,7 @@ fn main() -> EngineResult<()> {
         .filter(|_| std::env::var("CONT_AIR").map_or(true, |v| v != "off"));
     let mut air_follow: Option<solvane_game::look::AirFollow> = None;
     let mut mist = solvane_game::look::MistFollow::default();
+    let mut snow = solvane_game::look::SnowFollow::new(light.snow.clone());
     let mut glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let night_w = solvane_game::weather::sky_day_night(hour).0;
     let grade = suncoast_light.grade.at_night(night_w);
@@ -574,6 +575,7 @@ fn main() -> EngineResult<()> {
                 })?;
             }
             mist.follow(world, &c, &light.mist, eye)?;
+            snow.follow(world, &c, eye)?;
             glade_fog.follow(world, &c, eye)?;
             if let Some(base) = &base_air {
                 let parts = c

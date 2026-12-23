@@ -2,20 +2,15 @@
   "id": "khaz_durn_the_ironspine_gate",
   "note": "Open highland pasture, copper roofs and granite ribs beneath the Ironspine.",
   "ground": {
-    "floor": {
-      "set": "pine_litter",
-      "tile_m": 2.5
-    },
-    "scrub": {
-      "set": "pine_moss",
-      "tile_m": 2.5
-    },
+    "slope_cover": {"mat": {"set": "pine_moss", "tile_m": 2.5}, "spread_m": 45, "share": 0.45},
+    "floor": {"set": "fell_heath", "tile_m": 2.5},
+    "scrub": {"set": "heather", "tile_m": 2.5},
     "scrub_share": 0.45,
-    "scrub_m": 28.0,
+    "scrub_m": 20.0,
     "scrub_edge": 0.15,
-    "tufts": 0.36,
+    "tufts": 0.6,
     "green": 0.54,
-    "soil": 0.62,
+    "soil": 0.85,
     "top": {
       "set": "granite",
       "tile_m": 5.0
@@ -37,10 +32,7 @@
       "set": "forest_ruts",
       "tile_m": 3.0
     },
-    "verge": {
-      "set": "pine_litter",
-      "tile_m": 2.5
-    },
+    "verge": {"set": "fell_heath", "tile_m": 2.5},
     "town_earth": {
       "set": "red_earth",
       "tile_m": 3.0
@@ -72,16 +64,18 @@
     "knoll_cover": 0.49
   },
   "scatter": {
-    "tree": "pine",
+    "tree": "spruce",
+    "tree_mix": ["spruce", "pine", "silver_birch"],
     "trees": 0.73,
-    "shrub": "shrub",
+    "shrub": "heath_shrub",
     "rock_tint": "#86715d",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.51,
-    "sprigs": 0.41,
+    "sprigs": 0.55,
     "ferns": 0.0,
-    "ruins": 0.07
+    "ruins": 0.07,
+    "deadwood": 0.25
   },
   "cliffs": {
     "amount": 1.0,

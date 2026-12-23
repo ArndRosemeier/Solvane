@@ -112,6 +112,7 @@
       "clump_m": 4.0,
       "clump_strength": 0.5,
       "colors": ["#9C5B3E", "#6B4230"],
+      "like_ground": 0.6,
       "roughness": 0.88,
       "wind": 0.0,
       "seed": 201
