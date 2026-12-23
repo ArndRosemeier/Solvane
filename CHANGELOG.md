@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.806 (2026-12-23)
+
+Ghosts look like ghosts, and the dead lie on the ground.
+
+- Twelve kinds of spirits, wraiths and banshees are made of light and thin air. You see through them, their edges glow, their hems are torn and drift, mist hangs round them and their eyes burn in the hood. They stood there like plain statues before.
+- The murkwatcher is new: a barnacled, many-eyed head over a fanged mouth, with two clawed feelers and eight tentacles that all move. It has a new portrait, and so has the blood wraith.
+- Fallen creatures go limp and come to rest on the ground. In most kinds a stiff leg, a wing or a raised weapon held the body in the air. 58 models are built again.
+- The spear-guard no longer leaves a toe behind when it falls, nor the skeleton a rag of its cloth.
+
 ## 0.805 (2026-12-23)
 
 New weapons, shields and spell effects (#879).
