@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.801 (2026-12-23)
+## 0.802 (2026-12-23)
 
 The last pieces of the new clothes and armour (#878).
 
@@ -11,6 +11,8 @@ The last pieces of the new clothes and armour (#878).
 - Belts ride on the hips. In a run their buckles and pouches followed the thighs and tore, on townsfolk too.
 - Armoured enemies wear the new pieces.
 - Plate, leather and mail push through each other less than before over all 20 bodies (`game/clipping-baseline.json` measured anew); robes a little more, where the sash lies on the skirt.
+
+## 0.801 (2026-12-23)
 
 - Dive along the coast to find coral shelves and short flooded caves with daylight at both ends. Swim through a tunnel, then cross back over its roof. Deep lakes can have these passages too.
 - Shoals scatter from swimmers across Veridia. Offshore reefs carry branching fans, sponges, broad scroll corals and kelp. In freshwater look for weed beds, silver forktails and olive longfins.
