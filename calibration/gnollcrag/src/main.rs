@@ -12,9 +12,12 @@
 //! `GNOLL_LOOK` ("x,y,z") add a view named `here` (`GNOLL_VIEW=here`);
 //! `GNOLL_LANTERN=1` carries the player's lantern at the camera (`=<metres>`: a
 //! bright work light reaching that far). `GNOLL_LAND=0` leaves the rock away: a
-//! quick look at the stonework and the lamps alone.
+//! quick look at the stonework and the lamps alone. `GNOLL_MOBS=<camp>,...` puts
+//! the creatures of these camps in their rooms (`dwellers.rs`).
 //!
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
+mod dwellers;
+
 use engine::flat;
 use engine::glam::Vec2;
 use engine::prelude::*;
@@ -133,6 +136,7 @@ fn main() -> EngineResult<()> {
         .vsync(false)
         .quality(Quality::High);
     let waters = solvane_game::look::LightFile::load(&data.join("looks/light.json")).map_err(bad)?.water;
+    let dwellers = dwellers::Dwellers::load(&data, &warren)?;
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
     let mut lantern: Option<LampId> = None;
@@ -166,6 +170,9 @@ fn main() -> EngineResult<()> {
                 )?;
                 world.report("dungeon_lamps", shown.lamps.len());
                 world.report("dungeon_props", shown.props);
+                if let Some(d) = &dwellers {
+                    d.spawn(world)?;
+                }
                 // The mouth: a doorway that stands open (the game's host makes
                 // the same one, `Host::add_gate`).
                 for (id, (near, far, size)) in gate_ends(&warren).into_iter().enumerate() {

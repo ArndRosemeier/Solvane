@@ -31,7 +31,7 @@ pub(super) fn mead_hall(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> 
     }
     beam(&mut r.m.enamel, v(0., 22.6, -33.), v(0., 22.6, 33.), 0.7, oak())?;
     // The trophies' chains; the skulls hang in them (the looks' `places`).
-    for (z, drop) in [(-22., 3.4), (0., 4.2), (22., 3.4)] {
+    for (z, drop) in [(-22., 1.1), (0., 1.6), (22., 1.1)] {
         for k in BOTH {
             r.m.chain(v(k * 1.5, 12.2, z), v(k * 1.1, 11.6 - drop, z), 0.34, steel())?;
         }
