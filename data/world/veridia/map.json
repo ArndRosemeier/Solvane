@@ -2898,7 +2898,7 @@
   {
    "id": "wreck_of_the_silver_sovereign",
    "name": "Wreck of the Silver Sovereign",
-   "kind": "hand_area",
+   "kind": "dungeon",
    "region": "the_sundered_coast_shattered_shoals",
    "at": [-2427, 1843],
    "footprint_m": 80,

@@ -1,7 +1,6 @@
 //! The Sheared Spire inside: the Keepers' halls round the light, the storeys
 //! of the half that fell and now lie on their side, the stones the light
 //! pulled out of the walls and the Keepers chained down, and the open cut.
-use super::super::weather;
 use super::forms::dimmed;
 use super::room::Room;
 use super::*;
@@ -14,7 +13,7 @@ fn worn() -> Color {
     rgb(176, 168, 160)
 }
 fn bronze() -> Color {
-    rgb(150, 104, 58)
+    rgb(172, 134, 80)
 }
 fn blue() -> Color {
     rgb(36, 54, 128)
@@ -50,7 +49,10 @@ pub(super) fn build(
         other => return Err(bad(format!("{other:?} is no part of a spire"))),
     }
     if m.stone.face_count() > 0 {
-        weather::ruin().apply_scaled(&mut m.stone, 3.2)?;
+        let marble = crate::land::textures_dir().join("marble_face");
+        crate::material_assets::layer(marble, 6.4)?.apply_triplanar(&mut m.stone)?;
+        m.stone.set_surface_material(SurfaceMaterial::STONE.with_seed(5201.));
+        m.stone.set_growth(Growth { moss: 0., lichen: 0.05, stains: 0.45 })?;
     }
     m.publish(vec![room.place()], batches, lamps, solids)
 }
@@ -518,12 +520,51 @@ impl Casting {
             }
             self.lamps.push((foot + Z * 1.7 + Y * 0.9, storm(), 6., 8.));
         }
+        let mut rng = Rng::new(5203);
+        for (x, z) in [(-0.86, -0.62), (-0.88, 0.16), (-0.84, 0.66), (0.87, -0.5), (0.86, 0.6)] {
+            let at = Vec3::new(x * wide, 0., z * long);
+            if room.air(at + Y * 0.8) > 0.2 {
+                self.books(at, rng.range([1.1, 1.9]), 46, &mut rng)?;
+            }
+        }
         self.lamps.push((
             Vec3::new(wide * 0.3, room.size.y * 0.62, 0.),
             ley(),
             16.,
             17.,
         ));
+        Ok(())
+    }
+
+    /// Books that slid off their shelves, `n` of them heaped at `mid`.
+    fn books(&mut self, mid: Vec3, reach: f32, n: usize, rng: &mut Rng) -> EngineResult<()> {
+        const BOARDS: [(u8, u8, u8); 5] =
+            [(96, 44, 34), (52, 62, 92), (112, 82, 46), (62, 74, 52), (74, 50, 72)];
+        for _ in 0..n {
+            let (a, q) = (rng.range([0., TAU]), rng.range([0., 1.]));
+            let out = q.powf(0.7);
+            // Along the wall the heap runs farther than into the room.
+            let at = Vec3::new(a.cos() * 0.45, 0., a.sin()) * (out * reach);
+            let up = 0.08 + (1. - out) * reach * 0.36 * rng.range([0.2, 1.]);
+            let lie = Quat::from_rotation_y(rng.range([0., TAU]))
+                * Quat::from_rotation_x(rng.range([-0.5, 0.5]) * (1.2 - out))
+                * Quat::from_rotation_z(rng.range([-0.4, 0.4]));
+            let axes = [lie * X, lie * Y, lie * Z];
+            let half = Vec3::new(rng.range([0.13, 0.2]), rng.range([0.03, 0.07]), 0.);
+            let half = half.with_z(half.x * rng.range([1.25, 1.5]));
+            let p = mid + at + Y * up;
+            let (r, g, b) = BOARDS[(rng.range([0., 4.99])) as usize];
+            let board = dimmed(rgb(r, g, b), rng.range([0.75, 1.1]));
+            let m = &mut self.cloth;
+            let leaves = half - Vec3::new(0.012, 0., 0.014);
+            add_turned_box(m, p, axes, leaves, rgb(206, 192, 160))?;
+            for s in BOTH {
+                let lid = p + axes[1] * s * (half.y + 0.008);
+                add_turned_box(m, lid, axes, half.with_y(0.012), board)?;
+            }
+            let spine = p - axes[0] * half.x;
+            add_turned_box(m, spine, axes, Vec3::new(0.014, half.y + 0.02, half.z), board)?;
+        }
         Ok(())
     }
 
@@ -746,7 +787,7 @@ impl Casting {
             }
             Ok(())
         };
-        let (white, deep) = (rgb(236, 224, 255), rgb(122, 70, 232));
+        let (white, deep) = (rgb(196, 168, 255), rgb(92, 46, 205));
         for k in 0..18 {
             let y = 4.6 + k as f32 * 5.;
             // It pinches where a ring holds it.

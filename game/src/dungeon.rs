@@ -204,6 +204,10 @@ pub struct Dress {
     /// Upside down from the roof over `at`, for a room that lies on its head.
     #[serde(default)]
     pub hung: bool,
+    /// Tipped over sideways round its foot (90: a shelf on a wall that has
+    /// become a floor, lying along its own height).
+    #[serde(default)]
+    pub roll_deg: f32,
 }
 
 impl Dress {
@@ -225,6 +229,7 @@ impl Dress {
         };
         let place = Place::new(at.x, at.y + self.lift_m, at.z)
             .with_yaw_deg(yaw)
+            .with_roll_deg(self.roll_deg)
             .with_scale(scale * self.scale);
         if !self.hung {
             return Ok(place);
@@ -824,15 +829,15 @@ impl DressingBatch {
         }
         // The pieces placed by hand or by a hollow recipe.
         let mut anchors = webs::Anchors::default();
-        let mut stands_hung = vec![];
+        let mut stands_turned = vec![];
         for d in &dress.places {
             let pose = d.pose(warren, land, dress.props[&d.prop].scale)?;
             if !anchors.accept(warren, d, pose, land) {
                 continue;
             }
             let (at, yaw) = (pose.position, pose.yaw_degrees);
-            if d.hung {
-                stands_hung.push((d.prop.as_str(), pose));
+            if d.hung || d.roll_deg != 0. {
+                stands_turned.push((d, pose));
             } else if d.prop == dress.torch || d.prop == dress.brazier {
                 let flicker = if d.prop == dress.torch { 0.4 } else { 0.45 };
                 fixtures.push((&d.prop, at, yaw, d.scale, flicker, false));
@@ -871,8 +876,13 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
-        for (name, place) in stands_hung {
-            stands.entry(name).or_default().push(place);
+        for (d, place) in stands_turned {
+            if let (Some(h), false) = (dress.props[&d.prop].solid, d.hung) {
+                let mid = place.to_matrix().transform_point3(Vec3::Y * h[1]);
+                let half = Vec3::from_array(h) * place.scale;
+                solids.push((Place { position: mid, scale: 1., ..place }, half));
+            }
+            stands.entry(d.prop.as_str()).or_default().push(place);
         }
         if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
             landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
@@ -899,11 +909,7 @@ impl DressingBatch {
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
-        // Still water in the pools (the land's water window would pour it down
-        // the tunnels): Engine's still water, drawn like the lakes and swum in.
-        let waters = (0..warren.file().pools.len())
-            .map(|i| pool_water(warren, i))
-            .collect::<EngineResult<Vec<_>>>()?;
+        let waters = pool_waters(warren)?;
         self.pending.push_back(PreparedCave {
             ladders: warren.town_entries().iter()
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
@@ -1261,6 +1267,12 @@ pub(crate) fn rope_bridge_parts(
         }
     }
     Ok((m, boxes))
+}
+
+/// Still water in the pools (the land's water window would pour it down the
+/// tunnels): Engine's still water, drawn like the lakes and swum in.
+fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
+    (0..warren.file().pools.len()).map(|i| pool_water(warren, i)).collect()
 }
 
 /// A pool's water: the warren's flood of it (the carved hollow under its

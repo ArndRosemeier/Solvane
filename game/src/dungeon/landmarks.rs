@@ -19,6 +19,7 @@ mod finish;
 mod forms;
 mod foundry;
 pub(crate) use finish::carved as pale_stone;
+mod reef;
 mod relics;
 mod room;
 mod roots;
@@ -52,6 +53,7 @@ pub struct Setting {
 enum Form {
     RootArch,
     SluiceArch,
+    HullArch,
     CountHouse,
     Aqueduct,
     Conks,
@@ -90,6 +92,7 @@ enum Form {
     ShipWindows,
     StarPool,
     BathRing,
+    Reef,
     // The same, in the Sheared Spire (`spire`).
     SpireHall,
     SpireStorey,
@@ -168,6 +171,10 @@ pub enum EntranceStyle {
     Root,
     Sluice,
     Serpent,
+    /// Two frames of a wrecked ship, with her name board across them.
+    Hull,
+    /// Nothing of its own: the monument round the mouth is the entrance.
+    Bare,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -195,6 +202,10 @@ pub(super) fn prepare(
             spire::build(w, s, batches, lamps, solids)?;
             continue;
         }
+        if s.form == Form::Reef {
+            reef::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
         if s.form.fits_its_room() {
             ship::build(w, s, batches, lamps, solids)?;
             continue;
@@ -204,7 +215,8 @@ pub(super) fn prepare(
     for (i, m) in w.mouths().enumerate() {
         let at = Vec3::from_array(m.at);
         let form = match looks.entrance_style {
-            EntranceStyle::Serpent => continue,
+            EntranceStyle::Serpent | EntranceStyle::Bare => continue,
+            EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,
             EntranceStyle::Sluice => Form::SluiceArch,
             EntranceStyle::Processional if i == 0 => Form::Sunrise,
@@ -272,6 +284,7 @@ impl Casting {
             Form::Forge => m.balance()?,
             Form::RootArch | Form::Conks | Form::Tangle => m.grove(form)?,
             Form::SluiceArch | Form::CountHouse | Form::Aqueduct => m.quays(form)?,
+            Form::HullArch => m.hull_arch()?,
             Form::Turntable => m.turntable()?,
             Form::Regulator => m.regulator()?,
             Form::FurnaceOne => m.furnace(1)?,
@@ -293,6 +306,7 @@ impl Casting {
             | Form::ShipWindows
             | Form::StarPool
             | Form::BathRing
+            | Form::Reef
             | Form::SpireHall
             | Form::SpireStorey
             | Form::SpireHanging

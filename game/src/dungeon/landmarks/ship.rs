@@ -3,6 +3,7 @@
 //! mouth, her fallen mast and her keel overhead. All in the room's own metres:
 //! x across the ship, y up from the floor, z along her.
 use super::super::weather;
+use super::forms::dimmed;
 use super::room::Room;
 use super::*;
 use solvane_areas::dungeon::Warren;
@@ -16,6 +17,15 @@ fn tarred() -> Color {
 }
 fn hemp() -> Color {
     rgb(150, 122, 84)
+}
+/// The night sky in the rock at `p`, `deep` in from its ragged edge.
+fn night(p: Vec3, deep: f32) -> Color {
+    let cloud = fbm2(71, p.x * 0.11 + p.y * 0.05, p.z * 0.11 + p.y * 0.1, 5) + 0.5;
+    let knot = (fbm2(73, p.x * 0.3 + p.y * 0.2, p.z * 0.3 - p.y * 0.2, 4) * 2.).clamp(0., 1.);
+    rgb(10, 8, 30)
+        .lerp(rgb(96, 58, 214), (cloud * 1.5 - 0.5).clamp(0., 1.))
+        .lerp(rgb(196, 170, 255), knot * cloud.clamp(0., 1.))
+        .lerp(rgb(6, 5, 16), 1. - (deep * 3.).clamp(0., 1.))
 }
 /// Daylight that came through sea water.
 fn sea() -> Color {
@@ -59,7 +69,11 @@ pub(super) fn build(
         }
         Form::ShipBow => m.ship_bow(&room)?,
         Form::ShipMast => m.fallen_mast(&room, &mut canvas)?,
-        Form::ShipKeel => m.keel_overhead(&room)?,
+        Form::ShipKeel => {
+            m.keel_overhead(&room)?;
+            m.night_in_the_rock(&room)?;
+            m.stern_castle(&room)?
+        }
         Form::ShipWindows => m.stern_windows(&room)?,
         Form::StarPool => m.drowned_stars(&room, s.at)?,
         Form::BathRing => m.bath_ring(&room)?,
@@ -199,6 +213,73 @@ impl Casting {
             }
         }
         Ok(())
+    }
+
+    /// The way in: two of her frames stood up on their heads in the mouth of
+    /// the cave, what planking they kept, and her name board across them.
+    pub(super) fn hull_arch(&mut self) -> EngineResult<()> {
+        const PARTS: usize = 9;
+        let mut rng = Rng::new(3405);
+        // From the foot over the turn of the bilge up to the keel.
+        let spot = |s: f32, t: f32, z: f32| {
+            let a = t * PI * 0.5;
+            Vec3::new(s * 5.3 * a.cos().powf(0.62), 8.6 * a.sin().powf(0.9), z)
+        };
+        for (z, whole, thick) in [(0.9, 1., 0.62), (-1.1, 1., 0.52), (-2.7, 0.72, 0.46)] {
+            for s in BOTH {
+                // The last frame broke off on one side.
+                let n = if s > 0. { PARTS } else { (PARTS as f32 * whole) as usize };
+                for i in 0..n {
+                    let [a, b] = [i, i + 1].map(|k| spot(s, k as f32 / PARTS as f32, z));
+                    beam(&mut self.enamel, a - Y * 0.2, b - Y * 0.2, thick, oak())?;
+                    // Where two timbers meet they are doubled and bolted.
+                    if i % 3 == 1 {
+                        let m = a.lerp(b, 0.5) - Y * 0.2 + Z * thick * 0.4;
+                        let half = (b - a) * 0.42;
+                        beam(&mut self.enamel, m - half, m + half, thick * 0.7, tarred())?;
+                        boss(&mut self.bronze, m + Z * thick * 0.36, 0.1, iron())?;
+                    }
+                }
+                let foot = spot(s, 0., z);
+                self.stops
+                    .push((foot.with_y(1.4), Vec3::new(0.36, 1.4, 0.34)));
+            }
+        }
+        // The planks that still hold, sprung at one end.
+        for s in BOTH {
+            for k in 0..15 {
+                if rng.f32() < 0.36 {
+                    continue;
+                }
+                let t = 0.05 + k as f32 * 0.06;
+                let out = |z: f32| spot(s, t, z) + (spot(s, t, z) - Y * 2.).normalize() * 0.36;
+                let (near, far) = (1.3 + rng.range([-0.3, 0.5]), -2.9 + rng.range([-0.9, 1.6]));
+                let sprung = X * s * rng.range([0., 0.35]);
+                let tone = tarred().lerp(oak(), rng.f32());
+                beam(&mut self.enamel, out(near) + sprung, out(far), 0.27, tone)?;
+            }
+        }
+        // Her keel along the crown.
+        let crown = Y * 8.62;
+        beam(&mut self.enamel, crown + Z * 2.3, crown - Z * 4.2, 0.6, tarred())?;
+        // The board, hung from the frame on two ropes.
+        let board = Vec3::new(0., 5.75, 1.42);
+        let half = Vec3::new(3.0, 0.46, 0.08);
+        add_turned_box(&mut self.enamel, board, [X, Y, Z], half, rgb(58, 62, 84))?;
+        for s in BOTH {
+            let end = board + X * s * 2.6;
+            let hold = Vec3::new(end.x * 0.9, 7.6, 1.2);
+            beam(&mut self.enamel, end + Y * 0.4, hold, 0.07, hemp())?;
+            let rim = board + Y * s * 0.46 + Z * 0.05;
+            beam(&mut self.bronze, rim - X * 3.02, rim + X * 3.02, 0.09, gold())?;
+            let hook = Vec3::new(s * 3.6, 4.5, 1.9);
+            let post = spot(s, 0.32, 0.9);
+            beam(&mut self.bronze, post, hook, 0.1, iron())?;
+            self.dock_lantern(hook - Y * 0.52, warm())?;
+        }
+        let name = Inscription::new(SignFont::Noble, 5.5, 0.56).raised("Silver Sovereign", 0.03, gold())?;
+        self.bronze.append_translated(&name, board + Z * 0.085)?;
+        weather::wood().apply_scaled(&mut self.enamel, 2.1)
     }
 
     /// A lantern on an arm from the frame's side, over head height.
@@ -709,6 +790,163 @@ impl Casting {
         Ok(())
     }
 
+    /// Where star-ash soaked the reef the rock itself has become a night sky:
+    /// two ragged fields of it on the far walls, and one on the pool's bed.
+    fn night_in_the_rock(&mut self, room: &Room) -> EngineResult<()> {
+        const WIDE: usize = 84;
+        const TALL: usize = 34;
+        let mut rng = Rng::new(0xA57);
+        let eye = Y * room.size.y * 0.16;
+        let reach = room.size.x * 1.7;
+        for (seed, from, to) in [(61, 0.24, 1.22), (67, -1.36, -0.3)] {
+            let spot = |i: usize, j: usize| {
+                let [u, v] = [i as f32 / WIDE as f32, j as f32 / TALL as f32];
+                let (a, up) = (from + (to - from) * u, -0.12 + 0.78 * v);
+                let dir = X * a.sin() * up.cos() + Z * a.cos() * up.cos() + Y * up.sin();
+                let p = room.wall(eye, dir, reach)? - dir * 0.3;
+                // Ragged at the edge, whole in the middle.
+                let inside = 1. - (u * 2. - 1.).powi(4) - (v * 1.9 - 0.8).powi(4).min(1.);
+                Some((p, inside + fbm2(seed, u * 9., v * 5., 4) * 1.5 - 0.32))
+            };
+            let grid: Vec<_> = (0..=WIDE)
+                .map(|i| (0..=TALL).map(|j| spot(i, j)).collect::<Vec<_>>())
+                .collect();
+            for i in 0..WIDE {
+                for j in 0..TALL {
+                    let four = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)];
+                    let Some(q) = four
+                        .map(|(i, j)| grid[i][j])
+                        .into_iter()
+                        .collect::<Option<Vec<_>>>()
+                    else {
+                        continue;
+                    };
+                    let torn = q[0].0.distance(q[2].0) > 4.5;
+                    if torn || q.iter().any(|(_, deep)| *deep < 0.) {
+                        continue;
+                    }
+                    let ids = [0, 3, 2, 1].map(|k| {
+                        let (p, deep) = q[k];
+                        let id = self.light.add_point(p)?;
+                        self.light.set_point_color(id, night(p, deep))?;
+                        Ok::<_, EngineError>(id)
+                    });
+                    let [a, b, c, d] = ids;
+                    self.light.add_quad(a?, b?, c?, d?)?;
+                    if rng.f32() < 0.2 {
+                        let at = q[0].0.lerp(q[2].0, rng.f32());
+                        let toward = (eye - at).normalize();
+                        let u = toward.cross(Y).normalize();
+                        let r = 0.05 + 0.3 * rng.f32().powi(6);
+                        self.spark(at + toward * 0.12, u, u.cross(toward), r, rgb(226, 220, 255))?;
+                    }
+                }
+            }
+            let a = (from + to) * 0.5;
+            let out = X * a.sin() + Z * a.cos();
+            self.lamps
+                .push((out * room.size.x * 0.62 + Y * 6., rgb(128, 96, 255), 95., 30.));
+        }
+        Ok(())
+    }
+
+    /// A flat four-pointed spark across `u` and `v`.
+    fn spark(&mut self, at: Vec3, u: Vec3, v: Vec3, long: f32, c: Color) -> EngineResult<()> {
+        for [a, b] in [[u, v], [v, -u], [-u, -v], [-v, u]] {
+            let waist = |a: Vec3, b: Vec3| at + (a + b) * long * 0.11;
+            sheet(&mut self.light, [at, waist(b, a), at + a * long, waist(a, -b)], c)?;
+        }
+        Ok(())
+    }
+
+    /// Her quarterdeck came down whole behind the wheel: the cabin's front
+    /// with its lamps still lit, a rail and three stern lanterns over it.
+    fn stern_castle(&mut self, room: &Room) -> EngineResult<()> {
+        const HIGH: f32 = 5.6;
+        const PLANKS: usize = 16;
+        let (z, wide) = (room.size.z * 0.79, 7.2);
+        let mut rng = Rng::new(0x57E2);
+        let facing = [X, Y, Z];
+        for k in 0..PLANKS {
+            let h = HIGH / PLANKS as f32;
+            let y = (k as f32 + 0.5) * h;
+            // The far corner tore away as she fell.
+            let right = wide - (k as f32 - 9.).max(0.) * 0.42 - rng.range([0., 0.25]);
+            let left = -wide + rng.range([0., 0.2]);
+            let half = Vec3::new((right - left) * 0.5, h * 0.5 - 0.015, 0.16);
+            let tone = oak().lerp(tarred(), rng.range([0.25, 0.9]));
+            let at = Vec3::new((left + right) * 0.5, y - 0.1, z + rng.range([-0.05, 0.05]));
+            add_turned_box(&mut self.enamel, at, facing, half, tone)?;
+        }
+        self.stops.push((
+            Vec3::new(0., HIGH * 0.5, z),
+            Vec3::new(wide, HIGH * 0.5, 0.35),
+        ));
+        for i in 0..5 {
+            let x = -wide + 1.55 + i as f32 * 2.7;
+            let lit = i != 3;
+            let glass = if lit { rgb(255, 176, 92) } else { rgb(30, 34, 52) };
+            if x > wide - 2.2 {
+                // The door between the last frames stands open on the dark.
+                break;
+            }
+            for (a, b) in [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)] {
+                let at = Vec3::new(x - 0.38 + 0.76 * a as f32, 1.75 + 0.72 * b as f32, z - 0.2);
+                let pane = Vec3::new(0.33, 0.31, 0.03);
+                let m = if lit { &mut self.light } else { &mut self.lens };
+                add_turned_box(m, at, facing, pane, dimmed(glass, rng.range([0.5, 1.])))?;
+            }
+            for s in BOTH {
+                let jamb = Vec3::new(x + s * 0.92, 2.5, z - 0.24);
+                add_turned_box(&mut self.enamel, jamb, facing, Vec3::new(0.13, 1.32, 0.16), oak())?;
+                let bar = Vec3::new(x, 2.5 + s * 1.24, z - 0.3);
+                add_turned_box(&mut self.enamel, bar, facing, Vec3::new(1.12, 0.13, 0.22), oak())?;
+                boss(&mut self.bronze, bar + X * s * 1.02 - Z * 0.24, 0.12, gold())?;
+            }
+        }
+        self.lamps
+            .push((Vec3::new(-1.5, 2.6, z - 2.4), warm(), 34., 15.));
+        // Pilasters, a cornice and the taffrail with its turned posts.
+        for i in 0..4 {
+            let x = -wide + 0.2 + i as f32 * 2.7;
+            let at = Vec3::new(x, HIGH * 0.46, z - 0.22);
+            add_turned_box(&mut self.enamel, at, facing, Vec3::new(0.2, HIGH * 0.46, 0.2), tarred())?;
+        }
+        let rail = |x: f32| HIGH + 1.1 + 0.06 * x;
+        beam(
+            &mut self.enamel,
+            Vec3::new(-wide - 0.3, HIGH - 0.1, z - 0.1),
+            Vec3::new(wide - 3.4, HIGH - 0.1, z - 0.1),
+            0.5,
+            oak(),
+        )?;
+        beam(
+            &mut self.enamel,
+            Vec3::new(-wide - 0.2, rail(-wide), z - 0.1),
+            Vec3::new(wide - 5.2, rail(wide - 5.2), z - 0.1),
+            0.26,
+            oak(),
+        )?;
+        for i in 0..13 {
+            let x = -wide + 0.2 + i as f32 * 0.72;
+            let post = [
+                (0., 0.13, 0.),
+                (0.18, 0.13, 0.),
+                (0.3, 0.07, 0.),
+                (0.6, 0.12, 0.),
+                (0.9, 0.06, 0.),
+                (1.0, 0.1, 0.),
+            ];
+            turned(&mut self.enamel, Vec3::new(x, HIGH + 0.1, z - 0.1), post, 8, oak())?;
+        }
+        for (x, y) in [(-wide + 0.3, 7.7), (-wide * 0.5, 8.4), (0.2, 7.9)] {
+            let at = Vec3::new(x, y, z - 0.1);
+            beam(&mut self.bronze, at.with_y(rail(x)), at - Y * 0.4, 0.14, gold())?;
+            self.dock_lantern(at, warm())?;
+        }
+        Ok(())
+    }
+
     /// The great cabin's windows, green with the sea behind them. The cabin
     /// lies on its head, and so do they: the arches point down.
     fn stern_windows(&mut self, room: &Room) -> EngineResult<()> {
@@ -800,12 +1038,14 @@ impl Casting {
                 continue;
             }
             let big = rng.f32().powi(5);
-            let r = 0.026 + 0.13 * big;
+            let r = 0.022 + 0.06 * big;
             let c = tints[(rng.f32() * tints.len() as f32) as usize % tints.len()];
             let at = p + Y * STAR_M;
             // A flat four-pointed spark, just under the surface.
-            let tips = [X, Z, -X, -Z].map(|d| at + d * r * if i % 3 == 0 { 2.4 } else { 1.5 });
-            sheet(&mut self.light, tips, c)?;
+            let long = r * if i % 3 == 0 { 3.6 } else { 2.2 };
+            let turn = Quat::from_rotation_y(rng.range([0., PI]));
+            let [u, v] = [turn * X, turn * Z];
+            self.spark(at, u, v, long, c)?;
         }
         // They light what stands over them, brightest along the band.
         for (k, c) in [

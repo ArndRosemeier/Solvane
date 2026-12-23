@@ -21,9 +21,13 @@ pub struct Skin {
     pub glow: Mesh,
 }
 
+/// Leaves a piece of the skin out where a dungeon's hall or way comes through.
+type Carved<'a> = &'a dyn Fn(Vec3) -> f32;
+
 /// The skin as a surface: `a` round it, `h` along it, `out` metres proud.
 struct Face<'a> {
     spec: &'a ShellSpec,
+    carved: Carved<'a>,
 }
 
 fn marble(p: Vec3) -> Color {
@@ -39,40 +43,61 @@ fn glass(p: Vec3) -> Color {
         .lerp(rgb(226, 208, 255), vein * 0.7)
 }
 
-fn quad(m: &mut Mesh, q: [Vec3; 4], tint: impl Fn(Vec3) -> Color) -> EngineResult<()> {
-    let mut ids = Vec::with_capacity(4);
-    for p in q {
-        let id = m.add_point(p)?;
-        m.set_point_color(id, tint(p))?;
-        ids.push(id);
-    }
-    m.add_quad(ids[0], ids[1], ids[2], ids[3])
-}
-
-/// A box laid on the skin: `mid`, its axes and its half sizes.
-fn block(m: &mut Mesh, mid: Vec3, axes: [Vec3; 3], half: Vec3) -> EngineResult<()> {
-    crate::dungeon::add_turned_box(m, mid, axes, half, marble(mid))
-}
-
-/// A round pillar from `a` to `b`.
-fn pillar(m: &mut Mesh, a: Vec3, b: Vec3, r: f32) -> EngineResult<()> {
-    const SIDES: usize = 10;
-    let d = (b - a).normalize();
-    let u = d
-        .cross(if d.y.abs() > 0.9 { Vec3::X } else { Vec3::Y })
-        .normalize();
-    let v = d.cross(u);
-    for i in 0..SIDES {
-        let [p, q] = [i, i + 1].map(|k| {
-            let t = TAU * k as f32 / SIDES as f32;
-            (u * t.cos() + v * t.sin()) * r
-        });
-        quad(m, [a + p, a + q, b + q, b + p], marble)?;
-    }
-    Ok(())
-}
-
 impl Face<'_> {
+    /// Whether the skin may lie here: in the rock or under the sky.
+    fn shut(&self, points: &[Vec3]) -> bool {
+        points.iter().all(|p| (self.carved)(*p) < -0.1)
+    }
+
+    fn quad(&self, m: &mut Mesh, q: [Vec3; 4], tint: impl Fn(Vec3) -> Color) -> EngineResult<()> {
+        let mid = q.iter().sum::<Vec3>() * 0.25;
+        if !self.shut(&q) || !self.shut(&[mid]) {
+            return Ok(());
+        }
+        let mut ids = Vec::with_capacity(4);
+        for p in q {
+            let id = m.add_point(p)?;
+            m.set_point_color(id, tint(p))?;
+            ids.push(id);
+        }
+        m.add_quad(ids[0], ids[1], ids[2], ids[3])
+    }
+
+    /// A box laid on the skin: `mid`, its axes and its half sizes.
+    fn block(&self, m: &mut Mesh, mid: Vec3, axes: [Vec3; 3], half: Vec3) -> EngineResult<()> {
+        let [x, y] = [axes[0] * half.x, axes[1] * half.y];
+        if !self.shut(&[mid, mid - x, mid + x, mid - y, mid + y]) {
+            return Ok(());
+        }
+        crate::dungeon::add_turned_box(m, mid, axes, half, marble(mid))
+    }
+
+    /// A round pillar from `a` to `b`, in drums.
+    fn pillar(&self, m: &mut Mesh, a: Vec3, b: Vec3, r: f32) -> EngineResult<()> {
+        const SIDES: usize = 10;
+        const DRUM_M: f32 = 3.2;
+        let d = (b - a).normalize();
+        let u = d
+            .cross(if d.y.abs() > 0.9 { Vec3::X } else { Vec3::Y })
+            .normalize();
+        let v = d.cross(u);
+        let drums = (a.distance(b) / DRUM_M).ceil() as usize;
+        for k in 0..drums {
+            let [a, b] = [k, k + 1].map(|k| a.lerp(b, k as f32 / drums as f32));
+            if !self.shut(&[a, a.lerp(b, 0.5), b]) {
+                continue;
+            }
+            for i in 0..SIDES {
+                let [p, q] = [i, i + 1].map(|k| {
+                    let t = TAU * k as f32 / SIDES as f32;
+                    (u * t.cos() + v * t.sin()) * r
+                });
+                self.quad(m, [a + p, a + q, b + q, b + p], marble)?;
+            }
+        }
+        Ok(())
+    }
+
     fn crest(&self, x: f32, z: f32) -> f32 {
         self.spec.crest + self.spec.lean[0] * x + self.spec.lean[1] * z
     }
@@ -142,8 +167,9 @@ impl Face<'_> {
     }
 }
 
-pub fn build(spec: &ShellSpec, seed: u32) -> EngineResult<Skin> {
-    let face = Face { spec };
+/// `carved`: how deep in a dungeon's air a point of the shell's own space is.
+pub fn build(spec: &ShellSpec, seed: u32, carved: Carved) -> EngineResult<Skin> {
+    let face = Face { spec, carved };
     let mut s = Skin {
         stone: Mesh::new(),
         glow: Mesh::new(),
@@ -159,7 +185,7 @@ pub fn build(spec: &ShellSpec, seed: u32) -> EngineResult<Skin> {
             let h = face.start() + STOREY_M * k as f32;
             let top = (h + STOREY_M).min(face.end(a) - 0.3);
             if top > h + 2. {
-                pillar(
+                face.pillar(
                     &mut s.stone,
                     face.at(a, h, 0.15),
                     face.at(a, top, 0.15),
@@ -167,7 +193,7 @@ pub fn build(spec: &ShellSpec, seed: u32) -> EngineResult<Skin> {
                 )?;
                 for (q, w) in [(h + 1., 0.95), (top - 1.1, 0.95)] {
                     let [x, y, z] = face.axes(a, q);
-                    block(
+                    face.block(
                         &mut s.stone,
                         face.at(a, q, 0.2),
                         [x, y, z],
@@ -181,6 +207,7 @@ pub fn build(spec: &ShellSpec, seed: u32) -> EngineResult<Skin> {
     }
     if spec.half_length.is_some() {
         torn_end(&face, &mut s.stone, &mut rng)?;
+        torn_floor(&face, &mut s.stone, &mut rng)?;
     } else {
         glass_rim(&face, &mut s.glow)?;
     }
@@ -211,7 +238,7 @@ fn ashlar(face: &Face, m: &mut Mesh) -> EngineResult<()> {
             } else {
                 [a0, b0, b1, a1]
             };
-            quad(m, q, marble)?;
+            face.quad(m, q, marble)?;
             h = up;
         }
     }
@@ -231,13 +258,13 @@ fn course(face: &Face, m: &mut Mesh, a: f32, bay: f32, h: f32) -> EngineResult<(
             .distance(face.at(q + bay * 0.5 / FLATS as f32, h, 0.))
             * 0.5;
         let axes = face.axes(q, h);
-        block(
+        face.block(
             m,
             face.at(q, h, 0.4),
             axes,
             Vec3::new(half + 0.06, 0.34, 0.62),
         )?;
-        block(
+        face.block(
             m,
             face.at(q, h + 0.55, 0.2),
             axes,
@@ -247,7 +274,7 @@ fn course(face: &Face, m: &mut Mesh, a: f32, bay: f32, h: f32) -> EngineResult<(
     for k in 0..CORBELS {
         let q = a + bay * (k as f32 + 0.5) / CORBELS as f32;
         if h < face.end(q) - 1.5 {
-            block(
+            face.block(
                 m,
                 face.at(q, h - 0.7, 0.3),
                 face.axes(q, h),
@@ -292,17 +319,17 @@ fn window(face: &Face, s: &mut Skin, a: f32, h: f32, rng: &mut Rng) -> EngineRes
         if turned {
             q.reverse();
         }
-        quad(&mut s.glow, q, |p| tone((p - foot).dot(up) / tall))?;
+        face.quad(&mut s.glow, q, |p| tone((p - foot).dot(up) / tall))?;
         for u in [-1., 1.] {
             let (p, q) = (spot(u * 1.18, v0, 0.2), spot(u * 1.18, v1, 0.2));
-            pillar(&mut s.stone, p, q, 0.3)?;
+            face.pillar(&mut s.stone, p, q, 0.3)?;
         }
     }
-    pillar(&mut s.stone, spot(0., 0., 0.12), spot(0., 1., 0.12), 0.09)?;
+    face.pillar(&mut s.stone, spot(0., 0., 0.12), spot(0., 1., 0.12), 0.09)?;
     for v in [0.22, 0.44, 0.66] {
-        pillar(&mut s.stone, spot(-1., v, 0.12), spot(1., v, 0.12), 0.07)?;
+        face.pillar(&mut s.stone, spot(-1., v, 0.12), spot(1., v, 0.12), 0.07)?;
     }
-    block(
+    face.block(
         &mut s.stone,
         foot - along * 0.3 + out * 0.3,
         [across, along, out],
@@ -331,7 +358,7 @@ fn glass_rim(face: &Face, m: &mut Mesh) -> EngineResult<()> {
         });
         let [a, b] = edge;
         for k in 0..2 {
-            quad(m, [a[k], b[k], b[k + 1], a[k + 1]], glass)?;
+            face.quad(m, [a[k], b[k], b[k + 1], a[k + 1]], glass)?;
         }
     }
     Ok(())
@@ -358,7 +385,7 @@ fn cracks(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
                 strip.reverse();
             }
             debug_assert!(!turned || face.spec.half_length.is_some());
-            quad(m, strip, |_| rgb(182, 140, 255))?;
+            face.quad(m, strip, |_| rgb(182, 140, 255))?;
             (a, h, wide) = (b, g, wide * 0.8);
         }
     }
@@ -380,7 +407,7 @@ fn torn_end(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
                 long * 0.5 + 0.4,
                 0.86,
             );
-            block(
+            face.block(
                 m,
                 face.at(a, b + long * 0.5 - 0.4, -inward),
                 [across, along, out],
@@ -391,35 +418,112 @@ fn torn_end(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
     Ok(())
 }
 
-/// What stops walkers at the foot of the skin at `place`.
-pub fn solids(spec: &ShellSpec, place: &Place) -> Vec<Solid> {
+/// The storey that tore open, across a lying shell's end: broken rings of
+/// stones on ribs that meet in the middle, and the way in through them.
+fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
+    const RING_M: f32 = 1.75;
+    const RIBS: usize = 10;
+    let spec = face.spec;
+    let mid = Vec3::Y * (spec.crest - spec.radius);
+    // The rock behind leans back as it rises.
+    let at = |p: Vec3, proud: f32| {
+        let p = mid + p;
+        p.with_z(face.end(0.) + (spec.crest - p.y) * spec.batter + proud)
+    };
+    let open = |p: Vec3, room: f32| {
+        spec.mouth.is_none_or(|[x, y, r]| (p.x - x).hypot(p.y - y) > r + room)
+    };
+    let edge = spec.radius - 4.6;
+    for ring in 0..(edge / RING_M) as usize {
+        let r = edge - RING_M * (ring as f32 + 0.5);
+        let n = (TAU * r / 2.3).ceil().max(5.) as usize;
+        for i in 0..n {
+            let a = TAU * (i as f32 + 0.5 * (ring % 2) as f32) / n as f32;
+            let out = Vec3::new(a.sin(), a.cos(), 0.);
+            // It broke in steps: whole runs of stones stand out or lie deep.
+            let p = at(out * r, 0.);
+            let step = (fbm2(911, p.x * 0.16, p.y * 0.16, 3) * 2.4).clamp(-0.7, 1.);
+            let proud = 0.35 + step + rng.range([-0.25, 0.3]);
+            if p.y < spec.foot || !open(p, 0.9) || rng.range([0., 1.]) < 0.06 {
+                continue;
+            }
+            let tilt = rng.range([-0.05, 0.05]);
+            let across = Vec3::new(out.y, -out.x, tilt).normalize();
+            let half = Vec3::new(PI * r / n as f32 - 0.04, RING_M * 0.5 - 0.04, 1.3);
+            face.block(m, at(out * r, proud - 1.2), [across, out, across.cross(out)], half)?;
+        }
+    }
+    for i in 0..RIBS {
+        let a = TAU * (i as f32 + 0.5) / RIBS as f32;
+        let out = Vec3::new(a.sin(), a.cos(), 0.);
+        let across = Vec3::new(out.y, -out.x, 0.);
+        let whole = rng.range([0.35, 0.95]);
+        for k in 0..12 {
+            let r = edge - 0.8 - k as f32 * 1.42;
+            let p = at(out * r, 0.);
+            if r < edge * (1. - whole) || p.y < spec.foot || !open(p, 1.2) {
+                break;
+            }
+            let half = Vec3::new(rng.range([0.5, 0.6]), 0.69, 1.1);
+            face.block(m, at(out * r, 1.25), [across, out, Vec3::Z], half)?;
+        }
+    }
+    let Some([x, y, r]) = spec.mouth else {
+        return Ok(());
+    };
+    const STONES: usize = 22;
+    for i in 0..STONES {
+        let a = TAU * i as f32 / STONES as f32;
+        let out = Vec3::new(a.sin(), a.cos(), 0.);
+        let p = Vec3::new(x, y, 0.) - mid + out * (r + 0.5);
+        let half = Vec3::new(PI * r / STONES as f32, rng.range([0.8, 1.15]), 1.2);
+        let proud = rng.range([0.9, 1.5]);
+        face.block(m, at(p, proud), [Vec3::new(out.y, -out.x, 0.), out, Vec3::Z], half)?;
+    }
+    Ok(())
+}
+
+/// What stops walkers at the foot of the skin at `place`, cut up so that the
+/// ways through it stay open.
+pub fn solids(spec: &ShellSpec, place: &Place, carved: Carved) -> Vec<Solid> {
+    let face = Face { spec, carved };
     let world = |p| place.to_matrix().transform_point3(p);
+    let mut out = vec![];
+    let mut wall = |mid: Vec3, half: Vec3, yaw: f32| {
+        let turn = Quat::from_rotation_y(yaw.to_radians());
+        let clear = (0..9).all(|i| {
+            let [u, v] = [i % 3, i / 3].map(|k| k as f32 - 1.);
+            let long = if half.x > half.z { Vec3::X * half.x } else { Vec3::Z * half.z };
+            face.shut(&[mid + turn * long * u + Vec3::Y * half.y * v])
+        });
+        if clear {
+            out.push(Solid::cuboid(world(mid), half, place.yaw_degrees + yaw));
+        }
+    };
+    const TALL_M: f32 = 4.;
     if let Some(b) = spec.half_length {
-        let y = spec.crest - spec.radius;
-        return [-1., 1.]
-            .map(|s| {
-                Solid::cuboid(
-                    world(Vec3::new(s * spec.radius, y - 8., 0.)),
-                    Vec3::new(OFF_M + 0.1, 12., b),
-                    place.yaw_degrees,
-                )
-            })
-            .into();
+        let low = spec.crest - spec.radius - 20.;
+        let n = (b * 2. / TALL_M).ceil();
+        for i in 0..n as usize {
+            let z = -b + (i as f32 + 0.5) * b * 2. / n;
+            for (s, k) in [-1., 1.].into_iter().flat_map(|s| (0..6).map(move |k| (s, k))) {
+                let mid = Vec3::new(s * spec.radius, low + (k as f32 + 0.5) * TALL_M, z);
+                wall(mid, Vec3::new(OFF_M + 0.1, TALL_M * 0.5, b / n), 0.);
+            }
+        }
+        return out;
     }
     const SIDES: usize = 48;
-    let face = Face { spec };
-    (0..SIDES)
-        .map(|i| {
-            let a = TAU * i as f32 / SIDES as f32;
-            let p = face.at(a, spec.foot, -0.4);
-            let half = Vec3::new(p.length() * PI / SIDES as f32, 14., 0.5);
-            Solid::cuboid(
-                world(Vec3::new(p.x, spec.foot + 14., p.z)),
-                half,
-                place.yaw_degrees + a.to_degrees(),
-            )
-        })
-        .collect()
+    for i in 0..SIDES {
+        let a = TAU * i as f32 / SIDES as f32;
+        let p = face.at(a, spec.foot, -0.4);
+        for k in 0..7 {
+            let mid = p.with_y(spec.foot + (k as f32 + 0.5) * TALL_M);
+            let half = Vec3::new(p.x.hypot(p.z) * PI / SIDES as f32, TALL_M * 0.5, 0.5);
+            wall(mid, half, a.to_degrees());
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -434,6 +538,7 @@ mod tests {
             batter: 0.05,
             foot: 20.,
             half_length,
+            mouth: half_length.map(|_| [0., 38., 6.]),
             glow: 1.,
         }
     }
@@ -442,14 +547,21 @@ mod tests {
     fn a_shell_stands_off_its_rock_and_ends_at_the_cut() {
         for half in [None, Some(30.)] {
             let s = spec(half);
-            let skin = build(&s, 5).unwrap();
+            let skin = build(&s, 5, &|_| -9.).unwrap();
+            // A hall through the wall takes its stones out, and what stops walkers.
+            let hall = |p: Vec3| 5. - (p - Vec3::new(20.5, 34., 0.)).length();
+            let cut = build(&s, 5, &hall).unwrap();
+            assert!(cut.stone.face_count() < skin.stone.face_count());
+            let stops = |c: Carved| solids(&s, &Place::default(), c).len();
+            let (whole, less) = (stops(&|_| -9.), stops(&hall));
+            assert!(less < whole && less * 10 > whole * 8, "{less} of {whole}");
             let (lo, hi) = skin.stone.bounds().unwrap();
             assert!(hi.x > 20.5 && lo.x < -20.5);
             // Nothing over the slant's high side or the lying tower's back.
             assert!(hi.y < if half.is_some() { 63. } else { 72. }, "{hi}");
             assert!(skin.glow.face_count() > 100);
         }
-        let face = Face { spec: &spec(None) };
+        let face = Face { spec: &spec(None), carved: &|_| -9. };
         assert!((face.end(0.) - 50.25).abs() < 0.01 && (face.end(PI) - 70.25).abs() < 0.01);
     }
 }
