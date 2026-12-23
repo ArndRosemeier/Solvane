@@ -41,6 +41,19 @@ pub struct OptionsUi {
     listening: Option<Action>,
 }
 
+/// What the 3D picture is drawn at now, and how fast.
+fn drawn_now(live: &Live, target_fps: u32) -> String {
+    let held = match target_fps {
+        0 => "automatic off".to_string(),
+        fps => format!("holding {fps}"),
+    };
+    format!(
+        "Now: {:.0} % at {:.0} fps ({held})",
+        live.drawn_scale * 100.0,
+        live.fps
+    )
+}
+
 /// The graphics page's switch for Engine's stored ground.
 fn stored_ground(
     ui: &engine::ui_skin::SkinUi,
@@ -273,20 +286,7 @@ impl OptionsUi {
                 ) {
                     g.min_render_scale = (m * 20.0).round() / 20.0;
                 }
-                let now_line = if g.target_fps > 0 {
-                    format!(
-                        "Now: {:.0} % at {:.0} fps (holding {})",
-                        live.drawn_scale * 100.0,
-                        live.fps,
-                        g.target_fps
-                    )
-                } else {
-                    format!(
-                        "Now: {:.0} % at {:.0} fps (automatic off)",
-                        live.drawn_scale * 100.0,
-                        live.fps
-                    )
-                };
+                let now_line = drawn_now(&live, g.target_fps);
                 ui.label(
                     pos2(right, top + 190.0),
                     Align2::LEFT_TOP,
