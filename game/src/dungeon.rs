@@ -90,9 +90,9 @@ pub struct DungeonLooks {
     pub gloom: gloom::Gloom,
     /// What its dwellers built and left in it.
     pub dressing: Dressing,
-    /// The colour of its loose stones, from its lining (`for_warren`).
+    /// The colours of its loose stones, from its linings (`for_warren`).
     #[serde(skip)]
-    pub stone: Option<Color>,
+    pub stone: Option<crate::cave_litter::Stones>,
 }
 
 impl DungeonLooks {
@@ -476,10 +476,10 @@ fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
     let LampShape::Spot { direction, angle_deg, .. } = lamp.shape else {
         return None;
     };
-    let tall = lamp.range * 0.62;
-    let wide = (angle_deg * 0.5).to_radians().tan() * tall * 1.5;
+    let tall = lamp.range * 0.7;
+    let wide = (angle_deg * 0.5).to_radians().tan() * tall * 2. + 2.;
     let middle = lamp.position + direction.normalize_or(Vec3::NEG_Y) * tall * 0.5;
-    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).ellipsoid().density(0.03).patchiness(0.4))
+    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).edge(1.6).density(0.026).patchiness(0.4))
 }
 
 /// What a dungeon put into Engine.
@@ -752,6 +752,15 @@ fn light_beds(
     }
 }
 
+/// The blue fires: no coals, no smoke, no sound.
+fn light_cold(beds: &[landmarks::Bed], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
+    let blue = FireLight { color: COLD_FIRE, strength: 1.7, reach_m: 7.5 };
+    for &(at, r) in beds {
+        blazes.push(Blaze::over_coals(at, r, &blue));
+        lamps.push(blue.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
+    }
+}
+
 fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> {
     if warren.id() == underways::ID {
         // Keep the deep floor dark below the keeper's window.
@@ -896,11 +905,7 @@ impl DressingBatch {
         }
         if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
             let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
-            let blue = FireLight { color: COLD_FIRE, strength: 1.7, reach_m: 7.5 };
-            for (at, r) in cold {
-                blazes.push(Blaze::over_coals(at, r, &blue));
-                lamps.push(blue.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
-            }
+            light_cold(&cold, &mut blazes, &mut lamps);
         }
         let current = if matches!(looks.entrance_style, landmarks::EntranceStyle::Serpent) {
             let (flow, at, beds) =
@@ -919,16 +924,14 @@ impl DressingBatch {
             lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
-        let rock = looks.stone.ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
+        let rock = looks.stone.as_ref().ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
         let models = &mut self.models;
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
         // Still water in the pools (the land's water window would pour it down
         // the tunnels): Engine's still water, drawn like the lakes and swum in.
-        let waters = (0..warren.file().pools.len())
-            .map(|i| pool_water(warren, i))
-            .collect::<EngineResult<Vec<_>>>()?;
+        let waters = pool_waters(warren)?;
         self.pending.push_back(PreparedCave {
             ladders: warren.town_entries().iter()
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
@@ -1291,6 +1294,10 @@ pub(crate) fn rope_bridge_parts(
     Ok((m, boxes))
 }
 
+fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
+    (0..warren.file().pools.len()).map(|i| pool_water(warren, i)).collect()
+}
+
 /// A pool's water: the warren's flood of it (the carved hollow under its
 /// level joined to its middle, walls to walls; see `solvane_areas`'
 /// `Flood`), so the sheet, swimming and what may stand where agree. Rock
@@ -1420,8 +1427,9 @@ mod tests {
                         assert!(g.is_finite() && g > 0.);
                         if w.covers(x, z) {
                             assert!(g >= lowest - 0.1);
-                            let floor = w.floor_below([x, g + 1., z], 2.).unwrap();
-                            assert!((g - floor).abs() < 0.5, "{}", camp.id);
+                            // (A pit is the land itself, a temple is carved over it.)
+                            let floor = w.floor_below([x, g + 1., z], 2.);
+                            assert!(pit.is_some() || (g - floor.unwrap()).abs() < 0.5, "{}", camp.id);
                         }
                     }
                     continue;

@@ -32,6 +32,7 @@ The Stoneborn cut the monoliths of the steppe here. Four benches go down round t
 - **An open pit** is `pit` on the warren (`areas/src/dungeon/pit.rs`): a floor, benches with sheer faces, haul roads and blocks left standing. It shapes the land itself, so walkers, sight and weather need nothing more. `Quarry` in `game/src/land.rs` paints it in the stone of the warren's lining.
 - **Cut stone** comes from `game/src/dungeon/landmarks/hewn.rs`. `block` breaks the edges off in flat chips and never rounds one. `stone_of` gives a casting the walls' own texture. `petrified` turns a creature in a pose of one of its clips to stone. `Hall` gives a room's own axes, its pillars and the free stretches of its walls.
 - The set pieces are in `landmarks/quarry.rs` and `landmarks/undercroft.rs`, switched on by `entrance_style` in the looks.
+- **Daylight through a roof** is a spotlight in a casting; `dust_in` in `game/src/dungeon.rs` lays the dust it shows in. **Cold fire** is a bed in an Undercroft casting (`blue_lights`). **A boat** is a dressing piece with `draught_m`: it floats on the pool over its spot. The water's look is `undercroft_cisterns` in `data/looks/light.json`.
 - The camps are in `data/encounters.json`, the bosses in `data/bestiary.json`, their finds in `data/loot.json` (`seeded_items`), the errands in Veridia's `quests.json`.
 
 ## How to look at it

@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.820 (2026-12-23)
+
+Two new full dungeons: the Undercroft Cisterns and the Quarry of Ur-Korrath (#904, engine 0.502).
+
+- The Undercroft Cisterns lie under Valenport, for levels 5 to 13: drains, a columned cistern crossed by a boardwalk, a drowned street with its house fronts, old baths, a smugglers' wharf with moored boats, bone galleries, and the flooded tomb of King Aurel the Fourth.
+- The Quarry of Ur-Korrath is an open pit in the south, for levels 18 to 24: four benches of red stone with haul roads and cranes, pillared galleries lit by shafts from the steppe, and at the bottom the Grey Court, where the last work gang stands turned to stone.
+- Both have their own stone, their own rooms, their own bosses with loot of their own, nine quests, and histories Tivik can tell.
+- New for every dungeon: open pits, daylight that shows in the dust under a hole in the roof, cold blue flames, boats that float, and water with a look of its own.
+
 ## 0.819 (2026-12-23)
 
 Halberds, spears, scythes and staves are carried like what they are (#879).
