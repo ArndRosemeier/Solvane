@@ -7,28 +7,44 @@ use std::collections::{BTreeMap, VecDeque};
 type Schools = BTreeMap<Option<[i64; 2]>, Vec<shoal::Fish>>;
 
 struct Survey {
+    bottom: tide::Plan,
     centre: [i64; 2],
     schools: Schools,
     poses: VecDeque<PreparedMesh>,
 }
 
 impl Survey {
-    fn prepare(c: &Continent, beach: Option<Site>, focus: Vec3, make: bool) -> EngineResult<Self> {
+    fn prepare(
+        c: &Continent,
+        beach: Option<Site>,
+        focus: Vec3,
+        make: bool,
+        load_bottom: bool,
+    ) -> EngineResult<Self> {
         let centre = nearby(focus);
         let [a, b] = centre;
+        let mut bottom = tide::Plan::default();
         let mut schools = Schools::new();
         if let Some(site) = beach.filter(|s| solvane_base::flat::dist(focus, s.bed) < 95.) {
+            bottom.beach(c, site);
             schools.insert(None, shoal::stock(site));
         }
         for i in a - 2..=a + 2 {
             for j in b - 2..=b + 2 {
                 if let Some((seed, water)) = nursery(c, i, j) {
+                    bottom.corner(c, [i, j], seed, water);
                     schools.insert(Some([i, j]), shoal::wild(seed, water));
                 }
                 if let Some(spots) = feeding_spots(c, i, j) {
                     let school = schools.entry(Some([i, j])).or_default();
                     for (n, spot) in spots.into_iter().enumerate() {
                         school.extend(shoal::pair(spot, n));
+                        bottom.mouth(
+                            c,
+                            spot,
+                            spots[1 - n],
+                            i as u64 ^ (j as u64).rotate_left(17) ^ n as u64,
+                        );
                     }
                 }
             }
@@ -41,7 +57,9 @@ impl Survey {
                 }
             }
         }
+        bottom.finish(load_bottom)?;
         Ok(Self {
+            bottom,
             centre,
             schools,
             poses,
@@ -51,6 +69,7 @@ impl Survey {
 
 #[derive(Default)]
 pub(super) struct Waters {
+    bottom: tide::Tide,
     loading: Option<Job<EngineResult<Survey>>>,
     centre: Option<[i64; 2]>,
     schools: Schools,
@@ -77,6 +96,7 @@ impl Waters {
                 self.ready = plan.poses;
             }
             if nearby(focus) == plan.centre {
+                self.bottom.install(world, plan.bottom)?;
                 self.centre = Some(plan.centre);
                 for (id, fish) in &mut plan.schools {
                     if let Some(old) = self.schools.remove(id) {
@@ -88,10 +108,11 @@ impl Waters {
         }
         if self.loading.is_none() && self.centre != Some(nearby(focus)) {
             let land = c.clone();
+            let load_bottom = self.bottom.needs_kit();
             let make = self.ready.is_empty() && self.poses.is_empty();
             self.loading = Some(
                 Job::start("nearby shoals", move || {
-                    Survey::prepare(&land, beach, focus, make)
+                    Survey::prepare(&land, beach, focus, make, load_bottom)
                 })
                 .map_err(|e| EngineError::InvalidValue(e.to_string()))?,
             );
@@ -100,11 +121,15 @@ impl Waters {
             self.poses.push((instance(world, mesh, &[], 40.)?, vec![]));
         }
         self.elapsed += dt;
-        if self.elapsed < 1. / 25. || self.poses.len() != 3 * fish::PHASES {
+        if self.elapsed < 1. / 25. {
             return Ok(());
         }
         let step = std::mem::take(&mut self.elapsed).min(0.15);
         self.time += step;
+        self.bottom.update(world, focus, self.time, step)?;
+        if self.poses.len() != 3 * fish::PHASES {
+            return Ok(());
+        }
         let mut visible = false;
         for school in self.schools.values_mut() {
             for f in school {
@@ -154,7 +179,8 @@ pub(super) fn check_schools(c: &Arc<Continent>) -> EngineResult<()> {
     // A real reef off the Concord Span. Both mouths have resident pairs
     // even if there is no open-water school at this corner of the grid.
     let [near, far] = feeding_spots(c, -40, 123).unwrap();
-    let reef = Survey::prepare(c, None, near, false)?;
+    tide::check_coast(c, near);
+    let reef = Survey::prepare(c, None, near, false, false)?;
     let feeding = reef.schools.get(&Some([-40, 123])).unwrap();
     assert!(feeding.len() >= 4);
     assert!((near.distance(far) - 16.3).abs() < 0.01);
@@ -163,7 +189,7 @@ pub(super) fn check_schools(c: &Arc<Continent>) -> EngineResult<()> {
         Vec3::new(-884., 294., -2956.),
         Vec3::new(-3300., -12., -6990.),
     ] {
-        let mut plan = Survey::prepare(c, None, focus, true)?;
+        let mut plan = Survey::prepare(c, None, focus, true, false)?;
         assert!(!plan.schools.is_empty(), "{focus:?}");
         assert_eq!(plan.poses.len(), 3 * fish::PHASES);
         for school in plan.schools.values_mut() {

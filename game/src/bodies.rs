@@ -1115,7 +1115,7 @@ impl PlayerRig {
 
 /// Multiplies every vertex colour of `model` (which multiplies its texture)
 /// by sRGB colour `tint`: one coat darker or redder for the whole model.
-fn darken(model: &mut AnimatedModel, tint: [u8; 3]) {
+pub(crate) fn darken(model: &mut AnimatedModel, tint: [u8; 3]) {
     let k = Vec3::from(engine::srgb::Srgb(tint).linear());
     for m in &mut model.meshes {
         if m.colors.len() < m.positions.len() {
