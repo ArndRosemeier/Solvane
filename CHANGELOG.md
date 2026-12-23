@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.824 (2026-12-23)
+## 0.827 (2026-12-23)
 
 Three rough edges of a new player's first minutes (#902).
 
@@ -10,6 +10,39 @@ Three rough edges of a new player's first minutes (#902).
   a staff in nobody's hand for a moment (Engine 0.507).
 - The defeat window stands before a darkened world, so names and the town's title no longer run through its words.
 - While you lie defeated, nothing around you offers to talk, open or be inspected.
+
+## 0.826 (2026-12-23)
+
+Two new dungeons on the Sundered Coast (#905).
+
+- **The Wreck of the *Silver Sovereign*** (34 to 40): a galleon rammed into a reef south of Valenport.
+  In under her figurehead, through the forepeak and a gun deck with sea light in its ports, down to a
+  flooded hold full of silver, across a sunken Korrathi bath the hull broke into, and through a
+  captain's cabin that stands on its head. Under her keel lies black water with the wrong stars.
+  Bosses: Mother of the Arch, Bosun Hale Grey-Lung and Captain Aurel Severin.
+- **The Sheared Spire** (38 to 44): a way-tower cut through on the night the Moon broke, seen from far
+  along the coast. The half that fell lies on its side, and one walks along its walls to the half that
+  still stands: halls round a shaft of violet light, tables on the ceiling, and the open cut on top.
+  Bosses: Keeper-Prime Ostra, the Third Man (off the main way) and the Unmoored Core.
+- Each has walls, floors, props and room shapes of its own, a way in that no other dungeon has,
+  its own monsters and named items, two wonders and a history in Tivik's books.
+
+## 0.825 (2026-12-23)
+
+Two new full dungeons: the Undercroft Cisterns and the Quarry of Ur-Korrath (#904, engine 0.502).
+
+- The Undercroft Cisterns lie under Valenport, for levels 5 to 13: drains, a columned cistern crossed by a boardwalk, a drowned street with its house fronts, old baths, a smugglers' wharf with moored boats, bone galleries, and the flooded tomb of King Aurel the Fourth.
+- The Quarry of Ur-Korrath is an open pit in the south, for levels 18 to 24: four benches of red stone with haul roads and cranes, pillared galleries lit by shafts from the steppe, and at the bottom the Grey Court, where the last work gang stands turned to stone.
+- Both have their own stone, their own rooms, their own bosses with loot of their own, nine quests, and histories Tivik can tell.
+- New for every dungeon: open pits, daylight that shows in the dust under a hole in the roof, cold blue flames, boats that float, and water with a look of its own.
+
+## 0.824 (2026-12-23)
+
+Small repairs around the two new dungeons.
+
+- No loose stones hang in the air where a dungeon cuts the land away. The land's own pebbles were laid at the height it had before the cut, at every cave mouth in the world.
+- Stones on a dungeon's floor are broken from the room they lie in: the Sky-Roost's hoard no longer has ice-white stones in the gold.
+- The dragon nests lie in beds of branches and no longer seem to hover.
 
 ## 0.823 (2026-12-23)
 

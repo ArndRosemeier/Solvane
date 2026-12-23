@@ -52,9 +52,12 @@
       {"prop": "longship", "in": "frozen_gold", "at": [-0.586, 0.0], "yaw_deg": 74, "up_m": 0.9, "pitch_deg": -7, "scale": 1.15},
       {"prop": "hung_skull", "in": "aerie", "at": [-0.618, -0.559], "yaw_deg": 120, "scale": 0.95, "up_m": -0.25, "pitch_deg": 4},
       {"prop": "hung_skull", "in": "second_crag", "at": [0.525, -0.425], "yaw_deg": -60, "scale": 0.6, "up_m": -0.2},
-      {"prop": "egg_nest", "in": "aerie", "at": [-0.471, 0.506], "yaw_deg": 150},
-      {"prop": "egg_nest", "in": "egg_cave", "at": [-0.309, -0.109], "yaw_deg": 90, "scale": 1.1},
-      {"prop": "egg_nest", "in": "egg_cave", "at": [0.418, -0.327], "yaw_deg": -40, "scale": 0.7}
+      {"prop": "egg_nest", "in": "aerie", "at": [-0.471, 0.506], "up_m": -0.25, "yaw_deg": 150},
+      {"prop": "egg_nest", "in": "egg_cave", "at": [-0.309, -0.109], "up_m": -0.35, "yaw_deg": 90, "scale": 1.1},
+      {"prop": "egg_nest", "in": "egg_cave", "at": [0.418, -0.327], "up_m": -0.2, "yaw_deg": -40, "scale": 0.7},
+      {"prop": "roost_nest", "in": "aerie", "at": [-0.471, 0.506], "up_m": -0.45, "yaw_deg": 20, "scale": 2.15},
+      {"prop": "roost_nest", "in": "egg_cave", "at": [-0.309, -0.109], "up_m": -0.5, "yaw_deg": 60, "scale": 2.3},
+      {"prop": "roost_nest", "in": "egg_cave", "at": [0.418, -0.327], "up_m": -0.3, "yaw_deg": 200, "scale": 1.5}
     ],
     "bare": ["crown_rim"]
   }

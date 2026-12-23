@@ -44,12 +44,19 @@ mod webs;
 /// list of dungeons grows, a fast test's 100 ms does not.
 #[cfg(test)]
 pub(crate) fn each_warren<T: Send>(check: impl Fn(Warren) -> T + Sync) -> Vec<T> {
+    each_warren_of(|_| true, check)
+}
+
+/// [`each_warren`] of those whose id is picked.
+#[cfg(test)]
+fn each_warren_of<T: Send>(pick: impl Fn(&str) -> bool, check: impl Fn(Warren) -> T + Sync) -> Vec<T> {
     let dir = solvane_base::repo::data().join("dungeons");
     let mut ids: Vec<String> = (std::fs::read_dir(&dir).unwrap())
         .filter_map(|e| {
             let name = e.unwrap().file_name();
             Some(name.to_str()?.strip_suffix(".json")?.to_owned())
         })
+        .filter(|id| pick(id))
         .collect();
     ids.sort();
     let (dir, check) = (&dir, &check);
@@ -91,9 +98,17 @@ pub struct DungeonLooks {
     pub gloom: gloom::Gloom,
     /// What its dwellers built and left in it.
     pub dressing: Dressing,
-    /// The colour of its loose stones, from its lining (`for_warren`).
+    /// The colours of its loose stones, from its linings (`for_warren`).
     #[serde(skip)]
-    pub stone: Option<Color>,
+    pub stone: Option<crate::cave_litter::Stones>,
+}
+
+impl DungeonLooks {
+    /// Castings to make for it, named one by one or built by its style.
+    fn has_set_pieces(&self) -> bool {
+        use landmarks::EntranceStyle::{Quarry, Undercroft};
+        !self.landmarks.is_empty() || matches!(self.entrance_style, Quarry | Undercroft)
+    }
 }
 
 /// A dungeon's dressing: the prop models, which of them the rules use
@@ -118,6 +133,9 @@ pub struct Dressing {
     /// Chambers that get no groups: a set piece or a fight fills them.
     #[serde(default)]
     pub bare: Vec<String>,
+    /// Rooms without fire bowls: something else lights them, or nothing does.
+    #[serde(default)]
+    pub unlit: BTreeSet<String>,
 }
 
 /// One prop model: a glb under `game/assets/props/`, feet at its origin,
@@ -144,6 +162,14 @@ pub struct PropLook {
     /// (a carved statue), and how many metres one tile of it covers.
     #[serde(default)]
     pub finish: Option<(String, f32)>,
+    /// What darkens or stains a model made paler than this place wants it
+    /// (sRGB, white leaves it alone).
+    #[serde(default = "untinted")]
+    pub tint: [u8; 3],
+}
+
+fn untinted() -> [u8; 3] {
+    [255; 3]
 }
 
 impl PropLook {
@@ -199,12 +225,23 @@ pub struct Dress {
     pub yaw_deg: f32,
     #[serde(default = "one")]
     pub scale: f32,
-    /// How far over the floor its foot hangs (a trophy on chains), m.
+    /// A boat: how deep it lies in the water over this spot, m.
+    #[serde(default)]
+    pub draught_m: Option<f32>,
+    /// How far over the floor its foot hangs (a trophy on chains), m;
+    /// of a `hung` prop, how far under the roof.
     #[serde(default)]
     pub up_m: f32,
     /// Tipped forward, as something that fell or looks down.
     #[serde(default)]
     pub pitch_deg: f32,
+    /// Upside down from the roof over `at`, for a room that lies on its head.
+    #[serde(default)]
+    pub hung: bool,
+    /// Tipped over sideways round its foot (90: a shelf on a wall that has
+    /// become a floor, lying along its own height).
+    #[serde(default)]
+    pub roll_deg: f32,
 }
 
 impl Dress {
@@ -224,11 +261,34 @@ impl Dress {
                 self.yaw_deg,
             ),
         };
-        Ok(Place::new(at.x, at.y + self.up_m, at.z)
+        let y = match self.draught_m {
+            Some(deep) => {
+                let level = warren.water_level(at.x, at.z);
+                level.ok_or_else(|| bad(format!("{}: no water to float on", self.prop)))? - deep
+            }
+            None => at.y,
+        };
+        let place = Place::new(at.x, y + self.up_m, at.z)
             .with_yaw_deg(yaw)
             .with_pitch_deg(self.pitch_deg)
-            .with_scale(scale * self.scale))
+            .with_roll_deg(self.roll_deg)
+            .with_scale(scale * self.scale);
+        if !self.hung {
+            return Ok(place);
+        }
+        let roof = roof_over(warren, at).ok_or_else(|| {
+            bad(format!("{:?} hangs at {:?}, where there is no roof", self.prop, self.at))
+        })?;
+        Ok(Place { position: at.with_y(roof - self.up_m), roll_degrees: 180., ..place })
     }
+}
+
+/// The height of the rock over a floor at `at`, as the voxels draw it.
+fn roof_over(warren: &Warren, at: Vec3) -> Option<f32> {
+    let read = warren.drawn_reader();
+    (4..160)
+        .map(|k| at.y + k as f32 * 0.25)
+        .find(|&y| read([at.x, y, at.z]) <= 0.)
 }
 
 /// The dressing's models, read and made ready for the GPU (call it while
@@ -444,6 +504,21 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
 pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
     let ground = ground_under(continent, x, z, y);
     crate::land::afloat_y(continent.water_level(x, z), ground, tall)
+}
+
+/// The flame that burns for the drowned kings (sRGB).
+const COLD_FIRE: [u8; 3] = [96, 176, 255];
+
+/// The dust a shaft of daylight shows: a dungeon's only spotlights are the
+/// holes in its roofs.
+fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
+    let LampShape::Spot { direction, angle_deg, .. } = lamp.shape else {
+        return None;
+    };
+    let tall = lamp.range * 0.7;
+    let wide = (angle_deg * 0.5).to_radians().tan() * tall * 2. + 2.;
+    let middle = lamp.position + direction.normalize_or(Vec3::NEG_Y) * tall * 0.5;
+    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).edge(1.6).density(0.026).patchiness(0.4))
 }
 
 /// What a dungeon put into Engine.
@@ -719,6 +794,23 @@ fn light_beds(
     }
 }
 
+/// The blue fires: no coals, no smoke, no sound.
+fn light_cold(beds: &[landmarks::Bed], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
+    let blue = FireLight { color: COLD_FIRE, strength: 1.7, reach_m: 7.5 };
+    for &(at, r) in beds {
+        blazes.push(Blaze::over_coals(at, r, &blue));
+        lamps.push(blue.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
+    }
+}
+
+/// The [`cave_spots`] with the generated fire bowls and their colliders kept
+/// off the walkable centreline.
+fn lit_spots(warren: &Warren, suppressed: &BTreeSet<String>, unlit: &BTreeSet<String>) -> Vec<LightSpot> {
+    let mut spots = cave_spots(warren, &suppressed.union(unlit).cloned().collect());
+    spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
+    spots
+}
+
 fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> {
     if warren.id() == underways::ID {
         // Keep the deep floor dark below the keeper's window.
@@ -734,12 +826,6 @@ fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> 
         return warren.light_spots_without_braziers(&skip);
     }
     warren.light_spots_without_braziers(suppressed)
-}
-
-/// Still water in the pools (the land's water window would pour it down
-/// the tunnels): Engine's still water, drawn like the lakes and swum in.
-fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
-    (0..warren.file().pools.len()).map(|i| pool_water(warren, i)).collect()
 }
 
 fn prepare_bridges(
@@ -772,6 +858,28 @@ fn tunnel_frames(warren: &Warren) -> impl Iterator<Item = (Vec3, f32, f32)> {
     })
 }
 
+/// The pieces that hang upside down or lie on their side, and what of them
+/// stops walkers.
+fn stand_turned<'a>(
+    dress: &'a Dressing,
+    turned: Vec<(&'a Dress, Place)>,
+    stands: &mut BTreeMap<&'a str, Vec<Place>>,
+    solids: &mut Vec<(Place, Vec3)>,
+) {
+    for (d, place) in turned {
+        if let (Some(h), false) = (dress.props[&d.prop].solid, d.hung) {
+            let mid = place.to_matrix().transform_point3(Vec3::Y * h[1]);
+            let half = Vec3::from_array(h) * place.scale;
+            solids.push((Place { position: mid, scale: 1., ..place }, half));
+        }
+        stands.entry(d.prop.as_str()).or_default().push(place);
+    }
+}
+
+fn owned(stands: BTreeMap<&str, Vec<Place>>) -> Vec<(String, Vec<Place>)> {
+    (stands.into_iter()).map(|(name, places)| (name.to_owned(), places)).collect()
+}
+
 impl DressingBatch {
     pub fn prepare(
         &mut self,
@@ -787,16 +895,16 @@ impl DressingBatch {
         let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
         let mut solids: Vec<(Place, Vec3)> = vec![];
         let mut stand = |name: &'_ str, at: Vec3, (yaw_deg, pitch_deg): (f32, f32), scale: f32| {
-            let (name, look) = dress
-                .props
-                .get_key_value(name)
-                .expect("checked by DungeonProps::load");
+            let (name, look) =
+                (dress.props.get_key_value(name)).expect("checked by DungeonProps::load");
             let s = look.scale * scale;
+            let [r, g, b] = look.tint;
             stands.entry(name.as_str()).or_default().push(
                 Place::new(at.x, at.y, at.z)
                     .with_yaw_deg(yaw_deg)
                     .with_pitch_deg(pitch_deg)
-                    .with_scale(s),
+                    .with_scale(s)
+                    .with_tint(rgb(r, g, b)),
             );
             if let Some(h) = look.solid {
                 let half = Vec3::from_array(h) * s;
@@ -809,9 +917,7 @@ impl DressingBatch {
         };
         // The bowls' coals: one heap to a colour of fire (braziers', torches').
         let mut coals: [Vec<Place>; 2] = [vec![], vec![]];
-        let mut spots = cave_spots(warren, suppressed_braziers);
-        // Keep the generated fire bowls and their colliders off the walkable centreline.
-        spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
+        let spots = lit_spots(warren, suppressed_braziers, &dress.unlit);
         let mut fixtures = cave_lights(&spots, looks, &mut hearths)?;
         let Hearths { rings, mut lamps, mut fires, mut blazes } = hearths;
         if let Some(frame) = &dress.frame {
@@ -821,13 +927,16 @@ impl DressingBatch {
         }
         // The pieces placed by hand or by a hollow recipe.
         let mut anchors = webs::Anchors::default();
+        let mut stands_turned = vec![];
         for d in &dress.places {
             let pose = d.pose(warren, land, dress.props[&d.prop].scale)?;
             if !anchors.accept(warren, d, pose, land) {
                 continue;
             }
             let (at, yaw) = (pose.position, pose.yaw_degrees);
-            if d.prop == dress.torch || d.prop == dress.brazier {
+            if d.hung || d.roll_deg != 0. {
+                stands_turned.push((d, pose));
+            } else if d.prop == dress.torch || d.prop == dress.brazier {
                 let flicker = if d.prop == dress.torch { 0.4 } else { 0.45 };
                 fixtures.push((&d.prop, at, yaw, d.scale, flicker, false));
             } else {
@@ -865,8 +974,10 @@ impl DressingBatch {
             };
             lamps.push(lamp);
         }
-        if !looks.landmarks.is_empty() || !warren.file().crossings.is_empty() {
-            landmarks::prepare(warren, looks, &mut glows, &mut lamps, &mut solids)?;
+        stand_turned(dress, stands_turned, &mut stands, &mut solids);
+        if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
+            let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
+            light_cold(&cold, &mut blazes, &mut lamps);
         }
         let landmarks::Art { mut rotors, live, beds } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
@@ -879,7 +990,7 @@ impl DressingBatch {
             lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
-        let rock = looks.stone.ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
+        let rock = looks.stone.as_ref().ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
         let models = &mut self.models;
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
@@ -899,10 +1010,7 @@ impl DressingBatch {
             fires,
             anchors,
             litter,
-            stands: stands
-                .into_iter()
-                .map(|(name, places)| (name.to_owned(), places))
-                .collect(),
+            stands: owned(stands),
             solids,
             rings,
             flames,
@@ -998,6 +1106,9 @@ impl DressingBatch {
             }
         }
         for lamp in lamps {
+            if let Some(dust) = dust_in(&lamp) {
+                world.local_fog_mut().spawn(dust)?;
+            }
             shown.lamps.push(world.add_lamp(lamp)?);
         }
         if let Some(rocks) = &props.rocks {
@@ -1244,6 +1355,12 @@ pub(crate) fn rope_bridge_parts(
     Ok((m, boxes))
 }
 
+/// Still water in the pools (the land's water window would pour it down the
+/// tunnels): Engine's still water, drawn like the lakes and swum in.
+fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
+    (0..warren.file().pools.len()).map(|i| pool_water(warren, i)).collect()
+}
+
 /// A pool's water: the warren's flood of it (the carved hollow under its
 /// level joined to its middle, walls to walls; see `solvane_areas`'
 /// `Flood`), so the sheet, swimming and what may stand where agree. Rock
@@ -1362,7 +1479,8 @@ mod tests {
             let camps = &file.maps.get(w.id()).expect("the dungeon has camps").camps;
             for camp in camps {
                 if camp.y.is_none() {
-                    let lowest = w.file().terraces.as_ref().map(|t| t.lowest());
+                    let (temple, pit) = (&w.file().terraces, &w.file().pit);
+                    let lowest = temple.as_ref().map(|t| t.lowest()).or(pit.as_ref().map(|p| p.at[1]));
                     assert!(camp.patrol.is_none());
                     for i in 0..camp.mobs.len() {
                         let ([x, z], _) = camp.home(i);
@@ -1370,8 +1488,9 @@ mod tests {
                         assert!(g.is_finite() && g > 0.);
                         if w.covers(x, z) {
                             assert!(lowest.is_none_or(|low| g >= low - 0.1));
-                            let floor = w.floor_below([x, g + 1., z], 2.).unwrap();
-                            assert!((g - floor).abs() < 0.5, "{}", camp.id);
+                            // (A pit is the land itself, a temple is carved over it.)
+                            let floor = w.floor_below([x, g + 1., z], 2.);
+                            assert!(pit.is_some() || (g - floor.unwrap()).abs() < 0.5, "{}", camp.id);
                         }
                     }
                     continue;
@@ -1485,17 +1604,25 @@ mod tests {
     }
 
     /// Check the timber rules even in dungeons whose current look omits frames.
+    fn frames_stand_in_carved_air(w: Warren) {
+        let frames = w.frame_spots();
+        assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
+        for f in frames {
+            assert!(
+                w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
+                "{f:?} in rock"
+            );
+        }
+    }
+
     #[test]
     fn tunnel_frames_stand_in_carved_air() {
-        each_warren(|w| {
-            let frames = w.frame_spots();
-            assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
-            for f in frames {
-                assert!(
-                    w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
-                    "{f:?} in rock"
-                );
-            }
-        });
+        each_warren_of(|id| id != underways::ID, frames_stand_in_carved_air);
+    }
+
+    /// (As many tunnels as five other dungeons: a test of its own.)
+    #[test]
+    fn tunnel_frames_of_the_underways_stand_in_carved_air() {
+        each_warren_of(|id| id == underways::ID, frames_stand_in_carved_air);
     }
 }

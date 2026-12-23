@@ -1700,7 +1700,12 @@ impl PlayLoop {
                 apply_grade(world, &light, cam.grade_cover, &shift)?;
                 let pocket_water = pocket_world
                     .as_ref()
-                    .and_then(|pw| pw.plan().water_tint_at(eye.x, eye.z));
+                    .and_then(|pw| pw.plan().water_tint_at(eye.x, eye.z))
+                    .or_else(|| {
+                        // A dungeon's water where the light file names it.
+                        let here = |w: &&Arc<solvane_areas::dungeon::Warren>| region_waters.contains_key(w.id()) && w.open(eye.to_array()) > 0.;
+                        continent.dungeons.iter().find(here).map(|w| (w.id(), 1.0))
+                    });
                 solvane_game::look::WaterTint::follow_with_override(
                     world,
                     &region_waters,

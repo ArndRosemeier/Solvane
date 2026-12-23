@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod chalk;
+mod cut;
 pub use chalk::ChalkWindow;
 #[cfg(test)]
 pub(crate) mod columns;
@@ -171,7 +172,11 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
                 c,
             )
             .map_err(|e| EngineError::InvalidValue(e.0))?;
-            crate::monuments::build(&plan, &looks)?
+            let carved = |p: Vec3| {
+                let open = c.dungeons.iter().map(|w| w.open(p.to_array()));
+                open.fold(f32::NEG_INFINITY, f32::max)
+            };
+            crate::monuments::build(&plan, &looks, &carved)?
         }
         None => vec![],
     };
@@ -472,6 +477,7 @@ impl LandLoader {
         let ground_layers = self.rock_layers(ground_layers, pal.as_ref())?;
         let pocket_layers = pal.as_ref().map(PocketLayers::from_palette).transpose()?;
         let habitat_layers = pal.as_ref().map(HabitatLayers::from_palette);
+        let quarries = pal.as_ref().map_or_else(Vec::new, |p| quarries(p, area, self.continent.as_deref()));
         let land = Land {
             window: self.window.take(),
             area: area.clone(),
@@ -483,6 +489,7 @@ impl LandLoader {
             pocket_layers,
             habitat_pockets: self.habitat_pockets.clone(),
             habitat_layers,
+            quarries,
             habitat_models: self.habitat_models.take(),
             models: self.models.take().expect("models"),
             bridges,
@@ -492,6 +499,7 @@ impl LandLoader {
             wall_rock: ground_layers
                 .as_ref()
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
+            cut_rock: pal.as_ref().map(cut::CutRock::from_palette).unwrap_or_default(),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
             looks: Arc::new(looks),
@@ -1939,6 +1947,8 @@ pub struct Land {
     pub habitat_pockets: Option<Arc<HabitatPocketPlan>>,
     /// Palette layer indices for habitat pocket ground patinas, resolved by name.
     habitat_layers: Option<HabitatLayers>,
+    /// Open pits, painted in the stone they are cut into.
+    quarries: Vec<Quarry>,
     /// Registered LOD models for streamed habitat pocket placement.
     habitat_models: Option<crate::habitat_pockets::HabitatModels>,
     pub models: Models,
@@ -1955,6 +1965,8 @@ pub struct Land {
     wall_rock: Option<Arc<TextureLayer>>,
     /// The stone looks of what the land builds on its tiles (tunnel portals).
     looks: Arc<Looks>,
+    /// What the ground is painted with where a dungeon cut it away.
+    cut_rock: cut::CutRock,
     /// Per region with a recipe: its ground roles' places in the palette.
     roles: Vec<Option<[usize; recipes::ROLES]>>,
     /// The dry-stone wall sections the continent's field walls are built
@@ -2678,6 +2690,7 @@ impl Land {
             return None;
         }
         if self.in_patch(x, z)
+            || quarried(c, x, z)
             || (tunnel_floor::Lies::of(rule.salt).is_none()
                 && c.old_track(x, z).is_some_and(|(off, _)| off < 3.5))
         {
@@ -3714,6 +3727,56 @@ impl HabitatLayers {
     }
 }
 
+/// An open pit of a dungeon and the ground layers of its stone.
+struct Quarry {
+    warren: Arc<solvane_areas::dungeon::Warren>,
+    walls: usize,
+    floors: usize,
+}
+
+fn quarries(pal: &Palette, area: &Area, continent: Option<&Continent>) -> Vec<Quarry> {
+    let linings = area.biome.ground.paint.as_ref().map(|p| &p.linings);
+    let of = |w: &Arc<solvane_areas::dungeon::Warren>| {
+        w.file().pit.as_ref()?;
+        let stone = linings?.get(w.file().lining.as_deref()?)?;
+        Some(Quarry {
+            warren: w.clone(),
+            walls: pal.index_of(&stone.walls.set)?,
+            floors: pal.index_of(&stone.floors.set)?,
+        })
+    };
+    continent.map_or_else(Vec::new, |c| c.dungeons.iter().filter_map(of).collect())
+}
+
+/// Inside a dungeon's open pit: its faces and what lies about on its floors
+/// are the pit's own, never the region's rock and brush.
+fn quarried(c: &Continent, x: f32, z: f32) -> bool {
+    let pits = c.dungeons.iter().filter_map(|d| d.file().pit.as_ref());
+    pits.into_iter().any(|p| p.covers(x, z, 1.) || p.lane(x, z))
+}
+
+impl Quarry {
+    /// Bare stone wherever the pit was cut, and a dusting of it past the rim.
+    fn lay(&self, w: &mut [f32; recipes::MAX_SETS], x: f32, z: f32, slope: f32) {
+        let Some(pit) = &self.warren.file().pit else {
+            return;
+        };
+        let bare = if pit.covers(x, z, 0.5) || pit.lane(x, z) {
+            1.
+        } else if pit.covers(x, z, 5.) {
+            smoothstep(0.35, 0.65, noise::fbm2(0x51, x * 0.21, z * 0.21, 2) * 0.5 + 0.5)
+        } else {
+            return;
+        };
+        let steep = smoothstep(0.5, 1.1, slope);
+        for v in w.iter_mut() {
+            *v *= 1. - bare;
+        }
+        w[self.walls] += bare * steep;
+        w[self.floors] += bare * (1. - steep);
+    }
+}
+
 /// Currents sort the submerged part of the bank into long ribbons of
 /// ochre sand and shingle. On the Brass Coast the dry bank is ash, which
 /// also carries forest litter. Trade only that bank share, never the cliff.
@@ -3956,7 +4019,7 @@ impl WorldGenerator for Land {
     fn cliff_face(&self, x: f32, z: f32) -> Option<CliffFace> {
         let _kept = self.remember();
         let c = self.continent.as_ref()?;
-        if self.in_patch(x, z) {
+        if self.in_patch(x, z) || quarried(c, x, z) {
             return None;
         }
         // A second voxel bulge would push through the planar limestone.
@@ -4230,6 +4293,9 @@ impl WorldGenerator for Land {
             w[dry] += site - mud;
             w[wet] += mud;
         }
+        for q in &self.quarries {
+            q.lay(&mut w, x, z, self.slope(x, z));
+        }
         let (worn, mud) = self.camp_wear(x, z);
         if worn > 0.0 {
             lay_camp(&mut w, worn, mud);
@@ -4262,6 +4328,9 @@ impl WorldGenerator for Land {
                 *v *= 1. - paved;
             }
             w[TownSets::of(region_roles).street] += paved;
+        }
+        if self.cut_rock.strewn(&w) && self.excavated(x, z) {
+            self.cut_rock.lay(&mut w, [x, self.height(x, z), z]);
         }
         w
     }
