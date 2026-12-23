@@ -35,9 +35,7 @@ pub(super) fn heart(room: &mut Room) -> EngineResult<()> {
     // What the roots hold: a bier, and over it what beats.
     block(&mut room.m.stone, TAP + Y * 0.3, [X, Y, Z], v(1.7, 0.5, 1.05), 0.07, &mut room.rng, dimmed(limestone(), 0.7))?;
     block(&mut room.m.stone, TAP + Y * 0.95, [X, Y, Z], v(1.5, 0.16, 0.85), 0.05, &mut room.rng, dimmed(limestone(), 0.85))?;
-    let shape = [(-1.5, 0.1), (-1.35, 0.5), (-0.95, 0.98), (-0.4, 1.3), (0.15, 1.38), (0.7, 1.2), (1.15, 0.82), (1.45, 0.4), (1.6, 0.08)];
-    let profile = shape.map(|(h, r)| (h, r, 0.05 * r));
-    lathe(&mut room.veins, TAP + Y * HEART_Y, [Y, X], &profile, 26, |_| heart_red())?;
+    flesh(room, TAP + Y * HEART_Y)?;
     for (p, power, reach) in [(TAP + v(0., HEART_Y, -3.2), 26., 20.), (TAP + v(3.4, 1.6, 0.6), 7., 11.), (TAP + v(-3.4, 1.6, 0.6), 7., 11.)] {
         room.m.lamps.push((p, heart_red(), power, reach));
     }
@@ -48,6 +46,29 @@ pub(super) fn heart(room: &mut Room) -> EngineResult<()> {
     room.beam_of_light(v(1., 21., 5.), v(-1., 0.4, -2.), [4., 9.], pale, 0.38)?;
     for a in [0.3, 1.9, 3.6, 5.2] {
         cellars::hanging(room, round(a) * 11. + Y * 7., 9)?;
+    }
+    Ok(())
+}
+
+/// A heart as tall as a man: two uneven lobes that run down to one point,
+/// and the great vessels out of its top into the stems.
+fn flesh(room: &mut Room, c: Vec3) -> EngineResult<()> {
+    let tip = c + v(0.15, -1.65, -0.1);
+    for (k, top, wide) in [(-1f32, 1.05, 1.), (1., 0.8, 0.88)] {
+        let head = c + v(k * 0.48, top, 0.);
+        let way = (head - tip).normalize();
+        let long = head.distance(tip) + 0.45;
+        let profile: [(f32, f32, f32); 19] = std::array::from_fn(|i| {
+            let t = i as f32 / 18.;
+            let round = (PI * t.powf(0.72)).sin().max(0.).powf(0.8);
+            (long * t, 0.02 + 0.98 * wide * round, 0.035 * round)
+        });
+        lathe(&mut room.veins, tip, [way, X], &profile, 40, |_| heart_red())?;
+    }
+    for (a, r, out) in [(0.4, 0.26, 1.7), (2.3, 0.2, 1.9), (4., 0.23, 1.8), (5.3, 0.15, 2.)] {
+        let d = round(a);
+        let from = c + Y * 0.9 + d * 0.3;
+        rib(&mut room.veins, [(from, r), (from + Y * 0.8 + d * 0.15, r * 0.95), (from + Y * 1.4 + d * 0.6, r * 0.7), (from + Y * 1.7 + d * out, r * 0.25)], heart_red())?;
     }
     Ok(())
 }

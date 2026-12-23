@@ -512,11 +512,13 @@ fn cave_walkers_go_out_and_back_on_the_carved_floor() {
                     frame_on(&mut host, 1. / (3. * TICK_HZ), |unit, [x, last_y, z]| {
                         let y = w.floor_below([x, last_y + 1.5, z], 5.).unwrap_or(last_y);
                         assert!((y - last_y).abs() < 0.6, "{}: {unit} stepped from {last_y} to {y} at ({x}, {z})", camp.id);
+                        // Out on a ledge the land is levelled: nothing but sky over it.
+                        let ledge = w.open_floor(x, z);
                         // A lump of the floor beside the shins is stepped over;
                         // the body itself needs its whole width.
                         for (up, need) in [(0.6, 0.25), (1., BODY_RADIUS_M - 0.1), (1.5, BODY_RADIUS_M - 0.1)] {
                             assert!(
-                                w.open([x, y + up, z]) >= need,
+                                w.open([x, y + up, z]) >= need || ledge.is_some_and(|f| y + up > f),
                                 "{}: {unit} meets rock at ({x}, {y}, {z}) + {up}",
                                 camp.id
                             );

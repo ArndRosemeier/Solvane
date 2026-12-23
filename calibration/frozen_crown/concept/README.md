@@ -1,0 +1,16 @@
+# The Frozen Crown: concept views
+
+Drawn from the descriptions alone (`meta/muse-image-2`, 2026-12-23) before anything was built: inspiration for composition, not a spec. `ft_*` is the Hall of the Frost-Thane, `sr_*` the Sky-Roost of Vaelryx.
+
+| Picture | What it taught |
+| --- | --- |
+| [ft_gate](ft_gate.jpg) | The gate is a skull and a wall of black blocks, seen from below; fire on both sides |
+| [ft_rampart](ft_rampart.jpg) | A wall walk needs merlons twice a man's height and a drop beside it |
+| [ft_mead](ft_mead.jpg) | A long hall in three aisles; tables a player can walk under; warm light low, smoke above |
+| [ft_forge](ft_forge.jpg) | One huge anvil in the middle, furnaces along the wall, light from the floor |
+| [ft_throne](ft_throne.jpg) | Basalt columns lead the eye to a throne of ice against cold light |
+| [sr_bridge](sr_bridge.jpg) | Crags as stations on the way, each with something on it to walk toward |
+| [sr_aerie](sr_aerie.jpg) | A ledge under an overhang, open on one side to the sky |
+| [sr_titans](sr_titans.jpg) | Figures so large that only knees and hands are near the eye |
+| [sr_hoard](sr_hoard.jpg) | Gold in dunes, not in heaps, with one big thing sunk in it |
+| [sr_crown](sr_crown.jpg) | A broken rim round a bowl; the bed in the middle under ribs |

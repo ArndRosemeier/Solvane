@@ -1,53 +1,61 @@
 {
-  "views": {"frozen_gold": {"eye": [2302, 211, -7291], "look": [2300, 214, -7315]}, "fallen_titans": {"eye": [2429, 218, -7358], "look": [2427, 221, -7382]}, "crown_rim": {"eye": [2362, 231, -7463], "look": [2360, 234, -7487]}},
-  "lights": {"torch": {"color": [157, 179, 255], "strength": 1.5, "reach_m": 7.0}, "brazier": {"color": [255, 190, 97], "strength": 2.6, "reach_m": 8.0}, "fire": {"color": [157, 179, 255], "strength": 3.4, "reach_m": 10.0}},
+  "entrance_style": "roost",
+  "views": {
+    "mouth": {"eye": [2360, 190, -7133], "look": [2360, 192, -7158]},
+    "moult_hall": {"eye": [2355, 190.5, -7187], "look": [2350, 197, -7225]},
+    "honor_hall": {"eye": [2335, 195.5, -7245], "look": [2318, 196, -7268]},
+    "aerie": {"eye": [2233, 208.5, -7377], "look": [2214, 206.5, -7394]},
+    "bridge": {"eye": [2233, 211, -7403], "look": [2262, 211, -7428]},
+    "crag": {"eye": [2256, 213, -7431], "look": [2268, 214, -7470]},
+    "egg_cave": {"eye": [2289, 210, -7430], "look": [2301, 209.5, -7439]},
+    "two_drafts": {"eye": [2341, 220, -7412], "look": [2356, 225, -7400]},
+    "frozen_gold": {"eye": [2320, 214.5, -7347], "look": [2288, 213, -7336]},
+    "fallen_titans": {"eye": [2436, 225, -7371], "look": [2444, 231, -7425]},
+    "winter_eye": {"eye": [2380, 229, -7453], "look": [2366, 231, -7469]},
+    "crown_rim": {"eye": [2340, 234, -7484], "look": [2300, 236, -7508]}
+  },
+  "lights": {
+    "torch": {"color": [157, 179, 255], "strength": 1.5, "reach_m": 7.0},
+    "brazier": {"color": [255, 190, 97], "strength": 2.6, "reach_m": 8.0},
+    "fire": {"color": [157, 179, 255], "strength": 3.4, "reach_m": 10.0}
+  },
   "eye_brighter_stops": 1.3,
   "eye_compensation_stops": -0.4,
-  "landmarks": [
-    {"chamber": "aerie", "form": "spines", "yaw_deg": -90},
-    {"chamber": "broken_wing", "form": "standards", "yaw_deg": -90},
-    {"chamber": "frozen_gold", "form": "hoard", "yaw_deg": -90},
-    {"chamber": "fallen_titans", "form": "spines", "yaw_deg": -90},
-    {"chamber": "winter_eye", "form": "prism", "yaw_deg": -90},
-    {"chamber": "crown_rim", "form": "hoard", "yaw_deg": -90}
-  ],
-  "gloom": {"fill": [188, 192, 215], "strength": 0.063, "mist": [140, 146, 172], "mist_strength": 0.028, "mist_per_m": 0.012},
+  "landmarks": [],
+  "gloom": {"fill": [188, 192, 215], "strength": 0.085, "mist": [140, 146, 172], "mist_strength": 0.028, "mist_per_m": 0.012},
   "dressing": {
-    "props": {"torch": {"file": "lights/prop_light_storm_crystal.glb", "scale": 0.95, "glow_m": 1.0, "solid": [0.5, 0.5, 0.5]}, "crypt_lantern": {"scale": 1.85, "glow_m": 0.67}, "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]}, "stone_cairn": {"scale": 1.15}, "roost_nest": {}, "bone_pile": {}, "drake_nest": {}, "fallen_column_drum": {"solid": [0.55, 0.55, 0.85]}, "broken_capital": {"solid": [0.42, 0.38, 0.36]}},
+    "props": {
+      "torch": {"file": "lights/prop_light_storm_crystal.glb", "scale": 0.95, "glow_m": 1.0, "solid": [0.5, 0.5, 0.5]},
+      "crypt_lantern": {"scale": 1.85, "glow_m": 0.67},
+      "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]},
+      "roost_nest": {},
+      "bone_pile": {},
+      "titan": {"file": "crown/prop_petrified_titan_kneeling.glb", "solid": [3.4, 4.8, 3.2]},
+      "titan_fallen": {"file": "crown/prop_petrified_titan_fallen.glb", "solid": [4.0, 3.2, 3.4]},
+      "longship": {"file": "crown/prop_hoard_longship.glb", "solid": [2.6, 2.2, 6.5]},
+      "hung_skull": {"file": "crown/prop_dragon_skull.glb", "solid": [1.0, 1.0, 2.4]},
+      "egg_nest": {"file": "crown/prop_dragon_egg_nest.glb", "solid": [2.4, 1.2, 2.4]}
+    },
     "torch": "torch",
     "brazier": "brazier",
     "seen_m": 95,
     "clusters": [
-      [{"prop": "roost_nest", "at": [0, 0.8], "scale": 1.35}, {"prop": "bone_pile", "at": [1.9, 0.7], "yaw_deg": 40, "scale": 1.5}],
-      [{"prop": "stone_cairn", "at": [-0.6, 0], "scale": 1.565}, {"prop": "stone_cairn", "at": [0.6, 0.4], "yaw_deg": 60, "scale": 1.043}],
-      [{"prop": "drake_nest", "at": [0, 0.7], "yaw_deg": 30, "scale": 1.25}, {"prop": "bone_pile", "at": [-1.7, 0.8], "scale": 1.3}, {"prop": "bone_pile", "at": [1.6, 0.5], "yaw_deg": 90, "scale": 1.1}],
-      [{"prop": "fallen_column_drum", "at": [0, 0.3], "yaw_deg": 65, "scale": 1.25}, {"prop": "broken_capital", "at": [1.7, 0.5], "yaw_deg": 20, "scale": 1.3}]
+      [{"prop": "bone_pile", "at": [-0.6, 0.5], "scale": 1.9}, {"prop": "bone_pile", "at": [1.2, 0.7], "yaw_deg": 70, "scale": 1.15}],
+      [{"prop": "roost_nest", "at": [0, 0.8], "scale": 1.35}, {"prop": "bone_pile", "at": [1.9, 0.7], "yaw_deg": 40, "scale": 1.15}]
     ],
     "places": [
-      {"prop": "brazier", "in": "aerie", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "aerie", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "aerie", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "aerie", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "broken_wing", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "broken_wing", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "broken_wing", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "broken_wing", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "frozen_gold", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "frozen_gold", "at": [0.43, -0.67], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "frozen_gold", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "frozen_gold", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "fallen_titans", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "fallen_titans", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "fallen_titans", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "fallen_titans", "at": [-0.24, 0.76], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "winter_eye", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "winter_eye", "at": [0.03, -0.8], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "winter_eye", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "winter_eye", "at": [-0.43, 0.67], "scale": 1.6, "yaw_deg": 37},
-      {"prop": "brazier", "in": "crown_rim", "at": [-0.28, -0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "crown_rim", "at": [0.24, -0.76], "scale": 1.6, "yaw_deg": -37},
-      {"prop": "brazier", "in": "crown_rim", "at": [0.28, 0.68], "scale": 1.32},
-      {"prop": "stone_cairn", "in": "crown_rim", "at": [-0.14, 0.78], "scale": 1.6, "yaw_deg": 37}
-    ]
+      {"prop": "titan", "in": "fallen_titans", "at": [0.612, 0.375], "yaw_deg": -90, "up_m": 0.8},
+      {"prop": "titan", "in": "fallen_titans", "at": [0.588, -0.431], "yaw_deg": -78, "up_m": 0.8, "scale": 0.94},
+      {"prop": "titan_fallen", "in": "fallen_titans", "at": [0.671, -0.028], "yaw_deg": -100, "up_m": 0.8, "scale": 1.1},
+      {"prop": "titan", "in": "fallen_titans", "at": [-0.529, -0.569], "yaw_deg": 84, "scale": 0.98, "up_m": -0.3},
+      {"prop": "titan", "in": "fallen_titans", "at": [-0.635, 0.389], "yaw_deg": 100, "scale": 0.9, "up_m": -0.3},
+      {"prop": "longship", "in": "frozen_gold", "at": [-0.586, 0.0], "yaw_deg": 74, "up_m": 0.9, "pitch_deg": -7, "scale": 1.15},
+      {"prop": "hung_skull", "in": "aerie", "at": [-0.618, -0.559], "yaw_deg": 120, "scale": 0.95, "up_m": -0.25, "pitch_deg": 4},
+      {"prop": "hung_skull", "in": "second_crag", "at": [0.525, -0.425], "yaw_deg": -60, "scale": 0.6, "up_m": -0.2},
+      {"prop": "egg_nest", "in": "aerie", "at": [-0.471, 0.506], "yaw_deg": 150},
+      {"prop": "egg_nest", "in": "egg_cave", "at": [-0.309, -0.109], "yaw_deg": 90, "scale": 1.1},
+      {"prop": "egg_nest", "in": "egg_cave", "at": [0.418, -0.327], "yaw_deg": -40, "scale": 0.7}
+    ],
+    "bare": ["crown_rim"]
   }
 }
