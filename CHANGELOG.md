@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.815 (2026-12-23)
+## 0.816 (2026-12-23)
 
 High-tier armour has shapes of its own (#895).
 
@@ -10,6 +10,14 @@ High-tier armour has shapes of its own (#895).
 - Horns and crystals on a shoulder keep their shape on every people and in every stride.
 - Ears lie flat under helmets and no longer show through their sides, and hair stays under every kind of helmet.
 - The mail shirt has a clean hem. No scraps show between it and the plate knees any more.
+
+## 0.815 (2026-12-23)
+
+Ivy and plain walls in the towns (#880, engine 0.500).
+
+- Ivy on a wall in the shade is green. From across the market in Sylvaris it was still almost black.
+- Rain streaks on plain walls run in loose groups. Ruled from side to side they looked like corrugated metal.
+- Walls inside houses darken evenly towards the ceiling, and no fireplace stands over a window.
 
 ## 0.814 (2026-12-23)
 
