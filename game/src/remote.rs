@@ -9,9 +9,9 @@
 //! and runs there between ticks ([`crate::host::Host::seen_player`],
 //! `host_net::follow`).
 
-use crate::bodies::{player_rig_as, PlayerRig};
+use crate::bodies::{player_rig_as, Arms, PlayerRig};
 use crate::character::Base;
-use crate::clips::{style_key, ClipBook};
+use crate::clips::ClipBook;
 use crate::held::Held;
 use crate::host::Host;
 use crate::intent::PlayerId;
@@ -84,7 +84,6 @@ struct Other {
     appearance: Appearance,
     wardrobe: Option<Wardrobe>,
     held: Held,
-    holds: Option<crate::clips::StyleHolds>,
     feet: Vec3,
     yaw: f32,
     swing_n: usize,
@@ -96,7 +95,8 @@ impl Other {
     /// draw held or loosed) and what they hold.
     fn hands(&mut self, world: &mut World, host: &Host, p: &crate::host::Avatar) -> EngineResult<()> {
         self.casting.tick(world, self.entity, &self.rig, host.fight().time())?;
-        let holds = self.rig.holds_now(self.holds.as_ref(), host.fight().fights_close(p.unit));
+        self.rig.take_up(world, self.entity, crate::held::kind_in_hand(host, p))?;
+        let holds = self.rig.holds_now(host.fight().fights_close(p.unit));
         self.held.sync(world, self.entity, &self.rig.model, host, p, holds)
     }
 
@@ -221,8 +221,7 @@ impl Others {
         let class = rules
             .class(&p.kit.class)
             .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
-        let style = class.weapon.style;
-        let close = class.weapon.close.as_ref().map(|c| c.style);
+        let arms = Arms::of(rules, &self.book, &p.kit.class)?;
         let mut look = p.look.clone();
         let disguise = p.disguise(rules);
         if let (Some(l), Some(people)) = (&mut look, disguise) {
@@ -250,7 +249,7 @@ impl Others {
                     (l, _) => l,
                 };
                 let character = base.as_ref().zip(look.as_ref().map(|l| &l.look));
-                let rig = player_rig_as(&root, &book, style, close, &class.abilities, character)?;
+                let rig = player_rig_as(&root, &book, &arms, &class.abilities, character)?;
                 let (scale, face, height_m) = match (&base, &look) {
                     (Some(b), Some(l)) => (
                         b.scale(&l.look),
@@ -455,11 +454,6 @@ impl Others {
         }
         world.set_anim_graph(e, b.rig.graph())?;
         world.set_foot_ik(e, Some(FootIk::default()))?;
-        let style = rules
-            .class(&p.kit.class)
-            .map_err(|e| EngineError::InvalidValue(e.to_string()))?
-            .weapon
-            .style;
         self.made += 1;
         if copied {
             crate::gnote!("solvane: {} is drawn (a copy of the drawn body)", p.name);
@@ -475,7 +469,6 @@ impl Others {
             w,
             Other {
                 entity: e,
-                holds: self.book.holds.get(style_key(style)).copied(),
                 rig: b.rig,
                 scale: b.scale,
                 face: b.face,

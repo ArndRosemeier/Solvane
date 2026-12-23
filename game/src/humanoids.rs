@@ -19,7 +19,7 @@ use solvane_base::rng::{name_hash, Rng};
 use solvane_base::srgb::Srgb;
 use crate::bodies::{CreatureModel, CreatureModels};
 use crate::character::{self, Base};
-use crate::clips::{style_key, ClipBook, StyleHolds};
+use crate::clips::ClipBook;
 use crate::encounters::{CreatureClips, CreatureLook, CreatureLooks, ModelLook};
 use crate::held::{hand_local, place_of, read_model};
 use crate::items_look::ItemLooks;
@@ -422,6 +422,34 @@ pub fn dress_faction(
     .looks)
 }
 
+/// The clips a mob moves with, by a [`ClipBook::way`].
+fn way_clips(book: &ClipBook, way: &[String]) -> Result<CreatureClips, String> {
+    let pick = |slots: &[&str]| -> Result<String, String> {
+        slots
+            .iter()
+            .find_map(|s| book.slot_in(way, s))
+            .and_then(|c| c.all().iter().find(|n| !n.starts_with("pack:")).cloned())
+            .ok_or_else(|| format!("clips.json: styles {way:?} have no {slots:?}"))
+    };
+    Ok(CreatureClips {
+        idle: pick(&["calm.idle", "idle"])?,
+        walk: pick(&["calm.walk", "walk.forward"])?,
+        run: pick(&["run.forward"])?,
+        attack: pick(&["attack"])?,
+        death: pick(&["death"])?,
+    })
+}
+
+/// Bakes `clips` onto a body, the made ones put together from their parts.
+pub(crate) fn bake(model: &mut AnimatedModel, assets: &Path, book: &ClipBook, clips: BTreeSet<String>) -> Result<(), String> {
+    let wanted: Vec<String> = clips.into_iter().collect();
+    let parts = (book.parts_of(&wanted).into_iter())
+        .filter(|c| model.find_clip(c).is_none())
+        .collect();
+    crate::townsfolk::bake_poses(model, assets, &parts)?;
+    crate::clipbake::finish(model, book, &wanted)
+}
+
 /// Dresses every look of `faction`'s creatures (on a thread).
 fn build(
     root: PathBuf,
@@ -481,19 +509,10 @@ fn build(
     }
     // The clips every look of a base needs: its styles' attack and death,
     // and the life acts.
-    let style_clips = |style: WeaponStyle| -> Result<CreatureClips, String> {
-        let pick = |slot: &str| -> Result<String, String> {
-            book.slot(style, slot)
-                .and_then(|c| c.all().iter().find(|n| !n.starts_with("pack:")).cloned())
-                .ok_or_else(|| format!("clips.json: style {} has no {slot}", style_key(style)))
-        };
-        Ok(CreatureClips {
-            idle: pick("idle")?,
-            walk: pick("walk.forward")?,
-            run: pick("run.forward")?,
-            attack: pick("attack")?,
-            death: pick("death")?,
-        })
+    // (What it holds may have moves of its own: a halberd, a staff.)
+    let way_of = |k: &KindLook| {
+        let kind = k.main.as_ref().and_then(|m| rules.base(m).ok()).map(|b| b.kind.as_str());
+        book.way(k.style, kind)
     };
     let mut looks = vec![];
     let mut groups: BTreeMap<(String, &'static str), Vec<&Plan>> = BTreeMap::new();
@@ -510,10 +529,10 @@ fn build(
         let mut model = base.crowd_model().map_err(|e| e.to_string())?;
         let mut clips: BTreeSet<String> = spec.life.values().cloned().collect();
         for p in &plans {
-            let c = style_clips(spec.creatures[&p.creature].style)?;
+            let c = way_clips(&book, &way_of(&spec.creatures[&p.creature]))?;
             clips.extend([c.idle, c.walk, c.run, c.attack, c.death]);
         }
-        crate::townsfolk::bake_poses(&mut model, &assets, &clips)?;
+        bake(&mut model, &assets, &book, clips)?;
         let mut wardrobe = Wardrobe::crowd(&base.garments(), Arc::new(model));
         for p in plans {
             let k = &spec.creatures[&p.creature];
@@ -525,17 +544,14 @@ fn build(
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
             let look = crate::townsfolk::rolled_look(&base, body, p.seed, None);
             character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
-            let clips = style_clips(k.style)?;
+            let way = way_of(k);
+            let clips = way_clips(&book, &way)?;
             let hit_s = m
                 .find_clip(&clips.attack)
                 .map_or(0.4, |c| (c.duration * 0.42).clamp(0.15, 0.6));
             let scale = base.scale(&look);
             // Weapons in hand.
-            let holds: StyleHolds = book
-                .holds
-                .get(style_key(k.style))
-                .copied()
-                .unwrap_or_default();
+            let holds = book.holds_in(&way).unwrap_or_default();
             let tier = rules
                 .tier_for(
                     rules
