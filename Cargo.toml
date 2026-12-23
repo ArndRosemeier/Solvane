@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["base", "calibration/plate07", "calibration/closeup", "calibration/patch", "calibration/continent", "calibration/bridges", "calibration/gnollcrag", "calibration/humanoids", "calibration/hair_showroom", "calibration/faces", "calibration/wardrobe", "calibration/loading", "calibration/bestiary", "calibration/duskhollow_creatures", "calibration/elementals", "areas", "game", "rules", "sim", "coop", "server", "song", "song/web"]
+members = ["base", "calibration/plate07", "calibration/closeup", "calibration/patch", "calibration/continent", "calibration/bridges", "calibration/gnollcrag", "calibration/humanoids", "calibration/hair_showroom", "calibration/faces", "calibration/wardrobe", "calibration/loading", "calibration/bestiary", "calibration/duskhollow_creatures", "calibration/elementals", "calibration/spell_effects", "areas", "game", "rules", "sim", "coop", "server", "song", "song/web"]
 
 [workspace.package]
 edition = "2021"
@@ -8,11 +8,11 @@ publish = false
 
 [workspace.dependencies]
 # One pinned Engine for the whole game. Move the rev on purpose, never implicitly.
-engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "36182f29e9a172286d9071da14d542d02a6fe45c" }
-engine_procgen = { git = "https://github.com/ArndRosemeier/Engine", rev = "36182f29e9a172286d9071da14d542d02a6fe45c" }
-engine_seams = { git = "https://github.com/ArndRosemeier/Engine", rev = "36182f29e9a172286d9071da14d542d02a6fe45c" }
-engine_canopy = { git = "https://github.com/ArndRosemeier/Engine", rev = "36182f29e9a172286d9071da14d542d02a6fe45c" }
-engine_waterfalls = { git = "https://github.com/ArndRosemeier/Engine", rev = "36182f29e9a172286d9071da14d542d02a6fe45c" }
+engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "0d33a9d3fb8d55872fe7f786aa7c89a2f5b09068" }
+engine_procgen = { git = "https://github.com/ArndRosemeier/Engine", rev = "0d33a9d3fb8d55872fe7f786aa7c89a2f5b09068" }
+engine_seams = { git = "https://github.com/ArndRosemeier/Engine", rev = "0d33a9d3fb8d55872fe7f786aa7c89a2f5b09068" }
+engine_canopy = { git = "https://github.com/ArndRosemeier/Engine", rev = "0d33a9d3fb8d55872fe7f786aa7c89a2f5b09068" }
+engine_waterfalls = { git = "https://github.com/ArndRosemeier/Engine", rev = "0d33a9d3fb8d55872fe7f786aa7c89a2f5b09068" }
 solvane_base = { path = "base" }
 # Co-op relay client (gamehub's rust/ crate), pinned the same way.
 gamehub = { git = "https://github.com/ArndRosemeier/gamehub", rev = "433ecbc5669aa6c6390dc2a76414f00fee2002c4" }
@@ -34,6 +34,6 @@ opt-level = 3
 # Engine patches wgpu 25 (it never frees render bundles; see Engine's third_party/README.md).
 # A [patch] only applies from the root workspace, so a game repeats it, at the same rev as engine.
 [patch.crates-io]
-wgpu = { git = "https://github.com/ArndRosemeier/Engine", rev = "36182f29e9a172286d9071da14d542d02a6fe45c" }
-wgpu-core = { git = "https://github.com/ArndRosemeier/Engine", rev = "36182f29e9a172286d9071da14d542d02a6fe45c" }
-gpu-alloc = { git = "https://github.com/ArndRosemeier/Engine", rev = "36182f29e9a172286d9071da14d542d02a6fe45c" }
+wgpu = { git = "https://github.com/ArndRosemeier/Engine", rev = "0d33a9d3fb8d55872fe7f786aa7c89a2f5b09068" }
+wgpu-core = { git = "https://github.com/ArndRosemeier/Engine", rev = "0d33a9d3fb8d55872fe7f786aa7c89a2f5b09068" }
+gpu-alloc = { git = "https://github.com/ArndRosemeier/Engine", rev = "0d33a9d3fb8d55872fe7f786aa7c89a2f5b09068" }

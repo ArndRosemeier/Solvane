@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.805 (2026-12-23)
+
+New weapons, shields and spell effects (#879).
+
+- All 32 kinds of weapon and shield are new, and each has a design of its own in every metal: 192 instead of 70. A star-ash sword no longer looks like a steel one. Each takes a third of the video memory of the old ones and slightly fewer triangles.
+- The bags, the trader and the loot window show the very weapon you will hold, metal by metal.
+- An enchantment's sheen plays on the metal of a weapon and leaves wood and leather alone.
+- Spells draw painted magic circles in place of thin stars and rings: twelve designs, one for each kind of magic. They lie on the ground and follow its steps, under the caster while they cast and under whoever is hit. Fields, blessings and curses have them too.
+- Bolts hit harder to look at: a bigger burst, sparks, shards, leaves or drops flying off, and the circle of their magic on the ground.
+- Roots that hold you have bark, knots and rootlets and grip your legs (Engine 0.486).
+
 ## 0.804 (2026-12-23)
 
 All creatures polished (#882).

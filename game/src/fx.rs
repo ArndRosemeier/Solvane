@@ -1530,10 +1530,9 @@ mod tests {
         for element in ["earth", "air", "water", "fire"] {
             let charge = file(&t.summons[&format!("{element}_elemental")]);
             assert_eq!(charge.travel_time(8.), 0.);
-            assert!(charge
-                .layers
-                .iter()
-                .all(|l| l.phase == FxPhase::Cast && l.at == FxAnchor::CasterHand));
+            // In the hand and as a circle under the caster, never at the place it will rise.
+            assert!(charge.layers.iter().all(|l| l.phase == FxPhase::Cast
+                && matches!(l.at, FxAnchor::CasterHand | FxAnchor::CasterFeet)));
             let rise = file(&t.arrivals[&format!("{element}_elemental")]);
             assert!(rise
                 .layers

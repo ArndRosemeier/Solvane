@@ -1,9 +1,9 @@
 {
   "name": "Braced",
   "layers": [
-    {"phase": "impact", "at": "target", "offset": [0, 0.0, 0.35], "duration": 0.45, "fade_in": 0.04, "fade_out": 0.25, "kind": "sigil", "shape": "polygon", "sides": 6, "step": 2, "radius": [0.7, 0.55], "width": 0.016, "color": "#dfe8f2", "glow": [2.6, 0.2], "plane": "facing"},
+    {"phase": "impact", "at": "target", "offset": [0, 0, 0.4], "duration": 0.9, "fade_in": 0.2, "fade_out": 0.4, "kind": "sigil", "shape": "seal", "art": "ward", "radius": [0.5, 0.8], "color": "#dfe8f2", "glow": [3.0, 0.6], "spin": 0.06, "plane": "facing"},
     {"phase": "impact", "at": "target_feet", "offset": [0, 0.05, 0], "kind": "particles", "burst": 10, "silhouette": "chunk", "additive": false, "color": "#a99c88", "end_color": "#6e6458", "alpha": [0.9, 0.2], "ring": true, "spread": [0.4, 0.03, 0.4], "velocity": [0, 0.6, 0], "jitter": [0.6, 0.3, 0.6], "size": 0.04, "size_variation": 0.15, "lifetime": 0.6, "glow": 0.0, "size_over_life": "shrink", "spin": 5.0, "acceleration": [0, -5, 0], "lit": 0.9},
     {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.3, "kind": "body", "look": "glow", "color": "#c9d6e6", "amount": [0.24, 0.24], "glow": 0.65},
-    {"phase": "status", "at": "target_feet", "offset": [0, 0.05, 0], "fade_in": 0.2, "fade_out": 0.2, "kind": "sigil", "shape": "polygon", "sides": 6, "step": 2, "radius": [0.62, 0.62], "width": 0.01, "color": "#c7d5e8", "glow": [1.2, 1.2]}
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.04, 0], "fade_in": 0.7, "fade_out": 0.5, "kind": "sigil", "shape": "seal", "art": "ward", "radius": [0.72, 0.72], "color": "#c7d5e8", "glow": [1.0, 1.0], "spin": 0.015, "drape": 0.4}
   ]
 }
