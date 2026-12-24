@@ -4,6 +4,7 @@
 
 use super::*;
 use solvane_game::standalone::{Keep, ServerLoop};
+use solvane_rules::data::Challenge;
 use solvane_rules::XpRate;
 use std::collections::BTreeMap;
 
@@ -16,9 +17,13 @@ struct ServerArgs {
     port: Option<u16>,
     saves: Option<std::path::PathBuf>,
     xp: XpRate,
+    difficulty: Challenge,
+    monsters: Population,
+    quit_with_console: bool,
 }
 
 const USAGE: &str = "solvane-server [--name <game name>] [--port <UDP port>] [--saves <folder>] [--xp <multiplier>]
+               [--difficulty <level>] [--monsters <density>] [--quit-with-console]
 
 Runs a Solvane world without a window. Players find it under Join game.
   --name   the game's name in the list of open games (default: Solvane server)
@@ -26,11 +31,15 @@ Runs a Solvane world without a window. Players find it under Join game.
            forward it on the router when players come from outside your network
   --saves  where the world is kept (default: the save folder's `server` folder)
   --xp     how fast everyone in this world levels: 0.2, 0.6, 1, 1.5 or 2 (default: 1)
+  --difficulty  how hard the fights are: story, normal, veteran, hard or legend (default: normal)
+  --monsters    how many roam the wild: low, normal or high (default: normal)
+  --quit-with-console  save and stop when the console closes (for a program that starts the server)
+These settings are not kept in the world: give them at every start. server_launcher/ is a window for them.
 On the console: `players`, `save`, `quit`.";
 
 impl ServerArgs {
     fn parse(args: &[String]) -> Result<Option<Self>, String> {
-        let mut out = ServerArgs { name: "Solvane server".into(), port: None, saves: None, xp: XpRate::Normal };
+        let mut out = ServerArgs { name: "Solvane server".into(), port: None, saves: None, xp: XpRate::Normal, difficulty: Challenge::Normal, monsters: Population::Normal, quit_with_console: false };
         let mut it = args.iter();
         while let Some(a) = it.next() {
             let mut value = || it.next().cloned().ok_or_else(|| format!("{a} needs a value\n\n{USAGE}"));
@@ -45,6 +54,15 @@ impl ServerArgs {
                     let v = value()?;
                     out.xp = XpRate::named(&v).ok_or_else(|| format!("--xp expects 0.2, 0.6, 1, 1.5 or 2, not `{v}`"))?;
                 }
+                "--difficulty" => {
+                    let v = value()?;
+                    out.difficulty = Challenge::named(&v).ok_or_else(|| format!("--difficulty expects story, normal, veteran, hard or legend, not `{v}`"))?;
+                }
+                "--monsters" => {
+                    let v = value()?;
+                    out.monsters = Population::named(&v).ok_or_else(|| format!("--monsters expects low, normal or high, not `{v}`"))?;
+                }
+                "--quit-with-console" => out.quit_with_console = true,
                 "--help" | "-h" => return Ok(None),
                 other => return Err(format!("Unknown argument `{other}`\n\n{USAGE}")),
             }
@@ -66,7 +84,7 @@ pub(super) fn run(rules: &'static Rules, args: &[String]) -> EngineResult<()> {
     let started = std::time::Instant::now();
     let looped = build(rules, &args)?;
     println!("The world is ready ({:.0} s).", started.elapsed().as_secs_f32());
-    looped.run().map_err(bad)
+    looped.run(args.quit_with_console).map_err(bad)
 }
 
 /// The world, its server open to players, and the loop that runs it.
@@ -87,7 +105,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
         let towns = map_towns.clone();
         move |x: f32, z: f32, y: Option<f32>| towns.camp_floor(x, z, y)
     };
-    let overland = solvane_game::host::overland::OverlandStreamer::new(
+    let mut overland = solvane_game::host::overland::OverlandStreamer::new(
         overland_guidelines.clone(),
         continent.clone(),
         Arc::new(solvane_game::ambient::CritterLand { area: area.clone(), continent: continent.clone() }),
@@ -95,8 +113,12 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
     ).with_encounters(&mut host, camps, &encounters);
     let homes = homes(rules, &continent, &map_towns, &encounters, &opening_starts(&continent.map.id)?)?;
     host.set_xp_rate(args.xp.times());
-    println!("Everyone in this world levels at ×{} (--xp).", args.xp.times());
+    overland.set_population(args.monsters);
     let (keep, clock_s) = keep(rules, args, &mut host, &area, &continent)?;
+    if !host.choose_difficulty(args.difficulty) {
+        return Err(bad("the difficulty could not be set: the world started in a fight".into()));
+    }
+    println!("Difficulty {} (--difficulty), monsters {} (--monsters), everyone levels at ×{} (--xp).", args.difficulty.key(), args.monsters.key(), args.xp.times());
     let server = open(rules, args, &mut host)?;
     let ground = {
         let towns = map_towns.clone();
@@ -217,5 +239,53 @@ mod tests {
             assert!(parse(&["--xp", wrong]).is_err_and(|e| e.contains("0.2, 0.6, 1, 1.5 or 2")), "{wrong}");
         }
         assert!(parse(&["--xp"]).is_err());
+    }
+
+    #[test]
+    fn the_server_takes_every_difficulty_and_monster_density_by_name() {
+        let plain = parse(&[]).unwrap();
+        assert_eq!((plain.difficulty, plain.monsters), (Challenge::Normal, Population::Normal));
+        for mode in Challenge::ALL {
+            assert_eq!(parse(&["--difficulty", mode.key()]).unwrap().difficulty, mode);
+        }
+        for density in Population::ALL {
+            assert_eq!(parse(&["--monsters", density.key()]).unwrap().monsters, density);
+        }
+        assert!(parse(&["--difficulty", "easy"]).is_err_and(|e| e.contains("story, normal, veteran, hard or legend")));
+        assert!(parse(&["--monsters", "many"]).is_err_and(|e| e.contains("low, normal or high")));
+    }
+
+    /// The launcher's window (`server_launcher/choices.json`) offers what the
+    /// server takes: every step once, in order, and the same defaults.
+    #[test]
+    fn the_launcher_offers_exactly_what_the_server_takes() {
+        #[derive(serde::Deserialize)]
+        struct Setting {
+            option: String,
+            default: String,
+            choices: Vec<Choice>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Choice {
+            value: String,
+            text: String,
+        }
+        let settings: Vec<Setting> = serde_json::from_str(include_str!("../../server_launcher/choices.json")).unwrap();
+        let took = |option: &str| -> Vec<ServerArgs> {
+            let s = settings.iter().find(|s| s.option == option).unwrap_or_else(|| panic!("no {option}"));
+            // The default first, then every choice.
+            [&s.default].into_iter().chain(s.choices.iter().map(|c| &c.value)).map(|v| parse(&[option, v]).unwrap()).collect()
+        };
+        assert_eq!(settings.len(), 3);
+        // It describes the difficulties in the rules' own words.
+        let combat: serde_json::Value = serde_json::from_str(include_str!("../../data/combat.json")).unwrap();
+        for s in settings.iter().filter(|s| s.option == "--difficulty") {
+            for c in &s.choices {
+                assert_eq!(combat["difficulty"][&c.value]["description"], c.text, "{}", c.value);
+            }
+        }
+        assert_eq!(took("--difficulty").iter().map(|a| a.difficulty).collect::<Vec<_>>(), [&[Challenge::Normal], &Challenge::ALL[..]].concat());
+        assert_eq!(took("--monsters").iter().map(|a| a.monsters).collect::<Vec<_>>(), [&[Population::Normal], &Population::ALL[..]].concat());
+        assert_eq!(took("--xp").iter().map(|a| a.xp).collect::<Vec<_>>(), [&[XpRate::Normal], &XpRate::ALL[..]].concat());
     }
 }

@@ -52,6 +52,11 @@ staged game before switching its current version. An offline update check
 offers to start the installed version. Keep release permissions restricted.
 The build does not sign executables. Windows may show a publisher warning.
 
+The release also holds `Solvane-Server.zip`: `start-server.bat` and
+[`server_launcher/`](../server_launcher/README.md), the standalone server in a
+window. It finds the installed game by the launcher's `current` record. The
+same files are in the player build, beside `solvane-server.exe`.
+
 ## Mac download (experimental)
 
 The small link under the Windows button points to `Play-Solvane-macOS.zip` on
