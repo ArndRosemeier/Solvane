@@ -661,11 +661,24 @@ pub struct CreatureClips {
     pub death: String,
 }
 
+/// Model files that hold a pose while they cast, all under the same clip names.
+/// Whatever look draws one of them shows its casts, without saying so itself;
+/// a look with clips of its own keeps those (`ModelLook::casting`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct Casters {
+    clips: CastClips,
+    files: std::collections::BTreeSet<String>,
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CreatureLooks {
     #[serde(default)]
     pub note: String,
+    /// The files that carry a casting pose under the usual names; see [`Casters`].
+    #[serde(default)]
+    casters: Option<Casters>,
     pub models: BTreeMap<String, ModelLook>,
     pub creatures: BTreeMap<String, CreatureLook>,
     pub clips: CreatureClips,
@@ -675,7 +688,8 @@ pub struct CreatureLooks {
 
 impl CreatureLooks {
     pub fn load(path: &Path) -> Result<Self, EncounterError> {
-        let looks: CreatureLooks = read(path)?;
+        let mut looks: CreatureLooks = read(path)?;
+        looks.show_casts()?;
         for (id, m) in &looks.models {
             if let Some(a) = [LifeAct::Idle, LifeAct::Walk]
                 .iter()
@@ -726,6 +740,25 @@ impl CreatureLooks {
             }
         }
         Ok(looks)
+    }
+
+    /// Gives every look of a file in `casters` its casting clips.
+    fn show_casts(&mut self) -> Result<(), EncounterError> {
+        let Some(Casters { clips, files }) = self.casters.take() else {
+            return Ok(());
+        };
+        let mut unused = files.clone();
+        for (id, look) in &mut self.models {
+            let file = look.glb.as_ref().unwrap_or(id);
+            if look.file.is_none() && files.contains(file) {
+                unused.remove(file);
+                look.casting.get_or_insert_with(|| clips.clone());
+            }
+        }
+        match unused.pop_first() {
+            Some(f) => Err(EncounterError(format!("casters: no model look draws {f}"))),
+            None => Ok(()),
+        }
     }
 
     /// One resolver for camp and summoned bodies sharing a rig.
@@ -833,6 +866,23 @@ mod tests {
             }
         }
         assert!(checked.len() >= 2);
+    }
+
+    /// The casters' clips are in their files: the game refuses a model whose look names a missing clip.
+    #[test]
+    #[ignore = "slow: reads the headers of every caster's file"]
+    fn every_caster_ships_its_casting_clips() {
+        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let dir = solvane_base::repo::game().join("assets/creatures");
+        let mut seen = std::collections::BTreeSet::new();
+        for (id, look) in looks.models.iter().filter(|(_, l)| l.casting.is_some()) {
+            let path = look.path(id, &dir, &dir);
+            if seen.insert(path.clone()) {
+                check_motions(&looks, id, &glb_metadata(&path).unwrap());
+            }
+        }
+        assert!(seen.len() >= 30, "{} casters", seen.len());
+        assert!(looks.models["vane-knight"].casting.is_some(), "a look of a caster's file needs no line of its own");
     }
 
     fn check_motions(looks: &CreatureLooks, id: &str, doc: &serde_json::Value) {

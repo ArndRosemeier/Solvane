@@ -1,5 +1,5 @@
 {
-  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height. A model with a `figure` is a body made of its element (the fire, air and water summons: `data/looks/summons.json`, game/src/element_body.rs): its file is never drawn, it only lends its clip timings.",
+  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height. A model with a `figure` is a body made of its element (the fire, air and water summons: `data/looks/summons.json`, game/src/element_body.rs): its file is never drawn, it only lends its clip timings. `casters` lists the model files with a casting pose (clips Cast and Release): every look of such a file holds the pose while it casts and lets go with the spell; `casting` on a look names other clips.",
   "models": {
     
     "undercroft-rat": {"walk_mps": 0.515, "run_mps": 2.79, "glb": "creature_wharf_rat_blacktail", "scale": 1.12, "tint": [176, 190, 170]},
@@ -830,6 +830,18 @@
     "cistern_warden": {"models": ["creature_redjaw_elite_guard"]},
     "basalt_matriarch": {"models": ["creature_stone_basilisk"]},
     "reliquary_warden": {"models": ["creature_pale_crown_banshee"]}
+  },
+  "casters": {
+    "clips": { "hold": "Cast", "release": "Release" },
+    "files": [
+      "creature_spectral_wraith", "creature_blood_wraith", "creature_pale_crown_banshee", "creature_highland_spirit",
+      "creature_risen_skeleton", "creature_risen_skeleton_bog", "creature_risen_skeleton_bleached", "creature_goblin_scavenger",
+      "creature_redjaw_shaman", "creature_redjaw_scryer", "creature_gnoll_grizzak", "creature_briar_spriggan",
+      "creature_earth_elemental", "creature_kiln_spark", "creature_vault_gale", "creature_meltwater_shade",
+      "creature_naga_priestess", "creature_high_hierophant_ssketh", "creature_scale_kin_spear_guard", "creature_cliff_harpy",
+      "creature_cliff_harpy_matriarch", "creature_slag_wing", "creature_frost_drake", "creature_canyon_drake_hatchling",
+      "creature_stone_basilisk", "creature_murkwatcher", "creature_grave_wisp"
+    ]
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45
