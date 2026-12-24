@@ -31,6 +31,10 @@ const HERD_M: [f32; 2] = [38.0, 20.0];
 
 /// The whales are looked for this long before one is at the height of its leap, s.
 const BEFORE_LEAP_S: f64 = 5.0;
+/// They are looked at from ground this high over the sea, m, and this far
+/// past the one that leaps, degrees.
+const DRY_M: f32 = 0.8;
+const PAST_DEG: f32 = 9.0;
 
 pub struct EventCheck {
     kinds: Vec<Kind>,
@@ -122,17 +126,25 @@ impl EventCheck {
             self.stood = 1;
             (first.then(|| flat::ahead([at[0], 0.0, at[1]], yaw + 180.0, near)), Vec3::new(at[0], 0.0, at[1]))
         } else if let Some(pod) = host.pod() {
-            // Whoever stands at the coast stays there and looks out, at the
-            // time a whale leaps nearest to them.
+            // On the shore before the place where a whale leaps nearest, and
+            // a little past it, so that the player's back does not hide it.
             let first = self.stood == 0;
             self.stood = 1;
             let feet = host.players().next().map(|(_, p)| p.feet).filter(|_| first);
             let leap = feet.and_then(|feet| nearest_leap(&pod, now.starts_s, now.ends_s, feet));
-            if let Some((peak_s, _)) = leap {
-                *clock_s = clock_s.max(peak_s - BEFORE_LEAP_S);
+            match (feet, leap) {
+                (Some(feet), Some((peak_s, at))) => {
+                    *clock_s = clock_s.max(peak_s - BEFORE_LEAP_S);
+                    let landward = flat::yaw_to(at, feet);
+                    let dry = |p: &[f32; 3]| overland.ground_at(p[0], p[2]) > now.at[1] + DRY_M;
+                    let steps = (0..(flat::dist(at, feet) / 4.0) as u32).map(|i| i as f32 * 4.0);
+                    let stand = steps.map(|far| flat::ahead([at[0], 0.0, at[1]], landward, far)).find(dry).unwrap_or(feet);
+                    world.report("whale_leaps_at_m", flat::dist(stand, at));
+                    let look = flat::ahead(stand, flat::yaw_to(stand, at) + PAST_DEG, 100.0);
+                    (Some(stand), Vec3::from(look))
+                }
+                _ => (feet, Vec3::from(now.at)),
             }
-            let [x, z] = leap.map_or_else(|| pod.middle(host.clock_s()), |(_, at)| at);
-            (feet, Vec3::new(x, 0.0, z))
         } else if let Some(landing) = events.ship.landing(&now).filter(|_| now.kind == Kind::MerchantShip) {
             // Before the counter, the ship behind the stall.
             let first = self.stood == 0;
