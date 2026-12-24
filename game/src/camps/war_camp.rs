@@ -18,8 +18,10 @@ const OWN_M: f64 = 19.0;
 /// Half the strip between the camps that stays free for the ranks (m).
 const STRIP_M: f32 = 13.0;
 
-const IRON: [u8; 3] = [150, 62, 30];
-const BLOOD: [u8; 3] = [148, 18, 20];
+/// Over the red cloth of the banners: the Iron Tusk's stays bright, the
+/// Blood-Fang's is nearly black.
+const IRON: [u8; 3] = [255, 200, 140];
+const BLOOD: [u8; 3] = [104, 78, 84];
 const HIDE: [u8; 3] = [74, 58, 46];
 
 /// Where a camp's people stand (outposts.rs `keepers`): its captain by the
@@ -65,6 +67,21 @@ fn stand(
     foot
 }
 
+/// Lays `n` of the flat things in `keys` about a camp's floor, clear of what
+/// stands there, of its people and of the way through its gate.
+fn strew(camp: &mut Layout, j: &mut impl FnMut(f32) -> f32, n: usize, keys: &[&'static str]) {
+    let mut laid = 0;
+    for _ in 0..n * 8 {
+        let [x, z] = round(j(360.0), 8.4 + j(10.4));
+        let posted = POSTS.iter().any(|(_, at, _)| flat::dist(*at, [x, z]) < 1.4);
+        if laid == n || posted || (z > 0.0 && x.abs() < 2.6) || !camp.clear_of_things(x, z, 0.55) {
+            continue;
+        }
+        camp.put(keys[laid % keys.len()], x, z, j(360.0), |p| p.with_scale(1.0 + j(0.3)));
+        laid += 1;
+    }
+}
+
 /// The Iron Tusk's camp.
 pub(super) fn iron_tusk(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32) -> f32) -> CampPlan {
     let mut camp = Layout::new(at, yaw, h_at);
@@ -92,6 +109,8 @@ pub(super) fn iron_tusk(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32) -> f32) 
     for (x, z, turn) in [(-2.4, -2.9, 20.0), (3.0, -4.2, 115.0)] {
         camp.put("hide_rug", x, z, turn, |p| p);
     }
+    stand(&mut camp, "supply_crates", [3.9, -9.9], 24.0, (0.95, 1.4), |p| p);
+    stand(&mut camp, "firewood_heap", [-6.2, -2.9], 100.0, (1.05, 0.9), |p| p);
     for side in [-1.0, 1.0] {
         let b = stand(&mut camp, "gnoll_brazier", [side * 5.2, 11.2], 0.0, (0.55, 1.25), |p| p.with_scale(1.15));
         camp.fire(b.over(1.28), BRAZIER);
@@ -99,6 +118,7 @@ pub(super) fn iron_tusk(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32) -> f32) 
             stand(&mut camp, "war_banner", [x, z], turn, (0.35, 5.0), |p| p.with_tint(tint(IRON)));
         }
     }
+    strew(&mut camp, &mut j, 26, &["shield_litter", "spear_litter", "pelt", "spear_litter", "bone_pile"]);
     camp.trod(camp.foot(0.0, 0.0), 11.0);
     camp.trod(camp.foot(0.0, 15.0), 6.5);
     camp.done(17.0, OWN_M)
@@ -158,6 +178,9 @@ pub(super) fn blood_fang(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32) -> f32)
         let b = stand(&mut camp, "gnoll_brazier", [side * 4.2, 12.4], 0.0, (0.55, 1.25), |p| p);
         camp.fire(b.over(1.12), BRAZIER);
     }
+    stand(&mut camp, "supply_crates", [-5.6, -1.6], 48.0, (0.95, 1.4), |p| p.with_tint(tint(HIDE)));
+    stand(&mut camp, "firewood_heap", [4.0, -6.8], 70.0, (1.05, 0.9), |p| p);
+    strew(&mut camp, &mut j, 36, &["bone_pile", "spear_litter", "shield_litter", "bone_pile", "pelt", "spear_litter"]);
     camp.trod(camp.foot(0.0, 0.0), 11.0);
     camp.trod(camp.foot(0.0, 15.0), 6.5);
     camp.done(17.0, OWN_M)
@@ -204,14 +227,27 @@ pub(super) fn field(lanes: &[Lane], h_at: &dyn Fn(f32, f32) -> f32) -> CampPlan 
         }
         n += 1;
     }
-    // On the strip itself only what one walks over.
-    for i in 0..46 {
-        let along = j(1.0) * half * 1.7;
-        let across = j(2.0 * STRIP_M + 8.0);
-        let key = ["spear_litter", "shield_litter", "bone_pile", "shield_litter"][i % 4];
-        camp.put(key, across, along, j(360.0), |p| p.with_scale(1.0 + j(0.3)));
+    // Banners of both sides stand planted where a charge once got to.
+    for i in 0..8 {
+        let side = if i % 2 == 0 { -1.0f32 } else { 1.0 };
+        let of_a = i < 4;
+        let along = if of_a { -1.0 } else { 1.0 } * half * (0.12 + 0.2 * (i % 4) as f32) + j(3.0);
+        let at = [side * (STRIP_M - 0.4 + j(1.6).abs()), along];
+        stand(&mut camp, "war_banner", at, j(50.0), (0.35, 5.0), |p| {
+            p.with_roll_deg(j(16.0)).with_tint(tint(if of_a { BLOOD } else { IRON }))
+        });
     }
-    camp.done(f64::from(half), 34.0)
+    // On the strip itself only what one walks over, thickest at the middle.
+    const FALLEN: [&str; 6] =
+        ["spear_litter", "shield_litter", "bone_pile", "spear_litter", "shield_litter", "spear_litter"];
+    for i in 0..132 {
+        let t = j(1.0) * 2.0;
+        let along = t * (0.35 + 0.65 * t.abs()) * half * 0.9;
+        let across = j(2.0 * STRIP_M + 8.0);
+        camp.put(FALLEN[i % FALLEN.len()], across, along, j(360.0), |p| p.with_scale(1.05 + j(0.4)));
+    }
+    // Fires and feet have left no wild thing standing here.
+    camp.done(f64::from(half), f64::from(half) + 12.0)
 }
 
 #[test]

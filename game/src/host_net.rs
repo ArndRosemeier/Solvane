@@ -191,7 +191,7 @@ pub struct WorldSnap {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub opened_fixtures: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) fronts: Vec<super::front::FrontNet>,
+    pub fronts: Vec<super::front::FrontNet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     /// Full pulse checkpoint for a new guest, including an already drained site.

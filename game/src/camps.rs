@@ -775,6 +775,29 @@ impl CampGrounds {
     }
 }
 
+/// A fire with this much smoke or more is a beacon: its smoke stands over the
+/// land as a dark pillar.
+const PILLAR_SMOKE: f32 = 2.0;
+
+/// The smoke of a camp's fire.
+fn smoke_over(f: &CampFire) -> ParticleEmitter {
+    let at = f.pos + Vec3::Y * 0.65;
+    let smoke = ParticleEmitter::smoke(at, f.smoke_scale);
+    if f.smoke_scale < PILLAR_SMOKE {
+        return smoke;
+    }
+    // About 45 m high, leaning with the wind.
+    smoke
+        .with_rate(14.0)
+        .with_lifetime(17.0)
+        .with_velocity(Vec3::new(0.0, 3.4, 0.0))
+        .with_velocity_jitter(Vec3::new(0.35, 0.5, 0.35))
+        .with_acceleration(Vec3::new(0.16, 0.12, 0.06))
+        .with_drag(0.06)
+        .with_color(rgba(30, 27, 25, 200))
+        .with_secondary_color(rgba(78, 70, 66, 90))
+}
+
 /// What [`PreparedCamps::spawn`] puts into the world.
 #[derive(Debug, Default)]
 pub struct CampDress {
@@ -973,10 +996,7 @@ impl PreparedCamps {
                     .particles_mut()
                     .start(ParticleEmitter::flames(f.pos, f.flame_scale))?;
                 if f.smoke_scale > 0.01 {
-                    world.particles_mut().start(ParticleEmitter::smoke(
-                        f.pos + Vec3::Y * 0.65,
-                        f.smoke_scale,
-                    ))?;
+                    world.particles_mut().start(smoke_over(&f))?;
                 }
                 out.fires.push(f.pos);
             }
