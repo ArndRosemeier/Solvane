@@ -172,8 +172,9 @@ deeper than the mortar joints. A set that needs exact height wants a real height
 | `old_bone` | old yellowed bone, fine cracks, grain and dirt in the pores (2026-12-23, `meta/muse-image-2`; a description, the exact prompt was not kept; dungeon lining: the Crown's ribs, chimes and gates) |
 
 `forge_basalt`, `forge_flags`, `root_wall`, `root_floor`, `serpent_wall`, `serpent_floor`, `sun_wall`, `earth_wall`,
-`reef_wall`, `reef_floor` and `barrow_floor` came out so dark that no lamp showed their detail: their albedo is multiplied in linear light (by 1.3 to 2.9)
-to a mean of about 88 to 100 of 255, the brightest texels rolled off.
+`reef_wall`, `reef_floor`, `barrow_floor`, `split_granite`, `ravine_litter`, `pudding_stone`, `river_beach`, `bog_logs`, `log_road`
+and `mill_cobble` came out so dark that no lamp showed their detail: their albedo is multiplied in linear light (by 1.3 to 3.2)
+to a mean of about 74 to 100 of 255, the brightest texels rolled off.
 | `beach_sand`, `reef_rock`, `kelp_blade`, `coral_polyps` | The sea's sets (2026-12-23, `meta/muse-image-2`): pale rippled beach sand with shell grit; grey reef limestone with pink coralline crusts, olive turf and small ochre sponges; a translucent olive kelp blade, ribs along it and small blisters; bone-white coral skeleton of close round cups (tinted by each coral's own colour). Their exact prompts were not kept; the source pictures are beside the maps. |
 | `well_bands` | Wall of the Ash-Well: ochre yellow sandstone cut by hand, level bands of maroon and plum, slanting pick marks (2026-12-23, `meta/muse-image-2`; the subject is given here, the exact prompt was not kept) |
 | `well_ash` | Floor of the Ash-Well: ochre sandstone slabs half buried in pale grey ash with a few potsherds (2026-12-23, `meta/muse-image-2`; the subject is given here, the exact prompt was not kept), `--calm 0.4` |

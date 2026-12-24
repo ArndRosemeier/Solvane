@@ -4,7 +4,7 @@ use super::forms::dimmed;
 use super::hewn::{axes, block};
 use super::room::Room;
 use super::wild::{across, cocoon, fallen, web};
-use super::works::{jar, roof_over, wooden, Works};
+use super::works::{jar, roof_over, Works};
 use super::*;
 
 fn granite() -> [Color; 2] {
@@ -12,7 +12,7 @@ fn granite() -> [Color; 2] {
 }
 /// Pines that fell long enough ago to lose their bark.
 fn grey_pine() -> Color {
-    rgb(196, 176, 154)
+    rgb(184, 174, 162)
 }
 fn honey() -> Color {
     rgb(206, 136, 62)
@@ -95,7 +95,7 @@ fn roofed(k: &mut Works, id: &str, [trunks, webs, catch]: [usize; 3], land: &dyn
     if lines.len() < 2 {
         return Err(bad(format!("{id}: no trunk reaches across")));
     }
-    wooden(&mut logs)?;
+    super::finish::old_bone()?.apply_scaled(&mut logs, 1.7)?;
     k.show(logs, vec![room.place()]);
     for i in 0..webs {
         let [a, b] = lines[(i * 2 + 1) % lines.len()];
@@ -154,7 +154,7 @@ fn corridors(k: &mut Works, land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh) -> 
             }
         }
     }
-    wooden(&mut logs)?;
+    super::finish::old_bone()?.apply_scaled(&mut logs, 1.7)?;
     k.show(logs, vec![room.place()]);
     into_world(silk, &part, &room)
 }
