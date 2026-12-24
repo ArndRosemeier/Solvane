@@ -3859,8 +3859,9 @@ impl PlayLoop {
         if let Some(review) = spells {
             review.view(world, &bodies, shot_view.is_none())?;
         }
-        // No doorway face between the camera and its player.
+        // No doorway face and no leaves between the camera and its player.
         doorways.clear_view(world, feet + Vec3::Y)?;
+        solvane_game::camera::part_the_leaves(world, feet + Vec3::Y)?;
         if !inv_ui.open && !frozen && !dead {
             doorways.approach(world, frame, feet, t.now);
         }

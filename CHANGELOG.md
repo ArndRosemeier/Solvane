@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.874 (2026-12-24)
+## 0.875 (2026-12-24)
 
 - **The Marches War** (levels 20 to 34): the Dawnwarden Inquisitors and the dead of the Ossuary Court fight over the
   Ashen Marches, at the Linen Ponds, on the Pyre Rows and on the Tolling Field below the abbey of Saint Veyn. The
@@ -13,6 +13,16 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **Off the doorstep:** the Long Grave and the Cracked Wells moved to clear ground. The mouth of the Shattered Sump of
   Korrath had opened inside the Blood-Fang Grave Camp. A test now keeps every battlefield away from dungeon doors.
 - The smoke of a big fire starts at the fire, not a man's height above it.
+
+## 0.874 (2026-12-24)
+
+- **Your character stays in sight under trees:** leaves that hang between the camera and the character dissolve and come
+  back when the way is clear. Under a willow the camera used to sit inside the curtain of leaves (Engine 0.525,
+  `World::set_leaf_clearance`, called through `camera::part_the_leaves`). Shadows keep all their leaves.
+- **Shade is dark, no longer black:** bushes, trunks and hanging leaves under trees were pitch black holes. The game's
+  strong contrast left nothing of the darkest tones; it has a soft foot now, as film has. Middle and bright tones stay as
+  they were (Engine 0.526).
+- The finder of hanging things leaves shoals of fish and glow jellies out.
 
 ## 0.873 (2026-12-24)
 
