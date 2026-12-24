@@ -2303,13 +2303,7 @@ impl PlayLoop {
                     let note = towns.quay_notice(host.player(who)).map(|n| n.at);
                     host.inspection_distance(who, note)
                 });
-            if world.is_verifying() {
-                world.report("quest_givers", folk.givers().len());
-                let (guards, up) = (host.mobs())
-                    .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
-                    .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone())));
-                world.report("watch_guards", format!("{up} up of {guards}"));
-            }
+            report_watch(world, host, folk.givers().len());
             if watch_demo || faction_demo {
                 // The nearest guard: a short step, on land already streamed in.
                 let first = (host.mobs())
@@ -6724,4 +6718,17 @@ fn field_note<'a>(
     observer: Option<&solvane_game::host::Avatar>,
 ) -> Option<&'a solvane_game::pockets::Inspectable> {
     towns.galley_log(observer).or_else(|| towns.quay_notice(observer)).or_else(|| reveal?.notice(observer))
+}
+
+/// For a verify run: how many people have something to give, and how many
+/// guards of the towns' watches are up.
+fn report_watch(world: &mut World, host: &Host, givers: usize) {
+    if !world.is_verifying() {
+        return;
+    }
+    world.report("quest_givers", givers);
+    let (guards, up) = (host.mobs())
+        .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+        .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone())));
+    world.report("watch_guards", format!("{up} up of {guards}"));
 }
