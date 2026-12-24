@@ -20,6 +20,7 @@ pub(in crate::towns::landmarks::concord) fn build(art: &mut Art, land: &Continen
         wood: Mesh::new(),
         rubble: Mesh::new(),
         glow: Mesh::new(),
+        plated: vec![],
         rng: Rng::new(1187),
     };
     iron.trial_arch(&ground)?;
@@ -87,7 +88,9 @@ impl Iron<'_, '_> {
                     bar(&mut self.metal, to(s(i), base + 0.35, z), a, 0.045, 0.045, tarred())?;
                 }
             }
-            joist(&mut self.metal, to(s(0), base + 0.3, z), to(s(n), base + 0.3, z), 0.16, 0.24, iron(&mut self.rng))?;
+            // The tie runs a little inside the arch it holds.
+            let tie = z - sign * 0.02;
+            joist(&mut self.metal, to(s(0), base + 0.3, tie), to(s(n), base + 0.3, tie), 0.16, 0.24, iron(&mut self.rng))?;
         }
         for i in 0..38 {
             let along = (i as f32 + 0.5) / 38. - 0.5;
