@@ -883,7 +883,7 @@ fn every_bridge_rests_on_its_banks() {
 
 /// A district's wall is painted in its own rock where another region with
 /// a cliff set of its own blends in, never in a mix of both; off the
-/// district the regions' cliff sets blend as they did.
+/// district the neighbour's rock takes over where it is the heavier.
 #[test]
 #[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
@@ -899,7 +899,7 @@ fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
     let first = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank].map(|s| s.clone());
     let palette = Palette::new(first, &recipes).expect("palette");
     let cliff_of = |r: usize| palette.roles.get(r).copied().flatten().map(|idx| idx[CLIFF]);
-    let (mut walls, mut blends) = (0, 0);
+    let (mut walls, mut blends, mut mixed) = (0, 0, 0);
     let d = &c.districts[0];
     let own = cliff_of(d.region).expect("the district's region has a cliff set");
     let [x0, z0, x1, z1] = d.bbox;
@@ -921,7 +921,12 @@ fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
                     assert!(others.iter().all(|&i| w[i] <= 0.0), "another rock in the district's wall at {x:.0}, {z:.0}");
                     walls += usize::from(w[own] > 0.3);
                 } else {
-                    blends += usize::from(others.iter().any(|&i| w[i] > 0.02));
+                    // The neighbour's rock counts where it leads: a wall is
+                    // mostly of one rock, never half of each.
+                    let theirs = others.iter().map(|&i| w[i]).fold(0.0, f32::max);
+                    let (more, less) = (theirs.max(w[own]), theirs.min(w[own]));
+                    mixed += usize::from(less > 0.7 * more && more > 0.1);
+                    blends += usize::from(theirs > 0.02);
                 }
             }
             z += 5.0;
@@ -929,7 +934,8 @@ fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
         x += 5.0;
     }
     assert!(walls > 30, "only {walls} steep points of the district where another rock blends in");
-    assert!(blends > 30, "only {blends} steep points off the district that keep the neighbour's rock");
+    assert!(blends > 20, "only {blends} steep points off the district that keep the neighbour's rock");
+    assert!(mixed * 5 < blends, "{mixed} of {blends} steep points off the district are half of each rock");
 }
 
 /// On a district's blocks and under its scarps the stone is the district's
