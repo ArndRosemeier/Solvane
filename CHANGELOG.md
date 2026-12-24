@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.856 (2026-12-24)
+
+- Animals, monsters, guards, pets and companions stand on the ground on the rim of a bank. They hung up to a hand's breadth over it. Finding the ground for them costs a seventh of what it did.
+- Cliffs between two regions are of one rock. They showed white chalk patches between black basalt blocks.
+- Loose granite blocks and slabs have flat broken faces, chipped edges and ledges. They looked like smooth loaves.
+- Fen sedge grows out of mossy cushions instead of smooth green discs. Yarrow is a cushion of small white florets, and poppies are round with four petals.
+- The two guards of the Gnollcrag cistern no longer brush the rock on their round.
+
 ## 0.855 (2026-12-24)
 
 Six more world events. As with the star there is at most one a day, told by a sound and a mark on the map, and nothing is
