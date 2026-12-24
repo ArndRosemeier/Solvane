@@ -2,6 +2,33 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.847 (2026-12-24)
+
+Visual faults in and round the dungeons.
+
+- **The Sheared Spire:** the walls of both towers no longer flicker (1386 spots in the running game, 2 now).
+  The Third Man's crawlway came out of the ground beside the fallen tower, a hole in the land. It goes down
+  inside the tower first now, and his camp lies deeper.
+  The ribs on the walls inside the fallen tower stopped two metres above the floor and reach it now.
+- **The Sundered Coast's cliffs** are sharp from close by. Their rock was laid 20 m wide and looked smeared.
+- **Altars:** keys lie on the slab instead of hanging over it, and notes, ledgers and orders are written
+  pages instead of a brass key.
+- **The stone frame of every gate** in dungeons and delves had its lintel in one plane with its posts and
+  flickered. It lies on them now and stands a little proud. The buried ship's rail no longer flickers either.
+- **Nothing stands in an altar or a chest** any more: sixteen props and four creatures did, by up to half a metre.
+- **Ground and wall textures without a cut in their sides:** the tool that makes our pictures repeat left a short
+  straight cut halfway along each side (a white band ending in mid-air on the basalt cliffs, half a slate, half a patch
+  of lichen). The tool is repaired and 66 textures are remade.
+- **Nineteen wall and floor textures** (spire, ship's deck, harbour timber, boiler plates, crypts, salt and others)
+  had boards, bars and courses cut apart where the picture repeats. Remade from their photographs, the lines meet.
+  The Undercroft's and Ur-Korrath's walls, mosaics and paving and the cellar flags are laid straight; they were laid in
+  turned patches that broke their courses.
+- **Dungeon entrances on low land** have no hump of earth before the door.
+- For builders: `tools/texture_maps.py --meet` for photographs whose long lines meet across the edge.
+  `nothing_stands_in_an_altar_or_a_chest`, `no_fitted_masonry_flickers` and
+  `no_face_of_a_shell_flickers` (slow) find such
+  faults, and a ground texture laid wider than 10 m is refused when the data loads.
+
 ## 0.846 (2026-12-24)
 
 - The game no longer stops near the mouth of a dungeon whose stone comes after the 128 sets the land can be painted

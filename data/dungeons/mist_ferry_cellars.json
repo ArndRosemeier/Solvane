@@ -44,9 +44,9 @@
     {"kind": "door", "id": "landing_gate", "at": [1824, -15.9, -1479], "yaw": 50, "key": "bell_rope", "name": "The ferry bell"},
     {"kind": "mark", "id": "bilge_bung", "at": [1792, -16, -1478], "name": "The bilge way", "label": "Knock out the wedge", "lever": 0},
     {"kind": "door", "id": "bilge_hatch", "at": [1754, -6.1, -1480], "yaw": 0, "key": "bilge_bung", "name": "The bilge way"},
-    {"kind": "mark", "id": "ferrymans_rates", "at": [1764, -4, -1506], "name": "Painted on a hull · Foot a penny. Horse three. The dead go free, and only the one way.", "label": "Read the ferryman’s rates"},
+    {"kind": "mark", "id": "ferrymans_rates", "at": [1764, -4, -1506.2], "name": "Painted on a hull · Foot a penny. Horse three. The dead go free, and only the one way.", "label": "Read the ferryman’s rates"},
     {"kind": "cache", "id": "ferry_fares", "at": [1777, -4, -1495], "name": "The Fare Box", "yaw": 200},
     {"kind": "cache", "id": "ferry_locker", "at": [1838, -12, -1478], "name": "Oilskin Locker", "yaw": 180},
-    {"kind": "cache", "id": "ferry_landing", "at": [1818, -16, -1456], "name": "Left on the Landing", "yaw": 230}
+    {"kind": "cache", "id": "ferry_landing", "at": [1818, -16, -1455.6], "name": "Left on the Landing", "yaw": 230}
   ]
 }

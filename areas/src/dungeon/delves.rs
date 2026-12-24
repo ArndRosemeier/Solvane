@@ -29,6 +29,10 @@ pub const GALLERY_RAIL_HEIGHT_M: f32 = 1.1;
 /// lintel so no float-rounding ray or walker can slip past the frame edge.
 pub const LEAF_EMBED_X_M: f32 = 0.05;
 pub const LEAF_EMBED_Y_M: f32 = 0.10;
+/// How far a lintel lies on each jamb, m.
+const LINTEL_BEARING_M: f32 = 0.45;
+/// How far a lintel stands out before its jambs, m.
+const LINTEL_PROUD_M: f32 = 0.03;
 /// Solid masonry collar thickness around fitted doorways (metres).
 pub const JAMB_THICKNESS_M: f32 = 1.2;
 /// Outward jamb pier span from each opening edge into the carved rock wall (m).
@@ -155,6 +159,26 @@ impl InfillBox {
     }
 }
 
+/// The left jamb, the right jamb and the lintel round an `opening` (width and
+/// height) in a passage carved this wide and high, on the floor `y`.
+fn masonry(frame: Frame<f32>, y: f32, yaw_deg: f32, opening: [f32; 2], carved: [f32; 2]) -> [InfillBox; 3] {
+    let slab = |x: f32, half_w: f32, from: f32, to: f32, half_t: f32| InfillBox {
+        center: at_height(frame, [x, 0.], y + (from + to) * 0.5),
+        half: [half_w, (to - from) * 0.5, half_t],
+        yaw_deg,
+    };
+    let half_open = opening[0] * 0.5;
+    let wing = JAMB_WING_M.max(carved[0] * 0.5 - half_open + 2.5);
+    let top = JAMB_TOP_M.max(carved[1] + 1.8);
+    let half_t = JAMB_THICKNESS_M * 0.5;
+    let jamb = |side: f32| slab(side * (half_open + wing * 0.5), wing * 0.5, -0.6, top, half_t);
+    // The lintel lies on both jambs and stands proud of them: in one plane
+    // with them it flickered. It ends below their top for the same reason.
+    let lintel_top = (top - LINTEL_PROUD_M).max(opening[1] + 1.);
+    let lintel = slab(0., half_open + LINTEL_BEARING_M, opening[1], lintel_top, half_t + LINTEL_PROUD_M);
+    [jamb(-1.), jamb(1.), lintel]
+}
+
 /// Fitted doorway masonry framing a catalogue portcullis or door inside a wider
 /// carved rock tunnel. Emits left/right jamb piers and an overhead lintel slab
 /// sealing flush into the surrounding rock with zero walkable or reach gap.
@@ -180,44 +204,14 @@ impl DoorwayFrame {
         carved_width_m: f32,
         carved_height_m: f32,
     ) -> Self {
-        let frame = Frame::new(at, yaw_deg);
-        let place = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
-            let [x, z] = frame.to_world([lx, lz]);
-            [x, at[1] + ly, z]
-        };
-        let half_open = opening_width_m * 0.5;
-        let wing = JAMB_WING_M.max(carved_width_m * 0.5 - half_open + 2.5);
-        let top = JAMB_TOP_M.max(carved_height_m + 1.8);
-        let foot = -0.6f32;
-        let jamb_h = top - foot;
-        let jamb_cy = foot + jamb_h * 0.5;
-        let half_t = JAMB_THICKNESS_M * 0.5;
-
-        let left = InfillBox {
-            center: place(-(half_open + wing * 0.5), jamb_cy, 0.0),
-            half: [wing * 0.5, jamb_h * 0.5, half_t],
-            yaw_deg,
-        };
-        let right = InfillBox {
-            center: place(half_open + wing * 0.5, jamb_cy, 0.0),
-            half: [wing * 0.5, jamb_h * 0.5, half_t],
-            yaw_deg,
-        };
-        let lintel_h = (top - opening_height_m).max(1.0);
-        let lintel_cy = opening_height_m + lintel_h * 0.5;
-        let lintel_half_w = half_open + wing;
-        let lintel = InfillBox {
-            center: place(0.0, lintel_cy, 0.0),
-            half: [lintel_half_w, lintel_h * 0.5, half_t],
-            yaw_deg,
-        };
+        let carved = [carved_width_m, carved_height_m];
         Self {
             opening_width_m,
             opening_height_m,
             carved_width_m,
             carved_height_m,
             thickness_m: JAMB_THICKNESS_M,
-            infill: [left, right, lintel],
+            infill: masonry(Frame::new(at, yaw_deg), at[1], yaw_deg, [opening_width_m, opening_height_m], carved),
         }
     }
 
@@ -231,47 +225,11 @@ impl DoorwayFrame {
         carved_width_m: f32,
         carved_height_m: f32,
     ) -> Self {
-        let frame = Frame::new(at, yaw_deg);
-        let place = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
-            let [x, z] = frame.to_world([lx, lz]);
-            [x, at[1] + ly, z]
-        };
-        let half_open = opening_width_m * 0.5;
-        let wing = JAMB_WING_M.max(carved_width_m * 0.5 - half_open + 2.5);
-        let top = JAMB_TOP_M.max(carved_height_m + 1.8);
-        let foot = -0.6f32;
-        let jamb_h = top - foot;
-        let jamb_cy = foot + jamb_h * 0.5;
-        let half_t = JAMB_THICKNESS_M * 0.5;
-
-        let left = InfillBox {
-            center: place(-(half_open + wing * 0.5), jamb_cy, 0.0),
-            half: [wing * 0.5, jamb_h * 0.5, half_t],
-            yaw_deg,
-        };
-        let right = InfillBox {
-            center: place(half_open + wing * 0.5, jamb_cy, 0.0),
-            half: [wing * 0.5, jamb_h * 0.5, half_t],
-            yaw_deg,
-        };
         // Header begins 3.6 m above gallery floor so player sight passes cleanly
         // both through and above the 1.1 m parapet/grille rail.
-        let header_bottom = 3.6f32;
-        let lintel_h = (top - header_bottom).max(1.0);
-        let lintel_cy = header_bottom + lintel_h * 0.5;
-        let lintel_half_w = half_open + wing;
-        let lintel = InfillBox {
-            center: place(0.0, lintel_cy, 0.0),
-            half: [lintel_half_w, lintel_h * 0.5, half_t],
-            yaw_deg,
-        };
         Self {
-            opening_width_m,
             opening_height_m: GALLERY_RAIL_HEIGHT_M,
-            carved_width_m,
-            carved_height_m,
-            thickness_m: JAMB_THICKNESS_M,
-            infill: [left, right, lintel],
+            ..Self::fitted(at, yaw_deg, opening_width_m, 3.6, carved_width_m, carved_height_m)
         }
     }
 
@@ -480,6 +438,8 @@ pub enum FixtureKind {
         label: String,
         key_name: String,
         lever: Option<LeverMount>,
+        /// Something to read lies there, not a key.
+        written: bool,
     },
     /// 1-to-1 progress-bound door unlocked once `key_source_id` is recorded.
     ProgressDoor {
@@ -503,6 +463,13 @@ pub enum FixtureKind {
         reward_id: String,
         reward_name: String,
     },
+}
+
+impl FixtureKind {
+    /// A key that rests on a shrine altar.
+    fn key(label: String, key_name: &str) -> Self {
+        Self::KeySource { label, key_name: key_name.to_string(), lever: None, written: false }
+    }
 }
 
 /// How a lever is fixed to the rock: the way it faces out of the wall and how
@@ -1268,11 +1235,7 @@ fn build_cistern(
             link_id: None,
             at: key_at,
             yaw_deg: key_yaw,
-            kind: FixtureKind::KeySource {
-                label: format!("Pull the {key_name}"),
-                key_name: key_name.clone(),
-                lever: None,
-            },
+            kind: FixtureKind::key(format!("Pull the {key_name}"), &key_name),
             frame: None,
         },
         DelveFixture {
@@ -2204,11 +2167,7 @@ fn build_gallery_vault(
             link_id: None,
             at: key_at,
             yaw_deg: key_yaw,
-            kind: FixtureKind::KeySource {
-                label: if dynamo { format!("Pull the {key_name}") } else { format!("Take {key_name}") },
-                key_name: key_name.clone(),
-                lever: None,
-            },
+            kind: FixtureKind::key(if dynamo { format!("Pull the {key_name}") } else { format!("Take {key_name}") }, &key_name),
             frame: None,
         },
         DelveFixture {

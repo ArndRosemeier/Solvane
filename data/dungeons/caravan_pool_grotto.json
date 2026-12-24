@@ -21,7 +21,7 @@
  "fittings": [
   {"kind": "mark", "id": "grotto_sluice", "at": [4057, 94.3, 114], "name": "Sluice rope", "label": "Haul the sluice rope", "lever": -150},
   {"kind": "door", "id": "grotto_dry_door", "at": [4036, 100, 16], "name": "Dry spring gate", "key": "grotto_sluice", "yaw": 60},
-  {"kind": "cache", "id": "grotto_waterskins", "at": [3951, 100, 17], "name": "Water Seller’s Takings", "yaw": 130},
+  {"kind": "cache", "id": "grotto_waterskins", "at": [3951.05, 100, 16.9], "name": "Water Seller’s Takings", "yaw": 130},
   {"kind": "cache", "id": "grotto_shrine", "at": [3933, 96, 69], "name": "The Seventh Cup", "yaw": 90},
   {"kind": "mark", "id": "grotto_prices", "at": [4030, 100, 4], "name": "Price board · Water, one silver. Water for beasts, two. Water for Iron-Tusk, ask Urgha.", "label": "Read the price board"},
   {"kind": "mark", "id": "grotto_paintings", "at": [3935, 96, 61], "name": "Painted wall · Seven riders, seven cups. The seventh rider has no face, and someone has touched up the paint every year.", "label": "Look at the paintings"}

@@ -258,18 +258,11 @@ fn course(face: &Face, m: &mut Mesh, a: f32, bay: f32, h: f32) -> EngineResult<(
             .distance(face.at(q + bay * 0.5 / FLATS as f32, h, 0.))
             * 0.5;
         let axes = face.axes(q, h);
-        face.lay(
-            m,
-            face.at(q, h, 0.4),
-            axes,
-            Vec3::new(half + 0.06, 0.34, 0.62),
-        )?;
-        face.lay(
-            m,
-            face.at(q, h + 0.55, 0.2),
-            axes,
-            Vec3::new(half + 0.03, 0.22, 0.4),
-        )?;
+        // Neighbours lap on the curve: every other one is a hair thicker.
+        let hair = if k % 2 == 1 { 0.008 } else { 0. };
+        for (up, out, [w, tall, deep]) in [(0., 0.4, [0.06, 0.34, 0.62]), (0.55, 0.2, [0.03, 0.22, 0.4])] {
+            face.lay(m, face.at(q, h + up, out), axes, Vec3::new(half + w, tall + hair, deep + hair))?;
+        }
     }
     for k in 0..CORBELS {
         let q = a + bay * (k as f32 + 0.5) / CORBELS as f32;
@@ -403,9 +396,11 @@ fn torn_end(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
             let long = rng.range([0.7, 3.4 - ring as f32 * 0.8]);
             let [across, along, out] = face.axes(a, b);
             let half = Vec3::new(
-                rng.range([0.85, 1.1]) * (1. - inward * 0.035),
-                long * 0.5 + 0.4,
-                0.86,
+                // Nor as wide as the one behind it: their sides would be one plane.
+                (0.85 + 0.021 * ((i * 7 + ring * 5) % 12) as f32) * (1. - inward * 0.035),
+                // Neighbours lap: no two next to each other are as deep or as thick.
+                long * 0.5 + 0.4 + 0.012 * ((i + 2 * ring) % 4) as f32,
+                0.86 + 0.012 * (i % 2) as f32,
             );
             face.lay(
                 m,
@@ -541,6 +536,30 @@ mod tests {
             mouth: half_length.map(|_| [0., 38., 6.]),
             glow: 1.,
         }
+    }
+
+    #[test]
+    #[ignore = "slow: it lays both real towers and looks through all their faces"]
+    fn no_face_of_a_shell_flickers() {
+        use solvane_areas::monuments::{MonumentsFile, Shape};
+        let path = crate::game_root().join("../data/world/veridia/monuments.json");
+        let file: MonumentsFile = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let mut causes = 0;
+        for m in &file.monuments {
+            for (i, p) in m.pieces.iter().enumerate() {
+                let Shape::Shell(spec) = &p.shape else { continue };
+                crate::flicker::notes();
+                let skin = build(spec, m.seed + i as u32, &|_| -9.).unwrap();
+                crate::flicker::placed(Place::default());
+                let mut check = engine::zfight::ZFightCheck::new();
+                check.add("stone", &skin.stone, Place::default());
+                check.add("glow", &skin.glow, Place::default());
+                let notes = crate::flicker::notes();
+                let found = crate::flicker::Flickers::new(&check, &notes, Vec3::ZERO, "glow", |_| false);
+                causes += found.print(&format!("{} {i}", m.place), (60, 0.9));
+            }
+        }
+        assert_eq!(causes, 0, "causes of faces that fight over the same place (printed above)");
     }
 
     #[test]
