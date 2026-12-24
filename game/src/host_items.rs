@@ -334,10 +334,12 @@ impl Host {
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .wrapping_add(self.tick.wrapping_mul(1_000_003))
             .wrapping_add(unit as u64);
-        // One who is back within the minute carries something only so often.
-        if engine::rng::unit_of_u64(engine::rng::mix64(seed ^ 0xF407)) >= credit.pay() {
-            return;
-        }
+        ctx.carried = self.carried(unit);
+        self.lay_down_arms(unit);
+        // One who is back within the minute has something on it only so often,
+        // but always what one saw in its hand.
+        let nothing_else =
+            engine::rng::unit_of_u64(engine::rng::mix64(seed ^ 0xF407)) >= credit.pay();
         let bonus = !ctx.seeded_pool.is_empty();
         let others = sharers.iter().copied().filter(|&w| w != owner);
         for who in std::iter::once(owner).chain(others) {
@@ -356,7 +358,11 @@ impl Host {
             } else {
                 engine::rng::mix64(seed ^ ((u64::from(who.0) + 1) << 48))
             };
-            match self.rules.loot(&LootSource::Kill(&ctx), personal) {
+            let loot = match nothing_else {
+                true => Ok(solvane_rules::Drop::of(ctx.carried.iter().cloned().collect())),
+                false => self.rules.loot(&LootSource::Kill(&ctx), personal),
+            };
+            match loot {
                 Ok(drop) => self.leave_loot(
                     unit,
                     who,

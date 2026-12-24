@@ -17,6 +17,7 @@ use engine::prelude::*;
 use engine::settlement::perches::{cat_ground, cat_spots};
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
+use solvane_areas::height_memo::Remembered;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -97,6 +98,8 @@ pub struct TownCats {
     /// The coats as kinds with their shares, once the first town is planted.
     kinds: Vec<(CatKind, f32)>,
     land: Arc<Continent>,
+    /// The ground as drawn, which the cats stand and walk on.
+    ground: Remembered,
     /// The towns planted (for the walkable test).
     plans: Vec<(CatTownId, Arc<TownPlan>)>,
     /// The player's last feet and how long they have stood still.
@@ -119,6 +122,7 @@ impl TownCats {
             models,
             cats: Cats::new(),
             kinds: Vec::new(),
+            ground: Remembered::new(land.clone()),
             land,
             plans: Vec::new(),
             last: None,
@@ -161,7 +165,8 @@ impl TownCats {
     ) -> EngineResult<(CatTownId, usize)> {
         let kinds = self.kinds()?;
         let land = self.land.clone();
-        let ground = |x: f32, z: f32| land.height(x, z);
+        let stands = &self.ground;
+        let ground = |x: f32, z: f32| stands.drawn_height(x, z);
         let spots = spots.to_vec();
         let [cx, cz] = plan.centre;
         let home = CatHome::new(Vec2::new(cx as f32, cz as f32), plan.radius as f32).spots(spots);
@@ -206,7 +211,8 @@ impl TownCats {
         }
         let land = self.land.clone();
         let plans = &self.plans;
-        let ground = |x: f32, z: f32| land.height(x, z);
+        let stands = &self.ground;
+        let ground = |x: f32, z: f32| stands.drawn_height(x, z);
         let free = |x: f32, z: f32| {
             dry(&land, x, z)
                 && plans

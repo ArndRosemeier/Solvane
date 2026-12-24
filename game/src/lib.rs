@@ -99,6 +99,7 @@ pub mod loading;
 pub mod look;
 pub mod look_sweep;
 pub mod loot_click;
+pub mod mob_arms;
 pub mod monuments;
 pub mod nav;
 pub mod numbers;

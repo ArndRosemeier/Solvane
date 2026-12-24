@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4efe4,#09121c);--panel:light-dark(#fffaf0,#101f2c);--ink:light-dark(#1d1a15,#d5dde0);--dim:light-dark(#5d574c,#a4b8c5);--pale:light-dark(#231c10,#fff0d3);--gold:light-dark(#8a5d12,#e4c185);--line:light-dark(#b5976366,#b5976345);--deep:light-dark(#efe6d4,#060d15);
---common:light-dark(#6d6a63,#d8d4cc);--uncommon:light-dark(#3d7a3c,#6fb56e);--rare:light-dark(#2d65ad,#5d9cec);--exquisite:light-dark(#7a4bb0,#b37feb);--mythic:light-dark(#9a6a0c,#e6a832)}
+--worn:light-dark(#7a6248,#a69684);--common:light-dark(#6d6a63,#d8d4cc);--uncommon:light-dark(#3d7a3c,#6fb56e);--rare:light-dark(#2d65ad,#5d9cec);--exquisite:light-dark(#7a4bb0,#b37feb);--mythic:light-dark(#9a6a0c,#e6a832)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
@@ -51,7 +51,7 @@ section>.wrap>p{max-width:72ch;color:var(--dim);margin:0 0 18px}
 .card .asp{margin-top:6px;color:#e6c98a}
 .card .asp span{display:block;color:#a4b8c5;font-size:13px}
 .card .v{color:#a4b8c5;font-size:13px;margin-top:6px}
-.r-common{color:#d8d4cc}.r-uncommon{color:#6fb56e}.r-rare{color:#5d9cec}.r-exquisite{color:#b37feb}.r-mythic{color:#e6a832}
+.r-worn{color:#a69684}.r-common{color:#d8d4cc}.r-uncommon{color:#6fb56e}.r-rare{color:#5d9cec}.r-exquisite{color:#b37feb}.r-mythic{color:#e6a832}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 /* sources */
 .source{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;padding:22px 0;border-top:1px solid var(--line)}
@@ -125,8 +125,8 @@ footer{padding:28px 0 40px;color:var(--dim);font-size:14px}
 <footer><div class="wrap" id="foot"></div></footer>
 <script>
 {
-const RAR=['common','uncommon','rare','exquisite','mythic'];
-const RC={common:'var(--common)',uncommon:'var(--uncommon)',rare:'var(--rare)',exquisite:'var(--exquisite)',mythic:'var(--mythic)'};
+const RAR=['worn','common','uncommon','rare','exquisite','mythic'];
+const RC={worn:'var(--worn)',common:'var(--common)',uncommon:'var(--uncommon)',rare:'var(--rare)',exquisite:'var(--exquisite)',mythic:'var(--mythic)'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cap=s=>{s=String(s??'').replace(/_/g,' ');return s.charAt(0).toUpperCase()+s.slice(1)};
 const n=(x,d=2)=>{const v=Number(x);return Number.isInteger(v)?String(v):String(Number(v.toFixed(d)))};

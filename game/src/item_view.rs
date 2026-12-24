@@ -18,6 +18,7 @@ use solvane_rules::Rules;
 /// Chapter 06 nameplate colours (sRGB) by rarity.
 pub fn rarity_rgb(r: Rarity) -> [u8; 3] {
     match r {
+        Rarity::Worn => [0xA6, 0x96, 0x84],
         Rarity::Common => [0xD8, 0xD4, 0xCC],
         Rarity::Uncommon => [0x6F, 0xB5, 0x6E],
         Rarity::Rare => [0x5D, 0x9C, 0xEC],
@@ -28,6 +29,7 @@ pub fn rarity_rgb(r: Rarity) -> [u8; 3] {
 
 pub fn rarity_name(r: Rarity) -> &'static str {
     match r {
+        Rarity::Worn => "Worn",
         Rarity::Common => "Common",
         Rarity::Uncommon => "Uncommon",
         Rarity::Rare => "Rare",

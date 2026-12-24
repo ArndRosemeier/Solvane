@@ -50,7 +50,10 @@ fn way(t: f32) -> (f32, f32) {
 }
 
 /// The story, or (`deaths`) how they die.
+///
+/// `BESTIARY_ARMS=<level>`: each with the weapon a mob of that level carries.
 pub fn film(models: CreatureModels, ids: &[String], deaths: bool) -> EngineResult<()> {
+    let mut armoury = super::arms::Armoury::open()?;
     let mut actors: Vec<(String, f32)> = vec![];
     let widest = |m: &str| models.models[m].height_m;
     let mut x = 0.0;
@@ -75,13 +78,16 @@ pub fn film(models: CreatureModels, ids: &[String], deaths: bool) -> EngineResul
         }
     };
     let paces = [pace(0.0), pace(1.0), pace(2.0)];
+    let ids = ids.to_vec();
     Engine::run_with_settings("bestiary", Settings::default().vsync(false), move |world, frame| {
         if frame.first {
             ground(world, 80.0)?;
-            for (model, lane) in &actors {
+            for (i, (model, lane)) in actors.iter().enumerate() {
                 let m = &models.models[model];
-                let e = world.spawn_animated_shared(m.model.clone(), Place::new(lane - width * 0.5, 0.0, 0.0).with_scale(m.scale))?;
-                world.set_anim_graph(e, models.graph(model))?;
+                let (body, graph, weapon) = armoury.body(&models, &ids[i], model, i)?;
+                let e = world.spawn_animated_shared(body, Place::new(lane - width * 0.5, 0.0, 0.0).with_scale(m.scale))?;
+                world.set_anim_graph(e, graph)?;
+                armoury.hang(world, e, weapon)?;
                 cast.push(Actor { entity: e, model: model.clone(), lane: lane - width * 0.5 });
             }
         }

@@ -22,6 +22,15 @@
     "seeker_strength": 0.15
   },
   "held": {
+    "worn": {
+      "1": { "stain": "#6E3B1E", "share": 0.62 },
+      "2": { "stain": "#5F3A25", "share": 0.45 },
+      "3": { "stain": "#3C2B26", "share": 0.45 },
+      "4": { "stain": "#3F5A4A", "share": 0.42 },
+      "5": { "stain": "#4A4238", "share": 0.38 },
+      "6": { "stain": "#37302C", "share": 0.4 }
+    },
+    "worn_note": "What years without care leave on a worn weapon (items.json rarity `worn`), by tier: rust on iron and steel, tarnish on bronze, grime on the rest. The names are the tiers' worn_metal and worn_wood.",
     "dir": "assets/items",
     "file": "{model}_t{tier}.glb",
     "tiers_built": [

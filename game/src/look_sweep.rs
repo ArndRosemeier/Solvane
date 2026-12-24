@@ -15,7 +15,8 @@
 //!   Gate's list (`towns`, `houses`, `dungeons`, `delves`, `pockets`,
 //!   `land`, `travel`, `camps`), one destination's id, `rooms` (every
 //!   chamber of every dungeon), `rooms:<dungeon>`, `wild` (a few spots of
-//!   open land in every region), `wild:<region>`, or `at:<x>/<y>/<z>`.
+//!   open land in every region), `wild:<region>`, `at:<x>/<y>/<z>`, or
+//!   `at:<x>/<z>` on the open ground there.
 //! - `SOLVANE_LOOK_PART=2/5`: only the second fifth of them.
 //! - `SOLVANE_LOOK_OUT`: the folder of `found.jsonl` (a line a place) and
 //!   the pictures (default `look-sweep`).
@@ -61,6 +62,9 @@ const SHADED_FRAMES: u32 = SHOT_FRAMES + 10;
 const WAITING_SCALE: f32 = 0.5;
 /// Give a place up after this many frames.
 const GIVE_UP_FRAMES: u32 = 900;
+/// Frames after which a place that is all there, but where the player does not
+/// stand (nothing under its feet, so it fell), is looked at from where it is.
+const FELL_FRAMES: u32 = 60;
 /// Most triangles a scan takes in.
 const MAX_TRIANGLES: usize = 16_000_000;
 /// Spots of open land looked at in every region, how far they keep from each
@@ -167,6 +171,8 @@ pub struct LookSweep {
     lamp: Option<LampId>,
     /// Each picture once more with this debug shading.
     shading: u32,
+    /// Frames the player has been away from a place that is all there.
+    away: u32,
 }
 
 /// What the frame knows of the place that a sweep needs to go on.
@@ -229,6 +235,7 @@ impl LookSweep {
             shown: vec![],
             lamp: None,
             shading: number("SOLVANE_LOOK_SHADING", 0)?,
+            away: 0,
         }))
     }
 
@@ -240,8 +247,10 @@ impl LookSweep {
             let before = stops.len();
             if let Some(at) = want.strip_prefix("at:") {
                 let p: Vec<f32> = at.split('/').filter_map(|v| v.parse().ok()).collect();
-                let [x, y, z] = p[..] else {
-                    return Err(format!("SOLVANE_LOOK {want:?}: use at:<x>/<y>/<z>"));
+                let (x, y, z) = match p[..] {
+                    [x, y, z] => (x, y, z),
+                    [x, z] => (x, continent.drawn_height(x, z), z),
+                    _ => return Err(format!("SOLVANE_LOOK {want:?}: use at:<x>/<y>/<z>, or at:<x>/<z> on the ground")),
                 };
                 stops.push(Stop {
                     id: want.clone(),
@@ -369,16 +378,19 @@ impl LookSweep {
                     .stream()
                     .is_none_or(|s| s.stats().jobs + s.stats().waiting == 0)
                     && !world.land_pending();
-                let settled = if here.missing.is_none() && near && still {
-                    settled + 1
-                } else {
-                    0
-                };
+                let loaded = here.missing.is_none() && still;
+                self.away = if loaded && !near { self.away + 1 } else { 0 };
+                let settled = if loaded && near { settled + 1 } else { 0 };
+                let fell = self.away >= FELL_FRAMES;
+                if fell {
+                    self.away = 0;
+                    println!("look sweep: nobody can stand at {}, the player is at {:?}", stop.id, here.feet);
+                }
                 self.step = Step::Settle(waited + 1, settled);
                 if waited % 50 == 49 {
                     println!("look sweep: {} is coming in ({waited} frames, waits for: {:?}, land still: {still}, there: {near})", stop.id, here.missing);
                 }
-                if settled >= SETTLE_FRAMES || waited >= GIVE_UP_FRAMES {
+                if settled >= SETTLE_FRAMES || fell || waited >= GIVE_UP_FRAMES {
                     self.scan(world, here, stop, settled >= SETTLE_FRAMES)?;
                     world.set_render_scale(1.0);
                     self.step = Step::Shoot(0, 0);

@@ -320,6 +320,156 @@
       "carry": "none"
     }
   },
+  "arms": {
+    "note": "The weapon a mob is seen to carry always lies in its loot (Arnd, 2026-12-24). Most are worn (items.json rarity `worn`, named by each tier's worn_metal and worn_wood); with `share` of its rank's item chance it is a proper find instead, and its other finds are that much rarer. `creatures` names a kin, or the one weapon of a humanoid (the same as in looks/humanoids.json). A creature's model takes only weapons its own moves are made for.",
+    "share": 0.35,
+    "kins": {
+      "bones": {
+        "armed": 0.7,
+        "bases": {
+          "sword_1h": 5,
+          "longsword_1h": 3,
+          "axe_1h": 3,
+          "mace_1h": 2,
+          "scimitar": 1,
+          "hammer_1h": 1
+        }
+      },
+      "giants": {
+        "armed": 1.0,
+        "bases": {
+          "greataxe": 5,
+          "maul": 2
+        }
+      },
+      "scavengers": {
+        "armed": 0.75,
+        "bases": {
+          "dagger": 4,
+          "scimitar": 3,
+          "axe_1h": 3,
+          "club": 3,
+          "sword_1h": 2
+        }
+      },
+      "gnoll_spears": {
+        "armed": 0.85,
+        "bases": {
+          "spear": 5,
+          "polearm": 2,
+          "scythe": 1,
+          "quarterstaff": 1
+        }
+      },
+      "gnoll_pups": {
+        "armed": 0.6,
+        "bases": {
+          "club": 5,
+          "dagger": 2,
+          "axe_1h": 2
+        }
+      },
+      "gnoll_guards": {
+        "armed": 1.0,
+        "bases": {
+          "longsword_1h": 3,
+          "scimitar": 3,
+          "axe_1h": 2,
+          "mace_1h": 2
+        }
+      },
+      "gnoll_seers": {
+        "armed": 1.0,
+        "bases": {
+          "staff": 3,
+          "quarterstaff": 1
+        }
+      }
+    },
+    "creatures": {
+      "arch_weaver_vexis": "staff",
+      "ash_well_oathbreaker": "axe_1h",
+      "bilge_baron_skrixx": "scimitar",
+      "blood_fang_bonecaller": "quarterstaff",
+      "blood_fang_bowman": "recurve",
+      "blood_fang_raider": "greataxe",
+      "blood_fang_warlord": "maul",
+      "blood_fang_whelp": "axe_1h",
+      "blood_tusk_marauder": "axe_1h",
+      "bog_stained_skeleton": "bones",
+      "brass_picker": "scavengers",
+      "burial_guard": "bones",
+      "captain_rook_thornwall": "longsword_1h",
+      "cinderwick_town_guard": "club",
+      "cistern_warden": "gnoll_guards",
+      "cliff_bandit_bowman": "recurve",
+      "cliff_bandit_chief": "scimitar",
+      "cliff_bandit_cutthroat": "sword_1h",
+      "cliff_bandit_footpad": "dagger",
+      "crypt_skeleton": "bones",
+      "dawnwarden_inquisitor": "mace_1h",
+      "dawnwarden_sun_priest": "quarterstaff",
+      "dawnwarden_witch_hunter": "recurve",
+      "drain_skeleton": "bones",
+      "drath_assassin": "dagger",
+      "drath_shadow_binder": "staff",
+      "feather_bowman": "recurve",
+      "feather_thief": "axe_1h",
+      "frost_giant": "giants",
+      "glade_poacher": "dagger",
+      "goblin_scavenger": "scavengers",
+      "goblin_scrap_crew": "scavengers",
+      "halfrope": "axe_1h",
+      "iron_tusk_bowman": "longbow",
+      "iron_tusk_gate_guard": "axe_1h",
+      "iron_tusk_outrider": "axe_1h",
+      "iron_tusk_war_shaman": "staff",
+      "iron_tusk_warchief": "greataxe",
+      "ivory_skeleton": "bones",
+      "oakhaven_militiaman": "mace_1h",
+      "oakhaven_town_guard": "mace_1h",
+      "overseer_gruul": "greataxe",
+      "pineward_ranger": "longbow",
+      "quarry_driver": "axe_1h",
+      "quarry_hexer": "quarterstaff",
+      "quarry_slinger": "recurve",
+      "quartermaster_mags": "spear",
+      "red_briar_bowman": "recurve",
+      "red_briar_captain": "longsword_1h",
+      "red_briar_cutpurse": "dagger",
+      "red_briar_hedge_witch": "staff",
+      "red_briar_highwayman": "rapier",
+      "red_sail_cutthroat": "sword_1h",
+      "redjaw_bone_cackler": "gnoll_seers",
+      "redjaw_duskfang": "gnoll_spears",
+      "redjaw_guard": "gnoll_guards",
+      "redjaw_pup": "gnoll_pups",
+      "redjaw_scout": "gnoll_spears",
+      "redjaw_scryer": "gnoll_seers",
+      "restless_bones": "bones",
+      "roadside_skeleton": "bones",
+      "sexton_grieve": "scythe",
+      "shire_warden": "club",
+      "shire_warden_bowman": "recurve",
+      "shire_watch_warden": "club",
+      "solkara_sun_guard": "club",
+      "sun_bleached_skeleton": "bones",
+      "terrace_robber": "dagger",
+      "undercroft_lookout": "recurve",
+      "undercroft_smuggler": "sword_1h",
+      "urgha_seventh_cup": "greataxe",
+      "urzag_twice_sworn": "greataxe",
+      "uw_claim_jumper": "scavengers",
+      "uw_last_fare": "bones",
+      "uw_toll_runner": "bones",
+      "valenport_town_guard": "spear",
+      "valenport_yeoman": "spear",
+      "vane_man_at_arms": "bones",
+      "veyn_candle_snuffer": "bones",
+      "yeoman_bowman": "longbow",
+      "yeomanry_watchman": "spear"
+    }
+  },
   "trophy_value": 2.0,
   "trophy_note": "Coin carriers always pay at least one copper on the ordinary share. The rank's purse_share spreads the former chance-weighted payout across every kill to keep wages stable. Trophies retain their full value of coin(level) × rank coin × trophy_value. Families without purses usually leave a trophy, so hunters earn more from hides and parts without increasing gear drops.",
   "bags": {
