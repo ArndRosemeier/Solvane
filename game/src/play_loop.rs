@@ -2253,7 +2253,7 @@ impl PlayLoop {
     ) -> EngineResult<TownsfolkOut> {
         let PlayLoop { ref mut overland, clock_s, companion, ref mut continent,
             faction_demo, ref mut folk, forest_start, ref mut host,
-            played_s, ref mut roster, rules, ref mut session, ref mut talk_click, ref mut talk_near, ref mut towns,
+            played_s, ref mut roster, rules, ref mut session, ref mut sounds, ref mut talk_click, ref mut talk_near, ref mut towns,
             watch_demo, mut watch_stood, who, .. } = *self;
         let Tick { now, ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
@@ -2377,7 +2377,11 @@ impl PlayLoop {
             host.mechanism_open(solvane_game::towns::TIDE_DIAL),
             daylight,
             host.player(who),
+            solvane_game::towns::Moment { gong: host.gong_rings(), ..solvane_game::towns::Moment::of(&rules.world, clock_s) },
         )?;
+        for (name, at) in towns.take_struck() {
+            sounds.landmark(world, name, at)?;
+        }
         parts.mark(world, "town residents");
         if let Some(call) = towns.tick_quays(world, day * 24. + hour, self.weather_sys.file(), host.player(who))? {
             self.combat_hud.say(call, view::Tone::Quiet.style());

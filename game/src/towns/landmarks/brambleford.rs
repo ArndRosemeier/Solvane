@@ -4,6 +4,7 @@
 //! (+Z). Everything in the mill is measured from the surface at its axle.
 
 mod bank;
+pub(super) mod carousel;
 mod garden;
 
 use super::{beam, Art};
@@ -51,7 +52,7 @@ pub(crate) fn towpath(x: f32, z: f32) -> f32 {
 /// Reserve the building, wheel race and a narrow walk around the walls.
 /// Willows can still frame the view on either side.
 pub(crate) fn clears(x: f32, z: f32) -> bool {
-    if towpath(x, z) > 0. {
+    if towpath(x, z) > 0. || carousel::clears(Vec2::new(x, z)) {
         return true;
     }
     let d = Vec2::new(x, z) - AXLE;
@@ -99,6 +100,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         layer(finish).apply_triplanar(&mut mesh)?;
         art.add(mesh, base);
     }
+    carousel::build(plan, land, art)?;
     light_panes(&mut shop.glass);
     shop.trim.append_translated(&shop.glass, Vec3::ZERO)?;
     art.add(shop.trim, base);

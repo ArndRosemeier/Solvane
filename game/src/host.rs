@@ -36,6 +36,8 @@ mod cheat;
 #[path = "host_mechanisms.rs"]
 mod mechanisms;
 pub use mechanisms::{BuiltCover, Mechanism};
+#[cfg(test)]
+pub(crate) use mechanisms::GONG_RINGS_S;
 #[path = "host_climb.rs"]
 mod climb;
 #[path = "host_factions.rs"]
