@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.838 (2026-12-23)
+
+The reef tunnels are broken rock inside, and the burnt coast has a black beach.
+
+- The tunnels under the reefs have walls of jointed blocks in courses and slabs hanging from the roof. They were smooth pipes.
+- The beaches of the Ashen Marches are black volcanic cinders. They were the floor of the ash woods, with twigs and mushrooms lying down into the waves.
+
 ## 0.837 (2026-12-24)
 
 Things that grow and lie outdoors stand on the ground.

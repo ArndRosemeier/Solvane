@@ -5889,7 +5889,7 @@ mod tests {
         let p = area.biome.ground.paint.as_ref().unwrap();
         let pal = Palette::from_paint(p, &recipes).unwrap();
 
-        // A red-earth building pad must never inherit the Bloodsteppe's
+        // An earth building pad must never inherit the Bloodsteppe's
         // broken stone. Its wild floor must keep that same rule.
         let rules = compile_gpu_scatter(&pal, &recipes, &area).unwrap();
         let mut pads = 0;
@@ -5902,7 +5902,7 @@ mod tests {
                     && r.layer_mask & (1 << slots[recipes::FLOOR]) != 0));
             }
             let pad = slots[recipes::TOWN_EARTH];
-            if pal.sets[pad].set == "red_earth" {
+            if matches!(pal.sets[pad].set.as_str(), "red_earth" | "earth_lane") {
                 assert!(
                     rules.iter().all(|r| r.layer_mask & (1 << pad) == 0),
                     "{}",
@@ -5912,6 +5912,19 @@ mod tests {
             }
         }
         assert!(pads >= 6);
+
+        // Nothing of a wood lies on a beach: the burnt coast was painted with
+        // the ash woods' floor, twigs and mushrooms down into the waves.
+        use ScatterKind::{Fern, Leaf, Mushroom, Tussock, Twig};
+        for (region, slots) in map.regions.iter().zip(&pal.roles) {
+            let Some(beach) = slots.map(|s| s[recipes::BEACH]) else {
+                continue;
+            };
+            let litter = rules.iter().find(|r| {
+                matches!(r.kind, Twig | Leaf | Mushroom | Fern | Tussock) && r.matches_layer(beach)
+            });
+            assert!(litter.is_none(), "{}: {:?} on its beach", region.biome, litter.map(|r| r.kind));
+        }
 
         // The fen's sedge keeps to the fen: Oakhaven's green is painted with
         // the same moss, and stood full of it.
