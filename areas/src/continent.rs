@@ -1065,7 +1065,6 @@ impl Continent {
             pads: vec![],
         };
         c.finish_landforms(&own);
-        c.raise_volcanoes();
         c.bake_lakes();
         c.bake_rivers();
         c.pads = c.bake_pads();
@@ -2722,7 +2721,8 @@ impl Continent {
 
     /// The landforms' last steps, before the water and roads, which read
     /// the land: the mesas cut back into slopes round town gates, then the
-    /// mini mesas on the gentle land the mesas, relief and ridges leave.
+    /// mini mesas on the gentle land the mesas, relief and ridges leave, and
+    /// the volcanoes over it all.
     fn finish_landforms(&mut self, own: &[(usize, Vec<f32>)]) {
         let eased: Vec<Vec<EaseRaster>> = self
             .mesas
@@ -2753,6 +2753,7 @@ impl Continent {
         country::bake(self);
         let minis = self.mini_fields(own);
         self.mesas.extend(minis);
+        self.raise_volcanoes();
     }
 
     /// Bake where each region's mini mesas may rise: as its mesas' field,

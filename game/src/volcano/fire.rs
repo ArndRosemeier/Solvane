@@ -78,7 +78,7 @@ fn bombs(v: &Volcano, k: i64) -> Vec<Bomb> {
                 v: Vec3::new(x * out, up, z * out),
                 late: rng.range([0.0, SLOT_S as f32 * if hard > 0.5 { 1.0 } else { 0.25 }]),
                 flies: 30.0,
-                wide: 0.6 + 2.0 * rng.f32().powi(2),
+                wide: 0.35 + 1.5 * rng.f32().powi(2),
             };
             // Down to where it meets the cone.
             let mut t = up / FALL;
@@ -163,10 +163,10 @@ impl Fire {
                 };
                 let line = FxLine::open(
                     vec![head, tail],
-                    rgb(255, 158, 58).lerp(rgb(255, 52, 10), 1.0 - cool * cool),
+                    rgb(255, 122, 34).lerp(rgb(255, 44, 8), 1.0 - cool * cool),
                 )
                 .width(b.wide * if lies { 0.8 } else { 1.0 })
-                .glow(0.6 + 6.0 * cool * cool)
+                .glow(0.5 + 2.6 * cool * cool)
                 .opacity(cool.sqrt());
                 match self.lines.get(used) {
                     Some(&id) => {
@@ -194,12 +194,12 @@ impl Fire {
         let high = (9.0 + 86.0 * hard) * leap;
         let foot = vent(v);
         // Hot gas round the root of the jet.
-        let fire = FxVolume::fire(foot + Vec3::Y * high * 0.5, 3.4 + 8.0 * hard)
+        let fire = FxVolume::fire(foot + Vec3::Y * high * 0.5, 3.4 + 13.0 * hard)
             .capsule(Vec3::NEG_Y, high * 0.95)
             .taper(0.45)
             .heat(9.0)
             .flow(Vec3::Y * (9.0 + 22.0 * hard))
-            .erosion(0.8)
+            .erosion(0.6)
             .seed(7);
         self.jet(world, foot, hard)?;
         let [x, z] = v.spec.at;

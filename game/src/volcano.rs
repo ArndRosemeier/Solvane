@@ -27,7 +27,7 @@ const SOUND_MPS: f32 = 343.0;
 const LAMP_EVERY: usize = 5;
 const LAMPS: usize = 14;
 /// One of these lights the flank round it.
-const WIDE_EVERY: usize = 18;
+const WIDE_EVERY: usize = 9;
 const LAVA_SOUND_EVERY: usize = 11;
 const LAMPS_M: f32 = 190.0;
 /// How brightly the cracks shine, and how wide a plate of crust is.
@@ -239,9 +239,10 @@ impl Shown {
             let fade = 1.0 - solvane_base::ease::smoothstep(LAMPS_M * 0.7, LAMPS_M, d);
             Lamp::point(at, red, 16.0 * size * fade, 38.0).flicker(0.08)
         });
-        // A few high ones redden the whole flank, from however far one looks.
+        // Strong ones redden the whole flank, from however far one looks. They hang
+        // low: higher up each shows as a ball of light in the haze.
         let wide =
-            lamps(WIDE_EVERY, 14.0).map(|(at, size)| Lamp::point(at, red, 70.0 * size, 120.0));
+            lamps(WIDE_EVERY, 5.0).map(|(at, size)| Lamp::point(at, red, 30.0 * size, 90.0));
         let lit: Vec<Lamp> = close.chain(wide).collect();
         for (k, &lamp) in lit.iter().enumerate() {
             match self.lamps.get(k) {
