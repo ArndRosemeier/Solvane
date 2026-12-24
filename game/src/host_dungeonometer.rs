@@ -219,20 +219,21 @@ mod tests {
     fn setting_the_needles_stirs_the_last_picture_for_everyone_and_only_with_the_quest() {
         use crate::host::Mechanism;
         use solvane_rules::quests::fixtures::DARK_COMPASS;
-        const BY_IT: Pos = [4., 0., 4.];
+        const BY_IT: [f32; 3] = [4., 0., 4.];
         let rules = solvane_rules::test_rules();
         let quests = solvane_base::repo::data().join("world/veridia/quests.json");
         let book = solvane_rules::quests::QuestBook::load(quests, rules).unwrap();
         let mut h = Host::new(rules, OpenGround, "Downs", vec![]);
-        h.set_quests(std::sync::Arc::new(book));
+        let book = std::sync::Arc::new(book);
+        h.set_quests(book.clone());
         h.install_mechanism(Mechanism::key_source(DARK_COMPASS, BY_IT, "Set the needles", "Set")).unwrap();
         let me = h.join("Ava", BY_IT, 0.);
         h.quest_places_reached();
         assert_eq!(h.picture_stirs(), None, "a look at the compass is not enough");
         let quest = "a_needle_for_the_dark";
-        let log = &mut h.player_mut_for_test(me).kit.quests;
-        log.active.insert(quest.into(), Default::default());
-        log.active.get_mut(quest).unwrap().step = 1;
+        let step = &book.quest(quest).unwrap().steps[0];
+        let needles = solvane_rules::inventory::Thing::Goods(step.quest_thing().unwrap());
+        h.demo_quest(me, quest, vec![(needles, step.count)]);
         h.apply_intent(me, Intent::Interact(DARK_COMPASS.into()));
         h.quest_places_reached();
         assert_eq!(h.picture_stirs(), Some(0.));

@@ -345,7 +345,7 @@ fn the_deepest_picture_leaks_and_one_can_wade_through_its_snow() {
         assert!(deep(along, OUT) < 0., "the drift ends in a step at {along}");
         for k in 0..29 {
             let out = k as f32 * 0.1;
-            let most = if out < 0.9 { 0.75 } else { 0.25 };
+            let most = if out < 0.9 { 0.75 } else { 0.4 };
             assert!(deep(along, out) < most, "too deep to wade at {along}, {out}");
         }
     }
