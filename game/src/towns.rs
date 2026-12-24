@@ -224,6 +224,32 @@ pub const PREPARE_M: f32 = 2.0 * NEAR_M;
 const FORGET_M: f32 = PREPARE_M + 300.0;
 mod collection;
 pub(crate) use collection::distance as view_distance;
+
+/// The chest the fitters left behind their winch, under the road of the
+/// Concord Span. Its contents follow the land's seed like every other cache.
+pub(crate) fn concord_cache(
+    land: &Continent,
+    rules: &solvane_rules::Rules,
+) -> Result<Option<crate::dungeon::delves::treasure::Cache>, String> {
+    const LEVEL: u32 = 6;
+    let Some(at) = landmarks::Concord::find(land).map(landmarks::Concord::strongbox) else {
+        return Ok(None);
+    };
+    let region = &land.map.regions[land.region_index(at.x, at.z)];
+    let source = solvane_rules::LootSource::Treasure {
+        level: LEVEL,
+        region: land.map.region_continent(region),
+    };
+    let seed = solvane_areas::noise::hash3(land.map.seed ^ 0x434f4e43, at.x as i64, at.z as i64);
+    let item = rules.loot(&source, seed).and_then(|d| d.one()).map_err(|e| format!("concord chest: {e}"))?;
+    Ok(Some(crate::dungeon::delves::treasure::Cache {
+        id: "concord_strongbox".into(),
+        at: at.to_array(),
+        yaw_deg: 270.,
+        reward: solvane_rules::inventory::Thing::Gear(Box::new(item)),
+    }))
+}
+
 /// The Concord Span by itself, for its calibration scene: everything of it
 /// put into `world` at once. Returns its northern foot.
 pub fn spawn_concord(world: &mut World, land: &Continent) -> EngineResult<Vec3> {
@@ -619,6 +645,10 @@ impl MapTowns {
             }
             if let Some(storey) = self.estate.as_ref().and_then(|e| e.floor([x, y, z])) {
                 return Ok(storey);
+            }
+            // The road of the Concord Span, or the gallery that hangs under it.
+            if let Some(deck) = self.concord.and_then(|span| span.floor([x, y, z])).filter(|h| (*h - y).abs() < 3.) {
+                return Ok(deck);
             }
             return crate::dungeon::camp_floor(&self.land, x, z, y);
         }

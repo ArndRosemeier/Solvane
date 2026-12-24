@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.849 (2026-12-24)
+
+The big bridge at Cinderwick is broken in the middle and mended in goblin iron.
+
+- Three arches of the Concord Span are gone. Their piers stand as stumps in the surf, and an iron bow of 160 m
+  carries a plank road over the gap, with a toll board, hanging sheds, a winch and fitters' names on the rail.
+- A gate in the eastern parapet leads down to the fitters' gallery under the road: canyon drakes and their nest
+  with Rattlegut, thieves at the old winch, and a chest behind it. Farther south a ship's mast lies across the
+  parapet, with harpies.
+- On Concord Rise is the fitters' yard: spare ribs, a derrick and the small arch the gangs built first.
+- Mili Tongs at the smithy has a new job, Forty Rivets, from level 4.
+
 ## 0.848 (2026-12-24)
 
 - Water really falls into the last pool of the Mill-Race and from the spout of the Ash-Well Cisterns: it breaks up on

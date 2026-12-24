@@ -856,9 +856,11 @@ Start at the market grate, or ask at the inn about the hatch in its floor. The u
 ### The Concord Span {#concord_span places=concord_abutment}
 *A Concord bridge over the caldera channel at Cinderwick · broken in Year 0 AS · mended by goblins*
 
-The Concord built the Span around 1,500 BS, during one of the brief centuries when it was pretending to like Cinderwick. It is a bridge of grey stone on nine piers that crosses the sea channel between the caldera and the Outer Isle, high enough for a galleon to pass under at full sail. The Concord built it so that its customs-house on the Outer Isle could watch every ship that came into the caldera, and so that its tax collectors would not have to take a boat.
+The Concord built the Span around 1,500 BS, during one of the brief centuries when it was pretending to like Cinderwick. It is a bridge of pale stone, seventeen arches long, that crosses the sea channel between the Outer Isle and the landing of Solkara, high enough for a galleon to pass under at full sail. The Concord built it so that its customs-house could watch every ship that came into the caldera, and so that its tax collectors would not have to take a boat.
 
 The surge of Year 0 broke three of the piers and dropped the middle of the Span into the channel. For three hundred years the two halves stood apart. In 402 AS the Cartels, in a rare moment of agreement, mended the gap with goblin iron trusswork, and the Span has been half Concord stone and half goblin iron ever since. It is free to cross on foot. Carts pay, which the Cartels regard as a generous compromise.
+
+The gangs hung a gallery under the eastern side of their ironwork, so that a fitter could reach every rivet. Nobody has paid a fitter in years. Canyon drakes nest down there now, thieves strip the old winch for its brass, and the stumps of the three lost piers still stand in the surf below. Farther south a ship's foremast lies across the parapet where a winter gale left it. The harpies on the lamp tower consider it theirs.
 
 Below the Span, on the western stair, is a sea window with a bronze tide dial, a Concord instrument that reads the tides of Vespera and the old pull of Orelis together. The harbour pilots of Cinderwick have used it for centuries to time the channel. It is also, by Cinderwick law, a place of witness: a pilot accused of misjudging the channel may call the dial to testify, and more than one licence has been saved, or lost, by what was seen from that window.
 

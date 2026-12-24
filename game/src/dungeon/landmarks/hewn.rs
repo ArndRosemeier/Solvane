@@ -10,7 +10,7 @@ use std::path::Path;
 const GRAZE_M: f32 = 1e-4;
 
 /// The axes of a thing turned by `yaw_deg` about the upright.
-pub(super) fn axes(yaw_deg: f32) -> [Vec3; 3] {
+pub(crate) fn axes(yaw_deg: f32) -> [Vec3; 3] {
     let m = Place::new(0., 0., 0.).with_yaw_deg(yaw_deg).to_matrix();
     [X, Y, Z].map(|a| m.transform_vector3(a))
 }
@@ -103,7 +103,7 @@ pub(crate) struct Dress {
     pub worn: f32,
 }
 
-pub(super) const SAWN: Dress = Dress { chip_m: 0.05, worn: 0.5 };
+pub(crate) const SAWN: Dress = Dress { chip_m: 0.05, worn: 0.5 };
 pub(crate) const SPLIT: Dress = Dress { chip_m: 0.16, worn: 0.85 };
 
 /// One block, half sizes `h` along `axes`, centred on `c`.
