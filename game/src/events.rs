@@ -6,6 +6,8 @@ pub mod check;
 pub mod chest;
 mod crater;
 mod falling;
+#[cfg(test)]
+mod faults;
 mod herd;
 mod moonflower;
 mod ship;

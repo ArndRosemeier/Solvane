@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.878 (2026-12-24)
+## 0.880 (2026-12-24)
 
 **Lava flows through the Sunken Forge of Bel-Khaz** (Arnd: "When we have working and good looking flowing lava, I wonder
 where else we could use that").
@@ -13,6 +13,30 @@ where else we could use that").
 - It lights its halls, throws embers, is heard from close by, and burns whoever steps in, as on the Soot Mother.
 - Two new places on the Gate's list: Thorek's anvil and the canals of Furnace Four.
 - Any dungeon can have lava now: a few lines in its file.
+
+## 0.879 (2026-12-24)
+
+- **A scan for flickering surfaces** over everything built: 23 towns, 30 dungeons, the keep, the abbey, the estate, camps
+  and war fronts, wonders, embassies, the volcano and the world events. Fixed where two surfaces lay in one plane:
+  - Dungeons: the stone collars of the pillars in the wine cellar under Thornwall, the Frost-Thane's throne, the jaws of
+    the Shattered Fang, the sea chests of the Silver Sovereign, the plank ways of Vane's Crossing and Mirelle's dig,
+    openings and lintels in the cisterns, the saw cuts of the quarry and a root in the Root-Maw.
+  - Towns: the eye on the great seal of Grom-Vash (it was half covered), roofs and an arch of Brambleford, street fronts of
+    Valenport, gables, posts and awnings in most towns, small things in Cinderwick and Solkara, the piers of the Concord.
+- The cave reefs of the bared shores no longer have rocks that hang in the air.
+- The finder now also sees two surfaces of one colour but different stuff, and new slow tests watch the volcano and
+  everything a world event puts up.
+
+## 0.878 (2026-12-24)
+
+- **The Coast War** (levels 36 to 50): the Vanguard of Solkara and the Shattered Fang, drakeborn on both sides, fight over
+  the cliffs of the Sundered Coast, at the Broken Terraces, along the Fallen Colonnade before the Sheared Spire and on
+  the Shedding Ground. The Vanguard camps under red and gold awnings behind old vineyard walls, the Fang round a stone
+  serpent among leaning fangs of basalt, and its fires burn green.
+- Six captains give work for every day, set you on the enemy's champion and send you on when you have outgrown their
+  field. The Vanguard takes almost anyone, the Fang whoever is not Solkara's friend.
+- New soldiers: shield-bearers, lancers, sun-callers and captains of the Vanguard, coil-singers and matriarchs of the Fang.
+- 39 smaller war places lie on the cliffs round the three fields.
 
 ## 0.877 (2026-12-24)
 

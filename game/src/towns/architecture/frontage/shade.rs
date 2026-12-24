@@ -26,7 +26,7 @@ impl Front {
         };
         let w = ((r - l) * 0.39).min(1.03);
         let x = (r + l) * 0.5;
-        let h = self.h - 0.42;
+        let h = self.h - 0.4;
         let gold = rgb(228, 157, 65);
         let cloth = if seed & 2 == 0 {
             rgb(167, 27, 17)

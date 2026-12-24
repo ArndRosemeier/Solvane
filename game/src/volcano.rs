@@ -315,4 +315,40 @@ mod tests {
     fn the_lavas_skin_is_a_valid_material() {
         skins()[0].check().unwrap();
     }
+
+    /// The lava keeps clear of the ground it runs over (it meets it at its
+    /// banks alone), and the blocks beside it lie on theirs.
+    #[test]
+    #[ignore = "slow: shapes the whole continent"]
+    fn no_lava_and_no_block_of_it_flickers() -> EngineResult<()> {
+        const CLEAR_M: f32 = 0.05;
+        let area = crate::land::game_area()?;
+        let land = crate::land::game_continent(&solvane_base::repo::data(), area, 8.0)?;
+        let mut faults = 0;
+        for v in land.volcanoes() {
+            let id = &v.spec.id;
+            let (mut all, mut near) = (0, 0);
+            for s in sheet::prepare(v)? {
+                for p in &s.mesh.built().positions {
+                    let p = s.at + *p;
+                    let gap = p.y - land.drawn_height(p.x, p.z);
+                    all += 1;
+                    near += usize::from(gap.abs() < CLEAR_M);
+                }
+            }
+            println!("{id}: {near} of {all} points of the lava lie within {CLEAR_M} m of the ground");
+            faults += usize::from(near * 20 > all);
+            let mut world = World::new();
+            for b in blocks::prepare(&land, v)? {
+                world.place_prepared(b.mesh, Place::new(b.at.x, b.at.y, b.at.z))?;
+            }
+            let ground = |p: Vec3| {
+                let lava = land.lava_at(p.x, p.z).unwrap_or(f32::MIN);
+                p.y <= land.drawn_height(p.x, p.z).max(lava)
+            };
+            faults += crate::faults::count(id, &world, &ground);
+        }
+        assert_eq!(faults, 0, "faults printed above");
+        Ok(())
+    }
 }

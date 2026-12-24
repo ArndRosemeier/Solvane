@@ -76,15 +76,16 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
         let size = v(1.49, (back.y - plinth.y - 0.28).max(0.27), 1.67);
         block(&mut s.stone, plinth, size, rgb(170, 149, 117))?;
         s.solid(plinth, size);
-        for (a, b) in [
-            (back, lip),
-            (lip, top),
-            (top, top.lerp(buried, 0.49)),
-            (top.lerp(buried, 0.49), buried),
+        // (The last length goes into the end of the one before.)
+        for (a, b, r) in [
+            (back, lip, 0.56),
+            (lip, top, 0.56),
+            (top, top.lerp(buried, 0.49), 0.56),
+            (top.lerp(buried, 0.49), buried, 0.545),
         ] {
-            bazaar::pipe(&mut s.metal, a, b, 0.56, dye)?;
+            bazaar::pipe(&mut s.metal, a, b, r, dye)?;
             if a.distance(b) > 1.45 {
-                scale(&mut s.metal, a, b, 0.56)?;
+                scale(&mut s.metal, a, b, r)?;
             }
         }
         let pose = super::super::super::span(top, buried, 0.);

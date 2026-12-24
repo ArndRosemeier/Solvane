@@ -297,6 +297,18 @@
         "tailored/belt": ["#4a3524"]
       }
     },
+    "vanguard_of_solkara": {
+      "peoples": { "drakeborn": 1.0 },
+      "women": 0.5,
+      "colours": {
+        "tailored/tunic": ["#8a2a22", "#6e211d"],
+        "tailored/gambeson": ["#7c2620", "#94602a"],
+        "tailored/jerkin": ["#5a3822"],
+        "tailored/mantle": ["#a8301f", "#c98a2c"],
+        "tailored/hose": ["#39302a"],
+        "tailored/robe": ["#c98a2c", "#b8431f"]
+      }
+    },
     "dawnwarden_inquisitors": {
       "peoples": {
         "human": 1.0
@@ -389,6 +401,28 @@
         ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"],
         ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]
       ]
+    },
+    "vanguard_shieldbearer": {
+      "style": "one_hand_shield",
+      "main": "scimitar",
+      "off": "buckler",
+      "wear": [["briefs", "tailored/gambeson", "tailored/hauberk", "tailored/cuirass", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle", "tailored/gl_plate"], ["briefs", "tailored/tunic", "tailored/cuirass", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/gl_leather"]]
+    },
+    "vanguard_lancer": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], ["briefs", "tailored/tunic", "tailored/cuirass", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle"]]
+    },
+    "vanguard_sun_caller": {
+      "style": "staff",
+      "main": "quarterstaff",
+      "wear": [["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"]]
+    },
+    "vanguard_captain": {
+      "style": "two_hand",
+      "main": "greatsword",
+      "variants": 1,
+      "wear": [["briefs", "tailored/gambeson", "tailored/hauberk", "tailored/cuirass", "tailored/sleeves", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle", "tailored/gl_plate"]]
     },
     "dawnwarden_captain": {
       "style": "two_hand",

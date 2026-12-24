@@ -10,6 +10,7 @@ use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use solvane_areas::noise::Rng;
 use solvane_rules::happenings::Shore;
+use std::collections::HashSet;
 use std::f32::consts::TAU;
 
 /// The chamber: half its width, how deep it goes in behind the chest, and
@@ -178,7 +179,7 @@ fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &
         let along = u as f32 * JOINT[0] + s.shift[0] - r.reach[0] - JOINT[0] * 0.5;
         own[2] * along + own[1] * (v as f32 * JOINT[1] + s.shift[1]) + own[0] * s.mid
     };
-    let rock = |k: usize, u: usize, v: i32| {
+    let stood = |k: usize, u: usize, v: i32| {
         let Some(s) = sheets.get(k).filter(|s| u < s.keeps.len()) else {
             return false;
         };
@@ -186,6 +187,21 @@ fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &
         p.y < r.crown(p) * s.keeps[u] - JOINT[1] * 0.3 && !r.open(p)
     };
     let rows = -2..=(r.high / JOINT[1]) as i32 + 3;
+    // What no other block holds up came down long ago.
+    let mut held = HashSet::new();
+    let mut next: Vec<_> = (0..sheets.len()).flat_map(|k| (0..lengths).map(move |u| (k, u, -2))).collect();
+    while let Some((k, u, v)) = next.pop() {
+        if !rows.contains(&v) || !stood(k, u, v) || !held.insert((k, u, v)) {
+            continue;
+        }
+        next.extend([(k, u.wrapping_sub(1), v), (k, u + 1, v), (k, u, v - 1), (k, u, v + 1)]);
+        // Sheets lie shifted: a block bears on those it really lies against.
+        let [z, y] = sheets[k].shift;
+        next.extend([k.wrapping_sub(1), k + 1].into_iter().filter(|k| {
+            sheets.get(*k).is_some_and(|s| (s.shift[0] - z).abs() < JOINT[0] * 0.7 && (s.shift[1] - y).abs() < JOINT[1] * 0.7)
+        }).map(|k| (k, u, v)));
+    }
+    let rock = |k: usize, u: usize, v: i32| held.contains(&(k, u, v));
     for (k, s) in sheets.iter().enumerate() {
         for u in 0..s.keeps.len() {
             for v in rows.clone() {
@@ -193,7 +209,8 @@ fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &
                     continue;
                 }
                 let (top, side) = (!rock(k, u, v + 1), [k.wrapping_sub(1), k + 1].map(|k| !rock(k, u, v)));
-                let ends = !rock(k, u.wrapping_sub(1), v) || !rock(k, u + 1, v) || !rock(k, u, v - 1);
+                // (And the one below the top, which bears it: the sheets' joints open on it.)
+                let ends = !rock(k, u.wrapping_sub(1), v) || !rock(k, u + 1, v) || !rock(k, u, v - 1) || !rock(k, u, v + 2);
                 if !(top || side[0] || side[1] || ends) {
                     continue;
                 }

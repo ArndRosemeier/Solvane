@@ -323,14 +323,16 @@ impl Casting {
     /// Planks laid down the middle of a wet lane, and foot-bridges over it
     /// from one house to the next.
     fn lane_bridges(&mut self, room: &Room, rng: &mut Rng) -> EngineResult<()> {
-        let mut z = -room.size.z * 0.93;
+        // They lie askew over one another: every other one lies higher.
+        let (mut z, mut up) = (-room.size.z * 0.93, 0.);
         while z < room.size.z * 0.93 {
+            up = 0.012 - up;
             let wide = rng.range([0.12, 0.17]);
             z += wide;
             if rng.f32() < 0.9 {
                 let turned = axes(rng.range([-7., 7.]));
                 let c = forms::dimmed(oak(), rng.range([0.5, 1.]));
-                let mid = Vec3::new((z * 0.21).sin() * 1.1 + rng.range([-0.14, 0.14]), 0.045, z);
+                let mid = Vec3::new((z * 0.21).sin() * 1.1 + rng.range([-0.14, 0.14]), 0.045 + up, z);
                 block(&mut self.enamel, mid, turned, Vec3::new(rng.range([0.95, 1.25]), 0.045, wide - 0.018), c, SAWN, rng)?;
             }
             z += wide;
@@ -368,14 +370,15 @@ impl Casting {
                 self.joist(at(x(i + 1).min(half - 0.1), -0.15), at(x(i + 1).min(half - 0.1), 1.), 0.09, oak())?;
             }
         }
-        let mut x = -half;
+        let (mut x, mut up) = (-half, 0.);
         while x < half {
+            up = 0.012 - up;
             let wide = rng.range([0.1, 0.15]);
             x += wide;
             if rng.f32() < 0.88 {
                 let c = forms::dimmed(oak(), rng.range([0.55, 1.05]));
                 let turned = axes(90. + rng.range([-6., 6.]));
-                block(&mut self.enamel, Vec3::new(x, sag(x), z), turned, Vec3::new(rng.range([0.72, 0.9]), 0.032, wide - 0.012), c, SAWN, rng)?;
+                block(&mut self.enamel, Vec3::new(x, sag(x) + up, z), turned, Vec3::new(rng.range([0.72, 0.9]), 0.032, wide - 0.012), c, SAWN, rng)?;
             }
             x += wide;
         }

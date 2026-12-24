@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 /// The middle and half size of a room where things are meant to float.
 type Aloft = (Vec3, Vec3);
-type Pieces = Vec<(String, engine::mesh::BuiltMesh, Mat4)>;
+type Pieces = Vec<(String, PreparedMesh, Place)>;
 
 /// Hands `check` each dungeon's id, its middle, its pieces about that middle,
 /// whether a point there lies in rock or earth, and its weightless rooms.
@@ -41,6 +41,7 @@ fn each_dungeon(
         }
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
         let props = DungeonProps::load(&looks, &models)?;
+        crate::flicker::notes();
         let mut batch = DressingBatch::default();
         batch.prepare(w, &looks, &|x, z| land.height(x, z), &Default::default())?;
         let cave = batch.pending.pop_front().expect("just prepared");
@@ -84,7 +85,7 @@ fn each_dungeon(
         let pieces = (all.into_iter())
             .map(|(name, mesh, mut at)| {
                 at.position -= middle;
-                (name, mesh.built().clone(), at.to_matrix())
+                (name, mesh.clone(), at)
             })
             .collect();
         let (w, earth) = (w.clone(), earth.clone());
@@ -257,7 +258,7 @@ fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
         // (Turning parts are fish too, and mill wheels have their own axles.)
         let free = |name: &str| name.starts_with("afloat ") || name.starts_with("wheel ");
         for (name, mesh, at) in pieces.into_iter().filter(|(name, ..)| !free(name)) {
-            check.add_built(name, wood_of(mesh), at);
+            check.add_built(name, wood_of(mesh.built().clone()), at.to_matrix());
         }
         let found = check.run();
         let magic = |p: Vec3| {
@@ -289,9 +290,11 @@ fn what_stands_in_a_dungeon_stands_on_all_of_its_foot() -> EngineResult<()> {
         let mut things: BTreeMap<(String, [u32; 3]), Vec<Vec3>> = BTreeMap::new();
         for (name, mesh, at) in pieces {
             // What the game builds on the spot, and what is laid askew.
+            let at = at.to_matrix();
             if name == "ring" || name.contains(' ') || at.y_axis.normalize().y < 0.999 {
                 continue;
             }
+            let mesh = mesh.built();
             let spot = at.w_axis.truncate().to_array().map(f32::to_bits);
             things.entry((name, spot)).or_default().extend(mesh.positions.iter().map(|p| at.transform_point3(*p)));
         }
@@ -322,14 +325,24 @@ fn what_stands_in_a_dungeon_stands_on_all_of_its_foot() -> EngineResult<()> {
 #[test]
 #[ignore = "slow: dresses every dungeon of Veridia"]
 fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
-    let mut worst = (0., String::new());
-    each_dungeon(|id, _, pieces, _, _| {
-        let mut check = engine::zfight::ZFightCheck::new();
+    let (mut worst, mut causes) = ((0., String::new()), 0);
+    each_dungeon(|id, middle, pieces, _, _| {
+        let notes = crate::flicker::notes();
+        // (In a world, which knows every piece's texture and tint: two surfaces
+        // of one colour and different stuff flicker too.)
+        let mut world = World::new();
         for (name, mesh, at) in pieces {
-            check.add_built(name, &mesh, at);
+            let piece = world.place_prepared(mesh, at)?;
+            world.set_name(piece, name);
         }
-        let found = check.run();
-        println!("{id}: {}", found.summary(25));
+        let scan = engine::world::WorldScan {
+            max_triangles: 40_000_000,
+            ..Default::default()
+        };
+        let found = world.find_z_fighting_with(&scan);
+        assert!(found.notes.is_empty(), "{id}: {:?}", found.notes);
+        println!("{id}, places from {middle}: {}", found.summary(25));
+        causes += crate::flicker::Flickers::in_world(&world, &notes, middle, "-", |_| false).print(id, (120, 0.9));
         for s in found.spots(2.) {
             if s.area > worst.0 {
                 worst = (s.area, id.to_owned());
@@ -339,6 +352,8 @@ fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
     })?;
     // (A strip a hand high between two terrace stones may stay.)
     assert!(worst.0 < 0.3, "{:.2} m² flickers in {}", worst.0, worst.1);
+    // (Many small ones of one cause: the collars round every pillar of a cellar.)
+    assert_eq!(causes, 0, "causes with too many flickering pairs, listed above");
     Ok(())
 }
 

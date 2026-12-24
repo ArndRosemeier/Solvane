@@ -214,7 +214,7 @@ impl Stag {
 }
 
 /// The floor of the chamber and the way it opens: towards the last stand.
-fn chamber(now: &Happening, land: &Continent) -> (Vec3, f32) {
+pub(super) fn chamber(now: &Happening, land: &Continent) -> (Vec3, f32) {
     let [x, _, z] = now.at;
     let nearest = (now.way.iter()).min_by(|a, b| flat::dist(now.at, **a).total_cmp(&flat::dist(now.at, **b)));
     let yaw = nearest.map_or(0.0, |&p| flat::yaw_to(now.at, p));
@@ -223,7 +223,7 @@ fn chamber(now: &Happening, land: &Continent) -> (Vec3, f32) {
 
 /// A heap of field stones grown over with moss, thrown against a chamber of
 /// slabs, its door stone fallen aside. In metres from the chamber's floor.
-fn mound(land: &Continent, now: &Happening) -> EngineResult<Vec<(PreparedMesh, bool)>> {
+pub(super) fn mound(land: &Continent, now: &Happening) -> EngineResult<Vec<(PreparedMesh, bool)>> {
     let mut rng = Rng::new(now.seed() ^ 0x40A2D);
     let (foot, yaw) = chamber(now, land);
     let q = Quat::from_rotation_y(yaw.to_radians());
@@ -269,8 +269,8 @@ fn mound(land: &Continent, now: &Happening) -> EngineResult<Vec<(PreparedMesh, b
         }
         let world = q * p;
         let c = world.with_y(ground(world).min(0.25) * (1.0 - up) + HIGH_M * up - 0.08);
-        let big = rng.range([0.15, 0.3]) + if rng.f32() < 0.15 { 0.2 } else { 0.0 };
-        let half = Vec3::new(big * rng.range([0.9, 1.6]), big * rng.range([0.4, 0.75]), big * rng.range([0.8, 1.2]));
+        let big = rng.range([0.18, 0.32]) + if rng.f32() < 0.15 { 0.2 } else { 0.0 };
+        let half = Vec3::new(big * rng.range([0.9, 1.6]), big * rng.range([0.52, 0.8]), big * rng.range([0.8, 1.2]));
         let lean = Quat::from_rotation_y(turn + rng.range([-0.4, 0.4])) * Quat::from_rotation_x((1.0 - up) * 0.6 + rng.range([-0.3, 0.3]));
         let shade = grey(&mut rng);
         block(&mut heap, c, tilted(lean), half, shade, SPLIT, &mut rng)?;

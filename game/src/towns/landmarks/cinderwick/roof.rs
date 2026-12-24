@@ -135,8 +135,8 @@ fn ironwork(
             let high = (floor.y1 - floor.y0) as f32;
             beam(
                 &mut w.oak,
-                pt(0., high - 0.18, 0.07),
-                pt(len, high - 0.18, 0.07),
+                pt(-0.018, high - 0.18, 0.07),
+                pt(len + 0.018, high - 0.18, 0.07),
                 0.23,
                 rgb(183, 139, 92),
             )?;

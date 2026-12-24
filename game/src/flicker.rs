@@ -40,8 +40,14 @@ fn corners(m: &Mat4, lo: Vec3, hi: Vec3) -> [Vec3; 8] {
 
 /// What was drawn since the last call went into meshes placed `at`.
 pub(crate) fn placed(at: Place) {
-    let m = at.to_matrix();
-    let moved = LOOSE.take().into_iter().map(|(lo, hi, line)| {
+    placed_all(&[at]);
+}
+
+/// [`placed`], of meshes that stand in several places.
+pub(crate) fn placed_all(places: &[Place]) {
+    let loose = LOOSE.take();
+    let each = places.iter().flat_map(|at| loose.iter().map(|n| (at.to_matrix(), n.clone())));
+    let moved = each.map(|(m, (lo, hi, line))| {
         let (lo, hi) = (corners(&m, lo, hi).into_iter())
             .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
         (lo, hi, line)
@@ -94,7 +100,35 @@ impl Flickers {
         others: &str,
         buried: impl Fn(Vec3) -> bool,
     ) -> Self {
-        let report = &check.run();
+        let extents = |c: &Clash| c.tris.map(|t| extent(check.triangle(t)));
+        Self::of(&check.run(), extents, notes, shift, others, buried)
+    }
+
+    /// What fights in a world, which knows every piece's texture and tint: two
+    /// surfaces of one colour and different stuff flicker too.
+    pub fn in_world(
+        world: &World,
+        notes: &[Note],
+        shift: Vec3,
+        others: &str,
+        buried: impl Fn(Vec3) -> bool,
+    ) -> Self {
+        let report = world.find_z_fighting_with(&engine::world::WorldScan {
+            max_triangles: 60_000_000,
+            ..Default::default()
+        });
+        assert!(report.notes.is_empty(), "{:?}", report.notes);
+        Self::of(&report, |_| Default::default(), notes, shift, others, buried)
+    }
+
+    fn of(
+        report: &ZFightReport,
+        extents: impl Fn(&Clash) -> [String; 2],
+        notes: &[Note],
+        shift: Vec3,
+        others: &str,
+        buried: impl Fn(Vec3) -> bool,
+    ) -> Self {
         let mut of: BTreeMap<String, (usize, f64, f64, String)> = BTreeMap::new();
         for c in report
             .clashes
@@ -104,13 +138,20 @@ impl Flickers {
             if buried((c.at + c.normal * 0.05).as_vec3() + shift) {
                 continue;
             }
+            // Cells of one casting: each holds its own copy of the texture they
+            // share, laid by the place, so both faces show the same. (A white
+            // mesh wears its colours in its texture, and may be anything.)
+            let [p, q] = c.sources.map(|k| &report.sources[k as usize]);
+            if p == q && c.colors[0] == c.colors[1] && c.colors[0] != [255; 3] {
+                continue;
+            }
             let e = of.entry(name(report, c, notes, shift, others)).or_default();
             e.0 += 1;
             e.1 += c.area;
             if c.area > e.2 {
                 let [a, b] = c.colors.map(engine::zfight::hex);
                 e.2 = c.area;
-                let [p, q] = c.tris.map(|t| extent(check.triangle(t)));
+                let [p, q] = extents(c);
                 e.3 = format!(
                     "{:.2} n {:.2} gap {:.1} mm, {:.3} m² {a} {p} {b} {q}",
                     c.at,
