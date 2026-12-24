@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.856 (2026-12-24)
+
+Our own creatures move with weight now. One system does it for all of them, so a new creature gets it too.
+
+- **Attacks:** what walks on two legs strikes with motion-captured blows that fit the weapon in its hands. Beasts, spiders,
+  serpents, ghosts and slimes each share several attacks, such as bite, claw, pounce, sting or slam, and never use the same
+  one twice in a row.
+- **Hits:** a creature recoils away from the side a blow came from.
+- **Deaths:** a body falls by its own weight, away from the blow that killed it, and only once that blow has landed.
+- **Movement:** they lean into turns, brake, breathe and look about. Tails, ears and weapons swing after.
+- With Engine 0.522, which also brings more broken rock, rounder poppies and grass tussocks on moss.
+
 ## 0.855 (2026-12-24)
 
 Six more world events. As with the star there is at most one a day, told by a sound and a mark on the map, and nothing is
