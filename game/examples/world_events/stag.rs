@@ -51,6 +51,9 @@ pub fn run() -> EngineResult<()> {
     host.restore_world(&save);
     let (stag, yaw, _) = host.stag().ok_or_else(|| bad("the stag is gone"))?;
     let mid = if by_hoard { hoard } else { stag };
+    // Somebody stands by, as always in the game: it turns to them.
+    let beside = solvane_base::flat::Frame::new(stag, yaw).to_world([14.0, 4.0]);
+    host.join("Ava", [beside[0], land.height(beside[0], beside[1]), beside[1]], 0.0);
     // The hoard is looked at by its mouth, which opens towards the way.
     let mouth = way_near(&host, hoard);
     let own = solvane_base::flat::Frame::new(mid, if by_hoard { mouth } else { yaw });

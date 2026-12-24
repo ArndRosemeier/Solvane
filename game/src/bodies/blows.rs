@@ -6,7 +6,9 @@
 //! the keyed moves of its body plan (Engine's `anim_moves`).  Each blow is made
 //! to land at the same moment ([`CreatureModel::hit_s`](super::CreatureModel)),
 //! so sounds, numbers and recoil need not know which one was struck.
+//! The same book says how they stand and walk ([`super::stands`]).
 use super::filmed::Film;
+use super::stands::{Carriage, Carried, Fidget};
 use crate::cliplib;
 use actors_core::ClipLibraryClips;
 use engine::anim::AnimationClip;
@@ -24,15 +26,20 @@ struct Page {
     note: String,
     moves: Vec<Move>,
     #[allow(dead_code)]
+    stands_note: String,
+    stands: Vec<Fidget>,
+    #[allow(dead_code)]
     filmed_note: String,
-    filmed: Vec<FilmedBlows>,
+    filmed: Vec<Filmed>,
 }
 
-/// The filmed blows for hands that hold one of `held` (nothing: bare hands).
+/// How a body on two legs stands, walks and strikes with one of `held` in its
+/// hands (nothing: bare hands).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
-struct FilmedBlows {
+struct Filmed {
     held: Vec<String>,
+    carriage: Carriage,
     blows: Vec<FilmedBlow>,
 }
 
@@ -57,10 +64,18 @@ struct Lent {
     both: bool,
 }
 
-/// Every blow a creature may be given.
+/// The filmed moves for what the hands hold.
+pub(super) struct Hold {
+    held: Vec<String>,
+    pub(super) carried: Carried,
+    blows: Vec<Lent>,
+}
+
+/// Every blow a creature may be given, and every way to stand and walk.
 pub struct BlowBook {
     moves: Vec<Move>,
-    filmed: Vec<(Vec<String>, Vec<Lent>)>,
+    pub(super) fidgets: Vec<Fidget>,
+    filmed: Vec<Hold>,
 }
 
 impl BlowBook {
@@ -85,6 +100,11 @@ impl BlowBook {
             m.check().map_err(|e| format!("{}: {e}", path.display()))?;
             moves.extend(m.sides());
         }
+        let mut fidgets = Vec::new();
+        for f in page.stands {
+            f.r#move.check().map_err(|e| format!("{}: {e}", path.display()))?;
+            fidgets.extend(f.sides());
+        }
         let source = cliplib::open(pack)?;
         let mut library =
             ClipLibraryClips::load(source, cliplib::INDEX).map_err(|e| e.to_string())?;
@@ -104,9 +124,10 @@ impl BlowBook {
                     both: b.both,
                 });
             }
-            filmed.push((row.held, blows));
+            let carried = Carried::load(&mut library, row.carriage)?;
+            filmed.push(Hold { held: row.held, carried, blows });
         }
-        Ok(BlowBook { moves, filmed })
+        Ok(BlowBook { moves, fidgets, filmed })
     }
 
     /// Makes the blows that suit `model`, each landing `hit_s` seconds after
@@ -139,6 +160,20 @@ impl BlowBook {
         Ok(names)
     }
 
+    /// The filmed moves for what the hands of `model` hold.
+    pub(super) fn hold(&self, model: &AnimatedModel, rig: &LifeRig) -> EngineResult<&Hold> {
+        let held: Vec<&str> = rig.held(model).collect();
+        let suits = |h: &&Hold| match held.is_empty() {
+            true => h.held.is_empty(),
+            false => h.held.iter().any(|w| held.contains(&w.as_str())),
+        };
+        self.filmed.iter().find(suits).ok_or_else(|| {
+            EngineError::InvalidValue(format!(
+                "looks/moves.json has no filmed moves for hands that hold {held:?}"
+            ))
+        })
+    }
+
     fn lend(
         &self,
         model: &AnimatedModel,
@@ -146,16 +181,7 @@ impl BlowBook {
         stand: &str,
         hit_s: f32,
     ) -> EngineResult<Vec<AnimationClip>> {
-        let held: Vec<&str> = rig.held(model).collect();
-        let row = (self.filmed.iter()).find(|(with, _)| match held.is_empty() {
-            true => with.is_empty(),
-            false => with.iter().any(|w| held.contains(&w.as_str())),
-        });
-        let Some((_, blows)) = row else {
-            return Err(EngineError::InvalidValue(format!(
-                "looks/moves.json has no filmed blows for hands that hold {held:?}"
-            )));
-        };
+        let blows = &self.hold(model, rig)?.blows;
         let mut made = Vec::new();
         for b in blows {
             let long = b.long * hit_s / b.hit;
@@ -189,6 +215,11 @@ mod tests {
         for plan in [Biped, Beast, Crawler, Serpent, Floating, Blob] {
             let n = page.moves.iter().filter(|m| m.plans.contains(&plan)).count();
             assert!(n >= 2, "{plan:?}: {n} moves, so it strikes the same way every time");
+            let n = page.stands.iter().filter(|f| f.r#move.plans.contains(&plan)).count();
+            assert!(n >= 2, "{plan:?}: does {n} things as it stands");
+        }
+        for f in &page.stands {
+            f.r#move.check().unwrap();
         }
         assert!(page.filmed.iter().any(|r| r.held.is_empty()), "no blows for bare hands");
         for b in page.filmed.iter().flat_map(|r| &r.blows) {
@@ -248,6 +279,13 @@ mod tests {
         }
         if m.deaths.len() != if blob { 1 } else { 4 } {
             return Err(format!("falls in {:?}", m.deaths));
+        }
+        let s = &m.stands;
+        if m.lively.is_some() && s.fidgets.is_empty() {
+            return Err("only stands".into());
+        }
+        if let Some(c) = (s.fidgets.iter().chain(&s.taunts).chain(&s.guard)).find(|c| m.model.find_clip(c).is_none()) {
+            return Err(format!("no clip {c}"));
         }
         match m.death_s() {
             t if (0.3..=6.0).contains(&t) => Ok(()),

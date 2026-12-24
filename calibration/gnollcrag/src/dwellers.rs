@@ -59,7 +59,7 @@ impl Dwellers {
         let models =
             CreatureModels::load(&game.join("assets/creatures"), &game.join("../assets"), looks, &ids)?;
         let act = setting("GNOLL_ACT").unwrap_or_default();
-        let doing = Doing { casting: act == "cast", aloft: act == "aloft" };
+        let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
         Ok(Some(Self { models, all, doing }))
     }
 
