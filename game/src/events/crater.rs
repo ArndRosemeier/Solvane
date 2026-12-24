@@ -194,11 +194,13 @@ fn cracks(crater: &Crater, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> Engin
 pub fn smoke(foot: Vec3) -> ParticleEmitter {
     ParticleEmitter::new(foot + Vec3::Y * 1.2)
         .with_silhouette(ParticleSilhouette::Puff)
+        // Lit by the sky, not of itself: a pale thread by day, dark at night.
+        .with_blend(ParticleBlend::Alpha)
         .with_shape(ParticleShape::Sphere)
         .with_velocity(Vec3::new(0.35, 2.1, 0.2))
         .with_spread(Vec3::new(0.35, 0.4, 0.35))
-        .with_color(rgb(150, 160, 178))
-        .with_secondary_color(rgb(98, 104, 118))
+        .with_color(rgb(120, 126, 140).with_alpha(0.34))
+        .with_secondary_color(rgb(98, 104, 118).with_alpha(0.0))
         .with_size(0.9)
         .with_size_variation(0.4)
         .with_size_over_life(SizeOverLife::Expand)
