@@ -23,7 +23,7 @@ mod forms;
 mod foundry;
 pub(crate) use finish::carved as pale_stone;
 mod reef;
-mod hewn;
+pub(crate) mod hewn;
 mod quarry;
 mod relics;
 mod room;

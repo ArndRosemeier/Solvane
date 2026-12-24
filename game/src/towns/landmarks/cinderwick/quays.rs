@@ -12,6 +12,7 @@ use engine::settlement::town::FixtureKind;
 use serde::Deserialize;
 use solvane_rules::quests::QuestLog;
 
+mod cargo;
 mod props;
 pub(in crate::towns) use props::Part;
 
@@ -295,6 +296,9 @@ pub(super) fn build(
         props::place(art, &stand, stands.len())?;
         stands.push(stand);
     }
+    let mut keep: Vec<Vec3> = stands.iter().map(|s| s.at.position).collect();
+    keep.extend(winch.map(|w| w.position));
+    cargo::build(plan, art, &keep)?;
     art.rounds = Some(Box::new(Rounds(stands)));
     Ok(())
 }
