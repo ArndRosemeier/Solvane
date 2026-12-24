@@ -115,7 +115,8 @@ impl Country<'_> {
         self.climbs(strides as usize, |s| [part(s, 0), part(s, 1)])
     }
 
-    /// Every one of so many strides is low enough for an animal.
+    /// Every one of so many strides is low enough for an animal, and clear
+    /// of lava.
     fn climbs(&self, strides: usize, at: impl Fn(usize) -> [f32; 2]) -> bool {
         let high = |s| {
             let [x, z] = at(s);
@@ -125,6 +126,7 @@ impl Country<'_> {
         (1..=strides).all(|s| {
             let now = high(s);
             (now - std::mem::replace(&mut was, now)).abs() < BANK_M
+                && !self.continent.lava_near(at(s), 8.0)
         })
     }
 

@@ -534,6 +534,7 @@ impl Bake<'_> {
             }
         });
         self.stamp_brooks(&mut img);
+        self.stamp_lava(&mut img);
         self.stamp_patch(&mut img, f);
         self.stamp_trees(&mut img, f);
         self.stamp_towns(&mut img);
@@ -554,6 +555,23 @@ impl Bake<'_> {
             }
         }
         lay(img, &cov, self.look.water.lake);
+    }
+
+    /// Lava, wider than it is so that it shows, with its light round it.
+    fn stamp_lava(&self, img: &mut Img) {
+        for (wider, alpha, col) in [(16.0, 0.7, self.look.lava.glow), (0.0, 0.95, self.look.lava.melt)] {
+            let mut cov = vec![0.0; self.w * self.h];
+            for v in self.c.volcanoes() {
+                let mid = self.px(v.spec.at);
+                let lake = 2.0 * v.spec.lake.radius_m + wider;
+                stroke(&mut cov, self.w, self.h, mid, [mid[0] + 0.01, mid[1]], lake / self.m, alpha);
+                for s in v.flows.iter().flat_map(|f| f.points.windows(2)) {
+                    let width = ((2.0 * s[0].half_m + wider) / self.m).max(1.2);
+                    stroke(&mut cov, self.w, self.h, self.px(s[0].at), self.px(s[1].at), width, alpha);
+                }
+            }
+            lay(img, &cov, col);
+        }
     }
 
     fn stamp_crossings(&self, img: &mut Img) {

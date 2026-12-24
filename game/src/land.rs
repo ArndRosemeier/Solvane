@@ -2746,6 +2746,7 @@ impl Land {
         if self.in_patch(x, z)
             || quarried(c, x, z)
             || c.figure_lawn(x, z)
+            || ashen(c, rule, x, z)
             || (tunnel_floor::Lies::of(rule.salt).is_none()
                 && c.old_track(x, z).is_some_and(|(off, _)| off < 3.5))
         {
@@ -3819,6 +3820,20 @@ fn quarries(pal: &Palette, area: &Area, continent: Option<&Continent>) -> Vec<Qu
         })
     };
     continent.map_or_else(Vec::new, |c| c.dungeons.iter().filter_map(of).collect())
+}
+
+/// Nothing lies where lava has burnt the ground, and hardly anything green
+/// grows under the ash of a volcano, less and less the higher up. Its stones
+/// and dead trees stand there.
+fn ashen(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
+    if c.lava_burnt(x, z) > 0.3 {
+        return true;
+    }
+    let bare = STONE_RULES.contains(&rule.salt) || rule.salt == SNAG.salt;
+    !bare && {
+        let ash = c.cone_ash(x, z);
+        ash > 0.0 && (ash > 0.1 + 0.2 * noise::fbm2(0xA5E5, x * 0.03, z * 0.03, 2).abs() || c.lava_near([x, z], 12.0))
+    }
 }
 
 /// Inside a dungeon's open pit: its faces and what lies about on its floors

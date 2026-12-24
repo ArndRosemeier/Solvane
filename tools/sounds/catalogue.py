@@ -414,6 +414,10 @@ S("event/whale_dives", "a whale tail lifting out of the sea and slipping under, 
 S("event/whale_falls", "a huge whale falling back into the sea after a leap, one deep heavy crash of water and then spray raining down", 2, cap=6.0, level=-18, tail_db=-50.0)
 S("event/ship_comes", "a wooden merchant ship coming in to anchor off a quiet beach, its bronze ship bell struck twice, canvas flapping softly, gulls far away", 2, cap=7.0, level=-24, tail_db=-52.0)
 S("event/ship_goes", "an old wooden sailing ship getting under way off a beach, ropes creaking, a big sail filling with a soft thump, its bronze bell struck once", 2, cap=7.0, level=-24, tail_db=-52.0)
+S("event/volcano_erupts", "a volcano breaking out, one huge deep blast and a long roaring rumble of fire and falling rock that slowly dies down", 2, cap=10.0, level=-20, tail_db=-52.0)
+S("event/volcano_throws", "a single deep muffled volcanic blast some way off, a heavy thump of gas from a crater and a short patter of falling stones", 4, cap=4.0, level=-22, tail_db=-50.0)
+LOOP("ambience/lava", "molten lava creeping close by, thick slow glugging and the crackle and brittle tinkle of cooling crust", 1, level=-27.0)
+LOOP("ambience/volcano", "the deep steady rumble and roaring breath of an open volcano crater", 2, level=-27.0)
 S("event/herd_passes", "many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort", 3, cap=7.0, level=-26, tail_db=-52.0)
 
 # ------------------------------------------------------------------ portals

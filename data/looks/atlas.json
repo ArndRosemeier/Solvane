@@ -30,6 +30,7 @@
     "the_sundered_coast_shattered_shoals": { "light": "#b5bcb7", "dark": "#5f6a70", "rock": "#9aa0a4", "trees": "#56684a" }
   },
   "water": { "shallow": "#86d3c8", "deep": "#2b7b98", "lake": "#5fb0b4", "foam": "#eef5ea", "shore_ink": "#2f4a4e" },
+  "lava": { "melt": "#ee7a34", "glow": "#8a3222" },
   "roofs": { "thatch": "#c9a45e", "tile": "#b65a3a", "shingle": "#7d5c42", "slate": "#5b636e", "turf": "#728c4a", "copper": "#5f9e8a" },
   "roads": { "flagstone": "#dfd3b4", "gravel": "#d0bb92", "earth": "#b8976a", "edge": "#5a4630" },
   "town": { "paved": "#cfc4ab", "earth": "#b39a72", "grain": "#e8cf6c", "wall": "#a8a196", "wall_dark": "#5e5850" },

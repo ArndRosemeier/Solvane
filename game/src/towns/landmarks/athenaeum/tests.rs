@@ -64,10 +64,9 @@ fn from_the_circle_to_the_crown_and_back() -> EngineResult<()> {
         v(0., 0., 24.),
         v(0., 0., 18.),
         v(0., 0., 12.),
-        v(0., 0., 5.),
-        v(4., 0., 3.),
-        v(7.5, 0., 0.),
     ];
+    path.extend(before_each_painting(0, 0.));
+    path.extend([v(0., 0., 12.), v(0., 0., 5.), v(4., 0., 3.), v(7.5, 0., 0.)]);
     for flight in 0..2 {
         let h = flight as f32 * H;
         for i in 0..=48 {
@@ -79,6 +78,8 @@ fn from_the_circle_to_the_crown_and_back() -> EngineResult<()> {
         }
         let sign = if flight == 0 { -1. } else { 1. };
         path.push(v(sign * 11., h + H, 0.));
+        path.extend(before_each_painting(flight + 1, sign * PI * 0.5));
+        path.push(v(sign * 11., h + H, 0.));
         if flight == 0 {
             path.push(v(-7.53, H, 0.));
         }
@@ -87,6 +88,30 @@ fn from_the_circle_to_the_crown_and_back() -> EngineResult<()> {
         walk(&mut world, player, pos(*q));
     }
     Ok(())
+}
+
+/// Once round a storey from `start`, stepping up to every painting: the
+/// dungeonometer's doorway needs its floor clear.
+fn before_each_painting(level: usize, start: f32) -> Vec<Vec3> {
+    let ring = R - 4.2;
+    let y = level as f32 * H;
+    let paintings = plan::Painting::load_all(solvane_base::repo::data(), "veridia").unwrap();
+    let mut stops: Vec<(f32, bool)> = (0..=24).map(|k| (k as f32 * TAU / 24., false)).collect();
+    for w in &paintings[level * plan::PAINTINGS..][..plan::PAINTINGS] {
+        let [x, h, z] = w.before(1.45);
+        assert_eq!(h, y);
+        stops.push(((x.atan2(z) - start).rem_euclid(TAU), true));
+    }
+    stops.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut path = vec![];
+    for (a, painting) in stops {
+        path.push(p(start + a, ring, y));
+        if painting {
+            path.extend([-0.9, 0.9, 0.].map(|s| p(start + a + s / R, R - 1.45, y)));
+            path.push(p(start + a, ring, y));
+        }
+    }
+    path
 }
 
 /// The way down through all four galleries: round each one along its

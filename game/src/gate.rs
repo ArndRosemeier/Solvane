@@ -997,18 +997,22 @@ mod tests {
         let land = land();
         let hall = land.continent.cellars().expect("Veridia has the Athenaeum");
         let gallery = solvane_areas::cellars::Gallery::load(solvane_base::repo::data(), "veridia").unwrap();
-        let gates = crate::host::picture_gates(hall, &gallery, &land).unwrap();
-        assert_eq!(gates.len(), gallery.pictures.len());
+        let paintings = solvane_areas::cellars::Painting::load_all(solvane_base::repo::data(), "veridia").unwrap();
+        let gates = crate::host::picture_gates(hall, &gallery, &paintings, &land).unwrap();
+        assert_eq!(gates.len(), gallery.pictures.len() + paintings.len());
+        let below = |id: &str| gallery.pictures.iter().any(|p| p.dungeon == id);
         for g in &gates {
             let [x, y, z] = g.far.at;
             let ground = land.continent.height(x, z);
-            println!("{:29} {:.1?} to {:.1?} yaw {:.0} ground {ground:.1}", g.dungeon, g.near.at, g.far.at, g.far.yaw_deg);
-            assert!(y - ground < 1.5, "{} opens {:.1} m in the air", g.dungeon, y - ground);
-            assert!(hall.holds(g.near.at), "{} does not hang in the cellars", g.dungeon);
+            println!("{:29} {:.1?} to {:.1?} yaw {:.0} ground {ground:.1}", g.id, g.near.at, g.far.at, g.far.yaw_deg);
+            assert!(y - ground < 1.5, "{} opens {:.1} m in the air", g.id, y - ground);
+            assert_eq!(hall.holds(g.near.at), below(&g.id), "{} hangs on the wrong side of the ground", g.id);
+            let floor = hall.deck(g.near.at).expect("a picture has a floor before it");
+            assert!((floor - g.near.at[1]).abs() < 0.01, "{} opens over its floor", g.id);
             // A wreck out in the sea is met inside its hull.
             let within = land.continent.dungeons.iter().any(|w| w.open([x, y + 1., z]) > 0.);
             if !within {
-                land.dry([x, z]).unwrap_or_else(|e| panic!("{}: {e}", g.dungeon));
+                land.dry([x, z]).unwrap_or_else(|e| panic!("{}: {e}", g.id));
             }
         }
     }

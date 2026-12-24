@@ -462,6 +462,14 @@
    "take": "ambience/geyser.t2",
    "mode": "one"
   },
+  "ambience/lava_1.ogg": {
+   "seconds": 28.0,
+   "peak_db": -1.0,
+   "rms_db": -27.2,
+   "prompt": "The sound of molten lava creeping close by, thick slow glugging and the crackle and brittle tinkle of cooling crust, a steady continuous ambience, no voices, no music",
+   "take": "ambience/lava.t1",
+   "mode": "loop"
+  },
   "ambience/merry_go_round_1.ogg": {
    "seconds": 18.0,
    "peak_db": -2.6,
@@ -620,6 +628,22 @@
    "rms_db": -28.0,
    "prompt": "The sound of a single burning torch, the flame fluttering softly, a steady continuous ambience, no voices, no music",
    "take": "ambience/torch.t2",
+   "mode": "loop"
+  },
+  "ambience/volcano_1.ogg": {
+   "seconds": 27.2,
+   "peak_db": -15.9,
+   "rms_db": -27.0,
+   "prompt": "The sound of the deep steady rumble and roaring breath of an open volcano crater, a steady continuous ambience, no voices, no music",
+   "take": "ambience/volcano.t1",
+   "mode": "loop"
+  },
+  "ambience/volcano_2.ogg": {
+   "seconds": 27.2,
+   "peak_db": -12.4,
+   "rms_db": -27.0,
+   "prompt": "The sound of the deep steady rumble and roaring breath of an open volcano crater, a steady continuous ambience, no voices, no music",
+   "take": "ambience/volcano.t2",
    "mode": "loop"
   },
   "ambience/war_drum_1.ogg": {
@@ -3100,6 +3124,54 @@
    "rms_db": -32.2,
    "prompt": "The sound of the tide coming back in over sand flats, a low swelling rush of water spreading closer over wet sand, then a soft wash, no voices, no music",
    "take": "event/tide_returns.t2",
+   "mode": "one"
+  },
+  "event/volcano_erupts_1.ogg": {
+   "seconds": 10.0,
+   "peak_db": -15.6,
+   "rms_db": -26.2,
+   "prompt": "The sound of a volcano breaking out, one huge deep blast and a long roaring rumble of fire and falling rock that slowly dies down, no voices, no music",
+   "take": "event/volcano_erupts.t1",
+   "mode": "one"
+  },
+  "event/volcano_erupts_2.ogg": {
+   "seconds": 10.0,
+   "peak_db": -16.6,
+   "rms_db": -25.9,
+   "prompt": "The sound of a volcano breaking out, one huge deep blast and a long roaring rumble of fire and falling rock that slowly dies down, no voices, no music",
+   "take": "event/volcano_erupts.t2",
+   "mode": "one"
+  },
+  "event/volcano_throws_1.ogg": {
+   "seconds": 4.0,
+   "peak_db": -16.6,
+   "rms_db": -28.3,
+   "prompt": "The sound of a single deep muffled volcanic blast some way off, a heavy thump of gas from a crater and a short patter of falling stones, no voices, no music",
+   "take": "event/volcano_throws.t1",
+   "mode": "one"
+  },
+  "event/volcano_throws_2.ogg": {
+   "seconds": 4.0,
+   "peak_db": -16.3,
+   "rms_db": -28.7,
+   "prompt": "The sound of a single deep muffled volcanic blast some way off, a heavy thump of gas from a crater and a short patter of falling stones, no voices, no music",
+   "take": "event/volcano_throws.t2",
+   "mode": "one"
+  },
+  "event/volcano_throws_3.ogg": {
+   "seconds": 4.0,
+   "peak_db": -12.8,
+   "rms_db": -29.8,
+   "prompt": "The sound of a single deep muffled volcanic blast some way off, a heavy thump of gas from a crater and a short patter of falling stones, no voices, no music",
+   "take": "event/volcano_throws.t3",
+   "mode": "one"
+  },
+  "event/volcano_throws_4.ogg": {
+   "seconds": 4.0,
+   "peak_db": -13.8,
+   "rms_db": -29.6,
+   "prompt": "The sound of a single deep muffled volcanic blast some way off, a heavy thump of gas from a crater and a short patter of falling stones, no voices, no music",
+   "take": "event/volcano_throws.t4",
    "mode": "one"
   },
   "event/whale_blows_1.ogg": {
