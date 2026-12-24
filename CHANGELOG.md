@@ -4,6 +4,8 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.856 (2026-12-24)
 
+- Every world event began with a falling star that struck the ground with a boom, dust and flying clods. Only the fallen
+  star does now.
 - The chest of pearls in the cave of the lowest tide and the petals of a moon night were missing until a save was
   loaded. They are there from the start.
 - An event picked in the cheat menu takes the place of one that is under way. When no place for it lies near you, the
