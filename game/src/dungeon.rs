@@ -172,6 +172,10 @@ pub struct PropLook {
     /// (sRGB, white leaves it alone).
     #[serde(default = "untinted")]
     pub tint: [u8; 3],
+    /// How far its foot reaches to the sides (half, x and z) and how tall it
+    /// is, in the model's own metres. Measured: `feet.json`, tools/prop_feet.py.
+    #[serde(skip)]
+    pub foot_m: Option<[f32; 3]>,
 }
 
 fn untinted() -> [u8; 3] {
@@ -179,6 +183,15 @@ fn untinted() -> [u8; 3] {
 }
 
 impl PropLook {
+    /// How far the foot reaches to the sides (half, x and z) and how tall the
+    /// thing is, at `scale`.
+    fn foot(&self, scale: f32) -> [f32; 3] {
+        // (Looks read by a test without `for_warren` have the box that stops walkers.)
+        let [x, y, z] = self.solid.unwrap_or([0.25; 3]);
+        let own = self.foot_m.unwrap_or([x * 0.8, z * 0.8, y * 2.]);
+        own.map(|m| m * self.scale * scale)
+    }
+
     /// What tells its model from every other: the file and the finish on it.
     fn model(&self) -> String {
         match &self.finish {
@@ -251,6 +264,11 @@ pub struct Dress {
 }
 
 impl Dress {
+    /// Whether it stands upright on the floor: not hung up, afloat, raised or leaning.
+    fn stands(&self) -> bool {
+        !self.hung && self.draught_m.is_none() && [self.up_m, self.pitch_deg, self.roll_deg] == [0.; 3]
+    }
+
     fn pose(
         &self,
         warren: &Warren,
@@ -287,6 +305,75 @@ impl Dress {
         })?;
         Ok(Place { position: at.with_y(roof - self.up_m), roll_degrees: 180., ..place })
     }
+}
+
+/// How much of a thing goes into a floor at most so that none of its foot
+/// hangs, and how far (m); beside a steeper edge it steps back instead.
+const SETTLE: f32 = 0.4;
+const SETTLE_M: f32 = 0.6;
+/// The steps (m) it takes back from an edge, the last three only as a last resort.
+const STEPS: [f32; 8] = [0.25, 0.5, 0.75, 1.1, 1.5, 2., 2.5, 3.];
+
+/// `at` lowered until the ground is met all round the foot of a thing
+/// ([`PropLook::foot`]): set by the height under its middle alone, a wide lamp
+/// hung on the downhill side of a sloping floor. Where part of the foot stands
+/// over an edge it is moved back from it by a step.
+fn settled(warren: &Warren, land: &dyn Fn(f32, f32) -> f32, at: Vec3, yaw_deg: f32, foot: [f32; 3]) -> Vec3 {
+    // Sixteen points round the foot, between an ellipse and its box, and as
+    // many half way in: a gully may run right under it.
+    let round = std::array::from_fn::<_, 16, _>(|k| {
+        let (v, u) = (k as f32 * std::f32::consts::TAU / 16.).sin_cos();
+        [u, v].map(|c| (c * 1.15).clamp(-1., 1.))
+    });
+    let under = || round.iter().flat_map(|[u, v]| [[*u, *v], [u * 0.5, v * 0.5]]);
+    let [half_x, half_z, tall] = foot;
+    let turn = flat::Turn::deg(yaw_deg);
+    // (No floor near is rock, unless the spot lies over the land or in the air
+    // over a deeper drop.)
+    let ground = |x: f32, z: f32| {
+        let (land, knee) = (land(x, z), at.y + 0.2);
+        match warren.drawn_floor(x, at.y, z) {
+            Some(y) => Some(y.min(land)),
+            None if land < knee => Some(land),
+            None if warren.drawn_open([x, knee, z]) > 0. => Some(f32::MIN),
+            None => None,
+        }
+    };
+    // The lowest ground met round the foot at `p`, how many points of it lie
+    // over an edge, and how many in the rock.
+    let stand = |p: Vec3, deepest: f32| {
+        let (mut low, mut over, mut walled) = (p.y, 0, 0);
+        for [u, v] in under() {
+            let [x, z] = turn.to_world([u * half_x, v * half_z]);
+            match ground(p.x + x, p.z + z) {
+                Some(y) if p.y - y <= deepest => low = low.min(y),
+                Some(_) => over += 1,
+                None => walled += 1,
+            }
+        }
+        (low, over, walled)
+    };
+    let deepest = (tall * SETTLE).min(SETTLE_M);
+    let (low, over, walled) = stand(at, deepest);
+    if over > 0 {
+        // On its own floor if there is room, else on the next one up or down,
+        // its back a little in the wall.
+        for (rise, rock, steps) in [(0.3, 0, &STEPS[..5]), (1.0, 5, &STEPS[..])] {
+            for step in steps {
+                for [u, v] in round {
+                    let (x, z) = (at.x + u * step, at.z + v * step);
+                    let Some(y) = ground(x, z).filter(|y| (y - at.y).abs() < rise) else { continue };
+                    let (low, over, in_rock) = stand(Vec3::new(x, y, z), deepest);
+                    if over == 0 && in_rock <= walled + rock {
+                        return Vec3::new(x, low, z);
+                    }
+                }
+            }
+        }
+        // A long or a tall thing has more to let into the floor.
+        return at.with_y(stand(at, deepest.max(tall * 0.25)).0);
+    }
+    at.with_y(low)
 }
 
 /// The height of the rock over a floor at `at`, as the voxels draw it.
@@ -943,7 +1030,10 @@ impl DressingBatch {
             if !anchors.accept(warren, d, pose, land) {
                 continue;
             }
-            let (at, yaw) = (pose.position, pose.yaw_degrees);
+            let (mut at, yaw) = (pose.position, pose.yaw_degrees);
+            if d.stands() {
+                at = settled(warren, land, at, yaw, dress.props[&d.prop].foot(d.scale));
+            }
             if d.hung || d.roll_deg != 0. {
                 stands_turned.push((d, pose));
             } else if d.prop == dress.torch || d.prop == dress.brazier {
@@ -956,6 +1046,7 @@ impl DressingBatch {
         // Natural crystal and fungus give steady light without fire audio,
         // sparks or a shadow map. Hand-placed and procedural lights agree.
         for (name, at, yaw, size, flicker, shadow) in fixtures {
+            let at = settled(warren, land, at, yaw, dress.props[name].foot(size));
             let s = stand(name, at, (yaw, 0.), size);
             let torch = name == &dress.torch;
             let light = if torch { &lights.torch } else { &lights.brazier };
@@ -1004,7 +1095,7 @@ impl DressingBatch {
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let rock = looks.stone.as_ref().ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
         let models = &mut self.models;
-        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
+        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
         let mut waters = pool_waters(warren)?;

@@ -500,7 +500,7 @@ impl LandLoader {
             wall_rock: ground_layers
                 .as_ref()
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
-            cut_rock: pal.as_ref().map(cut::CutRock::from_palette).unwrap_or_default(),
+            cut_rock: pal.as_ref().map(|p| cut::CutRock::of(p, ground_layers.as_ref())).unwrap_or_default(),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
             looks: Arc::new(looks),
@@ -4356,7 +4356,7 @@ impl WorldGenerator for Land {
             w[TownSets::of(region_roles).street] += paved;
         }
         if self.cut_rock.strewn(&w) && self.excavated(x, z) {
-            self.cut_rock.lay(&mut w, [x, self.height(x, z), z]);
+            self.cut_rock.lay(&mut w, [x, self.height(x, z), z], self.slope(x, z));
         }
         w
     }
@@ -5921,6 +5921,17 @@ mod tests {
             }
         }
         assert!(pads >= 6);
+
+        // Over a dungeon's cut nothing is strewn, in no region.
+        let strewn = rules.iter().fold(0, |all, r| all | r.layer_mask);
+        let cut = cut::CutRock::from_palette(&pal, strewn);
+        const SETS: usize = engine::ground_paint::MAX_GROUND_LAYERS;
+        for slot in pal.roles.iter().flatten().flatten().filter(|s| **s < SETS) {
+            let mut w = [0.; SETS];
+            w[*slot] = 1.;
+            cut.lay(&mut w, [0., 500., 0.], 0.);
+            assert!(!cut.strewn(&w), "{} keeps what lies on it over a cut", pal.sets[*slot].set);
+        }
 
         // Nothing of a wood lies on a beach: the burnt coast was painted with
         // the ash woods' floor, twigs and mushrooms down into the waves.
