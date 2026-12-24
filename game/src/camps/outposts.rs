@@ -21,14 +21,8 @@ pub(super) fn stations<'a>(
 /// Survey tents straddle the approach. A garrison instead gathers on the
 /// open side, clear of every turning.
 fn station_yaw(map: &WorldMap, p: &MapPlace, kind: Outpost) -> f32 {
-    if let Outpost::BloodFangWarCamp | Outpost::IronTuskWarCamp = kind {
-        // A war camp looks at the nearest camp of the other side.
-        let foe = |q: &&MapPlace| {
-            matches!(q.outpost, Some(Outpost::BloodFangWarCamp | Outpost::IronTuskWarCamp)) && q.outpost != p.outpost
-        };
-        let near = (map.places.iter().filter(foe))
-            .min_by(|a, b| flat::dist(a.at, p.at).total_cmp(&flat::dist(b.at, p.at)));
-        return near.map_or(0.0, |q| flat::yaw_to(p.at, q.at));
+    if kind.at_war() {
+        return kind.foe_of(p, &map.places).map_or(0.0, |q| flat::yaw_to(p.at, q.at));
     }
     let mut roads: Vec<_> = crate::towns::road_dirs(map, p, 18.)
         .into_iter()
@@ -62,7 +56,7 @@ pub(crate) fn keepers(map: &WorldMap, book: &QuestBook, place: &MapPlace) -> Res
     let posts = match kind {
         Outpost::Survey => SURVEY_POSTS,
         Outpost::FireWatch => &[],
-        Outpost::BloodFangWarCamp | Outpost::IronTuskWarCamp => war_camp::POSTS,
+        _ => war_camp::POSTS,
     };
     let frame = Frame::new(place.at, station_yaw(map, place, kind));
     let mut taken = std::collections::BTreeSet::new();
@@ -101,6 +95,8 @@ fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f
     match kind {
         Outpost::BloodFangWarCamp => return war_camp::blood_fang(at, yaw, ground),
         Outpost::IronTuskWarCamp => return war_camp::iron_tusk(at, yaw, ground),
+        Outpost::YeomanryWarCamp => return war_camp::yeomanry(at, yaw, ground),
+        Outpost::BanditWarCamp => return war_camp::bandits(at, yaw, ground),
         Outpost::Survey | Outpost::FireWatch => {}
     }
     let survey = kind == Outpost::Survey;

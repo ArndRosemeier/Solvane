@@ -12,20 +12,21 @@ const ICON: &str = "img/map/battle.webp";
 const NEAR_M: f32 = 190.0;
 /// The gauge under the location plaque of the minimap.
 const GAUGE: Vec2 = vec2(196.0, 46.0);
-/// The cloth of side 0 (the west of the map) and of side 1.
-const CLOTH: [&str; 2] = ["img/map/front_0.webp", "img/map/front_1.webp"];
 /// The mark on the gauge: crossed swords.
 const SWORDS: &str = "icons/menu/pet_attack.webp";
 
 /// How one front stands, for this frame's drawing.
 pub struct FrontMark<'a> {
     pub name: &'a str,
+    pub levels: [u32; 2],
     /// Where the line is on the ground (x, z), and as a share of the way
     /// from side 0's gate to side 1's.
     pub at: [f32; 2],
     pub line: f32,
     pub middle: [f32; 2],
     pub sides: [&'a str; 2],
+    /// The picture of each side's cloth (side 0 holds the west).
+    cloth: [String; 2],
     /// The side the player fights for.
     pub sworn: Option<usize>,
     /// The side that hunts the player, and the sides that would take them.
@@ -42,10 +43,12 @@ pub fn marks<'a>(host: &'a Host, who: PlayerId) -> Vec<FrontMark<'a>> {
         .enumerate()
         .map(|(n, v)| FrontMark {
             name: &v.front.name,
+            levels: v.front.levels,
             at: v.front.point(v.line, 0.0),
             line: v.line,
             middle: v.front.centre(),
             sides: [0, 1].map(|s| name(&v.front.sides[s].faction)),
+            cloth: [0, 1].map(|s| format!("img/map/front_{}.webp", v.front.sides[s].faction)),
             sworn: host.sworn_to(n, who),
             hunted: host.hunted_by(n, who),
             takes: [0, 1].map(|side| host.front_takes(n, side, who)),
@@ -89,7 +92,7 @@ impl FrontMark<'_> {
     }
 
     pub fn tip(&self) -> String {
-        format!("{}. {}.", self.name, self.news())
+        format!("{}, levels {} to {}. {}.", self.name, self.levels[0], self.levels[1], self.news())
     }
 
     /// The gauge of the line below `top`: who holds how much of the ground.
@@ -101,7 +104,7 @@ impl FrontMark<'_> {
         for (side, from, to) in [(0, bar.left(), split), (1, split, bar.right())] {
             let ground = Rect::from_min_max(pos2(from, bar.top()), pos2(to, bar.bottom()));
             let faded = if self.broken == Some(side) { 0.35 } else { 1.0 };
-            ui.picture(ground, CLOTH[side], faded);
+            ui.picture(ground, &self.cloth[side], faded);
         }
         ui.picture(Rect::from_center_size(pos2(split, bar.center().y), vec2(21.0, 21.0)), SWORDS, 1.0);
         let title = match (self.sworn, self.hunted) {
@@ -115,7 +118,8 @@ impl FrontMark<'_> {
             let west = format!("Left: {}", self.sides[0]);
             let east = format!("Right: {}", self.sides[1]);
             let sworn = self.allegiance();
-            let lines = [(news.as_str(), "tip"), (&west, "quiet"), (&east, "quiet"), (&sworn, "quiet")];
+            let levels = format!("Levels {} to {}", self.levels[0], self.levels[1]);
+            let lines = [(levels.as_str(), "quiet"), (news.as_str(), "tip"), (&west, "quiet"), (&east, "quiet"), (&sworn, "quiet")];
             let tip = Tooltip { title: self.name, title_color: None, lines: &lines, width: 230.0 };
             ui.tooltip(("front-tip", self.name), plate.left_top() + vec2(-244.0, 0.0), &tip);
         }
@@ -143,5 +147,20 @@ pub fn on_minimap(
 pub fn gauge(ui: &SkinUi<'_>, fronts: &[FrontMark<'_>], me: [f32; 2], top: Pos2) {
     if let Some(f) = fronts.iter().find(|f| flat::dist(f.middle, me) < NEAR_M) {
         f.gauge(ui, top);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_side_of_a_war_has_its_cloth() {
+        let data = solvane_base::repo::data();
+        let map = solvane_areas::world::WorldMap::load(data, "veridia").unwrap();
+        for f in solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &map).unwrap() {
+            for s in &f.sides {
+                let cloth = solvane_base::repo::game().join(format!("ui/img/map/front_{}.webp", s.faction));
+                assert!(cloth.is_file(), "{} is missing", cloth.display());
+            }
+        }
     }
 }

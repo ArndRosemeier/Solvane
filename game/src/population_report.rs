@@ -155,13 +155,13 @@ fn wilderness_treasure() {
     let rules = Box::leak(Box::new(Rules::load(root().join("../data")).unwrap()));
     let land = prepare_land(rules).unwrap();
     let c = &land.continent;
-    let plans = solvane_game::camps::world_plans(&land.camps, c);
+    let plans = &land.built.camp_plans;
     let generate = || {
         survey(
             c,
             &land.overland_guidelines,
             &land.camps,
-            &plans,
+            plans,
             rules,
             &root().join("../data/world/treasure.json"),
         )

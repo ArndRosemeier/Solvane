@@ -2370,7 +2370,7 @@
           "history": "lighthouse_of_solarius"
         },
         "suncoast downs": {
-          "say": "Valenport's bread-basket, east of the city. Safe by day. Look for the White Griffin on the hill by the Causeway. Don't ask the Yeomanry about its feet. After dark keep clear of the barrows and the cliff edge. [Millwright's Crossing], [Broken Aqueduct], [Beacon Hill], [Old Mariner's Barrow], [Sea-Cliff Roosts]. [Heartland]",
+          "say": "Valenport's bread-basket, east of the city. Safe by day. Look for the White Griffin on the hill by the Causeway. Don't ask the Yeomanry about its feet. After dark keep clear of the barrows and the cliff edge. [Millwright's Crossing], [Broken Aqueduct], [Beacon Hill], [Old Mariner's Barrow], [Sea-Cliff Roosts]. The Yeomanry and the Cliff-Bandits are at war over it: [Downs War]. [Heartland]",
           "history": "suncoast_downs"
         },
         "millwright's crossing": {
@@ -2430,7 +2430,7 @@
           "history": "redstingers_hollows"
         },
         "the bloodsteppe": {
-          "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Korrath Line], [Ur-Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
+          "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Korrath Line], [Korrath War], [Ur-Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
           "history": "bloodsteppe"
         },
         "nomad caravan oasis": {
@@ -2442,8 +2442,16 @@
           "history": "pillar_of_korrath"
         },
         "korrath line": {
-          "say": "Two orc camps south of the pillar, eleven winters into the same fight. The Iron Tusk take nobody their clans despise, and the exiles take nobody the clans like. Whoever would have you lets you walk through. Hit the others and you have joined. Go at 12 or stronger. Both captains pay. [Pillar of Korrath]",
+          "say": "Two orc camps just north of the pillar, eleven winters into the same fight. It is the oldest piece of the [Korrath War]. The Iron Tusk take nobody their clans despise, and the exiles take nobody the clans like. Whoever would have you lets you walk through. Hit the others and you have joined. Go at 12 or stronger. Both captains pay. [Pillar of Korrath]",
           "history": "korrath_line"
+        },
+        "korrath war": {
+          "say": "Iron Tusk against Blood-Fang, in five places. The Cracked Wells west of Grom-Vash from 5, the Goat Fold south of them from 8, the Thorn Cut past the pillar from 11, the [Korrath Line] from 14, the Long Grave in the far south of the steppe from 18. When one gives, its neighbours feel it. [The Bloodsteppe]",
+          "history": "korrath_war"
+        },
+        "downs war": {
+          "say": "Yeomen with spears against bandits with other people's carts. Begin at the Hurdle Field, south of Millwright's Crossing, from level 2. Then the Thorn Hedge farther south from 5, and the Broken Wheel out west from 8. The Yeomanry are choosy about their friends. The bandits take whoever is left. [Suncoast Downs]",
+          "history": "downs_war"
         },
         "bone-cairn ridge": {
           "say": "Hunters' cairns over the beasts that nearly won. The statues among them are the hunters who lost to basilisks. Don't meet anything's eyes. [The Bloodsteppe]",
@@ -2960,9 +2968,16 @@
       "body": "m",
       "town": "cinderwick",
       "post": "hall:2",
-      "hail": "Warriors, paladins and monks, plant your feet. Ships move.",
+      "hail": "Warriors, paladins and monks, plant your feet. Ships move. The mainland is short of [spears], if you want to learn it the quick way.",
       "serves": "trainer",
-      "hall": "arms"
+      "hall": "arms",
+      "topics": {
+        "spears": {
+          "say": "The Valenport yeomen are holding a sheep pasture on the Suncoast Downs, and losing it a hurdle at a time. Two pennies a day and all the shouting you can eat. Cross over at the way spire and ask for Posy Harrowgate, south of Millwright’s Crossing.",
+          "offer": "two_pennies_a_day",
+          "after": "Still got both arms? Then they are doing it wrong over there. Or you are doing it right."
+        }
+      }
     },
     {
       "id": "luma_wick",
@@ -3020,9 +3035,16 @@
       "body": "m",
       "town": "cinderwick",
       "post": "house",
-      "hail": "Necromancers and shadowknights pay the same as everyone else.",
+      "hail": "Necromancers and shadowknights pay the same as everyone else. I also know of some honest [robbery], if you are the outdoor sort.",
       "serves": "trainer",
-      "hall": "shadow"
+      "hall": "shadow",
+      "topics": {
+        "robbery": {
+          "say": "A cousin of mine sells carts to the Cliff-Bandits on the Suncoast Downs. The yeomen keep taking them back, so business is good for everybody. They want hands who do not ask whose cart it was. Nib Halfpenny is the one to see, south of Millwright’s Crossing.",
+          "offer": "a_cousin_in_carts",
+          "after": "Did Nib pay you? No? Then you have met Nib."
+        }
+      }
     },
     {
       "id": "erel_quay",
@@ -3626,11 +3648,18 @@
       "faction": "iron_tusk_clans",
       "hail": "Keep out of the lane, {name}, the next file goes out on the ninth beat. The [exiles] want this ground, and the clans have held the [line] here for eleven winters. If you mean to stand with us, there is [work].",
       "greetings": [
-        {"standing": {"faction": "iron_tusk_clans", "under": "apprehensively"}, "alone": true, "say": "The drum has no beat for you, {name}. I wrote down every clan mother who told me why, and I ran out of page. Go and be counted somewhere else."}
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "The drum has no beat for you, {name}. I wrote down every clan mother who told me why, and I ran out of page. Go and be counted somewhere else."
+        }
       ],
       "topics": {
         "line": {
-          "say": "It walks. Some days we could spit into their fire, some days they could spit into ours. I count the steps and send the numbers to Grom-Vash. Drive them back to their own gate and they run short of fighters for a while."
+          "say": "It walks. Some days we could spit into their fire, some days they could spit into ours. I count the steps and send the numbers to Grom-Vash. Drive them back to their own gate and they run short of fighters for a while. If this is too easy for you, there is the [Long Grave]."
         },
         "exiles": {
           "say": "Blood-Fang. They broke the water oath and were sent out with one skin each. They have a [warlord] now, and he has promised them our wells."
@@ -3644,6 +3673,11 @@
           "say": "He keeps to his fire until the line stands at his gate, so push it there first. Take him down in front of his own drum. They will need some time to agree on the next one.",
           "offer": "a_drum_without_a_hand",
           "after": "Their drum stopped for four hundred of my beats. I counted every one, and I slept through some of them."
+        },
+        "long grave": {
+          "say": "Old Morgash drums at the Long Grave, far to the south where the steppe ends. He beats too slowly and will not be told. When our line gains, his gains a little too. Go at 18 or stronger.",
+          "offer": "the_slow_drum",
+          "after": "He is well? And still slow? I have the difference written down somewhere."
         }
       }
     },
@@ -3658,14 +3692,21 @@
       "faction": "blood_fang_exiles",
       "hail": "You came in by the front, {name}, and nobody bit you. Good. The [clans] threw us out to die of thirst, and here we still are, being a nuisance. Fight on this side and you eat on this side. Ask me about [work].",
       "greetings": [
-        {"standing": {"faction": "iron_tusk_clans", "tier": "amiably"}, "alone": true, "say": "You smell of Iron Tusk bread, {name}. Nobody who sits at their fires eats at mine, and that goes for the soup as well. Turn round while I’m still being polite."}
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "You smell of Iron Tusk bread, {name}. Nobody who sits at their fires eats at mine, and that goes for the soup as well. Turn round while I’m still being polite."
+        }
       ],
       "topics": {
         "clans": {
           "say": "Iron Tusk. My mother drank from the wrong well in a dry year, so her whole line was cut from the wall in Grom-Vash. Ask them how many children were on that wall. They like [counting]."
         },
         "counting": {
-          "say": "Their captain writes down every step the line takes. We just look which of us still has eyebrows. When their fire is close enough to singe them, we are winning."
+          "say": "Their captain writes down every step the line takes. We just look which of us still has eyebrows. When their fire is close enough to singe them, we are winning. It counts double at the [Long Grave]."
         },
         "work": {
           "say": "Drop eight of theirs. Outriders, archers, shamans, I’m not proud. If you want a harder job, ask about their [warchief]. After your first blow they will all come for you, so keep my raiders between you and the spears.",
@@ -3676,6 +3717,11 @@
           "say": "The big one by the great drum. He only fights when we are at his gate. Take us there, bring him down, and for one evening nobody marches.",
           "offer": "one_quiet_evening",
           "after": "We had soup. Somebody sang. In the morning they had a new warchief, but we did have soup."
+        },
+        "long grave": {
+          "say": "Shura Third-Burial keeps the Long Grave, far south, where the steppe runs out. If we push here, she can breathe there. Go at 18 or stronger. It is not a place for jokes, and I have tried.",
+          "offer": "soup_for_shura",
+          "after": "She ate it? All of it? She never told me she liked it."
         }
       }
     },
@@ -3698,6 +3744,572 @@
         },
         "staying": {
           "say": "Until the tide of the day turns. I never tie up in a town. A town has harbour dues, and dues have a man who comes about them. Next time it's another strand."
+        }
+      }
+    },
+    {
+      "id": "posy_harrowgate",
+      "name": "Posy Harrowgate",
+      "title": "Serjeant of the Hurdle Field",
+      "people": "human",
+      "body": "f",
+      "town": "hurdle_muster",
+      "post": "camp:captain",
+      "faction": "valenport_yeomanry",
+      "hail": "Mind the hurdles, {name}, we only have the four left. This was a sheep pasture until the [bandits] decided it was a road. I can always use another pair of hands, and there is [work] if yours are free. If it gets too quiet for you here, there is always the [thorn hedge].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "valenport_yeomanry",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "I have a list of who may stand in this pasture, {name}, and you are on the other list. The Yeomanry wrote it down. I only read it out."
+        }
+      ],
+      "topics": {
+        "bandits": {
+          "say": "Cliff-Bandits. They pull carts off the causeway and drag them up here to hide behind. We take a cart back, they fetch another. Their [chief] thinks it is a siege. We think it is Tuesday."
+        },
+        "work": {
+          "say": "Six of them, any six. Walk behind my yeomen, and let them take the first knock. Hit one bandit and the rest will look at you for a while, so stay by our spears.",
+          "offer": "six_off_the_pasture",
+          "after": "Six fewer on the grass. The sheep still won’t come back, but I have told them."
+        },
+        "chief": {
+          "say": "He sits behind the biggest cart. When we push the fighting right up to his gate he comes out to complain. Bring a friend for that one, he is tougher than he smells.",
+          "offer": "the_man_behind_the_cart",
+          "after": "They stopped shouting for a good four minutes. I heard a lark. Then they elected another one."
+        },
+        "thorn hedge": {
+          "say": "Aldous Thwaite holds the next piece of the line, half a kilometre south. When we do well here he breathes easier there. Go to him once you can hold your own at 5 or so.",
+          "offer": "a_word_for_thwaite",
+          "after": "Is Aldous well? Is he still talking about the hedge? He is well, then."
+        }
+      }
+    },
+    {
+      "id": "nib_halfpenny",
+      "name": "Nib Halfpenny",
+      "title": "Keeper of the Cartwreck Camp",
+      "people": "halfling",
+      "body": "m",
+      "town": "cartwreck_camp",
+      "post": "camp:captain",
+      "faction": "cliff_bandits",
+      "hail": "Careful where you lean, {name}, half of this camp is still for sale. The [yeomen] call us robbers. We call it helping people travel light. Looking for [work]? Bored already? There is worse to be had at the [thorn hedge].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "valenport_yeomanry",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "You have the look of somebody the Yeomanry would buy a drink, {name}. That is the wrong look here. Off you go, and leave the cart."
+        }
+      ],
+      "topics": {
+        "yeomen": {
+          "say": "Farmers with spears. They want their pasture back, and we have nowhere else to put the carts. Their [serjeant] shouts at the hurdles when she thinks nobody hears."
+        },
+        "work": {
+          "say": "Put six yeomen on the grass. Go out with my lads, stay at their elbows, and hit whoever they are already hitting. That is the whole art of it.",
+          "offer": "six_for_the_carts",
+          "after": "Six! I had only bet on four. Keep that to yourself."
+        },
+        "serjeant": {
+          "say": "The big one with the good coat, at the back of their camp. Push the fighting to their gate and out it comes. Bring help. I would, and I am very brave.",
+          "offer": "the_good_coat",
+          "after": "We hung the coat on a cart. Best cart in the camp now."
+        },
+        "thorn hedge": {
+          "say": "Mother Quill takes toll at the hedge, south of here. If we give the yeomen a bad day, hers gets better. Be at 5 or so before you go. She does not do refunds.",
+          "offer": "regards_to_mother_quill",
+          "after": "Did she charge you? She charged me, and I am her nephew."
+        }
+      }
+    },
+    {
+      "id": "aldous_thwaite",
+      "name": "Aldous Thwaite",
+      "title": "Serjeant of the Thorn Hedge",
+      "people": "human",
+      "body": "m",
+      "town": "thornside_muster",
+      "post": "camp:captain",
+      "faction": "valenport_yeomanry",
+      "hail": "Stay this side of the hedge, {name}. My grandfather laid it to keep cows in, and I am using it to keep [bandits] out. It was better at cows. There is [work], if you have come for that. Those who grow out of this place go on to the [broken wheel].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "valenport_yeomanry",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "The hedge has a gap for friends of the Yeomanry, {name}. You would not fit through it."
+        }
+      ],
+      "topics": {
+        "bandits": {
+          "say": "They cut the thorn, pile it up and ask people for a penny to walk round it. We cut it back and pile it up facing the other way. There is no hedge left to speak of, only two heaps. Their [chief] planned that, I am told."
+        },
+        "work": {
+          "say": "Eight of them. Bowmen count, and I would start with those. Keep our spears in front of you until you know who is looking your way.",
+          "offer": "eight_through_the_hedge",
+          "after": "Eight. I have planted a new thorn for each. It helps me think."
+        },
+        "chief": {
+          "say": "He keeps to his fire while his people hold the hedge. Drive them back to their own gate and he has to come out and lead. That is when I would want you there, and somebody with you.",
+          "offer": "paid_in_thorns",
+          "after": "They paid each other the toll to get his body out. I watched it change hands."
+        },
+        "broken wheel": {
+          "say": "Captain Marsh has the hard end of the line, over west by the high downs. She asks me every week for people who can take a blow. Go when you are 8 or stronger.",
+          "offer": "somebody_who_can_take_a_blow",
+          "after": "She wrote back. It said “more”. That is high praise from Idony."
+        }
+      }
+    },
+    {
+      "id": "mother_quill",
+      "name": "Mother Quill",
+      "title": "Toll-Mistress of the Thorn Hedge",
+      "people": "human",
+      "body": "f",
+      "town": "toll_camp",
+      "post": "camp:captain",
+      "faction": "cliff_bandits",
+      "hail": "A penny to come in, {name}, and a penny to go out. No? Then you had better [work] it off. The [yeomen] never pay either, and look what it has led to. When you are too grand for me, there is the [broken wheel].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "valenport_yeomanry",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "I know that walk, {name}. That is a walk with a clean conscience and a yeoman at the end of it. There is no price for you here. Go round."
+        }
+      ],
+      "topics": {
+        "yeomen": {
+          "say": "They say nobody may take toll at a hedge. I say, show me the hedge. Between us we have cut down every bush of it, so it is all a matter of principle now. The [serjeant] is very strong on principle."
+        },
+        "work": {
+          "say": "Eight yeomen, and you are square with me. Go in behind my cutthroats and mind the longbows. The next eight, I pay you.",
+          "offer": "eight_unpaid_tolls",
+          "after": "All settled. I have written you a receipt. People laugh, but they keep them."
+        },
+        "serjeant": {
+          "say": "Theirs is a stubborn one, and only comes out when we are at the gate. So be at the gate. Then be quick, and do not be alone.",
+          "offer": "a_matter_of_principle",
+          "after": "They were very quiet for a bit. I nearly felt sorry. I had a biscuit and it passed."
+        },
+        "broken wheel": {
+          "say": "Renn holds the west end, by the high downs. They hanged him twice and he took it personally. He needs people at 8 or better, and he pays, because I have told him to.",
+          "offer": "a_receipt_for_renn",
+          "after": "He signed it? With his whole name? He must like you."
+        }
+      }
+    },
+    {
+      "id": "idony_marsh",
+      "name": "Captain Idony Marsh",
+      "title": "Captain of the Broken Wheel",
+      "people": "human",
+      "body": "f",
+      "town": "broken_wheel_muster",
+      "post": "camp:captain",
+      "faction": "valenport_yeomanry",
+      "hail": "If you can stand up you can fight, {name}. This is where the [bandits] stop pretending to be poor. The grain road lies behind us, and I will not lose it. There is [work], plenty. When this is no trouble to you any more, there is trouble [elsewhere].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "valenport_yeomanry",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "I have read your name in a report, {name}, and it was not a kind report. You are lucky I am busy. Go."
+        }
+      ],
+      "topics": {
+        "bandits": {
+          "say": "These are not the ones who take your purse and say sorry. Renn Twice-Hanged runs them, and the [chief] who fights for him has buried two of my serjeants. I would like it to stop at two."
+        },
+        "work": {
+          "say": "Eight. Go out with the file, hold where it holds. I lose people who run ahead and I lose people who run back, and I hardly ever lose the ones in between.",
+          "offer": "eight_at_the_wheel",
+          "after": "Eight, and you walked home. Do it again tomorrow and I shall start learning your name."
+        },
+        "chief": {
+          "say": "Push them until they stand in their own gate. He comes out then, because he has to. Two or three of you, and nobody turns their back on him.",
+          "offer": "two_serjeants",
+          "after": "I told their mothers. It is a strange thing to bring anybody as a present, but they thanked me."
+        },
+        "elsewhere": {
+          "say": "Past 10 there is nothing here to teach you. If you still want a war after this one, the orcs have been keeping theirs warm on the Bloodsteppe for eleven winters. The exiles there take anyone the Iron Tusk cannot stand. Ask for Velka Rag-Eye at the Thorn Cut."
+        }
+      }
+    },
+    {
+      "id": "renn_twice_hanged",
+      "name": "Renn Twice-Hanged",
+      "title": "Captain of the Halter Camp",
+      "people": "human",
+      "body": "m",
+      "town": "halter_camp",
+      "post": "camp:captain",
+      "faction": "cliff_bandits",
+      "hail": "You found the hard end, {name}. The first rope broke and the second one stretched, and I have been in a bad mood with the [yeomen] since. [Work] is what I have. Conversation is extra. If I bore you, there are ropes [elsewhere].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "valenport_yeomanry",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "Somebody over there likes you, {name}. I can smell the bread on you. I have had two ropes from people who smelled like that. Out."
+        }
+      ],
+      "topics": {
+        "yeomen": {
+          "say": "Their captain counts her people every evening and never sleeps until the number is right. I respect that. I would still like the grain road. The [serjeant] is the one to watch, all shield and no sense of humour."
+        },
+        "work": {
+          "say": "Eight. Do not be clever. The clever ones run round the side and meet the bowmen. Stand with my lot, hit what they hit, come back.",
+          "offer": "eight_for_the_halter",
+          "after": "Eight. My neck feels better already."
+        },
+        "serjeant": {
+          "say": "Get us to their gate, then watch for the big shield. It takes three to bring that one down. Two if you are in a hurry, one if you are tired of living.",
+          "offer": "no_sense_of_humour",
+          "after": "Quiet over there, wasn’t it? I slept. First time without the dream about the tree."
+        },
+        "elsewhere": {
+          "say": "You are too good for a hedge war once you are past 10. East, on the red steppe, the orcs have a proper one. The exiles will have you if the Iron Tusk will not, and the other way about. Ask at the Thorn Cut for Velka Rag-Eye, or for Karg on the other side of it."
+        }
+      }
+    },
+    {
+      "id": "mazga_dry_cup",
+      "name": "Mazga Dry-Cup",
+      "title": "Captain at the Cracked Wells",
+      "people": "orc",
+      "body": "f",
+      "town": "blood_fang_well_camp",
+      "post": "camp:captain",
+      "faction": "blood_fang_exiles",
+      "hail": "You may look at the wells, {name}. Looking is free, and it is all most of us get. The [clans] cracked the rims so we could not draw from them, and now they cannot either. If you want to spill something for us, there is [work]. And if you are too strong for wells, there is the [goat fold].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "You have drunk Iron Tusk water, {name}, I see it in how you stand. Go and drink some more of it, over there."
+        }
+      ],
+      "topics": {
+        "clans": {
+          "say": "Iron Tusk. They would sooner have a dry well than share a wet one. Their [warchief] here is young and wants to be old. We are helping with the first part."
+        },
+        "work": {
+          "say": "Eight of the clans, whichever stand in front of you. Start with the shaman if you can reach one, or you will be hitting the same orc all day.",
+          "offer": "eight_dry_cups",
+          "after": "Eight cups turned over by the well. That is how we count here."
+        },
+        "warchief": {
+          "say": "Drive them back to their stakes and the warchief comes out to shame them. Be there when it happens, with a friend or two.",
+          "offer": "older_by_a_day",
+          "after": "Never did get old, that one. We poured a cup out all the same. It was mostly sand."
+        },
+        "goat fold": {
+          "say": "Dorzh holds the fold south of here, for goats that nobody has seen since spring. When the clans bleed here they are weaker there. Go at 8 or stronger.",
+          "offer": "goats_for_dorzh",
+          "after": "Were there goats? No? He will not hear it from me either."
+        }
+      }
+    },
+    {
+      "id": "urrok_well_warden",
+      "name": "Urrok Well-Warden",
+      "title": "Drum-Captain of the Cracked Wells",
+      "people": "orc",
+      "body": "m",
+      "town": "iron_tusk_well_camp",
+      "post": "camp:captain",
+      "faction": "iron_tusk_clans",
+      "hail": "Three wells, {name}, two rims and no rope. My father kept them, and I keep what is left. The [exiles] come for them each day before breakfast. If you would stand on our side of the buckets, there is [work]. The stronger ones I send on to the [goat fold].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "The wells are for the clans and those the clans can bear, {name}. I asked about you. There was a long silence."
+        }
+      ],
+      "topics": {
+        "exiles": {
+          "say": "Blood-Fang. They swore by the water and lied, so they get none. It is the oldest law we have. They say the law is cruel. It is only thirsty. Their [warlord] tells them he will strike water here with his maul. That is how the rims were cracked."
+        },
+        "work": {
+          "say": "Eight exiles. Go out on the beat and come home on the beat. If you see a bonecaller, stop the chanting first.",
+          "offer": "eight_from_the_rim",
+          "after": "Eight stones moved to the good side of the well. My father would nod."
+        },
+        "warlord": {
+          "say": "He will not come out until his gate is behind him. So we must put it behind him. Then it is your turn, and bring somebody.",
+          "offer": "the_well_breaker",
+          "after": "His maul makes a good lid for the second well. It almost fits."
+        },
+        "goat fold": {
+          "say": "Brugha keeps the fold, half a day south for a goat and an hour for you. If we hold here she can hold there. She wants fighters at 8 or stronger who are not afraid of goats.",
+          "offer": "a_rope_for_brugha",
+          "after": "She has the rope? Good. Now I have none, but it was too short for the wells anyway."
+        }
+      }
+    },
+    {
+      "id": "dorzh_unnamed",
+      "name": "Dorzh Unnamed",
+      "title": "Captain of the Goat Fold",
+      "people": "orc",
+      "body": "m",
+      "town": "blood_fang_fold_camp",
+      "post": "camp:captain",
+      "faction": "blood_fang_exiles",
+      "hail": "They scratched my name off, {name}, so call me what you like. The [clans] had goats here once. We came for the goats, and then it got out of hand. There is [work] if you can look serious about it. Anyone who gets good at this moves on to the [thorn cut].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "You are on somebody’s good wall, {name}. I am on nobody’s. We would have nothing to talk about, and my people would do it with axes."
+        }
+      ],
+      "topics": {
+        "clans": {
+          "say": "They say it is about grazing. Look at it. A goat would starve on this. It is about who leaves first, and their [warchief] has told everybody it will not be her side."
+        },
+        "work": {
+          "say": "Eight of theirs. The fences are down on the left, so you can come at them there, if my raiders are in front. Do not hide behind a hurdle, they throw badly but often.",
+          "offer": "eight_over_the_fence",
+          "after": "Eight. I would write it on a wall if they had left me one."
+        },
+        "warchief": {
+          "say": "She stands by the big drum until we are close enough to kick it. Then she stops being patient. Bring two friends and a good reason.",
+          "offer": "who_leaves_first",
+          "after": "She left first. I said it out loud a few times. It did not feel like much, so I had some stew."
+        },
+        "thorn cut": {
+          "say": "Velka has the cut, out on the steppe proper, south-east of here past the pillar. It is worse there. She likes it worse. Go at 11 or stronger.",
+          "offer": "worse_is_better",
+          "after": "She sent you back with all your fingers. She must be getting soft."
+        }
+      }
+    },
+    {
+      "id": "brugha_goat_reeve",
+      "name": "Brugha Goat-Reeve",
+      "title": "Drum-Captain of the Goat Fold",
+      "people": "orc",
+      "body": "f",
+      "town": "iron_tusk_fold_camp",
+      "post": "camp:captain",
+      "faction": "iron_tusk_clans",
+      "hail": "If you see a goat, {name}, do not wave. I had sixty here. The [exiles] ate four and frightened the rest into another country. I am holding the fold until they come back. The goats, I mean. You can [work] with us. When fences are too easy for you, ask me about the [thorn cut].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "Even the goats would walk away from you, {name}, and they stand next to anything. The clans say no. So do I."
+        }
+      ],
+      "topics": {
+        "exiles": {
+          "say": "Blood-Fang. No names, no wells, no manners at the table. I would have given them a goat if they had asked. Now it is about the fence. Their [warlord] burns a post every night to annoy me."
+        },
+        "work": {
+          "say": "Eight of them. Keep between the hurdles where our shields are, and never chase one past the third fence. That is where the others wait.",
+          "offer": "eight_for_sixty_goats",
+          "after": "Eight. I put salt out tonight. You never know who is watching from the hill."
+        },
+        "warlord": {
+          "say": "He shows himself when his back is against his own wrecks. Push until it is. He swings wide and slow, so stand close, and do not stand there alone.",
+          "offer": "the_post_burner",
+          "after": "No fire last night. I went round and counted the posts anyway. Eleven."
+        },
+        "thorn cut": {
+          "say": "Karg wants fighters at the Thorn Cut, past the pillar on the open steppe. Good work here makes his lighter. Be 11 or stronger, and wear long sleeves.",
+          "offer": "long_sleeves",
+          "after": "He says you did well. He says it hurt. With Karg that is one sentence."
+        }
+      }
+    },
+    {
+      "id": "velka_rag_eye",
+      "name": "Velka Rag-Eye",
+      "title": "Captain of the Thorn Cut",
+      "people": "orc",
+      "body": "f",
+      "town": "blood_fang_thorn_camp",
+      "post": "camp:captain",
+      "faction": "blood_fang_exiles",
+      "hail": "You came through the thorns and you still have a face, {name}. That puts you ahead of me. The [clans] pile them on their side, we pile them on ours, and everyone meets in the middle. If you like that sort of thing, there is [work]. If the thorns stop hurting, it is time for the [korrath line].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "The clans feed you, {name}. I can count your ribs from here, and there are none showing. Go home before I have to get up."
+        }
+      ],
+      "topics": {
+        "clans": {
+          "say": "Every tree for an hour’s walk is lying in this cut. They felled the first one. I would like that remembered. The [warchief] has a chair made of the second one."
+        },
+        "work": {
+          "say": "Ten of theirs, and keep to the middle. The thorns hold a cloak very well, and then you are somebody standing still in front of a bowman.",
+          "offer": "ten_in_the_thorns",
+          "after": "Ten. You left some of your sleeve out there. It is ours now, it is on a stick."
+        },
+        "warchief": {
+          "say": "Bring the line to their stakes and the chair gets lonely. Three of you would be wise. I did it with two once, which is why I have the rag.",
+          "offer": "the_second_tree",
+          "after": "We burned the chair. It smelled of apples. Who puts an apple tree on a steppe?"
+        },
+        "korrath line": {
+          "say": "Skarn is north-east, at the old Line. Eleven winters, and he still thinks soup solves it. Go at 14 or stronger, and tell him we took ground here. He will feel it at his end by evening.",
+          "offer": "ground_for_soup",
+          "after": "Did he give you soup? What was in it? No, do not tell me."
+        }
+      }
+    },
+    {
+      "id": "karg_thorn_thumb",
+      "name": "Karg Thorn-Thumb",
+      "title": "Drum-Captain of the Thorn Cut",
+      "people": "orc",
+      "body": "m",
+      "town": "iron_tusk_thorn_camp",
+      "post": "camp:captain",
+      "faction": "iron_tusk_clans",
+      "hail": "Do not touch that, {name}. Or that. I lay the hedge at night and the [exiles] unlay it at dawn, and I have not had a whole thumb since autumn. There is [work] that needs no thumbs. Those with both thumbs left go on to the [korrath line].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "The thorns point outward for people like you, {name}. The clans said so, and I laid them myself."
+        }
+      ],
+      "topics": {
+        "exiles": {
+          "say": "They come through where the hedge is thinnest, and then complain that it is a hedge. Blood-Fang were always so. Their [warlord] wears a branch of it on his helmet. My branch."
+        },
+        "work": {
+          "say": "Ten exiles. Keep our shields on your left hand and the thorns on your right. The ones who lie down in front of it are not resting, so step over them quickly.",
+          "offer": "ten_on_the_hedge",
+          "after": "Ten. The hedge thanks you. It does not say much."
+        },
+        "warlord": {
+          "say": "He comes out when his people have nowhere to back up to. Make it so, then go for the branch. Three of you, if there are three of you.",
+          "offer": "my_branch",
+          "after": "I have grafted it on again. In spring we will see."
+        },
+        "korrath line": {
+          "say": "Ghasha drums at the old Line, north-east of here. What we win in the cut she writes down as hers. She is welcome to it. Go at 14 or stronger, and do not interrupt her counting.",
+          "offer": "do_not_interrupt",
+          "after": "You interrupted her. She wrote to me about it. With the time."
+        }
+      }
+    },
+    {
+      "id": "shura_third_burial",
+      "name": "Shura Third-Burial",
+      "title": "Captain of the Long Grave",
+      "people": "orc",
+      "body": "f",
+      "town": "blood_fang_grave_camp",
+      "post": "camp:captain",
+      "faction": "blood_fang_exiles",
+      "hail": "Walk softly, {name}, they are only just under. The [clans] and we have buried our dead in the same ground for so long that nobody can tell whose foot that is. We fight for it because they are ours. All of them, I say. There is [work]. If you want a worse place than this, it is [elsewhere].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "The dead on this side did not like your friends, {name}. I would not want to wake them for you. Turn round."
+        }
+      ],
+      "topics": {
+        "clans": {
+          "say": "Iron Tusk will not have an exile’s bones beside their own. So they dig ours up and throw them back at us. The [warchief] here does it with a shovel. I have put my brother down three times."
+        },
+        "work": {
+          "say": "Ten of the clans. These are old soldiers, and they do not make the mistakes you are used to. Wait for my raiders, and let them tire each other out.",
+          "offer": "ten_more_neighbours",
+          "after": "Ten. We shall bury them properly. Somebody has to begin with that."
+        },
+        "warchief": {
+          "say": "At their gate, when we have pushed them that far. That one is patient and hits once. Come with three, and do not be the one that is hit.",
+          "offer": "the_shovel",
+          "after": "I used the shovel to put my brother back. Fourth time. I think he will stay now."
+        },
+        "elsewhere": {
+          "say": "There is no harder ground in this war than this. Past 20 you will find the Inquisitors shouting at the dead in the Ashen Marches. I hear they also cannot agree on who may lie where."
+        }
+      }
+    },
+    {
+      "id": "morgash_grave_warden",
+      "name": "Old Morgash",
+      "title": "Drum-Captain of the Long Grave",
+      "people": "orc",
+      "body": "m",
+      "town": "iron_tusk_grave_camp",
+      "post": "camp:captain",
+      "faction": "iron_tusk_clans",
+      "hail": "I am too old to stand up for you, {name}, so take it as done. My wife lies in this field, and two of my sons. The [exiles] have put theirs on top. I hit this drum so that ours know where we are. There is [work] for a steady hand. And if you are done with my dead, there are others [elsewhere].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "iron_tusk_clans",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "I am old enough to be polite to anyone, {name}, and the clans still told me not to bother with you. Go in peace. Quickly."
+        }
+      ],
+      "topics": {
+        "exiles": {
+          "say": "They broke the water oath, and the steppe does not forget it for them just because they fell down on it. I would let them have the west end. I said so once. The [warlord] laughed, and then it was too late to be sensible."
+        },
+        "work": {
+          "say": "Ten exiles. The bones roll, so watch your feet as much as their hands. Stay by the shields. I have written enough names.",
+          "offer": "ten_beats_slower",
+          "after": "Ten. I drummed slower for them. Do not tell the young ones."
+        },
+        "warlord": {
+          "say": "He stands on the cairn behind his gate and tells them it is a throne. Push them to it, then take him off it. Three of you at least.",
+          "offer": "off_the_cairn",
+          "after": "It was my uncle’s cairn. I put the stones back in the right order."
+        },
+        "elsewhere": {
+          "say": "If this is not enough for you at 20, child, nothing here will be. The Ashen Marches lie south-west of here, and there the dead get up and do it themselves. I would not like that. I like mine lying down."
         }
       }
     }
@@ -9245,7 +9857,10 @@
       "giver": "ghasha_long_count",
       "requires": {
         "level": 12,
-        "standing": {"faction": "iron_tusk_clans", "tier": "apprehensively"}
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
       },
       "summary": "Daily battle. Fight beside the Iron Tusk on the Korrath Line and bring down eight Blood-Fang exiles.",
       "offer": "Eight exiles, any kind. Walk up with the file, fight inside it, and walk back when it does.",
@@ -9258,7 +9873,8 @@
             "blood_fang_bonecaller"
           ],
           "count": 8,
-          "text": "Kill eight Blood-Fang exiles west of the Iron Tusk war camp."
+          "text": "Kill eight Blood-Fang exiles west of the Iron Tusk war camp.",
+          "place": "blood_fang_war_camp"
         }
       ],
       "back": "Report to Ghasha Long-Count by the great drum in the Iron Tusk war camp.",
@@ -9274,7 +9890,10 @@
       "giver": "ghasha_long_count",
       "requires": {
         "level": 14,
-        "standing": {"faction": "iron_tusk_clans", "tier": "apprehensively"}
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
       },
       "summary": "Kill the Blood-Fang warlord in his camp at the western end of the Korrath Line.",
       "offer": "Push the line to their gate, then take their warlord in front of his own drum. Bring friends, or bring a great deal of patience.",
@@ -9285,13 +9904,15 @@
             "blood_fang_warlord"
           ],
           "count": 1,
-          "text": "Kill the Blood-Fang warlord in the Blood-Fang war camp."
+          "text": "Kill the Blood-Fang warlord in the Blood-Fang war camp.",
+          "place": "blood_fang_war_camp"
         }
       ],
       "back": "Report to Ghasha Long-Count by the great drum in the Iron Tusk war camp.",
       "done": "Hear that? No, you don’t. That is the sound of nobody drumming at me.",
       "emblem": "skull",
-      "faction": "iron_tusk_clans"
+      "faction": "iron_tusk_clans",
+      "equipment": true
     },
     {
       "id": "eight_for_the_wall",
@@ -9302,7 +9923,10 @@
       "giver": "skarn_half_oath",
       "requires": {
         "level": 12,
-        "standing": {"faction": "iron_tusk_clans", "under": "amiably"}
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
       },
       "summary": "Daily battle. Fight beside the Blood-Fang on the Korrath Line and bring down eight Iron Tusk soldiers.",
       "offer": "Eight of theirs. Stay behind my raiders until you know who hits hardest, then hit that one.",
@@ -9315,7 +9939,8 @@
             "iron_tusk_war_shaman"
           ],
           "count": 8,
-          "text": "Kill eight Iron Tusk soldiers east of the Blood-Fang war camp."
+          "text": "Kill eight Iron Tusk soldiers east of the Blood-Fang war camp.",
+          "place": "iron_tusk_war_camp"
         }
       ],
       "back": "Report to Skarn Half-Oath by the drum in the Blood-Fang war camp.",
@@ -9331,7 +9956,10 @@
       "giver": "skarn_half_oath",
       "requires": {
         "level": 14,
-        "standing": {"faction": "iron_tusk_clans", "under": "amiably"}
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
       },
       "summary": "Kill the Iron Tusk warchief in his camp at the eastern end of the Korrath Line.",
       "offer": "Get us to their gate and put the warchief on his back. I want one evening without that drum.",
@@ -9342,12 +9970,1341 @@
             "iron_tusk_warchief"
           ],
           "count": 1,
-          "text": "Kill the Iron Tusk warchief in the Iron Tusk war camp."
+          "text": "Kill the Iron Tusk warchief in the Iron Tusk war camp.",
+          "place": "iron_tusk_war_camp"
         }
       ],
       "back": "Report to Skarn Half-Oath by the drum in the Blood-Fang war camp.",
       "done": "He was a decent fighter. I knew his brother. Sit down, there’s soup.",
       "emblem": "skull",
+      "faction": "blood_fang_exiles",
+      "equipment": true
+    },
+    {
+      "id": "two_pennies_a_day",
+      "title": "Two Pennies a Day",
+      "level": 2,
+      "size": "small",
+      "giver": "grib_wrench",
+      "turn_in": "posy_harrowgate",
+      "requires": {
+        "level": 2,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Offer your services to Posy Harrowgate at the Hurdle Muster on the Suncoast Downs, south of Millwright’s Crossing.",
+      "offer": "Tell her Grib says you can stand up straight. That is most of it. The rest is not letting go of the spear.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "posy_harrowgate",
+          "text": "Offer your services to Posy Harrowgate at the Hurdle Muster on the Suncoast Downs, south of Millwright’s Crossing.",
+          "reply": "From Grib? He still owes me a helmet. Never mind, you brought your own head, that will do."
+        }
+      ],
+      "back": "Speak with Posy Harrowgate at the Hurdle Muster.",
+      "done": "Two pennies a day, as he said, and this one in advance. Stay near the hurdles until you have the feel of it.",
+      "emblem": "letter",
+      "faction": "valenport_yeomanry"
+    },
+    {
+      "id": "a_cousin_in_carts",
+      "title": "A Cousin in Carts",
+      "level": 2,
+      "size": "small",
+      "giver": "sen_soot",
+      "turn_in": "nib_halfpenny",
+      "requires": {
+        "level": 2,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Offer your services to Nib Halfpenny at the Cartwreck Camp on the Suncoast Downs, south of Millwright’s Crossing.",
+      "offer": "Say Sen sent you, and keep a hand on your purse while you say it.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "nib_halfpenny",
+          "text": "Offer your services to Nib Halfpenny at the Cartwreck Camp on the Suncoast Downs, south of Millwright’s Crossing.",
+          "reply": "Sen’s friend! Then you know carts. This one is a wall now, that one is a wall, and we sleep in the third."
+        }
+      ],
+      "back": "Speak with Nib Halfpenny at the Cartwreck Camp.",
+      "done": "Here, something to start you off. It fell off a wagon. I was standing next to it with a rope at the time.",
+      "emblem": "letter",
+      "faction": "cliff_bandits"
+    },
+    {
+      "id": "six_off_the_pasture",
+      "title": "Six Off the Pasture",
+      "level": 3,
+      "size": "normal",
+      "daily": true,
+      "giver": "posy_harrowgate",
+      "requires": {
+        "level": 1,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the yeomanry on the Hurdle Field and bring down six Cliff-Bandits.",
+      "offer": "Six of them, any six. Walk behind my yeomen, and let them take the first knock. Hit one bandit and the rest will look at you for a while, so stay by our spears.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "cliff_bandit_footpad",
+            "cliff_bandit_bowman"
+          ],
+          "place": "cartwreck_camp",
+          "count": 6,
+          "text": "Kill six Cliff-Bandits from the Cartwreck Camp, on the Hurdle Field or at their gate."
+        }
+      ],
+      "back": "Report to Posy Harrowgate at the Hurdle Muster.",
+      "done": "Six. I counted them by the hats. Here, before the quartermaster sees.",
+      "emblem": "tower",
+      "faction": "valenport_yeomanry"
+    },
+    {
+      "id": "the_man_behind_the_cart",
+      "title": "The Man Behind the Cart",
+      "level": 4,
+      "size": "boss",
+      "giver": "posy_harrowgate",
+      "requires": {
+        "level": 2,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Cliff-Bandit chief in the Cartwreck Camp, at the far end of the Hurdle Field.",
+      "offer": "He sits behind the biggest cart. When we push the fighting right up to his gate he comes out to complain. Bring a friend for that one, he is tougher than he smells.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "cliff_bandit_chief"
+          ],
+          "place": "cartwreck_camp",
+          "count": 1,
+          "text": "Help the yeomanry drive the line to the Cartwreck Camp, then defeat the Cliff-Bandit chief there."
+        }
+      ],
+      "back": "Report to Posy Harrowgate at the Hurdle Muster.",
+      "done": "You did that? With those boots? Well. I shall write it down as you tell it, and nobody will believe either of us.",
+      "emblem": "skull",
+      "faction": "valenport_yeomanry",
+      "equipment": true
+    },
+    {
+      "id": "a_word_for_thwaite",
+      "title": "A Word for Thwaite",
+      "level": 5,
+      "size": "small",
+      "giver": "posy_harrowgate",
+      "turn_in": "aldous_thwaite",
+      "requires": {
+        "level": 4,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Tell Aldous Thwaite at the Thornside Muster that the Hurdle Field can spare you.",
+      "offer": "Tell him we are holding, and that I can spare you. Do not mention the hurdles.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "aldous_thwaite",
+          "text": "Tell Aldous Thwaite at the Thornside Muster that the Hurdle Field can spare you.",
+          "reply": "Posy sent you? Then you can walk in a straight line, that is more than the last one. Welcome to what is left of the hedge."
+        }
+      ],
+      "back": "Speak with Aldous Thwaite at the Thornside Muster.",
+      "done": "Holding, is she? Then I shall hold too. Take this for the walk, and get some rest before you try the hedge.",
+      "emblem": "letter",
+      "faction": "valenport_yeomanry"
+    },
+    {
+      "id": "six_for_the_carts",
+      "title": "Six for the Carts",
+      "level": 3,
+      "size": "normal",
+      "daily": true,
+      "giver": "nib_halfpenny",
+      "requires": {
+        "level": 1,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Cliff-Bandits on the Hurdle Field and bring down six yeomen.",
+      "offer": "Put six yeomen on the grass. Go out with my lads, stay at their elbows, and hit whoever they are already hitting. That is the whole art of it.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "valenport_yeoman",
+            "yeoman_bowman"
+          ],
+          "place": "hurdle_muster",
+          "count": 6,
+          "text": "Kill six yeomen from the Hurdle Muster, on the Hurdle Field or at their gate."
+        }
+      ],
+      "back": "Report to Nib Halfpenny at the Cartwreck Camp.",
+      "done": "Lovely. Here is your share, minus nothing, because you can count.",
+      "emblem": "tower",
+      "faction": "cliff_bandits"
+    },
+    {
+      "id": "the_good_coat",
+      "title": "The Good Coat",
+      "level": 4,
+      "size": "boss",
+      "giver": "nib_halfpenny",
+      "requires": {
+        "level": 2,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Yeomanry serjeant in the Hurdle Muster, at the far end of the Hurdle Field.",
+      "offer": "The big one with the good coat, at the back of their camp. Push the fighting to their gate and out it comes. Bring help. I would, and I am very brave.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "yeomanry_serjeant"
+          ],
+          "place": "hurdle_muster",
+          "count": 1,
+          "text": "Help the Cliff-Bandits drive the line to the Hurdle Muster, then defeat the Yeomanry serjeant there."
+        }
+      ],
+      "back": "Report to Nib Halfpenny at the Cartwreck Camp.",
+      "done": "You got the coat! And whoever was in it! Sit down, take a barrel, take the good barrel.",
+      "emblem": "skull",
+      "faction": "cliff_bandits",
+      "equipment": true
+    },
+    {
+      "id": "regards_to_mother_quill",
+      "title": "Regards to Mother Quill",
+      "level": 5,
+      "size": "small",
+      "giver": "nib_halfpenny",
+      "turn_in": "mother_quill",
+      "requires": {
+        "level": 4,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Give Mother Quill at the Toll-Takers’ Camp the regards of her nephew, and none of his money.",
+      "offer": "Give her my regards. If she asks about money, you have never met me.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "mother_quill",
+          "text": "Give Mother Quill at the Toll-Takers’ Camp the regards of her nephew, and none of his money.",
+          "reply": "Nib’s regards? He owes me eleven pence. But you look useful, so I will put it on his account."
+        }
+      ],
+      "back": "Speak with Mother Quill at the Toll-Takers’ Camp.",
+      "done": "Regards are free, so here is something that is not. You will want it here.",
+      "emblem": "letter",
+      "faction": "cliff_bandits"
+    },
+    {
+      "id": "eight_through_the_hedge",
+      "title": "Eight Through the Hedge",
+      "level": 6,
+      "size": "normal",
+      "daily": true,
+      "giver": "aldous_thwaite",
+      "requires": {
+        "level": 4,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the yeomanry at the Thorn Hedge and bring down eight Cliff-Bandits.",
+      "offer": "Eight of them. Bowmen count, and I would start with those. Keep our spears in front of you until you know who is looking your way.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "cliff_bandit_cutthroat",
+            "cliff_bandit_bowman"
+          ],
+          "place": "toll_camp",
+          "count": 8,
+          "text": "Kill eight Cliff-Bandits from the Toll-Takers’ Camp, at the Thorn Hedge or at their gate."
+        }
+      ],
+      "back": "Report to Aldous Thwaite at the Thornside Muster.",
+      "done": "Eight, and you came back through the gap like a sensible person. This is yours.",
+      "emblem": "tower",
+      "faction": "valenport_yeomanry"
+    },
+    {
+      "id": "paid_in_thorns",
+      "title": "Paid in Thorns",
+      "level": 7,
+      "size": "boss",
+      "giver": "aldous_thwaite",
+      "requires": {
+        "level": 5,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Cliff-Bandit chief in the Toll-Takers’ Camp, at the far end of the Thorn Hedge.",
+      "offer": "He keeps to his fire while his people hold the hedge. Drive them back to their own gate and he has to come out and lead. That is when I would want you there, and somebody with you.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "cliff_bandit_chief"
+          ],
+          "place": "toll_camp",
+          "count": 1,
+          "text": "Help the yeomanry drive the line to the Toll-Takers’ Camp, then defeat the Cliff-Bandit chief there."
+        }
+      ],
+      "back": "Report to Aldous Thwaite at the Thornside Muster.",
+      "done": "So that’s him done. He owed me for a hedge, you know. Forty years of it. You take what he had.",
+      "emblem": "skull",
+      "faction": "valenport_yeomanry",
+      "equipment": true
+    },
+    {
+      "id": "somebody_who_can_take_a_blow",
+      "title": "Somebody Who Can Take a Blow",
+      "level": 8,
+      "size": "small",
+      "giver": "aldous_thwaite",
+      "turn_in": "idony_marsh",
+      "requires": {
+        "level": 7,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Report to Captain Idony Marsh at the Broken Wheel Muster on the western downs.",
+      "offer": "Go west, and tell the Captain I picked you myself. She will not be pleased. That is only her face.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "idony_marsh",
+          "text": "Report to Captain Idony Marsh at the Broken Wheel Muster on the western downs.",
+          "reply": "Thwaite says you can take a blow. We shall see. There are plenty to choose from."
+        }
+      ],
+      "back": "Speak with Captain Idony Marsh at the Broken Wheel Muster.",
+      "done": "Thwaite never sends anybody he wants to keep, so I am surprised. Draw your pay and find a tent.",
+      "emblem": "letter",
+      "faction": "valenport_yeomanry"
+    },
+    {
+      "id": "eight_unpaid_tolls",
+      "title": "Eight Unpaid Tolls",
+      "level": 6,
+      "size": "normal",
+      "daily": true,
+      "giver": "mother_quill",
+      "requires": {
+        "level": 4,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Cliff-Bandits at the Thorn Hedge and bring down eight yeomen.",
+      "offer": "Eight yeomen, and you are square with me. Go in behind my cutthroats and mind the longbows. The next eight, I pay you.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "valenport_yeoman",
+            "yeoman_bowman"
+          ],
+          "place": "thornside_muster",
+          "count": 8,
+          "text": "Kill eight yeomen from the Thornside Muster, at the Thorn Hedge or at their gate."
+        }
+      ],
+      "back": "Report to Mother Quill at the Toll-Takers’ Camp.",
+      "done": "Eight. You may walk through my hedge for nothing until tomorrow. And here is some of other people’s money.",
+      "emblem": "tower",
+      "faction": "cliff_bandits"
+    },
+    {
+      "id": "a_matter_of_principle",
+      "title": "A Matter of Principle",
+      "level": 7,
+      "size": "boss",
+      "giver": "mother_quill",
+      "requires": {
+        "level": 5,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Yeomanry serjeant in the Thornside Muster, at the far end of the Thorn Hedge.",
+      "offer": "Theirs is a stubborn one, and only comes out when we are at the gate. So be at the gate. Then be quick, and do not be alone.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "yeomanry_serjeant"
+          ],
+          "place": "thornside_muster",
+          "count": 1,
+          "text": "Help the Cliff-Bandits drive the line to the Thornside Muster, then defeat the Yeomanry serjeant there."
+        }
+      ],
+      "back": "Report to Mother Quill at the Toll-Takers’ Camp.",
+      "done": "Principles, dear, are heavy things to fall over with. That was well done. Take this.",
+      "emblem": "skull",
+      "faction": "cliff_bandits",
+      "equipment": true
+    },
+    {
+      "id": "a_receipt_for_renn",
+      "title": "A Receipt for Renn",
+      "level": 8,
+      "size": "small",
+      "giver": "mother_quill",
+      "turn_in": "renn_twice_hanged",
+      "requires": {
+        "level": 7,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Take Mother Quill’s receipt to Renn Twice-Hanged at the Halter Camp on the western downs.",
+      "offer": "Here is a receipt. It says one fighter, sound, with teeth. He has to sign for you, or it does not count.",
+      "carries": "a toll receipt",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "renn_twice_hanged",
+          "text": "Take Mother Quill’s receipt to Renn Twice-Hanged at the Halter Camp on the western downs.",
+          "reply": "A receipt. From Quill. For a person. Fine, I will sign for you."
+        }
+      ],
+      "back": "Speak with Renn Twice-Hanged at the Halter Camp.",
+      "done": "Signed. You belong to me now, says the paper. I burn paper. Here is something for the road you had.",
+      "emblem": "letter",
+      "faction": "cliff_bandits"
+    },
+    {
+      "id": "eight_at_the_wheel",
+      "title": "Eight at the Wheel",
+      "level": 9,
+      "size": "normal",
+      "daily": true,
+      "giver": "idony_marsh",
+      "requires": {
+        "level": 7,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the yeomanry at the Broken Wheel and bring down eight Cliff-Bandits.",
+      "offer": "Eight. Go out with the file, hold where it holds. I lose people who run ahead and I lose people who run back, and I hardly ever lose the ones in between.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "cliff_bandit_cutthroat",
+            "cliff_bandit_bowman"
+          ],
+          "place": "halter_camp",
+          "count": 8,
+          "text": "Kill eight Cliff-Bandits from the Halter Camp, at the Broken Wheel or at their gate."
+        }
+      ],
+      "back": "Report to Captain Idony Marsh at the Broken Wheel Muster.",
+      "done": "Good. That is eight letters I need not write. Here.",
+      "emblem": "tower",
+      "faction": "valenport_yeomanry"
+    },
+    {
+      "id": "two_serjeants",
+      "title": "Two Serjeants",
+      "level": 10,
+      "size": "boss",
+      "giver": "idony_marsh",
+      "requires": {
+        "level": 8,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Cliff-Bandit chief in the Halter Camp, at the far end of the Broken Wheel.",
+      "offer": "Push them until they stand in their own gate. He comes out then, because he has to. Two or three of you, and nobody turns their back on him.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "cliff_bandit_chief"
+          ],
+          "place": "halter_camp",
+          "count": 1,
+          "text": "Help the yeomanry drive the line to the Halter Camp, then defeat the Cliff-Bandit chief there."
+        }
+      ],
+      "back": "Report to Captain Idony Marsh at the Broken Wheel Muster.",
+      "done": "He is down? You are sure? Then sit, eat, and say nothing for a while. That is an order, and this is yours.",
+      "emblem": "skull",
+      "faction": "valenport_yeomanry",
+      "equipment": true
+    },
+    {
+      "id": "eight_for_the_halter",
+      "title": "Eight for the Halter",
+      "level": 9,
+      "size": "normal",
+      "daily": true,
+      "giver": "renn_twice_hanged",
+      "requires": {
+        "level": 7,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Cliff-Bandits at the Broken Wheel and bring down eight yeomen.",
+      "offer": "Eight. Do not be clever. The clever ones run round the side and meet the bowmen. Stand with my lot, hit what they hit, come back.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "valenport_yeoman",
+            "yeoman_bowman"
+          ],
+          "place": "broken_wheel_muster",
+          "count": 8,
+          "text": "Kill eight yeomen from the Broken Wheel Muster, at the Broken Wheel or at their gate."
+        }
+      ],
+      "back": "Report to Renn Twice-Hanged at the Halter Camp.",
+      "done": "Eight. Here. Do not thank me, it makes people think I am kind.",
+      "emblem": "tower",
+      "faction": "cliff_bandits"
+    },
+    {
+      "id": "no_sense_of_humour",
+      "title": "No Sense of Humour",
+      "level": 10,
+      "size": "boss",
+      "giver": "renn_twice_hanged",
+      "requires": {
+        "level": 8,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Yeomanry serjeant in the Broken Wheel Muster, at the far end of the Broken Wheel.",
+      "offer": "Get us to their gate, then watch for the big shield. It takes three to bring that one down. Two if you are in a hurry, one if you are tired of living.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "yeomanry_serjeant"
+          ],
+          "place": "broken_wheel_muster",
+          "count": 1,
+          "text": "Help the Cliff-Bandits drive the line to the Broken Wheel Muster, then defeat the Yeomanry serjeant there."
+        }
+      ],
+      "back": "Report to Renn Twice-Hanged at the Halter Camp.",
+      "done": "Well, I’m hanged. A third time. Take this, you have earned every bit of it.",
+      "emblem": "skull",
+      "faction": "cliff_bandits",
+      "equipment": true
+    },
+    {
+      "id": "eight_dry_cups",
+      "title": "Eight Dry Cups",
+      "level": 6,
+      "size": "normal",
+      "daily": true,
+      "giver": "mazga_dry_cup",
+      "requires": {
+        "level": 4,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Blood-Fang at the Cracked Wells and bring down eight Iron Tusk soldiers.",
+      "offer": "Eight of the clans, whichever stand in front of you. Start with the shaman if you can reach one, or you will be hitting the same orc all day.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_outrider",
+            "iron_tusk_bowman",
+            "iron_tusk_war_shaman"
+          ],
+          "place": "iron_tusk_well_camp",
+          "count": 8,
+          "text": "Kill eight Iron Tusk soldiers from the Iron Tusk Well Camp, at the Cracked Wells or at their gate."
+        }
+      ],
+      "back": "Report to Mazga Dry-Cup at the Blood-Fang Well Camp.",
+      "done": "Eight. If there were water I would offer you some. Take this instead.",
+      "emblem": "tower",
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "older_by_a_day",
+      "title": "Older by a Day",
+      "level": 7,
+      "size": "boss",
+      "giver": "mazga_dry_cup",
+      "requires": {
+        "level": 5,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Well Camp, at the far end of the Cracked Wells.",
+      "offer": "Drive them back to their stakes and the warchief comes out to shame them. Be there when it happens, with a friend or two.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_warchief"
+          ],
+          "place": "iron_tusk_well_camp",
+          "count": 1,
+          "text": "Help the Blood-Fang drive the line to the Iron Tusk Well Camp, then defeat the Iron Tusk warchief there."
+        }
+      ],
+      "back": "Report to Mazga Dry-Cup at the Blood-Fang Well Camp.",
+      "done": "So. Tonight the well is ours, cracked as it is. Sit on the rim with us. This is for you.",
+      "emblem": "skull",
+      "faction": "blood_fang_exiles",
+      "equipment": true
+    },
+    {
+      "id": "goats_for_dorzh",
+      "title": "Goats for Dorzh",
+      "level": 8,
+      "size": "small",
+      "giver": "mazga_dry_cup",
+      "turn_in": "dorzh_unnamed",
+      "requires": {
+        "level": 7,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Ask Dorzh Unnamed at the Blood-Fang Fold Camp how the goats are.",
+      "offer": "Go south to the fold and ask him about the goats. Do not laugh. If he laughs, you may.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "dorzh_unnamed",
+          "text": "Ask Dorzh Unnamed at the Blood-Fang Fold Camp how the goats are.",
+          "reply": "Mazga asks about the goats? Tell her they are well. Tell her they are grazing. Look at my face while I say it."
+        }
+      ],
+      "back": "Speak with Dorzh Unnamed at the Blood-Fang Fold Camp.",
+      "done": "You kept your face straight the whole time. That is worth something here.",
+      "emblem": "letter",
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "eight_from_the_rim",
+      "title": "Eight from the Rim",
+      "level": 6,
+      "size": "normal",
+      "daily": true,
+      "giver": "urrok_well_warden",
+      "requires": {
+        "level": 4,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Iron Tusk at the Cracked Wells and bring down eight Blood-Fang exiles.",
+      "offer": "Eight exiles. Go out on the beat and come home on the beat. If you see a bonecaller, stop the chanting first.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_raider",
+            "blood_fang_bowman",
+            "blood_fang_bonecaller"
+          ],
+          "place": "blood_fang_well_camp",
+          "count": 8,
+          "text": "Kill eight Blood-Fang exiles from the Blood-Fang Well Camp, at the Cracked Wells or at their gate."
+        }
+      ],
+      "back": "Report to Urrok Well-Warden at the Iron Tusk Well Camp.",
+      "done": "Eight. The drum will know you tomorrow. Here is your share.",
+      "emblem": "tower",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "the_well_breaker",
+      "title": "The Well-Breaker",
+      "level": 7,
+      "size": "boss",
+      "giver": "urrok_well_warden",
+      "requires": {
+        "level": 5,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Well Camp, at the far end of the Cracked Wells.",
+      "offer": "He will not come out until his gate is behind him. So we must put it behind him. Then it is your turn, and bring somebody.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_warlord"
+          ],
+          "place": "blood_fang_well_camp",
+          "count": 1,
+          "text": "Help the Iron Tusk drive the line to the Blood-Fang Well Camp, then defeat the Blood-Fang warlord there."
+        }
+      ],
+      "back": "Report to Urrok Well-Warden at the Iron Tusk Well Camp.",
+      "done": "The well-breaker is broken. I will tell my father tonight, he likes to hear things twice. Take this from both of us.",
+      "emblem": "skull",
+      "faction": "iron_tusk_clans",
+      "equipment": true
+    },
+    {
+      "id": "a_rope_for_brugha",
+      "title": "A Rope for Brugha",
+      "level": 8,
+      "size": "small",
+      "giver": "urrok_well_warden",
+      "turn_in": "brugha_goat_reeve",
+      "requires": {
+        "level": 7,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Carry Urrok’s well rope to Brugha Goat-Reeve at the Iron Tusk Fold Camp.",
+      "offer": "It is a good rope. It is too short for these wells since they were cracked. Brugha has gates.",
+      "carries": "a coil of well rope",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "brugha_goat_reeve",
+          "text": "Carry Urrok’s well rope to Brugha Goat-Reeve at the Iron Tusk Fold Camp.",
+          "reply": "Urrok’s rope! He has been measuring it against those wells since I was a girl. Now I can tie up a gate. Welcome."
+        }
+      ],
+      "back": "Speak with Brugha Goat-Reeve at the Iron Tusk Fold Camp.",
+      "done": "It ties. Look at that. Take this, and tell nobody how pleased I was.",
+      "emblem": "letter",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "eight_over_the_fence",
+      "title": "Eight Over the Fence",
+      "level": 9,
+      "size": "normal",
+      "daily": true,
+      "giver": "dorzh_unnamed",
+      "requires": {
+        "level": 7,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Blood-Fang at the Goat Fold and bring down eight Iron Tusk soldiers.",
+      "offer": "Eight of theirs. The fences are down on the left, so you can come at them there, if my raiders are in front. Do not hide behind a hurdle, they throw badly but often.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_outrider",
+            "iron_tusk_bowman",
+            "iron_tusk_war_shaman"
+          ],
+          "place": "iron_tusk_fold_camp",
+          "count": 8,
+          "text": "Kill eight Iron Tusk soldiers from the Iron Tusk Fold Camp, at the Goat Fold or at their gate."
+        }
+      ],
+      "back": "Report to Dorzh Unnamed at the Blood-Fang Fold Camp.",
+      "done": "Eight. That was honest work, or near it. Take your part.",
+      "emblem": "tower",
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "who_leaves_first",
+      "title": "Who Leaves First",
+      "level": 10,
+      "size": "boss",
+      "giver": "dorzh_unnamed",
+      "requires": {
+        "level": 8,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Fold Camp, at the far end of the Goat Fold.",
+      "offer": "She stands by the big drum until we are close enough to kick it. Then she stops being patient. Bring two friends and a good reason.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_warchief"
+          ],
+          "place": "iron_tusk_fold_camp",
+          "count": 1,
+          "text": "Help the Blood-Fang drive the line to the Iron Tusk Fold Camp, then defeat the Iron Tusk warchief there."
+        }
+      ],
+      "back": "Report to Dorzh Unnamed at the Blood-Fang Fold Camp.",
+      "done": "You did that in front of everybody. They will have to give you a name for it, and then I will be jealous. Here.",
+      "emblem": "skull",
+      "faction": "blood_fang_exiles",
+      "equipment": true
+    },
+    {
+      "id": "worse_is_better",
+      "title": "Worse Is Better",
+      "level": 11,
+      "size": "small",
+      "giver": "dorzh_unnamed",
+      "turn_in": "velka_rag_eye",
+      "requires": {
+        "level": 10,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Find Velka Rag-Eye at the Blood-Fang Thorn Camp, past the Shattered Pillar.",
+      "offer": "Tell Velka the fold is still ours, whatever is left of it. And that I said to be careful. She will spit, it means thank you.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "velka_rag_eye",
+          "text": "Find Velka Rag-Eye at the Blood-Fang Thorn Camp, past the Shattered Pillar.",
+          "reply": "Dorzh sent you to somewhere worse? He is a kind orc. Nobody says it, so I do. Mind the thorns."
+        }
+      ],
+      "back": "Speak with Velka Rag-Eye at the Blood-Fang Thorn Camp.",
+      "done": "He said to be careful? Pfft. Take this. I would only lose it in the thorns.",
+      "emblem": "letter",
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "eight_for_sixty_goats",
+      "title": "Eight for Sixty Goats",
+      "level": 9,
+      "size": "normal",
+      "daily": true,
+      "giver": "brugha_goat_reeve",
+      "requires": {
+        "level": 7,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Iron Tusk at the Goat Fold and bring down eight Blood-Fang exiles.",
+      "offer": "Eight of them. Keep between the hurdles where our shields are, and never chase one past the third fence. That is where the others wait.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_raider",
+            "blood_fang_bowman",
+            "blood_fang_bonecaller"
+          ],
+          "place": "blood_fang_fold_camp",
+          "count": 8,
+          "text": "Kill eight Blood-Fang exiles from the Blood-Fang Fold Camp, at the Goat Fold or at their gate."
+        }
+      ],
+      "back": "Report to Brugha Goat-Reeve at the Iron Tusk Fold Camp.",
+      "done": "Eight. You have a steady hand, I would trust you with a kid. Here.",
+      "emblem": "tower",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "the_post_burner",
+      "title": "The Post-Burner",
+      "level": 10,
+      "size": "boss",
+      "giver": "brugha_goat_reeve",
+      "requires": {
+        "level": 8,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Fold Camp, at the far end of the Goat Fold.",
+      "offer": "He shows himself when his back is against his own wrecks. Push until it is. He swings wide and slow, so stand close, and do not stand there alone.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_warlord"
+          ],
+          "place": "blood_fang_fold_camp",
+          "count": 1,
+          "text": "Help the Iron Tusk drive the line to the Blood-Fang Fold Camp, then defeat the Blood-Fang warlord there."
+        }
+      ],
+      "back": "Report to Brugha Goat-Reeve at the Iron Tusk Fold Camp.",
+      "done": "Then the posts are safe for a night. I have a cheese I was keeping for when the goats came home. You have half.",
+      "emblem": "skull",
+      "faction": "iron_tusk_clans",
+      "equipment": true
+    },
+    {
+      "id": "long_sleeves",
+      "title": "Long Sleeves",
+      "level": 11,
+      "size": "small",
+      "giver": "brugha_goat_reeve",
+      "turn_in": "karg_thorn_thumb",
+      "requires": {
+        "level": 10,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Report to Karg Thorn-Thumb at the Iron Tusk Thorn Camp, past the Shattered Pillar.",
+      "offer": "Go to Karg, and wear long sleeves. He will show you his hands before he says hello.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "karg_thorn_thumb",
+          "text": "Report to Karg Thorn-Thumb at the Iron Tusk Thorn Camp, past the Shattered Pillar.",
+          "reply": "Brugha said long sleeves, and you listened. You will do better than most here."
+        }
+      ],
+      "back": "Speak with Karg Thorn-Thumb at the Iron Tusk Thorn Camp.",
+      "done": "See? Not one scratch. I had sleeves once. Take this for the trouble.",
+      "emblem": "letter",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "ten_in_the_thorns",
+      "title": "Ten in the Thorns",
+      "level": 12,
+      "size": "normal",
+      "daily": true,
+      "giver": "velka_rag_eye",
+      "requires": {
+        "level": 10,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Blood-Fang at the Thorn Cut and bring down ten Iron Tusk soldiers.",
+      "offer": "Ten of theirs, and keep to the middle. The thorns hold a cloak very well, and then you are somebody standing still in front of a bowman.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_outrider",
+            "iron_tusk_bowman",
+            "iron_tusk_war_shaman"
+          ],
+          "place": "iron_tusk_thorn_camp",
+          "count": 10,
+          "text": "Kill ten Iron Tusk soldiers from the Iron Tusk Thorn Camp, at the Thorn Cut or at their gate."
+        }
+      ],
+      "back": "Report to Velka Rag-Eye at the Blood-Fang Thorn Camp.",
+      "done": "Ten. Pull that thorn out of your ear and take this.",
+      "emblem": "tower",
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "the_second_tree",
+      "title": "The Second Tree",
+      "level": 13,
+      "size": "boss",
+      "giver": "velka_rag_eye",
+      "requires": {
+        "level": 11,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Thorn Camp, at the far end of the Thorn Cut.",
+      "offer": "Bring the line to their stakes and the chair gets lonely. Three of you would be wise. I did it with two once, which is why I have the rag.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_warchief"
+          ],
+          "place": "iron_tusk_thorn_camp",
+          "count": 1,
+          "text": "Help the Blood-Fang drive the line to the Iron Tusk Thorn Camp, then defeat the Iron Tusk warchief there."
+        }
+      ],
+      "back": "Report to Velka Rag-Eye at the Blood-Fang Thorn Camp.",
+      "done": "Both your eyes, and the warchief on the ground. I hate you a little. Here, this was going to be mine.",
+      "emblem": "skull",
+      "faction": "blood_fang_exiles",
+      "equipment": true
+    },
+    {
+      "id": "ground_for_soup",
+      "title": "Ground for Soup",
+      "level": 14,
+      "size": "small",
+      "giver": "velka_rag_eye",
+      "turn_in": "skarn_half_oath",
+      "requires": {
+        "level": 13,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Tell Skarn Half-Oath at the Blood-Fang War Camp that the Thorn Cut has moved.",
+      "offer": "Go and tell him we took ground. He will offer you soup. You are allowed to say no.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "skarn_half_oath",
+          "text": "Tell Skarn Half-Oath at the Blood-Fang War Camp that the Thorn Cut has moved.",
+          "reply": "Velka took ground? I felt it this morning. The fire was nearer to them than to us. Sit, there’s soup."
+        }
+      ],
+      "back": "Speak with Skarn Half-Oath at the Blood-Fang War Camp.",
+      "done": "More ground for us, then. Good. Eat, and take this, and stay as long as you can stand the drum.",
+      "emblem": "letter",
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "ten_on_the_hedge",
+      "title": "Ten on the Hedge",
+      "level": 12,
+      "size": "normal",
+      "daily": true,
+      "giver": "karg_thorn_thumb",
+      "requires": {
+        "level": 10,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Iron Tusk at the Thorn Cut and bring down ten Blood-Fang exiles.",
+      "offer": "Ten exiles. Keep our shields on your left hand and the thorns on your right. The ones who lie down in front of it are not resting, so step over them quickly.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_raider",
+            "blood_fang_bowman",
+            "blood_fang_bonecaller"
+          ],
+          "place": "blood_fang_thorn_camp",
+          "count": 10,
+          "text": "Kill ten Blood-Fang exiles from the Blood-Fang Thorn Camp, at the Thorn Cut or at their gate."
+        }
+      ],
+      "back": "Report to Karg Thorn-Thumb at the Iron Tusk Thorn Camp.",
+      "done": "Ten. Hold out your hand. No, the other one, that one is bleeding. Here.",
+      "emblem": "tower",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "my_branch",
+      "title": "My Branch",
+      "level": 13,
+      "size": "boss",
+      "giver": "karg_thorn_thumb",
+      "requires": {
+        "level": 11,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Thorn Camp, at the far end of the Thorn Cut.",
+      "offer": "He comes out when his people have nowhere to back up to. Make it so, then go for the branch. Three of you, if there are three of you.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_warlord"
+          ],
+          "place": "blood_fang_thorn_camp",
+          "count": 1,
+          "text": "Help the Iron Tusk drive the line to the Blood-Fang Thorn Camp, then defeat the Blood-Fang warlord there."
+        }
+      ],
+      "back": "Report to Karg Thorn-Thumb at the Iron Tusk Thorn Camp.",
+      "done": "You brought it back. It has buds. I am not crying, it is the sap. This is yours.",
+      "emblem": "skull",
+      "faction": "iron_tusk_clans",
+      "equipment": true
+    },
+    {
+      "id": "do_not_interrupt",
+      "title": "Do Not Interrupt",
+      "level": 14,
+      "size": "small",
+      "giver": "karg_thorn_thumb",
+      "turn_in": "ghasha_long_count",
+      "requires": {
+        "level": 13,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Report to Ghasha Long-Count at the Iron Tusk War Camp, and wait until she has finished counting.",
+      "offer": "Go and tell her what the cut won today. Wait until she writes. If you speak while she counts, she begins again, and she looks at you.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ghasha_long_count",
+          "text": "Report to Ghasha Long-Count at the Iron Tusk War Camp, and wait until she has finished counting.",
+          "reply": "Four hundred and eleven, four hundred and… now I have to begin again. You are from Karg. Of course you are."
+        }
+      ],
+      "back": "Speak with Ghasha Long-Count at the Iron Tusk War Camp.",
+      "done": "Four hundred and twelve. There. Your news is worth three paces to us. Here is your part of them.",
+      "emblem": "letter",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "ten_more_neighbours",
+      "title": "Ten More Neighbours",
+      "level": 19,
+      "size": "normal",
+      "daily": true,
+      "giver": "shura_third_burial",
+      "requires": {
+        "level": 17,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Blood-Fang on the Long Grave and bring down ten Iron Tusk soldiers.",
+      "offer": "Ten of the clans. These are old soldiers, and they do not make the mistakes you are used to. Wait for my raiders, and let them tire each other out.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_outrider",
+            "iron_tusk_bowman",
+            "iron_tusk_war_shaman"
+          ],
+          "place": "iron_tusk_grave_camp",
+          "count": 10,
+          "text": "Kill ten Iron Tusk soldiers from the Iron Tusk Grave Camp, on the Long Grave or at their gate."
+        }
+      ],
+      "back": "Report to Shura Third-Burial at the Blood-Fang Grave Camp.",
+      "done": "Ten. You closed their eyes? You did. I saw it. Take this.",
+      "emblem": "tower",
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "the_shovel",
+      "title": "The Shovel",
+      "level": 20,
+      "size": "boss",
+      "giver": "shura_third_burial",
+      "requires": {
+        "level": 18,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Grave Camp, at the far end of the Long Grave.",
+      "offer": "At their gate, when we have pushed them that far. That one is patient and hits once. Come with three, and do not be the one that is hit.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_warchief"
+          ],
+          "place": "iron_tusk_grave_camp",
+          "count": 1,
+          "text": "Help the Blood-Fang drive the line to the Iron Tusk Grave Camp, then defeat the Iron Tusk warchief there."
+        }
+      ],
+      "back": "Report to Shura Third-Burial at the Blood-Fang Grave Camp.",
+      "done": "Then it is quiet over there. Listen. That is what I wanted, even if it only lasts until the soup. This is for you.",
+      "emblem": "skull",
+      "faction": "blood_fang_exiles",
+      "equipment": true
+    },
+    {
+      "id": "ten_beats_slower",
+      "title": "Ten Beats Slower",
+      "level": 19,
+      "size": "normal",
+      "daily": true,
+      "giver": "morgash_grave_warden",
+      "requires": {
+        "level": 17,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Iron Tusk on the Long Grave and bring down ten Blood-Fang exiles.",
+      "offer": "Ten exiles. The bones roll, so watch your feet as much as their hands. Stay by the shields. I have written enough names.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_raider",
+            "blood_fang_bowman",
+            "blood_fang_bonecaller"
+          ],
+          "place": "blood_fang_grave_camp",
+          "count": 10,
+          "text": "Kill ten Blood-Fang exiles from the Blood-Fang Grave Camp, on the Long Grave or at their gate."
+        }
+      ],
+      "back": "Report to Old Morgash at the Iron Tusk Grave Camp.",
+      "done": "Ten. Sit a moment. Everybody runs off so fast. Here is your part.",
+      "emblem": "tower",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "off_the_cairn",
+      "title": "Off the Cairn",
+      "level": 20,
+      "size": "boss",
+      "giver": "morgash_grave_warden",
+      "requires": {
+        "level": 18,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Grave Camp, at the far end of the Long Grave.",
+      "offer": "He stands on the cairn behind his gate and tells them it is a throne. Push them to it, then take him off it. Three of you at least.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_warlord"
+          ],
+          "place": "blood_fang_grave_camp",
+          "count": 1,
+          "text": "Help the Iron Tusk drive the line to the Blood-Fang Grave Camp, then defeat the Blood-Fang warlord there."
+        }
+      ],
+      "back": "Report to Old Morgash at the Iron Tusk Grave Camp.",
+      "done": "He is down, and off my uncle. That is good. Hand me the sticks, I want to play something else for once. This is for you.",
+      "emblem": "skull",
+      "faction": "iron_tusk_clans",
+      "equipment": true
+    },
+    {
+      "id": "the_slow_drum",
+      "title": "The Slow Drum",
+      "level": 18,
+      "size": "small",
+      "giver": "ghasha_long_count",
+      "turn_in": "morgash_grave_warden",
+      "requires": {
+        "level": 17,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Bring Ghasha’s greeting to Old Morgash at the Iron Tusk Grave Camp, in the far south of the steppe.",
+      "offer": "Tell him he is behind the beat by eleven winters. Then stay and help him, because he is alone there more than he admits.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "morgash_grave_warden",
+          "text": "Bring Ghasha’s greeting to Old Morgash at the Iron Tusk Grave Camp, in the far south of the steppe.",
+          "reply": "Ghasha says I am slow. I am giving them time to come back, that is all. Sit down, you must have walked for ever."
+        }
+      ],
+      "back": "Speak with Old Morgash at the Iron Tusk Grave Camp.",
+      "done": "She worries, that is why she counts. I am glad you came. Take this, my pockets are too full for an old orc.",
+      "emblem": "letter",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "soup_for_shura",
+      "title": "Soup for Shura",
+      "level": 18,
+      "size": "small",
+      "giver": "skarn_half_oath",
+      "turn_in": "shura_third_burial",
+      "requires": {
+        "level": 17,
+        "standing": {
+          "faction": "iron_tusk_clans",
+          "under": "amiably"
+        }
+      },
+      "summary": "Carry a covered pot of soup to Shura Third-Burial at the Blood-Fang Grave Camp, in the far south of the steppe.",
+      "offer": "It is a covered pot. Keep it level. She will say she does not want it.",
+      "carries": "a covered pot of soup",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "shura_third_burial",
+          "text": "Carry a covered pot of soup to Shura Third-Burial at the Blood-Fang Grave Camp, in the far south of the steppe.",
+          "reply": "Skarn sent soup. Across the whole steppe. It is cold, and there is a feather in it. Give it here."
+        }
+      ],
+      "back": "Speak with Shura Third-Burial at the Blood-Fang Grave Camp.",
+      "done": "Tell him it was cold. No. Tell him I ate it. Here, for carrying it so far.",
+      "emblem": "letter",
       "faction": "blood_fang_exiles"
     }
   ]

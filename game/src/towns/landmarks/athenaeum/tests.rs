@@ -115,7 +115,8 @@ fn way_down() -> Vec<Vec3> {
 fn down_to_the_last_dark_and_back_past_every_picture() -> EngineResult<()> {
     let mut world = World::new();
     let mut art = Art::default();
-    let centre = [-1650., 12.5, 3351.];
+    // High up: a world without land has a floor of its own at height 0.
+    let centre = [-1650., 40., 3351.];
     build(&mut art, centre)?;
     for (at, h) in art.solids {
         world.add_collider_box(at, h)?;
