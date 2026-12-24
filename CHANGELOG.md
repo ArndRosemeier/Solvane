@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.872 (2026-12-24)
+## 0.874 (2026-12-24)
 
 - **Your character stays in sight under trees:** leaves that hang between the camera and the character dissolve and come
   back when the way is clear. Under a willow the camera used to sit inside the curtain of leaves (Engine 0.525,
@@ -11,6 +11,17 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   strong contrast left nothing of the darkest tones; it has a soft foot now, as film has. Middle and bright tones stay as
   they were (Engine 0.526).
 - The finder of hanging things leaves shoals of fish and glow jellies out.
+
+## 0.873 (2026-12-24)
+
+- The plaques of the Dark Galleries are easier to read: darker ink on paper that no longer glares under its lamp.
+- A thin brass line at the edge of three of the gallery floors no longer flickers.
+
+## 0.872 (2026-12-24)
+
+- The great whales pass nearer to the beach: as near as the sea is deep enough for them, instead of anywhere up to
+  420 m out.
+- Their breath and splashes no longer glow white under a grey sky.
 
 ## 0.871 (2026-12-24)
 
