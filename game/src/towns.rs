@@ -347,7 +347,7 @@ pub struct MapTowns {
     concord: Option<landmarks::Concord>,
     galley: Option<engine::prelude::Place>,
     land: Arc<Continent>,
-    /// The ground as drawn, which the farm animals stand and walk on.
+    /// The ground as drawn, which everybody the game moves stands and walks on.
     ground: Arc<Remembered>,
     towns: Vec<MapTown>,
     // Mutate only via MapTowns::new. Most body queries are far from a port.
@@ -656,12 +656,13 @@ impl MapTowns {
             }
             return crate::dungeon::camp_floor(&self.land, x, z, y);
         }
-        let terrain = self.land.height(x, z);
+        let terrain = self.ground.drawn_height(x, z);
         Ok(self.raised_floor([x, terrain, z], None).unwrap_or(terrain))
     }
 
     /// The same height for placing, moving and checking bodies.
     pub fn body_y(&self, [x, y, z]: [f32; 3], tall: f32) -> f32 {
+        let _kept = self.ground.scope();
         self.raised_floor([x, y, z], Some(tall))
             .unwrap_or_else(|| crate::dungeon::body_y(&self.land, x, z, y, tall))
     }
@@ -676,6 +677,7 @@ impl MapTowns {
     }
 
     pub fn ground_under(&self, [x, y, z]: [f32; 3]) -> f32 {
+        let _kept = self.ground.scope();
         self.raised_floor([x, y, z], None)
             .unwrap_or_else(|| crate::dungeon::ground_under(&self.land, x, z, y))
     }

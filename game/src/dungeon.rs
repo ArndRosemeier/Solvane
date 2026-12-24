@@ -567,21 +567,22 @@ pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, 
     continent
         .dungeon_near([x, y + 1.0, z])
         .and_then(|w| w.floor_below([x, y + 2.0, z], 8.0))
-        .or_else(|| Some(continent.height(x, z)).filter(|g| (g - y).abs() < 4.0))
+        .or_else(|| Some(continent.drawn_height(x, z)).filter(|g| (g - y).abs() < 4.0))
         .ok_or_else(|| format!("no floor near ({x:.1}, {y:.1}, {z:.1})"))
 }
 
 /// The ground under a mob at `(x, z)` whose feet were at `y`: a warren's
 /// floor when it stands in one, else the land when that lies at its feet,
-/// else where it stood (a ledge the walk left the floor of).
+/// else where it stood (a ledge the walk left the floor of). The land as it
+/// is drawn: over a bank's rim the exact height hangs in the air.
 pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
     let Some(w) = continent.dungeon_near([x, y + 1.0, z]) else {
-        return continent.height(x, z);
+        return continent.drawn_height(x, z);
     };
     if let Some(floor) = w.floor_below([x, y + 1.5, z], 5.0) {
         return floor;
     }
-    let land = continent.height(x, z);
+    let land = continent.drawn_height(x, z);
     if (land - y).abs() < 5.0 {
         land
     } else {
