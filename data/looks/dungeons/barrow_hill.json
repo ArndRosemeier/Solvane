@@ -151,8 +151,8 @@
    "reach_m": 10.0
   }
  },
- "eye_brighter_stops": 1.7,
- "eye_compensation_stops": -0.35,
+ "eye_brighter_stops": 1.9,
+ "eye_compensation_stops": -0.1,
  "landmarks": [],
  "gloom": {
   "fill": [
@@ -160,7 +160,7 @@
    196,
    172
   ],
-  "strength": 0.05,
+  "strength": 0.085,
   "mist": [
    86,
    118,

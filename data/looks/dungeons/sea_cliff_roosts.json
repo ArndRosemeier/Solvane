@@ -1,0 +1,400 @@
+{
+ "entrance_style": "roost_cliff",
+ "views": {
+  "mouth": {
+   "eye": [
+    -575,
+    56.2,
+    1679
+   ],
+   "look": [
+    -556,
+    54.6,
+    1690
+   ]
+  },
+  "stair": {
+   "eye": [
+    -541,
+    51,
+    1698
+   ],
+   "look": [
+    -517,
+    41,
+    1720
+   ]
+  },
+  "landing": {
+   "eye": [
+    -511,
+    34.2,
+    1741
+   ],
+   "look": [
+    -500,
+    33.4,
+    1757
+   ]
+  },
+  "gallery": {
+   "eye": [
+    -533,
+    31.2,
+    1768
+   ],
+   "look": [
+    -512,
+    31.5,
+    1791
+   ]
+  },
+  "sea": {
+   "eye": [
+    -524,
+    31.2,
+    1776
+   ],
+   "look": [
+    -507,
+    30.5,
+    1797
+   ]
+  },
+  "roost": {
+   "eye": [
+    -562,
+    21.4,
+    1777
+   ],
+   "look": [
+    -580,
+    30,
+    1796
+   ]
+  },
+  "roost_up": {
+   "eye": [
+    -572,
+    21.4,
+    1800
+   ],
+   "look": [
+    -568,
+    36,
+    1776
+   ]
+  },
+  "surf": {
+   "eye": [
+    -535,
+    4.8,
+    1799
+   ],
+   "look": [
+    -548,
+    4,
+    1822
+   ]
+  },
+  "bowl": {
+   "eye": [
+    -603,
+    33.2,
+    1811
+   ],
+   "look": [
+    -620,
+    36,
+    1794
+   ]
+  },
+  "bowl_up": {
+   "eye": [
+    -606,
+    33,
+    1810
+   ],
+   "look": [
+    -615,
+    54,
+    1797
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    196,
+    128
+   ],
+   "strength": 1.2,
+   "reach_m": 7.0
+  },
+  "brazier": {
+   "color": [
+    255,
+    188,
+    112
+   ],
+   "strength": 2.0,
+   "reach_m": 8.0
+  },
+  "fire": {
+   "color": [
+    255,
+    170,
+    96
+   ],
+   "strength": 3.0,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 1.2,
+ "eye_compensation_stops": -0.1,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   206,
+   222,
+   232
+  ],
+  "strength": 0.085,
+  "mist": [
+   176,
+   196,
+   206
+  ],
+  "mist_strength": 0.028,
+  "mist_per_m": 0.01
+ },
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "pockets/prop_waypost_lantern.glb",
+    "scale": 1.0,
+    "glow_m": 1.75,
+    "solid": [
+     0.2,
+     1.1,
+     0.2
+    ]
+   },
+   "brazier": {
+    "file": "gnoll/brazier.glb",
+    "scale": 1.0,
+    "fire": {
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "bowl_m": 0.3
+    },
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "crate": {
+    "file": "pockets/prop_crate.glb",
+    "scale": 1.0,
+    "solid": [
+     0.45,
+     0.4,
+     0.45
+    ]
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "scale": 1.0,
+    "solid": [
+     0.36,
+     0.45,
+     0.36
+    ]
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb",
+    "scale": 1.0
+   },
+   "fire": {
+    "file": "pockets/prop_cold_fire_ring.glb",
+    "scale": 1.0
+   },
+   "nest": {
+    "file": "pockets/prop_roost_nest.glb",
+    "scale": 1.0
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": [
+   {
+    "prop": "crate",
+    "in": "egg_landing",
+    "at": [
+     0.55,
+     -0.3
+    ],
+    "yaw_deg": 24,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "egg_landing",
+    "at": [
+     0.62,
+     0.05
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "egg_landing",
+    "at": [
+     -0.55,
+     0.45
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "egg_landing",
+    "at": [
+     -0.5,
+     -0.4
+    ],
+    "yaw_deg": 15,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "great_roost",
+    "at": [
+     -0.45,
+     0.3
+    ],
+    "yaw_deg": 20,
+    "scale": 1.3
+   },
+   {
+    "prop": "bones",
+    "in": "great_roost",
+    "at": [
+     0.35,
+     -0.55
+    ],
+    "yaw_deg": 110,
+    "scale": 1.5
+   },
+   {
+    "prop": "bones",
+    "in": "matriarchs_bowl",
+    "at": [
+     0.45,
+     0.35
+    ],
+    "yaw_deg": 60,
+    "scale": 1.6
+   },
+   {
+    "prop": "bones",
+    "in": "matriarchs_bowl",
+    "at": [
+     -0.2,
+     -0.55
+    ],
+    "yaw_deg": 200,
+    "scale": 1.3
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "bones",
+     "at": [
+      -0.5,
+      0.1
+     ],
+     "yaw_deg": 30,
+     "scale": 1.3
+    },
+    {
+     "prop": "nest",
+     "at": [
+      0.8,
+      0.2
+     ],
+     "yaw_deg": 10,
+     "scale": 0.8
+    }
+   ],
+   [
+    {
+     "prop": "nest",
+     "at": [
+      0,
+      0.1
+     ],
+     "yaw_deg": 60,
+     "scale": 0.7
+    },
+    {
+     "prop": "bones",
+     "at": [
+      1.3,
+      0.2
+     ],
+     "yaw_deg": 100,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "canvas",
+     "at": [
+      -0.6,
+      0.1
+     ],
+     "yaw_deg": 20,
+     "scale": 1.0
+    },
+    {
+     "prop": "bones",
+     "at": [
+      0.6,
+      0.3
+     ],
+     "yaw_deg": -30,
+     "scale": 1.2
+    }
+   ]
+  ],
+  "bare": [
+   "tide_pool",
+   "matriarchs_bowl",
+   "window_gallery"
+  ],
+  "unlit": [
+   "window_gallery",
+   "tide_pool",
+   "tide_cave",
+   "matriarchs_bowl",
+   "great_roost"
+  ]
+ }
+}

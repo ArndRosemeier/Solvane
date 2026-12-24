@@ -188,6 +188,19 @@
    "note": "One of the 449 masons cut his name, Edric, into a pier and added \"I will finish this\". It is very neat lettering. The pier beside it fell in 470."
   },
   {
+   "id": "sea_cliff_roosts",
+   "title": "The Sea-Cliff Roosts",
+   "group": "Veridia: the Harbor Wards and the Downs",
+   "places": [],
+   "era": "In the chalk below the downs · egg-gatherers from about 380 AS · harpies since always",
+   "paragraphs": [
+    "The sea has been at the chalk of the Suncoast for longer than there has been anybody to mind. It has made a run of caves there, one above another, with windows over the surf, and the harpies found them first. The people of the downs found them second, in the hungry years after the Moon-Sundering, when a harpy's egg fed a family for two days. They cut a stair from the cliff top, hung ropes from every ledge, and made one rule. It is cut in the wall of the first cave: leave one in every nest. She counts.",
+    "For two hundred years the rule was kept, and the gatherers and the harpies got along about as well as a landlord and a tenant who both believe themselves to be the landlord. Then eggs came into fashion in Valenport. Gatherers from the city came down with bigger baskets. In 598 AS the harpies took the stair back in a morning, and several of the gatherers are down there still, on their ropes.",
+    "Mother Skerry has the top cave, which is open to the sky and to the sea. She built her nest in 601 out of the lugger *Fair Wind*, which had a good deal of brass on her. The crew of eleven were let go. She kept a button from each, on a line, and it is thought that this is a receipt."
+   ],
+   "note": "I left my hat on the third ledge and one egg in every nest. When I looked back there were two harpies looking into the hat. They seemed to be counting it."
+  },
+  {
    "id": "beacon_hill",
    "title": "Beacon Hill",
    "group": "Veridia: the Harbor Wards and the Downs",
@@ -330,6 +343,19 @@
    "note": "Three scouts described Ironmaw's throne to our painter. They agreed on nothing but the smell. I have put all three descriptions on file. The smell I have left to the painting."
   },
   {
+   "id": "griffin_shelf",
+   "title": "The Griffin Shelf",
+   "group": "Veridia: the Vale and the Pineward March",
+   "places": [],
+   "era": "In the lip of the sea cliff north-west of Oakhaven · four hundred metres up · term begins in spring",
+   "paragraphs": [
+    "Griffins are hatched knowing how to do almost everything except land. The Pineward griffins leave their first jumps on the crag above Split-Tooth, where the ravine is only deep enough to teach a lesson, and those that pass go on to the Shelf, where the sea cliff is four hundred metres high and there is time to think. It is a string of ledges and nest caves in pale limestone, orange with lichen, with old branches run out over the edge. The branches are worn smooth in the middle, where thirty centuries of claws have changed their minds.",
+    "The Pineward Rangers have had a hide there since 540 AS, a bench, and a plank with every fledgling's name burned into it. They will tell you that they do not interfere. In 609 one chick fell off the lower shelf four times in a week, and was carried back up four times by the same ranger, who gave her the name that is on the plank. Not Again has grown to a full griffin. She has the highest nest, she has three eggs in it, and she has not forgiven anybody for the lifts.",
+    "A griffin's primary feather fetches four silver in Valenport, and an egg a good deal more. Since the summer a climber named Corin Halfrope has been working up the ledges with his friends. The wind on the Shelf is a poor friend to thieves. It is a schoolmaster, and it has begun to take an interest in their form."
+   ],
+   "note": "I was told that the view would take my breath away. It was the last ten metres of the climb. The view merely looked on."
+  },
+  {
    "id": "split_tooth_ravine",
    "title": "Split-Tooth Ravine",
    "group": "Veridia: the Vale and the Pineward March",
@@ -339,6 +365,7 @@
     "The ridge here splits like a cracked molar, and the Pineward rangers say it did so in a single night. Their story is that a Stoneborn giant of the Elder War, fleeing north, caught its heel on the ridge and broke it. The geologists of Khaz-Dûrn, who visited in 498 AS, say frost did it over ten thousand years. The rangers say the dwarves did not look at the heel-print. The dwarves say it is a rock.",
     "Whatever split it, the ravine is the best flying school in the March. Young griffins learn to fly off the crag above, launching from the high lip and catching the updraught that rises out of the cleft. They have done so for as long as anyone has kept records, and the Concord's surveyors noted the nests in 1,600 BS. The ravine is where the griffins of the Amber Riverlands come from, and the grown ones remember it: in spring an adult griffin will sometimes circle the crag for an hour, watching the young ones fall, and then fly home.",
     "The cave at the foot of the scree has been a bear den for nearly as long. Rangers who have to go past it in winter carry honey. Rangers who forget the honey move quickly.",
+    "The ravine runs on behind the den, a good deal further than it looks from the road. The pines on both lips have been falling into it for centuries, and since about 590 AS spiders have been tying them together. Under that roof the Nettlecoil family keeps a larder, a nursery, and at the far end a court, where the Dowager sits between the two halves of the tooth in a web nine metres across. The bears and the spiders have an understanding. It consists of the bears not having noticed.",
     "The Watch-Road climbs past the ravine on the north side, and the rangers keep a post there to watch both the road and the sky. Their log is mostly griffins and weather, with a gnoll scout now and then. Lately the gnoll scouts have outnumbered the weather."
    ],
    "note": "The rangers have named every griffin that fledged here since 540 AS. The names get worse as the log goes on. The 609 hatchling is called \"Not Again\"."
@@ -385,6 +412,32 @@
     "The toll-keeper will tell you the river takes its own toll from anyone who tries to ford below the bridge. That is not a curse. It is the current, which runs fast and cold under the arches and has drowned more travellers than all nineteen gangs together."
    ],
    "note": "Hesk's bill of sale is in the Guild archive. It sells \"the bridge, the towers, the toll and the river under it\". The Guild has never tried to collect on the river. Hesk was a better lawyer than they knew."
+  },
+  {
+   "id": "mist_ferry_cellars",
+   "title": "The Mist Ferry Cellars",
+   "group": "Veridia: the Amber Riverlands",
+   "places": [],
+   "era": "Under the bank of the Valen, north of Wayfarer's Rest · six ferries deep · closed since the winter of 418 AS",
+   "paragraphs": [
+    "There was a rope ferry here for three hundred years, because the bridge downstream belonged to whichever gang had the most spears and the river belonged to nobody. The ferrymen were a careful family. When a boat wore out they did not break it up. They dug a cellar in the clay, turned the boat over and used it for the roof. The next boat went under the first. By the end there were six of them, hull under hull, down to a landing well below the bed of the river, where the family kept the fares, the ropes and anything they did not wish to discuss with a gang.",
+    "In 418 AS the Guild bought the Three-Arches bridge and let walkers cross it free. The news came up the river at about noon. The last ferryman heard it, looked at his passengers, none of whom he could now charge, and made the two o'clock crossing with nobody aboard. There was mist. The landing broke up that winter and nobody rebuilt it.",
+    "The bell has gone on ringing. Osk, who rang it, kept the time by the ferryman's return, so that for him it has been five minutes to three for something under two hundred years. The passengers wait on the landing below with their pennies ready. The rates are painted on the first hull, where everybody can see them, and they say quite clearly that the dead go free. It is my experience that nobody reads the small print, but this is in letters a foot high."
+   ],
+   "note": "I rang the bell. I had been told not to, and I was only going to touch the rope. A voice below said \"Two minutes,\" in the tone of every ferryman who ever lived, and I found that I had joined the queue."
+  },
+  {
+   "id": "crocodile_bend_sinkhole",
+   "title": "The Crocodile Bend Sinkhole",
+   "group": "Veridia: the Amber Riverlands",
+   "places": [],
+   "era": "Under the bend of the Valen above Wayfarer's Rest · caves in pudding-stone · open since a night in 610 AS",
+   "paragraphs": [
+    "The Valen has been trying to straighten Crocodile Bend for as long as there have been maps of it, and since it could not get round the bank it went under. It washed out a run of caves in the pudding-stone, which is river gravel that has been sat on for so long that it has forgotten it was ever loose. In the autumn of 610 AS a piece of bank the size of a barn went down in the night, with two willows on it. The willows are still growing. They have simply let down longer roots.",
+    "The caves are as warm as a kitchen, for reasons nobody has stayed to look into, and the crocodiles had been laying in them for centuries. The drovers' favourite, Gnarljaw, hatched here. So did his mother. Old Mother Bend is thought to have been full grown when the Guild signed for the Causeway, and she keeps to the lowest cave, on a mudbank, beside a pool the colour of a wine bottle. She does not hunt. Things are brought.",
+    "An angler from Millwright's Crossing has fished the sinkhole every week since it opened, and he keeps his tally in a willow root. He has lost ten boots. He describes the fishing as excellent."
+   ],
+   "note": "I measured the largest one from nose to tail, by eye, from the top of the bank, going backwards. I make it eleven paces. They were long paces, and towards the end they were not paces so much as a decision."
   },
   {
    "id": "thornwall",

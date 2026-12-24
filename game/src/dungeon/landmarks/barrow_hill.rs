@@ -10,13 +10,13 @@ use solvane_areas::noise::Rng;
 
 /// Oak a thousand years in the bog.
 fn bog_oak() -> Color {
-    rgb(66, 58, 54)
+    rgb(112, 98, 90)
 }
 fn pale_root() -> Color {
-    rgb(176, 148, 112)
+    rgb(255, 228, 190)
 }
 fn withy() -> Color {
-    rgb(128, 102, 72)
+    rgb(186, 150, 108)
 }
 fn field_stone() -> [Color; 2] {
     [rgb(204, 208, 196), rgb(160, 168, 156)]

@@ -7,6 +7,7 @@ use super::works::{
     arch, decking, drift, falling, foot_along, roof_over, rope, wooden, Works,
 };
 use super::*;
+use solvane_areas::noise::Rng;
 
 fn oak() -> Color {
     rgb(122, 98, 74)
@@ -433,7 +434,84 @@ fn loft(k: &mut Works) -> EngineResult<()> {
     beam(&mut m.enamel, pulley - Y * 0.36, pulley + Y * 0.6, 0.09, oak())?;
     rope(&mut m.enamel, pulley + X * 0.38, pulley + X * 0.38 - Y * 2.9, 0., 0.03)?;
     k.lay(m, vec![room.place()])?;
+    let feet = k.feet(&room, 15, 0.75, 2.5);
+    for (i, foot) in feet.iter().step_by(2).enumerate() {
+        let mut m = Casting::default();
+        if i % 2 == 0 {
+            let grain = bin(&mut m, i)?;
+            k.show(grain, vec![foot.place(&room)]);
+        } else {
+            rack(&mut m, k)?;
+        }
+        k.lay(m, vec![foot.place(&room)])?;
+    }
     flour(k, "flour_loft", 6)
+}
+
+/// A flour sack on its side along x, a little of it hanging over its middle.
+fn sack(m: &mut Mesh, foot: Vec3, long: f32, rng: &mut Rng) -> EngineResult<()> {
+    let tint = dimmed(rgb(226, 206, 166), rng.range([0.78, 1.04]));
+    let r = rng.range([0.21, 0.27]);
+    let bow = rng.range([-0.06, 0.06]);
+    let path: [(Vec3, f32); 7] = std::array::from_fn(|i| {
+        let t = i as f32 / 6. * 2. - 1.;
+        let fat = [0.05, 0.75, 1., 0.94, 1., 0.8, 0.12][i];
+        (foot + Vec3::new(t * long * 0.5, r * (0.92 - 0.12 * t * t), bow * (1. - t * t)), r * fat)
+    });
+    root(m, path, 0.35, tint)?;
+    // Its tied neck.
+    hoop(m, path[6].0 - X * 0.03, Y, Z, r * 0.17, 0.03, rgb(120, 92, 58))
+}
+
+/// A plank bin, and the grain heaped in it and spilt before it.
+fn bin(m: &mut Casting, i: usize) -> EngineResult<Mesh> {
+    let (w, d, h) = (1.15f32, 0.72, 1.12);
+    for z in BOTH {
+        for y in [0.2, 0.55, 0.9] {
+            beam(&mut m.enamel, Vec3::new(-w, y, z * d), Vec3::new(w, y, z * d), 0.3, dimmed(oak(), 0.8 + 0.2 * y))?;
+        }
+    }
+    for x in BOTH {
+        for y in [0.21, 0.56, 0.91] {
+            beam(&mut m.enamel, Vec3::new(x * (w - 0.1), y, -d), Vec3::new(x * (w - 0.1), y, d), 0.27, dimmed(oak(), 0.8))?;
+        }
+        for z in BOTH {
+            let p = Vec3::new(x * (w + 0.02), 0., z * (d + 0.02));
+            beam(&mut m.enamel, p - Y * 0.1, p + Y * (h + 0.16), 0.2, wet())?;
+        }
+    }
+    m.stops.push((Y * h * 0.5, Vec3::new(w, h * 0.5, d)));
+    let mut grain = Mesh::new();
+    let tints = [rgb(226, 178, 96), rgb(188, 136, 66)];
+    drift(&mut grain, Y * (h - 0.4), [w * 0.98, d * 0.98], 0.62, 340 + i as u64, tints)?;
+    drift(&mut grain, Vec3::new(0.4, 0., d + 0.5), [0.9, 0.55], 0.2, 350 + i as u64, tints)?;
+    finish::carved()?.apply_scaled(&mut grain, 0.9)?;
+    Ok(grain)
+}
+
+/// Two shelves of sacks between posts, and those that came down.
+fn rack(m: &mut Casting, k: &mut Works) -> EngineResult<()> {
+    let (w, d) = (1.5, 0.5);
+    for x in BOTH {
+        for z in BOTH {
+            let p = Vec3::new(x * w, 0., z * d);
+            beam(&mut m.enamel, p - Y * 0.1, p + Y * 2.3, 0.15, wet())?;
+        }
+    }
+    let mut sacks = Mesh::new();
+    for (y, n) in [(0.32, 5), (1.36, 3)] {
+        decking(&mut m.enamel, Vec3::new(-w - 0.1, y, 0.), Vec3::new(w + 0.1, y, 0.), d * 2.1, 0., oak(), &mut k.rng)?;
+        for j in 0..n {
+            let row = (j % 3) as f32;
+            let at = Vec3::new(-1. + row + 0.02 * j as f32, y + 0.05 + 0.4 * (j / 3) as f32, k.rng.range([-0.12, 0.12]));
+            sack(&mut sacks, at, 0.92, &mut k.rng)?;
+        }
+    }
+    sack(&mut sacks, Vec3::new(0.7, 0., 1.05), 1., &mut k.rng)?;
+    finish::cloth()?.apply_triplanar(&mut sacks)?;
+    m.cloth.append_translated(&sacks, Vec3::ZERO)?;
+    m.stops.push((Y * 1.1, Vec3::new(w, 1.1, d)));
+    Ok(())
 }
 
 /// How wide an eel trap is along its length, of its widest.
@@ -509,10 +587,19 @@ fn pool(k: &mut Works) -> EngineResult<()> {
     let mid = room.place().to_matrix().inverse().transform_point3(deep.mid).with_y(0.);
     let out = mid.normalize();
     if let Some(foot) = foot_along(&room, Y * 5.4, out, 0.) {
-        let lip = foot.at + Y * 5.2 + foot.out * 0.5;
+        // A spout of three slabs that stands out of the wall where the dome
+        // leans in over it.
+        let lip = foot.at + Y * 5.2 + foot.out * 1.5;
         let side = foot.out.cross(Y);
-        arch(&mut m.stone, lip + Y * 0.9, side, [1.5, 1.4], [0.7, 0.9], cobble(), &mut k.rng)?;
-        block(&mut m.stone, lip - Y * 0.24, [side, Y, -foot.out], Vec3::new(1.9, 0.2, 0.75), cobble()[1], SPLIT, &mut k.rng)?;
+        let back = lip - foot.out * 1.1;
+        block(&mut m.stone, back - Y * 0.3, [side, Y, -foot.out], Vec3::new(1.95, 0.26, 1.9), cobble()[1], SPLIT, &mut k.rng)?;
+        for x in BOTH {
+            let cheek = back + side * x * 1.62 + Y * 0.42;
+            block(&mut m.stone, cheek, [side, Y, -foot.out], Vec3::new(0.3, 0.5, 1.75), cobble()[0], SPLIT, &mut k.rng)?;
+            // The corbels it rests on.
+            let under = foot.at + foot.out * 0.5 + side * x * 1.3 + Y * 4.2;
+            block(&mut m.stone, under, [side, Y, -foot.out], Vec3::new(0.32, 0.44, 0.9), cobble()[0], SPLIT, &mut k.rng)?;
+        }
         let mut water = Mesh::new();
         falling(&mut water, lip + foot.out * 0.7, foot.out, 2.5, 1.5, 5.5)?;
         k.art.live.push(conclave::waterfall(water, room.place()));

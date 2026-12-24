@@ -1,0 +1,436 @@
+{
+ "entrance_style": "ferry_slip",
+ "views": {
+  "mouth": {
+   "eye": [
+    1686,
+    16.2,
+    -1503
+   ],
+   "look": [
+    1704,
+    13,
+    -1500
+   ]
+  },
+  "slip": {
+   "eye": [
+    1722,
+    10.2,
+    -1500
+   ],
+   "look": [
+    1750,
+    1,
+    -1500
+   ]
+  },
+  "fares": {
+   "eye": [
+    1765,
+    -2.2,
+    -1497
+   ],
+   "look": [
+    1779,
+    -1.5,
+    -1501
+   ]
+  },
+  "hulls": {
+   "eye": [
+    1795,
+    -6.2,
+    -1508
+   ],
+   "look": [
+    1817,
+    -4,
+    -1517
+   ]
+  },
+  "hulls_up": {
+   "eye": [
+    1802,
+    -6.4,
+    -1511
+   ],
+   "look": [
+    1812,
+    1,
+    -1514
+   ]
+  },
+  "bell": {
+   "eye": [
+    1811,
+    -7.2,
+    -1540
+   ],
+   "look": [
+    1812,
+    -2,
+    -1553
+   ]
+  },
+  "ropes": {
+   "eye": [
+    1844,
+    -10.2,
+    -1506
+   ],
+   "look": [
+    1840,
+    -10,
+    -1480
+   ]
+  },
+  "landing": {
+   "eye": [
+    1821,
+    -14.2,
+    -1476
+   ],
+   "look": [
+    1802,
+    -13.5,
+    -1461
+   ]
+  },
+  "ferry": {
+   "eye": [
+    1812,
+    -14.2,
+    -1471
+   ],
+   "look": [
+    1800,
+    -15,
+    -1457
+   ]
+  },
+  "bilge": {
+   "eye": [
+    1786,
+    -13.2,
+    -1454
+   ],
+   "look": [
+    1808,
+    -12,
+    -1465
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    196,
+    118
+   ],
+   "strength": 1.1,
+   "reach_m": 6.5
+  },
+  "brazier": {
+   "color": [
+    255,
+    188,
+    112
+   ],
+   "strength": 1.8,
+   "reach_m": 8.0
+  },
+  "fire": {
+   "color": [
+    255,
+    170,
+    96
+   ],
+   "strength": 3.0,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 1.3,
+ "eye_compensation_stops": -0.2,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   150,
+   184,
+   190
+  ],
+  "strength": 0.055,
+  "mist": [
+   150,
+   182,
+   190
+  ],
+  "mist_strength": 0.045,
+  "mist_per_m": 0.02
+ },
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "pockets/prop_waypost_lantern.glb",
+    "scale": 1.0,
+    "glow_m": 1.75,
+    "solid": [
+     0.2,
+     1.1,
+     0.2
+    ]
+   },
+   "brazier": {
+    "file": "gnoll/brazier.glb",
+    "scale": 1.0,
+    "fire": {
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "bowl_m": 0.3
+    },
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "scale": 1.0,
+    "solid": [
+     0.36,
+     0.45,
+     0.36
+    ]
+   },
+   "crate": {
+    "file": "pockets/prop_crate.glb",
+    "scale": 1.0,
+    "solid": [
+     0.45,
+     0.4,
+     0.45
+    ]
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "bench": {
+    "file": "pockets/prop_half_log_bench.glb",
+    "scale": 1.0,
+    "solid": [
+     0.8,
+     0.25,
+     0.3
+    ]
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb",
+    "scale": 1.0
+   },
+   "punt": {
+    "file": "pockets/prop_broken_ferry_punt.glb",
+    "scale": 1.0
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": [
+   {
+    "prop": "bench",
+    "in": "fare_house",
+    "at": [
+     0.5,
+     -0.45
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "fare_house",
+    "at": [
+     -0.5,
+     -0.45
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "fare_house",
+    "at": [
+     0.6,
+     0.6
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "hull_row",
+    "at": [
+     -0.55,
+     0.5
+    ],
+    "yaw_deg": 40,
+    "scale": 1.3
+   },
+   {
+    "prop": "barrel",
+    "in": "hull_row",
+    "at": [
+     0.6,
+     -0.55
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "hull_row",
+    "at": [
+     -0.6,
+     -0.4
+    ],
+    "yaw_deg": 15,
+    "scale": 1.0
+   },
+   {
+    "prop": "barrel",
+    "in": "rope_walk",
+    "at": [
+     0.62,
+     0.7
+    ],
+    "yaw_deg": 10,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "rope_walk",
+    "at": [
+     -0.62,
+     -0.7
+    ],
+    "yaw_deg": -15,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "dry_landing",
+    "at": [
+     0.55,
+     -0.2
+    ],
+    "yaw_deg": 30,
+    "scale": 1.0
+   },
+   {
+    "prop": "bench",
+    "in": "dry_landing",
+    "at": [
+     0.45,
+     -0.5
+    ],
+    "yaw_deg": 50,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "dry_landing",
+    "at": [
+     0.6,
+     0.25
+    ],
+    "yaw_deg": 120,
+    "scale": 1.0
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "barrel",
+     "at": [
+      -0.6,
+      0
+     ],
+     "yaw_deg": 0,
+     "scale": 1.0
+    },
+    {
+     "prop": "crate",
+     "at": [
+      0.4,
+      0.1
+     ],
+     "yaw_deg": 20,
+     "scale": 1.0
+    },
+    {
+     "prop": "barrel",
+     "at": [
+      1.2,
+      0.3
+     ],
+     "yaw_deg": 60,
+     "scale": 0.85
+    }
+   ],
+   [
+    {
+     "prop": "canvas",
+     "at": [
+      -0.5,
+      0.1
+     ],
+     "yaw_deg": 30,
+     "scale": 1.0
+    },
+    {
+     "prop": "crate",
+     "at": [
+      0.7,
+      0.2
+     ],
+     "yaw_deg": -10,
+     "scale": 0.9
+    }
+   ],
+   [
+    {
+     "prop": "bench",
+     "at": [
+      0,
+      0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.0
+    },
+    {
+     "prop": "bedroll",
+     "at": [
+      1.4,
+      0.3
+     ],
+     "yaw_deg": 20,
+     "scale": 1.0
+    }
+   ]
+  ],
+  "bare": [
+   "bell_cellar",
+   "dry_landing"
+  ],
+  "unlit": [
+   "dry_landing",
+   "landing_deep"
+  ]
+ }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "mist_ferry_cellars",
+  "lining": "ferry_hull",
+  "name": "The Mist Ferry Cellars",
+  "place": "mist_ferry_cellars",
+  "note": "Before the bridge there was a ferry, and before every new ferry the old one was turned over and roofed a cellar. Hull under hull, down below the bed of the Valen, to a landing the river has not seen for two centuries and a bell that is still rung.",
+  "seed": 1764149,
+  "lookouts": [],
+  "build": {"room": {"plan": "lens", "roof": "barrel", "spring": 0.35}, "way": {"section": "square"}, "rock": {"kind": "dressed", "bed_m": 0.6, "joint_m": 4.2, "wear": 0.05}},
+  "site": {"yard": {"at": [1700, 11.4, -1500], "radius_m": 5, "wall_steep": 2.0}, "gorge": {"from": [1679, 15.6, -1500], "to": [1700, 11.4, -1500], "width_m": [7, 8], "wall_steep": 2.0}},
+  "entrances": [
+    {"tunnel": "cable_way", "pin": "mist_ferry_ramp", "name": "Mist Ferry Cellars · The Old Slip"}
+  ],
+  "pieces": {
+    "rooms": [
+      {"id": "fare_house", "at": [1770, -4, -1500], "size": [8, 8.5, 13], "yaw_deg": 90},
+      {"id": "hull_row", "at": [1806, -8, -1512], "size": [9, 9, 16], "yaw_deg": 70},
+      {"id": "bell_cellar", "at": [1812, -9, -1548], "size": [9, 14, 9], "form": {"plan": "octagon", "roof": "bell"}},
+      {"id": "rope_walk", "at": [1842, -12, -1492], "size": [6.5, 7, 18], "yaw_deg": 10, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},
+      {"id": "dry_landing", "at": [1806, -16, -1466], "size": [19, 14, 16], "form": {"plan": "apse", "roof": "barrel", "spring": 0.45}},
+      {"id": "landing_deep", "at": [1801, -19, -1458], "size": [9, 7, 7], "form": {"plan": "oval", "roof": "flat"}}
+    ],
+    "links": [
+      {"from": "fare_house", "to": "hull_row", "via": [], "bore": [5, 5.5]},
+      {"from": "hull_row", "to": "bell_cellar", "via": [], "bore": [4.5, 5]},
+      {"from": "hull_row", "to": "rope_walk", "via": [], "bore": [5, 5.5]},
+      {"from": "rope_walk", "to": "dry_landing", "via": [], "bore": [5.5, 6]}
+    ],
+    "fixed": [
+      {"id": "cable_way", "kind": "tunnel", "points": [[1703, 11.4, -1500], [1709, 11.4, -1500], [1754.5, -4, -1500], [1770, -4, -1500]], "width_m": 6.8, "height_m": 5.5, "daylight": true},
+      {"id": "bilge_way", "kind": "tunnel", "points": [[1806, -16, -1470], [1785, -16, -1470], [1760, -10, -1464], [1752, -5.5, -1482], [1758, -4, -1500]], "width_m": 4.5, "height_m": 4.8}
+    ]
+  },
+  "pools": [
+    {"id": "ferry_water", "at": [1801, -1458], "radius_m": 11, "level": -16.4}
+  ],
+  "wings": [
+    {"name": "Hull over Hull", "levels": [13, 14], "pieces": ["cable_way", "fare_house", "hull_row", "fare_house_to_hull_row"]},
+    {"name": "The Bell Cellar", "levels": [14, 15], "pieces": ["bell_cellar", "rope_walk", "hull_row_to_bell_cellar", "hull_row_to_rope_walk"]},
+    {"name": "The Dry Landing", "levels": [15, 16], "pieces": ["dry_landing", "landing_deep", "rope_walk_to_dry_landing", "bilge_way"]}
+  ],
+  "fittings": [
+    {"kind": "mark", "id": "bell_rope", "at": [1812, -9, -1555.5], "name": "The ferry bell", "label": "Ring for the ferry", "lever": 0},
+    {"kind": "door", "id": "landing_gate", "at": [1824, -15.9, -1479], "yaw": 50, "key": "bell_rope", "name": "The ferry bell"},
+    {"kind": "mark", "id": "bilge_bung", "at": [1792, -16, -1478], "name": "The bilge way", "label": "Knock out the wedge", "lever": 0},
+    {"kind": "door", "id": "bilge_hatch", "at": [1754, -6.1, -1480], "yaw": 0, "key": "bilge_bung", "name": "The bilge way"},
+    {"kind": "mark", "id": "ferrymans_rates", "at": [1764, -4, -1506], "name": "Painted on a hull · Foot a penny. Horse three. The dead go free, and only the one way.", "label": "Read the ferryman’s rates"},
+    {"kind": "cache", "id": "ferry_fares", "at": [1777, -4, -1495], "name": "The Fare Box", "yaw": 200},
+    {"kind": "cache", "id": "ferry_locker", "at": [1838, -12, -1478], "name": "Oilskin Locker", "yaw": 180},
+    {"kind": "cache", "id": "ferry_landing", "at": [1818, -16, -1456], "name": "Left on the Landing", "yaw": 230}
+  ]
+}

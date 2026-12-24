@@ -92,7 +92,13 @@ impl<'a> Works<'a> {
                 let a = TAU * (i as f32 + 0.5) / n as f32;
                 let look = Vec3::new(a.sin(), 0., a.cos());
                 let foot = foot_along(room, Y * 1.2, look, inset)?;
-                (!room.on_a_way(foot.at, berth)).then_some(foot)
+                // The floor may drop there, into a pool or down a way.
+                let side = foot.out.cross(Y);
+                let held = [-1.2, 0., 1.2].iter().all(|s| {
+                    let p = foot.at + side * *s;
+                    room.air(p) <= 0. || room.air(p - Y * 0.6) <= 0.
+                });
+                (held && !room.on_a_way(foot.at, berth)).then_some(foot)
             })
             .collect()
     }

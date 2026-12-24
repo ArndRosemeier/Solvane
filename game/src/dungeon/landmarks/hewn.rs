@@ -321,7 +321,12 @@ mod tests {
             if ![
                 "ash_well_cisterns",
                 "barrow_hill",
+                "crocodile_bend_sinkhole",
+                "griffin_shelf",
+                "mist_ferry_cellars",
                 "quarry_of_ur_korrath",
+                "sea_cliff_roosts",
+                "split_tooth_ravine",
                 "the_mill_race",
                 "undercroft_cisterns",
             ].contains(&w.id()) {

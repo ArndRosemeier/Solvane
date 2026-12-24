@@ -1,0 +1,392 @@
+{
+ "entrance_style": "griffin_shelf",
+ "views": {
+  "mouth": {
+   "eye": [
+    -1300,
+    379.5,
+    -2845
+   ],
+   "look": [
+    -1300,
+    376.5,
+    -2866
+   ]
+  },
+  "crawl": {
+   "eye": [
+    -1284,
+    383,
+    -2893
+   ],
+   "look": [
+    -1286,
+    388,
+    -2908
+   ]
+  },
+  "wind_hall": {
+   "eye": [
+    -1303,
+    396.7,
+    -2918
+   ],
+   "look": [
+    -1313,
+    397.5,
+    -2934
+   ]
+  },
+  "shelf": {
+   "eye": [
+    -1312,
+    402.2,
+    -2956
+   ],
+   "look": [
+    -1324,
+    402,
+    -2968
+   ]
+  },
+  "school": {
+   "eye": [
+    -1281,
+    408.2,
+    -2995
+   ],
+   "look": [
+    -1262,
+    408.5,
+    -3001
+   ]
+  },
+  "school_out": {
+   "eye": [
+    -1268,
+    408,
+    -2993
+   ],
+   "look": [
+    -1278,
+    408,
+    -3012
+   ]
+  },
+  "feathers": {
+   "eye": [
+    -1246,
+    402.6,
+    -2972
+   ],
+   "look": [
+    -1235,
+    402,
+    -2960
+   ]
+  },
+  "crown": {
+   "eye": [
+    -1282,
+    427.2,
+    -2965
+   ],
+   "look": [
+    -1296,
+    428,
+    -2977
+   ]
+  },
+  "crown_out": {
+   "eye": [
+    -1294,
+    427.4,
+    -2965
+   ],
+   "look": [
+    -1282,
+    430,
+    -2982
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    206,
+    140
+   ],
+   "strength": 1.2,
+   "reach_m": 7.0
+  },
+  "brazier": {
+   "color": [
+    255,
+    196,
+    124
+   ],
+   "strength": 1.9,
+   "reach_m": 8.0
+  },
+  "fire": {
+   "color": [
+    255,
+    170,
+    96
+   ],
+   "strength": 3.0,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 0.9,
+ "eye_compensation_stops": 0.0,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   214,
+   216,
+   206
+  ],
+  "strength": 0.08,
+  "mist": [
+   190,
+   198,
+   204
+  ],
+  "mist_strength": 0.022,
+  "mist_per_m": 0.009
+ },
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "pockets/prop_waypost_lantern.glb",
+    "scale": 1.0,
+    "glow_m": 1.75,
+    "solid": [
+     0.2,
+     1.1,
+     0.2
+    ]
+   },
+   "brazier": {
+    "file": "gnoll/brazier.glb",
+    "scale": 1.0,
+    "fire": {
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "bowl_m": 0.3
+    },
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb",
+    "scale": 1.0
+   },
+   "fire": {
+    "file": "pockets/prop_cold_fire_ring.glb",
+    "scale": 1.0
+   },
+   "crate": {
+    "file": "pockets/prop_crate.glb",
+    "scale": 1.0,
+    "solid": [
+     0.45,
+     0.4,
+     0.45
+    ]
+   },
+   "nest": {
+    "file": "pockets/prop_drake_nest.glb",
+    "scale": 1.0
+   },
+   "cairn": {
+    "file": "pockets/prop_stone_cairn.glb",
+    "scale": 1.0,
+    "solid": [
+     0.4,
+     0.5,
+     0.3
+    ]
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": [
+   {
+    "prop": "cairn",
+    "in": "wind_hall",
+    "at": [
+     -0.5,
+     0.4
+    ],
+    "yaw_deg": 10,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "wind_hall",
+    "at": [
+     0.5,
+     0.45
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "wind_hall",
+    "at": [
+     0.55,
+     -0.3
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "lower_shelf",
+    "at": [
+     -0.4,
+     0.35
+    ],
+    "yaw_deg": 40,
+    "scale": 1.4,
+    "up_m": -0.12
+   },
+   {
+    "prop": "bones",
+    "in": "flying_school",
+    "at": [
+     0.45,
+     -0.3
+    ],
+    "yaw_deg": 100,
+    "scale": 1.2,
+    "up_m": -0.12
+   },
+   {
+    "prop": "nest",
+    "in": "feather_cave",
+    "at": [
+     -0.4,
+     -0.35
+    ],
+    "yaw_deg": 30,
+    "scale": 0.9
+   },
+   {
+    "prop": "bones",
+    "in": "feather_cave",
+    "at": [
+     0.4,
+     0.4
+    ],
+    "yaw_deg": 0,
+    "scale": 1.3,
+    "up_m": -0.12
+   },
+   {
+    "prop": "bones",
+    "in": "crown_nest",
+    "at": [
+     -0.5,
+     -0.2
+    ],
+    "yaw_deg": 50,
+    "scale": 1.7,
+    "up_m": -0.12
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "cairn",
+     "at": [
+      -0.6,
+      0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.0
+    },
+    {
+     "prop": "bones",
+     "at": [
+      0.6,
+      0.2
+     ],
+     "yaw_deg": 30,
+     "scale": 1.3,
+     "up_m": -0.12
+    }
+   ],
+   [
+    {
+     "prop": "bones",
+     "at": [
+      -0.4,
+      0.2
+     ],
+     "yaw_deg": 90,
+     "scale": 1.5,
+     "up_m": -0.12
+    },
+    {
+     "prop": "bones",
+     "at": [
+      0.7,
+      0.3
+     ],
+     "yaw_deg": 10,
+     "scale": 1.1,
+     "up_m": -0.12
+    }
+   ],
+   [
+    {
+     "prop": "canvas",
+     "at": [
+      -0.5,
+      0.1
+     ],
+     "yaw_deg": 30,
+     "scale": 1.0
+    },
+    {
+     "prop": "cairn",
+     "at": [
+      0.7,
+      0.2
+     ],
+     "yaw_deg": -20,
+     "scale": 0.8
+    }
+   ]
+  ],
+  "bare": [
+   "crown_nest"
+  ],
+  "unlit": [
+   "lower_shelf",
+   "flying_school",
+   "crown_nest",
+   "feather_cave"
+  ]
+ }
+}

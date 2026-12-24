@@ -2763,6 +2763,36 @@
    "ground": "keep"
   },
   {
+   "id": "griffin_shelf",
+   "name": "The Griffin Shelf",
+   "kind": "dungeon",
+   "region": "oakhaven_the_pineward_march",
+   "at": [-1300, -2857],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The rangers’ crawl, cut by data/dungeons/griffin_shelf.json."
+  },
+  {
+   "id": "crocodile_bend_sinkhole",
+   "name": "The Crocodile Bend Sinkhole",
+   "kind": "dungeon",
+   "region": "the_amber_riverlands",
+   "at": [1846, -1426],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The slide, cut by data/dungeons/crocodile_bend_sinkhole.json."
+  },
+  {
+   "id": "mist_ferry_cellars",
+   "name": "The Mist Ferry Cellars",
+   "kind": "dungeon",
+   "region": "the_amber_riverlands",
+   "at": [1686, -1500],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The old slip, cut by data/dungeons/mist_ferry_cellars.json."
+  },
+  {
    "id": "the_mill_race",
    "name": "The Mill-Race",
    "kind": "dungeon",

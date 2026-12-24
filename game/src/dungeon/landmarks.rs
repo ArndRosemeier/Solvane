@@ -14,6 +14,9 @@ use std::f32::consts::{PI, TAU};
 
 mod ash_well;
 mod barrow_hill;
+mod croc;
+mod ferry;
+mod griffin_shelf;
 mod blocks;
 mod clock;
 pub(super) mod conclave;
@@ -36,6 +39,9 @@ mod spire;
 mod undercroft;
 pub(super) mod thane;
 mod water_clock;
+mod sea_cliff;
+mod split_tooth;
+mod wild;
 mod works;
 
 use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
@@ -223,6 +229,16 @@ pub enum EntranceStyle {
     Mill,
     /// The houses of bog oak ([`barrow_hill`]).
     Barrow,
+    /// The harpies’ chalk ([`sea_cliff`]).
+    RoostCliff,
+    /// The widow’s ravine ([`split_tooth`]).
+    Ravine,
+    /// The griffins’ ledges ([`griffin_shelf`]).
+    GriffinShelf,
+    /// The hulls under the Mist Ferry ([`ferry`]).
+    FerrySlip,
+    /// The fallen bank ([`croc`]).
+    MudSlide,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -270,6 +286,11 @@ pub(super) fn built(
             art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
         }
         EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
+        EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
+        EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "split_granite", 5., batches, lamps, solids), land)?,
+        EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
+        EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
+        EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
         EntranceStyle::Processional
         | EntranceStyle::Root
         | EntranceStyle::Sluice
@@ -331,6 +352,11 @@ pub(super) fn prepare(
             | EntranceStyle::AshWell
             | EntranceStyle::Mill
             | EntranceStyle::Barrow
+            | EntranceStyle::RoostCliff
+            | EntranceStyle::Ravine
+            | EntranceStyle::GriffinShelf
+            | EntranceStyle::FerrySlip
+            | EntranceStyle::MudSlide
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,

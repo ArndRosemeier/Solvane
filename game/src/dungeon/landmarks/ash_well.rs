@@ -275,7 +275,7 @@ fn horses(k: &mut Works) -> EngineResult<()> {
     let back = room
         .wall(Vec3::new(0., 1.2, -7.), -Z, 12.)
         .ok_or_else(|| bad("the horse vault has lost its back wall"))?;
-    for (i, (x, clip, at_s, tall)) in [(-3.1, "Idle_02", 0.6, 3.7), (0.35, "G0_Walk", 0.35, 4.), (3.5, "Idle", 0.2, 3.5)]
+    for (i, (x, clip, at_s, tall)) in [(-2.5, "G0_Walk", 0.35, 5.), (2.6, "Idle_02", 0.6, 4.7)]
         .into_iter()
         .enumerate()
     {
@@ -286,7 +286,7 @@ fn horses(k: &mut Works) -> EngineResult<()> {
         // Seen from the side and cut a hand deep: the wall is its far half.
         let mut at = room.place();
         at.position = at.to_matrix().transform_point3(Vec3::new(x, -2.75 - lo.y * size, back.z + 0.06));
-        at.yaw_degrees += if i == 2 { -90. } else { 90. };
+        at.yaw_degrees += if i == 1 { -90. } else { 90. };
         let at = at.with_stretch(Vec3::new(0.3, 1., 1.) * size);
         k.show(cut, vec![at]);
     }
@@ -296,7 +296,7 @@ fn horses(k: &mut Works) -> EngineResult<()> {
         let c = Vec3::new(x, 0.02, -4.55);
         block(&mut m.stone, c, axes(0.), Vec3::new(0.59, 0.2, 0.34), ochre()[i % 2], SPLIT, &mut k.rng)?;
     }
-    m.lamps.push((Vec3::new(0., 2.6, -6.4), rgb(255, 214, 160), 10., 12.));
+    m.lamps.push((Vec3::new(0., 3.2, -5.6), rgb(255, 214, 160), 20., 13.));
     k.lay(m, vec![room.place()])
 }
 

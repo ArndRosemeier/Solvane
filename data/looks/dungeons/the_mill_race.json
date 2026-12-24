@@ -111,14 +111,14 @@
   },
   "pool": {
    "eye": [
-    377,
-    35.3,
-    -1364
+    380.5,
+    35.4,
+    -1362
    ],
    "look": [
-    393,
-    36,
-    -1346
+    395,
+    36.5,
+    -1345
    ]
   },
   "pool_back": {
@@ -163,8 +163,8 @@
    "reach_m": 10.0
   }
  },
- "eye_brighter_stops": 1.6,
- "eye_compensation_stops": -0.25,
+ "eye_brighter_stops": 1.9,
+ "eye_compensation_stops": 0.0,
  "landmarks": [],
  "gloom": {
   "fill": [
@@ -172,7 +172,7 @@
    204,
    186
   ],
-  "strength": 0.055,
+  "strength": 0.085,
   "mist": [
    122,
    142,
