@@ -634,9 +634,8 @@ fn burnt(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
     for i in 0..10 {
         let a = TAU * i as f32 / 10.;
         let out = Vec3::new(a.cos() * 7.2, 0., a.sin() * 6.6);
-        let p = mid + out;
-        let ground = land(p.x, p.z);
-        let foot = Vec3::new(p.x, ground, p.z);
+        let ground = land(mid.x + out.x, mid.z + out.z) - mid.y;
+        let foot = out.with_y(ground);
         let high = [4.6, 1.3, 3.4, 5.2, 0.9, 2.2, 4.9, 4.4, 1.7, 3.][i];
         let lean = Vec3::new(k.rng.range([-0.3, 0.3]), high, k.rng.range([-0.3, 0.3]));
         beam(&mut m.enamel, foot - Y * 0.8, foot + lean, 0.42, char_black())?;
@@ -654,5 +653,5 @@ fn burnt(k: &mut Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
             beam(&mut m.enamel, a - Y * 0.3, b - Y * 0.3, 0.32, char_black())?;
         }
     }
-    k.lay(m, vec![Place::new(0., 0., 0.)])
+    k.lay(m, vec![Place::new(mid.x, mid.y, mid.z)])
 }

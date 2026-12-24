@@ -207,12 +207,13 @@ fn hoard(k: &mut Works) -> EngineResult<()> {
     for (i, foot) in k.feet(&room, 9, 1., 3.2).into_iter().enumerate() {
         let half = [k.rng.range([1.5, 2.6]), k.rng.range([1.2, 1.9])];
         let tints = [rgb(222, 196, 150), rgb(134, 98, 66)];
-        drift(&mut m, foot.at, half, k.rng.range([0.5, 1.1]), 820 + i as u64, tints)?;
+        let high = k.rng.range([0.5, 1.1]);
+        drift(&mut m, foot.at, half, high, 820 + i as u64, tints)?;
         for _ in 0..12 {
             let a = k.rng.range([0., TAU]);
             let t = k.rng.f32().sqrt();
             let p = foot.at + Vec3::new(a.sin() * half[0], 0., a.cos() * half[1]) * t * 0.8;
-            let lift = (1. - t) * 0.6 + 0.04;
+            let lift = high * (1. - 0.8 * t).powf(1.35) * 0.9 - 0.06; // in the drift's own slope
             let b = k.rng.range([0., TAU]);
             let dir = Vec3::new(b.sin(), k.rng.range([-0.1, 0.5]), b.cos()).normalize();
             let up = (Y - dir * dir.y).normalize();

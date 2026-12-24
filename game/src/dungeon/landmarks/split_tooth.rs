@@ -24,24 +24,26 @@ const CLEFTS: [(&str, usize, usize, usize); 3] = [("first_cleft", 6, 2, 1), ("la
 pub(super) fn prepare(mut k: Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<Art> {
     wedge(&mut k)?;
     let mut silk = Mesh::new();
+    let hub = k.room("larder")?.mid;
     for (id, trunks, webs, catch) in CLEFTS {
-        roofed(&mut k, id, [trunks, webs, catch], land, &mut silk)?;
+        roofed(&mut k, id, [trunks, webs, catch], land, &mut silk, hub)?;
     }
-    corridors(&mut k, land, &mut silk)?;
+    corridors(&mut k, land, &mut silk, hub)?;
     den(&mut k)?;
-    cellar(&mut k, &mut silk)?;
-    court(&mut k, land, &mut silk)?;
+    cellar(&mut k, &mut silk, hub)?;
+    court(&mut k, land, &mut silk, hub)?;
     silk.set_surface_material(super::super::glow(0.1));
-    k.show(silk, vec![Place::new(0., 0., 0.)]);
+    // A mesh is drawn by how far its place is: the silk's is among its rooms.
+    k.show(silk, vec![Place::new(hub.x, hub.y, hub.z)]);
     boulders(&mut k)?;
     Ok(k.art)
 }
 
-/// The room's own metres into the world's, for silk that is one mesh.
-fn into_world(silk: &mut Mesh, part: &Mesh, room: &Room) -> EngineResult<()> {
+/// The room's own metres into those about `hub`, for silk that is one mesh.
+fn gather(silk: &mut Mesh, part: &Mesh, room: &Room, hub: Vec3) -> EngineResult<()> {
     // The open rooms and the cellar lie square to the world.
     debug_assert_eq!(room.place().yaw_degrees, 0.);
-    silk.append_translated(part, room.mid)
+    silk.append_translated(part, room.mid - hub)
 }
 
 /// The boulder that came down with the ridge and stuck: one walks in under it.
@@ -72,7 +74,7 @@ fn wedge(k: &mut Works) -> EngineResult<()> {
 }
 
 /// Pines across a cleft, webs between them, the catch below.
-fn roofed(k: &mut Works, id: &str, [trunks, webs, catch]: [usize; 3], land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh) -> EngineResult<()> {
+fn roofed(k: &mut Works, id: &str, [trunks, webs, catch]: [usize; 3], land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh, hub: Vec3) -> EngineResult<()> {
     let room = k.room(id)?.under_sky(land);
     let mut logs = Mesh::new();
     let mut part = Mesh::new();
@@ -105,6 +107,11 @@ fn roofed(k: &mut Works, id: &str, [trunks, webs, catch]: [usize; 3], land: &dyn
         // Leaning a little out of the upright, as webs do.
         let lean = (Y + u.cross(Y) * 0.25).normalize();
         web(&mut part, c, [u * size, lean * size * 0.9], 1.35, 0.16, &mut k.rng)?;
+        // Tied to its trunk by lines of their own.
+        for x in [-0.55, 0.5] {
+            let on = c + Y * 1.9 + (b - a).normalize() * x * size;
+            root(&mut part, [(on, 0.024), (on.lerp(c, 0.5), 0.016), (c, 0.02)], 0., super::wild::silk())?;
+        }
     }
     for i in 0..catch {
         let [a, b] = lines[i % lines.len()];
@@ -116,11 +123,11 @@ fn roofed(k: &mut Works, id: &str, [trunks, webs, catch]: [usize; 3], land: &dyn
             cocoon(&mut part, at, foot, long, long * 0.24, &mut k.rng)?;
         }
     }
-    into_world(silk, &part, &room)
+    gather(silk, &part, &room, hub)
 }
 
 /// The narrow clefts between: a trunk or a web every few metres.
-fn corridors(k: &mut Works, land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh) -> EngineResult<()> {
+fn corridors(k: &mut Works, land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh, hub: Vec3) -> EngineResult<()> {
     let room = k.room("larder")?.under_sky(land);
     let mut logs = Mesh::new();
     let mut part = Mesh::new();
@@ -144,11 +151,11 @@ fn corridors(k: &mut Works, land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh) -> 
                     let size = (p.distance(q) * 0.42).min(2.4);
                     web(&mut part, p.lerp(q, 0.5), [side * size, Y * size * 0.8], 1.22, 0.22, &mut k.rng)?;
                     // Its own lines on to the walls, wherever they are.
-                    let hub = p.lerp(q, 0.5);
+                    let eye = p.lerp(q, 0.5);
                     for (s, up) in [(1., 0.45), (1., -0.3), (-1., 0.4), (-1., -0.35)] {
                         let look = (side * s + Y * up).normalize();
-                        let Some(hit) = room.wall(hub, look, 14.) else { continue };
-                        root(&mut part, [(hub, 0.02), (hub.lerp(hit, 0.5) - Y * 0.08, 0.016), (hit + look * 0.9, 0.024)], 0., super::wild::silk())?;
+                        let Some(hit) = room.wall(eye, look, 14.) else { continue };
+                        root(&mut part, [(eye, 0.02), (eye.lerp(hit, 0.5) - Y * 0.08, 0.016), (hit + look * 0.9, 0.024)], 0., super::wild::silk())?;
                     }
                 }
             }
@@ -156,7 +163,7 @@ fn corridors(k: &mut Works, land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh) -> 
     }
     super::finish::old_bone()?.apply_scaled(&mut logs, 1.7)?;
     k.show(logs, vec![room.place()]);
-    into_world(silk, &part, &room)
+    gather(silk, &part, &room, hub)
 }
 
 /// The bears' den: beds of bracken, a rubbing post, and years of honey pots.
@@ -196,7 +203,7 @@ fn den(k: &mut Works) -> EngineResult<()> {
 }
 
 /// Where the eggs hang, each with a light of its own.
-fn cellar(k: &mut Works, silk: &mut Mesh) -> EngineResult<()> {
+fn cellar(k: &mut Works, silk: &mut Mesh, hub: Vec3) -> EngineResult<()> {
     let room = k.room("silk_cellar")?;
     let mut part = Mesh::new();
     let mut eggs = Mesh::new();
@@ -219,10 +226,10 @@ fn cellar(k: &mut Works, silk: &mut Mesh) -> EngineResult<()> {
         }
         if i % 9 == 4 {
             let at = room.place().to_matrix().transform_point3(p + Y * (hang - size * 2.2));
-            k.light(Lamp::point(at, rgb(255, 206, 142), 6., 9.));
+            k.light(Lamp::point(at, rgb(255, 206, 142), 3.5, 9.));
         }
     }
-    eggs.set_surface_material(super::super::glow(0.55));
+    eggs.set_surface_material(super::super::glow(0.05));
     k.show(eggs, vec![room.place()]);
     for i in 0..5 {
         let a = TAU * (i as f32 + 0.3) / 5.;
@@ -233,11 +240,11 @@ fn cellar(k: &mut Works, silk: &mut Mesh) -> EngineResult<()> {
             web(&mut part, c, [look.cross(Y) * 1.7, (Y * 0.94 - look * 0.3) * 1.6], 1.3, 0.1, &mut k.rng)?;
         }
     }
-    into_world(silk, &part, &room)
+    gather(silk, &part, &room, hub)
 }
 
 /// The two halves of the tooth, and the widow's own web between them.
-fn court(k: &mut Works, land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh) -> EngineResult<()> {
+fn court(k: &mut Works, land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh, hub: Vec3) -> EngineResult<()> {
     let room = k.room("widows_court")?.under_sky(land);
     let back = -room.size.z * 0.56;
     let mut m = Casting::default();
@@ -263,7 +270,7 @@ fn court(k: &mut Works, land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh) -> Engi
             root(&mut part, [(from, 0.03), (from.lerp(hit, 0.5) - Y * 0.5, 0.022), (hit + look * 0.3, 0.03)], 0., super::wild::silk())?;
         }
     }
-    into_world(silk, &part, &room)?;
+    gather(silk, &part, &room, hub)?;
     let lit = room.place().to_matrix().transform_point3(Vec3::new(0., 12., back + 6.));
     k.light(Lamp::spot(lit, Vec3::new(0., -0.75, -0.65).normalize(), 22., rgb(196, 220, 255), 260., 34.));
     Ok(())
