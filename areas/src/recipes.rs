@@ -327,6 +327,24 @@ pub struct RuggedSpec {
     pub slabs: f32,
 }
 
+/// The darkest a rock's tint may be (linear light): under it the rock's own
+/// dark picture comes out as a black hole in the snow, whatever the light.
+const DARKEST_ROCK_TINT: f32 = 0.15;
+
+fn rock_tint<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Srgb>, D::Error> {
+    let tint = Option::<Srgb>::deserialize(d)?;
+    if let Some(t) = tint {
+        let light = t.linear().iter().sum::<f32>() / 3.0;
+        if light < DARKEST_ROCK_TINT {
+            return Err(serde::de::Error::custom(format!(
+                "rock_tint: {light:.2} in linear light; it multiplies the rock's own picture, so under \
+                 {DARKEST_ROCK_TINT} the rocks are black"
+            )));
+        }
+    }
+    Ok(tint)
+}
+
 fn rugged_share() -> f32 {
     1.0
 }
@@ -503,8 +521,10 @@ pub struct ScatterRecipe {
     /// The shrub kind (shrub, dry_shrub).
     #[serde(default)]
     pub shrub: Option<String>,
-    /// Colour laid on the region's rocks, "#rrggbb" (sRGB).
-    #[serde(default)]
+    /// Colour laid on the region's rocks, "#rrggbb" (sRGB). It multiplies the
+    /// rock's own picture (as dark as a granite cliff), so it is no colour of a
+    /// rock: near white for the grey of the granite walls, a mid grey for basalt.
+    #[serde(default, deserialize_with = "rock_tint")]
     pub rock_tint: Option<Srgb>,
     /// The stone of its loose rocks.
     #[serde(default)]
@@ -1289,6 +1309,18 @@ mod tests {
             stones: None,
             glow: None,
         }
+    }
+
+    #[test]
+    fn a_tint_that_makes_rocks_black_is_refused() {
+        let laid = |tint: &str| {
+            let mut own = serde_json::json!({ "tree": "spruce" });
+            own["rock_tint"] = tint.into();
+            serde_json::from_value::<ScatterRecipe>(own).map(|s| s.rock_tint)
+        };
+        assert!(laid("#BDB7DC").unwrap().is_some());
+        // The Sundered Fjord's rocks stood in the snow as black holes.
+        assert!(laid("#625F73").is_err());
     }
 
     #[test]

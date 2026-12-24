@@ -73,7 +73,7 @@
   "scatter": {
     "tree": "fen_oak",
     "shrub": "shrub",
-    "rock_tint": "#585950",
+    "rock_tint": "#898A7D",
     "talus_rocks": 0.0,
     "brush": 0.12,
     "sprigs": 0.09,

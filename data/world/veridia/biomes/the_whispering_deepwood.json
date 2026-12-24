@@ -81,7 +81,7 @@
     "tree_mix": ["ponderosa", "ponderosa", "fir", "moss_chestnut"],
     "trees": 2.92,
     "shrub": "shrub",
-    "rock_tint": "#68594b",
+    "rock_tint": "#CAAE95",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.87,

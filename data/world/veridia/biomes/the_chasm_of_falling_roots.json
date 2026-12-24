@@ -75,7 +75,7 @@
     "tree_mix": ["moss_chestnut", "moss_chestnut", "fen_oak"],
     "trees": 1.63,
     "shrub": "shrub",
-    "rock_tint": "#756759",
+    "rock_tint": "#C6AF99",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.65,
