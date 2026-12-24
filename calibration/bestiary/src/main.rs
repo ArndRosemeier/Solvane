@@ -181,7 +181,7 @@ fn main() -> EngineResult<()> {
             if act == "release" && (frame.time % 2.0) < frame.dt {
                 world.anim_trigger(*e, "release")?;
             }
-            let doing = Doing { casting: act == "cast", aloft: act == "aloft" };
+            let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
             models.show_doing(world, *e, model, doing)?;
             let look = &models.looks.models[model.as_str()];
             fx.update(
