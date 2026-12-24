@@ -12,6 +12,17 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - A model file listed under `casters` in `data/looks/creatures.json` gives the pose to every
   creature and boss that wears it (27 files, AssetGenerator PR 307).
 
+## 0.836 (2026-12-24)
+
+Cinderwick, seen with a new player's eyes (#925).
+
+- The Brass Quays are no longer bare: groups of goods stand down their middle, each one trade's
+  (salvage, ship's stores, foundry fuel, scrap, cloth), with room for a cart on both sides.
+- The Drowned Teeth beside the Concord span are broken rock: tilted slabs with snapped tops and
+  reefs at their feet, solid to swimmers. They were smooth cones.
+- No bush grows in the road at the foot of the Concord span.
+- `concord_span` shoots the bridge alone in a minute, without the game (`calibration/concord_span`).
+
 ## 0.835 (2026-12-23)
 
 - Vael Root: where a row of houses ends, the side wall wears the same carved timber, leaves and

@@ -270,7 +270,7 @@ impl Art {
             "cinderwick" => {
                 cinderwick::build(plan, land, &mut art)?;
                 if let Some(bridge) = Concord::find(land) {
-                    bridge.build(&mut art)?;
+                    bridge.build(&mut art, land)?;
                 }
             }
             "grom_vash" => grom_vash::build(plan, land, &mut art)?,
@@ -453,6 +453,22 @@ impl Art {
     // evicted through the same list as the settlement's wild ivy.
     fn ivy(&mut self, model: IvyModel, at: Place) {
         self.leaves = Some((vec![(model.near.prepare(), 50.), (model.far.prepare(), 260.)], at));
+    }
+
+    /// A finished model of the game's props, its foot at `at`, solid to
+    /// walkers where it is more than a step high.
+    fn prop(&mut self, file: &str, at: Place) -> EngineResult<()> {
+        let root = crate::pockets::props_dir();
+        let mesh = crate::material_assets::mesh(root.join(file), &root)?;
+        if let Some((a, b)) = mesh.bounds() {
+            let half = (b - a) * 0.5 * at.scale;
+            if half.y > 0.3 {
+                let position = at.to_matrix().transform_point3((a + b) * 0.5);
+                self.solid(Place { position, scale: 1., ..at }, half * Vec3::new(0.9, 1., 0.9));
+            }
+        }
+        self.fixed(mesh, at, false);
+        Ok(())
     }
 
     pub(crate) fn solid(&mut self, place: Place, half: Vec3) {
@@ -938,6 +954,7 @@ mod tests {
             include_str!("landmarks/solkara/lights.rs"),
             include_str!("landmarks/concord.rs"),
             include_str!("landmarks/concord/refuge.rs"),
+            include_str!("landmarks/concord/teeth.rs"),
             include_str!("landmarks/concord/refuge/instruments.rs"),
             include_str!("landmarks/cinderwick.rs"),
             include_str!("landmarks/cinderwick/galley.rs"),
@@ -946,6 +963,7 @@ mod tests {
             include_str!("landmarks/cinderwick/galley/hull.rs"),
             include_str!("landmarks/bazaar.rs"),
             include_str!("landmarks/valenport/street/market.rs"),
+            include_str!("landmarks/cinderwick/quays/cargo.rs"),
             include_str!("landmarks/cinderwick/quays/props.rs"),
             include_str!("landmarks/cinderwick/trail.rs"),
             include_str!("landmarks/cinderwick/trail/cove.rs"),
