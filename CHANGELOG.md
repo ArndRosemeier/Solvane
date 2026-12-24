@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.876 (2026-12-24)
+## 0.877 (2026-12-24)
 
 Veridia has its first active volcano: **the Soot Mother**, in the Soot-Glass Caldera, south of the Glass Road.
 
@@ -14,6 +14,8 @@ Veridia has its first active volcano: **the Soot Mother**, in the Soot-Glass Cal
   cone, and booms that take their time to reach you. Everyone in the party sees the same.
 - **Lava burns.** The first touch hurts, and nobody lives long in it. Monsters, herds and patrols keep off it.
 - She is on the world map, Tivik knows her story, and the coast south of her has grown.
+
+## 0.876 (2026-12-24)
 
 - The dungeonometer works upstairs too (Arnd: "Obviously players will try this on the upper floors too"). Each of the
   18 great paintings of the Grand Athenaeum opens a doorway to the place it shows, by the same rules as the pictures of
