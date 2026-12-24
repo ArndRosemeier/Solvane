@@ -32,7 +32,7 @@ pub(super) fn gully(d: &mut Dress) {
             pk.seed as u64 + i as u64,
             p[0],
             p[1],
-            c.height(p[0], p[1]),
+            c.drawn_height(p[0], p[1]),
             yaw,
             0.0,
             0.0,
@@ -63,7 +63,7 @@ pub(super) fn gully(d: &mut Dress) {
             pk.seed as u64 + 50 + i as u64,
             p[0],
             p[1],
-            c.height(p[0], p[1]),
+            c.drawn_height(p[0], p[1]),
             yaw,
             rng.range([-8.0, 8.0]),
             rng.range([-8.0, 8.0]),
@@ -89,7 +89,7 @@ pub(super) fn gully(d: &mut Dress) {
                 models,
                 "hedge_wild",
                 pk.seed as u64 + 100 + i as u64,
-                Place::new(p[0], c.height(p[0], p[1]) - 0.10, p[1])
+                Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.10, p[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
                     .with_stretch(Vec3::new(sx, sy, sx)),
                 false,
@@ -106,7 +106,7 @@ pub(super) fn gully(d: &mut Dress) {
                 models,
                 kind,
                 pk.seed as u64 + 100 + i as u64,
-                Place::new(p[0], c.height(p[0], p[1]) - 0.06, p[1])
+                Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.06, p[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
                     .with_scale(sc),
                 false,
@@ -153,7 +153,7 @@ pub(super) fn dry_wash(d: &mut Dress) {
             &hab.sandstone_slab
         };
         let lod = pool[(pk.seed as usize + i) % pool.len()];
-        let gh = c.height(p[0], p[1]);
+        let gh = c.drawn_height(p[0], p[1]);
         let stretch = if i % 2 == 0 {
             Vec3::new(sc * 1.10, sc * 0.78, sc * 0.96)
         } else {
@@ -192,7 +192,7 @@ pub(super) fn dry_wash(d: &mut Dress) {
             models,
             wash_shrub,
             pk.seed as u64 + 100 + i as u64,
-            Place::new(p[0], c.height(p[0], p[1]) - 0.08, p[1])
+            Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.08, p[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(rng.range([0.70, 1.30])),
             false,
@@ -248,7 +248,7 @@ pub(super) fn pond(d: &mut Dress) {
         }
         let d = br * rng.range([0.52, 0.88]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
-        let gh = c.height(p[0], p[1]);
+        let gh = c.drawn_height(p[0], p[1]);
         if gh > water_y - 0.55 && gh < water_y + 0.25 {
             place_model_in_tile(
                 tile,
@@ -279,7 +279,7 @@ pub(super) fn pond(d: &mut Dress) {
             models,
             bank_tree,
             pk.seed as u64 + 100 + i as u64,
-            Place::new(p[0], c.height(p[0], p[1]) - 0.12, p[1])
+            Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.12, p[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(rng.range([0.75, 1.05])),
             solid,
@@ -295,7 +295,7 @@ pub(super) fn pond(d: &mut Dress) {
             models,
             kind,
             pk.seed as u64 + 120 + i as u64,
-            Place::new(p[0], c.height(p[0], p[1]) - 0.06, p[1])
+            Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.06, p[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(rng.range([0.75, 1.3])),
             false,
@@ -311,7 +311,7 @@ pub(super) fn pond(d: &mut Dress) {
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
         let sc = rng.range([0.70, 1.25]);
         let lod = hab.mossy_boulder[(pk.seed as usize + i) % hab.mossy_boulder.len()];
-        let place = Place::new(p[0], c.height(p[0], p[1]) - 0.34 * sc, p[1])
+        let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.34 * sc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc, sc * 0.78, sc * 0.92));
         place_if_in_tile(tile, lod, place, None, false);
@@ -359,7 +359,7 @@ pub(super) fn spring(d: &mut Dress) {
         } else {
             Vec3::new(sc * 1.15, sc * 1.10, sc * 0.95)
         };
-        let gh = c.height(p[0], p[1]);
+        let gh = c.drawn_height(p[0], p[1]);
         let place = Place::new(p[0], gh - stretch.y * 0.42, p[1])
             .with_yaw_deg(pk.yaw_deg + rng.range([-40.0, 40.0]))
             .with_pitch_deg(rng.range([-6.0, 8.0]))
@@ -373,7 +373,7 @@ pub(super) fn spring(d: &mut Dress) {
         let a = pk.yaw_deg.to_radians() + 0.55 + (i as f32 / 14.0) * (TAU - 1.10);
         let d = br * rng.range([0.60, 0.95]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
-        let gh = c.height(p[0], p[1]);
+        let gh = c.drawn_height(p[0], p[1]);
         let kind = if gh < water_y + 0.18 && i % 2 == 0 {
             "reed"
         } else {
@@ -404,7 +404,7 @@ pub(super) fn spring(d: &mut Dress) {
         let p = pk.to_world(lx, lz);
         let sc = rng.range([0.42, 0.78]);
         let lod = hab.mossy_boulder[(pk.seed as usize + 5 + i) % hab.mossy_boulder.len()];
-        let place = Place::new(p[0], c.height(p[0], p[1]) - sc * 0.42, p[1])
+        let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - sc * 0.42, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc * 1.1, sc * 0.65, sc * 0.95));
         place_if_in_tile(tile, lod, place, None, false);
@@ -427,7 +427,7 @@ pub(super) fn spring(d: &mut Dress) {
             models,
             kind,
             pk.seed as u64 + 60 + i as u64,
-            Place::new(p[0], c.height(p[0], p[1]) - 0.06, p[1])
+            Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.06, p[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(sc),
             false,
@@ -450,7 +450,7 @@ pub(super) fn waterhole(d: &mut Dress) {
         let a = pk.yaw_deg.to_radians() + (i / 2) as f32 * 2.4 + rng.range([-0.22, 0.22]);
         let d = br * rng.range([0.58, 0.82]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
-        let gh = c.height(p[0], p[1]);
+        let gh = c.drawn_height(p[0], p[1]);
         if gh > water_y - 0.5 && gh < water_y + 0.25 {
             place_model_in_tile(
                 tile,
@@ -471,7 +471,7 @@ pub(super) fn waterhole(d: &mut Dress) {
         let sc = rng.range([0.8, 1.4]);
         let lod =
             hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
-        let gh = c.height(p[0], p[1]);
+        let gh = c.drawn_height(p[0], p[1]);
         let place = Place::new(p[0], gh - 0.34 * sc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc * 1.15, sc * 0.68, sc));
@@ -482,7 +482,7 @@ pub(super) fn waterhole(d: &mut Dress) {
         let a = rng.range([0.0, TAU]);
         let d = br * rng.range([0.92, 1.18]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
-        let place = Place::new(p[0], c.height(p[0], p[1]) - 0.03, p[1])
+        let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.03, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_scale(rng.range([1.0, 1.45]));
         place_prop_in_tile(tile, &hab.bone_pile, place, None, false);
@@ -506,7 +506,7 @@ pub(super) fn waterhole(d: &mut Dress) {
             models,
             kind,
             pk.seed as u64 + 50 + i as u64,
-            Place::new(p[0], c.height(p[0], p[1]) - 0.1, p[1])
+            Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.1, p[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(sc),
             solid,

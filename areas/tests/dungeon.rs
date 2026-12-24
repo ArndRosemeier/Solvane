@@ -218,6 +218,11 @@ fn no_brazier_or_fire_stands_in_the_water() {
     }
 }
 
+fn strewn() -> solvane_areas::litter::Strewn {
+    let file = solvane_base::repo::data().join("looks/dungeons/strewn.json");
+    solvane_areas::litter::Strewn::load(&file).unwrap()
+}
+
 /// Arnd (2026-12-21): stones and bones hung in the air in the Pale
 /// Conclave's tunnels, laid on shelves jutting from the walls.
 #[test]
@@ -225,7 +230,7 @@ fn no_brazier_or_fire_stands_in_the_water() {
 fn no_litter_of_the_pale_conclave_lies_on_a_shelf() {
     use solvane_areas::litter::{litter, SHELF_MIN_M};
     let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "vault_of_the_pale_conclave").unwrap();
-    let shelves: Vec<_> = litter(&w)
+    let shelves: Vec<_> = litter(&w, &strewn())
         .into_iter()
         .filter(|l| {
             let [x, y, z] = l.at;
@@ -241,15 +246,14 @@ fn gnollcrag_floors_are_strewn_with_litter() {
     use solvane_areas::litter::{litter, LitterKind};
     let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap();
     let t = std::time::Instant::now();
-    let all = litter(&w);
+    let all = litter(&w, &strewn());
     let took = t.elapsed();
     let count = |k: LitterKind| all.iter().filter(|l| l.kind == k).count();
-    for k in LitterKind::ALL {
-        println!("{k:?}: {}", count(k));
-    }
     println!("{} pieces in {took:?}", all.len());
     assert!(count(LitterKind::Chip) > 1000, "chips everywhere");
-    assert!(count(LitterKind::Block) > 20 && count(LitterKind::Bone) > 50);
+    assert!(count(LitterKind::Block) > 20, "blocks at the walls");
+    let things = all.iter().filter(|l| matches!(l.kind, LitterKind::Thing(_))).count();
+    assert!(things > 50, "{things} bones and the like");
     for l in &all {
         assert!(w.drawn_open([l.at[0], l.at[1] + 0.1, l.at[2]]) > 0.0, "{l:?} lies in the rock");
         assert!(w.drawn_open([l.at[0], l.at[1] - 0.02, l.at[2]]) < 0.0, "{l:?} hangs in the air");

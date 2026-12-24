@@ -23,7 +23,7 @@ mod forms;
 mod foundry;
 pub(crate) use finish::carved as pale_stone;
 mod reef;
-mod hewn;
+pub(crate) mod hewn;
 mod drowned;
 mod graves;
 mod lairs;
@@ -38,6 +38,9 @@ mod stand;
 mod undercroft;
 pub(super) mod thane;
 mod water_clock;
+
+#[cfg(test)]
+pub(super) use forms::volume;
 
 use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
 

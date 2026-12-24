@@ -2,19 +2,69 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.836 (2026-12-24)
+## 0.840 (2026-12-24)
 
-- Two new delves on the orcs' side of Veridia, each 10 to 20 minutes long with one key, one short way
-  out and one thing worth going for:
+- Seven new delves, each 10 to 20 minutes long, with a stone and rooms no other place has, one key, one short way
+  out and one thing worth going for. All are in the Gate under dungeons:
   - **Redstinger's Hollows** (level 7 to 10), a dry scorpion burrow under Red-Scrub Flats, where the
     desert runs down into the Mica Well through a hole in the roof. Old Mother Barb lives at the bottom.
-  - **The Caravan Pool Grotto** (level 17 to 21) under the Nomad Oasis: honey-coloured travertine and
+  - **The Caravan Pool Grotto** (17 to 21) under the Nomad Oasis: honey-coloured travertine and
     a deep blue spring with fish in it, held by Urgha Seventh-Cup and her lionesses.
-  - Both are in the Gate under dungeons. Redstinger and Scarmane still hunt above ground.
+  - **Sunken Vane's Crossing** (18 to 22): the street the fen swallowed, half-timbered fronts over wet lanes and a
+    chapel up to its roof in black water, where Reeve Hollis still calls the roll.
+  - **The Drowning Sink** (20 to 24): a sinkhole through beds of mud and bog oak down to a dome under the mere, full
+    of jellies. Grendis Mudmother keeps the boats.
+  - **The Pyre-Field Catacombs** (26 to 30) under Birchbury's burned chapel: shelves of the dead in smoked plaster, and
+    a nave whose floor fell in. Sexton Grieve sweeps the ash.
+  - **The Star-Circle Barrow** (28 to 32): a ring of great stones under the hill, half of it honey, half of it rot, and
+    Ansgar Hollow-Heart in the middle.
+  - **Mirelle's Flooded Dig** (42 to 46): Lady Mirelle's trench in the shore, down to a Concord hall with a sea gate in
+    mosaic. Foreman Two Hundred and Eleven still has his orders.
+- Redstinger and Scarmane still hunt above ground.
 - Dungeon yards in dry lands have the red or pale earth of their region. They had grey mud and reeds.
 - A dungeon's stone can be dry: no puddles in a desert burrow (`damp` on a lining).
-- The Quarry of Ur-Korrath: the drill holes in its faces were inside out. The Silver Sovereign: a
-  creature in the Stokehole stood against a pillar.
+- The Silver Sovereign: a creature in the Stokehole stood against a pillar.
+- `tools/texture_maps.py --overlap` makes a wall with beds or courses tile without shifting them.
+
+## 0.839 (2026-12-24)
+
+- Dungeon floors: every stone has things of its own lying about on it, in heaps with bare floor between them. Ore and
+  planks in the Copper Lode, rose salt in Saltwick, roots and mushrooms among the great roots, bricks in the brick
+  wings, slag and scrap in the forges, charcoal and skulls in the ash crypts, shells by the water. Before, the same
+  loose bones lay everywhere. 13 new models (`game/assets/props/litter/`), by lining in `data/looks/dungeons/strewn.json`.
+- The Emberweb Rift is one rock throughout: no more of the cliff's orange banded rock inside rooms with a stone of
+  their own (Engine 0.513).
+
+## 0.838 (2026-12-23)
+
+The reef tunnels are broken rock inside, and the burnt coast has a black beach.
+
+- The tunnels under the reefs have walls of jointed blocks in courses and slabs hanging from the roof. They were smooth pipes.
+- The beaches of the Ashen Marches are black volcanic cinders. They were the floor of the ash woods, with twigs and mushrooms lying down into the waves.
+
+## 0.837 (2026-12-24)
+
+Things that grow and lie outdoors stand on the ground.
+
+- Ferns, stones, logs, hedges and props on the rims of banks no longer hang in the air (up to 1.45 m at the drake nest).
+  They were set on the calculated ground, which on a rim lies above the ground as it is drawn and walked on.
+- The slow checks for hanging things now compare with the drawn ground too. Before, they could not see this fault.
+- The look sweep can visit three spots of open land in every region (`SOLVANE_LOOK=wild`), and a
+  misspelt place name stops it at once.
+- A pet that follows you walks on the drawn ground as well.
+- Blocks of the ruined towers over the dungeons and drill marks in the quarry were built inside out, so one saw
+  through their fronts. A turned box now always faces outward, however its axes are given.
+
+## 0.836 (2026-12-24)
+
+Cinderwick, seen with a new player's eyes (#925).
+
+- The Brass Quays are no longer bare: groups of goods stand down their middle, each one trade's
+  (salvage, ship's stores, foundry fuel, scrap, cloth), with room for a cart on both sides.
+- The Drowned Teeth beside the Concord span are broken rock: tilted slabs with snapped tops and
+  reefs at their feet, solid to swimmers. They were smooth cones.
+- No bush grows in the road at the foot of the Concord span.
+- `concord_span` shoots the bridge alone in a minute, without the game (`calibration/concord_span`).
 
 ## 0.835 (2026-12-23)
 

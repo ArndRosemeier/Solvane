@@ -21,7 +21,7 @@ fn nothing_the_land_lays_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     let every = engine::env::number::<usize>("LAND_EVERY").unwrap_or(1);
     let ground = |p: Vec3| {
         let water = continent.water_level(p.x, p.z).unwrap_or(f32::MIN);
-        p.y <= continent.height(p.x, p.z).max(water)
+        p.y <= continent.drawn_height(p.x, p.z).max(water)
     };
     let mut faults = 0;
     let places = plan.pockets.iter().filter(|p| p.kind.contains(&only) || p.id.contains(&only));
