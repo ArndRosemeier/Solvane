@@ -233,6 +233,10 @@ pub(super) struct Planner {
     camp: Option<(String, Option<usize>)>,
     leaving: Vec<usize>,
     called: Option<Kind>,
+    /// What a place is being looked for because it was called, not for the calendar.
+    for_call: Option<Kind>,
+    /// It was called, and no place for it lies near enough.
+    nowhere: Option<Kind>,
 }
 
 struct Found {
@@ -257,13 +261,22 @@ impl Planner {
             camp: None,
             leaving: vec![],
             called: None,
+            for_call: None,
+            nowhere: None,
         }
     }
 
-    /// An event now, whatever the calendar says (the cheat menu, tests).
+    /// An event as soon as a place for it is found, whatever the calendar says
+    /// and in place of one that is under way (the cheat menu, tests).
     pub fn call(&mut self, kind: Kind) {
         self.called = Some(kind);
         self.again_s = 0.0;
+    }
+
+    /// The event that was called if no place for it was found just now. It is
+    /// looked for again and again, so that it comes when somebody gets near one.
+    pub fn take_nowhere(&mut self) -> Option<Kind> {
+        self.nowhere.take()
     }
 
     /// Whether a place is being looked for.
@@ -276,10 +289,13 @@ impl Planner {
     pub fn sync(&mut self, host: &mut Host, players: &[Pos]) -> Result<(), String> {
         self.leaving.retain(|&c| !host.evict_sleepy_camp(c));
         if let Some(found) = self.finished()? {
-            self.begin(host, found);
+            self.begin(host, found)?;
         }
         if let Some(now) = host.events.now.clone() {
-            return self.attend(host, &now, players);
+            self.attend(host, &now, players)?;
+            if self.called.is_none() {
+                return Ok(());
+            }
         }
         let clock = host.clock_s();
         if self.job.is_some() || players.is_empty() || clock < self.again_s {
@@ -293,6 +309,7 @@ impl Planner {
         };
         if let Some((due, kind)) = due {
             self.again_s = clock + RETRY_S;
+            self.for_call = due.is_none().then_some(kind);
             self.look(host, due, kind, players, clock)?;
         }
         Ok(())
@@ -303,23 +320,38 @@ impl Planner {
             return Ok(None);
         };
         self.job = None;
-        result.map_err(|e| e.to_string())
+        let found = result.map_err(|e| e.to_string())?;
+        let asked = self.for_call.take().filter(|_| found.is_none());
+        if asked.is_some() && asked == self.called {
+            self.nowhere = asked;
+        }
+        Ok(found)
     }
 
-    fn begin(&mut self, host: &mut Host, found: Found) {
+    fn begin(&mut self, host: &mut Host, found: Found) -> Result<(), String> {
+        let is_new = host.events.now.as_ref().is_none_or(|now| now.id() != found.now.id());
+        if is_new && self.called == Some(found.now.kind) {
+            self.called = None;
+            if host.events.now.is_some() {
+                self.over(host);
+            }
+        }
         // One that is running (after a load) only gets its camp back.
         if host.events.now.is_none() {
             if let Some(due) = found.due {
                 host.events.had = Some(due.day);
             }
-            self.called = None;
             host.events.now = Some(found.now.clone());
+            // (A star brings its metal when it lands, the stag shows its hoard.)
+            if matches!(found.now.kind, Kind::LowTide | Kind::MoonNight) {
+                host.lay_finds()?;
+            }
         }
         let id = found.now.id();
-        if host.events.now.as_ref().map(Happening::id).as_ref() != Some(&id) {
-            return;
+        if host.events.now.as_ref().map(Happening::id).as_ref() == Some(&id) {
+            self.camp = Some((id, found.camp.map(|camp| host.install_camp(camp))));
         }
-        self.camp = Some((id, found.camp.map(|camp| host.install_camp(camp))));
+        Ok(())
     }
 
     /// An event under way: it arrives, it has its people, it ends.
@@ -339,11 +371,7 @@ impl Planner {
         let near = waits && players.iter().any(|&p| flat::dist(p, now.at) < STAY_M);
         // (A clock set back by a day ends it too.)
         if !near && (clock >= now.ends_s || clock < now.starts_s - 600.0) {
-            if let Some((_, camp)) = self.camp.take() {
-                self.leaving.extend(camp);
-            }
-            host.event_over();
-            self.worker.continent.tide().set(Ebb::default());
+            self.over(host);
             return Ok(());
         }
         let has_camp = self.camp.as_ref().is_some_and(|(id, _)| *id == now.id());
@@ -355,6 +383,15 @@ impl Planner {
             })?);
         }
         Ok(())
+    }
+
+    /// It ends: its people go, and the sea is as high as ever.
+    fn over(&mut self, host: &mut Host) {
+        if let Some((_, camp)) = self.camp.take() {
+            self.leaving.extend(camp);
+        }
+        host.event_over();
+        self.worker.continent.tide().set(Ebb::default());
     }
 
     /// The stag goes on when somebody comes near while it stands, and its
@@ -384,8 +421,11 @@ impl Planner {
     ) -> Result<(), String> {
         let (guide, land, worker) = (self.guide.clone(), self.land.clone(), self.worker.clone());
         let rules = host.rules;
+        // The ground between a front's camps is taken as well.
+        let fronts = host.fronts.iter().flat_map(|f| [0.25, 0.5, 0.75].map(|share| f.point(share, 0.0)));
         let camps: Vec<[f32; 2]> = (host.camps.iter().filter(|c| c.y.is_none() && !c.mobs.is_empty()))
             .map(|c| c.at)
+            .chain(fronts)
             .collect();
         let players = players.to_vec();
         let lasts = rules.events.kinds[&kind].lasts_s;
@@ -590,8 +630,10 @@ impl Site<'_> {
         rules: &solvane_rules::Rules,
         rng: &mut Rng,
     ) -> Option<Pos> {
-        (0..TRIES).find_map(|_| {
+        (0..TRIES).find_map(|i| {
             let p = players[(rng.next_u64() % players.len() as u64) as usize];
+            // Farther and farther out where there is no room close by.
+            let to = to * (1.0 + i as f32 / TRIES as f32);
             let at = round([p[0], p[2]], rng.range([0.0, 360.0]), rng.range([from, to]));
             let clear = rules.events.allowed(at[0], at[1])
                 && players.iter().all(|&p| flat::dist(p, at) >= from * 0.7)

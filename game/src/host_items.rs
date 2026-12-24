@@ -74,9 +74,15 @@ pub(super) struct KillCredit {
     unit: UnitId,
     owner: PlayerId,
     sharers: Vec<PlayerId>,
+    /// What it pays as a share of the usual (1 off the war fronts).
+    pay: f32,
 }
 
 impl KillCredit {
+    pub(super) fn pay(&self) -> f32 {
+        self.pay
+    }
+
     pub(super) fn unit(&self) -> UnitId {
         self.unit
     }
@@ -267,6 +273,10 @@ impl Host {
 
     /// Resolve player involvement and XP range once for all kill credit.
     pub(super) fn reward_kill(&mut self, unit: UnitId, killer: UnitId) {
+        let pay = self.front_fall(unit);
+        if pay <= 0.0 {
+            return;
+        }
         let Some(m) = self.mobs.get(&unit) else {
             return;
         };
@@ -288,6 +298,7 @@ impl Host {
             unit,
             owner,
             sharers,
+            pay,
         };
         self.drop_progress_key(unit, owner);
         self.roll_loot(&credit);
@@ -323,6 +334,10 @@ impl Host {
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .wrapping_add(self.tick.wrapping_mul(1_000_003))
             .wrapping_add(unit as u64);
+        // One who is back within the minute carries something only so often.
+        if engine::rng::unit_of_u64(engine::rng::mix64(seed ^ 0xF407)) >= credit.pay() {
+            return;
+        }
         let bonus = !ctx.seeded_pool.is_empty();
         let others = sharers.iter().copied().filter(|&w| w != owner);
         for who in std::iter::once(owner).chain(others) {

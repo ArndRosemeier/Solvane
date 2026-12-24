@@ -524,6 +524,19 @@ fn veridias_objectives_have_real_places_and_encounters() {
             ));
         }
     }
+    // Both camps of a war front send their soldiers against each other.
+    for front in world_data("world/veridia/fronts.json")["fronts"].as_array().unwrap() {
+        let sides = front["sides"].as_array().unwrap();
+        for camp in sides.iter().map(|s| s["camp"].as_str().unwrap()) {
+            for side in sides {
+                let ranks = ["first", "second", "guards"].map(|r| side[r].as_array().unwrap());
+                for soldier in ranks.into_iter().flatten().chain([&side["champion"]]) {
+                    let creature = soldier["creature"].as_str().unwrap();
+                    keepers.insert((camp.to_owned(), creature.to_owned()));
+                }
+            }
+        }
+    }
     let mut local = std::collections::BTreeMap::new();
     for q in &b.file.quests {
         let additional = q.objectives.values().filter_map(|o| match &o.goal {
@@ -1289,7 +1302,7 @@ fn every_offer_gate_applies_to_acceptance_too() {
     let req = &mut file.quests.iter_mut().find(|q| q.id == id).unwrap().requires;
     req.race = Some("orc".into());
     req.class = Some("warrior".into());
-    req.standing = Some(StandingGate { faction: "iron_tusk_clans".into(), tier: "indifferently".into() });
+    req.standing = Some(StandingGate { faction: "iron_tusk_clans".into(), tier: Some("indifferently".into()), under: None });
     let b = QuestBook::new(file, rules()).unwrap();
     let high = [("iron_tusk_clans".to_string(), 1000.)].into_iter().collect();
     let low = [("iron_tusk_clans".to_string(), -3000.)].into_iter().collect();

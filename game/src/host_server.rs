@@ -95,6 +95,8 @@ pub struct WorldNet {
     pub doorways: Vec<Doorway>,
     pub opened_fixtures: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) fronts: Vec<super::front::FrontNet>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     pub sluice: Cycle,
     pub pyre_deadlines: BTreeMap<String, u64>,
@@ -263,6 +265,7 @@ impl HostWorld<'_> {
             | Event::PortalFizzled { who } => seen(*who),
             // A player's own business.
             Event::EnteredRegion { who, .. }
+            | Event::Front { who, .. }
             | Event::Arrived { who, .. }
             | Event::Left { who, .. }
             | Event::Refused { who, .. }
@@ -448,6 +451,7 @@ impl Simulation for HostWorld<'_> {
             clock_s: self.clock_s.floor() as i64,
             doorways: host.doorways().to_vec(),
             opened_fixtures: host.opened_fixtures().to_vec(),
+            fronts: host.fronts_net(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),

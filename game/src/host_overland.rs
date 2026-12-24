@@ -147,6 +147,11 @@ impl OverlandStreamer {
         self.events.call(kind);
     }
 
+    /// The event that was called if no place for it lies near anybody.
+    pub fn take_event_nowhere(&mut self) -> Option<solvane_rules::happenings::Kind> {
+        self.events.take_nowhere()
+    }
+
     /// How high the open land lies there.
     pub fn ground_at(&self, x: f32, z: f32) -> f32 {
         self.worker.continent.height(x, z)

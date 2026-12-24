@@ -88,6 +88,10 @@
     {
       "recipe": "iron_tusk_outriders",
       "per_km2": 1.38
+    },
+    {
+      "recipe": "skirmish_steppe",
+      "per_km2": 1.1
     }
   ],
   "at_places": [

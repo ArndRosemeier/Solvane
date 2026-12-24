@@ -1,7 +1,9 @@
 //! `SOLVANE_DEMO=event`: bring a world event now, stand where it can be seen
 //! and check that it does what it should (`SOLVANE_EVENT=<kind>`, default
-//! `fallen_star`; `SOLVANE_CLOCK=3` hurries it). For looks and for a run in
-//! the real, streamed world.
+//! `fallen_star`; `SOLVANE_CLOCK=3` hurries it). Several kinds with commas
+//! between them come one after the other, [`EACH_S`] each; one that finds no
+//! place gives way to the next, and a moon night has its night. For looks and
+//! for a run in the real, streamed world.
 use super::falling::Falling;
 use crate::host::overland::OverlandStreamer;
 use crate::host::Host;
@@ -16,6 +18,10 @@ const STAND_M: f32 = 21.0;
 const BEACH_M: [f32; 2] = [42.0, 15.0];
 /// The event is called when the way in has opened onto the land, s.
 const ENTRY_S: f32 = 1.8;
+/// How long each of several events is shown before the next is called, s.
+const EACH_S: f32 = 4.0;
+/// The sky's hours a moon night is shown in.
+const NIGHT_H: [f64; 2] = [21.0, 23.9];
 /// Before the great flower of a moon night, m.
 const GLADE_M: f32 = 11.0;
 /// Before the counter of a merchant's stall, m.
@@ -24,9 +30,12 @@ const COUNTER_M: f32 = 5.0;
 const HERD_M: [f32; 2] = [38.0, 20.0];
 
 pub struct EventCheck {
-    kind: Kind,
+    kinds: Vec<Kind>,
     since_s: f32,
-    called: bool,
+    /// How many of them have been called.
+    called: usize,
+    /// How long the last one has been there.
+    shown_s: f32,
     /// How many of its places the player has stood at.
     stood: usize,
 }
@@ -37,29 +46,57 @@ impl EventCheck {
         if demo != Some("event") {
             return Ok(None);
         }
-        let id = kind.unwrap_or(Kind::FallenStar.id());
-        let kind = Kind::ALL.into_iter().find(|k| k.id() == id);
-        let kind = kind.ok_or_else(|| format!("SOLVANE_EVENT: no event `{id}`"))?;
-        Ok(Some(Self { kind, since_s: 0.0, called: false, stood: 0 }))
+        let named = |id: &str| {
+            let kind = Kind::ALL.into_iter().find(|k| k.id() == id);
+            kind.ok_or_else(|| format!("SOLVANE_EVENT: no event `{id}`"))
+        };
+        let kinds = kind.unwrap_or(Kind::FallenStar.id()).split(',').map(named).collect::<Result<_, _>>()?;
+        Ok(Some(Self { kinds, since_s: 0.0, called: 0, shown_s: 0.0, stood: 0 }))
     }
 
-    /// Once a frame.
-    pub fn step(&mut self, world: &mut World, host: &mut Host, who: PlayerId, overland: &mut OverlandStreamer, dt: f32) {
+    /// Once a frame. `clock_s` is the world clock, which it may set.
+    pub fn step(
+        &mut self,
+        world: &mut World,
+        host: &mut Host,
+        who: PlayerId,
+        overland: &mut OverlandStreamer,
+        clock_s: &mut f64,
+        dt: f32,
+    ) {
         self.since_s += dt;
-        if !self.called && self.since_s > ENTRY_S {
-            self.called = true;
-            host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
-            overland.call_event(self.kind);
+        if let Some(kind) = overland.take_event_nowhere() {
+            // The next has its turn, and the run says which found no place.
+            world.check(&format!("{} finds a place", kind.id()), false);
+            self.shown_s = EACH_S * 2.0;
         }
-        let Some(now) = host.events().now.clone() else {
+        let ready = if self.called == 0 { self.since_s > ENTRY_S } else { self.shown_s > EACH_S };
+        if let Some(&next) = self.kinds.get(self.called).filter(|_| ready) {
+            let sky = &host.rules().world;
+            let hour = sky.hour_of(host.clock_s());
+            if next == Kind::MoonNight && !(NIGHT_H[0]..NIGHT_H[1]).contains(&hour) {
+                // It is called when the host has the new time.
+                *clock_s = sky.world_s_at((*clock_s / sky.clock.day_s) as u64, NIGHT_H[0] + 0.1);
+                return;
+            }
+            self.called += 1;
+            (self.shown_s, self.stood) = (0.0, 0);
+            host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
+            overland.call_event(next);
+        }
+        let last = self.called.checked_sub(1).map(|i| self.kinds[i]);
+        let Some(now) = host.events().now.clone().filter(|now| last == Some(now.kind)) else {
             return;
         };
+        self.shown_s += dt;
         let events = &host.rules().events;
         let (to, look) = if let Some(shore) = events.shore(&now) {
             let gone = host.ebb().by_m > events.tide.drops_m * 0.95;
             world.report("event_ebb_m", host.ebb().by_m);
             let stage = usize::from(gone);
-            if self.stood > stage {
+            // Whoever begins on this beach keeps their own view until the sea is gone.
+            let here = host.players().any(|(_, p)| flat::dist(p.feet, now.at) < BEACH_M[0] * 1.5);
+            if self.stood > stage || (!gone && here) {
                 (None, Vec3::from(now.at))
             } else {
                 self.stood = stage + 1;

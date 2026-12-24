@@ -43,6 +43,9 @@ pub enum LocalWork {
 pub enum Outpost {
     Survey,
     FireWatch,
+    /// The two camps of the Korrath front (fronts.json).
+    BloodFangWarCamp,
+    IronTuskWarCamp,
 }
 
 /// The construction of ordinary buildings. Independent of road layout,

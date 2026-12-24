@@ -1101,6 +1101,9 @@ impl PlayLoop {
             for f in &dressed.fires {
                 sounds.add_emitter("campfire", *f);
             }
+            for drum in dressed.drums {
+                sounds.add_emitter("war_drum", drum);
+            }
             *camp_fires = dressed.fires;
             towns_near_start = Some(0);
             parts.mark(world, "camp dressing");
@@ -2708,7 +2711,7 @@ impl PlayLoop {
             ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids,
             ref mut keep_walk, ref mut kit, ref mut map_towns, ref mut mob_bodies,
             ref mut mob_states_seen, ref mut mob_units, mut patrol_walk_frames,
-            mut patrol_walk_stalls, rules, who, .. } = *self;
+            mut patrol_walk_stalls, rules, ref mut stage, who, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
         // ... and the mobs, on the land (they never fall through it).
@@ -2827,7 +2830,7 @@ impl PlayLoop {
             world.set_anim_value(mb.entity, "speed", speed)?;
             let unit = host.fight().unit(u);
             let alive = unit.alive();
-            world.set_anim_flag(mb.entity, "dead", !alive)?;
+            world.set_anim_flag(mb.entity, "dead", stage.down(u, alive))?;
             let Some(m) = host.mob(u) else { continue };
             Self::mob_animation(world, frame, creature_models, mb, m, f, &o, alive, u, unit, demo, camp_shot, keep_walk, camp_acts_seen, host, &mut patrol_walk_frames, &mut patrol_walk_stalls, speed, camp_fires, mob_states_seen)?;
         }
@@ -3522,6 +3525,7 @@ impl PlayLoop {
                 Event::Fight(fe) => {
                     let played = spell_fx.played;
                     spell_fx.on_event(world, fe, &bodies, host.fight(), rifts, now);
+                    crate::bodies::moves::recoil(world, bodies, host.fight(), fe)?;
                     forms.on_event(world, fe)?;
                     objects.on_event(world, fe, bodies, host.fight(), now)?;
                     if let Some(review) = spells {
@@ -4491,6 +4495,7 @@ impl PlayLoop {
                 gm,
                 gm_mobs: &gm_mobs,
                 people: &people,
+                fronts: &solvane_game::front_ui::marks(host, who),
                 me: [feet.x, feet.z],
                 yaw_deg: drawn_yaw,
                 party: &party,
@@ -5217,7 +5222,7 @@ impl PlayLoop {
         t.parts.mark(world, "quest signs");
         gravestones.sync(world, &host, who)?;
         if let (Some(check), Some(stream)) = (self.event_check.as_mut(), self.overland.as_mut()) {
-            check.step(world, host, who, stream, frame.dt);
+            check.step(world, host, who, stream, &mut self.clock_s, frame.dt);
         }
         self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
@@ -5698,6 +5703,7 @@ impl PlayLoop {
             }
         }
         if cheat_ui.open {
+            cheat_ui.watch_event(self.overland.as_mut(), &rules.events);
             let me_now = host.player(who);
             let my_unit = me_now.map(|p| p.unit);
             let target = my_unit
@@ -5773,10 +5779,7 @@ impl PlayLoop {
                         format!("The time is {}", SkyClock::label(&rules.world, clock_s));
                 }
                 Some(CheatPick::Event(kind)) => {
-                    if let Some(stream) = self.overland.as_mut() {
-                        stream.call_event(kind);
-                    }
-                    cheat_ui.said = format!("{}: on its way", rules.events.kinds[&kind].name);
+                    cheat_ui.call_event(self.overland.as_mut(), kind, &rules.events);
                 }
                 Some(CheatPick::Weather(w)) => {
                     weather_sys.set_override(w);

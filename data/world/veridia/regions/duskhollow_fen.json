@@ -44,6 +44,10 @@
     {
       "recipe": "dawnwarden_patrol",
       "per_km2": 0.6
+    },
+    {
+      "recipe": "skirmish_fen",
+      "per_km2": 1.2
     }
   ],
   "at_places": [

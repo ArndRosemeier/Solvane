@@ -1,5 +1,5 @@
 {
-  "note": "Gentle world events (game/src/host_events.rs, systems/EVENTS.md): at most one at a time, announced by one sound and a mark on the map, nothing lost by leaving it alone. None may attack a town, block a road or close a shop. `deck`: the days of a round, one card a world day (72 real minutes); the calendar (rules/src/happenings.rs) shuffles it anew each round from `seed`, so host, guests and saves agree without a word. `kinds`: `hours` the sky's hours the event may begin in, `lasts_s` how long it stays (real seconds), `name` and `about` what the map says. `clear`: places no event may touch ([x, z, metres]). `tide.shores`: beds of the sea it can leave, each with a `cave` and a `wreck` ([x, z, heading]); the sea falls `drops_m` within `reach_m`[0] of the cave and not at all beyond `reach_m`[1], so harbours keep their water. `herd`: a column of `animals` (stocks of data/animals.json) `strung_m` long walks a way of `way_m` metres that passes a player at `passes_m`; the first `hunters` whose levels fit the land wait beside it. `moons`: no card brings a moon night, the sky does (the paths of both moons in looks/light.json): when they stand together and are both `lit` that far, a glade of `flowers` opens near a player and the wonders shine brighter until dawn. `stag`: it is first seen at `from_m`, goes on by `leg_m` when somebody is within `shy_m`, and shows its hoard after `legs` of these. `pod`: `whales` of `long_m` metres swim a way of `way_m` through sea at least `depth_m` deep that passes a player at `passes_m`. `ship`: it anchors off one of the `landings` within `within_m` of a player (`stall` on dry sand, looking inland; `ship`: where it lies, the open sea on its right) and the `captain` (quests.json) sells there.",
+  "note": "Gentle world events (game/src/host_events.rs, systems/EVENTS.md): at most one at a time, announced by one sound and a mark on the map, nothing lost by leaving it alone. None may attack a town, block a road or close a shop. `deck`: the days of a round, one card a world day (72 real minutes); the calendar (rules/src/happenings.rs) shuffles it anew each round from `seed`, so host, guests and saves agree without a word. `kinds`: `hours` the sky's hours the event may begin in, `lasts_s` how long it stays (real seconds), `name` and `about` what the map says, `needs` what the cheat menu says when it finds no place for it. `clear`: places no event may touch ([x, z, metres]). `tide.shores`: beds of the sea it can leave, each with a `cave` and a `wreck` ([x, z, heading]); the sea falls `drops_m` within `reach_m`[0] of the cave and not at all beyond `reach_m`[1], so harbours keep their water. `herd`: a column of `animals` (stocks of data/animals.json) `strung_m` long walks a way of `way_m` metres that passes a player at `passes_m`; the first `hunters` whose levels fit the land wait beside it. `moons`: no card brings a moon night, the sky does (the paths of both moons in looks/light.json): when they stand together and are both `lit` that far, a glade of `flowers` opens near a player and the wonders shine brighter until dawn. `stag`: it is first seen at `from_m`, goes on by `leg_m` when somebody is within `shy_m`, and shows its hoard after `legs` of these. `pod`: `whales` of `long_m` metres swim a way of `way_m` through sea at least `depth_m` deep that passes a player at `passes_m`. `ship`: it anchors off one of the `landings` within `within_m` of a player (`stall` on dry sand, looking inland; `ship`: where it lies, the open sea on its right) and the `captain` (quests.json) sells there.",
   "seed": 61277,
   "deck": ["fallen_star", "low_tide", "migration", "white_stag", "whale_passage", "merchant_ship", "quiet", "fallen_star", "low_tide", "migration", "white_stag", "whale_passage", "merchant_ship", "quiet", "quiet", "quiet", "quiet", "quiet"],
   "clear": [[4250, -1500, 450]],
@@ -7,42 +7,49 @@
     "fallen_star": {
       "name": "Fallen star",
       "about": "A star came down here. Whoever gets to it first may keep what it is made of.",
+      "needs": "open land without a camp within a few hundred metres",
       "hours": [18.0, 21.0],
       "lasts_s": 1500
     },
     "low_tide": {
       "name": "Lowest tide",
       "about": "The sea has drawn back farther than anyone remembers. What lay on its bed can be walked to until it returns.",
+      "needs": "one of its seven wild beaches within 2.6 km",
       "hours": [7.5, 13.0],
       "lasts_s": 1680
     },
     "migration": {
       "name": "Great migration",
       "about": "A great herd is crossing the open country. It pays no heed to those who keep out of its way, but it is not alone.",
+      "needs": "open country to cross, without steep hills or water in the way",
       "hours": [7.5, 14.5],
       "lasts_s": 2400
     },
     "moon_night": {
       "name": "Moon night",
       "about": "Vespera and the Pale Crown stand side by side tonight. Moonflowers have opened here, and will be shut again by dawn.",
+      "needs": "open land without a camp within a few hundred metres, and looks its best after dark",
       "hours": [19.8, 20.2],
       "lasts_s": 1000
     },
     "white_stag": {
       "name": "White stag",
       "about": "A white stag stands out there and looks this way. The old songs say it goes ahead of whoever has the patience to follow.",
+      "needs": "open country without steep hills or water in the way",
       "hours": [7.5, 15.0],
       "lasts_s": 1800
     },
     "whale_passage": {
       "name": "Whale passage",
       "about": "Great whales are passing along the coast. Sailors take their hats off until the last fluke is down.",
+      "needs": "a coast with deep water before it",
       "hours": [7.5, 14.0],
       "lasts_s": 1500
     },
     "merchant_ship": {
       "name": "Merchant ship",
       "about": "The Magpie of the Far Shore lies at anchor off this strand. Her captain sells what nobody else in Veridia has, and sails again before the day is over.",
+      "needs": "one of its nine landings within 2.6 km, near a harbour town",
       "hours": [7.5, 13.0],
       "lasts_s": 2250
     }

@@ -585,6 +585,24 @@
    "note": "The giants' sigils on the fallen drums include one nobody has identified, a circle with seven marks inside it. A Kraghold scholar told me it was a count. \"Of what?\" I asked. \"Of the times it has fallen,\" she said, and would say no more."
   },
   {
+   "id": "korrath_line",
+   "title": "The Korrath Line",
+   "group": "Veridia: the Red Crags and the Bloodsteppe",
+   "places": [
+    "iron_tusk_war_camp",
+    "blood_fang_war_camp"
+   ],
+   "era": "A battle south of the Shattered Pillar · Iron Tusk against Blood-Fang · since 622 AS, without a day off",
+   "paragraphs": [
+    "Two camps face each other across two hundred paces of trampled grass south of the pillar. The Iron Tusk hold the eastern one, a ring of sharpened stakes round four straight rows of everything. The Blood-Fang hold the western one, which is made of the carts they stopped the Iron Tusk from using. Between them runs the line, and the line is wherever the fighting happens to be.",
+    "It began in the winter of 622 AS over the hidden water by the pillar. The clans sent a file of outriders to hold it for a season, the exiles came to take it, and neither has found a way to leave that would not look like losing. Every few minutes a drum sounds on one side or the other and fresh fighters march out to relieve those who fell. The line moves thirty paces east, then thirty paces west. On a very bad day one side stands at the other's gate, its warlord or warchief comes out to fight in person, and if he falls the drum goes quiet until his people have settled who is next. It has never stayed quiet as long as an evening.",
+    "Both sides want help, and neither wants it from just anybody. The Iron Tusk take those their clans have no grudge against: orcs and goblins, and as a rule drakeborn, giantkin and umbral. Humans, elves, dwarves, halflings and sylvan are chased off the way they are chased off everywhere on the steppe. The exiles are easier. They take anyone the Iron Tusk do not count as a friend, on the grounds that such a person has at least shown some judgement.",
+    "Those a side would have may walk right through its ranks. Whoever then strikes the other side has joined, and both see it at once: one closes its shields round the newcomer and the other comes for them. It is forgotten again soon enough, if the newcomer keeps their hands still for a while. An orc of the clans who strikes a clan soldier has joined nobody, and is hunted by everyone in sight.",
+    "Ghasha Long-Count keeps the drum for the Iron Tusk, and writes down where the line stands at each beat. Skarn Half-Oath leads the exiles, whose mothers and fathers were struck off the wall in Grom-Vash. Both pay by the day for help, and both will tell you that they are winning."
+   ],
+   "note": "I asked Ghasha to add up eleven winters of her numbers for me, east against west. She did it twice. The line has moved four paces. She would not say in which direction, and asked me not to print it."
+  },
+  {
    "id": "ur_korrath",
    "title": "The Quarry of Ur-Korrath",
    "group": "Veridia: the Red Crags and the Bloodsteppe",
