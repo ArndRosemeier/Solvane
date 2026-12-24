@@ -2827,7 +2827,8 @@ impl PlayLoop {
                     host.add_land_map(Arc::new(map));
                 }
             }
-            world.set_anim_value(mb.entity, "speed", speed)?;
+            // A bigger body takes longer strides for the same speed.
+            world.set_anim_value(mb.entity, "speed", speed / scale)?;
             let unit = host.fight().unit(u);
             let alive = unit.alive();
             world.set_anim_flag(mb.entity, "dead", stage.down(u, alive))?;

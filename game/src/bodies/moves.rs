@@ -18,6 +18,8 @@ const WINCE: f32 = 0.2;
 pub struct Doing {
     pub casting: bool,
     pub aloft: bool,
+    /// It stands on its guard.
+    pub fighting: bool,
 }
 
 impl Doing {
@@ -26,6 +28,7 @@ impl Doing {
         Self {
             casting: u.alive() && u.casting(),
             aloft: u.alive() && fight.has_tag(unit, AIRBORNE),
+            fighting: u.alive() && u.engaged(),
         }
     }
 }
@@ -43,6 +46,7 @@ fn blow_of(look: &ModelLook, doing: Doing, was_cast: bool) -> Option<&'static st
 
 /// Adds the states its look has clips for.
 pub(super) fn install(look: &ModelLook, mut g: AnimGraph) -> AnimGraph {
+    let on_guard = |over: When| When::all([over, When::flag("fighting", true)]);
     let grounded = |mut all: Vec<When>| {
         if look.aloft.is_some() {
             all.push(When::flag("aloft", false));
@@ -54,6 +58,8 @@ pub(super) fn install(look: &ModelLook, mut g: AnimGraph) -> AnimGraph {
             .state(AnimState::looped("aloft", fly.clone()))
             .transition_any("aloft", When::all([When::flag("aloft", true), When::flag("dead", false)]))
             .blend(0.7)
+            .transition("aloft", "guard", on_guard(When::flag("aloft", false)))
+            .blend(0.8)
             .transition("aloft", "idle", When::flag("aloft", false))
             .blend(0.8);
     }
@@ -63,6 +69,8 @@ pub(super) fn install(look: &ModelLook, mut g: AnimGraph) -> AnimGraph {
             .state(AnimState::once("release", c.release.clone()).then("idle"))
             .transition_any("release", When::trigger("release"))
             .blend(0.08)
+            .transition("release", "guard", on_guard(When::Finished))
+            .blend(0.3)
             .transition_any(
                 "cast",
                 grounded(vec![
@@ -72,6 +80,8 @@ pub(super) fn install(look: &ModelLook, mut g: AnimGraph) -> AnimGraph {
                 ]),
             )
             .blend(0.5)
+            .transition("cast", "guard", on_guard(When::flag("casting", false)))
+            .blend(0.4)
             .transition("cast", "idle", When::flag("casting", false))
             .blend(0.4);
     }
@@ -79,7 +89,7 @@ pub(super) fn install(look: &ModelLook, mut g: AnimGraph) -> AnimGraph {
 }
 
 impl CreatureModels {
-    /// Tells a creature's graph whether it casts or flies.
+    /// Tells a creature's graph whether it fights, casts or flies.
     pub fn show_doing(
         &self,
         world: &mut World,
@@ -88,6 +98,7 @@ impl CreatureModels {
         doing: Doing,
     ) -> EngineResult<()> {
         let look = &self.looks.models[model];
+        world.set_anim_flag(entity, "fighting", doing.fighting)?;
         if look.casting.is_some() {
             world.set_anim_flag(entity, "casting", doing.casting)?;
         }
@@ -170,8 +181,8 @@ mod tests {
     fn a_cast_holds_its_pose_and_goes_off_as_a_cast() {
         let plain = look("");
         let mage = look(r#", "casting": {"hold": "Breath", "release": "Breathe"}, "aloft": "Fly""#);
-        let (still, casting) = (Doing::default(), Doing { casting: true, aloft: false });
-        let aloft = Doing { casting: true, aloft: true };
+        let (still, casting) = (Doing::default(), Doing { casting: true, ..Doing::default() });
+        let aloft = Doing { casting: true, aloft: true, fighting: true };
         // Without the clips everything stays the one attack.
         assert_eq!(blow_of(&plain, casting, true), Some("attack"));
         assert_eq!(blow_of(&plain, aloft, false), Some("attack"));

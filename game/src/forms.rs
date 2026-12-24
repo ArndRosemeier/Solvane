@@ -99,6 +99,7 @@ impl Forms {
             }
             let w = self.worn.get_mut(&unit).expect("put on above");
             Self::follow(world, models, w, now)?;
+            world.set_anim_flag(w.entity, "fighting", fight.unit(unit).engaged())?;
         }
         Ok(())
     }
@@ -158,7 +159,7 @@ impl Forms {
             .with_yaw_deg(yaw)
             .with_scale(scale);
         world.set_place(w.entity, place)?;
-        world.set_anim_value(w.entity, "speed", speed)?;
+        world.set_anim_value(w.entity, "speed", speed / scale)?;
         // The own body stays hidden whatever else shows it again.
         if !world.is_unseen(w.own) {
             world.set_unseen(w.own, true)?;

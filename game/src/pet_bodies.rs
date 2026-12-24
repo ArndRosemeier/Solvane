@@ -275,6 +275,7 @@ impl Pets {
                     b.speed / size
                 };
                 world.set_anim_value(b.entity, "speed", speed)?;
+                world.set_anim_flag(b.entity, "fighting", pet.engaged())?;
             }
         }
         self.animate_looks(world, host, models, dt)?;

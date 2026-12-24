@@ -85,7 +85,8 @@ pub fn film(models: CreatureModels, ids: &[String], deaths: bool) -> EngineResul
                 cast.push(Actor { entity: e, model: model.clone(), lane: lane - width * 0.5 });
             }
         }
-        let t = frame.time;
+        // They stand about for a while first (BESTIARY_STAND seconds).
+        let t = (frame.time - num("BESTIARY_STAND", 0.0)).max(0.0);
         let now = |when: f32| t >= when && t - frame.dt < when;
         let (yaw, gait) = if deaths { (0.0, 0.0) } else { way(t) };
         let (blow, dead) = dying(t, frame.dt);
@@ -96,7 +97,8 @@ pub fn film(models: CreatureModels, ids: &[String], deaths: bool) -> EngineResul
             let m = &models.models[&a.model];
             let place = at + Vec3::X * a.lane;
             world.set_place(a.entity, Place::new(place.x, 0.0, place.z).with_yaw_deg(yaw).with_scale(m.scale))?;
-            world.set_anim_value(a.entity, "speed", speed)?;
+            world.set_anim_value(a.entity, "speed", speed / m.scale)?;
+            world.set_anim_flag(a.entity, "fighting", !deaths && t > STOP)?;
             if !deaths && BLOWS.into_iter().any(now) {
                 world.anim_trigger(a.entity, "attack")?;
             }
