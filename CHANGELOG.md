@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.866 (2026-12-24)
+
+- The standalone server has the XP multiplier too: `solvane-server --xp 1.5`, with the same five steps as the drum on the
+  title screen (0.2, 0.6, 1, 1.5 or 2; 1 if left out). It counts for everyone who joins, whatever their own drum says.
+
 ## 0.865 (2026-12-24)
 
 - For testing: the event demo waits until an event has begun, and looks at a moon night's flowers once they are open.

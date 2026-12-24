@@ -32,7 +32,8 @@ pub fn site_kind_key(kind: SiteKind) -> &'static str {
 
 impl Host {
     /// Multiplies every XP gain from now on (1 = the curve as designed): the
-    /// host's choice on the title (`solvane_rules::XpRate`), or a test's
+    /// host's choice on the title (`solvane_rules::XpRate`), a standalone
+    /// server's `--xp`, or a test's
     /// `SOLVANE_XP_RATE`.
     pub fn set_xp_rate(&mut self, rate: f32) {
         self.xp_rate = rate.max(0.0);
