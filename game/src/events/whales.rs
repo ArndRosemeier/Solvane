@@ -183,7 +183,7 @@ impl Body {
                 if let Some(water) = world.water_mut() {
                     water.disturb(at, 3.4 * size, 0.9);
                 }
-                world.particles_mut().burst(wash(at, own, size))?;
+                throw(world, [wash(at, own, size)])?;
             }
         }
         let Some((act, t, n)) = pose.act else {
@@ -203,16 +203,12 @@ impl Body {
         let (moment, at) = match act {
             Move::Breath => {
                 let at = own.point(BLOWS_AT).max(Vec3::new(f32::MIN, own.sea, f32::MIN));
-                for e in blow(at, own, size) {
-                    world.particles_mut().burst(e)?;
-                }
+                throw(world, blow(at, own, size))?;
                 (EventMoment::WhaleBlows, at)
             }
             Move::Dive => {
                 let at = own.point(Vec3::NEG_Z * 6.0);
-                for e in run_off(at, own.on_sea(Vec3::NEG_Z * 4.0), size) {
-                    world.particles_mut().burst(e)?;
-                }
+                throw(world, run_off(at, own.on_sea(Vec3::NEG_Z * 4.0), size))?;
                 (EventMoment::WhaleDives, at)
             }
             Move::Leap => {
@@ -228,8 +224,21 @@ impl Body {
     }
 }
 
+/// Throws white water up. Under clouds the sky gives a puff more light than
+/// the sea round it shows, so it is lifted less the less sun there is, or it
+/// glows in the rain.
+fn throw(world: &mut World, water: impl IntoIterator<Item = ParticleEmitter>) -> EngineResult<()> {
+    let sun = world.physical_sky().map_or(1.0, |s| s.weather.sun.clamp(0.0, 1.0));
+    let lift = 0.18 + 0.82 * sun;
+    for e in water {
+        world.particles_mut().burst(e.with_emissive_intensity(e.emissive_intensity() * lift))?;
+    }
+    Ok(())
+}
+
 /// White water. A puff is drawn as dark as smoke, so the mist is lifted well
-/// over white; the light it takes is the sky's, or it would glow at dusk.
+/// over white (in the sun: [`throw`]); the light it takes is the sky's, or it
+/// would glow at dusk.
 fn white(at: Vec3, alpha: f32) -> ParticleEmitter {
     ParticleEmitter::new(at)
         .with_silhouette(ParticleSilhouette::Puff)
@@ -237,7 +246,7 @@ fn white(at: Vec3, alpha: f32) -> ParticleEmitter {
         .with_shape(ParticleShape::Sphere)
         .with_color(rgb(255, 255, 255).with_alpha(alpha))
         .with_secondary_color(rgb(240, 247, 252).with_alpha(0.0))
-        .with_emissive_intensity(3.2)
+        .with_emissive_intensity(2.1)
         .with_lighting(1.0)
         .with_size_variation(0.7)
         .with_size_over_life(SizeOverLife::Expand)
@@ -251,7 +260,7 @@ fn drops(at: Vec3, count: u32, size: f32) -> ParticleEmitter {
         .with_shape(ParticleShape::Sphere)
         .with_color(rgb(255, 255, 255).with_alpha(0.95))
         .with_secondary_color(rgb(236, 245, 250).with_alpha(0.3))
-        .with_emissive_intensity(2.2)
+        .with_emissive_intensity(1.6)
         .with_lighting(1.0)
         .with_acceleration(Vec3::NEG_Y * 9.8)
         .with_velocity_stretch(0.06)
@@ -347,8 +356,5 @@ fn fountain(world: &mut World, at: Vec3, size: f32) -> EngineResult<()> {
     if let Some(water) = world.water_mut() {
         water.disturb(at, 9.0 * size, 3.2);
     }
-    for e in crown(at, size) {
-        world.particles_mut().burst(e)?;
-    }
-    Ok(())
+    throw(world, crown(at, size))
 }
