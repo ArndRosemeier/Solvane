@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.859 (2026-12-24)
+## 0.860 (2026-12-24)
 
 Our own creatures stand, walk and run better, again by one system for all of them.
 
@@ -11,6 +11,11 @@ Our own creatures stand, walk and run better, again by one system for all of the
 - **All others** do things as they stand: a dog sniffs the ground, a spider drums its feet, a serpent sways.
 - **Steps fit the ground:** a large creature's feet no longer slide, since its steps go by the length of its legs.
 - With Engine 0.524. A shield stays on its arm, and a hunched gnoll no longer folds over when it strikes or runs.
+
+## 0.859 (2026-12-24)
+
+- The game no longer stops with an error when the white stag turns to someone near it (since 0.855).
+- The great migration raises no dust while it rains, its dust is paler, and the lighter cattle are brown instead of orange.
 
 ## 0.858 (2026-12-24)
 

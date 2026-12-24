@@ -33,6 +33,8 @@ const ROOM_M: f32 = 4.5;
 const ASIDE_MPS: f32 = 1.4;
 /// Clouds of dust along the column, and how often its hooves are heard.
 const CLOUDS: usize = 5;
+/// Rain from this strength on keeps the dust down.
+const LAYS_DUST: f32 = 0.05;
 const HOOVES_S: f64 = 5.5;
 const HOOVES_M: f32 = 110.0;
 
@@ -159,6 +161,8 @@ impl Herds {
             shown.made = Some(made.map_err(EngineError::InvalidValue)??);
         }
         shown.come(world, clock_s)?;
+        let all_here = shown.made.as_ref().is_some_and(|m| m.herd.beasts.len() == shown.bodies.len());
+        shown.dusty(world, all_here)?;
         let walkers: Vec<Vec3> = host.players().map(|(_, p)| Vec3::from(p.feet)).collect();
         shown.walk(world, &walkers, clock_s, dt)?;
         self.hear(world, sounds, eye, clock_s)
@@ -239,7 +243,17 @@ impl Shown {
             let agent = world.add_crowd_agent(crowd, Place::new(x, made.ground.at(s.along_m, s.side_m), z).with_scale(scale))?;
             self.bodies.push(Body { crowd, agent, scale, aside: 0.0, grazing: false });
         }
-        if self.dust.is_empty() && self.bodies.len() == made.herd.beasts.len() {
+        Ok(())
+    }
+
+    /// Dry ground gives dust, wet ground none.
+    fn dusty(&mut self, world: &mut World, herd_is_here: bool) -> EngineResult<()> {
+        let rains = world.physical_sky().is_some_and(|s| s.weather.rain > LAYS_DUST);
+        if rains || !herd_is_here {
+            for id in self.dust.drain(..) {
+                world.particles_mut().stop(id)?;
+            }
+        } else if self.dust.is_empty() {
             for _ in 0..CLOUDS {
                 self.dust.push(world.particles_mut().start(dust())?);
             }
@@ -294,8 +308,8 @@ fn dust() -> ParticleEmitter {
         .with_shape(ParticleShape::Sphere)
         .with_velocity(Vec3::new(0.3, 0.5, 0.1))
         .with_spread(Vec3::new(1.2, 0.3, 1.2))
-        .with_color(rgb(186, 164, 128).with_alpha(0.16))
-        .with_secondary_color(rgb(176, 158, 130).with_alpha(0.0))
+        .with_color(rgb(168, 158, 142).with_alpha(0.11))
+        .with_secondary_color(rgb(164, 156, 144).with_alpha(0.0))
         .with_size(2.6)
         .with_size_variation(0.5)
         .with_size_over_life(SizeOverLife::Expand)
