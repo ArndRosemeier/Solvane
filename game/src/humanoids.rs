@@ -19,7 +19,7 @@ use solvane_base::rng::{name_hash, Rng};
 use solvane_base::srgb::Srgb;
 use crate::bodies::{CreatureModel, CreatureModels};
 use crate::character::{self, Base};
-use crate::clips::ClipBook;
+use crate::clips::{ClipBook, Hold};
 use crate::encounters::{CreatureClips, CreatureLook, CreatureLooks, ModelLook};
 use crate::held::{hand_local, place_of, read_model};
 use crate::items_look::ItemLooks;
@@ -29,7 +29,7 @@ use serde::Deserialize;
 use solvane_rules::data::WeaponStyle;
 use solvane_rules::save::Body;
 use solvane_rules::world_rules::LifeAct;
-use solvane_rules::Rules;
+use solvane_rules::{Item, Rules};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -142,6 +142,12 @@ impl HumanoidSpec {
                     return e(format!("{id}: {a} or {b}, not both in one outfit"));
                 }
             }
+            // The weapon in its hand is the one in its loot.
+            let arms = rules.arms_of(id);
+            let shown = |b: &&str| [&k.main, &k.off].into_iter().flatten().any(|w| w == *b);
+            if arms.len() != 1 || !arms.iter().all(|b| shown(&b)) {
+                return e(format!("{id}: loot.json arms gives it {arms:?}, which is not what it holds here"));
+            }
             for w in [&k.main, &k.off].into_iter().flatten() {
                 if items.held_model(w, 1).is_none() {
                     return e(format!("{id}: {w} is not a held base in looks/items.json"));
@@ -198,6 +204,10 @@ impl HumanoidSpec {
 /// A weapon in one hand: its meshes and where they sit in the hand bone's space.
 #[derive(Clone)]
 pub struct HeldPart {
+    /// The item base it is, and how this one's hand holds it.
+    pub base: String,
+    pub side: &'static str,
+    pub hold: Hold,
     pub bone: String,
     pub meshes: Vec<Mesh>,
     pub local: Place,
@@ -371,12 +381,14 @@ impl Humanoids {
 
     /// Puts a freshly spawned humanoid body's face and weapons on (nothing
     /// for other creatures). Returns the weapon entities (despawn them with
-    /// the body).
+    /// the body). Leaves out the weapon it `carries`: that one is an item of
+    /// its own ([`crate::mob_arms`]).
     pub fn outfit(
         &self,
         world: &mut World,
         body: EntityId,
         model: &str,
+        carries: Option<&Item>,
     ) -> EngineResult<Vec<EntityId>> {
         let Some(Dressed { face, held, .. }) = self.extra.get(model) else {
             return Ok(vec![]);
@@ -385,7 +397,7 @@ impl Humanoids {
             world.set_morph_weight(body, m, *v)?;
         }
         let mut out = vec![];
-        for h in held {
+        for h in held.iter().filter(|h| carries.is_none_or(|c| c.base != h.base)) {
             for mesh in &h.meshes {
                 let mut mesh = mesh.clone();
                 mesh.set_sheds_snow(true);
@@ -395,6 +407,12 @@ impl Humanoids {
             }
         }
         Ok(out)
+    }
+
+    /// The hand (`"r"` or `"l"`) in which this look holds a thing of `base`, and how.
+    pub fn hand_for(&self, model: &str, base: &str) -> Option<(&'static str, Hold)> {
+        let held = &self.extra.get(model)?.held;
+        held.iter().find(|h| h.base == base).map(|h| (h.side, h.hold))
     }
 
     /// Whether `creature`'s faction is being dressed now.
@@ -624,6 +642,9 @@ fn build(
                         format!("the {people} base has no {side} hand with finger bones")
                     })?;
                 held.push(HeldPart {
+                    base: base_id.clone(),
+                    side,
+                    hold,
                     bone: format!("hand_{side}"),
                     meshes: hm.parts.clone(),
                     local: place_of(local),
@@ -647,6 +668,8 @@ fn build(
                         deaths: crate::bodies::one_death(&clips),
                         clips,
                         lively: None,
+                        stands: Default::default(),
+                        hands: None,
                     },
                     held,
                 },

@@ -85,3 +85,25 @@ frames and along the crown, ribs cast on the rim, a lighter iron quadrant. Shots
 rest, mid-throw and at High: `shots/density_lever.jpg` (`SOLVANE_DEMO=title
 SOLVANE_TITLE_PICK=lever`, frames 380, 398, 440). Room above it is tight: the crown must stay
 under the CONTINUE plate (top at about y 0.94) and the title plate above the bottom edge.
+
+## XP drum (2026-12-24)
+Arnd: the XP progression adjustable in the title, "just an xp multiplier with a nice 3d ui element
+again (can be small and a bit hidden)", five steps from 0.2 to 2 with 1 in the middle. Three
+concepts from the description alone (meta/muse-image-2, 16:9, seed 1: a counting drum, a dial, a
+stair of stars); the drum won, because only the figure that counts is large and its neighbours show
+which way to turn (`concept/xp_drum.webp`: arched brass case, moon-glass faces, knurled wheel,
+moonstone on top). It first stood on the reading table, which the screen's edge cuts off, so it has
+a stand of its own left of the lever, on screen at 4:3 too. `reference/po_xp_drum.webp` repaints our
+frame ("same camera, keep every shape"); we took its yellower, tarnished and scratched brass
+(`OLD_BRASS_WGSL`). `shots/xp_drum.jpg`: the default camera and close up.
+
+The room alone, without the world made ready behind it (a minute for 58 frames on a software driver):
+
+```bash
+cargo build --release -p solvane_game --example title_room
+cd game && ENGINE_VERIFY=/tmp/title ENGINE_VERIFY_FRAMES=58 TITLE_STEP=0.1 ENGINE_WIDTH=1376 ENGINE_HEIGHT=768 \
+  SOLVANE_TITLE_CAM="-0.95,1.35,4.0,-1.3,0.85,3.2" xvfb-run -a -s "-screen 0 1376x768x24" ../target/release/examples/title_room
+```
+
+Without `ENGINE_VERIFY` it takes a real mouse (`xdotool` under Xvfb: hold the button for two seconds,
+a frame takes one).

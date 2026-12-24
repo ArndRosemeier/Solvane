@@ -537,13 +537,15 @@ struct MobBody {
     con: Option<Con>,
     entity: EntityId,
     model: String,
-    /// `(camp, variant, creature, veteran)` so a `UnitId` recycled within a
+    /// `(camp, variant, creature, veteran, arms)` so a `UnitId` recycled within a
     /// single frame cleanly despawns the old visual before spawning the new one.
-    identity: (usize, usize, String, Option<u64>),
+    identity: (usize, usize, String, Option<u64>, Option<u64>),
     feet: Vec3,
     stride: MobStride,
     /// What a humanoid holds (weapon meshes on its hands).
     held: Vec<EntityId>,
+    /// A weapon still on its way into its hand.
+    coming: Option<solvane_game::mob_arms::Coming>,
     /// Its medium, for a creature drawn as effect volumes (grave-wisp, dust devil).
     fx: solvane_game::fx_bodies::FxBody,
 }
@@ -1547,6 +1549,9 @@ fn open_title(front: &mut Option<Front>, front_demo: bool, light: &LightFile, ti
                 // thrown to High at 6.5 s and to Low at 8 s (shots of a throw).
                 match setting("SOLVANE_TITLE_PICK").as_deref() {
                     Some("none") => {}
+                    // SOLVANE_TITLE_PICK=drum: the XP drum rolls up to x2 from
+                    // 6.5 s, down to x0.2 from 9 s.
+                    Some("drum") => t.script_drum(vec![(6.5, 1), (7.0, 1), (9.0, -1), (9.5, -1), (10.0, -1), (10.5, -1), (11.2, -1)]),
                     Some("lever") => t.script_lever(vec![(6.5, Population::High), (8.0, Population::Low)]),
                     _ => t.script(vec![(8.0, None), (12.0, Some(pick))]),
                 }
@@ -1733,11 +1738,9 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
             // room; the plates wait under it.
             let settings_open = prefs.borrow().ui.open;
             t.set_listening(!settings_open);
-            t.sync_population(prefs.borrow().opts.population);
+            dials_from_prefs(t, &prefs.borrow());
             let out = t.frame(world, frame, &light)?;
-            if let Some(value) = t.take_population() {
-                prefs.borrow_mut().set_population(value);
-            }
+            dials_to_prefs(t, &mut prefs.borrow_mut());
             if settings_open {
                 if options_shot.as_deref() == Some("all") {
                     let pages = solvane_game::options_ui::PAGES;
@@ -1951,6 +1954,29 @@ fn start_play(
     prepare_play(rules, character, front_demo, coop, population, None)?(prefs, travel, to_menu)
 }
 
+/// What a world hosted here multiplies XP by: the title's drum, or
+/// SOLVANE_XP_RATE=50 to see level-ups quickly (a test knob).
+fn world_xp_rate(prefs: &Prefs) -> f32 {
+    let knob = setting("SOLVANE_XP_RATE").and_then(|r| r.parse().ok());
+    knob.unwrap_or_else(|| prefs.opts.xp_rate.times())
+}
+
+/// The room's two switches show what is saved ...
+fn dials_from_prefs(t: &mut Title, prefs: &Prefs) {
+    t.sync_population(prefs.opts.population);
+    t.sync_xp_rate(prefs.opts.xp_rate);
+}
+
+/// ... and a turn of either is saved.
+fn dials_to_prefs(t: &mut Title, prefs: &mut Prefs) {
+    if let Some(value) = t.take_population() {
+        prefs.set_population(value);
+    }
+    if let Some(value) = t.take_xp_rate() {
+        prefs.set_xp_rate(value);
+    }
+}
+
 /// All host variants install the same physical mechanisms before restoring progress.
 /// Mutate only via WorldSites::install.
 #[derive(Clone)]
@@ -2083,7 +2109,7 @@ fn prepare_play(
         prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()).or_else(|| dialog_demo.as_ref().map(|d| solvane_game::host::Kit::new(d.class.as_str(), "human", d.level))), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland)?;
     let PlayerUi { book, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
         cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
-        gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids,
+        gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, mob_arms,
         illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library,
         lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu,
         portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar,
@@ -2113,14 +2139,10 @@ fn prepare_play(
         start_run_state(&start, &character)?;
     startup_mark("the rest of the play");
     Ok(Box::new(move |prefs: Rc<RefCell<Prefs>>, travel: Option<TravelSong>, to_menu: ToMenu| -> EngineResult<Play> {
+    host.set_xp_rate(world_xp_rate(&prefs.borrow()));
     // The link to the hub lives on the main thread (its transport is not Send).
     let mut peer: Option<Peer> = None;
-    let add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)> = Box::new(|peer: &mut Option<Peer>, relay: &net::Relay, code: &str, c: CharacterSave, copy: Host| {
-        let bg = net::BotGuest::join(net::memory_hub(relay, &c.name), code, version(), c, copy);
-        if let Peer::Guests(group) = peer.get_or_insert_with(|| Peer::Guests(Vec::new())) {
-            group.push(bg);
-        }
-    });
+    let add_local = local_guests();
     let session = if let Some(camps) = demo_host_camps {
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
@@ -2194,7 +2216,7 @@ fn prepare_play(
         front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
         event_check, events_show, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
         harbour_walk, headless, height_m, hide_hud, hinges, hits_seen, hollow_walk, host, hour,
-        hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, illusion_body, illusion_menu,
+        hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, mob_arms, illusion_body, illusion_menu,
         illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
         items_check, items_demo, keep_plan, keep_walk, kills, kit, known, land_gap_told,
         land_loader: land_job, landscape, last_feet, last_fight, lens_on, levels_gained, library, light,
@@ -2221,6 +2243,16 @@ fn prepare_play(
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
+}
+
+/// Adds a friend who plays in this process: a guest of the world `code`.
+fn local_guests() -> Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)> {
+    Box::new(|peer, relay, code, c, copy| {
+        let bg = net::BotGuest::join(net::memory_hub(relay, &c.name), code, version(), c, copy);
+        if let Peer::Guests(group) = peer.get_or_insert_with(|| Peer::Guests(Vec::new())) {
+            group.push(bg);
+        }
+    })
 }
 
 /// SOLVANE_DEMO=look: the sweep over the world's places.
@@ -3006,11 +3038,6 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
         // hand changes when it is worn (the hunt goes on if it does not).
         host.set_loot_seed(88);
     }
-    // SOLVANE_XP_RATE=50: every XP gain times 50, to see level-ups quickly
-    // (a test knob; the curve in progression.json is the game).
-    if let Some(r) = setting("SOLVANE_XP_RATE").and_then(|r| r.parse::<f32>().ok()) {
-        host.set_xp_rate(r);
-    }
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     let moons = light.moons.clone();
     let region_airs = light.air.clone();
@@ -3577,9 +3604,10 @@ fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining:
     if !joining && (gate_demo || setting("SOLVANE_GM").is_some_and(|v| v != "0")) {
         host.apply_intent(who, Intent::Gm(true));
     }
-    // A camp shot watches the camp go about its life: the waiting player
-    // walks past unnoticed (the cheat Aggro Off), so nothing near comes for it.
-    if !joining && (camp_shot.is_some() || hollow_walk.is_some() || keep_walk.is_some()) {
+    // A camp shot or a camera tour watches life go on: the waiting player goes
+    // unnoticed (the cheat Aggro Off), so nothing near comes for it.
+    let watching = camp_shot.is_some() || setting("SOLVANE_TOUR").is_some();
+    if !joining && (watching || hollow_walk.is_some() || keep_walk.is_some()) {
         host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
     }
     // The saved location can be far from the character's home. Start the
@@ -3650,6 +3678,7 @@ struct PlayerUi {
     guest_god: bool,
     hinges: solvane_game::doors::Doors,
     humanoids: solvane_game::humanoids::Humanoids,
+    mob_arms: solvane_game::mob_arms::MobArms,
     illusion_body: Option<solvane_game::illusion_body::IllusionBody>,
     illusion_menu: Option<String>,
     illusion_spells: BTreeSet<String>,
@@ -3810,6 +3839,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     let humanoids = solvane_game::humanoids::Humanoids::new(
         &root(), humanoid_spec, book.clone(), items.clone(), rules,
     );
+    let mob_arms = solvane_game::mob_arms::MobArms::new(&root(), items.clone());
     let item_looks = Some(items.clone());
     combat_hud.index_icons(&items, rules);
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
@@ -3834,7 +3864,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     let service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
     let bank_book = quest_book.clone();
     let is_banker: Box<dyn Fn(&str) -> bool + Send> = Box::new(move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker")));
-    Ok(PlayerUi { book, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
+    Ok(PlayerUi { book, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, mob_arms, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
 }
 
 /// What `prepare_map_and_bot` hands on to the rest of the setup.

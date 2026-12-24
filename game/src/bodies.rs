@@ -7,11 +7,14 @@
 //! Which clip plays for what comes from `data/looks/clips.json` (the
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
+pub mod arms;
 mod awakening;
 mod blows;
 mod filmed;
 pub mod moves;
 pub mod riding;
+mod stands;
+pub use stands::Stands;
 
 use crate::clipbake;
 use crate::clips::ClipBook;
@@ -1317,10 +1320,15 @@ pub struct CreatureModel {
     /// Weight, breath and follow-through over its clips, read from its body.
     /// People have none: their clips are filmed.
     pub lively: Option<Liveliness>,
+    /// How it stands at peace and in a fight.
+    pub stands: Stands,
     /// The clips it strikes with, one of them each time.
     pub blows: Vec<String>,
     /// The clips it dies in, by where the last blow drives it.
     pub deaths: Vec<(Vec3, String)>,
+    /// How it takes a weapon of the game in hand, or none, in place of the
+    /// one its model came with. For creatures whose moves are shared.
+    pub hands: Option<arms::Hands>,
 }
 
 impl CreatureModel {
@@ -1407,7 +1415,25 @@ impl CreatureModels {
         if let Some(t) = ml.tint {
             darken(&mut model, t);
         }
-        let clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
+        let empty = ml.shares_blows().then(|| arms::disarmed(&model)).flatten();
+        let mut cm = Self::moving(licensed, looks, id, model)?;
+        if let Some((grip, bare)) = empty {
+            let mut armed = (*cm.model).clone();
+            arms::disarm(&mut armed);
+            cm.hands = Some(arms::Hands {
+                grip,
+                size: cm.height_m / cm.scale / arms::MAN_M,
+                armed: Arc::new(armed),
+                bare: Box::new(Self::moving(licensed, looks, id, bare)?),
+            });
+        }
+        Ok(cm)
+    }
+
+    /// `model` with its clips checked, and with the moves its kind of body shares.
+    fn moving(licensed: &Path, looks: &CreatureLooks, id: &str, mut model: AnimatedModel) -> EngineResult<CreatureModel> {
+        let ml = &looks.models[id];
+        let mut clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
         for name in [
             &clips.idle,
             &clips.walk,
@@ -1447,9 +1473,20 @@ impl CreatureModels {
         let lively = Liveliness::of(&model);
         let of_its_own = |e| bad(format!("creature model {id}: {e}"));
         let (mut blows, mut deaths) = (vec![clips.attack.clone()], one_death(&clips));
+        let (mut stands, mut walk_mps, mut run_mps) = (Stands::default(), ml.walk_mps, ml.run_mps);
         if ml.shares_blows() {
-            blows = blows::BlowBook::of(licensed)?
-                .teach(&mut model, &lively.rig, &clips.idle, hit_s)
+            let book = blows::BlowBook::of(licensed)?;
+            let paces;
+            (stands, paces) = book
+                .carry(&mut model, &lively.rig, &mut clips, height_m)
+                .map_err(of_its_own)?;
+            if let Some(p) = paces {
+                (walk_mps, run_mps) = (p.walk, p.run);
+            }
+            // A blow starts and ends in the stand it fights from.
+            let guard = stands.guard.as_ref().unwrap_or(&clips.idle);
+            blows = book
+                .teach(&mut model, &lively.rig, guard, hit_s)
                 .map_err(of_its_own)?;
             // A slime has nothing to fall: it goes flat in its own clip.
             if lively.rig.plan() != BodyPlan::Blob {
@@ -1458,28 +1495,38 @@ impl CreatureModels {
         }
         Ok(CreatureModel {
             lively: Some(lively),
+            stands,
             blows,
             deaths,
             model: Arc::new(model),
-            walk_mps: ml.walk_mps,
-            run_mps: ml.run_mps,
+            walk_mps,
+            run_mps,
             scale: ml.scale,
             hit_s,
             height_m,
             life: ml.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
             clips,
+            hands: None,
         })
     }
 
-    /// The graph for a creature: idle, walk, run, attack (trigger), death
-    /// (flag), and a state per camp-life act its model has a clip for
+    /// The graph for a creature: idle, guard (its stand while the flag
+    /// "fighting" is set), walk, run, attack (trigger), death (flag), and a state per camp-life act its model has a clip for
     /// (named as the act, entered while the flag of that name is set and it
     /// stands still; see [`CreatureModels::show_act`]).
     pub fn graph(&self, model: &str) -> AnimGraph {
+        self.graph_with(model, false)
+    }
+
+    /// [`CreatureModels::graph`]; `bare`: for one that came without a weapon
+    /// ([`arms::Hands`]).
+    pub fn graph_with(&self, model: &str, bare: bool) -> AnimGraph {
         let m = &self.models[model];
+        let m = m.hands.as_ref().filter(|_| bare).map_or(m, |h| &h.bare);
         let c = &m.clips;
-        let mut g = AnimGraph::new("idle")
-            .state(AnimState::looped("idle", c.idle.clone()))
+        let mut g = m
+            .stands
+            .install(AnimGraph::new("idle"), &m.model, &c.idle)
             .state(AnimState::looped("walk", c.walk.clone()).match_speed("speed", m.walk_mps))
             .state(AnimState::looped("run", c.run.clone()).match_speed("speed", m.run_mps))
             .state(AnimState::once("attack", m.blows[0].clone()).or(&m.blows[1..]).then("idle"))
@@ -1489,7 +1536,9 @@ impl CreatureModels {
             .transition("death", "idle", When::flag("dead", false))
             .blend(0.1)
             .transition_any("attack", When::trigger("attack"))
-            .blend(0.1);
+            .blend(0.1)
+            .transition("attack", "guard", When::all([When::Finished, When::flag("fighting", true)]))
+            .blend(0.15);
         // Into an act from anywhere (also from another act: sitting to
         // talking without standing up), out of it to idle when it ends.
         for (act, clip) in &m.life {
@@ -1510,7 +1559,7 @@ impl CreatureModels {
         let life: Vec<&'static str> = m.life.iter().map(|(a, _)| a.id()).collect();
         let run_at = (m.walk_mps + m.run_mps) * 0.5;
         let awakening = self.looks.models[model].awakening.as_ref();
-        for from in ["idle", "walk", "run", "attack"]
+        for from in ["idle", "guard", "walk", "run", "attack"]
             .into_iter()
             .chain(life)
             .chain(awakening.map(|_| "wake"))
@@ -1536,6 +1585,12 @@ impl CreatureModels {
             }
             if from == "walk" || from == "run" {
                 g = g
+                    .transition(
+                        from,
+                        "guard",
+                        When::all([When::below("speed", STAND_MPS), When::flag("fighting", true)]),
+                    )
+                    .blend(0.25)
                     .transition(from, "idle", When::below("speed", STAND_MPS))
                     .blend(0.25);
             }

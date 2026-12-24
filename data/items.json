@@ -11,6 +11,26 @@
     "max": 60
   },
   "rarities": {
+    "worn": {
+      "attribute_share": 0.97,
+      "budget": 0.5,
+      "weapon": 0.8,
+      "ilvl_offset": -1,
+      "implicit_share": 0.0,
+      "affixes": [
+        [
+          0,
+          0
+        ]
+      ],
+      "minor_chance": 0.0,
+      "minor_share": 0.0,
+      "aspect_chance": 0.0,
+      "socket": false,
+      "emissive_cap": 0.0,
+      "value": 0.05,
+      "tempering": 0
+    },
     "common": {
       "attribute_share": 0.97,
       "budget": 1.0,
@@ -497,6 +517,8 @@
       "hide": "Boiled Frontier Hide",
       "cloth": "Rough Linen",
       "wood": "Pinewood",
+      "worn_metal": "Rusty",
+      "worn_wood": "Splintered",
       "bonus": {},
       "magic": false
     },
@@ -510,6 +532,8 @@
       "hide": "Dire-Wolf Leather",
       "cloth": "Sylvaris Wool",
       "wood": "Heartwood",
+      "worn_metal": "Notched Steel",
+      "worn_wood": "Weathered Heartwood",
       "bonus": {
         "armor_pct": 0.05,
         "weapon_pct": 0.05
@@ -526,6 +550,8 @@
       "hide": "Bog-Drake Scale",
       "cloth": "Umbral Shadow-Silk",
       "wood": "Ironbark",
+      "worn_metal": "Pitted Deep-Iron",
+      "worn_wood": "Cracked Ironbark",
       "bonus": {
         "resist_pct": 0.08
       },
@@ -541,6 +567,8 @@
       "hide": "Wyvern Hide",
       "cloth": "Conclave Astral-Silk",
       "wood": "Rift-Ebony",
+      "worn_metal": "Tarnished Obsidian-Bronze",
+      "worn_wood": "Chipped Rift-Ebony",
       "bonus": {
         "crit_pct": 0.1
       },
@@ -556,6 +584,8 @@
       "hide": "Frost-Wyrm Scale",
       "cloth": "Aurora-Woven Velvet",
       "wood": "Glacier-Ashwood",
+      "worn_metal": "Chipped Runesteel",
+      "worn_wood": "Frost-Split Ashwood",
       "bonus": {
         "resist_pct": 0.1
       },
@@ -571,6 +601,8 @@
       "hide": "Elder Scalebound Hide",
       "cloth": "Outer-Veil Filigree",
       "wood": "First-Canopy Heartwood",
+      "worn_metal": "Dulled Damascus",
+      "worn_wood": "Scorched Heartwood",
       "bonus": {
         "armor_pct": 0.05,
         "weapon_pct": 0.05

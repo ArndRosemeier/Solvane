@@ -19,6 +19,8 @@
 //! fall. The camera goes along (`BESTIARY_GAP` metres between them). It shows
 //! the bodies through the same calls the game makes. `BESTIARY_ACT=deaths`
 //! strikes them dead from ahead, behind, the right and the left. See `story.rs`.
+//! `BESTIARY_ARMS=<level>` puts the weapons in their hands that mobs of that level carry.
+mod arms;
 mod story;
 
 use engine::prelude::*;
@@ -181,7 +183,7 @@ fn main() -> EngineResult<()> {
             if act == "release" && (frame.time % 2.0) < frame.dt {
                 world.anim_trigger(*e, "release")?;
             }
-            let doing = Doing { casting: act == "cast", aloft: act == "aloft" };
+            let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
             models.show_doing(world, *e, model, doing)?;
             let look = &models.looks.models[model.as_str()];
             fx.update(

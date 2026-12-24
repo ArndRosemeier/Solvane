@@ -325,7 +325,7 @@ impl LootClick {
 /// things, the rarity's colour for better gear.
 fn glint(feet: Vec3, best: Option<Rarity>) -> ParticleEmitter {
     let [r, g, b] = match best {
-        None | Some(Rarity::Common) => [0xF2, 0xD9, 0x8A],
+        None | Some(Rarity::Worn | Rarity::Common) => [0xF2, 0xD9, 0x8A],
         Some(r) => rarity_rgb(r),
     };
     let light = rgb(r, g, b);

@@ -81,7 +81,7 @@ impl Rules {
     pub(crate) fn validate_treasure(&self) -> Result<(), LoadError> {
         let rarities = &self.loot.treasure_rarity;
         if rarities.is_empty()
-            || rarities.contains_key(&Rarity::Common)
+            || rarities.keys().any(|r| *r <= Rarity::Common)
             || !rarities.values().all(|w| w.is_finite() && *w > 0.)
         {
             return err("loot.json treasure_rarity needs positive weights at Uncommon or better");

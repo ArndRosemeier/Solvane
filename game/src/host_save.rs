@@ -808,10 +808,12 @@ mod tests {
         let mut visitor = grakka();
         visitor.name = "Lina".into();
         let other = h.join_saved(&visitor, [1.; 3], 0.).unwrap();
+        h.set_xp_rate(solvane_rules::XpRate::Fast.times());
         let mut net = Publisher::new();
         let snap = net.snapshot(&h, 0.);
         let mut mirror =
             Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, other).unwrap();
+        assert_eq!(mirror.xp_rate(), 1.5);
         assert_eq!(mirror.fight.difficulty(), Challenge::Legend);
         assert!(!mirror.choose_difficulty(Challenge::Normal));
         assert!(h.choose_difficulty(Challenge::Veteran));

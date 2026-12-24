@@ -20,6 +20,7 @@ impl MobBody {
             && self.identity.1 == mob.variant
             && self.identity.2 == mob.creature
             && self.identity.3 == mob.veteran
+            && self.identity.4 == mob.arms
     }
 }
 
@@ -165,6 +166,7 @@ pub(super) struct PlayLoop {
     pub(super) hud_pick: Option<MenuPick>,
     pub(super) hud_warm: bool,
     pub(super) humanoids: solvane_game::humanoids::Humanoids,
+    pub(super) mob_arms: solvane_game::mob_arms::MobArms,
     pub(super) illusion_body: Option<solvane_game::illusion_body::IllusionBody>,
     pub(super) illusion_menu: Option<String>,
     pub(super) illusion_spells: BTreeSet<String>,
@@ -2708,7 +2710,7 @@ impl PlayLoop {
         intents_out: &mut IntentsOut,
     ) -> EngineResult<MobsOut> {
         let PlayLoop { ref mut camp_acts_seen, ref mut camp_fires, ref mut camp_plans,
-            ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids,
+            ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids, ref mut mob_arms,
             ref mut keep_walk, ref mut kit, ref mut map_towns, ref mut mob_bodies,
             ref mut mob_states_seen, ref mut mob_units, mut patrol_walk_frames,
             mut patrol_walk_stalls, rules, ref mut stage, who, .. } = *self;
@@ -2767,9 +2769,10 @@ impl PlayLoop {
                     continue;
                 }
             }
-            Self::spawn_mob_body(world, mob_bodies, u, creature_models, m, map_towns, host, humanoids)?;
+            Self::spawn_mob_body(world, mob_bodies, u, creature_models, m, map_towns, host, humanoids, mob_arms)?;
             // A visible mob can outlive a level change or a co-op rejoin.
             let body = mob_bodies.get_mut(&u).expect("spawned above");
+            mob_arms.hang(world, body.entity, &mut body.coming, &mut body.held)?;
             let (con, grow) = (Con::seen(host, who, viewer_level, u), m.body_scale(rules));
             if body.con != Some(con) {
                 let height_m = creature_models.models[&body.model].height_m * grow;
@@ -2827,7 +2830,8 @@ impl PlayLoop {
                     host.add_land_map(Arc::new(map));
                 }
             }
-            world.set_anim_value(mb.entity, "speed", speed)?;
+            // A bigger body takes longer strides for the same speed.
+            world.set_anim_value(mb.entity, "speed", speed / scale)?;
             let unit = host.fight().unit(u);
             let alive = unit.alive();
             world.set_anim_flag(mb.entity, "dead", stage.down(u, alive))?;
@@ -2852,7 +2856,7 @@ impl PlayLoop {
     }
 
     /// Make a mob's body the first time it is seen: its model, label and place on the ground.
-    fn spawn_mob_body(world: &mut World, mob_bodies: &mut BTreeMap<UnitId, MobBody>, u: usize, creature_models: &CreatureModels, m: &solvane_game::host::Mob, map_towns: &Arc<solvane_game::towns::MapTowns>, host: &Host, humanoids: &solvane_game::humanoids::Humanoids) -> EngineResult<()> {
+    fn spawn_mob_body(world: &mut World, mob_bodies: &mut BTreeMap<UnitId, MobBody>, u: usize, creature_models: &CreatureModels, m: &solvane_game::host::Mob, map_towns: &Arc<solvane_game::towns::MapTowns>, host: &Host, humanoids: &solvane_game::humanoids::Humanoids, mob_arms: &solvane_game::mob_arms::MobArms) -> EngineResult<()> {
         if let std::collections::btree_map::Entry::Vacant(slot) = mob_bodies.entry(u) {
             let model = creature_models.looks.model_for(&m.creature, m.variant).map_err(bad)?.to_owned();
             let cm = &creature_models.models[&model];
@@ -2862,23 +2866,25 @@ impl PlayLoop {
                 map_towns.mob_y(m, m.feet, cm.height_m),
                 m.feet[2],
             );
+            let bearer = mob_arms.bearer(host, u, m, &model, creature_models, humanoids)?;
             let e = world.spawn_animated_shared(
-                cm.model.clone(),
+                bearer.model,
                 Place::new(at.x, at.y, at.z)
                     .with_yaw_deg(m.yaw_deg)
                     .with_scale(cm.scale * m.body_scale(host.rules())),
             )?;
-            let graph = creature_models.mob_graph(&model, m, host.fight().unit(u));
+            let graph = creature_models.mob_graph(&model, bearer.bare, m, host.fight().unit(u));
             world.set_anim_graph(e, graph)?;
-            let held = humanoids.outfit(world, e, &model)?;
+            let held = humanoids.outfit(world, e, &model, bearer.carries.as_ref())?;
             slot.insert(MobBody {
                 con: None,
                 entity: e,
                 model,
-                identity: (m.camp, m.variant, m.creature.clone(), m.veteran),
+                identity: (m.camp, m.variant, m.creature.clone(), m.veteran, m.arms),
                 feet: at,
                 stride: MobStride::default(),
                 held,
+                coming: bearer.coming,
                 fx: Default::default(),
             });
         }

@@ -28,12 +28,13 @@ impl Watch {
 
 impl CreatureModels {
     /// A guest joining a chase sees the already alert sentry.
-    pub fn mob_graph(&self, model: &str, mob: &Mob, unit: &Unit) -> AnimGraph {
-        self.watch_graph(model, Watch::of(mob, unit))
+    /// `bare`: it came without a weapon ([`super::arms::Hands`]).
+    pub fn mob_graph(&self, model: &str, bare: bool, mob: &Mob, unit: &Unit) -> AnimGraph {
+        self.watch_graph(model, bare, Watch::of(mob, unit))
     }
 
-    fn watch_graph(&self, model: &str, watch: Watch) -> AnimGraph {
-        let mut g = self.graph(model);
+    fn watch_graph(&self, model: &str, bare: bool, watch: Watch) -> AnimGraph {
+        let mut g = self.graph_with(model, bare);
         if self.looks.models[model].awakening.is_some() && watch == Watch::Home {
             g.start = "perch".into();
         }
@@ -130,6 +131,7 @@ mod tests {
             cloth: None,
         });
         let cm = CreatureModel {
+            hands: None,
             model: model.clone(),
             walk_mps: 1.0,
             run_mps: 4.0,
@@ -139,6 +141,7 @@ mod tests {
             life: vec![],
             clips: looks.clips.clone(),
             lively: None,
+            stands: Stands::default(),
             blows: vec![looks.clips.attack.clone()],
             deaths: one_death(&looks.clips),
         };
@@ -146,11 +149,11 @@ mod tests {
             models: BTreeMap::from([(id.clone(), cm)]),
             looks,
         };
-        assert_eq!(models.watch_graph(&id, Watch::Fighting).start, "idle");
+        assert_eq!(models.watch_graph(&id, false, Watch::Fighting).start, "idle");
         let a = models.looks.models[&id].awakening.as_ref().unwrap();
         let mut world = World::new();
         let e = world.spawn_animated_shared(model, Place::new(0.0, 0.0, 0.0))?;
-        world.set_anim_graph(e, models.watch_graph(&id, Watch::Home))?;
+        world.set_anim_graph(e, models.watch_graph(&id, false, Watch::Home))?;
         let step = |w: &mut World, watch: Watch, speed, state: &str| -> EngineResult<()> {
             w.set_anim_flag(e, "dead", watch == Watch::Dead)?;
             w.set_anim_value(e, "speed", speed)?;

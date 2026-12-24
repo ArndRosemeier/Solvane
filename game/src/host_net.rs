@@ -115,6 +115,9 @@ pub struct MobNet {
     /// A veteran: the seed the guest makes its name and sheet from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub veteran: Option<u64>,
+    /// The seed of the weapon it carries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arms: Option<u64>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub underground: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -182,6 +185,8 @@ pub struct WorldSnap {
         skip_serializing_if = "solvane_rules::data::Challenge::is_normal"
     )]
     pub difficulty: solvane_rules::data::Challenge,
+    /// The host's XP multiplier (`Host::xp_rate`), for what a guest is shown.
+    pub xp_rate: f32,
     pub tick: u64,
     pub fight_s: f32,
     pub born: Vec<Born>,
@@ -316,6 +321,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         wild: m.wild,
         act: m.act,
         veteran: m.veteran,
+        arms: m.arms,
         underground: m.underground,
         watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
     }
@@ -339,6 +345,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         wild: None,
         act: LifeAct::Idle,
         veteran: None,
+        arms: None,
         underground: false,
         watch: false,
     }
@@ -443,6 +450,7 @@ impl Publisher {
         let snap = WorldSnap {
             lane: host.hunt.lane,
             difficulty: host.fight.difficulty(),
+            xp_rate: host.xp_rate,
             tick: host.tick,
             fight_s: host.fight.time(),
             born,
@@ -851,6 +859,7 @@ impl Host {
         let mut h = Host::new(rules, space, region, sites).with_continent(continent);
         h.mirror = true;
         h.fight.set_difficulty(snap.difficulty);
+        h.xp_rate = snap.xp_rate;
         h.sync_clock(snap.tick, Some(&snap.hoist_runs));
         h.fight.set_time(snap.fight_s);
         let seen: BTreeMap<UnitId, Seen> = snap.seen.iter().copied().collect();
@@ -1085,6 +1094,7 @@ impl Host {
             life: None,
             faction,
             veteran: None,
+            arms: m.arms,
         });
         if m.camp != usize::MAX {
             self.camp_mobs.entry(m.camp).or_default().push(u);
@@ -1350,6 +1360,7 @@ pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -
 
 fn apply_mob(m: &mut Mob, n: &MobNet) {
     m.act = n.act;
+    m.arms = n.arms;
     m.dead_since = n.dead_since;
     m.returning = n.returning;
     m.respawn_at = if n.wild.is_some() && n.respawn_at == PARKED {

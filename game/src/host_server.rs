@@ -90,6 +90,8 @@ pub struct WorldNet {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) lane: Option<super::apprentice::Lane>,
     pub difficulty: solvane_rules::data::Challenge,
+    /// The host's XP multiplier (`Host::xp_rate`), for what a guest is shown.
+    pub xp_rate: f32,
     /// The world clock in whole seconds (the sky needs no more).
     pub clock_s: i64,
     pub doorways: Vec<Doorway>,
@@ -448,6 +450,7 @@ impl Simulation for HostWorld<'_> {
         WorldNet {
             lane: host.hunt.lane,
             difficulty: host.fight.difficulty(),
+            xp_rate: host.xp_rate,
             clock_s: self.clock_s.floor() as i64,
             doorways: host.doorways().to_vec(),
             opened_fixtures: host.opened_fixtures().to_vec(),

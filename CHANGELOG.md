@@ -2,6 +2,51 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.864 (2026-12-24)
+
+- **How fast you level is yours to set**, on a little brass drum left of the monster-density lever on the title screen: ×0.2,
+  ×0.6, ×1, ×1.5 or ×2. Click the figure above or below, turn the mouse wheel over it, or drag it round. It counts for kills,
+  quests and discoveries, for everyone in the worlds you host, and quests promise what they will really pay.
+
+## 0.863 (2026-12-24)
+
+You can see what a mob is armed with, and that weapon is in its loot.
+
+- **Real weapons in their hands:** gnolls, goblins, skeletons, giants, bandits and guards hold the game's own weapons
+  instead of one moulded to the model. Some have none and fight with fists and claws.
+- **What it holds, it leaves:** the very weapon you saw lies on its body, for everyone who earned the kill.
+- **Worn weapons:** a new quality below Common, so weapons drop often from the first level: a Rusty Short Sword early on,
+  a Notched Steel one later, and so on with each metal. They hit a little softer and sell for next to nothing.
+- Now and then one carries a proper find. Veterans and bosses never carry worn ones.
+
+## 0.862 (2026-12-24)
+
+- Animals, monsters, guards, pets and companions stand on the ground on the rim of a bank. They hung up to a hand's breadth over it. Finding the ground for them costs a seventh of what it did.
+- A table mountain between two regions is of one rock from end to end. White chalk patches showed between its black basalt blocks.
+- Loose granite blocks and slabs have flat broken faces, chipped edges, ledges and slanted tops. They looked like smooth loaves.
+- Fen sedge grows out of mossy cushions instead of smooth green discs. Yarrow is a cushion of small white florets, and poppies are round with four petals.
+- The two guards of the Gnollcrag cistern no longer brush the rock on their round.
+- Strewing the dungeon floors while the game loads takes about a third of the time.
+- The travel list of the cheat menu reaches the three bosses on the sea bed off Cinderwick. It refused them as under water.
+
+## 0.861 (2026-12-24)
+
+- **The Kettle**, the geyser of Sulfur Basin: no snow lies on its hot terraces, nothing grows through them, and bare
+  scalded earth runs out round their foot. Its water is as bright as the hour: white against the noon sky, no longer a
+  glowing pillar at dusk and at night.
+- **Solkara's sundial:** no bush or fern grows on its paving, so the shadow can be read all the way.
+- A test run that tours places with the camera is left alone by hostile guards.
+
+## 0.860 (2026-12-24)
+
+Our own creatures stand, walk and run better, again by one system for all of them.
+
+- **On two legs:** a motion-captured stance, walk and run that fit what the hands hold. They look about while they wait,
+  and stand on guard in a fight, where some shout or beat their chest.
+- **All others** do things as they stand: a dog sniffs the ground, a spider drums its feet, a serpent sways.
+- **Steps fit the ground:** a large creature's feet no longer slide, since its steps go by the length of its legs.
+- With Engine 0.524. A shield stays on its arm, and a hunched gnoll no longer folds over when it strikes or runs.
+
 ## 0.859 (2026-12-24)
 
 - The game no longer stops with an error when the white stag turns to someone near it (since 0.855).

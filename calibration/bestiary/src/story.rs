@@ -50,7 +50,10 @@ fn way(t: f32) -> (f32, f32) {
 }
 
 /// The story, or (`deaths`) how they die.
+///
+/// `BESTIARY_ARMS=<level>`: each with the weapon a mob of that level carries.
 pub fn film(models: CreatureModels, ids: &[String], deaths: bool) -> EngineResult<()> {
+    let mut armoury = super::arms::Armoury::open()?;
     let mut actors: Vec<(String, f32)> = vec![];
     let widest = |m: &str| models.models[m].height_m;
     let mut x = 0.0;
@@ -75,17 +78,21 @@ pub fn film(models: CreatureModels, ids: &[String], deaths: bool) -> EngineResul
         }
     };
     let paces = [pace(0.0), pace(1.0), pace(2.0)];
+    let ids = ids.to_vec();
     Engine::run_with_settings("bestiary", Settings::default().vsync(false), move |world, frame| {
         if frame.first {
             ground(world, 80.0)?;
-            for (model, lane) in &actors {
+            for (i, (model, lane)) in actors.iter().enumerate() {
                 let m = &models.models[model];
-                let e = world.spawn_animated_shared(m.model.clone(), Place::new(lane - width * 0.5, 0.0, 0.0).with_scale(m.scale))?;
-                world.set_anim_graph(e, models.graph(model))?;
+                let (body, graph, weapon) = armoury.body(&models, &ids[i], model, i)?;
+                let e = world.spawn_animated_shared(body, Place::new(lane - width * 0.5, 0.0, 0.0).with_scale(m.scale))?;
+                world.set_anim_graph(e, graph)?;
+                armoury.hang(world, e, weapon)?;
                 cast.push(Actor { entity: e, model: model.clone(), lane: lane - width * 0.5 });
             }
         }
-        let t = frame.time;
+        // They stand about for a while first (BESTIARY_STAND seconds).
+        let t = (frame.time - num("BESTIARY_STAND", 0.0)).max(0.0);
         let now = |when: f32| t >= when && t - frame.dt < when;
         let (yaw, gait) = if deaths { (0.0, 0.0) } else { way(t) };
         let (blow, dead) = dying(t, frame.dt);
@@ -96,7 +103,8 @@ pub fn film(models: CreatureModels, ids: &[String], deaths: bool) -> EngineResul
             let m = &models.models[&a.model];
             let place = at + Vec3::X * a.lane;
             world.set_place(a.entity, Place::new(place.x, 0.0, place.z).with_yaw_deg(yaw).with_scale(m.scale))?;
-            world.set_anim_value(a.entity, "speed", speed)?;
+            world.set_anim_value(a.entity, "speed", speed / m.scale)?;
+            world.set_anim_flag(a.entity, "fighting", !deaths && t > STOP)?;
             if !deaths && BLOWS.into_iter().any(now) {
                 world.anim_trigger(a.entity, "attack")?;
             }

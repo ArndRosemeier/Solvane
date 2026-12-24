@@ -688,6 +688,7 @@ impl Host {
             life: None,
             faction,
             veteran: None,
+            arms: None,
         });
         self.camp_mobs.entry(c).or_default().push(unit);
         self.bind_fixture_actor(&cm.creature, unit);
@@ -720,6 +721,7 @@ impl Host {
         if let Err(e) = self.roll_veteran(unit, 0) {
             crate::glog!("solvane: veteran {unit}: {e}");
         }
+        self.take_up_arms(unit);
         self.respawned.push(unit);
         self.emit(Event::MobSpawned { unit });
         Some(unit)

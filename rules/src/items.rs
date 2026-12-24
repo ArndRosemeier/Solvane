@@ -309,6 +309,9 @@ pub struct TierDef {
     pub hide: String,
     pub cloth: String,
     pub wood: String,
+    /// What a worn weapon of this tier is called before its base ("Rusty" Short Sword).
+    pub worn_metal: String,
+    pub worn_wood: String,
     pub bonus: TierBonus,
     /// Every item of this tier carries the Magic/Silver tag.
     pub magic: bool,
@@ -665,6 +668,8 @@ pub struct LootFile {
     /// Absolute probability of one small find on a keepsake carrier.
     pub(crate) keepsake_chance: f32,
     pub mob_families: BTreeMap<String, FamilyLoot>,
+    /// The weapons mobs carry, seen in their hands and left in their loot.
+    pub(crate) arms: crate::loot::Arms,
     /// A trophy's vendor value as a share of the mob's coin curve.
     pub trophy_value: f32,
     pub trophy_note: String,

@@ -6598,6 +6598,38 @@
    "take": "ui/quest_progress.t2",
    "mode": "one"
   },
+  "ui/ratchet_1.ogg": {
+   "seconds": 0.055,
+   "peak_db": -6.3,
+   "rms_db": -27.0,
+   "prompt": "The sound of a small brass clock wheel turned one notch at a time, six separate soft crisp mechanical clicks with a long silence between them, close and dry, no voices, no music",
+   "take": "ui/ratchet.t1",
+   "mode": "split"
+  },
+  "ui/ratchet_2.ogg": {
+   "seconds": 0.055,
+   "peak_db": -11.2,
+   "rms_db": -27.0,
+   "prompt": "The sound of a small brass clock wheel turned one notch at a time, six separate soft crisp mechanical clicks with a long silence between them, close and dry, no voices, no music",
+   "take": "ui/ratchet.t2",
+   "mode": "split"
+  },
+  "ui/ratchet_3.ogg": {
+   "seconds": 0.04,
+   "peak_db": -5.6,
+   "rms_db": -27.0,
+   "prompt": "The sound of a small brass clock wheel turned one notch at a time, six separate soft crisp mechanical clicks with a long silence between them, close and dry, no voices, no music",
+   "take": "ui/ratchet.t3",
+   "mode": "split"
+  },
+  "ui/ratchet_4.ogg": {
+   "seconds": 0.045,
+   "peak_db": -7.5,
+   "rms_db": -27.0,
+   "prompt": "The sound of a small brass clock wheel turned one notch at a time, six separate soft crisp mechanical clicks with a long silence between them, close and dry, no voices, no music",
+   "take": "ui/ratchet.t4",
+   "mode": "split"
+  },
   "ui/revive_1.ogg": {
    "seconds": 2.5,
    "peak_db": -10.6,

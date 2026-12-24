@@ -49,7 +49,7 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
         let mut s = Site::new(land, art, court);
         lights::practice(&mut s)?;
         s.publish()?;
-        dial::build(land, art, court)
+        dial::build(land, art)
     })?;
     art.outpost(|art| {
         let mut s = Site::new(land, art, low);
