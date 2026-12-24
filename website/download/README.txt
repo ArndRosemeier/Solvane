@@ -12,4 +12,8 @@ To uninstall, close the game and remove this folder and Play-Solvane.exe.
 Your characters and settings are kept separately in %APPDATA%\Solvane.
 Do not delete that folder if you want to keep your saves.
 
+To run a server for your friends, download Solvane-Server.zip from the
+latest release, choose Extract All and open start-server.bat. It uses the
+installed game and needs Python, which it helps you to get.
+
 Report problems at https://github.com/ArndRosemeier/Solvane/issues

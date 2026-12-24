@@ -1,0 +1,36 @@
+[
+  {
+    "option": "--difficulty",
+    "title": "How hard are the fights?",
+    "default": "normal",
+    "choices": [
+      { "value": "story", "label": "Story", "text": "Explore at a gentler pace with easier fights and faster recovery." },
+      { "value": "normal", "label": "Normal", "text": "A steady challenge against a single foe. A second enemy can turn the fight." },
+      { "value": "veteran", "label": "Veteran", "text": "Watch the next pull and leave room to recover." },
+      { "value": "hard", "label": "Hard", "text": "Pull carefully and rest between fights." },
+      { "value": "legend", "label": "Legend", "text": "Separate enemies, fight together and plan for long rests." }
+    ]
+  },
+  {
+    "option": "--monsters",
+    "title": "How many monsters roam the wild?",
+    "default": "normal",
+    "choices": [
+      { "value": "low", "label": "Few", "text": "A third of the usual packs. Quiet roads and long walks." },
+      { "value": "normal", "label": "Normal", "text": "The usual number of packs." },
+      { "value": "high", "label": "Many", "text": "About half as many again. Good hunting, dangerous roads." }
+    ]
+  },
+  {
+    "option": "--xp",
+    "title": "How fast does everyone level?",
+    "default": "1",
+    "choices": [
+      { "value": "0.2", "label": "×0.2", "text": "A fifth of the usual experience. A very long journey." },
+      { "value": "0.6", "label": "×0.6", "text": "A little over half the usual experience." },
+      { "value": "1", "label": "×1", "text": "The usual pace." },
+      { "value": "1.5", "label": "×1.5", "text": "Half as much experience again." },
+      { "value": "2", "label": "×2", "text": "Twice the usual experience." }
+    ]
+  }
+]

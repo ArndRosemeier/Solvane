@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.868 (2026-12-24)
+## 0.870 (2026-12-24)
 
 - **The Dark Galleries.** Four round floors now lie under the Grand Athenaeum in Cinderwick, down the stairs on the left as you
   come in. All 32 dungeons hang there, eight to a floor and the most dangerous at the bottom, each with a painting, its levels
@@ -11,6 +11,23 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   slot of its own beside the home stone. Stand before a picture and click it, and a doorway opens to that dungeon's entrance.
   It stays open for three minutes, both ways, for you and your friends. It needs no rest, but holds one doorway at a time.
 - Ask Tivik about any of the four floors, and companions will follow you down.
+- **The last picture leaks.** The painting of the Sky-Roost, the deepest of all, does not hold what it shows: snow lies
+  under its frame, ice grows out of it and a little of the dragon's gold has rolled out. Tivik's errand begins with it, and
+  when you set the needles by the brass compass, it blows a gust of snow into the gallery for everyone there.
+
+## 0.869 (2026-12-24)
+
+- **A server without a terminal:** double-click `start-server.bat`. A window opens in which you name the server, choose
+  how hard the fights are, how many monsters roam and how fast everyone levels, and press Start. It shows who is playing
+  and remembers your choices. It needs Python, and tells you where to get it when it is missing.
+- The standalone server takes the difficulty and the monster density: `solvane-server --difficulty hard --monsters high`.
+- `start.bat` starts the game as it is while a server from the same folder is running, instead of failing to rebuild it.
+
+## 0.868 (2026-12-24)
+
+- The starfall warden comes with the fallen star. It stood there before the star had come down.
+- No star falls on farmland any more.
+- An event that ends while its guardians are still on their way no longer comes back.
 
 ## 0.867 (2026-12-24)
 
