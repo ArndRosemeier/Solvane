@@ -511,6 +511,9 @@ struct SiteSpec {
     at: [f32; 2],
     yaw_deg: f32,
 }
+/// The deepest dip the way up to a mouth is filled over, m.
+const DIP_M: f32 = 0.5;
+
 impl SiteSpec {
     /// Every number of its own that must be over 0.
     fn weights(&self) -> impl Iterator<Item = f32> + '_ {
@@ -611,7 +614,10 @@ impl Warren {
         let apron = (1. - smoothstep(5., 16., lateral))
             * smoothstep(-25., -18., v)
             * (1. - smoothstep(5., 12., v));
-        let ramp = y + (-v - 4.).clamp(0., 20.) * 0.25;
+        // It climbs or falls as gently as this to the land and fills only a
+        // dip: heaped up on low land it was a hump before the door.
+        let climb = (-v - 4.).clamp(0., 20.) * 0.25;
+        let ramp = (ground + DIP_M).clamp(y - climb, y + climb);
         let cut = ground + (ramp - ground) * apron * (1. - bank);
         let radius = ((v - 19.) * 0.72).hypot(lateral);
         let weight = (1. - smoothstep(12., 29., radius + crag * 3.)) * smoothstep(-9., 4., v);

@@ -18,6 +18,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 mod dynamo;
+mod offering;
 mod ship;
 pub mod treasure;
 
@@ -315,6 +316,7 @@ impl SiteRules {
                     label,
                     key_name,
                     lever,
+                    ..
                 } => FixtureRule::KeySource {
                     id: fx.id.clone(),
                     at: fx.at,
@@ -519,6 +521,7 @@ enum PreparedFixtureKind {
     },
     KeySource {
         lever: Option<LeverMount>,
+        written: bool,
     },
     ProgressDoor {
         open_w: f32,
@@ -558,6 +561,7 @@ pub struct DelveSetPlan {
     reliquary_lid: PreparedMesh,
     lever_mesh: PreparedMesh,
     key_relic: PreparedMesh,
+    pages: PreparedMesh,
     rules: DelveRules,
 }
 
@@ -580,11 +584,11 @@ impl PreparedFixture {
                 };
                 PreparedFixtureKind::Grate { leaf_w, leaf_h }
             }
-            FixtureKind::KeySource { lever, .. } => {
+            FixtureKind::KeySource { lever, written, .. } => {
                 if let Some(m) = lever {
                     scenery.push(lever_bracket(Vec3::from_array(fx.at), m)?);
                 }
-                PreparedFixtureKind::KeySource { lever: *lever }
+                PreparedFixtureKind::KeySource { lever: *lever, written: *written }
             }
             FixtureKind::ProgressDoor { .. } => {
                 let f = fx.frame.as_ref();
@@ -736,7 +740,8 @@ impl DelveSetPlan {
         let reliquary_base = load_prop("dungeon/prop_shrine_reliquary_base.glb")?;
         let reliquary_lid = load_prop("dungeon/prop_shrine_reliquary_lid.glb")?;
         let lever_mesh = lever_geometry()?.prepare();
-        let key_relic = key_marker_geometry()?.prepare();
+        let key_relic = offering::key()?.prepare();
+        let pages = offering::pages(7)?.prepare();
 
         Ok(Self {
             scenery,
@@ -753,6 +758,7 @@ impl DelveSetPlan {
             reliquary_lid,
             lever_mesh,
             key_relic,
+            pages,
             rules,
         })
     }
@@ -805,19 +811,20 @@ impl DelveSetPlan {
                     )?;
                     continue;
                 }
-                PreparedFixtureKind::KeySource { lever: Some(m) } => {
+                PreparedFixtureKind::KeySource { lever: Some(m), .. } => {
                     let handle = lever_poses(at, m.yaw_deg);
                     mount(world, &self.lever_mesh, Motion::Slide(handle), false)?;
                     0.6
                 }
-                PreparedFixtureKind::KeySource { lever: None } => {
+                PreparedFixtureKind::KeySource { lever: None, written } => {
                     world.place_prepared(self.altar.clone(), base)?;
                     world.add_collider_box(
                         Place::new(at.x, at.y + 0.6, at.z).with_yaw_deg(yaw),
                         Vec3::new(0.75, 0.6, 0.4),
                     )?;
-                    let key = [false, true].map(|taken| key_marker_pose(at, yaw, taken));
-                    mount(world, &self.key_relic, Motion::Slide(key), false)?;
+                    let lies = [false, true].map(|taken| offering::pose(at, yaw, written, taken));
+                    let mesh = if written { &self.pages } else { &self.key_relic };
+                    mount(world, mesh, Motion::Slide(lies), false)?;
                     0.28
                 }
                 PreparedFixtureKind::ProgressDoor { open_w, open_h } => {
@@ -927,7 +934,7 @@ struct SyncedFixture {
 fn stand_box(kind: &PreparedFixtureKind, at: Vec3) -> Option<(Vec3, f32)> {
     match kind {
         PreparedFixtureKind::Chest => Some((at + Vec3::Y * 0.22, 0.75)),
-        PreparedFixtureKind::Reliquary | PreparedFixtureKind::KeySource { lever: None } => {
+        PreparedFixtureKind::Reliquary | PreparedFixtureKind::KeySource { lever: None, .. } => {
             Some((at + Vec3::Y * 0.6, 1.2))
         }
         _ => None,
@@ -1076,14 +1083,6 @@ impl DelveSet {
     }
 }
 
-fn key_marker_pose(at: Vec3, yaw_deg: f32, taken: bool) -> Place {
-    // Sink cleanly inside the solid altar plinth once claimed.
-    let y = at.y + if taken { 0.2 } else { 1.24 };
-    Place::new(at.x, y, at.z)
-        .with_yaw_deg(yaw_deg)
-        .with_scale(if taken { 0.05 } else { 1.0 })
-}
-
 /// The lever handle up and down about its pivot, facing `yaw_deg`.
 fn lever_poses(at: Vec3, yaw_deg: f32) -> [Place; 2] {
     [45., 135.].map(|pitch| {
@@ -1131,18 +1130,6 @@ fn lever_geometry() -> EngineResult<Mesh> {
     Ok(m)
 }
 
-fn key_marker_geometry() -> EngineResult<Mesh> {
-    let mut m = Mesh::new();
-    let gold = rgb(BRASS[0], BRASS[1], BRASS[2]);
-    m.add_box([0.0, 0.08, 0.0], [0.34, 0.06, 0.08], gold)?;
-    m.add_box([0.14, 0.08, 0.07], [0.06, 0.06, 0.1], gold)?;
-    m.append_translated(
-        &Mesh::ball(Vec3::ZERO, 0.09, gold)?,
-        Vec3::new(-0.18, 0.08, 0.0),
-    )?;
-    Ok(m)
-}
-
 fn hazard_fissure_geometry(radius_m: f32) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let glow = rgb(255, 136, 48);
@@ -1161,6 +1148,31 @@ mod tests {
     
     
     
+
+    /// Frames, stairs, ledges and brackets of every dungeon and delve.
+    #[test]
+    #[ignore = "slow: carves every dungeon and lays its fitted masonry"]
+    fn no_fitted_masonry_flickers() -> EngineResult<()> {
+        let land = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area()?, 8.)?;
+        let plan = DelveSetPlan::prepare(&land, &solvane_base::repo::game().join("assets/props"))?;
+        let mut check = engine::zfight::ZFightCheck::new();
+        for (i, (mesh, at)) in plan.scenery.iter().enumerate() {
+            check.add_built(format!("piece {i}"), mesh.built(), at.to_matrix());
+        }
+        let found = check.run();
+        let mut faults = 0;
+        for s in found.spots(2.) {
+            // Less than a hand's breadth lies in the joints between stones.
+            let p = (s.at + s.normal * 0.03).as_vec3().to_array();
+            if s.area < 0.2 || !land.dungeons.iter().any(|w| w.open(p) < 0.) {
+                continue;
+            }
+            faults += 1;
+            println!("{:.2} m² at {:.2} facing {:.2}, {:?}", s.area, s.at, s.normal, s.sources);
+        }
+        assert_eq!(faults, 0, "faults printed above");
+        Ok(())
+    }
 
     #[test]
     fn moving_delves_keep_leaf_pintles_and_lid_pivots_fixed() {

@@ -23,7 +23,7 @@
     "outcrops": 0.1,
     "cliff": {
       "set": "basalt_marble",
-      "tile_m": 20.0
+      "tile_m": 5.0
     },
     "talus": {
       "set": "granite_scree",

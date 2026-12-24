@@ -52,7 +52,8 @@ mod works;
 #[cfg(test)]
 pub(super) use forms::volume;
 
-use forms::{beam, boss, hoop, root, shard, spike, toadstool, turned};
+pub(in crate::dungeon) use forms::hoop;
+use forms::{beam, boss, root, shard, spike, toadstool, turned};
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

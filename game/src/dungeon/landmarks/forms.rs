@@ -86,7 +86,7 @@ fn smooth_point(m: &mut Mesh, p: Vec3, n: Vec3, color: Color) -> EngineResult<Po
 
 /// A round ring through `a` and `b` (square to each other, one metre long),
 /// `r` out from `p` and `w` thick.
-pub(super) fn hoop(
+pub(in crate::dungeon) fn hoop(
     m: &mut Mesh,
     p: Vec3,
     a: Vec3,

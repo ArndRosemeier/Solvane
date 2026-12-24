@@ -155,7 +155,11 @@ impl Casting {
                 continue;
             }
             let inward = -(X * a.sin() + Z * a.cos());
-            let foot = Vec3::new(line[0].x, 0., line[0].z) + inward * 0.12;
+            // Where the wall curves in over the floor the pillar stands before
+            // the curve: its foot would drown in the rock.
+            let curve = (room.wall(Y * 0.6, -inward, reach))
+                .map_or(0., |low| (line[0] - low).dot(-inward).clamp(0., 0.8));
+            let foot = Vec3::new(line[0].x, 0., line[0].z) + inward * (0.12 + curve);
             // A way leaves here: a pillar would stand in it.
             if [1.2, 2.8].iter().any(|y| room.air(foot + Y * *y - inward * 0.9) > 0.) {
                 continue;
@@ -480,6 +484,10 @@ impl Casting {
                 }
                 last = hit;
             }
+            let thick = if k == 0 { 0.62 } else { 0.4 };
+            for side in BOTH {
+                self.moulding_foot(room, eye + z, side, thick)?;
+            }
         }
         // Its pillars lie along the walls.
         for i in 0..6 {
@@ -543,6 +551,32 @@ impl Casting {
             17.,
         ));
         Ok(())
+    }
+
+    /// The lowest piece of a ring moulding, from where the arch over `eye`
+    /// ends on the wall on that `side` down into the floor. None where a way
+    /// leaves the room.
+    fn moulding_foot(&mut self, room: &Room, eye: Vec3, side: f32, thick: f32) -> EngineResult<()> {
+        const LOW: f32 = 0.5;
+        let reach = room.size.x * 1.35;
+        let a = -PI * 0.08;
+        let out = X * a.cos() * side + Y * a.sin();
+        let floor = Vec3::new(0., LOW, eye.z);
+        let (Some(end), Some(foot)) = (room.wall(eye, out, reach), room.wall(floor, X * side, reach))
+        else {
+            return Ok(());
+        };
+        if engine::flat::dist(end, foot) > 1.6 || room.on_a_way(foot, 2.) {
+            return Ok(());
+        }
+        let out = out * 0.14;
+        beam(
+            &mut self.stone,
+            end - out,
+            foot - X * side * 0.14 - Y * (LOW + 0.3),
+            thick,
+            if thick > 0.5 { marble() } else { worn() },
+        )
     }
 
     /// Books that slid off their shelves, `n` of them heaped at `mid`.

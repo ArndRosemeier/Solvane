@@ -22,7 +22,7 @@
   {"kind": "door", "id": "dig_pump_gate", "at": [-1655, 51, 1642], "name": "Pump gate", "key": "dig_pump_brake", "yaw": 90},
   {"kind": "cache", "id": "dig_finds_chest", "at": [-1660.5, 51, 1648.5], "name": "Finds, Uncatalogued", "yaw": -135},
   {"kind": "cache", "id": "dig_paymaster", "at": [-1749.5, 42, 1662], "name": "Paymaster’s Box", "yaw": 45},
-  {"kind": "cache", "id": "dig_gate_offering", "at": [-1660.5, 43, 1731.5], "name": "Sea-Gate Reliquary", "yaw": 150},
+  {"kind": "cache", "id": "dig_gate_offering", "at": [-1659.3, 43, 1731.4], "name": "Sea-Gate Reliquary", "yaw": 150},
   {"kind": "mark", "id": "dig_day_book", "at": [-1671, 51, 1647], "name": "Day book · Day 211: diggers have asked for nothing again. Day 212: water. Day 213: told them to stop. Day 214: told them to stop.", "label": "Read the day book"}
  ],
  "build": {"room": {"plan": "box", "roof": "flat"}, "way": {"section": "trapeze"}, "rock": {"kind": "earth", "jut": 0.35}},

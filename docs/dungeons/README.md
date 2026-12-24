@@ -24,6 +24,14 @@ Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few pa
 
 The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_life.rs`) sends every one of them out and back on the carved floor.
 
+## Checks after moving things
+
+After moving a room, a prop, a camp or a fixture run these slow tests, each with `DUNGEON=<id>` for one place:
+
+- `walk_authored_wings`: every room and passage keeps 8 m of rock over it, and all routes and entrances can be walked. The Sheared Spire's crawlway was open to the sky for want of this run.
+- `nothing_stands_in_an_altar_or_a_chest`: no prop and no creature stands in one. It prints how far to move the altar or the chest.
+- `dungeon_camps_stand_on_floors` and `dungeon_dressing_finds_its_floors`.
+
 ## The Frozen Crown
 
 [The Hall of the Frost-Thane and the Sky-Roost of Vaelryx](frozen-crown.md): twelve rooms each, two wings of the same old war, and how to build rooms under the open sky.
