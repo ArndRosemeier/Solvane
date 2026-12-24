@@ -147,9 +147,11 @@ impl Country<'_> {
             let open = self.continent.coast_distance(p[0], p[1]) < 0.0 && deep >= def.depth_m;
             if open && !by_span && self.events.allowed(p[0], p[1]) { 0.0 } else { f32::INFINITY }
         };
-        (0..TRIES * 2).find_map(|_| {
+        // As near as there is water enough: farther out with every heading that fails.
+        let [near, far] = def.passes_m;
+        (0..TRIES * 2).find_map(|i| {
             let p = players[(rng.next_u64() % players.len() as u64) as usize];
-            let (long, passes) = (rng.range(def.way_m), rng.range(def.passes_m));
+            let (long, passes) = (rng.range(def.way_m), near + (far - near) * i as f32 / (TRIES * 2) as f32);
             // Along the coast one way or the other, with the player on its landward side.
             let turn = if rng.f32() < 0.5 { 1.0 } else { -1.0 };
             let heading = self.seaward(p) - 90.0 * turn + rng.range([-ALONG_DEG, ALONG_DEG]);

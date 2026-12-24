@@ -236,7 +236,7 @@ impl Hall<'_> {
                 self.rail(p(a, RIM + 0.07, y), p(a + STEP, RIM + 0.07, y), true)?;
             }
         }
-        for (r, dy, w) in [(RIM + 0.02, -0.33, 0.13), (RIM + 0.02, -0.07, 0.08), (10.4, 0.004, 0.045), (15.5, 0.004, 0.045)] {
+        for (r, dy, w) in [(RIM + 0.02, -0.33, 0.13), (RIM + 0.02, -0.078, 0.08), (10.4, 0.004, 0.045), (15.5, 0.004, 0.045)] {
             if !deepest || dy > 0. {
                 hoop(&mut self.f.metal, r, y + dy, w, brass())?;
             }
@@ -442,7 +442,7 @@ impl Hall<'_> {
         let mut plate = Inscription::new(SignFont::Calligraphy, 2.6, 2.3)
             .curved(R - 0.18)
             .paragraph()
-            .painted(&text, rgb(51, 26, 10), rgb(250, 220, 172))?;
+            .painted(&text, rgb(34, 15, 5), rgb(214, 182, 136))?;
         collection::finish(&mut plate, 0.05);
         self.art.levels(vec![(plate, collection::WORK_REACH)], self.place(at(R - 0.18, 2.0)));
         let mut name = Inscription::new(SignFont::Roman, 2.6, 0.56)
@@ -452,7 +452,7 @@ impl Hall<'_> {
         self.art.levels(vec![(name, collection::WORK_REACH)], self.place(at(R - 0.18, 3.72)));
         let panel = Inscription::new(SignFont::Roman, 2.86, 0.86).curved(R - 0.12).panel(deep())?;
         self.art.levels(vec![(panel, collection::WORK_REACH)], self.place(at(R - 0.12, 3.72)));
-        self.lamp(p(b, R - 1.5, y + 3.3), 4.6, 3.4);
+        self.lamp(p(b, R - 1.5, y + 3.3), 4.6, 2.6);
         Ok(())
     }
 

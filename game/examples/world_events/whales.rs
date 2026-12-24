@@ -5,7 +5,7 @@
 //! is where the middle of the way lies. `WHALE_VIEWS=x,y,z>x,y,z;...`: the
 //! camera and what it looks at, in metres from where that whale is at the
 //! height of its move: across, up from the sea, and ahead. Each is held for
-//! `WHALE_HOLD` frames (30). `WHALE_HOUR` sets the sky.
+//! `WHALE_HOLD` frames (30). `WHALE_HOUR` sets the sky, `WHALE_SKY=overcast` greys it.
 use super::stage::{bad, ground, number, point, setting, views};
 use engine::prelude::*;
 use engine::water::{HeightMapTerrain, Sea, Swell, Water, WaterLook, WaterRegion};
@@ -64,6 +64,11 @@ pub fn run() -> EngineResult<()> {
     let views = views("WHALE_VIEWS", DEFAULT, over)?;
     let hold: usize = number("WHALE_HOLD", 30)?;
     let hour = number("WHALE_HOUR", 8.0)?;
+    let weather = match setting("WHALE_SKY").as_deref() {
+        None | Some("clear") => SkyWeather::CLEAR,
+        Some("overcast") => SkyWeather::OVERCAST,
+        Some(other) => return Err(bad(format!("WHALE_SKY={other}: use clear or overcast"))),
+    };
     let clock = clock - number("WHALE_BEFORE", 1.0)?;
     let mut host = Host::new(rules, OpenGround, "Coast", vec![]);
     let mut save = WorldSave::new("Coast", "example", 0);
@@ -76,7 +81,10 @@ pub fn run() -> EngineResult<()> {
     let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).audio(false);
     Engine::run_with_settings("whale passage", settings, move |world, frame| {
         if frame.first {
-            world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
+            world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather)));
+            // The game's own air and grade: spray tuned under a plainer sky glows in the game.
+            world.set_atmosphere(Some(Atmosphere::earth().haze(12.0).haze_height(320.0).distance_scale(11.0)))?;
+            world.set_color_grade(ColorGrade { exposure: 0.77, contrast: 1.6, temperature: 0.45, ..ColorGrade::default() })?;
             world.set_view_distance(3000.0)?;
             sounds = Some(Sounds::load(&solvane_game::game_root())?);
             world.spawn(ground(&land, mid, HALF, 4.0, |_| rgb(120, 116, 96))?);

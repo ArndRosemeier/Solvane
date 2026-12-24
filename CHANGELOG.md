@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.872 (2026-12-24)
+## 0.874 (2026-12-24)
 
 Veridia has its first active volcano: **the Soot Mother**, in the Soot-Glass Caldera, south of the Glass Road.
 
@@ -14,6 +14,17 @@ Veridia has its first active volcano: **the Soot Mother**, in the Soot-Glass Cal
   cone, and booms that take their time to reach you. Everyone in the party sees the same.
 - **Lava burns.** The first touch hurts, and nobody lives long in it. Monsters, herds and patrols keep off it.
 - She is on the world map, Tivik knows her story, and the coast south of her has grown.
+
+## 0.873 (2026-12-24)
+
+- The plaques of the Dark Galleries are easier to read: darker ink on paper that no longer glares under its lamp.
+- A thin brass line at the edge of three of the gallery floors no longer flickers.
+
+## 0.872 (2026-12-24)
+
+- The great whales pass nearer to the beach: as near as the sea is deep enough for them, instead of anywhere up to
+  420 m out.
+- Their breath and splashes no longer glow white under a grey sky.
 
 ## 0.871 (2026-12-24)
 
