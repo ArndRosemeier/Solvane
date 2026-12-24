@@ -209,7 +209,9 @@ pub(super) fn throne(r: &mut Room) -> EngineResult<()> {
                 let a = TAU * (k as f32 + 0.5 * (j % 2) as f32) / n as f32;
                 let d = v(a.cos(), 0., a.sin());
                 let half = v(0.72, 0.36, PI * wide / n as f32 - 0.04);
-                let c = seat + d * (wide - 0.7) + Y * (top - 0.34 + rng.range([0., 0.02]));
+                // Neighbours overlap at their inner ends: every other one lies higher.
+                let up = 0.014 * (k % 2) as f32 + rng.range([0., 0.006]);
+                let c = seat + d * (wide - 0.7) + Y * (top - 0.34 + up);
                 block(&mut m.stone, c, [d, Y, v(-d.z, 0., d.x)], half, 0.08, rng, if (k + j) % 3 == 0 { basalt() } else { dark() })?;
             }
             // A round step as three square stops turned about.

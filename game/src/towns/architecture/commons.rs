@@ -80,7 +80,7 @@ impl Batch {
             let across = toward_lane(i);
             let root = *p - across * 0.18;
             *p += across * 0.32 + Y * 1.16;
-            beam(&mut self.wood, root, *p + Y * 0.26, 0.22, timber)?;
+            beam(&mut self.wood, root, *p + Y * 0.26, 0.236, timber)?;
             beam(&mut self.frame, *p - Y * 0.09, *p + Y * 0.12, 0.31, gold)?;
             beam(&mut self.wood, root + into * 1.42, *p, 0.15, timber)?;
         }

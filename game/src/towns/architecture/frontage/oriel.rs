@@ -214,7 +214,7 @@ impl<'a> Bay<'a> {
                 )?;
             }
         }
-        f.copper_hood(b, l - 0.13, r + 0.13, top + 0.02, d + 0.22, seed)
+        f.copper_hood(b, l - 0.12, r + 0.12, top + 0.02, d + 0.22, seed)
     }
 }
 

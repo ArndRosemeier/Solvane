@@ -141,7 +141,7 @@ impl Room<'_> {
             .collect();
         let step = (0..).find(|k| !near.contains(k)).unwrap_or(0);
         self.recesses.push((p, step));
-        let proud = 0.012 * step as f32;
+        let proud = 0.026 * step as f32;
         let p = p + Y * proud + out * proud;
         let spring = high - wide * if point > 0.5 { 0.72 } else { 0.5 };
         let (mid, half) = (p + out * (deep * 0.5 - 0.35), deep * 0.5 + 0.35);
@@ -154,7 +154,7 @@ impl Room<'_> {
             let h = (spring - 0.72) / rows as f32;
             for i in 0..rows {
                 let shade = self.rng.range([0.66, 1.08]);
-                let size = v(0.32, h * 0.5 - 0.006, half + self.rng.range([-0.02, 0.02]));
+                let size = v(0.32, h * 0.5 - 0.006, half + self.rng.range([-0.01, 0.01]));
                 let at = q + Y * (0.72 + h * (i as f32 + 0.5));
                 self.lay(at, [side, Y, out], size, brick, shade)?;
             }
@@ -203,7 +203,8 @@ impl Room<'_> {
         let spring = high - wide * 0.5;
         let top = |x: f32| spring + ((wide * 0.5).powi(2) - (x - wide * 0.5).powi(2)).max(0.).sqrt();
         for i in 0..=n {
-            let x = wide * (i as f32 / n as f32).clamp(0.02, 0.98);
+            // The outermost are let into the feet of the jambs.
+            let x = (wide * i as f32 / n as f32).clamp(0.07, wide - 0.07);
             let q = hinge + leaf * x;
             let iron = dimmed(old_iron(), self.rng.range([0.7, 1.1]));
             beam(&mut self.m.bronze, q + Y * 0.06, q + Y * (top(x) - 0.03), 0.05, iron)?;

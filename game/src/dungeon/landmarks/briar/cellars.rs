@@ -57,10 +57,11 @@ fn footing(room: &mut Room, p: Vec3) -> EngineResult<()> {
         for k in 0..4 {
             let out = round(PI * 0.5 * k as f32);
             let side = Y.cross(out);
+            // Two sides share a corner: the one lies a little higher.
             for s in BOTH {
                 let c = dimmed(limestone(), room.rng.range([0.64, 0.98]));
                 let reach = (half + more) * 0.5;
-                let at = p + out * (half + more - 0.2) + side * (s * reach) + Y * y;
+                let at = p + out * (half + more - 0.2) + side * (s * reach) + Y * (y + 0.012 * (k % 2) as f32);
                 let size = v(reach - 0.01, h, 0.22 + 0.01 * k as f32);
                 block(&mut room.m.stone, at, [side, Y, out], size, 0.05, &mut room.rng, c)?;
             }

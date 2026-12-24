@@ -643,7 +643,7 @@ impl Street {
                     &mut self.oak,
                     at(x, h - 0.39),
                     light(-0.4).transform_point3(Vec3::ZERO),
-                    0.132,
+                    0.12,
                     oak,
                 )?;
                 add_box(
@@ -712,10 +712,10 @@ impl Street {
     }
 
     fn cornice(&mut self, f: Mat4, w: f32, h: f32) -> EngineResult<()> {
-        // The chalk strings wrap the band's ends.
+        // The chalk strings wrap the band's ends, which stop short of the corners.
         for (y, rise, depth, tint, w) in [
-            (h - 0.39, 0.22, 0.14, rgb(202, 167, 119), w),
-            (h - 0.16, 0.12, 0.29, chalk(), w + 0.02),
+            (h - 0.39, 0.22, 0.14, rgb(202, 167, 119), w - 0.02),
+            (h - 0.15, 0.12, 0.29, chalk(), w + 0.02),
             (h - 0.455, 0.075, 0.19, chalk(), w + 0.02),
         ] {
             add_box_on_wall(

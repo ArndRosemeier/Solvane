@@ -166,8 +166,8 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
         drum(&mut s.metal, center, Vec3::X, 0.46, 0.105, brass())?;
         block(
             &mut s.metal,
-            center - Vec3::Y * 0.71,
-            v(0.12, 0.71, 0.902),
+            center - Vec3::Y * 0.7,
+            v(0.12, 0.7, 0.902),
             brass(),
         )?;
         for i in 0..4 {

@@ -82,6 +82,8 @@ impl<'a> Works<'a> {
     /// A mesh with a surface of its own that nobody walks into.
     pub fn show(&mut self, mesh: Mesh, places: Vec<Place>) {
         if mesh.face_count() > 0 && !places.is_empty() {
+            #[cfg(test)]
+            crate::flicker::placed_all(&places);
             self.batches.push((mesh.prepare(), places));
         }
     }
@@ -263,6 +265,7 @@ pub(super) fn arch(
 pub(super) fn decking(m: &mut Mesh, a: Vec3, b: Vec3, wide: f32, gone: f32, tint: Color, rng: &mut Rng) -> EngineResult<()> {
     let run = b - a;
     let n = (run.length() / 0.34).round().max(1.) as usize;
+    let step = run.length() / n as f32;
     let dir = run.normalize();
     let yaw = flat::yaw_of(dir);
     let side = axes(yaw)[0];
@@ -272,8 +275,9 @@ pub(super) fn decking(m: &mut Mesh, a: Vec3, b: Vec3, wide: f32, gone: f32, tint
             continue;
         }
         let c = a + run * ((i as f32 + 0.5) / n as f32) + side * rng.range([-0.09, 0.09]);
-        let half = Vec3::new(wide * 0.5 * rng.range([0.9, 1.05]), 0.045, 0.15);
-        let tip = dir * rng.range([-0.05, 0.05]);
+        // Askew by less than half the gap, so that no plank lies in the next.
+        let half = Vec3::new(wide * 0.5 * rng.range([0.9, 1.05]), 0.045, step * 0.44);
+        let tip = dir * (rng.range([-0.11, 0.11]) * step / wide);
         let x = (side + tip + up * rng.range([-0.02, 0.02])).normalize();
         let z = x.cross(up).normalize();
         add_turned_box(m, c + up * rng.range([-0.015, 0.015]), [x, z.cross(x), z], half, dimmed(tint, rng.range([0.66, 1.05])))?;

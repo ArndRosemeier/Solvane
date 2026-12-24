@@ -270,7 +270,7 @@ impl Casting {
             }
             if bound {
                 for j in [-1.0_f32, 0., 1.] {
-                    let p = path(s, 1.).map(|(p, _)| (p + X * j * 0.3, 0.22));
+                    let p = path(s, 1.).map(|(p, _)| (p + X * j * 0.3, 0.23));
                     root(&mut self.bronze, p, 0., rgb(119, 52, 163))?;
                 }
             }

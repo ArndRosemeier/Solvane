@@ -250,7 +250,9 @@ fn maw(m: &mut Casting, p: Vec3) -> EngineResult<()> {
             let a = face(3., 1.85 + 3.46 * h, 10.7 + 0.42 * h);
             m.stone.add_box(a, v(8., 3.6, 7.3 + 0.88 * h), lava())?;
             for i in 0..3 {
-                let b = a - X * 4.1 + s * (i as f32 - 1.) * 2.35;
+                // (The scales overlap: the middle one lies out over its neighbours.)
+                let out = if i == 1 { Y * 0.02 - X * 0.012 } else { Vec3::ZERO };
+                let b = a - X * 4.1 + s * (i as f32 - 1.) * 2.35 + out;
                 rib(
                     &mut m.enamel,
                     [
