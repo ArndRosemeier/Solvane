@@ -209,7 +209,8 @@ fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &
                     continue;
                 }
                 let (top, side) = (!rock(k, u, v + 1), [k.wrapping_sub(1), k + 1].map(|k| !rock(k, u, v)));
-                let ends = !rock(k, u.wrapping_sub(1), v) || !rock(k, u + 1, v) || !rock(k, u, v - 1);
+                // (And the one below the top, which bears it: the sheets' joints open on it.)
+                let ends = !rock(k, u.wrapping_sub(1), v) || !rock(k, u + 1, v) || !rock(k, u, v - 1) || !rock(k, u, v + 2);
                 if !(top || side[0] || side[1] || ends) {
                     continue;
                 }

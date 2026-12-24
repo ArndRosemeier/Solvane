@@ -138,6 +138,13 @@ impl Flickers {
             if buried((c.at + c.normal * 0.05).as_vec3() + shift) {
                 continue;
             }
+            // Cells of one casting: each holds its own copy of the texture they
+            // share, laid by the place, so both faces show the same. (A white
+            // mesh wears its colours in its texture, and may be anything.)
+            let [p, q] = c.sources.map(|k| &report.sources[k as usize]);
+            if p == q && c.colors[0] == c.colors[1] && c.colors[0] != [255; 3] {
+                continue;
+            }
             let e = of.entry(name(report, c, notes, shift, others)).or_default();
             e.0 += 1;
             e.1 += c.area;

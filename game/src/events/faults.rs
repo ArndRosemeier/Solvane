@@ -2,6 +2,7 @@
 //! hangs in the air, no two faces share a plane. `EVENT=<part of a name>`
 //! checks those alone.
 use super::*;
+use engine::world::WorldScan;
 use solvane_rules::happenings::Happening;
 use std::ops::Range;
 
@@ -74,15 +75,12 @@ fn nothing_an_event_puts_up_hangs_in_the_air_or_flickers() -> EngineResult<()> {
             let (solid, loose): (Vec<_>, Vec<_>) = shore::build(&land, shore)?.parts.into_iter().partition(|p| p.2);
             let bare = |parts: Vec<_>| parts.into_iter().map(|(mesh, place, _)| (mesh, place));
             let mut world = laid(bare(solid))?;
-            faults += crate::faults::count(&name, &world, &afloat);
+            faults += crate::faults::hanging(&name, &world, &afloat, WorldScan::default());
             for (mesh, place) in bare(loose) {
                 world.place_prepared(mesh, place)?;
             }
-            let seen = |s: &engine::zfight::Clash| !ground((s.at + s.normal * 0.03).as_vec3());
-            for s in world.find_z_fighting().spots(0.5).iter().filter(|s| !s.same_look && s.area > 0.02 && seen(s)) {
-                faults += 1;
-                println!("{name}: {:.2} m² flickers at {:.1}", s.area, s.at);
-            }
+            // (Of a thousand broken blocks two chips the size of a hand may meet.)
+            faults += crate::faults::flickering(&name, &world, &ground, WorldScan::default(), 0.05);
         }
     }
     for seed in SEEDS {

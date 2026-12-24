@@ -176,8 +176,7 @@ impl Front {
                 self.wall_piece(&mut b.wood, x, h - 0.18, w - 0.02, 0.31, 0.57, self.trim)?;
             }
             Longhouse => {
-                // (Clear of the sides of the house's own posts.)
-                pier(body, h * 0.5, h - 0.02, 0.59, 0.18)?;
+                pier(body, h * 0.5, h - 0.02, 0.68, 0.18)?;
                 beam(
                     &mut b.wood,
                     self.pos(x, 0.04, 0.26),
