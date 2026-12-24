@@ -48,6 +48,7 @@ use engine::settlement::town::{
 use engine::settlement::town_wall::beacons;
 use engine::settlement::town_wall::Rampart;
 use solvane_areas::continent::Continent;
+use solvane_areas::height_memo::Remembered;
 use solvane_areas::world::{Architecture, Place, TownCulture, WorldMap};
 use solvane_base::flat;
 use std::sync::{Arc, OnceLock};
@@ -346,6 +347,8 @@ pub struct MapTowns {
     concord: Option<landmarks::Concord>,
     galley: Option<engine::prelude::Place>,
     land: Arc<Continent>,
+    /// The ground as drawn, which the farm animals stand and walk on.
+    ground: Arc<Remembered>,
     towns: Vec<MapTown>,
     // Mutate only via MapTowns::new. Most body queries are far from a port.
     ports: Vec<usize>,
@@ -407,6 +410,7 @@ impl MapTowns {
                     .map(|line| line.into_iter().map(Vec3::from_array).collect()).collect();
                 (site, crate::nav::streets::Streets::new(Vec3::ZERO, lanes))
             }).collect(),
+            ground: Arc::new(Remembered::new(land.clone())),
             canopies: land.groves.iter().map(|&g| canopy::District::new(g, &land)).collect(),
             keep: crate::dungeon::keep::Site::find(&land),
             estate: land.estate().map(|e| Arc::new(crate::dungeon::thornwall::Floors::new(e))),
@@ -1394,9 +1398,9 @@ impl NearTowns {
         feet: Vec3,
         daylight: f32,
     ) -> EngineResult<()> {
-        let land = self.towns.land.clone();
         if let Some(l) = self.livestock.as_mut() {
-            l.tick(world, dt, &|x, z| land.height(x, z))?;
+            let ground = &self.towns.ground;
+            l.tick(world, dt, &|x, z| ground.drawn_height(x, z))?;
         }
         if let Some(c) = self.cats.as_mut() {
             c.tick(world, dt, feet, daylight)?;
@@ -1728,8 +1732,8 @@ impl NearTowns {
                 match (step, built.herds.as_mut(), self.livestock.as_mut()) {
                     // A few herds a frame, all made ready on the town's thread.
                     (Last::Livestock, Some(herds), Some(l)) => {
-                        let land = self.towns.land.clone();
-                        let ground = |x: f32, z: f32| land.height(x, z);
+                        let land = self.towns.ground.clone();
+                        let ground = |x: f32, z: f32| land.drawn_height(x, z);
                         more =
                             !l.plant_some(world, herds, &ground, HERDS_A_FRAME, &mut here.herds)?;
                     }
@@ -1854,9 +1858,9 @@ impl NearTowns {
         match step {
             Last::Lights => light_inside(world, lights, here)?,
             Last::Livestock => {
-                let land = self.towns.land.clone();
                 if let Some(l) = self.livestock.as_mut() {
-                    l.plant(world, plan, &|x, z| land.height(x, z), &mut here.herds)?;
+                    let ground = &self.towns.ground;
+                    l.plant(world, plan, &|x, z| ground.drawn_height(x, z), &mut here.herds)?;
                 }
             }
             Last::Cats => {

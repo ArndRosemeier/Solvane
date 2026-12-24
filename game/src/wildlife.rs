@@ -24,6 +24,7 @@ use engine::glam::Vec2;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
+use solvane_areas::height_memo::Remembered;
 use solvane_areas::Area;
 use solvane_base::flat;
 use solvane_rules::{FightEvent, Rules, UnitId};
@@ -284,6 +285,8 @@ pub struct Wildlife {
     file: WildFile,
     dir: PathBuf,
     land: CritterLand,
+    /// The ground as drawn, which the animals stand and walk on.
+    ground: Arc<Remembered>,
     herds: Herds,
     kinds: BTreeMap<String, AnimalKind>,
     pending: BTreeMap<String, engine::parallel::Job<Result<PreparedAnimal, String>>>,
@@ -336,6 +339,7 @@ impl Wildlife {
         Ok(Self {
             file,
             dir: models_dir(root),
+            ground: Arc::new(Remembered::new(continent.clone())),
             land: CritterLand { area, continent },
             herds: Herds::new(),
             kinds: BTreeMap::new(),
@@ -597,8 +601,8 @@ impl Wildlife {
             if beasts.is_empty() {
                 continue;
             }
-            let c = self.land.continent.clone();
-            let id_ = self.herds.add_herd(world, herd, &|x, z| c.height(x, z))?;
+            let ground = self.ground.clone();
+            let id_ = self.herds.add_herd(world, herd, &|x, z| ground.drawn_height(x, z))?;
             // The herd lists its animals in the order they were added.
             for (b, v) in beasts.iter_mut().zip(self.herds.animals(id_)) {
                 b.index = v.index;
@@ -754,7 +758,8 @@ impl Wildlife {
         mark(world, "wildlife: deal and drop");
         // 2. Walk them.
         let c = self.land.continent.clone();
-        let ground = |x: f32, z: f32| c.height(x, z);
+        let stands = self.ground.clone();
+        let ground = |x: f32, z: f32| stands.drawn_height(x, z);
         self.herds.tick(world, dt, &ground)?;
         mark(world, "wildlife: herds walk");
 
@@ -817,7 +822,7 @@ impl Wildlife {
                 let Some(v) = views.get(&(g.herd, b.index)) else {
                     continue;
                 };
-                let at = Vec3::new(v.at.x, c.height(v.at.x, v.at.y), v.at.y);
+                let at = Vec3::new(v.at.x, ground(v.at.x, v.at.y), v.at.y);
                 let close = players
                     .iter()
                     .map(|p| flat::dist(*p, at))
@@ -925,7 +930,7 @@ impl Wildlife {
                     // Afloat in deep water (about a metre of beast: back and head out).
                     f.y = crate::land::afloat_y(
                         c.water_level(f.x, f.z),
-                        c.height(f.x, f.z),
+                        ground(f.x, f.z),
                         1.0 * b.scale,
                     );
                     b.feet = f;
@@ -1018,8 +1023,7 @@ impl Wildlife {
         let file = self.file.animals[&animal].herd.file.clone();
         let model = self.model(&file)?;
         let graph = self.graph(&animal)?;
-        let c = &self.land.continent;
-        let feet = Vec3::new(v.at.x, c.height(v.at.x, v.at.y), v.at.y);
+        let feet = Vec3::new(v.at.x, self.ground.drawn_height(v.at.x, v.at.y), v.at.y);
         let e = world.spawn_animated_shared(
             model,
             Place::new(feet.x, feet.y, feet.z)
@@ -1053,7 +1057,6 @@ impl Wildlife {
         host: &Host,
         dt: f32,
     ) -> EngineResult<WildStats> {
-        let c = self.land.continent.clone();
         let wild: Vec<UnitId> = host
             .mobs()
             .filter(|m| m.wild.is_some())
@@ -1096,7 +1099,7 @@ impl Wildlife {
                 let file = self.file.animals[&animal].herd.file.clone();
                 let model = self.model(&file)?;
                 let graph = self.graph(&animal)?;
-                let feet = Vec3::new(to.x, c.height(to.x, to.z), to.z);
+                let feet = Vec3::new(to.x, self.ground.drawn_height(to.x, to.z), to.z);
                 let e = world.spawn_animated_shared(
                     model,
                     Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw),
@@ -1147,7 +1150,7 @@ impl Wildlife {
             let mut f = o.teleport.map_or(b.feet, Vec3::from_array);
             f.x += o.velocity[0] * dt;
             f.z += o.velocity[2] * dt;
-            f.y = c.drawn_height(f.x, f.z);
+            f.y = self.ground.drawn_height(f.x, f.z);
             b.feet = f;
             b.yaw = o.yaw_deg;
             world.set_place(
@@ -1204,12 +1207,11 @@ impl Wildlife {
     /// Where the wild animals near the player are (for the small life:
     /// running deer flush birds too).
     pub fn movers(&self) -> Vec<Vec3> {
-        let c = &self.land.continent;
         let mut v: Vec<Vec3> = vec![];
         for g in self.groups.values() {
             for a in self.herds.animals(g.herd) {
                 if a.state == AnimalState::Fleeing {
-                    v.push(Vec3::new(a.at.x, c.height(a.at.x, a.at.y), a.at.y));
+                    v.push(Vec3::new(a.at.x, self.ground.drawn_height(a.at.x, a.at.y), a.at.y));
                 }
             }
         }
@@ -1219,7 +1221,6 @@ impl Wildlife {
 
     /// Each group's kind and middle, for shots.
     pub fn groups(&self) -> Vec<(String, Vec3)> {
-        let c = &self.land.continent;
         self.groups
             .values()
             .filter_map(|g| {
@@ -1228,7 +1229,7 @@ impl Wildlife {
                 (!at.is_empty()).then(|| {
                     (
                         g.kind.clone(),
-                        Vec3::new(mid.x, c.height(mid.x, mid.y), mid.y),
+                        Vec3::new(mid.x, self.ground.drawn_height(mid.x, mid.y), mid.y),
                     )
                 })
             })
@@ -1311,6 +1312,51 @@ mod tests {
             crate::glog!("{kind}: {:.0} m from the start", at.distance(from));
         }
         assert!(wild.find("unicorns", from, 100.0).is_err());
+    }
+
+    /// Thirty animals walk ten seconds over the hills by the start, each asking
+    /// for the ground at its middle, head and tail. The ground as drawn is
+    /// the same with and without the memory, and with it cheaper than the
+    /// exact height, which is a new point for every step.
+    #[test]
+    #[ignore = "slow: needs the continent"]
+    fn walking_on_the_drawn_ground_costs_less_than_on_the_exact_one() {
+        use solvane_areas::world::WorldMap;
+        let data = solvane_base::repo::data();
+        let area =
+            Arc::new(Area::load(&crate::land::areas_dir(), "suncoast_patch").expect("patch"));
+        let map = WorldMap::load(&data, "veridia").expect("map");
+        let continent = Arc::new(Continent::new(map, Some(area), 16.0));
+        let ground = Remembered::new(continent.clone());
+        let steps = || {
+            (0..600).flat_map(|frame| {
+                (0..30).flat_map(move |i| {
+                    let (home, way) = (i as f32 * 7.3, i as f32 * 0.7);
+                    let far = frame as f32 / 60.0 * 1.4;
+                    [-0.8f32, 0.0, 0.8].map(|half| {
+                        let (s, c) = way.sin_cos();
+                        (900.0 + home + c * (far + half), 2300.0 - home + s * (far + half))
+                    })
+                })
+            })
+        };
+        let timed = |ask: &dyn Fn(f32, f32) -> f32| {
+            let t = std::time::Instant::now();
+            let sum: f64 = steps().map(|(x, z)| f64::from(ask(x, z))).sum();
+            assert!(sum.is_finite());
+            t.elapsed().as_secs_f64() * 1000.0 / 600.0
+        };
+        let exact = timed(&|x, z| continent.height(x, z));
+        let drawn = timed(&|x, z| ground.drawn_height(x, z));
+        let hung = steps()
+            .map(|(x, z)| {
+                let y = ground.drawn_height(x, z);
+                assert_eq!(y, continent.drawn_height(x, z));
+                continent.height(x, z) - y
+            })
+            .fold(0.0, f32::max);
+        println!("30 animals: {exact:.3} ms a frame before, {drawn:.3} now, hung up to {hung:.2} m");
+        assert!(drawn < exact, "{drawn} ms against {exact}");
     }
 
     #[test]
