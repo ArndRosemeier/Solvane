@@ -2,13 +2,32 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.867 (2026-12-24)
+## 0.868 (2026-12-24)
 
 - **A server without a terminal:** double-click `start-server.bat`. A window opens in which you name the server, choose
   how hard the fights are, how many monsters roam and how fast everyone levels, and press Start. It shows who is playing
   and remembers your choices. It needs Python, and tells you where to get it when it is missing.
 - The standalone server takes the difficulty and the monster density: `solvane-server --difficulty hard --monsters high`.
 - `start.bat` starts the game as it is while a server from the same folder is running, instead of failing to rebuild it.
+
+## 0.867 (2026-12-24)
+
+The war fronts are wars now: chains of battlefields one can level along, from 2 to 20.
+
+- **The Downs War** (levels 2 to 10): the Valenport yeomanry and the Cliff-Bandits fight over the Suncoast Downs south
+  of Millwright's Crossing, on the Hurdle Field, at the Thorn Hedge and at the Broken Wheel. Grib Wrench and Sen Soot in
+  Cinderwick send newcomers there.
+- **The Korrath War** (levels 5 to 20): the Korrath Line got four neighbours, from the Cracked Wells in the Red Crags to
+  the Long Grave out on the steppe. Each battlefield has ground of its own: wells, goat pens, thorn hedges, bones.
+- **The country between belongs to the war:** 91 pickets, lookout towers, clashes, burnt wagon trains and graves lie round
+  the battlefields and along the way from one to the next.
+- **It hangs together:** ground won on one battlefield helps your side on the next, and whoever you fight for counts on
+  the whole war. Fourteen captains give work for every day, set you on the enemy's champion and send you on when you
+  have outgrown their field.
+- The gauge shows each side's own colour and the levels of the field, and the world map draws every camp.
+- The Korrath Line lies north of the Shattered Pillar, not south of it, as 0.856 said.
+- Reeds no longer grow out of the muddy ruts of towns and camps that stand far from any water.
+- A gnoll patrol in the gorge of the Gnollcrag Warrens stands on the ground again.
 
 ## 0.866 (2026-12-24)
 
@@ -101,7 +120,7 @@ The world events put right.
 
 The first war front, and more fights on the way (#948).
 
-- **The Korrath Line:** south of the Shattered Pillar on the Eastern Bloodsteppe the Iron Tusk and the Blood-Fang fight
+- **The Korrath Line:** north of the Shattered Pillar on the Eastern Bloodsteppe the Iron Tusk and the Blood-Fang fight
   day and night (level 14 to 17). Fresh soldiers march out of both camps in waves, and the line moves back and forth.
 - **You can take a side, if it takes you.** The Iron Tusk want nobody their clans despise, and the Blood-Fang nobody the
   clans like. So orcs and goblins stand with the Iron Tusk, humans, elves, dwarves, halflings and sylvan with the

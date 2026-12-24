@@ -2976,7 +2976,9 @@ impl Host {
                         lazy_faded.push((m.unit, t));
                     }
                 }
-                if (fades || m.gone()) && now >= m.respawn_at {
+                let post = self.camps.get(m.camp).and_then(|c| c.front.as_ref());
+                let held = post.is_some_and(|p| front::held_back(&self.front_states, p, m.variant, now));
+                if (fades || m.gone()) && now >= m.respawn_at && !held {
                     back.push(m.unit);
                 }
             }

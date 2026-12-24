@@ -7,7 +7,7 @@
 //! more of them, `FUZZ_TICKS=<n>` plays longer, `FUZZ_TELL=1` prints what everyone does.
 
 use engine::rng::SplitMix64;
-use solvane_areas::fronts::{Front, FrontFile};
+use solvane_areas::fronts::Front;
 use solvane_areas::world::WorldMap;
 use solvane_game::encounters::{Camp, CampMob};
 use solvane_game::host::front;
@@ -55,8 +55,13 @@ fn veridia() -> &'static Veridia {
             n.door = [n.door[0] + off[0], 0.0, n.door[2] + off[1]];
         }
         // The war fronts lie across the party's way.
-        let mut fronts = FrontFile::load(&data.join("world/veridia"), &map).unwrap().fronts;
-        fronts.iter_mut().for_each(|f| f.at = [[60.0, -20.0], [264.0, -20.0]]);
+        // The other stretches lie far off.
+        let mut fronts = Front::load_all(&data.join("world/veridia"), &map).unwrap();
+        for (i, f) in fronts.iter_mut().enumerate() {
+            let z = if f.id == "korrath_line" { -20.0 } else { 3000.0 + 500.0 * i as f32 };
+            f.at = [[60.0, z], [264.0, z]];
+            f.works.clear();
+        }
         let fronts = Arc::new(fronts);
         let books = Books::of(&map, Arc::new(quests), |_, _| 0.).unwrap().with_fronts(fronts.clone());
         Veridia { map: Arc::new(map), books, fronts, nodes }

@@ -25,6 +25,7 @@ use engine::settlement::camp::{
 };
 use engine::settlement::draw::{prepare_camp, spawn_camp_solids, PreparedCamp};
 use solvane_areas::noise;
+use solvane_areas::world::WorldMap;
 use solvane_rules::world_rules::SpotKind;
 
 #[path = "encampment.rs"]
@@ -81,8 +82,10 @@ pub struct CampPlan {
     /// Ground worn bare by feet: circles `(x, z, radius_m)`.
     pub trodden: Vec<[f64; 3]>,
     /// How much of the trodden ground is wet mud, not dry earth: 0 dry ..
-    /// 1 all mud (a camp in a bog).
+    /// 1 all mud.
     pub mud: f32,
+    /// Whether it stands in a bog: beds of reeds grow round it.
+    pub bog: bool,
     /// Fires, braziers, and lantern lights.
     pub fires: Vec<CampFire>,
     /// Walk-blocking solids (used by both `WalkMap` and Engine `World::add_solids`).
@@ -170,6 +173,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 spots: bp.spots.clone(),
                 trodden: bp.trodden.clone(),
                 mud: 0.0,
+                bog: false,
                 fires,
                 solids,
                 props: fieldwork::marks(&bp, *mark),
@@ -565,17 +569,23 @@ pub fn life_look(looks: &CreatureLooks, m: &Mob) -> Result<LifeLook, String> {
 }
 
 /// One ordered list for the renderer, trodden ground, collision and navigation.
-pub fn world_plans(camps: &[Camp], land: &solvane_areas::continent::Continent) -> Vec<CampPlan> {
+pub fn world_plans(
+    camps: &[Camp],
+    fronts: &[solvane_areas::fronts::Front],
+    land: &solvane_areas::continent::Continent,
+) -> Vec<CampPlan> {
     let height = |x, z| land.drawn_height(x, z);
     let mut result = plans(camps, height, |x, z| land.water_level(x, z));
     result.extend(outposts::stations(&land.map, height));
-    // A front's ground is laid once, from its first side's lanes.
-    result.extend(
-        (camps.iter().filter_map(|c| c.front.as_ref()))
-            .filter(|post| post.side == 0)
-            .map(|post| war_camp::field(&post.lanes, &height)),
-    );
+    result.extend(fronts.iter().flat_map(|f| war_camp::country(f, &land.map, &height)));
     result
+}
+
+/// What stands on one war front, its two camps first.
+pub fn front_plans(front: &solvane_areas::fronts::Front, map: &WorldMap, height: &dyn Fn(f32, f32) -> f32) -> Vec<CampPlan> {
+    let own = |p: &CampPlan| front.at.iter().any(|at| flat::dist(p.centre, [f64::from(at[0]), f64::from(at[1])]) < 1.0);
+    let camps = outposts::stations(map, height).filter(own);
+    camps.chain(war_camp::country(front, map, height)).collect()
 }
 
 /// The plans of the camps that are places, on ground `height`. Props that
@@ -694,6 +704,8 @@ const BED_TO_M: f32 = 20.0;
 pub struct CampGrounds {
     /// Trodden circles: x, z, radius (m), mud share (0 dry .. 1 mud).
     trodden: Vec<[f32; 4]>,
+    /// Trodden circles among a bog's reed beds, as above.
+    reedy: Vec<[f32; 4]>,
     /// Each camp's own ground: x, z, radius (m).
     own: Vec<[f32; 3]>,
 }
@@ -703,8 +715,11 @@ impl CampGrounds {
         let mut g = CampGrounds::default();
         for p in plans {
             for t in &p.trodden {
-                g.trodden
-                    .push([t[0] as f32, t[1] as f32, t[2] as f32, p.mud.clamp(0.0, 1.0)]);
+                let circle = [t[0] as f32, t[1] as f32, t[2] as f32, p.mud.clamp(0.0, 1.0)];
+                g.trodden.push(circle);
+                if p.bog && circle[2] >= BED_MIN_R {
+                    g.reedy.push(circle);
+                }
             }
             g.own
                 .push([p.centre[0] as f32, p.centre[1] as f32, p.own_radius as f32]);
@@ -746,14 +761,11 @@ impl CampGrounds {
     }
 
     /// How much a reed bed holds (x, z): 0 none .. 1 thick. A camp in a bog
-    /// ([`CampPlan::mud`]) stands among wet hollows: beds of reeds on sodden
+    /// ([`CampPlan::bog`]) stands among wet hollows: beds of reeds on sodden
     /// ground in clumps round its trodden ground, beyond its stakes.
     pub fn bed(&self, x: f32, z: f32) -> f32 {
         let mut b: f32 = 0.0;
-        for t in &self.trodden {
-            if t[3] <= 0.0 || t[2] < BED_MIN_R {
-                continue;
-            }
+        for t in &self.reedy {
             let d = flat::dist([x, z], [t[0], t[1]]);
             let (inner, outer) = (t[2] + BED_FROM_M, t[2] + BED_TO_M);
             if d < inner - 2.0 || d > outer + 1.0 {

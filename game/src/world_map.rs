@@ -42,6 +42,8 @@ pub struct MapPlace {
     /// Override the usual footprint plus the continent's discovery margin.
     /// A small opening in a busy street has to be approached individually.
     pub discovery_m: Option<f32>,
+    /// A camp of a war front.
+    pub at_war: bool,
 }
 
 impl MapPlace {
@@ -89,6 +91,7 @@ impl Charting {
                 at: p.at,
                 footprint_m: p.footprint_m.unwrap_or(40.0),
                 discovery_m: None,
+                at_war: p.outpost.is_some_and(|o| o.at_war()),
             })
             .collect();
         let regions = map
@@ -2408,7 +2411,7 @@ pub fn icon(p: &MapPlace) -> &'static str {
             _,
             "hanging_tree_crossroads" | "scholars_cliff_camp" | "nomad_caravan_oasis",
         ) => "img/map/camp.webp",
-        (_, _, "blood_fang_war_camp" | "iron_tusk_war_camp") => "img/map/camp.webp",
+        _ if p.at_war => "img/map/camp.webp",
         ("settlement", _, "vanes_crossing") => "img/map/ruin.webp",
         ("settlement", _, _) => "img/map/village.webp",
         ("dungeon", _, _) => "img/map/dungeon.webp",
@@ -2497,6 +2500,7 @@ mod tests {
             at: [0.; 2],
             footprint_m: 10.,
             discovery_m: None,
+            at_war: false,
         };
         let icons = super::entry_icons(&[hollow.clone(), hollow.clone()]);
         for path in Role::ALL

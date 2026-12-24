@@ -53,8 +53,8 @@
     },
     "beach": {"set": "cinder_field", "tile_m": 3.0},
     "bank": {
-      "set": "mud",
-      "tile_m": 2.5
+      "set": "silt_bank",
+      "tile_m": 4.0
     },
     "steep": [
       0.45,
@@ -189,7 +189,7 @@
       "seed": 401
     },
     {
-      "note": "Freshwater bank reeds (the patch's reed rule).",
+      "note": "Freshwater bank reeds (the patch's reed rule). The bank is silt, never the mud set: that is also the ruts of every town and camp.",
       "kind": "reed",
       "roles": [
         "bank"
