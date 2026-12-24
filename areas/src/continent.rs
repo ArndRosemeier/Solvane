@@ -30,7 +30,7 @@ use crate::noise::{fbm2, noise2, smoothstep};
 use crate::places::HabitatPocketPlan;
 use crate::pockets::PocketPlan;
 use crate::recipes::{self, LandformSample, RegionRecipes, MAX_SETS};
-use crate::world::{inside, polyline_distance, WorldMap, P2};
+use crate::world::{inside, polyline_distance, Place, WorldMap, P2};
 use crate::{spread, Area};
 
 /// The steepest a road of a class may climb (rise per metre).
@@ -3583,10 +3583,18 @@ impl Continent {
     /// the lowest across its bed and banks, so that along a hillside it
     /// cuts into the hill and does not stand over the lower side behind a
     /// dam. (Never much below its middle: past that a low bank is raised.)
+    /// A settlement levels its own ground, so there the middle counts.
     fn river_ground(&self, line: &[P2], k: usize, width: f32) -> f32 {
         const DEEPEST_M: f32 = 3.0;
         let [x, z] = line[k];
         let middle = self.shored(x, z);
+        let in_town = |q: &Place| {
+            q.kind == "settlement"
+                && q.footprint_m.is_some_and(|r| flat::dist(q.at, line[k]) < r * 1.15)
+        };
+        if self.map.places.iter().any(in_town) {
+            return middle;
+        }
         let [ax, az] = rivers::across(line, k);
         let side = 0.5 * width + BANK_M;
         [side, side + 14.0]
